@@ -269,12 +269,20 @@ it('opens the exact API prompt in the mirror and returns its serialized graph an
   const loadApiJson = vi.fn();
   const app = {
     loadApiJson,
+    canvas: undefined as { setGraph: () => void } | undefined,
     rootGraph: { nodes, serialize: () => serialized },
     api: { clientId: 'mirror-id' },
   };
   const script = buildVideoWorkflowLoadScript('测试工作流', prompt);
   await expect(
-    runInNewContext(script, { window: { comfyAPI: { app: { app } } } }),
+    runInNewContext(script, {
+      window: { comfyAPI: { app: { app } } },
+      setTimeout: (onReady: () => void) => {
+        expect(loadApiJson).not.toHaveBeenCalled();
+        app.canvas = { setGraph: vi.fn() };
+        onReady();
+      },
+    }),
   ).resolves.toEqual({
     ready: true,
     clientId: 'mirror-id',

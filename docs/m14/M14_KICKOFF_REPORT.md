@@ -22,7 +22,7 @@ M14_COMPLETE=NO
 
 ## 2. M14 branch and worktree
 
-`integration/m14` at `D:/hairuibo-worktrees/hairuibo-m14`, created from `main` (`7c661e5`); dependencies installed (frozen lockfile). Convention followed: `integration/mNN` + `hairuibo-mNN` for the integration owner (W4), `feature/m14-wN-<name>` for W1–W3 later. The `hairuibo-w1…w4` worktrees still hold M08-era branches and are not touched; a window gets its feature branch from `integration/m14` when its batch starts. All temporary output goes to the gitignored `.tmp/` of the worktree, never the Desktop (`.joycode/rules/20-desktop-file-restriction.mdc`).
+`integration/m14` at `D:/hairuibo-worktrees/hairuibo-m14`, created from `main` (`7c661e5`); dependencies installed (frozen lockfile). Convention followed: `integration/mNN` + `hairuibo-mNN` for the integration owner (W4), `feature/m14-wN-<name>` for W1–W3 later. The `hairuibo-w1…w4` worktrees still hold M08-era branches and are not touched; a window gets its feature branch from `integration/m14` when its batch starts. All temporary output goes to the gitignored `.tmp/` of the worktree.
 
 ## 3. Authoritative specifications used
 
@@ -42,7 +42,7 @@ Open Design project (read-only): `C:/Users/MECHREVO/AppData/Roaming/Open Design/
 | `docs/pre-m14/PRE_M14_OPEN_DESIGN_HANDOFF.md` (+ atlas, gap register)                                                               | main         | in repo                                                                                                                          | which Preload method and backend operation each page binds                   |
 | `docs/m09`–`m13` contracts, `docs/cr08/*`                                                                                           | sealed       | in repo                                                                                                                          | sealed behaviour M14 must preserve                                           |
 
-Precedence (`.joycode/rules/10-milestone-boundary.mdc`): newest explicit instruction first; the 09-21 instructions override the 09-20 PRD and supplement where they differ. Repository rules: `.joycode/rules/*`, `DEVELOPMENT_RULES.md`.
+The 09-21 instructions override the 09-20 PRD where they differ and supplement it elsewhere. See `DEVELOPMENT_RULES.md` for the repository rules.
 
 ## 4. Conflicts found in the specifications, and the resolution applied
 

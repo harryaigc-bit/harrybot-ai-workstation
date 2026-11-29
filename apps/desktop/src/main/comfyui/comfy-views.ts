@@ -122,6 +122,8 @@ export class ComfyViewHost {
     applyOverlayContentsPolicy(this.overlay.webContents);
 
     this.mirror.setVisible(false);
+    // The hidden mirror still needs a viewport so its canvas can initialize before opening ComfyUI.
+    this.mirror.setBounds({ x: 0, y: 0, width: 800, height: 600 });
     this.overlay.setVisible(false);
     // Start from a committed blank document so the mirror has a defined state before any endpoint.
     void this.mirror.webContents.loadURL('about:blank').catch(() => undefined);

@@ -112,12 +112,13 @@ export function buildLoadScript(baseName: string, graph: JsonValue): string {
 export function buildVideoWorkflowLoadScript(name: string, prompt: JsonValue): string {
   return `(async () => {
     const resolveApp = () => window.comfyAPI?.app?.app ?? window.app;
+    const ready = (app) => typeof app?.loadApiJson === 'function' && typeof app?.canvas?.setGraph === 'function';
     let app = resolveApp();
-    for (let i = 0; i < 120 && typeof app?.loadApiJson !== 'function'; i++) {
+    for (let i = 0; i < 120 && !ready(app); i++) {
       await new Promise(resolve => setTimeout(resolve, 500));
       app = resolveApp();
     }
-    if (typeof app?.loadApiJson !== 'function') return { ready: false, reason: 'frontend-not-ready' };
+    if (!ready(app)) return { ready: false, reason: 'frontend-not-ready' };
     const name = ${JSON.stringify(name)};
     const prompt = ${JSON.stringify(prompt)};
     if (await app.loadApiJson(prompt, name) === false) return { ready: false, reason: 'load-aborted' };
