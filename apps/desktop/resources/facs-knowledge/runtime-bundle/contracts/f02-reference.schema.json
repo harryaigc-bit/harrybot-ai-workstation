@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "F02MappingReference",
+  "type": "object",
+  "properties": {
+    "auCode": {
+      "type": "string"
+    },
+    "ictTargets": {
+      "type": "array"
+    },
+    "pyFeatTargets": {
+      "type": "array"
+    },
+    "arkitTargets": {
+      "type": "array"
+    },
+    "conflicts": {
+      "type": "array"
+    },
+    "productionReady": {
+      "const": false
+    },
+    "calibrationNeeded": {
+      "const": true
+    },
+    "productionCanonical": {
+      "const": false
+    }
+  },
+  "required": [
+    "auCode",
+    "productionReady",
+    "calibrationNeeded"
+  ]
+}

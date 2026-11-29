@@ -1,0 +1,1679 @@
+{
+  "packVersion": "PACK-v001",
+  "generatedFrom": [
+    "graduation-gate-v001",
+    "research-v005"
+  ],
+  "description": "20 expression seeds, tiered.",
+  "rule": "Consumers use Hairuibo-normalized knowledge only; external sources live only in provenance/license/evidence.",
+  "count": 20,
+  "seeds": [
+    {
+      "expressionId": "EXP-B01",
+      "name": {
+        "zh": "惊讶(眉)",
+        "en": "Brow raise in surprise"
+      },
+      "tier": "EVIDENCE_BACKED_BUILTIN",
+      "notFACSOfficial": true,
+      "semantic": {
+        "literalMeaning": "brows up, eyes widen",
+        "emotionalMeaning": "associated with surprise",
+        "socialMeaning": "also brow-flash greeting",
+        "dramaticMeaning": "",
+        "origin": "HAIRUIBO_PROPOSED"
+      },
+      "facial": {
+        "primaryAUs": [
+          {
+            "value": "AU1",
+            "fieldOrigin": "sourceBacked",
+            "evidenceState": "VERIFIED_PUBLIC",
+            "provenanceRefs": [
+              "S14"
+            ]
+          },
+          {
+            "value": "AU2",
+            "fieldOrigin": "sourceBacked",
+            "evidenceState": "VERIFIED_PUBLIC",
+            "provenanceRefs": [
+              "S14"
+            ]
+          }
+        ],
+        "optionalAUs": [
+          {
+            "value": "AU5",
+            "fieldOrigin": "sourceBacked",
+            "evidenceState": "CROSS_CHECKED",
+            "provenanceRefs": [
+              "S14"
+            ]
+          },
+          {
+            "value": "AU26",
+            "fieldOrigin": "inferred",
+            "evidenceState": "THIRD_PARTY",
+            "provenanceRefs": [
+              "S43"
+            ]
+          }
+        ],
+        "suppressingAUs": [],
+        "asymmetry": null
+      },
+      "performance": {
+        "intensityProfile": null,
+        "temporalProfile": {
+          "value": "deliberate brow raise: faster, larger, shorter",
+          "fieldOrigin": "sourceBacked",
+          "evidenceState": "CROSS_CHECKED",
+          "provenanceRefs": [
+            "S37"
+          ]
+        },
+        "masking": null,
+        "suppression": null,
+        "exaggeration": null
+      },
+      "coordination": {
+        "gaze": null,
+        "blink": null,
+        "headPose": null,
+        "jaw": null,
+        "bodyAction": null
+      },
+      "context": {
+        "narrative": null,
+        "relationship": null,
+        "socialIntent": null,
+        "internalConflict": null
+      },
+      "provenance": [
+        "S14",
+        "S37",
+        "S43"
+      ],
+      "confidence": "MEDIUM"
+    },
+    {
+      "expressionId": "EXP-B02",
+      "name": {
+        "zh": "悲伤(眉)",
+        "en": "Oblique inner brow"
+      },
+      "tier": "EVIDENCE_BACKED_BUILTIN",
+      "notFACSOfficial": true,
+      "semantic": {
+        "literalMeaning": "inner brows raised and drawn together",
+        "emotionalMeaning": "associated with sadness",
+        "socialMeaning": "",
+        "dramaticMeaning": "",
+        "origin": "HAIRUIBO_PROPOSED"
+      },
+      "facial": {
+        "primaryAUs": [
+          {
+            "value": "AU1",
+            "fieldOrigin": "sourceBacked",
+            "evidenceState": "VERIFIED_PUBLIC",
+            "provenanceRefs": [
+              "S14"
+            ]
+          },
+          {
+            "value": "AU4",
+            "fieldOrigin": "sourceBacked",
+            "evidenceState": "VERIFIED_PUBLIC",
+            "provenanceRefs": [
+              "S14"
+            ]
+          }
+        ],
+        "optionalAUs": [
+          {
+            "value": "AU15",
+            "fieldOrigin": "inferred",
+            "evidenceState": "THIRD_PARTY",
+            "provenanceRefs": [
+              "S43"
+            ]
+          }
+        ],
+        "suppressingAUs": [],
+        "asymmetry": null
+      },
+      "performance": {
+        "intensityProfile": null,
+        "temporalProfile": null,
+        "masking": null,
+        "suppression": null,
+        "exaggeration": null
+      },
+      "coordination": {
+        "gaze": null,
+        "blink": null,
+        "headPose": null,
+        "jaw": null,
+        "bodyAction": null
+      },
+      "context": {
+        "narrative": null,
+        "relationship": null,
+        "socialIntent": null,
+        "internalConflict": null
+      },
+      "provenance": [
+        "S14",
+        "S43"
+      ],
+      "confidence": "MEDIUM"
+    },
+    {
+      "expressionId": "EXP-B03",
+      "name": {
+        "zh": "真诚的笑",
+        "en": "Enjoyment (Duchenne) smile"
+      },
+      "tier": "EVIDENCE_BACKED_BUILTIN",
+      "notFACSOfficial": true,
+      "semantic": {
+        "literalMeaning": "lip corners up with cheek raise",
+        "emotionalMeaning": "associated with enjoyment",
+        "socialMeaning": "",
+        "dramaticMeaning": "",
+        "origin": "HAIRUIBO_PROPOSED"
+      },
+      "facial": {
+        "primaryAUs": [
+          {
+            "value": "AU12",
+            "fieldOrigin": "sourceBacked",
+            "evidenceState": "CROSS_CHECKED",
+            "provenanceRefs": [
+              "S14",
+              "S38"
+            ]
+          },
+          {
+            "value": "AU6",
+            "fieldOrigin": "sourceBacked",
+            "evidenceState": "CROSS_CHECKED",
+            "provenanceRefs": [
+              "S14",
+              "S38"
+            ]
+          }
+        ],
+        "optionalAUs": [
+          {
+            "value": "AU7",
+            "fieldOrigin": "sourceBacked",
+            "evidenceState": "VERIFIED_PUBLIC",
+            "provenanceRefs": [
+              "S14"
+            ]
+          },
+          {
+            "value": "AU25",
+            "fieldOrigin": "inferred",
+            "evidenceState": "THIRD_PARTY",
+            "provenanceRefs": [
+              "S43"
+            ]
+          }
+        ],
+        "suppressingAUs": [],
+        "asymmetry": {
+          "value": "not reliably asymmetric (S36,S37); older claim otherwise (S39)",
+          "fieldOrigin": "sourceBacked",
+          "evidenceState": "CONFLICT",
+          "provenanceRefs": [
+            "S36",
+            "S37",
+            "S39"
+          ]
+        }
+      },
+      "performance": {
+        "intensityProfile": null,
+        "temporalProfile": {
+          "value": "smooth onset, consistent duration; 0.5-4 s in one social study",
+          "fieldOrigin": "sourceBacked",
+          "evidenceState": "DATASET_SPECIFIC",
+          "provenanceRefs": [
+            "S38"
+          ]
+        },
+        "masking": null,
+        "suppression": null,
+        "exaggeration": null
+      },
+      "coordination": {
+        "gaze": null,
+        "blink": null,
+        "headPose": null,
+        "jaw": null,
+        "bodyAction": null
+      },
+      "context": {
+        "narrative": null,
+        "relationship": null,
+        "socialIntent": null,
+        "internalConflict": null
+      },
+      "provenance": [
+        "S14",
+        "S35",
+        "S38"
+      ],
+      "confidence": "MEDIUM"
+    },
+    {
+      "expressionId": "EXP-C01",
+      "name": {
+        "zh": "强颜欢笑",
+        "en": "Forced / masking smile"
+      },
+      "tier": "EVIDENCE_PLUS_HAIRUIBO_INFERENCE",
+      "notFACSOfficial": true,
+      "semantic": {
+        "literalMeaning": "a smile shown while feeling otherwise",
+        "emotionalMeaning": "masked negative state",
+        "socialMeaning": "appeasement, politeness",
+        "dramaticMeaning": "conflict between display and feeling",
+        "origin": "HAIRUIBO_PROPOSED"
+      },
+      "facial": {
+        "primaryAUs": [
+          {
+            "value": "AU12",
+            "fieldOrigin": "sourceBacked",
+            "evidenceState": "CROSS_CHECKED",
+            "provenanceRefs": [
+              "S38",
+              "S42"
+            ]
+          }
+        ],
+        "optionalAUs": [
+          {
+            "value": "AU6 reduced or absent",
+            "fieldOrigin": "inferred",
+            "evidenceState": "DERIVED",
+            "provenanceRefs": [
+              "S38"
+            ]
+          },
+          {
+            "value": "AU1+AU4 leakage (brief)",
+            "fieldOrigin": "hairuiboProposed",
+            "evidenceState": "HAIRUIBO_PROPOSED",
+            "provenanceRefs": []
+          }
+        ],
+        "suppressingAUs": [
+          {
+            "value": "AU6 (suppressed/weak)",
+            "fieldOrigin": "inferred",
+            "evidenceState": "DERIVED",
+            "provenanceRefs": [
+              "S38"
+            ]
+          }
+        ],
+        "asymmetry": {
+          "value": "possible unilateral lip-corner bias",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": [
+            "S39"
+          ]
+        }
+      },
+      "performance": {
+        "intensityProfile": {
+          "value": "moderate AU12, low AU6",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        },
+        "temporalProfile": {
+          "value": "faster onset, irregular/less smooth, short or abrupt hold",
+          "fieldOrigin": "inferred",
+          "evidenceState": "DERIVED",
+          "provenanceRefs": [
+            "S36",
+            "S38"
+          ]
+        },
+        "masking": {
+          "value": "masking: inconsistent expressions more frequent",
+          "fieldOrigin": "sourceBacked",
+          "evidenceState": "CROSS_CHECKED",
+          "provenanceRefs": [
+            "S40"
+          ]
+        },
+        "suppression": {
+          "value": "negative AUs suppressed",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        },
+        "exaggeration": null
+      },
+      "coordination": {
+        "gaze": {
+          "value": "gaze avoidance",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        },
+        "blink": {
+          "value": "elevated blink rate",
+          "fieldOrigin": "sourceBacked",
+          "evidenceState": "CROSS_CHECKED",
+          "provenanceRefs": [
+            "S40"
+          ]
+        },
+        "headPose": {
+          "value": "slight head down",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        },
+        "jaw": null,
+        "bodyAction": null
+      },
+      "context": {
+        "narrative": {
+          "value": "hiding pain/sadness in company",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        },
+        "relationship": null,
+        "socialIntent": null,
+        "internalConflict": {
+          "value": "felt state != displayed state",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        }
+      },
+      "provenance": [
+        "S36",
+        "S38",
+        "S40",
+        "S42"
+      ],
+      "confidence": "LOW-MEDIUM"
+    },
+    {
+      "expressionId": "EXP-C02",
+      "name": {
+        "zh": "假笑",
+        "en": "False (deliberate) smile"
+      },
+      "tier": "EVIDENCE_BACKED_BUILTIN",
+      "notFACSOfficial": true,
+      "semantic": {
+        "literalMeaning": "deliberate smile without felt enjoyment",
+        "emotionalMeaning": "",
+        "socialMeaning": "social display",
+        "dramaticMeaning": "",
+        "origin": "HAIRUIBO_PROPOSED"
+      },
+      "facial": {
+        "primaryAUs": [
+          {
+            "value": "AU12",
+            "fieldOrigin": "sourceBacked",
+            "evidenceState": "CROSS_CHECKED",
+            "provenanceRefs": [
+              "S42",
+              "S36"
+            ]
+          }
+        ],
+        "optionalAUs": [],
+        "suppressingAUs": [
+          {
+            "value": "AU6 weak/absent",
+            "fieldOrigin": "inferred",
+            "evidenceState": "DERIVED",
+            "provenanceRefs": [
+              "S38"
+            ]
+          }
+        ],
+        "asymmetry": null
+      },
+      "performance": {
+        "intensityProfile": null,
+        "temporalProfile": {
+          "value": "greater onset/offset speed and amplitude than spontaneous",
+          "fieldOrigin": "sourceBacked",
+          "evidenceState": "CROSS_CHECKED",
+          "provenanceRefs": [
+            "S36"
+          ]
+        },
+        "masking": null,
+        "suppression": null,
+        "exaggeration": null
+      },
+      "coordination": {
+        "gaze": null,
+        "blink": null,
+        "headPose": null,
+        "jaw": null,
+        "bodyAction": null
+      },
+      "context": {
+        "narrative": null,
+        "relationship": null,
+        "socialIntent": null,
+        "internalConflict": null
+      },
+      "provenance": [
+        "S36",
+        "S38",
+        "S42"
+      ],
+      "confidence": "MEDIUM"
+    },
+    {
+      "expressionId": "EXP-C03",
+      "name": {
+        "zh": "苦笑",
+        "en": "Miserable smile"
+      },
+      "tier": "EVIDENCE_PLUS_HAIRUIBO_INFERENCE",
+      "notFACSOfficial": true,
+      "semantic": {
+        "literalMeaning": "smile acknowledging misery",
+        "emotionalMeaning": "resignation",
+        "socialMeaning": "signals 'I can bear it'",
+        "dramaticMeaning": "",
+        "origin": "HAIRUIBO_PROPOSED"
+      },
+      "facial": {
+        "primaryAUs": [
+          {
+            "value": "AU12",
+            "fieldOrigin": "sourceBacked",
+            "evidenceState": "CROSS_CHECKED",
+            "provenanceRefs": [
+              "S42"
+            ]
+          }
+        ],
+        "optionalAUs": [
+          {
+            "value": "AU15",
+            "fieldOrigin": "hairuiboProposed",
+            "evidenceState": "HAIRUIBO_PROPOSED",
+            "provenanceRefs": []
+          },
+          {
+            "value": "AU1+AU4",
+            "fieldOrigin": "hairuiboProposed",
+            "evidenceState": "HAIRUIBO_PROPOSED",
+            "provenanceRefs": []
+          }
+        ],
+        "suppressingAUs": [],
+        "asymmetry": null
+      },
+      "performance": {
+        "intensityProfile": {
+          "value": "weak AU12 over negative AUs",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        },
+        "temporalProfile": null,
+        "masking": null,
+        "suppression": null,
+        "exaggeration": null
+      },
+      "coordination": {
+        "gaze": {
+          "value": "gaze down",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        },
+        "blink": null,
+        "headPose": null,
+        "jaw": null,
+        "bodyAction": null
+      },
+      "context": {
+        "narrative": null,
+        "relationship": null,
+        "socialIntent": null,
+        "internalConflict": null
+      },
+      "provenance": [
+        "S42"
+      ],
+      "confidence": "LOW-MEDIUM"
+    },
+    {
+      "expressionId": "EXP-C04",
+      "name": {
+        "zh": "冷笑/轻蔑",
+        "en": "Contempt / sneer"
+      },
+      "tier": "EVIDENCE_PLUS_HAIRUIBO_INFERENCE",
+      "notFACSOfficial": true,
+      "semantic": {
+        "literalMeaning": "one-sided tightening of lip corner",
+        "emotionalMeaning": "contempt",
+        "socialMeaning": "superiority",
+        "dramaticMeaning": "",
+        "origin": "HAIRUIBO_PROPOSED"
+      },
+      "facial": {
+        "primaryAUs": [
+          {
+            "value": "AU14",
+            "fieldOrigin": "sourceBacked",
+            "evidenceState": "CROSS_CHECKED",
+            "provenanceRefs": [
+              "S14",
+              "S43"
+            ]
+          }
+        ],
+        "optionalAUs": [
+          {
+            "value": "AU12 unilateral",
+            "fieldOrigin": "hairuiboProposed",
+            "evidenceState": "HAIRUIBO_PROPOSED",
+            "provenanceRefs": []
+          }
+        ],
+        "suppressingAUs": [],
+        "asymmetry": {
+          "value": "unilateral",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        }
+      },
+      "performance": {
+        "intensityProfile": null,
+        "temporalProfile": null,
+        "masking": null,
+        "suppression": null,
+        "exaggeration": null
+      },
+      "coordination": {
+        "gaze": {
+          "value": "eyes to the side with AU14",
+          "fieldOrigin": "sourceBacked",
+          "evidenceState": "CROSS_CHECKED",
+          "provenanceRefs": [
+            "S14"
+          ]
+        },
+        "blink": null,
+        "headPose": {
+          "value": "slight head tilt/up",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        },
+        "jaw": null,
+        "bodyAction": null
+      },
+      "context": {
+        "narrative": null,
+        "relationship": null,
+        "socialIntent": null,
+        "internalConflict": null
+      },
+      "provenance": [
+        "S14",
+        "S43"
+      ],
+      "confidence": "LOW-MEDIUM"
+    },
+    {
+      "expressionId": "EXP-C05",
+      "name": {
+        "zh": "忍住眼泪",
+        "en": "Holding back tears"
+      },
+      "tier": "EVIDENCE_PLUS_HAIRUIBO_INFERENCE",
+      "notFACSOfficial": true,
+      "semantic": {
+        "literalMeaning": "",
+        "emotionalMeaning": "sadness under restraint",
+        "socialMeaning": "",
+        "dramaticMeaning": "suppression",
+        "origin": "HAIRUIBO_PROPOSED"
+      },
+      "facial": {
+        "primaryAUs": [
+          {
+            "value": "AU1",
+            "fieldOrigin": "sourceBacked",
+            "evidenceState": "CROSS_CHECKED",
+            "provenanceRefs": [
+              "S14"
+            ]
+          },
+          {
+            "value": "AU4",
+            "fieldOrigin": "sourceBacked",
+            "evidenceState": "CROSS_CHECKED",
+            "provenanceRefs": [
+              "S14"
+            ]
+          }
+        ],
+        "optionalAUs": [
+          {
+            "value": "AU15",
+            "fieldOrigin": "hairuiboProposed",
+            "evidenceState": "HAIRUIBO_PROPOSED",
+            "provenanceRefs": []
+          },
+          {
+            "value": "AU17",
+            "fieldOrigin": "hairuiboProposed",
+            "evidenceState": "HAIRUIBO_PROPOSED",
+            "provenanceRefs": []
+          }
+        ],
+        "suppressingAUs": [
+          {
+            "value": "AU24 / AU23 (lip press as control)",
+            "fieldOrigin": "hairuiboProposed",
+            "evidenceState": "HAIRUIBO_PROPOSED",
+            "provenanceRefs": []
+          }
+        ],
+        "asymmetry": null
+      },
+      "performance": {
+        "intensityProfile": null,
+        "temporalProfile": null,
+        "masking": null,
+        "suppression": {
+          "value": "sad brow leaks while mouth controlled",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        },
+        "exaggeration": null
+      },
+      "coordination": {
+        "gaze": null,
+        "blink": {
+          "value": "changed blink rate (suppression)",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": [
+            "S40"
+          ]
+        },
+        "headPose": null,
+        "jaw": null,
+        "bodyAction": null
+      },
+      "context": {
+        "narrative": null,
+        "relationship": null,
+        "socialIntent": null,
+        "internalConflict": {
+          "value": "wants to cry, refuses",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        }
+      },
+      "provenance": [
+        "S14",
+        "S40"
+      ],
+      "confidence": "LOW-MEDIUM"
+    },
+    {
+      "expressionId": "EXP-C06",
+      "name": {
+        "zh": "欲言又止",
+        "en": "Starting to speak, then stopping"
+      },
+      "tier": "HAIRUIBO_CREATIVE_PRESET",
+      "notFACSOfficial": true,
+      "semantic": {
+        "literalMeaning": "lips part then close",
+        "emotionalMeaning": "hesitation",
+        "socialMeaning": "",
+        "dramaticMeaning": "withheld speech",
+        "origin": "HAIRUIBO_PROPOSED"
+      },
+      "facial": {
+        "primaryAUs": [
+          {
+            "value": "AU25",
+            "fieldOrigin": "hairuiboProposed",
+            "evidenceState": "HAIRUIBO_PROPOSED",
+            "provenanceRefs": []
+          }
+        ],
+        "optionalAUs": [
+          {
+            "value": "AU24",
+            "fieldOrigin": "hairuiboProposed",
+            "evidenceState": "HAIRUIBO_PROPOSED",
+            "provenanceRefs": []
+          }
+        ],
+        "suppressingAUs": [],
+        "asymmetry": null
+      },
+      "performance": {
+        "intensityProfile": null,
+        "temporalProfile": {
+          "value": "AU25 onset -> short hold -> AU24",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        },
+        "masking": null,
+        "suppression": null,
+        "exaggeration": null
+      },
+      "coordination": {
+        "gaze": {
+          "value": "gaze drops",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        },
+        "blink": null,
+        "headPose": null,
+        "jaw": {
+          "value": "small jaw drop then close",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        },
+        "bodyAction": null
+      },
+      "context": {
+        "narrative": null,
+        "relationship": null,
+        "socialIntent": null,
+        "internalConflict": null
+      },
+      "provenance": [],
+      "confidence": "LOW-MEDIUM"
+    },
+    {
+      "expressionId": "EXP-C07",
+      "name": {
+        "zh": "心虚",
+        "en": "Guilty unease"
+      },
+      "tier": "HAIRUIBO_CREATIVE_PRESET",
+      "notFACSOfficial": true,
+      "semantic": {
+        "literalMeaning": "",
+        "emotionalMeaning": "guilt/unease",
+        "socialMeaning": "avoids scrutiny",
+        "dramaticMeaning": "",
+        "origin": "HAIRUIBO_PROPOSED"
+      },
+      "facial": {
+        "primaryAUs": [
+          {
+            "value": "AU12 small",
+            "fieldOrigin": "hairuiboProposed",
+            "evidenceState": "HAIRUIBO_PROPOSED",
+            "provenanceRefs": []
+          }
+        ],
+        "optionalAUs": [
+          {
+            "value": "AU14",
+            "fieldOrigin": "hairuiboProposed",
+            "evidenceState": "HAIRUIBO_PROPOSED",
+            "provenanceRefs": []
+          }
+        ],
+        "suppressingAUs": [],
+        "asymmetry": null
+      },
+      "performance": {
+        "intensityProfile": null,
+        "temporalProfile": null,
+        "masking": null,
+        "suppression": null,
+        "exaggeration": null
+      },
+      "coordination": {
+        "gaze": {
+          "value": "gaze aversion",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        },
+        "blink": {
+          "value": "elevated blink rate",
+          "fieldOrigin": "inferred",
+          "evidenceState": "DERIVED",
+          "provenanceRefs": [
+            "S40"
+          ]
+        },
+        "headPose": null,
+        "jaw": null,
+        "bodyAction": null
+      },
+      "context": {
+        "narrative": null,
+        "relationship": null,
+        "socialIntent": null,
+        "internalConflict": null
+      },
+      "provenance": [
+        "S40"
+      ],
+      "confidence": "LOW-MEDIUM"
+    },
+    {
+      "expressionId": "EXP-C08",
+      "name": {
+        "zh": "怀疑",
+        "en": "Doubt / suspicion"
+      },
+      "tier": "HAIRUIBO_CREATIVE_PRESET",
+      "notFACSOfficial": true,
+      "semantic": {
+        "literalMeaning": "",
+        "emotionalMeaning": "doubt",
+        "socialMeaning": "",
+        "dramaticMeaning": "",
+        "origin": "HAIRUIBO_PROPOSED"
+      },
+      "facial": {
+        "primaryAUs": [
+          {
+            "value": "AU4",
+            "fieldOrigin": "hairuiboProposed",
+            "evidenceState": "HAIRUIBO_PROPOSED",
+            "provenanceRefs": []
+          },
+          {
+            "value": "AU7",
+            "fieldOrigin": "hairuiboProposed",
+            "evidenceState": "HAIRUIBO_PROPOSED",
+            "provenanceRefs": []
+          }
+        ],
+        "optionalAUs": [
+          {
+            "value": "unilateral AU2",
+            "fieldOrigin": "hairuiboProposed",
+            "evidenceState": "HAIRUIBO_PROPOSED",
+            "provenanceRefs": []
+          }
+        ],
+        "suppressingAUs": [],
+        "asymmetry": {
+          "value": "brow asymmetry",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        }
+      },
+      "performance": {
+        "intensityProfile": null,
+        "temporalProfile": null,
+        "masking": null,
+        "suppression": null,
+        "exaggeration": null
+      },
+      "coordination": {
+        "gaze": null,
+        "blink": null,
+        "headPose": {
+          "value": "head tilt",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        },
+        "jaw": null,
+        "bodyAction": null
+      },
+      "context": {
+        "narrative": null,
+        "relationship": null,
+        "socialIntent": null,
+        "internalConflict": null
+      },
+      "provenance": [],
+      "confidence": "LOW-MEDIUM"
+    },
+    {
+      "expressionId": "EXP-C09",
+      "name": {
+        "zh": "警惕",
+        "en": "Vigilance"
+      },
+      "tier": "HAIRUIBO_CREATIVE_PRESET",
+      "notFACSOfficial": true,
+      "semantic": {
+        "literalMeaning": "",
+        "emotionalMeaning": "alertness",
+        "socialMeaning": "",
+        "dramaticMeaning": "",
+        "origin": "HAIRUIBO_PROPOSED"
+      },
+      "facial": {
+        "primaryAUs": [
+          {
+            "value": "AU5",
+            "fieldOrigin": "hairuiboProposed",
+            "evidenceState": "HAIRUIBO_PROPOSED",
+            "provenanceRefs": []
+          },
+          {
+            "value": "AU7",
+            "fieldOrigin": "hairuiboProposed",
+            "evidenceState": "HAIRUIBO_PROPOSED",
+            "provenanceRefs": []
+          }
+        ],
+        "optionalAUs": [],
+        "suppressingAUs": [],
+        "asymmetry": null
+      },
+      "performance": {
+        "intensityProfile": null,
+        "temporalProfile": {
+          "value": "fast onset, long hold",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        },
+        "masking": null,
+        "suppression": null,
+        "exaggeration": null
+      },
+      "coordination": {
+        "gaze": {
+          "value": "scanning",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        },
+        "blink": null,
+        "headPose": {
+          "value": "head still",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        },
+        "jaw": null,
+        "bodyAction": null
+      },
+      "context": {
+        "narrative": null,
+        "relationship": null,
+        "socialIntent": null,
+        "internalConflict": null
+      },
+      "provenance": [],
+      "confidence": "LOW-MEDIUM"
+    },
+    {
+      "expressionId": "EXP-C10",
+      "name": {
+        "zh": "惊恐",
+        "en": "Terror"
+      },
+      "tier": "EVIDENCE_PLUS_HAIRUIBO_INFERENCE",
+      "notFACSOfficial": true,
+      "semantic": {
+        "literalMeaning": "",
+        "emotionalMeaning": "fear (strong)",
+        "socialMeaning": "",
+        "dramaticMeaning": "",
+        "origin": "HAIRUIBO_PROPOSED"
+      },
+      "facial": {
+        "primaryAUs": [
+          {
+            "value": "AU1",
+            "fieldOrigin": "inferred",
+            "evidenceState": "THIRD_PARTY",
+            "provenanceRefs": [
+              "S43"
+            ]
+          },
+          {
+            "value": "AU2",
+            "fieldOrigin": "inferred",
+            "evidenceState": "THIRD_PARTY",
+            "provenanceRefs": [
+              "S43"
+            ]
+          },
+          {
+            "value": "AU4",
+            "fieldOrigin": "inferred",
+            "evidenceState": "THIRD_PARTY",
+            "provenanceRefs": [
+              "S43"
+            ]
+          },
+          {
+            "value": "AU5",
+            "fieldOrigin": "inferred",
+            "evidenceState": "THIRD_PARTY",
+            "provenanceRefs": [
+              "S43"
+            ]
+          },
+          {
+            "value": "AU20",
+            "fieldOrigin": "inferred",
+            "evidenceState": "THIRD_PARTY",
+            "provenanceRefs": [
+              "S43"
+            ]
+          }
+        ],
+        "optionalAUs": [
+          {
+            "value": "AU26",
+            "fieldOrigin": "inferred",
+            "evidenceState": "THIRD_PARTY",
+            "provenanceRefs": [
+              "S43"
+            ]
+          },
+          {
+            "value": "AU7",
+            "fieldOrigin": "inferred",
+            "evidenceState": "THIRD_PARTY",
+            "provenanceRefs": [
+              "S43"
+            ]
+          }
+        ],
+        "suppressingAUs": [],
+        "asymmetry": null
+      },
+      "performance": {
+        "intensityProfile": {
+          "value": "high",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        },
+        "temporalProfile": null,
+        "masking": null,
+        "suppression": null,
+        "exaggeration": null
+      },
+      "coordination": {
+        "gaze": null,
+        "blink": null,
+        "headPose": {
+          "value": "head pulled back (58)",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        },
+        "jaw": null,
+        "bodyAction": null
+      },
+      "context": {
+        "narrative": null,
+        "relationship": null,
+        "socialIntent": null,
+        "internalConflict": null
+      },
+      "provenance": [
+        "S43"
+      ],
+      "confidence": "LOW-MEDIUM"
+    },
+    {
+      "expressionId": "EXP-C11",
+      "name": {
+        "zh": "压抑愤怒",
+        "en": "Suppressed anger"
+      },
+      "tier": "EVIDENCE_PLUS_HAIRUIBO_INFERENCE",
+      "notFACSOfficial": true,
+      "semantic": {
+        "literalMeaning": "",
+        "emotionalMeaning": "anger under control",
+        "socialMeaning": "",
+        "dramaticMeaning": "",
+        "origin": "HAIRUIBO_PROPOSED"
+      },
+      "facial": {
+        "primaryAUs": [
+          {
+            "value": "AU4",
+            "fieldOrigin": "inferred",
+            "evidenceState": "THIRD_PARTY",
+            "provenanceRefs": [
+              "S43"
+            ]
+          },
+          {
+            "value": "AU7",
+            "fieldOrigin": "inferred",
+            "evidenceState": "THIRD_PARTY",
+            "provenanceRefs": [
+              "S43"
+            ]
+          }
+        ],
+        "optionalAUs": [
+          {
+            "value": "AU23",
+            "fieldOrigin": "inferred",
+            "evidenceState": "THIRD_PARTY",
+            "provenanceRefs": [
+              "S43"
+            ]
+          }
+        ],
+        "suppressingAUs": [
+          {
+            "value": "AU24 lip press",
+            "fieldOrigin": "hairuiboProposed",
+            "evidenceState": "HAIRUIBO_PROPOSED",
+            "provenanceRefs": []
+          }
+        ],
+        "asymmetry": null
+      },
+      "performance": {
+        "intensityProfile": null,
+        "temporalProfile": null,
+        "masking": null,
+        "suppression": {
+          "value": "mouth controlled, brow/lid leak",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        },
+        "exaggeration": null
+      },
+      "coordination": {
+        "gaze": null,
+        "blink": null,
+        "headPose": null,
+        "jaw": {
+          "value": "jaw clench (AU31 unverified)",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        },
+        "bodyAction": null
+      },
+      "context": {
+        "narrative": null,
+        "relationship": null,
+        "socialIntent": null,
+        "internalConflict": null
+      },
+      "provenance": [
+        "S43"
+      ],
+      "confidence": "LOW-MEDIUM"
+    },
+    {
+      "expressionId": "EXP-C12",
+      "name": {
+        "zh": "尴尬",
+        "en": "Embarrassment"
+      },
+      "tier": "EVIDENCE_BACKED_BUILTIN",
+      "notFACSOfficial": true,
+      "semantic": {
+        "literalMeaning": "",
+        "emotionalMeaning": "embarrassment",
+        "socialMeaning": "appeasement",
+        "dramaticMeaning": "",
+        "origin": "HAIRUIBO_PROPOSED"
+      },
+      "facial": {
+        "primaryAUs": [
+          {
+            "value": "AU12",
+            "fieldOrigin": "sourceBacked",
+            "evidenceState": "CROSS_CHECKED",
+            "provenanceRefs": [
+              "S14"
+            ]
+          },
+          {
+            "value": "AU24",
+            "fieldOrigin": "sourceBacked",
+            "evidenceState": "CROSS_CHECKED",
+            "provenanceRefs": [
+              "S14"
+            ]
+          }
+        ],
+        "optionalAUs": [],
+        "suppressingAUs": [],
+        "asymmetry": null
+      },
+      "performance": {
+        "intensityProfile": null,
+        "temporalProfile": {
+          "value": "sequence AU12 -> AU24 -> 51+54",
+          "fieldOrigin": "sourceBacked",
+          "evidenceState": "CROSS_CHECKED",
+          "provenanceRefs": [
+            "S14"
+          ]
+        },
+        "masking": null,
+        "suppression": null,
+        "exaggeration": null
+      },
+      "coordination": {
+        "gaze": {
+          "value": "gaze down",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        },
+        "blink": null,
+        "headPose": {
+          "value": "head turn (51) + down (54); smile intensity vs head pitch",
+          "fieldOrigin": "sourceBacked",
+          "evidenceState": "CROSS_CHECKED",
+          "provenanceRefs": [
+            "S14"
+          ]
+        },
+        "jaw": null,
+        "bodyAction": null
+      },
+      "context": {
+        "narrative": null,
+        "relationship": null,
+        "socialIntent": null,
+        "internalConflict": null
+      },
+      "provenance": [
+        "S14"
+      ],
+      "confidence": "MEDIUM"
+    },
+    {
+      "expressionId": "EXP-C13",
+      "name": {
+        "zh": "羞怯",
+        "en": "Shyness"
+      },
+      "tier": "HAIRUIBO_CREATIVE_PRESET",
+      "notFACSOfficial": true,
+      "semantic": {
+        "literalMeaning": "",
+        "emotionalMeaning": "shyness",
+        "socialMeaning": "",
+        "dramaticMeaning": "",
+        "origin": "HAIRUIBO_PROPOSED"
+      },
+      "facial": {
+        "primaryAUs": [
+          {
+            "value": "AU12 small",
+            "fieldOrigin": "hairuiboProposed",
+            "evidenceState": "HAIRUIBO_PROPOSED",
+            "provenanceRefs": []
+          }
+        ],
+        "optionalAUs": [],
+        "suppressingAUs": [],
+        "asymmetry": null
+      },
+      "performance": {
+        "intensityProfile": null,
+        "temporalProfile": null,
+        "masking": null,
+        "suppression": null,
+        "exaggeration": null
+      },
+      "coordination": {
+        "gaze": {
+          "value": "gaze down/away",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        },
+        "blink": null,
+        "headPose": {
+          "value": "head down (54)",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        },
+        "jaw": null,
+        "bodyAction": null
+      },
+      "context": {
+        "narrative": null,
+        "relationship": null,
+        "socialIntent": null,
+        "internalConflict": null
+      },
+      "provenance": [],
+      "confidence": "LOW-MEDIUM"
+    },
+    {
+      "expressionId": "EXP-C14",
+      "name": {
+        "zh": "疲惫",
+        "en": "Exhaustion"
+      },
+      "tier": "HAIRUIBO_CREATIVE_PRESET",
+      "notFACSOfficial": true,
+      "semantic": {
+        "literalMeaning": "",
+        "emotionalMeaning": "fatigue",
+        "socialMeaning": "",
+        "dramaticMeaning": "",
+        "origin": "HAIRUIBO_PROPOSED"
+      },
+      "facial": {
+        "primaryAUs": [
+          {
+            "value": "AU43 partial (lid lowering)",
+            "fieldOrigin": "hairuiboProposed",
+            "evidenceState": "HAIRUIBO_PROPOSED",
+            "provenanceRefs": []
+          }
+        ],
+        "optionalAUs": [],
+        "suppressingAUs": [],
+        "asymmetry": null
+      },
+      "performance": {
+        "intensityProfile": null,
+        "temporalProfile": {
+          "value": "slow blinks",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        },
+        "masking": null,
+        "suppression": null,
+        "exaggeration": null
+      },
+      "coordination": {
+        "gaze": null,
+        "blink": null,
+        "headPose": {
+          "value": "head down",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        },
+        "jaw": null,
+        "bodyAction": null
+      },
+      "context": {
+        "narrative": null,
+        "relationship": null,
+        "socialIntent": null,
+        "internalConflict": null
+      },
+      "provenance": [
+        "S14"
+      ],
+      "confidence": "LOW-MEDIUM"
+    },
+    {
+      "expressionId": "EXP-C15",
+      "name": {
+        "zh": "疼痛",
+        "en": "Pain"
+      },
+      "tier": "EVIDENCE_BACKED_BUILTIN",
+      "notFACSOfficial": true,
+      "semantic": {
+        "literalMeaning": "",
+        "emotionalMeaning": "pain",
+        "socialMeaning": "",
+        "dramaticMeaning": "",
+        "origin": "HAIRUIBO_PROPOSED"
+      },
+      "facial": {
+        "primaryAUs": [
+          {
+            "value": "AU4",
+            "fieldOrigin": "sourceBacked",
+            "evidenceState": "CROSS_CHECKED",
+            "provenanceRefs": [
+              "S41"
+            ]
+          },
+          {
+            "value": "AU6|AU7",
+            "fieldOrigin": "sourceBacked",
+            "evidenceState": "CROSS_CHECKED",
+            "provenanceRefs": [
+              "S41"
+            ]
+          },
+          {
+            "value": "AU9|AU10",
+            "fieldOrigin": "sourceBacked",
+            "evidenceState": "CROSS_CHECKED",
+            "provenanceRefs": [
+              "S41"
+            ]
+          },
+          {
+            "value": "AU43",
+            "fieldOrigin": "sourceBacked",
+            "evidenceState": "CROSS_CHECKED",
+            "provenanceRefs": [
+              "S41"
+            ]
+          }
+        ],
+        "optionalAUs": [],
+        "suppressingAUs": [],
+        "asymmetry": null
+      },
+      "performance": {
+        "intensityProfile": {
+          "value": "PSPI sum (0-16) as dataset metric",
+          "fieldOrigin": "sourceBacked",
+          "evidenceState": "DATASET_SPECIFIC",
+          "provenanceRefs": [
+            "S41"
+          ]
+        },
+        "temporalProfile": null,
+        "masking": null,
+        "suppression": null,
+        "exaggeration": null
+      },
+      "coordination": {
+        "gaze": null,
+        "blink": null,
+        "headPose": null,
+        "jaw": null,
+        "bodyAction": null
+      },
+      "context": {
+        "narrative": null,
+        "relationship": null,
+        "socialIntent": null,
+        "internalConflict": null
+      },
+      "provenance": [
+        "S41"
+      ],
+      "confidence": "MEDIUM"
+    },
+    {
+      "expressionId": "EXP-C16",
+      "name": {
+        "zh": "紧张",
+        "en": "Nervousness"
+      },
+      "tier": "HAIRUIBO_CREATIVE_PRESET",
+      "notFACSOfficial": true,
+      "semantic": {
+        "literalMeaning": "",
+        "emotionalMeaning": "anxiety",
+        "socialMeaning": "",
+        "dramaticMeaning": "",
+        "origin": "HAIRUIBO_PROPOSED"
+      },
+      "facial": {
+        "primaryAUs": [
+          {
+            "value": "AU20",
+            "fieldOrigin": "hairuiboProposed",
+            "evidenceState": "HAIRUIBO_PROPOSED",
+            "provenanceRefs": [
+              "S43"
+            ]
+          }
+        ],
+        "optionalAUs": [
+          {
+            "value": "AU24",
+            "fieldOrigin": "hairuiboProposed",
+            "evidenceState": "HAIRUIBO_PROPOSED",
+            "provenanceRefs": []
+          }
+        ],
+        "suppressingAUs": [],
+        "asymmetry": null
+      },
+      "performance": {
+        "intensityProfile": null,
+        "temporalProfile": null,
+        "masking": null,
+        "suppression": null,
+        "exaggeration": null
+      },
+      "coordination": {
+        "gaze": null,
+        "blink": {
+          "value": "elevated blink rate",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": [
+            "S40"
+          ]
+        },
+        "headPose": null,
+        "jaw": null,
+        "bodyAction": null
+      },
+      "context": {
+        "narrative": null,
+        "relationship": null,
+        "socialIntent": null,
+        "internalConflict": null
+      },
+      "provenance": [
+        "S43",
+        "S40"
+      ],
+      "confidence": "LOW-MEDIUM"
+    },
+    {
+      "expressionId": "EXP-C17",
+      "name": {
+        "zh": "释然",
+        "en": "Relief"
+      },
+      "tier": "HAIRUIBO_CREATIVE_PRESET",
+      "notFACSOfficial": true,
+      "semantic": {
+        "literalMeaning": "",
+        "emotionalMeaning": "relief",
+        "socialMeaning": "",
+        "dramaticMeaning": "",
+        "origin": "HAIRUIBO_PROPOSED"
+      },
+      "facial": {
+        "primaryAUs": [
+          {
+            "value": "AU43 brief",
+            "fieldOrigin": "hairuiboProposed",
+            "evidenceState": "HAIRUIBO_PROPOSED",
+            "provenanceRefs": []
+          }
+        ],
+        "optionalAUs": [
+          {
+            "value": "AU12 slight",
+            "fieldOrigin": "hairuiboProposed",
+            "evidenceState": "HAIRUIBO_PROPOSED",
+            "provenanceRefs": []
+          }
+        ],
+        "suppressingAUs": [],
+        "asymmetry": null
+      },
+      "performance": {
+        "intensityProfile": null,
+        "temporalProfile": {
+          "value": "release of held tension; exhale (non-FACS)",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        },
+        "masking": null,
+        "suppression": null,
+        "exaggeration": null
+      },
+      "coordination": {
+        "gaze": null,
+        "blink": null,
+        "headPose": {
+          "value": "head drops slightly",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        },
+        "jaw": null,
+        "bodyAction": {
+          "value": "shoulders drop",
+          "fieldOrigin": "hairuiboProposed",
+          "evidenceState": "HAIRUIBO_PROPOSED",
+          "provenanceRefs": []
+        }
+      },
+      "context": {
+        "narrative": null,
+        "relationship": null,
+        "socialIntent": null,
+        "internalConflict": null
+      },
+      "provenance": [],
+      "confidence": "LOW-MEDIUM"
+    }
+  ]
+}

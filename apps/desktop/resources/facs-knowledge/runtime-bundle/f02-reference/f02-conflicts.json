@@ -1,0 +1,124 @@
+{
+  "packVersion": "PACK-v001",
+  "generatedFrom": [
+    "graduation-gate-v001",
+    "research-v005"
+  ],
+  "description": "9 F02 mapping conflicts; NOT adjudicated.",
+  "rule": "Consumers use Hairuibo-normalized knowledge only; external sources live only in provenance/license/evidence.",
+  "count": 9,
+  "conflicts": [
+    {
+      "mappingConflictId": "C-K01",
+      "auCode": "AU24",
+      "sourceA": "S44 Py-Feat region map",
+      "sourceB": "canonical v002 muscle facts",
+      "targetA": "orbicularis_oris region -> AU24 only",
+      "targetB": "orbicularis oris also underlies AU8/22/23/28",
+      "requiresFormalHead": true,
+      "requiresCalibration": true,
+      "blocksF02Production": true,
+      "adjudicated": false
+    },
+    {
+      "mappingConflictId": "C-K02",
+      "auCode": "AU38/AU39",
+      "sourceA": "S44",
+      "sourceB": "S11",
+      "targetA": "nasalis region -> AU38 only",
+      "targetB": "AU39 also nasalis",
+      "requiresFormalHead": true,
+      "requiresCalibration": true,
+      "blocksF02Production": true,
+      "adjudicated": false
+    },
+    {
+      "mappingConflictId": "C-K03",
+      "auCode": "AU26/AU31",
+      "sourceA": "S44",
+      "sourceB": "canonical v002",
+      "targetA": "masseter region -> AU26",
+      "targetB": "AU26 involves relaxation of temporalis/pterygoid; AU31 masseter unverified",
+      "requiresFormalHead": true,
+      "requiresCalibration": true,
+      "blocksF02Production": true,
+      "adjudicated": false
+    },
+    {
+      "mappingConflictId": "C-K10",
+      "auCode": "AU25/AU26/AU27",
+      "sourceA": "S29 ICT",
+      "sourceB": "FACS 2002 (S14)",
+      "targetA": "AU27 -> jawOpen; no AU25/AU26 target",
+      "targetB": "26 jaw drop vs 27 mouth stretch are distinct",
+      "requiresFormalHead": true,
+      "requiresCalibration": true,
+      "blocksF02Production": true,
+      "adjudicated": false
+    },
+    {
+      "mappingConflictId": "C-K11",
+      "auCode": "AU10/AU11",
+      "sourceA": "S29 ICT",
+      "sourceB": "S45 Py-Feat",
+      "targetA": "AU10 -> mouthShrugUpper; AU11 -> mouthUpperUp",
+      "targetB": "AU10 -> mouthUpperUp",
+      "requiresFormalHead": true,
+      "requiresCalibration": true,
+      "blocksF02Production": true,
+      "adjudicated": false
+    },
+    {
+      "mappingConflictId": "C-M01",
+      "auCode": "AU26/AU27",
+      "sourceA": "S29 ICT",
+      "sourceB": "S45 Py-Feat",
+      "targetA": "jawOpen = AU27",
+      "targetB": "jawOpen = AU26",
+      "requiresFormalHead": true,
+      "requiresCalibration": true,
+      "blocksF02Production": true,
+      "adjudicated": false
+    },
+    {
+      "mappingConflictId": "C-M02",
+      "auCode": "AU10/AU11",
+      "sourceA": "S29 ICT",
+      "sourceB": "S45 Py-Feat",
+      "targetA": "mouthUpperUp = AU11",
+      "targetB": "mouthUpperUp = AU10",
+      "requiresFormalHead": true,
+      "requiresCalibration": true,
+      "blocksF02Production": true,
+      "adjudicated": false
+    },
+    {
+      "mappingConflictId": "C-M03",
+      "auCode": "AU10/AU17",
+      "sourceA": "S29 ICT",
+      "sourceB": "S45 Py-Feat",
+      "targetA": "mouthShrugUpper = AU10",
+      "targetB": "mouthShrugUpper = AU17",
+      "requiresFormalHead": true,
+      "requiresCalibration": true,
+      "blocksF02Production": true,
+      "adjudicated": false
+    },
+    {
+      "mappingConflictId": "C-M04",
+      "auCode": "AD33/AD34",
+      "sourceA": "S29 ICT",
+      "sourceB": "S45 Py-Feat",
+      "targetA": "cheekPuff = AU33 (2002 AD33 Blow)",
+      "targetB": "cheekPuff = AD34 Puff",
+      "requiresFormalHead": true,
+      "requiresCalibration": true,
+      "blocksF02Production": true,
+      "adjudicated": false
+    }
+  ],
+  "nonBlockingNamingVariant": {
+    "id": "C-M05",
+    "note": "browInnerUp split vs single; naming only"
+  }
+}

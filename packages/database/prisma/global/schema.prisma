@@ -1,0 +1,26 @@
+// Global Database Schema
+// Global business data: characters, prompts, assets, etc.
+// Database file: database.db
+// NOTE: Business entity tables are NOT defined here (M08+).
+// This schema only contains infrastructure tables for M02.
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/global"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./database.db"
+}
+
+// ---- Schema Version Tracking ----
+
+model SchemaVersion {
+  id           String   @id
+  schemaName   String   @unique
+  version      Int
+  appliedAt    DateTime @default(now())
+
+  @@map("t_schema_version")
+}

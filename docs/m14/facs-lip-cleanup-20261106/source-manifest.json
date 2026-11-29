@@ -1,0 +1,57 @@
+[
+  {
+    "file": "apps/desktop/src/renderer/facs/facial-deformation.ts",
+    "before_text_sha256": "b764177a19a0a700461794bc759a7762f3ad27d498ac9e3fa6977a3fbb220b82",
+    "after_text_sha256": "8e24392fb0c83e8c317ecff159879384d19c64eafb254619888d8d86cef37be5"
+  },
+  {
+    "file": "apps/desktop/src/renderer/facs/facial-deformation.test.ts",
+    "before_text_sha256": "27d2964d44778c74448ec85f0ca3b9430681216f7ba8ee5aa18b8df5f130492a",
+    "after_text_sha256": "75ef0cce70ef7e70359b3f215cedbe3194d568aafa13b678f5a79abe5e680fba"
+  },
+  {
+    "file": "apps/desktop/src/renderer/facs/portrait-materials.ts",
+    "before_text_sha256": "e602324f90fdcfd78f590e7376c9991894f787b16a7d94a29ef3835be78f268c",
+    "after_text_sha256": "376a95bc79defaaf489a90cf63662caf4ebf6870f546888dbed2ddf2a2a4f706"
+  },
+  {
+    "file": "apps/desktop/src/renderer/facs/portrait-materials.test.ts",
+    "before_text_sha256": "6582b1172d4696801a92dff1b991d2b0001b9b79218852b73c0cc5e6af8bf1e5",
+    "after_text_sha256": "67cf03f66596a78d1e77d596046ade283b13e49f91b8eb87c4289b4ab320fdca"
+  },
+  {
+    "file": "apps/desktop/src/renderer/facs/oral-cavity-shader.ts",
+    "before_text_sha256": "151cad3d3ac25da6848bcaab63d8c62cf07fa60ce39a515e184ccedafcca7e88",
+    "after_text_sha256": "d8927f8c6c523393f8eae14b37e40aeabbce64195d9c90a41dd0d0c51c3b0845"
+  },
+  {
+    "file": "apps/desktop/src/renderer/facs/lip-surface.ts",
+    "before_text_sha256": null,
+    "after_text_sha256": "400ff21ffed69f6f5977f2fefb62b5cc057fb71d67398d1e2698f30a19284499"
+  },
+  {
+    "file": "apps/desktop/src/renderer/facs/lip-surface.test.ts",
+    "before_text_sha256": null,
+    "after_text_sha256": "dc97c3404e059d40da626a384d1a02afbdb78c48ddad6fcabfbf8f3cc3714714"
+  },
+  {
+    "file": "apps/desktop/src/renderer/facs/lip-surface.integration.test.ts",
+    "before_text_sha256": null,
+    "after_text_sha256": "b3025afa14d300f29e1c9dfc2c635d644f3a0ba825ef6fe26b415e4d98aef144"
+  },
+  {
+    "file": "scripts/facs/metahuman/capture-candidate-review.mjs",
+    "before_text_sha256": "05d19de92bdbb7e3e49cc14d6cca538a70071d0924612df5294a5b4df7ed2e6a",
+    "after_text_sha256": "7d8b92c36fa94c3437757d5f519fe4815056b5010db3c14714b78defac1b3a95"
+  },
+  {
+    "file": "scripts/facs/metahuman/verify-anatomy-matrix.mjs",
+    "before_text_sha256": "3b78f0d44ae8472aacc409d71c34419f751af90a727fc418ec8484e397b2c990",
+    "after_text_sha256": "081f401e7d04ecfbcec0a4af152dd81399c6aa23aeba70c99c483338ca6a2e46"
+  },
+  {
+    "file": "scripts/facs/metahuman/compose-lip-cleanup-review.ps1",
+    "before_text_sha256": null,
+    "after_text_sha256": "97ea359baca6888d19b042a8510095765718206c08448e04b1573edf3a236d09"
+  }
+]

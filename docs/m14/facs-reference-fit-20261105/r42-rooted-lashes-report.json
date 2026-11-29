@@ -1,0 +1,11 @@
+{
+  "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r41\\MH_Photo_Skin.blend",
+  "source_sha256": "901fcf817405f3d8b3c6eab39f24a010175304a8c37c8441ac7a97a1ed6b3eb8",
+  "source_unchanged": true,
+  "head_poses_unchanged": true,
+  "lash_count": 310,
+  "lash_vertices": 4650,
+  "lash_targets": 31,
+  "attachment": "Linear interpolation of mapped eyelid vertices; each follower pose receives the matching head-pose root displacement",
+  "status": "candidate; verify neutral, closed lids and raised lids"
+}

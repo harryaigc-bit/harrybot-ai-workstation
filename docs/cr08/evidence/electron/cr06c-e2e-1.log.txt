@@ -1,0 +1,30 @@
+PASS actual app window, sandboxed Preload, no raw IPC / Node
+PASS application CSP meta (unchanged)
+PASS test data through the official services (3 projects: empty E, other C with a map and a place, main A with 3 TerrainVersions, GLB terrain, empty map)
+PASS Main capability via the real renderer-load handler: view3d=READY, terrainEditing3d=NOT_IMPLEMENTED
+PASS real WorldMap page (public, no developer flag, Main READY): 2D mode first, switch visible, no chunk, no WebGL context
+PASS tabs pattern in the real app: keyboard (ArrowRight) switches to 3D and moves focus
+PASS 3D mode: lazy chunk, exact TerrainVersion + pinned AssetVersion bytes -> non-flat terrain; fixed rows 40/32 px
+PASS version selector lists current + older versions with explicit badges
+PASS historical restored, then back to live pixel-identical; layout unchanged
+PASS legacy version: banner + stale chip; canvas pixel-identical and layout unchanged; popover opens/closes by keyboard
+PASS loading with a picture: strip text only, canvas unchanged and layout stable
+PASS back to 2D: graphics ownership is zero, 2D draft untouched
+PASS re-enter 3D: exactly one valid renderer / canvas
+PASS navigate away from WorldMap disposes graphics; return starts in 2D
+PASS MODEL-only terrain is information, not an error
+PASS window widths 1366/1100/960/800: toolbar 40 px, strip 32 px, no overlap, no clipping at ≥ 960
+PASS unreadable session: "正在确认项目会话…", real wheel input held back (canvas pixel-identical at every check), fail-closed after three checks, no protected read, layout unchanged
+PASS session readable again: the preview resumes and real wheel input zooms
+PASS a session check that cannot answer: 12 real wheels reach no control and leave the picture unchanged (0 pixels differ by more than 2 levels); after the answer input flows again (zoom changes the picture)
+PASS 10 consecutive real context losses/restores: overlay each time, identical redraw each time, no refetch, layout stable
+PASS context never restored: after the timeout "重新创建" is offered (no automatic renderer); the click builds exactly one new renderer that draws the identical terrain
+PASS project A -> C with a pending request: the host detected it by itself, the page re-synced once through its store, asked Main again, started in 2D and shows ONLY C (maps, places); nothing of A remains; the old reply never populated C; explicit 3D entry shows the empty-map state
+PASS project closed: the preview closes, the page shows the project gate, no old map data
+PASS reopening A from the gate (real UI click): maps are A's own, the 3D preview resumes
+PASS project A -> empty project E: the page shows an empty project and none of A's maps, places or terrain
+PASS returning to A (navigate away and back): the preview works with a fresh session
+PASS same project, new session: detected by the host, one page re-sync, the preview draws again
+PASS read-only project: the preview works (reads only)
+PASS final: no CSP violation, no network request, no console/page error, graphics ownership zero in 2D
+PASS

@@ -1,0 +1,742 @@
+{
+  "numTotalTestSuites": 10,
+  "numPassedTestSuites": 10,
+  "numFailedTestSuites": 0,
+  "numPendingTestSuites": 0,
+  "numTotalTests": 74,
+  "numPassedTests": 74,
+  "numFailedTests": 0,
+  "numPendingTests": 0,
+  "numTodoTests": 0,
+  "snapshot": {
+    "added": 0,
+    "failure": false,
+    "filesAdded": 0,
+    "filesRemoved": 0,
+    "filesRemovedList": [],
+    "filesUnmatched": 0,
+    "filesUpdated": 0,
+    "matched": 0,
+    "total": 0,
+    "unchecked": 0,
+    "uncheckedKeysByFile": [],
+    "unmatched": 0,
+    "updated": 0,
+    "didUpdate": false
+  },
+  "startTime": 1793944196944,
+  "success": true,
+  "testResults": [
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": ["anatomical reconstruction acceptance"],
+          "fullName": "anatomical reconstruction acceptance maps tension once and resolves antagonists without changing authored input",
+          "status": "passed",
+          "title": "maps tension once and resolves antagonists without changing authored input",
+          "duration": 1.4105000000000132,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["anatomical reconstruction acceptance"],
+          "fullName": "anatomical reconstruction acceptance has a 12 degree hinge, rigid mandible core and a 42 percent commissure",
+          "status": "passed",
+          "title": "has a 12 degree hinge, rigid mandible core and a 42 percent commissure",
+          "duration": 0.3632999999999811,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["anatomical reconstruction acceptance"],
+          "fullName": "anatomical reconstruction acceptance uses corner angles instead of triangle areas for smooth vertex normals",
+          "status": "passed",
+          "title": "uses corner angles instead of triangle areas for smooth vertex normals",
+          "duration": 0.6299999999999955,
+          "failureMessages": [],
+          "meta": {}
+        }
+      ],
+      "startTime": 1793944197402,
+      "endTime": 1793944197404.63,
+      "status": "passed",
+      "message": "",
+      "name": "D:/hairuibo-worktrees/hairuibo-m14-merge-batch-20261026/apps/desktop/src/renderer/facs/facial-anatomy.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": ["jaw arcs and actual posed normals"],
+          "fullName": "jaw arcs and actual posed normals cuts only internal crossing faces and preserves source topology and material groups",
+          "status": "passed",
+          "title": "cuts only internal crossing faces and preserves source topology and material groups",
+          "duration": 1.956200000000024,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["jaw arcs and actual posed normals"],
+          "fullName": "jaw arcs and actual posed normals fits neutral dents without modifying source data or separating UV duplicates",
+          "status": "passed",
+          "title": "fits neutral dents without modifying source data or separating UV duplicates",
+          "duration": 3.6814999999999714,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["jaw arcs and actual posed normals"],
+          "fullName": "jaw arcs and actual posed normals keeps exterior chin out of cavity darkening and reduces underside travel",
+          "status": "passed",
+          "title": "keeps exterior chin out of cavity darkening and reduces underside travel",
+          "duration": 0.30049999999999955,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["jaw arcs and actual posed normals"],
+          "fullName": "jaw arcs and actual posed normals preserves TMJ radius at every intermediate weight, with posterior/inferior travel",
+          "status": "passed",
+          "title": "preserves TMJ radius at every intermediate weight, with posterior/inferior travel",
+          "duration": 0.7416999999999803,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["jaw arcs and actual posed normals"],
+          "fullName": "jaw arcs and actual posed normals replaces the old jaw translation exactly once, recomputes posed normals, and resets without drift",
+          "status": "passed",
+          "title": "replaces the old jaw translation exactly once, recomputes posed normals, and resets without drift",
+          "duration": 3.149000000000001,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["jaw arcs and actual posed normals"],
+          "fullName": "jaw arcs and actual posed normals limits posterior travel to 12% of vertical opening at all partial and full intensities",
+          "status": "passed",
+          "title": "limits posterior travel to 12% of vertical opening at all partial and full intensities",
+          "duration": 0.6773999999999774,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["jaw arcs and actual posed normals"],
+          "fullName": "jaw arcs and actual posed normals feathers across the entire mandibular width and closes both lip rims at a shared corner",
+          "status": "passed",
+          "title": "feathers across the entire mandibular width and closes both lip rims at a shared corner",
+          "duration": 2.1709000000000174,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["jaw arcs and actual posed normals"],
+          "fullName": "jaw arcs and actual posed normals keeps actual lip corners zipped throughout opening and preserves a tapered aperture",
+          "status": "passed",
+          "title": "keeps actual lip corners zipped throughout opening and preserves a tapered aperture",
+          "duration": 1.9061000000000377,
+          "failureMessages": [],
+          "meta": {}
+        }
+      ],
+      "startTime": 1793944197404,
+      "endTime": 1793944197417.906,
+      "status": "passed",
+      "message": "",
+      "name": "D:/hairuibo-worktrees/hairuibo-m14-merge-batch-20261026/apps/desktop/src/renderer/facs/facial-deformation.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": ["physiological response without editing canonical input"],
+          "fullName": "physiological response without editing canonical input defaults to natural smile/eye coupling and deterministic 6% micro-asymmetry",
+          "status": "passed",
+          "title": "defaults to natural smile/eye coupling and deterministic 6% micro-asymmetry",
+          "duration": 1.5247000000000241,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["physiological response without editing canonical input"],
+          "fullName": "physiological response without editing canonical input starts continuously after 30%, respects muted/explicit zero and keeps unilateral intent",
+          "status": "passed",
+          "title": "starts continuously after 30%, respects muted/explicit zero and keeps unilateral intent",
+          "duration": 0.4638999999999953,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["physiological response without editing canonical input"],
+          "fullName": "physiological response without editing canonical input disables secondary coupling while preserving mandatory tension mapping",
+          "status": "passed",
+          "title": "disables secondary coupling while preserving mandatory tension mapping",
+          "duration": 0.15619999999998413,
+          "failureMessages": [],
+          "meta": {}
+        }
+      ],
+      "startTime": 1793944197698,
+      "endTime": 1793944197701.1562,
+      "status": "passed",
+      "message": "",
+      "name": "D:/hairuibo-worktrees/hairuibo-m14-merge-batch-20261026/apps/desktop/src/renderer/facs/facial-response.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime seats upper incisors 1.8 mm below the actual central upper rim",
+          "status": "passed",
+          "title": "seats upper incisors 1.8 mm below the actual central upper rim",
+          "duration": 348.6650999999997,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime keeps the bone core rigid under combined muscles and AU25 out of the chin",
+          "status": "passed",
+          "title": "keeps the bone core rigid under combined muscles and AU25 out of the chin",
+          "duration": 244.09310000000005,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime opens the internal seam into a nondegenerate deep cavity and removes the lining on unload",
+          "status": "passed",
+          "title": "opens the internal seam into a nondegenerate deep cavity and removes the lining on unload",
+          "duration": 92.31619999999975,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime separates actual upper/lower mucosa and restores the repaired neutral without drift",
+          "status": "passed",
+          "title": "separates actual upper/lower mucosa and restores the repaired neutral without drift",
+          "duration": 479.56590000000006,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime limits relaxed jaw drop and soft-tissue strain while keeping neck and flank triangles oriented",
+          "status": "passed",
+          "title": "limits relaxed jaw drop and soft-tissue strain while keeping neck and flank triangles oriented",
+          "duration": 189.46119999999974,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime moves real lower teeth rigidly with compensated TMJ travel while retaining fixed upper teeth",
+          "status": "passed",
+          "title": "moves real lower teeth rigidly with compensated TMJ travel while retaining fixed upper teeth",
+          "duration": 177.1859000000004,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime uses effective secondary weights on the actual mesh without changing saved input, with mute precedence",
+          "status": "passed",
+          "title": "uses effective secondary weights on the actual mesh without changing saved input, with mute precedence",
+          "duration": 211.26120000000083,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime loads short hair geometry with the appropriate material and no facial morph bindings",
+          "status": "passed",
+          "title": "loads short hair geometry with the appropriate material and no facial morph bindings",
+          "duration": 86.59259999999995,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime moves the eyebrow cards with the brow skin",
+          "status": "passed",
+          "title": "moves the eyebrow cards with the brow skin",
+          "duration": 101.84870000000046,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime retains subdued oral highlights through GLB export and the actual Three loader",
+          "status": "passed",
+          "title": "retains subdued oral highlights through GLB export and the actual Three loader",
+          "duration": 72.14909999999963,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime loads a smooth optical surface from the exported eye material",
+          "status": "passed",
+          "title": "loads a smooth optical surface from the exported eye material",
+          "duration": 76.63339999999971,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime keeps the skin colour and normal maps on the same finite UV coordinates",
+          "status": "passed",
+          "title": "keeps the skin colour and normal maps on the same finite UV coordinates",
+          "duration": 206.91499999999996,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime ships real oral occlusion in the vertex color channel used by Three",
+          "status": "passed",
+          "title": "ships real oral occlusion in the vertex color channel used by Three",
+          "duration": 72.9992000000002,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime parts either lip side consistently without the inherited right-side deformation",
+          "status": "passed",
+          "title": "parts either lip side consistently without the inherited right-side deformation",
+          "duration": 102.44200000000001,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime keeps lip pressing out of the outer cheek instead of extending the seal across it",
+          "status": "passed",
+          "title": "keeps lip pressing out of the outer cheek instead of extending the seal across it",
+          "duration": 107.7532999999994,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime ships centered eye pivots aligned to world axes and keeps eye centers fixed throughout gaze and reset",
+          "status": "passed",
+          "title": "ships centered eye pivots aligned to world axes and keeps eye centers fixed throughout gaze and reset",
+          "duration": 255.8184000000001,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime rotates only centered eye pivots, keeps eye centers fixed and restores neutral transforms",
+          "status": "passed",
+          "title": "rotates only centered eye pivots, keeps eye centers fixed and restores neutral transforms",
+          "duration": 420.58500000000004,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime never rotates head-origin eyeball meshes when centered pivots are unavailable",
+          "status": "passed",
+          "title": "never rotates head-origin eyeball meshes when centered pivots are unavailable",
+          "duration": 200.51699999999983,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime rejects invalid gaze intensity before changing morph state",
+          "status": "passed",
+          "title": "rejects invalid gaze intensity before changing morph state",
+          "duration": 98.66529999999966,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime previews lips PRESSED preserving authored AU24 and applying tension only to the rendered weights",
+          "status": "passed",
+          "title": "previews lips PRESSED preserving authored AU24 and applying tension only to the rendered weights",
+          "duration": 103.55330000000049,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime previews lips PARTED preserving authored AU25 and applying tension only to the rendered weights",
+          "status": "passed",
+          "title": "previews lips PARTED preserving authored AU25 and applying tension only to the rendered weights",
+          "duration": 97.96150000000034,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime previews lips PURSED preserving authored AU18 and applying tension only to the rendered weights",
+          "status": "passed",
+          "title": "previews lips PURSED preserving authored AU18 and applying tension only to the rendered weights",
+          "duration": 104.25849999999991,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime previews lips SMILING preserving authored AU12 and applying tension only to the rendered weights",
+          "status": "passed",
+          "title": "previews lips SMILING preserving authored AU12 and applying tension only to the rendered weights",
+          "duration": 98.67190000000028,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime previews jaw TIGHT preserving authored AU31 and applying tension only to the rendered weights",
+          "status": "passed",
+          "title": "previews jaw TIGHT preserving authored AU31 and applying tension only to the rendered weights",
+          "duration": 98.8095000000003,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime previews jaw DROPPED preserving authored AU26 and applying tension only to the rendered weights",
+          "status": "passed",
+          "title": "previews jaw DROPPED preserving authored AU26 and applying tension only to the rendered weights",
+          "duration": 112.6846000000005,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime keeps explicit zero and asymmetric AU values ahead of performance fallbacks",
+          "status": "passed",
+          "title": "keeps explicit zero and asymmetric AU values ahead of performance fallbacks",
+          "duration": 106.8148000000001,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime defaults mapped performance intensity to half and clears it with neutral metadata",
+          "status": "passed",
+          "title": "defaults mapped performance intensity to half and clears it with neutral metadata",
+          "duration": 128.30109999999968,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime does not reactivate a muted AU through performance metadata",
+          "status": "passed",
+          "title": "does not reactivate a muted AU through performance metadata",
+          "duration": 99.61130000000048,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime keeps descriptive states and blink frequency from inventing a static pose",
+          "status": "passed",
+          "title": "keeps descriptive states and blink frequency from inventing a static pose",
+          "duration": 111.26130000000012,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime rejects invalid performance intensity atomically: NaN",
+          "status": "passed",
+          "title": "rejects invalid performance intensity atomically: NaN",
+          "duration": 103.75470000000041,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime rejects invalid performance intensity atomically: Infinity",
+          "status": "passed",
+          "title": "rejects invalid performance intensity atomically: Infinity",
+          "duration": 97.51239999999962,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime rejects invalid performance intensity atomically: -0.1",
+          "status": "passed",
+          "title": "rejects invalid performance intensity atomically: -0.1",
+          "duration": 99.30179999999928,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime rejects invalid performance intensity atomically: 1.1",
+          "status": "passed",
+          "title": "rejects invalid performance intensity atomically: 1.1",
+          "duration": 100.1900999999998,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime notifies controls of external expression updates and releases subscriptions",
+          "status": "passed",
+          "title": "notifies controls of external expression updates and releases subscriptions",
+          "duration": 131.14810000000034,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime independent side geometry and correctives stay continuous through equal intensities",
+          "status": "passed",
+          "title": "independent side geometry and correctives stay continuous through equal intensities",
+          "duration": 4575.551600000001,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime discovers 132 unique head targets, follower bindings, all 31 AUs and 46 hidden correctives",
+          "status": "passed",
+          "title": "discovers 132 unique head targets, follower bindings, all 31 AUs and 46 hidden correctives",
+          "duration": 76.1247999999996,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime drives independent eyes and continuous correctives at 0",
+          "status": "passed",
+          "title": "drives independent eyes and continuous correctives at 0",
+          "duration": 291.5731999999989,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime drives independent eyes and continuous correctives at 0.25",
+          "status": "passed",
+          "title": "drives independent eyes and continuous correctives at 0.25",
+          "duration": 286.03189999999995,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime drives independent eyes and continuous correctives at 0.5",
+          "status": "passed",
+          "title": "drives independent eyes and continuous correctives at 0.5",
+          "duration": 286.8603000000003,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime drives independent eyes and continuous correctives at 0.6",
+          "status": "passed",
+          "title": "drives independent eyes and continuous correctives at 0.6",
+          "duration": 278.34729999999945,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime drives independent eyes and continuous correctives at 0.7",
+          "status": "passed",
+          "title": "drives independent eyes and continuous correctives at 0.7",
+          "duration": 287.67229999999836,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime drives independent eyes and continuous correctives at 0.75",
+          "status": "passed",
+          "title": "drives independent eyes and continuous correctives at 0.75",
+          "duration": 276.2305000000015,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime drives independent eyes and continuous correctives at 0.8",
+          "status": "passed",
+          "title": "drives independent eyes and continuous correctives at 0.8",
+          "duration": 303.4364000000005,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime drives independent eyes and continuous correctives at 0.9",
+          "status": "passed",
+          "title": "drives independent eyes and continuous correctives at 0.9",
+          "duration": 290.97669999999925,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime drives independent eyes and continuous correctives at 1",
+          "status": "passed",
+          "title": "drives independent eyes and continuous correctives at 1",
+          "duration": 281.3027000000002,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime all 31 AUs reach real targets with correct sides and reset",
+          "status": "passed",
+          "title": "all 31 AUs reach real targets with correct sides and reset",
+          "duration": 2120.2487999999994,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime composes eyes, brow, cheek, nose, mouth and asymmetric AUs without state loss or B+L/R doubling",
+          "status": "passed",
+          "title": "composes eyes, brow, cheek, nose, mouth and asymmetric AUs without state loss or B+L/R doubling",
+          "duration": 277.9454000000005,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime automatically drives every production corrective with continuous product weights",
+          "status": "passed",
+          "title": "automatically drives every production corrective with continuous product weights",
+          "duration": 4254.803400000001,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime shared eye AUs combine by maximum rather than adding and reset is idempotent",
+          "status": "passed",
+          "title": "shared eye AUs combine by maximum rather than adding and reset is idempotent",
+          "duration": 205.41409999999814,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime rejects invalid values atomically: NaN",
+          "status": "passed",
+          "title": "rejects invalid values atomically: NaN",
+          "duration": 93.80589999999938,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime rejects invalid values atomically: Infinity",
+          "status": "passed",
+          "title": "rejects invalid values atomically: Infinity",
+          "duration": 99.30749999999898,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime rejects invalid values atomically: -1",
+          "status": "passed",
+          "title": "rejects invalid values atomically: -1",
+          "duration": 104.49189999999726,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime rejects invalid values atomically: 1.1",
+          "status": "passed",
+          "title": "rejects invalid values atomically: 1.1",
+          "duration": 103.30329999999958,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime rejects unknown AUs, direct corrective writes, bilateral wink and unloaded calls",
+          "status": "passed",
+          "title": "rejects unknown AUs, direct corrective writes, bilateral wink and unloaded calls",
+          "duration": 77.96550000000207,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime rejects incomplete mapping and missing or unknown morphs before attaching",
+          "status": "passed",
+          "title": "rejects incomplete mapping and missing or unknown morphs before attaching",
+          "duration": 76.3573000000033,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime detects missing targets, unknown targets, duplicate indices and duplicate exported names",
+          "status": "passed",
+          "title": "detects missing targets, unknown targets, duplicate indices and duplicate exported names",
+          "duration": 76.77209999999832,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["CF02 actual GLB morph runtime"],
+          "fullName": "CF02 actual GLB morph runtime expression driver applies atomically and keeps independently sided entries",
+          "status": "passed",
+          "title": "expression driver applies atomically and keeps independently sided entries",
+          "duration": 104.0673999999999,
+          "failureMessages": [],
+          "meta": {}
+        }
+      ],
+      "startTime": 1793944200218,
+      "endTime": 1793944220186.0674,
+      "status": "passed",
+      "message": "",
+      "name": "D:/hairuibo-worktrees/hairuibo-m14-merge-batch-20261026/apps/desktop/src/renderer/facs/facs-runtime-controller.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": ["portrait skin and oral material separation"],
+          "fullName": "portrait skin and oral material separation removes baked chin dirt only from exterior skin and preserves immutable source colors",
+          "status": "passed",
+          "title": "removes baked chin dirt only from exterior skin and preserves immutable source colors",
+          "duration": 8.075500000000034,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["portrait skin and oral material separation"],
+          "fullName": "portrait skin and oral material separation occludes forward lower gums and tongue without darkening the fixed upper incisors",
+          "status": "passed",
+          "title": "occludes forward lower gums and tongue without darkening the fixed upper incisors",
+          "duration": 3.3473000000000184,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["portrait skin and oral material separation"],
+          "fullName": "portrait skin and oral material separation keeps front incisors bright, gives deep oral surfaces full attenuation, and leaves only the lip strip wet",
+          "status": "passed",
+          "title": "keeps front incisors bright, gives deep oral surfaces full attenuation, and leaves only the lip strip wet",
+          "duration": 4.239900000000034,
+          "failureMessages": [],
+          "meta": {}
+        }
+      ],
+      "startTime": 1793944197401,
+      "endTime": 1793944197416.24,
+      "status": "passed",
+      "message": "",
+      "name": "D:/hairuibo-worktrees/hairuibo-m14-merge-batch-20261026/apps/desktop/src/renderer/facs/portrait-materials.test.ts"
+    }
+  ]
+}

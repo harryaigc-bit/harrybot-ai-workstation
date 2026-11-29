@@ -1,0 +1,113 @@
+{
+  "elapsedSeconds": 56,
+  "status": "ready",
+  "imagesBefore": 1,
+  "imagesAfter": 1,
+  "messages": [
+    {
+      "id": "6a7e1395-6c54-4496-82c9-bfc4b5fe40e6",
+      "role": "user",
+      "text": "只处理当前角色已经保存的四视图总图，不要调用image_gen，禁止重新生图。读取当前角色与TURNAROUND总图，用process_character_sheet从同一张图裁切四片并专用超分，不进行额外修图。然后用完全相同的参数再调用一次process_character_sheet验证重试幂等。总图资产必须保留原ID。只有upscale.status=complete才说超分完成，报告真实结果。"
+    },
+    {
+      "id": "msg_051a2be3a029ea4f016af868ee9a4087d0ac7fa38c958a71a9",
+      "role": "assistant",
+      "text": "我会重新读取当前角色和 TURNAROUND 总图，再用完全相同的参数调用两次 process_character_sheet，核对超分状态、四张裁片 ID 和总图原 ID。全程不生图、不额外修图。"
+    },
+    {
+      "id": "0f4324d1-5c2d-41b4-840a-953f7caab1c0",
+      "role": "activity",
+      "text": "正在读取项目与角色"
+    },
+    {
+      "id": "72ddc0a4-da53-4883-bb19-41636bd92720",
+      "role": "activity",
+      "text": "读取项目与角色完成"
+    },
+    {
+      "id": "e82a8e79-2067-47c5-a5c1-c503c91f9f1a",
+      "role": "activity",
+      "text": "正在读取角色参考图"
+    },
+    {
+      "id": "3ccb1f6c-8c28-4edd-8195-ff75bcf6b036",
+      "role": "activity",
+      "text": "读取角色参考图完成"
+    },
+    {
+      "id": "7a08fccf-f410-4ad8-b775-71aa1ccf9253",
+      "role": "activity",
+      "text": "正在裁切与超分已有总图"
+    },
+    {
+      "id": "cedf1c5b-a676-41fa-85ae-ac906158e5c2",
+      "role": "activity",
+      "text": "裁切与超分已有总图完成"
+    },
+    {
+      "id": "41780bd8-2264-41e9-bf4b-e6647f034984",
+      "role": "activity",
+      "text": "正在裁切与超分已有总图"
+    },
+    {
+      "id": "4b9206de-2971-4dfe-9e7b-5e04b76af518",
+      "role": "activity",
+      "text": "裁切与超分已有总图完成"
+    },
+    {
+      "id": "msg_051a2be3a029ea4f016af869184ea087d09387abf91af8f710",
+      "role": "assistant",
+      "text": "已读取当前角色“沈砚 · Agent 测试”及其 TURNAROUND 总图，并用完全相同参数调用 `process_character_sheet` 两次。\n\n- **超分完成**：两次均返回 `upscale.status=complete`，模型为 `4x-UltraSharp.pth`。\n- **本次重试幂等验证通过**：两次返回结果完全一致，四张裁片 ID 相同。\n- **总图原 ID 保留**：`10b90173-cce1-46a4-a2e7-e34a29c18425`。\n- 未调用 image_gen，未重新生图或额外修图。\n\n| 裁片 | 本次保存的资产 ID |\n|---|---|\n| 面部特写 | `8230baf4-395e-4350-88b1-7784ed1a509b` |\n| 正面身体 | `88f67cf9-1c6a-448e-b2ef-523eb3575fdc` |\n| 侧面 | `06bbc98d-dd0a-43f5-a74f-75e4eaa1689d` |\n| 背面 | `48e0e920-c3cb-4ab4-a0a8-23a9dfb113bf` |\n\n本次裁片 ID 与上一轮不同；确认的是本次连续两次调用的幂等性。"
+    }
+  ],
+  "audit": {
+    "assets": 14,
+    "references": [
+      {
+        "role": "TURNAROUND",
+        "context": "{\"agentRequestId\":\"6a7e1395-6c54-4496-82c9-bfc4b5fe40e6\",\"source\":\"single-generated-sheet\",\"sheetAssetId\":\"10b90173-cce1-46a4-a2e7-e34a29c18425\",\"upscale\":{\"status\":\"complete\",\"model\":\"4x-UltraSharp.pth\"}}",
+        "id": "10b90173-cce1-46a4-a2e7-e34a29c18425",
+        "storage_path": "assets/objects/53d987dd-7902-4e19-8dba-025dd85e9469.png",
+        "width": 1536,
+        "height": 1024,
+        "sha256": "10c971bfacf5579c2fd96046d329faff8ef24ad4e3c48cce847e97ea64c4dad2"
+      },
+      {
+        "role": "FACE_CLOSEUP",
+        "context": "{\"agentRequestId\":\"6a7e1395-6c54-4496-82c9-bfc4b5fe40e6\",\"source\":\"single-generated-sheet\",\"sheetAssetId\":\"10b90173-cce1-46a4-a2e7-e34a29c18425\",\"crop\":{\"x\":0,\"y\":0,\"width\":658,\"height\":1024},\"upscale\":{\"status\":\"complete\",\"model\":\"4x-UltraSharp.pth\"}}",
+        "id": "8230baf4-395e-4350-88b1-7784ed1a509b",
+        "storage_path": "assets/objects/1e40ff1b-ae7f-4246-9851-06964807fca8.png",
+        "width": 2632,
+        "height": 4096,
+        "sha256": "97992c98e14972eca81f34c4ab0a1b07d7f472019ce56fd0646b9942807f9738"
+      },
+      {
+        "role": "PORTRAIT",
+        "context": "{\"agentRequestId\":\"6a7e1395-6c54-4496-82c9-bfc4b5fe40e6\",\"source\":\"single-generated-sheet\",\"sheetAssetId\":\"10b90173-cce1-46a4-a2e7-e34a29c18425\",\"crop\":{\"x\":658,\"y\":0,\"width\":293,\"height\":1024},\"upscale\":{\"status\":\"complete\",\"model\":\"4x-UltraSharp.pth\"}}",
+        "id": "88f67cf9-1c6a-448e-b2ef-523eb3575fdc",
+        "storage_path": "assets/objects/e4afd99b-e20a-441b-92d9-6e9ddcb9113a.png",
+        "width": 1172,
+        "height": 4096,
+        "sha256": "1cb10a62b13cb86633b736a16b32203bfc15449d6c45d846a89fe9ab86fef5eb"
+      },
+      {
+        "role": "SIDE_VIEW",
+        "context": "{\"agentRequestId\":\"6a7e1395-6c54-4496-82c9-bfc4b5fe40e6\",\"source\":\"single-generated-sheet\",\"sheetAssetId\":\"10b90173-cce1-46a4-a2e7-e34a29c18425\",\"crop\":{\"x\":951,\"y\":0,\"width\":292,\"height\":1024},\"upscale\":{\"status\":\"complete\",\"model\":\"4x-UltraSharp.pth\"}}",
+        "id": "06bbc98d-dd0a-43f5-a74f-75e4eaa1689d",
+        "storage_path": "assets/objects/32f56932-60ee-4158-8fa1-56d603f226dc.png",
+        "width": 1168,
+        "height": 4096,
+        "sha256": "b931b6eb9e09083105d4a37470f1028ec762419e353a36bcd8ee67916dc7af45"
+      },
+      {
+        "role": "BACK_VIEW",
+        "context": "{\"agentRequestId\":\"6a7e1395-6c54-4496-82c9-bfc4b5fe40e6\",\"source\":\"single-generated-sheet\",\"sheetAssetId\":\"10b90173-cce1-46a4-a2e7-e34a29c18425\",\"crop\":{\"x\":1243,\"y\":0,\"width\":293,\"height\":1024},\"upscale\":{\"status\":\"complete\",\"model\":\"4x-UltraSharp.pth\"}}",
+        "id": "48e0e920-c3cb-4ab4-a0a8-23a9dfb113bf",
+        "storage_path": "assets/objects/2cb2167b-0099-4907-a2e4-3e29230d6016.png",
+        "width": 1172,
+        "height": 4096,
+        "sha256": "5fa4508a55fa3cfc697ada802ac1509e0bbd00df053e2caac83e3f2769185594"
+      }
+    ]
+  }
+}

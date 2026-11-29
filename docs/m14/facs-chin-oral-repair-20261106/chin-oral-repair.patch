@@ -1,0 +1,518 @@
+diff --git a/apps/desktop/src/renderer/facs/facial-deformation.ts b/apps/desktop/src/renderer/facs/facial-deformation.ts
+--- a/apps/desktop/src/renderer/facs/facial-deformation.ts
++++ b/apps/desktop/src/renderer/facs/facial-deformation.ts
+@@ -1,9 +1,17 @@
+-import { BufferGeometry, Float32BufferAttribute, Mesh } from 'three';
++import { DoubleSide, BufferGeometry, Float32BufferAttribute, Mesh, MeshStandardMaterial } from 'three';
+ import type { BufferAttribute, InterleavedBufferAttribute } from 'three';
+ import type { AUSides, FacialSimulationOptions } from './facial-response';
+ import { smoothRange } from './facial-response';
+ 
+ type Attribute = BufferAttribute | InterleavedBufferAttribute;
++/** Authored normals can disagree with the cavity winding. Semantic classification
++ * uses actual rest triangles, not a baked shading normal. */
++export function neutralSurfaceNormals(source: BufferGeometry): Attribute {
++  const scratch=new BufferGeometry().setIndex(source.index);
++  scratch.setAttribute('position',source.getAttribute('position'));
++  scratch.computeVertexNormals();
++  const normal=scratch.getAttribute('normal');scratch.dispose();return normal;
++}
+ /** CF01/MetaHuman head-local glTF coordinates: metres, +Y up, +Z anterior.
+  * The TMJ midpoint defines a transverse hinge through both pre-auricular joints.
+  * Keep this editable per character; a different topology requires a fitted profile.
+@@ -15,7 +23,6 @@
+   jointDownSlide: 0.002,
+   jaw26MaxDrop: 0.009,
+   jaw27MaxDrop: 0.018,
+-  cornerFollow: 0.425,
+   jawMaxRetreatRatio: 0.12,
+   chinAnchor: [0, -0.106, 0.010] as const,
+   mouthY: -0.064,
+@@ -73,7 +80,100 @@
+ export function lipJawWeight(x: number, lower: number): number {
+   const t = Math.min(1, Math.abs(x) / CF01_ANATOMY.mouthHalfWidth);
+   const zipper = 0.5 + 0.5 * Math.cos(Math.PI * t);
+-  return CF01_ANATOMY.cornerFollow * (1 - zipper) + lower * zipper;
++  return lower * zipper;
++}
++
++/** Oral mucosa faces the cavity, unlike exterior chin/cheek skin. Coordinates
++ * only bound the oral domain; they must never classify exterior skin as cavity. */
++export function oralInteriorWeight(x: number, y: number, z: number, normalZ: number): number {
++  const archFront=.026-15*x*x;
++  const behindLip=(1-smoothRange(archFront-.006,archFront-.003,z))
++    *smoothRange(-.078,-.074,y)*(1-smoothRange(-.060,-.052,y))
++    *(1-smoothRange(.022,.028,Math.abs(x)))
++    *(1-smoothRange(.3,.85,normalZ));
++  // Deep buccal walls are oral even where their normals turn sideways. Without
++  // this depth floor, alternating normal directions pinch adjacent inner faces.
++  const deepWall = 1-smoothRange(-.012,-.004,z);
++  const inward = Math.max(1-smoothRange(-.25,.05,normalZ),behindLip,deepWall);
++  return (1 - smoothRange(.025, .035, Math.abs(x)))
++    * smoothRange(-.105, -.090, y) * (1 - smoothRange(-.050, -.040, y))
++    * smoothRange(-.060, -.040, z) * inward;
++}
++
++/** Remove only deep oral faces crossing the authored upper/lower parting seam.
++ * Exterior vermilion, commissures, vertices and morph dictionaries are preserved.
++ * Filtering groups alongside indices keeps the skin/wet material assignments. */
++export function separateInnerLipFaces(geometry: BufferGeometry, part: Attribute | undefined): number {
++  if (!part || !geometry.index) return 0;
++  const p=geometry.getAttribute('position'), index=geometry.index, indices:number[]=[];
++  const groups: {start:number;count:number;materialIndex:number}[]=[];
++  let removed=0, groupCursor=0;
++  for(let k=0;k<index.count;k+=3) {
++    const ids=[index.getX(k),index.getX(k+1),index.getX(k+2)];
++    const center=ids.reduce((a,i)=>[a[0]!+p.getX(i)/3,a[1]!+p.getY(i)/3,a[2]!+p.getZ(i)/3],[0,0,0]);
++    const d=ids.map(i=>part.getY(i)-(geometry.morphTargetsRelative?0:p.getY(i)));
++    const internal=Math.abs(center[0]!)<.024&&center[1]!>-.080&&center[1]!<-.055&&center[2]!>-.005&&center[2]!<.018;
++    if(internal&&Math.min(...d)<-1e-7&&Math.max(...d)>1e-7){removed++;continue;}
++    while(groupCursor+1<geometry.groups.length && k>=geometry.groups[groupCursor]!.start+geometry.groups[groupCursor]!.count) groupCursor++;
++    const materialIndex=geometry.groups[groupCursor]?.materialIndex??0;
++    const previous=groups.at(-1);
++    if(previous&&previous.materialIndex===materialIndex)previous.count+=3;
++    else groups.push({start:indices.length,count:3,materialIndex});
++    indices.push(...ids);
++  }
++  if(removed){geometry.setIndex(indices);if(geometry.groups.length)geometry.groups=groups;geometry.setDrawRange(0,indices.length);}
++  geometry.userData['facsRemovedOralTriangles']=removed;
++  return removed;
++}
++
++/** Reduce soft underside travel without affecting the anterior chin projection. */
++export function submentalFollow(y: number, z: number): number {
++  return 1 - .62 * (1 - smoothRange(-.120, -.100, y)) * (1 - smoothRange(-.010, .014, z));
++}
++
++/** Fit a smooth quadratic patch to exterior lower-face samples at load time.
++ * XY, lip boundaries, UVs and authored morphs are preserved. A spatial fit (not
++ * edge-valence averaging) gives UV duplicates the same displacement. */
++export function neutralChinCorrection(source: BufferGeometry): Float32Array {
++  const p = source.getAttribute('position'), n = source.getAttribute('normal');
++  const correction = new Float32Array(p.count);
++  if (!n) return correction;
++  const basis = (x: number, y: number) => {
++    const u=(Math.abs(x)-.032)/.025, v=(y+.100)/.028;
++    return [1,u,v,u*u,u*v,v*v];
++  };
++  for (const side of [-1,1]) {
++    const matrix = Array.from({length:6},()=>new Float64Array(7));
++    let samples=0;
++    for(let i=0;i<p.count;i++) {
++      const x=p.getX(i), y=p.getY(i), z=p.getZ(i), ax=Math.abs(x);
++      if(x*side<=0 || ax<.010 || ax>.065 || y<-.135 || y>-.075 || z<-.015 || n.getZ(i)<.5) continue;
++      const q=basis(x,y); samples++;
++      for(let r=0;r<6;r++) {
++        for(let c=0;c<6;c++) matrix[r]![c]! += q[r]!*q[c]!;
++        matrix[r]![6]! += q[r]!*z;
++      }
++    }
++    if(samples<30) continue;
++    let valid=true;
++    for(let k=0;k<6;k++) {
++      let pivot=k; for(let r=k+1;r<6;r++) if(Math.abs(matrix[r]![k]!)>Math.abs(matrix[pivot]![k]!)) pivot=r;
++      [matrix[k],matrix[pivot]]=[matrix[pivot]!,matrix[k]!];
++      if(Math.abs(matrix[k]![k]!)<1e-10){valid=false;break;}
++      const d=matrix[k]![k]!; for(let c=k;c<7;c++) matrix[k]![c]! /= d;
++      for(let r=0;r<6;r++) if(r!==k) {const f=matrix[r]![k]!; for(let c=k;c<7;c++) matrix[r]![c]! -= f*matrix[k]![c]!;}
++    }
++    if(!valid) continue;
++    for(let i=0;i<p.count;i++) {
++      const x=p.getX(i),y=p.getY(i),z=p.getZ(i),ax=Math.abs(x);
++      if(x*side<=0 || n.getZ(i)<.1) continue;
++      const mask=smoothRange(.010,.022,ax)*(1-smoothRange(.043,.063,ax))
++        *smoothRange(-.135,-.112,y)*(1-smoothRange(-.086,-.075,y))*smoothRange(-.020,0,z);
++      const fit=basis(x,y).reduce((sum,v,j)=>sum+v*matrix[j]![6]!,0);
++      correction[i]=mask*.004*Math.tanh((fit-z)/.004);
++    }
++  }
++  return correction;
+ }
+ 
+ /** No local chin island or max-of-masks seams. 80 mm lateral feather exceeds
+@@ -101,6 +201,8 @@
+   muscleMasks: Float32Array;
+   upperLip: Float32Array;
+   lowerLip: Float32Array;
++  oralInterior: Float32Array;
++  neutralCorrection: Float32Array;
+   neckMask: Float32Array;
+   neckIds: number[];
+   neighbors: number[][];
+@@ -117,6 +219,7 @@
+  */
+ export class FacialSurfaceSolver {
+   private surfaces: Surface[] = [];
++  private oralLinings: Mesh<BufferGeometry,MeshStandardMaterial>[] = [];
+   private lastMilliseconds = 0;
+   private upperIncisorEdgeY = -0.0658;
+   constructor(meshes: readonly Mesh[]) {
+@@ -140,6 +243,7 @@
+       const attrs = source.morphAttributes.position;
+       if (!rest || !attrs?.length || !mesh.morphTargetDictionary) continue;
+       const geometry = mutableSurface(source);
++      const semanticNormals = mesh.name === 'Head' ? neutralSurfaceNormals(source) : source.getAttribute('normal');
+       const scratch = new BufferGeometry().setIndex(source.index);
+       scratch.setAttribute('position', new Float32BufferAttribute(new Float32Array(rest.count * 3), 3));
+       const targets = Object.entries(mesh.morphTargetDictionary).flatMap(([name, index]) =>
+@@ -148,7 +252,30 @@
+       const jawMask = new Float32Array(rest.count);
+       const muscleMasks = new Float32Array(rest.count * 8);
+       const upperLip = new Float32Array(rest.count), lowerLip = new Float32Array(rest.count), neckMask = new Float32Array(rest.count);
++      const oralInterior = new Float32Array(rest.count);
++      const neutralCorrection = mesh.name === 'Head' ? neutralChinCorrection(source) : new Float32Array(rest.count);
+       const lipParting = targets.find(([name]) => name === 'AU25_B')?.[1];
++      if(mesh.name === 'Head') {
++        const removed=separateInnerLipFaces(geometry,lipParting);scratch.setIndex(geometry.index);
++        if(removed) {
++          // A real open-front, closed-back mucosal cup seals the deep oral volume
++          // after separating the invalid shallow lip bridges. It sits behind the
++          // dental arches, never in the aperture or on the face surface.
++          const vertices:number[]=[], indices:number[]=[];
++          for(let r=0;r<=12;r++) for(let j=0;j<=40;j++) {
++            const t=r/12,a=j/40*Math.PI*2,shrink=Math.sqrt(1-t*t);
++            const x=(.024+.008*Math.sin(Math.PI*t))*shrink*Math.cos(a);
++            const y=(.009+.017*Math.sin(Math.PI*t))*shrink*Math.sin(a);
++            vertices.push(x,y,.020-.055*t-18*x*x-20*y*y*(1-t));
++            if(r<12&&j<40){const a=r*41+j,b=a+1,c=a+41,d=c+1;indices.push(a,b,c);if(r<11)indices.push(b,d,c);}
++          }
++          const cup=new BufferGeometry();cup.setAttribute('position',new Float32BufferAttribute(vertices,3));cup.setIndex(indices);cup.computeVertexNormals();
++          const material=new MeshStandardMaterial({color:0x291014,roughness:1,metalness:0,side:DoubleSide,envMapIntensity:.15});
++          const lining=new Mesh(cup,material);lining.name='GEO-FACS-Oral-Lining';lining.receiveShadow=true;
++          lining.position.y=-.071;
++          mesh.add(lining);this.oralLinings.push(lining);
++        }
++      }
+       const neckIds: number[] = [], neighbors: number[][] = Array.from({ length: rest.count }, () => []);
+       if (mesh.name === 'Head') for (let i = 0; i < rest.count; i++) {
+         const x = rest.getX(i), y = rest.getY(i), z = rest.getZ(i), ax = Math.abs(x), k = i * 8;
+@@ -166,6 +293,7 @@
+         // The upper/lower contact rims overlap in rest space. The authored
+         // parting direction supplies their semantic identity without a hard Y cut.
+         const partingY = lipParting ? lipParting.getY(i) - (source.morphTargetsRelative ? 0 : y) : 0;
++        oralInterior[i] = oralInteriorWeight(x,y,z,semanticNormals?.getZ(i) ?? 1);
+         upperLip[i] = smoothRange(0.0002, 0.002, partingY) * gaussian(x, 0, 0.020)
+           * gaussian(y, -0.060, 0.009) * front;
+         lowerLip[i] = smoothRange(0.001, 0.004, -partingY)
+@@ -196,19 +324,24 @@
+           jawMask[i] = length > 0.0005 ? 1 : 0;
+         } else if (mesh.name === 'Head') {
+           const x = rest.getX(i), z = rest.getZ(i), ax = Math.abs(x);
+-          const field = lowerFaceJawWeight(x, y, z);
++          const field = lowerFaceJawWeight(x, y, z) * submentalFollow(y,z);
+           const partingY = lipParting ? lipParting.getY(i) - (source.morphTargetsRelative ? 0 : y) : 0;
+-          const semantic = smoothRange(0.0001, 0.0006, Math.abs(partingY));
+-          const lower = (1 - smoothRange(-0.069, -0.061, y)) * (1 - semantic)
+-            + (partingY < 0 ? 1 : 0) * semantic;
++          // Binary ownership: never interpolate an upper wall into a lower wall.
++          const lower = Math.abs(partingY) > 1e-7 ? (partingY < 0 ? 1 : 0) : (y < -.068 ? 1 : 0);
++          const semantic = smoothRange(.0001,.0006,Math.abs(partingY));
++          const exteriorLower = (1 - smoothRange(-.069,-.061,y)) * (1-semantic) + lower*semantic;
+           // Flat coverage of the lip thickness; a broad feather into surrounding
+-          // skin prevents stretching a single rim. Both lips meet at weight .425.
++          // skin prevents stretching a single rim. Both lips close at the corner.
+           const lipBand = smoothRange(-0.112, -0.082, y) * (1 - smoothRange(-0.058, -0.035, y))
+             * (1 - smoothRange(0.023, 0.048, ax)) * smoothRange(-0.012, 0.010, z);
+-          jawMask[i] = field * (1 - lipBand) + lipJawWeight(x, lower) * lipBand;
++          jawMask[i] = field * (1 - lipBand) + lipJawWeight(x, exteriorLower) * lipBand;
++          if (oralInterior[i]! > 0) {
++            const innerWeight = lower * (1 - smoothRange(.018,.029,ax));
++            jawMask[i] = jawMask[i]! * (1 - oralInterior[i]!) + innerWeight * oralInterior[i]!;
++          }
+         }
+       }
+-      this.surfaces.push({ mesh, source, geometry, scratch, rest, targets, jawMask, muscleMasks, upperLip, lowerLip, neckMask, neckIds, neighbors,
++      this.surfaces.push({ mesh, source, geometry, scratch, rest, targets, jawMask, muscleMasks, upperLip, lowerLip, oralInterior, neutralCorrection, neckMask, neckIds, neighbors,
+         smoothingBuffer: new Float32Array(rest.count * 3), frustumCulled: mesh.frustumCulled });
+       mesh.geometry = geometry;
+       mesh.frustumCulled = false;
+@@ -222,9 +355,12 @@
+     const angleL = Math.max(au('AU26', 'left') * CF01_ANATOMY.jaw26Radians, au('AU27', 'left') * CF01_ANATOMY.jaw27Radians);
+     const angleR = Math.max(au('AU26', 'right') * CF01_ANATOMY.jaw26Radians, au('AU27', 'right') * CF01_ANATOMY.jaw27Radians);
+     const motionL = constrainedJawDisplacement(angleL), motionR = constrainedJawDisplacement(angleR);
++    const oralOpening=Math.min(1.25,Math.max(angleL,angleR)/CF01_ANATOMY.jaw26Radians);
++    for(const lining of this.oralLinings){lining.position.y=-.071-.004*oralOpening;lining.scale.y=1+.35*oralOpening;}
+     for (const surface of this.surfaces) {
+-      const { mesh, rest, geometry, scratch, targets, jawMask, muscleMasks, upperLip, lowerLip, neckMask, source } = surface;
++      const { mesh, rest, geometry, scratch, targets, jawMask, muscleMasks, lowerLip, neckMask, source, oralInterior, neutralCorrection } = surface;
+       const position = geometry.getAttribute('position'), posed = scratch.getAttribute('position');
++      const parting = targets.find(([name]) => name === 'AU25_B')?.[1];
+       const active = targets.filter(([name]) => (weights[name] ?? 0) !== 0)
+         .map(([name, attr]) => ({ attr, weight: weights[name]!, jaw: jawTarget(name), smile: /^AU(?:12|15)_[BLR]$/.test(name) }));
+       for (let i = 0; i < rest.count; i++) {
+@@ -279,9 +415,11 @@
+             }
+             if (opening > 0) {
+               const jawIntensity = Math.min(1, angle / CF01_ANATOMY.jaw26Radians);
+-              const targetLipY = this.upperIncisorEdgeY + CF01_ANATOMY.upperIncisorReveal;
+-              const centralReveal = (0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, Math.abs(rx) / CF01_ANATOMY.mouthHalfWidth))) ** 2;
+-              y += Math.min(0.001, Math.max(0, targetLipY - y)) * jawIntensity * upperLip[i]! * centralReveal;
++              z -= .008 * jawIntensity * oralInterior[i]!;
++              const partingY = parting ? parting.getY(i) - (source.morphTargetsRelative ? 0 : ry) : 0;
++              // Recess the lower mucosal floor below the aperture, not across it.
++              // The outer vermilion and fixed upper lip receive no such offset.
++              if (partingY < -1e-7) y -= .004 * jawIntensity * oralInterior[i]!;
+               // Do not turn jaw opening into an implicit pucker. Authored AU18/22
+               // retain their own anterior motion when the user actually asks for it.
+               if (au('AU18', side) === 0 && au('AU22', side) === 0 && (corner > 0.1 || lowerLip[i]! > 0.1))
+@@ -299,6 +437,7 @@
+             z -= 0.00025 * eyeCrease;
+           }
+         }
++        z += neutralCorrection[i]!;
+         posed.setXYZ(i, x, y, z);
+         position.setXYZ(i, rx + x - lx, ry + y - ly, rz + z - lz);
+       }
+@@ -355,10 +494,12 @@
+     }
+   }
+ 
+-  getDiagnostics(): { surfaces: number; lastMilliseconds: number } {
+-    return { surfaces: this.surfaces.length, lastMilliseconds: this.lastMilliseconds };
++  getDiagnostics(): { surfaces: number; lastMilliseconds: number; upperIncisorEdgeY: number } {
++    return { surfaces: this.surfaces.length, lastMilliseconds: this.lastMilliseconds, upperIncisorEdgeY: this.upperIncisorEdgeY };
+   }
+   dispose(): void {
++    for(const lining of this.oralLinings){lining.removeFromParent();lining.geometry.dispose();lining.material.dispose();}
++    this.oralLinings=[];
+     for (const surface of this.surfaces) {
+       if (surface.mesh.geometry === surface.geometry) surface.mesh.geometry = surface.source;
+       surface.mesh.frustumCulled = surface.frustumCulled;
+diff --git a/apps/desktop/src/renderer/facs/portrait-materials.ts b/apps/desktop/src/renderer/facs/portrait-materials.ts
+--- a/apps/desktop/src/renderer/facs/portrait-materials.ts
++++ b/apps/desktop/src/renderer/facs/portrait-materials.ts
+@@ -3,7 +3,7 @@
+   NoColorSpace, RepeatWrapping, RGBAFormat, UnsignedByteType, Vector4,
+ } from 'three';
+ import type { Material, Object3D, Texture } from 'three';
+-import { mutableSurface } from './facial-deformation';
++import { mutableSurface, oralInteriorWeight, neutralSurfaceNormals } from './facial-deformation';
+ import { smoothRange } from './facial-response';
+ import type { AUSides } from './facial-response';
+ 
+@@ -152,6 +152,9 @@
+       // Keep authored position and normal morphs until the surface solver is loaded.
+       geometry.morphAttributes = { ...source.morphAttributes };
+       const p = source.getAttribute('position'), count = p.count;
++      const semanticNormals = neutralSurfaceNormals(source);
++      const sourceColors = source.getAttribute('color');
++      const colors = sourceColors?.clone();
+       const muscle = new Float32Array(count * 4), thin = new Float32Array(count);
+       const wet = new Uint8Array(count), wetLip = new Uint8Array(count), cavity = new Float32Array(count);
+       for (let i = 0; i < count; i++) {
+@@ -163,13 +166,19 @@
+           + 0.65 * gaussian(ax, 0.016, 0.006) * gaussian(y, -0.038, 0.008) * front
+           + 0.18 * gaussian(ax, 0.048, 0.016) * gaussian(y, -0.030, 0.020) * front);
+         wet[i] = ((ax - 0.0145) / 0.0035) ** 2 + ((y + 0.0015) / 0.0025) ** 2 + ((z - 0.009) / 0.007) ** 2 < 1 ? 1 : 0;
+-        const oral = (1 - smoothRange(0.028, 0.045, ax)) * smoothRange(-0.120, -0.090, y) * (1 - smoothRange(-0.058, -0.045, y));
+-        cavity[i] = oral * (1 - smoothRange(0.004, 0.017, z));
++        const oral = oralInteriorWeight(x,y,z,semanticNormals.getZ(i));
++        cavity[i] = oral;
++        // Keep the repaired exterior chin free of vertex cavity tint when an
++        // asset supplies it. Preserve baked grayscale occlusion on true mucosa.
++        if (colors && ax > .014 && ax < .065 && y < -.074 && y > -.140
++          && semanticNormals.getZ(i) > .05 && oral === 0)
++          colors.setXYZ(i,1,1,1);
+         wetLip[i] = ax < 0.022 && y > -0.080 && y < -0.060 && z > 0.018 && z < 0.023 ? 1 : 0;
+       }
+       geometry.setAttribute('facsMuscle', new Float32BufferAttribute(muscle, 4));
+       geometry.setAttribute('facsThin', new Float32BufferAttribute(thin, 1));
+       geometry.setAttribute('facsCavity', new Float32BufferAttribute(cavity, 1));
++      if (colors) geometry.setAttribute('color',colors);
+       geometry.clearGroups();
+       const index = geometry.index, elements = index?.count ?? count;
+       let start = 0, groupMaterial = -1;
+diff --git a/apps/desktop/src/renderer/facs/facial-deformation.test.ts b/apps/desktop/src/renderer/facs/facial-deformation.test.ts
+--- a/apps/desktop/src/renderer/facs/facial-deformation.test.ts
++++ b/apps/desktop/src/renderer/facs/facial-deformation.test.ts
+@@ -1,8 +1,48 @@
+ import { BufferGeometry, Float32BufferAttribute, Mesh, Vector3 } from 'three';
+ import { describe, expect, it } from 'vitest';
+-import { CF01_ANATOMY, FacialSurfaceSolver, rotateJawPoint, constrainedJawDisplacement, lowerFaceJawWeight, lipJawWeight } from './facial-deformation';
++import { CF01_ANATOMY, FacialSurfaceSolver, rotateJawPoint, constrainedJawDisplacement, lowerFaceJawWeight, lipJawWeight, neutralChinCorrection, oralInteriorWeight, submentalFollow, mutableSurface, separateInnerLipFaces } from './facial-deformation';
+ 
+ describe('jaw arcs and actual posed normals', () => {
++  it('cuts only internal crossing faces and preserves source topology and material groups', () => {
++    const source=new BufferGeometry();
++    source.setAttribute('position',new Float32BufferAttribute([
++      -.002,-.064,.012, .002,-.064,.012, 0,-.066,.012,
++      -.002,-.064,.025, .002,-.064,.025, 0,-.066,.025,
++      -.002,-.075,.012, .002,-.075,.012, 0,-.077,.012,
++    ],3));
++    source.setIndex([0,1,2,3,4,5,6,7,8]);source.addGroup(0,6,1);source.addGroup(6,3,2);
++    source.morphTargetsRelative=true;
++    const part=new Float32BufferAttribute([0,.00001,0,0,-.00001,0,0,.00001,0, 0,.003,0,0,-.003,0,0,.003,0, 0,-.003,0,0,-.003,0,0,-.003,0],3);
++    const copy=mutableSurface(source);
++    expect(separateInnerLipFaces(copy,part)).toBe(1);
++    expect(Array.from(copy.index!.array)).toEqual([3,4,5,6,7,8]);
++    expect(copy.groups).toEqual([{start:0,count:3,materialIndex:1},{start:3,count:3,materialIndex:2}]);
++    expect(Array.from(source.index!.array)).toEqual([0,1,2,3,4,5,6,7,8]);
++    expect(source.groups[0]!.count).toBe(6);
++  });
++  it('fits neutral dents without modifying source data or separating UV duplicates', () => {
++    const positions:number[]=[], normals:number[]=[];
++    for(let ix=0;ix<25;ix++) for(let iy=0;iy<25;iy++) {
++      const x=.012+ix*.002,y=-.13+iy*.002;
++      const z=.02-.6*x*x-.0015*Math.exp(-(((x-.030)/.005)**2)-((y+.100)/.008)**2);
++      positions.push(x,y,z); normals.push(0,0,1);
++    }
++    const id=9*25+15;
++    positions.push(...positions.slice(id*3,id*3+3)); normals.push(0,0,1);
++    const geometry=new BufferGeometry();geometry.setAttribute('position',new Float32BufferAttribute(positions,3));
++    geometry.setAttribute('normal',new Float32BufferAttribute(normals,3));
++    const original=Array.from(geometry.getAttribute('position').array), correction=neutralChinCorrection(geometry);
++    expect(correction[id]).toBeGreaterThan(.0008);
++    expect(correction[id]).toBe(correction.at(-1));
++    expect(Array.from(geometry.getAttribute('position').array)).toEqual(original);
++    expect(Math.max(...correction.map(Math.abs))).toBeLessThan(.004);
++  });
++  it('keeps exterior chin out of cavity darkening and reduces underside travel', () => {
++    expect(oralInteriorWeight(.028,-.09,.008,.7)).toBe(0);
++    expect(oralInteriorWeight(0,-.07,.012,-.9)).toBe(1);
++    expect(submentalFollow(-.125,-.015)).toBeCloseTo(.38,8);
++    expect(submentalFollow(-.102,.020)).toBe(1);
++  });
+   it('preserves TMJ radius at every intermediate weight, with posterior/inferior travel', () => {
+     const rest = new Vector3(0.015, -0.095, 0.012), pivot = new Vector3(...CF01_ANATOMY.jawPivot);
+     const radius = rest.distanceTo(pivot);
+@@ -27,7 +67,6 @@
+     const solver = new FacialSurfaceSolver([mesh]);
+     const options = { secondaryCoupling: false, symmetryLocked: true };
+     const rest = new Vector3().fromBufferAttribute(geometry.getAttribute('position'), 0);
+-    const restNormal = new Vector3().fromBufferAttribute(geometry.getAttribute('normal'), 0);
+     for (let repeat = 0; repeat < 3; repeat++) {
+       mesh.morphTargetInfluences![0] = 1;
+       solver.apply({ AU26_B: 1 }, { AU26: { left: 1, right: 1 } }, options);
+@@ -36,7 +75,8 @@
+       expect(rest.y - posed.y).toBeLessThanOrEqual(.00901);
+       expect(posed.z).toBeLessThan(rest.z);
+       const posedNormal = new Vector3().fromBufferAttribute(mesh.geometry.getAttribute('normal'), 0);
+-      expect(posedNormal.dot(restNormal)).toBeGreaterThan(.95);
++      const a=mesh.getVertexPosition(0,new Vector3()),b=mesh.getVertexPosition(1,new Vector3()),c=mesh.getVertexPosition(2,new Vector3());
++      expect(posedNormal.distanceTo(b.sub(a).cross(c.sub(a)).normalize())).toBeLessThan(1e-5);
+       expect(posedNormal.length()).toBeCloseTo(1, 6);
+       mesh.morphTargetInfluences![0] = 0;
+       solver.apply({}, {}, options);
+@@ -67,8 +107,8 @@
+     expect(lowerFaceJawWeight(.04, -.105, .01)).toBeGreaterThan(.4);
+     expect(lowerFaceJawWeight(0, -.17, -.02)).toBeGreaterThan(.4);
+     for (const sign of [-1, 1]) {
+-      expect(lipJawWeight(sign * .023, 0)).toBeCloseTo(.425, 8);
+-      expect(lipJawWeight(sign * .023, 1)).toBeCloseTo(.425, 8);
++      expect(lipJawWeight(sign * .023, 0)).toBe(0);
++      expect(lipJawWeight(sign * .023, 1)).toBe(0);
+     }
+     expect(lipJawWeight(0, 1) - lipJawWeight(0, 0)).toBe(1);
+     expect(lipJawWeight(.0115, 1) - lipJawWeight(.0115, 0)).toBeCloseTo(.5, 8);
+diff --git a/apps/desktop/src/renderer/facs/facs-runtime-controller.test.ts b/apps/desktop/src/renderer/facs/facs-runtime-controller.test.ts
+--- a/apps/desktop/src/renderer/facs/facs-runtime-controller.test.ts
++++ b/apps/desktop/src/renderer/facs/facs-runtime-controller.test.ts
+@@ -7,6 +7,7 @@
+   MeshPhysicalMaterial,
+   MeshStandardMaterial,
+   Quaternion,
++  Raycaster,
+   Vector3,
+ } from 'three';
+ import { readProductionHead } from '../../main/ipc/production-head';
+@@ -53,7 +54,59 @@
+ afterEach(() => runtime.unloadHead());
+ 
+ describe('CF02 actual GLB morph runtime', () => {
+-  it('limits relaxed jaw drop and soft-tissue strain while keeping neck triangles oriented', () => {
++  it('opens the internal seam into a nondegenerate deep cavity and removes the lining on unload', () => {
++    const head=model.scene.getObjectByName('Head') as Mesh;
++    expect(head.geometry.userData['facsRemovedOralTriangles']).toBeGreaterThan(0);
++    const lining=head.getObjectByName('GEO-FACS-Oral-Lining') as Mesh;
++    expect(lining).toBeDefined();
++    const p=lining.geometry.getAttribute('position'),index=lining.geometry.index!;
++    for(let k=0;k<index.count;k+=3){
++      const a=new Vector3().fromBufferAttribute(p,index.getX(k));
++      const b=new Vector3().fromBufferAttribute(p,index.getX(k+1));
++      const c=new Vector3().fromBufferAttribute(p,index.getX(k+2));
++      expect(b.sub(a).cross(c.sub(a)).length()).toBeGreaterThan(1e-10);
++    }
++    model.scene.updateMatrixWorld(true);
++    const origin=lining.localToWorld(new Vector3(0,0,.04));
++    const direction=new Vector3(0,0,-1).transformDirection(lining.matrixWorld);
++    const hits=new Raycaster(origin,direction).intersectObject(lining,false);
++    expect(hits.length).toBeGreaterThan(0);
++    expect(lining.worldToLocal(hits[0]!.point.clone()).z).toBeLessThan(-.025);
++    runtime.unloadHead();
++    expect(head.getObjectByName('GEO-FACS-Oral-Lining')).toBeUndefined();
++  });
++  it('separates actual upper/lower mucosa and restores the repaired neutral without drift', () => {
++    const head=model.scene.getObjectByName('Head') as Mesh;
++    const rest=head.geometry.getAttribute('position').clone(),normal=head.geometry.getAttribute('normal').clone();
++    const part=head.geometry.morphAttributes.position![head.morphTargetDictionary!['AU25_B']!]!;
++    const upper:number[]=[],lower:number[]=[],underside:number[]=[];
++    for(let i=0;i<rest.count;i++) {
++      const x=rest.getX(i),y=rest.getY(i),z=rest.getZ(i);
++      if(Math.abs(x)<.01&&y>-.085&&y<-.053&&z>-.02&&normal.getZ(i)<-.9) {
++        if(part.getY(i)>.0003) upper.push(i);
++        if(part.getY(i)<-.001) lower.push(i);
++      }
++      if(Math.abs(x)<.025&&y<-.122&&y>-.140&&z<-.012&&z>-.035) underside.push(i);
++    }
++    expect(upper.length).toBeGreaterThan(20);expect(lower.length).toBeGreaterThan(20);expect(underside.length).toBeGreaterThan(5);
++    for(const intensity of [.5,1]) {
++      runtime.setAU('AU26',intensity);
++      for(const i of upper) {
++        const p=head.getVertexPosition(i,new Vector3());
++        expect(Math.abs(p.y-rest.getY(i))).toBeLessThan(.0001);
++        expect(p.z-rest.getZ(i)).toBeLessThan(-.007*intensity);
++      }
++      for(const i of lower) {
++        const p=head.getVertexPosition(i,new Vector3());
++        expect(p.y-rest.getY(i)).toBeLessThan(-.008*intensity);
++        expect(p.z-rest.getZ(i)).toBeLessThan(-.007*intensity);
++      }
++      for(const i of underside) expect(rest.getY(i)-head.getVertexPosition(i,new Vector3()).y).toBeLessThan(.0045);
++      runtime.resetAll();
++      for(let i=0;i<rest.count;i++) expect(head.getVertexPosition(i,new Vector3()).distanceTo(new Vector3().fromBufferAttribute(rest,i))).toBeLessThan(1e-8);
++    }
++  });
++  it('limits relaxed jaw drop and soft-tissue strain while keeping neck and flank triangles oriented', () => {
+     const head = model.scene.getObjectByName('Head') as Mesh;
+     const rest = head.geometry.getAttribute('position');
+     const normal = head.geometry.getAttribute('normal');
+@@ -73,7 +126,9 @@
+     for (let i = 0; i < index.count; i += 3) {
+       const tri = [index.getX(i), index.getX(i+1), index.getX(i+2)];
+       const center = tri.reduce((p, j) => p.add(new Vector3().fromBufferAttribute(rest, j)), new Vector3()).divideScalar(3);
+-      if (center.y > -.19 && center.y < -.098 && center.z > -.07 && center.z < .01 && Math.abs(center.x) < .075) neck.push(tri);
++      const atNeck=center.y > -.19 && center.y < -.098 && center.z > -.07 && center.z < .01 && Math.abs(center.x) < .075;
++      const atFlank=center.y > -.13 && center.y < -.07 && center.z > -.06 && center.z < .03 && Math.abs(center.x) > .025 && Math.abs(center.x) < .075;
++      if (atNeck || atFlank) neck.push(tri);
+     }
+     const cross = (points: Vector3[]) => points[1]!.clone().sub(points[0]!).cross(points[2]!.clone().sub(points[0]!));
+     const restNeck = neck.map((tri) => cross(tri.map((i) => new Vector3().fromBufferAttribute(rest, i))));
+@@ -86,7 +141,7 @@
+       expect(delta.z).toBeLessThanOrEqual(1e-8);
+       expect(Math.abs(delta.z / delta.y)).toBeLessThanOrEqual(.15);
+       for (let j = 1; j < ids.length; j++)
+-        expect(Math.abs(posed[j]!.distanceTo(posed[0]!) - neutral[j]!.distanceTo(neutral[0]!))).toBeLessThan(.0015);
++        expect(Math.abs(posed[j]!.distanceTo(posed[0]!) - neutral[j]!.distanceTo(neutral[0]!))).toBeLessThan(neutral[j]!.distanceTo(neutral[0]!)*.10);
+       const reversed = neck.filter((tri, j) => cross(tri.map((i) => head.getVertexPosition(i, new Vector3()))).dot(restNeck[j]!) < 0);
+       expect(reversed).toHaveLength(0);
+     }
+diff --git a/apps/desktop/src/renderer/facs/portrait-materials.test.ts b/apps/desktop/src/renderer/facs/portrait-materials.test.ts
+--- a/apps/desktop/src/renderer/facs/portrait-materials.test.ts
++++ b/apps/desktop/src/renderer/facs/portrait-materials.test.ts
+@@ -13,6 +13,16 @@
+   const mesh = new Mesh(geometry, material); mesh.name = name; return mesh;
+ }
+ describe('portrait skin and oral material separation', () => {
++  it('removes baked chin dirt only from exterior skin and preserves immutable source colors', () => {
++    const scene=new Group();
++    const head=surface('Head',[.020,-.09,.008,.030,-.09,.008,.025,-.08,.008, -.005,-.070,.012,.005,-.070,.012,0,-.080,.012]);
++    const color=new Float32BufferAttribute(new Float32Array(18).fill(.16),3);
++    head.geometry.setAttribute('color',color); scene.add(head);
++    const cleanup=configurePortraitMaterials(scene,null),clean=head.geometry.getAttribute('color'),cavity=head.geometry.getAttribute('facsCavity');
++    for(const i of [0,1,2]){expect(clean.getX(i)).toBe(1);expect(cavity.getX(i)).toBe(0);}
++    for(const i of [3,4,5]){expect(clean.getX(i)).toBeCloseTo(.16,6);expect(cavity.getX(i)).toBe(1);}
++    expect(color.getX(0)).toBeCloseTo(.16,6);cleanup();
++  });
+   it('occludes forward lower gums and tongue without darkening the fixed upper incisors', () => {
+     const scene = new Group();
+     const teeth = surface('GEO-Teeth', [-.002,-.065,.018, .002,-.065,.018, 0,-.060,.018, -.002,-.075,.018, .002,-.075,.018, 0,-.080,.018]);

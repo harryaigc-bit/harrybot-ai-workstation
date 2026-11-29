@@ -1,0 +1,137 @@
+
+[1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mD:/hairuibo-worktrees/hairuibo-cr08-l2-l3/apps/desktop[39m
+
+[90mstderr[2m | src/renderer/world-map/WorldMapPage.preview3d.test.tsx[2m > [22m[2mMain READY: 2D state ownership[2m > [22m[2mfollows the active map chosen in 2D and never creates its own identity
+[22m[39mWarning: Encountered two children with the same key, `map-1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+    at select
+    at label
+    at div
+    at Toolbar (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\Toolbar.tsx:11:20)
+    at div
+    at WorldMapView (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\WorldMapView.tsx:94:25)
+    at div
+    at div
+    at WorldMapPage (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\WorldMapPage.tsx:52:25)
+Warning: Encountered two children with the same key, `map-1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+    at select
+    at label
+    at div
+    at Toolbar (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\Toolbar.tsx:11:20)
+    at div
+    at WorldMapView (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\WorldMapView.tsx:94:25)
+    at div
+    at div
+    at WorldMapPage (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\WorldMapPage.tsx:52:25)
+
+[90mstderr[2m | src/renderer/world-map/WorldMapPage.preview3d.test.tsx[2m > [22m[2mMain READY: 2D state ownership[2m > [22m[2mfollows the active map chosen in 2D and never creates its own identity
+[22m[39mWarning: Encountered two children with the same key, `map-1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+    at select
+    at label
+    at div
+    at Toolbar (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\Toolbar.tsx:11:20)
+    at div
+    at WorldMapView (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\WorldMapView.tsx:94:25)
+    at div
+    at div
+    at WorldMapPage (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\WorldMapPage.tsx:52:25)
+Warning: Encountered two children with the same key, `map-1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+    at select
+    at label
+    at div
+    at Toolbar (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\Toolbar.tsx:11:20)
+    at div
+    at WorldMapView (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\WorldMapView.tsx:94:25)
+    at div
+    at div
+    at WorldMapPage (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\WorldMapPage.tsx:52:25)
+Warning: Encountered two children with the same key, `map-1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+    at select
+    at label
+    at div
+    at Toolbar (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\Toolbar.tsx:11:20)
+    at div
+    at WorldMapView (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\WorldMapView.tsx:94:25)
+    at div
+    at div
+    at WorldMapPage (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\WorldMapPage.tsx:52:25)
+
+[90mstderr[2m | src/renderer/world-map/WorldMapPage.preview3d.test.tsx[2m > [22m[2mMain READY: 2D state ownership[2m > [22m[2mfollows the active map chosen in 2D and never creates its own identity
+[22m[39mWarning: Encountered two children with the same key, `map-1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+    at select
+    at label
+    at div
+    at Toolbar (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\Toolbar.tsx:11:20)
+    at div
+    at WorldMapView (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\WorldMapView.tsx:94:25)
+    at div
+    at div
+    at WorldMapPage (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\WorldMapPage.tsx:52:25)
+
+[90mstderr[2m | src/renderer/world-map/WorldMapPage.preview3d.test.tsx[2m > [22m[2mMain READY: 2D state ownership[2m > [22m[2mfollows the active map chosen in 2D and never creates its own identity
+[22m[39mWarning: Encountered two children with the same key, `map-1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+    at select
+    at label
+    at div
+    at Toolbar (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\Toolbar.tsx:11:20)
+    at div
+    at WorldMapView (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\WorldMapView.tsx:94:25)
+    at div
+    at div
+    at WorldMapPage (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\WorldMapPage.tsx:52:25)
+
+ [32m✓[39m src/renderer/world-map-3d-host/previewHost.cameraInput.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 2510[2mms[22m[39m
+   [33m[2m✓[22m[39m camera input: seeded sequences against an independent oracle[2m > [22mwith a terrain displayed, the camera moves only within one interaction interval after a successful identity read and never after a later failed one — for 150 mixed sequences of waits, failures, pending checks, focus events, context loss, reloads, version selection, session changes and recreation [33m 2249[2mms[22m[39m
+ [32m✓[39m src/renderer/world-map-3d-host/WorldMap3DPreview.test.tsx [2m([22m[2m23 tests[22m[2m)[22m[33m 2476[2mms[22m[39m
+   [33m[2m✓[22m[39m states and actions[2m > [22mL5: context loss shows an overlay and recovery removes it, with no new selection [33m 522[2mms[22m[39m
+   [33m[2m✓[22m[39m states and actions[2m > [22mL6: a renderer failure offers recreate, which rebuilds and selects once [33m 306[2mms[22m[39m
+   [33m[2m✓[22m[39m CR-06c-B1 fixed layout[2m > [22mthe toolbar (40 px), the status strip (32 px) and the canvas region are the same nodes with the same sizes in every state [33m 559[2mms[22m[39m
+ [32m✓[39m src/renderer/world-map/WorldMapPage.preview3d.test.tsx [2m([22m[2m19 tests[22m[2m)[22m[33m 3808[2mms[22m[39m
+   [33m[2m✓[22m[39m Main READY: host session reports and parent resynchronization[2m > [22ma flapping session cannot turn into an init() storm [33m 2352[2mms[22m[39m
+ [32m✓[39m src/renderer/world-map-3d-host/previewHost.spatial.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 933[2mms[22m[39m
+ [32m✓[39m src/renderer/world-map-spatial/SpatialEditor3D.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 428[2mms[22m[39m
+ [32m✓[39m src/renderer/world-map/WorldMapPage.capability.test.tsx [2m([22m[2m13 tests[22m[2m)[22m[33m 2218[2mms[22m[39m
+ [32m✓[39m src/renderer/world-map-spatial/SpatialEditor2D.test.tsx [2m([22m[2m14 tests[22m[2m)[22m[33m 412[2mms[22m[39m
+ [32m✓[39m src/renderer/world-map/ImportExportPanel.package.test.tsx [2m([22m[2m21 tests[22m[2m)[22m[32m 108[2mms[22m[39m
+ [32m✓[39m src/renderer/world-map/WorldMapView.test.tsx [2m([22m[2m40 tests[22m[2m)[22m[32m 78[2mms[22m[39m
+ [32m✓[39m src/renderer/world-map/WorldMapPage.chunkError.test.tsx [2m([22m[2m1 test[22m[2m)[22m[32m 81[2mms[22m[39m
+ [32m✓[39m src/renderer/world-map/WorldMapPage.notImplemented.test.tsx [2m([22m[2m1 test[22m[2m)[22m[32m 63[2mms[22m[39m
+ [32m✓[39m src/renderer/world-map-3d/renderer.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 52[2mms[22m[39m
+ [32m✓[39m src/renderer/world-map-3d/spatial.test.ts [2m([22m[2m19 tests[22m[2m)[22m[32m 38[2mms[22m[39m
+ [32m✓[39m src/renderer/world-map-3d-host/hostApi.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/renderer/world-map-3d/terrain-binding.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 557[2mms[22m[39m
+ [32m✓[39m src/renderer/world-map-3d-host/previewHost.test.ts [2m([22m[2m72 tests[22m[2m)[22m[33m 9477[2mms[22m[39m
+   [33m[2m✓[22m[39m blockers map to the approved states (L8)[2m > [22mbusy after the sealed retries offers a retry and recovers [33m 431[2mms[22m[39m
+   [33m[2m✓[22m[39m CR-06c-B1: context restoration timeout and bounded recreation[2m > [22mafter the timeout "重新创建" is offered; nothing is recreated automatically; recovery cancels it [33m 380[2mms[22m[39m
+   [33m[2m✓[22m[39m CR-06c-B1: context restoration timeout and bounded recreation[2m > [22mthe timeout is re-armed by a project/map switch and cancelled by explicit recreation and dispose [33m 420[2mms[22m[39m
+   [33m[2m✓[22m[39m CR-06c-B1: context restoration timeout and bounded recreation[2m > [22mallows at most three manual recreations per mount, then points back to 2D [33m 309[2mms[22m[39m
+ [32m✓[39m src/renderer/world-map-spatial/spatialDraftStore.test.ts [2m([22m[2m19 tests[22m[2m)[22m[33m 434[2mms[22m[39m
+ [32m✓[39m src/renderer/world-map/worldMapStore.test.ts [2m([22m[2m95 tests[22m[2m)[22m[32m 273[2mms[22m[39m
+ [32m✓[39m src/renderer/world-map-3d/terrain-geometry.test.ts [2m([22m[2m35 tests[22m[2m)[22m[32m 133[2mms[22m[39m
+ [32m✓[39m src/main/ipc/world-map-handlers.test.ts [2m([22m[2m84 tests[22m[2m)[22m[32m 105[2mms[22m[39m
+ [32m✓[39m src/main/ipc/pre-m14-world-map-lifecycle.native.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 756[2mms[22m[39m
+   [33m[2m✓[22m[39m Pre-M14 World Map integration through real clone / import (native)[2m > [22mimport remaps every Pre-M14 row and keeps the pinned bytes [33m 302[2mms[22m[39m
+ [32m✓[39m src/main/ipc/pre-m14-world-map-integration-ipc.native.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 814[2mms[22m[39m
+ [32m✓[39m src/renderer/world-map-3d/png-height-decoder.test.ts [2m([22m[2m28 tests[22m[2m)[22m[32m 77[2mms[22m[39m
+ [32m✓[39m src/preload/world-map-preload.test.ts [2m([22m[2m58 tests[22m[2m)[22m[32m 95[2mms[22m[39m
+ [32m✓[39m src/main/ipc/world-map-backup-file.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+ [32m✓[39m src/renderer/world-map-3d/model-loader.test.ts [2m([22m[2m23 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+ [32m✓[39m src/preload/world-map-capability-binding.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m src/main/ipc/pre-m14-world-map-image-elevation.native.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 273[2mms[22m[39m
+ [32m✓[39m src/renderer/world-map-3d/terrain-placement-display-adapter.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m src/renderer/world-map-3d-host/hostBoundary.test.ts [2m([22m[2m24 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m src/renderer/world-map/rendererBoundary.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m src/main/ipc/world-map-ipc-guard.test.ts [2m([22m[2m19 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m src/renderer/world-map/fileTransfer.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m src/renderer/world-map-3d-host/previewModel.test.ts [2m([22m[2m33 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/renderer/world-map-3d/terrain-display.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m src/renderer/world-map/viewModel.test.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/renderer/world-map-3d/production-recipe.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/renderer/world-map/noDevGate.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/renderer/world-map-3d/testing/png-height-grid.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/renderer/world-map-3d/model-slot.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m40 passed[39m[22m[90m (40)[39m
+[2m      Tests [22m [1m[32m821 passed[39m[22m[90m (821)[39m
+[2m   Start at [22m 08:26:42
+[2m   Duration [22m 17.76s[2m (transform 5.32s, setup 0ms, collect 16.50s, tests 26.37s, environment 6.87s, prepare 4.46s)[22m
+

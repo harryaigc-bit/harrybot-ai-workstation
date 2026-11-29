@@ -1,0 +1,55 @@
+{
+  "assetSha256": "4a139962b153bb2584ab2c97c62cf4fdf1532e92a7fff286ef1cc77c39ebd599",
+  "assetBytes": 54433316,
+  "unchangedPositionAccessors": 150,
+  "unchangedEmbeddedTextures": [
+    {
+      "name": "Eyes_Balls_Normals",
+      "sha256": "e68c7abb134f041ffca8b45986f6514794e94cb7da3996d589a3733fa6e60940"
+    },
+    {
+      "name": "Eyes_Balls_Diffuse",
+      "sha256": "8cc12dd66b72aafb0d82d98e3190f8eac4e291a6b81ceb8b34efd3752f8dc734"
+    },
+    {
+      "name": "Eyes_Balls_Roughness",
+      "sha256": "ee7346a42a0aa8e50d2b3d5827ab75d1904345f3a9c37251c17c68667135fde3"
+    },
+    {
+      "name": "Teeth_Normal",
+      "sha256": "b2b2b458811cc34d7f1757acf624f525915a2352cdf85a0d5fd39e56291e80a4"
+    },
+    {
+      "name": "Teeth_diffuse",
+      "sha256": "8e073cf187a5c0e968bb007d8dd4537669447cb02c9d1f423431e4e333b3d123"
+    },
+    {
+      "name": "Tongue_Normal",
+      "sha256": "4d9be8d51c5c2d4c1462694493db6355ca8e26f4f17d4474d9bfe631f1c72c6d"
+    },
+    {
+      "name": "Tongue_Diffuse",
+      "sha256": "eaf623435a811364596eda7c83bf1aa58840590e409d1e0a3333aa691d447795"
+    },
+    {
+      "name": "Face_Normal",
+      "sha256": "dc02581796aab66cd4a5560578f5d0cd6dbc1ada271b1812a5705c83934eaa2d"
+    },
+    {
+      "name": "Face_Albedo",
+      "sha256": "e0af2f8049c4e90fd010fa2d8189d18d0fcbe659c204001972bbcb053cee1c63"
+    },
+    {
+      "name": "Face_Roughness",
+      "sha256": "7b284b0c4bc73be59eecbfc728635b3fbc0a4100cef106227bded2932f5ef67c"
+    }
+  ],
+  "unchangedTargetInventory": 132,
+  "au25BilateralResidualPercent": {
+    "before": 2.1303542101573982,
+    "after": 0.000012680750626888758
+  },
+  "originalBlendSha256": "88525a053539c4ad26868f0f8d076f9f4dab9d947f61f5c33d39aa5a20550623",
+  "originalGlbSha256": "0d5f6e667df482b7fef6697a91a452c354d5e972dbd27ba81debb6551b26cf03",
+  "editableBlendSha256": "37fa99b23a92a4591e1013c17176d804007dfb7e6fdd3c139b24f106ee749b06"
+}

@@ -1,0 +1,20 @@
+{
+  "packVersion": "PACK-v001",
+  "generatedFrom": [
+    "graduation-gate-v001",
+    "research-v005"
+  ],
+  "description": "What Director can consume, per knowledge area.",
+  "rule": "Consumers use Hairuibo-normalized knowledge only; external sources live only in provenance/license/evidence.",
+  "map": {
+    "semanticMeaning": "expression-seeds.semantic",
+    "performanceProfile": "performance-model + performance-profiles",
+    "narrativeContext": "expression-seeds.context",
+    "gaze": "expression-seeds.coordination.gaze",
+    "head": "expression-seeds.coordination.headPose",
+    "blink": "expression-seeds.coordination.blink",
+    "timing": "performance-model.phases",
+    "auComposition": "expression-seeds.facial",
+    "idiom": "FUTURE (IDIOM_MAPPING_READY=NO): Idiom -> semantic -> Expression -> Performance -> Director"
+  }
+}

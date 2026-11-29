@@ -1,0 +1,41 @@
+{
+  "name": "@hairuibo/execution-production",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "M13 generation execution: persistence, source resolution, provider gate, lifecycle service and result collection",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src/",
+    "test": "node --import tsx --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@hairuibo/asset-core": "workspace:*",
+    "@hairuibo/database": "workspace:*",
+    "@hairuibo/error-codes": "workspace:*",
+    "@hairuibo/execution-domain": "workspace:*",
+    "@hairuibo/portfolio-domain": "workspace:*",
+    "@hairuibo/portfolio-production": "workspace:*",
+    "@hairuibo/project-core": "workspace:*",
+    "@hairuibo/prompt-domain": "workspace:*",
+    "@hairuibo/prompt-engine": "workspace:*",
+    "@hairuibo/prompt-workspace": "workspace:*",
+    "@hairuibo/workflow-domain": "workspace:*",
+    "@hairuibo/workflow-production": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.12",
+    "@types/node": "^22.15.0",
+    "tsx": "4.23.13",
+    "typescript": "^6.0.3"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    }
+  }
+}

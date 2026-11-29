@@ -1,0 +1,30 @@
+{
+  "name": "@hairuibo/facs-knowledge-core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "FACS Knowledge Infrastructure (IMPLEMENT-A): runtime integration bundle manifest, knowledge pack loader, integrity/schema/version validation, atomic load and last-known-good. Main-process only; no IPC, no repository.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src/",
+    "test": "vitest run",
+    "bundle": "tsx src/cli/build-runtime-bundle-cli.ts"
+  },
+  "dependencies": {
+    "@hairuibo/error-codes": "workspace:*",
+    "@hairuibo/shared-types": "workspace:*",
+    "ajv": "^8.20.0"
+  },
+  "devDependencies": {
+    "@hairuibo/database-entry-core": "workspace:*",
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^22.15.0",
+    "sql.js": "1.11.0",
+    "tsx": "^4.19.2",
+    "typescript": "^6.0.3",
+    "vitest": "^3.2.0"
+  }
+}

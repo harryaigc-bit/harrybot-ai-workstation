@@ -1,0 +1,23 @@
+{
+  "name": "@hairuibo/prompt-domain",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Sourced workstation prompt selections and immutable host envelopes",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src/",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@prompt-skills/h3-prompt-director": "file:../../vendor/hairuibo-director-core-v2.1.1-m09-execution-final.tgz",
+    "@hairuibo/error-codes": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^6.0.3",
+    "vitest": "^3.2.0"
+  }
+}

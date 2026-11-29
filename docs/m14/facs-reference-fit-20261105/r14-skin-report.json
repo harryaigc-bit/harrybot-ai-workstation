@@ -1,0 +1,34 @@
+{
+  "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r12\\MH_Lip_Profile.blend",
+  "source_sha256": "603252add3cc92c6709927f65f262226c4d220eedac3d1cd03263ac3ec0e04bd",
+  "source_unchanged": true,
+  "reference": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\docs\\m14\\facs-photo-reference\\asian-neutral-reference-v1.png",
+  "reference_sha256": "2be0aaf17460dbe8e81e99107a03be77b1e71964cd3795151c5e522b0381a14c",
+  "photo_visible_vertices": 11733,
+  "skin_lighting_samples": 881,
+  "skin_albedo_linear": [0.34, 0.185, 0.11],
+  "base_tone_multiplier": [0.6731472196833573, 0.7495690391627725, 0.7194381641509281],
+  "lighting_coefficients": [
+    [0.07312640486256, 0.008475154046333755, -0.011180960844859296],
+    [0.10065003828695117, 0.14921203228373092, 0.17311476132475445],
+    [-0.5344239809820753, -0.3307693747982814, -0.1782309367676523],
+    [-0.15165651645125597, -0.10996950178396352, -0.05881321553464414],
+    [0.43199940828676225, 0.3999373624112667, 0.3820106068037913],
+    [-0.10983255261781284, -0.10580725587259261, -0.11210926133083943],
+    [-0.2248506879007604, -0.20186357285531578, -0.14595439843971772],
+    [0.11200017362355584, 0.09499194444646432, 0.04620991305096723],
+    [-0.043939853065144446, -0.04179436578829321, -0.07266759069908045]
+  ],
+  "photo_skin_median_linear": [0.5277787873350402, 0.2816682850517607, 0.18170688275536484],
+  "original_albedo_skin_median_linear": [
+    0.5050901051926399, 0.24680848638923888, 0.15289708759031517
+  ],
+  "poses_unchanged": true,
+  "pose_hash": "bd0c15da3a0da1523af9646532a1a9b2e15458b9f644af337e677bb042da74a3",
+  "original_uv_unchanged": true,
+  "limitations": [
+    "Single-view approximate inverse rendering; residual photo illumination may remain.",
+    "Side/back retain tone-matched original texture.",
+    "Geometry, shading and appearance require independent multiview and Electron review."
+  ]
+}

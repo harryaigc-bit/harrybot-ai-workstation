@@ -1,0 +1,1279 @@
+/* Scene workspace arrangement; colors, typography and controls use the workstation tokens. */
+.pf-scene-body {
+  padding: 12px 18px 16px;
+  container-type: inline-size;
+}
+.pf-scene-top h1 {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pf-scene-top .save-state {
+  flex: none;
+}
+
+/* Compact segmented scene stepper (< 1 / 24 >) */
+.pf-scene-steps {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 30px;
+  padding: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--fill);
+  border: 1px solid var(--hairline);
+  flex: none;
+}
+.pf-scene-steps .pf-step-btn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--fg-2);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition:
+    background var(--motion-fast),
+    color var(--motion-fast);
+}
+.pf-scene-steps .pf-step-btn:hover:not(:disabled) {
+  background: var(--card);
+  color: var(--fg);
+}
+.pf-scene-steps .pf-step-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.pf-scene-steps .pf-scene-step-count {
+  font-size: 12px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-2);
+  padding: 0 6px;
+  min-width: 42px;
+  text-align: center;
+  user-select: none;
+}
+
+/* Lightweight collapsible scene outline */
+.pf-scene-outline {
+  padding: 8px 14px;
+  margin-bottom: 10px;
+}
+.pf-scene-outline header {
+  align-items: center;
+}
+.pf-scene-outline-head {
+  align-items: center;
+  gap: 8px;
+}
+.pf-outline-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 6px 2px 2px;
+  margin-left: -2px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--fg);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pf-outline-toggle:hover {
+  background: var(--fill);
+}
+.pf-outline-toggle svg {
+  color: var(--muted);
+}
+.pf-scene-facts {
+  background: transparent;
+  padding: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.pf-outline-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.pf-outline-link:hover {
+  background: var(--fill);
+  color: var(--fg);
+}
+.pf-scene-outline p {
+  border: 0;
+  padding: 0;
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--fg-2);
+}
+
+/* Single-row continuous timeline hero card */
+.pf-scene-production .pf-timeline {
+  background: var(--card);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+}
+.pf-scene-production .pf-track-heading {
+  gap: 10px 14px;
+  margin-bottom: 12px;
+}
+.pf-scene-production .pf-track-heading h3 {
+  font-size: 14.5px;
+  font-weight: 650;
+}
+.pf-scene-production .pf-track-title-group {
+  flex-wrap: nowrap;
+  gap: 10px;
+}
+.pf-scene-production .pf-track-title-group h3 {
+  white-space: nowrap;
+}
+.pf-scene-production .pf-track-meta {
+  background: transparent;
+  padding: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.pf-scene-production .pf-timeline-settings {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0 0 0 auto;
+  gap: 8px;
+}
+.pf-scene-production .pf-timeline-settings form {
+  gap: 6px;
+}
+
+/* Zoom stepper (- 100% +) */
+.pf-zoom-stepper {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--fill);
+  border: 1px solid var(--hairline);
+}
+.pf-production .pf-zoom-stepper button {
+  height: 24px;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--fg-2);
+  font-size: 11.5px;
+  padding: 0 6px;
+}
+.pf-production .pf-zoom-stepper .pf-zoom-btn {
+  width: 24px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.pf-production .pf-zoom-stepper .pf-zoom-value {
+  min-width: 42px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 550;
+}
+.pf-production .pf-zoom-stepper button:hover:not(:disabled) {
+  background: var(--card);
+  color: var(--fg);
+}
+
+.pf-production.pf-scene-production .pf-insert-node,
+.pf-scene-production .pf-insert-node {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: var(--radius-pill);
+  background: var(--fill);
+  border: 1px solid var(--hairline);
+  color: var(--fg);
+}
+.pf-scene-production .pf-insert-node:hover:not(:disabled) {
+  background: var(--fill-2);
+}
+
+/* Total duration sits beside the timeline title. */
+.pf-total-duration-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  white-space: nowrap;
+}
+.pf-total-duration-inline label {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--fg-2);
+}
+.pf-production .pf-total-duration-inline input {
+  width: 70px;
+  min-width: 0;
+  height: 30px;
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--fill);
+  border: 1px solid var(--hairline);
+  color: var(--fg);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.pf-production .pf-total-duration-inline button {
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  background: var(--fill);
+  border: 1px solid var(--hairline);
+  color: var(--fg-2);
+  font-size: 12px;
+}
+.pf-production .pf-total-duration-inline button:hover:not(:disabled) {
+  background: var(--fill-2);
+  color: var(--fg);
+}
+
+/* Split primary button (+ 添加段 10秒 | v) */
+.pf-add-segment-control {
+  display: flex;
+  position: relative;
+  align-items: stretch;
+  height: 30px;
+}
+.pf-production .pf-create-segment {
+  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
+  padding: 0 12px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.pf-production .pf-add-duration-toggle {
+  display: grid;
+  place-items: center;
+  padding: 0 8px;
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+  background: var(--fg);
+  color: var(--bg);
+  border-left: 1px solid color-mix(in oklab, var(--bg), transparent 75%);
+}
+.pf-production .pf-add-duration-toggle:hover:not(:disabled) {
+  background: var(--fg-2);
+}
+.pf-duration-popover {
+  position: absolute;
+  z-index: 20;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 210px;
+  max-width: calc(100vw - 36px);
+  padding: 12px;
+  background: var(--field);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow:
+    var(--elev-ring),
+    0 8px 24px #0002;
+  display: grid;
+  gap: 10px;
+}
+.pf-duration-popover .pf-duration-presets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-radius: var(--radius-md);
+}
+.pf-duration-popover .pf-duration-presets button {
+  border-radius: var(--radius-md);
+}
+.pf-duration-popover .pf-duration-presets button:last-child {
+  grid-column: 1 / -1;
+}
+.pf-duration-popover label {
+  flex-wrap: wrap;
+}
+.pf-production .pf-duration-done {
+  justify-self: end;
+}
+.pf-scene-production .pf-first-segment {
+  display: flex;
+  flex-direction: row;
+  width: auto;
+}
+.pf-scene-production .pf-first-segment form {
+  width: auto;
+}
+
+/* Timeline scroller, ruler & 56px single-row segment blocks */
+.pf-scene-production .pf-timeline-scroll {
+  border-radius: var(--radius-md);
+  box-shadow: none;
+  background: var(--field);
+  border: 1px solid var(--hairline);
+}
+.pf-scene-production .pf-timeline-track {
+  height: 98px;
+}
+.pf-timeline-ruler {
+  position: absolute;
+  top: 0;
+  left: 32px;
+  height: 24px;
+  border-bottom: 1px solid var(--hairline);
+  pointer-events: none;
+}
+.pf-ruler-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+}
+.pf-ruler-tick::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 5px;
+  background: var(--border);
+}
+.pf-scene-segment-time {
+  padding-left: 4px;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.pf-scene-production .pf-scene-segment {
+  top: 32px;
+  height: 54px;
+  padding: 0;
+  border-radius: 9px;
+  border: 0;
+  min-width: 0;
+  background: var(--card);
+  color: var(--fg);
+  box-shadow:
+    inset 0 0 0 1px var(--border),
+    0 1px 2px rgba(0, 0, 0, 0.03);
+  align-items: flex-start;
+  justify-content: space-between;
+  transition:
+    background var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-fast) var(--ease-standard),
+    transform var(--motion-lift) var(--ease-lift);
+}
+.pf-scene-production .pf-scene-segment:hover:not(:disabled):not([aria-pressed='true']) {
+  z-index: 3;
+  background: var(--fill);
+  box-shadow:
+    inset 0 0 0 1px var(--meta),
+    var(--elev-lift-sm);
+  transform: translateY(var(--lift-y-chip));
+}
+.pf-scene-production .pf-scene-segment[aria-pressed='true'] {
+  background: var(--fg);
+  color: var(--bg);
+  box-shadow:
+    inset 0 0 0 1px var(--fg),
+    0 3px 8px rgba(0, 0, 0, 0.14);
+}
+.pf-scene-production .pf-scene-segment-label {
+  position: sticky;
+  left: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.25;
+  margin: 8px 4px 8px 7px;
+  min-width: 0;
+}
+.pf-scene-segment-label strong {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pf-production .pf-scene-segment-label small {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.pf-production .pf-scene-segment[aria-pressed='true'] small {
+  color: inherit;
+  opacity: 0.78;
+}
+
+/* Subtle status indicator inside segment bottom-right so it never overlaps multi-digit headers */
+.pf-seg-status {
+  position: absolute;
+  bottom: 8px;
+  right: 5px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.pf-seg-status[data-status='video'] {
+  background: #16a34a;
+  color: #fff;
+}
+.pf-seg-status[data-status='prompt']::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.pf-seg-status[data-status='empty']::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  border: 1.2px solid var(--border);
+  opacity: 0.8;
+}
+.pf-scene-segment[aria-pressed='true'] .pf-seg-status[data-status='empty']::after {
+  border-color: color-mix(in oklab, var(--bg), transparent 55%);
+}
+
+/* Draggable boundary handle between segments */
+.pf-scene-production .pf-segment-boundary {
+  position: absolute;
+  top: 34px;
+  height: 50px;
+  width: 10px;
+  padding: 0;
+  transform: translateX(-50%);
+  border-radius: 4px;
+  background: transparent;
+  cursor: ew-resize;
+  touch-action: none;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+}
+.pf-scene-production .pf-segment-boundary::after {
+  content: '';
+  width: 2px;
+  height: 16px;
+  border-radius: 2px;
+  background: transparent;
+  transition: background var(--motion-fast);
+}
+.pf-scene-production .pf-segment-boundary:hover:not(:disabled)::after,
+.pf-scene-production .pf-segment-boundary:focus-visible::after {
+  background: var(--fg);
+}
+.pf-scene-production .pf-segment-boundary:hover:not(:disabled),
+.pf-scene-production .pf-segment-boundary:focus-visible {
+  background: color-mix(in oklab, var(--fg), transparent 88%);
+}
+
+/* Bottom workspace: left management + right independent video studio & director reference */
+.pf-scene-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+.pf-scene-workspace > .pf-management,
+.pf-side-preview {
+  min-width: 0;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+}
+.pf-scene-workspace > .pf-management > header {
+  padding: 10px 14px 0;
+  margin: 0;
+}
+.pf-scene-workspace .pf-management-heading {
+  gap: 4px 10px;
+}
+.pf-scene-workspace .pf-management-heading h3 {
+  font-size: 14.5px;
+  font-weight: 650;
+}
+.pf-scene-workspace .pf-segment-time-pill {
+  padding: 0;
+  background: transparent;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.pf-config-tabs {
+  border-bottom: 1px solid var(--hairline);
+  padding: 0 8px;
+}
+.pf-production .pf-config-tabs .tab {
+  height: 34px;
+  border-radius: 0;
+  padding: 0 12px;
+  color: var(--muted);
+  background: transparent;
+}
+.pf-production .pf-config-tabs .tab[aria-selected='true'] {
+  background: transparent;
+  color: var(--fg);
+  font-weight: 600;
+}
+.pf-config-tabs .tab[aria-selected='true']::after {
+  bottom: 0;
+}
+.pf-config-panels {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pf-config-pane {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pf-config-pane[hidden] {
+  display: none;
+}
+.pf-scene-production .pf-config-pane > .pf-panel {
+  flex: 1 1 auto;
+  min-height: 248px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 10px 14px 12px;
+  gap: 8px;
+}
+.pf-config-pane .pf-panel-head {
+  display: none;
+}
+
+/* Elastic prompt preview: compact 160px baseline so full text scrolls internally, expanding to balance row height */
+.pf-scene-production [data-panel='PROMPT'] > .pf-prompt-unified,
+.pf-scene-production [data-panel='PROMPT'] > .pf-prompt-main-single {
+  flex: 1 1 0;
+  min-height: 196px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pf-scene-production [data-panel='PROMPT'] > .pf-prompt-unified .pf-output-surface,
+.pf-scene-production [data-panel='PROMPT'] > .pf-prompt-main-single .pf-output-surface,
+.pf-scene-production [data-panel='PROMPT'] > .pf-prompt-unified .pf-final-wrap,
+.pf-scene-production [data-panel='PROMPT'] > .pf-prompt-main-single .pf-final-wrap {
+  flex: 1 1 0;
+  min-height: 160px;
+  display: flex;
+  flex-direction: column;
+}
+.pf-scene-production .pf-prompt-box,
+.pf-scene-production textarea.pf-prompt-edit-area.pf-prompt-box {
+  flex: 1 1 0;
+  height: 0;
+  min-height: 160px;
+  max-height: none;
+  overflow-y: auto;
+}
+.pf-scene-production textarea.pf-prompt-edit-area.pf-prompt-box.is-main-editing {
+  resize: none;
+}
+.pf-scene-production .pf-prompt-unified .pf-prompt-tools,
+.pf-scene-production .pf-prompt-main-single .pf-prompt-tools {
+  margin-top: 0;
+  min-height: 28px;
+}
+.pf-scene-production .pf-prompt-shots-breakdown,
+.pf-scene-production .pf-prompt-history,
+.pf-scene-production .pf-frames-section {
+  flex: none;
+}
+.pf-scene-production .pf-prompt-empty {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: auto;
+  min-height: 196px;
+  max-height: none;
+  box-sizing: border-box;
+  padding: 14px 12px;
+  text-align: center;
+}
+.pf-scene-production .pf-config-pane .pf-material-empty {
+  flex: 1 1 auto;
+  min-height: 220px;
+}
+.pf-prompt-empty-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--fill);
+  border: 1px solid var(--hairline);
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  margin-bottom: 2px;
+}
+.pf-prompt-empty .pf-empty-hint {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--fg-2);
+}
+.pf-prompt-empty small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.pf-scene-production .pf-prompt-bind-footer {
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pf-production .pf-prompt-open-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: var(--radius-md);
+  background: var(--fill);
+  border: 1px solid var(--hairline);
+  color: var(--fg);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex: none;
+  transition:
+    background var(--motion-fast) var(--ease-standard),
+    transform var(--motion-lift) var(--ease-lift),
+    box-shadow var(--motion-fast) var(--ease-standard);
+}
+.pf-production .pf-prompt-open-inline:hover:not(:disabled) {
+  background: var(--fill-2);
+  transform: translateY(var(--lift-y-btn));
+  box-shadow: var(--elev-lift-sm);
+}
+.pf-production .pf-prompt-open-inline:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+  box-shadow: none;
+}
+.pf-prompt-footer-right {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.pf-ver-area {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.pf-ver-list {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  padding: 3px 2px;
+  max-width: 100%;
+}
+.pf-production .pf-ver-badge,
+.pf-ver-badge {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--fill-2);
+  color: var(--fg);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+  box-shadow: none;
+  cursor: pointer;
+  transition:
+    background var(--motion-fast) var(--ease-standard),
+    color var(--motion-fast) var(--ease-standard),
+    transform var(--motion-lift) var(--ease-lift),
+    box-shadow var(--motion-fast) var(--ease-standard);
+}
+.pf-production .pf-ver-badge:hover:not(:disabled),
+.pf-ver-badge:hover:not(:disabled) {
+  background: var(--fill-3);
+  transform: translateY(var(--lift-y-chip)) scale(1.06);
+  box-shadow: var(--elev-lift-sm);
+}
+.pf-production .pf-ver-badge:active:not(:disabled),
+.pf-ver-badge:active:not(:disabled) {
+  transform: translateY(0) scale(0.95);
+  box-shadow: none;
+}
+.pf-production .pf-ver-badge[aria-pressed='true'],
+.pf-ver-badge[aria-pressed='true'] {
+  background: var(--fg);
+  color: var(--bg);
+}
+.pf-production .pf-ver-badge:disabled,
+.pf-ver-badge:disabled {
+  cursor: default;
+  transform: none;
+}
+.pf-production .pf-ver-clear-btn,
+.pf-production .pf-prompt-link-btn {
+  height: 28px;
+  padding: 0 9px;
+  font-size: 12px;
+  flex: none;
+}
+.pf-prompt-link-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 170px;
+}
+.pf-prompt-link-picker .app-select-root {
+  min-width: 150px;
+}
+.pf-prompt-full-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pf-prompt-full-modal-pre {
+  margin: 0;
+  max-height: 58vh;
+  overflow: auto;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--hairline);
+  background: var(--field, var(--fill));
+  color: var(--fg);
+  white-space: pre-wrap;
+  font-family: inherit;
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+.pf-config-pane .pf-character-grid.is-empty .pf-character-add {
+  min-height: 156px;
+}
+
+/* Video studio card */
+.pf-side-preview {
+  padding: 10px 14px 12px;
+}
+.pf-side-preview .pf-video {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 8px;
+}
+.pf-side-preview .pf-video > header {
+  margin-bottom: 0;
+}
+.pf-side-preview .pf-video h3 {
+  font-size: 14.5px;
+  font-weight: 650;
+}
+.pf-side-preview .pf-video-preview {
+  max-width: none;
+  min-height: 148px;
+  max-height: 196px;
+  border-radius: var(--radius-md);
+  margin-bottom: 0;
+}
+.pf-side-preview .pf-vt-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.pf-side-preview .pf-vt-empty {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.pf-side-preview .pf-vt-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 210px;
+}
+.pf-video-actions-row {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pf-video-history-select {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.pf-video-history-select > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.pf-video-history-select select {
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius-md);
+  font-size: 12px;
+}
+.pf-production .pf-video-attach-btn {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  font-size: 12px;
+  white-space: nowrap;
+  flex: none;
+}
+.pf-side-preview .pf-result-meta {
+  margin-top: 10px;
+  margin-bottom: 0;
+  font-size: 12px;
+}
+.pf-side-preview .pf-result-meta details {
+  color: var(--muted);
+}
+.pf-side-preview .pf-result-meta details small {
+  display: block;
+  margin-top: 5px;
+}
+
+/* ───────── Polish v2 ───────── */
+
+/* P1-6 · Collapsed outline: one compact row with a summary preview */
+.pf-scene-outline.is-collapsed {
+  padding: 7px 14px;
+}
+.pf-scene-outline .pf-scene-outline-head {
+  flex: 1;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.pf-scene-outline .pf-scene-facts {
+  flex: none;
+  white-space: nowrap;
+}
+.pf-outline-preview {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  padding: 2px 6px;
+  border: 0;
+  border-left: 1px solid var(--hairline);
+  border-radius: 0;
+  background: transparent;
+  color: var(--fg-2);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.pf-outline-preview:hover {
+  color: var(--fg);
+}
+
+/* P0-3 · One disabled look for every control in the scene workspace */
+.pf-scene-production button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.pf-production.pf-scene-production .pf-primary-btn:disabled,
+.pf-production.pf-scene-production .pf-create-segment:disabled,
+.pf-production.pf-scene-production .pf-video-attach-btn:disabled,
+.pf-production.pf-scene-production .pf-prompt-open-inline:disabled,
+.pf-production.pf-scene-production .pf-insert-node:disabled {
+  opacity: 1;
+  background: var(--fill);
+  color: var(--meta, var(--muted));
+  border: 1px solid var(--hairline);
+  box-shadow: none;
+}
+.pf-scene-production .pf-scene-segment:disabled,
+.pf-scene-production .pf-segment-boundary:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+/* P1-8 · Fewer nested frames: the track area is a soft surface, not a second card */
+.pf-scene-production .pf-timeline-scroll {
+  border: 0;
+  background: var(--fill);
+}
+.pf-scene-production .pf-timeline-ruler {
+  border-bottom-color: var(--border);
+}
+
+/* P1-5 · Lighter selected segment + matching range on the ruler */
+.pf-scene-production .pf-scene-segment[aria-pressed='true'] {
+  background: var(--card);
+  color: var(--fg);
+  box-shadow:
+    inset 0 0 0 2px var(--fg),
+    0 4px 12px rgba(0, 0, 0, 0.08);
+  z-index: 2;
+}
+.pf-scene-production .pf-scene-segment[aria-pressed='true']:hover:not(:disabled) {
+  z-index: 3;
+  background: var(--card);
+  transform: translateY(var(--lift-y-chip));
+  box-shadow:
+    inset 0 0 0 2px var(--fg),
+    var(--elev-lift-md);
+}
+.pf-scene-production .pf-scene-segment:active:not(:disabled),
+.pf-scene-production .pf-scene-segment[aria-pressed='true']:active:not(:disabled) {
+  transform: translateY(0);
+}
+.pf-scene-production .pf-scene-segment[aria-pressed='true'] strong {
+  font-weight: 700;
+}
+.pf-production.pf-scene-production .pf-scene-segment[aria-pressed='true'] small,
+.pf-production .pf-scene-segment[aria-pressed='true'] small {
+  color: var(--fg-2);
+  opacity: 1;
+}
+.pf-ruler-range {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--fg), transparent 90%);
+}
+
+/* P0-4 · Status marks only when meaningful */
+.pf-seg-status[data-status='prompt']::after {
+  width: 7px;
+  height: 7px;
+}
+
+/* P1-7 · Zoom presets */
+.pf-zoom-value-wrap {
+  position: relative;
+  display: flex;
+}
+.pf-zoom-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 120px;
+  z-index: 30;
+}
+.pf-zoom-menu [aria-checked='true'] {
+  font-weight: 600;
+}
+
+/* P1-10 · Quiet destructive action */
+.pf-production.pf-scene-production .pf-management .pf-danger-ghost,
+.pf-scene-production .pf-management .pf-danger-ghost {
+  background: transparent;
+  color: var(--muted);
+  width: 30px;
+  height: 30px;
+}
+.pf-scene-production .pf-management .pf-danger-ghost:hover:not(:disabled) {
+  background: color-mix(in oklab, #e5484d, transparent 88%);
+  color: #c92a2a;
+}
+
+/* P2-13 · Tab counters only when non-zero */
+.pf-tab-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  margin-left: 5px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--fill-2);
+  color: var(--fg-2);
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* P2-11 · Workspace fills the remaining height instead of leaving a blank strip */
+.pf-scene-body > .col {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.pf-scene-body .pf-scene-production {
+  flex: 1;
+}
+.pf-scene-production > .pf-scene-workspace {
+  flex: 0 0 auto;
+  min-height: 360px;
+}
+
+/* Full-width Director Reference Bar below workspace (情绪弧线 / 八维公式) */
+.pf-scene-director-bar {
+  flex: 0 0 auto;
+  min-width: 0;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  padding: 12px 16px;
+}
+.pf-scene-director-bar .pf-director-ref {
+  border-top: 0;
+  padding-top: 0;
+  gap: 10px;
+  flex: none;
+}
+.pf-director-ref-head-left {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.pf-scene-director-bar .pf-director-ref .pf-arc-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(440px, 1fr));
+  gap: 10px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+.pf-scene-director-bar .pf-director-ref .pf-arc-list.is-single {
+  grid-template-columns: minmax(0, 1fr);
+  max-height: none;
+  overflow: visible;
+}
+.pf-scene-director-bar .pf-director-ref .pf-arc-list.is-single .arc-card-body {
+  display: grid;
+  grid-template-columns: minmax(0, 580px) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.pf-scene-director-bar .pf-director-ref .pf-arc-list.is-single .arc-stage-list {
+  max-height: 164px;
+  overflow-y: auto;
+  align-content: flex-start;
+}
+.pf-scene-director-bar .arc-chart-scroll .arc {
+  max-width: 620px;
+}
+.pf-scene-director-bar .pf-director-ref .pf-scrollpane {
+  max-height: 320px;
+  padding-bottom: 2px;
+}
+.pf-scene-director-bar .dir-dims-wrap.is-compact .dir-dims-grid {
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 8px;
+}
+
+/* P2-12 · Calmer empty video frame, same language as the prompt empty state */
+.pf-side-preview .pf-video-preview.is-empty {
+  background: color-mix(in oklab, var(--fill), var(--card) 55%);
+  border: 1px dashed var(--border);
+}
+
+@container (max-width: 860px) {
+  .pf-scene-director-bar .pf-director-ref .pf-arc-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pf-scene-director-bar .pf-director-ref .pf-arc-list.is-single .arc-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .pf-scene-director-bar .pf-director-ref .pf-arc-list.is-single .arc-stage-list {
+    max-height: none;
+    overflow-y: visible;
+  }
+}
+
+@container (max-width: 720px) {
+  .pf-scene-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pf-scene-production .pf-timeline-settings {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
+.pf-scene-production .pf-track-title-group {
+  flex-wrap: wrap;
+}
+.pf-scene-readiness {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: var(--radius-pill);
+  background: var(--fill);
+  border: 1px solid var(--hairline);
+  font-size: 11.5px;
+  color: var(--fg-2);
+  white-space: nowrap;
+}
+.pf-scene-readiness.is-ok {
+  border-color: color-mix(in oklab, #16a34a, transparent 55%);
+  color: #15803d;
+}
+.pf-scene-readiness.is-warn {
+  border-color: color-mix(in oklab, #d97706, transparent 45%);
+  color: #b45309;
+}
+.pf-production .pf-sync-pill-btn {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--fg);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    transform var(--motion-lift) var(--ease-lift),
+    box-shadow var(--motion-fast) var(--ease-standard);
+}
+.pf-production .pf-sync-pill-btn:hover:not(:disabled) {
+  background: var(--fill-2);
+  transform: translateY(var(--lift-y-btn));
+  box-shadow: var(--elev-lift-sm);
+}
+.pf-production .pf-sync-pill-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+  box-shadow: none;
+}
+.pf-production .pf-sync-pill-btn.danger,
+.pf-production .pf-insert-node.danger {
+  color: #c92a2a;
+  border-color: color-mix(in oklab, #e5484d, transparent 58%);
+}
+.pf-production .pf-sync-pill-btn.danger:hover:not(:disabled),
+.pf-production .pf-insert-node.danger:hover:not(:disabled) {
+  background: color-mix(in oklab, #e5484d, transparent 88%);
+}
+.pf-timeline-empty {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.pf-scene-status-btn {
+  cursor: pointer;
+}
+.pf-scene-status-btn:disabled {
+  cursor: default;
+  opacity: 0.9;
+}
+.pf-scene-status-btn:not(:disabled):hover {
+  filter: brightness(0.96);
+}
+.pf-more-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.pf-production .pf-more-btn,
+.pf-more-btn {
+  height: 26px;
+  min-width: 30px;
+  padding: 0 8px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--fg);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  line-height: 1;
+  transition:
+    background var(--motion-fast) var(--ease-standard),
+    transform var(--motion-lift) var(--ease-lift),
+    box-shadow var(--motion-fast) var(--ease-standard);
+}
+.pf-production .pf-more-btn:hover:not(:disabled),
+.pf-more-btn:hover:not(:disabled) {
+  background: var(--fill-2);
+  transform: translateY(var(--lift-y-btn));
+  box-shadow: var(--elev-lift-sm);
+}
+.pf-production .pf-more-btn:active:not(:disabled),
+.pf-more-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.96);
+  box-shadow: none;
+}
+.pf-more-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 230px;
+  z-index: 32;
+}
+.pf-more-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px 8px;
+  border-bottom: 1px solid var(--hairline);
+  margin-bottom: 4px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.pf-more-divider {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--hairline);
+}
+.pf-more-menu button.danger {
+  color: #c92a2a;
+}
+.pf-more-menu button.danger:hover:not(:disabled) {
+  background: color-mix(in oklab, #e5484d, transparent 88%);
+}

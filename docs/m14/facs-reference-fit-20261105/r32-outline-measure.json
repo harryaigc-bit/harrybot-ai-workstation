@@ -1,0 +1,79 @@
+{
+  "reference": "docs\\m14\\facs-photo-reference\\asian-neutral-reference-v1.png",
+  "portrait": ".tmp\\m14\\facs-diagnosis\\visual-baseline\\mh-calibration-r32\\reference-portrait.png",
+  "method": "RGB skin mask bounds at selected rows; ears excluded by row range; no depth inference",
+  "rows": [
+    {
+      "y": 740,
+      "reference": [423, 913],
+      "model": [423, 913],
+      "signed_error_px": [0, 0]
+    },
+    {
+      "y": 760,
+      "reference": [427, 910],
+      "model": [427, 910],
+      "signed_error_px": [0, 0]
+    },
+    {
+      "y": 780,
+      "reference": [430, 906],
+      "model": [430, 906],
+      "signed_error_px": [0, 0]
+    },
+    {
+      "y": 800,
+      "reference": [435, 901],
+      "model": [435, 901],
+      "signed_error_px": [0, 0]
+    },
+    {
+      "y": 820,
+      "reference": [441, 895],
+      "model": [441, 895],
+      "signed_error_px": [0, 0]
+    },
+    {
+      "y": 840,
+      "reference": [450, 887],
+      "model": [450, 887],
+      "signed_error_px": [0, 0]
+    },
+    {
+      "y": 860,
+      "reference": [462, 877],
+      "model": [462, 877],
+      "signed_error_px": [0, 0]
+    },
+    {
+      "y": 880,
+      "reference": [472, 863],
+      "model": [473, 862],
+      "signed_error_px": [1, -1]
+    },
+    {
+      "y": 900,
+      "reference": [473, 847],
+      "model": [473, 848],
+      "signed_error_px": [0, 1]
+    },
+    {
+      "y": 920,
+      "reference": [473, 843],
+      "model": [473, 844],
+      "signed_error_px": [0, 1]
+    },
+    {
+      "y": 940,
+      "reference": [473, 842],
+      "model": [472, 843],
+      "signed_error_px": [-1, 1]
+    },
+    {
+      "y": 960,
+      "reference": [471, 843],
+      "model": [471, 842],
+      "signed_error_px": [0, -1]
+    }
+  ]
+}

@@ -1,0 +1,370 @@
+HAIRUIBO AI WORKSTATION
+M11 WORKFLOW EXPORT — CODEX DEVELOPMENT MASTER INSTRUCTION
+Revision: M11-DEV-01 | Date: 2026-10-10
+Instruction language: English. ALL visible product UI copy: Simplified Chinese.
+Execution owner: Codex. Scope: real production implementation, not an Open Design mock.
+
+============================================================
+0. EXECUTION DIRECTIVE
+============================================================
+
+Implement M11 as a staged, testable, production-level local Workflow Export subsystem on top of the sealed M10 repository. Use existing public M09/M10 APIs and source-of-truth data. Build a lean workflow-export UI that matches the latest user-approved Open Design behaviors. Do not reinterpret the product requirements from older M14 mockups where they conflict with this instruction.
+
+Do the work in stages M11-A00 through M11-A12. At each stage, produce the scoped source changes, focused tests, a short report, a commit, and a clean git status. Stop at the specified gates instead of fabricating a PASS. Do not create a final seal tag unless every final gate is actually proven and the user explicitly authorizes final sealing.
+
+If this instruction conflicts with actual repository contracts, inspect and document the conflict BEFORE altering sealed upstream behavior. Never silently invent APIs, model capabilities, templates, or production data.
+
+============================================================
+1. BASELINE, WORKTREE, AND REPOSITORY SAFETY
+============================================================
+
+The user previously reported the M10 final annotated tags "m10-final" and "M10-FINAL-SEALED" at commit:
+45f129bb7fbb993a2f934d74db59713ac4910bd2
+with workspace 5128/5128 and Core 1483/1483 tests. These are reported facts, not a substitute for your own repository checks.
+
+At PRECHECK:
+1. Locate the existing primary repository and its worktrees. Verify `git rev-parse m10-final^{}` and `git rev-parse M10-FINAL-SEALED^{}`, their relationship to the reported SHA, the merge ancestry, clean state, and existing branch names. Record the actual evidence.
+2. Re-read `docs/m10/M10_COMPLETION_REPORT.md`, M09 public Prompt/Provider interfaces, M10 public Portfolio/Generation Segment/GenerationExecutionPackage contracts, Project lifecycle, existing media APIs, and desktop IPC/Preload policy.
+3. Establish a new isolated worktree at `D:/hairuibo-worktrees/hairuibo-m11` using branch `integration/m11`, starting from the VERIFIED sealed M10 commit. If this path/branch already exists, audit it; do not overwrite or recreate it destructively.
+4. Do not modify M08/M09/M10 annotated tags, sealed history, historic migrations, existing published Prompt Versions, or pinned Core artifacts.
+5. Record node/pnpm/electron versions, lockfile state, repository baseline and test commands. Report any genuine gaps and do not mark tests PASS if not run.
+6. Use a new migration only if a persistence change is necessary. Do not edit historical migration bodies.
+
+FILE HYGIENE — MANDATORY:
+Follow the existing `开发临时文件桌面生成限制.txt` rules. Never generate test logs, lint/typecheck/build artifacts, coverage, diff files, debug traces, exports, or temporary source snapshots on the Windows Desktop. Put reports in `docs/m11/`, disposable logs and proofs in `.tmp/m11/`, builds in approved repo output directories, and user-selected workflow exports ONLY in the actual chosen destination. Do not delete or clean unrelated Desktop content.
+
+============================================================
+2. NON-NEGOTIABLE PRODUCT SCOPE
+============================================================
+
+M11 is a Workflow Compiler + Local Export + Template Management module.
+M11 DOES:
+- Consume an exact selected Portfolio source and its immutable upstream Prompt Version and M10 GenerationExecutionPackage(s).
+- Import external ComfyUI JSON to create reusable templates after validation and first-time mapping.
+- Resolve model, mode, assets, parameters and target adapter through verified capabilities.
+- Compile workflow instances from templates without editing canonical M09/M10 facts.
+- Perform explainable readiness checks and package real local files and dependency information.
+- Record local exports, failures, file provenance and integrity metadata.
+- Connect a compact U1/U2/U3 workflow UI to real backend state.
+
+M11 DOES NOT:
+- Regenerate Director Planning, rewrite screenplay/shot facts or generate Prompt text.
+- Create an alternative Prompt Engine/Portfolio/Asset database or copy upstream fact ownership.
+- Implement a full ComfyUI node editor or make the renderer edit raw JSON directly.
+- Execute workflows, provision/install GPU instances, rent AutoDL, create an execution queue, call video vendor SDKs, download renders, upscale, stitch final videos, or write generated videos back to Portfolio.
+- Pretend Seedance/Kling/Veo or other platforms support ComfyUI JSON unless their exact adapter and target capability are verified.
+- Create one-click exports of a whole movie or an entire multi-episode series.
+
+An exported workflow package is an execution input, NOT a completed film or generated video.
+
+============================================================
+3. CANONICAL PORTFOLIO EXPORT SCOPE
+============================================================
+
+Use actual M10 identities and business hierarchy, not invented UI records.
+
+MOVIE:
+- First select a Work, then an actual Act (幕).
+- Left radio: "导出幕" — all eligible Portfolio timeline segments inside that Act.
+- Right radio: "导出段" — one specific Portfolio timeline segment inside that Act.
+- Never show "导出整集" or "全片（电影不分集）" for MOVIE.
+- Never add artificial episodes or a whole-movie export shortcut.
+
+SHORT_DRAMA:
+- First select a Work, then an actual Episode (集).
+- Left radio: "导出集" — all eligible Portfolio timeline segments inside that Episode.
+- Right radio: "导出段" — one specific Portfolio timeline segment inside the selected Episode; follow any actual existing sub-hierarchy rather than inventing it.
+
+In the visible UI, use "段" for the business Portfolio timeline interval between adjacent timeline nodes. Internal source symbols, such as `segmentId`, remain unchanged. A business "段" may be 30, 300, 600, or 1200+ seconds. NEVER apply a 15-second model-generation limit to it. M11 expands the selected Portfolio "段" into the existing underlying M10 generation segments and packages without offering a UI picker for individual model-generation segments.
+
+Source dialog:
+- Title: "选择导出内容"
+- Real Work/Act-or-Episode selectors, context-sensitive source labels, and radio buttons above.
+- List ALL Portfolio "段" entries, including unfinished ones, with status "可导出", "未准备好" or "待检查" derived from real readiness, not existence alone.
+- Selecting an unfinished individual "段" must block confirmation and explain why.
+- For full Act/Episode export: enumerate all contained "段" entries in stable timeline order; let complete and eligible ones be included; explicitly list skipped unfinished ones and their reasons. If zero segments are eligible, block export.
+- Example summary: "本幕共10段，可导出8段，未完成2段" (for Act) and "本集共10段，可导出8段，未完成2段" (for Episode).
+- Never include a segment outside the selected exact Act/Episode.
+- Preserve parent node/order/timing and source IDs in exported metadata.
+- Do not silently skip an otherwise completed segment whose template/mode/capability/required assets are incompatible. Treat it as a blocking issue requiring explicit remediation; no automatic model substitution.
+
+A fresh Workflow page with no valid selected source must show an empty state, not the previously hardcoded "雾港纪事", v12, or fabricated 8-generation-segment content. If real bindings are unavailable, show unavailable/unbound status, not a successful fake export.
+
+============================================================
+4. MODEL STRATEGY AND TEMPORARY EXPORT OVERRIDES
+============================================================
+
+DEFAULT: inherit the model, mode, parameters and target provenance from the actual selected Portfolio/M09/M10 sources. Do not ask the user to reselect them on every export.
+
+Allow a user-initiated change of this export session's model strategy:
+- "沿用作品集配置" (default)
+- "整集/整幕统一模型" (scope-specific wording)
+- "按段使用不同模型"
+
+These are EXPORT-SESSION overrides ONLY. Do not persist them into, mutate, supersede, or automatically re-adopt source Portfolio facts, canonical Prompt Versions, Generation Segments or ExecutionPackages. A user change must invalidate any prior template-match/readiness result and trigger recalculation.
+
+When a different model, generation mode, target or capability requires upstream recompilation/replanning, M11 MUST NOT translate one model's Prompt to another, rename the model field and continue, or invent compatible media. Show a precise, actionable blocker "需要重新适配生成内容" and route to an existing public upstream action if supported. Until real adapted packages exist, block that affected export. Preserve the initial source snapshot and do not claim the adaptation was completed.
+
+One video model can have multiple generation modes (`t2v`, `i2v`, `fl2v`, `r2v`, `v2v`, `rv2v`). A single selected MODEL is not proof that one graph JSON supports every mode. A template family may hold multiple independently verified per-mode variants; mapping to one is automatic where proven. Missing supported variant is explicit, not fabricated.
+
+Execution target (e.g. ComfyUI) is distinct from model. For mixed-model export use only adapters that support the explicitly selected target and source packages. Do not force a platform or model conversion. Future platform interfaces are extension points only.
+
+============================================================
+5. M11 PUBLIC CONTRACTS AND ARCHITECTURE
+============================================================
+
+Stage M11-A01 must define pure, typed public contracts before creating renderer flows. Suggested concepts (adapt names to repository conventions; no parallel source systems):
+- WorkflowTemplate identity/version/content hash/origin/target/model family/mode support/dependency claims.
+- TemplateImportAnalysis, recognized inputs, unresolved bindings and explicit user choices.
+- MappingDefinition, input role, node/input path, type/requiredness/validation provenance.
+- WorkflowTargetCapability and WorkflowSerializer interfaces.
+- WorkflowExportSourceSelection (Work/ACT-or-EPISODE/optional business Segment).
+- Immutable WorkflowExportSnapshot: canonical source IDs, actual Prompt Version IDs, adopted M10 package identities, capability/model/mode, ordered assets and role bindings.
+- WorkflowExportPlan, per-segment check results, warnings/blockers/skips.
+- WorkflowExportRecord, manifest, file integrity, output location and status.
+
+Ownership:
+- M09 owns Prompt Variant/Version; M10 owns Portfolio business Segment, generation segments, canonical handoff package links; Asset owner owns bytes and AssetVersion metadata.
+- M11 owns templates, mapping, compiled instances, export records and package manifests only.
+- Project-owned records remain Project-scoped; do not leak data into Global/AppRegistry or another project.
+- Renderer uses typed Preload → Main IPC → production services, never direct DB/Node/Core private imports or prototype iframe/postMessage/localStorage as business truth.
+- No second Director Planner, execution engine or alternative Portfolio repository.
+- Include explicit future `ExecutionTarget`/`Provider` handoff contracts, but no runnable cloud send implementation.
+
+============================================================
+6. TEMPLATE IMPORT: ACTUAL EXTERNAL JSON FIRST
+============================================================
+
+UI first action: "导入外部工作流".
+
+Correct flow:
+1. Open a file picker / drop target accepting `.json` (validated contents, not extension alone).
+2. User supplies an actual local ComfyUI workflow JSON file.
+3. Validate size/shape/security and determine whether it is a recognizable UI graph JSON or API-format JSON. Preserve format identity. Convert between formats ONLY using verified conversion logic and graph metadata; never synthesize a falsely runnable graph.
+4. Analyze existing Prompt/Negative Prompt/image/video/audio input candidates, numeric generation parameters, model/checkpoint references, node types, output nodes, and available custom-node dependencies.
+5. Display "工作流分析结果" with recognized counts and unresolved fields. User only maps unknown/ambiguous fields; show technical node IDs only behind "查看技术详情".
+6. Save a versioned user template with the approved input mapping and real dependency/provenance information.
+7. Reuse that mapping on subsequent exports; do not demand repeated manual mapping.
+
+Use default template name from the uploaded filename (without extension). Final action: "保存为我的模板". Success actions: "立即使用", "查看模板", "完成". "立即使用" preselects it on the export page.
+
+Important: a node with negative prompt semantics must never be silently mapped to positive Prompt. A user-selected mapping must satisfy type and role checks. Unknown/ambiguous inputs may be valid for manual mapping; unsupported graph, missing essential nodes or unresolvable semantics must remain blocked as appropriate. Store exact original JSON and audited transformed content with hashes. A template import is not itself an execution or export.
+
+Use only real verified MiniMax H3 compatible workflow fixtures to claim H3 supported. Do not invent a node schema or imply that all six modes are already runnable. Tests may use synthetic fixtures only if clearly labeled as test fixtures, not product-ready templates.
+
+============================================================
+7. SNAPSHOT RESOLUTION AND ASSET MATERIALIZATION
+============================================================
+
+On source selection:
+- Read active M10 Work/Division/business Segment/Shot relations and exact adopted Generation Segment / GenerationExecutionPackage references through public interfaces.
+- Fetch canonical M09 immutable Prompt Version content and Negative Prompt when applicable. Do not use a live draft or current editor text as a substitute for the adopted immutable version.
+- Resolve real AssetVersion bytes through existing scoped Asset service. Verify readable file, content identity/hash, expected MIME, and required role.
+- Maintain exact per-generation-segment ordering, roles and stable IDs (first/last frame, reference subject, source video, target video, etc.), including continuity information when available from the real handoff.
+- Carry parameters as actually declared by capability and package: model, duration, dimensions, frames, fps, seed, sampler/steps/CFG/etc. when supported. Do not infer absent fields.
+- Preserve different generation-segment Prompt snapshots and material lists; do not duplicate one top-level Prompt over all segments.
+- If an asset is absent or inaccessible, display a blocking issue; no empty path, fake bytes, dangling local absolute-path reference, or placeholder asset in the final package.
+- If facts are stale, incompatible, or a required version is missing, block the affected export until corrected via real upstream operations.
+- Do not mutate source facts while generating an export snapshot.
+
+============================================================
+8. COMPILER, VALIDATOR, TARGET ADAPTER
+============================================================
+
+Pipeline:
+Exact source selection → immutable snapshot → template resolution → typed variable/node mapping → capability validation → per-generation-segment workflow serialization → package integrity validation → atomic local archive commit → export record.
+
+Validation classes:
+BLOCKING: missing mandatory media or Prompt, mismatched project/version ownership, unresolved required node/input, unsupported target/mode, invalid parameter bounds, unreadable/tampered media, invalid JSON, unresolved source-capability mismatch, materialization/export-write failure.
+WARNING: optional input not needed, known external model/custom nodes not installed locally but correctly declared as external dependencies, incomplete optional version metadata, explicit partial Act/Episode export skipping unfinished business segments.
+
+Do not say "100% executable" merely because JSON parses. Distinguish:
+- Valid JSON
+- Valid recognized graph / known input mapping
+- Prepared local package with real assets
+- Verified target-loadable workflow (only if actual target validation was performed)
+- Runtime dependencies installed and successful execution (OUT OF SCOPE)
+
+The default primary target is ComfyUI with an explicit serializer/validator. API-format and UI-format workflows are not necessarily interchangeable. Produce only verified formats and document requirements. Other target adapters remain typed and disabled until verified. The target is NOT the Workflow Engine itself.
+
+============================================================
+9. FULL LOCAL EXPORT PACKAGE CONTRACT
+============================================================
+
+Package must be physically materialized at a user-chosen location; choose a stable zip or directory format appropriate to existing repository standards, with a machine-readable manifest and human-readable Chinese README.
+
+Suggested package contents (modify only if existing contract demands equivalent better names):
+manifest.json
+README.txt
+workflows/<generation-id>/workflow.json      # target-supported verified format
+workflows/<generation-id>/workflow_api.json  # ONLY when verified and valid
+prompts/<generation-id>/prompt.txt
+prompts/<generation-id>/negative_prompt.txt # only where applicable
+inputs/images/<stable-file-name>             # real bytes; role map in manifest
+inputs/videos/<stable-file-name>             # only actual required files
+inputs/audio/<stable-file-name>              # only actual required files
+parameters/<generation-id>.json
+dependencies.json
+node-mapping.json
+segments.json                               # timeline order, source and skip list
+checksums.json                              # or manifest-integrated SHA-256
+
+Persist exact source identifiers: Work/ACT-or-EPISODE/business Segment/Shot, GenerationSegment, canonical Prompt Version, actual ExecutionPackage, model/capability/template/target versions. Record every included generated task's order, source timing and continuity where available. Record every deliberately skipped unfinished business segment with a reason. Use relative references and explicit staging instructions that fit ComfyUI input loading semantics; simply writing `inputs/image.png` as a LoadImage value without a compatible import/staging mechanism does not prove runtime portability.
+
+Package MUST carry real bytes for every mandatory included input; a machine-local file path alone is insufficient. Include truthful external dependency details (models, custom nodes, versions if known, unknowns if not, install guidance). Never claim the package will automatically install them.
+
+Handle names deterministically; reject traversal/unsafe paths, symlinks and content escaping the approved roots. Reject accidental overwrite unless user confirms; avoid partial archives using temporary staging and atomic publication/cleanup. The final package should be verifiable by opening it from a separate clean directory on the same machine, and by independently checking its files and checksums. Failure must leave no false completed export record.
+
+============================================================
+10. REAL PRODUCTION UI — SIMPLE BY DEFAULT
+============================================================
+
+Preserve existing U1/U2/U3 shell. U1 "工作流" remains. Compact U2:
+"工作流导出" / "工作流模板" / "导出记录".
+
+U3 export page uses concise vertical cards, not a node-canvas application:
+1. "当前导出内容" — actual Work, Act/Episode, selection mode, business Segment count, underlying generation-segment count, Prompt Version(s), assets, model/mode provenance. "更换内容" and "查看详情".
+2. "生成配置" — default "沿用作品集配置", optional export-session-only adjustment; explicit invalidation when changed.
+3. "工作流模板" — validated matching template family/variant, "更换模板", "模板详情"; first-time unresolved mapping routes to template configuration.
+4. "导出检查" — passing/warning/blocking counts and clear Chinese details; explicit skipped unfinished intervals.
+5. "导出工作流包" — short contents summary and ONE primary CTA: "一键导出工作流包".
+
+Keep mappings, raw JSON, node IDs, advanced parameters, dependency lists, template version details and manifest previews under "高级设置" / subordinate dialogs. Do not render every raw parameter by default.
+
+Source selection must be REAL, not a mock:
+- Movie: Work → Act, left "导出幕", right "导出段".
+- Short drama: Work → Episode, left "导出集", right "导出段".
+- For "导出段", pick the exact timeline segment; all segments remain listed with truthful readiness.
+- Do not offer a full-film or full-series export action.
+
+UI states: no source, loading, selection incomplete, no eligible content, ready, warning, blocking, compiling, packaging, success, failure, previous result stale. Status messages and errors in Simplified Chinese; external terms/identifiers may retain their official spelling. Only mark success after a real archive write and record commit. On failure provide understandable reason and safe retry. Do not display speculative "已自动读取" unless source data was actually read.
+
+Import flow: "导入外部工作流" → choose real JSON → analyze → manually resolve only unknown fields → "保存为我的模板". Do NOT start directly on the mapping modal.
+
+UI prototype handoff: Inspect the latest actual accessible Open Design source/export and approved screenshots before building production Renderer. The screenshots illustrate behavior but are not executable source. If a current design export is not available, use the frozen requirements above for minimal correct UI but explicitly report visual fidelity as UNVERIFIED, not a fabricated Open Design PASS. Never copy prototype iframe, postMessage or localStorage data as production business state.
+
+============================================================
+11. LOCAL EXPORT RECORDS AND PERSISTENCE
+============================================================
+
+Records belong to the correct Project, not Global. Store ID, source scope, template/version, target/model strategy, count of included/skipped business segments and generation units, immutable source IDs, package location, archive manifest/hash, completion/failure state, warning summary and created time. Never store API credentials in the manifest, zip, logs, or UI. Use existing Project lifecycle contributor and clone/backup/restore policy; do not create an unrelated persistence subsystem.
+
+U2 "导出记录" lists real exports. Actions: "打开文件夹", "查看清单", "再次导出" / "重新导出", and failures "查看原因". If a historical package has been moved or deleted, show "文件已移动或不存在" while preserving its record; do not claim it was downloaded again. Re-export is a new exact source snapshot/check, not reuse of potentially stale bytes without validation.
+
+============================================================
+12. IPC, DESKTOP SECURITY, AND FAILURE ATOMICITY
+============================================================
+
+Renderer cannot pass arbitrary filesystem paths as read authority, arbitrary node scripts, unmanaged node mappings or privileged process commands. Use safe user-selected file dialogs and sanctioned Main services. Validate project scope, source IDs, template ownership, revisions, file size/type, filename/zip traversal, JSON schema/shape, numeric limits, and race conditions. Revalidate after async awaits and before final publication. No dynamic code execution from imported JSON. Avoid zip bombs and payloads that exhaust memory/disk. The export destination is explicitly user-selected; do not silently write to Desktop.
+
+Use the current ProjectSession and approved IPC channels with typed Preload methods; errors must be sanitized before crossing the Renderer boundary. Ensure cancel, context switch, deletion, concurrent user actions and restart do not publish mismatched project exports. Preserve immutable inputs, roll back failed output publication, and retain useful failure logs in `.tmp/m11/` only.
+
+============================================================
+13. STAGED EXECUTION PLAN
+============================================================
+
+M11-A00 — PRECHECK & CONTRACT AUDIT
+Verify M10 sealed baseline, latest repo artifacts/owners, available Open Design source, actual H3 ComfyUI template fixtures and target-format evidence. Produce `docs/m11/M11_PRECHECK.md` with READY/BLOCKED per dependency. DO NOT declare missing templates supported. If root baseline is invalid, stop instead of starting implementation.
+
+M11-A01 — PUBLIC DOMAIN CONTRACTS
+Introduce pure public types and state invariants; source scope; immutable snapshot; template/mapping/target; warning/blocking/skipped status; export result/record. Focused contract tests. No new business fact owners.
+
+M11-A02 — TEMPLATE REGISTRY AND JSON IMPORT
+Validate/detect external JSON formats and template versions, capture source hash, allowed input types, model/mode/target claims, dependency metadata; robust malformed/malicious JSON tests.
+
+M11-A03 — FIRST-USE MAPPING AND TEMPLATE REUSE
+Recognize inputs, route only ambiguous slots to explicit user mapping, version/save mappings, protect negative-vs-positive Prompt, reuse across exports; tests for real fixtures and unmappable cases.
+
+M11-A04 — SOURCE SNAPSHOT AND SCOPE RESOLUTION
+Consume real M10 public M09/M10/Asset APIs. Movie Act/Short Drama Episode exact parentage, one business segment selection, complete/unfinished enumeration, stable order, immutable package/version/asset bytes. Project scope, stale, missing-source and partial-export tests.
+
+M11-A05 — GENERATION CONFIG & CAPABILITY-BASED COMPILER
+Inherit source config, optional session-only changes, mode/target-specific template selection, compile real per-generation-segment workflow instances. No cross-model force conversion, no invented nodes. Validate actual supported H3 combinations only.
+
+M11-A06 — VALIDATION & PACKAGE WRITER
+Blocking/warning classifier, reproducible file manifest, real asset bytes, dependencies, per-unit prompts/parameters, SHA-256, secure atomic local zip/dir publication. Verify archive from clean extraction directory. Cover partial Act/Episode and one long business segment with multiple generation units.
+
+M11-A07 — EXPORT RECORDS & PROJECT LIFECYCLE
+Scoped records, failure reporting, restart, clone/import/backup/restore and migration if needed. No historic SQL modifications.
+
+M11-A08 — MAIN / IPC / PRELOAD
+Typed, session/project-guarded operations for source list, template import, map, inspect, verify, export, records/open folder. Security/error/cancellation and race tests.
+
+M11-A09 — REACT U1/U2/U3 WORKFLOW UI
+Connect the real UI as defined in Sections 3, 4 and 10, using production Preload only. Chinese visible copy. No prototype-only fake data, no full node editor. Snapshot and interaction tests for Movie and Short Drama.
+
+M11-A10 — ACTUAL END-TO-END PROOFS
+At least: Movie ACT full export, Movie selected business segment, Short Drama EPISODE full export, Short Drama selected business segment, partial skip of unfinished business intervals, long 300/600+ second business interval with multiple generation units, external JSON imported → mapped → saved → reused, model override refuses unsupported adaptation, missing required image, missing custom node as warning only when the actual package is otherwise valid, tampered/missing file blocker, correct model/mode/target fixture, cross-project isolation, restart and archive reopening/checksums. Use one verified real H3 ComfyUI template/fixture for executable-format claims; explicitly record if actual ComfyUI load was not exercised.
+
+M11-A11 — FULL REGRESSION / RUNTIME / INDEPENDENT REVIEW
+Run clean focused and full workspace tests, typecheck, lint, format, build, Core regression as appropriate, cold reference cycle, actual Electron Main/Preload/Renderer interaction, database integrity, Project clone/backup restore, no private Core imports, historical tag/migration byte preservation. Manual UI inspect at multiple desktop sizes, Chinese text clipping and navigation. Recheck all errors; no mock-only PASS.
+
+M11-A12 — FINAL AUDIT AND HANDOFF (NO UNAUTHORIZED TAGS)
+Produce `docs/m11/M11_COMPLETION_REPORT.md`, `M11_FINAL_REGRESSION_REPORT.md`, `M11_EXPORT_PACKAGE_CONTRACT.md`, `M11_OPEN_DESIGN_UI_ACCEPTANCE.md`, a work-package ledger and reproducible proofs. State actual branch, commits, base ancestry, all test counts/exits, audit flags, feature support matrix (model × mode × target), example exported package location and hashes, known target-runtime limitations and every deferred capability. Do not move existing seal tags. Wait for final user authorization before creating M11 final annotated tags.
+
+After each stage: show files changed, public contract effects, actual tests and exit codes, commit SHA, remaining risks and next stage. Do not roll into later milestones.
+
+============================================================
+14. MUST-PASS ACCEPTANCE MATRIX
+============================================================
+
+01. MOVIE work list → actual Act → "导出幕" OR "导出段"; no fake Episode or whole-film export.
+02. SHORT_DRAMA work → actual Episode → "导出集" OR "导出段".
+03. Each business "段" is a timeline interval; not capped at 15s; model generation segments remain internal.
+04. Full Act/Episode may skip unfinished intervals with an explicit count, IDs, reasons and manifest omissions; zero valid items blocks.
+05. Completed-but-incompatible units are not silently dropped or converted.
+06. No auto-populated "示例" project masquerades as real selected source.
+07. Actual immutable M09 Prompt and M10 GenerationExecutionPackage data are used; user-edited/version history survives intact.
+08. Defaults inherit models/modes; export-only changes never mutate Portfolio; unsupported changes block until upstream adaptation.
+09. Real external `.json` selection happens before import analysis/mapping and template save.
+10. Stored mappings are reused; Negative Prompt binding is not silently mapped to positive Prompt.
+11. Every required input in a completed archive is a real available file, not an unresolvable local path or empty placeholder.
+12. Output contains correctly serialized verified target workflows, correct per-unit Prompts, original ordering/roles, parameters, dependencies, manifest and SHA256.
+13. Unknown external node/model dependencies are accurately described; no automatic installation claim.
+14. Bad JSON, missing media, incompatible model/mode/target, invalid graph and unsafe paths block with understandable Chinese errors.
+15. Export history and file-missing status are real and Project-scoped.
+16. Renderer uses typed IPC/Preload; no private Core/DB/prototype storage bypass.
+17. Actual Electron runtime, restart and a genuine package extraction/reinspection are tested.
+18. Complete regression and historical tag/migration preservation pass.
+
+Suggested final gates (YES only when proven):
+M11_PRECHECK_PASS
+M11_TEMPLATE_IMPORT_PASS
+M11_TEMPLATE_MAPPING_REUSE_PASS
+M11_PORTFOLIO_SCOPE_PASS
+M11_MOVIE_ACT_PASS
+M11_SHORT_DRAMA_EPISODE_PASS
+M11_LONG_BUSINESS_SEGMENT_PASS
+M11_PARTIAL_EXPORT_PASS
+M11_MODEL_OVERRIDE_ISOLATION_PASS
+M11_CAPABILITY_VALIDATION_PASS
+M11_PACKAGE_REAL_ASSETS_PASS
+M11_PACKAGE_HASH_PASS
+M11_COMFYUI_FORMAT_VALIDATED
+M11_EXPORT_RECORDS_PASS
+M11_PROJECT_SCOPE_PASS
+M11_IPC_SECURITY_PASS
+M11_CHINESE_UI_PASS
+M11_ELECTRON_RUNTIME_PASS
+M11_FULL_TEST_PASS
+M11_TYPECHECK_PASS
+M11_BUILD_PASS
+M11_LINT_ERRORS=0
+M11_LINT_WARNINGS=0
+M11_PRETTIER_PASS
+M11_DB_INTEGRITY_PASS
+M11_M09_M10_REGRESSION=0
+M11_HISTORICAL_TAGS_UNCHANGED=YES
+M11_HISTORICAL_MIGRATIONS_UNCHANGED=YES
+M11_CLOUD_EXECUTION_IMPLEMENTED=NO
+M11_FINAL_SEAL_AUTHORIZED=NO (until user explicitly authorizes)
+
+When actual ComfyUI runtime and model/custom nodes are not installed, mark "LIVE_COMFYUI_LOAD_EXECUTION=NOT_TESTED" or an exact honest status. Do not claim tested execution from compilation alone.
+
+============================================================
+15. FIRST ACTION TO CODEX
+============================================================
+
+Start with M11-A00 PRECHECK in the existing repository. Inspect actual source and contracts, verify the reported final M10 tags, and produce a bounded PRECHECK report. If baseline conditions pass, proceed sequentially through M11-A01 ... M11-A11 with per-stage real tests and commits, preserving this frozen scope. Stop before any M11 seal tags. If a critical source artifact or genuine ComfyUI template is missing, continue only independent safe work and mark dependent tests/claims BLOCKED rather than inventing evidence. Return final completion evidence for ChatGPT/user acceptance review.
+
+END OF M11 DEVELOPMENT MASTER INSTRUCTION.

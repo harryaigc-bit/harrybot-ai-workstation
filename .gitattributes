@@ -1,0 +1,19 @@
+# 强制 LF 行尾，确保跨平台一致性
+* text=auto eol=lf
+
+# 二进制文件
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+
+# Frozen CF01 bytes must survive checkout without line-ending normalization.
+apps/desktop/resources/facs-head/CF01_FACS_ART_HEAD_Production.glb binary
+apps/desktop/resources/facs-head/correctives.json -text whitespace=cr-at-eol
+
+# The sealed FACS knowledge runtime bundle must survive checkout byte for byte (loader verifies SHA-256).
+apps/desktop/resources/facs-knowledge/runtime-bundle/** -text

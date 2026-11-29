@@ -1,0 +1,56 @@
+{
+  "packVersion": "PACK-v001",
+  "generatedFrom": [
+    "graduation-gate-v001",
+    "research-v005"
+  ],
+  "description": "Hairuibo Expression schema.",
+  "rule": "Consumers use Hairuibo-normalized knowledge only; external sources live only in provenance/license/evidence.",
+  "origin": "HAIRUIBO_PROPOSED",
+  "notFACSOfficial": true,
+  "fields": {
+    "expressionId": "string",
+    "name": {
+      "zh": "string",
+      "en": "string"
+    },
+    "tier": "EVIDENCE_BACKED_BUILTIN|EVIDENCE_PLUS_HAIRUIBO_INFERENCE|HAIRUIBO_CREATIVE_PRESET",
+    "semantic": [
+      "literalMeaning",
+      "emotionalMeaning",
+      "socialMeaning",
+      "dramaticMeaning"
+    ],
+    "facial": [
+      "primaryAUs[]",
+      "optionalAUs[]",
+      "suppressingAUs[]",
+      "asymmetry"
+    ],
+    "performance": [
+      "intensityProfile",
+      "temporalProfile",
+      "masking",
+      "suppression",
+      "exaggeration"
+    ],
+    "coordination": [
+      "gaze",
+      "blink",
+      "headPose",
+      "jaw",
+      "bodyAction"
+    ],
+    "context": [
+      "narrative",
+      "relationship",
+      "socialIntent",
+      "internalConflict"
+    ],
+    "fieldOrigin": "each component: sourceBacked | inferred | hairuiboProposed",
+    "provenance": "sourceIds[]",
+    "confidence": "string",
+    "notFACSOfficial": "always true"
+  },
+  "forbidden": "AU = emotion equalities"
+}

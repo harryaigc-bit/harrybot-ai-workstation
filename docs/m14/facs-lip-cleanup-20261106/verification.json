@@ -1,0 +1,41 @@
+{
+  "date": "2026-11-06",
+  "branch": "integration/m14",
+  "head": "36fbf53d035465ed89cd62fdd2d3c141dc12051e",
+  "tests": {
+    "files": 7,
+    "passed": 78,
+    "failed": 0
+  },
+  "typecheck": "PASS",
+  "renderer_build": "PASS",
+  "visual": {
+    "cases": 21,
+    "images": 84,
+    "angles_degrees": [0, 65],
+    "modes": ["surface", "clay"],
+    "browser_errors": 0,
+    "reversed_neck_triangles": 0,
+    "reversed_flank_triangles": 0
+  },
+  "neutral_exposed_lip_fold_test": {
+    "before": 84,
+    "after": 0,
+    "max_displacement_mm": 2.9744223615035454,
+    "scope": "front-visible lip triangles; excludes occluded inner walls"
+  },
+  "production_asset_sha256": "23d13ca8b0a7320f2072918c4b2a81398b4ada265d521a9ef3593f97097663ca",
+  "production_asset_modified": false,
+  "incremental_patch": {
+    "sha256": "b0dae0497fd1180e6e1432edc6caef38e168076f6bb05861e43d9544c4dcf46b",
+    "files": 11,
+    "git_apply_check": true,
+    "roundtrip_match": true,
+    "base": "uncommitted state at start of lip-cleanup task"
+  },
+  "notes": [
+    "No commit or production asset installation.",
+    "Clay retains oral depth shader.",
+    "Only focused 78 tests rerun this task; earlier full-suite results are not claimed as fresh."
+  ]
+}

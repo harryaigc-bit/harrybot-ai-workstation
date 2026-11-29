@@ -1,0 +1,4 @@
+interface:
+  display_name: "哈睿波特 / 海瑞博 AI 创作全流程导演助手 (0.1.90+ · Flow/Omni)"
+  short_description: "AI 创作工作站 0.1.90+（532 动作 / Director Core 2.1.1 + Google Flow / Gemini Omni 1.2 Flash + v3.0 资料库）全流程编排与验收规范。"
+  default_prompt: "请按照 Hairuibo 全流程创作 Skill（0.1.90+）先读取当前作品与已有成果，输出本轮任务拆解与待确认项，再按需加载对应规则文档推进。"

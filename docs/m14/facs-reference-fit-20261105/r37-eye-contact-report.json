@@ -1,0 +1,139 @@
+{
+  "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r36\\MH_Photo_Skin.blend",
+  "source_sha256": "a60e943b216fc02441ce6f73549cef5ae3c93886c0690909d4c49fe0f8eabf3e",
+  "source_unchanged": true,
+  "shell_poses": [
+    {
+      "pose": "Basis",
+      "max_move_mm": 12.516610933542252
+    },
+    {
+      "pose": "EyeClose_L",
+      "max_move_mm": 12.516610933542252
+    },
+    {
+      "pose": "EyeClose_R",
+      "max_move_mm": 12.18801797747612
+    },
+    {
+      "pose": "AU5_L",
+      "max_move_mm": 12.516610933542252
+    },
+    {
+      "pose": "AU5_R",
+      "max_move_mm": 12.559697641134262
+    },
+    {
+      "pose": "AU5_B",
+      "max_move_mm": 12.559697641134262
+    },
+    {
+      "pose": "AU6_L",
+      "max_move_mm": 12.516610933542252
+    },
+    {
+      "pose": "AU6_R",
+      "max_move_mm": 12.704924358129501
+    },
+    {
+      "pose": "AU6_B",
+      "max_move_mm": 12.704924358129501
+    },
+    {
+      "pose": "AU7_L",
+      "max_move_mm": 12.516610933542252
+    },
+    {
+      "pose": "AU7_R",
+      "max_move_mm": 12.920447303056717
+    },
+    {
+      "pose": "AU7_B",
+      "max_move_mm": 12.920447303056717
+    },
+    {
+      "pose": "CORR_EyeClose_L_AU1_L",
+      "max_move_mm": 12.516610933542252
+    },
+    {
+      "pose": "CORR_EyeClose_R_AU1_R",
+      "max_move_mm": 12.515880776643753
+    },
+    {
+      "pose": "CORR_EyeClose_L_AU1_B",
+      "max_move_mm": 12.516610933542252
+    },
+    {
+      "pose": "CORR_EyeClose_R_AU1_B",
+      "max_move_mm": 12.515880776643753
+    },
+    {
+      "pose": "CORR_EyeClose_L_AU7_L",
+      "max_move_mm": 12.516610933542252
+    },
+    {
+      "pose": "CORR_EyeClose_R_AU7_R",
+      "max_move_mm": 12.839139117002487
+    },
+    {
+      "pose": "CORR_EyeClose_L_AU7_B",
+      "max_move_mm": 12.516610933542252
+    },
+    {
+      "pose": "CORR_EyeClose_R_AU7_B",
+      "max_move_mm": 12.839139117002487
+    },
+    {
+      "pose": "CORR_EyeClose_L_AU2_L",
+      "max_move_mm": 12.516610933542252
+    },
+    {
+      "pose": "CORR_EyeClose_R_AU2_R",
+      "max_move_mm": 12.515634907484054
+    },
+    {
+      "pose": "CORR_EyeClose_L_AU5_L",
+      "max_move_mm": 12.516610933542252
+    },
+    {
+      "pose": "CORR_EyeClose_R_AU5_R",
+      "max_move_mm": 12.845725430250168
+    },
+    {
+      "pose": "CORR_EyeClose_L_AU6_L",
+      "max_move_mm": 12.516610933542252
+    },
+    {
+      "pose": "CORR_EyeClose_R_AU6_R",
+      "max_move_mm": 12.702398611307144
+    },
+    {
+      "pose": "CORR_EyeClose_L_AU2_B",
+      "max_move_mm": 12.516610933542252
+    },
+    {
+      "pose": "CORR_EyeClose_R_AU2_B",
+      "max_move_mm": 12.515634907484054
+    },
+    {
+      "pose": "CORR_EyeClose_L_AU5_B",
+      "max_move_mm": 12.516610933542252
+    },
+    {
+      "pose": "CORR_EyeClose_R_AU5_B",
+      "max_move_mm": 12.845725430250168
+    },
+    {
+      "pose": "CORR_EyeClose_L_AU6_B",
+      "max_move_mm": 12.516610933542252
+    },
+    {
+      "pose": "CORR_EyeClose_R_AU6_B",
+      "max_move_mm": 12.702398611307144
+    }
+  ],
+  "head_poses_unchanged": true,
+  "iris_rgb_multiplier": 0.72,
+  "shell_alpha_multiplier": 0.7,
+  "status": "candidate; must verify eye opening, closure, gaze and recalibrate surrounding skin"
+}

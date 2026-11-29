@@ -1,0 +1,34 @@
+{
+  "name": "@hairuibo/database",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Database foundation for Hairuibo AI Workstation - SQLite + Prisma + Repository + Backup + Archive",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src/",
+    "test": "vitest run",
+    "prisma:generate": "prisma generate --schema=prisma/registry/schema.prisma && prisma generate --schema=prisma/global/schema.prisma && prisma generate --schema=prisma/project/schema.prisma",
+    "prisma:validate": "prisma validate --schema=prisma/registry/schema.prisma && prisma validate --schema=prisma/global/schema.prisma && prisma validate --schema=prisma/project/schema.prisma"
+  },
+  "dependencies": {
+    "@hairuibo/error-codes": "workspace:*",
+    "@hairuibo/logger": "workspace:*",
+    "@hairuibo/shared-types": "workspace:*",
+    "@hairuibo/world-map-core": "workspace:*",
+    "@prisma/client": "^6.12.0",
+    "adm-zip": "^0.5.16",
+    "better-sqlite3": "12.11.1"
+  },
+  "devDependencies": {
+    "@types/adm-zip": "^0.5.7",
+    "@types/better-sqlite3": "^7.6.12",
+    "@types/node": "^22.15.0",
+    "prisma": "^6.12.0",
+    "sql.js": "1.11.0",
+    "typescript": "^6.0.3",
+    "vitest": "^3.2.0"
+  }
+}

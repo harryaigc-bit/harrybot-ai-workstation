@@ -1,0 +1,25 @@
+{
+  "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r23\\MH_Photo_Skin.blend",
+  "source_sha256": "2a775f43a41477d73ad284f0057db06a92a5c9269e6ced4a9eaa109b8e29982b",
+  "old_iris_uv": [0.47379949613192185, 0.5050341213694354],
+  "eyes": [
+    {
+      "side": "L",
+      "target_pixel": [782, 535],
+      "surface_uv": [0.4516772324738125, 0.5019542113501889],
+      "uv_shift": [0.022122263658109376, 0.003079910019246457],
+      "gaze_pivot_unchanged": true,
+      "vertices_unchanged": true
+    },
+    {
+      "side": "R",
+      "target_pixel": [545, 535],
+      "surface_uv": [0.5477080391748604, 0.5074799598350973],
+      "uv_shift": [-0.07390854304293859, -0.0024458384656619314],
+      "gaze_pivot_unchanged": true,
+      "vertices_unchanged": true
+    }
+  ],
+  "source_unchanged": true,
+  "status": "candidate; UV landmarks and iris/sclera colour require Electron review"
+}

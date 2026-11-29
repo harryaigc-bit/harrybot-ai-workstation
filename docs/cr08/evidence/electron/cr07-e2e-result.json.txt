@@ -1,0 +1,456 @@
+{
+  "status": "PASS",
+  "steps": [
+    {
+      "name": "SETUP: 2 projects, 2 maps in the main project (one with a 2-version terrain), a GLB asset",
+      "kind": "SETUP",
+      "status": "PASS",
+      "evidence": {
+        "A": "67052348-d5e1-438c-a746-83a2afcc43b2",
+        "C": "c823233b-ce7b-41a1-b030-de0a0b588655",
+        "versions": [
+          "1aa1a5a2-cb87-4572-a6f6-dbb8b7eaa873",
+          "e0dae8ad-b99b-4874-a0c2-d98a8ec881d4"
+        ]
+      }
+    },
+    {
+      "name": "capabilities: view3d READY, terrainEditing3d NOT_IMPLEMENTED (scene-object editing is not terrain editing)",
+      "kind": "API",
+      "status": "PASS",
+      "evidence": {
+        "view3d": "READY",
+        "terrainEditing3d": "NOT_IMPLEMENTED"
+      }
+    },
+    {
+      "name": "S01 obstacle created in 2D (real clicks) is drawn in 3D",
+      "kind": "UI",
+      "status": "PASS",
+      "evidence": {
+        "magentaPixels": 149120,
+        "at": [
+          721.2463782053736,
+          457.76552855653745
+        ]
+      }
+    },
+    {
+      "name": "S02 obstacle dragged in 3D; 2D position equals it exactly; nothing saved",
+      "kind": "UI",
+      "status": "PASS",
+      "evidence": {
+        "before": {
+          "px": 0,
+          "py": 0,
+          "pz": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "roll": 0,
+          "sx": 10,
+          "sy": 10,
+          "sz": 6
+        },
+        "after": {
+          "px": 4.627,
+          "py": 1.383,
+          "pz": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "roll": 0,
+          "sx": 10,
+          "sy": 10,
+          "sz": 6
+        }
+      }
+    },
+    {
+      "name": "S03 rotate and scale in 2D and in 3D (real drags): pitch, roll, elevation and height are never lost",
+      "kind": "UI",
+      "status": "PASS",
+      "evidence": {
+        "start": {
+          "px": 4.627,
+          "py": 1.383,
+          "pz": 3,
+          "yaw": 0,
+          "pitch": 20,
+          "roll": -10,
+          "sx": 10,
+          "sy": 10,
+          "sz": 6
+        },
+        "after2dRotate": {
+          "px": 4.627,
+          "py": 1.383,
+          "pz": 3,
+          "yaw": 89.973,
+          "pitch": 20,
+          "roll": -10,
+          "sx": 10,
+          "sy": 10,
+          "sz": 6
+        },
+        "after2dScale": {
+          "px": 4.627,
+          "py": 1.383,
+          "pz": 3,
+          "yaw": 89.973,
+          "pitch": 20,
+          "roll": -10,
+          "sx": 29.991,
+          "sy": 29.991,
+          "sz": 6
+        },
+        "after3dRotate": {
+          "px": 4.627,
+          "py": 1.383,
+          "pz": 3,
+          "yaw": -121.647,
+          "pitch": 20,
+          "roll": -10,
+          "sx": 29.991,
+          "sy": 29.991,
+          "sz": 6
+        },
+        "after3dScale": {
+          "px": 4.627,
+          "py": 1.383,
+          "pz": 3,
+          "yaw": -121.647,
+          "pitch": 20,
+          "roll": -10,
+          "sx": 61.287,
+          "sy": 61.287,
+          "sz": 6
+        }
+      }
+    },
+    {
+      "name": "S04 building with a floor and a room created through the panel (hierarchy shown)",
+      "kind": "UI",
+      "status": "PASS",
+      "evidence": {
+        "list": [
+          "障碍物 · 障碍物 1",
+          "建筑 · 建筑 2",
+          "楼层 · 楼层 1",
+          "房间 · 房间 1"
+        ]
+      }
+    },
+    {
+      "name": "S05 furniture added inside the room and moved in 3D",
+      "kind": "UI",
+      "status": "PASS",
+      "evidence": {
+        "before": {
+          "px": 0,
+          "py": 0,
+          "pz": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "roll": 0,
+          "sx": 3,
+          "sy": 3,
+          "sz": 2
+        },
+        "after": {
+          "px": 0.875,
+          "py": 0.037,
+          "pz": 0,
+          "yaw": 0,
+          "pitch": 0,
+          "roll": 0,
+          "sx": 3,
+          "sy": 3,
+          "sz": 2
+        }
+      }
+    },
+    {
+      "name": "S06 furniture location checked in 2D (footprint nested inside room inside building)",
+      "kind": "UI",
+      "status": "PASS",
+      "evidence": {
+        "furniture": [
+          3015.46484375,
+          -509.592529296875,
+          3026.9052734375,
+          -498.1521806716919
+        ],
+        "room": [
+          3008.31494140625,
+          -511.363037109375,
+          3027.3819999694824,
+          -496.1092119216919
+        ],
+        "building": [
+          2941.57958984375,
+          -560.9378662109375,
+          3094.1173553466797,
+          -446.53446197509766
+        ],
+        "worldPose": [
+          700.875,
+          300.037,
+          0.3,
+          0
+        ]
+      }
+    },
+    {
+      "name": "S07 building moved (fields): children keep local transforms and their world positions shift by exactly the same delta",
+      "kind": "UI",
+      "status": "PASS",
+      "evidence": {
+        "delta": [
+          25,
+          -10
+        ],
+        "furnitureWorldBefore": [
+          700.875,
+          300.037,
+          0.3,
+          0
+        ],
+        "furnitureWorldAfter": [
+          725.875,
+          290.037,
+          0.3,
+          0
+        ],
+        "shotOther": 116350
+      }
+    },
+    {
+      "name": "S08 six 2D<->3D round trips with unsaved changes: draft, selection list and dirty flag preserved, one canvas at a time, nothing saved",
+      "kind": "UI",
+      "status": "PASS",
+      "evidence": {
+        "objects": 5,
+        "pixels": 276
+      }
+    },
+    {
+      "name": "S09 saved, application restarted, project reopened: byte-for-byte equal scene, same hierarchy, drawn at the same place",
+      "kind": "UI+SETUP",
+      "status": "PASS",
+      "evidence": {
+        "objects": 5,
+        "revision": 1
+      }
+    },
+    {
+      "name": "S10 discard restores the saved scene in the UI, sends no request and leaves the saved state unchanged",
+      "kind": "UI",
+      "status": "PASS",
+      "evidence": {}
+    },
+    {
+      "name": "S12 UI refuses invalid values and offers only valid parents; Main refuses wrong parent kind, cycle, out-of-range, zero size, cross-project and stale revision",
+      "kind": "UI+FAULT",
+      "status": "PASS",
+      "evidence": {
+        "parentOptions": [
+          "房间 1"
+        ],
+        "uiErrorShown": 1,
+        "mainRefusals": {
+          "bad1": "Error invoking remote method 'hairuibo:worldmap:spatial-save': WorldMapIpcError: {\"code\":\"HAIRUIBO_WORLDMAP_E_1620\",\"message\":\"空间对象无效：FURNITURE 不能放在 BUILDING 内\",\"context\":{\"code\":\"PARENT_KIND\",\"id\":\"obj-9657094d614078de75a1ba15\"}}",
+          "bad2": "Error invoking remote method 'hairuibo:worldmap:spatial-save': WorldMapIpcError: {\"code\":\"HAIRUIBO_WORLDMAP_E_1620\",\"message\":\"空间对象无效：BUILDING 不能放在 FURNITURE 内\",\"context\":{\"code\":\"PARENT_KIND\",\"id\":\"obj-3ed8ebb494b7e3ecdf56e500\"}}",
+          "bad3": "Error invoking remote method 'hairuibo:worldmap:spatial-save': WorldMapIpcError: {\"code\":\"HAIRUIBO_WORLDMAP_E_1620\",\"message\":\"空间对象无效：位置超出范围\",\"context\":{\"code\":\"RANGE\",\"id\":\"obj-9657094d614078de75a1ba15\"}}",
+          "bad4": "Error invoking remote method 'hairuibo:worldmap:spatial-save': WorldMapIpcError: {\"code\":\"HAIRUIBO_WORLDMAP_E_1620\",\"message\":\"空间对象无效：尺寸超出范围\",\"context\":{\"code\":\"RANGE\",\"id\":\"obj-9657094d614078de75a1ba15\"}}",
+          "bad5": "Error invoking remote method 'hairuibo:worldmap:spatial-save': WorldMapIpcError: {\"code\":\"HAIRUIBO_WORLDMAP_E_1620\",\"message\":\"空间对象无效：对象不属于当前项目/地图\",\"context\":{\"code\":\"CROSS_PROJECT\",\"id\":\"obj-9657094d614078de75a1ba15\"}}",
+          "bad6": "Error invoking remote method 'hairuibo:worldmap:spatial-save': WorldMapIpcError: {\"code\":\"HAIRUIBO_WORLDMAP_E_1620\",\"message\":\"空间对象无效：旋转角度超出范围\",\"context\":{\"code\":\"RANGE\",\"id\":\"obj-9657094d614078de75a1ba15\"}}",
+          "staleRev": "Error invoking remote method 'hairuibo:worldmap:spatial-save': WorldMapIpcError: {\"code\":\"HAIRUIBO_WORLDMAP_E_1621\",\"message\":\"空间场景已在别处更改，请先重新加载\",\"context\":{\"expected\":99,\"actual\":1}}"
+        }
+      }
+    },
+    {
+      "name": "S14 historical terrain versions preserved: versions identical after spatial saves; a historical version shows terrain + the CURRENT draft, with the scope note",
+      "kind": "UI+API",
+      "status": "PASS",
+      "evidence": {
+        "versions": 2,
+        "liveOther": 37287,
+        "histOther": 37287
+      }
+    },
+    {
+      "name": "S15 three real WebGL context losses/restorations with terrain and objects on screen: redrawn, draft intact, no byte refetch",
+      "kind": "FAULT",
+      "status": "PASS",
+      "evidence": {
+        "cycles": [
+          {
+            "cycle": 1,
+            "before": 1063,
+            "after": 1063
+          },
+          {
+            "cycle": 2,
+            "before": 1063,
+            "after": 1063
+          },
+          {
+            "cycle": 3,
+            "before": 1063,
+            "after": 1063
+          }
+        ]
+      }
+    },
+    {
+      "name": "S16 geometry resources follow the scene: rivers allocate GPU buffers/VAOs, deleting them returns the counters to the baseline",
+      "kind": "FAULT",
+      "status": "PASS",
+      "evidence": {
+        "base": {
+          "buffers": 9,
+          "vaos": 3,
+          "textures": 20,
+          "programs": 2,
+          "created": 2
+        },
+        "grown": {
+          "buffers": 12,
+          "vaos": 4,
+          "textures": 20,
+          "programs": 3,
+          "created": 2
+        },
+        "many": {
+          "buffers": 30,
+          "vaos": 10,
+          "textures": 20,
+          "programs": 3,
+          "created": 2
+        },
+        "after": {
+          "buffers": 9,
+          "vaos": 3,
+          "textures": 20,
+          "programs": 2,
+          "created": 2
+        }
+      }
+    },
+    {
+      "name": "S18 the furniture changes representation (primitive -> model reference -> primitive) keeping id, name, parent and transform; unknown references are refused; the model is drawn as its fallback shape",
+      "kind": "UI+FAULT",
+      "status": "PASS",
+      "evidence": {
+        "id": "obj-9657094d614078de75a1ba15",
+        "fallbackPixels": 276
+      }
+    },
+    {
+      "name": "S11 pending save + project switch + unsaved drafts: Main refuses the late write, the edit survives as a draft and saves later; each project keeps its own data, nothing leaks, nothing is silently saved or discarded",
+      "kind": "UI+SETUP+FAULT",
+      "status": "PASS",
+      "evidence": {
+        "pendingSaveRefusedByMainAfterSwitch": true,
+        "draftSurvivedAndSavedLater": true,
+        "cDraftParkedAndRestored": true
+      }
+    },
+    {
+      "name": "S13 read-only project: objects are shown, every control is disabled, a 3D drag edits nothing, Main refuses a direct save",
+      "kind": "UI+FAULT",
+      "status": "PASS",
+      "evidence": {
+        "roErr": "Error invoking remote method 'hairuibo:worldmap:spatial-save': WorldMapIpcError: {\"code\":\"HAIRUIBO_WORLDMAP_E_1607\",\"message\":\"当前项目为只读，无法修改世界地图\",\"context\":{\"channel\":\"hairuibo:worldmap:spatial-save\"}}"
+      }
+    },
+    {
+      "name": "S17 only two spatial Preload methods / Main channels exist; no raw IPC, Node or network access; no new files outside project storage; no CSP violation, console or page error",
+      "kind": "API",
+      "status": "PASS",
+      "evidence": {
+        "exposure": {
+          "rawIpc": "undefined",
+          "require": "undefined",
+          "process": "undefined",
+          "api": [
+            "loadWorldMapSpatialScene",
+            "saveWorldMapSpatialScene"
+          ]
+        },
+        "handlers": [
+          "hairuibo:worldmap:spatial-load",
+          "hairuibo:worldmap:spatial-save"
+        ],
+        "addedFiles": 0,
+        "requests": 10
+      }
+    }
+  ],
+  "instrumentation": [
+    "FAULT: Main wrappers on worldmap:spatial-save / spatial-load (counter + optional hold) and version-bytes-read (counter); originals still run",
+    "FAULT: WebGL live-object counters injected before any page script (createBuffer/VAO/texture/program minus deletes)",
+    "driver answers native open dialogs (dialog.showOpenDialog override in Main)",
+    "SETUP: projects, maps, asset import and terrain versions created through the real Preload API",
+    "SETUP: the application is closed and started again (real restart); the project is reopened through the Preload API"
+  ],
+  "console": [
+    {
+      "type": "log",
+      "text": "THREE.WebGLRenderer: Context Lost."
+    },
+    {
+      "type": "log",
+      "text": "THREE.WebGLRenderer: Context Restored."
+    },
+    {
+      "type": "log",
+      "text": "THREE.WebGLRenderer: Context Lost."
+    },
+    {
+      "type": "log",
+      "text": "THREE.WebGLRenderer: Context Restored."
+    },
+    {
+      "type": "log",
+      "text": "THREE.WebGLRenderer: Context Lost."
+    },
+    {
+      "type": "log",
+      "text": "THREE.WebGLRenderer: Context Restored."
+    }
+  ],
+  "pageErrors": [],
+  "requests": [
+    {
+      "url": "file:///D:/hairuibo-worktrees/hairuibo-cr08-l2-l3/apps/desktop/dist/renderer/index.html"
+    },
+    {
+      "url": "file:///D:/hairuibo-worktrees/hairuibo-cr08-l2-l3/apps/desktop/dist/renderer/assets/main-CliBe7Kr.js"
+    },
+    {
+      "url": "file:///D:/hairuibo-worktrees/hairuibo-cr08-l2-l3/apps/desktop/dist/renderer/assets/modulepreload-polyfill-B5Qt9EMX.js"
+    },
+    {
+      "url": "file:///D:/hairuibo-worktrees/hairuibo-cr08-l2-l3/apps/desktop/dist/renderer/assets/main-CT0pGS5Y.css"
+    },
+    {
+      "url": "file:///D:/hairuibo-worktrees/hairuibo-cr08-l2-l3/apps/desktop/dist/renderer/assets/index-5Ux21pFH.js"
+    },
+    {
+      "url": "file:///D:/hairuibo-worktrees/hairuibo-cr08-l2-l3/apps/desktop/dist/renderer/index.html"
+    },
+    {
+      "url": "file:///D:/hairuibo-worktrees/hairuibo-cr08-l2-l3/apps/desktop/dist/renderer/assets/main-CliBe7Kr.js"
+    },
+    {
+      "url": "file:///D:/hairuibo-worktrees/hairuibo-cr08-l2-l3/apps/desktop/dist/renderer/assets/modulepreload-polyfill-B5Qt9EMX.js"
+    },
+    {
+      "url": "file:///D:/hairuibo-worktrees/hairuibo-cr08-l2-l3/apps/desktop/dist/renderer/assets/main-CT0pGS5Y.css"
+    },
+    {
+      "url": "file:///D:/hairuibo-worktrees/hairuibo-cr08-l2-l3/apps/desktop/dist/renderer/assets/index-5Ux21pFH.js"
+    }
+  ],
+  "uiActions": 150
+}

@@ -1,0 +1,7267 @@
+{
+  "packVersion": "PACK-v001",
+  "generatedFrom": [
+    "graduation-gate-v001",
+    "research-v005"
+  ],
+  "description": "knowledgeId -> sources, for every Gate field.",
+  "rule": "Consumers use Hairuibo-normalized knowledge only; external sources live only in provenance/license/evidence.",
+  "fields": {
+    "K0001": {
+      "code": "AU1",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S02",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0002": {
+      "code": "AU1",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0003": {
+      "code": "AU2",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S02",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0004": {
+      "code": "AU2",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0005": {
+      "code": "AU4",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S02",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0006": {
+      "code": "AU4",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0007": {
+      "code": "AU5",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S02",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0008": {
+      "code": "AU5",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0009": {
+      "code": "AU6",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S02",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0010": {
+      "code": "AU6",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0011": {
+      "code": "AU7",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S02",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0012": {
+      "code": "AU7",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0013": {
+      "code": "AU43",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S02",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0014": {
+      "code": "AU43",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0015": {
+      "code": "AU45",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S02",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0016": {
+      "code": "AU45",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0017": {
+      "code": "AU46",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S02",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0018": {
+      "code": "AU46",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0019": {
+      "code": "AU9",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0020": {
+      "code": "AU9",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0021": {
+      "code": "AU10",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0022": {
+      "code": "AU10",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0023": {
+      "code": "AU11",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0024": {
+      "code": "AU11",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0025": {
+      "code": "AU12",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0026": {
+      "code": "AU12",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0027": {
+      "code": "AU13",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0028": {
+      "code": "AU13",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0029": {
+      "code": "AU14",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0030": {
+      "code": "AU14",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0031": {
+      "code": "AU15",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0032": {
+      "code": "AU15",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0033": {
+      "code": "AU16",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0034": {
+      "code": "AU16",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0035": {
+      "code": "AU17",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0036": {
+      "code": "AU17",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0037": {
+      "code": "AU18",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0038": {
+      "code": "AU18",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0039": {
+      "code": "AU20",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0040": {
+      "code": "AU20",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0041": {
+      "code": "AU22",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0042": {
+      "code": "AU22",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0043": {
+      "code": "AU23",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0044": {
+      "code": "AU23",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0045": {
+      "code": "AU24",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0046": {
+      "code": "AU24",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0047": {
+      "code": "AU25",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0048": {
+      "code": "AU25",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0049": {
+      "code": "AU26",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0050": {
+      "code": "AU26",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0051": {
+      "code": "AU27",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0052": {
+      "code": "AU27",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0053": {
+      "code": "AU28",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0054": {
+      "code": "AU28",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0055": {
+      "code": "AU8",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0056": {
+      "code": "AU8",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0057": {
+      "code": "AU21",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0058": {
+      "code": "AU21",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0059": {
+      "code": "AU31",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0060": {
+      "code": "AU31",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0061": {
+      "code": "AU38",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S06",
+        "S11"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0062": {
+      "code": "AU38",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0063": {
+      "code": "AU39",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S06",
+        "S11"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0064": {
+      "code": "AU39",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0065": {
+      "code": "AD19",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0066": {
+      "code": "AD19",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0067": {
+      "code": "AD29",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0068": {
+      "code": "AD29",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0069": {
+      "code": "AD30",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0070": {
+      "code": "AD30",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0071": {
+      "code": "AD32",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0072": {
+      "code": "AD32",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0073": {
+      "code": "AD33",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0074": {
+      "code": "AD33",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0075": {
+      "code": "AD34",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0076": {
+      "code": "AD34",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0077": {
+      "code": "AD35",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0078": {
+      "code": "AD35",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0079": {
+      "code": "AD36",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0080": {
+      "code": "AD36",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0081": {
+      "code": "AD37",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0082": {
+      "code": "AD37",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0083": {
+      "code": "51",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S20",
+        "S19"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0084": {
+      "code": "51",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0085": {
+      "code": "52",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S20",
+        "S19"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0086": {
+      "code": "52",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0087": {
+      "code": "53",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S20",
+        "S19"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0088": {
+      "code": "53",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0089": {
+      "code": "54",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S20",
+        "S19"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0090": {
+      "code": "54",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0091": {
+      "code": "55",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S20",
+        "S19"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0092": {
+      "code": "55",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0093": {
+      "code": "56",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S20",
+        "S19"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0094": {
+      "code": "56",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0095": {
+      "code": "57",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S20",
+        "S19"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0096": {
+      "code": "57",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0097": {
+      "code": "58",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S20",
+        "S19"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0098": {
+      "code": "58",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0099": {
+      "code": "M55",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S14",
+        "S19"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0100": {
+      "code": "M55",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0101": {
+      "code": "M56",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S14",
+        "S19"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0102": {
+      "code": "M56",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0103": {
+      "code": "M57",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S14",
+        "S19"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0104": {
+      "code": "M57",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0105": {
+      "code": "M59",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0106": {
+      "code": "M59",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0107": {
+      "code": "M60",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0108": {
+      "code": "M60",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0109": {
+      "code": "M83",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S14",
+        "S19"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0110": {
+      "code": "M83",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0111": {
+      "code": "61",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S20"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0112": {
+      "code": "61",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0113": {
+      "code": "62",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0114": {
+      "code": "62",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0115": {
+      "code": "63",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0116": {
+      "code": "63",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0117": {
+      "code": "64",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0118": {
+      "code": "64",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0119": {
+      "code": "65",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0120": {
+      "code": "65",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0121": {
+      "code": "66",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S21"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0122": {
+      "code": "66",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0123": {
+      "code": "M61",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S14",
+        "S19"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0124": {
+      "code": "M61",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0125": {
+      "code": "M62",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S14",
+        "S19"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0126": {
+      "code": "M62",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0127": {
+      "code": "M68",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S14",
+        "S19"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0128": {
+      "code": "M68",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0129": {
+      "code": "69",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S19"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0130": {
+      "code": "69",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0131": {
+      "code": "M69",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S14",
+        "S19"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0132": {
+      "code": "M69",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0133": {
+      "code": "70",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S19"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0134": {
+      "code": "70",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0135": {
+      "code": "71",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S19"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0136": {
+      "code": "71",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0137": {
+      "code": "72",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S19"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0138": {
+      "code": "72",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0139": {
+      "code": "73",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S19"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0140": {
+      "code": "73",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0141": {
+      "code": "74",
+      "field": "canonicalName",
+      "sourceIds": [
+        "DISCOVERY",
+        "S19",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0142": {
+      "code": "74",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0143": {
+      "code": "40",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0144": {
+      "code": "40",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0145": {
+      "code": "50",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0146": {
+      "code": "50",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0147": {
+      "code": "80",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0148": {
+      "code": "80",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0149": {
+      "code": "81",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0150": {
+      "code": "81",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0151": {
+      "code": "82",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0152": {
+      "code": "82",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0153": {
+      "code": "84",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0154": {
+      "code": "84",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0155": {
+      "code": "85",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0156": {
+      "code": "85",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0157": {
+      "code": "91",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0158": {
+      "code": "91",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0159": {
+      "code": "92",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01",
+        "S06",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0160": {
+      "code": "92",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0161": {
+      "code": "97",
+      "field": "canonicalName",
+      "sourceIds": [
+        "DISCOVERY"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0162": {
+      "code": "97",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0163": {
+      "code": "98",
+      "field": "canonicalName",
+      "sourceIds": [
+        "DISCOVERY"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0164": {
+      "code": "98",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0165": {
+      "code": "41 (2002)",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S03",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0166": {
+      "code": "41 (2002)",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0167": {
+      "code": "42 (2002)",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S03",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0168": {
+      "code": "42 (2002)",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0169": {
+      "code": "44 (2002)",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S03",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0170": {
+      "code": "44 (2002)",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0171": {
+      "code": "41 (1978)",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S03",
+        "S04",
+        "S06",
+        "S08"
+      ],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0172": {
+      "code": "41 (1978)",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0173": {
+      "code": "42 (1978)",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S03",
+        "S04",
+        "S06",
+        "S08"
+      ],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0174": {
+      "code": "42 (1978)",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0175": {
+      "code": "44 (1978)",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S03",
+        "S04",
+        "S06",
+        "S08",
+        "S14",
+        "S20"
+      ],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0176": {
+      "code": "44 (1978)",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0177": {
+      "code": "13 (1978)",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S03",
+        "S08"
+      ],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0178": {
+      "code": "13 (1978)",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0179": {
+      "code": "19 (1978)",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0180": {
+      "code": "19 (1978)",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0181": {
+      "code": "32 (1978)",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0182": {
+      "code": "32 (1978)",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0183": {
+      "code": "33 (1978)",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0184": {
+      "code": "33 (1978)",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0185": {
+      "code": "34 (1978)",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0186": {
+      "code": "34 (1978)",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0187": {
+      "code": "35 (1978)",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0188": {
+      "code": "35 (1978)",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0189": {
+      "code": "36 (1978)",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0190": {
+      "code": "36 (1978)",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0191": {
+      "code": "AU0",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0192": {
+      "code": "AU0",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0193": {
+      "code": "AU3",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0194": {
+      "code": "AU3",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0195": {
+      "code": "A",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S02",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0196": {
+      "code": "A",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0197": {
+      "code": "B",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S02",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0198": {
+      "code": "B",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0199": {
+      "code": "C",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S02",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0200": {
+      "code": "C",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0201": {
+      "code": "D",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S02",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0202": {
+      "code": "D",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0203": {
+      "code": "E",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S02",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0204": {
+      "code": "E",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0205": {
+      "code": "L / R (prefix)",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0206": {
+      "code": "L / R (prefix)",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0207": {
+      "code": "U (prefix)",
+      "field": "canonicalName",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0208": {
+      "code": "U (prefix)",
+      "field": "category",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0209": {
+      "code": "COUNT",
+      "field": "countStatement",
+      "sourceIds": [
+        "S14",
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0210": {
+      "code": "COUNT",
+      "field": "countStatement",
+      "sourceIds": [
+        "S13"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0211": {
+      "code": "COUNT",
+      "field": "countStatement",
+      "sourceIds": [
+        "S12"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0212": {
+      "code": "AU1",
+      "field": "muscles",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S07",
+        "S08",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0213": {
+      "code": "AU1",
+      "field": "facialRegion",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0214": {
+      "code": "AU1",
+      "field": "observableChanges",
+      "sourceIds": [
+        "S01",
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0215": {
+      "code": "AU1",
+      "field": "leftRightCapability",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0216": {
+      "code": "AU1",
+      "field": "thirdPartyMuscleMap",
+      "sourceIds": [
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "EXCLUDED"
+    },
+    "K0217": {
+      "code": "AU2",
+      "field": "muscles",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S07",
+        "S08",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0218": {
+      "code": "AU2",
+      "field": "facialRegion",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0219": {
+      "code": "AU2",
+      "field": "observableChanges",
+      "sourceIds": [
+        "S01",
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0220": {
+      "code": "AU2",
+      "field": "leftRightCapability",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0221": {
+      "code": "AU2",
+      "field": "thirdPartyMuscleMap",
+      "sourceIds": [
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "EXCLUDED"
+    },
+    "K0222": {
+      "code": "AU4",
+      "field": "muscles",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S07",
+        "S08",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0223": {
+      "code": "AU4",
+      "field": "facialRegion",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0224": {
+      "code": "AU4",
+      "field": "observableChanges",
+      "sourceIds": [
+        "S01",
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0225": {
+      "code": "AU4",
+      "field": "leftRightCapability",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0226": {
+      "code": "AU4",
+      "field": "thirdPartyMuscleMap",
+      "sourceIds": [
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "EXCLUDED"
+    },
+    "K0227": {
+      "code": "AU5",
+      "field": "muscles",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S07",
+        "S08",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0228": {
+      "code": "AU5",
+      "field": "facialRegion",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0229": {
+      "code": "AU5",
+      "field": "observableChanges",
+      "sourceIds": [
+        "S01",
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0230": {
+      "code": "AU5",
+      "field": "leftRightCapability",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0231": {
+      "code": "AU5",
+      "field": "thirdPartyMuscleMap",
+      "sourceIds": [
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "EXCLUDED"
+    },
+    "K0232": {
+      "code": "AU6",
+      "field": "muscles",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S07",
+        "S08",
+        "S11",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0233": {
+      "code": "AU6",
+      "field": "facialRegion",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0234": {
+      "code": "AU6",
+      "field": "observableChanges",
+      "sourceIds": [
+        "S01",
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0235": {
+      "code": "AU6",
+      "field": "leftRightCapability",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0236": {
+      "code": "AU6",
+      "field": "thirdPartyMuscleMap",
+      "sourceIds": [
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "EXCLUDED"
+    },
+    "K0237": {
+      "code": "AU7",
+      "field": "muscles",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S07",
+        "S08",
+        "S11",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0238": {
+      "code": "AU7",
+      "field": "facialRegion",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0239": {
+      "code": "AU7",
+      "field": "observableChanges",
+      "sourceIds": [
+        "S01",
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0240": {
+      "code": "AU7",
+      "field": "leftRightCapability",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0241": {
+      "code": "AU7",
+      "field": "thirdPartyMuscleMap",
+      "sourceIds": [
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "EXCLUDED"
+    },
+    "K0242": {
+      "code": "AU8",
+      "field": "muscles",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S07",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0243": {
+      "code": "AU8",
+      "field": "facialRegion",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0244": {
+      "code": "AU8",
+      "field": "observableChanges",
+      "sourceIds": [
+        "S01",
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0245": {
+      "code": "AU8",
+      "field": "leftRightCapability",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0246": {
+      "code": "AU9",
+      "field": "muscles",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S07",
+        "S08",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0247": {
+      "code": "AU9",
+      "field": "facialRegion",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0248": {
+      "code": "AU9",
+      "field": "observableChanges",
+      "sourceIds": [
+        "S01",
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0249": {
+      "code": "AU9",
+      "field": "leftRightCapability",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0250": {
+      "code": "AU9",
+      "field": "thirdPartyMuscleMap",
+      "sourceIds": [
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "EXCLUDED"
+    },
+    "K0251": {
+      "code": "AU10",
+      "field": "muscles",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S07",
+        "S08",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0252": {
+      "code": "AU10",
+      "field": "facialRegion",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0253": {
+      "code": "AU10",
+      "field": "observableChanges",
+      "sourceIds": [
+        "S01",
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0254": {
+      "code": "AU10",
+      "field": "leftRightCapability",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0255": {
+      "code": "AU10",
+      "field": "thirdPartyMuscleMap",
+      "sourceIds": [
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "EXCLUDED"
+    },
+    "K0256": {
+      "code": "AU11",
+      "field": "muscles",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S07",
+        "S08",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0257": {
+      "code": "AU11",
+      "field": "facialRegion",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0258": {
+      "code": "AU11",
+      "field": "observableChanges",
+      "sourceIds": [
+        "S01",
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0259": {
+      "code": "AU11",
+      "field": "leftRightCapability",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0260": {
+      "code": "AU11",
+      "field": "thirdPartyMuscleMap",
+      "sourceIds": [
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "EXCLUDED"
+    },
+    "K0261": {
+      "code": "AU12",
+      "field": "muscles",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S07",
+        "S08",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0262": {
+      "code": "AU12",
+      "field": "facialRegion",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0263": {
+      "code": "AU12",
+      "field": "observableChanges",
+      "sourceIds": [
+        "S01",
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0264": {
+      "code": "AU12",
+      "field": "leftRightCapability",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0265": {
+      "code": "AU12",
+      "field": "thirdPartyMuscleMap",
+      "sourceIds": [
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "EXCLUDED"
+    },
+    "K0266": {
+      "code": "AU13",
+      "field": "muscles",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S07",
+        "S08",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0267": {
+      "code": "AU13",
+      "field": "facialRegion",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0268": {
+      "code": "AU13",
+      "field": "observableChanges",
+      "sourceIds": [
+        "S01",
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0269": {
+      "code": "AU13",
+      "field": "leftRightCapability",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0270": {
+      "code": "AU13",
+      "field": "thirdPartyMuscleMap",
+      "sourceIds": [
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "EXCLUDED"
+    },
+    "K0271": {
+      "code": "AU14",
+      "field": "muscles",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S07",
+        "S08",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0272": {
+      "code": "AU14",
+      "field": "facialRegion",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0273": {
+      "code": "AU14",
+      "field": "observableChanges",
+      "sourceIds": [
+        "S01",
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0274": {
+      "code": "AU14",
+      "field": "leftRightCapability",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0275": {
+      "code": "AU14",
+      "field": "thirdPartyMuscleMap",
+      "sourceIds": [
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "EXCLUDED"
+    },
+    "K0276": {
+      "code": "AU15",
+      "field": "muscles",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S07",
+        "S08",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0277": {
+      "code": "AU15",
+      "field": "facialRegion",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0278": {
+      "code": "AU15",
+      "field": "observableChanges",
+      "sourceIds": [
+        "S01",
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0279": {
+      "code": "AU15",
+      "field": "leftRightCapability",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0280": {
+      "code": "AU15",
+      "field": "thirdPartyMuscleMap",
+      "sourceIds": [
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "EXCLUDED"
+    },
+    "K0281": {
+      "code": "AU16",
+      "field": "muscles",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S07",
+        "S08",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0282": {
+      "code": "AU16",
+      "field": "facialRegion",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0283": {
+      "code": "AU16",
+      "field": "observableChanges",
+      "sourceIds": [
+        "S01",
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0284": {
+      "code": "AU16",
+      "field": "leftRightCapability",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0285": {
+      "code": "AU16",
+      "field": "thirdPartyMuscleMap",
+      "sourceIds": [
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "EXCLUDED"
+    },
+    "K0286": {
+      "code": "AU17",
+      "field": "muscles",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S07",
+        "S08",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0287": {
+      "code": "AU17",
+      "field": "facialRegion",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0288": {
+      "code": "AU17",
+      "field": "observableChanges",
+      "sourceIds": [
+        "S01",
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0289": {
+      "code": "AU17",
+      "field": "leftRightCapability",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0290": {
+      "code": "AU17",
+      "field": "thirdPartyMuscleMap",
+      "sourceIds": [
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "EXCLUDED"
+    },
+    "K0291": {
+      "code": "AU18",
+      "field": "muscles",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S07",
+        "S08",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0292": {
+      "code": "AU18",
+      "field": "facialRegion",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0293": {
+      "code": "AU18",
+      "field": "observableChanges",
+      "sourceIds": [
+        "S01",
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0294": {
+      "code": "AU18",
+      "field": "leftRightCapability",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0295": {
+      "code": "AU20",
+      "field": "muscles",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S07",
+        "S08",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0296": {
+      "code": "AU20",
+      "field": "facialRegion",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0297": {
+      "code": "AU20",
+      "field": "observableChanges",
+      "sourceIds": [
+        "S01",
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0298": {
+      "code": "AU20",
+      "field": "leftRightCapability",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0299": {
+      "code": "AU20",
+      "field": "thirdPartyMuscleMap",
+      "sourceIds": [
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "EXCLUDED"
+    },
+    "K0300": {
+      "code": "AU21",
+      "field": "muscles",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S07",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0301": {
+      "code": "AU21",
+      "field": "facialRegion",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0302": {
+      "code": "AU21",
+      "field": "observableChanges",
+      "sourceIds": [
+        "S01",
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0303": {
+      "code": "AU21",
+      "field": "leftRightCapability",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0304": {
+      "code": "AU22",
+      "field": "muscles",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S07",
+        "S08",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0305": {
+      "code": "AU22",
+      "field": "facialRegion",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0306": {
+      "code": "AU22",
+      "field": "observableChanges",
+      "sourceIds": [
+        "S01",
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0307": {
+      "code": "AU22",
+      "field": "leftRightCapability",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0308": {
+      "code": "AU23",
+      "field": "muscles",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S07",
+        "S08",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0309": {
+      "code": "AU23",
+      "field": "facialRegion",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0310": {
+      "code": "AU23",
+      "field": "observableChanges",
+      "sourceIds": [
+        "S01",
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0311": {
+      "code": "AU23",
+      "field": "leftRightCapability",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0312": {
+      "code": "AU24",
+      "field": "muscles",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S07",
+        "S08",
+        "S11",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0313": {
+      "code": "AU24",
+      "field": "facialRegion",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0314": {
+      "code": "AU24",
+      "field": "observableChanges",
+      "sourceIds": [
+        "S01",
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0315": {
+      "code": "AU24",
+      "field": "leftRightCapability",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0316": {
+      "code": "AU24",
+      "field": "thirdPartyMuscleMap",
+      "sourceIds": [
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "EXCLUDED"
+    },
+    "K0317": {
+      "code": "AU25",
+      "field": "muscles",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S07",
+        "S08",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0318": {
+      "code": "AU25",
+      "field": "facialRegion",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0319": {
+      "code": "AU25",
+      "field": "observableChanges",
+      "sourceIds": [
+        "S01",
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0320": {
+      "code": "AU25",
+      "field": "leftRightCapability",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0321": {
+      "code": "AU26",
+      "field": "muscles",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S07",
+        "S08",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0322": {
+      "code": "AU26",
+      "field": "facialRegion",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0323": {
+      "code": "AU26",
+      "field": "observableChanges",
+      "sourceIds": [
+        "S01",
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0324": {
+      "code": "AU26",
+      "field": "leftRightCapability",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0325": {
+      "code": "AU26",
+      "field": "thirdPartyMuscleMap",
+      "sourceIds": [
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "EXCLUDED"
+    },
+    "K0326": {
+      "code": "AU27",
+      "field": "muscles",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S07",
+        "S08",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0327": {
+      "code": "AU27",
+      "field": "facialRegion",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0328": {
+      "code": "AU27",
+      "field": "observableChanges",
+      "sourceIds": [
+        "S01",
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0329": {
+      "code": "AU27",
+      "field": "leftRightCapability",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0330": {
+      "code": "AU28",
+      "field": "muscles",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S07",
+        "S08",
+        "S11",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0331": {
+      "code": "AU28",
+      "field": "facialRegion",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0332": {
+      "code": "AU28",
+      "field": "observableChanges",
+      "sourceIds": [
+        "S01",
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0333": {
+      "code": "AU28",
+      "field": "leftRightCapability",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0334": {
+      "code": "AU31",
+      "field": "muscles",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0335": {
+      "code": "AU31",
+      "field": "facialRegion",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0336": {
+      "code": "AU31",
+      "field": "observableChanges",
+      "sourceIds": [
+        "S01",
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0337": {
+      "code": "AU31",
+      "field": "leftRightCapability",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0338": {
+      "code": "AU38",
+      "field": "muscles",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S11",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0339": {
+      "code": "AU38",
+      "field": "facialRegion",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0340": {
+      "code": "AU38",
+      "field": "observableChanges",
+      "sourceIds": [
+        "S01",
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0341": {
+      "code": "AU38",
+      "field": "leftRightCapability",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0342": {
+      "code": "AU38",
+      "field": "thirdPartyMuscleMap",
+      "sourceIds": [
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "EXCLUDED"
+    },
+    "K0343": {
+      "code": "AU39",
+      "field": "muscles",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S11",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0344": {
+      "code": "AU39",
+      "field": "facialRegion",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0345": {
+      "code": "AU39",
+      "field": "observableChanges",
+      "sourceIds": [
+        "S01",
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0346": {
+      "code": "AU39",
+      "field": "leftRightCapability",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0347": {
+      "code": "AU43",
+      "field": "muscles",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S07",
+        "S08",
+        "S11",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0348": {
+      "code": "AU43",
+      "field": "facialRegion",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0349": {
+      "code": "AU43",
+      "field": "observableChanges",
+      "sourceIds": [
+        "S01",
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0350": {
+      "code": "AU43",
+      "field": "leftRightCapability",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0351": {
+      "code": "AU45",
+      "field": "muscles",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S07",
+        "S08",
+        "S11",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0352": {
+      "code": "AU45",
+      "field": "facialRegion",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0353": {
+      "code": "AU45",
+      "field": "observableChanges",
+      "sourceIds": [
+        "S01",
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0354": {
+      "code": "AU45",
+      "field": "leftRightCapability",
+      "sourceIds": [
+        "S02",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0355": {
+      "code": "AU46",
+      "field": "muscles",
+      "sourceIds": [
+        "S01",
+        "S03",
+        "S07",
+        "S08",
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0356": {
+      "code": "AU46",
+      "field": "facialRegion",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0357": {
+      "code": "AU46",
+      "field": "observableChanges",
+      "sourceIds": [
+        "S01",
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0358": {
+      "code": "AU46",
+      "field": "leftRightCapability",
+      "sourceIds": [
+        "S02",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0359": {
+      "code": "AU31",
+      "field": "canonicalReviewFinding:CRF-01",
+      "sourceIds": [
+        "S43"
+      ],
+      "attributionRequired": true,
+      "accounting": "PENDING"
+    },
+    "K0360": {
+      "code": "AU24/AU28/AU43/AU6",
+      "field": "canonicalReviewFinding:CRF-02",
+      "sourceIds": [
+        "S48",
+        "S43",
+        "S29",
+        "S49",
+        "S50"
+      ],
+      "attributionRequired": true,
+      "accounting": "PENDING"
+    },
+    "K0361": {
+      "code": "AU38/AU39",
+      "field": "canonicalReviewFinding:CRF-03",
+      "sourceIds": [
+        "S43"
+      ],
+      "attributionRequired": true,
+      "accounting": "PENDING"
+    },
+    "K0362": {
+      "code": "AU1",
+      "field": "meshRegion(MediaPipe)",
+      "sourceIds": [
+        "S44",
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0363": {
+      "code": "AU1",
+      "field": "blendshapeRef:ICT-FaceKit (ARKit n",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0364": {
+      "code": "AU1",
+      "field": "blendshapeRef:MediaPipe/ARKit-52 (",
+      "sourceIds": [
+        "S45"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0365": {
+      "code": "AU2",
+      "field": "meshRegion(MediaPipe)",
+      "sourceIds": [
+        "S44",
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0366": {
+      "code": "AU2",
+      "field": "blendshapeRef:ICT-FaceKit (ARKit n",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0367": {
+      "code": "AU2",
+      "field": "blendshapeRef:MediaPipe/ARKit-52 (",
+      "sourceIds": [
+        "S45"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0368": {
+      "code": "AU4",
+      "field": "meshRegion(MediaPipe)",
+      "sourceIds": [
+        "S44",
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0369": {
+      "code": "AU4",
+      "field": "blendshapeRef:ICT-FaceKit (ARKit n",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0370": {
+      "code": "AU4",
+      "field": "blendshapeRef:MediaPipe/ARKit-52 (",
+      "sourceIds": [
+        "S45"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0371": {
+      "code": "AU5",
+      "field": "meshRegion(MediaPipe)",
+      "sourceIds": [
+        "S44",
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0372": {
+      "code": "AU5",
+      "field": "blendshapeRef:ICT-FaceKit (ARKit n",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0373": {
+      "code": "AU5",
+      "field": "blendshapeRef:MediaPipe/ARKit-52 (",
+      "sourceIds": [
+        "S45"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0374": {
+      "code": "AU6",
+      "field": "meshRegion(MediaPipe)",
+      "sourceIds": [
+        "S44",
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0375": {
+      "code": "AU6",
+      "field": "blendshapeRef:ICT-FaceKit (ARKit n",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0376": {
+      "code": "AU6",
+      "field": "blendshapeRef:MediaPipe/ARKit-52 (",
+      "sourceIds": [
+        "S45"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0377": {
+      "code": "AU7",
+      "field": "meshRegion(MediaPipe)",
+      "sourceIds": [
+        "S44",
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0378": {
+      "code": "AU7",
+      "field": "blendshapeRef:ICT-FaceKit (ARKit n",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0379": {
+      "code": "AU7",
+      "field": "blendshapeRef:MediaPipe/ARKit-52 (",
+      "sourceIds": [
+        "S45"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0380": {
+      "code": "AU8",
+      "field": "meshRegion(MediaPipe)",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0381": {
+      "code": "AU9",
+      "field": "meshRegion(MediaPipe)",
+      "sourceIds": [
+        "S44",
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0382": {
+      "code": "AU9",
+      "field": "blendshapeRef:ICT-FaceKit (ARKit n",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0383": {
+      "code": "AU9",
+      "field": "blendshapeRef:MediaPipe/ARKit-52 (",
+      "sourceIds": [
+        "S45"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0384": {
+      "code": "AU10",
+      "field": "meshRegion(MediaPipe)",
+      "sourceIds": [
+        "S44",
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0385": {
+      "code": "AU10",
+      "field": "blendshapeRef:ICT-FaceKit (ARKit n",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0386": {
+      "code": "AU10",
+      "field": "blendshapeRef:MediaPipe/ARKit-52 (",
+      "sourceIds": [
+        "S45"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0387": {
+      "code": "AU11",
+      "field": "meshRegion(MediaPipe)",
+      "sourceIds": [
+        "S44",
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0388": {
+      "code": "AU11",
+      "field": "blendshapeRef:ICT-FaceKit (ARKit n",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0389": {
+      "code": "AU12",
+      "field": "meshRegion(MediaPipe)",
+      "sourceIds": [
+        "S44",
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0390": {
+      "code": "AU12",
+      "field": "blendshapeRef:ICT-FaceKit (ARKit n",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0391": {
+      "code": "AU12",
+      "field": "blendshapeRef:MediaPipe/ARKit-52 (",
+      "sourceIds": [
+        "S45"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0392": {
+      "code": "AU13",
+      "field": "meshRegion(MediaPipe)",
+      "sourceIds": [
+        "S44",
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0393": {
+      "code": "AU14",
+      "field": "meshRegion(MediaPipe)",
+      "sourceIds": [
+        "S44",
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0394": {
+      "code": "AU14",
+      "field": "blendshapeRef:ICT-FaceKit (ARKit n",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0395": {
+      "code": "AU14",
+      "field": "blendshapeRef:MediaPipe/ARKit-52 (",
+      "sourceIds": [
+        "S45"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0396": {
+      "code": "AU15",
+      "field": "meshRegion(MediaPipe)",
+      "sourceIds": [
+        "S44",
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0397": {
+      "code": "AU15",
+      "field": "blendshapeRef:ICT-FaceKit (ARKit n",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0398": {
+      "code": "AU15",
+      "field": "blendshapeRef:MediaPipe/ARKit-52 (",
+      "sourceIds": [
+        "S45"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0399": {
+      "code": "AU16",
+      "field": "meshRegion(MediaPipe)",
+      "sourceIds": [
+        "S44",
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0400": {
+      "code": "AU16",
+      "field": "blendshapeRef:ICT-FaceKit (ARKit n",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0401": {
+      "code": "AU16",
+      "field": "blendshapeRef:MediaPipe/ARKit-52 (",
+      "sourceIds": [
+        "S45"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0402": {
+      "code": "AU17",
+      "field": "meshRegion(MediaPipe)",
+      "sourceIds": [
+        "S44",
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0403": {
+      "code": "AU17",
+      "field": "blendshapeRef:ICT-FaceKit (ARKit n",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0404": {
+      "code": "AU17",
+      "field": "blendshapeRef:MediaPipe/ARKit-52 (",
+      "sourceIds": [
+        "S45"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0405": {
+      "code": "AU18",
+      "field": "meshRegion(MediaPipe)",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0406": {
+      "code": "AU18",
+      "field": "blendshapeRef:ICT-FaceKit (ARKit n",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0407": {
+      "code": "AU18",
+      "field": "blendshapeRef:MediaPipe/ARKit-52 (",
+      "sourceIds": [
+        "S45"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0408": {
+      "code": "AU20",
+      "field": "meshRegion(MediaPipe)",
+      "sourceIds": [
+        "S44",
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0409": {
+      "code": "AU20",
+      "field": "blendshapeRef:ICT-FaceKit (ARKit n",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0410": {
+      "code": "AU20",
+      "field": "blendshapeRef:MediaPipe/ARKit-52 (",
+      "sourceIds": [
+        "S45"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0411": {
+      "code": "AU21",
+      "field": "meshRegion(MediaPipe)",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0412": {
+      "code": "AU22",
+      "field": "meshRegion(MediaPipe)",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0413": {
+      "code": "AU22",
+      "field": "blendshapeRef:ICT-FaceKit (ARKit n",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0414": {
+      "code": "AU22",
+      "field": "blendshapeRef:MediaPipe/ARKit-52 (",
+      "sourceIds": [
+        "S45"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0415": {
+      "code": "AU23",
+      "field": "meshRegion(MediaPipe)",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0416": {
+      "code": "AU24",
+      "field": "meshRegion(MediaPipe)",
+      "sourceIds": [
+        "S44",
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0417": {
+      "code": "AU24",
+      "field": "blendshapeRef:ICT-FaceKit (ARKit n",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0418": {
+      "code": "AU25",
+      "field": "meshRegion(MediaPipe)",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0419": {
+      "code": "AU26",
+      "field": "meshRegion(MediaPipe)",
+      "sourceIds": [
+        "S44",
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0420": {
+      "code": "AU26",
+      "field": "blendshapeRef:MediaPipe/ARKit-52 (",
+      "sourceIds": [
+        "S45"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0421": {
+      "code": "AU27",
+      "field": "meshRegion(MediaPipe)",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0422": {
+      "code": "AU27",
+      "field": "blendshapeRef:ICT-FaceKit (ARKit n",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0423": {
+      "code": "AU28",
+      "field": "meshRegion(MediaPipe)",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0424": {
+      "code": "AU28",
+      "field": "blendshapeRef:ICT-FaceKit (ARKit n",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0425": {
+      "code": "AU31",
+      "field": "meshRegion(MediaPipe)",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0426": {
+      "code": "AU38",
+      "field": "meshRegion(MediaPipe)",
+      "sourceIds": [
+        "S44",
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0427": {
+      "code": "AU39",
+      "field": "meshRegion(MediaPipe)",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0428": {
+      "code": "AU43",
+      "field": "meshRegion(MediaPipe)",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0429": {
+      "code": "AU45",
+      "field": "meshRegion(MediaPipe)",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0430": {
+      "code": "AU45",
+      "field": "blendshapeRef:ICT-FaceKit (ARKit n",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0431": {
+      "code": "AU45",
+      "field": "blendshapeRef:MediaPipe/ARKit-52 (",
+      "sourceIds": [
+        "S45"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0432": {
+      "code": "AU46",
+      "field": "meshRegion(MediaPipe)",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0433": {
+      "code": "SCHEMA",
+      "field": "observation.auCode",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0434": {
+      "code": "SCHEMA",
+      "field": "observation.presence",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0435": {
+      "code": "SCHEMA",
+      "field": "observation.intensity",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0436": {
+      "code": "SCHEMA",
+      "field": "observation.laterality",
+      "sourceIds": [
+        "S01",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "PENDING"
+    },
+    "K0437": {
+      "code": "SCHEMA",
+      "field": "observation.visibility",
+      "sourceIds": [
+        "S01",
+        "S14",
+        "S19"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0438": {
+      "code": "SCHEMA",
+      "field": "observation.onset/offset/peak time",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0439": {
+      "code": "SCHEMA",
+      "field": "observation.confidence",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0440": {
+      "code": "SCHEMA",
+      "field": "observation.coderId / modelId",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0441": {
+      "code": "SCHEMA",
+      "field": "observation.facsVersion",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0442": {
+      "code": "AU1",
+      "field": "intensityRule",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0443": {
+      "code": "AU2",
+      "field": "intensityRule",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0444": {
+      "code": "AU4",
+      "field": "intensityRule",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0445": {
+      "code": "AU5",
+      "field": "intensityRule",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0446": {
+      "code": "AU6",
+      "field": "intensityRule",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0447": {
+      "code": "AU7",
+      "field": "intensityRule",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0448": {
+      "code": "AU43",
+      "field": "intensityRule",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0449": {
+      "code": "AU45",
+      "field": "intensityRule",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0450": {
+      "code": "AU46",
+      "field": "intensityRule",
+      "sourceIds": [
+        "S02"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0451": {
+      "code": "AU9",
+      "field": "intensityRule",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0452": {
+      "code": "AU10",
+      "field": "intensityRule",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0453": {
+      "code": "AU11",
+      "field": "intensityRule",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0454": {
+      "code": "AU12",
+      "field": "intensityRule",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0455": {
+      "code": "AU13",
+      "field": "intensityRule",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0456": {
+      "code": "AU14",
+      "field": "intensityRule",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0457": {
+      "code": "AU15",
+      "field": "intensityRule",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0458": {
+      "code": "AU16",
+      "field": "intensityRule",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0459": {
+      "code": "AU17",
+      "field": "intensityRule",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0460": {
+      "code": "AU18",
+      "field": "intensityRule",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0461": {
+      "code": "AU20",
+      "field": "intensityRule",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0462": {
+      "code": "AU22",
+      "field": "intensityRule",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0463": {
+      "code": "AU23",
+      "field": "intensityRule",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0464": {
+      "code": "AU24",
+      "field": "intensityRule",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0465": {
+      "code": "AU25",
+      "field": "intensityRule",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0466": {
+      "code": "AU26",
+      "field": "intensityRule",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0467": {
+      "code": "AU27",
+      "field": "intensityRule",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0468": {
+      "code": "AU28",
+      "field": "intensityRule",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0469": {
+      "code": "AU8",
+      "field": "intensityRule",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0470": {
+      "code": "AU21",
+      "field": "intensityRule",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0471": {
+      "code": "AU31",
+      "field": "intensityRule",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0472": {
+      "code": "AU38",
+      "field": "intensityRule",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0473": {
+      "code": "AU39",
+      "field": "intensityRule",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0474": {
+      "code": "AU1",
+      "field": "performance.temporal.onset",
+      "sourceIds": [
+        "S37"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0475": {
+      "code": "AU1",
+      "field": "performance.intensity.scale",
+      "sourceIds": [
+        "S30"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0476": {
+      "code": "AU1",
+      "field": "performance.intensity.scale",
+      "sourceIds": [
+        "S32"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0477": {
+      "code": "AU1",
+      "field": "performance.cooccurrence.common",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0478": {
+      "code": "AU1",
+      "field": "performance.cooccurrence.common",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0479": {
+      "code": "AU1",
+      "field": "performance.asymmetry",
+      "sourceIds": [
+        "S37"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0480": {
+      "code": "AU2",
+      "field": "performance.temporal.onset",
+      "sourceIds": [
+        "S37"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0481": {
+      "code": "AU2",
+      "field": "performance.intensity.scale",
+      "sourceIds": [
+        "S30"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0482": {
+      "code": "AU2",
+      "field": "performance.cooccurrence.common",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0483": {
+      "code": "AU2",
+      "field": "performance.asymmetry",
+      "sourceIds": [
+        "S37"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0484": {
+      "code": "AU4",
+      "field": "performance.intensity.scale",
+      "sourceIds": [
+        "S30"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0485": {
+      "code": "AU4",
+      "field": "performance.intensity.scale",
+      "sourceIds": [
+        "S32"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0486": {
+      "code": "AU4",
+      "field": "performance.cooccurrence.common",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0487": {
+      "code": "AU4",
+      "field": "performance.cooccurrence.context",
+      "sourceIds": [
+        "S41"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0488": {
+      "code": "AU5",
+      "field": "performance.intensity.scale",
+      "sourceIds": [
+        "S30"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0489": {
+      "code": "AU6",
+      "field": "performance.intensity.scale",
+      "sourceIds": [
+        "S30"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0490": {
+      "code": "AU6",
+      "field": "performance.intensity.scale",
+      "sourceIds": [
+        "S32"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0491": {
+      "code": "AU6",
+      "field": "performance.intensity.distribution",
+      "sourceIds": [
+        "S38"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0492": {
+      "code": "AU6",
+      "field": "performance.cooccurrence.common",
+      "sourceIds": [
+        "S14",
+        "S38"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0493": {
+      "code": "AU6",
+      "field": "performance.cooccurrence.context",
+      "sourceIds": [
+        "S41"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0494": {
+      "code": "AU7",
+      "field": "performance.cooccurrence.context",
+      "sourceIds": [
+        "S41"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0495": {
+      "code": "AU9",
+      "field": "performance.intensity.scale",
+      "sourceIds": [
+        "S30"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0496": {
+      "code": "AU9",
+      "field": "performance.cooccurrence.context",
+      "sourceIds": [
+        "S41"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0497": {
+      "code": "AU10",
+      "field": "performance.intensity.scale",
+      "sourceIds": [
+        "S32"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0498": {
+      "code": "AU10",
+      "field": "performance.cooccurrence.context",
+      "sourceIds": [
+        "S41"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0499": {
+      "code": "AU12",
+      "field": "performance.temporal.onset",
+      "sourceIds": [
+        "S35"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0500": {
+      "code": "AU12",
+      "field": "performance.temporal.onset",
+      "sourceIds": [
+        "S36"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0501": {
+      "code": "AU12",
+      "field": "performance.temporal.onset",
+      "sourceIds": [
+        "S37"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0502": {
+      "code": "AU12",
+      "field": "performance.temporal.duration",
+      "sourceIds": [
+        "S38"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0503": {
+      "code": "AU12",
+      "field": "performance.temporal.duration",
+      "sourceIds": [
+        "S38"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0504": {
+      "code": "AU12",
+      "field": "performance.intensity.scale",
+      "sourceIds": [
+        "S30"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0505": {
+      "code": "AU12",
+      "field": "performance.intensity.scale",
+      "sourceIds": [
+        "S32"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0506": {
+      "code": "AU12",
+      "field": "performance.intensity.distribution",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0507": {
+      "code": "AU12",
+      "field": "performance.cooccurrence.common",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0508": {
+      "code": "AU12",
+      "field": "performance.cooccurrence.context",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0509": {
+      "code": "AU12",
+      "field": "performance.asymmetry",
+      "sourceIds": [
+        "S39"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0510": {
+      "code": "AU12",
+      "field": "performance.asymmetry",
+      "sourceIds": [
+        "S36",
+        "S37"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0511": {
+      "code": "AU14",
+      "field": "performance.intensity.scale",
+      "sourceIds": [
+        "S32"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0512": {
+      "code": "AU14",
+      "field": "performance.cooccurrence.context",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0513": {
+      "code": "AU15",
+      "field": "performance.intensity.scale",
+      "sourceIds": [
+        "S30"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0514": {
+      "code": "AU17",
+      "field": "performance.intensity.scale",
+      "sourceIds": [
+        "S30"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0515": {
+      "code": "AU17",
+      "field": "performance.intensity.scale",
+      "sourceIds": [
+        "S32"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0516": {
+      "code": "AU17",
+      "field": "performance.cooccurrence.common",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0517": {
+      "code": "AU20",
+      "field": "performance.intensity.scale",
+      "sourceIds": [
+        "S30"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0518": {
+      "code": "AU24",
+      "field": "performance.cooccurrence.common",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0519": {
+      "code": "AU25",
+      "field": "performance.intensity.scale",
+      "sourceIds": [
+        "S30"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0520": {
+      "code": "AU26",
+      "field": "performance.temporal.onset",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0521": {
+      "code": "AU26",
+      "field": "performance.intensity.scale",
+      "sourceIds": [
+        "S30"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0522": {
+      "code": "AU27",
+      "field": "performance.temporal.onset",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0523": {
+      "code": "AU43",
+      "field": "performance.intensity.scale",
+      "sourceIds": [
+        "S41"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0524": {
+      "code": "AU43",
+      "field": "performance.cooccurrence.context",
+      "sourceIds": [
+        "S41"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0525": {
+      "code": "AU45",
+      "field": "performance.temporal.duration",
+      "sourceIds": [
+        "S02",
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0526": {
+      "code": "AU46",
+      "field": "performance.temporal.duration",
+      "sourceIds": [
+        "S02"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0527": {
+      "code": "MODEL",
+      "field": "performance.phases(ONSET/PEAK/HOLD/RECOVERY)",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0528": {
+      "code": "MODEL",
+      "field": "performance.mappingRule",
+      "sourceIds": [
+        "S36",
+        "S37"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0529": {
+      "code": "MODEL",
+      "field": "performance.mappingRule",
+      "sourceIds": [
+        "S35"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0530": {
+      "code": "MODEL",
+      "field": "performance.mappingRule",
+      "sourceIds": [
+        "S38"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0531": {
+      "code": "MODEL",
+      "field": "performance.mappingRule",
+      "sourceIds": [
+        "S37"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0532": {
+      "code": "MODEL",
+      "field": "performance.mappingRule",
+      "sourceIds": [
+        "S40"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0533": {
+      "code": "MODEL",
+      "field": "performance.mappingRule",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0534": {
+      "code": "MODEL",
+      "field": "performance.intensityModel",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0535": {
+      "code": "DATASET",
+      "field": "DISFA raw frames/annotations",
+      "sourceIds": [
+        "S30"
+      ],
+      "attributionRequired": false,
+      "accounting": "EXCLUDED"
+    },
+    "K0536": {
+      "code": "DATASET",
+      "field": "BP4D raw data",
+      "sourceIds": [
+        "S31"
+      ],
+      "attributionRequired": false,
+      "accounting": "EXCLUDED"
+    },
+    "K0537": {
+      "code": "DATASET",
+      "field": "CK+ raw data",
+      "sourceIds": [
+        "S33"
+      ],
+      "attributionRequired": false,
+      "accounting": "EXCLUDED"
+    },
+    "K0538": {
+      "code": "DATASET",
+      "field": "FERA/BP4D challenge data",
+      "sourceIds": [
+        "S32"
+      ],
+      "attributionRequired": false,
+      "accounting": "EXCLUDED"
+    },
+    "K0539": {
+      "code": "DATASET",
+      "field": "UNBC-McMaster raw data",
+      "sourceIds": [
+        "S41"
+      ],
+      "attributionRequired": false,
+      "accounting": "EXCLUDED"
+    },
+    "K0540": {
+      "code": "EXP-B01",
+      "field": "facial.primaryAUs[0]",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0541": {
+      "code": "EXP-B01",
+      "field": "facial.primaryAUs[1]",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0542": {
+      "code": "EXP-B01",
+      "field": "facial.optionalAUs[0]",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0543": {
+      "code": "EXP-B01",
+      "field": "facial.optionalAUs[1]",
+      "sourceIds": [
+        "S43"
+      ],
+      "attributionRequired": true,
+      "accounting": "INCLUDED"
+    },
+    "K0544": {
+      "code": "EXP-B01",
+      "field": "performance.temporalProfile",
+      "sourceIds": [
+        "S37"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0545": {
+      "code": "EXP-B01",
+      "field": "semantic",
+      "sourceIds": [
+        "S14",
+        "S37",
+        "S43"
+      ],
+      "attributionRequired": true,
+      "accounting": "INCLUDED"
+    },
+    "K0546": {
+      "code": "EXP-B02",
+      "field": "facial.primaryAUs[0]",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0547": {
+      "code": "EXP-B02",
+      "field": "facial.primaryAUs[1]",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0548": {
+      "code": "EXP-B02",
+      "field": "facial.optionalAUs[0]",
+      "sourceIds": [
+        "S43"
+      ],
+      "attributionRequired": true,
+      "accounting": "INCLUDED"
+    },
+    "K0549": {
+      "code": "EXP-B02",
+      "field": "semantic",
+      "sourceIds": [
+        "S14",
+        "S43"
+      ],
+      "attributionRequired": true,
+      "accounting": "INCLUDED"
+    },
+    "K0550": {
+      "code": "EXP-B03",
+      "field": "facial.primaryAUs[0]",
+      "sourceIds": [
+        "S14",
+        "S38"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0551": {
+      "code": "EXP-B03",
+      "field": "facial.primaryAUs[1]",
+      "sourceIds": [
+        "S14",
+        "S38"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0552": {
+      "code": "EXP-B03",
+      "field": "facial.optionalAUs[0]",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0553": {
+      "code": "EXP-B03",
+      "field": "facial.optionalAUs[1]",
+      "sourceIds": [
+        "S43"
+      ],
+      "attributionRequired": true,
+      "accounting": "INCLUDED"
+    },
+    "K0554": {
+      "code": "EXP-B03",
+      "field": "facial.asymmetry",
+      "sourceIds": [
+        "S36",
+        "S37",
+        "S39"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0555": {
+      "code": "EXP-B03",
+      "field": "performance.temporalProfile",
+      "sourceIds": [
+        "S38"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0556": {
+      "code": "EXP-B03",
+      "field": "semantic",
+      "sourceIds": [
+        "S14",
+        "S35",
+        "S38"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0557": {
+      "code": "EXP-C01",
+      "field": "facial.primaryAUs[0]",
+      "sourceIds": [
+        "S38",
+        "S42"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0558": {
+      "code": "EXP-C01",
+      "field": "facial.optionalAUs[0]",
+      "sourceIds": [
+        "S38"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0559": {
+      "code": "EXP-C01",
+      "field": "facial.optionalAUs[1]",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0560": {
+      "code": "EXP-C01",
+      "field": "facial.suppressingAUs[0]",
+      "sourceIds": [
+        "S38"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0561": {
+      "code": "EXP-C01",
+      "field": "facial.asymmetry",
+      "sourceIds": [
+        "S39"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0562": {
+      "code": "EXP-C01",
+      "field": "performance.intensityProfile",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0563": {
+      "code": "EXP-C01",
+      "field": "performance.temporalProfile",
+      "sourceIds": [
+        "S36",
+        "S38"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0564": {
+      "code": "EXP-C01",
+      "field": "performance.masking",
+      "sourceIds": [
+        "S40"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0565": {
+      "code": "EXP-C01",
+      "field": "performance.suppression",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0566": {
+      "code": "EXP-C01",
+      "field": "coordination.gaze",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0567": {
+      "code": "EXP-C01",
+      "field": "coordination.blink",
+      "sourceIds": [
+        "S40"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0568": {
+      "code": "EXP-C01",
+      "field": "coordination.headPose",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0569": {
+      "code": "EXP-C01",
+      "field": "context.narrative",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0570": {
+      "code": "EXP-C01",
+      "field": "context.internalConflict",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0571": {
+      "code": "EXP-C01",
+      "field": "semantic",
+      "sourceIds": [
+        "S36",
+        "S38",
+        "S40",
+        "S42"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0572": {
+      "code": "EXP-C02",
+      "field": "facial.primaryAUs[0]",
+      "sourceIds": [
+        "S42",
+        "S36"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0573": {
+      "code": "EXP-C02",
+      "field": "facial.suppressingAUs[0]",
+      "sourceIds": [
+        "S38"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0574": {
+      "code": "EXP-C02",
+      "field": "performance.temporalProfile",
+      "sourceIds": [
+        "S36"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0575": {
+      "code": "EXP-C02",
+      "field": "semantic",
+      "sourceIds": [
+        "S36",
+        "S38",
+        "S42"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0576": {
+      "code": "EXP-C03",
+      "field": "facial.primaryAUs[0]",
+      "sourceIds": [
+        "S42"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0577": {
+      "code": "EXP-C03",
+      "field": "facial.optionalAUs[0]",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0578": {
+      "code": "EXP-C03",
+      "field": "facial.optionalAUs[1]",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0579": {
+      "code": "EXP-C03",
+      "field": "performance.intensityProfile",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0580": {
+      "code": "EXP-C03",
+      "field": "coordination.gaze",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0581": {
+      "code": "EXP-C03",
+      "field": "semantic",
+      "sourceIds": [
+        "S42"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0582": {
+      "code": "EXP-C04",
+      "field": "facial.primaryAUs[0]",
+      "sourceIds": [
+        "S14",
+        "S43"
+      ],
+      "attributionRequired": true,
+      "accounting": "INCLUDED"
+    },
+    "K0583": {
+      "code": "EXP-C04",
+      "field": "facial.optionalAUs[0]",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0584": {
+      "code": "EXP-C04",
+      "field": "facial.asymmetry",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0585": {
+      "code": "EXP-C04",
+      "field": "coordination.gaze",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0586": {
+      "code": "EXP-C04",
+      "field": "coordination.headPose",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0587": {
+      "code": "EXP-C04",
+      "field": "semantic",
+      "sourceIds": [
+        "S14",
+        "S43"
+      ],
+      "attributionRequired": true,
+      "accounting": "INCLUDED"
+    },
+    "K0588": {
+      "code": "EXP-C05",
+      "field": "facial.primaryAUs[0]",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0589": {
+      "code": "EXP-C05",
+      "field": "facial.primaryAUs[1]",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0590": {
+      "code": "EXP-C05",
+      "field": "facial.optionalAUs[0]",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0591": {
+      "code": "EXP-C05",
+      "field": "facial.optionalAUs[1]",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0592": {
+      "code": "EXP-C05",
+      "field": "facial.suppressingAUs[0]",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0593": {
+      "code": "EXP-C05",
+      "field": "performance.suppression",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0594": {
+      "code": "EXP-C05",
+      "field": "coordination.blink",
+      "sourceIds": [
+        "S40"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0595": {
+      "code": "EXP-C05",
+      "field": "context.internalConflict",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0596": {
+      "code": "EXP-C05",
+      "field": "semantic",
+      "sourceIds": [
+        "S14",
+        "S40"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0597": {
+      "code": "EXP-C06",
+      "field": "facial.primaryAUs[0]",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0598": {
+      "code": "EXP-C06",
+      "field": "facial.optionalAUs[0]",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0599": {
+      "code": "EXP-C06",
+      "field": "performance.temporalProfile",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0600": {
+      "code": "EXP-C06",
+      "field": "coordination.gaze",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0601": {
+      "code": "EXP-C06",
+      "field": "coordination.jaw",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0602": {
+      "code": "EXP-C06",
+      "field": "semantic",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0603": {
+      "code": "EXP-C07",
+      "field": "facial.primaryAUs[0]",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0604": {
+      "code": "EXP-C07",
+      "field": "facial.optionalAUs[0]",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0605": {
+      "code": "EXP-C07",
+      "field": "coordination.gaze",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0606": {
+      "code": "EXP-C07",
+      "field": "coordination.blink",
+      "sourceIds": [
+        "S40"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0607": {
+      "code": "EXP-C07",
+      "field": "semantic",
+      "sourceIds": [
+        "S40"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0608": {
+      "code": "EXP-C08",
+      "field": "facial.primaryAUs[0]",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0609": {
+      "code": "EXP-C08",
+      "field": "facial.primaryAUs[1]",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0610": {
+      "code": "EXP-C08",
+      "field": "facial.optionalAUs[0]",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0611": {
+      "code": "EXP-C08",
+      "field": "facial.asymmetry",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0612": {
+      "code": "EXP-C08",
+      "field": "coordination.headPose",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0613": {
+      "code": "EXP-C08",
+      "field": "semantic",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0614": {
+      "code": "EXP-C09",
+      "field": "facial.primaryAUs[0]",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0615": {
+      "code": "EXP-C09",
+      "field": "facial.primaryAUs[1]",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0616": {
+      "code": "EXP-C09",
+      "field": "performance.temporalProfile",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0617": {
+      "code": "EXP-C09",
+      "field": "coordination.gaze",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0618": {
+      "code": "EXP-C09",
+      "field": "coordination.headPose",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0619": {
+      "code": "EXP-C09",
+      "field": "semantic",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0620": {
+      "code": "EXP-C10",
+      "field": "facial.primaryAUs[0]",
+      "sourceIds": [
+        "S43"
+      ],
+      "attributionRequired": true,
+      "accounting": "INCLUDED"
+    },
+    "K0621": {
+      "code": "EXP-C10",
+      "field": "facial.primaryAUs[1]",
+      "sourceIds": [
+        "S43"
+      ],
+      "attributionRequired": true,
+      "accounting": "INCLUDED"
+    },
+    "K0622": {
+      "code": "EXP-C10",
+      "field": "facial.primaryAUs[2]",
+      "sourceIds": [
+        "S43"
+      ],
+      "attributionRequired": true,
+      "accounting": "INCLUDED"
+    },
+    "K0623": {
+      "code": "EXP-C10",
+      "field": "facial.primaryAUs[3]",
+      "sourceIds": [
+        "S43"
+      ],
+      "attributionRequired": true,
+      "accounting": "INCLUDED"
+    },
+    "K0624": {
+      "code": "EXP-C10",
+      "field": "facial.primaryAUs[4]",
+      "sourceIds": [
+        "S43"
+      ],
+      "attributionRequired": true,
+      "accounting": "INCLUDED"
+    },
+    "K0625": {
+      "code": "EXP-C10",
+      "field": "facial.optionalAUs[0]",
+      "sourceIds": [
+        "S43"
+      ],
+      "attributionRequired": true,
+      "accounting": "INCLUDED"
+    },
+    "K0626": {
+      "code": "EXP-C10",
+      "field": "facial.optionalAUs[1]",
+      "sourceIds": [
+        "S43"
+      ],
+      "attributionRequired": true,
+      "accounting": "INCLUDED"
+    },
+    "K0627": {
+      "code": "EXP-C10",
+      "field": "performance.intensityProfile",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0628": {
+      "code": "EXP-C10",
+      "field": "coordination.headPose",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0629": {
+      "code": "EXP-C10",
+      "field": "semantic",
+      "sourceIds": [
+        "S43"
+      ],
+      "attributionRequired": true,
+      "accounting": "INCLUDED"
+    },
+    "K0630": {
+      "code": "EXP-C11",
+      "field": "facial.primaryAUs[0]",
+      "sourceIds": [
+        "S43"
+      ],
+      "attributionRequired": true,
+      "accounting": "INCLUDED"
+    },
+    "K0631": {
+      "code": "EXP-C11",
+      "field": "facial.primaryAUs[1]",
+      "sourceIds": [
+        "S43"
+      ],
+      "attributionRequired": true,
+      "accounting": "INCLUDED"
+    },
+    "K0632": {
+      "code": "EXP-C11",
+      "field": "facial.optionalAUs[0]",
+      "sourceIds": [
+        "S43"
+      ],
+      "attributionRequired": true,
+      "accounting": "INCLUDED"
+    },
+    "K0633": {
+      "code": "EXP-C11",
+      "field": "facial.suppressingAUs[0]",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0634": {
+      "code": "EXP-C11",
+      "field": "performance.suppression",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0635": {
+      "code": "EXP-C11",
+      "field": "coordination.jaw",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0636": {
+      "code": "EXP-C11",
+      "field": "semantic",
+      "sourceIds": [
+        "S43"
+      ],
+      "attributionRequired": true,
+      "accounting": "INCLUDED"
+    },
+    "K0637": {
+      "code": "EXP-C12",
+      "field": "facial.primaryAUs[0]",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0638": {
+      "code": "EXP-C12",
+      "field": "facial.primaryAUs[1]",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0639": {
+      "code": "EXP-C12",
+      "field": "performance.temporalProfile",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0640": {
+      "code": "EXP-C12",
+      "field": "coordination.gaze",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0641": {
+      "code": "EXP-C12",
+      "field": "coordination.headPose",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0642": {
+      "code": "EXP-C12",
+      "field": "semantic",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0643": {
+      "code": "EXP-C13",
+      "field": "facial.primaryAUs[0]",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0644": {
+      "code": "EXP-C13",
+      "field": "coordination.gaze",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0645": {
+      "code": "EXP-C13",
+      "field": "coordination.headPose",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0646": {
+      "code": "EXP-C13",
+      "field": "semantic",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0647": {
+      "code": "EXP-C14",
+      "field": "facial.primaryAUs[0]",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0648": {
+      "code": "EXP-C14",
+      "field": "performance.temporalProfile",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0649": {
+      "code": "EXP-C14",
+      "field": "coordination.headPose",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0650": {
+      "code": "EXP-C14",
+      "field": "semantic",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0651": {
+      "code": "EXP-C15",
+      "field": "facial.primaryAUs[0]",
+      "sourceIds": [
+        "S41"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0652": {
+      "code": "EXP-C15",
+      "field": "facial.primaryAUs[1]",
+      "sourceIds": [
+        "S41"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0653": {
+      "code": "EXP-C15",
+      "field": "facial.primaryAUs[2]",
+      "sourceIds": [
+        "S41"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0654": {
+      "code": "EXP-C15",
+      "field": "facial.primaryAUs[3]",
+      "sourceIds": [
+        "S41"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0655": {
+      "code": "EXP-C15",
+      "field": "performance.intensityProfile",
+      "sourceIds": [
+        "S41"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0656": {
+      "code": "EXP-C15",
+      "field": "semantic",
+      "sourceIds": [
+        "S41"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0657": {
+      "code": "EXP-C16",
+      "field": "facial.primaryAUs[0]",
+      "sourceIds": [
+        "S43"
+      ],
+      "attributionRequired": true,
+      "accounting": "INCLUDED"
+    },
+    "K0658": {
+      "code": "EXP-C16",
+      "field": "facial.optionalAUs[0]",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0659": {
+      "code": "EXP-C16",
+      "field": "coordination.blink",
+      "sourceIds": [
+        "S40"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0660": {
+      "code": "EXP-C16",
+      "field": "semantic",
+      "sourceIds": [
+        "S43",
+        "S40"
+      ],
+      "attributionRequired": true,
+      "accounting": "INCLUDED"
+    },
+    "K0661": {
+      "code": "EXP-C17",
+      "field": "facial.primaryAUs[0]",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0662": {
+      "code": "EXP-C17",
+      "field": "facial.optionalAUs[0]",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0663": {
+      "code": "EXP-C17",
+      "field": "performance.temporalProfile",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0664": {
+      "code": "EXP-C17",
+      "field": "coordination.headPose",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0665": {
+      "code": "EXP-C17",
+      "field": "coordination.bodyAction",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0666": {
+      "code": "EXP-C17",
+      "field": "semantic",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0667": {
+      "code": "SCHEMA",
+      "field": "expression.schema",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0668": {
+      "code": "SCHEMA",
+      "field": "idiom.pipeline",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0669": {
+      "code": "OpenFace (Baltrusaitis)",
+      "field": "software/model:OpenFace 2.x AU models",
+      "sourceIds": [
+        "S10",
+        "S46",
+        "S47"
+      ],
+      "attributionRequired": false,
+      "accounting": "EXCLUDED"
+    },
+    "K0670": {
+      "code": "OpenFace (Baltrusaitis)",
+      "field": "supportedAUs:OpenFace 2.x AU models",
+      "sourceIds": [
+        "S10",
+        "S46",
+        "S47"
+      ],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0671": {
+      "code": "OpenFace (Baltrusaitis)",
+      "field": "intensityOutput:OpenFace 2.x AU models",
+      "sourceIds": [
+        "S10",
+        "S46",
+        "S47"
+      ],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0672": {
+      "code": "Py-Feat (cosanlab)",
+      "field": "software/model:xgb (default) / svm AU models",
+      "sourceIds": [
+        "S25",
+        "S28"
+      ],
+      "attributionRequired": true,
+      "accounting": "EXCLUDED"
+    },
+    "K0673": {
+      "code": "Py-Feat (cosanlab)",
+      "field": "supportedAUs:xgb (default) / svm AU models",
+      "sourceIds": [
+        "S25",
+        "S28"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0674": {
+      "code": "Py-Feat (cosanlab)",
+      "field": "intensityOutput:xgb (default) / svm AU models",
+      "sourceIds": [
+        "S25",
+        "S28"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0675": {
+      "code": "Py-Feat (cosanlab)",
+      "field": "software/model:blendshape_to_au (PLS)",
+      "sourceIds": [
+        "S27"
+      ],
+      "attributionRequired": false,
+      "accounting": "EXCLUDED"
+    },
+    "K0676": {
+      "code": "Py-Feat (cosanlab)",
+      "field": "supportedAUs:blendshape_to_au (PLS)",
+      "sourceIds": [
+        "S27"
+      ],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0677": {
+      "code": "Py-Feat (cosanlab)",
+      "field": "intensityOutput:blendshape_to_au (PLS)",
+      "sourceIds": [
+        "S27"
+      ],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0678": {
+      "code": "Noldus",
+      "field": "software/model:FaceReader Action Unit Module",
+      "sourceIds": [
+        "S34",
+        "S48"
+      ],
+      "attributionRequired": false,
+      "accounting": "EXCLUDED"
+    },
+    "K0679": {
+      "code": "Noldus",
+      "field": "supportedAUs:FaceReader Action Unit Module",
+      "sourceIds": [
+        "S34",
+        "S48"
+      ],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0680": {
+      "code": "Noldus",
+      "field": "intensityOutput:FaceReader Action Unit Module",
+      "sourceIds": [
+        "S34",
+        "S48"
+      ],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0681": {
+      "code": "Py-Feat (cosanlab)",
+      "field": "software/model:Detectorv2 (face_multitask_v2,",
+      "sourceIds": [
+        "S25"
+      ],
+      "attributionRequired": true,
+      "accounting": "EXCLUDED"
+    },
+    "K0682": {
+      "code": "Py-Feat (cosanlab)",
+      "field": "supportedAUs:Detectorv2 (face_multitask_v2,",
+      "sourceIds": [
+        "S25"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0683": {
+      "code": "Py-Feat (cosanlab)",
+      "field": "intensityOutput:Detectorv2 (face_multitask_v2,",
+      "sourceIds": [
+        "S25"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0684": {
+      "code": "Py-Feat",
+      "field": "coreCode",
+      "sourceIds": [
+        "S25",
+        "S28"
+      ],
+      "attributionRequired": true,
+      "accounting": "INCLUDED"
+    },
+    "K0685": {
+      "code": "AU1",
+      "field": "ICT mapping",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0686": {
+      "code": "AU2",
+      "field": "ICT mapping",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0687": {
+      "code": "AU4",
+      "field": "ICT mapping",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0688": {
+      "code": "AU5",
+      "field": "ICT mapping",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0689": {
+      "code": "AU6",
+      "field": "ICT mapping",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0690": {
+      "code": "AU7",
+      "field": "ICT mapping",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0691": {
+      "code": "AU9",
+      "field": "ICT mapping",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0692": {
+      "code": "AU10",
+      "field": "ICT mapping",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0693": {
+      "code": "AU11",
+      "field": "ICT mapping",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0694": {
+      "code": "AU12",
+      "field": "ICT mapping",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0695": {
+      "code": "AU14",
+      "field": "ICT mapping",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0696": {
+      "code": "AU15",
+      "field": "ICT mapping",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0697": {
+      "code": "AU16",
+      "field": "ICT mapping",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0698": {
+      "code": "AU17",
+      "field": "ICT mapping",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0699": {
+      "code": "AU18",
+      "field": "ICT mapping",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0700": {
+      "code": "AU20",
+      "field": "ICT mapping",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0701": {
+      "code": "AU22",
+      "field": "ICT mapping",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0702": {
+      "code": "AU24",
+      "field": "ICT mapping",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0703": {
+      "code": "AU27",
+      "field": "ICT mapping",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0704": {
+      "code": "AU28",
+      "field": "ICT mapping",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0705": {
+      "code": "AD29",
+      "field": "ICT mapping",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0706": {
+      "code": "AD30",
+      "field": "ICT mapping",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0707": {
+      "code": "AD33",
+      "field": "ICT mapping",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0708": {
+      "code": "AU45",
+      "field": "ICT mapping",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0709": {
+      "code": "61",
+      "field": "ICT mapping",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0710": {
+      "code": "62",
+      "field": "ICT mapping",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0711": {
+      "code": "63",
+      "field": "ICT mapping",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0712": {
+      "code": "64",
+      "field": "ICT mapping",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0713": {
+      "code": "AU8",
+      "field": "ICT mapping",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0714": {
+      "code": "AU13",
+      "field": "ICT mapping",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0715": {
+      "code": "AU21",
+      "field": "ICT mapping",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0716": {
+      "code": "AU23",
+      "field": "ICT mapping",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0717": {
+      "code": "AU25",
+      "field": "ICT mapping",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0718": {
+      "code": "AU26",
+      "field": "ICT mapping",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0719": {
+      "code": "AU31",
+      "field": "ICT mapping",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0720": {
+      "code": "AU38",
+      "field": "ICT mapping",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0721": {
+      "code": "AU39",
+      "field": "ICT mapping",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0722": {
+      "code": "AU43",
+      "field": "ICT mapping",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0723": {
+      "code": "AU46",
+      "field": "ICT mapping",
+      "sourceIds": [],
+      "attributionRequired": false,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0724": {
+      "code": "F02",
+      "field": "crossReferenceConflicts",
+      "sourceIds": [
+        "S29",
+        "S45"
+      ],
+      "attributionRequired": true,
+      "accounting": "REFERENCE_ONLY"
+    },
+    "K0725": {
+      "code": "S01",
+      "field": "source",
+      "sourceIds": [
+        "S01"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0726": {
+      "code": "S02",
+      "field": "source",
+      "sourceIds": [
+        "S02"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0727": {
+      "code": "S03",
+      "field": "source",
+      "sourceIds": [
+        "S03"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0728": {
+      "code": "S04",
+      "field": "source",
+      "sourceIds": [
+        "S04"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0729": {
+      "code": "S06",
+      "field": "source",
+      "sourceIds": [
+        "S06"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0730": {
+      "code": "S07",
+      "field": "source",
+      "sourceIds": [
+        "S07"
+      ],
+      "attributionRequired": true,
+      "accounting": "INCLUDED"
+    },
+    "K0731": {
+      "code": "S08",
+      "field": "source",
+      "sourceIds": [
+        "S08"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0732": {
+      "code": "S10",
+      "field": "source",
+      "sourceIds": [
+        "S10"
+      ],
+      "attributionRequired": false,
+      "accounting": "EXCLUDED"
+    },
+    "K0733": {
+      "code": "S11",
+      "field": "source",
+      "sourceIds": [
+        "S11"
+      ],
+      "attributionRequired": true,
+      "accounting": "INCLUDED"
+    },
+    "K0734": {
+      "code": "S12",
+      "field": "source",
+      "sourceIds": [
+        "S12"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0735": {
+      "code": "S13",
+      "field": "source",
+      "sourceIds": [
+        "S13"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0736": {
+      "code": "S14",
+      "field": "source",
+      "sourceIds": [
+        "S14"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0737": {
+      "code": "S19",
+      "field": "source",
+      "sourceIds": [
+        "S19"
+      ],
+      "attributionRequired": false,
+      "accounting": "EXCLUDED"
+    },
+    "K0738": {
+      "code": "S20",
+      "field": "source",
+      "sourceIds": [
+        "S20"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0739": {
+      "code": "S25",
+      "field": "source",
+      "sourceIds": [
+        "S25"
+      ],
+      "attributionRequired": true,
+      "accounting": "INCLUDED"
+    },
+    "K0740": {
+      "code": "S26",
+      "field": "source",
+      "sourceIds": [
+        "S26"
+      ],
+      "attributionRequired": true,
+      "accounting": "INCLUDED"
+    },
+    "K0741": {
+      "code": "S27",
+      "field": "source",
+      "sourceIds": [
+        "S27"
+      ],
+      "attributionRequired": false,
+      "accounting": "EXCLUDED"
+    },
+    "K0742": {
+      "code": "S28",
+      "field": "source",
+      "sourceIds": [
+        "S28"
+      ],
+      "attributionRequired": true,
+      "accounting": "INCLUDED"
+    },
+    "K0743": {
+      "code": "S29",
+      "field": "source",
+      "sourceIds": [
+        "S29"
+      ],
+      "attributionRequired": true,
+      "accounting": "INCLUDED"
+    },
+    "K0744": {
+      "code": "S30",
+      "field": "source",
+      "sourceIds": [
+        "S30"
+      ],
+      "attributionRequired": false,
+      "accounting": "EXCLUDED"
+    },
+    "K0745": {
+      "code": "S31",
+      "field": "source",
+      "sourceIds": [
+        "S31"
+      ],
+      "attributionRequired": false,
+      "accounting": "EXCLUDED"
+    },
+    "K0746": {
+      "code": "S32",
+      "field": "source",
+      "sourceIds": [
+        "S32"
+      ],
+      "attributionRequired": false,
+      "accounting": "EXCLUDED"
+    },
+    "K0747": {
+      "code": "S33",
+      "field": "source",
+      "sourceIds": [
+        "S33"
+      ],
+      "attributionRequired": false,
+      "accounting": "EXCLUDED"
+    },
+    "K0748": {
+      "code": "S34",
+      "field": "source",
+      "sourceIds": [
+        "S34"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0749": {
+      "code": "S35",
+      "field": "source",
+      "sourceIds": [
+        "S35"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0750": {
+      "code": "S36",
+      "field": "source",
+      "sourceIds": [
+        "S36"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0751": {
+      "code": "S37",
+      "field": "source",
+      "sourceIds": [
+        "S37"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0752": {
+      "code": "S38",
+      "field": "source",
+      "sourceIds": [
+        "S38"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0753": {
+      "code": "S39",
+      "field": "source",
+      "sourceIds": [
+        "S39"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0754": {
+      "code": "S40",
+      "field": "source",
+      "sourceIds": [
+        "S40"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0755": {
+      "code": "S41",
+      "field": "source",
+      "sourceIds": [
+        "S41"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0756": {
+      "code": "S42",
+      "field": "source",
+      "sourceIds": [
+        "S42"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0757": {
+      "code": "S43",
+      "field": "source",
+      "sourceIds": [
+        "S43"
+      ],
+      "attributionRequired": true,
+      "accounting": "INCLUDED"
+    },
+    "K0758": {
+      "code": "S44",
+      "field": "source",
+      "sourceIds": [
+        "S44"
+      ],
+      "attributionRequired": true,
+      "accounting": "INCLUDED"
+    },
+    "K0759": {
+      "code": "S45",
+      "field": "source",
+      "sourceIds": [
+        "S45"
+      ],
+      "attributionRequired": true,
+      "accounting": "INCLUDED"
+    },
+    "K0760": {
+      "code": "S46",
+      "field": "source",
+      "sourceIds": [
+        "S46"
+      ],
+      "attributionRequired": false,
+      "accounting": "EXCLUDED"
+    },
+    "K0761": {
+      "code": "S47",
+      "field": "source",
+      "sourceIds": [
+        "S47"
+      ],
+      "attributionRequired": false,
+      "accounting": "EXCLUDED"
+    },
+    "K0762": {
+      "code": "S48",
+      "field": "source",
+      "sourceIds": [
+        "S48"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0763": {
+      "code": "S49",
+      "field": "source",
+      "sourceIds": [
+        "S49"
+      ],
+      "attributionRequired": false,
+      "accounting": "INCLUDED"
+    },
+    "K0764": {
+      "code": "S50",
+      "field": "source",
+      "sourceIds": [
+        "S50"
+      ],
+      "attributionRequired": false,
+      "accounting": "EXCLUDED"
+    }
+  }
+}

@@ -1,0 +1,1615 @@
+import { BrowserWindow, nativeImage, net } from 'electron';
+import type Database from 'better-sqlite3';
+import { createHash, randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import {
+  AssetImportService,
+  AssetReferenceRepository,
+  AssetReferenceService,
+  AssetService,
+  AssetVersionContentService,
+} from '@hairuibo/asset-core';
+import {
+  CharacterAssetService,
+  CharacterService,
+  CharacterStateRepository,
+} from '@hairuibo/character-core';
+import { GENERAL_LIBRARY_PROJECT_ID, PROMPT_CHANNELS } from '@hairuibo/ipc-contracts';
+import { HairuiboError } from '@hairuibo/error-codes';
+import { WorkEntryService, WorkLinkService } from '@hairuibo/portfolio-production';
+import {
+  collectCharacterBehaviors,
+  resolveEffectiveBehaviorsForState,
+} from '@hairuibo/shared-types';
+import { CHARACTER_BEHAVIOR_GUIDE } from '../../shared/character-behaviors-guide';
+import { CHARACTER_WARDROBE_GUIDE } from '../../shared/character-wardrobe-guide';
+import { StoryRepository } from '@hairuibo/story-engine';
+import { getActiveProjectRef, getSharedProjectSession } from '../ipc/project-session-access';
+import { getGeneralLibrary, runInGeneralScope } from '../ipc/general-library';
+import { getReferenceLibraryHost } from '../ipc/reference-library-handlers';
+import { getPromptWorkspaceService } from '../ipc/prompt-service-factory';
+import { validatePromptRequest } from '../ipc/prompt-request-guard';
+import { readPromptSourceOptions } from '../ipc/prompt-source-options';
+import { AgentError, workReferenceSchema, productionRefineSchema, voiceprintSchema } from './contracts';
+import { generateImageView, generateProductionReference } from './image-provider';
+import { ThreeViewService, type ThreeViewJob } from './three-view';
+import { trackImageWork } from './workflow-image-tasks';
+import {
+  deriveVoiceAcousticProfile,
+  renderVoiceprintPngFromAudio,
+  synthesizeVoiceSampleWav,
+} from './voiceprint-generator';
+import { resolveVoiceprintTtsRoot } from './voiceprint-tts-manager';
+import type { AgentSettings } from './settings';
+import type { AgentInvoke } from './server';
+import type {
+  RefineSheetInput,
+  RefineSheetResult,
+  RevertSheetResult,
+  ThreeViewInput,
+  ThreeViewResult,
+  VoiceprintAudioSource,
+  VoiceprintInput,
+  VoiceprintResult,
+} from '../../shared/agent';
+import { readAgentCharacter, characterVisualDescription, safeSceneLooks } from './character-context';
+import { prepareCharacterSheet, type SheetImage } from './character-sheet';
+import {
+  isNanoCliAvailable,
+  refineCharacterSheetBytes,
+  refineImageWithAntigravity,
+} from './antigravity-image-refiner';
+import { pixelSheetRegions, type SheetRegions } from '../../shared/character-sheet';
+import { invokeWriting, writingDefinitions } from './writing-tools';
+import { invokeCreative } from './creative-tools';
+import { creativeDefinitions } from './creative-contracts';
+import type { GeneratedImage } from './codex-images';
+
+export function agentProject(projectId: string): {
+  projectId: string;
+  sessionId: string;
+  projectRoot: string;
+  readOnly: boolean;
+  db: Database.Database;
+  check(): void;
+} {
+  if (projectId === GENERAL_LIBRARY_PROJECT_ID) {
+    const general = getGeneralLibrary();
+    return { ...general.context, db: general.db, check: () => undefined };
+  }
+  const active = getActiveProjectRef();
+  if (!active || active.projectId !== projectId)
+    throw new AgentError('PROJECT_NOT_OPEN', '请先在应用中打开令牌授权的项目。');
+  return {
+    ...active,
+    db: getSharedProjectSession().getDb(),
+    check: () => {
+      if (getActiveProjectRef()?.sessionId !== active.sessionId)
+        throw new AgentError('PROJECT_CHANGED', '项目已切换，本次任务已停止。');
+    },
+  };
+}
+
+const SHEET_ROLE_MAP = {
+  sheet: 'TURNAROUND',
+  closeup: 'FACE_CLOSEUP',
+  front: 'PORTRAIT',
+  side: 'SIDE_VIEW',
+  back: 'BACK_VIEW',
+} as const;
+const SHEET_ROLES = ['TURNAROUND', 'FACE_CLOSEUP', 'PORTRAIT', 'SIDE_VIEW', 'BACK_VIEW'] as const;
+
+async function importSheetImages(
+  projectId: string,
+  stateName: string,
+  nameSuffix: string,
+  images: SheetImage[],
+  importer: AssetImportService,
+  check: () => void,
+  reuseSheetAssetId?: string,
+): Promise<{
+  saved: { view: SheetImage['view']; assetId: string; role: string }[];
+  imported: string[];
+}> {
+  const saved: { view: SheetImage['view']; assetId: string; role: string }[] = [];
+  const imported: string[] = [];
+  for (const view of images) {
+    if (view.view === 'sheet' && reuseSheetAssetId) {
+      saved.push({ view: 'sheet', assetId: reuseSheetAssetId, role: 'TURNAROUND' });
+      continue;
+    }
+    check();
+    const decoded = nativeImage.createFromBuffer(view.bytes);
+    if (decoded.isEmpty()) throw new AgentError('IMAGE_INVALID_RESPONSE', '生成图片无法解码。');
+    const staged = await importer.stageBytes(view.bytes, `${view.view}.png`, {
+      sizeBytes: view.bytes.length,
+      sha256: createHash('sha256').update(view.bytes).digest('hex'),
+    });
+    try {
+      check();
+      const result = await importer.importStaged(projectId, staged, {
+        name: `${stateName} · ${view.view}${nameSuffix}`,
+        duplicateDecision: 'KEEP_BOTH',
+      });
+      if (result.status !== 'IMPORTED')
+        throw new AgentError('IMAGE_IMPORT_FAILED', '生成图片未能入库。');
+      imported.push(result.assetId);
+      saved.push({ view: view.view, assetId: result.assetId, role: SHEET_ROLE_MAP[view.view] });
+    } finally {
+      await importer.discardStaged(staged);
+    }
+  }
+  return { saved, imported };
+}
+
+function recycleImportedAssets(assets: AssetService, projectId: string, imported: string[]): void {
+  for (const assetId of imported) {
+    try {
+      assets.recycle(projectId, assetId);
+    } catch {
+      /* project may have closed */
+    }
+  }
+}
+
+export function createDesktopAgentServices(
+  settings: AgentSettings,
+  options?: { nanoWorkRoot?: () => string; voiceprintTtsRoot?: () => string | null },
+): {
+  invoke: AgentInvoke;
+  readProjectImage(projectId: string, assetId: string, signal: AbortSignal): Promise<Buffer>;
+  saveGeneratedImage(
+    projectId: string,
+    image: GeneratedImage,
+    target: { name?: string; storyId?: string; workEntryId?: string },
+    signal: AbortSignal,
+  ): Promise<{ saved: true; assetId: string; storyId?: string; workEntryId?: string }>;
+  generate(input: ThreeViewInput, signal: AbortSignal): Promise<ThreeViewResult>;
+  generateVoiceprint(input: VoiceprintInput, signal: AbortSignal): Promise<VoiceprintResult>;
+  saveGeneratedSheet(
+    input: ThreeViewInput,
+    bytes: Buffer,
+    signal: AbortSignal,
+    regions?: SheetRegions,
+  ): Promise<ThreeViewResult>;
+  refineSheet(input: RefineSheetInput, signal: AbortSignal): Promise<RefineSheetResult>;
+  revertRefinedSheet(projectId: string, stateId: string): Promise<RevertSheetResult>;
+  processExistingSheet(
+    input: ThreeViewInput,
+    sheetAssetId: string,
+    signal: AbortSignal,
+    regions?: SheetRegions,
+  ): Promise<ThreeViewResult>;
+  readReference(
+    projectId: string,
+    stateId: string,
+    assetId: string,
+    signal: AbortSignal,
+  ): Promise<Buffer>;
+} {
+  const three = new ThreeViewService();
+  const generatingReferences = new Set<string>();
+
+  async function generateWorkReference(input: Record<string, unknown>, signal: AbortSignal) {
+    const { projectId, workId, workEntryId, description } = workReferenceSchema.parse(input);
+    const project = agentProject(projectId);
+    if (project.readOnly) throw new AgentError('PROJECT_READ_ONLY', '当前项目只读。');
+    const existingImage = project.db.prepare(
+      `SELECT a.id FROM t_asset_reference r
+       JOIN t_asset a ON a.id = r.asset_id AND a.project_id = r.project_id
+       JOIN t_asset_version v ON v.id = a.current_version_id AND v.asset_id = a.id
+       WHERE r.project_id = ? AND r.target_type = 'WORK_ENTRY' AND r.target_id = ?
+         AND r.role IN ('COVER', 'REFERENCE') AND a.deleted_at IS NULL AND a.type = 'IMAGE'
+         AND a.lifecycle_state = 'ACTIVE' AND a.health_state IN ('HEALTHY', 'UNKNOWN')
+       ORDER BY CASE r.role WHEN 'COVER' THEN 0 ELSE 1 END, r.created_at, a.id LIMIT 1`,
+    );
+    const getEntry = () => {
+      signal.throwIfAborted();
+      project.check();
+      const row = project.db.prepare(
+        `SELECT w.name, w.library_key AS kind FROM t_work_entry w
+         JOIN t_story s ON s.id = w.work_id AND s.project_id = w.project_id
+         WHERE w.project_id = ? AND w.work_id = ? AND w.id = ? AND s.deleted_at IS NULL
+           AND w.library_key IN ('SCENE', 'PROP')`,
+      ).get(projectId, workId, workEntryId) as { name: string; kind: 'SCENE' | 'PROP' } | undefined;
+      if (!row) throw new AgentError('WORK_ENTRY_NOT_FOUND', '指定作品下找不到这个场景或道具。');
+      return row;
+    };
+    const entry = getEntry();
+    const prior = () => (existingImage.get(projectId, workEntryId) as { id: string } | undefined)?.id;
+    const reused = (assetId: string) => ({ saved: true as const, reused: true, workEntryId, assetId });
+    const existing = prior();
+    if (existing) return reused(existing);
+    const connection = settings.imageConnection();
+    if (!connection) throw new AgentError('IMAGE_NOT_CONFIGURED', '请在助手设置中配置用于生成作品素材的生图接口。');
+    const key = `${projectId}:${workEntryId}`;
+    if (generatingReferences.has(key))
+      throw new AgentError('WORK_REFERENCE_RUNNING', '此作品条目正在生成参考图。');
+    generatingReferences.add(key);
+    try {
+      return await trackImageWork(
+        projectId, `参考图 · ${entry.name}`.slice(0, 100), connection.model, signal,
+        async () => {
+          const bytes = await generateProductionReference(connection, {
+            kind: entry.kind,
+            description: `${entry.name}
+${description}`,
+            signal,
+          }, (url, init) => net.fetch(url instanceof URL ? url.href : url, init));
+          if (nativeImage.createFromBuffer(bytes).isEmpty())
+            throw new AgentError('IMAGE_INVALID_RESPONSE', '生成的作品参考图无法解码。');
+          getEntry();
+          const nowAvailable = prior();
+          if (nowAvailable) return reused(nowAvailable);
+          return saveGeneratedImage(projectId, { bytes, extension: 'png' }, { workEntryId }, signal, workId);
+        },
+      );
+    } finally {
+      generatingReferences.delete(key);
+    }
+  }
+
+  const readAssetBytes = async (
+    project: ReturnType<typeof agentProject>,
+    assetId: string,
+    signal: AbortSignal,
+  ): Promise<Buffer> => {
+    const asset = new AssetService(project.db).get(project.projectId, assetId);
+    if (asset.type !== 'IMAGE' || !asset.currentVersionId)
+      throw new AgentError('REFERENCE_INVALID', '参考图没有可读取的图片版本。');
+    const result = await new AssetVersionContentService(project.db, {
+      projectRoot: project.projectRoot,
+    }).readExactVersion(
+      { projectId: project.projectId, assetId, assetVersionId: asset.currentVersionId },
+      { signal },
+    );
+    signal.throwIfAborted();
+    project.check();
+    return Buffer.from(result.bytes);
+  };
+  const readProjectImage = async (
+    projectId: string,
+    assetId: string,
+    signal: AbortSignal,
+  ): Promise<Buffer> => {
+    const project = agentProject(projectId);
+    signal.throwIfAborted();
+    const raw = await readAssetBytes(project, assetId, signal);
+    const image = nativeImage.createFromBuffer(raw);
+    if (image.isEmpty()) throw new AgentError('REFERENCE_INVALID', '参考图无法读取。');
+    return image.toPNG();
+  };
+  const generate = async (
+    input: ThreeViewInput,
+    signal: AbortSignal,
+    supplied?: { bytes: Buffer; regions?: SheetRegions; masterAssetId?: string },
+  ): Promise<ThreeViewResult> => {
+    const project = agentProject(input.projectId);
+    if (project.readOnly) throw new AgentError('PROJECT_READ_ONLY', '当前项目只读。');
+    const state = new CharacterStateRepository(project.db).findById(input.stateId);
+    if (!state || state.projectId !== input.projectId)
+      throw new AgentError('CHARACTER_STATE_MISSING', '角色状态不属于此项目。');
+    const connection = supplied ? null : settings.imageConnection();
+    const check = (): void => {
+      signal.throwIfAborted();
+      project.check();
+      if (!new CharacterStateRepository(project.db).findById(input.stateId))
+        throw new AgentError('CHARACTER_STATE_MISSING', '角色状态已被移除。');
+    };
+    const jobDirectory = join(project.projectRoot, '.agent-three-view');
+    const importer = new AssetImportService(project.db, { projectRoot: project.projectRoot });
+    const assets = new AssetService(project.db);
+    return three.generate(input, {
+      check,
+      context: () => {
+        if (supplied) return {};
+        const context = readAgentCharacter(project.db, input.projectId, { stateId: input.stateId });
+        if (!context) return {};
+        const images = context.assets.filter((asset) => asset.type === 'IMAGE');
+        const portrait =
+          ['FACE_CLOSEUP', 'TURNAROUND']
+            .map((role) => images.find((asset) => asset.role === role))
+            .find(Boolean) ??
+          context.identityAssets.find((asset) => asset.type === 'IMAGE') ??
+          images.find((asset) => ['PORTRAIT', 'FULL_BODY', 'HALF_BODY'].includes(asset.role)) ??
+          images[0];
+        return {
+          description:
+            characterVisualDescription(context) +
+            (context.identityAssets.some(
+              (asset) => asset.assetId === (input.referenceAssetId ?? portrait?.assetId),
+            )
+              ? '\n身份参考只用于锁定同一张脸和体型；服装、发型、年龄、妆容严格采用当前状态资料，不能沿用身份参考中的旧服装。'
+              : ''),
+          ...(portrait ? { referenceAssetId: portrait.assetId } : {}),
+        };
+      },
+      readJob: (id) => {
+        const file = join(jobDirectory, `${id}.json`);
+        return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as ThreeViewJob) : null;
+      },
+      writeJob: (id, job) => {
+        mkdirSync(jobDirectory, { recursive: true });
+        const file = join(jobDirectory, `${id}.json`);
+        writeFileSync(`${file}.tmp`, JSON.stringify(job));
+        renameSync(`${file}.tmp`, file);
+      },
+      reference: async (id) => {
+        const asset = assets.get(input.projectId, id);
+        if (asset.type !== 'IMAGE' || !asset.currentVersionId)
+          throw new AgentError('REFERENCE_NOT_IMAGE', '参考资产必须是图片。');
+        const result = await new AssetVersionContentService(project.db, {
+          projectRoot: project.projectRoot,
+        }).readExactVersion(
+          { projectId: input.projectId, assetId: id, assetVersionId: asset.currentVersionId },
+          { signal },
+        );
+        check();
+        const image = nativeImage.createFromBuffer(Buffer.from(result.bytes));
+        if (image.isEmpty()) throw new AgentError('REFERENCE_INVALID', '参考图无法读取。');
+        return image.toPNG();
+      },
+      generate: async (description, references) => {
+        if (supplied) return supplied.bytes;
+        if (!connection) throw new AgentError('IMAGE_NOT_CONFIGURED', '请配置生图接口。');
+        return generateImageView(
+          connection,
+          { view: 'sheet', description, references, signal },
+          (url, init) => net.fetch(url instanceof URL ? url.href : url, init),
+        );
+      },
+      prepare: (bytes) => prepareCharacterSheet(bytes, signal, supplied?.regions),
+      save: async (_request, prepared) => {
+        const imported: string[] = [];
+        let saved: { view: SheetImage['view']; assetId: string; role: string }[] = [];
+        try {
+          const batch = await importSheetImages(
+            input.projectId,
+            state.name,
+            '',
+            prepared.images,
+            importer,
+            check,
+            supplied?.masterAssetId,
+          );
+          saved = batch.saved;
+          imported.push(...batch.imported);
+          check();
+          project.db.transaction(() => {
+            const bindings = new CharacterAssetService(
+              project.db,
+              new AssetReferenceService(project.db),
+            );
+            for (const view of saved) {
+              const prior = bindings.listStateReferences(
+                input.projectId,
+                input.stateId,
+                view.role,
+              ).references;
+              bindings.bindAssetToState(input.projectId, view.assetId, input.stateId, view.role, {
+                agentRequestId: input.requestId,
+                source: 'single-generated-sheet',
+                sheetAssetId: saved.find((image) => image.view === 'sheet')?.assetId,
+                crop: prepared.images.find((image) => image.view === view.view)?.rect,
+                upscale: prepared.upscale,
+              });
+              for (const ref of prior)
+                bindings.unbindAssetFromState(input.projectId, ref.referenceId);
+            }
+          })();
+        } catch (error) {
+          // Successfully imported files remain recoverable, but never replace old bindings on failure.
+          recycleImportedAssets(assets, input.projectId, imported);
+          throw error;
+        }
+        for (const window of BrowserWindow.getAllWindows())
+          if (!window.isDestroyed()) window.webContents.send('hairuibo:agent:assets-changed');
+        return {
+          requestId: input.requestId,
+          stateId: input.stateId,
+          sheetAssetId: saved.find((image) => image.view === 'sheet')?.assetId,
+          upscale: prepared.upscale,
+          views: saved.flatMap((image) =>
+            image.view === 'sheet' ? [] : [{ ...image, view: image.view }],
+          ),
+        };
+      },
+    });
+  };
+  async function refineProductionImage(input: Record<string, unknown>, signal: AbortSignal) {
+    const request = productionRefineSchema.parse(input);
+    const project = agentProject(request.projectId);
+    if (project.readOnly) throw new AgentError('PROJECT_READ_ONLY', '当前项目只读。');
+    signal.throwIfAborted();
+    project.check();
+    if ('stateId' in request) {
+      const prior = project.db.prepare(
+        `SELECT r.asset_id AS assetId FROM t_asset_reference r
+         JOIN t_asset a ON a.id = r.asset_id AND a.project_id = r.project_id
+         WHERE r.project_id = ? AND r.target_type = 'CHARACTER_STATE' AND r.target_id = ?
+           AND r.role = 'TURNAROUND' AND a.lifecycle_state = 'ACTIVE' AND a.deleted_at IS NULL
+           AND a.current_version_id IS NOT NULL AND a.health_state IN ('HEALTHY', 'UNKNOWN')
+           AND CASE WHEN json_valid(r.context) THEN json_extract(r.context, '$.source') END = 'nano-refined-sheet'`,
+      ).get(request.projectId, request.stateId) as { assetId: string } | undefined;
+      if (prior) return { saved: true, reused: true, sheetAssetId: prior.assetId, stateId: request.stateId };
+      if (!isNanoCliAvailable()) throw new AgentError('NANO_REFINE_UNAVAILABLE', '请先登录本机 Antigravity CLI。');
+      return { ...await refineTracked(request, signal), saved: true };
+    }
+    const { projectId, workId, workEntryId } = request;
+    const source = project.db.prepare(
+      `SELECT w.name, r.asset_id AS assetId,
+              CASE WHEN json_valid(r.context) THEN json_extract(r.context, '$.source') END AS source
+       FROM t_work_entry w JOIN t_story s ON s.id = w.work_id AND s.project_id = w.project_id
+       JOIN t_asset_reference r ON r.project_id = w.project_id AND r.target_type = 'WORK_ENTRY'
+         AND r.target_id = w.id AND r.role IN ('COVER', 'REFERENCE')
+       JOIN t_asset a ON a.id = r.asset_id AND a.project_id = r.project_id
+       WHERE w.project_id = ? AND w.work_id = ? AND w.id = ? AND w.library_key IN ('SCENE', 'PROP')
+         AND s.deleted_at IS NULL AND a.type = 'IMAGE' AND a.lifecycle_state = 'ACTIVE'
+         AND a.deleted_at IS NULL AND a.current_version_id IS NOT NULL AND a.health_state IN ('HEALTHY', 'UNKNOWN')
+       ORDER BY CASE r.role WHEN 'COVER' THEN 0 ELSE 1 END, r.created_at DESC, r.id LIMIT 1`,
+    ).get(projectId, workId, workEntryId) as { name: string; assetId: string; source: string | null } | undefined;
+    if (!source) throw new AgentError('WORK_REFERENCE_MISSING', '场景或道具没有可精修的主图，请先入库。');
+    if (source.source === 'nano-refined-reference')
+      return { saved: true, reused: true, workEntryId, assetId: source.assetId };
+    if (!isNanoCliAvailable()) throw new AgentError('NANO_REFINE_UNAVAILABLE', '请先登录本机 Antigravity CLI。');
+    const key = `${projectId}:${workEntryId}`;
+    if (generatingReferences.has(key))
+      throw new AgentError('WORK_REFERENCE_RUNNING', '此场景或道具素材已有任务在运行。');
+    generatingReferences.add(key);
+    try {
+      return await trackImageWork(projectId, `Nano 去噪 · ${source.name}`.slice(0, 100), 'Nano', signal, async () => {
+        const original = await readProjectImage(projectId, source.assetId, signal);
+        const bytes = await refineImageWithAntigravity(original, {
+          view: 'reference', workRoot: options?.nanoWorkRoot?.() ?? join(tmpdir(), 'hairuibo-nano-refine'), signal,
+        });
+        if (bytes.equals(original))
+          throw new AgentError('NANO_REFINE_UNCHANGED', 'Nano 返回了相同图片，原图仍可使用。');
+        const before = nativeImage.createFromBuffer(original).getSize();
+        const after = nativeImage.createFromBuffer(bytes).getSize();
+        if (Math.abs((after.width * before.height) / (after.height * before.width) - 1) > 0.02)
+          throw new AgentError('NANO_REFINE_GEOMETRY', 'Nano 返回的参考图改变了宽高比例，原图仍可使用。');
+        return saveGeneratedImage(projectId, { bytes, extension: 'png' },
+          { workEntryId, name: `${source.name} · Nano 去噪`.slice(0, 100) }, signal, workId, source.assetId);
+      });
+    } finally {
+      generatingReferences.delete(key);
+    }
+  }
+
+  const invoke: AgentInvoke = async (principal, tool, input, signal) => {
+    if (!principal.tools.includes(tool as never))
+      throw new AgentError('TOOL_FORBIDDEN', '令牌无权调用此工具。');
+    if (Object.hasOwn(creativeDefinitions, tool))
+      return invokeCreative(tool, input, principal.projectId, signal, agentProject);
+    if (tool === 'query_reference_db') {
+      const library = getReferenceLibraryHost().library();
+      if (!library) throw new AgentError('REFERENCE_DB_MISSING', '请先在应用内配置参考资料库。');
+      return library.search(input as { query: string; page?: number; pageSize?: number });
+    }
+    const project = agentProject(principal.projectId);
+    signal.throwIfAborted();
+    project.check();
+    if (Object.hasOwn(writingDefinitions, tool)) {
+      if (principal.projectId === GENERAL_LIBRARY_PROJECT_ID)
+        throw new AgentError(
+          'WRITING_REQUIRES_PROJECT',
+          '写剧本需要先打开作品项目，并选择当前项目授权范围。',
+        );
+      const result = invokeWriting(project.db, principal.projectId, tool, input, project.readOnly);
+      if (tool !== 'read_writing') {
+        const saved = result as { storyId?: string; documentId?: string; story?: { id: string } };
+        for (const window of BrowserWindow.getAllWindows())
+          if (!window.isDestroyed())
+            window.webContents.send('hairuibo:agent:writing-changed', {
+              projectId: principal.projectId,
+              storyId: saved.storyId ?? saved.story?.id,
+              documentId: saved.documentId,
+            });
+      }
+      return result;
+    }
+    if (tool === 'agent_context') {
+      const characterService = new CharacterService(project.db);
+      const characters = characterService.listCharacters(principal.projectId, {
+        limit: 100,
+      });
+      const states = new CharacterStateRepository(project.db);
+      const charAssets = new CharacterAssetService(
+        project.db,
+        new AssetReferenceService(project.db),
+      );
+      const refRepo = new AssetReferenceRepository(project.db);
+      const result = {
+        projectId: principal.projectId,
+        readOnly: project.readOnly,
+        image: settings.view().image,
+        characterWardrobeGuide: CHARACTER_WARDROBE_GUIDE,
+        characterBehaviorGuide: CHARACTER_BEHAVIOR_GUIDE,
+        selectedCharacter: readAgentCharacter(project.db, principal.projectId, {
+          ...(typeof input['characterId'] === 'string'
+            ? { characterId: input['characterId'] }
+            : {}),
+          ...(typeof input['stateId'] === 'string' ? { stateId: input['stateId'] } : {}),
+        }),
+        characters: characters.map((c) => {
+          const allStates = states.findByCharacterId(c.id);
+          const allBehaviors = collectCharacterBehaviors(allStates, c.defaultStateId);
+          const timelineEvents = characterService.listTimelineEvents(principal.projectId, {
+            characterId: c.id,
+            limit: 100,
+          });
+          const timelineCtx = {
+            defaultStateId: c.defaultStateId,
+            states: allStates,
+            timelineEvents,
+          };
+          return {
+            id: c.id,
+            name: c.name,
+            roleLabel: c.roleLabel ?? null,
+            identity: c.identity ?? null,
+            tagMeta: c.tagMeta ?? null,
+            defaultStateId: c.defaultStateId,
+            states: allStates.map((s) => {
+              const list = resolveEffectiveBehaviorsForState(allBehaviors, timelineCtx, {
+                stateId: s.id,
+              });
+              const turnRef = charAssets.listStateReferences(
+                principal.projectId,
+                s.id,
+                'TURNAROUND',
+              ).references[0];
+              let nanoRefined = false;
+              if (turnRef) {
+                const full = refRepo.findById(turnRef.referenceId);
+                if (full?.context) {
+                  try {
+                    nanoRefined =
+                      (JSON.parse(full.context) as { source?: unknown }).source ===
+                      'nano-refined-sheet';
+                  } catch {
+                    nanoRefined = false;
+                  }
+                }
+              }
+              return {
+                id: s.id,
+                name: s.name,
+                hasTurnaround: Boolean(turnRef),
+                nanoRefined,
+                sceneLookCount: safeSceneLooks(s.metadata).length,
+                behaviorCount: list.length,
+                behaviorNames: list.slice(0, 8).map((item) => item.name),
+              };
+            }),
+          };
+        }),
+      };
+      if (principal.projectId === GENERAL_LIBRARY_PROJECT_ID) return result;
+      const scope = {
+        projectId: project.projectId,
+        sessionId: project.sessionId,
+        revision: 0,
+        requestId: randomUUID(),
+      };
+      const service = await getPromptWorkspaceService(scope);
+      const view = await service.load(scope);
+      const {
+        configuration,
+        selection,
+        input: draftInput,
+        controls,
+        assetSelections,
+        materialPlacements,
+      } = view.state;
+      let autoStoryId = typeof input['storyId'] === 'string' ? input['storyId'] : undefined;
+      if (!autoStoryId && typeof input['documentId'] !== 'string') {
+        const worksList = new WorkLinkService(project.db).list(principal.projectId);
+        const selectedCollectionId = result.selectedCharacter?.collection.id ?? null;
+        autoStoryId =
+          (selectedCollectionId
+            ? worksList.find((item) => item.collectionId === selectedCollectionId)?.storyId
+            : undefined) ?? (worksList.length === 1 ? worksList[0]?.storyId : undefined);
+      }
+      return {
+        ...result,
+        writing: invokeWriting(
+          project.db,
+          principal.projectId,
+          'read_writing',
+          {
+            projectId: principal.projectId,
+            ...(autoStoryId ? { storyId: autoStoryId } : {}),
+            ...(input['documentId'] ? { documentId: input['documentId'] } : {}),
+          },
+          project.readOnly,
+        ),
+        prompt: {
+          draft: {
+            configuration,
+            selection,
+            input: draftInput,
+            controls,
+            assetSelections: assetSelections ?? [],
+            materialPlacements: materialPlacements ?? [],
+          },
+          models: await service.models(scope),
+          sources: await readPromptSourceOptions(scope),
+        },
+      };
+    }
+    if (input['projectId'] !== principal.projectId)
+      throw new AgentError('PROJECT_FORBIDDEN', '请求项目不在令牌授权范围内。');
+    if (tool === 'generate_three_view') return generateTracked(input as unknown as ThreeViewInput, signal);
+    if (tool === 'generate_character_voiceprint')
+      return generateCharacterVoiceprint(input as unknown as VoiceprintInput, signal);
+    if (tool === 'generate_work_reference') return generateWorkReference(input, signal);
+    if (tool === 'refine_production_image') return refineProductionImage(input, signal);
+    if (tool === 'generate_prompt') {
+      if (principal.projectId === GENERAL_LIBRARY_PROJECT_ID)
+        throw new AgentError('PROMPT_REQUIRES_PROJECT', '导演提示词需要在作品项目中生成。');
+      const scope = {
+        projectId: project.projectId,
+        sessionId: project.sessionId,
+        revision: 0,
+        requestId: randomUUID(),
+      };
+      const service = await getPromptWorkspaceService(scope);
+      const current = await service.load(scope);
+      const request = {
+        ...scope,
+        revision: current.revision,
+        draft: input['draft'],
+        planningModelProfileId: input['planningModelProfileId'],
+      };
+      validatePromptRequest(PROMPT_CHANNELS.GENERATE, request);
+      const cancel = (): void => {
+        try {
+          service.cancel({ ...scope, cancelledRequestId: scope.requestId });
+        } catch {
+          // A closed/replaced project already invalidated the operation's session.
+        }
+      };
+      signal.addEventListener('abort', cancel, { once: true });
+      try {
+        signal.throwIfAborted();
+        const planned = await service.generate(request);
+        signal.throwIfAborted();
+        const shots =
+          planned.state.director?.planning.directorIR.scenes.flatMap((scene) => scene.shots) ?? [];
+        if (!shots.length) throw new AgentError('PROMPT_NO_SHOTS', '导演规划没有可编译的镜头。');
+        let compiled = planned;
+        for (const shot of shots) {
+          signal.throwIfAborted();
+          const compileRequest = {
+            ...scope,
+            revision: compiled.revision,
+            configuration: planned.state.configuration,
+            shotId: shot.id,
+          };
+          validatePromptRequest(PROMPT_CHANNELS.COMPILE, compileRequest);
+          compiled = await service.compile(compileRequest);
+        }
+        return compiled;
+      } finally {
+        signal.removeEventListener('abort', cancel);
+      }
+    }
+    throw new AgentError('TOOL_FORBIDDEN', '未知工具。');
+  };
+  const extractNormalizedRegions = (
+    db: Database.Database,
+    stateRefs: { referenceId: string; role: string }[],
+    masterWidth: number,
+    masterHeight: number,
+  ): SheetRegions | undefined => {
+    if (masterWidth <= 0 || masterHeight <= 0) return undefined;
+    const roleMap = {
+      closeup: 'FACE_CLOSEUP',
+      front: 'PORTRAIT',
+      side: 'SIDE_VIEW',
+      back: 'BACK_VIEW',
+    } as const;
+    const repo = new AssetReferenceRepository(db);
+    const regions = {} as SheetRegions;
+    for (const [view, role] of Object.entries(roleMap) as [
+      keyof SheetRegions,
+      (typeof roleMap)[keyof SheetRegions],
+    ][]) {
+      const ref = stateRefs.find((item) => item.role === role);
+      if (!ref) return undefined;
+      const fullRef = repo.findById(ref.referenceId);
+      if (!fullRef?.context) return undefined;
+      let crop: unknown;
+      try {
+        crop = (JSON.parse(fullRef.context) as { crop?: unknown }).crop;
+      } catch {
+        return undefined;
+      }
+      if (!crop || typeof crop !== 'object') return undefined;
+      const rect = crop as { x?: unknown; y?: unknown; width?: unknown; height?: unknown };
+      if (
+        typeof rect.x !== 'number' ||
+        typeof rect.y !== 'number' ||
+        typeof rect.width !== 'number' ||
+        typeof rect.height !== 'number' ||
+        !Number.isFinite(rect.x) ||
+        !Number.isFinite(rect.y) ||
+        !Number.isFinite(rect.width) ||
+        !Number.isFinite(rect.height) ||
+        rect.width <= 0 ||
+        rect.height <= 0
+      )
+        return undefined;
+      regions[view] = {
+        x: rect.x / masterWidth,
+        y: rect.y / masterHeight,
+        width: rect.width / masterWidth,
+        height: rect.height / masterHeight,
+      };
+    }
+    try {
+      pixelSheetRegions(masterWidth, masterHeight, regions);
+      return regions;
+    } catch {
+      return undefined;
+    }
+  };
+  const executeRefineSheet = async (
+    input: RefineSheetInput,
+    signal: AbortSignal,
+  ): Promise<RefineSheetResult> => {
+    const project = agentProject(input.projectId);
+    if (project.readOnly) throw new AgentError('PROJECT_READ_ONLY', '当前项目只读。');
+    const state = new CharacterStateRepository(project.db).findById(input.stateId);
+    if (!state || state.projectId !== input.projectId)
+      throw new AgentError('CHARACTER_STATE_MISSING', '角色状态不属于此项目。');
+    const check = (): void => {
+      signal.throwIfAborted();
+      project.check();
+      if (!new CharacterStateRepository(project.db).findById(input.stateId))
+        throw new AgentError('CHARACTER_STATE_MISSING', '角色状态已被移除。');
+    };
+    check();
+    const bindings = new CharacterAssetService(project.db, new AssetReferenceService(project.db));
+    const stateRefs = bindings.listStateReferences(input.projectId, input.stateId).references;
+    const turnaroundRef = stateRefs.find((ref) => ref.role === 'TURNAROUND');
+    if (!turnaroundRef)
+      throw new AgentError('SHEET_MISSING', '当前造型还没有四视图总图，请先生成或导入。');
+    const closeupRef = stateRefs.find((ref) => ref.role === 'FACE_CLOSEUP');
+    const masterBytes = await readAssetBytes(project, turnaroundRef.assetId, signal);
+    const closeupBytes = closeupRef
+      ? await readAssetBytes(project, closeupRef.assetId, signal).catch(() => null)
+      : null;
+    const character = new CharacterService(project.db).getCharacter(
+      input.projectId,
+      state.characterId,
+    );
+    const identityFaceRef =
+      character.defaultStateId && character.defaultStateId !== state.id
+        ? bindings.listStateReferences(input.projectId, character.defaultStateId, 'FACE_CLOSEUP')
+            .references[0]
+        : undefined;
+    const identityFaceBytes = identityFaceRef
+      ? await readAssetBytes(project, identityFaceRef.assetId, signal).catch(() => null)
+      : null;
+    const previousBindings = SHEET_ROLES.flatMap((role) => {
+      const ref = stateRefs.find((item) => item.role === role);
+      return ref ? [{ role, assetId: ref.assetId }] : [];
+    });
+    const mode = input.mode ?? settings.nanoRefine?.()?.mode ?? 'sheet_and_closeup';
+    const masterSize = nativeImage.createFromBuffer(masterBytes).getSize();
+    const existingRegions = extractNormalizedRegions(
+      project.db,
+      stateRefs,
+      masterSize.width,
+      masterSize.height,
+    );
+    const workRoot = options?.nanoWorkRoot?.() ?? join(tmpdir(), 'hairuibo-nano-refine');
+    const refined = await refineCharacterSheetBytes(masterBytes, closeupBytes, {
+      mode,
+      workRoot,
+      signal,
+      ...(existingRegions ? { regions: existingRegions } : {}),
+      ...(identityFaceBytes ? { identityFaceBytes } : {}),
+      ...(input.guidance ? { guidance: input.guidance } : {}),
+    });
+    check();
+    const importer = new AssetImportService(project.db, { projectRoot: project.projectRoot });
+    const assets = new AssetService(project.db);
+    const imported: string[] = [];
+    let saved: { view: SheetImage['view']; assetId: string; role: string }[] = [];
+    try {
+      const batch = await importSheetImages(
+        input.projectId,
+        state.name,
+        ' (Nano精修)',
+        refined.images,
+        importer,
+        check,
+      );
+      saved = batch.saved;
+      imported.push(...batch.imported);
+      check();
+      const sheetAssetId = saved.find((image) => image.view === 'sheet')?.assetId;
+      if (!sheetAssetId)
+        throw new AgentError('IMAGE_IMPORT_FAILED', 'Nano 精修未返回总图资产。');
+      project.db.transaction(() => {
+        const txBindings = new CharacterAssetService(
+          project.db,
+          new AssetReferenceService(project.db),
+        );
+        for (const view of saved) {
+          const prior = txBindings.listStateReferences(
+            input.projectId,
+            input.stateId,
+            view.role,
+          ).references;
+          txBindings.bindAssetToState(input.projectId, view.assetId, input.stateId, view.role, {
+            source: 'nano-refined-sheet',
+            refiner: 'antigravity-nano-cli',
+            sheetAssetId,
+            crop: refined.images.find((image) => image.view === view.view)?.rect,
+            upscale: { status: 'complete', model: refined.model },
+            ...(view.view === 'sheet'
+              ? {
+                  mode,
+                  previousSheetAssetId: turnaroundRef.assetId,
+                  previousBindings,
+                }
+              : {}),
+          });
+          for (const ref of prior)
+            txBindings.unbindAssetFromState(input.projectId, ref.referenceId);
+        }
+      })();
+      for (const window of BrowserWindow.getAllWindows())
+        if (!window.isDestroyed()) window.webContents.send('hairuibo:agent:assets-changed');
+      return {
+        stateId: input.stateId,
+        sheetAssetId,
+        previousSheetAssetId: turnaroundRef.assetId,
+        mode,
+        model: refined.model,
+        views: saved.flatMap((image) =>
+          image.view === 'sheet' ? [] : [{ ...image, view: image.view }],
+        ),
+      };
+    } catch (error) {
+      recycleImportedAssets(assets, input.projectId, imported);
+      throw error;
+    }
+  };
+  const executeRevertRefinedSheet = (
+    projectId: string,
+    stateId: string,
+  ): RevertSheetResult => {
+    const project = agentProject(projectId);
+    if (project.readOnly) throw new AgentError('PROJECT_READ_ONLY', '当前项目只读。');
+    const state = new CharacterStateRepository(project.db).findById(stateId);
+    if (!state || state.projectId !== projectId)
+      throw new AgentError('CHARACTER_STATE_MISSING', '角色状态不属于此项目。');
+    const bindings = new CharacterAssetService(project.db, new AssetReferenceService(project.db));
+    const turnaroundRef = bindings.listStateReferences(projectId, stateId, 'TURNAROUND')
+      .references[0];
+    if (!turnaroundRef)
+      throw new AgentError('REVERT_UNAVAILABLE', '当前四视图没有可还原的精修前原图。');
+    const fullRef = new AssetReferenceRepository(project.db).findById(turnaroundRef.referenceId);
+    let previousBindings: { role: string; assetId: string }[] = [];
+    if (fullRef?.context) {
+      try {
+        const parsed = JSON.parse(fullRef.context) as { previousBindings?: unknown };
+        if (Array.isArray(parsed.previousBindings)) {
+          previousBindings = parsed.previousBindings.filter(
+            (entry): entry is { role: string; assetId: string } =>
+              Boolean(entry) &&
+              typeof entry === 'object' &&
+              typeof (entry as { role?: unknown }).role === 'string' &&
+              typeof (entry as { assetId?: unknown }).assetId === 'string',
+          );
+        }
+      } catch {
+        previousBindings = [];
+      }
+    }
+    if (!previousBindings.length)
+      throw new AgentError('REVERT_UNAVAILABLE', '当前四视图没有可还原的精修前原图。');
+    const assets = new AssetService(project.db);
+    for (const item of previousBindings) {
+      const asset = assets.get(projectId, item.assetId);
+      if (asset.deletedAt || asset.lifecycleState !== 'ACTIVE')
+        throw new AgentError('REVERT_UNAVAILABLE', '精修前的原图资产已被移除，无法还原。');
+    }
+    project.db.transaction(() => {
+      const txBindings = new CharacterAssetService(
+        project.db,
+        new AssetReferenceService(project.db),
+      );
+      for (const item of previousBindings) {
+        const prior = txBindings.listStateReferences(projectId, stateId, item.role).references;
+        txBindings.bindAssetToState(projectId, item.assetId, stateId, item.role, {
+          source: 'reverted-from-nano-refine',
+        });
+        for (const ref of prior)
+          txBindings.unbindAssetFromState(projectId, ref.referenceId);
+      }
+    })();
+    for (const window of BrowserWindow.getAllWindows())
+      if (!window.isDestroyed()) window.webContents.send('hairuibo:agent:assets-changed');
+    return {
+      stateId,
+      reverted: true,
+      sheetAssetId: previousBindings.find((item) => item.role === 'TURNAROUND')?.assetId,
+    };
+  };
+  const generateTracked = (input: ThreeViewInput, signal: AbortSignal): Promise<ThreeViewResult> =>
+    trackImageWork(input.projectId, '生成角色四视图', '角色库', signal, () =>
+      generate(input, signal),
+    );
+  const refineTracked = (input: RefineSheetInput, signal: AbortSignal): Promise<RefineSheetResult> =>
+    trackImageWork(input.projectId, '角色图片精修', 'Antigravity Nano', signal, () =>
+      executeRefineSheet(input, signal),
+    );
+  async function saveGeneratedImage(
+    projectId: string,
+    image: GeneratedImage,
+    { name, storyId, workEntryId }: { name?: string; storyId?: string; workEntryId?: string },
+    signal: AbortSignal,
+    expectedWorkId?: string,
+    nanoSourceAssetId?: string,
+  ): Promise<{ saved: true; assetId: string; storyId?: string; workEntryId?: string }> {
+    const project = agentProject(projectId);
+    if (project.readOnly) throw new AgentError('PROJECT_READ_ONLY', '当前项目只读。');
+    let entryRow: { id: string; workId: string; libraryKey: string; name: string } | undefined;
+    const check = (): void => {
+      signal.throwIfAborted();
+      project.check();
+      if (storyId && !new StoryRepository(project.db).findByIdAndProject(storyId, projectId))
+        throw new AgentError('STORY_NOT_FOUND', '当前项目内找不到要设置海报的作品。');
+      if (workEntryId) {
+        entryRow = project.db
+          .prepare(
+            `SELECT id, work_id AS workId, library_key AS libraryKey, name
+             FROM t_work_entry WHERE id = ? AND project_id = ? LIMIT 1`,
+          )
+          .get(workEntryId, projectId) as
+          | { id: string; workId: string; libraryKey: string; name: string }
+          | undefined;
+        if (!entryRow || (expectedWorkId && entryRow.workId !== expectedWorkId))
+          throw new AgentError('WORK_ENTRY_NOT_FOUND', '当前项目内找不到目标场景/道具/服装条目。');
+      }
+    };
+    check();
+    const importer = new AssetImportService(project.db, { projectRoot: project.projectRoot });
+    const filename = `generated-image.${image.extension}`;
+    const staged = await importer.stageBytes(image.bytes, filename, {
+      sizeBytes: image.bytes.length,
+      sha256: createHash('sha256').update(image.bytes).digest('hex'),
+    });
+    try {
+      check();
+      const defaultName = storyId ? '作品海报' : entryRow?.name ?? filename;
+      const entryTag =
+        entryRow?.libraryKey === 'SCENE'
+          ? 'scene'
+          : entryRow?.libraryKey === 'PROP'
+            ? 'prop'
+            : entryRow?.libraryKey === 'COSTUME'
+              ? 'costume'
+              : undefined;
+      const imported = await importer.importStaged(projectId, staged, {
+        name: name ?? defaultName,
+        duplicateDecision: 'SKIP',
+        ...(storyId
+          ? { tags: ['kind:poster'] }
+          : entryTag
+            ? { tags: [`${entryTag}:${entryRow!.name}`] }
+            : {}),
+      });
+      check();
+      if (imported.status !== 'IMPORTED' && imported.status !== 'SKIPPED_DUPLICATE')
+        throw new AgentError('IMAGE_IMPORT_FAILED', '生成图片未能入库。');
+      const refs = new AssetReferenceService(project.db);
+      if (storyId) {
+        project.db.transaction(() => {
+          const prior = refs.list(projectId, undefined, 'STORY', storyId, 'POSTER').references;
+          if (!prior.some((ref) => ref.assetId === imported.assetId))
+            refs.attach(projectId, imported.assetId, 'STORY', 'STORY', storyId, 'POSTER');
+          for (const ref of prior)
+            if (ref.assetId !== imported.assetId) refs.detach(projectId, ref.referenceId);
+        })();
+      }
+      if (workEntryId) {
+        project.db.transaction(() => {
+          const priorCovers = refs.list(
+            projectId,
+            undefined,
+            'WORK_ENTRY',
+            workEntryId,
+            'COVER',
+          ).references;
+          if (nanoSourceAssetId) {
+            const fromCover = priorCovers.length === 1 && priorCovers[0]?.assetId === nanoSourceAssetId;
+            const fromReference = !priorCovers.length && refs.list(
+              projectId, nanoSourceAssetId, 'WORK_ENTRY', workEntryId, 'REFERENCE',
+            ).references.length > 0;
+            if (!fromCover && !fromReference)
+              throw new AgentError('WORK_REFERENCE_CHANGED', '主图已变化，原有绑定未被替换。');
+            if (imported.assetId === nanoSourceAssetId)
+              throw new AgentError('NANO_REFINE_UNCHANGED', '精修后图片和原图相同。');
+            refs.attach(projectId, imported.assetId, 'DATABASE', 'WORK_ENTRY', workEntryId, 'COVER', {
+              source: 'nano-refined-reference', originalAssetId: nanoSourceAssetId,
+            });
+          } else if (!priorCovers.some((ref) => ref.assetId === imported.assetId)) {
+            const role = expectedWorkId && priorCovers.length ? 'REFERENCE' : 'COVER';
+            const isAlreadyAttached = expectedWorkId && refs.list(
+              projectId, imported.assetId, 'WORK_ENTRY', workEntryId, role,
+            ).references.length > 0;
+            if (!isAlreadyAttached)
+              refs.attach(projectId, imported.assetId, 'DATABASE', 'WORK_ENTRY', workEntryId, role);
+          }
+          if (expectedWorkId && !nanoSourceAssetId) return;
+          for (const ref of priorCovers) {
+            if (ref.assetId !== imported.assetId) {
+              refs.detach(projectId, ref.referenceId);
+              const allForAsset = refs.list(
+                projectId,
+                ref.assetId,
+                'WORK_ENTRY',
+                workEntryId,
+              ).references;
+              if (!allForAsset.some((existing) => existing.role === 'REFERENCE')) {
+                refs.attach(projectId, ref.assetId, 'DATABASE', 'WORK_ENTRY', workEntryId, 'REFERENCE');
+              }
+            }
+          }
+        })();
+      }
+      for (const window of BrowserWindow.getAllWindows()) {
+        if (window.isDestroyed()) continue;
+        window.webContents.send('hairuibo:agent:assets-changed');
+        if (storyId)
+          window.webContents.send('hairuibo:agent:creative-changed', {
+            projectId,
+            module: 'assets',
+            action: 'save_work_poster',
+            storyId,
+          });
+        if (workEntryId)
+          window.webContents.send('hairuibo:agent:creative-changed', {
+            projectId,
+            module: 'database',
+            action: 'save_work_entry_image',
+            workEntryId,
+          });
+      }
+      return {
+        saved: true,
+        assetId: imported.assetId,
+        ...(storyId ? { storyId } : {}),
+        ...(workEntryId ? { workEntryId } : {}),
+      };
+    } finally {
+      await importer.discardStaged(staged);
+    }
+  }
+
+  async function generateCharacterVoiceprint(
+    rawInput: VoiceprintInput,
+    signal: AbortSignal,
+  ): Promise<VoiceprintResult> {
+    try {
+      const parsed = voiceprintSchema.parse(rawInput);
+      const project = agentProject(parsed.projectId);
+      if (project.readOnly) {
+        throw new AgentError('PROJECT_READ_ONLY', '当前项目处于只读模式，不能生成角色声纹。');
+      }
+      const charService = new CharacterService(project.db);
+      const stateRepo = new CharacterStateRepository(project.db);
+      const character = charService.getCharacter(parsed.projectId, parsed.characterId);
+      const targetStateId = parsed.stateId ?? character.defaultStateId;
+      const state = targetStateId ? stateRepo.findById(targetStateId) : null;
+      if (!state || state.characterId !== character.id) {
+        throw new AgentError('CHARACTER_STATE_NOT_FOUND', '找不到目标角色或角色状态。');
+      }
+      const effectiveProfile = charService.getEffectiveProfile(parsed.projectId, character.id, state.id);
+      const profile = deriveVoiceAcousticProfile({
+        name: character.name,
+        roleLabel: character.roleLabel,
+        gender: parsed.gender ?? effectiveProfile.profileFields?.['gender'] ?? null,
+        ageLabel: effectiveProfile.ageLabel ?? state.ageLabel ?? null,
+        ageGroup: parsed.ageGroup ?? null,
+        identity: effectiveProfile.profileFields?.['identity'] ?? character.identity ?? null,
+        biography: effectiveProfile.coreBiography ?? null,
+        voiceTimbre:
+          effectiveProfile.profileFields?.['voiceTimbre'] ??
+          effectiveProfile.baseVoiceReference ??
+          null,
+        speechPace: effectiveProfile.profileFields?.['speechPace'] ?? null,
+        personality: effectiveProfile.corePersonality ?? null,
+        speechStyle: effectiveProfile.baseSpeechStyle ?? null,
+        customPrompt:
+          parsed.sampleText ?? effectiveProfile.profileFields?.['catchphrase'] ?? null,
+        speakerId: parsed.speakerId ?? null,
+      });
+
+      let wavBytes: Buffer;
+      let audioSource: VoiceprintAudioSource;
+      let voiceGender: 'male' | 'female' = profile.gender;
+      let speakerId: string | undefined;
+      let speakerLabel: string;
+      let warning: string | undefined;
+      let audioAssetId = parsed.audioAssetId ?? '';
+      let uploadedMimeType: string | null = null;
+
+      if (parsed.audioAssetId) {
+        signal.throwIfAborted();
+        const existingAudio = new AssetService(project.db).get(
+          parsed.projectId,
+          parsed.audioAssetId,
+        );
+        if (
+          existingAudio.type !== 'AUDIO' ||
+          existingAudio.deletedAt ||
+          existingAudio.lifecycleState !== 'ACTIVE' ||
+          !existingAudio.currentVersionId
+        ) {
+          throw new AgentError('AUDIO_ASSET_INVALID', '指定的语音资产不存在或不是有效的音频文件。');
+        }
+        uploadedMimeType = existingAudio.mimeType ?? null;
+        const audioContent = await new AssetVersionContentService(project.db, {
+          projectRoot: project.projectRoot,
+        }).readExactVersion(
+          {
+            projectId: parsed.projectId,
+            assetId: existingAudio.assetId,
+            assetVersionId: existingAudio.currentVersionId,
+          },
+          { signal },
+        );
+        wavBytes = Buffer.from(audioContent.bytes);
+        audioSource = 'uploaded-audio';
+        speakerLabel = `用户上传真人音频 (${existingAudio.name})`;
+      } else {
+        signal.throwIfAborted();
+        let synthResult;
+        try {
+          synthResult = await synthesizeVoiceSampleWav(profile, {
+            ttsRoot: options?.voiceprintTtsRoot?.() ?? resolveVoiceprintTtsRoot(),
+            signal,
+          });
+        } catch (error) {
+          if (signal.aborted) throw error;
+          throw new AgentError(
+            'VOICEPRINT_SYNTH_FAILED',
+            error instanceof Error ? error.message : '角色语音合成失败。',
+          );
+        }
+        wavBytes = synthResult.wavBytes;
+        audioSource = synthResult.source;
+        voiceGender = synthResult.voiceGender;
+        speakerId = synthResult.speakerId;
+        speakerLabel = synthResult.speakerLabel;
+        warning = synthResult.warning;
+        if (profile.genderSource === 'default') {
+          const hint = `角色资料未填写性别，已按默认推演为${voiceGender === 'male' ? '男声' : '女声'}；若不符请在角色基础资料补充性别后重新生成。`;
+          warning = warning ? `${warning} ${hint}` : hint;
+        }
+      }
+
+      signal.throwIfAborted();
+      const rendered = renderVoiceprintPngFromAudio({
+        characterName: character.name,
+        stateName: state.name,
+        profile,
+        audioBytes: wavBytes,
+        mimeType: uploadedMimeType,
+      });
+      const pngBytes = rendered.pngBytes;
+      const measuredBaseFreqHz = rendered.measuredF0Hz;
+      const effectiveTimbreLabel = effectiveProfile.profileFields?.['voiceTimbre']?.trim()
+        ? profile.timbreLabel
+        : profile.timbreLabel.replace(/F0 \d+Hz/, `F0 ${measuredBaseFreqHz}Hz`);
+
+      project.check();
+      const importer = new AssetImportService(project.db, { projectRoot: project.projectRoot });
+      const importBinary = async (
+        bytes: Buffer,
+        filename: string,
+        assetName: string,
+        tags: string[],
+      ): Promise<string> => {
+        const staged = await importer.stageBytes(bytes, filename, {
+          sizeBytes: bytes.length,
+          sha256: createHash('sha256').update(bytes).digest('hex'),
+        });
+        try {
+          project.check();
+          signal.throwIfAborted();
+          const imported = await importer.importStaged(parsed.projectId, staged, {
+            name: assetName,
+            duplicateDecision: 'SKIP',
+            tags,
+          });
+          if (imported.status !== 'IMPORTED' && imported.status !== 'SKIPPED_DUPLICATE') {
+            throw new AgentError('VOICEPRINT_IMPORT_FAILED', '声纹或语音资产入库失败。');
+          }
+          return imported.assetId;
+        } finally {
+          await importer.discardStaged(staged);
+        }
+      };
+
+      const charTag = [...`character:${character.name}`].slice(0, 24).join('');
+      const charSlug = character.id.slice(0, 8);
+      const voiceprintAssetId = await importBinary(
+        pngBytes,
+        `voiceprint-${charSlug}.png`,
+        `${character.name}·${state.name}声纹图`,
+        ['kind:voiceprint', charTag],
+      );
+      if (!parsed.audioAssetId) {
+        audioAssetId = await importBinary(
+          wavBytes,
+          `voice-sample-${charSlug}.wav`,
+          `${character.name}·${state.name}语音样本`,
+          ['kind:voice-sample', charTag],
+        );
+      }
+
+      project.check();
+      signal.throwIfAborted();
+
+      const charAssets = new CharacterAssetService(project.db, new AssetReferenceService(project.db));
+      const refs = new AssetReferenceService(project.db);
+      let voiceprintReferenceId = '';
+      let audioReferenceId = '';
+      let soundWorkEntryId: string | null = null;
+      let soundEntryName: string | null = null;
+
+      project.db.transaction(() => {
+        const replaceStateRole = (
+          role: 'VOICEPRINT' | 'VOICE_SAMPLE',
+          assetId: string,
+        ): string => {
+          const existing = charAssets.listStateReferences(parsed.projectId, state.id, role).references;
+          for (const item of existing) {
+            if (item.assetId !== assetId) {
+              charAssets.unbindAssetFromState(parsed.projectId, item.referenceId);
+            }
+          }
+          const kept = existing.find((item) => item.assetId === assetId);
+          if (kept) return kept.referenceId;
+          return charAssets.bindAssetToState(parsed.projectId, assetId, state.id, role, {
+            source: 'voiceprint-generator',
+            characterId: character.id,
+            stateId: state.id,
+            baseFreqHz: measuredBaseFreqHz,
+            timbreLabel: effectiveTimbreLabel,
+            audioSource,
+            voiceGender,
+            ...(speakerId ? { speakerId } : {}),
+            speakerLabel,
+          }).referenceId;
+        };
+
+        voiceprintReferenceId = replaceStateRole('VOICEPRINT', voiceprintAssetId);
+        audioReferenceId = replaceStateRole('VOICE_SAMPLE', audioAssetId);
+
+        // Keep relatedAssetCards synchronized so the voiceprint spectrogram card appears immediately.
+        let metaObj: Record<string, unknown> = {};
+        if (state.metadata) {
+          try {
+            const decoded = JSON.parse(state.metadata);
+            if (decoded && typeof decoded === 'object' && !Array.isArray(decoded)) {
+              metaObj = decoded as Record<string, unknown>;
+            }
+          } catch {
+            metaObj = {};
+          }
+        }
+        const existingCards = Array.isArray(metaObj['relatedAssetCards'])
+          ? [...(metaObj['relatedAssetCards'] as Record<string, unknown>[])]
+          : [
+              { id: 'clothing', role: 'OUTFIT_DETAIL', referenceId: null },
+              { id: 'item', role: 'PROP', referenceId: null },
+            ];
+        const upsertCard = (card: {
+          id: string;
+          role: string;
+          referenceId: string;
+          label: string;
+          notes: string;
+        }): void => {
+          const idx = existingCards.findIndex(
+            (item) =>
+              item['id'] === card.id ||
+              item['referenceId'] === card.referenceId ||
+              item['role'] === card.role,
+          );
+          if (idx >= 0) existingCards[idx] = { ...existingCards[idx], ...card };
+          else existingCards.push(card);
+        };
+        upsertCard({
+          id: 'voiceprint',
+          role: 'VOICEPRINT',
+          referenceId: voiceprintReferenceId,
+          label: `${character.name}声纹图`,
+          notes: `${speakerLabel} · ${effectiveTimbreLabel} · 示例台词：「${profile.sampleText}」`,
+        });
+        upsertCard({
+          id: 'voice-sample',
+          role: 'VOICE_SAMPLE',
+          referenceId: audioReferenceId,
+          label: `${character.name}语音样本`,
+          notes: `${speakerLabel} · 基频 ${measuredBaseFreqHz}Hz`,
+        });
+        charService.updateState(parsed.projectId, state.id, {
+          metadata: JSON.stringify({ ...metaObj, relatedAssetCards: existingCards }),
+        });
+
+        if (parsed.projectId !== GENERAL_LIBRARY_PROJECT_ID) {
+          const resolvedWorkId =
+            parsed.workId ??
+            (
+              project.db
+                .prepare(
+                  `SELECT story_id AS workId FROM t_work_link
+                   WHERE project_id = ? AND collection_id = ? LIMIT 1`,
+                )
+                .get(parsed.projectId, character.collectionId) as { workId?: string } | undefined
+            )?.workId ??
+            (
+              project.db
+                .prepare(
+                  `SELECT id AS workId FROM t_story
+                   WHERE project_id = ? ORDER BY updated_at DESC LIMIT 1`,
+                )
+                .get(parsed.projectId) as { workId?: string } | undefined
+            )?.workId ??
+            null;
+
+          if (resolvedWorkId) {
+            const entries = new WorkEntryService(project.db);
+            const list = entries.list({
+              projectId: parsed.projectId,
+              workId: resolvedWorkId,
+              libraryKey: 'SOUND',
+              limit: 100,
+            });
+            const candidates =
+              list.total > list.entries.length
+                ? entries.list({
+                    projectId: parsed.projectId,
+                    workId: resolvedWorkId,
+                    libraryKey: 'SOUND',
+                    query: character.name,
+                    limit: 100,
+                  }).entries
+                : list.entries;
+            const targetName = `${character.name}（声纹）`;
+            const existingEntry =
+              candidates.find((item) => item.fields['characterId'] === character.id) ??
+              candidates.find(
+                (item) => item.name === targetName || item.name === `${character.name}声纹`,
+              );
+            const nextFields: Record<string, string> = {
+              ...(existingEntry?.fields ?? {}),
+              usageNotes: `使用声线：${speakerLabel}；基频 F0 ${measuredBaseFreqHz}Hz（参考音域 ${profile.pitchRangeHz[0]}-${profile.pitchRangeHz[1]}Hz），音色特征：${effectiveTimbreLabel}。`,
+              promptDescription: `音色特征：${effectiveTimbreLabel}；声线来源：${speakerLabel}；示例台词：「${profile.sampleText}」`,
+              characterId: character.id,
+              stateId: state.id,
+              voiceprintAssetId,
+              audioAssetId,
+              baseFreqHz: String(measuredBaseFreqHz),
+              timbreLabel: effectiveTimbreLabel,
+              audioSource,
+              voiceGender,
+              speakerLabel,
+              ...(speakerId ? { speakerId } : {}),
+            };
+            const payload = {
+              categoryPath:
+                existingEntry?.categoryPath.length ? existingEntry.categoryPath : ['角色声纹'],
+              name: targetName,
+              description: `角色「${character.name}」声纹图与音色样本（${speakerLabel} · ${effectiveTimbreLabel}）。`,
+              fields: nextFields,
+              tags: ['voiceprint', [...`character:${character.name}`].slice(0, 24).join('')],
+            };
+            const savedEntry = existingEntry
+              ? entries.update(parsed.projectId, existingEntry.id, payload)
+              : entries.create(parsed.projectId, resolvedWorkId, 'SOUND', payload);
+            soundWorkEntryId = savedEntry.id;
+            soundEntryName = savedEntry.name;
+
+            const existingRefs = refs.list(
+              parsed.projectId,
+              undefined,
+              'WORK_ENTRY',
+              savedEntry.id,
+            ).references;
+            for (const ref of existingRefs) {
+              if (ref.assetId !== voiceprintAssetId && ref.assetId !== audioAssetId) {
+                refs.detach(parsed.projectId, ref.referenceId);
+              }
+            }
+            if (
+              !existingRefs.some(
+                (ref) => ref.assetId === voiceprintAssetId && ref.role === 'COVER',
+              )
+            ) {
+              refs.attach(
+                parsed.projectId,
+                voiceprintAssetId,
+                'DATABASE',
+                'WORK_ENTRY',
+                savedEntry.id,
+                'COVER',
+                {
+                  source: 'voiceprint-generator',
+                  stateLabel: `${state.name}声纹图`,
+                  note: `${speakerLabel} · ${effectiveTimbreLabel}`,
+                },
+              );
+            }
+            if (
+              !existingRefs.some(
+                (ref) => ref.assetId === audioAssetId && ref.role === 'REFERENCE',
+              )
+            ) {
+              refs.attach(
+                parsed.projectId,
+                audioAssetId,
+                'DATABASE',
+                'WORK_ENTRY',
+                savedEntry.id,
+                'REFERENCE',
+                {
+                  source: 'voiceprint-generator',
+                  stateLabel: `${state.name}语音样本`,
+                  note: `${speakerLabel} · 「${profile.sampleText}」`,
+                },
+              );
+            }
+          }
+        }
+      })();
+
+      for (const window of BrowserWindow.getAllWindows()) {
+        if (!window.isDestroyed()) {
+          window.webContents.send('hairuibo:agent:assets-changed', {
+            projectId: parsed.projectId,
+          });
+          window.webContents.send('hairuibo:agent:creative-changed', {
+            projectId: parsed.projectId,
+            module: 'characters',
+            action: 'generateCharacterVoiceprint',
+          });
+        }
+      }
+
+      return {
+        saved: true,
+        characterId: character.id,
+        stateId: state.id,
+        voiceprintAssetId,
+        voiceprintReferenceId,
+        audioAssetId,
+        audioReferenceId,
+        soundWorkEntryId,
+        soundEntryName,
+        timbreLabel: effectiveTimbreLabel,
+        baseFreqHz: measuredBaseFreqHz,
+        audioSource,
+        voiceGender,
+        ...(speakerId ? { speakerId } : {}),
+        speakerLabel,
+        ...(warning ? { warning } : {}),
+      };
+    } catch (error) {
+      if (error instanceof HairuiboError) {
+        throw new AgentError(error.code, error.message);
+      }
+      throw error;
+    }
+  }
+
+  return {
+    invoke,
+    generateVoiceprint: (input, signal) =>
+      input.projectId === GENERAL_LIBRARY_PROJECT_ID
+        ? runInGeneralScope(() => generateCharacterVoiceprint(input, signal))
+        : generateCharacterVoiceprint(input, signal),
+    saveGeneratedSheet: async (input, bytes, signal, regions) => {
+      const exec = async (): Promise<ThreeViewResult> => {
+        const baseResult = await generate(input, signal, { bytes, regions });
+        const nanoConfig = settings.nanoRefine?.();
+        if (
+          nanoConfig?.autoAfterSheet &&
+          baseResult.upscale?.status === 'pending' &&
+          isNanoCliAvailable()
+        ) {
+          try {
+            const refined = await refineTracked(
+              { projectId: input.projectId, stateId: input.stateId, mode: nanoConfig.mode },
+              signal,
+            );
+            return {
+              requestId: input.requestId,
+              stateId: input.stateId,
+              sheetAssetId: refined.sheetAssetId,
+              upscale: { status: 'complete', model: refined.model },
+              views: refined.views,
+            };
+          } catch (error) {
+            if (signal.aborted) throw error;
+            return {
+              ...baseResult,
+              upscale: {
+                status: 'pending',
+                reason:
+                  '已保存 Codex 原图；Nano 自动精修未完成，可稍后在角色库点击「Nano 真人精修」重试。',
+              },
+            };
+          }
+        }
+        return baseResult;
+      };
+      return input.projectId === GENERAL_LIBRARY_PROJECT_ID ? runInGeneralScope(exec) : exec();
+    },
+    refineSheet: (input, signal) =>
+      input.projectId === GENERAL_LIBRARY_PROJECT_ID
+        ? runInGeneralScope(() => refineTracked(input, signal))
+        : refineTracked(input, signal),
+    revertRefinedSheet: async (projectId, stateId) =>
+      projectId === GENERAL_LIBRARY_PROJECT_ID
+        ? runInGeneralScope(() => executeRevertRefinedSheet(projectId, stateId))
+        : executeRevertRefinedSheet(projectId, stateId),
+    saveGeneratedImage,
+    processExistingSheet: async (input, sheetAssetId, signal, regions) => {
+      const project = agentProject(input.projectId);
+      const context = readAgentCharacter(project.db, input.projectId, { stateId: input.stateId });
+      if (
+        !context?.assets.some(
+          (asset) => asset.assetId === sheetAssetId && asset.role === 'TURNAROUND',
+        )
+      )
+        throw new AgentError('REFERENCE_FORBIDDEN', '只能处理此角色已有的四视图总图。');
+      const asset = new AssetService(project.db).get(input.projectId, sheetAssetId);
+      if (!asset.currentVersionId) throw new AgentError('REFERENCE_INVALID', '总图版本不可用。');
+      const content = await new AssetVersionContentService(project.db, {
+        projectRoot: project.projectRoot,
+      }).readExactVersion(
+        {
+          projectId: input.projectId,
+          assetId: sheetAssetId,
+          assetVersionId: asset.currentVersionId,
+        },
+        { signal },
+      );
+      const supplied = { bytes: Buffer.from(content.bytes), regions, masterAssetId: sheetAssetId };
+      return input.projectId === GENERAL_LIBRARY_PROJECT_ID
+        ? runInGeneralScope(() => generate(input, signal, supplied))
+        : generate(input, signal, supplied);
+    },
+    readProjectImage,
+    readReference: async (projectId, stateId, assetId, signal) => {
+      const project = agentProject(projectId);
+      const context = readAgentCharacter(project.db, projectId, { stateId });
+      if (
+        !context ||
+        ![...context.assets, ...context.identityAssets].some(
+          (asset) => asset.assetId === assetId && asset.type === 'IMAGE',
+        )
+      )
+        throw new AgentError('REFERENCE_FORBIDDEN', '参考图未关联到此角色状态。');
+      return readProjectImage(projectId, assetId, signal);
+    },
+    generate: (input, signal) =>
+      input.projectId === GENERAL_LIBRARY_PROJECT_ID
+        ? runInGeneralScope(() => generateTracked(input, signal))
+        : generateTracked(input, signal),
+  };
+}

@@ -1,0 +1,245 @@
+/**
+ * 剧本 tab: the scene navigator, the toolbar and the continuous screenplay. Scenes come from the
+ * outline; a scene heading carries the scene's stable id, so the outline, the navigator and the
+ * editor always agree on which text belongs to which scene. Every change is written to the
+ * Screenplay Engine as it is made.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { WorkDto } from '@hairuibo/ipc-contracts';
+import { useFeedback } from '../../shell/FeedbackProvider';
+import { useWritingDesk } from '../WritingDeskProvider';
+import { useOutline } from '../outline/use-outline';
+import { CommentsPanel } from './CommentsPanel';
+import { ScriptEditor } from './ScriptEditor';
+import type { ScriptEditorHandle } from './ScriptEditor';
+import { FindBar, ScriptStatus, ScriptToolbar } from './ScriptChrome';
+import { ShortcutsDialog, VersionsDialog } from './ScriptDialogs';
+import { ScriptNav } from './ScriptNav';
+import { useScriptDocument } from './use-script-document';
+import type { OutlineScene } from './sheet-layout';
+import { characterCount } from './sheet-model';
+import { navigationTargets } from './navigation-targets';
+import type { SheetBlock } from './sheet-model';
+import type { ConfirmSpec } from './sheet-controller';
+import type { BlockKind } from './script-kinds';
+import { ConfirmDialog } from '../../shell/DialogKit';
+
+type ScriptDialog =
+  | { readonly kind: 'keys' }
+  | { readonly kind: 'versions' }
+  | {
+      readonly kind: 'confirm';
+      readonly spec: ConfirmSpec;
+      readonly answer: (ok: boolean) => void;
+    };
+
+const PUBLISH_DELAY_MILLISECONDS = 150;
+
+export function ScriptTab({ work }: { readonly work: WorkDto }): React.ReactElement {
+  const { projectId, readOnly } = useWritingDesk();
+  const { toast } = useFeedback();
+  const outline = useOutline(work.storyId);
+  const editor = useRef<ScriptEditorHandle>(null);
+  const findInput = useRef<HTMLInputElement>(null);
+  const [blocks, setBlocks] = useState<readonly SheetBlock[]>([]);
+  const [kind, setKind] = useState<BlockKind | null>(null);
+  const [activeScene, setActiveScene] = useState<string | null>(null);
+  const [history, setHistory] = useState({ canUndo: false, canRedo: false });
+  const [findOpen, setFindOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [replacement, setReplacement] = useState('');
+  const [commentsOpen, setCommentsOpen] = useState(() => window.innerWidth >= 1500);
+  const [dialog, setDialog] = useState<ScriptDialog | null>(null);
+  const publishTimer = useRef<number | null>(null);
+
+  const scenes = useMemo<readonly OutlineScene[]>(
+    () =>
+      outline.outline.units.flatMap((unit) =>
+        unit.scenes.map((item) => ({
+          id: item.scene.id,
+          title: item.scene.title ?? '',
+          location: item.scene.location,
+          timeOfDay: item.scene.timeOfDay,
+          unitId: unit.act.id,
+          unitTitle: unit.act.title ?? '',
+        })),
+      ),
+    [outline.outline],
+  );
+  const scenesRef = useRef(scenes);
+  scenesRef.current = scenes;
+  const ready = outline.phase === 'ready';
+  const readyRef = useRef(ready);
+  readyRef.current = ready;
+
+  const doc = useScriptDocument(
+    work,
+    editor,
+    () => (readyRef.current ? new Set(scenesRef.current.map((scene) => scene.id)) : null),
+    (message) => toast(`剧本保存失败：${message}`),
+  );
+
+  const publish = useCallback((): void => {
+    if (publishTimer.current !== null) return;
+    publishTimer.current = window.setTimeout(() => {
+      publishTimer.current = null;
+      setBlocks([...doc.latestBlocks.current]);
+    }, PUBLISH_DELAY_MILLISECONDS);
+  }, [doc.latestBlocks]);
+  useEffect(
+    () => () => {
+      if (publishTimer.current !== null) window.clearTimeout(publishTimer.current);
+    },
+    [],
+  );
+  useEffect(() => {
+    if (doc.phase === 'ready') setBlocks([...doc.latestBlocks.current]);
+  }, [doc.phase, doc.latestBlocks]);
+
+  const confirm = useCallback(
+    (spec: ConfirmSpec): Promise<boolean> =>
+      new Promise((resolve) => setDialog({ kind: 'confirm', spec, answer: resolve })),
+    [],
+  );
+
+  const findCount = useMemo(() => {
+    if (query === '') return 0;
+    return blocks.reduce((total, block) => total + block.text.split(query).length - 1, 0);
+  }, [blocks, query]);
+
+  const replaceAll = (): void => {
+    const count = editor.current?.replaceText(query, replacement) ?? 0;
+    if (count > 0) toast(`已替换 ${count} 处`);
+  };
+
+  const targets = useMemo(() => navigationTargets(scenes, blocks), [scenes, blocks]);
+  const sceneByHeading = useMemo(
+    () => new Map([...targets].map(([scene, uid]) => [uid, scene])),
+    [targets],
+  );
+
+  return (
+    <>
+      <ScriptNav
+        work={work}
+        outline={outline.outline}
+        blocks={blocks}
+        activeScene={activeScene}
+        targets={targets}
+        canStartScene={!readOnly && doc.phase === 'ready'}
+        onPickScene={(sceneId) => {
+          const uid = targets.get(sceneId);
+          if (uid) {
+            editor.current?.scrollToBlock(uid);
+            setActiveScene(sceneId);
+          } else toast('本场暂无正文');
+        }}
+        onStartScene={(sceneId, title) => {
+          if (doc.phase === 'ready' && !readOnly && editor.current?.startScene(sceneId, title)) {
+            setActiveScene(sceneId);
+            publish();
+          }
+        }}
+        onPickBlock={(uid) => editor.current?.scrollToBlock(uid)}
+      />
+      <div className="u3-body flush" id="body" data-od-id="script-tab">
+        {doc.phase === 'failed' && (
+          <div className="pstate bad" role="alert" style={{ margin: 20 }}>
+            <b>无法读取剧本</b>
+            {doc.message}
+          </div>
+        )}
+        <ScriptToolbar
+          kind={kind}
+          readOnly={readOnly}
+          canUndo={history.canUndo}
+          canRedo={history.canRedo}
+          findOpen={findOpen}
+          commentsOpen={commentsOpen}
+          onKind={(next) => editor.current?.changeKind(next)}
+          onShortcuts={() => setDialog({ kind: 'keys' })}
+          onUndo={() => editor.current?.undo()}
+          onRedo={() => editor.current?.redo()}
+          onFind={() => setFindOpen((open) => !open)}
+          onComments={() => setCommentsOpen((open) => !open)}
+          onVersions={() => setDialog({ kind: 'versions' })}
+        />
+        {findOpen && (
+          <FindBar
+            query={query}
+            replacement={replacement}
+            count={findCount}
+            readOnly={readOnly}
+            inputRef={findInput}
+            onQuery={setQuery}
+            onReplacement={setReplacement}
+            onReplaceAll={replaceAll}
+            onClose={() => setFindOpen(false)}
+          />
+        )}
+        <div className="ed-wrap">
+          <ScriptEditor
+            ref={editor}
+            navigationScene={(uid) => sceneByHeading.get(uid) ?? null}
+            sceneOrder={scenes.map((scene) => scene.id)}
+            readOnly={readOnly}
+            onChange={(next) => {
+              doc.latestBlocks.current = next;
+              if (!readOnly) doc.sync.markDirty();
+              publish();
+            }}
+            onCurrentKind={setKind}
+            onActiveScene={setActiveScene}
+            onHistory={(canUndo, canRedo) => setHistory({ canUndo, canRedo })}
+            onFind={() => {
+              setFindOpen(true);
+              window.setTimeout(() => findInput.current?.focus(), 0);
+            }}
+            onBlur={() => {
+              doc.sync.flush().catch(() => undefined);
+            }}
+            confirm={confirm}
+            toast={toast}
+          />
+          {commentsOpen && (
+            <CommentsPanel
+              work={work}
+              activeScene={activeScene}
+              scenes={scenes}
+              readOnly={readOnly}
+            />
+          )}
+        </div>
+        <ScriptStatus characters={characterCount(blocks)} />
+      </div>
+      {dialog?.kind === 'keys' && <ShortcutsDialog onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'versions' && (
+        <VersionsDialog
+          projectId={projectId}
+          documentId={doc.documentId}
+          readOnly={readOnly}
+          flush={() => doc.sync.flush()}
+          onRestored={(restored) => {
+            doc.adoptFromEngine(restored);
+            publish();
+          }}
+          toast={toast}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.kind === 'confirm' && (
+        <ConfirmDialog
+          title={dialog.spec.title}
+          body={dialog.spec.body}
+          okLabel={dialog.spec.ok}
+          danger
+          onConfirm={() => dialog.answer(true)}
+          onClose={() => {
+            dialog.answer(false);
+            setDialog(null);
+          }}
+        />
+      )}
+    </>
+  );
+}

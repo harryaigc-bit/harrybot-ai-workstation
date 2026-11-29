@@ -1,0 +1,39 @@
+{
+  "name": "@hairuibo/workflow-production",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Project-owned workflow template analysis and local packaging",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src/",
+    "test": "node --import tsx --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@hairuibo/workflow-domain": "workspace:*",
+    "@hairuibo/portfolio-domain": "workspace:*",
+    "@hairuibo/portfolio-production": "workspace:*",
+    "@hairuibo/prompt-domain": "workspace:*",
+    "@hairuibo/prompt-engine": "workspace:*",
+    "@hairuibo/prompt-workspace": "workspace:*",
+    "@hairuibo/asset-core": "workspace:*",
+    "@hairuibo/story-engine": "workspace:*",
+    "@hairuibo/database": "workspace:*",
+    "@hairuibo/project-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.12",
+    "@types/node": "^22.15.0",
+    "tsx": "4.23.13",
+    "typescript": "^6.0.3"
+  }
+}

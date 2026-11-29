@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PerformanceEvidence",
+  "type": "object",
+  "properties": {
+    "field": {
+      "type": "string"
+    },
+    "finding": {},
+    "class": {
+      "enum": [
+        "FACT",
+        "DATASET_SPECIFIC",
+        "CONTEXT_DEPENDENT",
+        "DERIVED",
+        "HAIRUIBO_PROPOSED"
+      ]
+    },
+    "universal": {
+      "type": "boolean"
+    },
+    "provenanceRefs": {
+      "type": "array"
+    }
+  },
+  "required": [
+    "field",
+    "finding",
+    "class",
+    "provenanceRefs"
+  ]
+}

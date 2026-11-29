@@ -1,0 +1,3008 @@
+{
+  "created": "2026-11-05T21:49:02.9279295+08:00",
+  "authorization": "User requested cleanup of earlier test files",
+  "assetRoot": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview",
+  "tmpRoot": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14",
+  "retainedRevisionDirectories": [
+    "20261105-r7",
+    "20261105-r14",
+    "20261105-r47",
+    "20261105-r53",
+    "20261105-r54",
+    "20261105-r55b"
+  ],
+  "files": [
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r1\\MH_Multiview_Stage1_raw.glb",
+      "bytes": 66979340
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r1\\MH_Multiview_Stage1.blend",
+      "bytes": 32353215
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r10\\MH_Eyelid_Curves_raw.glb",
+      "bytes": 70184144
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r10\\MH_Eyelid_Curves.blend",
+      "bytes": 35121383
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r11\\MH_Eyelid_Curves_raw.glb",
+      "bytes": 70184204
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r11\\MH_Eyelid_Curves.blend",
+      "bytes": 35121773
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r11\\MH_Eyelid_Curves.glb",
+      "bytes": 41303804
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r12\\MH_Lip_Profile_raw.glb",
+      "bytes": 70184200
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r12\\MH_Lip_Profile.blend",
+      "bytes": 35119738
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r13\\MH_Photo_Skin_raw.glb",
+      "bytes": 73301736
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r13\\MH_Photo_Skin.blend",
+      "bytes": 38653653
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r13\\MH_Photo_Skin.glb",
+      "bytes": 44421388
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r15\\MH_Reference_Groom_raw.glb",
+      "bytes": 95476532
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r15\\MH_Reference_Groom.blend",
+      "bytes": 55831705
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r16\\MH_Reference_Groom_raw.glb",
+      "bytes": 121815624
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r16\\MH_Reference_Groom.blend",
+      "bytes": 73918397
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r17\\MH_Reference_Groom_raw.glb",
+      "bytes": 121815624
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r17\\MH_Reference_Groom.blend",
+      "bytes": 73918528
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r17\\MH_Reference_Groom.glb",
+      "bytes": 92935104
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r18\\MH_Reference_Groom_raw.glb",
+      "bytes": 121815640
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r18\\MH_Reference_Groom.blend",
+      "bytes": 73918228
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r18\\MH_Reference_Groom.glb",
+      "bytes": 92935116
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r19\\MH_Reference_Groom_raw.glb",
+      "bytes": 117261616
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r19\\MH_Reference_Groom.blend",
+      "bytes": 73918301
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r2\\MH_Multiview_Stage1_raw.glb",
+      "bytes": 66993608
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r2\\MH_Multiview_Stage1.blend",
+      "bytes": 32368453
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r20\\MH_Reference_Groom_raw.glb",
+      "bytes": 134573876
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r20\\MH_Reference_Groom.blend",
+      "bytes": 86308203
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r20\\MH_Reference_Groom.glb",
+      "bytes": 105693500
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r21\\MH_Reference_Groom_raw.glb",
+      "bytes": 102926124
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r21\\MH_Reference_Groom.blend",
+      "bytes": 67492696
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r22\\MH_Reference_Groom_raw.glb",
+      "bytes": 102934408
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r22\\MH_Reference_Groom.blend",
+      "bytes": 67155859
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r22\\MH_Reference_Groom.glb",
+      "bytes": 74054028
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r23\\MH_Photo_Skin_raw.glb",
+      "bytes": 103480888
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r23\\MH_Photo_Skin.blend",
+      "bytes": 71175676
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r23\\MH_Photo_Skin.glb",
+      "bytes": 74600508
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r24\\MH_Iris_Fit_raw.glb",
+      "bytes": 103649884
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r24\\MH_Iris_Fit.blend",
+      "bytes": 71186183
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r24\\MH_Iris_Fit.glb",
+      "bytes": 74769504
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r25\\MH_Iris_Fit_raw.glb",
+      "bytes": 103753072
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r25\\MH_Iris_Fit.blend",
+      "bytes": 71468478
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r25\\MH_Iris_Fit.glb",
+      "bytes": 74872688
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r26a\\MH_Face_Relief_raw.glb",
+      "bytes": 103753076
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r26a\\MH_Face_Relief.blend",
+      "bytes": 71464672
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r26a\\MH_Face_Relief.glb",
+      "bytes": 74871576
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r27\\MH_Photo_Skin_raw.glb",
+      "bytes": 104052792
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r27\\MH_Photo_Skin.blend",
+      "bytes": 75700201
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r27\\MH_Photo_Skin.glb",
+      "bytes": 75171288
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r28\\MH_Photo_Skin_raw.glb",
+      "bytes": 104238952
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r28\\MH_Photo_Skin.blend",
+      "bytes": 75887021
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r28\\MH_Photo_Skin.glb",
+      "bytes": 75357448
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r29\\MH_Photo_Skin_raw.glb",
+      "bytes": 103997360
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r29\\MH_Photo_Skin.blend",
+      "bytes": 75679662
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r29\\MH_Photo_Skin.glb",
+      "bytes": 75115856
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r3\\MH_Multiview_Stage1_raw.glb",
+      "bytes": 67250132
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r3\\MH_Multiview_Stage1.blend",
+      "bytes": 32391702
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r3\\MH_Multiview_Stage1.glb",
+      "bytes": 38362036
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r30\\MH_Photo_Skin_raw.glb",
+      "bytes": 104116976
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r30\\MH_Photo_Skin.blend",
+      "bytes": 78574260
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r30\\MH_Photo_Skin.glb",
+      "bytes": 75235472
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r31\\MH_Reference_Lashes_raw.glb",
+      "bytes": 104118856
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r31\\MH_Reference_Lashes.blend",
+      "bytes": 78577033
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r31\\MH_Reference_Lashes.glb",
+      "bytes": 75227412
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r32\\MH_Portrait_Silhouette_raw.glb",
+      "bytes": 104118856
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r32\\MH_Portrait_Silhouette.blend",
+      "bytes": 78576062
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r32\\MH_Portrait_Silhouette.glb",
+      "bytes": 75230516
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r33\\MH_Photo_Skin_raw.glb",
+      "bytes": 104317736
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r33\\MH_Photo_Skin.blend",
+      "bytes": 85748005
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r33\\MH_Photo_Skin.glb",
+      "bytes": 75429396
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r34\\MH_Photo_Skin_raw.glb",
+      "bytes": 104298376
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r34\\MH_Photo_Skin.blend",
+      "bytes": 85729175
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r34\\MH_Photo_Skin.glb",
+      "bytes": 75410036
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r35\\MH_Hair_Envelope_raw.glb",
+      "bytes": 139278976
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r35\\MH_Hair_Envelope.blend",
+      "bytes": 85737782
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r35\\MH_Hair_Envelope.glb",
+      "bytes": 110390684
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r36\\MH_Photo_Skin_quantized.glb",
+      "bytes": 82938952
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r36\\MH_Photo_Skin_raw.glb",
+      "bytes": 139330788
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r36\\MH_Photo_Skin.blend",
+      "bytes": 92687943
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r36\\MH_Photo_Skin.glb",
+      "bytes": 110442500
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r37\\MH_Eye_Contact_raw.glb",
+      "bytes": 139332024
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r37\\MH_Eye_Contact.blend",
+      "bytes": 92687770
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r37\\MH_Eye_Contact.glb",
+      "bytes": 110439708
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r38\\MH_Eye_Framing_raw.glb",
+      "bytes": 139279920
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r38\\MH_Eye_Framing.blend",
+      "bytes": 92637180
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r38\\MH_Eye_Framing.glb",
+      "bytes": 110391496
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r39\\MH_Photo_Skin_raw.glb",
+      "bytes": 139464124
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r39\\MH_Photo_Skin.blend",
+      "bytes": 99084864
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r39\\MH_Photo_Skin.glb",
+      "bytes": 110575704
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r4\\MH_Multiview_Hair_mask005.glb",
+      "bytes": 41258892
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r4\\MH_Multiview_Hair_raw.glb",
+      "bytes": 70146924
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r4\\MH_Multiview_Hair.blend",
+      "bytes": 34880434
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r4\\MH_Multiview_Hair.glb",
+      "bytes": 41258892
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r4\\registered\\MH_Multiview_Registered.blend",
+      "bytes": 34883051
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r4\\registered-v2\\MH_Multiview_Registered.blend",
+      "bytes": 34883184
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r40\\MH_Photo_Skin_raw.glb",
+      "bytes": 139464040
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r40\\MH_Photo_Skin.blend",
+      "bytes": 99084694
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r40\\MH_Photo_Skin.glb",
+      "bytes": 110575620
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r41\\MH_Photo_Skin_raw.glb",
+      "bytes": 139656332
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r41\\MH_Photo_Skin.blend",
+      "bytes": 105920898
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r41\\MH_Photo_Skin.glb",
+      "bytes": 110767916
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r42\\MH_Rooted_Lashes_portable.glb",
+      "bytes": 110583380
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r42\\MH_Rooted_Lashes_raw.glb",
+      "bytes": 140972536
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r42\\MH_Rooted_Lashes.blend",
+      "bytes": 106454340
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r42\\MH_Rooted_Lashes.glb",
+      "bytes": 110583328
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r43\\MH_Hair_Appearance_raw.glb",
+      "bytes": 154724416
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r43\\MH_Hair_Appearance.blend",
+      "bytes": 110023921
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r43\\MH_Hair_Appearance.glb",
+      "bytes": 124335384
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r44\\MH_Hair_Appearance_raw.glb",
+      "bytes": 154724416
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r44\\MH_Hair_Appearance.blend",
+      "bytes": 111802819
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r44\\MH_Hair_Appearance.glb",
+      "bytes": 124335384
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r45\\MH_Photo_Skin_raw.glb",
+      "bytes": 146639568
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r45\\MH_Photo_Skin.blend",
+      "bytes": 117668829
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r45\\MH_Photo_Skin.glb",
+      "bytes": 116250448
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r46\\MH_Photo_Skin_raw.glb",
+      "bytes": 146664448
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r46\\MH_Photo_Skin.blend",
+      "bytes": 117694966
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r46\\MH_Photo_Skin.glb",
+      "bytes": 116275324
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r48\\MH_Photo_Skin_raw.glb",
+      "bytes": 146602292
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r48\\MH_Photo_Skin.blend",
+      "bytes": 135183450
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r48\\MH_Photo_Skin.glb",
+      "bytes": 116214068
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r49c\\MH_Jaw_Transition_raw.glb",
+      "bytes": 146639568
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r49c\\MH_Jaw_Transition.blend",
+      "bytes": 117675399
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r49c\\MH_Jaw_Transition.glb",
+      "bytes": 116251972
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r5\\MH_Lip_Repair_raw.glb",
+      "bytes": 70183360
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r5\\MH_Lip_Repair.blend",
+      "bytes": 34912840
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r50\\MH_Photo_Skin_raw.glb",
+      "bytes": 146661092
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r50\\MH_Photo_Skin.blend",
+      "bytes": 135256056
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r50\\MH_Photo_Skin.glb",
+      "bytes": 116273496
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r51\\MH_Photo_Skin_raw.glb",
+      "bytes": 146669128
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r51\\MH_Photo_Skin.blend",
+      "bytes": 135264100
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r51\\MH_Photo_Skin.glb",
+      "bytes": 116281528
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r52\\MH_Smile_Reference_raw.glb",
+      "bytes": 146669124
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r52\\MH_Smile_Reference.blend",
+      "bytes": 135253901
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r52\\MH_Smile_Reference.glb",
+      "bytes": 116281576
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r55a\\MH_Lid_Closure_raw.glb",
+      "bytes": 146695720
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r55a\\MH_Lid_Closure.blend",
+      "bytes": 151996059
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r55a\\MH_Lid_Closure.glb",
+      "bytes": 116439272
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r5b\\MH_Lip_Repair_raw.glb",
+      "bytes": 70183360
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r5b\\MH_Lip_Repair.blend",
+      "bytes": 34912360
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r5b\\MH_Lip_Repair.glb",
+      "bytes": 41256364
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r5b\\registered\\MH_Multiview_Registered.blend",
+      "bytes": 34912719
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r6\\MH_Mouth_Fit_raw.glb",
+      "bytes": 70183260
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r6\\MH_Mouth_Fit.blend",
+      "bytes": 34984507
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r6\\MH_Mouth_Fit.glb",
+      "bytes": 41262712
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r6\\registered\\MH_Multiview_Registered.blend",
+      "bytes": 34984783
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r8\\MH_Outline_Fit_raw.glb",
+      "bytes": 70184204
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r8\\MH_Outline_Fit.blend",
+      "bytes": 35005749
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r9\\MH_Lip_Curves_raw.glb",
+      "bytes": 70184152
+    },
+    {
+      "path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r9\\MH_Lip_Curves.blend",
+      "bytes": 35021273
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\asian-candidate-01\\CF01_Photo_v3_raw.glb",
+      "bytes": 353522524
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\asian-candidate-01\\CF01_Photo_v3.blend",
+      "bytes": 234910560
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\asian-candidate-02\\CF01_Photo_v3_raw.glb",
+      "bytes": 333621508
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\asian-candidate-02\\CF01_Photo_v3.blend",
+      "bytes": 215540099
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\asian-candidate-03\\CF01_Photo_v3_raw.glb",
+      "bytes": 334140596
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\asian-candidate-03\\CF01_Photo_v3.blend",
+      "bytes": 216369436
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\asian-candidate-03\\CF01_Photo_v3.glb",
+      "bytes": 55022508
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\asian-jaw-rest\\CF01_Photo_v3_raw.glb",
+      "bytes": 334421112
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\asian-jaw-rest\\CF01_Photo_v3.blend",
+      "bytes": 216533311
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\candidate-01\\CF01_Photo_v3_raw.glb",
+      "bytes": 353438724
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\candidate-01\\CF01_Photo_v3.blend",
+      "bytes": 234057934
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-01\\CF01_Mouth_v4_raw.glb",
+      "bytes": 344641164
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-01\\CF01_Mouth_v4.blend",
+      "bytes": 227196700
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-01\\CF01_Mouth_v4.glb",
+      "bytes": 65527652
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-02\\CF01_Mouth_v4_raw.glb",
+      "bytes": 344640764
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-02\\CF01_Mouth_v4.blend",
+      "bytes": 227196644
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-03\\CF01_Mouth_v4_raw.glb",
+      "bytes": 343512864
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-03\\CF01_Mouth_v4.blend",
+      "bytes": 226068380
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-04\\CF01_Mouth_v4_raw.glb",
+      "bytes": 334141560
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-04\\CF01_Mouth_v4.blend",
+      "bytes": 216602032
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-05\\CF01_Mouth_v4_raw.glb",
+      "bytes": 334132636
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-05\\CF01_Mouth_v4.blend",
+      "bytes": 216704539
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-06\\CF01_Mouth_v4_raw.glb",
+      "bytes": 344435736
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-06\\CF01_Mouth_v4.blend",
+      "bytes": 226990849
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-07\\CF01_Mouth_v4_raw.glb",
+      "bytes": 344521696
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-07\\CF01_Mouth_v4.blend",
+      "bytes": 227073203
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-08\\CF01_Mouth_v4_raw.glb",
+      "bytes": 344761400
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-08\\CF01_Mouth_v4.blend",
+      "bytes": 227324564
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-09\\CF01_Mouth_v4_raw.glb",
+      "bytes": 344734740
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-09\\CF01_Mouth_v4.blend",
+      "bytes": 227297880
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-09\\CF01_Mouth_v4.glb",
+      "bytes": 65627776
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-10\\CF01_Mouth_v4_raw.glb",
+      "bytes": 344754156
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-10\\CF01_Mouth_v4.blend",
+      "bytes": 227317291
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-10\\CF01_Mouth_v4.glb",
+      "bytes": 65647192
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-11\\CF01_Mouth_v4_raw.glb",
+      "bytes": 344751972
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-11\\CF01_Mouth_v4.blend",
+      "bytes": 227296475
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-11\\CF01_Mouth_v4.glb",
+      "bytes": 65652924
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-12\\CF01_Mouth_v4_raw.glb",
+      "bytes": 345032244
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-12\\CF01_Mouth_v4.blend",
+      "bytes": 227630211
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-12\\CF01_Mouth_v4.glb",
+      "bytes": 66227012
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\source-texture-candidate\\CF01_SourceTexture_v3_raw.glb",
+      "bytes": 353774780
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\source-texture-candidate\\CF01_SourceTexture_v3.blend",
+      "bytes": 235210139
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\source-texture-candidate\\CF01_SourceTexture_v3.glb",
+      "bytes": 55067672
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\source-texture-candidate-02\\CF01_SourceTexture_v3_raw.glb",
+      "bytes": 353775444
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\source-texture-candidate-02\\CF01_SourceTexture_v3.blend",
+      "bytes": 235172778
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\source-texture-candidate-02\\CF01_SourceTexture_v3.glb",
+      "bytes": 55048076
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\candidate-v1\\CF01_Authoring_v2_candidate.blend",
+      "bytes": 233928781
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\candidate-v1\\CF01_Authoring_v2_candidate.glb",
+      "bytes": 359144248
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\candidate-v2\\CF01_Authoring_v2_candidate.blend",
+      "bytes": 233923156
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\candidate-v2\\CF01_Authoring_v2_candidate.glb",
+      "bytes": 359144244
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\candidate-v2\\CF01_Authoring_v2_compact.glb",
+      "bytes": 270729280
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\candidate-v3\\CF01_Authoring_v2_candidate.blend",
+      "bytes": 233923126
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\candidate-v3\\CF01_Authoring_v2_candidate.glb",
+      "bytes": 353933436
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\candidate-v3\\CF01_Authoring_v2_compact.glb",
+      "bytes": 54949672
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\final-v2\\CF01_Authoring_v2_raw.glb",
+      "bytes": 353933516
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\final-v2\\CF01_Authoring_v2.blend",
+      "bytes": 233923950
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\final-v2\\CF01_Authoring_v2.glb",
+      "bytes": 54949756
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\final-v2b\\CF01_Authoring_v2_raw.glb",
+      "bytes": 353933520
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\final-v2b\\CF01_Authoring_v2.blend",
+      "bytes": 233923962
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\final-v2c\\CF01_Authoring_v2_raw.glb",
+      "bytes": 353898908
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\final-v2c\\CF01_Authoring_v2.blend",
+      "bytes": 233911397
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\final-v2c\\CF01_Authoring_v2.glb",
+      "bytes": 54876120
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\final-v2d\\CF01_Authoring_v2_raw.glb",
+      "bytes": 353915708
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\final-v2d\\CF01_Authoring_v2.blend",
+      "bytes": 233910226
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\final-v2d\\CF01_Authoring_v2.glb",
+      "bytes": 54909964
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\final-v2e\\CF01_Authoring_v2_raw.glb",
+      "bytes": 353439060
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\final-v2e\\CF01_Authoring_v2.blend",
+      "bytes": 233910200
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\final-v2e\\CF01_Authoring_v2.glb",
+      "bytes": 54433316
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-v4\\candidate-03\\CF01_Reference_v4_raw.glb",
+      "bytes": 354011748
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-v4\\candidate-03\\CF01_Reference_v4.blend",
+      "bytes": 235309074
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-v4\\candidate-03\\CF01_Reference_v4.glb",
+      "bytes": 55408560
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-v5\\candidate-01\\candidate.blend",
+      "bytes": 235399914
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-v5\\hair-01\\candidate.blend",
+      "bytes": 246428249
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-v5\\hair-02\\candidate.blend",
+      "bytes": 246431659
+    },
+    {
+      "path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-v5\\hair-03\\candidate.blend",
+      "bytes": 246202857
+    }
+  ],
+  "profiles": [
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-asian-mouth-01-1793765461900",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-asian-mouth-02-1793765560956",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-asian-mouth-eye-level-1793767592717",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-asian-mouth-final-1793766763937",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-asian-mouth-full-1793765611832",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-asian-mouth-jaw-rest-1793767431253",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-asian-mouth-review-1793766943093",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-asian-mouth-smooth-1793767132153",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-asian-photo-03-1793764603687",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-asian-photo-04-1793764726639",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-asian-photo-metadata-1793764977222",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-asian-photo-mouth-1793765040341",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-baseline-1793716809626",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-baseline-1793716895197",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-baseline-1793716954916",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-baseline-close-1793717046643",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-baseline-mouth-1793717267134",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-claude-mh-a-audit-1793798432378",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-claude-mh-a-audit2-1793798750863",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-claude-mh-a-audit2-1793798872888",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-claude-mh-a-cases-1793798465497",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-claude-mh-a-cases2-1793799080356",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-claude-mh-a-metadata-1793798502233",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-claude-mh-a-metadata2-1793799116811",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-claude-mh-r2-audit-1793804427220",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-claude-mh-r2b-audit-1793804637152",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-claude-mh-r2c-audit-1793804869959",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-claude-mh-r2c-audit-1793805036362",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-final-full-1793719450042",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-final-metadata-1793719370926",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-final-mouth-1793719336832",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-blink-eye-parts-r33-1793868640423",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-blink-isolation-r54-1793885803701",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-blink-normals-r55b-1793886289226",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-blink-parts-r55b-1793886214637",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-blink-r34-1793868756700",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-blink-r54-1793883343028",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-blink-r55a-1793886066897",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-blink-r55b-1793886187211",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-blink-skin-r33-1793868533466",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-calibration-r22-1793864337507",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-calibration-r26a-1793867169085",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-calibration-r32-1793868329695",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-calibration-r35-1793869550809",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-calibration-r37-1793871206678",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-calibration-r38-1793871386115",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-calibration-r40-clean-1793871727102",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-calibration-r47-1793875073699",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-durable-harness-r4-1793848218747",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-expressions-r27-1793867264347",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-expressions-r29-1793867701622",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-expressions-r31-1793868225566",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-eye-isolation-r53-1793883105552",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-eye-light-r6-1793850756266",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-eye-look-r14-1793862454924",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-eye-parts-r25-1793866274251",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-eye-parts-r36q-1793870671675",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-eye-parts-r37-1793871223670",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-eye-parts-r40-1793871576077",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-eye-poses-r42-1793873291688",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-full-r35-1793869336972",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-full-r36q-1793870311381",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-full-review-r53-1793882852635",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-groom-r17-1793863033137",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-hair-alpha-r4-1793847926808",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-hair-calibration-r43-1793873955420",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-hair-light-r25-1793866562365",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-hair-look-r13-1793856565021",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-hair-surface-r42-1793873654893",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-jaw-calibration-r49c-1793882268022",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-jaw-diagnosis-r47-1793882024479",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-jaw-poses-r47-1793874953542",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-jaw-poses-r51-1793882512431",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-jaw-review-r50-1793882366850",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-lip-r5b-1793850391050",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-look-r13-1793856394289",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-look-r14-1793862392017",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-metadata-r25-1793866206676",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-metadata-r42-1793873355272",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-mouth-fit-r6-1793850702623",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-multiview-hair-r4-1793847811007",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-multiview-hair-r4-mask005-1793848037882",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-multiview-stage1-r3-1793847110368",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-multiview-stage1-r3b-1793847261645",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-multiview-stage1-r3c-1793847546606",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-natural-smile-r53-1793882991853",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-neutral-r36-1793869704139",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-neutral-r48-1793875150100",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-nose-actions-r7-1793851656248",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-nose-fit-r7-1793851600511",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-photo-r13-1793856310513",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r17-1793863131711",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r20-1793863692331",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r23-1793864472240",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r24-1793865936334",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r25-1793866106886",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r27-1793867248603",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r28-1793867407388",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r29-1793867672521",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r30-1793868017708",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r31-1793868170256",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r34-1793868776387",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r35-1793869023090",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r36q-1793870287737",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r37-1793871192337",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r39-1793871446469",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r41-1793871781744",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r42-1793873259936",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r43-1793873864694",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r44-1793874086272",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r45-1793874240830",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r46-1793874884585",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r47-1793874912550",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r48-1793875156747",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r51-1793882481070",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r53-1793882835479",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r54-1793883327452",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-review-20261105-1793843786086",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-shape-review-20261105-1793843928795",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-skin-parts-r25-1793866922240",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-skin-parts-r40-1793871616176",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-smile-portrait-r51-1793882547791",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-smile-portrait-r52-1793882722851",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-studio-r14-1793862549383",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-studio2-r14-1793862719521",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-studio3-r14-1793862839296",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-original-texture-metadata-1793768193396",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-original-texture-review-1793768118931",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-reference-v4-final-1793772324156",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-reference-v4-final-metadata-1793772552582",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-reference-v4-final-mouth-1793772506431",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-reference-v4-human-review-1793772762051",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-reference-v4-runtime-1793771638112",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-release-full-1793720098925",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-release-metadata-1793720137458",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-release-mouth-1793720084138",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-repaired-full-1793718489719",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-repaired-mouth-1793718527763",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-short-hair-v5-final-1793775433676",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-short-hair-v5-human-review-1793775566230",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-source-release-full-1793768616555",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-source-release-metadata-1793768653231",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-source-release-mouth-1793768682593",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-source-texture-final-1793768349697",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-source-texture-human-review-1793769336228",
+    "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-source-texture-human-review-1793769768476"
+  ],
+  "plannedBytes": 34865312797.0,
+  "freeBytesBefore": 41864454144,
+  "status": "staged-awaiting-user-deletion",
+  "protectedHashes": [
+    {
+      "Path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\apps\\desktop\\resources\\facs-head\\CF01_FACS_ART_HEAD_Production.glb",
+      "Hash": "23D13CA8B0A7320F2072918C4B2A81398B4ADA265D521A9EF3593F97097663CA"
+    },
+    {
+      "Path": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\docs\\m14\\facs-photo-reference\\asian-neutral-reference-v1.png",
+      "Hash": "2BE0AAF17460DBE8E81E99107A03BE77B1E71964CD3795151C5E522B0381A14C"
+    },
+    {
+      "Path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-v1\\20261104-r2\\MH_FacsHead_A_hair.blend",
+      "Hash": "4DC232D6BDE13463E823279170FDC52D208EDE7713569DEC3810F3E75DDA35B8"
+    },
+    {
+      "Path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r7\\MH_Nose_Fit_raw.glb",
+      "Hash": "A374868DB21479D80A6DB8BB73AEC891B2125007D07B1D87B3B57DF2E1DB231C"
+    },
+    {
+      "Path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r7\\MH_Nose_Fit.blend",
+      "Hash": "2262E37DCA6C0D15CE2A1130456561486A8DECDF3CA88D6B78BE336911EE55BC"
+    },
+    {
+      "Path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r7\\MH_Nose_Fit.glb",
+      "Hash": "984FA0A08447A1C08FFD11C2C95F716153015262C0D976EB1C8F8D6169D13DC4"
+    },
+    {
+      "Path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r7\\portrait85\\MH_Portrait_Camera.blend",
+      "Hash": "F57CDE9E96C564F7AB39024D1CC02910E45C4388DA56327B12845A02118501CE"
+    },
+    {
+      "Path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r14\\MH_Photo_Skin_raw.glb",
+      "Hash": "45EEFA8055B381D14C9B425B255EA9CC85A7E2C1D7709DDFED7AE6D198756A78"
+    },
+    {
+      "Path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r14\\MH_Photo_Skin.blend",
+      "Hash": "A9F1FBCA7A57E56507ADA81890A7CFE0AFC08B21AD0B8A74A83FE7FB105C1241"
+    },
+    {
+      "Path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r14\\MH_Photo_Skin.glb",
+      "Hash": "9025096BE1F883383FD641C51D99C1EFAE74541ADB024EC9C081696708741621"
+    },
+    {
+      "Path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r47\\MH_Right_Jaw_raw.glb",
+      "Hash": "3FF2F41A856BA389CDEED72F4EBFB97C2D961255224A9FC7AFDEA2F60F240FF3"
+    },
+    {
+      "Path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r47\\MH_Right_Jaw.blend",
+      "Hash": "F69D5DFB38B19064F49365E1204B0C645DC7719A3A4D6C2CF0D8A257862F56B2"
+    },
+    {
+      "Path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r47\\MH_Right_Jaw.glb",
+      "Hash": "48CDC30A7C6F498DB2FB81862AB0ED02EC4F5B8C5746635F9804C320EA59693B"
+    },
+    {
+      "Path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r53\\MH_Photo_Skin_raw.glb",
+      "Hash": "9196BB99EC35224CCFFDAFD0B3EC0ABCD84D82E3327DD6899599FEC81C17DE6D"
+    },
+    {
+      "Path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r53\\MH_Photo_Skin.blend",
+      "Hash": "5DE8E8750D16CA8A17E4172CFDAB4CBA1433CC9E84D52CFC7241BE6EB35AC652"
+    },
+    {
+      "Path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r53\\MH_Photo_Skin.glb",
+      "Hash": "C2FE8CD902DDCB3A40A00E06ED7354A358B40AB0E77D8D1011CF48D49B54512F"
+    },
+    {
+      "Path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r54\\MH_Upper_Lid_Margin_raw.glb",
+      "Hash": "61D861DF62F60225151308AAB929DC23BAE8C32061FFE06BA6228174C0013C24"
+    },
+    {
+      "Path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r54\\MH_Upper_Lid_Margin.blend",
+      "Hash": "82E1D76F9274899E95F2181A3DBC1B4B168C78D0428E1ECDFFCD3560C9949CD4"
+    },
+    {
+      "Path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r54\\MH_Upper_Lid_Margin.glb",
+      "Hash": "2CE316ED126B0322C67B6EE04FD7796229C433181FEDDAA6979AAA1375360925"
+    },
+    {
+      "Path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r55b\\MH_Lid_Closure_raw.glb",
+      "Hash": "5A832DFE7BC9300960A546CF9A6EF44FE798500BF99172BB95ACEE4A2BE00F6B"
+    },
+    {
+      "Path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r55b\\MH_Lid_Closure.blend",
+      "Hash": "F91081FB7A877917697E78E2A1957D115FFA874CA086584BF7120564660677B2"
+    },
+    {
+      "Path": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r55b\\MH_Lid_Closure.glb",
+      "Hash": "77A9F90C176F206F8055C0CC4FF7A38C76B5B0BB57BA3C3B21431E61D4C317E6"
+    }
+  ],
+  "stagingDirectory": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105",
+  "moves": [
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r1\\MH_Multiview_Stage1_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r1\\MH_Multiview_Stage1_raw.glb",
+      "bytes": 66979340
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r1\\MH_Multiview_Stage1.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r1\\MH_Multiview_Stage1.blend",
+      "bytes": 32353215
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r10\\MH_Eyelid_Curves_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r10\\MH_Eyelid_Curves_raw.glb",
+      "bytes": 70184144
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r10\\MH_Eyelid_Curves.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r10\\MH_Eyelid_Curves.blend",
+      "bytes": 35121383
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r11\\MH_Eyelid_Curves_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r11\\MH_Eyelid_Curves_raw.glb",
+      "bytes": 70184204
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r11\\MH_Eyelid_Curves.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r11\\MH_Eyelid_Curves.blend",
+      "bytes": 35121773
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r11\\MH_Eyelid_Curves.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r11\\MH_Eyelid_Curves.glb",
+      "bytes": 41303804
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r12\\MH_Lip_Profile_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r12\\MH_Lip_Profile_raw.glb",
+      "bytes": 70184200
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r12\\MH_Lip_Profile.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r12\\MH_Lip_Profile.blend",
+      "bytes": 35119738
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r13\\MH_Photo_Skin_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r13\\MH_Photo_Skin_raw.glb",
+      "bytes": 73301736
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r13\\MH_Photo_Skin.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r13\\MH_Photo_Skin.blend",
+      "bytes": 38653653
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r13\\MH_Photo_Skin.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r13\\MH_Photo_Skin.glb",
+      "bytes": 44421388
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r15\\MH_Reference_Groom_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r15\\MH_Reference_Groom_raw.glb",
+      "bytes": 95476532
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r15\\MH_Reference_Groom.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r15\\MH_Reference_Groom.blend",
+      "bytes": 55831705
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r16\\MH_Reference_Groom_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r16\\MH_Reference_Groom_raw.glb",
+      "bytes": 121815624
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r16\\MH_Reference_Groom.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r16\\MH_Reference_Groom.blend",
+      "bytes": 73918397
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r17\\MH_Reference_Groom_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r17\\MH_Reference_Groom_raw.glb",
+      "bytes": 121815624
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r17\\MH_Reference_Groom.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r17\\MH_Reference_Groom.blend",
+      "bytes": 73918528
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r17\\MH_Reference_Groom.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r17\\MH_Reference_Groom.glb",
+      "bytes": 92935104
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r18\\MH_Reference_Groom_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r18\\MH_Reference_Groom_raw.glb",
+      "bytes": 121815640
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r18\\MH_Reference_Groom.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r18\\MH_Reference_Groom.blend",
+      "bytes": 73918228
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r18\\MH_Reference_Groom.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r18\\MH_Reference_Groom.glb",
+      "bytes": 92935116
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r19\\MH_Reference_Groom_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r19\\MH_Reference_Groom_raw.glb",
+      "bytes": 117261616
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r19\\MH_Reference_Groom.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r19\\MH_Reference_Groom.blend",
+      "bytes": 73918301
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r2\\MH_Multiview_Stage1_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r2\\MH_Multiview_Stage1_raw.glb",
+      "bytes": 66993608
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r2\\MH_Multiview_Stage1.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r2\\MH_Multiview_Stage1.blend",
+      "bytes": 32368453
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r20\\MH_Reference_Groom_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r20\\MH_Reference_Groom_raw.glb",
+      "bytes": 134573876
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r20\\MH_Reference_Groom.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r20\\MH_Reference_Groom.blend",
+      "bytes": 86308203
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r20\\MH_Reference_Groom.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r20\\MH_Reference_Groom.glb",
+      "bytes": 105693500
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r21\\MH_Reference_Groom_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r21\\MH_Reference_Groom_raw.glb",
+      "bytes": 102926124
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r21\\MH_Reference_Groom.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r21\\MH_Reference_Groom.blend",
+      "bytes": 67492696
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r22\\MH_Reference_Groom_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r22\\MH_Reference_Groom_raw.glb",
+      "bytes": 102934408
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r22\\MH_Reference_Groom.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r22\\MH_Reference_Groom.blend",
+      "bytes": 67155859
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r22\\MH_Reference_Groom.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r22\\MH_Reference_Groom.glb",
+      "bytes": 74054028
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r23\\MH_Photo_Skin_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r23\\MH_Photo_Skin_raw.glb",
+      "bytes": 103480888
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r23\\MH_Photo_Skin.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r23\\MH_Photo_Skin.blend",
+      "bytes": 71175676
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r23\\MH_Photo_Skin.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r23\\MH_Photo_Skin.glb",
+      "bytes": 74600508
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r24\\MH_Iris_Fit_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r24\\MH_Iris_Fit_raw.glb",
+      "bytes": 103649884
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r24\\MH_Iris_Fit.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r24\\MH_Iris_Fit.blend",
+      "bytes": 71186183
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r24\\MH_Iris_Fit.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r24\\MH_Iris_Fit.glb",
+      "bytes": 74769504
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r25\\MH_Iris_Fit_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r25\\MH_Iris_Fit_raw.glb",
+      "bytes": 103753072
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r25\\MH_Iris_Fit.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r25\\MH_Iris_Fit.blend",
+      "bytes": 71468478
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r25\\MH_Iris_Fit.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r25\\MH_Iris_Fit.glb",
+      "bytes": 74872688
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r26a\\MH_Face_Relief_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r26a\\MH_Face_Relief_raw.glb",
+      "bytes": 103753076
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r26a\\MH_Face_Relief.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r26a\\MH_Face_Relief.blend",
+      "bytes": 71464672
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r26a\\MH_Face_Relief.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r26a\\MH_Face_Relief.glb",
+      "bytes": 74871576
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r27\\MH_Photo_Skin_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r27\\MH_Photo_Skin_raw.glb",
+      "bytes": 104052792
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r27\\MH_Photo_Skin.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r27\\MH_Photo_Skin.blend",
+      "bytes": 75700201
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r27\\MH_Photo_Skin.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r27\\MH_Photo_Skin.glb",
+      "bytes": 75171288
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r28\\MH_Photo_Skin_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r28\\MH_Photo_Skin_raw.glb",
+      "bytes": 104238952
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r28\\MH_Photo_Skin.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r28\\MH_Photo_Skin.blend",
+      "bytes": 75887021
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r28\\MH_Photo_Skin.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r28\\MH_Photo_Skin.glb",
+      "bytes": 75357448
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r29\\MH_Photo_Skin_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r29\\MH_Photo_Skin_raw.glb",
+      "bytes": 103997360
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r29\\MH_Photo_Skin.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r29\\MH_Photo_Skin.blend",
+      "bytes": 75679662
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r29\\MH_Photo_Skin.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r29\\MH_Photo_Skin.glb",
+      "bytes": 75115856
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r3\\MH_Multiview_Stage1_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r3\\MH_Multiview_Stage1_raw.glb",
+      "bytes": 67250132
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r3\\MH_Multiview_Stage1.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r3\\MH_Multiview_Stage1.blend",
+      "bytes": 32391702
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r3\\MH_Multiview_Stage1.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r3\\MH_Multiview_Stage1.glb",
+      "bytes": 38362036
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r30\\MH_Photo_Skin_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r30\\MH_Photo_Skin_raw.glb",
+      "bytes": 104116976
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r30\\MH_Photo_Skin.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r30\\MH_Photo_Skin.blend",
+      "bytes": 78574260
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r30\\MH_Photo_Skin.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r30\\MH_Photo_Skin.glb",
+      "bytes": 75235472
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r31\\MH_Reference_Lashes_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r31\\MH_Reference_Lashes_raw.glb",
+      "bytes": 104118856
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r31\\MH_Reference_Lashes.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r31\\MH_Reference_Lashes.blend",
+      "bytes": 78577033
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r31\\MH_Reference_Lashes.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r31\\MH_Reference_Lashes.glb",
+      "bytes": 75227412
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r32\\MH_Portrait_Silhouette_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r32\\MH_Portrait_Silhouette_raw.glb",
+      "bytes": 104118856
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r32\\MH_Portrait_Silhouette.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r32\\MH_Portrait_Silhouette.blend",
+      "bytes": 78576062
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r32\\MH_Portrait_Silhouette.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r32\\MH_Portrait_Silhouette.glb",
+      "bytes": 75230516
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r33\\MH_Photo_Skin_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r33\\MH_Photo_Skin_raw.glb",
+      "bytes": 104317736
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r33\\MH_Photo_Skin.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r33\\MH_Photo_Skin.blend",
+      "bytes": 85748005
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r33\\MH_Photo_Skin.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r33\\MH_Photo_Skin.glb",
+      "bytes": 75429396
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r34\\MH_Photo_Skin_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r34\\MH_Photo_Skin_raw.glb",
+      "bytes": 104298376
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r34\\MH_Photo_Skin.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r34\\MH_Photo_Skin.blend",
+      "bytes": 85729175
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r34\\MH_Photo_Skin.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r34\\MH_Photo_Skin.glb",
+      "bytes": 75410036
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r35\\MH_Hair_Envelope_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r35\\MH_Hair_Envelope_raw.glb",
+      "bytes": 139278976
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r35\\MH_Hair_Envelope.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r35\\MH_Hair_Envelope.blend",
+      "bytes": 85737782
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r35\\MH_Hair_Envelope.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r35\\MH_Hair_Envelope.glb",
+      "bytes": 110390684
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r36\\MH_Photo_Skin_quantized.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r36\\MH_Photo_Skin_quantized.glb",
+      "bytes": 82938952
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r36\\MH_Photo_Skin_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r36\\MH_Photo_Skin_raw.glb",
+      "bytes": 139330788
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r36\\MH_Photo_Skin.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r36\\MH_Photo_Skin.blend",
+      "bytes": 92687943
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r36\\MH_Photo_Skin.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r36\\MH_Photo_Skin.glb",
+      "bytes": 110442500
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r37\\MH_Eye_Contact_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r37\\MH_Eye_Contact_raw.glb",
+      "bytes": 139332024
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r37\\MH_Eye_Contact.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r37\\MH_Eye_Contact.blend",
+      "bytes": 92687770
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r37\\MH_Eye_Contact.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r37\\MH_Eye_Contact.glb",
+      "bytes": 110439708
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r38\\MH_Eye_Framing_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r38\\MH_Eye_Framing_raw.glb",
+      "bytes": 139279920
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r38\\MH_Eye_Framing.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r38\\MH_Eye_Framing.blend",
+      "bytes": 92637180
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r38\\MH_Eye_Framing.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r38\\MH_Eye_Framing.glb",
+      "bytes": 110391496
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r39\\MH_Photo_Skin_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r39\\MH_Photo_Skin_raw.glb",
+      "bytes": 139464124
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r39\\MH_Photo_Skin.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r39\\MH_Photo_Skin.blend",
+      "bytes": 99084864
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r39\\MH_Photo_Skin.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r39\\MH_Photo_Skin.glb",
+      "bytes": 110575704
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r4\\MH_Multiview_Hair_mask005.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r4\\MH_Multiview_Hair_mask005.glb",
+      "bytes": 41258892
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r4\\MH_Multiview_Hair_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r4\\MH_Multiview_Hair_raw.glb",
+      "bytes": 70146924
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r4\\MH_Multiview_Hair.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r4\\MH_Multiview_Hair.blend",
+      "bytes": 34880434
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r4\\MH_Multiview_Hair.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r4\\MH_Multiview_Hair.glb",
+      "bytes": 41258892
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r4\\registered\\MH_Multiview_Registered.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r4\\registered\\MH_Multiview_Registered.blend",
+      "bytes": 34883051
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r4\\registered-v2\\MH_Multiview_Registered.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r4\\registered-v2\\MH_Multiview_Registered.blend",
+      "bytes": 34883184
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r40\\MH_Photo_Skin_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r40\\MH_Photo_Skin_raw.glb",
+      "bytes": 139464040
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r40\\MH_Photo_Skin.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r40\\MH_Photo_Skin.blend",
+      "bytes": 99084694
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r40\\MH_Photo_Skin.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r40\\MH_Photo_Skin.glb",
+      "bytes": 110575620
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r41\\MH_Photo_Skin_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r41\\MH_Photo_Skin_raw.glb",
+      "bytes": 139656332
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r41\\MH_Photo_Skin.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r41\\MH_Photo_Skin.blend",
+      "bytes": 105920898
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r41\\MH_Photo_Skin.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r41\\MH_Photo_Skin.glb",
+      "bytes": 110767916
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r42\\MH_Rooted_Lashes_portable.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r42\\MH_Rooted_Lashes_portable.glb",
+      "bytes": 110583380
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r42\\MH_Rooted_Lashes_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r42\\MH_Rooted_Lashes_raw.glb",
+      "bytes": 140972536
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r42\\MH_Rooted_Lashes.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r42\\MH_Rooted_Lashes.blend",
+      "bytes": 106454340
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r42\\MH_Rooted_Lashes.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r42\\MH_Rooted_Lashes.glb",
+      "bytes": 110583328
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r43\\MH_Hair_Appearance_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r43\\MH_Hair_Appearance_raw.glb",
+      "bytes": 154724416
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r43\\MH_Hair_Appearance.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r43\\MH_Hair_Appearance.blend",
+      "bytes": 110023921
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r43\\MH_Hair_Appearance.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r43\\MH_Hair_Appearance.glb",
+      "bytes": 124335384
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r44\\MH_Hair_Appearance_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r44\\MH_Hair_Appearance_raw.glb",
+      "bytes": 154724416
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r44\\MH_Hair_Appearance.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r44\\MH_Hair_Appearance.blend",
+      "bytes": 111802819
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r44\\MH_Hair_Appearance.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r44\\MH_Hair_Appearance.glb",
+      "bytes": 124335384
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r45\\MH_Photo_Skin_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r45\\MH_Photo_Skin_raw.glb",
+      "bytes": 146639568
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r45\\MH_Photo_Skin.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r45\\MH_Photo_Skin.blend",
+      "bytes": 117668829
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r45\\MH_Photo_Skin.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r45\\MH_Photo_Skin.glb",
+      "bytes": 116250448
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r46\\MH_Photo_Skin_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r46\\MH_Photo_Skin_raw.glb",
+      "bytes": 146664448
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r46\\MH_Photo_Skin.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r46\\MH_Photo_Skin.blend",
+      "bytes": 117694966
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r46\\MH_Photo_Skin.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r46\\MH_Photo_Skin.glb",
+      "bytes": 116275324
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r48\\MH_Photo_Skin_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r48\\MH_Photo_Skin_raw.glb",
+      "bytes": 146602292
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r48\\MH_Photo_Skin.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r48\\MH_Photo_Skin.blend",
+      "bytes": 135183450
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r48\\MH_Photo_Skin.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r48\\MH_Photo_Skin.glb",
+      "bytes": 116214068
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r49c\\MH_Jaw_Transition_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r49c\\MH_Jaw_Transition_raw.glb",
+      "bytes": 146639568
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r49c\\MH_Jaw_Transition.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r49c\\MH_Jaw_Transition.blend",
+      "bytes": 117675399
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r49c\\MH_Jaw_Transition.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r49c\\MH_Jaw_Transition.glb",
+      "bytes": 116251972
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r5\\MH_Lip_Repair_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r5\\MH_Lip_Repair_raw.glb",
+      "bytes": 70183360
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r5\\MH_Lip_Repair.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r5\\MH_Lip_Repair.blend",
+      "bytes": 34912840
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r50\\MH_Photo_Skin_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r50\\MH_Photo_Skin_raw.glb",
+      "bytes": 146661092
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r50\\MH_Photo_Skin.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r50\\MH_Photo_Skin.blend",
+      "bytes": 135256056
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r50\\MH_Photo_Skin.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r50\\MH_Photo_Skin.glb",
+      "bytes": 116273496
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r51\\MH_Photo_Skin_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r51\\MH_Photo_Skin_raw.glb",
+      "bytes": 146669128
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r51\\MH_Photo_Skin.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r51\\MH_Photo_Skin.blend",
+      "bytes": 135264100
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r51\\MH_Photo_Skin.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r51\\MH_Photo_Skin.glb",
+      "bytes": 116281528
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r52\\MH_Smile_Reference_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r52\\MH_Smile_Reference_raw.glb",
+      "bytes": 146669124
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r52\\MH_Smile_Reference.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r52\\MH_Smile_Reference.blend",
+      "bytes": 135253901
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r52\\MH_Smile_Reference.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r52\\MH_Smile_Reference.glb",
+      "bytes": 116281576
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r55a\\MH_Lid_Closure_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r55a\\MH_Lid_Closure_raw.glb",
+      "bytes": 146695720
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r55a\\MH_Lid_Closure.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r55a\\MH_Lid_Closure.blend",
+      "bytes": 151996059
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r55a\\MH_Lid_Closure.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r55a\\MH_Lid_Closure.glb",
+      "bytes": 116439272
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r5b\\MH_Lip_Repair_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r5b\\MH_Lip_Repair_raw.glb",
+      "bytes": 70183360
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r5b\\MH_Lip_Repair.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r5b\\MH_Lip_Repair.blend",
+      "bytes": 34912360
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r5b\\MH_Lip_Repair.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r5b\\MH_Lip_Repair.glb",
+      "bytes": 41256364
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r5b\\registered\\MH_Multiview_Registered.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r5b\\registered\\MH_Multiview_Registered.blend",
+      "bytes": 34912719
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r6\\MH_Mouth_Fit_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r6\\MH_Mouth_Fit_raw.glb",
+      "bytes": 70183260
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r6\\MH_Mouth_Fit.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r6\\MH_Mouth_Fit.blend",
+      "bytes": 34984507
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r6\\MH_Mouth_Fit.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r6\\MH_Mouth_Fit.glb",
+      "bytes": 41262712
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r6\\registered\\MH_Multiview_Registered.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r6\\registered\\MH_Multiview_Registered.blend",
+      "bytes": 34984783
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r8\\MH_Outline_Fit_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r8\\MH_Outline_Fit_raw.glb",
+      "bytes": 70184204
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r8\\MH_Outline_Fit.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r8\\MH_Outline_Fit.blend",
+      "bytes": 35005749
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r9\\MH_Lip_Curves_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r9\\MH_Lip_Curves_raw.glb",
+      "bytes": 70184152
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r9\\MH_Lip_Curves.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\model-revisions\\20261105-r9\\MH_Lip_Curves.blend",
+      "bytes": 35021273
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\asian-candidate-01\\CF01_Photo_v3_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\asian-candidate-01\\CF01_Photo_v3_raw.glb",
+      "bytes": 353522524
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\asian-candidate-01\\CF01_Photo_v3.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\asian-candidate-01\\CF01_Photo_v3.blend",
+      "bytes": 234910560
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\asian-candidate-02\\CF01_Photo_v3_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\asian-candidate-02\\CF01_Photo_v3_raw.glb",
+      "bytes": 333621508
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\asian-candidate-02\\CF01_Photo_v3.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\asian-candidate-02\\CF01_Photo_v3.blend",
+      "bytes": 215540099
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\asian-candidate-03\\CF01_Photo_v3_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\asian-candidate-03\\CF01_Photo_v3_raw.glb",
+      "bytes": 334140596
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\asian-candidate-03\\CF01_Photo_v3.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\asian-candidate-03\\CF01_Photo_v3.blend",
+      "bytes": 216369436
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\asian-candidate-03\\CF01_Photo_v3.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\asian-candidate-03\\CF01_Photo_v3.glb",
+      "bytes": 55022508
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\asian-jaw-rest\\CF01_Photo_v3_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\asian-jaw-rest\\CF01_Photo_v3_raw.glb",
+      "bytes": 334421112
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\asian-jaw-rest\\CF01_Photo_v3.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\asian-jaw-rest\\CF01_Photo_v3.blend",
+      "bytes": 216533311
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\candidate-01\\CF01_Photo_v3_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\candidate-01\\CF01_Photo_v3_raw.glb",
+      "bytes": 353438724
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\candidate-01\\CF01_Photo_v3.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\candidate-01\\CF01_Photo_v3.blend",
+      "bytes": 234057934
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-01\\CF01_Mouth_v4_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\mouth-candidate-01\\CF01_Mouth_v4_raw.glb",
+      "bytes": 344641164
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-01\\CF01_Mouth_v4.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\mouth-candidate-01\\CF01_Mouth_v4.blend",
+      "bytes": 227196700
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-01\\CF01_Mouth_v4.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\mouth-candidate-01\\CF01_Mouth_v4.glb",
+      "bytes": 65527652
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-02\\CF01_Mouth_v4_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\mouth-candidate-02\\CF01_Mouth_v4_raw.glb",
+      "bytes": 344640764
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-02\\CF01_Mouth_v4.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\mouth-candidate-02\\CF01_Mouth_v4.blend",
+      "bytes": 227196644
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-03\\CF01_Mouth_v4_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\mouth-candidate-03\\CF01_Mouth_v4_raw.glb",
+      "bytes": 343512864
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-03\\CF01_Mouth_v4.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\mouth-candidate-03\\CF01_Mouth_v4.blend",
+      "bytes": 226068380
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-04\\CF01_Mouth_v4_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\mouth-candidate-04\\CF01_Mouth_v4_raw.glb",
+      "bytes": 334141560
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-04\\CF01_Mouth_v4.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\mouth-candidate-04\\CF01_Mouth_v4.blend",
+      "bytes": 216602032
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-05\\CF01_Mouth_v4_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\mouth-candidate-05\\CF01_Mouth_v4_raw.glb",
+      "bytes": 334132636
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-05\\CF01_Mouth_v4.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\mouth-candidate-05\\CF01_Mouth_v4.blend",
+      "bytes": 216704539
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-06\\CF01_Mouth_v4_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\mouth-candidate-06\\CF01_Mouth_v4_raw.glb",
+      "bytes": 344435736
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-06\\CF01_Mouth_v4.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\mouth-candidate-06\\CF01_Mouth_v4.blend",
+      "bytes": 226990849
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-07\\CF01_Mouth_v4_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\mouth-candidate-07\\CF01_Mouth_v4_raw.glb",
+      "bytes": 344521696
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-07\\CF01_Mouth_v4.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\mouth-candidate-07\\CF01_Mouth_v4.blend",
+      "bytes": 227073203
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-08\\CF01_Mouth_v4_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\mouth-candidate-08\\CF01_Mouth_v4_raw.glb",
+      "bytes": 344761400
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-08\\CF01_Mouth_v4.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\mouth-candidate-08\\CF01_Mouth_v4.blend",
+      "bytes": 227324564
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-09\\CF01_Mouth_v4_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\mouth-candidate-09\\CF01_Mouth_v4_raw.glb",
+      "bytes": 344734740
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-09\\CF01_Mouth_v4.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\mouth-candidate-09\\CF01_Mouth_v4.blend",
+      "bytes": 227297880
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-09\\CF01_Mouth_v4.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\mouth-candidate-09\\CF01_Mouth_v4.glb",
+      "bytes": 65627776
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-10\\CF01_Mouth_v4_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\mouth-candidate-10\\CF01_Mouth_v4_raw.glb",
+      "bytes": 344754156
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-10\\CF01_Mouth_v4.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\mouth-candidate-10\\CF01_Mouth_v4.blend",
+      "bytes": 227317291
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-10\\CF01_Mouth_v4.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\mouth-candidate-10\\CF01_Mouth_v4.glb",
+      "bytes": 65647192
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-11\\CF01_Mouth_v4_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\mouth-candidate-11\\CF01_Mouth_v4_raw.glb",
+      "bytes": 344751972
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-11\\CF01_Mouth_v4.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\mouth-candidate-11\\CF01_Mouth_v4.blend",
+      "bytes": 227296475
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-11\\CF01_Mouth_v4.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\mouth-candidate-11\\CF01_Mouth_v4.glb",
+      "bytes": 65652924
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-12\\CF01_Mouth_v4_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\mouth-candidate-12\\CF01_Mouth_v4_raw.glb",
+      "bytes": 345032244
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-12\\CF01_Mouth_v4.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\mouth-candidate-12\\CF01_Mouth_v4.blend",
+      "bytes": 227630211
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\mouth-candidate-12\\CF01_Mouth_v4.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\mouth-candidate-12\\CF01_Mouth_v4.glb",
+      "bytes": 66227012
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\source-texture-candidate\\CF01_SourceTexture_v3_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\source-texture-candidate\\CF01_SourceTexture_v3_raw.glb",
+      "bytes": 353774780
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\source-texture-candidate\\CF01_SourceTexture_v3.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\source-texture-candidate\\CF01_SourceTexture_v3.blend",
+      "bytes": 235210139
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\source-texture-candidate\\CF01_SourceTexture_v3.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\source-texture-candidate\\CF01_SourceTexture_v3.glb",
+      "bytes": 55067672
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\source-texture-candidate-02\\CF01_SourceTexture_v3_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\source-texture-candidate-02\\CF01_SourceTexture_v3_raw.glb",
+      "bytes": 353775444
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\source-texture-candidate-02\\CF01_SourceTexture_v3.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\source-texture-candidate-02\\CF01_SourceTexture_v3.blend",
+      "bytes": 235172778
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-realism\\source-texture-candidate-02\\CF01_SourceTexture_v3.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-realism\\source-texture-candidate-02\\CF01_SourceTexture_v3.glb",
+      "bytes": 55048076
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\candidate-v1\\CF01_Authoring_v2_candidate.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-diagnosis\\candidate-v1\\CF01_Authoring_v2_candidate.blend",
+      "bytes": 233928781
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\candidate-v1\\CF01_Authoring_v2_candidate.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-diagnosis\\candidate-v1\\CF01_Authoring_v2_candidate.glb",
+      "bytes": 359144248
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\candidate-v2\\CF01_Authoring_v2_candidate.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-diagnosis\\candidate-v2\\CF01_Authoring_v2_candidate.blend",
+      "bytes": 233923156
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\candidate-v2\\CF01_Authoring_v2_candidate.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-diagnosis\\candidate-v2\\CF01_Authoring_v2_candidate.glb",
+      "bytes": 359144244
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\candidate-v2\\CF01_Authoring_v2_compact.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-diagnosis\\candidate-v2\\CF01_Authoring_v2_compact.glb",
+      "bytes": 270729280
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\candidate-v3\\CF01_Authoring_v2_candidate.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-diagnosis\\candidate-v3\\CF01_Authoring_v2_candidate.blend",
+      "bytes": 233923126
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\candidate-v3\\CF01_Authoring_v2_candidate.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-diagnosis\\candidate-v3\\CF01_Authoring_v2_candidate.glb",
+      "bytes": 353933436
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\candidate-v3\\CF01_Authoring_v2_compact.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-diagnosis\\candidate-v3\\CF01_Authoring_v2_compact.glb",
+      "bytes": 54949672
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\final-v2\\CF01_Authoring_v2_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-diagnosis\\final-v2\\CF01_Authoring_v2_raw.glb",
+      "bytes": 353933516
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\final-v2\\CF01_Authoring_v2.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-diagnosis\\final-v2\\CF01_Authoring_v2.blend",
+      "bytes": 233923950
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\final-v2\\CF01_Authoring_v2.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-diagnosis\\final-v2\\CF01_Authoring_v2.glb",
+      "bytes": 54949756
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\final-v2b\\CF01_Authoring_v2_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-diagnosis\\final-v2b\\CF01_Authoring_v2_raw.glb",
+      "bytes": 353933520
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\final-v2b\\CF01_Authoring_v2.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-diagnosis\\final-v2b\\CF01_Authoring_v2.blend",
+      "bytes": 233923962
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\final-v2c\\CF01_Authoring_v2_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-diagnosis\\final-v2c\\CF01_Authoring_v2_raw.glb",
+      "bytes": 353898908
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\final-v2c\\CF01_Authoring_v2.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-diagnosis\\final-v2c\\CF01_Authoring_v2.blend",
+      "bytes": 233911397
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\final-v2c\\CF01_Authoring_v2.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-diagnosis\\final-v2c\\CF01_Authoring_v2.glb",
+      "bytes": 54876120
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\final-v2d\\CF01_Authoring_v2_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-diagnosis\\final-v2d\\CF01_Authoring_v2_raw.glb",
+      "bytes": 353915708
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\final-v2d\\CF01_Authoring_v2.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-diagnosis\\final-v2d\\CF01_Authoring_v2.blend",
+      "bytes": 233910226
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\final-v2d\\CF01_Authoring_v2.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-diagnosis\\final-v2d\\CF01_Authoring_v2.glb",
+      "bytes": 54909964
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\final-v2e\\CF01_Authoring_v2_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-diagnosis\\final-v2e\\CF01_Authoring_v2_raw.glb",
+      "bytes": 353439060
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\final-v2e\\CF01_Authoring_v2.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-diagnosis\\final-v2e\\CF01_Authoring_v2.blend",
+      "bytes": 233910200
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\final-v2e\\CF01_Authoring_v2.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-diagnosis\\final-v2e\\CF01_Authoring_v2.glb",
+      "bytes": 54433316
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-v4\\candidate-03\\CF01_Reference_v4_raw.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-v4\\candidate-03\\CF01_Reference_v4_raw.glb",
+      "bytes": 354011748
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-v4\\candidate-03\\CF01_Reference_v4.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-v4\\candidate-03\\CF01_Reference_v4.blend",
+      "bytes": 235309074
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-v4\\candidate-03\\CF01_Reference_v4.glb",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-v4\\candidate-03\\CF01_Reference_v4.glb",
+      "bytes": 55408560
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-v5\\candidate-01\\candidate.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-v5\\candidate-01\\candidate.blend",
+      "bytes": 235399914
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-v5\\hair-01\\candidate.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-v5\\hair-01\\candidate.blend",
+      "bytes": 246428249
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-v5\\hair-02\\candidate.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-v5\\hair-02\\candidate.blend",
+      "bytes": 246431659
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-v5\\hair-03\\candidate.blend",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\old-test-models\\facs-v5\\hair-03\\candidate.blend",
+      "bytes": 246202857
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-asian-mouth-01-1793765461900",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-asian-mouth-01-1793765461900",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-asian-mouth-02-1793765560956",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-asian-mouth-02-1793765560956",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-asian-mouth-eye-level-1793767592717",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-asian-mouth-eye-level-1793767592717",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-asian-mouth-final-1793766763937",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-asian-mouth-final-1793766763937",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-asian-mouth-full-1793765611832",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-asian-mouth-full-1793765611832",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-asian-mouth-jaw-rest-1793767431253",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-asian-mouth-jaw-rest-1793767431253",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-asian-mouth-review-1793766943093",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-asian-mouth-review-1793766943093",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-asian-mouth-smooth-1793767132153",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-asian-mouth-smooth-1793767132153",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-asian-photo-03-1793764603687",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-asian-photo-03-1793764603687",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-asian-photo-04-1793764726639",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-asian-photo-04-1793764726639",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-asian-photo-metadata-1793764977222",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-asian-photo-metadata-1793764977222",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-asian-photo-mouth-1793765040341",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-asian-photo-mouth-1793765040341",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-baseline-1793716809626",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-baseline-1793716809626",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-baseline-1793716895197",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-baseline-1793716895197",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-baseline-1793716954916",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-baseline-1793716954916",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-baseline-close-1793717046643",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-baseline-close-1793717046643",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-baseline-mouth-1793717267134",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-baseline-mouth-1793717267134",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-claude-mh-a-audit-1793798432378",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-claude-mh-a-audit-1793798432378",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-claude-mh-a-audit2-1793798750863",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-claude-mh-a-audit2-1793798750863",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-claude-mh-a-audit2-1793798872888",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-claude-mh-a-audit2-1793798872888",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-claude-mh-a-cases-1793798465497",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-claude-mh-a-cases-1793798465497",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-claude-mh-a-cases2-1793799080356",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-claude-mh-a-cases2-1793799080356",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-claude-mh-a-metadata-1793798502233",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-claude-mh-a-metadata-1793798502233",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-claude-mh-a-metadata2-1793799116811",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-claude-mh-a-metadata2-1793799116811",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-claude-mh-r2-audit-1793804427220",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-claude-mh-r2-audit-1793804427220",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-claude-mh-r2b-audit-1793804637152",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-claude-mh-r2b-audit-1793804637152",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-claude-mh-r2c-audit-1793804869959",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-claude-mh-r2c-audit-1793804869959",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-claude-mh-r2c-audit-1793805036362",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-claude-mh-r2c-audit-1793805036362",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-final-full-1793719450042",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-final-full-1793719450042",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-final-metadata-1793719370926",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-final-metadata-1793719370926",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-final-mouth-1793719336832",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-final-mouth-1793719336832",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-blink-eye-parts-r33-1793868640423",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-blink-eye-parts-r33-1793868640423",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-blink-isolation-r54-1793885803701",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-blink-isolation-r54-1793885803701",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-blink-normals-r55b-1793886289226",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-blink-normals-r55b-1793886289226",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-blink-parts-r55b-1793886214637",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-blink-parts-r55b-1793886214637",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-blink-r34-1793868756700",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-blink-r34-1793868756700",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-blink-r54-1793883343028",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-blink-r54-1793883343028",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-blink-r55a-1793886066897",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-blink-r55a-1793886066897",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-blink-r55b-1793886187211",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-blink-r55b-1793886187211",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-blink-skin-r33-1793868533466",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-blink-skin-r33-1793868533466",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-calibration-r22-1793864337507",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-calibration-r22-1793864337507",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-calibration-r26a-1793867169085",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-calibration-r26a-1793867169085",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-calibration-r32-1793868329695",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-calibration-r32-1793868329695",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-calibration-r35-1793869550809",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-calibration-r35-1793869550809",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-calibration-r37-1793871206678",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-calibration-r37-1793871206678",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-calibration-r38-1793871386115",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-calibration-r38-1793871386115",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-calibration-r40-clean-1793871727102",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-calibration-r40-clean-1793871727102",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-calibration-r47-1793875073699",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-calibration-r47-1793875073699",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-durable-harness-r4-1793848218747",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-durable-harness-r4-1793848218747",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-expressions-r27-1793867264347",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-expressions-r27-1793867264347",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-expressions-r29-1793867701622",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-expressions-r29-1793867701622",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-expressions-r31-1793868225566",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-expressions-r31-1793868225566",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-eye-isolation-r53-1793883105552",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-eye-isolation-r53-1793883105552",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-eye-light-r6-1793850756266",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-eye-light-r6-1793850756266",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-eye-look-r14-1793862454924",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-eye-look-r14-1793862454924",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-eye-parts-r25-1793866274251",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-eye-parts-r25-1793866274251",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-eye-parts-r36q-1793870671675",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-eye-parts-r36q-1793870671675",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-eye-parts-r37-1793871223670",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-eye-parts-r37-1793871223670",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-eye-parts-r40-1793871576077",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-eye-parts-r40-1793871576077",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-eye-poses-r42-1793873291688",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-eye-poses-r42-1793873291688",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-full-r35-1793869336972",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-full-r35-1793869336972",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-full-r36q-1793870311381",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-full-r36q-1793870311381",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-full-review-r53-1793882852635",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-full-review-r53-1793882852635",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-groom-r17-1793863033137",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-groom-r17-1793863033137",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-hair-alpha-r4-1793847926808",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-hair-alpha-r4-1793847926808",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-hair-calibration-r43-1793873955420",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-hair-calibration-r43-1793873955420",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-hair-light-r25-1793866562365",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-hair-light-r25-1793866562365",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-hair-look-r13-1793856565021",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-hair-look-r13-1793856565021",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-hair-surface-r42-1793873654893",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-hair-surface-r42-1793873654893",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-jaw-calibration-r49c-1793882268022",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-jaw-calibration-r49c-1793882268022",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-jaw-diagnosis-r47-1793882024479",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-jaw-diagnosis-r47-1793882024479",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-jaw-poses-r47-1793874953542",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-jaw-poses-r47-1793874953542",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-jaw-poses-r51-1793882512431",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-jaw-poses-r51-1793882512431",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-jaw-review-r50-1793882366850",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-jaw-review-r50-1793882366850",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-lip-r5b-1793850391050",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-lip-r5b-1793850391050",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-look-r13-1793856394289",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-look-r13-1793856394289",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-look-r14-1793862392017",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-look-r14-1793862392017",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-metadata-r25-1793866206676",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-metadata-r25-1793866206676",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-metadata-r42-1793873355272",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-metadata-r42-1793873355272",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-mouth-fit-r6-1793850702623",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-mouth-fit-r6-1793850702623",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-multiview-hair-r4-1793847811007",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-multiview-hair-r4-1793847811007",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-multiview-hair-r4-mask005-1793848037882",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-multiview-hair-r4-mask005-1793848037882",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-multiview-stage1-r3-1793847110368",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-multiview-stage1-r3-1793847110368",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-multiview-stage1-r3b-1793847261645",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-multiview-stage1-r3b-1793847261645",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-multiview-stage1-r3c-1793847546606",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-multiview-stage1-r3c-1793847546606",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-natural-smile-r53-1793882991853",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-natural-smile-r53-1793882991853",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-neutral-r36-1793869704139",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-neutral-r36-1793869704139",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-neutral-r48-1793875150100",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-neutral-r48-1793875150100",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-nose-actions-r7-1793851656248",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-nose-actions-r7-1793851656248",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-nose-fit-r7-1793851600511",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-nose-fit-r7-1793851600511",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-photo-r13-1793856310513",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-photo-r13-1793856310513",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r17-1793863131711",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-portrait-r17-1793863131711",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r20-1793863692331",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-portrait-r20-1793863692331",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r23-1793864472240",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-portrait-r23-1793864472240",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r24-1793865936334",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-portrait-r24-1793865936334",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r25-1793866106886",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-portrait-r25-1793866106886",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r27-1793867248603",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-portrait-r27-1793867248603",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r28-1793867407388",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-portrait-r28-1793867407388",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r29-1793867672521",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-portrait-r29-1793867672521",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r30-1793868017708",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-portrait-r30-1793868017708",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r31-1793868170256",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-portrait-r31-1793868170256",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r34-1793868776387",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-portrait-r34-1793868776387",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r35-1793869023090",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-portrait-r35-1793869023090",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r36q-1793870287737",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-portrait-r36q-1793870287737",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r37-1793871192337",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-portrait-r37-1793871192337",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r39-1793871446469",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-portrait-r39-1793871446469",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r41-1793871781744",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-portrait-r41-1793871781744",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r42-1793873259936",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-portrait-r42-1793873259936",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r43-1793873864694",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-portrait-r43-1793873864694",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r44-1793874086272",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-portrait-r44-1793874086272",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r45-1793874240830",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-portrait-r45-1793874240830",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r46-1793874884585",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-portrait-r46-1793874884585",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r47-1793874912550",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-portrait-r47-1793874912550",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r48-1793875156747",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-portrait-r48-1793875156747",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r51-1793882481070",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-portrait-r51-1793882481070",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r53-1793882835479",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-portrait-r53-1793882835479",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-portrait-r54-1793883327452",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-portrait-r54-1793883327452",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-review-20261105-1793843786086",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-review-20261105-1793843786086",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-shape-review-20261105-1793843928795",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-shape-review-20261105-1793843928795",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-skin-parts-r25-1793866922240",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-skin-parts-r25-1793866922240",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-skin-parts-r40-1793871616176",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-skin-parts-r40-1793871616176",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-smile-portrait-r51-1793882547791",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-smile-portrait-r51-1793882547791",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-smile-portrait-r52-1793882722851",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-smile-portrait-r52-1793882722851",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-studio-r14-1793862549383",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-studio-r14-1793862549383",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-studio2-r14-1793862719521",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-studio2-r14-1793862719521",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-mh-studio3-r14-1793862839296",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-mh-studio3-r14-1793862839296",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-original-texture-metadata-1793768193396",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-original-texture-metadata-1793768193396",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-original-texture-review-1793768118931",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-original-texture-review-1793768118931",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-reference-v4-final-1793772324156",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-reference-v4-final-1793772324156",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-reference-v4-final-metadata-1793772552582",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-reference-v4-final-metadata-1793772552582",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-reference-v4-final-mouth-1793772506431",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-reference-v4-final-mouth-1793772506431",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-reference-v4-human-review-1793772762051",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-reference-v4-human-review-1793772762051",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-reference-v4-runtime-1793771638112",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-reference-v4-runtime-1793771638112",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-release-full-1793720098925",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-release-full-1793720098925",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-release-metadata-1793720137458",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-release-metadata-1793720137458",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-release-mouth-1793720084138",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-release-mouth-1793720084138",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-repaired-full-1793718489719",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-repaired-full-1793718489719",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-repaired-mouth-1793718527763",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-repaired-mouth-1793718527763",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-short-hair-v5-final-1793775433676",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-short-hair-v5-final-1793775433676",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-short-hair-v5-human-review-1793775566230",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-short-hair-v5-human-review-1793775566230",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-source-release-full-1793768616555",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-source-release-full-1793768616555",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-source-release-metadata-1793768653231",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-source-release-metadata-1793768653231",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-source-release-mouth-1793768682593",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-source-release-mouth-1793768682593",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-source-texture-final-1793768349697",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-source-texture-final-1793768349697",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-source-texture-human-review-1793769336228",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-source-texture-human-review-1793769336228",
+      "bytes": null
+    },
+    {
+      "source": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-source-texture-human-review-1793769768476",
+      "target": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-cleanup-pending-20261105\\isolated-profiles\\facs-audit-source-texture-human-review-1793769768476",
+      "bytes": null
+    }
+  ],
+  "stagedAt": "2026-11-05T21:52:08.9704666+08:00",
+  "freeBytesAfterStaging": 41863405568
+}

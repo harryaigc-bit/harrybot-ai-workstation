@@ -1,0 +1,41 @@
+{
+  "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r5b\\MH_Lip_Repair.blend",
+  "source_sha256": "e8d928c44ebce51944398472e5706a31bd6fc4c7debb45b436b13600c53a50be",
+  "source_unchanged": true,
+  "reference_policy": "original front; inferred profiles are soft depth guidance",
+  "manual_registered_landmarks_px": {
+    "reference_corners": [
+      [578, 807],
+      [759, 809]
+    ],
+    "candidate_before_corners": [
+      [569, 825],
+      [763, 826]
+    ],
+    "reference_mid_contact": [670, 807],
+    "candidate_before_mid_contact": [666, 820],
+    "uncertainty_px": 3
+  },
+  "adjustment": {
+    "width_factor": 0.93,
+    "shift_x_mm": 0.55,
+    "shift_z_mm": 3.1,
+    "upper_height_factor": 0.8,
+    "lower_height_factor": 1.06
+  },
+  "meshes": [
+    {
+      "mesh": "Head",
+      "max_move_mm": 3.9566188870822128,
+      "morph_delta_max_error_m": 3.725290298461914e-9,
+      "vertices_moved": 7054
+    },
+    {
+      "mesh": "GEO-Teeth",
+      "max_move_mm": 3.901779284664438,
+      "morph_delta_max_error_m": 3.725290298461914e-9,
+      "vertices_moved": 4613
+    }
+  ],
+  "limitation": "manual low-dimensional refinement, not automatic fitting or a likeness certificate"
+}

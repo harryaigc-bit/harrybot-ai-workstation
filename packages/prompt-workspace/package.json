@@ -1,0 +1,27 @@
+{
+  "name": "@hairuibo/prompt-workspace",
+  "version": "0.0.0",
+  "private": true,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src/",
+    "test": "vitest run && node --import ../prompt-engine/node_modules/tsx/dist/loader.mjs --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@hairuibo/prompt-domain": "workspace:*",
+    "@hairuibo/prompt-engine": "workspace:*",
+    "@hairuibo/database": "workspace:*",
+    "@hairuibo/project-core": "workspace:*",
+    "@hairuibo/error-codes": "workspace:*",
+    "better-sqlite3": "^12.11.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/better-sqlite3": "^7.6.13",
+    "typescript": "^6.0.3",
+    "vitest": "^3.2.0"
+  }
+}

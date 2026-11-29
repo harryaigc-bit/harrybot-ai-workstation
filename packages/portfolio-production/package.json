@@ -1,0 +1,40 @@
+{
+  "name": "@hairuibo/portfolio-production",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Project-owned portfolio production persistence and canonical source bindings",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src/",
+    "test": "node --import tsx --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@hairuibo/portfolio-domain": "workspace:*",
+    "@hairuibo/database": "workspace:*",
+    "@hairuibo/error-codes": "workspace:*",
+    "@hairuibo/shared-types": "workspace:*",
+    "@hairuibo/story-engine": "workspace:*",
+    "@hairuibo/project-core": "workspace:*",
+    "@hairuibo/prompt-domain": "workspace:*",
+    "@hairuibo/prompt-engine": "workspace:*",
+    "@hairuibo/prompt-workspace": "workspace:*",
+    "@hairuibo/character-core": "workspace:*",
+    "@hairuibo/asset-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.12",
+    "@types/node": "^22.15.0",
+    "tsx": "4.23.13",
+    "typescript": "^6.0.3"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    }
+  }
+}

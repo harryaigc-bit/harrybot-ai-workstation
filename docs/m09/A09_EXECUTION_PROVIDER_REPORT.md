@@ -1,0 +1,13 @@
+# A09 GenerationExecutionPackage and Provider public bridge
+
+Baseline A08 `5181a21e86f4114716dd74193961134081c3c783`, observed CLEAN.
+
+The adopted immutable Core Version is the prompt-content source. `buildWorkspaceExecutionPackage` validates host Project origins, adoption/stale and exact model/capability identity, then delegates to root `createGenerationExecutionPackage`. Explicit empty AssetContext is supplied when there are no selected assets because the downstream public ExecutionAdapter requires that declaration. No latest-Version substitution occurs.
+
+`createWorkspaceExecutionHandoff` makes a minimal, explicitly partial source-reference DTO from the already accepted Core Scene identity/location/time/order; absent authored arrays remain empty and are not manufactured from generated actions. Existing public Core Drama/Director/Cinematic mapping and duration execution functions produce the required validated sidecar. The original accepted Shot/IR and prompt history are unchanged. The confirmed duration cap is an explicit target capability input; Core performs the Segment split. No host planning strategy, split algorithm or public IR is implemented.
+
+ProviderRegistry/CapabilityRegistry/ProviderResolver/CapabilityValidator are actual root APIs. Provider capabilities validate independently of compiled snapshot capability and remain distinct from planning-model profiles. Resolver always accompanies `DefaultExecutionAdapter`; omission is rejected. The public ExecutionProvider contract is synchronous and is not filled with an async SDK cast. Runtime endpoint/credential/provider ownership remains outside Core and is assigned to Main integration. No ComfyUI/cloud GPU runtime is added.
+
+Evidence `.tmp/m09/logs/`: actual public path RED3/3; ExecutionAdapter exposed missing explicit AssetContext and that ordinary contract mismatch was corrected. Final execution tests4/4 (`a09-execution-green.log`) cover adopted binding, unchanged61s source Shot, capability-bounded15s execution Segments, wrong Project/stale/unknown-capability refusal, active/inactive/unavailable providers, unsupported mode, unknown and wrong model-version capabilities, and queued/status/cancel/result via synchronous test provider. Test-confirmed capabilities and providers are explicitly test-only; live external execution is not claimed. Fresh engine66/66 plus Node35/35, fail/skip/cancel/todo0. Build/typecheck/lint/format/diff/root import checks pass, warnings0. No Core or historical migrations changed.
+
+`GENERATION_EXECUTION_PACKAGE_PASS=YES`; `PROVIDER_PUBLIC_API_PASS=YES`. H06 still awaits Main and final runtime evidence; H07 persistence/session checks remain pending.

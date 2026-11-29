@@ -1,0 +1,82 @@
+{
+  "schema": "facs-reference-set.v2",
+  "date": "2026-11-05",
+  "canonical_policy": "original_front_canonical_generated_depth_support",
+  "sources": [
+    {
+      "view": "front",
+      "file": "../asian-neutral-reference-v1.png",
+      "role": "canonical identity, face proportions, skin and hair appearance",
+      "generated_this_round": false
+    },
+    {
+      "view": "left-profile",
+      "file": "left-profile.png",
+      "role": "inferred depth and side hair design; nose points image left",
+      "generated_this_round": true
+    },
+    {
+      "view": "right-profile",
+      "file": "right-profile.png",
+      "role": "inferred opposing side cross-check; nose points image right",
+      "generated_this_round": true
+    },
+    {
+      "view": "back",
+      "file": "back.png",
+      "role": "inferred rear skull, crown flow and nape design",
+      "generated_this_round": true
+    },
+    {
+      "view": "top",
+      "file": "top.png",
+      "role": "inferred overhead silhouette and crown flow; nose toward image bottom",
+      "generated_this_round": true
+    },
+    {
+      "view": "oblique-top",
+      "file": "oblique-top-support.png",
+      "role": "supplementary hair-flow view, rejected as orthographic top",
+      "generated_this_round": true
+    }
+  ],
+  "coordinate_contract": {
+    "units": "metres",
+    "blender_up": "+Z",
+    "blender_front": "-Y",
+    "front_image_right": "+X",
+    "left_profile_camera": "+X",
+    "right_profile_camera": "-X",
+    "back_camera": "+Y",
+    "top_camera": "+Z"
+  },
+  "registration": {
+    "status": "front review camera anchored to eye pivots (0.0675 px projection residual); side/back/top metric registration pending",
+    "front_pupils_px": [
+      [545, 535],
+      [782, 535]
+    ],
+    "front_chin_px": [672, 965],
+    "conflicts": [
+      "The profiles infer somewhat different nose/chin and ear shapes; do not independently force each half of the head to match each generated portrait.",
+      "Generated views have independent crop and perspective; matching raw pixel bboxes is not a valid shared metric.",
+      "Oblique top includes the face and cannot constrain true overhead skull depth."
+    ],
+    "resolution": "Keep original front identity. Use generated side/back/top as soft design constraints after camera and scale registration. Do not claim multiview 1:1."
+  },
+  "first_geometry_pass": {
+    "source": "D:/hairuibo-3d-assets/facs-head/metahuman-v1/20261104-r2/MH_FacsHead_A_hair.blend",
+    "changes": [
+      "Repair isolated visible upper-lip surface defects without broad mouth reshaping.",
+      "Re-anchor brow cards to triangles and propagate surface motion.",
+      "Add five review cameras and packed viewport reference images."
+    ],
+    "gates": [
+      "Preserve head topology, UVs and 132 morph names.",
+      "Apply one fixed linear local repair to neutral and all poses; preserve additive relationships, record local displacement changes. r3 maximum morph-delta change is 0.912 mm.",
+      "Do not increase degenerate neutral triangle count.",
+      "Inspect neutral front, both profiles, back, top and active facial expressions.",
+      "Do not replace installed production asset until visual and runtime checks pass."
+    ]
+  }
+}

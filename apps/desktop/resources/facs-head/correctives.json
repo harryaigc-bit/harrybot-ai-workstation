@@ -1,0 +1,330 @@
+{
+  "version": 2,
+  "assetRevision": "metahuman-multiview-r83",
+  "assetSha256": "4df0f5f8cab6012e7472817b03d614fac1a5fd3ffb83f53aa6ba4d81e1f0b5bb",
+  "formula": "correctionWeight = closureWeight * actionWeight; add correction morph after canonical weights",
+  "mappings": [
+    {
+      "target": "CORR_EyeClose_L_AU1_L",
+      "multiply": [
+        "EyeClose_L",
+        "AU1_L"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_R_AU1_R",
+      "multiply": [
+        "EyeClose_R",
+        "AU1_R"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_L_AU1_B",
+      "multiply": [
+        "EyeClose_L",
+        "AU1_B"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_R_AU1_B",
+      "multiply": [
+        "EyeClose_R",
+        "AU1_B"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_L_AU7_L",
+      "multiply": [
+        "EyeClose_L",
+        "AU7_L"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_R_AU7_R",
+      "multiply": [
+        "EyeClose_R",
+        "AU7_R"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_L_AU7_B",
+      "multiply": [
+        "EyeClose_L",
+        "AU7_B"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_R_AU7_B",
+      "multiply": [
+        "EyeClose_R",
+        "AU7_B"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_L_AU12_L",
+      "multiply": [
+        "EyeClose_L",
+        "AU12_L"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_R_AU12_R",
+      "multiply": [
+        "EyeClose_R",
+        "AU12_R"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_L_AU12_B",
+      "multiply": [
+        "EyeClose_L",
+        "AU12_B"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_R_AU12_B",
+      "multiply": [
+        "EyeClose_R",
+        "AU12_B"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_L_AU2_L",
+      "multiply": [
+        "EyeClose_L",
+        "AU2_L"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_R_AU2_R",
+      "multiply": [
+        "EyeClose_R",
+        "AU2_R"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_L_AU4_L",
+      "multiply": [
+        "EyeClose_L",
+        "AU4_L"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_R_AU4_R",
+      "multiply": [
+        "EyeClose_R",
+        "AU4_R"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_L_AU5_L",
+      "multiply": [
+        "EyeClose_L",
+        "AU5_L"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_R_AU5_R",
+      "multiply": [
+        "EyeClose_R",
+        "AU5_R"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_L_AU6_L",
+      "multiply": [
+        "EyeClose_L",
+        "AU6_L"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_R_AU6_R",
+      "multiply": [
+        "EyeClose_R",
+        "AU6_R"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_L_AU9_L",
+      "multiply": [
+        "EyeClose_L",
+        "AU9_L"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_R_AU9_R",
+      "multiply": [
+        "EyeClose_R",
+        "AU9_R"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_L_AU11_L",
+      "multiply": [
+        "EyeClose_L",
+        "AU11_L"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_L_AU21_L",
+      "multiply": [
+        "EyeClose_L",
+        "AU21_L"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_R_AU21_R",
+      "multiply": [
+        "EyeClose_R",
+        "AU21_R"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_L_AU38_L",
+      "multiply": [
+        "EyeClose_L",
+        "AU38_L"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_R_AU38_R",
+      "multiply": [
+        "EyeClose_R",
+        "AU38_R"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_L_AU39_L",
+      "multiply": [
+        "EyeClose_L",
+        "AU39_L"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_R_AU39_R",
+      "multiply": [
+        "EyeClose_R",
+        "AU39_R"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_L_AU2_B",
+      "multiply": [
+        "EyeClose_L",
+        "AU2_B"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_R_AU2_B",
+      "multiply": [
+        "EyeClose_R",
+        "AU2_B"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_L_AU4_B",
+      "multiply": [
+        "EyeClose_L",
+        "AU4_B"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_R_AU4_B",
+      "multiply": [
+        "EyeClose_R",
+        "AU4_B"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_L_AU5_B",
+      "multiply": [
+        "EyeClose_L",
+        "AU5_B"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_R_AU5_B",
+      "multiply": [
+        "EyeClose_R",
+        "AU5_B"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_L_AU6_B",
+      "multiply": [
+        "EyeClose_L",
+        "AU6_B"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_R_AU6_B",
+      "multiply": [
+        "EyeClose_R",
+        "AU6_B"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_L_AU9_B",
+      "multiply": [
+        "EyeClose_L",
+        "AU9_B"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_R_AU9_B",
+      "multiply": [
+        "EyeClose_R",
+        "AU9_B"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_L_AU11_B",
+      "multiply": [
+        "EyeClose_L",
+        "AU11_B"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_L_AU21_B",
+      "multiply": [
+        "EyeClose_L",
+        "AU21_B"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_R_AU21_B",
+      "multiply": [
+        "EyeClose_R",
+        "AU21_B"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_L_AU38_B",
+      "multiply": [
+        "EyeClose_L",
+        "AU38_B"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_R_AU38_B",
+      "multiply": [
+        "EyeClose_R",
+        "AU38_B"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_L_AU39_B",
+      "multiply": [
+        "EyeClose_L",
+        "AU39_B"
+      ]
+    },
+    {
+      "target": "CORR_EyeClose_R_AU39_B",
+      "multiply": [
+        "EyeClose_R",
+        "AU39_B"
+      ]
+    }
+  ]
+}

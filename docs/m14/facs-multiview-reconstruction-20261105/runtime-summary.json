@@ -1,0 +1,321 @@
+{
+  "scope": "Diagnostic returned-byte substitution after production handler validation; does not verify production installation.",
+  "reports": [
+    {
+      "label": "mh-multiview-stage1-r3c",
+      "result": "CAPTURED",
+      "asset": {
+        "bytes": 38362036,
+        "sha256": "5b5ab09ca4e464cb5b9e74fe95a4b6440e8c78d70754813bf1e8175cbf0b3079"
+      },
+      "startedAt": "2026-11-05T02:59:07.180Z",
+      "completedAt": "2026-11-05T02:59:36.936Z",
+      "steps": [
+        {
+          "name": "neutral",
+          "weights": {},
+          "headMaxMotionMm": 0
+        },
+        {
+          "name": "au12-0",
+          "weights": {},
+          "headMaxMotionMm": 0
+        },
+        {
+          "name": "au12-25",
+          "weights": {
+            "AU12_B": 0.25
+          },
+          "headMaxMotionMm": 4.367739796940816
+        },
+        {
+          "name": "au12-50",
+          "weights": {
+            "AU12_B": 0.5
+          },
+          "headMaxMotionMm": 8.735479593881632
+        },
+        {
+          "name": "au12-75",
+          "weights": {
+            "AU12_B": 0.75
+          },
+          "headMaxMotionMm": 13.10321939082245
+        },
+        {
+          "name": "au12-100",
+          "weights": {
+            "AU12_B": 1
+          },
+          "headMaxMotionMm": 17.470959187763263
+        },
+        {
+          "name": "au4-100",
+          "weights": {
+            "AU4_B": 1
+          },
+          "headMaxMotionMm": 8.364469487480639
+        },
+        {
+          "name": "au5-100",
+          "weights": {
+            "AU5_B": 1
+          },
+          "headMaxMotionMm": 4.59505410785678
+        },
+        {
+          "name": "au26-100",
+          "weights": {
+            "AU26_B": 1
+          },
+          "headMaxMotionMm": 17.85679756564718
+        },
+        {
+          "name": "au43-100",
+          "weights": {
+            "EyeClose_L": 1,
+            "EyeClose_R": 1
+          },
+          "headMaxMotionMm": 10.044021929613812
+        },
+        {
+          "name": "au6-au12-au26-100",
+          "weights": {
+            "AU6_B": 1,
+            "AU12_B": 1,
+            "AU26_B": 1
+          },
+          "headMaxMotionMm": 17.228718900553993
+        }
+      ]
+    },
+    {
+      "label": "mh-multiview-hair-r4",
+      "result": "CAPTURED",
+      "asset": {
+        "bytes": 41258892,
+        "sha256": "8e955b27aa0f0ec39ca51d2826db7af5bb8fb4149687d5a0c70b2c3ce124e9fe"
+      },
+      "startedAt": "2026-11-05T03:03:31.651Z",
+      "completedAt": "2026-11-05T03:04:04.685Z",
+      "steps": [
+        {
+          "name": "neutral",
+          "weights": {},
+          "headMaxMotionMm": 0
+        },
+        {
+          "name": "au12-0",
+          "weights": {},
+          "headMaxMotionMm": 0
+        },
+        {
+          "name": "au12-25",
+          "weights": {
+            "AU12_B": 0.25
+          },
+          "headMaxMotionMm": 4.367739796940816
+        },
+        {
+          "name": "au12-50",
+          "weights": {
+            "AU12_B": 0.5
+          },
+          "headMaxMotionMm": 8.735479593881632
+        },
+        {
+          "name": "au12-75",
+          "weights": {
+            "AU12_B": 0.75
+          },
+          "headMaxMotionMm": 13.10321939082245
+        },
+        {
+          "name": "au12-100",
+          "weights": {
+            "AU12_B": 1
+          },
+          "headMaxMotionMm": 17.470959187763263
+        },
+        {
+          "name": "au4-100",
+          "weights": {
+            "AU4_B": 1
+          },
+          "headMaxMotionMm": 8.364469487480639
+        },
+        {
+          "name": "au5-100",
+          "weights": {
+            "AU5_B": 1
+          },
+          "headMaxMotionMm": 4.59505410785678
+        },
+        {
+          "name": "au26-100",
+          "weights": {
+            "AU26_B": 1
+          },
+          "headMaxMotionMm": 17.85679756564718
+        },
+        {
+          "name": "au43-100",
+          "weights": {
+            "EyeClose_L": 1,
+            "EyeClose_R": 1
+          },
+          "headMaxMotionMm": 10.044021929613812
+        },
+        {
+          "name": "au6-au12-au26-100",
+          "weights": {
+            "AU6_B": 1,
+            "AU12_B": 1,
+            "AU26_B": 1
+          },
+          "headMaxMotionMm": 17.228718900553993
+        }
+      ]
+    },
+    {
+      "label": "mh-hair-alpha-r4",
+      "result": "CAPTURED",
+      "asset": {
+        "bytes": 41258892,
+        "sha256": "8e955b27aa0f0ec39ca51d2826db7af5bb8fb4149687d5a0c70b2c3ce124e9fe"
+      },
+      "startedAt": "2026-11-05T03:05:27.449Z",
+      "completedAt": "2026-11-05T03:05:38.718Z",
+      "steps": [
+        {
+          "name": "hair-alpha-0-35",
+          "weights": {},
+          "headMaxMotionMm": 0
+        },
+        {
+          "name": "hair-alpha-0-15",
+          "weights": {},
+          "headMaxMotionMm": 0
+        },
+        {
+          "name": "hair-alpha-0-05",
+          "weights": {},
+          "headMaxMotionMm": 0
+        },
+        {
+          "name": "hair-alpha-0",
+          "weights": {},
+          "headMaxMotionMm": 0
+        }
+      ]
+    },
+    {
+      "label": "mh-multiview-hair-r4-mask005",
+      "result": "CAPTURED",
+      "asset": {
+        "bytes": 41258892,
+        "sha256": "d3b63311a6d05b06c582c630cb56f5ccf6d260e9494ce1033d6cc64c16976379"
+      },
+      "startedAt": "2026-11-05T03:07:18.496Z",
+      "completedAt": "2026-11-05T03:07:48.245Z",
+      "steps": [
+        {
+          "name": "neutral",
+          "weights": {},
+          "headMaxMotionMm": 0
+        },
+        {
+          "name": "au12-0",
+          "weights": {},
+          "headMaxMotionMm": 0
+        },
+        {
+          "name": "au12-25",
+          "weights": {
+            "AU12_B": 0.25
+          },
+          "headMaxMotionMm": 4.367739796940816
+        },
+        {
+          "name": "au12-50",
+          "weights": {
+            "AU12_B": 0.5
+          },
+          "headMaxMotionMm": 8.735479593881632
+        },
+        {
+          "name": "au12-75",
+          "weights": {
+            "AU12_B": 0.75
+          },
+          "headMaxMotionMm": 13.10321939082245
+        },
+        {
+          "name": "au12-100",
+          "weights": {
+            "AU12_B": 1
+          },
+          "headMaxMotionMm": 17.470959187763263
+        },
+        {
+          "name": "au4-100",
+          "weights": {
+            "AU4_B": 1
+          },
+          "headMaxMotionMm": 8.364469487480639
+        },
+        {
+          "name": "au5-100",
+          "weights": {
+            "AU5_B": 1
+          },
+          "headMaxMotionMm": 4.59505410785678
+        },
+        {
+          "name": "au26-100",
+          "weights": {
+            "AU26_B": 1
+          },
+          "headMaxMotionMm": 17.85679756564718
+        },
+        {
+          "name": "au43-100",
+          "weights": {
+            "EyeClose_L": 1,
+            "EyeClose_R": 1
+          },
+          "headMaxMotionMm": 10.044021929613812
+        },
+        {
+          "name": "au6-au12-au26-100",
+          "weights": {
+            "AU6_B": 1,
+            "AU12_B": 1,
+            "AU26_B": 1
+          },
+          "headMaxMotionMm": 17.228718900553993
+        }
+      ]
+    },
+    {
+      "label": "mh-durable-harness-r4",
+      "result": "CAPTURED",
+      "asset": {
+        "bytes": 41258892,
+        "sha256": "d3b63311a6d05b06c582c630cb56f5ccf6d260e9494ce1033d6cc64c16976379"
+      },
+      "startedAt": "2026-11-05T03:10:19.396Z",
+      "completedAt": "2026-11-05T03:10:24.209Z",
+      "steps": [
+        {
+          "name": "au43-100",
+          "weights": {
+            "EyeClose_L": 1,
+            "EyeClose_R": 1
+          },
+          "headMaxMotionMm": 10.044021929613812
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "branch": "integration/m14",
+  "head": "36fbf53d035465ed89cd62fdd2d3c141dc12051e",
+  "commit_created": false,
+  "production_glb_modified": false,
+  "asset": {
+    "bytes": 38268704,
+    "sha256": "23d13ca8b0a7320f2072918c4b2a81398b4ada265d521a9ef3593f97097663ca"
+  },
+  "renderer": {
+    "files": 151,
+    "passed": 1799,
+    "failed": 0,
+    "pending": 0
+  },
+  "focused": {
+    "passed": 74,
+    "failed": 0
+  },
+  "typecheck": "PASS",
+  "build_renderer": "PASS",
+  "visual": {
+    "cases": 21,
+    "images": 84,
+    "angles": [0, 65],
+    "modes": ["surface", "clay"],
+    "levels": [0, 25, 50, 75, 100],
+    "aus": ["AU25", "AU26", "AU27"],
+    "browser_errors": 0,
+    "neck_and_flank_reversals": 0,
+    "solver_ms_median": 33.19999998807907
+  },
+  "native_abi_restored": "[native] better-sqlite3 is built for electron (ABI 130).",
+  "patch": {
+    "patch_sha256": "3991d041394324e9d716669df300cb25543bd6559953d6bb576f7c148ccea4c7",
+    "patch_check": true,
+    "round_trip_matches": true,
+    "files": 14,
+    "preserved_root_facs_sources": 9
+  },
+  "limits": [
+    "Current CF01 anatomy calibration; no automatic refitting of another head",
+    "Fixed lip topology labels resolve overlapping upper/lower contact walls; Y_split is the unlabelled fallback",
+    "Rigid bone/dental volume preservation tested; no full-face incompressible tissue or general self-collision solver",
+    "Triangle orientation tests cover neck and mandibular flanks, not proof of all-face collision absence",
+    "Source lip-crest irregularities and eye-region surface/texture defects remain"
+  ]
+}

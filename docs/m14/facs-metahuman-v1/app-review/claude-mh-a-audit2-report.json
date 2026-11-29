@@ -1,0 +1,6135 @@
+{
+  "label": "claude-mh-a-audit2",
+  "profile": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\electron-runtime\\facs-audit-claude-mh-a-audit2-1793798872888",
+  "pid": 22272,
+  "asset": {
+    "bytes": 40844392,
+    "sha256": "f57dd833d0aec52d106b8e21f077463cf5c885e6c14e0940c1c91f15414dbacf"
+  },
+  "startedAt": "2026-11-04T13:27:53.505Z",
+  "steps": [
+    {
+      "name": "neutral",
+      "input": [],
+      "performanceInputs": {},
+      "readout": "AU 数值 · 驱动模型\n尚未添加 AU\n当前 AU：—",
+      "auState": {
+        "AU1": {
+          "left": 0,
+          "right": 0
+        },
+        "AU2": {
+          "left": 0,
+          "right": 0
+        },
+        "AU4": {
+          "left": 0,
+          "right": 0
+        },
+        "AU5": {
+          "left": 0,
+          "right": 0
+        },
+        "AU6": {
+          "left": 0,
+          "right": 0
+        },
+        "AU7": {
+          "left": 0,
+          "right": 0
+        },
+        "AU9": {
+          "left": 0,
+          "right": 0
+        },
+        "AU10": {
+          "left": 0,
+          "right": 0
+        },
+        "AU11": {
+          "left": 0,
+          "right": 0
+        },
+        "AU12": {
+          "left": 0,
+          "right": 0
+        },
+        "AU13": {
+          "left": 0,
+          "right": 0
+        },
+        "AU14": {
+          "left": 0,
+          "right": 0
+        },
+        "AU15": {
+          "left": 0,
+          "right": 0
+        },
+        "AU16": {
+          "left": 0,
+          "right": 0
+        },
+        "AU17": {
+          "left": 0,
+          "right": 0
+        },
+        "AU18": {
+          "left": 0,
+          "right": 0
+        },
+        "AU20": {
+          "left": 0,
+          "right": 0
+        },
+        "AU21": {
+          "left": 0,
+          "right": 0
+        },
+        "AU22": {
+          "left": 0,
+          "right": 0
+        },
+        "AU23": {
+          "left": 0,
+          "right": 0
+        },
+        "AU24": {
+          "left": 0,
+          "right": 0
+        },
+        "AU25": {
+          "left": 0,
+          "right": 0
+        },
+        "AU26": {
+          "left": 0,
+          "right": 0
+        },
+        "AU27": {
+          "left": 0,
+          "right": 0
+        },
+        "AU28": {
+          "left": 0,
+          "right": 0
+        },
+        "AU31": {
+          "left": 0,
+          "right": 0
+        },
+        "AU38": {
+          "left": 0,
+          "right": 0
+        },
+        "AU39": {
+          "left": 0,
+          "right": 0
+        },
+        "AU43": {
+          "left": 0,
+          "right": 0
+        },
+        "AU45": {
+          "left": 0,
+          "right": 0
+        },
+        "AU46": {
+          "left": 0,
+          "right": 0
+        }
+      },
+      "weights": {},
+      "meshes": [
+        {
+          "name": "GEO-Eyebrows",
+          "weights": {},
+          "vertices": 8166,
+          "moved": 0,
+          "maxDelta": 0,
+          "rmsDelta": 0,
+          "baseBounds": {
+            "min": [-0.05975063890218735, 0.005506797228008509, -0.00773984519764781],
+            "max": [0.05927455425262451, 0.03581506386399269, 0.029674092307686806]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 0
+        },
+        {
+          "name": "GEO-Eyelashes",
+          "weights": {},
+          "vertices": 2144,
+          "moved": 0,
+          "maxDelta": 0,
+          "rmsDelta": 0,
+          "baseBounds": {
+            "min": [-0.04921248182654381, -0.012248039245605469, 0.0018435046076774597],
+            "max": [0.04861133545637131, 0.008207440376281738, 0.023010671138763428]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 0
+        },
+        {
+          "name": "GEO-Teeth",
+          "weights": {},
+          "vertices": 4613,
+          "moved": 0,
+          "maxDelta": 0,
+          "rmsDelta": 0,
+          "baseBounds": {
+            "min": [-0.03144342824816704, -0.09432792663574219, -0.05629958212375641],
+            "max": [0.03340707719326019, -0.045803189277648926, 0.01910363882780075]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 0
+        },
+        {
+          "name": "Head",
+          "weights": {},
+          "vertices": 24414,
+          "moved": 0,
+          "maxDelta": 0,
+          "rmsDelta": 0,
+          "baseBounds": {
+            "min": [-0.15567541122436523, -0.2641279697418213, -0.16595280170440674],
+            "max": [0.15673239529132843, 0.10094773769378662, 0.037801340222358704]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 0
+        }
+      ],
+      "eyeNodes": [
+        {
+          "name": "FACS_EyePivot_L",
+          "parent": "Scene",
+          "position": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656],
+          "geometryCenter": null
+        },
+        {
+          "name": "GEO-Eye-L",
+          "parent": "FACS_EyePivot_L",
+          "position": [-0.028398027643561363, 0.00003266334533691406, -0.001013241708278656],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0, 0, 0],
+          "geometryCenter": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656]
+        },
+        {
+          "name": "FACS_EyePivot_R",
+          "parent": "Scene",
+          "position": [-0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [
+            -0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583
+          ],
+          "geometryCenter": null
+        },
+        {
+          "name": "GEO-Eye-R",
+          "parent": "FACS_EyePivot_R",
+          "position": [0.028384676203131676, -0.0000016689300537109375, -0.00008076056838035583],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0, 0, 0],
+          "geometryCenter": [
+            -0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583
+          ]
+        }
+      ],
+      "camera": {
+        "position": [0.0005284920334815979, -0.00001549720764151636, 1.3273824112690567],
+        "target": [0.0005284920334815979, -0.000015497207641601562, -0.06407573074102402]
+      },
+      "facialState": {
+        "mutedAUs": [],
+        "activeAUs": [],
+        "phase": null,
+        "gaze": null,
+        "blink": null,
+        "head": null,
+        "jaw": null,
+        "lips": null
+      }
+    },
+    {
+      "name": "au12-0",
+      "input": ["0"],
+      "performanceInputs": {},
+      "readout": "AU 数值 · 驱动模型\nAU12\n0.00\n当前 AU：AU12 · 0%",
+      "auState": {
+        "AU1": {
+          "left": 0,
+          "right": 0
+        },
+        "AU2": {
+          "left": 0,
+          "right": 0
+        },
+        "AU4": {
+          "left": 0,
+          "right": 0
+        },
+        "AU5": {
+          "left": 0,
+          "right": 0
+        },
+        "AU6": {
+          "left": 0,
+          "right": 0
+        },
+        "AU7": {
+          "left": 0,
+          "right": 0
+        },
+        "AU9": {
+          "left": 0,
+          "right": 0
+        },
+        "AU10": {
+          "left": 0,
+          "right": 0
+        },
+        "AU11": {
+          "left": 0,
+          "right": 0
+        },
+        "AU12": {
+          "left": 0,
+          "right": 0
+        },
+        "AU13": {
+          "left": 0,
+          "right": 0
+        },
+        "AU14": {
+          "left": 0,
+          "right": 0
+        },
+        "AU15": {
+          "left": 0,
+          "right": 0
+        },
+        "AU16": {
+          "left": 0,
+          "right": 0
+        },
+        "AU17": {
+          "left": 0,
+          "right": 0
+        },
+        "AU18": {
+          "left": 0,
+          "right": 0
+        },
+        "AU20": {
+          "left": 0,
+          "right": 0
+        },
+        "AU21": {
+          "left": 0,
+          "right": 0
+        },
+        "AU22": {
+          "left": 0,
+          "right": 0
+        },
+        "AU23": {
+          "left": 0,
+          "right": 0
+        },
+        "AU24": {
+          "left": 0,
+          "right": 0
+        },
+        "AU25": {
+          "left": 0,
+          "right": 0
+        },
+        "AU26": {
+          "left": 0,
+          "right": 0
+        },
+        "AU27": {
+          "left": 0,
+          "right": 0
+        },
+        "AU28": {
+          "left": 0,
+          "right": 0
+        },
+        "AU31": {
+          "left": 0,
+          "right": 0
+        },
+        "AU38": {
+          "left": 0,
+          "right": 0
+        },
+        "AU39": {
+          "left": 0,
+          "right": 0
+        },
+        "AU43": {
+          "left": 0,
+          "right": 0
+        },
+        "AU45": {
+          "left": 0,
+          "right": 0
+        },
+        "AU46": {
+          "left": 0,
+          "right": 0
+        }
+      },
+      "weights": {},
+      "meshes": [
+        {
+          "name": "GEO-Eyebrows",
+          "weights": {},
+          "vertices": 8166,
+          "moved": 0,
+          "maxDelta": 0,
+          "rmsDelta": 0,
+          "baseBounds": {
+            "min": [-0.05975063890218735, 0.005506797228008509, -0.00773984519764781],
+            "max": [0.05927455425262451, 0.03581506386399269, 0.029674092307686806]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 0
+        },
+        {
+          "name": "GEO-Eyelashes",
+          "weights": {},
+          "vertices": 2144,
+          "moved": 0,
+          "maxDelta": 0,
+          "rmsDelta": 0,
+          "baseBounds": {
+            "min": [-0.04921248182654381, -0.012248039245605469, 0.0018435046076774597],
+            "max": [0.04861133545637131, 0.008207440376281738, 0.023010671138763428]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 0
+        },
+        {
+          "name": "GEO-Teeth",
+          "weights": {},
+          "vertices": 4613,
+          "moved": 0,
+          "maxDelta": 0,
+          "rmsDelta": 0,
+          "baseBounds": {
+            "min": [-0.03144342824816704, -0.09432792663574219, -0.05629958212375641],
+            "max": [0.03340707719326019, -0.045803189277648926, 0.01910363882780075]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 0
+        },
+        {
+          "name": "Head",
+          "weights": {},
+          "vertices": 24414,
+          "moved": 0,
+          "maxDelta": 0,
+          "rmsDelta": 0,
+          "baseBounds": {
+            "min": [-0.15567541122436523, -0.2641279697418213, -0.16595280170440674],
+            "max": [0.15673239529132843, 0.10094773769378662, 0.037801340222358704]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 0
+        }
+      ],
+      "eyeNodes": [
+        {
+          "name": "FACS_EyePivot_L",
+          "parent": "Scene",
+          "position": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656],
+          "geometryCenter": null
+        },
+        {
+          "name": "GEO-Eye-L",
+          "parent": "FACS_EyePivot_L",
+          "position": [-0.028398027643561363, 0.00003266334533691406, -0.001013241708278656],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0, 0, 0],
+          "geometryCenter": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656]
+        },
+        {
+          "name": "FACS_EyePivot_R",
+          "parent": "Scene",
+          "position": [-0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [
+            -0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583
+          ],
+          "geometryCenter": null
+        },
+        {
+          "name": "GEO-Eye-R",
+          "parent": "FACS_EyePivot_R",
+          "position": [0.028384676203131676, -0.0000016689300537109375, -0.00008076056838035583],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0, 0, 0],
+          "geometryCenter": [
+            -0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583
+          ]
+        }
+      ],
+      "camera": {
+        "position": [-0.0001254826232896896, -0.00001549720764151636, 1.3273822575875116],
+        "target": [0.0005284920334815979, -0.000015497207641601562, -0.06407573074102402]
+      },
+      "facialState": {
+        "mutedAUs": [],
+        "activeAUs": [
+          {
+            "code": "AU12",
+            "intensity": 0,
+            "laterality": null
+          }
+        ],
+        "phase": null,
+        "gaze": null,
+        "blink": null,
+        "head": null,
+        "jaw": null,
+        "lips": null
+      }
+    },
+    {
+      "name": "au12-25",
+      "input": ["25"],
+      "performanceInputs": {},
+      "readout": "AU 数值 · 驱动模型\nAU12\n0.25\n当前 AU：AU12 · 25%",
+      "auState": {
+        "AU1": {
+          "left": 0,
+          "right": 0
+        },
+        "AU2": {
+          "left": 0,
+          "right": 0
+        },
+        "AU4": {
+          "left": 0,
+          "right": 0
+        },
+        "AU5": {
+          "left": 0,
+          "right": 0
+        },
+        "AU6": {
+          "left": 0,
+          "right": 0
+        },
+        "AU7": {
+          "left": 0,
+          "right": 0
+        },
+        "AU9": {
+          "left": 0,
+          "right": 0
+        },
+        "AU10": {
+          "left": 0,
+          "right": 0
+        },
+        "AU11": {
+          "left": 0,
+          "right": 0
+        },
+        "AU12": {
+          "left": 0.25,
+          "right": 0.25
+        },
+        "AU13": {
+          "left": 0,
+          "right": 0
+        },
+        "AU14": {
+          "left": 0,
+          "right": 0
+        },
+        "AU15": {
+          "left": 0,
+          "right": 0
+        },
+        "AU16": {
+          "left": 0,
+          "right": 0
+        },
+        "AU17": {
+          "left": 0,
+          "right": 0
+        },
+        "AU18": {
+          "left": 0,
+          "right": 0
+        },
+        "AU20": {
+          "left": 0,
+          "right": 0
+        },
+        "AU21": {
+          "left": 0,
+          "right": 0
+        },
+        "AU22": {
+          "left": 0,
+          "right": 0
+        },
+        "AU23": {
+          "left": 0,
+          "right": 0
+        },
+        "AU24": {
+          "left": 0,
+          "right": 0
+        },
+        "AU25": {
+          "left": 0,
+          "right": 0
+        },
+        "AU26": {
+          "left": 0,
+          "right": 0
+        },
+        "AU27": {
+          "left": 0,
+          "right": 0
+        },
+        "AU28": {
+          "left": 0,
+          "right": 0
+        },
+        "AU31": {
+          "left": 0,
+          "right": 0
+        },
+        "AU38": {
+          "left": 0,
+          "right": 0
+        },
+        "AU39": {
+          "left": 0,
+          "right": 0
+        },
+        "AU43": {
+          "left": 0,
+          "right": 0
+        },
+        "AU45": {
+          "left": 0,
+          "right": 0
+        },
+        "AU46": {
+          "left": 0,
+          "right": 0
+        }
+      },
+      "weights": {
+        "AU12_B": 0.25
+      },
+      "meshes": [
+        {
+          "name": "GEO-Eyebrows",
+          "weights": {
+            "AU12_B": 0.25
+          },
+          "vertices": 8166,
+          "moved": 551,
+          "maxDelta": 0.00006908417101259775,
+          "rmsDelta": 0.000005401950103977569,
+          "baseBounds": {
+            "min": [-0.05975063890218735, 0.005506797228008509, -0.00773984519764781],
+            "max": [0.05927455425262451, 0.03581506386399269, 0.029674092307686806]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 0.05804163738910502
+        },
+        {
+          "name": "GEO-Eyelashes",
+          "weights": {},
+          "vertices": 2144,
+          "moved": 0,
+          "maxDelta": 0,
+          "rmsDelta": 0,
+          "baseBounds": {
+            "min": [-0.04921248182654381, -0.012248039245605469, 0.0018435046076774597],
+            "max": [0.04861133545637131, 0.008207440376281738, 0.023010671138763428]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 0
+        },
+        {
+          "name": "GEO-Teeth",
+          "weights": {},
+          "vertices": 4613,
+          "moved": 0,
+          "maxDelta": 0,
+          "rmsDelta": 0,
+          "baseBounds": {
+            "min": [-0.03144342824816704, -0.09432792663574219, -0.05629958212375641],
+            "max": [0.03340707719326019, -0.045803189277648926, 0.01910363882780075]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 0
+        },
+        {
+          "name": "Head",
+          "weights": {
+            "AU12_B": 0.25
+          },
+          "vertices": 24414,
+          "moved": 12853,
+          "maxDelta": 0.004351663043597487,
+          "rmsDelta": 0.0013923127481814703,
+          "baseBounds": {
+            "min": [-0.15567541122436523, -0.2641279697418213, -0.16595280170440674],
+            "max": [0.15673239529132843, 0.10094773769378662, 0.037801340222358704]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 1.3929431188458101
+        }
+      ],
+      "eyeNodes": [
+        {
+          "name": "FACS_EyePivot_L",
+          "parent": "Scene",
+          "position": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656],
+          "geometryCenter": null
+        },
+        {
+          "name": "GEO-Eye-L",
+          "parent": "FACS_EyePivot_L",
+          "position": [-0.028398027643561363, 0.00003266334533691406, -0.001013241708278656],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0, 0, 0],
+          "geometryCenter": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656]
+        },
+        {
+          "name": "FACS_EyePivot_R",
+          "parent": "Scene",
+          "position": [-0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [
+            -0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583
+          ],
+          "geometryCenter": null
+        },
+        {
+          "name": "GEO-Eye-R",
+          "parent": "FACS_EyePivot_R",
+          "position": [0.028384676203131676, -0.0000016689300537109375, -0.00008076056838035583],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0, 0, 0],
+          "geometryCenter": [
+            -0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583
+          ]
+        }
+      ],
+      "camera": {
+        "position": [-0.00022571670562906098, -0.00001549720764151636, 1.3273822068680592],
+        "target": [0.0005284920334815979, -0.000015497207641601562, -0.06407573074102402]
+      },
+      "facialState": {
+        "mutedAUs": [],
+        "activeAUs": [
+          {
+            "code": "AU12",
+            "intensity": 0.25,
+            "laterality": null
+          }
+        ],
+        "phase": null,
+        "gaze": null,
+        "blink": null,
+        "head": null,
+        "jaw": null,
+        "lips": null
+      }
+    },
+    {
+      "name": "au12-50",
+      "input": ["50"],
+      "performanceInputs": {},
+      "readout": "AU 数值 · 驱动模型\nAU12\n0.50\n当前 AU：AU12 · 50%",
+      "auState": {
+        "AU1": {
+          "left": 0,
+          "right": 0
+        },
+        "AU2": {
+          "left": 0,
+          "right": 0
+        },
+        "AU4": {
+          "left": 0,
+          "right": 0
+        },
+        "AU5": {
+          "left": 0,
+          "right": 0
+        },
+        "AU6": {
+          "left": 0,
+          "right": 0
+        },
+        "AU7": {
+          "left": 0,
+          "right": 0
+        },
+        "AU9": {
+          "left": 0,
+          "right": 0
+        },
+        "AU10": {
+          "left": 0,
+          "right": 0
+        },
+        "AU11": {
+          "left": 0,
+          "right": 0
+        },
+        "AU12": {
+          "left": 0.5,
+          "right": 0.5
+        },
+        "AU13": {
+          "left": 0,
+          "right": 0
+        },
+        "AU14": {
+          "left": 0,
+          "right": 0
+        },
+        "AU15": {
+          "left": 0,
+          "right": 0
+        },
+        "AU16": {
+          "left": 0,
+          "right": 0
+        },
+        "AU17": {
+          "left": 0,
+          "right": 0
+        },
+        "AU18": {
+          "left": 0,
+          "right": 0
+        },
+        "AU20": {
+          "left": 0,
+          "right": 0
+        },
+        "AU21": {
+          "left": 0,
+          "right": 0
+        },
+        "AU22": {
+          "left": 0,
+          "right": 0
+        },
+        "AU23": {
+          "left": 0,
+          "right": 0
+        },
+        "AU24": {
+          "left": 0,
+          "right": 0
+        },
+        "AU25": {
+          "left": 0,
+          "right": 0
+        },
+        "AU26": {
+          "left": 0,
+          "right": 0
+        },
+        "AU27": {
+          "left": 0,
+          "right": 0
+        },
+        "AU28": {
+          "left": 0,
+          "right": 0
+        },
+        "AU31": {
+          "left": 0,
+          "right": 0
+        },
+        "AU38": {
+          "left": 0,
+          "right": 0
+        },
+        "AU39": {
+          "left": 0,
+          "right": 0
+        },
+        "AU43": {
+          "left": 0,
+          "right": 0
+        },
+        "AU45": {
+          "left": 0,
+          "right": 0
+        },
+        "AU46": {
+          "left": 0,
+          "right": 0
+        }
+      },
+      "weights": {
+        "AU12_B": 0.5
+      },
+      "meshes": [
+        {
+          "name": "GEO-Eyebrows",
+          "weights": {
+            "AU12_B": 0.5
+          },
+          "vertices": 8166,
+          "moved": 551,
+          "maxDelta": 0.0001381683420251955,
+          "rmsDelta": 0.000010803900207955139,
+          "baseBounds": {
+            "min": [-0.05975063890218735, 0.005506797228008509, -0.00773984519764781],
+            "max": [0.05927455425262451, 0.03581506386399269, 0.029674092307686806]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 0.11608327477821004
+        },
+        {
+          "name": "GEO-Eyelashes",
+          "weights": {},
+          "vertices": 2144,
+          "moved": 0,
+          "maxDelta": 0,
+          "rmsDelta": 0,
+          "baseBounds": {
+            "min": [-0.04921248182654381, -0.012248039245605469, 0.0018435046076774597],
+            "max": [0.04861133545637131, 0.008207440376281738, 0.023010671138763428]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 0
+        },
+        {
+          "name": "GEO-Teeth",
+          "weights": {},
+          "vertices": 4613,
+          "moved": 0,
+          "maxDelta": 0,
+          "rmsDelta": 0,
+          "baseBounds": {
+            "min": [-0.03144342824816704, -0.09432792663574219, -0.05629958212375641],
+            "max": [0.03340707719326019, -0.045803189277648926, 0.01910363882780075]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 0
+        },
+        {
+          "name": "Head",
+          "weights": {
+            "AU12_B": 0.5
+          },
+          "vertices": 24414,
+          "moved": 12853,
+          "maxDelta": 0.008703326087194974,
+          "rmsDelta": 0.0027846254963629405,
+          "baseBounds": {
+            "min": [-0.15567541122436523, -0.2641279697418213, -0.16595280170440674],
+            "max": [0.15673239529132843, 0.10094773769378662, 0.037801340222358704]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 2.7858862376916202
+        }
+      ],
+      "eyeNodes": [
+        {
+          "name": "FACS_EyePivot_L",
+          "parent": "Scene",
+          "position": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656],
+          "geometryCenter": null
+        },
+        {
+          "name": "GEO-Eye-L",
+          "parent": "FACS_EyePivot_L",
+          "position": [-0.028398027643561363, 0.00003266334533691406, -0.001013241708278656],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0, 0, 0],
+          "geometryCenter": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656]
+        },
+        {
+          "name": "FACS_EyePivot_R",
+          "parent": "Scene",
+          "position": [-0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [
+            -0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583
+          ],
+          "geometryCenter": null
+        },
+        {
+          "name": "GEO-Eye-R",
+          "parent": "FACS_EyePivot_R",
+          "position": [0.028384676203131676, -0.0000016689300537109375, -0.00008076056838035583],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0, 0, 0],
+          "geometryCenter": [
+            -0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583
+          ]
+        }
+      ],
+      "camera": {
+        "position": [-0.00022445241747297328, -0.00001549720764151636, 1.327382207552764],
+        "target": [0.0005284920334815979, -0.000015497207641601562, -0.06407573074102402]
+      },
+      "facialState": {
+        "mutedAUs": [],
+        "activeAUs": [
+          {
+            "code": "AU12",
+            "intensity": 0.5,
+            "laterality": null
+          }
+        ],
+        "phase": null,
+        "gaze": null,
+        "blink": null,
+        "head": null,
+        "jaw": null,
+        "lips": null
+      }
+    },
+    {
+      "name": "au12-75",
+      "input": ["75"],
+      "performanceInputs": {},
+      "readout": "AU 数值 · 驱动模型\nAU12\n0.75\n当前 AU：AU12 · 75%",
+      "auState": {
+        "AU1": {
+          "left": 0,
+          "right": 0
+        },
+        "AU2": {
+          "left": 0,
+          "right": 0
+        },
+        "AU4": {
+          "left": 0,
+          "right": 0
+        },
+        "AU5": {
+          "left": 0,
+          "right": 0
+        },
+        "AU6": {
+          "left": 0,
+          "right": 0
+        },
+        "AU7": {
+          "left": 0,
+          "right": 0
+        },
+        "AU9": {
+          "left": 0,
+          "right": 0
+        },
+        "AU10": {
+          "left": 0,
+          "right": 0
+        },
+        "AU11": {
+          "left": 0,
+          "right": 0
+        },
+        "AU12": {
+          "left": 0.75,
+          "right": 0.75
+        },
+        "AU13": {
+          "left": 0,
+          "right": 0
+        },
+        "AU14": {
+          "left": 0,
+          "right": 0
+        },
+        "AU15": {
+          "left": 0,
+          "right": 0
+        },
+        "AU16": {
+          "left": 0,
+          "right": 0
+        },
+        "AU17": {
+          "left": 0,
+          "right": 0
+        },
+        "AU18": {
+          "left": 0,
+          "right": 0
+        },
+        "AU20": {
+          "left": 0,
+          "right": 0
+        },
+        "AU21": {
+          "left": 0,
+          "right": 0
+        },
+        "AU22": {
+          "left": 0,
+          "right": 0
+        },
+        "AU23": {
+          "left": 0,
+          "right": 0
+        },
+        "AU24": {
+          "left": 0,
+          "right": 0
+        },
+        "AU25": {
+          "left": 0,
+          "right": 0
+        },
+        "AU26": {
+          "left": 0,
+          "right": 0
+        },
+        "AU27": {
+          "left": 0,
+          "right": 0
+        },
+        "AU28": {
+          "left": 0,
+          "right": 0
+        },
+        "AU31": {
+          "left": 0,
+          "right": 0
+        },
+        "AU38": {
+          "left": 0,
+          "right": 0
+        },
+        "AU39": {
+          "left": 0,
+          "right": 0
+        },
+        "AU43": {
+          "left": 0,
+          "right": 0
+        },
+        "AU45": {
+          "left": 0,
+          "right": 0
+        },
+        "AU46": {
+          "left": 0,
+          "right": 0
+        }
+      },
+      "weights": {
+        "AU12_B": 0.75
+      },
+      "meshes": [
+        {
+          "name": "GEO-Eyebrows",
+          "weights": {
+            "AU12_B": 0.75
+          },
+          "vertices": 8166,
+          "moved": 551,
+          "maxDelta": 0.00020725251303779324,
+          "rmsDelta": 0.00001620585031193271,
+          "baseBounds": {
+            "min": [-0.05975063890218735, 0.005506797228008509, -0.00773984519764781],
+            "max": [0.05927455425262451, 0.03581506386399269, 0.029674092307686806]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 0.17412491216731507
+        },
+        {
+          "name": "GEO-Eyelashes",
+          "weights": {},
+          "vertices": 2144,
+          "moved": 0,
+          "maxDelta": 0,
+          "rmsDelta": 0,
+          "baseBounds": {
+            "min": [-0.04921248182654381, -0.012248039245605469, 0.0018435046076774597],
+            "max": [0.04861133545637131, 0.008207440376281738, 0.023010671138763428]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 0
+        },
+        {
+          "name": "GEO-Teeth",
+          "weights": {},
+          "vertices": 4613,
+          "moved": 0,
+          "maxDelta": 0,
+          "rmsDelta": 0,
+          "baseBounds": {
+            "min": [-0.03144342824816704, -0.09432792663574219, -0.05629958212375641],
+            "max": [0.03340707719326019, -0.045803189277648926, 0.01910363882780075]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 0
+        },
+        {
+          "name": "Head",
+          "weights": {
+            "AU12_B": 0.75
+          },
+          "vertices": 24414,
+          "moved": 12853,
+          "maxDelta": 0.013054989130792461,
+          "rmsDelta": 0.004176938244544414,
+          "baseBounds": {
+            "min": [-0.15567541122436523, -0.2641279697418213, -0.16595280170440674],
+            "max": [0.15673239529132843, 0.10094773769378662, 0.037801340222358704]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 4.17882935653743
+        }
+      ],
+      "eyeNodes": [
+        {
+          "name": "FACS_EyePivot_L",
+          "parent": "Scene",
+          "position": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656],
+          "geometryCenter": null
+        },
+        {
+          "name": "GEO-Eye-L",
+          "parent": "FACS_EyePivot_L",
+          "position": [-0.028398027643561363, 0.00003266334533691406, -0.001013241708278656],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0, 0, 0],
+          "geometryCenter": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656]
+        },
+        {
+          "name": "FACS_EyePivot_R",
+          "parent": "Scene",
+          "position": [-0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [
+            -0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583
+          ],
+          "geometryCenter": null
+        },
+        {
+          "name": "GEO-Eye-R",
+          "parent": "FACS_EyePivot_R",
+          "position": [0.028384676203131676, -0.0000016689300537109375, -0.00008076056838035583],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0, 0, 0],
+          "geometryCenter": [
+            -0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583
+          ]
+        }
+      ],
+      "camera": {
+        "position": [-0.0002263114118817676, -0.00001549720764151636, 1.327382206545585],
+        "target": [0.0005284920334815979, -0.000015497207641601562, -0.06407573074102402]
+      },
+      "facialState": {
+        "mutedAUs": [],
+        "activeAUs": [
+          {
+            "code": "AU12",
+            "intensity": 0.5,
+            "laterality": null
+          }
+        ],
+        "phase": null,
+        "gaze": null,
+        "blink": null,
+        "head": null,
+        "jaw": null,
+        "lips": null
+      }
+    },
+    {
+      "name": "au12-100",
+      "input": ["100"],
+      "performanceInputs": {},
+      "readout": "AU 数值 · 驱动模型\nAU12\n1.00\n当前 AU：AU12 · 100%",
+      "auState": {
+        "AU1": {
+          "left": 0,
+          "right": 0
+        },
+        "AU2": {
+          "left": 0,
+          "right": 0
+        },
+        "AU4": {
+          "left": 0,
+          "right": 0
+        },
+        "AU5": {
+          "left": 0,
+          "right": 0
+        },
+        "AU6": {
+          "left": 0,
+          "right": 0
+        },
+        "AU7": {
+          "left": 0,
+          "right": 0
+        },
+        "AU9": {
+          "left": 0,
+          "right": 0
+        },
+        "AU10": {
+          "left": 0,
+          "right": 0
+        },
+        "AU11": {
+          "left": 0,
+          "right": 0
+        },
+        "AU12": {
+          "left": 1,
+          "right": 1
+        },
+        "AU13": {
+          "left": 0,
+          "right": 0
+        },
+        "AU14": {
+          "left": 0,
+          "right": 0
+        },
+        "AU15": {
+          "left": 0,
+          "right": 0
+        },
+        "AU16": {
+          "left": 0,
+          "right": 0
+        },
+        "AU17": {
+          "left": 0,
+          "right": 0
+        },
+        "AU18": {
+          "left": 0,
+          "right": 0
+        },
+        "AU20": {
+          "left": 0,
+          "right": 0
+        },
+        "AU21": {
+          "left": 0,
+          "right": 0
+        },
+        "AU22": {
+          "left": 0,
+          "right": 0
+        },
+        "AU23": {
+          "left": 0,
+          "right": 0
+        },
+        "AU24": {
+          "left": 0,
+          "right": 0
+        },
+        "AU25": {
+          "left": 0,
+          "right": 0
+        },
+        "AU26": {
+          "left": 0,
+          "right": 0
+        },
+        "AU27": {
+          "left": 0,
+          "right": 0
+        },
+        "AU28": {
+          "left": 0,
+          "right": 0
+        },
+        "AU31": {
+          "left": 0,
+          "right": 0
+        },
+        "AU38": {
+          "left": 0,
+          "right": 0
+        },
+        "AU39": {
+          "left": 0,
+          "right": 0
+        },
+        "AU43": {
+          "left": 0,
+          "right": 0
+        },
+        "AU45": {
+          "left": 0,
+          "right": 0
+        },
+        "AU46": {
+          "left": 0,
+          "right": 0
+        }
+      },
+      "weights": {
+        "AU12_B": 1
+      },
+      "meshes": [
+        {
+          "name": "GEO-Eyebrows",
+          "weights": {
+            "AU12_B": 1
+          },
+          "vertices": 8166,
+          "moved": 551,
+          "maxDelta": 0.000276336684050391,
+          "rmsDelta": 0.000021607800415910277,
+          "baseBounds": {
+            "min": [-0.05975063890218735, 0.005506797228008509, -0.00773984519764781],
+            "max": [0.05927455425262451, 0.03581506386399269, 0.029674092307686806]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 0.23216654955642008
+        },
+        {
+          "name": "GEO-Eyelashes",
+          "weights": {},
+          "vertices": 2144,
+          "moved": 0,
+          "maxDelta": 0,
+          "rmsDelta": 0,
+          "baseBounds": {
+            "min": [-0.04921248182654381, -0.012248039245605469, 0.0018435046076774597],
+            "max": [0.04861133545637131, 0.008207440376281738, 0.023010671138763428]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 0
+        },
+        {
+          "name": "GEO-Teeth",
+          "weights": {},
+          "vertices": 4613,
+          "moved": 0,
+          "maxDelta": 0,
+          "rmsDelta": 0,
+          "baseBounds": {
+            "min": [-0.03144342824816704, -0.09432792663574219, -0.05629958212375641],
+            "max": [0.03340707719326019, -0.045803189277648926, 0.01910363882780075]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 0
+        },
+        {
+          "name": "Head",
+          "weights": {
+            "AU12_B": 1
+          },
+          "vertices": 24414,
+          "moved": 12853,
+          "maxDelta": 0.01740665217438995,
+          "rmsDelta": 0.005569250992725881,
+          "baseBounds": {
+            "min": [-0.15567541122436523, -0.2641279697418213, -0.16595280170440674],
+            "max": [0.15673239529132843, 0.10094773769378662, 0.037801340222358704]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 5.5717724753832405
+        }
+      ],
+      "eyeNodes": [
+        {
+          "name": "FACS_EyePivot_L",
+          "parent": "Scene",
+          "position": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656],
+          "geometryCenter": null
+        },
+        {
+          "name": "GEO-Eye-L",
+          "parent": "FACS_EyePivot_L",
+          "position": [-0.028398027643561363, 0.00003266334533691406, -0.001013241708278656],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0, 0, 0],
+          "geometryCenter": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656]
+        },
+        {
+          "name": "FACS_EyePivot_R",
+          "parent": "Scene",
+          "position": [-0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [
+            -0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583
+          ],
+          "geometryCenter": null
+        },
+        {
+          "name": "GEO-Eye-R",
+          "parent": "FACS_EyePivot_R",
+          "position": [0.028384676203131676, -0.0000016689300537109375, -0.00008076056838035583],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0, 0, 0],
+          "geometryCenter": [
+            -0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583
+          ]
+        }
+      ],
+      "camera": {
+        "position": [-0.00021903329544283652, -0.00001549720764151636, 1.3273822104746018],
+        "target": [0.0005284920334815979, -0.000015497207641601562, -0.06407573074102402]
+      },
+      "facialState": {
+        "mutedAUs": [],
+        "activeAUs": [
+          {
+            "code": "AU12",
+            "intensity": 1,
+            "laterality": null
+          }
+        ],
+        "phase": null,
+        "gaze": null,
+        "blink": null,
+        "head": null,
+        "jaw": null,
+        "lips": null
+      }
+    },
+    {
+      "name": "au4-100",
+      "input": ["100"],
+      "performanceInputs": {},
+      "readout": "AU 数值 · 驱动模型\nAU4\n1.00\n当前 AU：AU4 · 100%",
+      "auState": {
+        "AU1": {
+          "left": 0,
+          "right": 0
+        },
+        "AU2": {
+          "left": 0,
+          "right": 0
+        },
+        "AU4": {
+          "left": 1,
+          "right": 1
+        },
+        "AU5": {
+          "left": 0,
+          "right": 0
+        },
+        "AU6": {
+          "left": 0,
+          "right": 0
+        },
+        "AU7": {
+          "left": 0,
+          "right": 0
+        },
+        "AU9": {
+          "left": 0,
+          "right": 0
+        },
+        "AU10": {
+          "left": 0,
+          "right": 0
+        },
+        "AU11": {
+          "left": 0,
+          "right": 0
+        },
+        "AU12": {
+          "left": 0,
+          "right": 0
+        },
+        "AU13": {
+          "left": 0,
+          "right": 0
+        },
+        "AU14": {
+          "left": 0,
+          "right": 0
+        },
+        "AU15": {
+          "left": 0,
+          "right": 0
+        },
+        "AU16": {
+          "left": 0,
+          "right": 0
+        },
+        "AU17": {
+          "left": 0,
+          "right": 0
+        },
+        "AU18": {
+          "left": 0,
+          "right": 0
+        },
+        "AU20": {
+          "left": 0,
+          "right": 0
+        },
+        "AU21": {
+          "left": 0,
+          "right": 0
+        },
+        "AU22": {
+          "left": 0,
+          "right": 0
+        },
+        "AU23": {
+          "left": 0,
+          "right": 0
+        },
+        "AU24": {
+          "left": 0,
+          "right": 0
+        },
+        "AU25": {
+          "left": 0,
+          "right": 0
+        },
+        "AU26": {
+          "left": 0,
+          "right": 0
+        },
+        "AU27": {
+          "left": 0,
+          "right": 0
+        },
+        "AU28": {
+          "left": 0,
+          "right": 0
+        },
+        "AU31": {
+          "left": 0,
+          "right": 0
+        },
+        "AU38": {
+          "left": 0,
+          "right": 0
+        },
+        "AU39": {
+          "left": 0,
+          "right": 0
+        },
+        "AU43": {
+          "left": 0,
+          "right": 0
+        },
+        "AU45": {
+          "left": 0,
+          "right": 0
+        },
+        "AU46": {
+          "left": 0,
+          "right": 0
+        }
+      },
+      "weights": {
+        "AU4_B": 1
+      },
+      "meshes": [
+        {
+          "name": "GEO-Eyebrows",
+          "weights": {
+            "AU4_B": 1
+          },
+          "vertices": 8166,
+          "moved": 8166,
+          "maxDelta": 0.008316495641078303,
+          "rmsDelta": 0.005961239683972974,
+          "baseBounds": {
+            "min": [-0.05975063890218735, 0.005506797228008509, -0.00773984519764781],
+            "max": [0.05927455425262451, 0.03581506386399269, 0.029674092307686806]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 6.9871725646026315
+        },
+        {
+          "name": "GEO-Eyelashes",
+          "weights": {},
+          "vertices": 2144,
+          "moved": 0,
+          "maxDelta": 0,
+          "rmsDelta": 0,
+          "baseBounds": {
+            "min": [-0.04921248182654381, -0.012248039245605469, 0.0018435046076774597],
+            "max": [0.04861133545637131, 0.008207440376281738, 0.023010671138763428]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 0
+        },
+        {
+          "name": "GEO-Teeth",
+          "weights": {},
+          "vertices": 4613,
+          "moved": 0,
+          "maxDelta": 0,
+          "rmsDelta": 0,
+          "baseBounds": {
+            "min": [-0.03144342824816704, -0.09432792663574219, -0.05629958212375641],
+            "max": [0.03340707719326019, -0.045803189277648926, 0.01910363882780075]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 0
+        },
+        {
+          "name": "Head",
+          "weights": {
+            "AU4_B": 1
+          },
+          "vertices": 24414,
+          "moved": 5642,
+          "maxDelta": 0.00833369521609058,
+          "rmsDelta": 0.0013076782041463696,
+          "baseBounds": {
+            "min": [-0.15567541122436523, -0.2641279697418213, -0.16595280170440674],
+            "max": [0.15673239529132843, 0.10094773769378662, 0.037801340222358704]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 2.6675694532210548
+        }
+      ],
+      "eyeNodes": [
+        {
+          "name": "FACS_EyePivot_L",
+          "parent": "Scene",
+          "position": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656],
+          "geometryCenter": null
+        },
+        {
+          "name": "GEO-Eye-L",
+          "parent": "FACS_EyePivot_L",
+          "position": [-0.028398027643561363, 0.00003266334533691406, -0.001013241708278656],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0, 0, 0],
+          "geometryCenter": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656]
+        },
+        {
+          "name": "FACS_EyePivot_R",
+          "parent": "Scene",
+          "position": [-0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [
+            -0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583
+          ],
+          "geometryCenter": null
+        },
+        {
+          "name": "GEO-Eye-R",
+          "parent": "FACS_EyePivot_R",
+          "position": [0.028384676203131676, -0.0000016689300537109375, -0.00008076056838035583],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0, 0, 0],
+          "geometryCenter": [
+            -0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583
+          ]
+        }
+      ],
+      "camera": {
+        "position": [0.000014114859717980583, -0.00001549720764151636, 1.3273823161947322],
+        "target": [0.0005284920334815979, -0.000015497207641601562, -0.06407573074102402]
+      },
+      "facialState": {
+        "mutedAUs": [],
+        "activeAUs": [
+          {
+            "code": "AU4",
+            "intensity": 0.5,
+            "laterality": null
+          }
+        ],
+        "phase": null,
+        "gaze": null,
+        "blink": null,
+        "head": null,
+        "jaw": null,
+        "lips": null
+      }
+    },
+    {
+      "name": "au5-100",
+      "input": ["100"],
+      "performanceInputs": {},
+      "readout": "AU 数值 · 驱动模型\nAU5\n1.00\n当前 AU：AU5 · 100%",
+      "auState": {
+        "AU1": {
+          "left": 0,
+          "right": 0
+        },
+        "AU2": {
+          "left": 0,
+          "right": 0
+        },
+        "AU4": {
+          "left": 0,
+          "right": 0
+        },
+        "AU5": {
+          "left": 1,
+          "right": 1
+        },
+        "AU6": {
+          "left": 0,
+          "right": 0
+        },
+        "AU7": {
+          "left": 0,
+          "right": 0
+        },
+        "AU9": {
+          "left": 0,
+          "right": 0
+        },
+        "AU10": {
+          "left": 0,
+          "right": 0
+        },
+        "AU11": {
+          "left": 0,
+          "right": 0
+        },
+        "AU12": {
+          "left": 0,
+          "right": 0
+        },
+        "AU13": {
+          "left": 0,
+          "right": 0
+        },
+        "AU14": {
+          "left": 0,
+          "right": 0
+        },
+        "AU15": {
+          "left": 0,
+          "right": 0
+        },
+        "AU16": {
+          "left": 0,
+          "right": 0
+        },
+        "AU17": {
+          "left": 0,
+          "right": 0
+        },
+        "AU18": {
+          "left": 0,
+          "right": 0
+        },
+        "AU20": {
+          "left": 0,
+          "right": 0
+        },
+        "AU21": {
+          "left": 0,
+          "right": 0
+        },
+        "AU22": {
+          "left": 0,
+          "right": 0
+        },
+        "AU23": {
+          "left": 0,
+          "right": 0
+        },
+        "AU24": {
+          "left": 0,
+          "right": 0
+        },
+        "AU25": {
+          "left": 0,
+          "right": 0
+        },
+        "AU26": {
+          "left": 0,
+          "right": 0
+        },
+        "AU27": {
+          "left": 0,
+          "right": 0
+        },
+        "AU28": {
+          "left": 0,
+          "right": 0
+        },
+        "AU31": {
+          "left": 0,
+          "right": 0
+        },
+        "AU38": {
+          "left": 0,
+          "right": 0
+        },
+        "AU39": {
+          "left": 0,
+          "right": 0
+        },
+        "AU43": {
+          "left": 0,
+          "right": 0
+        },
+        "AU45": {
+          "left": 0,
+          "right": 0
+        },
+        "AU46": {
+          "left": 0,
+          "right": 0
+        }
+      },
+      "weights": {
+        "AU5_B": 1
+      },
+      "meshes": [
+        {
+          "name": "GEO-Eyebrows",
+          "weights": {
+            "AU5_B": 1
+          },
+          "vertices": 8166,
+          "moved": 1722,
+          "maxDelta": 0.00028771789529724226,
+          "rmsDelta": 0.000046138064709406884,
+          "baseBounds": {
+            "min": [-0.05975063890218735, 0.005506797228008509, -0.00773984519764781],
+            "max": [0.05927455425262451, 0.03581506386399269, 0.029674092307686806]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 0.2417285682729519
+        },
+        {
+          "name": "GEO-Eyelashes",
+          "weights": {
+            "AU5_B": 1
+          },
+          "vertices": 2144,
+          "moved": 1904,
+          "maxDelta": 0.007003391953126092,
+          "rmsDelta": 0.0036146756256488803,
+          "baseBounds": {
+            "min": [-0.04921248182654381, -0.012248039245605469, 0.0018435046076774597],
+            "max": [0.04861133545637131, 0.008207440376281738, 0.023010671138763428]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 7.159188986534501
+        },
+        {
+          "name": "GEO-Teeth",
+          "weights": {},
+          "vertices": 4613,
+          "moved": 0,
+          "maxDelta": 0,
+          "rmsDelta": 0,
+          "baseBounds": {
+            "min": [-0.03144342824816704, -0.09432792663574219, -0.05629958212375641],
+            "max": [0.03340707719326019, -0.045803189277648926, 0.01910363882780075]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 0
+        },
+        {
+          "name": "Head",
+          "weights": {
+            "AU5_B": 1
+          },
+          "vertices": 24414,
+          "moved": 3360,
+          "maxDelta": 0.004584797319664432,
+          "rmsDelta": 0.00049354262974875,
+          "baseBounds": {
+            "min": [-0.15567541122436523, -0.2641279697418213, -0.16595280170440674],
+            "max": [0.15673239529132843, 0.10094773769378662, 0.037801340222358704]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 1.4675681029866061
+        }
+      ],
+      "eyeNodes": [
+        {
+          "name": "FACS_EyePivot_L",
+          "parent": "Scene",
+          "position": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656],
+          "geometryCenter": null
+        },
+        {
+          "name": "GEO-Eye-L",
+          "parent": "FACS_EyePivot_L",
+          "position": [-0.028398027643561363, 0.00003266334533691406, -0.001013241708278656],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0, 0, 0],
+          "geometryCenter": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656]
+        },
+        {
+          "name": "FACS_EyePivot_R",
+          "parent": "Scene",
+          "position": [-0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [
+            -0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583
+          ],
+          "geometryCenter": null
+        },
+        {
+          "name": "GEO-Eye-R",
+          "parent": "FACS_EyePivot_R",
+          "position": [0.028384676203131676, -0.0000016689300537109375, -0.00008076056838035583],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0, 0, 0],
+          "geometryCenter": [
+            -0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583
+          ]
+        }
+      ],
+      "camera": {
+        "position": [0.000014525623422631377, -0.00001549720764151636, 1.3273823163465177],
+        "target": [0.0005284920334815979, -0.000015497207641601562, -0.06407573074102402]
+      },
+      "facialState": {
+        "mutedAUs": [],
+        "activeAUs": [
+          {
+            "code": "AU5",
+            "intensity": 1,
+            "laterality": null
+          }
+        ],
+        "phase": null,
+        "gaze": null,
+        "blink": null,
+        "head": null,
+        "jaw": null,
+        "lips": null
+      }
+    },
+    {
+      "name": "au26-100",
+      "input": ["100"],
+      "performanceInputs": {},
+      "readout": "AU 数值 · 驱动模型\nAU26\n1.00\n当前 AU：AU26 · 100%",
+      "auState": {
+        "AU1": {
+          "left": 0,
+          "right": 0
+        },
+        "AU2": {
+          "left": 0,
+          "right": 0
+        },
+        "AU4": {
+          "left": 0,
+          "right": 0
+        },
+        "AU5": {
+          "left": 0,
+          "right": 0
+        },
+        "AU6": {
+          "left": 0,
+          "right": 0
+        },
+        "AU7": {
+          "left": 0,
+          "right": 0
+        },
+        "AU9": {
+          "left": 0,
+          "right": 0
+        },
+        "AU10": {
+          "left": 0,
+          "right": 0
+        },
+        "AU11": {
+          "left": 0,
+          "right": 0
+        },
+        "AU12": {
+          "left": 0,
+          "right": 0
+        },
+        "AU13": {
+          "left": 0,
+          "right": 0
+        },
+        "AU14": {
+          "left": 0,
+          "right": 0
+        },
+        "AU15": {
+          "left": 0,
+          "right": 0
+        },
+        "AU16": {
+          "left": 0,
+          "right": 0
+        },
+        "AU17": {
+          "left": 0,
+          "right": 0
+        },
+        "AU18": {
+          "left": 0,
+          "right": 0
+        },
+        "AU20": {
+          "left": 0,
+          "right": 0
+        },
+        "AU21": {
+          "left": 0,
+          "right": 0
+        },
+        "AU22": {
+          "left": 0,
+          "right": 0
+        },
+        "AU23": {
+          "left": 0,
+          "right": 0
+        },
+        "AU24": {
+          "left": 0,
+          "right": 0
+        },
+        "AU25": {
+          "left": 0,
+          "right": 0
+        },
+        "AU26": {
+          "left": 1,
+          "right": 1
+        },
+        "AU27": {
+          "left": 0,
+          "right": 0
+        },
+        "AU28": {
+          "left": 0,
+          "right": 0
+        },
+        "AU31": {
+          "left": 0,
+          "right": 0
+        },
+        "AU38": {
+          "left": 0,
+          "right": 0
+        },
+        "AU39": {
+          "left": 0,
+          "right": 0
+        },
+        "AU43": {
+          "left": 0,
+          "right": 0
+        },
+        "AU45": {
+          "left": 0,
+          "right": 0
+        },
+        "AU46": {
+          "left": 0,
+          "right": 0
+        }
+      },
+      "weights": {
+        "AU26_B": 1
+      },
+      "meshes": [
+        {
+          "name": "GEO-Eyebrows",
+          "weights": {
+            "AU26_B": 1
+          },
+          "vertices": 8166,
+          "moved": 2072,
+          "maxDelta": 0.0003473436284179004,
+          "rmsDelta": 0.00006714161507988003,
+          "baseBounds": {
+            "min": [-0.05975063890218735, 0.005506797228008509, -0.00773984519764781],
+            "max": [0.05927455425262451, 0.03581506386399269, 0.029674092307686806]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 0.29182362087505526
+        },
+        {
+          "name": "GEO-Eyelashes",
+          "weights": {},
+          "vertices": 2144,
+          "moved": 0,
+          "maxDelta": 0,
+          "rmsDelta": 0,
+          "baseBounds": {
+            "min": [-0.04921248182654381, -0.012248039245605469, 0.0018435046076774597],
+            "max": [0.04861133545637131, 0.008207440376281738, 0.023010671138763428]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 0
+        },
+        {
+          "name": "GEO-Teeth",
+          "weights": {
+            "AU26_B": 1
+          },
+          "vertices": 4613,
+          "moved": 2633,
+          "maxDelta": 0.017875884245312938,
+          "rmsDelta": 0.0102622994762007,
+          "baseBounds": {
+            "min": [-0.03144342824816704, -0.09432792663574219, -0.05629958212375641],
+            "max": [0.03340707719326019, -0.045803189277648926, 0.01910363882780075]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 27.564757010966368
+        },
+        {
+          "name": "Head",
+          "weights": {
+            "AU26_B": 1
+          },
+          "vertices": 24414,
+          "moved": 18231,
+          "maxDelta": 0.01778192274734024,
+          "rmsDelta": 0.005119078230339178,
+          "baseBounds": {
+            "min": [-0.15567541122436523, -0.2641279697418213, -0.16595280170440674],
+            "max": [0.15673239529132843, 0.10094773769378662, 0.037801340222358704]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 5.691894497024028
+        }
+      ],
+      "eyeNodes": [
+        {
+          "name": "FACS_EyePivot_L",
+          "parent": "Scene",
+          "position": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656],
+          "geometryCenter": null
+        },
+        {
+          "name": "GEO-Eye-L",
+          "parent": "FACS_EyePivot_L",
+          "position": [-0.028398027643561363, 0.00003266334533691406, -0.001013241708278656],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0, 0, 0],
+          "geometryCenter": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656]
+        },
+        {
+          "name": "FACS_EyePivot_R",
+          "parent": "Scene",
+          "position": [-0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [
+            -0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583
+          ],
+          "geometryCenter": null
+        },
+        {
+          "name": "GEO-Eye-R",
+          "parent": "FACS_EyePivot_R",
+          "position": [0.028384676203131676, -0.0000016689300537109375, -0.00008076056838035583],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0, 0, 0],
+          "geometryCenter": [
+            -0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583
+          ]
+        }
+      ],
+      "camera": {
+        "position": [0.000015390154063517477, -0.00001549720764151636, 1.327382316665583],
+        "target": [0.0005284920334815979, -0.000015497207641601562, -0.06407573074102402]
+      },
+      "facialState": {
+        "mutedAUs": [],
+        "activeAUs": [
+          {
+            "code": "AU26",
+            "intensity": 1,
+            "laterality": null
+          }
+        ],
+        "phase": null,
+        "gaze": null,
+        "blink": null,
+        "head": null,
+        "jaw": null,
+        "lips": null
+      }
+    },
+    {
+      "name": "au43-100",
+      "input": ["100"],
+      "performanceInputs": {},
+      "readout": "AU 数值 · 驱动模型\nAU43\n1.00\n当前 AU：AU43 · 100%",
+      "auState": {
+        "AU1": {
+          "left": 0,
+          "right": 0
+        },
+        "AU2": {
+          "left": 0,
+          "right": 0
+        },
+        "AU4": {
+          "left": 0,
+          "right": 0
+        },
+        "AU5": {
+          "left": 0,
+          "right": 0
+        },
+        "AU6": {
+          "left": 0,
+          "right": 0
+        },
+        "AU7": {
+          "left": 0,
+          "right": 0
+        },
+        "AU9": {
+          "left": 0,
+          "right": 0
+        },
+        "AU10": {
+          "left": 0,
+          "right": 0
+        },
+        "AU11": {
+          "left": 0,
+          "right": 0
+        },
+        "AU12": {
+          "left": 0,
+          "right": 0
+        },
+        "AU13": {
+          "left": 0,
+          "right": 0
+        },
+        "AU14": {
+          "left": 0,
+          "right": 0
+        },
+        "AU15": {
+          "left": 0,
+          "right": 0
+        },
+        "AU16": {
+          "left": 0,
+          "right": 0
+        },
+        "AU17": {
+          "left": 0,
+          "right": 0
+        },
+        "AU18": {
+          "left": 0,
+          "right": 0
+        },
+        "AU20": {
+          "left": 0,
+          "right": 0
+        },
+        "AU21": {
+          "left": 0,
+          "right": 0
+        },
+        "AU22": {
+          "left": 0,
+          "right": 0
+        },
+        "AU23": {
+          "left": 0,
+          "right": 0
+        },
+        "AU24": {
+          "left": 0,
+          "right": 0
+        },
+        "AU25": {
+          "left": 0,
+          "right": 0
+        },
+        "AU26": {
+          "left": 0,
+          "right": 0
+        },
+        "AU27": {
+          "left": 0,
+          "right": 0
+        },
+        "AU28": {
+          "left": 0,
+          "right": 0
+        },
+        "AU31": {
+          "left": 0,
+          "right": 0
+        },
+        "AU38": {
+          "left": 0,
+          "right": 0
+        },
+        "AU39": {
+          "left": 0,
+          "right": 0
+        },
+        "AU43": {
+          "left": 1,
+          "right": 1
+        },
+        "AU45": {
+          "left": 0,
+          "right": 0
+        },
+        "AU46": {
+          "left": 0,
+          "right": 0
+        }
+      },
+      "weights": {
+        "EyeClose_L": 1,
+        "EyeClose_R": 1
+      },
+      "meshes": [
+        {
+          "name": "GEO-Eyebrows",
+          "weights": {
+            "EyeClose_L": 1,
+            "EyeClose_R": 1
+          },
+          "vertices": 8166,
+          "moved": 7567,
+          "maxDelta": 0.0008294676626093594,
+          "rmsDelta": 0.0002494415077323794,
+          "baseBounds": {
+            "min": [-0.05975063890218735, 0.005506797228008509, -0.00773984519764781],
+            "max": [0.05927455425262451, 0.03581506386399269, 0.029674092307686806]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 0.6968841138787317
+        },
+        {
+          "name": "GEO-Eyelashes",
+          "weights": {
+            "EyeClose_L": 1,
+            "EyeClose_R": 1
+          },
+          "vertices": 2144,
+          "moved": 2144,
+          "maxDelta": 0.015111424981325249,
+          "rmsDelta": 0.00795564061683617,
+          "baseBounds": {
+            "min": [-0.04921248182654381, -0.012248039245605469, 0.0018435046076774597],
+            "max": [0.04861133545637131, 0.008207440376281738, 0.023010671138763428]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 15.44759282662388
+        },
+        {
+          "name": "GEO-Teeth",
+          "weights": {},
+          "vertices": 4613,
+          "moved": 0,
+          "maxDelta": 0,
+          "rmsDelta": 0,
+          "baseBounds": {
+            "min": [-0.03144342824816704, -0.09432792663574219, -0.05629958212375641],
+            "max": [0.03340707719326019, -0.045803189277648926, 0.01910363882780075]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 0
+        },
+        {
+          "name": "Head",
+          "weights": {
+            "EyeClose_L": 1,
+            "EyeClose_R": 1
+          },
+          "vertices": 24414,
+          "moved": 5897,
+          "maxDelta": 0.01017762777357162,
+          "rmsDelta": 0.0013039257329529109,
+          "baseBounds": {
+            "min": [-0.15567541122436523, -0.2641279697418213, -0.16595280170440674],
+            "max": [0.15673239529132843, 0.10094773769378662, 0.037801340222358704]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 3.2578020015195595
+        }
+      ],
+      "eyeNodes": [
+        {
+          "name": "FACS_EyePivot_L",
+          "parent": "Scene",
+          "position": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656],
+          "geometryCenter": null
+        },
+        {
+          "name": "GEO-Eye-L",
+          "parent": "FACS_EyePivot_L",
+          "position": [-0.028398027643561363, 0.00003266334533691406, -0.001013241708278656],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0, 0, 0],
+          "geometryCenter": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656]
+        },
+        {
+          "name": "FACS_EyePivot_R",
+          "parent": "Scene",
+          "position": [-0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [
+            -0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583
+          ],
+          "geometryCenter": null
+        },
+        {
+          "name": "GEO-Eye-R",
+          "parent": "FACS_EyePivot_R",
+          "position": [0.028384676203131676, -0.0000016689300537109375, -0.00008076056838035583],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0, 0, 0],
+          "geometryCenter": [
+            -0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583
+          ]
+        }
+      ],
+      "camera": {
+        "position": [0.000014125815654200354, -0.00001549720764151636, 1.327382316198782],
+        "target": [0.0005284920334815979, -0.000015497207641601562, -0.06407573074102402]
+      },
+      "facialState": {
+        "mutedAUs": [],
+        "activeAUs": [
+          {
+            "code": "AU43",
+            "intensity": 1,
+            "laterality": null
+          }
+        ],
+        "phase": null,
+        "gaze": null,
+        "blink": null,
+        "head": null,
+        "jaw": null,
+        "lips": null
+      }
+    },
+    {
+      "name": "au6-au12-au26-100",
+      "input": ["100"],
+      "performanceInputs": {},
+      "readout": "AU 数值 · 驱动模型\nAU6\n1.00\nAU12\n1.00\nAU26\n1.00\n当前 AU：AU26 · 100%",
+      "auState": {
+        "AU1": {
+          "left": 0,
+          "right": 0
+        },
+        "AU2": {
+          "left": 0,
+          "right": 0
+        },
+        "AU4": {
+          "left": 0,
+          "right": 0
+        },
+        "AU5": {
+          "left": 0,
+          "right": 0
+        },
+        "AU6": {
+          "left": 1,
+          "right": 1
+        },
+        "AU7": {
+          "left": 0,
+          "right": 0
+        },
+        "AU9": {
+          "left": 0,
+          "right": 0
+        },
+        "AU10": {
+          "left": 0,
+          "right": 0
+        },
+        "AU11": {
+          "left": 0,
+          "right": 0
+        },
+        "AU12": {
+          "left": 1,
+          "right": 1
+        },
+        "AU13": {
+          "left": 0,
+          "right": 0
+        },
+        "AU14": {
+          "left": 0,
+          "right": 0
+        },
+        "AU15": {
+          "left": 0,
+          "right": 0
+        },
+        "AU16": {
+          "left": 0,
+          "right": 0
+        },
+        "AU17": {
+          "left": 0,
+          "right": 0
+        },
+        "AU18": {
+          "left": 0,
+          "right": 0
+        },
+        "AU20": {
+          "left": 0,
+          "right": 0
+        },
+        "AU21": {
+          "left": 0,
+          "right": 0
+        },
+        "AU22": {
+          "left": 0,
+          "right": 0
+        },
+        "AU23": {
+          "left": 0,
+          "right": 0
+        },
+        "AU24": {
+          "left": 0,
+          "right": 0
+        },
+        "AU25": {
+          "left": 0,
+          "right": 0
+        },
+        "AU26": {
+          "left": 1,
+          "right": 1
+        },
+        "AU27": {
+          "left": 0,
+          "right": 0
+        },
+        "AU28": {
+          "left": 0,
+          "right": 0
+        },
+        "AU31": {
+          "left": 0,
+          "right": 0
+        },
+        "AU38": {
+          "left": 0,
+          "right": 0
+        },
+        "AU39": {
+          "left": 0,
+          "right": 0
+        },
+        "AU43": {
+          "left": 0,
+          "right": 0
+        },
+        "AU45": {
+          "left": 0,
+          "right": 0
+        },
+        "AU46": {
+          "left": 0,
+          "right": 0
+        }
+      },
+      "weights": {
+        "AU6_B": 1,
+        "AU12_B": 1,
+        "AU26_B": 1
+      },
+      "meshes": [
+        {
+          "name": "GEO-Eyebrows",
+          "weights": {
+            "AU6_B": 1,
+            "AU12_B": 1,
+            "AU26_B": 1
+          },
+          "vertices": 8166,
+          "moved": 7956,
+          "maxDelta": 0.0035177195238168687,
+          "rmsDelta": 0.0016760391691433975,
+          "baseBounds": {
+            "min": [-0.05975063890218735, 0.005506797228008509, -0.00773984519764781],
+            "max": [0.05927455425262451, 0.03581506386399269, 0.029674092307686806]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 2.9554411386180193
+        },
+        {
+          "name": "GEO-Eyelashes",
+          "weights": {
+            "AU6_B": 1
+          },
+          "vertices": 2144,
+          "moved": 2144,
+          "maxDelta": 0.004231335349892108,
+          "rmsDelta": 0.0021372741473292237,
+          "baseBounds": {
+            "min": [-0.04921248182654381, -0.012248039245605469, 0.0018435046076774597],
+            "max": [0.04861133545637131, 0.008207440376281738, 0.023010671138763428]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 4.325465379923492
+        },
+        {
+          "name": "GEO-Teeth",
+          "weights": {
+            "AU26_B": 1
+          },
+          "vertices": 4613,
+          "moved": 2633,
+          "maxDelta": 0.017875884245312938,
+          "rmsDelta": 0.0102622994762007,
+          "baseBounds": {
+            "min": [-0.03144342824816704, -0.09432792663574219, -0.05629958212375641],
+            "max": [0.03340707719326019, -0.045803189277648926, 0.01910363882780075]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 27.564757010966368
+        },
+        {
+          "name": "Head",
+          "weights": {
+            "AU6_B": 1,
+            "AU12_B": 1,
+            "AU26_B": 1
+          },
+          "vertices": 24414,
+          "moved": 21882,
+          "maxDelta": 0.017112599369484595,
+          "rmsDelta": 0.00672566965364391,
+          "baseBounds": {
+            "min": [-0.15567541122436523, -0.2641279697418213, -0.16595280170440674],
+            "max": [0.15673239529132843, 0.10094773769378662, 0.037801340222358704]
+          },
+          "maxDeltaAsBaseMeshWidthPercent": 5.477647809234547
+        }
+      ],
+      "eyeNodes": [
+        {
+          "name": "FACS_EyePivot_L",
+          "parent": "Scene",
+          "position": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656],
+          "geometryCenter": null
+        },
+        {
+          "name": "GEO-Eye-L",
+          "parent": "FACS_EyePivot_L",
+          "position": [-0.028398027643561363, 0.00003266334533691406, -0.001013241708278656],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0, 0, 0],
+          "geometryCenter": [0.028398027643561363, -0.00003266334533691406, 0.001013241708278656]
+        },
+        {
+          "name": "FACS_EyePivot_R",
+          "parent": "Scene",
+          "position": [-0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [
+            -0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583
+          ],
+          "geometryCenter": null
+        },
+        {
+          "name": "GEO-Eye-R",
+          "parent": "FACS_EyePivot_R",
+          "position": [0.028384676203131676, -0.0000016689300537109375, -0.00008076056838035583],
+          "quaternion": [0, 0, 0, 1],
+          "worldPosition": [0, 0, 0],
+          "geometryCenter": [
+            -0.028384676203131676, 0.0000016689300537109375, 0.00008076056838035583
+          ]
+        }
+      ],
+      "camera": {
+        "position": [0.00025832654437404787, -0.00001549720764151636, 1.327382385041393],
+        "target": [0.0005284920334815979, -0.000015497207641601562, -0.06407573074102402]
+      },
+      "facialState": {
+        "mutedAUs": [],
+        "activeAUs": [
+          {
+            "code": "AU6",
+            "intensity": 1,
+            "laterality": null
+          },
+          {
+            "code": "AU12",
+            "intensity": 1,
+            "laterality": null
+          },
+          {
+            "code": "AU26",
+            "intensity": 0.5,
+            "laterality": null
+          }
+        ],
+        "phase": null,
+        "gaze": null,
+        "blink": null,
+        "head": null,
+        "jaw": null,
+        "lips": null
+      }
+    }
+  ],
+  "inspector": {
+    "available": true,
+    "capabilities": {
+      "loaded": true,
+      "shapeKeyCount": 132,
+      "gazeAvailable": true,
+      "aus": [
+        {
+          "id": "AU1",
+          "name": "Inner Brow Raiser",
+          "description": "Raises the inner portion of the eyebrows.",
+          "facialRegion": "BROW",
+          "sideSupport": "UNILATERAL_OR_BILATERAL",
+          "shapeKeyNames": ["AU1_L", "AU1_R", "AU1_B"],
+          "eyeClosureMappings": []
+        },
+        {
+          "id": "AU2",
+          "name": "Outer Brow Raiser",
+          "description": "Raises the outer portion of the eyebrows.",
+          "facialRegion": "BROW",
+          "sideSupport": "UNILATERAL_OR_BILATERAL",
+          "shapeKeyNames": ["AU2_L", "AU2_R", "AU2_B"],
+          "eyeClosureMappings": []
+        },
+        {
+          "id": "AU4",
+          "name": "Brow Lowerer",
+          "description": "Lowers and draws the eyebrows together.",
+          "facialRegion": "BROW",
+          "sideSupport": "UNILATERAL_OR_BILATERAL",
+          "shapeKeyNames": ["AU4_L", "AU4_R", "AU4_B"],
+          "eyeClosureMappings": []
+        },
+        {
+          "id": "AU5",
+          "name": "Upper Lid Raiser",
+          "description": "Raises the upper eyelid and widens the eye aperture.",
+          "facialRegion": "EYE",
+          "sideSupport": "UNILATERAL_OR_BILATERAL",
+          "shapeKeyNames": ["AU5_L", "AU5_R", "AU5_B"],
+          "eyeClosureMappings": []
+        },
+        {
+          "id": "AU6",
+          "name": "Cheek Raiser and Lid Compressor",
+          "description": "Raises the cheek and changes the lower eyelid.",
+          "facialRegion": "MULTI_REGION",
+          "sideSupport": "UNILATERAL_OR_BILATERAL",
+          "shapeKeyNames": ["AU6_L", "AU6_R", "AU6_B"],
+          "eyeClosureMappings": []
+        },
+        {
+          "id": "AU7",
+          "name": "Lid Tightener",
+          "description": "Tightens the eyelids and narrows the eye aperture.",
+          "facialRegion": "EYE",
+          "sideSupport": "UNILATERAL_OR_BILATERAL",
+          "shapeKeyNames": ["AU7_L", "AU7_R", "AU7_B"],
+          "eyeClosureMappings": []
+        },
+        {
+          "id": "AU9",
+          "name": "Nose Wrinkler",
+          "description": "Raises and wrinkles skin along the sides of the nose.",
+          "facialRegion": "NOSE",
+          "sideSupport": "UNILATERAL_OR_BILATERAL",
+          "shapeKeyNames": ["AU9_L", "AU9_R", "AU9_B"],
+          "eyeClosureMappings": []
+        },
+        {
+          "id": "AU10",
+          "name": "Upper Lip Raiser",
+          "description": "Raises the upper lip.",
+          "facialRegion": "MOUTH",
+          "sideSupport": "UNILATERAL_OR_BILATERAL",
+          "shapeKeyNames": ["AU10_L", "AU10_R", "AU10_B"],
+          "eyeClosureMappings": []
+        },
+        {
+          "id": "AU11",
+          "name": "Nasolabial Furrow Deepener",
+          "description": "Deepens the nasolabial furrow.",
+          "facialRegion": "CHEEK",
+          "sideSupport": "UNILATERAL_OR_BILATERAL",
+          "shapeKeyNames": ["AU11_L", "AU11_R", "AU11_B"],
+          "eyeClosureMappings": []
+        },
+        {
+          "id": "AU12",
+          "name": "Lip Corner Puller",
+          "description": "Pulls the lip corners upward and outward.",
+          "facialRegion": "MOUTH",
+          "sideSupport": "UNILATERAL_OR_BILATERAL",
+          "shapeKeyNames": ["AU12_L", "AU12_R", "AU12_B"],
+          "eyeClosureMappings": []
+        },
+        {
+          "id": "AU13",
+          "name": "Sharp Lip Puller",
+          "description": "Raises the lip corners at a sharper angle than AU12 while the red lip margins remain lower.",
+          "facialRegion": "MOUTH",
+          "sideSupport": "UNILATERAL_OR_BILATERAL",
+          "shapeKeyNames": ["AU13_L", "AU13_R", "AU13_B"],
+          "eyeClosureMappings": []
+        },
+        {
+          "id": "AU14",
+          "name": "Dimpler",
+          "description": "Draws cheek tissue inward to form a dimple.",
+          "facialRegion": "CHEEK",
+          "sideSupport": "UNILATERAL_OR_BILATERAL",
+          "shapeKeyNames": ["AU14_L", "AU14_R", "AU14_B"],
+          "eyeClosureMappings": []
+        },
+        {
+          "id": "AU15",
+          "name": "Lip Corner Depressor",
+          "description": "Pulls the lip corners downward.",
+          "facialRegion": "MOUTH",
+          "sideSupport": "UNILATERAL_OR_BILATERAL",
+          "shapeKeyNames": ["AU15_L", "AU15_R", "AU15_B"],
+          "eyeClosureMappings": []
+        },
+        {
+          "id": "AU16",
+          "name": "Lower Lip Depressor",
+          "description": "Lowers the lower lip.",
+          "facialRegion": "MOUTH",
+          "sideSupport": "UNILATERAL_OR_BILATERAL",
+          "shapeKeyNames": ["AU16_L", "AU16_R", "AU16_B"],
+          "eyeClosureMappings": []
+        },
+        {
+          "id": "AU17",
+          "name": "Chin Raiser",
+          "description": "Raises the chin boss and pushes the lower lip upward.",
+          "facialRegion": "CHIN",
+          "sideSupport": "UNILATERAL_OR_BILATERAL",
+          "shapeKeyNames": ["AU17_L", "AU17_R", "AU17_B"],
+          "eyeClosureMappings": []
+        },
+        {
+          "id": "AU18",
+          "name": "Lip Pucker",
+          "description": "Puckers and projects the lips.",
+          "facialRegion": "MOUTH",
+          "sideSupport": "UNILATERAL_OR_BILATERAL",
+          "shapeKeyNames": ["AU18_L", "AU18_R", "AU18_B"],
+          "eyeClosureMappings": []
+        },
+        {
+          "id": "AU20",
+          "name": "Lip Stretcher",
+          "description": "Stretches the lips horizontally.",
+          "facialRegion": "MOUTH",
+          "sideSupport": "UNILATERAL_OR_BILATERAL",
+          "shapeKeyNames": ["AU20_L", "AU20_R", "AU20_B"],
+          "eyeClosureMappings": []
+        },
+        {
+          "id": "AU21",
+          "name": "Neck Tightener",
+          "description": "Tightens the visible neck area.",
+          "facialRegion": "NECK",
+          "sideSupport": "UNILATERAL_OR_BILATERAL",
+          "shapeKeyNames": ["AU21_L", "AU21_R", "AU21_B"],
+          "eyeClosureMappings": []
+        },
+        {
+          "id": "AU22",
+          "name": "Lip Funneler",
+          "description": "Funnels the lips into a protruded shape.",
+          "facialRegion": "MOUTH",
+          "sideSupport": "UNILATERAL_OR_BILATERAL",
+          "shapeKeyNames": ["AU22_L", "AU22_R", "AU22_B"],
+          "eyeClosureMappings": []
+        },
+        {
+          "id": "AU23",
+          "name": "Lip Tightener",
+          "description": "Tightens and narrows the lips.",
+          "facialRegion": "MOUTH",
+          "sideSupport": "UNILATERAL_OR_BILATERAL",
+          "shapeKeyNames": ["AU23_L", "AU23_R", "AU23_B"],
+          "eyeClosureMappings": []
+        },
+        {
+          "id": "AU24",
+          "name": "Lip Presser",
+          "description": "Presses the lips together.",
+          "facialRegion": "MOUTH",
+          "sideSupport": "UNILATERAL_OR_BILATERAL",
+          "shapeKeyNames": ["AU24_L", "AU24_R", "AU24_B"],
+          "eyeClosureMappings": []
+        },
+        {
+          "id": "AU25",
+          "name": "Lips Part",
+          "description": "Parts the lips.",
+          "facialRegion": "MOUTH",
+          "sideSupport": "UNILATERAL_OR_BILATERAL",
+          "shapeKeyNames": ["AU25_L", "AU25_R", "AU25_B"],
+          "eyeClosureMappings": []
+        },
+        {
+          "id": "AU26",
+          "name": "Jaw Drop",
+          "description": "Lowers the jaw by relaxation.",
+          "facialRegion": "JAW",
+          "sideSupport": "UNILATERAL_OR_BILATERAL",
+          "shapeKeyNames": ["AU26_L", "AU26_R", "AU26_B"],
+          "eyeClosureMappings": []
+        },
+        {
+          "id": "AU27",
+          "name": "Mouth Stretch",
+          "description": "Pulls the jaw down to stretch the mouth open.",
+          "facialRegion": "JAW",
+          "sideSupport": "UNILATERAL_OR_BILATERAL",
+          "shapeKeyNames": ["AU27_L", "AU27_R", "AU27_B"],
+          "eyeClosureMappings": []
+        },
+        {
+          "id": "AU28",
+          "name": "Lips Suck",
+          "description": "Draws the lips inward.",
+          "facialRegion": "MOUTH",
+          "sideSupport": "UNILATERAL_OR_BILATERAL",
+          "shapeKeyNames": ["AU28_L", "AU28_R", "AU28_B"],
+          "eyeClosureMappings": []
+        },
+        {
+          "id": "AU31",
+          "name": "Jaw Clencher",
+          "description": "Clenches the jaw.",
+          "facialRegion": "JAW",
+          "sideSupport": "UNILATERAL_OR_BILATERAL",
+          "shapeKeyNames": ["AU31_L", "AU31_R", "AU31_B"],
+          "eyeClosureMappings": []
+        },
+        {
+          "id": "AU38",
+          "name": "Nostril Dilator",
+          "description": "Widens the nostrils.",
+          "facialRegion": "NOSE",
+          "sideSupport": "UNILATERAL_OR_BILATERAL",
+          "shapeKeyNames": ["AU38_L", "AU38_R", "AU38_B"],
+          "eyeClosureMappings": []
+        },
+        {
+          "id": "AU39",
+          "name": "Nostril Compressor",
+          "description": "Narrows the nostrils.",
+          "facialRegion": "NOSE",
+          "sideSupport": "UNILATERAL_OR_BILATERAL",
+          "shapeKeyNames": ["AU39_L", "AU39_R", "AU39_B"],
+          "eyeClosureMappings": []
+        },
+        {
+          "id": "AU43",
+          "name": "Eye Closure - Optional",
+          "description": "Scores degree of upper eyelid lowering and eye closure.",
+          "facialRegion": "EYE",
+          "sideSupport": "UNILATERAL_OR_BILATERAL",
+          "shapeKeyNames": [],
+          "eyeClosureMappings": [
+            {
+              "canonicalId": "AU43",
+              "officialCode": "AU43",
+              "side": "LEFT",
+              "coreMorphId": "CORE_EYE_CLOSE_LEFT",
+              "behaviorType": "SUSTAINED_CLOSURE",
+              "durationSemantics": "PARTIAL_OR_FULL_CLOSURE_OVER_0_5_SECONDS",
+              "speedSemantics": "RELAXED_UPPER_LID_LOWERING",
+              "holdSemantics": "SUSTAIN_CLOSURE_FOR_SCORABLE_INTERVAL",
+              "releaseSemantics": "REOPEN_WHEN_SUSTAINED_ACTION_ENDS",
+              "sourcePage": {
+                "pdfPage": 48,
+                "printedPage": 36
+              }
+            },
+            {
+              "canonicalId": "AU43",
+              "officialCode": "AU43",
+              "side": "RIGHT",
+              "coreMorphId": "CORE_EYE_CLOSE_RIGHT",
+              "behaviorType": "SUSTAINED_CLOSURE",
+              "durationSemantics": "PARTIAL_OR_FULL_CLOSURE_OVER_0_5_SECONDS",
+              "speedSemantics": "RELAXED_UPPER_LID_LOWERING",
+              "holdSemantics": "SUSTAIN_CLOSURE_FOR_SCORABLE_INTERVAL",
+              "releaseSemantics": "REOPEN_WHEN_SUSTAINED_ACTION_ENDS",
+              "sourcePage": {
+                "pdfPage": 48,
+                "printedPage": 36
+              }
+            },
+            {
+              "canonicalId": "AU43",
+              "officialCode": "AU43",
+              "side": "BILATERAL",
+              "coreMorphId": "CORE_EYE_CLOSE_BILATERAL",
+              "composedOfMorphIds": ["CORE_EYE_CLOSE_LEFT", "CORE_EYE_CLOSE_RIGHT"],
+              "behaviorType": "SUSTAINED_CLOSURE",
+              "durationSemantics": "PARTIAL_OR_FULL_CLOSURE_OVER_0_5_SECONDS",
+              "speedSemantics": "RELAXED_UPPER_LID_LOWERING",
+              "holdSemantics": "SUSTAIN_CLOSURE_FOR_SCORABLE_INTERVAL",
+              "releaseSemantics": "REOPEN_WHEN_SUSTAINED_ACTION_ENDS",
+              "sourcePage": {
+                "pdfPage": 48,
+                "printedPage": 36
+              }
+            }
+          ]
+        },
+        {
+          "id": "AU45",
+          "name": "Blink - Optional",
+          "description": "Codes a blink sequence; the Manual does not assign it an intensity grade.",
+          "facialRegion": "EYE",
+          "sideSupport": "UNILATERAL_OR_BILATERAL",
+          "shapeKeyNames": [],
+          "eyeClosureMappings": [
+            {
+              "canonicalId": "AU45",
+              "officialCode": "AU45",
+              "side": "LEFT",
+              "coreMorphId": "CORE_EYE_CLOSE_LEFT",
+              "behaviorType": "BLINK_EVENT",
+              "durationSemantics": "RAPID_EVENT; BILATERAL_CLOSURE_AT_MOST_0_5_SECONDS",
+              "speedSemantics": "RAPID_CLOSURE_AND_REOPENING",
+              "holdSemantics": "NO_PAUSE_AT_CLOSED_POSITION",
+              "releaseSemantics": "REOPEN_IMMEDIATELY_AFTER_CLOSURE",
+              "sourcePage": {
+                "pdfPage": 51,
+                "printedPage": 39
+              }
+            },
+            {
+              "canonicalId": "AU45",
+              "officialCode": "AU45",
+              "side": "RIGHT",
+              "coreMorphId": "CORE_EYE_CLOSE_RIGHT",
+              "behaviorType": "BLINK_EVENT",
+              "durationSemantics": "RAPID_EVENT; BILATERAL_CLOSURE_AT_MOST_0_5_SECONDS",
+              "speedSemantics": "RAPID_CLOSURE_AND_REOPENING",
+              "holdSemantics": "NO_PAUSE_AT_CLOSED_POSITION",
+              "releaseSemantics": "REOPEN_IMMEDIATELY_AFTER_CLOSURE",
+              "sourcePage": {
+                "pdfPage": 51,
+                "printedPage": 39
+              }
+            },
+            {
+              "canonicalId": "AU45",
+              "officialCode": "AU45",
+              "side": "BILATERAL",
+              "coreMorphId": "CORE_EYE_CLOSE_BILATERAL",
+              "composedOfMorphIds": ["CORE_EYE_CLOSE_LEFT", "CORE_EYE_CLOSE_RIGHT"],
+              "behaviorType": "BLINK_EVENT",
+              "durationSemantics": "RAPID_EVENT; BILATERAL_CLOSURE_AT_MOST_0_5_SECONDS",
+              "speedSemantics": "RAPID_CLOSURE_AND_REOPENING",
+              "holdSemantics": "NO_PAUSE_AT_CLOSED_POSITION",
+              "releaseSemantics": "REOPEN_IMMEDIATELY_AFTER_CLOSURE",
+              "sourcePage": {
+                "pdfPage": 51,
+                "printedPage": 39
+              }
+            }
+          ]
+        },
+        {
+          "id": "AU46",
+          "name": "Wink - Optional",
+          "description": "Codes a unilateral wink; the Manual does not assign it an intensity grade.",
+          "facialRegion": "EYE",
+          "sideSupport": "UNILATERAL_ONLY",
+          "shapeKeyNames": [],
+          "eyeClosureMappings": [
+            {
+              "canonicalId": "AU46",
+              "officialCode": "AU46",
+              "side": "LEFT",
+              "coreMorphId": "CORE_EYE_CLOSE_LEFT",
+              "behaviorType": "WINK_EVENT",
+              "durationSemantics": "UNILATERAL_CLOSURE_UNDER_2_SECONDS",
+              "speedSemantics": "UPPER_LID_LOWERING_SLOWER_THAN_BLINK",
+              "holdSemantics": "BRIEF_INTENTIONAL_PAUSE_WHILE_CLOSED",
+              "releaseSemantics": "REOPEN_AFTER_BRIEF_PAUSE",
+              "sourcePage": {
+                "pdfPage": 52,
+                "printedPage": 40
+              }
+            },
+            {
+              "canonicalId": "AU46",
+              "officialCode": "AU46",
+              "side": "RIGHT",
+              "coreMorphId": "CORE_EYE_CLOSE_RIGHT",
+              "behaviorType": "WINK_EVENT",
+              "durationSemantics": "UNILATERAL_CLOSURE_UNDER_2_SECONDS",
+              "speedSemantics": "UPPER_LID_LOWERING_SLOWER_THAN_BLINK",
+              "holdSemantics": "BRIEF_INTENTIONAL_PAUSE_WHILE_CLOSED",
+              "releaseSemantics": "REOPEN_AFTER_BRIEF_PAUSE",
+              "sourcePage": {
+                "pdfPage": 52,
+                "printedPage": 40
+              }
+            }
+          ]
+        }
+      ],
+      "manifest": [
+        {
+          "shapeKeyName": "EyeClose_L",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 0,
+          "category": "EYE_CLOSE",
+          "side": "LEFT",
+          "canonicalAU": ["AU43", "AU45", "AU46"],
+          "isCorrective": false,
+          "driverType": "SHARED_MAX",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "EyeClose_R",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 1,
+          "category": "EYE_CLOSE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU43", "AU45", "AU46"],
+          "isCorrective": false,
+          "driverType": "SHARED_MAX",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU1_L",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 2,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU1"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU1_R",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 3,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU1"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU1_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 4,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU1"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU2_L",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 5,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU2"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU2_R",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 6,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU2"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU2_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 7,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU2"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU4_L",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 8,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU4"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU4_R",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 9,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU4"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU4_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 10,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU4"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU5_L",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 11,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU5"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU5_R",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 12,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU5"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU5_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 13,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU5"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU6_L",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 14,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU6"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU6_R",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 15,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU6"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU6_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 16,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU6"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU7_L",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 17,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU7"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU7_R",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 18,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU7"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU7_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 19,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU7"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU9_L",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 20,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU9"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU9_R",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 21,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU9"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU9_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 22,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU9"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU10_L",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 23,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU10"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU10_R",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 24,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU10"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU10_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 25,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU10"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU11_L",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 26,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU11"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU11_R",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 27,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU11"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU11_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 28,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU11"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU12_L",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 29,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU12"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU12_R",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 30,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU12"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU12_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 31,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU12"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU13_L",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 32,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU13"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU13_R",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 33,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU13"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU13_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 34,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU13"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU14_L",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 35,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU14"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU14_R",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 36,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU14"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU14_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 37,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU14"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU15_L",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 38,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU15"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU15_R",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 39,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU15"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU15_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 40,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU15"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU17_L",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 41,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU17"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU17_R",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 42,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU17"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU17_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 43,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU17"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU18_L",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 44,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU18"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU18_R",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 45,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU18"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU18_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 46,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU18"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU20_L",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 47,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU20"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU20_R",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 48,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU20"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU20_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 49,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU20"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU22_L",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 50,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU22"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU22_R",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 51,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU22"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU22_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 52,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU22"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU24_L",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 53,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU24"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU24_R",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 54,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU24"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU24_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 55,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU24"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU25_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 56,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU25"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU25_L",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 57,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU25"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU25_R",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 58,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU25"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU26_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 59,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU26"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU26_L",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 60,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU26"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU26_R",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 61,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU26"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU27_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 62,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU27"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU27_L",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 63,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU27"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU27_R",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 64,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU27"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU31_L",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 65,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU31"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU31_R",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 66,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU31"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU31_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 67,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU31"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU39_L",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 68,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU39"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU39_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 69,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU39"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU1_L",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 70,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU1"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU1_R",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 71,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU1"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU1_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 72,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU1"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU1_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 73,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU1"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU7_L",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 74,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU7"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU7_R",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 75,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU7"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU7_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 76,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU7"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU7_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 77,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU7"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU2_L",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 78,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU2"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU2_R",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 79,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU2"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU4_L",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 80,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU4"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU4_R",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 81,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU4"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU5_L",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 82,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU5"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU5_R",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 83,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU5"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU6_L",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 84,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU6"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU6_R",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 85,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU6"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU2_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 86,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU2"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU2_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 87,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU2"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU4_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 88,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU4"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU4_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 89,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU4"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU5_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 90,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU5"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU5_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 91,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU5"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU6_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 92,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU6"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU6_B",
+          "meshName": "GEO-Eyebrows",
+          "morphIndex": 93,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU6"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "EyeClose_L",
+          "meshName": "GEO-Eyelashes",
+          "morphIndex": 0,
+          "category": "EYE_CLOSE",
+          "side": "LEFT",
+          "canonicalAU": ["AU43", "AU45", "AU46"],
+          "isCorrective": false,
+          "driverType": "SHARED_MAX",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "EyeClose_R",
+          "meshName": "GEO-Eyelashes",
+          "morphIndex": 1,
+          "category": "EYE_CLOSE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU43", "AU45", "AU46"],
+          "isCorrective": false,
+          "driverType": "SHARED_MAX",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU5_L",
+          "meshName": "GEO-Eyelashes",
+          "morphIndex": 2,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU5"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU5_R",
+          "meshName": "GEO-Eyelashes",
+          "morphIndex": 3,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU5"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU5_B",
+          "meshName": "GEO-Eyelashes",
+          "morphIndex": 4,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU5"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU6_L",
+          "meshName": "GEO-Eyelashes",
+          "morphIndex": 5,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU6"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU6_R",
+          "meshName": "GEO-Eyelashes",
+          "morphIndex": 6,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU6"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU6_B",
+          "meshName": "GEO-Eyelashes",
+          "morphIndex": 7,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU6"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU7_L",
+          "meshName": "GEO-Eyelashes",
+          "morphIndex": 8,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU7"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU7_R",
+          "meshName": "GEO-Eyelashes",
+          "morphIndex": 9,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU7"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU7_B",
+          "meshName": "GEO-Eyelashes",
+          "morphIndex": 10,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU7"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU1_L",
+          "meshName": "GEO-Eyelashes",
+          "morphIndex": 11,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU1"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU1_R",
+          "meshName": "GEO-Eyelashes",
+          "morphIndex": 12,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU1"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU1_B",
+          "meshName": "GEO-Eyelashes",
+          "morphIndex": 13,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU1"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU1_B",
+          "meshName": "GEO-Eyelashes",
+          "morphIndex": 14,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU1"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU7_L",
+          "meshName": "GEO-Eyelashes",
+          "morphIndex": 15,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU7"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU7_R",
+          "meshName": "GEO-Eyelashes",
+          "morphIndex": 16,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU7"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU7_B",
+          "meshName": "GEO-Eyelashes",
+          "morphIndex": 17,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU7"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU7_B",
+          "meshName": "GEO-Eyelashes",
+          "morphIndex": 18,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU7"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU2_L",
+          "meshName": "GEO-Eyelashes",
+          "morphIndex": 19,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU2"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU2_R",
+          "meshName": "GEO-Eyelashes",
+          "morphIndex": 20,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU2"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU5_L",
+          "meshName": "GEO-Eyelashes",
+          "morphIndex": 21,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU5"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU5_R",
+          "meshName": "GEO-Eyelashes",
+          "morphIndex": 22,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU5"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU6_L",
+          "meshName": "GEO-Eyelashes",
+          "morphIndex": 23,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU6"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU6_R",
+          "meshName": "GEO-Eyelashes",
+          "morphIndex": 24,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU6"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU2_B",
+          "meshName": "GEO-Eyelashes",
+          "morphIndex": 25,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU2"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU2_B",
+          "meshName": "GEO-Eyelashes",
+          "morphIndex": 26,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU2"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU5_B",
+          "meshName": "GEO-Eyelashes",
+          "morphIndex": 27,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU5"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU5_B",
+          "meshName": "GEO-Eyelashes",
+          "morphIndex": 28,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU5"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU6_B",
+          "meshName": "GEO-Eyelashes",
+          "morphIndex": 29,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU6"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU6_B",
+          "meshName": "GEO-Eyelashes",
+          "morphIndex": 30,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU6"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "AU25_B",
+          "meshName": "GEO-Teeth",
+          "morphIndex": 0,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU25"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU25_L",
+          "meshName": "GEO-Teeth",
+          "morphIndex": 1,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU25"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU25_R",
+          "meshName": "GEO-Teeth",
+          "morphIndex": 2,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU25"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU26_B",
+          "meshName": "GEO-Teeth",
+          "morphIndex": 3,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU26"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU26_L",
+          "meshName": "GEO-Teeth",
+          "morphIndex": 4,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU26"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU26_R",
+          "meshName": "GEO-Teeth",
+          "morphIndex": 5,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU26"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU27_B",
+          "meshName": "GEO-Teeth",
+          "morphIndex": 6,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU27"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU27_L",
+          "meshName": "GEO-Teeth",
+          "morphIndex": 7,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU27"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU27_R",
+          "meshName": "GEO-Teeth",
+          "morphIndex": 8,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU27"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "EyeClose_L",
+          "meshName": "Head",
+          "morphIndex": 0,
+          "category": "EYE_CLOSE",
+          "side": "LEFT",
+          "canonicalAU": ["AU43", "AU45", "AU46"],
+          "isCorrective": false,
+          "driverType": "SHARED_MAX",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "EyeClose_R",
+          "meshName": "Head",
+          "morphIndex": 1,
+          "category": "EYE_CLOSE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU43", "AU45", "AU46"],
+          "isCorrective": false,
+          "driverType": "SHARED_MAX",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU1_L",
+          "meshName": "Head",
+          "morphIndex": 2,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU1"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU1_R",
+          "meshName": "Head",
+          "morphIndex": 3,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU1"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU1_B",
+          "meshName": "Head",
+          "morphIndex": 4,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU1"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU2_L",
+          "meshName": "Head",
+          "morphIndex": 5,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU2"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU2_R",
+          "meshName": "Head",
+          "morphIndex": 6,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU2"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU2_B",
+          "meshName": "Head",
+          "morphIndex": 7,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU2"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU4_L",
+          "meshName": "Head",
+          "morphIndex": 8,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU4"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU4_R",
+          "meshName": "Head",
+          "morphIndex": 9,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU4"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU4_B",
+          "meshName": "Head",
+          "morphIndex": 10,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU4"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU5_L",
+          "meshName": "Head",
+          "morphIndex": 11,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU5"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU5_R",
+          "meshName": "Head",
+          "morphIndex": 12,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU5"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU5_B",
+          "meshName": "Head",
+          "morphIndex": 13,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU5"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU6_L",
+          "meshName": "Head",
+          "morphIndex": 14,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU6"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU6_R",
+          "meshName": "Head",
+          "morphIndex": 15,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU6"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU6_B",
+          "meshName": "Head",
+          "morphIndex": 16,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU6"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU7_L",
+          "meshName": "Head",
+          "morphIndex": 17,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU7"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU7_R",
+          "meshName": "Head",
+          "morphIndex": 18,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU7"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU7_B",
+          "meshName": "Head",
+          "morphIndex": 19,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU7"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU9_L",
+          "meshName": "Head",
+          "morphIndex": 20,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU9"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU9_R",
+          "meshName": "Head",
+          "morphIndex": 21,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU9"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU9_B",
+          "meshName": "Head",
+          "morphIndex": 22,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU9"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU10_L",
+          "meshName": "Head",
+          "morphIndex": 23,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU10"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU10_R",
+          "meshName": "Head",
+          "morphIndex": 24,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU10"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU10_B",
+          "meshName": "Head",
+          "morphIndex": 25,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU10"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU11_L",
+          "meshName": "Head",
+          "morphIndex": 26,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU11"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU11_R",
+          "meshName": "Head",
+          "morphIndex": 27,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU11"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU11_B",
+          "meshName": "Head",
+          "morphIndex": 28,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU11"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU12_L",
+          "meshName": "Head",
+          "morphIndex": 29,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU12"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU12_R",
+          "meshName": "Head",
+          "morphIndex": 30,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU12"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU12_B",
+          "meshName": "Head",
+          "morphIndex": 31,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU12"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU13_L",
+          "meshName": "Head",
+          "morphIndex": 32,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU13"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU13_R",
+          "meshName": "Head",
+          "morphIndex": 33,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU13"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU13_B",
+          "meshName": "Head",
+          "morphIndex": 34,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU13"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU14_L",
+          "meshName": "Head",
+          "morphIndex": 35,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU14"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU14_R",
+          "meshName": "Head",
+          "morphIndex": 36,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU14"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU14_B",
+          "meshName": "Head",
+          "morphIndex": 37,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU14"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU15_L",
+          "meshName": "Head",
+          "morphIndex": 38,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU15"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU15_R",
+          "meshName": "Head",
+          "morphIndex": 39,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU15"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU15_B",
+          "meshName": "Head",
+          "morphIndex": 40,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU15"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU16_L",
+          "meshName": "Head",
+          "morphIndex": 41,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU16"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU16_R",
+          "meshName": "Head",
+          "morphIndex": 42,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU16"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU16_B",
+          "meshName": "Head",
+          "morphIndex": 43,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU16"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU17_L",
+          "meshName": "Head",
+          "morphIndex": 44,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU17"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU17_R",
+          "meshName": "Head",
+          "morphIndex": 45,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU17"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU17_B",
+          "meshName": "Head",
+          "morphIndex": 46,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU17"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU18_L",
+          "meshName": "Head",
+          "morphIndex": 47,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU18"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU18_R",
+          "meshName": "Head",
+          "morphIndex": 48,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU18"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU18_B",
+          "meshName": "Head",
+          "morphIndex": 49,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU18"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU20_L",
+          "meshName": "Head",
+          "morphIndex": 50,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU20"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU20_R",
+          "meshName": "Head",
+          "morphIndex": 51,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU20"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU20_B",
+          "meshName": "Head",
+          "morphIndex": 52,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU20"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU21_L",
+          "meshName": "Head",
+          "morphIndex": 53,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU21"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU21_R",
+          "meshName": "Head",
+          "morphIndex": 54,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU21"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU21_B",
+          "meshName": "Head",
+          "morphIndex": 55,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU21"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU22_L",
+          "meshName": "Head",
+          "morphIndex": 56,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU22"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU22_R",
+          "meshName": "Head",
+          "morphIndex": 57,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU22"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU22_B",
+          "meshName": "Head",
+          "morphIndex": 58,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU22"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU23_L",
+          "meshName": "Head",
+          "morphIndex": 59,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU23"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU23_R",
+          "meshName": "Head",
+          "morphIndex": 60,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU23"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU23_B",
+          "meshName": "Head",
+          "morphIndex": 61,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU23"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU24_L",
+          "meshName": "Head",
+          "morphIndex": 62,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU24"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU24_R",
+          "meshName": "Head",
+          "morphIndex": 63,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU24"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU24_B",
+          "meshName": "Head",
+          "morphIndex": 64,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU24"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU25_B",
+          "meshName": "Head",
+          "morphIndex": 65,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU25"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU25_L",
+          "meshName": "Head",
+          "morphIndex": 66,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU25"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU25_R",
+          "meshName": "Head",
+          "morphIndex": 67,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU25"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU26_B",
+          "meshName": "Head",
+          "morphIndex": 68,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU26"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU26_L",
+          "meshName": "Head",
+          "morphIndex": 69,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU26"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU26_R",
+          "meshName": "Head",
+          "morphIndex": 70,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU26"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU27_B",
+          "meshName": "Head",
+          "morphIndex": 71,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU27"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU27_L",
+          "meshName": "Head",
+          "morphIndex": 72,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU27"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU27_R",
+          "meshName": "Head",
+          "morphIndex": 73,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU27"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU28_L",
+          "meshName": "Head",
+          "morphIndex": 74,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU28"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU28_R",
+          "meshName": "Head",
+          "morphIndex": 75,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU28"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU28_B",
+          "meshName": "Head",
+          "morphIndex": 76,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU28"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU31_L",
+          "meshName": "Head",
+          "morphIndex": 77,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU31"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU31_R",
+          "meshName": "Head",
+          "morphIndex": 78,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU31"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU31_B",
+          "meshName": "Head",
+          "morphIndex": 79,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU31"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU38_L",
+          "meshName": "Head",
+          "morphIndex": 80,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU38"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU38_R",
+          "meshName": "Head",
+          "morphIndex": 81,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU38"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU38_B",
+          "meshName": "Head",
+          "morphIndex": 82,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU38"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU39_L",
+          "meshName": "Head",
+          "morphIndex": 83,
+          "category": "AU",
+          "side": "LEFT",
+          "canonicalAU": ["AU39"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU39_R",
+          "meshName": "Head",
+          "morphIndex": 84,
+          "category": "AU",
+          "side": "RIGHT",
+          "canonicalAU": ["AU39"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "AU39_B",
+          "meshName": "Head",
+          "morphIndex": 85,
+          "category": "AU",
+          "side": "BILATERAL",
+          "canonicalAU": ["AU39"],
+          "isCorrective": false,
+          "driverType": "DIRECT",
+          "runtimeVisible": true
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU1_L",
+          "meshName": "Head",
+          "morphIndex": 86,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU1"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU1_R",
+          "meshName": "Head",
+          "morphIndex": 87,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU1"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU1_B",
+          "meshName": "Head",
+          "morphIndex": 88,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU1"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU1_B",
+          "meshName": "Head",
+          "morphIndex": 89,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU1"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU7_L",
+          "meshName": "Head",
+          "morphIndex": 90,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU7"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU7_R",
+          "meshName": "Head",
+          "morphIndex": 91,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU7"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU7_B",
+          "meshName": "Head",
+          "morphIndex": 92,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU7"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU7_B",
+          "meshName": "Head",
+          "morphIndex": 93,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU7"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU12_L",
+          "meshName": "Head",
+          "morphIndex": 94,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU12"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU12_R",
+          "meshName": "Head",
+          "morphIndex": 95,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU12"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU12_B",
+          "meshName": "Head",
+          "morphIndex": 96,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU12"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU12_B",
+          "meshName": "Head",
+          "morphIndex": 97,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU12"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU2_L",
+          "meshName": "Head",
+          "morphIndex": 98,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU2"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU2_R",
+          "meshName": "Head",
+          "morphIndex": 99,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU2"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU4_L",
+          "meshName": "Head",
+          "morphIndex": 100,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU4"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU4_R",
+          "meshName": "Head",
+          "morphIndex": 101,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU4"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU5_L",
+          "meshName": "Head",
+          "morphIndex": 102,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU5"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU5_R",
+          "meshName": "Head",
+          "morphIndex": 103,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU5"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU6_L",
+          "meshName": "Head",
+          "morphIndex": 104,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU6"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU6_R",
+          "meshName": "Head",
+          "morphIndex": 105,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU6"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU9_L",
+          "meshName": "Head",
+          "morphIndex": 106,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU9"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU9_R",
+          "meshName": "Head",
+          "morphIndex": 107,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU9"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU11_L",
+          "meshName": "Head",
+          "morphIndex": 108,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU11"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU21_L",
+          "meshName": "Head",
+          "morphIndex": 109,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU21"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU21_R",
+          "meshName": "Head",
+          "morphIndex": 110,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU21"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU38_L",
+          "meshName": "Head",
+          "morphIndex": 111,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU38"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU38_R",
+          "meshName": "Head",
+          "morphIndex": 112,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU38"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU39_L",
+          "meshName": "Head",
+          "morphIndex": 113,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU39"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU39_R",
+          "meshName": "Head",
+          "morphIndex": 114,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU39"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU2_B",
+          "meshName": "Head",
+          "morphIndex": 115,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU2"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU2_B",
+          "meshName": "Head",
+          "morphIndex": 116,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU2"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU4_B",
+          "meshName": "Head",
+          "morphIndex": 117,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU4"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU4_B",
+          "meshName": "Head",
+          "morphIndex": 118,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU4"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU5_B",
+          "meshName": "Head",
+          "morphIndex": 119,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU5"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU5_B",
+          "meshName": "Head",
+          "morphIndex": 120,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU5"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU6_B",
+          "meshName": "Head",
+          "morphIndex": 121,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU6"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU6_B",
+          "meshName": "Head",
+          "morphIndex": 122,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU6"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU9_B",
+          "meshName": "Head",
+          "morphIndex": 123,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU9"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU9_B",
+          "meshName": "Head",
+          "morphIndex": 124,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU9"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU11_B",
+          "meshName": "Head",
+          "morphIndex": 125,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU11"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU21_B",
+          "meshName": "Head",
+          "morphIndex": 126,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU21"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU21_B",
+          "meshName": "Head",
+          "morphIndex": 127,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU21"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU38_B",
+          "meshName": "Head",
+          "morphIndex": 128,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU38"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU38_B",
+          "meshName": "Head",
+          "morphIndex": 129,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU38"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_L_AU39_B",
+          "meshName": "Head",
+          "morphIndex": 130,
+          "category": "CORRECTIVE",
+          "side": "LEFT",
+          "canonicalAU": ["AU39"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        },
+        {
+          "shapeKeyName": "CORR_EyeClose_R_AU39_B",
+          "meshName": "Head",
+          "morphIndex": 131,
+          "category": "CORRECTIVE",
+          "side": "RIGHT",
+          "canonicalAU": ["AU39"],
+          "isCorrective": true,
+          "driverType": "PRODUCT",
+          "runtimeVisible": false
+        }
+      ],
+      "diagnostics": {
+        "missing": [],
+        "duplicate": [],
+        "unknown": [],
+        "unbound": []
+      }
+    }
+  },
+  "completedAt": "2026-11-04T13:28:24.159Z",
+  "result": "CAPTURED"
+}

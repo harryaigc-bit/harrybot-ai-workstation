@@ -1,0 +1,49 @@
+{
+  "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r52\\MH_Smile_Reference.blend",
+  "source_sha256": "76d1bad8795da53fee792c345e384676ca602fd1a5ea9191b42d37ed624ccc52",
+  "source_unchanged": true,
+  "reference": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\docs\\m14\\facs-photo-reference\\asian-neutral-reference-v1.png",
+  "reference_sha256": "2be0aaf17460dbe8e81e99107a03be77b1e71964cd3795151c5e522b0381a14c",
+  "photo_visible_vertices": 10331,
+  "skin_lighting_samples": 881,
+  "skin_albedo_linear": [0.34, 0.185, 0.11],
+  "base_tone_multiplier": [1.0, 1.0, 1.0],
+  "lighting_coefficients": [
+    [0.08434238458627809, 0.0206452336850163, 0.003393126190264993],
+    [0.09338473747323063, 0.14238469663777703, 0.16531635169851577],
+    [-0.5271171650574581, -0.32311219770839816, -0.16903853063462634],
+    [-0.17955869392284693, -0.139997088431846, -0.09334851947493238],
+    [0.42543854738178527, 0.3943091679678613, 0.37542725920863707],
+    [-0.10058776345818216, -0.09552058214537225, -0.10070824074480836],
+    [-0.2513583809213384, -0.2302461886509954, -0.17847569427061163],
+    [0.11190659896023293, 0.09487114998818877, 0.04582853624440719],
+    [-0.039342001911330915, -0.03653595614461159, -0.0661583286051787]
+  ],
+  "renderer_calibration": {
+    "directory": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\visual-baseline\\mh-jaw-calibration-r49c",
+    "radiance_scale": 0.25,
+    "response_linearity_p95": 0.0021176449954509735,
+    "response_linearity_max": 0.005647055804729462,
+    "method": "Invert current Three ACES; subtract measured specular pass; divide by measured unit-albedo diffuse response. UV-baked, no runtime projection.",
+    "clamp": [0.001, 0.85],
+    "confidence_pixels": 439573,
+    "clean_fallback_image": "Reference-Clean-UV-Fallback.007",
+    "clean_fallback_tone": [0.6764659764937453, 0.6355805215445333, 0.6382551432771091]
+  },
+  "photo_skin_median_linear": [0.5277787873350402, 0.2816682850517607, 0.18170688275536484],
+  "original_albedo_skin_median_linear": [
+    0.34167627122646765, 0.1568666665008893, 0.09758735254660932
+  ],
+  "poses_unchanged": true,
+  "pose_hash": "9700e20a4b28e4d52935db677d8d320d6ab3a65cf9fbc37ecc2566a7f68054ca",
+  "original_uv_unchanged": true,
+  "limitations": [
+    "Single-view approximate inverse rendering; residual photo illumination may remain.",
+    "Side/back retain original texture (tone-matched only for the normal-based lighting estimate).",
+    "Geometry, shading and appearance require independent multiview and Electron review."
+  ],
+  "bake": {
+    "method": "Cycles EMIT",
+    "size": 4096
+  }
+}

@@ -1,0 +1,1627 @@
+{
+  "assetSha256": "bfd08057aceed94063e35c2d129be6a135393b61f28a371254edc535062feb55",
+  "captureCount": 23,
+  "screenshotCount": 92,
+  "assertions": {
+    "smileMonotonic": true,
+    "mouthControlsMoveVertices": true,
+    "resetRestoresNeutral": true,
+    "maxGazeCenterDrift": 6.194815713199703e-9
+  },
+  "runs": [
+    {
+      "label": "reference-v4-final",
+      "startedAt": "2026-11-04T06:05:24.767Z",
+      "completedAt": "2026-11-04T06:05:58.535Z",
+      "asset": {
+        "bytes": 55403328,
+        "sha256": "bfd08057aceed94063e35c2d129be6a135393b61f28a371254edc535062feb55"
+      },
+      "steps": [
+        {
+          "name": "neutral",
+          "input": [],
+          "performanceInputs": {},
+          "weights": {},
+          "meshes": [
+            {
+              "name": "GEO-Teeth-Lower",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "GEO-Tongue",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "Head",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            }
+          ],
+          "eyeNodes": [
+            {
+              "name": "FACS_EyePivot_L",
+              "parent": "Scene",
+              "position": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-L",
+              "parent": "FACS_EyePivot_L",
+              "position": [-0.005658303387463093, -0.05674971640110016, -0.018659643828868866],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [0.005658303508604058, 0.05674972341339674, 0.017768738200397902]
+            },
+            {
+              "name": "FACS_EyePivot_R",
+              "parent": "Scene",
+              "position": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-R",
+              "parent": "FACS_EyePivot_R",
+              "position": [0.005634719505906105, -0.056815311312675476, -0.018621573224663734],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [-0.005634719457387576, 0.056815315445372314, 0.01773066667293194]
+            }
+          ]
+        },
+        {
+          "name": "au12-0",
+          "input": ["0"],
+          "performanceInputs": {},
+          "weights": {},
+          "meshes": [
+            {
+              "name": "GEO-Teeth-Lower",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "GEO-Tongue",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "Head",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            }
+          ],
+          "eyeNodes": [
+            {
+              "name": "FACS_EyePivot_L",
+              "parent": "Scene",
+              "position": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-L",
+              "parent": "FACS_EyePivot_L",
+              "position": [-0.005658303387463093, -0.05674971640110016, -0.018659643828868866],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [0.005658303508604058, 0.05674972341339674, 0.017768738200397902]
+            },
+            {
+              "name": "FACS_EyePivot_R",
+              "parent": "Scene",
+              "position": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-R",
+              "parent": "FACS_EyePivot_R",
+              "position": [0.005634719505906105, -0.056815311312675476, -0.018621573224663734],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [-0.005634719457387576, 0.056815315445372314, 0.01773066667293194]
+            }
+          ]
+        },
+        {
+          "name": "au12-25",
+          "input": ["25"],
+          "performanceInputs": {},
+          "weights": {
+            "AU12_B": 0.25
+          },
+          "meshes": [
+            {
+              "name": "GEO-Teeth-Lower",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "GEO-Tongue",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "Head",
+              "moved": 16498,
+              "maxDelta": 0.0004915852610934319,
+              "rmsDelta": 0.0001100497988330858,
+              "maxDeltaAsBaseMeshWidthPercent": 1.0988969659829102
+            }
+          ],
+          "eyeNodes": [
+            {
+              "name": "FACS_EyePivot_L",
+              "parent": "Scene",
+              "position": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-L",
+              "parent": "FACS_EyePivot_L",
+              "position": [-0.005658303387463093, -0.05674971640110016, -0.018659643828868866],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [0.005658303508604058, 0.05674972341339674, 0.017768738200397902]
+            },
+            {
+              "name": "FACS_EyePivot_R",
+              "parent": "Scene",
+              "position": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-R",
+              "parent": "FACS_EyePivot_R",
+              "position": [0.005634719505906105, -0.056815311312675476, -0.018621573224663734],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [-0.005634719457387576, 0.056815315445372314, 0.01773066667293194]
+            }
+          ]
+        },
+        {
+          "name": "au12-50",
+          "input": ["50"],
+          "performanceInputs": {},
+          "weights": {
+            "AU12_B": 0.5
+          },
+          "meshes": [
+            {
+              "name": "GEO-Teeth-Lower",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "GEO-Tongue",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "Head",
+              "moved": 16637,
+              "maxDelta": 0.0009831705221868701,
+              "rmsDelta": 0.00022009959766617176,
+              "maxDeltaAsBaseMeshWidthPercent": 2.197793931965834
+            }
+          ],
+          "eyeNodes": [
+            {
+              "name": "FACS_EyePivot_L",
+              "parent": "Scene",
+              "position": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-L",
+              "parent": "FACS_EyePivot_L",
+              "position": [-0.005658303387463093, -0.05674971640110016, -0.018659643828868866],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [0.005658303508604058, 0.05674972341339674, 0.017768738200397902]
+            },
+            {
+              "name": "FACS_EyePivot_R",
+              "parent": "Scene",
+              "position": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-R",
+              "parent": "FACS_EyePivot_R",
+              "position": [0.005634719505906105, -0.056815311312675476, -0.018621573224663734],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [-0.005634719457387576, 0.056815315445372314, 0.01773066667293194]
+            }
+          ]
+        },
+        {
+          "name": "au12-75",
+          "input": ["75"],
+          "performanceInputs": {},
+          "weights": {
+            "AU12_B": 0.75
+          },
+          "meshes": [
+            {
+              "name": "GEO-Teeth-Lower",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "GEO-Tongue",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "Head",
+              "moved": 16702,
+              "maxDelta": 0.0014747557832803025,
+              "rmsDelta": 0.0003301493964992569,
+              "maxDeltaAsBaseMeshWidthPercent": 3.296690897948745
+            }
+          ],
+          "eyeNodes": [
+            {
+              "name": "FACS_EyePivot_L",
+              "parent": "Scene",
+              "position": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-L",
+              "parent": "FACS_EyePivot_L",
+              "position": [-0.005658303387463093, -0.05674971640110016, -0.018659643828868866],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [0.005658303508604058, 0.05674972341339674, 0.017768738200397902]
+            },
+            {
+              "name": "FACS_EyePivot_R",
+              "parent": "Scene",
+              "position": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-R",
+              "parent": "FACS_EyePivot_R",
+              "position": [0.005634719505906105, -0.056815311312675476, -0.018621573224663734],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [-0.005634719457387576, 0.056815315445372314, 0.01773066667293194]
+            }
+          ]
+        },
+        {
+          "name": "au12-100",
+          "input": ["100"],
+          "performanceInputs": {},
+          "weights": {
+            "AU12_B": 1
+          },
+          "meshes": [
+            {
+              "name": "GEO-Teeth-Lower",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "GEO-Tongue",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "Head",
+              "moved": 16711,
+              "maxDelta": 0.0019663410443737407,
+              "rmsDelta": 0.0004401991953323434,
+              "maxDeltaAsBaseMeshWidthPercent": 4.395587863931669
+            }
+          ],
+          "eyeNodes": [
+            {
+              "name": "FACS_EyePivot_L",
+              "parent": "Scene",
+              "position": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-L",
+              "parent": "FACS_EyePivot_L",
+              "position": [-0.005658303387463093, -0.05674971640110016, -0.018659643828868866],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [0.005658303508604058, 0.05674972341339674, 0.017768738200397902]
+            },
+            {
+              "name": "FACS_EyePivot_R",
+              "parent": "Scene",
+              "position": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-R",
+              "parent": "FACS_EyePivot_R",
+              "position": [0.005634719505906105, -0.056815311312675476, -0.018621573224663734],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [-0.005634719457387576, 0.056815315445372314, 0.01773066667293194]
+            }
+          ]
+        },
+        {
+          "name": "au4-100",
+          "input": ["100"],
+          "performanceInputs": {},
+          "weights": {
+            "AU4_B": 1
+          },
+          "meshes": [
+            {
+              "name": "GEO-Teeth-Lower",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "GEO-Tongue",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "Head",
+              "moved": 7715,
+              "maxDelta": 0.0009252003661375025,
+              "rmsDelta": 0.00008764671363143476,
+              "maxDeltaAsBaseMeshWidthPercent": 2.0682065874256197
+            }
+          ],
+          "eyeNodes": [
+            {
+              "name": "FACS_EyePivot_L",
+              "parent": "Scene",
+              "position": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-L",
+              "parent": "FACS_EyePivot_L",
+              "position": [-0.005658303387463093, -0.05674971640110016, -0.018659643828868866],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [0.005658303508604058, 0.05674972341339674, 0.017768738200397902]
+            },
+            {
+              "name": "FACS_EyePivot_R",
+              "parent": "Scene",
+              "position": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-R",
+              "parent": "FACS_EyePivot_R",
+              "position": [0.005634719505906105, -0.056815311312675476, -0.018621573224663734],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [-0.005634719457387576, 0.056815315445372314, 0.01773066667293194]
+            }
+          ]
+        },
+        {
+          "name": "au5-100",
+          "input": ["100"],
+          "performanceInputs": {},
+          "weights": {
+            "AU5_B": 1
+          },
+          "meshes": [
+            {
+              "name": "GEO-Teeth-Lower",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "GEO-Tongue",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "Head",
+              "moved": 12232,
+              "maxDelta": 0.00041221008964021337,
+              "rmsDelta": 0.00008492337246649817,
+              "maxDeltaAsBaseMeshWidthPercent": 0.921460533307324
+            }
+          ],
+          "eyeNodes": [
+            {
+              "name": "FACS_EyePivot_L",
+              "parent": "Scene",
+              "position": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-L",
+              "parent": "FACS_EyePivot_L",
+              "position": [-0.005658303387463093, -0.05674971640110016, -0.018659643828868866],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [0.005658303508604058, 0.05674972341339674, 0.017768738200397902]
+            },
+            {
+              "name": "FACS_EyePivot_R",
+              "parent": "Scene",
+              "position": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-R",
+              "parent": "FACS_EyePivot_R",
+              "position": [0.005634719505906105, -0.056815311312675476, -0.018621573224663734],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [-0.005634719457387576, 0.056815315445372314, 0.01773066667293194]
+            }
+          ]
+        },
+        {
+          "name": "au26-100",
+          "input": ["100"],
+          "performanceInputs": {},
+          "weights": {
+            "AU26_B": 1
+          },
+          "meshes": [
+            {
+              "name": "GEO-Teeth-Lower",
+              "moved": 23940,
+              "maxDelta": 0.003649048765286478,
+              "rmsDelta": 0.002828261457875453,
+              "maxDeltaAsBaseMeshWidthPercent": 34.88608675150186
+            },
+            {
+              "name": "GEO-Tongue",
+              "moved": 967,
+              "maxDelta": 0.0032496106251185763,
+              "rmsDelta": 0.002567185887055656,
+              "maxDeltaAsBaseMeshWidthPercent": 65.45286352529088
+            },
+            {
+              "name": "Head",
+              "moved": 15182,
+              "maxDelta": 0.004291240063166076,
+              "rmsDelta": 0.0008072789145204358,
+              "maxDeltaAsBaseMeshWidthPercent": 9.592701528985117
+            }
+          ],
+          "eyeNodes": [
+            {
+              "name": "FACS_EyePivot_L",
+              "parent": "Scene",
+              "position": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-L",
+              "parent": "FACS_EyePivot_L",
+              "position": [-0.005658303387463093, -0.05674971640110016, -0.018659643828868866],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [0.005658303508604058, 0.05674972341339674, 0.017768738200397902]
+            },
+            {
+              "name": "FACS_EyePivot_R",
+              "parent": "Scene",
+              "position": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-R",
+              "parent": "FACS_EyePivot_R",
+              "position": [0.005634719505906105, -0.056815311312675476, -0.018621573224663734],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [-0.005634719457387576, 0.056815315445372314, 0.01773066667293194]
+            }
+          ]
+        },
+        {
+          "name": "au43-100",
+          "input": ["100"],
+          "performanceInputs": {},
+          "weights": {
+            "EyeClose_L": 1,
+            "EyeClose_R": 1
+          },
+          "meshes": [
+            {
+              "name": "GEO-Teeth-Lower",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "GEO-Tongue",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "Head",
+              "moved": 8554,
+              "maxDelta": 0.00144185241185775,
+              "rmsDelta": 0.00017653494193391243,
+              "maxDeltaAsBaseMeshWidthPercent": 3.2231382146432557
+            }
+          ],
+          "eyeNodes": [
+            {
+              "name": "FACS_EyePivot_L",
+              "parent": "Scene",
+              "position": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-L",
+              "parent": "FACS_EyePivot_L",
+              "position": [-0.005658303387463093, -0.05674971640110016, -0.018659643828868866],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [0.005658303508604058, 0.05674972341339674, 0.017768738200397902]
+            },
+            {
+              "name": "FACS_EyePivot_R",
+              "parent": "Scene",
+              "position": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-R",
+              "parent": "FACS_EyePivot_R",
+              "position": [0.005634719505906105, -0.056815311312675476, -0.018621573224663734],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [-0.005634719457387576, 0.056815315445372314, 0.01773066667293194]
+            }
+          ]
+        },
+        {
+          "name": "au6-au12-au26-100",
+          "input": ["100"],
+          "performanceInputs": {},
+          "weights": {
+            "AU26_B": 1,
+            "AU12_B": 1,
+            "AU6_B": 1
+          },
+          "meshes": [
+            {
+              "name": "GEO-Teeth-Lower",
+              "moved": 23940,
+              "maxDelta": 0.003649048765286478,
+              "rmsDelta": 0.002828261457875453,
+              "maxDeltaAsBaseMeshWidthPercent": 34.88608675150186
+            },
+            {
+              "name": "GEO-Tongue",
+              "moved": 967,
+              "maxDelta": 0.0032496106251185763,
+              "rmsDelta": 0.002567185887055656,
+              "maxDeltaAsBaseMeshWidthPercent": 65.45286352529088
+            },
+            {
+              "name": "Head",
+              "moved": 39173,
+              "maxDelta": 0.004129372326944824,
+              "rmsDelta": 0.0007680068992713071,
+              "maxDeltaAsBaseMeshWidthPercent": 9.230859996494075
+            }
+          ],
+          "eyeNodes": [
+            {
+              "name": "FACS_EyePivot_L",
+              "parent": "Scene",
+              "position": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-L",
+              "parent": "FACS_EyePivot_L",
+              "position": [-0.005658303387463093, -0.05674971640110016, -0.018659643828868866],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [0.005658303508604058, 0.05674972341339674, 0.017768738200397902]
+            },
+            {
+              "name": "FACS_EyePivot_R",
+              "parent": "Scene",
+              "position": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-R",
+              "parent": "FACS_EyePivot_R",
+              "position": [0.005634719505906105, -0.056815311312675476, -0.018621573224663734],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [-0.005634719457387576, 0.056815315445372314, 0.01773066667293194]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "reference-v4-final-mouth",
+      "startedAt": "2026-11-04T06:08:26.995Z",
+      "completedAt": "2026-11-04T06:08:37.413Z",
+      "asset": {
+        "bytes": 55403328,
+        "sha256": "bfd08057aceed94063e35c2d129be6a135393b61f28a371254edc535062feb55"
+      },
+      "steps": [
+        {
+          "name": "au24-100",
+          "input": ["100"],
+          "performanceInputs": {},
+          "weights": {
+            "AU24_B": 1
+          },
+          "meshes": [
+            {
+              "name": "GEO-Teeth-Lower",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "GEO-Tongue",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "Head",
+              "moved": 6009,
+              "maxDelta": 0.0008325428372589853,
+              "rmsDelta": 0.00008825254440121089,
+              "maxDeltaAsBaseMeshWidthPercent": 1.861078576440107
+            }
+          ],
+          "eyeNodes": [
+            {
+              "name": "FACS_EyePivot_L",
+              "parent": "Scene",
+              "position": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-L",
+              "parent": "FACS_EyePivot_L",
+              "position": [-0.005658303387463093, -0.05674971640110016, -0.018659643828868866],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [0.005658303508604058, 0.05674972341339674, 0.017768738200397902]
+            },
+            {
+              "name": "FACS_EyePivot_R",
+              "parent": "Scene",
+              "position": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-R",
+              "parent": "FACS_EyePivot_R",
+              "position": [0.005634719505906105, -0.056815311312675476, -0.018621573224663734],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [-0.005634719457387576, 0.056815315445372314, 0.01773066667293194]
+            }
+          ]
+        },
+        {
+          "name": "au25-100",
+          "input": ["100"],
+          "performanceInputs": {},
+          "weights": {
+            "AU25_B": 1
+          },
+          "meshes": [
+            {
+              "name": "GEO-Teeth-Lower",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "GEO-Tongue",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "Head",
+              "moved": 17067,
+              "maxDelta": 0.0020956309384608358,
+              "rmsDelta": 0.00020324729018476498,
+              "maxDeltaAsBaseMeshWidthPercent": 4.684604406104925
+            }
+          ],
+          "eyeNodes": [
+            {
+              "name": "FACS_EyePivot_L",
+              "parent": "Scene",
+              "position": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-L",
+              "parent": "FACS_EyePivot_L",
+              "position": [-0.005658303387463093, -0.05674971640110016, -0.018659643828868866],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [0.005658303508604058, 0.05674972341339674, 0.017768738200397902]
+            },
+            {
+              "name": "FACS_EyePivot_R",
+              "parent": "Scene",
+              "position": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-R",
+              "parent": "FACS_EyePivot_R",
+              "position": [0.005634719505906105, -0.056815311312675476, -0.018621573224663734],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [-0.005634719457387576, 0.056815315445372314, 0.01773066667293194]
+            }
+          ]
+        },
+        {
+          "name": "au26-100",
+          "input": ["100"],
+          "performanceInputs": {},
+          "weights": {
+            "AU26_B": 1
+          },
+          "meshes": [
+            {
+              "name": "GEO-Teeth-Lower",
+              "moved": 23940,
+              "maxDelta": 0.003649048765286478,
+              "rmsDelta": 0.002828261457875453,
+              "maxDeltaAsBaseMeshWidthPercent": 34.88608675150186
+            },
+            {
+              "name": "GEO-Tongue",
+              "moved": 967,
+              "maxDelta": 0.0032496106251185763,
+              "rmsDelta": 0.002567185887055656,
+              "maxDeltaAsBaseMeshWidthPercent": 65.45286352529088
+            },
+            {
+              "name": "Head",
+              "moved": 15182,
+              "maxDelta": 0.004291240063166076,
+              "rmsDelta": 0.0008072789145204358,
+              "maxDeltaAsBaseMeshWidthPercent": 9.592701528985117
+            }
+          ],
+          "eyeNodes": [
+            {
+              "name": "FACS_EyePivot_L",
+              "parent": "Scene",
+              "position": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-L",
+              "parent": "FACS_EyePivot_L",
+              "position": [-0.005658303387463093, -0.05674971640110016, -0.018659643828868866],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [0.005658303508604058, 0.05674972341339674, 0.017768738200397902]
+            },
+            {
+              "name": "FACS_EyePivot_R",
+              "parent": "Scene",
+              "position": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-R",
+              "parent": "FACS_EyePivot_R",
+              "position": [0.005634719505906105, -0.056815311312675476, -0.018621573224663734],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [-0.005634719457387576, 0.056815315445372314, 0.01773066667293194]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "reference-v4-final-metadata",
+      "startedAt": "2026-11-04T06:09:13.087Z",
+      "completedAt": "2026-11-04T06:09:38.378Z",
+      "asset": {
+        "bytes": 55403328,
+        "sha256": "bfd08057aceed94063e35c2d129be6a135393b61f28a371254edc535062feb55"
+      },
+      "steps": [
+        {
+          "name": "metadata-neutral",
+          "input": [],
+          "performanceInputs": {
+            "视线方向": "",
+            "视线强度": "",
+            "眨眼方式": "",
+            "眨眼频率": "",
+            "下颌状态": "",
+            "下颌强度": "",
+            "嘴唇状态": "",
+            "嘴唇强度": "",
+            "头部姿态": "",
+            "不对称": ""
+          },
+          "weights": {},
+          "meshes": [
+            {
+              "name": "GEO-Teeth-Lower",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "GEO-Tongue",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "Head",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            }
+          ],
+          "eyeNodes": [
+            {
+              "name": "FACS_EyePivot_L",
+              "parent": "Scene",
+              "position": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-L",
+              "parent": "FACS_EyePivot_L",
+              "position": [-0.005658303387463093, -0.05674971640110016, -0.018659643828868866],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [0.005658303508604058, 0.05674972341339674, 0.017768738200397902]
+            },
+            {
+              "name": "FACS_EyePivot_R",
+              "parent": "Scene",
+              "position": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-R",
+              "parent": "FACS_EyePivot_R",
+              "position": [0.005634719505906105, -0.056815311312675476, -0.018621573224663734],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [-0.005634719457387576, 0.056815315445372314, 0.01773066667293194]
+            }
+          ]
+        },
+        {
+          "name": "metadata-lips-smiling",
+          "input": [],
+          "performanceInputs": {
+            "视线方向": "",
+            "视线强度": "",
+            "眨眼方式": "",
+            "眨眼频率": "",
+            "下颌状态": "",
+            "下颌强度": "",
+            "嘴唇状态": "SMILING",
+            "嘴唇强度": "100",
+            "头部姿态": "",
+            "不对称": ""
+          },
+          "weights": {
+            "AU12_B": 1
+          },
+          "meshes": [
+            {
+              "name": "GEO-Teeth-Lower",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "GEO-Tongue",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "Head",
+              "moved": 16711,
+              "maxDelta": 0.0019663410443737407,
+              "rmsDelta": 0.0004401991953323434,
+              "maxDeltaAsBaseMeshWidthPercent": 4.395587863931669
+            }
+          ],
+          "eyeNodes": [
+            {
+              "name": "FACS_EyePivot_L",
+              "parent": "Scene",
+              "position": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-L",
+              "parent": "FACS_EyePivot_L",
+              "position": [-0.005658303387463093, -0.05674971640110016, -0.018659643828868866],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [0.005658303508604058, 0.05674972341339674, 0.017768738200397902]
+            },
+            {
+              "name": "FACS_EyePivot_R",
+              "parent": "Scene",
+              "position": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-R",
+              "parent": "FACS_EyePivot_R",
+              "position": [0.005634719505906105, -0.056815311312675476, -0.018621573224663734],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [-0.005634719457387576, 0.056815315445372314, 0.01773066667293194]
+            }
+          ]
+        },
+        {
+          "name": "metadata-lips-pressed",
+          "input": [],
+          "performanceInputs": {
+            "视线方向": "",
+            "视线强度": "",
+            "眨眼方式": "",
+            "眨眼频率": "",
+            "下颌状态": "",
+            "下颌强度": "",
+            "嘴唇状态": "PRESSED",
+            "嘴唇强度": "100",
+            "头部姿态": "",
+            "不对称": ""
+          },
+          "weights": {
+            "AU24_B": 1
+          },
+          "meshes": [
+            {
+              "name": "GEO-Teeth-Lower",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "GEO-Tongue",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "Head",
+              "moved": 6009,
+              "maxDelta": 0.0008325428372589853,
+              "rmsDelta": 0.00008825254440121089,
+              "maxDeltaAsBaseMeshWidthPercent": 1.861078576440107
+            }
+          ],
+          "eyeNodes": [
+            {
+              "name": "FACS_EyePivot_L",
+              "parent": "Scene",
+              "position": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-L",
+              "parent": "FACS_EyePivot_L",
+              "position": [-0.005658303387463093, -0.05674971640110016, -0.018659643828868866],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [0.005658303508604058, 0.05674972341339674, 0.017768738200397902]
+            },
+            {
+              "name": "FACS_EyePivot_R",
+              "parent": "Scene",
+              "position": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-R",
+              "parent": "FACS_EyePivot_R",
+              "position": [0.005634719505906105, -0.056815311312675476, -0.018621573224663734],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [-0.005634719457387576, 0.056815315445372314, 0.01773066667293194]
+            }
+          ]
+        },
+        {
+          "name": "metadata-jaw-dropped",
+          "input": [],
+          "performanceInputs": {
+            "视线方向": "",
+            "视线强度": "",
+            "眨眼方式": "",
+            "眨眼频率": "",
+            "下颌状态": "DROPPED",
+            "下颌强度": "100",
+            "嘴唇状态": "",
+            "嘴唇强度": "100",
+            "头部姿态": "",
+            "不对称": ""
+          },
+          "weights": {
+            "AU26_B": 1
+          },
+          "meshes": [
+            {
+              "name": "GEO-Teeth-Lower",
+              "moved": 23940,
+              "maxDelta": 0.003649048765286478,
+              "rmsDelta": 0.002828261457875453,
+              "maxDeltaAsBaseMeshWidthPercent": 34.88608675150186
+            },
+            {
+              "name": "GEO-Tongue",
+              "moved": 967,
+              "maxDelta": 0.0032496106251185763,
+              "rmsDelta": 0.002567185887055656,
+              "maxDeltaAsBaseMeshWidthPercent": 65.45286352529088
+            },
+            {
+              "name": "Head",
+              "moved": 15182,
+              "maxDelta": 0.004291240063166076,
+              "rmsDelta": 0.0008072789145204358,
+              "maxDeltaAsBaseMeshWidthPercent": 9.592701528985117
+            }
+          ],
+          "eyeNodes": [
+            {
+              "name": "FACS_EyePivot_L",
+              "parent": "Scene",
+              "position": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-L",
+              "parent": "FACS_EyePivot_L",
+              "position": [-0.005658303387463093, -0.05674971640110016, -0.018659643828868866],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [0.005658303508604058, 0.05674972341339674, 0.017768738200397902]
+            },
+            {
+              "name": "FACS_EyePivot_R",
+              "parent": "Scene",
+              "position": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-R",
+              "parent": "FACS_EyePivot_R",
+              "position": [0.005634719505906105, -0.056815311312675476, -0.018621573224663734],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [-0.005634719457387576, 0.056815315445372314, 0.01773066667293194]
+            }
+          ]
+        },
+        {
+          "name": "metadata-gaze-left",
+          "input": [],
+          "performanceInputs": {
+            "视线方向": "LEFT",
+            "视线强度": "100",
+            "眨眼方式": "",
+            "眨眼频率": "",
+            "下颌状态": "",
+            "下颌强度": "100",
+            "嘴唇状态": "",
+            "嘴唇强度": "100",
+            "头部姿态": "",
+            "不对称": ""
+          },
+          "weights": {},
+          "meshes": [
+            {
+              "name": "GEO-Teeth-Lower",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "GEO-Tongue",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "Head",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            }
+          ],
+          "eyeNodes": [
+            {
+              "name": "FACS_EyePivot_L",
+              "parent": "Scene",
+              "position": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "quaternion": [0, 0.21643961393810288, 0, 0.9762960071199334],
+              "worldPosition": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-L",
+              "parent": "FACS_EyePivot_L",
+              "position": [-0.005658303387463093, -0.05674971640110016, -0.018659643828868866],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [-0.007355767273667692, 0, 0.0032486457267622976],
+              "geometryCenter": [0.005658309545011245, 0.05674972341339674, 0.017768736808446036]
+            },
+            {
+              "name": "FACS_EyePivot_R",
+              "parent": "Scene",
+              "position": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "quaternion": [0, 0.21643961393810288, 0, 0.9762960071199334],
+              "worldPosition": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-R",
+              "parent": "FACS_EyePivot_R",
+              "position": [0.005634719505906105, -0.056815311312675476, -0.018621573224663734],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [-0.008397746247020638, 0, -0.0015275588973881482],
+              "geometryCenter": [-0.005634713804363124, 0.056815315445372314, 0.01773066539817399]
+            }
+          ]
+        },
+        {
+          "name": "metadata-gaze-right",
+          "input": [],
+          "performanceInputs": {
+            "视线方向": "RIGHT",
+            "视线强度": "100",
+            "眨眼方式": "",
+            "眨眼频率": "",
+            "下颌状态": "",
+            "下颌强度": "100",
+            "嘴唇状态": "",
+            "嘴唇强度": "100",
+            "头部姿态": "",
+            "不对称": ""
+          },
+          "weights": {},
+          "meshes": [
+            {
+              "name": "GEO-Teeth-Lower",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "GEO-Tongue",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "Head",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            }
+          ],
+          "eyeNodes": [
+            {
+              "name": "FACS_EyePivot_L",
+              "parent": "Scene",
+              "position": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "quaternion": [0, -0.21643961393810288, 0, 0.9762960071199334],
+              "worldPosition": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-L",
+              "parent": "FACS_EyePivot_L",
+              "position": [-0.005658303387463093, -0.05674971640110016, -0.018659643828868866],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0.008416045205646566, 0, -0.0015339589572600301],
+              "geometryCenter": [0.005658297449496943, 0.05674972341339674, 0.017768736910838804]
+            },
+            {
+              "name": "FACS_EyePivot_R",
+              "parent": "Scene",
+              "position": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "quaternion": [0, -0.21643961393810288, 0, 0.9762960071199334],
+              "worldPosition": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-R",
+              "parent": "FACS_EyePivot_R",
+              "position": [0.005634719505906105, -0.056815311312675476, -0.018621573224663734],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0.007341887567148441, 0, 0.0032351118285767547],
+              "geometryCenter": [-0.005634725119503647, 0.056815315445372314, 0.017730665439183627]
+            }
+          ]
+        },
+        {
+          "name": "metadata-gaze-up",
+          "input": [],
+          "performanceInputs": {
+            "视线方向": "UP",
+            "视线强度": "100",
+            "眨眼方式": "",
+            "眨眼频率": "",
+            "下颌状态": "",
+            "下颌强度": "100",
+            "嘴唇状态": "",
+            "嘴唇强度": "100",
+            "头部姿态": "",
+            "不对称": ""
+          },
+          "weights": {},
+          "meshes": [
+            {
+              "name": "GEO-Teeth-Lower",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "GEO-Tongue",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "Head",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            }
+          ],
+          "eyeNodes": [
+            {
+              "name": "FACS_EyePivot_L",
+              "parent": "Scene",
+              "position": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "quaternion": [-0.15643446504023087, 0, 0, 0.9876883405951378],
+              "worldPosition": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-L",
+              "parent": "FACS_EyePivot_L",
+              "position": [-0.005658303387463093, -0.05674971640110016, -0.018659643828868866],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, -0.0029886182321721896, 0.017558974828891603],
+              "geometryCenter": [0.005658303508604058, 0.05674972749228938, 0.017768735333087433]
+            },
+            {
+              "name": "FACS_EyePivot_R",
+              "parent": "Scene",
+              "position": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "quaternion": [-0.15643446504023087, 0, 0, 0.9876883405951378],
+              "worldPosition": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-R",
+              "parent": "FACS_EyePivot_R",
+              "position": [0.005634719505906105, -0.056815311312675476, -0.018621573224663734],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, -0.0029736433250008784, 0.017577381463316354],
+              "geometryCenter": [-0.005634719457387576, 0.05681531937989931, 0.017730664740654333]
+            }
+          ]
+        },
+        {
+          "name": "metadata-gaze-down",
+          "input": [],
+          "performanceInputs": {
+            "视线方向": "DOWN",
+            "视线强度": "100",
+            "眨眼方式": "",
+            "眨眼频率": "",
+            "下颌状态": "",
+            "下颌强度": "100",
+            "嘴唇状态": "",
+            "嘴唇强度": "100",
+            "头部姿态": "",
+            "不对称": ""
+          },
+          "weights": {},
+          "meshes": [
+            {
+              "name": "GEO-Teeth-Lower",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "GEO-Tongue",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "Head",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            }
+          ],
+          "eyeNodes": [
+            {
+              "name": "FACS_EyePivot_L",
+              "parent": "Scene",
+              "position": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "quaternion": [0.15643446504023087, 0, 0, 0.9876883405951378],
+              "worldPosition": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-L",
+              "parent": "FACS_EyePivot_L",
+              "position": [-0.005658303387463093, -0.05674971640110016, -0.018659643828868866],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0.008543675872035993, -0.017514278758905655],
+              "geometryCenter": [0.005658303508604058, 0.05674971864809164, 0.017768739666925062]
+            },
+            {
+              "name": "FACS_EyePivot_R",
+              "parent": "Scene",
+              "position": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "quaternion": [0.15643446504023087, 0, 0, 0.9876883405951378],
+              "worldPosition": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-R",
+              "parent": "FACS_EyePivot_R",
+              "position": [0.005634719505906105, -0.056815311312675476, -0.018621573224663734],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0.008535121851836296, -0.0175364120093235],
+              "geometryCenter": [-0.005634719457387576, 0.05681531110630814, 0.01773066729480144]
+            }
+          ]
+        },
+        {
+          "name": "metadata-reset",
+          "input": [],
+          "performanceInputs": {
+            "视线方向": "",
+            "视线强度": "",
+            "眨眼方式": "",
+            "眨眼频率": "",
+            "下颌状态": "",
+            "下颌强度": "",
+            "嘴唇状态": "",
+            "嘴唇强度": "",
+            "头部姿态": "",
+            "不对称": ""
+          },
+          "weights": {},
+          "meshes": [
+            {
+              "name": "GEO-Teeth-Lower",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "GEO-Tongue",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            },
+            {
+              "name": "Head",
+              "moved": 0,
+              "maxDelta": 0,
+              "rmsDelta": 0,
+              "maxDeltaAsBaseMeshWidthPercent": 0
+            }
+          ],
+          "eyeNodes": [
+            {
+              "name": "FACS_EyePivot_L",
+              "parent": "Scene",
+              "position": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [0.005658303387463093, 0.05674971640110016, 0.017768723890185356],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-L",
+              "parent": "FACS_EyePivot_L",
+              "position": [-0.005658303387463093, -0.05674971640110016, -0.018659643828868866],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [0.005658303508604058, 0.05674972341339674, 0.017768738200397902]
+            },
+            {
+              "name": "FACS_EyePivot_R",
+              "parent": "Scene",
+              "position": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "quaternion": [0, 0, 0, 1],
+              "worldPosition": [-0.005634719505906105, 0.056815311312675476, 0.017730653285980225],
+              "geometryCenter": null
+            },
+            {
+              "name": "GEO-Eye-R",
+              "parent": "FACS_EyePivot_R",
+              "position": [0.005634719505906105, -0.056815311312675476, -0.018621573224663734],
+              "quaternion": [0.7071068286895752, 0, 0, 0.7071068286895752],
+              "worldPosition": [0, 0, -0.0008909199386835098],
+              "geometryCenter": [-0.005634719457387576, 0.056815315445372314, 0.01773066667293194]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

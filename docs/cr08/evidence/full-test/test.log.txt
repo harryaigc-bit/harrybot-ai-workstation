@@ -1,0 +1,1119 @@
+• turbo 2.10.12
+
+   • Packages in scope: @hairuibo/asset-core, @hairuibo/blocking-preview, @hairuibo/character-core, @hairuibo/database, @hairuibo/database-entry-core, @hairuibo/desktop, @hairuibo/error-codes, @hairuibo/execution-domain, @hairuibo/execution-production, @hairuibo/ipc-contracts, @hairuibo/location-core, @hairuibo/logger, @hairuibo/portfolio-domain, @hairuibo/portfolio-production, @hairuibo/project-core, @hairuibo/prompt-domain, @hairuibo/prompt-engine, @hairuibo/prompt-workspace, @hairuibo/screenplay-engine, @hairuibo/server, @hairuibo/shared-types, @hairuibo/story-engine, @hairuibo/ui, @hairuibo/workflow-domain, @hairuibo/workflow-production, @hairuibo/world-map-core
+   • Running test in 26 packages
+   • Remote caching disabled, using shared worktree cache
+
+@hairuibo/ui:build: cache bypass, force executing cf3981343f3314fb
+@hairuibo/ui:build: $ tsc
+@hairuibo/server:build: cache bypass, force executing 240b7f4c1547c073
+@hairuibo/server:build: $ nest build
+@hairuibo/error-codes:build: cache bypass, force executing 4b0c90b73750f599
+@hairuibo/error-codes:build: $ tsc
+@hairuibo/shared-types:build: cache bypass, force executing 7988e0aed6c72ea8
+@hairuibo/shared-types:build: $ tsc
+@hairuibo/execution-domain:build: cache bypass, force executing a25242a1772c8008
+@hairuibo/execution-domain:build: $ tsc
+@hairuibo/ui:test: cache bypass, force executing d06fcf5bce14c8da
+@hairuibo/ui:test: $ vitest run
+@hairuibo/ui:test: 
+@hairuibo/ui:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mD:/hairuibo-worktrees/hairuibo-cr08-l2-l3/packages/ui[39m
+@hairuibo/ui:test: 
+@hairuibo/ui:test:  [32m✓[39m src/index.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 1[2mms[22m[39m
+@hairuibo/ui:test: 
+@hairuibo/ui:test: [2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+@hairuibo/ui:test: [2m      Tests [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+@hairuibo/ui:test: [2m   Start at [22m 08:34:45
+@hairuibo/ui:test: [2m   Duration [22m 2.66s[2m (transform 22ms, setup 0ms, collect 21ms, tests 1ms, environment 0ms, prepare 91ms)[22m
+@hairuibo/ui:test: 
+@hairuibo/server:test: cache bypass, force executing 4a324a4d077f26a4
+@hairuibo/server:test: $ vitest run
+@hairuibo/server:test: 
+@hairuibo/server:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mD:/hairuibo-worktrees/hairuibo-cr08-l2-l3/apps/server[39m
+@hairuibo/server:test: 
+@hairuibo/server:test:  [32m✓[39m src/health/health.controller.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 2[2mms[22m[39m
+@hairuibo/server:test: 
+@hairuibo/server:test: [2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+@hairuibo/server:test: [2m      Tests [22m [1m[32m5 passed[39m[22m[90m (5)[39m
+@hairuibo/server:test: [2m   Start at [22m 08:34:51
+@hairuibo/server:test: [2m   Duration [22m 6.54s[2m (transform 35ms, setup 0ms, collect 3.67s, tests 2ms, environment 0ms, prepare 94ms)[22m
+@hairuibo/server:test: 
+@hairuibo/error-codes:test: cache bypass, force executing 80f9c86a774586cf
+@hairuibo/error-codes:test: $ vitest run
+@hairuibo/error-codes:test: 
+@hairuibo/error-codes:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mD:/hairuibo-worktrees/hairuibo-cr08-l2-l3/packages/error-codes[39m
+@hairuibo/error-codes:test: 
+@hairuibo/error-codes:test:  [32m✓[39m src/comfyui-error-codes.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 3[2mms[22m[39m
+@hairuibo/error-codes:test:  [32m✓[39m src/execution-error-codes.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 3[2mms[22m[39m
+@hairuibo/error-codes:test:  [32m✓[39m src/prompt-error-codes.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 3[2mms[22m[39m
+@hairuibo/error-codes:test:  [32m✓[39m src/error-codes.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+@hairuibo/error-codes:test: 
+@hairuibo/error-codes:test: [2m Test Files [22m [1m[32m4 passed[39m[22m[90m (4)[39m
+@hairuibo/error-codes:test: [2m      Tests [22m [1m[32m9 passed[39m[22m[90m (9)[39m
+@hairuibo/error-codes:test: [2m   Start at [22m 08:35:05
+@hairuibo/error-codes:test: [2m   Duration [22m 17.82s[2m (transform 141ms, setup 0ms, collect 443ms, tests 24ms, environment 1ms, prepare 521ms)[22m
+@hairuibo/error-codes:test: 
+@hairuibo/prompt-domain:build: cache bypass, force executing 60fa7479a2a2ef53
+@hairuibo/prompt-domain:build: $ tsc
+@hairuibo/logger:build: cache bypass, force executing f03b5a831634a695
+@hairuibo/logger:build: $ tsc
+@hairuibo/shared-types:test: cache bypass, force executing 1922e9f585680887
+@hairuibo/shared-types:test: $ vitest run
+@hairuibo/shared-types:test: 
+@hairuibo/shared-types:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mD:/hairuibo-worktrees/hairuibo-cr08-l2-l3/packages/shared-types[39m
+@hairuibo/shared-types:test: 
+@hairuibo/shared-types:test:  [32m✓[39m src/world-map-integration.capabilities.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 2[2mms[22m[39m
+@hairuibo/shared-types:test:  [32m✓[39m src/assert-defined.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 2[2mms[22m[39m
+@hairuibo/shared-types:test:  [32m✓[39m src/spatial-object.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+@hairuibo/shared-types:test:  [32m✓[39m src/index.test.ts [2m([22m[2m35 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+@hairuibo/shared-types:test: 
+@hairuibo/shared-types:test: [2m Test Files [22m [1m[32m4 passed[39m[22m[90m (4)[39m
+@hairuibo/shared-types:test: [2m      Tests [22m [1m[32m58 passed[39m[22m[90m (58)[39m
+@hairuibo/shared-types:test: [2m   Start at [22m 08:35:40
+@hairuibo/shared-types:test: [2m   Duration [22m 3.70s[2m (transform 614ms, setup 0ms, collect 771ms, tests 32ms, environment 0ms, prepare 470ms)[22m
+@hairuibo/shared-types:test: 
+@hairuibo/world-map-core:build: cache bypass, force executing 3d18d8d44be12fad
+@hairuibo/world-map-core:build: $ tsc
+@hairuibo/blocking-preview:build: cache bypass, force executing c1c29d5a424d549b
+@hairuibo/blocking-preview:build: $ tsc
+@hairuibo/execution-domain:test: cache bypass, force executing 36988a5c1642a634
+@hairuibo/execution-domain:test: $ vitest run
+@hairuibo/execution-domain:test: 
+@hairuibo/execution-domain:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mD:/hairuibo-worktrees/hairuibo-cr08-l2-l3/packages/execution-domain[39m
+@hairuibo/execution-domain:test: 
+@hairuibo/execution-domain:test:  [32m✓[39m src/execution-status.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+@hairuibo/execution-domain:test:  [32m✓[39m src/execution-failure.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+@hairuibo/execution-domain:test:  [32m✓[39m src/result-asset.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+@hairuibo/execution-domain:test:  [32m✓[39m src/execution-task.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+@hairuibo/execution-domain:test: 
+@hairuibo/execution-domain:test: [2m Test Files [22m [1m[32m4 passed[39m[22m[90m (4)[39m
+@hairuibo/execution-domain:test: [2m      Tests [22m [1m[32m23 passed[39m[22m[90m (23)[39m
+@hairuibo/execution-domain:test: [2m   Start at [22m 08:35:54
+@hairuibo/execution-domain:test: [2m   Duration [22m 8.86s[2m (transform 613ms, setup 0ms, collect 792ms, tests 21ms, environment 1ms, prepare 1.02s)[22m
+@hairuibo/execution-domain:test: 
+@hairuibo/prompt-domain:test: cache bypass, force executing 9c3aea69e3f33e48
+@hairuibo/prompt-domain:test: $ vitest run
+@hairuibo/prompt-domain:test: 
+@hairuibo/prompt-domain:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mD:/hairuibo-worktrees/hairuibo-cr08-l2-l3/packages/prompt-domain[39m
+@hairuibo/prompt-domain:test: 
+@hairuibo/prompt-domain:test:  [32m✓[39m src/selection-validation.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+@hairuibo/prompt-domain:test:  [32m✓[39m src/prompt-configuration.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+@hairuibo/prompt-domain:test: 
+@hairuibo/prompt-domain:test: [2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+@hairuibo/prompt-domain:test: [2m      Tests [22m [1m[32m14 passed[39m[22m[90m (14)[39m
+@hairuibo/prompt-domain:test: [2m   Start at [22m 08:36:09
+@hairuibo/prompt-domain:test: [2m   Duration [22m 4.68s[2m (transform 334ms, setup 0ms, collect 489ms, tests 8ms, environment 0ms, prepare 465ms)[22m
+@hairuibo/prompt-domain:test: 
+@hairuibo/portfolio-domain:build: cache bypass, force executing 319df150ae95b1ff
+@hairuibo/portfolio-domain:build: $ tsc
+@hairuibo/logger:test: cache bypass, force executing 60249884d735108e
+@hairuibo/logger:test: $ vitest run
+@hairuibo/logger:test: 
+@hairuibo/logger:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mD:/hairuibo-worktrees/hairuibo-cr08-l2-l3/packages/logger[39m
+@hairuibo/logger:test: 
+@hairuibo/logger:test: [90mstdout[2m | src/logger.test.ts[2m > [22m[2mlogger[2m > [22m[2mcreateLogger[2m > [22m[2mdoes not throw when logging
+@hairuibo/logger:test: [22m[39m[2026-10-19T00:36:23.171Z] [INFO ] [DB] test message {"key":"value"}
+@hairuibo/logger:test: 
+@hairuibo/logger:test: [90mstderr[2m | src/logger.test.ts[2m > [22m[2mlogger[2m > [22m[2mcreateLogger[2m > [22m[2mdoes not throw when logging
+@hairuibo/logger:test: [22m[39m[2026-10-19T00:36:23.171Z] [ERROR] [DB] [HAIRUIBO_DB_E_0001] error message {"detail":"info"}
+@hairuibo/logger:test: 
+@hairuibo/logger:test:  [32m✓[39m src/logger.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+@hairuibo/logger:test: 
+@hairuibo/logger:test: [2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+@hairuibo/logger:test: [2m      Tests [22m [1m[32m9 passed[39m[22m[90m (9)[39m
+@hairuibo/logger:test: [2m   Start at [22m 08:36:20
+@hairuibo/logger:test: [2m   Duration [22m 2.53s[2m (transform 43ms, setup 0ms, collect 55ms, tests 4ms, environment 0ms, prepare 84ms)[22m
+@hairuibo/logger:test: 
+@hairuibo/world-map-core:test: cache bypass, force executing adca96a04695c15d
+@hairuibo/world-map-core:test: $ vitest run --passWithNoTests
+@hairuibo/world-map-core:test: 
+@hairuibo/world-map-core:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mD:/hairuibo-worktrees/hairuibo-cr08-l2-l3/packages/world-map-core[39m
+@hairuibo/world-map-core:test: 
+@hairuibo/world-map-core:test:  [32m✓[39m src/b07-terrain-schema.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+@hairuibo/world-map-core:test:  [32m✓[39m src/b07-terrain-normalizer.test.ts [2m([22m[2m34 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+@hairuibo/world-map-core:test:  [32m✓[39m src/cr08-package-asset-resources.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+@hairuibo/world-map-core:test:  [32m✓[39m src/pre-m14-g05-source-dependencies.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+@hairuibo/world-map-core:test:  [32m✓[39m src/pre-m14-integration.test.ts [2m([22m[2m41 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+@hairuibo/world-map-core:test:  [32m✓[39m src/b12-transport-eta.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+@hairuibo/world-map-core:test:  [32m✓[39m src/b13-map-edit-session.test.ts [2m([22m[2m35 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+@hairuibo/world-map-core:test:  [32m✓[39m src/b14-map-package.test.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+@hairuibo/world-map-core:test:  [32m✓[39m src/b03-contract-gap-closure.test.ts [2m([22m[2m93 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+@hairuibo/world-map-core:test:  [32m✓[39m src/b14-map-package-v11.test.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 29[2mms[22m[39m
+@hairuibo/world-map-core:test:  [32m✓[39m src/b06-3d-import-adapters.test.ts [2m([22m[2m95 tests[22m[2m)[22m[32m 48[2mms[22m[39m
+@hairuibo/world-map-core:test:  [32m✓[39m src/b11-route-planner.test.ts [2m([22m[2m36 tests[22m[2m)[22m[32m 263[2mms[22m[39m
+@hairuibo/world-map-core:test: 
+@hairuibo/world-map-core:test: [2m Test Files [22m [1m[32m12 passed[39m[22m[90m (12)[39m
+@hairuibo/world-map-core:test: [2m      Tests [22m [1m[32m426 passed[39m[22m[90m (426)[39m
+@hairuibo/world-map-core:test: [2m   Start at [22m 08:36:26
+@hairuibo/world-map-core:test: [2m   Duration [22m 8.35s[2m (transform 1.76s, setup 0ms, collect 14.15s, tests 447ms, environment 3ms, prepare 2.08s)[22m
+@hairuibo/world-map-core:test: 
+@hairuibo/database:build: cache bypass, force executing 54b7ae0ffe147aad
+@hairuibo/database:build: $ tsc
+@hairuibo/blocking-preview:test: cache bypass, force executing 38103379e2c32969
+@hairuibo/blocking-preview:test: $ vitest run
+@hairuibo/blocking-preview:test: 
+@hairuibo/blocking-preview:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mD:/hairuibo-worktrees/hairuibo-cr08-l2-l3/packages/blocking-preview[39m
+@hairuibo/blocking-preview:test: 
+@hairuibo/blocking-preview:test:  [32m✓[39m src/__tests__/viewport.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+@hairuibo/blocking-preview:test:  [32m✓[39m src/__tests__/builder.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+@hairuibo/blocking-preview:test:  [32m✓[39m src/__tests__/svg-renderer.test.tsx [2m([22m[2m14 tests[22m[2m)[22m[32m 68[2mms[22m[39m
+@hairuibo/blocking-preview:test: 
+@hairuibo/blocking-preview:test: [2m Test Files [22m [1m[32m3 passed[39m[22m[90m (3)[39m
+@hairuibo/blocking-preview:test: [2m      Tests [22m [1m[32m43 passed[39m[22m[90m (43)[39m
+@hairuibo/blocking-preview:test: [2m   Start at [22m 08:36:42
+@hairuibo/blocking-preview:test: [2m   Duration [22m 5.80s[2m (transform 134ms, setup 0ms, collect 3.01s, tests 77ms, environment 412ms, prepare 307ms)[22m
+@hairuibo/blocking-preview:test: 
+@hairuibo/workflow-domain:build: cache bypass, force executing d8e0543428326095
+@hairuibo/workflow-domain:build: $ tsc
+@hairuibo/portfolio-domain:test: cache bypass, force executing ed7d4b4623665568
+@hairuibo/portfolio-domain:test: $ vitest run
+@hairuibo/portfolio-domain:test: 
+@hairuibo/portfolio-domain:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mD:/hairuibo-worktrees/hairuibo-cr08-l2-l3/packages/portfolio-domain[39m
+@hairuibo/portfolio-domain:test: 
+@hairuibo/portfolio-domain:test:  [32m✓[39m src/generation-identity.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+@hairuibo/portfolio-domain:test:  [32m✓[39m src/production-validation.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+@hairuibo/portfolio-domain:test: 
+@hairuibo/portfolio-domain:test: [2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+@hairuibo/portfolio-domain:test: [2m      Tests [22m [1m[32m23 passed[39m[22m[90m (23)[39m
+@hairuibo/portfolio-domain:test: [2m   Start at [22m 08:36:54
+@hairuibo/portfolio-domain:test: [2m   Duration [22m 2.85s[2m (transform 356ms, setup 0ms, collect 556ms, tests 13ms, environment 0ms, prepare 453ms)[22m
+@hairuibo/portfolio-domain:test: 
+@hairuibo/database-entry-core:build: cache bypass, force executing 5057840d63f40a28
+@hairuibo/database-entry-core:build: $ tsc
+@hairuibo/database:test: cache bypass, force executing ec5a4c9150caa5e2
+@hairuibo/database:test: $ vitest run
+@hairuibo/database:test: 
+@hairuibo/database:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mD:/hairuibo-worktrees/hairuibo-cr08-l2-l3/packages/database[39m
+@hairuibo/database:test: 
+@hairuibo/database:test:  [32m✓[39m src/services/world-map-test-matrix-b18.test.ts [2m([22m[2m59 tests[22m[2m)[22m[32m 107[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/repositories/blocking-preset-repository.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 142[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/repositories/place-repository.test.ts [2m([22m[2m26 tests[22m[2m)[22m[32m 157[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/repositories/location-repository.test.ts [2m([22m[2m42 tests[22m[2m)[22m[32m 184[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/services/blocking-preset-service.test.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 185[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/repositories/scene-environment-state-repository.test.ts [2m([22m[2m57 tests[22m[2m)[22m[32m 263[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/repositories/spatial-anchor-repository.test.ts [2m([22m[2m42 tests[22m[2m)[22m[32m 279[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/services/place-search-service.test.ts [2m([22m[2m62 tests[22m[2m)[22m[32m 279[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/services/location-spatial-service.test.ts [2m([22m[2m47 tests[22m[2m)[22m[33m 507[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/services/backup-service.test.ts [2m([22m[2m22 tests[22m[2m)[22m[33m 380[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/repositories/world-map-b01.test.ts [2m([22m[2m72 tests[22m[2m)[22m[33m 654[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/migrations/pre-m14-terrain-version-snapshot-migration.native.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 676[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/services/world-map-spatial.native.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 650[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/migrations/m08b-b08-terrain-editing-migration.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 893[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/migrations/m05-character-engine-migration.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 1142[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/migrations/m04-asset-engine-migration.test.ts [2m([22m[2m17 tests[22m[2m)[22m[33m 1439[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/migrations/m07-screenplay-engine-migration.test.ts [2m([22m[2m21 tests[22m[2m)[22m[33m 1717[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/migrations/m08b-b09-place-landmark-migration.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 561[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/migrations/m06-story-engine-migration.test.ts [2m([22m[2m21 tests[22m[2m)[22m[33m 1796[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/services/place-service-b13.test.ts [2m([22m[2m28 tests[22m[2m)[22m[33m 2093[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/services/ai-provider-settings-service.test.ts [2m([22m[2m39 tests[22m[2m)[22m[32m 147[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/migrations/pre-m14-writing-desk-migration.native.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 201[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/migrations/pre-m14-world-map-integration-migration.native.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 370[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/migrations/a37-migration-verification.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 697[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/migrations/m08-a19-location-migration.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 713[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/registry/ai-model-profile-repository.test.ts [2m([22m[2m19 tests[22m[2m)[22m[32m 136[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/migrations/m02-ai-provider-migration.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 82[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/migrations/m08-a28-location-deleted-at-migration.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 529[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/migrations/m08-a30-blocking-preset-deleted-at-migration.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 592[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/services/terrain-historical-records.test.ts [2m([22m[2m65 tests[22m[2m)[22m[32m 38[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/registry/credential-reference-repository.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 149[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/clients/native-sqlite.integration.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 167[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/registry/ai-provider-repository.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 125[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/services/world-map-scale-b04.test.ts [2m([22m[2m82 tests[22m[2m)[22m[32m 221[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/services/world-map-2d-import-b05.test.ts [2m([22m[2m51 tests[22m[2m)[22m[32m 255[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/services/terrain-editing-b08.test.ts [2m([22m[2m91 tests[22m[2m)[22m[33m 342[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/services/map-3d-asset-content-reader-bounded.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 127[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/migrations/pre-m14-work-link-migration.native.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 270[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/migrations/pre-m14-character-relation-migration.native.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 272[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/migrations/m08-a23-blocking-preset-migration.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 450[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/repositories/terrain-version-snapshot-repository.native.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 497[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/services/world-map-3d-import-b06.test.ts [2m([22m[2m71 tests[22m[2m)[22m[33m 645[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/migrations/m08b-b11-route-waypoint-migration.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 883[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/migrations/migration-runner.rollback-order.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/migrations/pre-m14-workspace-state-migration.native.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 29[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/migrations/pre-m14-library-catalog-migration.native.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 264[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/migrations/pre-m14-story-cast-migration.native.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 273[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/services/legacy-map-package-fixture.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 325[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/migrations/m08b-b12-transport-speed-profile-migration.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 1050[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/services/world-map-app-b16.test.ts [2m([22m[2m23 tests[22m[2m)[22m[33m 2185[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/migrations/m09-prompt-workspace.native.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 178[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/repositories/spatial-anchor-real-schema.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 188[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/services/m08-location-domain-real-schema.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 214[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/services/transport-eta-b12.test.ts [2m([22m[2m42 tests[22m[2m)[22m[33m 3538[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/services/map-edit-b13.test.ts [2m([22m[2m43 tests[22m[2m)[22m[33m 3714[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/services/location-search.native.test.ts [2m([22m[2m20 tests[22m[2m)[22m[33m 962[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/services/world-map-package-v11.native.test.ts [2m([22m[2m56 tests[22m[2m)[22m[33m 4426[2mms[22m[39m
+@hairuibo/database:test:    [33m[2m✓[22m[39m CR-04 B14 package 1.1.0[2m > [22mG. work association[2m > [22mOVERWRITE of a map that has another work link needs an explicit choice; each choice is honoured [33m 345[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/services/route-b11.test.ts [2m([22m[2m60 tests[22m[2m)[22m[33m 5054[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/services/map-import-export-b14.test.ts [2m([22m[2m69 tests[22m[2m)[22m[33m 6042[2mms[22m[39m
+@hairuibo/database:test:  [32m✓[39m src/services/world-map-performance-b17.test.ts [2m([22m[2m20 tests[22m[2m)[22m[33m 4363[2mms[22m[39m
+@hairuibo/database:test:    [33m[2m✓[22m[39m M08-B17 performance & resource lifecycle (representative scale)[2m > [22mB. read paths used by every UI refresh[2m > [22mlists places, routes (with ETA), terrain regions, the transport table [33m 1343[2mms[22m[39m
+@hairuibo/database:test:    [33m[2m✓[22m[39m M08-B17 performance & resource lifecycle (representative scale)[2m > [22mC. search (PlaceSearchService)[2m > [22manswers representative queries (substring, prefix, CJK, no match, filter mode) fast [33m 836[2mms[22m[39m
+@hairuibo/database:test:    [33m[2m✓[22m[39m M08-B17 performance & resource lifecycle (representative scale)[2m > [22mD. route representative calculation[2m > [22mplans AUTO routes across the 2,000-region terrain within the planner’s grid guard [33m 303[2mms[22m[39m
+@hairuibo/database:test:    [33m[2m✓[22m[39m M08-B17 performance & resource lifecycle (representative scale)[2m > [22mF. export → stage → commit round trip of the representative map[2m > [22mround-trips with identical counts, no orphans and no foreign-key violations [33m 801[2mms[22m[39m
+@hairuibo/database:test: 
+@hairuibo/database:test: [2m Test Files [22m [1m[32m60 passed[39m[22m[90m (60)[39m
+@hairuibo/database:test: [2m      Tests [22m [1m[32m1579 passed[39m[22m[90m (1579)[39m
+@hairuibo/database:test: [2m   Start at [22m 08:37:02
+@hairuibo/database:test: [2m   Duration [22m 17.09s[2m (transform 23.58s, setup 0ms, collect 163.36s, tests 54.84s, environment 12ms, prepare 14.47s)[22m
+@hairuibo/database:test: 
+@hairuibo/project-core:build: cache bypass, force executing 2f31fcfb1f1fde86
+@hairuibo/project-core:build: $ tsc
+@hairuibo/workflow-domain:test: cache bypass, force executing c18a1faa1a12da68
+@hairuibo/workflow-domain:test: $ vitest run
+@hairuibo/workflow-domain:test: 
+@hairuibo/workflow-domain:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mD:/hairuibo-worktrees/hairuibo-cr08-l2-l3/packages/workflow-domain[39m
+@hairuibo/workflow-domain:test: 
+@hairuibo/workflow-domain:test:  [32m✓[39m src/comfyui-contract.test.ts [2m([22m[2m29 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+@hairuibo/workflow-domain:test:  [32m✓[39m src/contracts.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+@hairuibo/workflow-domain:test: 
+@hairuibo/workflow-domain:test: [2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+@hairuibo/workflow-domain:test: [2m      Tests [22m [1m[32m39 passed[39m[22m[90m (39)[39m
+@hairuibo/workflow-domain:test: [2m   Start at [22m 08:37:24
+@hairuibo/workflow-domain:test: [2m   Duration [22m 2.86s[2m (transform 401ms, setup 0ms, collect 524ms, tests 13ms, environment 0ms, prepare 435ms)[22m
+@hairuibo/workflow-domain:test: 
+@hairuibo/ipc-contracts:build: cache bypass, force executing 8a7d1edb643a5557
+@hairuibo/ipc-contracts:build: $ tsc
+@hairuibo/database-entry-core:test: cache bypass, force executing 9ecfdde29a5f79cc
+@hairuibo/database-entry-core:test: $ vitest run
+@hairuibo/database-entry-core:test: 
+@hairuibo/database-entry-core:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mD:/hairuibo-worktrees/hairuibo-cr08-l2-l3/packages/database-entry-core[39m
+@hairuibo/database-entry-core:test: 
+@hairuibo/database-entry-core:test:  [32m✓[39m src/__tests__/a33-delete-guard.test.ts [2m([22m[2m30 tests[22m[2m)[22m[33m 2080[2mms[22m[39m
+@hairuibo/database-entry-core:test:  [32m✓[39m src/__tests__/a37-negative-security.test.ts [2m([22m[2m35 tests[22m[2m)[22m[33m 2457[2mms[22m[39m
+@hairuibo/database-entry-core:test:  [32m✓[39m src/__tests__/a37-action-supplement.test.ts [2m([22m[2m41 tests[22m[2m)[22m[33m 2737[2mms[22m[39m
+@hairuibo/database-entry-core:test:  [32m✓[39m src/__tests__/expression-action-supplement.test.ts [2m([22m[2m44 tests[22m[2m)[22m[33m 2877[2mms[22m[39m
+@hairuibo/database-entry-core:test:  [32m✓[39m src/__tests__/scene-template-a25.test.ts [2m([22m[2m63 tests[22m[2m)[22m[33m 3750[2mms[22m[39m
+@hairuibo/database-entry-core:test:  [32m✓[39m src/__tests__/a32-database-import.test.ts [2m([22m[2m52 tests[22m[2m)[22m[33m 4086[2mms[22m[39m
+@hairuibo/database-entry-core:test:  [32m✓[39m src/__tests__/b15-place-location-copy.test.ts [2m([22m[2m31 tests[22m[2m)[22m[33m 4634[2mms[22m[39m
+@hairuibo/database-entry-core:test:    [33m[2m✓[22m[39m M08-B15 PlaceLocationCopyService[2m > [22mA. Place -> Global[2m > [22mcopies the Place’s Location into a NEW Global scene template [33m 332[2mms[22m[39m
+@hairuibo/database-entry-core:test:  [32m✓[39m src/__tests__/scene-copy-fidelity.test.ts [2m([22m[2m36 tests[22m[2m)[22m[33m 5464[2mms[22m[39m
+@hairuibo/database-entry-core:test:    [33m[2m✓[22m[39m M08 scene copy: data fidelity (A26 / A27 / B15)[2m > [22mthe seed is a faithful canonical Location: the canonical readers see the rich content [33m 363[2mms[22m[39m
+@hairuibo/database-entry-core:test:  [32m✓[39m src/__tests__/scene-template-copy-service.test.ts [2m([22m[2m48 tests[22m[2m)[22m[33m 6420[2mms[22m[39m
+@hairuibo/database-entry-core:test:    [33m[2m✓[22m[39m SceneTemplateCopyService (M08-A26)[2m > [22m1. Valid copy: GlobalSceneTemplate → Project Location[2m > [22mshould copy a valid template to a project Location [33m 333[2mms[22m[39m
+@hairuibo/database-entry-core:test:  [32m✓[39m src/__tests__/project-location-save-service.test.ts [2m([22m[2m57 tests[22m[2m)[22m[33m 7518[2mms[22m[39m
+@hairuibo/database-entry-core:test:    [33m[2m✓[22m[39m ProjectLocationSaveService (M08-A27)[2m > [22m1. Valid save: Project Location → Global Scene Template[2m > [22mshould save a valid Location as a Global Scene Template [33m 344[2mms[22m[39m
+@hairuibo/database-entry-core:test:  [32m✓[39m src/__tests__/workscope-binding-service.test.ts [2m([22m[2m65 tests[22m[2m)[22m[33m 8206[2mms[22m[39m
+@hairuibo/database-entry-core:test:  [32m✓[39m src/__tests__/database-entry-core.test.ts [2m([22m[2m593 tests[22m[2m)[22m[33m 26724[2mms[22m[39m
+@hairuibo/database-entry-core:test: 
+@hairuibo/database-entry-core:test: [2m Test Files [22m [1m[32m12 passed[39m[22m[90m (12)[39m
+@hairuibo/database-entry-core:test: [2m      Tests [22m [1m[32m1095 passed[39m[22m[90m (1095)[39m
+@hairuibo/database-entry-core:test: [2m   Start at [22m 08:37:33
+@hairuibo/database-entry-core:test: [2m   Duration [22m 31.87s[2m (transform 3.79s, setup 325ms, collect 24.92s, tests 76.95s, environment 2ms, prepare 1.65s)[22m
+@hairuibo/database-entry-core:test: 
+@hairuibo/asset-core:build: cache bypass, force executing 8f556e1e7ad323d2
+@hairuibo/asset-core:build: $ tsc
+@hairuibo/project-core:test: cache bypass, force executing e07457fd498e825d
+@hairuibo/project-core:test: $ vitest run
+@hairuibo/project-core:test: 
+@hairuibo/project-core:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mD:/hairuibo-worktrees/hairuibo-cr08-l2-l3/packages/project-core[39m
+@hairuibo/project-core:test: 
+@hairuibo/project-core:test:  [32m✓[39m src/pre-m14-no-lazy-workspace-require.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 5[2mms[22m[39m
+@hairuibo/project-core:test:  [32m✓[39m src/project-path-resolver.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+@hairuibo/project-core:test:  [32m✓[39m src/current-project-context.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+@hairuibo/project-core:test:  [32m✓[39m src/project-session-service.test.ts [2m([22m[2m25 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+@hairuibo/project-core:test:  [32m✓[39m src/project-operation-lock.test.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+@hairuibo/project-core:test:  [32m✓[39m src/project-rebind-service.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+@hairuibo/project-core:test:  [32m✓[39m src/project-health-service.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 41[2mms[22m[39m
+@hairuibo/project-core:test:  [32m✓[39m src/project-ai-settings-repository.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 47[2mms[22m[39m
+@hairuibo/project-core:test:  [32m✓[39m src/project-manifest-service.test.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 41[2mms[22m[39m
+@hairuibo/project-core:test:  [32m✓[39m src/project-lifecycle-contributor-atomicity.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+@hairuibo/project-core:test:  [32m✓[39m src/project-repository.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 78[2mms[22m[39m
+@hairuibo/project-core:test:  [32m✓[39m src/project-registry-service.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 116[2mms[22m[39m
+@hairuibo/project-core:test:  [32m✓[39m src/project-ai-settings-service.test.ts [2m([22m[2m23 tests[22m[2m)[22m[32m 167[2mms[22m[39m
+@hairuibo/project-core:test:  [32m✓[39m src/project-lifecycle-restore.native.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 913[2mms[22m[39m
+@hairuibo/project-core:test:  [32m✓[39m src/project-lifecycle-native.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 1099[2mms[22m[39m
+@hairuibo/project-core:test:  [32m✓[39m src/project-lifecycle-archive.native.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 1184[2mms[22m[39m
+@hairuibo/project-core:test:  [32m✓[39m src/project-lifecycle-validation.native.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 1843[2mms[22m[39m
+@hairuibo/project-core:test:  [32m✓[39m src/project-session-ledger.native.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 15475[2mms[22m[39m
+@hairuibo/project-core:test:    [33m[2m✓[22m[39m H02 actual project migration ledger (native)[2m > [22mrejects old ledger without changing the DB for {"readOnly":true} [33m 3875[2mms[22m[39m
+@hairuibo/project-core:test:    [33m[2m✓[22m[39m H02 actual project migration ledger (native)[2m > [22mrejects old ledger without changing the DB for {"autoMigrate":false} [33m 3726[2mms[22m[39m
+@hairuibo/project-core:test:    [33m[2m✓[22m[39m H02 actual project migration ledger (native)[2m > [22mopens a current ledger read-only without changing lastOpenedAt and rejects actual SQL writes [33m 3753[2mms[22m[39m
+@hairuibo/project-core:test:    [33m[2m✓[22m[39m H02 actual project migration ledger (native)[2m > [22mrejects an unknown future ledger before publishing a session or updating any fact [33m 3847[2mms[22m[39m
+@hairuibo/project-core:test: 
+@hairuibo/project-core:test: [2m Test Files [22m [1m[32m18 passed[39m[22m[90m (18)[39m
+@hairuibo/project-core:test: [2m      Tests [22m [1m[32m244 passed[39m[22m[90m (244)[39m
+@hairuibo/project-core:test: [2m   Start at [22m 08:38:11
+@hairuibo/project-core:test: [2m   Duration [22m 21.73s[2m (transform 5.06s, setup 0ms, collect 29.36s, tests 21.08s, environment 2ms, prepare 3.14s)[22m
+@hairuibo/project-core:test: 
+@hairuibo/screenplay-engine:build: cache bypass, force executing 3ba29474a6f0e04c
+@hairuibo/screenplay-engine:build: $ tsc
+@hairuibo/ipc-contracts:test: cache bypass, force executing 1a0be7674115b3ca
+@hairuibo/ipc-contracts:test: $ vitest run
+@hairuibo/ipc-contracts:test: 
+@hairuibo/ipc-contracts:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mD:/hairuibo-worktrees/hairuibo-cr08-l2-l3/packages/ipc-contracts[39m
+@hairuibo/ipc-contracts:test: 
+@hairuibo/ipc-contracts:test:  [32m✓[39m src/ipc-error.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+@hairuibo/ipc-contracts:test:  [32m✓[39m src/world-map.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+@hairuibo/ipc-contracts:test:  [32m✓[39m src/channels.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+@hairuibo/ipc-contracts:test:  [32m✓[39m src/ipc-rejection.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 38[2mms[22m[39m
+@hairuibo/ipc-contracts:test:  [32m✓[39m src/comfyui.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 2[2mms[22m[39m
+@hairuibo/ipc-contracts:test:  [32m✓[39m src/execution.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+@hairuibo/ipc-contracts:test:  [32m✓[39m src/portfolio.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 2[2mms[22m[39m
+@hairuibo/ipc-contracts:test: 
+@hairuibo/ipc-contracts:test: [2m Test Files [22m [1m[32m7 passed[39m[22m[90m (7)[39m
+@hairuibo/ipc-contracts:test: [2m      Tests [22m [1m[32m62 passed[39m[22m[90m (62)[39m
+@hairuibo/ipc-contracts:test: [2m   Start at [22m 08:38:41
+@hairuibo/ipc-contracts:test: [2m   Duration [22m 3.48s[2m (transform 451ms, setup 0ms, collect 1.47s, tests 63ms, environment 1ms, prepare 852ms)[22m
+@hairuibo/ipc-contracts:test: 
+@hairuibo/asset-core:test: cache bypass, force executing 250766bece7de549
+@hairuibo/asset-core:test: $ vitest run
+@hairuibo/asset-core:test: 
+@hairuibo/asset-core:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mD:/hairuibo-worktrees/hairuibo-cr08-l2-l3/packages/asset-core[39m
+@hairuibo/asset-core:test: 
+@hairuibo/asset-core:test:  [32m✓[39m src/m04-asset-existence-checker.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 135[2mms[22m[39m
+@hairuibo/asset-core:test:  [32m✓[39m src/generation-provenance-service.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 144[2mms[22m[39m
+@hairuibo/asset-core:test:  [32m✓[39m src/asset-tag-service.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 238[2mms[22m[39m
+@hairuibo/asset-core:test:  [32m✓[39m src/asset-version-content-service.native.test.ts [2m([22m[2m19 tests[22m[2m)[22m[32m 228[2mms[22m[39m
+@hairuibo/asset-core:test:  [32m✓[39m src/temporary-asset-service.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 256[2mms[22m[39m
+@hairuibo/asset-core:test:  [32m✓[39m src/asset-reference-service.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 267[2mms[22m[39m
+@hairuibo/asset-core:test:  [32m✓[39m src/external-asset-link-service.test.ts [2m([22m[2m17 tests[22m[2m)[22m[33m 311[2mms[22m[39m
+@hairuibo/asset-core:test:  [32m✓[39m src/asset-repository.test.ts [2m([22m[2m24 tests[22m[2m)[22m[33m 370[2mms[22m[39m
+@hairuibo/asset-core:test:  [32m✓[39m src/asset-workflow.integration.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 270[2mms[22m[39m
+@hairuibo/asset-core:test:  [32m✓[39m src/asset-service.test.ts [2m([22m[2m40 tests[22m[2m)[22m[33m 442[2mms[22m[39m
+@hairuibo/asset-core:test:  [32m✓[39m src/pre-m14-terrain-source-protection.native.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 658[2mms[22m[39m
+@hairuibo/asset-core:test:  [32m✓[39m src/cr04-b14-package-assets.native.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 1251[2mms[22m[39m
+@hairuibo/asset-core:test:    [33m[2m✓[22m[39m CR-04 B14 portable package across two real projects[2m > [22mwith bytes: the whole map arrives in an empty project; every file is verified and readable [33m 331[2mms[22m[39m
+@hairuibo/asset-core:test:  [32m✓[39m src/pre-m14-g05-asset-import.native.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 1224[2mms[22m[39m
+@hairuibo/asset-core:test:  [32m✓[39m src/b08-terrain-editing-lifecycle.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 262[2mms[22m[39m
+@hairuibo/asset-core:test:  [32m✓[39m src/b07-terrain-lifecycle.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 265[2mms[22m[39m
+@hairuibo/asset-core:test:  [32m✓[39m src/b09-place-lifecycle.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 274[2mms[22m[39m
+@hairuibo/asset-core:test:  [32m✓[39m src/b06-3d-source-lifecycle.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 346[2mms[22m[39m
+@hairuibo/asset-core:test:  [32m✓[39m src/asset-project-lifecycle-contributor.test.ts [2m([22m[2m57 tests[22m[2m)[22m[33m 605[2mms[22m[39m
+@hairuibo/asset-core:test:  [32m✓[39m src/b12-transport-lifecycle.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 733[2mms[22m[39m
+@hairuibo/asset-core:test:  [32m✓[39m src/b11-route-lifecycle.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 973[2mms[22m[39m
+@hairuibo/asset-core:test: 
+@hairuibo/asset-core:test: [2m Test Files [22m [1m[32m20 passed[39m[22m[90m (20)[39m
+@hairuibo/asset-core:test: [2m      Tests [22m [1m[32m276 passed[39m[22m[90m (276)[39m
+@hairuibo/asset-core:test: [2m   Start at [22m 08:38:48
+@hairuibo/asset-core:test: [2m   Duration [22m 9.99s[2m (transform 6.18s, setup 0ms, collect 53.12s, tests 9.25s, environment 4ms, prepare 4.07s)[22m
+@hairuibo/asset-core:test: 
+@hairuibo/location-core:build: cache bypass, force executing 98ce59938d5cd6af
+@hairuibo/location-core:build: $ tsc
+@hairuibo/character-core:build: cache bypass, force executing a1602c076b92594d
+@hairuibo/character-core:build: $ tsc
+@hairuibo/screenplay-engine:test: cache bypass, force executing c269c46c69c7e199
+@hairuibo/screenplay-engine:test: $ vitest run
+@hairuibo/screenplay-engine:test: 
+@hairuibo/screenplay-engine:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mD:/hairuibo-worktrees/hairuibo-cr08-l2-l3/packages/screenplay-engine[39m
+@hairuibo/screenplay-engine:test: 
+@hairuibo/screenplay-engine:test:  [32m✓[39m src/autosave-service.test.ts [2m([22m[2m33 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+@hairuibo/screenplay-engine:test:  [32m✓[39m src/ai-edit-proposal.test.ts [2m([22m[2m29 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+@hairuibo/screenplay-engine:test:  [32m✓[39m src/editor/transition-policy.test.ts [2m([22m[2m63 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+@hairuibo/screenplay-engine:test:  [32m✓[39m src/ai-writing-service.test.ts [2m([22m[2m19 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+@hairuibo/screenplay-engine:test:  [32m✓[39m src/story-script-sync-service.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 1566[2mms[22m[39m
+@hairuibo/screenplay-engine:test:  [32m✓[39m src/script-metrics-service.test.ts [2m([22m[2m15 tests[22m[2m)[22m[33m 1660[2mms[22m[39m
+@hairuibo/screenplay-engine:test:  [32m✓[39m src/reference-engine.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 1775[2mms[22m[39m
+@hairuibo/screenplay-engine:test:  [32m✓[39m src/scene-binding-service.test.ts [2m([22m[2m22 tests[22m[2m)[22m[33m 2407[2mms[22m[39m
+@hairuibo/screenplay-engine:test:    [33m[2m✓[22m[39m SceneBindingService[2m > [22mbind[2m > [22mshould bind an unbound block to a scene [33m 302[2mms[22m[39m
+@hairuibo/screenplay-engine:test:  [32m✓[39m src/search-replace-service.test.ts [2m([22m[2m22 tests[22m[2m)[22m[33m 2409[2mms[22m[39m
+@hairuibo/screenplay-engine:test:    [33m[2m✓[22m[39m SearchReplaceService[2m > [22msearch[2m > [22mshould find all occurrences of text across blocks [33m 308[2mms[22m[39m
+@hairuibo/screenplay-engine:test:  [32m✓[39m src/script-project-lifecycle-contributor.test.ts [2m([22m[2m15 tests[22m[2m)[22m[33m 1509[2mms[22m[39m
+@hairuibo/screenplay-engine:test:  [32m✓[39m src/integration.test.ts [2m([22m[2m25 tests[22m[2m)[22m[33m 2542[2mms[22m[39m
+@hairuibo/screenplay-engine:test:    [33m[2m✓[22m[39m M07-25 Integration / Persistence Closed-Loop[2m > [22mfull closed-loop lifecycle[2m > [22mshould complete the entire Project open → restore lifecycle [33m 310[2mms[22m[39m
+@hairuibo/screenplay-engine:test:  [32m✓[39m src/script-service.test.ts [2m([22m[2m26 tests[22m[2m)[22m[33m 2705[2mms[22m[39m
+@hairuibo/screenplay-engine:test:    [33m[2m✓[22m[39m ScriptService[2m > [22mgetDocument[2m > [22mshould get an existing document [33m 325[2mms[22m[39m
+@hairuibo/screenplay-engine:test:  [32m✓[39m src/script-version-service.test.ts [2m([22m[2m27 tests[22m[2m)[22m[33m 2833[2mms[22m[39m
+@hairuibo/screenplay-engine:test:    [33m[2m✓[22m[39m ScriptVersionService[2m > [22mcreateManualCheckpoint[2m > [22mshould create a MANUAL version [33m 321[2mms[22m[39m
+@hairuibo/screenplay-engine:test:  [32m✓[39m src/scene-navigator-service.test.ts [2m([22m[2m37 tests[22m[2m)[22m[33m 3443[2mms[22m[39m
+@hairuibo/screenplay-engine:test:    [33m[2m✓[22m[39m SceneNavigatorService[2m > [22mgetNavigation[2m > [22mshould return all scenes with correct binding states [33m 301[2mms[22m[39m
+@hairuibo/screenplay-engine:test:  [32m✓[39m src/script-import-export.test.ts [2m([22m[2m45 tests[22m[2m)[22m[33m 4133[2mms[22m[39m
+@hairuibo/screenplay-engine:test:    [33m[2m✓[22m[39m JsonImportAdapter[2m > [22mshould parse valid JSON screenplay [33m 303[2mms[22m[39m
+@hairuibo/screenplay-engine:test:  [32m✓[39m src/location-reference-service.test.ts [2m([22m[2m57 tests[22m[2m)[22m[33m 5020[2mms[22m[39m
+@hairuibo/screenplay-engine:test:    [33m[2m✓[22m[39m LocationReferenceService[2m > [22mLOCATION entityType support[2m > [22mshould have LOCATION in SCRIPT_REFERENCE_ENTITY_TYPES [33m 301[2mms[22m[39m
+@hairuibo/screenplay-engine:test:  [32m✓[39m src/editor/screenplay-editor.test.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 44[2mms[22m[39m
+@hairuibo/screenplay-engine:test:  [32m✓[39m src/editor/codec/codec.test.ts [2m([22m[2m71 tests[22m[2m)[22m[32m 68[2mms[22m[39m
+@hairuibo/screenplay-engine:test: 
+@hairuibo/screenplay-engine:test: [2m Test Files [22m [1m[32m18 passed[39m[22m[90m (18)[39m
+@hairuibo/screenplay-engine:test: [2m      Tests [22m [1m[32m563 passed[39m[22m[90m (563)[39m
+@hairuibo/screenplay-engine:test: [2m   Start at [22m 08:39:07
+@hairuibo/screenplay-engine:test: [2m   Duration [22m 11.13s[2m (transform 3.85s, setup 0ms, collect 28.36s, tests 32.17s, environment 16.20s, prepare 3.36s)[22m
+@hairuibo/screenplay-engine:test: 
+@hairuibo/location-core:test: cache bypass, force executing 9fb0794c266d037f
+@hairuibo/location-core:test: $ vitest run
+@hairuibo/location-core:test: 
+@hairuibo/location-core:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mD:/hairuibo-worktrees/hairuibo-cr08-l2-l3/packages/location-core[39m
+@hairuibo/location-core:test: 
+@hairuibo/location-core:test:  [32m✓[39m src/__tests__/location-schema.test.ts [2m([22m[2m63 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+@hairuibo/location-core:test:  [32m✓[39m src/__tests__/b09-combined-lifecycle.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 163[2mms[22m[39m
+@hairuibo/location-core:test:  [32m✓[39m src/__tests__/location-project-lifecycle-contributor.test.ts [2m([22m[2m28 tests[22m[2m)[22m[32m 247[2mms[22m[39m
+@hairuibo/location-core:test:  [32m✓[39m src/__tests__/b18-world-map-lifecycle.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 1059[2mms[22m[39m
+@hairuibo/location-core:test: 
+@hairuibo/location-core:test: [2m Test Files [22m [1m[32m4 passed[39m[22m[90m (4)[39m
+@hairuibo/location-core:test: [2m      Tests [22m [1m[32m103 passed[39m[22m[90m (103)[39m
+@hairuibo/location-core:test: [2m   Start at [22m 08:39:22
+@hairuibo/location-core:test: [2m   Duration [22m 5.27s[2m (transform 1.56s, setup 0ms, collect 6.56s, tests 1.48s, environment 0ms, prepare 429ms)[22m
+@hairuibo/location-core:test: 
+@hairuibo/story-engine:build: cache bypass, force executing d0c8ace60978530b
+@hairuibo/story-engine:build: $ tsc
+@hairuibo/character-core:test: cache bypass, force executing 8718693bdf9ddb34
+@hairuibo/character-core:test: $ vitest run
+@hairuibo/character-core:test: 
+@hairuibo/character-core:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mD:/hairuibo-worktrees/hairuibo-cr08-l2-l3/packages/character-core[39m
+@hairuibo/character-core:test: 
+@hairuibo/character-core:test:  [32m✓[39m src/character-ai-proposal-service.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 2[2mms[22m[39m
+@hairuibo/character-core:test:  [32m✓[39m src/character-asset-service.test.ts [2m([22m[2m31 tests[22m[2m)[22m[32m 250[2mms[22m[39m
+@hairuibo/character-core:test:  [32m✓[39m src/character-service.test.ts [2m([22m[2m61 tests[22m[2m)[22m[33m 399[2mms[22m[39m
+@hairuibo/character-core:test:  [32m✓[39m src/character-foreign-key.integration.test.ts [2m([22m[2m23 tests[22m[2m)[22m[33m 332[2mms[22m[39m
+@hairuibo/character-core:test:  [32m✓[39m src/character-project-lifecycle-contributor.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 207[2mms[22m[39m
+@hairuibo/character-core:test: 
+@hairuibo/character-core:test: [2m Test Files [22m [1m[32m5 passed[39m[22m[90m (5)[39m
+@hairuibo/character-core:test: [2m      Tests [22m [1m[32m137 passed[39m[22m[90m (137)[39m
+@hairuibo/character-core:test: [2m   Start at [22m 08:39:32
+@hairuibo/character-core:test: [2m   Duration [22m 4.77s[2m (transform 1.44s, setup 0ms, collect 6.73s, tests 1.19s, environment 1ms, prepare 575ms)[22m
+@hairuibo/character-core:test: 
+@hairuibo/story-engine:test: cache bypass, force executing 121eefce78722ae2
+@hairuibo/story-engine:test: $ vitest run
+@hairuibo/story-engine:test: 
+@hairuibo/story-engine:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mD:/hairuibo-worktrees/hairuibo-cr08-l2-l3/packages/story-engine[39m
+@hairuibo/story-engine:test: 
+@hairuibo/story-engine:test:  [32m✓[39m src/scene-service.test.ts [2m([22m[2m28 tests[22m[2m)[22m[33m 460[2mms[22m[39m
+@hairuibo/story-engine:test:  [32m✓[39m src/story-service.test.ts [2m([22m[2m37 tests[22m[2m)[22m[33m 517[2mms[22m[39m
+@hairuibo/story-engine:test:  [32m✓[39m src/story-engine.integration.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 760[2mms[22m[39m
+@hairuibo/story-engine:test:    [33m[2m✓[22m[39m Story Engine Full Integration[2m > [22mcomplete story lifecycle[2m > [22mshould complete full story lifecycle without errors [33m 339[2mms[22m[39m
+@hairuibo/story-engine:test:  [32m✓[39m src/story-timeline-service.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 986[2mms[22m[39m
+@hairuibo/story-engine:test:  [32m✓[39m src/story-statistics-service.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 1531[2mms[22m[39m
+@hairuibo/story-engine:test:  [32m✓[39m src/scene-cross-domain.test.ts [2m([22m[2m15 tests[22m[2m)[22m[33m 1715[2mms[22m[39m
+@hairuibo/story-engine:test:  [32m✓[39m src/outline-transaction.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 1712[2mms[22m[39m
+@hairuibo/story-engine:test:  [32m✓[39m src/fk-integration.test.ts [2m([22m[2m17 tests[22m[2m)[22m[33m 1765[2mms[22m[39m
+@hairuibo/story-engine:test:  [32m✓[39m src/a37-cross-domain-integration.test.ts [2m([22m[2m17 tests[22m[2m)[22m[33m 1805[2mms[22m[39m
+@hairuibo/story-engine:test:  [32m✓[39m src/lifecycle-integration.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 1316[2mms[22m[39m
+@hairuibo/story-engine:test:  [32m✓[39m src/scene-location-binding.test.ts [2m([22m[2m25 tests[22m[2m)[22m[33m 2319[2mms[22m[39m
+@hairuibo/story-engine:test:  [32m✓[39m src/story-creative-service.test.ts [2m([22m[2m24 tests[22m[2m)[22m[33m 2276[2mms[22m[39m
+@hairuibo/story-engine:test:  [32m✓[39m src/project-scene-context-service.test.ts [2m([22m[2m43 tests[22m[2m)[22m[33m 3044[2mms[22m[39m
+@hairuibo/story-engine:test: 
+@hairuibo/story-engine:test: [2m Test Files [22m [1m[32m13 passed[39m[22m[90m (13)[39m
+@hairuibo/story-engine:test: [2m      Tests [22m [1m[32m261 passed[39m[22m[90m (261)[39m
+@hairuibo/story-engine:test: [2m   Start at [22m 08:39:41
+@hairuibo/story-engine:test: [2m   Duration [22m 8.23s[2m (transform 3.13s, setup 0ms, collect 23.51s, tests 20.21s, environment 2ms, prepare 1.94s)[22m
+@hairuibo/story-engine:test: 
+@hairuibo/prompt-engine:build: cache bypass, force executing f582ab3da747ee93
+@hairuibo/prompt-engine:build: $ tsc
+@hairuibo/prompt-workspace:build: cache bypass, force executing ec6ce82a8c647787
+@hairuibo/prompt-workspace:build: $ tsc
+@hairuibo/prompt-engine:test: cache bypass, force executing 0cf9f67ded43b3e0
+@hairuibo/prompt-engine:test: $ vitest run && node --import tsx --test tests/*.test.mjs
+@hairuibo/prompt-engine:test: 
+@hairuibo/prompt-engine:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mD:/hairuibo-worktrees/hairuibo-cr08-l2-l3/packages/prompt-engine[39m
+@hairuibo/prompt-engine:test: 
+@hairuibo/prompt-engine:test:  [32m✓[39m src/control-projection.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 2[2mms[22m[39m
+@hairuibo/prompt-engine:test:  [32m✓[39m src/model-selection.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 207[2mms[22m[39m
+@hairuibo/prompt-engine:test:  [32m✓[39m src/fact-spatial.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 127[2mms[22m[39m
+@hairuibo/prompt-engine:test:  [32m✓[39m src/planning-transport.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 330[2mms[22m[39m
+@hairuibo/prompt-engine:test:    [33m[2m✓[22m[39m uses real M02 profile/credential references and the canonical executeTask gateway for the Core PRIMARY stage [33m 329[2mms[22m[39m
+@hairuibo/prompt-engine:test:  [32m✓[39m src/asset-context.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 359[2mms[22m[39m
+@hairuibo/prompt-engine:test:    [33m[2m✓[22m[39m attaches bounded real image bytes to an explicit neutral input slot without changing canonical facts [33m 359[2mms[22m[39m
+@hairuibo/prompt-engine:test:  [32m✓[39m src/fact-bridge.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 383[2mms[22m[39m
+@hairuibo/prompt-engine:test:  [32m✓[39m src/script-source-projection.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 524[2mms[22m[39m
+@hairuibo/prompt-engine:test:    [33m[2m✓[22m[39m projects only explicit native block/Scene binding and exact unique Character identity while preserving parser evidence [33m 317[2mms[22m[39m
+@hairuibo/prompt-engine:test:  [32m✓[39m src/fact-required.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 600[2mms[22m[39m
+@hairuibo/prompt-engine:test:  [32m✓[39m src/context-adapter.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 936[2mms[22m[39m
+@hairuibo/prompt-engine:test:    [33m[2m✓[22m[39m builds a sourced natural-language context without planning or target grammar [33m 330[2mms[22m[39m
+@hairuibo/prompt-engine:test:    [33m[2m✓[22m[39m changes fingerprint for authored input, source facts and Script contentVersion changes [33m 345[2mms[22m[39m
+@hairuibo/prompt-engine:test:  [32m✓[39m src/fact-library.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 243[2mms[22m[39m
+@hairuibo/prompt-engine:test:  [32m✓[39m src/creative-profile.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 1206[2mms[22m[39m
+@hairuibo/prompt-engine:test:    [33m[2m✓[22m[39m passes MOVIE/quick/quality to the official Core profile resolver with invariant facts [33m 408[2mms[22m[39m
+@hairuibo/prompt-engine:test:    [33m[2m✓[22m[39m passes SHORT_DRAMA/professional/balanced to the official Core profile resolver with invariant facts [33m 353[2mms[22m[39m
+@hairuibo/prompt-engine:test:  [32m✓[39m src/context-boundary.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 1347[2mms[22m[39m
+@hairuibo/prompt-engine:test:    [33m[2m✓[22m[39m preserves unordered source selection identity and changes for real public-service edits [33m 645[2mms[22m[39m
+@hairuibo/prompt-engine:test:  [32m✓[39m src/asset-owner.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 666[2mms[22m[39m
+@hairuibo/prompt-engine:test:    [33m[2m✓[22m[39m uses actual public Character/Scene/Location/Action/Expression owners and preserves units [33m 410[2mms[22m[39m
+@hairuibo/prompt-engine:test:  [32m✓[39m src/asset-bridge.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 1927[2mms[22m[39m
+@hairuibo/prompt-engine:test:    [33m[2m✓[22m[39m validates the official neutral image reference contract with stable original asset identity [33m 315[2mms[22m[39m
+@hairuibo/prompt-engine:test:    [33m[2m✓[22m[39m validates the official neutral audio reference contract with stable original asset identity [33m 372[2mms[22m[39m
+@hairuibo/prompt-engine:test:    [33m[2m✓[22m[39m validates the official neutral costume reference contract with stable original asset identity [33m 381[2mms[22m[39m
+@hairuibo/prompt-engine:test: 
+@hairuibo/prompt-engine:test: [2m Test Files [22m [1m[32m14 passed[39m[22m[90m (14)[39m
+@hairuibo/prompt-engine:test: [2m      Tests [22m [1m[32m69 passed[39m[22m[90m (69)[39m
+@hairuibo/prompt-engine:test: [2m   Start at [22m 08:39:57
+@hairuibo/prompt-engine:test: [2m   Duration [22m 7.48s[2m (transform 4.35s, setup 0ms, collect 36.51s, tests 8.86s, environment 2ms, prepare 2.11s)[22m
+@hairuibo/prompt-engine:test: 
+@hairuibo/prompt-engine:test: ✔ A01 installs the exact Core2.1.1 sealed package with all runtime inventory assets (1626.6188ms)
+@hairuibo/prompt-engine:test: ✔ A01 public runtime preserves Skill/profile/provider/neutral/key2/execution contracts (379.7992ms)
+@hairuibo/prompt-engine:test: ✔ A01 workstation exposes one native root loader and the real packaged Skill registry (74.9617ms)
+@hairuibo/prompt-engine:test: ✔ A07 root neutral planning preserves 30s/MOVIE before target capability (46432.4336ms)
+@hairuibo/prompt-engine:test: ✔ A07 root neutral planning preserves 300s/SHORT_DRAMA before target capability (3887.9948ms)
+@hairuibo/prompt-engine:test: ✔ A07 root neutral planning preserves 600s/legacy before target capability (3772.3059ms)
+@hairuibo/prompt-engine:test: ✔ A07 blocks aborted/required-gap execution before any planning model call (1.6487ms)
+@hairuibo/prompt-engine:test: ✔ A07 sanitizes transport errors and does not persist raw secret failure content (3319.1467ms)
+@hairuibo/prompt-engine:test: ✔ A07 cancellation during PRIMARY parsing rejects the late result before a planning call (3474.4564ms)
+@hairuibo/prompt-engine:test: ✔ A07 the configured canonical Gateway consumes the actual Core-owned PRIMARY schema and qualified planning stage (3852.2108ms)
+@hairuibo/prompt-engine:test: ✔ A09 builds the actual public package from the adopted immutable Version and capability-bounded handoff (46630.027ms)
+@hairuibo/prompt-engine:test: ✔ A09 refuses unadopted, stale, borrowed Project and unknown-capability execution (33.8584ms)
+@hairuibo/prompt-engine:test: ✔ A09 resolves registered/unavailable/unknown and independently validates Provider capability (43.7313ms)
+@hairuibo/prompt-engine:test: ✔ A09 public synchronous ExecutionAdapter always checks ProviderResolver before queued/status/cancel/result (39.1062ms)
+@hairuibo/prompt-engine:test: ✔ A08 minimax_h3 compiles its own real native representation from the same accepted IR (46535.9102ms)
+@hairuibo/prompt-engine:test: ✔ A08 seedance_2_0 compiles its own real native representation from the same accepted IR (17.4215ms)
+@hairuibo/prompt-engine:test: ✔ A08 seedance_2_5 compiles its own real native representation from the same accepted IR (13.4469ms)
+@hairuibo/prompt-engine:test: ✔ A08 kling_3_0 compiles its own real native representation from the same accepted IR (22.0721ms)
+@hairuibo/prompt-engine:test: ✔ A08 veo_3_1 compiles its own real native representation from the same accepted IR (19.7208ms)
+@hairuibo/prompt-engine:test: ✔ A08 H3 hairuibo_native_h3 uses its real output renderer and retains frozen identity (15.3256ms)
+@hairuibo/prompt-engine:test: ✔ A08 H3 aimixer_director uses its real output renderer and retains frozen identity (18.6295ms)
+@hairuibo/prompt-engine:test: ✔ A08 H3 imbutus_minimax_director uses its real output renderer and retains frozen identity (18.2246ms)
+@hairuibo/prompt-engine:test: ✔ A08 H3 eaglering_refdirector uses its real output renderer and retains frozen identity (19.1577ms)
+@hairuibo/prompt-engine:test: ✔ A08 H3 i2v recompiles official neutral facts through the model boundary (3856.2495ms)
+@hairuibo/prompt-engine:test: ✔ A08 H3 fl2v recompiles official neutral facts through the model boundary (3804.2407ms)
+@hairuibo/prompt-engine:test: ✔ A08 H3 r2v recompiles official neutral facts through the model boundary (3782.7301ms)
+@hairuibo/prompt-engine:test: ✔ A08 H3 v2v recompiles official neutral facts through the model boundary (3911.6406ms)
+@hairuibo/prompt-engine:test: ✔ A08 H3 rv2v recompiles official neutral facts through the model boundary (3695.6382ms)
+@hairuibo/prompt-engine:test: ✔ A05 key/2 treats modelVersion as a separate identity dimension (46023.4313ms)
+@hairuibo/prompt-engine:test: ✔ A05 root compilation appends V1/V2/V3 under key/2 without replacing the adopted version (117.3253ms)
+@hairuibo/prompt-engine:test: ✔ A05 manual edits append immutable history, preserve IR and survive regeneration (59.7536ms)
+@hairuibo/prompt-engine:test: ✔ A05 facts/profile stale remains viewable, blocks adoption and preserves edited content (45.5506ms)
+@hairuibo/prompt-engine:test: ✔ A05 switches target using the same accepted neutral IR and exact independent modelVersion (41.1456ms)
+@hairuibo/prompt-engine:test: ✔ A05 adopting a fresh regenerated Version clears regeneration while old stale history remains (50.2497ms)
+@hairuibo/prompt-engine:test: ✔ A05 rejects another Project history before appending or marking it stale (18.0137ms)
+@hairuibo/prompt-engine:test: ℹ tests 35
+@hairuibo/prompt-engine:test: ℹ suites 0
+@hairuibo/prompt-engine:test: ℹ pass 35
+@hairuibo/prompt-engine:test: ℹ fail 0
+@hairuibo/prompt-engine:test: ℹ cancelled 0
+@hairuibo/prompt-engine:test: ℹ skipped 0
+@hairuibo/prompt-engine:test: ℹ todo 0
+@hairuibo/prompt-engine:test: ℹ duration_ms 67616.5526
+@hairuibo/prompt-workspace:test: cache bypass, force executing f6f1be0ba122c30b
+@hairuibo/prompt-workspace:test: $ vitest run && node --import ../prompt-engine/node_modules/tsx/dist/loader.mjs --test tests/*.test.mjs
+@hairuibo/prompt-workspace:test: 
+@hairuibo/prompt-workspace:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mD:/hairuibo-worktrees/hairuibo-cr08-l2-l3/packages/prompt-workspace[39m
+@hairuibo/prompt-workspace:test: 
+@hairuibo/prompt-workspace:test:  [32m✓[39m src/credential-boundary.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 139[2mms[22m[39m
+@hairuibo/prompt-workspace:test:  [32m✓[39m src/workspace-repository.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 335[2mms[22m[39m
+@hairuibo/prompt-workspace:test:  [32m✓[39m src/workspace-save-boundary.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 377[2mms[22m[39m
+@hairuibo/prompt-workspace:test:  [32m✓[39m src/workspace-lifecycle.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 632[2mms[22m[39m
+@hairuibo/prompt-workspace:test:    [33m[2m✓[22m[39m preserves Project workspace through real clone with foreign_key_check=0 [33m 317[2mms[22m[39m
+@hairuibo/prompt-workspace:test:    [33m[2m✓[22m[39m preserves Project workspace through real import with foreign_key_check=0 [33m 313[2mms[22m[39m
+@hairuibo/prompt-workspace:test: 
+@hairuibo/prompt-workspace:test: [2m Test Files [22m [1m[32m4 passed[39m[22m[90m (4)[39m
+@hairuibo/prompt-workspace:test: [2m      Tests [22m [1m[32m9 passed[39m[22m[90m (9)[39m
+@hairuibo/prompt-workspace:test: [2m   Start at [22m 08:41:16
+@hairuibo/prompt-workspace:test: [2m   Duration [22m 4.86s[2m (transform 1.34s, setup 0ms, collect 5.60s, tests 1.48s, environment 0ms, prepare 402ms)[22m
+@hairuibo/prompt-workspace:test: 
+@hairuibo/prompt-workspace:test: ✔ A13 fixed native Script/Character/relationship/Scene/asset facts reach Core profile strategies and valid Variants without changing authored facts (41129.5374ms)
+@hairuibo/prompt-workspace:test: ✔ round trips actual neutral IR, key/2 history, adopted edit, assets and execution provenance (33228.7244ms)
+@hairuibo/prompt-workspace:test: ✔ preserves populated edited history and immutable origin snapshots through clone (4310.7814ms)
+@hairuibo/prompt-workspace:test: ✔ preserves populated edited history and immutable origin snapshots through import (4228.315ms)
+@hairuibo/prompt-workspace:test: ✔ backs up live WAL history, restores, relocates, reopens and deletes through public lifecycle services (3975.4736ms)
+@hairuibo/prompt-workspace:test: ✔ failed restore validation preserves the target and the source edited history (3807.1913ms)
+@hairuibo/prompt-workspace:test: ✔ rejects edits to an existing version view and borrowed context atomically (3746.5712ms)
+@hairuibo/prompt-workspace:test: ✔ detects corrupted persisted profile without deleting or silently replacing its history (3760.3716ms)
+@hairuibo/prompt-workspace:test: ✔ real Seedance i2v reference syntax survives repository history, execution and reload without credential exemptions elsewhere (33047.3102ms)
+@hairuibo/prompt-workspace:test: ℹ tests 9
+@hairuibo/prompt-workspace:test: ℹ suites 0
+@hairuibo/prompt-workspace:test: ℹ pass 9
+@hairuibo/prompt-workspace:test: ℹ fail 0
+@hairuibo/prompt-workspace:test: ℹ cancelled 0
+@hairuibo/prompt-workspace:test: ℹ skipped 0
+@hairuibo/prompt-workspace:test: ℹ todo 0
+@hairuibo/prompt-workspace:test: ℹ duration_ms 58753.222
+@hairuibo/portfolio-production:build: cache bypass, force executing 92f5bc2f72b15da2
+@hairuibo/portfolio-production:build: $ tsc
+@hairuibo/workflow-production:build: cache bypass, force executing 54ac1dd026c9e3b2
+@hairuibo/workflow-production:build: $ tsc
+@hairuibo/portfolio-production:test: cache bypass, force executing 66709d1d914bccc0
+@hairuibo/portfolio-production:test: $ node --import tsx --test tests/*.test.mjs
+@hairuibo/portfolio-production:test: ✔ public character management clears an optional state association without deleting the canonical state or immutable snapshot (93.2797ms)
+@hairuibo/portfolio-production:test: ✔ populated character snapshots and active/archived associations remap safely through real clone (179.974ms)
+@hairuibo/portfolio-production:test: ✔ populated character snapshots and active/archived associations remap safely through real import (220.5759ms)
+@hairuibo/portfolio-production:test: ✔ character association rejects a valid snapshot belonging to another work/character (73.0718ms)
+@hairuibo/portfolio-production:test: ✔ Director artifact import does not duplicate an identical Shot previously imported through the public Shot service (102618.293ms)
+@hairuibo/portfolio-production:test: ✔ long imported Director Shot facts pass through existing model compiler and capability-bound generation handoff without replacing the business segment (5526.2038ms)
+@hairuibo/portfolio-production:test: ✔ real clone remaps Director revision ownership and Shot references while retaining immutable Core origin (100746.4931ms)
+@hairuibo/portfolio-production:test: ✔ real import remaps Director revision ownership and Shot references while retaining immutable Core origin (5575.5017ms)
+@hairuibo/portfolio-production:test: ✔ persisted Shot cannot point at a missing or differently scoped Director revision (6005.2641ms)
+@hairuibo/portfolio-production:test: ✔ an asynchronous CAS race retains peer production facts and publishes no canonical execution package (109546.3435ms)
+@hairuibo/portfolio-production:test: ✔ package adoption rejects another generation scope, missing binding and stale revision without moving either adoption (6162.4878ms)
+@hairuibo/portfolio-production:test: ✔ actual clone retains immutable canonical package and remaps adopted binding/generation references as stale history (6103.5722ms)
+@hairuibo/portfolio-production:test: ✔ persistent generation bindings must exactly match their scoped immutable handoff capability source and order (103350.7611ms)
+@hairuibo/portfolio-production:test: ✔ unknown capability provenance and final-guard canonical revision change cannot publish generation plans (5955.1591ms)
+@hairuibo/portfolio-production:test: ✔ a new capability version requires recompilation from accepted IR before it can create a READY generation plan (110427.971ms)
+@hairuibo/portfolio-production:test: ✔ actual clone remaps generation plan parent UUIDs and retains immutable handoff capability and origin (106587.8673ms)
+@hairuibo/portfolio-production:test: ✔ actual import remaps generation plan parent UUIDs and retains immutable handoff capability and origin (6488.1652ms)
+@hairuibo/portfolio-production:test: ✔ a host-supplied capability limit cannot falsely claim the bundled-default source (115945.6439ms)
+@hairuibo/portfolio-production:test: ✔ persistent generation mode cannot be changed away from the exact compiled Prompt Version and handoff snapshot (5720.1828ms)
+@hairuibo/portfolio-production:test: ✔ real Character and face asset bind to two segments through one narrow versioned work snapshot (121.3698ms)
+@hairuibo/portfolio-production:test: ✔ source library changes show update availability without auto-sync, explicit sync appends snapshot and preserves segment choices (113.8707ms)
+@hairuibo/portfolio-production:test: ✔ multiple characters remain independent; removing a segment link archives history without deleting library or peer links (117.5971ms)
+@hairuibo/portfolio-production:test: ✔ manage scoped costumes props state assets and relationships without changing canonical Character facts (118.3924ms)
+@hairuibo/portfolio-production:test: ✔ deleted canonical Character becomes explicit GAP while preserving snapshot and production history (112.9332ms)
+@hairuibo/portfolio-production:test: ✔ foreign Character/state/asset and stale revision reject without a partial snapshot or business write (122.7248ms)
+@hairuibo/portfolio-production:test: ✔ a canonical source revision change inside the final publication guard rolls back both owners and creates no Director artifact (110468.8133ms)
+@hairuibo/portfolio-production:test: ✔ accepted 61s neutral Director imports multiple Shot instances and immutable revision without replacing business segment (5711.995ms)
+@hairuibo/portfolio-production:test: ✔ accepted 90s neutral Director imports multiple Shot instances and immutable revision without replacing business segment (5431.3415ms)
+@hairuibo/portfolio-production:test: ✔ accepted 300s neutral Director imports multiple Shot instances and immutable revision without replacing business segment (4527.601ms)
+@hairuibo/portfolio-production:test: ✔ replan appends a new immutable revision and preserves confirmed local Shot identity fields assets and order (8028.0133ms)
+@hairuibo/portfolio-production:test: ✔ missing source, foreign parent, stale revision and late session rejection cannot partially publish Director revisions (3775.1076ms)
+@hairuibo/portfolio-production:test: ✔ execution package creation uses the exact stored Core handoff Version and capability, preserving immutable history and separate adoption on reload (104718.4377ms)
+@hairuibo/portfolio-production:test: ✔ foreign or invalid GenerationSegment, Shot or Prompt source and stale generation cannot create an execution package (6310.4341ms)
+@hairuibo/portfolio-production:test: ✔ final guard rejection after the Portfolio write rolls back canonical package and business binding together (6003.36ms)
+@hairuibo/portfolio-production:test: ✔ the existing Provider public resolver validates the prepared package and incompatibility prevents publication (5506.8781ms)
+@hairuibo/portfolio-production:test: ✔ real capability-bounded H3 generation bindings retain stable scoped UUIDs, exact Core IDs order duration and immutable plan on reload (112139.071ms)
+@hairuibo/portfolio-production:test: ✔ changing capability duration and target recompiles accepted facts and preserves old generation plan IDs and unbounded business duration (6384.8116ms)
+@hairuibo/portfolio-production:test: ✔ unknown or wrong target capability, stale Prompt, foreign Shot/binding/assets and late guard cannot create partial generation records (5096.8119ms)
+@hairuibo/portfolio-production:test: ✔ populated work, division, adjacent nodes and long segments survive real clone (248.2ms)
+@hairuibo/portfolio-production:test: ✔ populated work, division, adjacent nodes and long segments survive real import (306.1471ms)
+@hairuibo/portfolio-production:test: ✔ live WAL backup restore relocate reopen and delete use existing public services without losing business state (345.8766ms)
+@hairuibo/portfolio-production:test: ✔ an interrupted restore leaves the old target and source business snapshot intact (212.2703ms)
+@hairuibo/portfolio-production:test: ✔ insert and delete timeline node archive source gaps and preserve exact order/duration/history (136.2104ms)
+@hairuibo/portfolio-production:test: ✔ two required boundary nodes cannot be deleted and invalid insert rolls back (109.4046ms)
+@hairuibo/portfolio-production:test: ✔ A02 exposes real public persistence/service and additive migration (125.9042ms)
+@hairuibo/portfolio-production:test: ✔ real movie Act and long node-bound segment persist through a new repository (118.0878ms)
+@hairuibo/portfolio-production:test: ✔ short-drama Episode is explicit and never changes canonical Project type or Prompt profile (119.6063ms)
+@hairuibo/portfolio-production:test: ✔ append segments extends tail only and survives exact reload (111.5839ms)
+@hairuibo/portfolio-production:test: ✔ delete archives business history and creates an empty valid adjacent gap (109.0636ms)
+@hairuibo/portfolio-production:test: ✔ prepared commit captures data, checks CAS inside transaction and rolls back on a caller rejection (103.1772ms)
+@hairuibo/portfolio-production:test: ✔ a cross-project canonical Story cannot be smuggled into matching internal IDs (112.5618ms)
+@hairuibo/portfolio-production:test: ✔ malformed node, parent and work creation never partially write canonical sources (103.4417ms)
+@hairuibo/portfolio-production:test: ✔ repository refuses dropping stored nodes/segments (93.4068ms)
+@hairuibo/portfolio-production:test: ✔ even a valid internal graph cannot silently retarget an existing timeline to another division (93.6667ms)
+@hairuibo/portfolio-production:test: ✔ node editing and display settings preserve business facts and reject crossing/invalid labels (101.8404ms)
+@hairuibo/portfolio-production:test: ✔ two segments bind exact public Variant/Version IDs and retain independent historical adoption after reload (108583.4934ms)
+@hairuibo/portfolio-production:test: ✔ binding conflicts are explicit and adding another Version never silently steals adoption (5751.9844ms)
+@hairuibo/portfolio-production:test: ✔ manual edit appends canonical userEdited Version atomically, retains old package and other segment choice (5606.9985ms)
+@hairuibo/portfolio-production:test: ✔ segment fact changes mark its binding stale and preserve old manual Prompt text and peer segment facts (4505.6811ms)
+@hairuibo/portfolio-production:test: ✔ H3 and non-H3 Variants compile from the same accepted Director facts with parallel segment bindings (4276.0616ms)
+@hairuibo/portfolio-production:test: ✔ canonical publication rolls back both owners after Portfolio commit when a session guard rejects (3994.5822ms)
+@hairuibo/portfolio-production:test: ✔ invalid canonical Version, foreign segment and stale revision cannot create bindings (3800.6421ms)
+@hairuibo/portfolio-production:test: ✔ persistent active Shot order rejects duplicates and gaps without changing the accepted revision (129.8968ms)
+@hairuibo/portfolio-production:test: ✔ accepted public Director creates stable segment-owned Shot instances once, retaining source provenance and immutable Core archive (112764.6492ms)
+@hairuibo/portfolio-production:test: ✔ allowed Shot edits preserve Core identity, source metadata and canonical facts; asset and Prompt bindings remain references (5727.4159ms)
+@hairuibo/portfolio-production:test: ✔ manual Shot creation, exact reordering, delete/reopen/restore preserve stable IDs and provenance (85.7343ms)
+@hairuibo/portfolio-production:test: ✔ foreign segment/Shot/assets, invalid ordering and stale revision never retarget or partially modify Shot facts (90.5015ms)
+@hairuibo/portfolio-production:test: ✔ video result history and explicit adoption survive reload; unavailable file is a GAP without erasing manual adoption (115741.107ms)
+@hairuibo/portfolio-production:test: ✔ failed results retain sanitized failure metadata but cannot invent an asset or become adopted (5623.8528ms)
+@hairuibo/portfolio-production:test: ✔ foreign assets, versions, package/generation parents, tampered files and late guard cannot publish results (4694.9975ms)
+@hairuibo/portfolio-production:test: ✔ A03 root provides separate workspace persistence and restores U1/U2/U3 navigation without changing business data (134.8786ms)
+@hairuibo/portfolio-production:test: ✔ multiple work/division contexts remain isolated and save rejects foreign selection/unknown business fields (118.4339ms)
+@hairuibo/portfolio-production:test: ✔ business restores first, archived selection falls back to adjacent gap, deleted node clears and scrolling clamps (98.0367ms)
+@hairuibo/portfolio-production:test: ✔ workspace revision and caller guard rejection never partially modify business or navigation (99.8924ms)
+@hairuibo/portfolio-production:test: ✔ business edit draft survives navigation and new repository separately from workspace selections (92.7473ms)
+@hairuibo/portfolio-production:test: ✔ stored Prompt binding provenance cannot be rewritten to erase a source revision or fingerprint (116391.5996ms)
+@hairuibo/portfolio-production:test: ✔ Portfolio CAS race while awaiting canonical edit preserves concurrent data and publishes no new Prompt Version (5162.3406ms)
+@hairuibo/portfolio-production:test: ✔ recompiling the unchanged accepted Director cannot erase stale caused by segment fact changes (4418.5619ms)
+@hairuibo/portfolio-production:test: ✔ public per-Shot compilation and generation select the second actual Core Shot without replanning or changing accepted Director facts (116859.6314ms)
+@hairuibo/portfolio-production:test: ✔ a reused Core Shot ID cannot compile or generate a different immutable Director revision (114821.903ms)
+@hairuibo/portfolio-production:test: ✔ video placement defaults BOTTOM and persists TOP globally in existing AppRegistry, never Project business or Workspace (113.1399ms)
+@hairuibo/portfolio-production:test: ✔ a failure inside the lock rolls everything back; the retry then succeeds exactly once (102.5493ms)
+@hairuibo/portfolio-production:test: ✔ repeating the lock (double click, other category) creates nothing and changes nothing (75.1937ms)
+@hairuibo/portfolio-production:test: ✔ the adoption is refused for an unknown story or a work that already exists, leaving the state untouched (70.6446ms)
+@hairuibo/portfolio-production:test: ✔ another project cannot lock, rename or list this project’s 作品, and its collections stay untouched (71.7105ms)
+@hairuibo/portfolio-production:test: ✔ workspace enums reject coercible JSON arrays instead of accepting non-string UI state (90.9354ms)
+@hairuibo/portfolio-production:test: ✔ last visited context restores the latest successful save even after wall-clock rollback (69.6288ms)
+@hairuibo/portfolio-production:test: ℹ tests 87
+@hairuibo/portfolio-production:test: ℹ suites 0
+@hairuibo/portfolio-production:test: ℹ pass 87
+@hairuibo/portfolio-production:test: ℹ fail 0
+@hairuibo/portfolio-production:test: ℹ cancelled 0
+@hairuibo/portfolio-production:test: ℹ skipped 0
+@hairuibo/portfolio-production:test: ℹ todo 0
+@hairuibo/portfolio-production:test: ℹ duration_ms 141025.7551
+@hairuibo/execution-production:build: cache bypass, force executing 2ac8ef3bebc13842
+@hairuibo/execution-production:build: $ tsc
+@hairuibo/workflow-production:test: cache bypass, force executing fd5ded78d59961a9
+@hairuibo/workflow-production:test: $ node --import tsx --test tests/*.test.mjs
+@hairuibo/workflow-production:test: ✔ reads exact captured AssetVersion bytes, not a substituted newer version (105.424ms)
+@hairuibo/workflow-production:test: ✔ missing, tampered and cross-project media are blockers (72.8369ms)
+@hairuibo/workflow-production:test: ✔ declared MIME/role must agree with actual media signatures (70.0019ms)
+@hairuibo/workflow-production:test: ✔ junction media cannot create filesystem read authority (68.9636ms)
+@hairuibo/workflow-production:test: ✔ adapter reproduces official Python ties-to-even round, not JavaScript half-up (10.7338ms)
+@hairuibo/workflow-production:test: ✔ i2v input_image maps to the official first_frame slot and keeps original source role (9.2106ms)
+@hairuibo/workflow-production:test: ✔ compiler rejects oversized task expansion before allocating graph copies (3.8782ms)
+@hairuibo/workflow-production:test: ✔ manual mapping of an unrelated genuine model/expression widget cannot grant audited capability (4.1339ms)
+@hairuibo/workflow-production:test: ✔ compiler boundary is callable (79.1941ms)
+@hairuibo/workflow-production:test: ✔ genuine H3 template emits individual UI graphs, proven duration chain and explicit provenance (74.2236ms)
+@hairuibo/workflow-production:test: ✔ mode, forged capability, changed original and cross-project templates cannot grant support (69.4168ms)
+@hairuibo/workflow-production:test: ✔ export-only model overrides block adaptation and preserve source (63.8204ms)
+@hairuibo/workflow-production:test: ✔ unknown declared controls, missing first frame and duration quantization bounds block (82.0435ms)
+@hairuibo/workflow-production:test: ACTUAL_NATIVE_COMPILER {"durations":[12.2,12.2,12.2,12.2,12.200000000000003],"canExport":true,"issues":[{"severity":"WARNING","code":"DEPENDENCIES_UNVERIFIED","message":"外部节点和模型尚未验证安装状态；本包不会自动安装或执行。"},{"severity":"WARNING","code":"PARTIAL_EXPORT","message":"将明确跳过 1 个未完成的段。"}]}
+@hairuibo/workflow-production:test: ✔ actual adopted native packages compile or precisely report their quantization blocker (45680.1277ms)
+@hairuibo/workflow-production:test: ✔ actual Main pages scoped native history without losing the 51st row or opening foreign records (75.6256ms)
+@hairuibo/workflow-production:test: ✔ actual session Main import/map/save/check/export/records uses real files and rejects scope races (46009.4667ms)
+@hairuibo/workflow-production:test: ✔ protects explicitly declared negative inputs on otherwise unknown node schemas (2.6687ms)
+@hairuibo/workflow-production:test: ✔ a linked RandomNoise seed cannot be mapped as an effective literal (4.5835ms)
+@hairuibo/workflow-production:test: ✔ public recognition and mapping boundaries exist (0.1473ms)
+@hairuibo/workflow-production:test: ✔ recognizes actual H3 prompt by schema and preserves linked width/height/length (1.9803ms)
+@hairuibo/workflow-production:test: ✔ recognizes conditioning by actual positive/negative graph connections (0.6525ms)
+@hairuibo/workflow-production:test: ✔ ambiguous conditioning reaching both roles stays blocked (0.3207ms)
+@hairuibo/workflow-production:test: ✔ rejects forged analysis, paths, linked targets, wrong types and duplicate choices (2.8415ms)
+@hairuibo/workflow-production:test: ✔ unknown director widget indices are not silently zipped into prompt names (1.9193ms)
+@hairuibo/workflow-production:test: ✔ saves versioned mapping and reuses it without changing original content (8.959ms)
+@hairuibo/workflow-production:test: ✔ recognizes real first-frame media only through an actual LoadImage edge (1.605ms)
+@hairuibo/workflow-production:test: ✔ actual canonical i2v source materializes exact image bytes and refuses buffer/file tampering or deletion (48633.3ms)
+@hairuibo/workflow-production:test: ✔ physical native package publishes once, reopens independently and detects tamper (46435.3184ms)
+@hairuibo/workflow-production:test: ✔ record failure and authority loss leave neither completed output nor staging (5818.6509ms)
+@hairuibo/workflow-production:test: ✔ writer rejects junction destinations and blocked plans before publication (5000.9677ms)
+@hairuibo/workflow-production:test: ✔ native history page only reads its bounded ordered rows; older invalid identity cannot poison another page (78.2292ms)
+@hairuibo/workflow-production:test: ✔ scoped record identity fetch avoids scanning unrelated snapshots and rejects foreign ownership (65.1078ms)
+@hairuibo/workflow-production:test: ✔ versioned native template persistence is project-only, append-only and rejects stale saves (118.1415ms)
+@hairuibo/workflow-production:test: ✔ actual package records reopen, clone/import rekey ownership and preserve immutable origin; live WAL backup restores (48971.4271ms)
+@hairuibo/workflow-production:test: ✔ public synchronous Prompt revision witness detects owner saves and remains read-only (78.9377ms)
+@hairuibo/workflow-production:test: ✔ public source resolver exists (68.1039ms)
+@hairuibo/workflow-production:test: ✔ reads actual native owners and exact adopted immutable package, skips unfinished full-scope intervals (47831.8845ms)
+@hairuibo/workflow-production:test: ✔ multiple otherwise ready generation plans never silently select latest or duplicate historical units (5275.3098ms)
+@hairuibo/workflow-production:test: ✔ selected unfinished business interval blocks; cross-project and cross-parent sources reject (4566.2517ms)
+@hairuibo/workflow-production:test: ✔ actual Drama Episode created through public owners resolves without retargeting existing history (4791.1422ms)
+@hairuibo/workflow-production:test: ✔ 600-second business interval expands to multiple actual Core generation units without changing business duration (29648.9896ms)
+@hairuibo/workflow-production:test: ✔ stale completed content blocks full-scope export instead of becoming an unfinished skip (5335.6662ms)
+@hairuibo/workflow-production:test: ✔ a project/source revision change during async reads invalidates the whole snapshot (5282.2305ms)
+@hairuibo/workflow-production:test: ✔ creates a scoped versioned import registry entry with no assumed capability (3.8726ms)
+@hairuibo/workflow-production:test: ✔ preserves genuine model source URLs when inventory also finds loader widget names (1.4408ms)
+@hairuibo/workflow-production:test: ✔ public import boundary exists (0.1031ms)
+@hairuibo/workflow-production:test: ✔ retains actual imported bytes, source SHA256 and UI format without conversion (0.2614ms)
+@hairuibo/workflow-production:test: ✔ recognizes original API format with resolved links (0.3078ms)
+@hairuibo/workflow-production:test: ✔ rejects malformed JSON, primitive, empty and unknown graph formats (0.2047ms)
+@hairuibo/workflow-production:test: ✔ rejects file size, excessive nesting, unsafe names and non-JSON extension (2.9886ms)
+@hairuibo/workflow-production:test: ✔ rejects prototype pollution and credentials without exposing their values (0.4969ms)
+@hairuibo/workflow-production:test: ✔ rejects duplicate node IDs and duplicate link IDs (0.278ms)
+@hairuibo/workflow-production:test: ✔ rejects dangling graph links and invalid target input/output slots (0.5262ms)
+@hairuibo/workflow-production:test: ✔ rejects dangling API links and invalid executable node definitions (0.3444ms)
+@hairuibo/workflow-production:test: ✔ retains unknown external dependencies as unverified declarations (0.2321ms)
+@hairuibo/workflow-production:test: ✔ analyzes all fourteen byte-preserved genuine local H3 graphs without claiming runnable support (11.7984ms)
+@hairuibo/workflow-production:test: ℹ tests 56
+@hairuibo/workflow-production:test: ℹ suites 0
+@hairuibo/workflow-production:test: ℹ pass 56
+@hairuibo/workflow-production:test: ℹ fail 0
+@hairuibo/workflow-production:test: ℹ cancelled 0
+@hairuibo/workflow-production:test: ℹ skipped 0
+@hairuibo/workflow-production:test: ℹ todo 0
+@hairuibo/workflow-production:test: ℹ duration_ms 105993.2636
+@hairuibo/desktop:build: cache bypass, force executing 324078b4bafe2ec5
+@hairuibo/desktop:build: $ vite build --config vite.config.main.ts && vite build --config vite.config.preload.ts && vite build --config vite.config.overlay-preload.ts && vite build --config vite.config.renderer.ts
+@hairuibo/desktop:build: [36mvite v6.4.3 [32mbuilding for production...[36m[39m
+@hairuibo/desktop:build: transforming...
+@hairuibo/desktop:build: [32m✓[39m 605 modules transformed.
+@hairuibo/desktop:build: rendering chunks...
+@hairuibo/desktop:build: computing gzip size...
+@hairuibo/desktop:build: [2mdist/main/[22m[36mindex.cjs          [39m[1m[2m    0.12 kB[22m[1m[22m[2m │ gzip:   0.12 kB[22m[2m │ map:     0.09 kB[22m
+@hairuibo/desktop:build: [2mdist/main/[22m[36mindex-BhxJY355.js  [39m[1m[2m   79.88 kB[22m[1m[22m[2m │ gzip:  14.21 kB[22m[2m │ map:   147.68 kB[22m
+@hairuibo/desktop:build: [2mdist/main/[22m[36mindex-pWaNyJnH.js  [39m[1m[33m3,634.80 kB[39m[22m[2m │ gzip: 664.35 kB[22m[2m │ map: 7,733.04 kB[22m
+@hairuibo/desktop:build: [32m✓ built in 3.63s[39m
+@hairuibo/desktop:build: [36mvite v6.4.3 [32mbuilding for production...[36m[39m
+@hairuibo/desktop:build: transforming...
+@hairuibo/desktop:build: [32m✓[39m 33 modules transformed.
+@hairuibo/desktop:build: rendering chunks...
+@hairuibo/desktop:build: computing gzip size...
+@hairuibo/desktop:build: [2mdist/preload/[22m[36mindex.cjs  [39m[1m[2m195.45 kB[22m[1m[22m[2m │ gzip: 29.02 kB[22m[2m │ map: 425.14 kB[22m
+@hairuibo/desktop:build: [32m✓ built in 226ms[39m
+@hairuibo/desktop:build: [36mvite v6.4.3 [32mbuilding for production...[36m[39m
+@hairuibo/desktop:build: transforming...
+@hairuibo/desktop:build: [32m✓[39m 28 modules transformed.
+@hairuibo/desktop:build: rendering chunks...
+@hairuibo/desktop:build: computing gzip size...
+@hairuibo/desktop:build: [2mdist/preload/[22m[36mcomfy-overlay.cjs  [39m[1m[2m1.99 kB[22m[1m[22m[2m │ gzip: 0.79 kB[22m[2m │ map: 8.54 kB[22m
+@hairuibo/desktop:build: [32m✓ built in 124ms[39m
+@hairuibo/desktop:build: [36mvite v6.4.3 [32mbuilding for production...[36m[39m
+@hairuibo/desktop:build: [33m
+@hairuibo/desktop:build: [1m(!)[22m outDir [37m[2mD:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\dist\renderer[22m[33m is not inside project root and will not be emptied.
+@hairuibo/desktop:build: Use --emptyOutDir to override.
+@hairuibo/desktop:build: [39m
+@hairuibo/desktop:build: transforming...
+@hairuibo/desktop:build: [32m✓[39m 196 modules transformed.
+@hairuibo/desktop:build: rendering chunks...
+@hairuibo/desktop:build: computing gzip size...
+@hairuibo/desktop:build: [2m../../dist/renderer/[22m[32mcomfy-overlay.html                         [39m[1m[2m  0.68 kB[22m[1m[22m[2m │ gzip:   0.41 kB[22m
+@hairuibo/desktop:build: [2m../../dist/renderer/[22m[32mindex.html                                 [39m[1m[2m  0.74 kB[22m[1m[22m[2m │ gzip:   0.42 kB[22m
+@hairuibo/desktop:build: [2m../../dist/renderer/[22m[35massets/comfy-overlay-B2Vhrstm.css          [39m[1m[2m  4.35 kB[22m[1m[22m[2m │ gzip:   1.39 kB[22m
+@hairuibo/desktop:build: [2m../../dist/renderer/[22m[35massets/main-CT0pGS5Y.css                   [39m[1m[2m 22.26 kB[22m[1m[22m[2m │ gzip:   5.44 kB[22m
+@hairuibo/desktop:build: [2m../../dist/renderer/[22m[36massets/modulepreload-polyfill-B5Qt9EMX.js  [39m[1m[2m  0.71 kB[22m[1m[22m[2m │ gzip:   0.40 kB[22m
+@hairuibo/desktop:build: [2m../../dist/renderer/[22m[36massets/comfy-overlay-CUNNPykT.js           [39m[1m[2m 10.72 kB[22m[1m[22m[2m │ gzip:   4.24 kB[22m
+@hairuibo/desktop:build: [33m
+@hairuibo/desktop:build: [2m../../dist/renderer/[22m[36massets/main-CliBe7Kr.js                    [39m[1m[2m433.79 kB[22m[1m[22m[2m │ gzip: 125.60 kB[22m
+@hairuibo/desktop:build: [2m../../dist/renderer/[22m[36massets/index-5Ux21pFH.js                   [39m[1m[33m680.08 kB[39m[22m[2m │ gzip: 178.35 kB[22m
+@hairuibo/desktop:build: (!) Some chunks are larger than 500 kB after minification. Consider:
+@hairuibo/desktop:build: - Using dynamic import() to code-split the application
+@hairuibo/desktop:build: - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+@hairuibo/desktop:build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+@hairuibo/desktop:build: [32m✓ built in 1.99s[39m
+@hairuibo/execution-production:test: cache bypass, force executing b83042f1eb2c6f96
+@hairuibo/execution-production:test: $ node --import tsx --test tests/*.test.mjs
+@hairuibo/execution-production:test: ✔ cancel never marks a running task CANCELLED without confirmation (46294.3271ms)
+@hairuibo/execution-production:test: ✔ an unconfirmed targeted stop keeps RUNNING; the poll records the interruption (6047.9801ms)
+@hairuibo/execution-production:test: ✔ temporary network loss and disconnection never become a permanent failure (5776.2916ms)
+@hairuibo/execution-production:test: ✔ reconnection resumes polling and output collection without duplicates (5442.5545ms)
+@hairuibo/execution-production:test: ✔ recovery never resubmits: terminal tasks stay terminal, RUNNING is polled, READY is interrupted (5845.5653ms)
+@hairuibo/execution-production:test: ✔ a timeout records whether ComfyUI confirmed the stop (5540.6365ms)
+@hairuibo/execution-production:test: ✔ clone and import rekey history, follow asset remaps and close copied active tasks (295.6318ms)
+@hairuibo/execution-production:test: ✔ a real Director Core package is admitted for the active ComfyUI provider (45791.4248ms)
+@hairuibo/execution-production:test: ✔ an unavailable runtime is PROVIDER_UNAVAILABLE through the public resolver (5780.7901ms)
+@hairuibo/execution-production:test: ✔ capability facts are checked by Core independently of the request (5554.0221ms)
+@hairuibo/execution-production:test: ✔ recorded transitions are also legal in Core public execution lifecycle (65.8144ms)
+@hairuibo/execution-production:test: ✔ migration 32 appends the execution tables after M11 without touching history (68.5683ms)
+@hairuibo/execution-production:test: ✔ every status change is recorded with its transition and the task survives reconnect (60.5174ms)
+@hairuibo/execution-production:test: ✔ lost updates, illegal moves and inconsistent records are refused (56.1078ms)
+@hairuibo/execution-production:test: ✔ tasks are scoped to their project, listed newest first and corrupt rows are reported (58.6759ms)
+@hairuibo/execution-production:test: ✔ result assets are stored once per runtime output and keep the source chain (61.3536ms)
+@hairuibo/execution-production:test: ✔ each output becomes a NEW asset with version, provenance and the full source chain (79.2531ms)
+@hairuibo/execution-production:test: ✔ wrong bytes, unknown media and existing files are refused without partial records (59.6174ms)
+@hairuibo/execution-production:test: ✔ media signatures (62.2979ms)
+@hairuibo/execution-production:test: ✔ Generate → validate → submit → poll → collect → COMPLETED, every transition recorded (45310.4074ms)
+@hairuibo/execution-production:test: ✔ failures are recorded with code, stage and retry information; retry creates a new task (6653.3544ms)
+@hairuibo/execution-production:test: ✔ cancel stops queued, running and in-flight submissions but never a finished execution (5972.8751ms)
+@hairuibo/execution-production:test: ✔ restart recovery resumes submitted tasks and marks interrupted ones; history survives (5755.9349ms)
+@hairuibo/execution-production:test: ✔ changed sources are refused at Generate and at validation (5469.6136ms)
+@hairuibo/execution-production:test: ✔ short drama uses the same execution pipeline (5137.6749ms)
+@hairuibo/execution-production:test: ℹ tests 25
+@hairuibo/execution-production:test: ℹ suites 0
+@hairuibo/execution-production:test: ℹ pass 25
+@hairuibo/execution-production:test: ℹ fail 0
+@hairuibo/execution-production:test: ℹ cancelled 0
+@hairuibo/execution-production:test: ℹ skipped 0
+@hairuibo/execution-production:test: ℹ todo 0
+@hairuibo/execution-production:test: ℹ duration_ms 80490.4286
+@hairuibo/desktop:test: cache bypass, force executing 02f49c00baf459ae
+@hairuibo/desktop:test: $ vitest run
+@hairuibo/desktop:test: 
+@hairuibo/desktop:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mD:/hairuibo-worktrees/hairuibo-cr08-l2-l3/apps/desktop[39m
+@hairuibo/desktop:test: 
+@hairuibo/desktop:test: [90mstderr[2m | src/renderer/world-map/WorldMapPage.preview3d.test.tsx[2m > [22m[2mMain READY: 2D state ownership[2m > [22m[2mfollows the active map chosen in 2D and never creates its own identity
+@hairuibo/desktop:test: [22m[39mWarning: Encountered two children with the same key, `map-1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+@hairuibo/desktop:test:     at select
+@hairuibo/desktop:test:     at label
+@hairuibo/desktop:test:     at div
+@hairuibo/desktop:test:     at Toolbar (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\Toolbar.tsx:11:20)
+@hairuibo/desktop:test:     at div
+@hairuibo/desktop:test:     at WorldMapView (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\WorldMapView.tsx:94:25)
+@hairuibo/desktop:test:     at div
+@hairuibo/desktop:test:     at div
+@hairuibo/desktop:test:     at WorldMapPage (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\WorldMapPage.tsx:52:25)
+@hairuibo/desktop:test: Warning: Encountered two children with the same key, `map-1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+@hairuibo/desktop:test:     at select
+@hairuibo/desktop:test:     at label
+@hairuibo/desktop:test:     at div
+@hairuibo/desktop:test:     at Toolbar (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\Toolbar.tsx:11:20)
+@hairuibo/desktop:test:     at div
+@hairuibo/desktop:test:     at WorldMapView (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\WorldMapView.tsx:94:25)
+@hairuibo/desktop:test:     at div
+@hairuibo/desktop:test:     at div
+@hairuibo/desktop:test:     at WorldMapPage (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\WorldMapPage.tsx:52:25)
+@hairuibo/desktop:test: 
+@hairuibo/desktop:test: [90mstderr[2m | src/renderer/world-map/WorldMapPage.preview3d.test.tsx[2m > [22m[2mMain READY: 2D state ownership[2m > [22m[2mfollows the active map chosen in 2D and never creates its own identity
+@hairuibo/desktop:test: [22m[39mWarning: Encountered two children with the same key, `map-1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+@hairuibo/desktop:test:     at select
+@hairuibo/desktop:test:     at label
+@hairuibo/desktop:test:     at div
+@hairuibo/desktop:test:     at Toolbar (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\Toolbar.tsx:11:20)
+@hairuibo/desktop:test:     at div
+@hairuibo/desktop:test:     at WorldMapView (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\WorldMapView.tsx:94:25)
+@hairuibo/desktop:test:     at div
+@hairuibo/desktop:test:     at div
+@hairuibo/desktop:test:     at WorldMapPage (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\WorldMapPage.tsx:52:25)
+@hairuibo/desktop:test: Warning: Encountered two children with the same key, `map-1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+@hairuibo/desktop:test:     at select
+@hairuibo/desktop:test:     at label
+@hairuibo/desktop:test:     at div
+@hairuibo/desktop:test:     at Toolbar (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\Toolbar.tsx:11:20)
+@hairuibo/desktop:test:     at div
+@hairuibo/desktop:test:     at WorldMapView (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\WorldMapView.tsx:94:25)
+@hairuibo/desktop:test:     at div
+@hairuibo/desktop:test:     at div
+@hairuibo/desktop:test:     at WorldMapPage (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\WorldMapPage.tsx:52:25)
+@hairuibo/desktop:test: Warning: Encountered two children with the same key, `map-1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+@hairuibo/desktop:test:     at select
+@hairuibo/desktop:test:     at label
+@hairuibo/desktop:test:     at div
+@hairuibo/desktop:test:     at Toolbar (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\Toolbar.tsx:11:20)
+@hairuibo/desktop:test:     at div
+@hairuibo/desktop:test:     at WorldMapView (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\WorldMapView.tsx:94:25)
+@hairuibo/desktop:test:     at div
+@hairuibo/desktop:test:     at div
+@hairuibo/desktop:test:     at WorldMapPage (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\WorldMapPage.tsx:52:25)
+@hairuibo/desktop:test: 
+@hairuibo/desktop:test: [90mstderr[2m | src/renderer/world-map/WorldMapPage.preview3d.test.tsx[2m > [22m[2mMain READY: 2D state ownership[2m > [22m[2mfollows the active map chosen in 2D and never creates its own identity
+@hairuibo/desktop:test: [22m[39mWarning: Encountered two children with the same key, `map-1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+@hairuibo/desktop:test:     at select
+@hairuibo/desktop:test:     at label
+@hairuibo/desktop:test:     at div
+@hairuibo/desktop:test:     at Toolbar (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\Toolbar.tsx:11:20)
+@hairuibo/desktop:test:     at div
+@hairuibo/desktop:test:     at WorldMapView (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\WorldMapView.tsx:94:25)
+@hairuibo/desktop:test:     at div
+@hairuibo/desktop:test:     at div
+@hairuibo/desktop:test:     at WorldMapPage (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\WorldMapPage.tsx:52:25)
+@hairuibo/desktop:test: 
+@hairuibo/desktop:test: [90mstderr[2m | src/renderer/world-map/WorldMapPage.preview3d.test.tsx[2m > [22m[2mMain READY: 2D state ownership[2m > [22m[2mfollows the active map chosen in 2D and never creates its own identity
+@hairuibo/desktop:test: [22m[39mWarning: Encountered two children with the same key, `map-1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+@hairuibo/desktop:test:     at select
+@hairuibo/desktop:test:     at label
+@hairuibo/desktop:test:     at div
+@hairuibo/desktop:test:     at Toolbar (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\Toolbar.tsx:11:20)
+@hairuibo/desktop:test:     at div
+@hairuibo/desktop:test:     at WorldMapView (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\WorldMapView.tsx:94:25)
+@hairuibo/desktop:test:     at div
+@hairuibo/desktop:test:     at div
+@hairuibo/desktop:test:     at WorldMapPage (D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\src\renderer\world-map\WorldMapPage.tsx:52:25)
+@hairuibo/desktop:test: 
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/world-map-3d-host/previewHost.cameraInput.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 2540[2mms[22m[39m
+@hairuibo/desktop:test:    [33m[2m✓[22m[39m camera input: seeded sequences against an independent oracle[2m > [22mwith a terrain displayed, the camera moves only within one interaction interval after a successful identity read and never after a later failed one — for 150 mixed sequences of waits, failures, pending checks, focus events, context loss, reloads, version selection, session changes and recreation [33m 2282[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/world-map-3d-host/WorldMap3DPreview.test.tsx [2m([22m[2m23 tests[22m[2m)[22m[33m 2516[2mms[22m[39m
+@hairuibo/desktop:test:    [33m[2m✓[22m[39m states and actions[2m > [22mL5: context loss shows an overlay and recovery removes it, with no new selection [33m 529[2mms[22m[39m
+@hairuibo/desktop:test:    [33m[2m✓[22m[39m states and actions[2m > [22mL6: a renderer failure offers recreate, which rebuilds and selects once [33m 313[2mms[22m[39m
+@hairuibo/desktop:test:    [33m[2m✓[22m[39m CR-06c-B1 fixed layout[2m > [22mthe toolbar (40 px), the status strip (32 px) and the canvas region are the same nodes with the same sizes in every state [33m 566[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/world-map/WorldMapPage.preview3d.test.tsx [2m([22m[2m19 tests[22m[2m)[22m[33m 3826[2mms[22m[39m
+@hairuibo/desktop:test:    [33m[2m✓[22m[39m Main READY: host session reports and parent resynchronization[2m > [22ma flapping session cannot turn into an init() storm [33m 2363[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/world-map-3d-host/previewHost.spatial.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 954[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/world-map-spatial/SpatialEditor3D.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 371[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/world-map/WorldMapPage.capability.test.tsx [2m([22m[2m13 tests[22m[2m)[22m[33m 2164[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/world-map-spatial/SpatialEditor2D.test.tsx [2m([22m[2m14 tests[22m[2m)[22m[33m 399[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/world-map/ImportExportPanel.package.test.tsx [2m([22m[2m21 tests[22m[2m)[22m[32m 99[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/world-map-3d/renderer.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 45[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/workflow/workflow-page.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[32m 90[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/execution/generation-tasks-page.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 60[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/world-map/WorldMapPage.chunkError.test.tsx [2m([22m[2m1 test[22m[2m)[22m[32m 83[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/world-map/WorldMapView.test.tsx [2m([22m[2m40 tests[22m[2m)[22m[32m 74[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/world-map-3d/spatial.test.ts [2m([22m[2m19 tests[22m[2m)[22m[32m 36[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/comfy-overlay/overlay.dom.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 124[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/comfyui/comfyui-page.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[32m 36[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/portfolio/portfolio-interaction.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[32m 63[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/world-map-3d-host/previewHost.test.ts [2m([22m[2m72 tests[22m[2m)[22m[33m 9540[2mms[22m[39m
+@hairuibo/desktop:test:    [33m[2m✓[22m[39m blockers map to the approved states (L8)[2m > [22mbusy after the sealed retries offers a retry and recovers [33m 374[2mms[22m[39m
+@hairuibo/desktop:test:    [33m[2m✓[22m[39m CR-06c-B1: context restoration timeout and bounded recreation[2m > [22mafter the timeout "重新创建" is offered; nothing is recreated automatically; recovery cancels it [33m 393[2mms[22m[39m
+@hairuibo/desktop:test:    [33m[2m✓[22m[39m CR-06c-B1: context restoration timeout and bounded recreation[2m > [22mthe timeout is re-armed by a project/map switch and cancelled by explicit recreation and dispose [33m 408[2mms[22m[39m
+@hairuibo/desktop:test:    [33m[2m✓[22m[39m CR-06c-B1: context restoration timeout and bounded recreation[2m > [22mallows at most three manual recreations per mount, then points back to 2D [33m 311[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/portfolio/portfolio-view.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/prompt-workspace/PromptView.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/workflow/source-dialog.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 40[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/world-map/WorldMapPage.notImplemented.test.tsx [2m([22m[2m1 test[22m[2m)[22m[32m 59[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/components/DatabaseEntryList.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/world-map-3d-host/hostApi.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/prompt-navigation.test.tsx [2m([22m[2m1 test[22m[2m)[22m[32m 19[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/pre-m14-cr02a-historical-terrain.native.test.ts [2m([22m[2m23 tests[22m[2m)[22m[33m 607[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/pre-m14-writing-desk.native.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 937[2mms[22m[39m
+@hairuibo/desktop:test:    [33m[2m✓[22m[39m Pre-M14 Writing Desk domain → real services (native)[2m > [22mlifecycle: close / reopen keeps everything; clone and export → import remap every reference [33m 308[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/pre-m14-g01-g02-core-interface.native.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 1407[2mms[22m[39m
+@hairuibo/desktop:test:    [33m[2m✓[22m[39m Pre-M14 G-01 + G-02 core interfaces → real services (native)[2m > [22mG-02 restart: a fresh main process lists and reopens the same projects [33m 614[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/pre-m14-cr01-asset-version-bytes.native.test.ts [2m([22m[2m44 tests[22m[2m)[22m[33m 2629[2mms[22m[39m
+@hairuibo/desktop:test:    [33m[2m✓[22m[39m Pre-M14 CR-01 exact AssetVersion bytes → production IPC + Preload (native)[2m > [22mcontent integrity[2m > [22menforces 64 MiB: exactly the limit is served, one byte more is refused unread [33m 757[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/asset-handlers.test.ts [2m([22m[2m31 tests[22m[2m)[22m[32m 116[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/pre-m14-g06-screenplay.native.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 191[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/pre-m14-terrain-binding-ipc.native.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 881[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/pre-m14-world-map-integration-ipc.native.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 536[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/pre-m14-g07-library-catalog.native.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 159[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/pre-m14-g03-provider-settings.native.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 478[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/preload/index.test.ts [2m([22m[2m17 tests[22m[2m)[22m[33m 689[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/handlers.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 738[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/pre-m14-cr02a-lifecycle.native.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 1237[2mms[22m[39m
+@hairuibo/desktop:test:    [33m[2m✓[22m[39m Pre-M14 CR-02a project lifecycle (native)[2m > [22mbackup → restore keeps the same ids and every row of both child tables exactly [33m 317[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/pre-m14-g11-story-cast.native.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 456[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/pre-m14-world-map-lifecycle.native.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 429[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/pre-m14-g11-work-link.native.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 440[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/world-map-3d/terrain-binding.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 559[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/world-map/worldMapStore.test.ts [2m([22m[2m95 tests[22m[2m)[22m[32m 264[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/world-map-spatial/spatialDraftStore.test.ts [2m([22m[2m19 tests[22m[2m)[22m[33m 453[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/world-map-3d/terrain-geometry.test.ts [2m([22m[2m35 tests[22m[2m)[22m[32m 126[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/world-map-handlers.test.ts [2m([22m[2m84 tests[22m[2m)[22m[32m 94[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/portfolio/portfolio-store.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/pre-m14-world-map-image-elevation.native.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 261[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/project-session-ownership.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 695[2mms[22m[39m
+@hairuibo/desktop:test:    [33m[2m✓[22m[39m ProjectSessionService single ownership across IPC modules (F02)[2m > [22mrejects project-scoped calls with PROJECT_NOT_OPEN before a project is open [33m 470[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/asset-file-handlers.native.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 605[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/pre-m14-g08-character-relations.native.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 495[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/cr04-b14-package-lifecycle.native.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 1058[2mms[22m[39m
+@hairuibo/desktop:test:    [33m[2m✓[22m[39m CR-04 B14 package content through the project lifecycle (native)[2m > [22mproject import: the package of the copy equals the package of the original [33m 310[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/cr07-spatial-lifecycle.native.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 759[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/comfyui/comfy-import-service.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 220[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/world-map-backup-file.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 103[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/world-map-3d-host/hostBoundary.test.ts [2m([22m[2m24 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/pre-m14-g05-lifecycle.native.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 652[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/pre-m14-dec03-workspace-state.native.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 642[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/pre-m14-g02-path-boundary.native.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 696[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/world-map-ipc-guard.test.ts [2m([22m[2m19 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+@hairuibo/desktop:test: [90mstderr[2m | src/main/comfyui/comfy-main.test.ts[2m > [22m[2mComfyConnection[2m > [22m[2mnotifies subscribers and survives a throwing listener
+@hairuibo/desktop:test: [22m[39m[ComfyUI] 状态通知失败 Error
+@hairuibo/desktop:test: [ComfyUI] 状态通知失败 Error
+@hairuibo/desktop:test: 
+@hairuibo/desktop:test:  [32m✓[39m src/main/comfyui/comfy-main.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/pre-m14-g11-story-profile.native.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 208[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/pre-m14-cr01-writing-desk-integration.native.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 294[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/preload/world-map-preload.test.ts [2m([22m[2m58 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/prompt-workspace/promptWorkspaceStore.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/portfolio-main-service.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 263[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/comfyui/comfy-runtime-adapter.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 698[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/workflow/workflow-store.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/world-map-3d/model-loader.test.ts [2m([22m[2m23 tests[22m[2m)[22m[32m 27[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/world-map-3d/terrain-placement-display-adapter.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/prompt-workspace-service.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 1098[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/project-cross-owner-remap.native.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 463[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/pre-m14-g01b-legacy-guard.native.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 295[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/prompt-portable-readers.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 266[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/prompt-planning-gateway.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 95[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/world-map-3d/png-height-decoder.test.ts [2m([22m[2m28 tests[22m[2m)[22m[32m 69[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/comfyui/comfy-runtime-cancel.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 887[2mms[22m[39m
+@hairuibo/desktop:test:    [33m[2m✓[22m[39m targeted cancellation (authored stub)[2m > [22ma server without targeted interrupt gets nothing: NOT_SUPPORTED, unrelated work untouched [33m 390[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/world-map/rendererBoundary.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+@hairuibo/desktop:test: [90mstderr[2m | src/main/ipc/project-close-lifecycle.test.ts[2m > [22m[2mproject:close resource lifecycle[2m > [22m[2ma throwing close hook does not break the close response or other hooks
+@hairuibo/desktop:test: [22m[39m[project-close] a close hook failed: Error: dispose exploded
+@hairuibo/desktop:test:     at [90mD:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\[39msrc\main\ipc\project-close-lifecycle.test.ts:105:13
+@hairuibo/desktop:test:     at mockCall (file:///D:/hairuibo-worktrees/hairuibo-cr08-l2-l3/node_modules/[4m.pnpm[24m/@vitest+spy@3.2.7/node_modules/[4m@vitest/spy[24m/dist/index.js:96:15)
+@hairuibo/desktop:test:     at spy (file:///D:/hairuibo-worktrees/hairuibo-cr08-l2-l3/node_modules/[4m.pnpm[24m/tinyspy@4.0.6/node_modules/[4mtinyspy[24m/dist/index.js:47:80)
+@hairuibo/desktop:test:     at notifyProjectClosed [90m(D:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\[39msrc\main\ipc\project-close-hooks.ts:37:7[90m)[39m
+@hairuibo/desktop:test:     at [90mD:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\[39msrc\main\ipc\project-handlers.ts:368:7
+@hairuibo/desktop:test: [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+@hairuibo/desktop:test:     at [90mD:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\[39msrc\main\ipc\legacy-ipc-boundary.ts:86:16
+@hairuibo/desktop:test: 
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/project-close-lifecycle.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/world-map/viewModel.test.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/project-cross-owner-services.native.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 324[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/project-entry-handlers.native.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 198[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/comfyui/comfy-package.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 177[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/m12-boundary.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/app-database-access.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/settings/provider-connection-tester.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/comfy-overlay/overlay-model.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/portfolio-workspace-main.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 76[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/native-rebuild-toolchain.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/world-map-3d/terrain-display.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/prompt-boundary.test.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 137[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/settings/credential-vault.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 45[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/project-restore-session.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 326[2mms[22m[39m
+@hairuibo/desktop:test:    [33m[2m✓[22m[39m PRECHECK restore closes only its target shared session[2m > [22mcloses and releases session consumers before swapping the same canonical target [33m 323[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/execution/execution-main-service.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 37576[2mms[22m[39m
+@hairuibo/desktop:test:    [33m[2m✓[22m[39m M13 Main execution service[2m > [22mruns Generate through the session, reports changes and keeps paths out of DTOs [33m 31906[2mms[22m[39m
+@hairuibo/desktop:test:    [33m[2m✓[22m[39m M13 Main execution service[2m > [22mresumes a running task after an application restart (new Main service, same project DB) [33m 5592[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/world-map/noDevGate.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/world-map-3d/production-recipe.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/world-map-3d/model-slot.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/location-search.native.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 142[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/portfolio-model-integration.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 41082[2mms[22m[39m
+@hairuibo/desktop:test:    [33m[2m✓[22m[39m real Main compiles accepted facts with host capability, binds generation and validates the exact immutable package through the public Provider resolver [33m 31989[2mms[22m[39m
+@hairuibo/desktop:test:    [33m[2m✓[22m[39m late close while awaiting model selection publishes neither a new Prompt Version nor a production binding [33m 4643[2mms[22m[39m
+@hairuibo/desktop:test:    [33m[2m✓[22m[39m late configuration while awaiting model selection publishes neither a new Prompt Version nor a production binding [33m 4448[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/comfyui/comfy-runtime-api.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/preload/workflow-api.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/pre-m14-g01c-sealed-transport.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/native-bundle-config.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/preload/comfy-overlay.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 49[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/portfolio-node-draft.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 74[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/prompt-credential-reader.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/pre-m14-g12-character-ai-integrity.native.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 94[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/portfolio-request-guard.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/prompt-session-guard.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/portfolio-registration.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 8[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/preload/world-map-capability-binding.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/world-map/fileTransfer.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/world-map-3d-host/previewModel.test.ts [2m([22m[2m33 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/m12-persistence.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/workflow-boundary.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/renderer/world-map-3d/testing/png-height-grid.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/project-lifecycle-registration.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 382[2mms[22m[39m
+@hairuibo/desktop:test:    [33m[2m✓[22m[39m H03 actual main lifecycle composition[2m > [22mregisters all five owners for each lifecycle operation, including Script history [33m 381[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/prompt-source-options.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 65[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/preload/portfolio-api.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 3[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/preload/prompt-api.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 3[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/prompt-registration.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 6[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/comfyui/comfy-navigation.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 2[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/execution/execution-chain.integration.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 50618[2mms[22m[39m
+@hairuibo/desktop:test:    [33m[2m✓[22m[39m M13 execution chain (authored ComfyUI stub, not live ComfyUI)[2m > [22mmovie: generation segment to result asset [33m 43596[2mms[22m[39m
+@hairuibo/desktop:test:    [33m[2m✓[22m[39m M13 execution chain (authored ComfyUI stub, not live ComfyUI)[2m > [22mshort drama: the same pipeline [33m 7021[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/prompt-canonical-refresh.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 41141[2mms[22m[39m
+@hairuibo/desktop:test:    [33m[2m✓[22m[39m public Prompt LOAD refreshes a newer canonical Portfolio publication and preserves its immutable Version/package history [33m 41140[2mms[22m[39m
+@hairuibo/desktop:test:  [32m✓[39m src/main/ipc/prompt-package-contract.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 1442[2mms[22m[39m
+@hairuibo/desktop:test:    [33m[2m✓[22m[39m externalizes the import-only pinned Core and keeps its dynamic import native in the CJS host [33m 1442[2mms[22m[39m
+@hairuibo/desktop:test: 
+@hairuibo/desktop:test: [2m Test Files [22m [1m[32m125 passed[39m[22m[90m (125)[39m
+@hairuibo/desktop:test: [2m      Tests [22m [1m[32m1378 passed[39m[22m[90m (1378)[39m
+@hairuibo/desktop:test: [2m   Start at [22m 08:48:27
+@hairuibo/desktop:test: [2m   Duration [22m 98.14s[2m (transform 5.96s, setup 0ms, collect 57.20s, tests 221.71s, environment 11.27s, prepare 11.63s)[22m
+@hairuibo/desktop:test: 
+
+ Tasks:    52 successful, 52 total
+Cached:    0 cached, 52 total
+  Time:    15m34.687s 
+

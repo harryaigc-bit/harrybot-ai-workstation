@@ -1,0 +1,22 @@
+{
+  "packVersion": "PACK-v001",
+  "generatedFrom": [
+    "graduation-gate-v001",
+    "research-v005"
+  ],
+  "description": "License filter applied to every Gate field.",
+  "rule": "Consumers use Hairuibo-normalized knowledge only; external sources live only in provenance/license/evidence.",
+  "policy": {
+    "PRODUCTION_ELIGIBLE": "allow",
+    "PRODUCTION_AFTER_ATTRIBUTION": "allow_with_attribution",
+    "DERIVED_FACT_ONLY": "allow_derived_fact_only",
+    "RESEARCH_REFERENCE_ONLY": "exclude_from_production",
+    "CANONICAL_PENDING": "exclude_from_canonical",
+    "F02_REFERENCE_ONLY": "exclude_from_production_mapping",
+    "HAIRUIBO_PROPOSED": "allow_if_origin_recorded"
+  },
+  "extra": {
+    "HAIRUIBO_PROPOSED": "must carry origin + basedOnSources",
+    "attribution": "fields with attributionRequired keep provenanceRefs in pack"
+  }
+}

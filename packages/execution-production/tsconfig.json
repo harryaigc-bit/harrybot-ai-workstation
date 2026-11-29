@@ -1,0 +1,19 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "outDir": "./dist", "rootDir": "./src", "types": ["node"] },
+  "include": ["src"],
+  "references": [
+    { "path": "../execution-domain" },
+    { "path": "../workflow-domain" },
+    { "path": "../workflow-production" },
+    { "path": "../portfolio-production" },
+    { "path": "../portfolio-domain" },
+    { "path": "../prompt-domain" },
+    { "path": "../prompt-engine" },
+    { "path": "../prompt-workspace" },
+    { "path": "../asset-core" },
+    { "path": "../database" },
+    { "path": "../error-codes" },
+    { "path": "../project-core" }
+  ]
+}

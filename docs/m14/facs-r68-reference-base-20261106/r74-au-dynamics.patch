@@ -1,0 +1,344 @@
+diff -ruN base/apps/desktop/src/renderer/facs/au-dynamics.test.ts after/apps/desktop/src/renderer/facs/au-dynamics.test.ts
+--- a/apps/desktop/src/renderer/facs/au-dynamics.test.ts	2026-11-07 17:46:05.572706900 +0800
++++ b/apps/desktop/src/renderer/facs/au-dynamics.test.ts	2026-11-07 17:46:05.682875500 +0800
+@@ -1,7 +1,7 @@
+ import { BufferGeometry, Float32BufferAttribute } from 'three';
+ import { describe, expect, it } from 'vitest';
+ import {
+-  AU_PEAK_IPD, HEAD_IPD, PEAK_HEADROOM, deltaMush, globeRadius, inversionGuard, inversionsAround, lidSphere, liftDents, mirrorTwins,
++  AU_PEAK_IPD, HEAD_IPD, LOWER_LID_RISE, PEAK_HEADROOM, deltaMush, globeRadius, inversionGuard, inversionsAround, lidSphere, liftDents, mirrorTwins,
+   preventInversion, refineAuTargets, softLimit, weldField, weldGraph, weldedPositions,
+ } from './au-dynamics';
+ 
+@@ -101,7 +101,7 @@
+     expect(field[12 * 3 + 2]).toBeCloseTo(-.00015, 9);
+   });
+ 
+-  it('closes the lid as one sheet about the globe, landing on the lower lid and easing off toward the brow', () => {
++  it('closes the lid as one sheet about the globe, meeting the rising lower lid and easing off toward the brow', () => {
+     // A 12.5 mm sphere patch about the eye axis: nine columns (one per azimuth bin), rows from the lower lid (static)
+     // through the upper lid (authored: 10 mm straight down) to orbital skin above it the authored closure leaves.
+     const phis = [-.4, -.25, .2, .35, .5, .65, .8], moving = new Set([2, 3, 4, 5]), r = .0125, points: number[] = [], move: number[] = [], index: number[] = [];
+@@ -126,15 +126,44 @@
+       const [y, z] = posed(i);
+       expect(Math.abs(Math.hypot(y, z) - Math.hypot(rest.getY(i), rest.getZ(i)))).toBeLessThan(1e-6); // on its sphere
+     }
+-    const margin = Math.atan2(...posed(id(4, 2)));
+-    expect(margin).toBeCloseTo(-.25 + .005, 5); // lands on the lower margin, not past it
++    // The lower lid rises 12 % of the aperture (0.45 rad) at its margin, less toward the cheek; the upper margin
++    // travels the rest and meets it there, not past it.
++    const rise = LOWER_LID_RISE * (.2 - -.25);
++    expect(turn(id(4, 1))).toBeCloseTo(rise, 5);
++    expect(turn(id(4, 0))).toBeGreaterThan(0); expect(turn(id(4, 0))).toBeLessThan(rise);
++    expect(Math.atan2(...posed(id(4, 2)))).toBeCloseTo(-.25 + rise + .005, 5);
+     for (let k = 3; k < phis.length; k++) expect(turn(id(4, k))).toBeGreaterThanOrEqual(turn(id(4, k - 1)) - 1e-9); // eases off upward
+     const share = turn(id(4, 6)) / turn(id(4, 2)); // orbital skin above the crease, unmoved by the authored target
+     expect(share).toBeGreaterThan(.35); expect(share).toBeLessThan(.55);
+-    expect(turn(id(4, 1))).toBe(0); // the lower lid stays
+     expect(sheet.some((v) => v === 1)).toBe(true);
+   });
+ 
++  it('zips the lateral canthus: a pocket vertex between the lids collapses onto the seam and its neighbours still land', () => {
++    // 33 dense columns (0.016 rad, about one fine column each); in the lateral quarter one column's margin vertex sits
++    // low in the canthal pocket (elevation 0 between the margins at 0.2 and -0.25).
++    const phis = [-.4, -.25, .2, .35, .5, .65, .8], moving = new Set([2, 3, 4, 5]), r = .0125, points: number[] = [], move: number[] = [], index: number[] = [];
++    const POCKET = 30;
++    for (let c = 0; c < 33; c++) for (const [k, phi0] of phis.entries()) {
++      const az = (c - 16) * .016, ryz = r * Math.cos(az), phi = c === POCKET && k === 2 ? 0 : phi0;
++      points.push(.03 + r * Math.sin(az), ryz * Math.sin(phi), ryz * Math.cos(phi));
++      move.push(0, moving.has(k) ? -.01 : 0, 0);
++    }
++    const id = (c: number, k: number) => c * phis.length + k;
++    for (let c = 0; c < 32; c++) for (let k = 0; k + 1 < phis.length; k++) index.push(id(c, k), id(c + 1, k), id(c, k + 1), id(c + 1, k), id(c + 1, k + 1), id(c, k + 1));
++    const geometry = new BufferGeometry();
++    geometry.setAttribute('position', new Float32BufferAttribute(points, 3)); geometry.setIndex(index);
++    const rest = geometry.getAttribute('position') as Float32BufferAttribute;
++    const { refined } = refineAuTargets({
++      rest, region: rest, normals: rest, relative: true, graph: weldGraph(geometry), exclude: new Float32Array(rest.count),
++      targets: [['EyeClose_L', new Float32BufferAttribute(move, 3)]], eyes: { centres: [[.03, 0, 0]], radius: .012 },
++    });
++    const out = refined.get('EyeClose_L')!, elevation = (i: number) => Math.atan2(rest.getY(i) + out.getY(i), rest.getZ(i) + out.getZ(i));
++    const seam = -.25 + LOWER_LID_RISE * (.2 - -.25);
++    for (const c of [29, 31, 32]) { expect(elevation(id(c, 2))).toBeGreaterThan(seam - .01); expect(elevation(id(c, 2))).toBeLessThan(seam + .01); }
++    // The pocket vertex ends between the lower margin and the seam (not driven past the lower lid as a margin).
++    expect(elevation(id(POCKET, 2))).toBeGreaterThan(-.25 - .001); expect(elevation(id(POCKET, 2))).toBeLessThan(seam + .006);
++  });
++
+   it('keeps lid skin on its rest radius about the globe', () => {
+     const points: number[] = [];
+     for (let a = 0; a < 6; a++) { const t = a * .2; points.push(.03 + .0125 * Math.sin(t - .5), .002 * a, .0125 * Math.cos(t - .5)); }
+diff -ruN base/apps/desktop/src/renderer/facs/au-dynamics.ts after/apps/desktop/src/renderer/facs/au-dynamics.ts
+--- a/apps/desktop/src/renderer/facs/au-dynamics.ts	2026-11-07 17:46:05.254869300 +0800
++++ b/apps/desktop/src/renderer/facs/au-dynamics.ts	2026-11-07 17:46:05.358972400 +0800
+@@ -25,6 +25,10 @@
+ /** Soft-tissue follow: Gaussian falloff (m) from the AU's moving area (~1.5x the area's own radius) and gain. */
+ const FOLLOW_KERNEL = .008;
+ const MOUTH_FOLLOW_SIGMA = .035, MOUTH_GAIN = .6, BROW_FOLLOW_SIGMA = .025, BROW_GAIN = .6;
++/** Eye closure: the lower lid rises this share of the aperture (the upper lid travels the rest). */
++export const LOWER_LID_RISE = .12;
++/** Lateral-canthus zipper: the outer share of each palpebral fissure is landed column by column at fine resolution. */
++const ZIPPER_SHARE = .25;
+ /** Load-time peak headroom over AU_PEAK_IPD; the per-frame soft limit (after coupling) brings it under the limit. */
+ export const PEAK_HEADROOM = 1.2;
+ const SOFT_KNEE = .6;
+@@ -178,7 +182,11 @@
+  * brow) rotates about the eye's horizontal axis as one sheet: at each azimuth the margin lands on the lower margin
+  * (both margin curves smoothed across azimuth, the angle continuous in it), and the angle eases off quadratically with
+  * the elevation above the margin, so the rings above the supratarsal crease share 35-55 % of the motion instead of
+- * one ring taking the whole stretch, and it fades out under the brow. Rotation keeps every vertex's own radius
++ * one ring taking the whole stretch, and it fades out under the brow. The lower lid rises LOWER_LID_RISE of the
++ * aperture to meet it (easing off toward the cheek). Lateral-canthus zipper: over the outer ZIPPER_SHARE of the
++ * fissure and one bin past it, single low vertices of the canthal pocket drag the smoothed margin down (the lid then
++ * landed 1-2 mm short and the pocket stayed open), so there the margin strip lands by a 4x finer, median-filtered
++ * margin, and the pocket between the lids collapses onto the seam in order. Rotation keeps every vertex's own radius
+  * (globe + lid thickness); away from the globe the authored motion is kept. */
+ function sphericalClosure(d: Float64Array, input: RefineInput): Uint8Array | null {
+   const { rest, eyes } = input;
+@@ -186,7 +194,9 @@
+   const sheet = new Uint8Array(input.graph.count);
+   const count = rest.count, R = eyes.radius, BINS = 48, DOWN = -3 * Math.PI / 180;
+   const centre = new Int8Array(count).fill(-1), elevation = new Float64Array(count), azimuth = new Int16Array(count), weight = new Float64Array(count);
+-  const margin = eyes.centres.map(() => ({ phi: new Float64Array(BINS).fill(Infinity), theta: new Float64Array(BINS), lower: new Float64Array(BINS).fill(-Infinity), upper: new Float64Array(BINS) }));
++  const FINE = 4 * BINS;
++  const margin = eyes.centres.map(() => ({ phi: new Float64Array(BINS).fill(Infinity), theta: new Float64Array(BINS), lower: new Float64Array(BINS).fill(-Infinity), upper: new Float64Array(BINS),
++    lowerS: new Float64Array(BINS), fine: new Float64Array(FINE).fill(Infinity), fineS: new Float64Array(FINE).fill(Infinity), zone: [0, 0] }));
+   // Margin curves smoothed across azimuth (triangular kernel over 7 bins, empty bins ignored): the tarsal plate is
+   // rigid, so neighbouring columns must not land at different heights.
+   const smooth = (v: Float64Array) => Float64Array.from(v, (x, b) => {
+@@ -204,14 +214,15 @@
+   };
+   const authored = new Float64Array(count);
+   for (let i = 0; i < count; i++) {
+-    const { best, w, phi, bin, pz } = bandOf(i);
++    const { u, best, w, phi, bin, pz } = bandOf(i);
+     if (w <= 0 || pz < -.002) continue;
+     const c = eyes.centres[best]!, py = rest.getY(i) - c[1];
+     const theta = Math.atan2(py + d[i * 3 + 1]!, pz + d[i * 3 + 2]!) - phi;
+     if (!(theta <= DOWN)) continue; // upper lid only (carried down)
+     centre[i] = best; elevation[i] = phi; azimuth[i] = bin; weight[i] = w; authored[i] = theta;
+-    const m = margin[best]!;
++    const m = margin[best]!, fine = Math.max(0, Math.min(FINE - 1, Math.floor(u * 4)));
+     if (phi < m.phi[bin]!) m.phi[bin] = phi;
++    if (phi < m.fine[fine]!) m.fine[fine] = phi;
+   }
+   // Lower lid margin per azimuth: the highest globe-band vertex below the upper margin that stays put.
+   for (let i = 0; i < count; i++) {
+@@ -225,22 +236,51 @@
+     const m = margin[centre[i]!]!, bin = azimuth[i]!;
+     if (elevation[i]! - m.phi[bin]! < .05) m.theta[bin] = Math.min(m.theta[bin]!, authored[i]!);
+   }
+-  for (const m of margin) {
++  margin.forEach((m, e) => {
++    // The fissure: the run of bins around the eye's front whose lids stand apart (> 0.1 rad). Its lateral end is the
++    // lateral canthus; the zipper takes its outer ZIPPER_SHARE (in bin units) and the bin past it.
++    const open = (b: number) => Number.isFinite(m.phi[b]!) && Number.isFinite(m.lower[b]!) && m.phi[b]! - m.lower[b]! > .1;
++    let lo = BINS / 2, hi = BINS / 2;
++    while (lo > 0 && open(lo - 1)) lo--;
++    while (hi < BINS - 1 && open(hi + 1)) hi++;
++    const span = (hi + 1 - lo) * ZIPPER_SHARE;
++    m.zone = eyes.centres[e]![0] >= 0 ? [hi + 1 - span, hi + 2] : [lo + span, lo - 1];
+     // Bins whose lower margin left the globe band (canthi) borrow the nearest bin's.
+     const known = [...m.lower.keys()].filter((b) => Number.isFinite(m.lower[b]!));
+     for (let b = 0; b < BINS; b++) if (!Number.isFinite(m.lower[b]!) && known.length)
+       m.lower[b] = m.lower[known.reduce((x, y) => Math.abs(y - b) < Math.abs(x - b) ? y : x)]!;
+     const raw = Float64Array.from(m.theta), lower = smooth(m.lower);
+-    m.upper = smooth(m.phi);
++    m.upper = smooth(m.phi); m.lowerS = lower;
+     for (let b = 0; b < BINS; b++) {
+       let sum = 0, n = 0;
+       for (let k = -1; k <= 1; k++) if (b + k >= 0 && b + k < BINS && raw[b + k]) { sum += raw[b + k]!; n++; }
+       m.theta[b] = n ? sum / n : 0;
+-      // Contact, neither short of nor past the lower lid: the upper margin lands on the lower margin (the canthi taper
+-      // to zero by themselves).
+-      if (n && Number.isFinite(lower[b]!) && Number.isFinite(m.upper[b]!)) m.theta[b] = Math.min(0, lower[b]! - m.upper[b]! + .005);
++      // Contact, neither short of nor past the lower lid: the upper margin lands on the lower margin raised by its share
++      // of the aperture (the canthi taper to zero by themselves).
++      if (n && Number.isFinite(lower[b]!) && Number.isFinite(m.upper[b]!)) m.theta[b] = Math.min(0, (1 - LOWER_LID_RISE) * (lower[b]! - m.upper[b]!) + .005);
+     }
+-  }
++    // Zipper columns: the fine margin, empty columns filled linearly between their neighbours, then a 5-column median
++    // (single low vertices of the canthal pocket, or single high ones where a column misses the margin, must not pass
++    // for the margin of their column). Margin vertices land by it exactly; the skin above follows its smoothed version
++    // (triangular, +-1 bin), so neighbouring columns of the lid never shear.
++    const f0 = Math.max(0, Math.floor(Math.min(...m.zone) * 4) - 12), f1 = Math.min(FINE - 1, Math.ceil(Math.max(...m.zone) * 4) + 12);
++    let prev = -1;
++    for (let f = f0; f <= f1; f++) {
++      if (!Number.isFinite(m.fine[f]!)) continue;
++      if (prev >= 0) for (let g = prev + 1; g < f; g++) m.fine[g] = m.fine[prev]! + (m.fine[f]! - m.fine[prev]!) * (g - prev) / (f - prev);
++      prev = f;
++    }
++    const filled = Float64Array.from(m.fine);
++    for (let f = f0; f <= f1; f++) {
++      const near = [-2, -1, 0, 1, 2].map((k) => filled[f + k]).filter((v): v is number => v !== undefined && Number.isFinite(v)).sort((a, b) => a - b);
++      if (near.length) m.fine[f] = near[near.length >> 1]!;
++    }
++    for (let f = f0; f <= f1; f++) {
++      let sum = 0, n = 0;
++      for (let k = -4; k <= 4; k++) if (f + k >= f0 && f + k <= f1 && Number.isFinite(m.fine[f + k]!)) { sum += (5 - Math.abs(k)) * m.fine[f + k]!; n += 5 - Math.abs(k); }
++      m.fineS[f] = n ? sum / n : m.fine[f]!;
++    }
++  });
+   // The sheet: every globe-band vertex from just under the (smoothed) upper margin up to the brow, the orbital skin
+   // included even where the authored closure leaves it, so the motion has no edge inside the lid.
+   for (let i = 0; i < count; i++) {
+@@ -252,17 +292,50 @@
+       const v0 = values[Math.max(0, Math.min(BINS - 1, b0))]!, v1 = values[Math.max(0, Math.min(BINS - 1, b0 + 1))]!;
+       return Number.isFinite(v0) && Number.isFinite(v1) ? v0 + (v1 - v0) * f : Number.isFinite(v0) ? v0 : v1;
+     };
+-    const rise = phi - at(m.upper);
+-    if (!(rise > -.06 && rise < 1.42)) continue;
++    const py = rest.getY(i) - c[1], pz2 = rest.getZ(i) - c[2];
++    // Rotation about +X through the centre (radius preserved); x keeps its authored slide.
++    const rotate = (t: number, keep: number) => {
++      const cos = Math.cos(t), sin = Math.sin(t);
++      d[i * 3 + 1] = d[i * 3 + 1]! * keep + (py * cos + pz2 * sin - py) * w;
++      d[i * 3 + 2] = d[i * 3 + 2]! * keep + (-py * sin + pz2 * cos - pz2) * w;
++    };
++    const upper = at(m.upper), lowerS = at(m.lowerS), rise = phi - upper;
++    // Zipper weight: 0 inside the fissure, 1 over its outer share and one bin past the lateral canthus (the slit where
++    // the lids already nearly touch), fading out over the next bin.
++    const [z0, z1] = m.zone as [number, number], s = Math.sign(z1 - z0);
++    const lateral = smoothRange(0, 1, s * (u - z0)) * (1 - smoothRange(0, 1, s * (u - z1)));
++    const fine = Math.max(0, Math.min(FINE - 1, Math.floor(u * 4))), upperF = Number.isFinite(m.fine[fine]!) ? m.fine[fine]! : upper, riseF = phi - upperF;
++    const upperFS = Number.isFinite(m.fineS[fine]!) ? m.fineS[fine]! : upperF, riseFS = phi - upperFS;
++    // Sheet angle at elevation r above the margin: full at the margin, easing off quadratically above the crease.
++    const sheetAngle = (theta: number, r: number) => theta * (1 - Math.max(0, Math.min(1, (r - .12) / 1.3))) ** 2 * smoothRange(-.06, 0, r);
+     // The brow stays: the sheet fades out over the sub-brow skin (8-14 mm above the eye centre).
+     const brow = 1 - smoothRange(.008, .014, input.region.getY(i) - c[1]);
+-    const theta = at(m.theta), ease = 1 - Math.max(0, Math.min(1, (rise - .12) / 1.3)), t = theta * ease * ease * smoothRange(-.06, 0, rise) * brow;
+-    const py = rest.getY(i) - c[1], pz2 = rest.getZ(i) - c[2], cos = Math.cos(t), sin = Math.sin(t);
++    const cheek = 1 - smoothRange(.010, .016, c[1] - input.region.getY(i));
++    // Lower lid (never carried down): rises its share of the aperture at the margin, easing off toward the cheek.
++    const lowerLid = (aperture: number): [number, number] | null => {
++      const drop = lowerS - phi;
++      if (centre[i]! >= 0 || !(drop > -.005 && drop < .6) || !Number.isFinite(aperture)) return null;
++      return [LOWER_LID_RISE * Math.max(0, aperture) * (1 - Math.max(0, drop) / .6) ** 2 * cheek, 1];
++    };
++    // [angle, share of the authored motion kept], or null where the closure leaves the vertex as authored.
++    // Zipper sheet angle: exact landing at the margin, the smoothed margin's above it.
++    const landing = (up: number) => Math.min(0, (1 - LOWER_LID_RISE) * (lowerS - up) + .005), atMargin = 1 - smoothRange(.04, .2, riseF);
++    const theta = at(m.theta), thetaF = landing(upperF) * atMargin + landing(upperFS) * (1 - atMargin);
++    const coarse = rise > -.06 && rise < 1.42 ? [sheetAngle(theta, rise) * brow, 1 - w] as [number, number] : lowerLid(upper - lowerS);
++    // Zipper: the lid above the fine margin as a sheet; the canthal pocket between the lower margin and it collapses
++    // onto the seam in order (its height shrinks to 0.005 rad); the lower lid as above.
++    const seam = lowerS + LOWER_LID_RISE * Math.max(0, upperF - lowerS);
++    const zipped = !lateral || !Number.isFinite(upperF) || !Number.isFinite(lowerS) ? null : riseF >= 0 && riseF < 1.42 ? [thetaF * (1 - Math.max(0, Math.min(1, (riseFS - .12) / 1.3))) ** 2 * brow, 1 - w] as [number, number]
++      : riseF < 0 && phi >= lowerS ? [seam + .005 * (phi - lowerS) / Math.max(upperF - lowerS, 1e-6) - phi, 1 - w] as [number, number] : lowerLid(upperF - lowerS);
++    if (!coarse && !zipped) continue;
++    // The zipper drives the margin strip (and the pocket and lower lid under it); the skin above it keeps the smooth
++    // field of the coarse columns, so the canthal drop of the margin never steps the lid skin over the canthus.
++    const zip = lateral * (1 - smoothRange(.05, .3, riseF));
++    const [tc, kc] = coarse ?? [0, 1], [tz, kz] = zipped ?? [0, 1];
++    const t = tc * (1 - zip) + tz * zip, full = theta * (1 - zip) + thetaF * zip;
+     // Frozen for the guard: the substantially rotated lid only (the canthi, rotated a little, stay repairable).
+-    if (w > .5 && Math.abs(t) > .5 * Math.abs(theta) && Math.abs(t) > .15) sheet[input.graph.canon[i]!] = 1;
+-    // Rotation about +X through the centre (radius preserved); x keeps its authored slide.
+-    d[i * 3 + 1] = d[i * 3 + 1]! * (1 - w) + (py * cos + pz2 * sin - py) * w;
+-    d[i * 3 + 2] = d[i * 3 + 2]! * (1 - w) + (-py * sin + pz2 * cos - pz2) * w;
++    if (w > .5 && t < 0 && Math.abs(t) > .5 * Math.abs(full) && Math.abs(t) > .15) sheet[input.graph.canon[i]!] = 1;
++    rotate(t, kc * (1 - zip) + kz * zip);
+   }
+   return sheet;
+ }
+diff -ruN base/apps/desktop/src/renderer/facs/portrait-materials.test.ts after/apps/desktop/src/renderer/facs/portrait-materials.test.ts
+--- a/apps/desktop/src/renderer/facs/portrait-materials.test.ts	2026-11-07 17:46:06.228381600 +0800
++++ b/apps/desktop/src/renderer/facs/portrait-materials.test.ts	2026-11-07 17:46:06.330515800 +0800
+@@ -70,6 +70,16 @@
+     expect(stub.fragmentShader).toContain('mix(1.0, 0.3, facsBuccal)');
+     expect((teeth.material as MeshPhysicalMaterial).customProgramCacheKey()).toBe('facs-oral-cavity-v6-enamel');
+     expect(head.geometry.groups[0]!.materialIndex).toBe(2);
++    // Stretch-aware albedo: the rest surface rides along; the eyelid mask is 0 at the mouth.
++    const facsRest = head.geometry.getAttribute('facsRest'), facsLid = head.geometry.getAttribute('facsLid');
++    expect(facsRest.getY(3)).toBeCloseTo(-.12, 6); expect(facsLid.getX(3)).toBe(0);
++    const skinIncludes = ['common', 'uv_vertex', 'project_vertex', 'map_fragment', 'color_fragment', 'roughnessmap_fragment', 'lights_physical_fragment', 'normal_fragment_maps', 'lights_fragment_end'];
++    const skinSource = skinIncludes.map((k) => `#include <${k}>`).join('\n'), skinStub = { vertexShader: skinSource, fragmentShader: skinSource, uniforms: {} };
++    skin.onBeforeCompile(skinStub as never, null as never);
++    expect(skinStub.vertexShader).toContain('vFacsRest = facsRest; vFacsLidMask = facsLid;');
++    expect(skinStub.fragmentShader).toContain('texture2D( map, vMapUv, facsBlur )');
++    expect(skinStub.fragmentShader).toContain('float facsBlur = clamp((1.25 + 2.0 * vFacsLidMask) * log2(max(facsStretch, 1.0)) - 0.15, 0.0, 3.0);');
++    expect(skin.customProgramCacheKey()).toBe('facs-skin-v7-triplanar-pores-stretch');
+     const dispose = vi.spyOn(skin, 'dispose');
+     cleanup(); cleanup();
+     expect(dispose).toHaveBeenCalledOnce();
+diff -ruN base/apps/desktop/src/renderer/facs/portrait-materials.ts after/apps/desktop/src/renderer/facs/portrait-materials.ts
+--- a/apps/desktop/src/renderer/facs/portrait-materials.ts	2026-11-07 17:46:05.895718700 +0800
++++ b/apps/desktop/src/renderer/facs/portrait-materials.ts	2026-11-07 17:46:06.012090600 +0800
+@@ -1,7 +1,7 @@
+ import { CAVITY_RESPONSE, cavityShader } from './oral-cavity-shader';
+ import {
+   DataTexture, Float32BufferAttribute, Mesh, MeshPhysicalMaterial, MeshStandardMaterial,
+-  NoColorSpace, RepeatWrapping, RGBAFormat, UnsignedByteType, Vector4,
++  NoColorSpace, RepeatWrapping, RGBAFormat, ShaderChunk, UnsignedByteType, Vector4,
+ } from 'three';
+ import type { Material, Object3D, Texture } from 'three';
+ import { lipSplitY, mutableSurface, oralInteriorWeight, neutralSurfaceNormals, semanticRest } from './facial-deformation';
+@@ -43,7 +43,7 @@
+ 
+ function skinShader(material: MeshPhysicalMaterial, detail: Texture): void {
+   const weights = new Vector4(); activity.set(material, weights);
+-  material.customProgramCacheKey = () => 'facs-skin-v6-triplanar-pores';
++  material.customProgramCacheKey = () => 'facs-skin-v7-triplanar-pores-stretch';
+   material.onBeforeCompile = (shader) => {
+     shader.uniforms['facsDetail'] = { value: detail };
+     shader.uniforms['facsActivity'] = { value: weights };
+@@ -54,6 +54,10 @@
+ attribute float facsCavity;
+ attribute float facsLip;
+ attribute float facsLipLower;
++attribute vec3 facsRest;
++attribute float facsLid;
++varying vec3 vFacsRest;
++varying float vFacsLidMask;
+ varying float vFacsLip;
+ varying float vFacsLipLower;
+ varying vec4 vFacsMuscle;
+@@ -62,13 +66,16 @@
+ varying vec3 vFacsObj;
+ varying vec3 vFacsObjN;`)
+       .replace('#include <uv_vertex>', `#include <uv_vertex>
+-vFacsMuscle = facsMuscle; vFacsThin = facsThin; vFacsUv = uv; vFacsCavity = facsCavity; vFacsLip = facsLip; vFacsLipLower = facsLipLower;`);
++vFacsMuscle = facsMuscle; vFacsThin = facsThin; vFacsUv = uv; vFacsCavity = facsCavity; vFacsLip = facsLip; vFacsLipLower = facsLipLower;
++vFacsRest = facsRest; vFacsLidMask = facsLid;`);
+     shader.vertexShader = shader.vertexShader.replace('varying vec2 vFacsUv;', 'varying vec2 vFacsUv;\nvarying float vFacsCavity;\nvarying float vFacsDepth;')
+       .replace('#include <project_vertex>', '#include <project_vertex>\nvFacsDepth = .026 - 15.0 * transformed.x * transformed.x - transformed.z;\nvFacsObj = transformed; vFacsObjN = objectNormal;');
+     shader.fragmentShader = shader.fragmentShader
+       .replace('#include <common>', `#include <common>
+ uniform sampler2D facsDetail;
+ uniform vec4 facsActivity;
++varying vec3 vFacsRest;
++varying float vFacsLidMask;
+ varying float vFacsLip;
+ varying float vFacsLipLower;
+ varying vec4 vFacsMuscle;
+@@ -86,6 +93,15 @@
+         + texture2D(facsDetail, p.xz).xyz * w.y
+         + texture2D(facsDetail, p.xy * vec2(1.0, stretch)).xyz * w.z) * 2.0 - 1.0;
+ }`)
++      // Texture stretch: posed over rest surface area (object space, screen derivatives). Where the skin is stretched
++      // the albedo is read that many mip levels softer, so magnified texels do not streak; unstretched or compressed
++      // skin samples exactly as before (bias 0). On the upper lid the skin a closing eye unfolds was hidden in the
++      // fold when the photo texture was projected (smeared, streaky texels): there the bias rises faster, up to 3
++      // levels (deeper mips of the block-compressed map show blocks), and the procedural pores carry the detail.
++      .replace('#include <map_fragment>', `vec3 facsPx = dFdx(vFacsObj), facsPy = dFdy(vFacsObj), facsRx = dFdx(vFacsRest), facsRy = dFdy(vFacsRest);
++float facsStretch = length(cross(facsPx, facsPy)) / max(length(cross(facsRx, facsRy)), 1e-20);
++float facsBlur = clamp((1.25 + 2.0 * vFacsLidMask) * log2(max(facsStretch, 1.0)) - 0.15, 0.0, 3.0);
++${ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, facsBlur )')}`)
+       .replace('#include <color_fragment>', `#include <color_fragment>
+ float facsLipLuma = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+ // Gentle: the photo-sourced lip texture already carries the reference's muted pink; x0.60 turned it lilac-grey.
+@@ -220,6 +236,15 @@
+       geometry.setAttribute('facsCavity', new Float32BufferAttribute(cavity, 1));
+       geometry.setAttribute('facsLip', new Float32BufferAttribute(lip, 1));
+       geometry.setAttribute('facsLipLower', new Float32BufferAttribute(lipLower, 1));
++      // Upper eyelid and sub-brow skin (semantic rest coordinates, eye centres at |x| 28.4 mm, y 0): where a closing
++      // eye unfolds skin that the texture projection never saw.
++      const lid = Float32Array.from({ length: count }, (_, i) => {
++        const dx = (Math.abs(p.getX(i)) - .0284) / .017, dy = (p.getY(i) - .007) / .013;
++        return (1 - smoothRange(.7, 1, Math.hypot(dx, dy))) * smoothRange(-.002, .004, p.getY(i)) * smoothRange(-.004, .004, p.getZ(i));
++      });
++      geometry.setAttribute('facsLid', new Float32BufferAttribute(lid, 1));
++      // Rest surface for the shader's texture-stretch measure (the solver poses 'position' only).
++      geometry.setAttribute('facsRest', new Float32BufferAttribute(Float32Array.from({ length: count * 3 }, (_, k) => actual.getComponent(Math.floor(k / 3), k % 3)), 3));
+       if (colors) geometry.setAttribute('color',colors);
+       geometry.clearGroups();
+       const index = geometry.index, elements = index?.count ?? count;

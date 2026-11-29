@@ -1,0 +1,29 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "types": ["node"]
+  },
+  "include": ["src"],
+  "references": [
+    {
+      "path": "../portfolio-domain"
+    },
+    {
+      "path": "../database"
+    },
+    {
+      "path": "../error-codes"
+    },
+    {
+      "path": "../shared-types"
+    },
+    {
+      "path": "../story-engine"
+    },
+    {
+      "path": "../project-core"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "name": "@hairuibo/logger",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Unified logging infrastructure for Hairuibo AI Workstation",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src/",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@hairuibo/error-codes": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3",
+    "vitest": "^3.2.0"
+  }
+}

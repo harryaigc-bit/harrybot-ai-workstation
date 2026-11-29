@@ -1,0 +1,336 @@
+--- a/apps/desktop/src/renderer/facs/au-dynamics.ts
++++ b/apps/desktop/src/renderer/facs/au-dynamics.ts
+@@ -213,6 +213,10 @@
+     const x = region.getX(i), y = region.getY(i), z = region.getZ(i), side = Math.sign(x) || 1;
+     if (!sides.includes(side) || z < -.01) continue;
+     const front = smoothRange(-.004, .006, z), c = graph.canon[i]!;
++    // The cheek raiser owns the inner lower lid and the lateral orbital rim: there the smile's own lift would add onto
++    // it and fold the canthal skin, so it fades out (4-5 mm Gaussians).
++    const ax = Math.abs(x), keep = (1 - Math.exp(-((ax - .0165) ** 2 + (y + .005) ** 2) / (2 * .004 ** 2))) * (1 - Math.exp(-((ax - .0485) ** 2 + (y + .0057) ** 2) / (2 * .005 ** 2)));
++    for (let k = 0; k < 3; k++) d[i * 3 + k]! *= keep;
+     // Corner: Gaussian about the commissure (24, -68 mm), 9 mm.
+     const w = Math.exp(-((Math.abs(x) - .024) ** 2 + (y + .068) ** 2) / (2 * .009 ** 2)) * front;
+     d[i * 3]! += side * .0050 * w; d[i * 3 + 1]! += .0030 * w; d[i * 3 + 2]! -= .0012 * w;
+@@ -223,7 +227,26 @@
+     const nx = normal[c * 3]!, ny = normal[c * 3 + 1]!, nz = normal[c * 3 + 2]!, nl = Math.hypot(nx, ny, nz) || 1;
+     d[i * 3]! += push * nx / nl; d[i * 3 + 1]! += push * ny / nl; d[i * 3 + 2]! += push * nz / nl;
+   }
++  // The corner's oral lining (inside the commissure, within 14 mm of it): the corner pull folded it into short edges, so
++  // its motion is relaxed toward its neighbours' (hidden tissue; the lips, skin and fold keep theirs).
++  const lining = new Uint8Array(graph.count);
++  for (let i = 0; i < region.count; i++)
++    if (input.exclude[i]! > .5 && region.getY(i) < -.050 && Math.hypot(Math.abs(region.getX(i)) - .024, region.getY(i) + .064) < .014 && sides.includes(Math.sign(region.getX(i)) || 1)) lining[graph.canon[i]!] = 1;
++  const field = weldField(graph, d);
++  for (let it = 0; it < SMILE_LINING_RELAX; it++) {
++    const next = Float64Array.from(field);
++    for (let c = 0; c < graph.count; c++) {
++      if (!lining[c]) continue;
++      let x = 0, y = 0, z = 0, m = 0;
++      for (let e = graph.offsets[c]!; e < graph.offsets[c + 1]!; e++) { const n = graph.neighbors[e]!; x += field[n * 3]!; y += field[n * 3 + 1]!; z += field[n * 3 + 2]!; m++; }
++      if (m) { next[c * 3] = .5 * field[c * 3]! + .5 * x / m; next[c * 3 + 1] = .5 * field[c * 3 + 1]! + .5 * y / m; next[c * 3 + 2] = .5 * field[c * 3 + 2]! + .5 * z / m; }
++    }
++    field.set(next);
++  }
++  for (let i = 0; i < region.count; i++) { const c = graph.canon[i]!; if (lining[c]) for (let k = 0; k < 3; k++) d[i * 3 + k] = field[c * 3 + k]!; }
+ }
++const SMILE_LINING_RELAX = 8;
++
+ 
+ /** AU4 corrugator: the medial brows (|x| 16 mm, 18 mm up) also drawn together toward the midline, 1.6 mm at full
+  * weight (Gaussian, 10 mm; from 8 mm above the eye centres, clear of the lids), so the glabella bunches between them
+--- a/apps/desktop/src/renderer/facs/facial-deformation.ts
++++ b/apps/desktop/src/renderer/facs/facial-deformation.ts
+@@ -251,6 +251,10 @@
+   return 1 - (1 - .85 * depth) * (1 - smoothRange(-.125, -.108, y));
+ }
+ 
++/** Share of the lid-sphere projection that pulls lid skin raised off its rest sphere back onto it (sunken skin is always
++ * pushed out in full). */
++const LID_PULL_IN = .35;
++
+ /** Load-time rest fairing (Taubin, shrink-free) of two refit regions whose polygonal relief reads in close-up: the
+  * lateral chin and lower jaw border (|x| 10-50 mm below the lower lip: two boxy chin corners in the front silhouette)
+  * and the nostril rims (alae and columella around the openings). Region weights are semantic; the actual corrected
+@@ -1028,7 +1032,9 @@
+       if (Math.abs(field[c * 3]!) + Math.abs(field[c * 3 + 1]!) + Math.abs(field[c * 3 + 2]!) < 1e-9) continue;
+       const cx = lids.center[k * 3]!, cy = lids.center[k * 3 + 1]!, cz = lids.center[k * 3 + 2]!;
+       const px = rest.getX(i) + field[c * 3]! - cx, py = rest.getY(i) + field[c * 3 + 1]! - cy, pz = rest.getZ(i) + field[c * 3 + 2]! - cz;
+-      const r = Math.hypot(px, py, pz), s = (lids.radius[k]! / Math.max(r, 1e-9) - 1) * lids.weight[k]!;
++      // Sunken skin is pushed out in full; skin raised off the sphere (the cheek raiser bunching the lower lid forward)
++      // is pulled back only by LID_PULL_IN, so it keeps some fullness and its canthal skin is not folded into short edges.
++      const r = Math.hypot(px, py, pz), s = (lids.radius[k]! / Math.max(r, 1e-9) - 1) * (r < lids.radius[k]! ? 1 : LID_PULL_IN) * lids.weight[k]!;
+       field[c * 3]! += px * s; field[c * 3 + 1]! += py * s; field[c * 3 + 2]! += pz * s;
+     }
+     // Baked jaw correctives, linear in the jaw angle (0 -> AU26 -> AU27); the smile part scaled per side by AU12.
+--- a/apps/desktop/src/renderer/facs/facs-runtime-controller.test.ts
++++ b/apps/desktop/src/renderer/facs/facs-runtime-controller.test.ts
+@@ -148,6 +148,33 @@
+     expect(Math.hypot(...move({ AU18: 1 }, ala))).toBeLessThan(.6);
+   });
+ 
++  it('keeps visible skin from folding into short edges in the cheek raiser, the smile and the brow lowerer', () => {
++    // The lid sphere pulls raised lid skin back only partly (a full pull folded the canthal skin under AU6), and the
++    // smile's corner pull relaxes the hidden corner lining; edges under 0.45 of their rest length stay off the skin.
++    type Surface = { mesh: Mesh; scratch: import('three').BufferGeometry; dynamics: { hidden: Uint8Array; graph: { canon: Uint32Array } } };
++    const s = (runtime as unknown as { surfaceSolver: { surfaces: Surface[] } }).surfaceSolver.surfaces.find((x) => x.mesh.name === 'Head')!;
++    const index = s.mesh.geometry.index!, rest = Float32Array.from(s.scratch.getAttribute('position').array as Float32Array);
++    const hidden = (i: number) => s.dynamics.hidden[s.dynamics.graph.canon[i]!] === 1;
++    const short = (aus: Record<string, number>) => {
++      runtime.resetAll(); for (const [id, v] of Object.entries(aus)) runtime.setAU(id, v);
++      const p = s.scratch.getAttribute('position').array as Float32Array;
++      let visible = 0, inside = 0;
++      for (let k = 0; k < index.count; k += 3) for (let e = 0; e < 3; e++) {
++        const a = index.getX(k + e), b = index.getX(k + (e + 1) % 3);
++        const l0 = Math.hypot(rest[a * 3]! - rest[b * 3]!, rest[a * 3 + 1]! - rest[b * 3 + 1]!, rest[a * 3 + 2]! - rest[b * 3 + 2]!);
++        if (l0 < 1e-6) continue;
++        if (Math.hypot(p[a * 3]! - p[b * 3]!, p[a * 3 + 1]! - p[b * 3 + 1]!, p[a * 3 + 2]! - p[b * 3 + 2]!) / l0 >= .45) continue;
++        if (hidden(a) && hidden(b)) inside++; else visible++;
++      }
++      return { visible, inside };
++    };
++    expect(short({ AU6: 1 }).visible).toBe(0);
++    expect(short({ AU4: 1 }).visible).toBe(0);
++    expect(short({ AU12: 1 })).toMatchObject({ visible: 0 });
++    expect(short({ AU12: 1 }).inside).toBeLessThan(20); // 32 before the lining relaxation
++    expect(short({ AU6: 1, AU12: 1 }).visible).toBeLessThan(16);
++  });
++
+   it('draws the larger eyeball at its partner size about its own centre only while its lid closes', () => {
+     const eyes = ['L', 'R'].map((side) => model.scene.getObjectByName(`GEO-Eye-${side}`) as Mesh);
+     const centre = (eye: Mesh) => { eye.geometry.computeBoundingSphere(); eye.updateWorldMatrix(true, false); return eye.localToWorld(eye.geometry.boundingSphere!.center.clone()); };
+--- a/apps/desktop/src/renderer/facs/oral-cavity-shader.ts
++++ b/apps/desktop/src/renderer/facs/oral-cavity-shader.ts
+@@ -31,16 +31,22 @@
+ vec3 facsIvory = mix(vec3(1.0), vec3(1.0, 0.88, 0.78), facsBuccal * facsEnamelMix);
+ reflectedLight.directDiffuse *= facsOralDiffuse * facsIvory;
+ reflectedLight.indirectDiffuse *= facsOralDiffuse * facsIvory;
+-reflectedLight.directSpecular *= mix(0.35 * facsTissue, facsOralDiffuse * facsGloss, facsEnamelMix);
+-reflectedLight.indirectSpecular *= mix(0.35 * facsTissue, facsOralDiffuse * facsGloss, facsEnamelMix);
++// Side and far teeth (from 14-20 mm lateral, behind the arch front): the light keeps its level but takes the warm amber of
++// the oral cavity around them (0.28, 0.16, 0.13) and loses every reflection, so no cold grey shows at the back.
++float facsFar = smoothstep(0.014, 0.020, abs(vFacsLateral)) * smoothstep(0.0, 0.010, vFacsDepth) * facsEnamelMix;
++vec3 facsAmber = vec3(0.28, 0.16, 0.13) / dot(vec3(0.28, 0.16, 0.13), vec3(0.2126, 0.7152, 0.0722));
++reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, dot(reflectedLight.directDiffuse, vec3(0.2126, 0.7152, 0.0722)) * facsAmber, facsFar);
++reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, dot(reflectedLight.indirectDiffuse, vec3(0.2126, 0.7152, 0.0722)) * facsAmber, facsFar);
++reflectedLight.directSpecular *= mix(0.35 * facsTissue, facsOralDiffuse * facsGloss, facsEnamelMix) * (1.0 - facsFar);
++reflectedLight.indirectSpecular *= mix(0.35 * facsTissue, facsOralDiffuse * facsGloss, facsEnamelMix) * (1.0 - facsFar);
+ #ifdef USE_CLEARCOAT
+-clearcoatSpecularDirect *= mix(1.0, facsGloss, facsEnamelMix);
+-clearcoatSpecularIndirect *= mix(1.0, facsGloss, facsEnamelMix);
++clearcoatSpecularDirect *= mix(1.0, facsGloss, facsEnamelMix) * (1.0 - facsFar);
++clearcoatSpecularIndirect *= mix(1.0, facsGloss, facsEnamelMix) * (1.0 - facsFar);
+ #endif
+ totalEmissiveRadiance *= facsOralDiffuse;`;
+ 
+ export function cavityShader(material: MeshStandardMaterial, dental = false): void {
+-  material.customProgramCacheKey = () => `facs-oral-cavity-v7-${dental ? 'enamel' : 'background'}`;
++  material.customProgramCacheKey = () => `facs-oral-cavity-v8-${dental ? 'enamel' : 'background'}`;
+   material.onBeforeCompile = (shader) => {
+     shader.vertexShader = shader.vertexShader
+       .replace('#include <common>', '#include <common>\nattribute float facsCavity;\nvarying float vFacsCavity;\nvarying float vFacsDepth;')
+--- a/apps/desktop/src/renderer/facs/portrait-materials.test.ts
++++ b/apps/desktop/src/renderer/facs/portrait-materials.test.ts
+@@ -70,8 +70,15 @@
+     expect(stub.fragmentShader).toContain('mix(max(0.60, facsTissue), 0.17, facsBuccal)');
+     expect(stub.fragmentShader).toContain('mix(1.0, 0.15, facsBuccal)');
+     expect(stub.fragmentShader).toContain('mix(vec3(1.0), vec3(1.0, 0.88, 0.78), facsBuccal * facsEnamelMix)');
+-    expect((teeth.material as MeshPhysicalMaterial).customProgramCacheKey()).toBe('facs-oral-cavity-v7-enamel');
++    expect(stub.fragmentShader).toContain('float facsFar = smoothstep(0.014, 0.020, abs(vFacsLateral)) * smoothstep(0.0, 0.010, vFacsDepth) * facsEnamelMix;');
++    expect((teeth.material as MeshPhysicalMaterial).customProgramCacheKey()).toBe('facs-oral-cavity-v8-enamel');
+     expect(head.geometry.groups[0]!.materialIndex).toBe(2);
++    {
++      // Forward-facing skin inside the caruncle ellipsoid (beside the inner eye corner) keeps the skin material.
++      const g = new Group(), beside = surface('Head', [.014, -.0015, .009, .0155, -.0015, .009, .0145, -.0005, .009]);
++      g.add(beside); const undo = configurePortraitMaterials(g, null);
++      expect(beside.geometry.groups.every((group) => group.materialIndex === 0)).toBe(true); undo();
++    }
+     // Stretch-aware albedo: the rest surface rides along; the eyelid mask is 0 at the mouth.
+     const facsRest = head.geometry.getAttribute('facsRest'), masks = head.geometry.getAttribute('facsMasks');
+     expect(facsRest.getY(3)).toBeCloseTo(-.12, 6); expect(masks.itemSize).toBe(4);
+@@ -88,12 +95,17 @@
+     expect(skinStub.vertexShader).toContain('vFacsLidFrame = facsLidFrame;');
+     expect(skinStub.fragmentShader).toContain('float facsLidOn = vFacsMasks.x * smoothstep(1.15, 1.6, facsStretch);');
+     expect(skinStub.fragmentShader).toContain('roughnessFactor = clamp(roughnessFactor - 0.04 * facsRelief.y * facsLidOn, 0.3, 0.9);');
+-    expect(skinStub.fragmentShader).toContain('vec2 facsDh = vec2(dFdx(facsRelief.x), dFdy(facsRelief.x)) * 0.001 * facsLidOn;');
++    expect(skinStub.fragmentShader).toContain('vec2 facsDh = (vec2(dFdx(facsRelief.x), dFdy(facsRelief.x)) * facsLidOn + vec2(dFdx(facsExpr.x), dFdy(facsExpr.x))) * 0.001;');
+     // The lateral canthus rim takes skin tone only while that side's eye closes (AU43/45/46, left = +x).
+     expect(skinStub.fragmentShader).toContain('float facsShut = vFacsMasks.y * (vFacsObj.x >= 0.0 ? facsClosure.x : facsClosure.y);');
+     updateSkinActivity(skin, { AU45: { left: .3, right: 0 }, AU43: { left: .8, right: .2 } });
+     expect((skinStub.uniforms as Record<string, { value: { x: number; y: number } }>)['facsClosure']!.value).toMatchObject({ x: .8, y: .2 });
+-    expect(skin.customProgramCacheKey()).toBe('facs-skin-v8-triplanar-pores-stretch-lid-relief');
++    // Expression creases follow their AUs: AU4 (both sides' max), AU9, AU15 per side, AU6 per side.
++    expect(skinStub.fragmentShader).toContain('vec2 facsExpression(float au6, float au15)');
++    expect(skinStub.fragmentShader).toContain('reflectedLight.directDiffuse *= 1.0 - facsExpr.y;');
++    updateSkinActivity(skin, { AU4: { left: .2, right: .7 }, AU9: { left: .5, right: .5 }, AU15: { left: 1, right: .25 } });
++    expect((skinStub.uniforms as Record<string, { value: { x: number; y: number; z: number; w: number } }>)['facsActivity2']!.value).toMatchObject({ x: .7, y: .5, z: 1, w: .25 });
++    expect(skin.customProgramCacheKey()).toBe('facs-skin-v9-expression-relief');
+     const dispose = vi.spyOn(skin, 'dispose');
+     cleanup(); cleanup();
+     expect(dispose).toHaveBeenCalledOnce();
+@@ -116,10 +128,15 @@
+     const cleanup = configurePortraitMaterials(scene, null), scalp = head.geometry.getAttribute('facsScalp');
+     expect(scalp.getX(0)).toBe(0); expect(scalp.getY(0)).toBeGreaterThan(0); // one strand: hairline zone, not covered
+     expect(scalp.getX(1)).toBe(0); expect(scalp.getY(1)).toBe(0);
+-    const hair = strands.material as MeshPhysicalMaterial, hairSource = { vertexShader: '#include <begin_vertex>', fragmentShader: '', uniforms: {} };
++    const hair = strands.material as MeshPhysicalMaterial;
++    const hairSource = { vertexShader: `#include <common>
++#include <begin_vertex>`, fragmentShader: `#include <common>
++#include <clipping_planes_fragment>
++#include <color_fragment>`, uniforms: {} };
+     hair.onBeforeCompile(hairSource as never, null as never);
+-    expect(hairSource.vertexShader).toContain('transformed += objectNormal * 0.00006 * facsSide;');
+-    expect(hair.customProgramCacheKey()).toBe('facs-hair-v1-side-density');
++    expect(hairSource.vertexShader).toContain('transformed += objectNormal * 0.000065 * facsWiden * facsSide;'); // tapered at the root
++    expect(hairSource.fragmentShader).toContain('if (sin(facsPhase) < mix(-1.1, -0.3, vFacsHair.z)) discard;'); // split into fine hairs
++    expect(hair.customProgramCacheKey()).toBe('facs-hair-v2-side-density-breakup');
+     const skin = (head.material as MeshPhysicalMaterial[]).find((m) => m.name === 'FACS Skin')!;
+     const skinSource = { vertexShader: ['common', 'uv_vertex', 'project_vertex'].map((k) => `#include <${k}>`).join(String.fromCharCode(10)), fragmentShader: ['common', 'map_fragment', 'color_fragment', 'lights_fragment_end'].map((k) => `#include <${k}>`).join(String.fromCharCode(10)), uniforms: {} };
+     skin.onBeforeCompile(skinSource as never, null as never);
+--- a/apps/desktop/src/renderer/facs/portrait-materials.ts
++++ b/apps/desktop/src/renderer/facs/portrait-materials.ts
+@@ -10,7 +10,7 @@
+ import { lipTintWeight, neutralLipCorrection } from './lip-surface';
+ import { nasolabial } from './au-dynamics';
+ 
+-const activity = new WeakMap<Material, Vector4>(), closure = new WeakMap<Material, Vector2>();
++const activity = new WeakMap<Material, Vector4>(), closure = new WeakMap<Material, Vector2>(), activity2 = new WeakMap<Material, Vector4>();
+ const gaussian = (v: number, c: number, w: number) => Math.exp(-0.5 * ((v - c) / w) ** 2);
+ export const PORTRAIT_SKIN = {
+   roughness: 0.58, clearcoat: 0.10, clearcoatRoughness: 0.50, specularIntensity: 0.22,
+@@ -45,11 +45,13 @@
+ function skinShader(material: MeshPhysicalMaterial, detail: Texture): void {
+   const weights = new Vector4(); activity.set(material, weights);
+   const closed = new Vector2(); closure.set(material, closed);
+-  material.customProgramCacheKey = () => 'facs-skin-v8-triplanar-pores-stretch-lid-relief';
++  const weights2 = new Vector4(); activity2.set(material, weights2);
++  material.customProgramCacheKey = () => 'facs-skin-v9-expression-relief';
+   material.onBeforeCompile = (shader) => {
+     shader.uniforms['facsDetail'] = { value: detail };
+     shader.uniforms['facsActivity'] = { value: weights };
+     shader.uniforms['facsClosure'] = { value: closed };
++    shader.uniforms['facsActivity2'] = { value: weights2 };
+     shader.vertexShader = shader.vertexShader
+       .replace('#include <common>', `#include <common>
+ attribute vec4 facsMuscle;
+@@ -82,6 +84,7 @@
+ uniform sampler2D facsDetail;
+ uniform vec4 facsActivity;
+ uniform vec2 facsClosure;
++uniform vec4 facsActivity2; // AU4, AU9, AU15 left, AU15 right
+ varying vec2 vFacsScalp;
+ varying vec3 vFacsRest;
+ varying vec4 vFacsMasks; // lid, lateral canthus, nostril interior, nasolabial sulcus
+@@ -108,6 +111,28 @@
+   float lines = (0.7 * l1 * fine1 + 0.3 * l2 * fine2) * along;
+   return vec2(0.02 * l1 * fine1 * along + 0.006 * l2 * fine2 * along - 0.07 * groove, lines - groove);
+ }
++// Expression micro-relief (semantic mm: |x| = u + 28.4, y = v), active with its AU: x height in mm (bump), y extra shade.
++// AU4: two vertical glabellar furrows 4.5 mm off the midline (8-22 mm up). AU9: fine horizontal creases across the
++// nasal bridge and a deeper alar-facial groove round each ala. AU6: the orbicularis roll under the lower lid (8 mm
++// below the eye centre) with its soft shadow below. AU15: the marionette shadow from the mouth corner toward the chin.
++vec2 facsExpression(float au6, float au15) {
++  float ax = vFacsLidFrame.x + 28.4, y = vFacsLidFrame.y, u = vFacsLidFrame.x;
++  // Furrows lean in slightly toward their top (corrugator pull), soft (1.2 mm), strongest mid-height.
++  float glabX = 4.5 - 0.08 * (y - 14.0);
++  float glab = exp(-pow((ax - glabX) / 1.2, 2.0)) * smoothstep(8.0, 12.0, y) * (1.0 - smoothstep(17.0, 21.0, y)) * facsActivity2.x;
++  // Two or three uneven creases across the radix, tilted and wavering, fading out to the sides.
++  float bridgeW = (1.0 - smoothstep(3.0, 7.5, ax)) * smoothstep(1.0, 3.0, y) * (1.0 - smoothstep(7.0, 9.5, y)) * facsActivity2.y;
++  float bridgeL = sin(6.2832 * (y + 0.12 * ax + 0.5 * sin(0.9 * ax)) / 2.6);
++  float bridge = smoothstep(0.2, 1.0, -bridgeL) * bridgeW;
++  float alar = exp(-pow((length(vec2(ax - 15.0, y + 40.0)) - 6.5) / 1.0, 2.0)) * smoothstep(13.0, 17.0, ax) * facsActivity2.y;
++  float roll = exp(-pow((y + 8.0) / 1.6, 2.0)) * (1.0 - smoothstep(9.0, 13.0, abs(u))) * au6;
++  float rollShade = exp(-pow((y + 10.5) / 1.4, 2.0)) * (1.0 - smoothstep(9.0, 13.0, abs(u))) * au6;
++  vec2 m0 = vec2(24.0, -68.0), m1 = vec2(27.5, -88.0), md = m1 - m0;
++  float mt = clamp(dot(vec2(ax, y) - m0, md) / dot(md, md), 0.0, 1.0);
++  float mar = exp(-pow(length(vec2(ax, y) - m0 - mt * md) / 2.5, 2.0)) * smoothstep(0.0, 0.2, mt) * (1.0 - smoothstep(0.8, 1.0, mt)) * au15;
++  float h = -0.15 * glab - 0.06 * bridge - 0.10 * alar + 0.12 * roll - 0.08 * mar;
++  return vec2(h, 0.16 * glab + 0.04 * bridge + 0.18 * alar + 0.10 * rollShade + 0.16 * mar);
++}
+ // Pore detail sampled triplanar in object space: equal density on the front, sides and neck, independent of UV
+ // stretch (UV sampling left the sides and neck plastic-smooth). 12.5 mm tiles, as UV x24 gave on the front; no
+ // view-angle attenuation.
+@@ -129,6 +154,8 @@
+ // The closing upper lid only: its stretched (unfolded) skin inside the lid mask; 0 on the open head.
+ float facsLidOn = vFacsMasks.x * smoothstep(1.15, 1.6, facsStretch);
+ vec2 facsRelief = facsLidRelief();
++float facsSideL = vFacsObj.x >= 0.0 ? 1.0 : 0.0;
++vec2 facsExpr = facsExpression(mix(facsActivity.w, facsActivity.z, facsSideL), mix(facsActivity2.w, facsActivity2.z, facsSideL));
+ ${ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, facsBlur )')}`)
+       .replace('#include <color_fragment>', `#include <color_fragment>
+ float facsLipLuma = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+@@ -187,7 +214,7 @@
+ vec3 facsDetailN = facsPores(1.0 + 0.2 * facsCompression);
+ normal = normalize(normal + (facsT * facsDetailN.x + facsB * facsDetailN.y) * (0.10 + 0.65 * facsCompression));
+ // Closed-lid micro-relief as a bump (screen derivatives of its height, in metres) on the posed surface.
+-vec2 facsDh = vec2(dFdx(facsRelief.x), dFdy(facsRelief.x)) * 0.001 * facsLidOn;
++vec2 facsDh = (vec2(dFdx(facsRelief.x), dFdy(facsRelief.x)) * facsLidOn + vec2(dFdx(facsExpr.x), dFdy(facsExpr.x))) * 0.001;
+ vec3 facsR1 = cross(facsQy, normal), facsR2 = cross(normal, facsQx);
+ float facsDet = dot(facsQx, facsR1);
+ normal = normalize(abs(facsDet) * normal - sign(facsDet) * (facsDh.x * facsR1 + facsDh.y * facsR2));`)
+@@ -210,6 +237,8 @@
+ // Nostril interior (the vestibule walls the opening hides): deep shadow, no sheen, so no lit ledge shows in the hole.
+ reflectedLight.directDiffuse *= mix(1.0, 0.06, vFacsMasks.z); reflectedLight.indirectDiffuse *= mix(1.0, 0.06, vFacsMasks.z);
+ reflectedLight.directSpecular *= 1.0 - vFacsMasks.z; reflectedLight.indirectSpecular *= 1.0 - vFacsMasks.z;
++// Expression creases (glabella, nasal bridge, alar groove, lower-lid roll, marionette) shade themselves with their AU.
++reflectedLight.directDiffuse *= 1.0 - facsExpr.y; reflectedLight.indirectDiffuse *= 1.0 - 1.2 * facsExpr.y;
+ // Smiling: the nasolabial sulcus shades itself (up to 25 % direct, 35 % ambient) with that side's AU12.
+ float facsFoldShade = vFacsMasks.w * (vFacsObj.x >= 0.0 ? facsActivity.x : facsActivity.y);
+ reflectedLight.directDiffuse *= 1.0 - 0.25 * facsFoldShade; reflectedLight.indirectDiffuse *= 1.0 - 0.35 * facsFoldShade;
+@@ -271,6 +300,8 @@
+     // Eye closure per side (left = +x): the strongest of AU43, AU45, AU46.
+     const shut = (side: 'left' | 'right') => Math.min(1, Math.max(aus['AU43']?.[side] ?? 0, aus['AU45']?.[side] ?? 0, aus['AU46']?.[side] ?? 0));
+     closure.get(material)?.set(shut('left'), shut('right'));
++    const both = (au: string) => Math.max(aus[au]?.left ?? 0, aus[au]?.right ?? 0);
++    activity2.get(material)?.set(both('AU4'), both('AU9'), aus['AU15']?.left ?? 0, aus['AU15']?.right ?? 0);
+   }
+ }
+ 
+@@ -333,7 +364,9 @@
+         thin[i] = Math.min(1, gaussian(ax, 0.068, 0.010) * gaussian(y, -0.025, 0.035)
+           + 0.65 * gaussian(ax, 0.016, 0.006) * gaussian(y, -0.038, 0.008) * front
+           + 0.18 * gaussian(ax, 0.048, 0.016) * gaussian(y, -0.030, 0.020) * front);
+-        wet[i] = ((ax - 0.0145) / 0.0035) ** 2 + ((y + 0.0015) / 0.0025) ** 2 + ((z - 0.009) / 0.007) ** 2 < 1 ? 1 : 0;
++        // Caruncle: the ellipsoid also reached the forward-facing skin beside the inner eye corner, which then took the
++        // glossy wet material (a star-shaped patch and, seen from below, a hot highlight); only tissue turned toward the eye.
++        wet[i] = ((ax - 0.0145) / 0.0035) ** 2 + ((y + 0.0015) / 0.0025) ** 2 + ((z - 0.009) / 0.007) ** 2 < 1 && semanticNormals.getZ(i) < .5 ? 1 : 0;
+         const oral = oralInteriorWeight(x+lipCorrection[i*3]!,y+lipCorrection[i*3+1]!,z+lipCorrection[i*3+2]!,semanticNormals.getZ(i));
+         cavity[i] = oral;
+         lip[i] = lipTintWeight(x,y,z)*(1-oral);
+@@ -416,14 +449,32 @@
+       object.geometry = geometry; object.material = oral;
+       releases.push(() => { object.geometry = source; object.material = original; geometry.dispose(); oral.dispose(); });
+     } else if (object.name.includes('Strands') && original instanceof MeshStandardMaterial) {
+-      // Temple, side and sideburn strands (|x| from 45 mm, below the parietal ridge, front half) are drawn up to twice
+-      // as thick: the groom is sparse there and the scalp showed through as a flat painted patch.
++      // Temple, side and sideburn strands (|x| from 45 mm, below the parietal ridge, front half): the groom is sparse
++      // there and the scalp showed through as a flat painted patch. They are drawn thicker along the shaft (about 1.1x
++      // at the root, 1.8x mid-shaft, easing toward the tip; uv.x runs root to tip), thinned by a dither over the first
++      // ~2 mm where they leave the skin, and each widened tube is split around its circumference (uv.y) into fine
++      // stripes, gaps discarded and each stripe its own shade, so it reads as 3-4 hairs rather than one plug.
+       const hair = original.clone();
+-      hair.customProgramCacheKey = () => 'facs-hair-v1-side-density';
++      hair.customProgramCacheKey = () => 'facs-hair-v2-side-density-breakup';
+       hair.onBeforeCompile = (shader) => {
+-        shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
++        shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>
++varying vec3 vFacsHair;`)
++          .replace('#include <begin_vertex>', `#include <begin_vertex>
+ float facsSide = smoothstep(0.045, 0.06, abs(position.x)) * (1.0 - smoothstep(0.07, 0.09, position.y)) * smoothstep(-0.07, -0.04, position.z);
+-transformed += objectNormal * 0.00006 * facsSide;`);
++float facsWiden = mix(0.1, 0.8, smoothstep(0.0, 0.25, uv.x)) * (1.0 - 0.5 * smoothstep(0.7, 1.0, uv.x));
++transformed += objectNormal * 0.000065 * facsWiden * facsSide;
++vFacsHair = vec3(uv, facsSide);`);
++        shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
++varying vec3 vFacsHair;`)
++          .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
++float facsPhase = vFacsHair.y * 6.2832 * 3.5 + vFacsHair.x * 9.0;
++if (vFacsHair.z > 0.01) {
++  if (sin(facsPhase) < mix(-1.1, -0.3, vFacsHair.z)) discard;
++  float facsRoot = mix(1.0, mix(0.35, 1.0, smoothstep(0.0, 0.13, vFacsHair.x)), vFacsHair.z);
++  if (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) > facsRoot) discard;
++}`)
++          .replace('#include <color_fragment>', `#include <color_fragment>
++diffuseColor.rgb *= mix(1.0, 0.85 + 0.3 * fract(sin(floor(facsPhase / 6.2832 * 2.0) * 91.7) * 4375.85), vFacsHair.z);`);
+       };
+       object.material = hair;
+       releases.push(() => { object.material = original; hair.dispose(); });

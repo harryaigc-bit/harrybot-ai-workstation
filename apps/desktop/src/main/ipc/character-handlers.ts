@@ -1,0 +1,940 @@
+/**
+ * Character IPC Handlers
+ *
+ * M05 Character Engine — registers all hairuibo:character:* IPC handlers.
+ * Bridges the Renderer process to Character Core services.
+ *
+ * Architecture:
+ * - Each handler gets the project DB from the current session
+ * - Services are instantiated per-request with the current DB
+ * - Errors are serialized for IPC boundary crossing
+ */
+
+import { legacyIpcMain as ipcMain } from './legacy-ipc-boundary';
+import { CHARACTER_CHANNELS, toIpcRejection } from '@hairuibo/ipc-contracts';
+import type {
+  CharacterCollectionListRequest,
+  CharacterCollectionGetRequest,
+  CharacterCollectionCreateRequest,
+  CharacterCollectionUpdateRequest,
+  CharacterCollectionDeleteRequest,
+  CharacterListRequest,
+  CharacterGetRequest,
+  CharacterCreateRequest,
+  CharacterUpdateRequest,
+  CharacterRenameRequest,
+  CharacterMoveRequest,
+  CharacterArchiveRequest,
+  CharacterCopyRequest,
+  CharacterDeleteGuardRequest,
+  CharacterDeleteRequest,
+  CharacterSearchRequest,
+  CharacterStateListRequest,
+  CharacterStateGetRequest,
+  CharacterStateCreateRequest,
+  CharacterStateUpdateRequest,
+  CharacterStateCopyRequest,
+  CharacterStateSetDefaultRequest,
+  CharacterStateDeleteGuardRequest,
+  CharacterStateDeleteRequest,
+  CharacterEffectiveProfileRequest,
+  CharacterResolveAssetRequest,
+  CharacterTimelineListRequest,
+  CharacterTimelineGetRequest,
+  CharacterTimelineCreateRequest,
+  CharacterTimelineUpdateRequest,
+  CharacterTimelineDeleteRequest,
+  CharacterTimelineAddParticipantRequest,
+  CharacterTimelineRemoveParticipantRequest,
+  CharacterTimelineReorderRequest,
+  CharacterQueryReferencesRequest,
+  CharacterStateQueryReferencesRequest,
+  CharacterAIProposalRequest,
+  CharacterAIProposalApplyRequest,
+  CharacterAIProposalRejectRequest,
+} from '@hairuibo/ipc-contracts';
+import { CharacterService, CharacterAIProposalService } from '@hairuibo/character-core';
+import { StoryCastService } from '@hairuibo/story-engine';
+import { AssetReferenceService } from '@hairuibo/asset-core';
+import { CharacterAssetService } from '@hairuibo/character-core';
+import { ProjectSessionService } from '@hairuibo/project-core';
+import { getSharedProjectSession } from './project-session-access';
+
+// ---- Context ----
+
+/**
+ * Holds DB access for Character IPC handlers via the single shared main-process
+ * ProjectSessionService (project-session-access.ts), so character handlers see the
+ * project the user opened — no private ProjectSessionService duplicate.
+ */
+class CharacterIpcContext {
+  get sessionService(): ProjectSessionService {
+    return getSharedProjectSession();
+  }
+
+  /** Get the current project database */
+  getProjectDb(): ReturnType<ProjectSessionService['getDb']> {
+    return this.sessionService.getDb();
+  }
+}
+
+/** Singleton context for character IPC handlers */
+const ctx = new CharacterIpcContext();
+
+// ---- Handler Registration ----
+
+/**
+ * Register all character:* IPC handlers.
+ * Called once during app initialization by registerIpcHandlers().
+ */
+export function registerCharacterHandlers(): void {
+  // ---- Collection CRUD ----
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.COLLECTION_LIST,
+    async (_event, request: CharacterCollectionListRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const collections = service.listCollections(request.projectId);
+        return { collections };
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.COLLECTION_GET,
+    async (_event, request: CharacterCollectionGetRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const collection = service.getCollection(request.projectId, request.collectionId);
+        return { collection };
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.COLLECTION_CREATE,
+    async (_event, request: CharacterCollectionCreateRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const collection = service.createCollection({
+          projectId: request.projectId,
+          name: request.name,
+          sortOrder: request.sortOrder,
+          platform: request.platform,
+        });
+        return { collection };
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.COLLECTION_UPDATE,
+    async (_event, request: CharacterCollectionUpdateRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const collection = service.updateCollection(request.projectId, request.collectionId, {
+          name: request.name,
+          sortOrder: request.sortOrder,
+        });
+        return { collection };
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.COLLECTION_DELETE,
+    async (_event, request: CharacterCollectionDeleteRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const deleted = service.deleteCollection(
+          request.projectId,
+          request.collectionId,
+          request.force,
+        );
+        return { deleted };
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  // ---- Character CRUD + Lifecycle ----
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.CHARACTER_LIST,
+    async (_event, request: CharacterListRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const characters = service.listCharacters(request.projectId, {
+          collectionId: request.collectionId,
+          archiveFilter: request.archiveFilter,
+          nameContains: request.nameContains,
+          roleLabel: request.roleLabel,
+          limit: request.limit,
+          offset: request.offset,
+        });
+        return { characters };
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.CHARACTER_LIST_BY_PROJECT,
+    async (_event, request: CharacterListRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const characters = service.listCharacters(request.projectId, {
+          collectionId: request.collectionId,
+          archiveFilter: request.archiveFilter,
+          nameContains: request.nameContains,
+          roleLabel: request.roleLabel,
+          limit: request.limit,
+          offset: request.offset,
+        });
+        return { characters };
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(CHARACTER_CHANNELS.CHARACTER_GET, async (_event, request: CharacterGetRequest) => {
+    try {
+      const db = ctx.getProjectDb();
+      const service = new CharacterService(db);
+      const character = service.getCharacter(request.projectId, request.characterId);
+      return { character };
+    } catch (error) {
+      throw toIpcRejection(error);
+    }
+  });
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.CHARACTER_GET_WITH_STATES,
+    async (_event, request: CharacterGetRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const result = service.getCharacterWithStates(request.projectId, request.characterId);
+        return result;
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.CHARACTER_CREATE,
+    async (_event, request: CharacterCreateRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const result = service.createCharacter({
+          projectId: request.projectId,
+          collectionId: request.collectionId,
+          name: request.name,
+          aliases: request.aliases,
+          roleLabel: request.roleLabel,
+        });
+        try {
+          new StoryCastService(db).syncCharacterToBoundWork(
+            request.projectId,
+            request.collectionId,
+            result.character.id,
+          );
+        } catch {
+          /* Best-effort sync for collections bound to a work. */
+        }
+        return result;
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.CHARACTER_UPDATE,
+    async (_event, request: CharacterUpdateRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const character = service.updateCharacter(request.projectId, request.characterId, {
+          name: request.name,
+          aliases: request.aliases,
+          roleLabel: request.roleLabel,
+        });
+        return { character };
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.CHARACTER_RENAME,
+    async (_event, request: CharacterRenameRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const character = service.renameCharacter(
+          request.projectId,
+          request.characterId,
+          request.newName,
+        );
+        return { character };
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.CHARACTER_MOVE,
+    async (_event, request: CharacterMoveRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const character = service.moveCharacter(
+          request.projectId,
+          request.characterId,
+          request.targetCollectionId,
+        );
+        try {
+          new StoryCastService(db).syncCharacterToBoundWork(
+            request.projectId,
+            request.targetCollectionId,
+            character.id,
+          );
+        } catch {
+          /* Best-effort sync for collections bound to a work. */
+        }
+        return { character };
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.CHARACTER_ARCHIVE,
+    async (_event, request: CharacterArchiveRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const character = service.archiveCharacter(request.projectId, request.characterId);
+        return { character };
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.CHARACTER_RESTORE,
+    async (_event, request: CharacterArchiveRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const character = service.restoreCharacter(request.projectId, request.characterId);
+        return { character };
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.CHARACTER_COPY,
+    async (_event, request: CharacterCopyRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const result = service.copyCharacter(
+          request.projectId,
+          request.sourceCharacterId,
+          request.targetCollectionId,
+          request.newName,
+        );
+        try {
+          new StoryCastService(db).syncCharacterToBoundWork(
+            request.projectId,
+            result.character.collectionId,
+            result.character.id,
+          );
+        } catch {
+          /* Best-effort sync for collections bound to a work. */
+        }
+        return result;
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.CHARACTER_DELETE_GUARD,
+    async (_event, request: CharacterDeleteGuardRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const guardResult = service.checkCharacterDeleteGuard(
+          request.projectId,
+          request.characterId,
+        );
+        return guardResult;
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.CHARACTER_DELETE,
+    async (_event, request: CharacterDeleteRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const deleted = service.deleteCharacter(
+          request.projectId,
+          request.characterId,
+          request.force,
+        );
+        return { deleted };
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.CHARACTER_SEARCH,
+    async (_event, request: CharacterSearchRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const characters = service.searchCharacters(
+          request.projectId,
+          request.query,
+          request.includeArchived,
+          request.limit,
+        );
+        return { characters };
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.CHARACTER_LIST_ARCHIVED,
+    async (_event, request: CharacterListRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const characters = service.listArchivedCharacters(request.projectId);
+        return { characters };
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  // ---- State CRUD + Lifecycle ----
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.STATE_LIST,
+    async (_event, request: CharacterStateListRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const states = service.listStates(request.projectId, request.characterId);
+        return { states };
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.STATE_GET,
+    async (_event, request: CharacterStateGetRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const state = service.getState(request.projectId, request.stateId);
+        return { state };
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.STATE_CREATE,
+    async (_event, request: CharacterStateCreateRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const state = db.transaction(() => {
+          const created = service.createState({
+            projectId: request.projectId,
+            characterId: request.characterId,
+            name: request.name,
+            ageLabel: request.ageLabel,
+            copyFromStateId: request.copyFromStateId,
+          });
+          return service.updateState(request.projectId, created.id, {
+            profileFields: request.profileFields,
+            generalNotesOverride: request.generalNotesOverride,
+            metadata: request.metadata,
+          });
+        })();
+        return { state };
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.STATE_UPDATE,
+    async (_event, request: CharacterStateUpdateRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const state = service.updateState(request.projectId, request.stateId, {
+          name: request.name,
+          ageLabel: request.ageLabel,
+          aliasesOverride: request.aliasesOverride,
+          birthDateOverride: request.birthDateOverride,
+          birthplaceOverride: request.birthplaceOverride,
+          coreBiographyOverride: request.coreBiographyOverride,
+          corePersonalityOverride: request.corePersonalityOverride,
+          baseSpeechStyleOverride: request.baseSpeechStyleOverride,
+          baseBehaviorHabitsOverride: request.baseBehaviorHabitsOverride,
+          backgroundStoryOverride: request.backgroundStoryOverride,
+          generalNotesOverride: request.generalNotesOverride,
+          baseRelationshipNotesOverride: request.baseRelationshipNotesOverride,
+          baseVoiceReferenceOverride: request.baseVoiceReferenceOverride,
+          visualMetadata: request.visualMetadata,
+          metadata: request.metadata,
+          ...(request.profileFields !== undefined ? { profileFields: request.profileFields } : {}),
+          ...(request.actionLinks !== undefined ? { actionLinks: request.actionLinks } : {}),
+        });
+        return { state };
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.STATE_COPY,
+    async (_event, request: CharacterStateCopyRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const state = service.copyState(request.projectId, request.sourceStateId, request.newName);
+        return { state };
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.STATE_SET_DEFAULT,
+    async (_event, request: CharacterStateSetDefaultRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const character = service.setDefaultState(
+          request.projectId,
+          request.characterId,
+          request.stateId,
+        );
+        return { character };
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.STATE_DELETE_GUARD,
+    async (_event, request: CharacterStateDeleteGuardRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const guardResult = service.checkStateDeleteGuard(request.projectId, request.stateId);
+        return guardResult;
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.STATE_DELETE,
+    async (_event, request: CharacterStateDeleteRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const deleted = service.deleteState(request.projectId, request.stateId);
+        return { deleted };
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  // ---- Effective Profile ----
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.EFFECTIVE_PROFILE,
+    async (_event, request: CharacterEffectiveProfileRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const profile = service.getEffectiveProfile(
+          request.projectId,
+          request.characterId,
+          request.stateId,
+        );
+        return profile;
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  // ---- Portrait / Voice Resolver ----
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.RESOLVE_PORTRAIT,
+    async (_event, request: CharacterResolveAssetRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const refService = new AssetReferenceService(db);
+        const assetService = new CharacterAssetService(db, refService);
+        const service = new CharacterService(db);
+
+        // If no stateId specified, use the default state
+        let stateId = request.stateId;
+        if (!stateId) {
+          const character = service.getCharacter(request.projectId, request.characterId);
+          stateId = character.defaultStateId;
+        }
+
+        const resolved = assetService.resolvePortrait(request.projectId, stateId);
+        return resolved;
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.RESOLVE_FACE_CLOSEUP,
+    async (_event, request: CharacterResolveAssetRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const refService = new AssetReferenceService(db);
+        const assetService = new CharacterAssetService(db, refService);
+        const service = new CharacterService(db);
+
+        let stateId = request.stateId;
+        if (!stateId) {
+          const character = service.getCharacter(request.projectId, request.characterId);
+          stateId = character.defaultStateId;
+        }
+
+        const resolved = assetService.resolveFaceCloseup(request.projectId, stateId);
+        return resolved;
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.RESOLVE_VOICE,
+    async (_event, request: CharacterResolveAssetRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const refService = new AssetReferenceService(db);
+        const assetService = new CharacterAssetService(db, refService);
+        const service = new CharacterService(db);
+
+        let stateId = request.stateId;
+        if (!stateId) {
+          const character = service.getCharacter(request.projectId, request.characterId);
+          stateId = character.defaultStateId;
+        }
+
+        const resolved = assetService.resolveVoice(request.projectId, stateId);
+        return resolved;
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  // ---- Timeline ----
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.TIMELINE_LIST,
+    async (_event, request: CharacterTimelineListRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const events = service.listTimelineEvents(request.projectId, {
+          characterId: request.characterId,
+          eventType: request.eventType,
+          limit: request.limit,
+          offset: request.offset,
+        });
+        return { events };
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.TIMELINE_GET,
+    async (_event, request: CharacterTimelineGetRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const event = service.getTimelineEvent(request.projectId, request.eventId);
+        const participants = service.getTimelineParticipantRepository().findByEventId(event.id);
+        return { event, participants };
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.TIMELINE_CREATE,
+    async (_event, request: CharacterTimelineCreateRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const event = db.transaction(() => {
+          if (request.characterId !== undefined) {
+            service.getCharacter(request.projectId, request.characterId);
+          }
+          const created = service.createTimelineEvent({
+            projectId: request.projectId,
+            eventType: request.eventType,
+            title: request.title,
+            description: request.description,
+            storyTimeLabel: request.storyTimeLabel,
+            exactDate: request.exactDate,
+            orderIndex: request.orderIndex,
+            metadata: request.metadata ? JSON.stringify(request.metadata) : undefined,
+          });
+          if (request.characterId !== undefined) {
+            service.addTimelineParticipant({
+              projectId: request.projectId,
+              eventId: created.id,
+              characterId: request.characterId,
+            });
+          }
+          return created;
+        })();
+        return { event };
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.TIMELINE_UPDATE,
+    async (_event, request: CharacterTimelineUpdateRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const event = service.updateTimelineEvent(request.projectId, request.eventId, {
+          title: request.title,
+          description: request.description,
+          storyTimeLabel: request.storyTimeLabel,
+          exactDate: request.exactDate,
+          orderIndex: request.orderIndex,
+          metadata: request.metadata ? JSON.stringify(request.metadata) : undefined,
+        });
+        return { event };
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.TIMELINE_DELETE,
+    async (_event, request: CharacterTimelineDeleteRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const deleted = service.deleteTimelineEvent(request.projectId, request.eventId);
+        return { deleted };
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.TIMELINE_ADD_PARTICIPANT,
+    async (_event, request: CharacterTimelineAddParticipantRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const participant = service.addTimelineParticipant({
+          projectId: request.projectId,
+          eventId: request.eventId,
+          characterId: request.characterId,
+          resultingStateId: request.resultingStateId,
+          participantRole: request.participantRole,
+          note: request.note,
+        });
+        return { participant };
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.TIMELINE_REMOVE_PARTICIPANT,
+    async (_event, request: CharacterTimelineRemoveParticipantRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const removed = service.removeTimelineParticipant(request.projectId, request.participantId);
+        return { removed };
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.TIMELINE_REORDER,
+    async (_event, request: CharacterTimelineReorderRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const service = new CharacterService(db);
+        const event = service.reorderTimelineEvent(
+          request.projectId,
+          request.eventId,
+          request.newOrderIndex,
+        );
+        return { event };
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  // ---- Asset Binding ----
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.QUERY_CHARACTER_REFERENCES,
+    async (_event, request: CharacterQueryReferencesRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const refService = new AssetReferenceService(db);
+        const assetService = new CharacterAssetService(db, refService);
+        return assetService.listCharacterReferences(request.projectId, request.characterId);
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.QUERY_STATE_REFERENCES,
+    async (_event, request: CharacterStateQueryReferencesRequest) => {
+      try {
+        const db = ctx.getProjectDb();
+        const refService = new AssetReferenceService(db);
+        const assetService = new CharacterAssetService(db, refService);
+        return assetService.listStateReferences(request.projectId, request.stateId);
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  // ---- AI Proposal ----
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.AI_PROPOSAL_REQUEST,
+    async (_event, request: CharacterAIProposalRequest) => {
+      try {
+        const service = new CharacterAIProposalService();
+        const proposal = service.requestProposal(
+          request.projectId,
+          request.proposalType,
+          request.characterId,
+          request.context,
+        );
+        return { proposal };
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.AI_PROPOSAL_APPLY,
+    async (_event, request: CharacterAIProposalApplyRequest) => {
+      try {
+        const service = new CharacterAIProposalService();
+        const result = service.applyProposal(request.projectId, request.proposalId);
+        return result;
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+
+  ipcMain.handle(
+    CHARACTER_CHANNELS.AI_PROPOSAL_REJECT,
+    async (_event, request: CharacterAIProposalRejectRequest) => {
+      try {
+        const service = new CharacterAIProposalService();
+        const rejected = service.rejectProposal(
+          request.projectId,
+          request.proposalId,
+          request.reason,
+        );
+        return { rejected };
+      } catch (error) {
+        throw toIpcRejection(error);
+      }
+    },
+  );
+}

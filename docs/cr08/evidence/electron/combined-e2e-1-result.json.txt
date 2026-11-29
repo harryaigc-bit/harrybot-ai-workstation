@@ -1,0 +1,233 @@
+{
+  "status": "PASS",
+  "steps": [
+    {
+      "name": "SETUP: five projects (source S, destination D, empty E, legacy L, conflict D2) and the source map",
+      "kind": "SETUP",
+      "status": "PASS",
+      "evidence": {
+        "S": "016ef4fc-9e1d-4a6b-92f1-80727677ca05",
+        "D": "88bf6c6a-0982-43fb-ac41-9f4d931eeb68"
+      }
+    },
+    {
+      "name": "S01–S04 obstacle created in 2D, moved/rotated/resized by real drags in 3D (pitch, roll, elevation kept), saved; 2D inspector == 3D result == saved scene",
+      "kind": "UI",
+      "status": "PASS",
+      "evidence": {
+        "before": {
+          "px": 0,
+          "py": 0,
+          "pz": 3,
+          "yaw": 0,
+          "pitch": 20,
+          "roll": -10,
+          "sx": 10,
+          "sy": 10,
+          "sz": 6
+        },
+        "after": {
+          "px": 5.66,
+          "py": 1.62,
+          "pz": 3,
+          "yaw": 23.752,
+          "pitch": 20,
+          "roll": -10,
+          "sx": 15.414,
+          "sy": 15.414,
+          "sz": 6
+        }
+      }
+    },
+    {
+      "name": "S05 building > floor > room > furniture created in the panel, the furniture dragged inside its room in 3D, saved, identical in 2D",
+      "kind": "UI",
+      "status": "PASS",
+      "evidence": {
+        "hierarchy": [
+          "障碍物",
+          "建筑",
+          "楼层",
+          "房间",
+          "家具"
+        ]
+      }
+    },
+    {
+      "name": "SETUP: the model reference of the furniture, a 3-version terrain history on the map (two pinned asset versions, recipes, placements), a work link",
+      "kind": "SETUP",
+      "status": "PASS",
+      "evidence": {
+        "versions": 3
+      }
+    },
+    {
+      "name": "S06 CR-06c preview + CR-07 objects together: the terrain of the source map is drawn read-only and the objects are drawn and selectable in the same viewport",
+      "kind": "UI",
+      "status": "PASS",
+      "evidence": {
+        "terrainGreen": 59090,
+        "magenta": 25221
+      }
+    },
+    {
+      "name": "S07 export of a 1.1.0 package through the UI (with asset files: self-contained; without: states it is not): 5 objects, 3 terrain versions, recipes, placements, work link, 3 dependencies",
+      "kind": "UI",
+      "status": "PASS",
+      "evidence": {}
+    },
+    {
+      "name": "S07b source read-backs captured while S is the active project (scene, history, assets)",
+      "kind": "API",
+      "status": "PASS",
+      "evidence": {}
+    },
+    {
+      "name": "S08–S09 import into D through the UI: objects/hierarchy/transforms/model exactly equal by structure (new ids); the live Placement and 3 terrain versions with identical placements, recipe grids and source SHA-256 (recipe ids recomputed); 3 assets with the same bytes; work link to the chosen work",
+      "kind": "UI+API",
+      "status": "PASS",
+      "evidence": {
+        "compare": [
+          {
+            "n": 1,
+            "placement": "RECORDED",
+            "recipe": "MISSING"
+          },
+          {
+            "n": 2,
+            "placement": "RECORDED",
+            "recipe": "RECORDED"
+          },
+          {
+            "n": 3,
+            "placement": "RECORDED",
+            "recipe": "RECORDED"
+          }
+        ]
+      }
+    },
+    {
+      "name": "S10–S11 reopened destination project: scene, history and work link persist; the imported scene shows the same state in 2D and in 3D (terrain + objects)",
+      "kind": "UI+API",
+      "status": "PASS",
+      "evidence": {
+        "terrainGreen": 59090,
+        "magenta": 25221
+      }
+    },
+    {
+      "name": "S12 CR-06c lifecycle on the imported map: 3 real WebGL context losses/restorations (overlay, editor stays, redrawn, no byte refetch), 3 tab round trips (one canvas at a time), historical version selectable, project closed under the preview -> gate with nothing left, reopened via the gate button",
+      "kind": "UI+FAULT",
+      "status": "PASS",
+      "evidence": {
+        "cycles": [
+          {
+            "before": 25221,
+            "after": 25221
+          },
+          {
+            "before": 25221,
+            "after": 25221
+          },
+          {
+            "before": 25221,
+            "after": 25221
+          }
+        ]
+      }
+    },
+    {
+      "name": "S13 the genuine legacy 1.0.0 package imports through the UI; the plan lists what it does not carry; no scene, history or link is invented",
+      "kind": "UI",
+      "status": "PASS",
+      "evidence": {}
+    },
+    {
+      "name": "S14a a package without asset files into an empty project is blocked (3 unavailable dependencies, only Cancel); nothing written",
+      "kind": "UI",
+      "status": "PASS",
+      "evidence": {}
+    },
+    {
+      "name": "S14b integrity failures through the UI: an edited package (integrity mismatch, 1302) and re-signed corrupted asset bytes (SHA-256 mismatch, 1312) are rejected before any plan; nothing written",
+      "kind": "UI+FAULT",
+      "status": "PASS",
+      "evidence": {
+        "banner1302": "HAIRUIBO_WORLDMAP_E_1302: 地图导入操作失败 Dismiss",
+        "banner1312": "HAIRUIBO_WORLDMAP_E_1312: 地图包内的素材内容已损坏或与声明的校验值不一致，已拒绝导入 Dismiss"
+      }
+    },
+    {
+      "name": "S14c explicit work-link conflict: overwriting a map linked to another work requires a choice (Overwrite disabled), the confirmation lists history/scene/link, the existing link is kept, the scene is replaced as a unit",
+      "kind": "UI",
+      "status": "PASS",
+      "evidence": {}
+    },
+    {
+      "name": "S14d read-only project: import and the spatial editor are disabled in the UI; a direct package commit and a direct scene save are both refused by Main (1607)",
+      "kind": "UI+FAULT",
+      "status": "PASS",
+      "evidence": {
+        "roCommit": "Error invoking remote method 'hairuibo:worldmap:import-commit': WorldMapIpcError: {\"code\":\"HAIRUIBO_WORLDMAP_E_1607\",\"message\":\"当前项目为只读，无法修改世界地图\",\"context\":{\"channel\":\"hairuibo:worldmap:import-commit\"}}",
+        "roSave": "Error invoking remote method 'hairuibo:worldmap:spatial-save': WorldMapIpcError: {\"code\":\"HAIRUIBO_WORLDMAP_E_1607\",\"message\":\"当前项目为只读，无法修改世界地图\",\"context\":{\"channel\":\"hairuibo:worldmap:spatial-save\"}}"
+      }
+    },
+    {
+      "name": "final: no CSP violation, no network request, no console or page error across the whole combined session",
+      "kind": "API",
+      "status": "PASS",
+      "evidence": {
+        "requests": 5
+      }
+    }
+  ],
+  "instrumentation": [
+    "FAULT: Main answers the export download (will-download -> setSavePath into .tmp/cr08/e2e/downloads), counts import-stage / import-commit / export / version-bytes-read calls; the original handlers still run",
+    "FAULT: native open dialogs are answered by the driver (dialog.showOpenDialog override in Main)"
+  ],
+  "console": [
+    {
+      "type": "log",
+      "text": "THREE.WebGLRenderer: Context Lost."
+    },
+    {
+      "type": "log",
+      "text": "THREE.WebGLRenderer: Context Restored."
+    },
+    {
+      "type": "log",
+      "text": "THREE.WebGLRenderer: Context Lost."
+    },
+    {
+      "type": "log",
+      "text": "THREE.WebGLRenderer: Context Restored."
+    },
+    {
+      "type": "log",
+      "text": "THREE.WebGLRenderer: Context Lost."
+    },
+    {
+      "type": "log",
+      "text": "THREE.WebGLRenderer: Context Restored."
+    }
+  ],
+  "pageErrors": [],
+  "requests": [
+    {
+      "url": "file:///D:/hairuibo-worktrees/hairuibo-cr08-l2-l3/apps/desktop/dist/renderer/index.html"
+    },
+    {
+      "url": "file:///D:/hairuibo-worktrees/hairuibo-cr08-l2-l3/apps/desktop/dist/renderer/assets/main-CliBe7Kr.js"
+    },
+    {
+      "url": "file:///D:/hairuibo-worktrees/hairuibo-cr08-l2-l3/apps/desktop/dist/renderer/assets/modulepreload-polyfill-B5Qt9EMX.js"
+    },
+    {
+      "url": "file:///D:/hairuibo-worktrees/hairuibo-cr08-l2-l3/apps/desktop/dist/renderer/assets/main-CT0pGS5Y.css"
+    },
+    {
+      "url": "file:///D:/hairuibo-worktrees/hairuibo-cr08-l2-l3/apps/desktop/dist/renderer/assets/index-5Ux21pFH.js"
+    }
+  ],
+  "uiActions": 88
+}

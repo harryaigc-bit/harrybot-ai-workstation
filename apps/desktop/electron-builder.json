@@ -1,0 +1,39 @@
+{
+  "appId": "com.hairuibo.workstation",
+  "productName": "哈睿波特 AI 工作站",
+  "executableName": "Hairuibo",
+  "copyright": "Hairuibo AI Workstation",
+  "electronVersion": "33.4.11",
+  "extraResources": [
+    {
+      "from": "resources/facs-knowledge/runtime-bundle",
+      "to": "facs-knowledge/runtime-bundle"
+    }
+  ],
+  "files": [
+    "package.json",
+    "dist/**/*",
+    "resources/facs-head/**/*",
+    "resources/icons/**/*",
+    "resources/skills/**/*",
+    "!dist/**/*.map"
+  ],
+  "win": {
+    "target": [{ "target": "nsis", "arch": ["x64"] }],
+    "icon": "resources/icons/Hairuibote_H_centered_icon.ico",
+    "signAndEditExecutable": false,
+    "artifactName": "Hairuibo-AI-Workstation-Setup-${version}.${ext}"
+  },
+  "nsis": {
+    "oneClick": false,
+    "perMachine": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "哈睿波特 AI 工作站",
+    "installerIcon": "resources/icons/Hairuibote_H_centered_icon.ico",
+    "uninstallerIcon": "resources/icons/Hairuibote_H_centered_icon.ico",
+    "include": "scripts/nsis-preserve-userdata.nsh",
+    "unicode": true
+  }
+}

@@ -1,0 +1,2471 @@
+《哈睿波特 AI 工作站——全版本总开发任务书（完整版）》
+
+文档版本：MASTER 1.0
+产品名称：哈睿波特 AI 工作站
+英文建议名：Hairuibo AI Workstation
+文档用途：
+1. 作为整个产品从零重构到商业化、平台化、Agent 化的唯一总开发基线。
+2. 作为 JoyCode 的长期开发任务总纲。
+3. 作为后续 V1 / V2 / V3 / V4 各阶段拆分开发指令、验收标准、回归测试的父文档。
+4. 后续任何新增需求，都必须先判断属于哪个 Domain、Engine、Module、Version，再写入本总纲或对应子规格书。
+5. 禁止再使用“边做 UI 边补逻辑”的方式开发。
+
+======================================================================
+第 0 章：产品最终定位
+======================================================================
+
+产品名称：
+哈睿波特 AI 工作站
+
+最终定位：
+“面向 AI 影视创作的全流程桌面生产环境 / AI Film Studio OS”
+
+产品目标：
+让用户尽可能不离开哈睿波特 AI 工作站，即可完成：
+
+故事构思
+↓
+剧本创作
+↓
+人物与世界观搭建
+↓
+角色资产管理
+↓
+场景资产管理
+↓
+镜头与分镜设计
+↓
+提示词生成
+↓
+视频模型适配
+↓
+ComfyUI Workflow 自动生成
+↓
+Prompt / 参考图片 / 参数自动注入
+↓
+导出可直接运行的 Workflow
+↓
+本地 / 远程 ComfyUI 一键执行
+↓
+生成任务管理
+↓
+视频结果自动回写作品集
+↓
+后期云 GPU / 团队协作 / 市场 / Agent 自动制作
+
+最终用户体验目标：
+
+用户可以从：
+“我有一个故事想法”
+
+一直走到：
+“生成出完整视频素材”
+
+整个过程完全依赖哈睿波特 AI 工作站。
+
+======================================================================
+第 1 章：版本总路线
+======================================================================
+
+整个产品分为 4 个主版本阶段：
+
+V1：完整单机 / 商用基础生产版
+V2：AI 导演工作站
+V3：商业云平台 / 团队协作版
+V4：AI 影视制作操作系统
+
+注意：
+V1 / V2 / V3 / V4 是产品能力大版本。
+
+每个大版本内部再分 Milestone。
+
+----------------------------------------------------------------------
+V1 定位
+----------------------------------------------------------------------
+
+目标：
+让一个用户在一台 Windows 电脑上，实现完整创作闭环。
+
+V1 必须完成：
+
+- 项目系统
+- 写作台
+- 角色库
+- 作品集
+- 数据库
+- 提示词
+- 工作流
+- Asset Engine
+- Story Engine
+- Character Engine
+- Prompt Engine
+- Workflow Engine
+- Generation Engine
+- AI Provider 抽象
+- SQLite
+- 本地素材系统
+- 本地 / 远程 ComfyUI 基础连接
+- Workflow JSON 导出
+- 自动注入 Prompt / Reference
+- Windows 安装包
+- 自动更新
+- 日志
+- 备份
+- 自动保存
+- 基础账号
+- 基础权限
+- 商业化接口预留
+
+----------------------------------------------------------------------
+V2 定位
+----------------------------------------------------------------------
+
+目标：
+让 AI 理解“整个项目”，开始具备导演级辅助能力。
+
+V2 新增：
+
+- Project Context Engine
+- 项目级 AI 记忆
+- AI 剧本医生
+- 自动 Scene → Shot
+- AI Director Engine
+- 镜头语言自动设计
+- 视觉连续性检测
+- 人物状态连续性检测
+- 自动参考图选择
+- Workflow Inspector
+- 可视化 Workflow 配置
+- AutoDL / Remote ComfyUI 正式支持
+- Render Queue
+- 多计算节点
+- 基础云同步
+- 批量生成
+- 智能失败重试
+
+----------------------------------------------------------------------
+V3 定位
+----------------------------------------------------------------------
+
+目标：
+从桌面软件升级为商业创作平台。
+
+V3 新增：
+
+- 完整账户体系
+- 手机 / 邮箱 / 第三方登录
+- Free / Pro / Studio
+- 订阅
+- Credits
+- AI Credits
+- GPU Credits
+- Cloud GPU
+- 云项目
+- 团队协作
+- 角色权限
+- 评论
+- 审批
+- 项目版本
+- Workflow 市场
+- Prompt 模板市场
+- 资产市场
+- 创作者分成
+- 管理后台
+- 商业统计
+
+----------------------------------------------------------------------
+V4 定位
+----------------------------------------------------------------------
+
+目标：
+形成 AI Film Studio OS。
+
+V4 新增：
+
+- AI Producer
+- AI Writer
+- AI Director
+- AI Cinematographer
+- AI Art Director
+- AI Prompt Engineer
+- AI Workflow Engineer
+- AI Render Scheduler
+- Agent Orchestrator
+- 自动任务拆解
+- 自动模型选择
+- 自动 GPU 调度
+- 自动失败分析
+- 自动参数修正
+- 自动结果质检
+- 多 Agent 协作
+- 一句话完成一场戏甚至完整项目生产
+
+======================================================================
+第 2 章：总技术栈
+======================================================================
+
+桌面端：
+- Electron
+- React
+- TypeScript
+- Vite
+
+UI：
+- Tailwind CSS
+- shadcn/ui
+- Radix UI
+
+状态管理：
+- Zustand
+- TanStack Query
+
+剧本编辑器：
+- Tiptap
+- ProseMirror
+
+本地数据库：
+- SQLite
+
+ORM：
+- Prisma
+
+后端：
+- Node.js
+- TypeScript
+- NestJS
+
+云数据库：
+- PostgreSQL
+
+缓存与任务队列：
+- Redis
+- BullMQ
+
+包管理：
+- pnpm
+
+Monorepo：
+- pnpm workspace
+- Turborepo
+
+测试：
+- Vitest
+- Playwright
+
+构建：
+- electron-builder
+
+更新：
+- electron-updater
+
+日志：
+- Pino
+
+监控：
+- Sentry
+
+通讯：
+- REST
+- WebSocket
+
+本地安全：
+- Electron contextIsolation
+- sandbox
+- preload
+- IPC whitelist
+- safeStorage / DPAPI / Windows Credential Manager
+
+======================================================================
+第 3 章：Monorepo 目录结构
+======================================================================
+
+hairuibo-ai-workstation/
+
+apps/
+  desktop/
+  server/
+  website/
+  admin/
+
+packages/
+  ui/
+  shared-types/
+  database/
+  ipc-contracts/
+  project-core/
+  asset-core/
+  character-core/
+  story-core/
+  screenplay-core/
+  location-core/
+  database-core/
+  prompt-core/
+  shot-core/
+  workflow-core/
+  comfyui-core/
+  generation-core/
+  ai-core/
+  context-core/
+  director-core/
+  continuity-core/
+  render-core/
+  billing-core/
+  entitlement-core/
+  sync-core/
+  marketplace-core/
+  agent-core/
+  diagnostics-core/
+
+======================================================================
+第 4 章：统一领域模型原则
+======================================================================
+
+禁止各页面复制数据。
+
+统一原则：
+
+所有实体必须有 UUID。
+
+主要实体：
+
+Project
+Story
+Act
+Sequence
+Scene
+Beat
+ScriptDocument
+ScriptBlock
+Character
+CharacterRelationship
+CharacterTimeline
+CharacterState
+Location
+Asset
+Shot
+Segment
+Prompt
+PromptVersion
+WorkflowTemplate
+WorkflowInstance
+GenerationTask
+GenerationOutput
+DatabaseEntry
+AIModelProfile
+VideoModelProfile
+
+全部模块通过 ID 关联。
+
+例如：
+
+character_id
+scene_id
+shot_id
+asset_id
+workflow_id
+prompt_id
+
+禁止：
+
+角色库一份角色
+写作台一份角色
+作品集再复制一份角色
+
+正确：
+
+三个模块都引用同一个 character_id。
+
+======================================================================
+第 5 章：U1 / U2 / U3 总体交互规范
+======================================================================
+
+U1 永久存在。
+
+正式建议 U1：
+
+- 提示词
+- 写作台
+- 角色库
+- 作品集
+- 数据库
+- 工作流
+
+底部：
+- 设置
+
+U1 规则：
+
+- 永久存在
+- 较窄
+- 保留文字
+- 图标 + 文字
+- 支持深浅色
+- 返回模块保持上下文
+- 切换后记住 U2 / U3 深层位置
+
+U2：
+
+用于：
+- 模块二级导航
+- 三级导航
+- 合集
+- 项目
+- 幕 / 集
+- 角色列表
+- 功能类别
+
+U3：
+
+用于：
+- 实际操作
+- 编辑
+- 资产管理
+- 生成
+- Workflow
+- 预览
+
+全局：
+
+- 禁用浏览器默认右键
+- 使用自定义右键菜单
+- 保留滚动状态
+- 统一弹窗组件
+- 统一新增 / 删除 / 重命名交互
+- 统一 Undo / Redo 行为
+- 统一通知系统
+
+======================================================================
+第 6 章：Project Core
+======================================================================
+
+开发内容：
+
+- 创建项目
+- 打开项目
+- 最近项目
+- 重命名
+- 删除
+- 复制
+- 归档
+- 项目备份
+- 项目恢复
+- 项目导入
+- 项目导出
+
+Project 字段：
+
+id
+name
+type
+description
+aspectRatio
+resolution
+targetDuration
+targetModel
+storagePath
+createdAt
+updatedAt
+archivedAt
+
+类型：
+
+电影
+短剧
+连续剧
+广告
+MV
+自定义
+
+======================================================================
+第 7 章：Asset Engine
+======================================================================
+
+所有素材统一进入 Asset Engine。
+
+Asset 字段：
+
+id
+projectId
+type
+name
+path
+mime
+size
+hash
+width
+height
+duration
+metadata
+createdAt
+updatedAt
+
+Asset Type：
+
+image
+audio
+video
+document
+reference
+workflow
+output
+other
+
+本地目录：
+
+HairuiboProjects/
+  ProjectUUID/
+    assets/
+      characters/
+      locations/
+      props/
+      costumes/
+      audio/
+      references/
+      outputs/
+    workflows/
+    backups/
+    logs/
+    project.db
+
+要求：
+
+- SQLite 不保存大型二进制
+- 文件存磁盘
+- 数据库存路径和 metadata
+- SHA256 去重
+- 文件移动检查
+- 文件失效检测
+- 资产替换
+- 资产版本
+- 资产引用关系
+
+======================================================================
+第 8 章：Character Engine
+======================================================================
+
+角色基础数据：
+
+- 姓名
+- 性别
+- 年龄
+- 身份
+- 标签
+- 简介
+
+外貌：
+
+- 身高
+- 体型
+- 肤色
+- 发型
+- 发色
+- 面部
+- 五官
+- 身体特征
+
+服装：
+
+- 上衣
+- 裤 / 裙
+- 鞋
+- 饰品
+- 道具
+
+性格：
+
+- 核心性格
+- 优点
+- 缺点
+- 恐惧
+- 欲望
+- 动机
+
+语言：
+
+- 说话方式
+- 语速
+- 口头禅
+- 音色
+
+行为：
+
+- 动作习惯
+- 情绪动作
+- 标志性动作
+
+故事：
+
+- 背景故事
+- 人物关系
+- 时间线
+- 状态节点
+
+资产：
+
+- 正面图
+- 背面图
+- 全身
+- 侧面
+- 面部特写
+- 三视图
+- 服装图
+- 道具图
+- 音频
+- 视频参考
+
+必须支持：
+
+- 合集
+- 添加角色
+- 重命名
+- 删除
+- 复制独立副本
+- 一键同步
+- 角色关系
+- 状态节点
+- 时间线
+- 表情库联动
+- 动作库联动
+
+======================================================================
+第 9 章：写作台 / Story Engine
+======================================================================
+
+U1 → 写作台
+
+U2：
+
+- 故事
+- 大纲
+- 剧本
+- 人物
+- 世界观
+- 资料
+
+故事：
+
+- 标题
+- Logline
+- 梗概
+- 主题
+- 类型
+- 核心冲突
+- 基调
+- 目标时长
+- 目标集数
+- 目标观众
+
+结构：
+
+Story
+↓
+Act
+↓
+Sequence
+↓
+Scene
+↓
+Beat
+
+必须有：
+
+- 三幕结构
+- 多幕结构
+- 卡片视图
+- Beat Board
+- 拖拽排序
+- Scene Card
+- Beat Card
+- Story Outline
+
+======================================================================
+第 10 章：Screenplay Editor
+======================================================================
+
+必须基于 Tiptap / ProseMirror。
+
+Script Block：
+
+SceneHeading
+Action
+Character
+Dialogue
+Parenthetical
+Transition
+Shot
+Note
+
+必须支持：
+
+- 专业剧本格式
+- Enter 自动格式
+- Tab 行为
+- Undo / Redo
+- 自动保存
+- @角色
+- @地点
+- @道具
+- AI 选区操作
+- 注释
+- 搜索
+- 替换
+- 字数
+- 预计时长
+- Scene 识别
+- Scene 跳转
+- Navigator
+- 大纲同步
+- 卡片同步
+- 版本历史
+
+AI 右键：
+
+- 续写
+- 改写
+- 扩写
+- 缩写
+- 润色
+- 增强对白
+- 增强冲突
+- 增加动作
+- 增加微表情
+- OOC 检查
+- 连续性检查
+- 剧情逻辑检查
+
+======================================================================
+第 11 章：Location / World / Scene Asset
+======================================================================
+
+Location：
+
+id
+projectId
+name
+type
+indoorOutdoor
+description
+architecture
+environment
+lighting
+weather
+timeOfDay
+visualStyle
+referenceAssets
+
+支持：
+
+- 场景库
+- 地点标签
+- 世界观
+- 城市 / 国家 / 建筑
+- 环境
+- 天气
+- 灯光
+- 时间
+- 风格
+- 参考图片
+
+======================================================================
+第 12 章：数据库
+======================================================================
+
+U1 → 数据库
+
+包含：
+
+1. 表情库
+2. 动作库
+3. 对话库
+4. 场景库
+5. 镜头库
+6. 音效库
+7. 视觉风格库
+8. 道具库
+9. 案例库
+
+表情库：
+
+- FACS
+- AU 编码
+- 表情
+- 面部动作
+- 图片
+- Prompt
+
+动作库：
+
+- 大类
+- 子类
+- 动作
+- 身体部位
+- 情绪
+- Prompt
+
+对话库：
+
+- 系统案例
+- 用户案例
+- 视频片段分析
+- 微表情
+- 动作
+- 语速
+- Prompt
+
+镜头库：
+
+- 景别
+- 焦段
+- 运镜
+- 构图
+- 镜头目的
+
+数据库必须可被：
+
+AI Engine
+Prompt Engine
+Director Engine
+
+调用。
+
+======================================================================
+第 13 章：提示词模块 / Prompt Engine
+======================================================================
+
+输入：
+
+Story
+Scene
+Character
+CharacterState
+Location
+Expression
+Action
+Lens
+Style
+ModelProfile
+ReferenceAssets
+
+输出：
+
+Prompt
+Negative Prompt
+Camera
+Motion
+Duration
+Reference Assets
+Generation Parameters
+
+必须支持：
+
+- 模型切换
+- Prompt Version
+- Prompt History
+- Prompt Compare
+- Prompt Restore
+- 自定义模板
+- Prompt API 独立配置
+- Prompt API 跨平台保留
+
+视频模型 Adapter：
+
+MiniMaxH3Adapter
+WanAdapter
+KlingAdapter
+VeoAdapter
+SeedanceAdapter
+CustomAdapter
+
+======================================================================
+第 14 章：作品集 / Shot Engine
+======================================================================
+
+U1 → 作品集
+
+结构：
+
+Project
+↓
+Episode / Act
+↓
+Scene
+↓
+Shot
+↓
+Segment
+
+U2：
+
+- 添加合集
+- 添加幕 / 集
+- 删除
+- 重命名
+- 右键菜单
+- 显示日期
+- 显示数量
+
+U3：
+
+- 时间线
+- 提示词区
+- 角色资产区
+- 镜头资产区
+- Scene
+- Shot
+- Segment
+
+每个 Shot：
+
+id
+sceneId
+index
+title
+duration
+characterRefs
+locationRef
+propRefs
+audioRefs
+promptId
+camera
+motion
+referenceAssets
+workflowId
+outputs
+
+必须支持：
+
+- 写作台导入
+- Prompt 导入
+- 角色库同步
+- 选择性同步
+- 整幕同步
+- 删除编号节点
+- 自动分段
+- 自定义分段
+
+======================================================================
+第 15 章：Workflow Engine
+======================================================================
+
+绝对禁止 UI 直接修改 ComfyUI JSON。
+
+流程：
+
+Shot
+↓
+Prompt Engine
+↓
+Workflow Template
+↓
+Variable Injection
+↓
+Workflow Instance
+↓
+ComfyUI JSON
+
+WorkflowTemplate：
+
+id
+name
+modelFamily
+version
+jsonTemplate
+variables
+nodeBindings
+metadata
+
+模板变量：
+
+{{PROMPT}}
+{{NEGATIVE_PROMPT}}
+{{CHARACTER_REF}}
+{{LOCATION_REF}}
+{{PROP_REF}}
+{{WIDTH}}
+{{HEIGHT}}
+{{FRAMES}}
+{{FPS}}
+{{SEED}}
+
+必须支持：
+
+- Workflow Template
+- Workflow Version
+- Workflow Clone
+- Workflow Import
+- Workflow Export
+- 模板参数
+- 模板变量
+- 节点映射
+- Prompt 注入
+- 参考图片注入
+- 参数注入
+
+======================================================================
+第 16 章：ComfyUI V1
+======================================================================
+
+第一阶段：
+
+导出 Workflow。
+
+导出：
+
+shot_001/
+  workflow.json
+  references/
+    character.png
+    location.png
+    prop.png
+  README.txt
+
+要求：
+
+导入 ComfyUI 后尽量直接可运行。
+
+自动完成：
+
+- Prompt
+- Negative Prompt
+- Reference
+- Width
+- Height
+- FPS
+- Frames
+- Seed
+- Model
+- Node 参数
+
+======================================================================
+第 17 章：ComfyUI V2
+======================================================================
+
+支持：
+
+Local ComfyUI
+Remote ComfyUI
+AutoDL
+RunPod
+LAN GPU
+Custom Server
+
+能力：
+
+Connect
+Health Check
+Upload Image
+Queue Prompt
+WebSocket
+Progress
+Cancel
+Retry
+Fetch History
+Fetch Output
+
+用户无需打开 ComfyUI UI。
+
+======================================================================
+第 18 章：Generation Engine
+======================================================================
+
+GenerationTask 状态：
+
+queued
+preparing
+uploading
+running
+downloading
+completed
+failed
+cancelled
+
+记录：
+
+id
+projectId
+shotId
+workflowId
+model
+provider
+seed
+parameters
+progress
+startTime
+endTime
+error
+outputs
+
+必须支持：
+
+- 队列
+- 重试
+- 重新生成
+- 参数复用
+- 批量任务
+- 中止
+- 优先级
+- 输出回写作品集
+
+======================================================================
+第 19 章：AI Core
+======================================================================
+
+AIProvider：
+
+OpenAIProvider
+AnthropicProvider
+GeminiProvider
+DeepSeekProvider
+QwenProvider
+MiniMaxProvider
+OpenAICompatibleProvider
+LocalProvider
+
+统一方法：
+
+generate()
+stream()
+analyzeImage()
+analyzeVideo()
+embed()
+
+禁止 UI 直接调用具体厂商。
+
+======================================================================
+第 20 章：V2 Project Context Engine
+======================================================================
+
+目标：
+
+AI 可理解整个项目。
+
+索引：
+
+- Story
+- Script
+- Character
+- Relationship
+- Timeline
+- CharacterState
+- Scene
+- Shot
+- Prompt
+- Workflow
+- Generation History
+- Database Entries
+
+用户询问任意内容时，可以检索项目上下文。
+
+======================================================================
+第 21 章：V2 AI 剧本医生
+======================================================================
+
+分析：
+
+- 逻辑漏洞
+- 时间线冲突
+- 角色动机
+- 人物弧光
+- 伏笔
+- 回收
+- OOC
+- 节奏
+- 冲突
+- 高潮
+- 重复剧情
+- 信息提前泄漏
+- 角色状态冲突
+
+输出：
+
+问题位置
+严重程度
+原因
+修改建议
+可选自动修复
+
+======================================================================
+第 22 章：V2 Director Engine
+======================================================================
+
+Scene 自动拆 Shot。
+
+自动生成：
+
+- 景别
+- 焦段
+- 镜头高度
+- 机位
+- 构图
+- 运镜
+- 景深
+- 光线
+- 镜头长度
+- 转场
+
+支持：
+
+用户锁定部分镜头参数。
+
+======================================================================
+第 23 章：V2 Continuity Engine
+======================================================================
+
+自动追踪：
+
+- 角色服装
+- 发型
+- 伤势
+- 道具
+- 左右手
+- 场景时间
+- 天气
+- 光线
+- 环境
+- 镜头方向
+- 角色位置
+
+发现异常时提示。
+
+======================================================================
+第 24 章：V2 自动 Reference Selector
+======================================================================
+
+根据 Shot 自动选择：
+
+Close-up → 面部
+Full-body → 全身
+Back → 背面
+Costume Shot → 当前服装
+Action → 动作参考
+Location → 场景参考
+
+用户可以覆盖。
+
+======================================================================
+第 25 章：V2 Workflow Inspector
+======================================================================
+
+用户不直接面对 JSON。
+
+展示：
+
+Model
+Prompt
+Reference
+Sampler
+VAE
+Upscaler
+Audio
+Output
+
+允许在哈睿波特修改参数。
+
+======================================================================
+第 26 章：V2 Render Queue
+======================================================================
+
+支持：
+
+- 多 Shot
+- 多任务
+- 拖拽优先级
+- 暂停
+- 继续
+- 取消
+- 重试
+- 批量生成
+- 多 GPU
+- 多服务器
+
+======================================================================
+第 27 章：V2 Remote Compute
+======================================================================
+
+ComputeNode：
+
+id
+name
+type
+url
+gpu
+vram
+status
+capabilities
+
+支持：
+
+Local
+AutoDL
+RunPod
+Custom
+
+任务可手动或自动选择节点。
+
+======================================================================
+第 28 章：V2 云同步基础
+======================================================================
+
+优先同步：
+
+- Project Metadata
+- Story
+- Script
+- Character
+- Prompt
+- Workflow
+- Settings
+
+大视频素材：
+默认本地优先。
+
+======================================================================
+第 29 章：V3 Account
+======================================================================
+
+支持：
+
+- 邮箱
+- 手机
+- 第三方登录
+- 设备管理
+- 登录历史
+- License
+- 解绑设备
+- 找回账户
+
+======================================================================
+第 30 章：V3 Billing
+======================================================================
+
+套餐：
+
+FREE
+PRO
+STUDIO
+
+FeaturePermission：
+
+AI_WRITING
+AI_PROMPT
+CHARACTER_LIMIT
+PROJECT_LIMIT
+CLOUD_SYNC
+WORKFLOW_EXPORT
+COMFYUI_DIRECT_RUN
+REMOTE_COMFYUI
+ADVANCED_WORKFLOW
+AI_CREDITS
+GPU_CREDITS
+TEAM
+MARKETPLACE
+
+禁止：
+
+if user.pro
+
+统一：
+
+EntitlementService
+
+======================================================================
+第 31 章：V3 Payment
+======================================================================
+
+PaymentProvider：
+
+WeChatPay
+Alipay
+Stripe
+LemonSqueezy
+
+Billing Service：
+
+- Subscription
+- Order
+- Refund
+- Invoice
+- Credits
+- Entitlement
+
+======================================================================
+第 32 章：V3 Credits
+======================================================================
+
+两类积分：
+
+AI Credits
+GPU Credits
+
+支持：
+
+- 系统 API
+- 用户自带 API
+- 云 GPU
+- 本地 GPU
+
+======================================================================
+第 33 章：V3 团队系统
+======================================================================
+
+角色：
+
+Owner
+Producer
+Director
+Writer
+Art
+Prompt Artist
+AI Video Artist
+Reviewer
+Viewer
+
+权限：
+
+Read
+Write
+Generate
+Approve
+Export
+ManageMembers
+Billing
+
+======================================================================
+第 34 章：V3 评论 / 审批
+======================================================================
+
+对象：
+
+Script
+Scene
+Shot
+Prompt
+Video
+Workflow
+
+状态：
+
+Draft
+InReview
+Revision
+Approved
+Rejected
+
+======================================================================
+第 35 章：V3 Marketplace
+======================================================================
+
+市场：
+
+Workflow
+Prompt Template
+Character Template
+Scene Template
+Database Pack
+Style Pack
+Asset Pack
+
+支持：
+
+- 安装
+- 卸载
+- 更新
+- 评分
+- 评论
+- 付费
+- 创作者分成
+- 平台抽成
+
+======================================================================
+第 36 章：V4 Agent OS
+======================================================================
+
+Agent：
+
+Producer Agent
+Writer Agent
+Director Agent
+Character Agent
+Cinematography Agent
+Art Agent
+Prompt Agent
+Workflow Agent
+Render Agent
+QA Agent
+
+======================================================================
+第 37 章：V4 Agent Orchestrator
+======================================================================
+
+用户：
+
+“把第 12 场做出来”
+
+系统自动：
+
+读取 Scene 12
+↓
+读取人物状态
+↓
+拆 Shot
+↓
+镜头设计
+↓
+选择 Reference
+↓
+生成 Prompt
+↓
+选择 Workflow
+↓
+选择 GPU
+↓
+执行
+↓
+检测输出
+↓
+失败自动重试
+↓
+回写作品集
+
+======================================================================
+第 38 章：V4 自动模型选择
+======================================================================
+
+根据：
+
+- Shot 类型
+- 时长
+- 参考图
+- 角色一致性
+- 运动强度
+- 预算
+- GPU
+- 用户偏好
+
+自动选择：
+
+MiniMax
+Wan
+Veo
+Kling
+Seedance
+其他模型
+
+======================================================================
+第 39 章：V4 自动 Render Scheduler
+======================================================================
+
+根据：
+
+VRAM
+RAM
+GPU 型号
+任务类型
+模型
+优先级
+
+自动分配任务。
+
+======================================================================
+第 40 章：V4 自动失败处理
+======================================================================
+
+检测：
+
+CUDA OOM
+RAM OOM
+Node Error
+Missing Model
+Invalid Workflow
+Upload Failed
+Timeout
+
+自动策略：
+
+- 降低 Batch
+- 降低 Resolution
+- 调整 Frames
+- 分 Segment
+- 开启 Offload
+- 更换 Compute Node
+- 重试
+- 提示用户
+
+======================================================================
+第 41 章：安全
+======================================================================
+
+必须：
+
+- contextIsolation
+- sandbox
+- IPC whitelist
+- CSP
+- 禁止任意 Node 暴露
+- safeStorage
+- API Key 加密
+- 日志脱敏
+- 禁止日志记录 Key / Token
+- 文件路径安全校验
+- Workflow 输入校验
+- 远程 ComfyUI URL 校验
+
+======================================================================
+第 42 章：自动保存
+======================================================================
+
+必须支持：
+
+- Autosave
+- Draft
+- Crash Recovery
+- Snapshot
+- Backup
+- Database Backup
+- Before Migration Backup
+
+======================================================================
+第 43 章：版本历史
+======================================================================
+
+必须：
+
+ScriptVersion
+PromptVersion
+WorkflowVersion
+ProjectSnapshot
+
+支持：
+
+Compare
+Restore
+Clone
+
+======================================================================
+第 44 章：日志
+======================================================================
+
+logs/
+
+app.log
+database.log
+ai.log
+prompt.log
+workflow.log
+comfyui.log
+generation.log
+sync.log
+billing.log
+crash.log
+
+设置：
+
+导出诊断包
+
+======================================================================
+第 45 章：测试体系
+======================================================================
+
+Unit：
+Vitest
+
+E2E：
+Playwright
+
+Integration：
+数据库 / IPC / Workflow / ComfyUI
+
+重点测试：
+
+- 创建项目
+- 数据保存
+- 角色 CRUD
+- 角色状态
+- 剧本保存
+- @引用
+- Scene
+- Shot
+- Prompt
+- Workflow
+- 导出
+- ComfyUI Queue
+- Generation
+- Backup
+- Restore
+- Migration
+- Permission
+- Billing
+
+======================================================================
+第 46 章：正式完整开发顺序
+======================================================================
+
+下面是 JoyCode 必须严格遵守的总开发顺序。
+
+----------------------------------------------------------------------
+PHASE 0：需求冻结与代码规范
+----------------------------------------------------------------------
+
+Milestone 00
+
+完成：
+
+- 产品名称统一
+- Domain 命名统一
+- 技术栈锁定
+- ESLint
+- Prettier
+- tsconfig
+- Git
+- Branch 规范
+- Commit 规范
+- 环境变量规范
+- Error Code 规范
+- Log 规范
+
+验收：
+
+- 不开发业务 UI
+- 建立 DEVELOPMENT_RULES.md
+- 建立 ARCHITECTURE.md
+
+----------------------------------------------------------------------
+PHASE 1：工程骨架
+----------------------------------------------------------------------
+
+Milestone 01
+
+- Monorepo
+- apps/desktop
+- apps/server
+- packages/*
+- pnpm
+- Turborepo
+- Build
+- Dev
+- IPC 基础
+- Electron Security
+
+----------------------------------------------------------------------
+PHASE 2：数据库
+----------------------------------------------------------------------
+
+Milestone 02
+
+- SQLite
+- Prisma
+- Migration
+- Repository Base
+- UUID
+- Timestamp
+- Soft Delete
+- DB Backup
+
+----------------------------------------------------------------------
+PHASE 3：Project Core
+----------------------------------------------------------------------
+
+Milestone 03
+
+- Project Domain
+- Create
+- Open
+- Rename
+- Delete
+- Duplicate
+- Recent
+- Backup
+- Restore
+
+----------------------------------------------------------------------
+PHASE 4：Asset Engine
+----------------------------------------------------------------------
+
+Milestone 04
+
+- Import
+- Copy
+- Move
+- Replace
+- Delete
+- Hash
+- Metadata
+- Missing File
+- Asset Relationship
+
+----------------------------------------------------------------------
+PHASE 5：Character Engine
+----------------------------------------------------------------------
+
+Milestone 05
+
+- Character Schema
+- Character CRUD
+- Collection
+- Relationship
+- Timeline
+- State
+- Asset binding
+- Sync
+
+----------------------------------------------------------------------
+PHASE 6：Story Engine
+----------------------------------------------------------------------
+
+Milestone 06
+
+- Story
+- Act
+- Sequence
+- Scene
+- Beat
+- Cards
+- Outline
+- Drag reorder
+
+----------------------------------------------------------------------
+PHASE 7：Screenplay Editor
+----------------------------------------------------------------------
+
+Milestone 07
+
+- Tiptap
+- ScriptBlock
+- SceneHeading
+- Action
+- Character
+- Dialogue
+- Parenthetical
+- Transition
+- Shot
+- @Reference
+- Autosave
+- Version
+
+----------------------------------------------------------------------
+PHASE 8：Location + Database
+----------------------------------------------------------------------
+
+Milestone 08
+
+- Location
+- Expression
+- Action
+- Dialogue
+- Camera
+- Style
+- Prop
+- Sound
+- Case
+
+----------------------------------------------------------------------
+PHASE 9：Prompt Engine
+----------------------------------------------------------------------
+
+Milestone 09
+
+- Prompt Builder
+- Model Adapter
+- Prompt Version
+- Character State
+- Database Retrieval
+- API Provider
+
+----------------------------------------------------------------------
+PHASE 10：作品集 / Shot Engine
+----------------------------------------------------------------------
+
+Milestone 10
+
+- Collection
+- Act / Episode
+- Scene
+- Shot
+- Segment
+- Timeline
+- Character Asset
+- Camera Asset
+- Prompt
+- Import / Sync
+
+----------------------------------------------------------------------
+PHASE 11：Workflow Engine
+----------------------------------------------------------------------
+
+Milestone 11
+
+- WorkflowTemplate
+- WorkflowVariable
+- NodeBinding
+- WorkflowInstance
+- Prompt Injection
+- Reference Injection
+- Parameter Injection
+- Export JSON
+
+----------------------------------------------------------------------
+PHASE 12：ComfyUI 基础
+----------------------------------------------------------------------
+
+Milestone 12
+
+- Local Connect
+- Remote Connect
+- Health
+- Queue
+- WebSocket
+- Upload
+- History
+- Output
+
+----------------------------------------------------------------------
+PHASE 13：Generation Engine
+----------------------------------------------------------------------
+
+Milestone 13
+
+- GenerationTask
+- Queue
+- Progress
+- Cancel
+- Retry
+- Output
+- Portfolio Writeback
+
+----------------------------------------------------------------------
+PHASE 14：V1 UI 完整落地
+----------------------------------------------------------------------
+
+Milestone 14
+
+正式完成：
+
+U1
+U2
+U3
+
+提示词
+写作台
+角色库
+作品集
+数据库
+工作流
+设置
+
+必须严格按已确认 Demo 风格落地。
+
+----------------------------------------------------------------------
+PHASE 15：V1 商业基础
+----------------------------------------------------------------------
+
+Milestone 15
+
+- NestJS
+- PostgreSQL
+- Auth
+- User
+- Device
+- License
+- Entitlement
+- Basic Billing
+- Basic Usage
+
+----------------------------------------------------------------------
+PHASE 16：V1 稳定与发布
+----------------------------------------------------------------------
+
+Milestone 16
+
+- Autosave
+- Backup
+- Crash Recovery
+- Logs
+- Diagnostics
+- Update
+- Installer
+- Migration
+- Full E2E
+- Performance
+- Security Audit
+
+完成后：
+
+发布正式：
+哈睿波特 AI 工作站 V1.0
+
+======================================================================
+第 47 章：V2 开发顺序
+======================================================================
+
+Milestone 17
+Project Context Engine
+
+Milestone 18
+AI Script Doctor
+
+Milestone 19
+Director Engine
+
+Milestone 20
+Continuity Engine
+
+Milestone 21
+Automatic Reference Selector
+
+Milestone 22
+Workflow Inspector
+
+Milestone 23
+Render Queue
+
+Milestone 24
+Multi Compute Node
+
+Milestone 25
+AutoDL / Remote GPU
+
+Milestone 26
+Basic Cloud Sync
+
+Milestone 27
+V2 Optimization + Release
+
+发布：
+V2.0
+
+======================================================================
+第 48 章：V3 开发顺序
+======================================================================
+
+Milestone 28
+Full Auth
+
+Milestone 29
+Subscription
+
+Milestone 30
+Credits
+
+Milestone 31
+Cloud GPU
+
+Milestone 32
+Team
+
+Milestone 33
+Comment / Review
+
+Milestone 34
+Project Cloud Version
+
+Milestone 35
+Marketplace Core
+
+Milestone 36
+Creator Revenue
+
+Milestone 37
+Admin
+
+Milestone 38
+Analytics
+
+Milestone 39
+V3 Release
+
+发布：
+V3.0
+
+======================================================================
+第 49 章：V4 开发顺序
+======================================================================
+
+Milestone 40
+Agent Core
+
+Milestone 41
+Agent Orchestrator
+
+Milestone 42
+Producer Agent
+
+Milestone 43
+Writer Agent
+
+Milestone 44
+Director Agent
+
+Milestone 45
+Art / Character Agent
+
+Milestone 46
+Prompt Agent
+
+Milestone 47
+Workflow Agent
+
+Milestone 48
+Render Agent
+
+Milestone 49
+QA Agent
+
+Milestone 50
+Auto Model Selection
+
+Milestone 51
+Auto Render Scheduler
+
+Milestone 52
+Auto Failure Recovery
+
+Milestone 53
+Full Pipeline Agent
+
+Milestone 54
+V4 Release
+
+发布：
+V4.0
+
+======================================================================
+第 50 章：每个 Milestone 的强制开发模板
+======================================================================
+
+以后每次交给 JoyCode 的指令必须包含：
+
+1. Milestone 名称
+2. 当前目标
+3. 允许修改范围
+4. 禁止修改范围
+5. 数据模型
+6. Domain
+7. Repository
+8. Service
+9. IPC / API
+10. State
+11. UI
+12. Persistence
+13. Error Handling
+14. Log
+15. Test
+16. Migration
+17. Compatibility
+18. Acceptance Criteria
+
+禁止只说：
+
+“把这个页面做一下。”
+
+======================================================================
+第 51 章：每阶段验收
+======================================================================
+
+每个 Milestone 完成后 JoyCode 必须：
+
+1. pnpm typecheck
+2. ESLint
+3. Unit Test
+4. Integration Test
+5. Playwright（如涉及 UI）
+6. Prisma Migration Check
+7. IPC Security Check
+8. Build Test
+9. 输出修改文件
+10. 输出新增文件
+11. 输出删除文件
+12. 输出已实现功能
+13. 输出未完成内容
+14. 输出 Known Issues
+15. 输出 Breaking Changes
+16. 输出下一 Milestone 依赖
+
+任何失败：
+
+不得直接继续下一 Milestone。
+
+======================================================================
+第 52 章：开发禁止事项
+======================================================================
+
+禁止：
+
+- UI 先行
+- 临时 JSON 长期存储
+- 多模块复制数据
+- 直接把角色写进 Prompt
+- UI 直接操作 ComfyUI JSON
+- UI 直接访问数据库
+- Renderer 直接访问 fs
+- UI 直接调用 OpenAI
+- API Key 明文
+- 在 if/else 里写死 Pro
+- 写死 MiniMax
+- 写死本地 ComfyUI
+- 无版本覆盖 Prompt
+- 无版本覆盖 Script
+- 无 Migration 改 Schema
+- 无测试直接发布
+- 大规模一次性重写已稳定模块
+
+======================================================================
+第 53 章：代码命名原则
+======================================================================
+
+统一 Domain：
+
+project
+story
+screenplay
+character
+asset
+location
+scene
+shot
+segment
+prompt
+workflow
+generation
+provider
+billing
+entitlement
+sync
+marketplace
+agent
+
+禁止继续使用旧项目命名作为新模块核心名：
+
+prompt-master
+prompt-library
+old-character-page
+temp-workflow
+test-data
+
+======================================================================
+第 54 章：V1 必须提前为 V2-V4 预留
+======================================================================
+
+V1 数据库必须：
+
+- UUID
+- Version
+- Timestamp
+- Metadata
+- Extensible JSON Metadata
+- Sync 标识预留
+- Owner / User 字段预留
+- Cloud ID 预留
+- Workflow Version
+- Prompt Version
+- Script Version
+
+V1 Engine 必须：
+
+- Provider Adapter
+- Video Model Adapter
+- Compute Adapter
+- Payment Adapter
+- Storage Adapter
+
+这样后面 V2-V4 不需要推翻。
+
+======================================================================
+第 55 章：第一批正式开发动作
+======================================================================
+
+现在开始重构时，不要先做任何业务页面。
+
+正式顺序：
+
+第 1 步：
+建立新 Git Repository
+
+第 2 步：
+创建 Monorepo
+
+第 3 步：
+初始化 Electron + React + TypeScript + Vite
+
+第 4 步：
+建立 preload / IPC
+
+第 5 步：
+建立 packages/shared-types
+
+第 6 步：
+接 SQLite + Prisma
+
+第 7 步：
+定义核心 Schema
+
+第 8 步：
+Project Core
+
+第 9 步：
+Asset Engine
+
+第 10 步：
+Character Engine
+
+然后严格跟随总 Milestone 顺序。
+
+======================================================================
+第 56 章：最终发布路线
+======================================================================
+
+内部：
+
+MASTER
+↓
+Milestone 00-16
+↓
+V1 Release
+
+Milestone 17-27
+↓
+V2 Release
+
+Milestone 28-39
+↓
+V3 Release
+
+Milestone 40-54
+↓
+V4 Release
+
+对外：
+
+V1.0
+V1.x Hotfix
+V2.0
+V2.x
+V3.0
+V3.x
+V4.0
+
+======================================================================
+第 57 章：最终产品结构
+======================================================================
+
+哈睿波特 AI 工作站
+
+写作台
+角色库
+数据库
+作品集
+提示词
+工作流
+
+↓
+Project Core
+
+↓
+Story Engine
++
+Character Engine
++
+Asset Engine
++
+Location Engine
++
+Database Engine
+
+↓
+Prompt Engine
+
+↓
+Shot Engine
+
+↓
+Workflow Engine
+
+↓
+ComfyUI Engine
+
+↓
+Generation Engine
+
+↓
+Local / AutoDL / Cloud GPU
+
+↓
+Output
+
+↓
+作品集
+
+V2：
+
+Project Context
+Director
+Continuity
+
+V3：
+
+Account
+Billing
+Cloud
+Team
+Marketplace
+
+V4：
+
+Agent Orchestrator
+
+======================================================================
+第 58 章：最终成功标准
+======================================================================
+
+V1 成功：
+
+用户可以从剧本到 ComfyUI 视频生成完成闭环。
+
+V2 成功：
+
+AI 可以理解项目并协助导演、分镜、连续性与生成。
+
+V3 成功：
+
+产品可以稳定收费、云生成、团队协作并形成生态。
+
+V4 成功：
+
+用户可以把复杂影视生产任务直接交给多个 AI Agent 完成。
+
+======================================================================
+第 59 章：本总纲使用规则
+======================================================================
+
+本文件为最高级别开发任务书。
+
+后续开发：
+
+《全版本总开发任务书》
+↓
+《V1 技术规格书》
+↓
+《Milestone XX 开发指令》
+↓
+JoyCode
+↓
+《Milestone XX 验收报告》
+↓
+通过
+↓
+下一个 Milestone
+
+任何新功能：
+
+先判断：
+属于哪个版本？
+属于哪个 Domain？
+属于哪个 Engine？
+是否影响数据模型？
+是否需要 Migration？
+是否影响后续版本？
+
+禁止无规划直接加入代码。
+
+======================================================================
+文档结束
+======================================================================

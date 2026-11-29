@@ -1,0 +1,44 @@
+{
+  "compilerOptions": {
+    // 语言与环境
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+
+    // 严格模式
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "exactOptionalPropertyTypes": false,
+
+    // 代码质量
+    "forceConsistentCasingInFileNames": true,
+    "useDefineForClassFields": true,
+    "skipLibCheck": true,
+
+    // 输出控制
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "composite": true,
+
+    // 解析
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+
+    // 路径别名
+    "paths": {
+      "@hairuibo/shared-types": ["./packages/shared-types/src"],
+      "@hairuibo/ipc-contracts": ["./packages/ipc-contracts/src"],
+      "@hairuibo/ui": ["./packages/ui/src"]
+    }
+  },
+  "exclude": ["node_modules", "dist", "out", "build", "release"]
+}

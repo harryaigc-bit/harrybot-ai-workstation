@@ -1,0 +1,263 @@
+diff --git a/apps/desktop/src/renderer/facs/facial-deformation.ts b/apps/desktop/src/renderer/facs/facial-deformation.ts
+--- a/apps/desktop/src/renderer/facs/facial-deformation.ts
++++ b/apps/desktop/src/renderer/facs/facial-deformation.ts
+@@ -13,6 +13,9 @@
+   jaw26Radians: 20 * Math.PI / 180,
+   jaw27Radians: 25 * Math.PI / 180,
+   jointDownSlide: 0.002,
++  jaw26MaxDrop: 0.009,
++  jaw27MaxDrop: 0.018,
++  cornerFollow: 0.425,
+   jawMaxRetreatRatio: 0.12,
+   chinAnchor: [0, -0.106, 0.010] as const,
+   mouthY: -0.064,
+@@ -51,17 +54,36 @@
+   return [x, pivot[1]! + c * dy - s * dz, pivot[2]! + s * dy + c * dz - retraction];
+ }
+ 
+-/** Projection-preserving jaw profile requested by the character author. The hinge
+- * gives the opening distance; forward TMJ glide cancels excess posterior travel.
+- * Apply the resulting displacement equally to the rigid mandibular block. This
+- * deliberately preserves the mentalis/lip shape instead of pitching its front away.
+- */
++/** Bounded relaxed opening (AU26) and extended opening (AU27). The joint arc
++ * supplies timing, not the old 20.75 mm drop. Skin uses a continuous facial field;
++ * only the dental assembly uses a rigid displacement. */
+ export function constrainedJawDisplacement(angle: number): readonly [number, number, number] {
+   const anchor = CF01_ANATOMY.chinAnchor;
+   const hinged = rotateJawPoint(...anchor, angle, 0);
+   const progress = Math.min(1.25, Math.max(0, angle / CF01_ANATOMY.jaw26Radians));
+-  const down = Math.max(0, anchor[1] - hinged[1]) + CF01_ANATOMY.jointDownSlide * progress;
++  const full = rotateJawPoint(...anchor, CF01_ANATOMY.jaw26Radians, 0);
++  const arc = Math.max(0, anchor[1] - hinged[1]) + CF01_ANATOMY.jointDownSlide * progress;
++  const fullArc = anchor[1] - full[1] + CF01_ANATOMY.jointDownSlide;
++  const down = CF01_ANATOMY.jaw26MaxDrop * Math.min(1, arc / fullArc)
++    + (CF01_ANATOMY.jaw27MaxDrop - CF01_ANATOMY.jaw26MaxDrop) * smoothRange(1, 1.25, progress);
+   return [0, -down, -down * CF01_ANATOMY.jawMaxRetreatRatio];
++}
++
++/** Shared endpoint for both lip rims: zero opening at the commissure. */
++export function lipJawWeight(x: number, lower: number): number {
++  const t = Math.min(1, Math.abs(x) / CF01_ANATOMY.mouthHalfWidth);
++  const zipper = 0.5 + 0.5 * Math.cos(Math.PI * t);
++  return CF01_ANATOMY.cornerFollow * (1 - zipper) + lower * zipper;
++}
++
++/** No local chin island or max-of-masks seams. 80 mm lateral feather exceeds
++ * 40% of this head's ~150 mm width; the same field reaches the upper neck. */
++export function lowerFaceJawWeight(x: number, y: number, z: number): number {
++  const lateral = 1 - smoothRange(0, 0.080, Math.abs(x));
++  const lowerFace = 1 - smoothRange(-0.102, -0.012, y);
++  const neck = smoothRange(-0.225, -0.120, y);
++  const anterior = smoothRange(-0.125, -0.055, z);
++  return lateral * lowerFace * neck * anterior;
+ }
+ 
+ const gaussian = (value: number, center: number, width: number) =>
+@@ -173,17 +195,17 @@
+           // Moving lower dental vertices are rigid; fixed upper teeth stay fixed.
+           jawMask[i] = length > 0.0005 ? 1 : 0;
+         } else if (mesh.name === 'Head') {
+-          // A broad mandibular block, rather than a front-only chin island.
+-          // Lower lip, mentalis and both mandibular bodies share the same hinge.
+-          const mandible = (1 - smoothRange(-0.082, -0.060, y)) * smoothRange(-0.150, -0.112, y)
+-            * smoothRange(-0.085, -0.045, rest.getZ(i))
+-            * (1 - smoothRange(0.055, 0.085, Math.abs(rest.getX(i))));
+-          const mentalis = (1 - smoothRange(0.028, 0.045, Math.abs(rest.getX(i))))
+-            * smoothRange(-0.135, -0.118, y) * (1 - smoothRange(-0.085, -0.072, y))
+-            * smoothRange(-0.020, 0, rest.getZ(i));
+-          const bone = Math.max(mandible, mentalis, lowerLip[i]!, Math.min(1, length / 0.025)) * (1 - upperLip[i]!);
+-          const neckLinear = 0.1 + 0.7 * Math.max(0, Math.min(1, (y + 0.180) / 0.068));
+-          jawMask[i] = bone * (1 - neckMask[i]!) + neckLinear * neckMask[i]!;
++          const x = rest.getX(i), z = rest.getZ(i), ax = Math.abs(x);
++          const field = lowerFaceJawWeight(x, y, z);
++          const partingY = lipParting ? lipParting.getY(i) - (source.morphTargetsRelative ? 0 : y) : 0;
++          const semantic = smoothRange(0.0001, 0.0006, Math.abs(partingY));
++          const lower = (1 - smoothRange(-0.069, -0.061, y)) * (1 - semantic)
++            + (partingY < 0 ? 1 : 0) * semantic;
++          // Flat coverage of the lip thickness; a broad feather into surrounding
++          // skin prevents stretching a single rim. Both lips meet at weight .425.
++          const lipBand = smoothRange(-0.112, -0.082, y) * (1 - smoothRange(-0.058, -0.035, y))
++            * (1 - smoothRange(0.023, 0.048, ax)) * smoothRange(-0.012, 0.010, z);
++          jawMask[i] = field * (1 - lipBand) + lipJawWeight(x, lower) * lipBand;
+         }
+       }
+       this.surfaces.push({ mesh, source, geometry, scratch, rest, targets, jawMask, muscleMasks, upperLip, lowerLip, neckMask, neckIds, neighbors,
+@@ -226,6 +248,13 @@
+             x = lx - jx;
+             y = ly - jy + dy * jawMask[i]!;
+             z = lz - jz + dz * jawMask[i]! * (1 - neckMask[i]!);
++            if (mesh.name === 'GEO-Teeth') {
++              // Seat the moving lower dental/tongue assembly behind the lip;
++              // fixed upper incisors are excluded by the authored jaw membership.
++              const settle = Math.min(1, angle / CF01_ANATOMY.jaw26Radians) * jawMask[i]!;
++              y -= 0.001 * settle;
++              z -= 0.0008 * settle;
++            }
+           }
+           if (mesh.name === 'Head') {
+             const side = rx >= 0 ? 'left' : 'right', sign = rx >= 0 ? 1 : -1;
+@@ -251,7 +280,8 @@
+             if (opening > 0) {
+               const jawIntensity = Math.min(1, angle / CF01_ANATOMY.jaw26Radians);
+               const targetLipY = this.upperIncisorEdgeY + CF01_ANATOMY.upperIncisorReveal;
+-              y += Math.min(0.0025, Math.max(0, targetLipY - y)) * jawIntensity * upperLip[i]!;
++              const centralReveal = (0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, Math.abs(rx) / CF01_ANATOMY.mouthHalfWidth))) ** 2;
++              y += Math.min(0.001, Math.max(0, targetLipY - y)) * jawIntensity * upperLip[i]! * centralReveal;
+               // Do not turn jaw opening into an implicit pucker. Authored AU18/22
+               // retain their own anterior motion when the user actually asks for it.
+               if (au('AU18', side) === 0 && au('AU22', side) === 0 && (corner > 0.1 || lowerLip[i]! > 0.1))
+diff --git a/apps/desktop/src/renderer/facs/portrait-materials.ts b/apps/desktop/src/renderer/facs/portrait-materials.ts
+--- a/apps/desktop/src/renderer/facs/portrait-materials.ts
++++ b/apps/desktop/src/renderer/facs/portrait-materials.ts
+@@ -193,7 +193,18 @@
+       const source = object.geometry, geometry = mutableSurface(source);
+       geometry.morphAttributes = { ...source.morphAttributes };
+       const p = source.getAttribute('position'), cavity = new Float32Array(p.count);
+-      for (let i = 0; i < p.count; i++) cavity[i] = 1 - smoothRange(0.001, 0.016, p.getZ(i));
++      const jaw = source.morphAttributes.position?.[object.morphTargetDictionary?.['AU26_B'] ?? -1];
++      for (let i = 0; i < p.count; i++) {
++        const relative = source.morphTargetsRelative;
++        const moving = jaw ? smoothRange(0.0001, 0.0005, Math.hypot(
++          jaw.getX(i) - (relative ? 0 : p.getX(i)),
++          jaw.getY(i) - (relative ? 0 : p.getY(i)),
++          jaw.getZ(i) - (relative ? 0 : p.getZ(i)))) : 0;
++        const depth = 1 - smoothRange(0.001, 0.016, p.getZ(i));
++        // Lower gums/tongue retain occlusion even at the forward surface. Keep
++        // fixed front upper incisors readable instead of darkening the whole mouth.
++        cavity[i] = 1 - (1 - depth) * (1 - 0.7 * moving);
++      }
+       geometry.setAttribute('facsCavity', new Float32BufferAttribute(cavity, 1));
+       object.geometry = geometry; object.material = oral;
+       releases.push(() => { object.geometry = source; object.material = original; geometry.dispose(); oral.dispose(); });
+diff --git a/apps/desktop/src/renderer/facs/facial-deformation.test.ts b/apps/desktop/src/renderer/facs/facial-deformation.test.ts
+--- a/apps/desktop/src/renderer/facs/facial-deformation.test.ts
++++ b/apps/desktop/src/renderer/facs/facial-deformation.test.ts
+@@ -1,6 +1,6 @@
+ import { BufferGeometry, Float32BufferAttribute, Mesh, Vector3 } from 'three';
+ import { describe, expect, it } from 'vitest';
+-import { CF01_ANATOMY, FacialSurfaceSolver, rotateJawPoint, constrainedJawDisplacement } from './facial-deformation';
++import { CF01_ANATOMY, FacialSurfaceSolver, rotateJawPoint, constrainedJawDisplacement, lowerFaceJawWeight, lipJawWeight } from './facial-deformation';
+ 
+ describe('jaw arcs and actual posed normals', () => {
+   it('preserves TMJ radius at every intermediate weight, with posterior/inferior travel', () => {
+@@ -31,10 +31,12 @@
+     for (let repeat = 0; repeat < 3; repeat++) {
+       mesh.morphTargetInfluences![0] = 1;
+       solver.apply({ AU26_B: 1 }, { AU26: { left: 1, right: 1 } }, options);
+-      const expected = rest.clone().add(new Vector3(...constrainedJawDisplacement(CF01_ANATOMY.jaw26Radians)));
+-      expect(mesh.getVertexPosition(0, new Vector3()).distanceTo(expected)).toBeLessThan(1e-7);
++      const posed = mesh.getVertexPosition(0, new Vector3());
++      expect(rest.y - posed.y).toBeGreaterThan(.006);
++      expect(rest.y - posed.y).toBeLessThanOrEqual(.00901);
++      expect(posed.z).toBeLessThan(rest.z);
+       const posedNormal = new Vector3().fromBufferAttribute(mesh.geometry.getAttribute('normal'), 0);
+-      expect(posedNormal.distanceTo(restNormal)).toBeLessThan(1e-5);
++      expect(posedNormal.dot(restNormal)).toBeGreaterThan(.95);
+       expect(posedNormal.length()).toBeCloseTo(1, 6);
+       mesh.morphTargetInfluences![0] = 0;
+       solver.apply({}, {}, options);
+@@ -51,5 +53,47 @@
+       expect(Math.abs(z)).toBeLessThanOrEqual(Math.abs(y) * .15 + 1e-12);
+       expect(-y).toBeGreaterThanOrEqual(previousDown); previousDown = -y;
+     }
++    expect(-constrainedJawDisplacement(CF01_ANATOMY.jaw26Radians)[1]).toBeCloseTo(.009, 8);
++    expect(-constrainedJawDisplacement(CF01_ANATOMY.jaw27Radians)[1]).toBeCloseTo(.018, 8);
++  });
++  it('feathers across the entire mandibular width and closes both lip rims at a shared corner', () => {
++    let previous = lowerFaceJawWeight(0, -.105, .01);
++    for (let x = .001; x <= .09; x += .001) {
++      const weight = lowerFaceJawWeight(x, -.105, .01);
++      expect(weight).toBeLessThanOrEqual(previous);
++      expect(previous - weight).toBeLessThan(.025); // no isolated chin boundary
++      previous = weight;
++    }
++    expect(lowerFaceJawWeight(.04, -.105, .01)).toBeGreaterThan(.4);
++    expect(lowerFaceJawWeight(0, -.17, -.02)).toBeGreaterThan(.4);
++    for (const sign of [-1, 1]) {
++      expect(lipJawWeight(sign * .023, 0)).toBeCloseTo(.425, 8);
++      expect(lipJawWeight(sign * .023, 1)).toBeCloseTo(.425, 8);
++    }
++    expect(lipJawWeight(0, 1) - lipJawWeight(0, 0)).toBe(1);
++    expect(lipJawWeight(.0115, 1) - lipJawWeight(.0115, 0)).toBeCloseTo(.5, 8);
++  });
++  it('keeps actual lip corners zipped throughout opening and preserves a tapered aperture', () => {
++    const geometry = new BufferGeometry(), points: number[] = [], jaw: number[] = [], part: number[] = [];
++    for (const x of [-.023, -.0115, 0, .0115, .023]) for (const lower of [false, true]) {
++      points.push(x, lower ? -.065 : -.063, .022);
++      jaw.push(0, lower ? -.025 : 0, 0);
++      part.push(0, lower ? -.005 : .003, 0);
++    }
++    geometry.setAttribute('position', new Float32BufferAttribute(points, 3));
++    geometry.setIndex([0,1,2, 1,3,2, 2,3,4, 3,5,4, 4,5,6, 5,7,6, 6,7,8, 7,9,8]);
++    geometry.computeVertexNormals();
++    const j = new Float32BufferAttribute(jaw,3), p = new Float32BufferAttribute(part,3);
++    j.name='AU26_B'; p.name='AU25_B'; geometry.morphAttributes.position=[j,p]; geometry.morphTargetsRelative=true;
++    const mesh=new Mesh(geometry); mesh.name='Head'; const solver=new FacialSurfaceSolver([mesh]);
++    for(const value of [.25,.5,.75,1]) {
++      mesh.morphTargetInfluences![0]=value;
++      solver.apply({AU26_B:value},{AU26:{left:value,right:value}},{secondaryCoupling:false,symmetryLocked:true});
++      const gaps=[0,2,4,6,8].map(i=>mesh.getVertexPosition(i,new Vector3()).y-mesh.getVertexPosition(i+1,new Vector3()).y);
++      expect(gaps[0]).toBeCloseTo(.002,6); expect(gaps[4]).toBeCloseTo(.002,6);
++      expect(gaps[2]!).toBeGreaterThan(gaps[1]!); expect(gaps[1]!).toBeGreaterThan(gaps[0]!);
++      expect(gaps[2]!).toBeLessThan(.012);
++    }
++    solver.dispose();
+   });
+ });
+diff --git a/apps/desktop/src/renderer/facs/facs-runtime-controller.test.ts b/apps/desktop/src/renderer/facs/facs-runtime-controller.test.ts
+--- a/apps/desktop/src/renderer/facs/facs-runtime-controller.test.ts
++++ b/apps/desktop/src/renderer/facs/facs-runtime-controller.test.ts
+@@ -53,7 +53,7 @@
+ afterEach(() => runtime.unloadHead());
+ 
+ describe('CF02 actual GLB morph runtime', () => {
+-  it('preserves the rigid mentalis projection, limits retreat and keeps neck triangles oriented', () => {
++  it('limits relaxed jaw drop and soft-tissue strain while keeping neck triangles oriented', () => {
+     const head = model.scene.getObjectByName('Head') as Mesh;
+     const rest = head.geometry.getAttribute('position');
+     const normal = head.geometry.getAttribute('normal');
+@@ -82,10 +82,11 @@
+       const posed = ids.map((i) => head.getVertexPosition(i, new Vector3()));
+       const delta = posed[0]!.clone().sub(neutral[0]!);
+       expect(delta.y).toBeLessThan(0);
++      expect(-delta.y).toBeLessThanOrEqual(.00901);
+       expect(delta.z).toBeLessThanOrEqual(1e-8);
+       expect(Math.abs(delta.z / delta.y)).toBeLessThanOrEqual(.15);
+       for (let j = 1; j < ids.length; j++)
+-        expect(posed[j]!.distanceTo(posed[0]!)).toBeCloseTo(neutral[j]!.distanceTo(neutral[0]!), 5);
++        expect(Math.abs(posed[j]!.distanceTo(posed[0]!) - neutral[j]!.distanceTo(neutral[0]!))).toBeLessThan(.0015);
+       const reversed = neck.filter((tri, j) => cross(tri.map((i) => head.getVertexPosition(i, new Vector3()))).dot(restNeck[j]!) < 0);
+       expect(reversed).toHaveLength(0);
+     }
+@@ -110,6 +111,8 @@
+       for (let i = 0; i < ids.length; i++) {
+         const p = neutral[i]!;
+         const expected = p.clone().add(new Vector3(...constrainedJawDisplacement(CF01_ANATOMY.jaw26Radians * value)));
++        expected.y -= .001 * value;
++        expected.z -= .0008 * value;
+         expect(posed[i]!.distanceTo(expected)).toBeLessThan(1e-7);
+       }
+       expect(posed[0]!.distanceTo(posed[1]!)).toBeCloseTo(neutral[0]!.distanceTo(neutral[1]!), 7);
+diff --git a/apps/desktop/src/renderer/facs/portrait-materials.test.ts b/apps/desktop/src/renderer/facs/portrait-materials.test.ts
+--- a/apps/desktop/src/renderer/facs/portrait-materials.test.ts
++++ b/apps/desktop/src/renderer/facs/portrait-materials.test.ts
+@@ -13,6 +13,18 @@
+   const mesh = new Mesh(geometry, material); mesh.name = name; return mesh;
+ }
+ describe('portrait skin and oral material separation', () => {
++  it('occludes forward lower gums and tongue without darkening the fixed upper incisors', () => {
++    const scene = new Group();
++    const teeth = surface('GEO-Teeth', [-.002,-.065,.018, .002,-.065,.018, 0,-.060,.018, -.002,-.075,.018, .002,-.075,.018, 0,-.080,.018]);
++    const jaw = new Float32BufferAttribute([0,0,0, 0,0,0, 0,0,0, 0,-.02,0, 0,-.02,0, 0,-.02,0],3);
++    jaw.name = 'AU26_B'; teeth.geometry.morphAttributes.position = [jaw];
++    teeth.geometry.morphTargetsRelative = true; teeth.updateMorphTargets(); scene.add(teeth);
++    const cleanup = configurePortraitMaterials(scene,null);
++    const cavity = teeth.geometry.getAttribute('facsCavity');
++    for (const id of [0,1,2]) expect(cavity.getX(id)).toBe(0);
++    for (const id of [3,4,5]) expect(cavity.getX(id)).toBeCloseTo(.7,6);
++    cleanup();
++  });
+   it('keeps front incisors bright, gives deep oral surfaces full attenuation, and leaves only the lip strip wet', () => {
+     const scene = new Group();
+     const head = surface('Head', [-.002,-.064,.021, .002,-.064,.021, 0,-.066,.022, -.02,-.12,-.02, .02,-.12,-.02, 0,-.14,-.01]);

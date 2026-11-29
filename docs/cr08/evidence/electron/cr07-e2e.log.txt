@@ -1,0 +1,21 @@
+PASS [SETUP] SETUP: 2 projects, 2 maps in the main project (one with a 2-version terrain), a GLB asset
+PASS [API] capabilities: view3d READY, terrainEditing3d NOT_IMPLEMENTED (scene-object editing is not terrain editing)
+PASS [UI] S01 obstacle created in 2D (real clicks) is drawn in 3D
+PASS [UI] S02 obstacle dragged in 3D; 2D position equals it exactly; nothing saved
+PASS [UI] S03 rotate and scale in 2D and in 3D (real drags): pitch, roll, elevation and height are never lost
+PASS [UI] S04 building with a floor and a room created through the panel (hierarchy shown)
+PASS [UI] S05 furniture added inside the room and moved in 3D
+PASS [UI] S06 furniture location checked in 2D (footprint nested inside room inside building)
+PASS [UI] S07 building moved (fields): children keep local transforms and their world positions shift by exactly the same delta
+PASS [UI] S08 six 2D<->3D round trips with unsaved changes: draft, selection list and dirty flag preserved, one canvas at a time, nothing saved
+PASS [UI+SETUP] S09 saved, application restarted, project reopened: byte-for-byte equal scene, same hierarchy, drawn at the same place
+PASS [UI] S10 discard restores the saved scene in the UI, sends no request and leaves the saved state unchanged
+PASS [UI+FAULT] S12 UI refuses invalid values and offers only valid parents; Main refuses wrong parent kind, cycle, out-of-range, zero size, cross-project and stale revision
+PASS [UI+API] S14 historical terrain versions preserved: versions identical after spatial saves; a historical version shows terrain + the CURRENT draft, with the scope note
+PASS [FAULT] S15 three real WebGL context losses/restorations with terrain and objects on screen: redrawn, draft intact, no byte refetch
+PASS [FAULT] S16 geometry resources follow the scene: rivers allocate GPU buffers/VAOs, deleting them returns the counters to the baseline
+PASS [UI+FAULT] S18 the furniture changes representation (primitive -> model reference -> primitive) keeping id, name, parent and transform; unknown references are refused; the model is drawn as its fallback shape
+PASS [UI+SETUP+FAULT] S11 pending save + project switch + unsaved drafts: Main refuses the late write, the edit survives as a draft and saves later; each project keeps its own data, nothing leaks, nothing is silently saved or discarded
+PASS [UI+FAULT] S13 read-only project: objects are shown, every control is disabled, a 3D drag edits nothing, Main refuses a direct save
+PASS [API] S17 only two spatial Preload methods / Main channels exist; no raw IPC, Node or network access; no new files outside project storage; no CSP violation, console or page error
+PASS steps=20 uiActions=150

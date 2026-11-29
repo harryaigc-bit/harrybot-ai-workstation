@@ -1,0 +1,66 @@
+/* Shared status text, the badge and the FACS head preview viewport.
+   The application frame lives in shell/shell.css; tokens in styles/design-system.css. */
+
+.loading {
+  color: #8888bb;
+  font-size: 14px;
+}
+
+.error {
+  color: #ff6666;
+  font-size: 14px;
+}
+
+/* ---- Badge / Tag ---- */
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+/* ---- F01 Head Preview ---- */
+
+.head-preview-viewport {
+  position: relative;
+  width: 100%;
+  height: 420px;
+  overflow: hidden;
+  border-radius: 6px;
+  background-color: #1d2129;
+}
+
+.head-preview-canvas-host {
+  position: absolute;
+  inset: 0;
+}
+
+.head-preview-canvas-host canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.head-preview-status {
+  position: absolute;
+  inset: auto 0 0 0;
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 13px;
+  background-color: rgba(10, 10, 30, 0.7);
+  pointer-events: none;
+}
+
+.head-preview-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.head-preview-hint {
+  color: #8888bb;
+  font-size: 12px;
+}

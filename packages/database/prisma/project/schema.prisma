@@ -1,0 +1,326 @@
+// Project Database Schema
+// Per-project data: project-specific entities
+// Database file: project.db (one per project)
+//
+// M02: Infrastructure tables (SchemaVersion)
+// M03: Project + ProjectAISettings
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/project"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./project.db"
+}
+
+// ---- Schema Version Tracking ----
+
+model SchemaVersion {
+  id           String   @id
+  schemaName   String   @unique
+  version      Int
+  appliedAt    DateTime @default(now())
+
+  @@map("t_schema_version")
+}
+
+// ============================================================================
+// M03 Project Core
+// ============================================================================
+
+// ---- Project ----
+// The single source of truth for a Hairuibo project.
+// Project.id is a stable UUID — never changes on rename, relocate, rebind, or archive.
+// Project.path is just storage location; never used as business ID.
+
+model Project {
+  id                  String    @id
+  name                String
+  type                String    // ProjectType: MOVIE, SHORT_DRAMA, SERIES, COMMERCIAL, MV, CUSTOM
+  description         String?
+  aspectRatio         String?   // e.g., "16:9", "9:16", "2.39:1"
+  resolutionWidth     Int?
+  resolutionHeight    Int?
+  targetDurationSec   Int?
+  targetEpisodeCount  Int?
+  storagePath         String    // Canonical absolute path to project root
+  projectFormatVersion Int      @default(1) // Project package/manifest compatibility version (NOT DB migration version)
+  metadata            String?   // JSON: non-critical extensions — must not escape migration
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  lastOpenedAt        DateTime?
+  archivedAt          DateTime?
+  deletedAt           DateTime?
+
+  // Relations
+  aiSettings ProjectAISettings?
+  assets     Asset[]
+
+  @@index([type])
+  @@index([storagePath])
+  @@index([archivedAt])
+  @@index([deletedAt])
+  @@index([lastOpenedAt])
+  @@map("t_project")
+}
+
+// ---- Project AI Settings ----
+// Provider-neutral AI model preferences per project.
+// Only stores AIModelProfile UUID references (pointing to AppRegistry).
+// NO API Key, Token, Password, or Credential secret.
+// NO cross-database FK — validated at service layer via AIModelProfileRepository.
+
+model ProjectAISettings {
+  id                      String   @id
+  projectId               String   @unique // 1:1 with Project
+  defaultTextModelProfileId  String?  // UUID → AppRegistry AIModelProfile.id
+  defaultImageModelProfileId String?  // UUID → AppRegistry AIModelProfile.id
+  defaultVideoModelProfileId String?  // UUID → AppRegistry AIModelProfile.id
+  defaultVisionModelProfileId String? // UUID → AppRegistry AIModelProfile.id
+  defaultAudioModelProfileId String?  // UUID → AppRegistry AIModelProfile.id
+  routingMode             String   @default("DEFAULT") // MANUAL | DEFAULT | AUTO_RESERVED
+  metadata                String?  // JSON: non-critical extensions
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  // Relations
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("t_project_ai_settings")
+}
+
+// ============================================================================
+// M04 Asset Engine
+// ============================================================================
+
+// ---- Asset ----
+// The single source of truth for a project's formal asset.
+// Asset.id is a stable UUID — never changes on rename, replace, relocate, or recycle.
+// Physical file stored in Project-controlled path (assets/), not in SQLite.
+// lifecycleState: ACTIVE | RECYCLED | FORCE_DELETED | PURGED
+// healthState: HEALTHY | MISSING | CORRUPT | UNREADABLE | HASH_MISMATCH | UNKNOWN
+
+model Asset {
+  id                String    @id
+  projectId         String
+  type              String    // AssetType: IMAGE, AUDIO, VIDEO, DOCUMENT, REFERENCE, WORKFLOW, OUTPUT, OTHER
+  name              String
+  description       String?
+  mimeType          String
+  storagePath       String    // Relative path within project assets/ directory
+  sizeBytes         Int
+  hashSha256        String
+  width             Int?
+  height            Int?
+  durationMs        Int?
+  metadata          String?   // JSON: extensible non-critical metadata
+  lifecycleState    String    @default("ACTIVE") // AssetStatus: ACTIVE, RECYCLED, FORCE_DELETED, PURGED
+  healthState       String    @default("UNKNOWN") // AssetHealthState
+  currentVersionId  String?   @unique // FK → AssetVersion.id
+  previousVersionId String?   @unique // FK → AssetVersion.id
+  recycledAt        DateTime?
+  purgeAfter        DateTime?
+  deletedAt         DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  // Relations
+  project           Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  currentVersion    AssetVersion?        @relation("AssetCurrentVersion", fields: [currentVersionId], references: [id])
+  previousVersion   AssetVersion?        @relation("AssetPreviousVersion", fields: [previousVersionId], references: [id])
+  versions          AssetVersion[]
+  references        AssetReference[]
+  tags              AssetTag[]
+  provenance        GenerationProvenance?
+  links             ExternalAssetLink[]
+
+  @@index([projectId])
+  @@index([type])
+  @@index([lifecycleState])
+  @@index([healthState])
+  @@index([hashSha256])
+  @@index([updatedAt])
+  @@index([projectId, type])
+  @@index([projectId, lifecycleState])
+  @@map("t_asset")
+}
+
+// ---- Asset Version ----
+// Two-version model: only current + previous retained.
+// No infinite version history.
+// When a new version is created, old current → previous, old previous → safely deleted.
+
+model AssetVersion {
+  id                  String   @id
+  assetId             String
+  versionNumber       Int      // Ordinal: 1, 2, 3... (only latest two retained)
+  storagePath         String   // Relative path within project assets/versions/ directory
+  hashSha256          String
+  sizeBytes           Int
+  mimeType            String
+  width               Int?
+  height              Int?
+  durationMs          Int?
+  createdByOperation  String   // IMPORT | REPLACE | RESTORE_PREVIOUS | RELINK | PROMOTE
+  metadataSnapshot    String?  // JSON: snapshot of Asset metadata at version creation time
+  createdAt           DateTime @default(now())
+
+  // Relations
+  asset               Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  assetAsCurrent      Asset?   @relation("AssetCurrentVersion")
+  assetAsPrevious     Asset?   @relation("AssetPreviousVersion")
+
+  @@unique([assetId, versionNumber])
+  @@index([assetId])
+  @@index([hashSha256])
+  @@map("t_asset_version")
+}
+
+// ---- Asset Reference ----
+// Universal reference model: one Asset can be referenced by multiple targets.
+// M04 provides generic lifecycle and indexing only.
+// Target existence validated by calling Domain Service, not by Asset Engine.
+// NO cross-future-table FK (Character, Scene, Shot tables don't exist yet).
+
+model AssetReference {
+  id          String   @id
+  projectId   String
+  assetId     String
+  domainType  String   // Domain: CHARACTER, PORTFOLIO, PROMPT, SHOT, etc.
+  targetType  String   // Entity type: CHARACTER_STATE, SEGMENT, etc.
+  targetId    String   // UUID of the target entity (soft reference)
+  role        String   // AssetReferenceRole: PRIMARY, THUMBNAIL, REFERENCE, SOURCE, OUTPUT, ATTACHMENT
+  context     String?  // JSON: domain-specific context for this reference
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  asset       Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([assetId])
+  @@index([targetType, targetId])
+  @@index([role])
+  @@index([projectId, assetId])
+  @@index([projectId, targetType, targetId])
+  @@map("t_asset_reference")
+}
+
+// ---- Asset Tag ----
+// Supports multiple tags per Asset.
+// Namespace: SYSTEM | USER | AUTO
+
+model AssetTag {
+  id        String   @id
+  assetId   String
+  namespace String   // AssetTagNamespace: SYSTEM, USER, AUTO
+  name      String
+  createdAt DateTime @default(now())
+
+  // Relations
+  asset     Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@unique([assetId, namespace, name])
+  @@index([assetId])
+  @@index([namespace, name])
+  @@index([name])
+  @@map("t_asset_tag")
+}
+
+// ---- Generation Provenance ----
+// Provider-neutral record of how an Asset was generated.
+// Asset itself is provider-neutral; provenance records the source details.
+// generationTaskId, sourceCharacterId, sourceShotId etc. are nullable soft references.
+
+model GenerationProvenance {
+  id                 String   @id
+  assetId            String   @unique // 1:1 with Asset
+  projectId          String
+  providerId         String?  // UUID → AppRegistry AIProviderProfile.id (soft reference)
+  modelProfileId     String?  // UUID → AppRegistry AIModelProfile.id (soft reference)
+  generationTaskId   String?  // Future M13 GenerationTask UUID (nullable soft reference)
+  generationType     String   // GenerationType: TEXT_EXPORT, IMAGE, IMAGE_EDIT, VIDEO, VIDEO_EDIT, AUDIO, OTHER
+  prompt             String?
+  negativePrompt     String?
+  seed               Int?
+  parameters         String?  // JSON: generation parameters
+  sourceProjectId    String?  // If asset originated from another project
+  sourceStoryId      String?  // Future soft reference
+  sourceSceneId      String?  // Future soft reference
+  sourceCharacterId  String?  // Future soft reference
+  sourceShotId       String?  // Future soft reference
+  sourceAssetIds     String?  // JSON array of UUIDs: source assets used in generation
+  providerRequestId  String?  // External request ID for traceability
+  createdAt          DateTime @default(now())
+
+  // Relations
+  asset              Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([providerId])
+  @@index([modelProfileId])
+  @@index([generationType])
+  @@map("t_generation_provenance")
+}
+
+// ---- Temporary Asset Result ----
+// Independent status system from formal Asset lifecycle.
+// Temp results live in temp/ directory, not in assets/.
+// 30-day expiration for cleanup (NOT the same as formal recycle bin 30-day).
+// PROMOTED → atomic migration to formal Asset + Version + Provenance.
+
+model TemporaryAssetResult {
+  id                      String    @id
+  projectId               String
+  tempPath                String    // Relative path within project temp/ directory
+  type                    String    // AssetType
+  mime                    String?
+  size                    Int?
+  hash                    String?   // SHA256
+  generationProvenanceDraft String? // JSON: provenance draft for future promotion
+  status                  String    @default("ACTIVE") // TempAssetResultStatus: ACTIVE, PROMOTED, EXPIRED, DELETED
+  promotedAssetId         String?   // UUID of the formal Asset after promotion
+  expiresAt               DateTime
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  @@index([projectId])
+  @@index([status])
+  @@index([expiresAt])
+  @@index([projectId, status])
+  @@map("t_temporary_asset_result")
+}
+
+// ---- External Asset Link ----
+// Provider-neutral / scope-neutral link between local Asset and external entity.
+// M04 builds foundation contract/storage; M8 connects to real Global Database.
+// localAssetId != externalEntityId — Project and Global DB must have independent Asset IDs.
+
+model ExternalAssetLink {
+  id                    String    @id
+  projectId             String
+  localAssetId          String
+  externalScope         String    // AssetLinkScope: GLOBAL_DATABASE, IMPORT_SOURCE, FUTURE_REMOTE
+  externalEntityType    String    // Type of external entity
+  externalEntityId      String    // UUID of external entity
+  externalVersionId     String?   // Version of external entity (optional)
+  relationshipType      String    // AssetLinkRelationshipType: IMPORTED_FROM, PUBLISHED_TO, BIDIRECTIONAL_LINK
+  linkState             String    @default("LINKED") // AssetLinkState: LINKED, UPDATE_AVAILABLE, DISCONNECTED, EXTERNAL_MISSING
+  lastSyncedLocalHash   String?   // SHA256 of local asset at last sync
+  lastSyncedExternalHash String?  // SHA256 of external entity at last sync
+  lastSyncedAt          DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  // Relations
+  asset                 Asset     @relation(fields: [localAssetId], references: [id], onDelete: Cascade)
+
+  @@unique([localAssetId, externalScope, externalEntityType, externalEntityId])
+  @@index([localAssetId])
+  @@index([externalScope])
+  @@index([externalScope, externalEntityType])
+  @@index([projectId, localAssetId])
+  @@index([linkState])
+  @@map("t_asset_link")
+}

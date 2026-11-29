@@ -1,0 +1,34 @@
+{
+  "name": "@hairuibo/prompt-engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Workstation public bridge to the pinned Hairuibo Director Core",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src/",
+    "test": "vitest run && node --import tsx --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@hairuibo/shared-types": "workspace:*",
+    "@hairuibo/prompt-domain": "workspace:*",
+    "@hairuibo/database": "workspace:*",
+    "@hairuibo/project-core": "workspace:*",
+    "@hairuibo/asset-core": "workspace:*",
+    "@hairuibo/character-core": "workspace:*",
+    "@hairuibo/story-engine": "workspace:*",
+    "@hairuibo/screenplay-engine": "workspace:*",
+    "@hairuibo/database-entry-core": "workspace:*",
+    "@hairuibo/error-codes": "workspace:*",
+    "@prompt-skills/h3-prompt-director": "file:../../vendor/hairuibo-director-core-v2.1.1-m09-execution-final.tgz"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "tsx": "4.23.13",
+    "typescript": "^6.0.3",
+    "vitest": "^3.2.0"
+  }
+}

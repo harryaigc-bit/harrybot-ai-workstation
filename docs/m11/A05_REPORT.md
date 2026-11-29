@@ -1,0 +1,17 @@
+# M11-A05 capability compiler
+
+Start: `447f7e0` (A04). New public `compileWorkflowPlan` and `inspectTemplateCapability`; explicit ComfyUI serializer and template resolution. Upstream owners, versions, adoption and sealed artifacts remain unchanged.
+
+Compilation uses each exact immutable generation unit's Prompt, mode, model and duration. INHERIT is default; UNIFORM and PER_SEGMENT are session values and produce the Chinese adaptation blocker for incompatible changes. Completed incompatible units block the entire requested export rather than being skipped. Missing variants and ambiguous matching templates block.
+
+Support is deliberately limited to the two byte-audited genuine external H3 UI graphs identified by A00 SHA256 (official t2v and i2v). Importing or saving a graph does not grant capability. Stored capability flags are ignored, original bytes are reanalyzed, mappings are revalidated. Reformatting/customizing those graphs requires a separate adapter audit. Director/r2v/fl2v/v2v/rv2v and API conversion remain unverified and disabled. No template is bundled into the product registry or automatically installed.
+
+The verified duration chain is PrimitiveFloat → the exact audited ComfyMathExpression → H3 length. The importer never evaluates an expression. 24fps and `17k+5` frame alignment have explicit adapter provenance; aligned native duration must fit the captured capability and official 3600-frame limit. Linked H3 dimensions retain the actual ResolutionSelector settings, recorded as TEMPLATE provenance; no effective width/height is inferred from obsolete linked widget values. Declared source parameters that cannot be accurately applied block. Explicit seed switches the noise widget to fixed; fps must match the audited duration chain. Negative Prompt and unsupported media roles block rather than disappear.
+
+The native test exercises actual SQLite/public Portfolio/M09/M10/Core owners: the real adopted 61-second Shot is split into five approximately 12.2-second units inside a 600-second business interval. All five compile; the other unfinished business interval remains an explicit skip. This does not assert complete 600-second generated coverage. The per-unit graphs preserve original UI format and individual Prompt values. Dependency installation remains UNKNOWN, target load and execution remain NOT_TESTED.
+
+Evidence: `.tmp/m11/logs/a05-red.log` records all six tests failing at the absent compiler boundary. `.tmp/m11/logs/a05-green.log` records 6/6 passing including native units. Initial lint/typecheck diagnostics are retained. `.tmp/m11/logs/a05-checks-final.log`: 52/52 tests (42 production + 10 domain), 24/24 forced tasks, 0 cached, exit 0, 4m10.981s.
+
+Final source review found Python `round` in the actual local `comfy_extras/nodes_math.py`. Two additional RED tests reproduced half-even versus JS half-up and canonical i2v input_image → official first_frame slot behavior. The adapter now uses Python-equivalent half-even and preserves the original source role while declaring the target binding. Final post-correction compiler/parameter tests and typecheck/build/lint evidence are recorded in `a05-verified.log`. No UI, cloud execution, output archive, new migration or seal tag is claimed by this stage.
+
+Final post-correction verification: **8/8 tests**, typecheck/build/lint all exit **0**, no lint errors or warnings. Combined stage evidence covers **54 distinct passing tests**; full final workspace regression remains A11.

@@ -1,0 +1,103 @@
+{
+  "title": "FACS head replacement - MetaHuman candidate A (Creator viewport, joints-only rig, 2k textures) vs current CF01 v5 (in-app)",
+  "cellWidth": 520,
+  "cellHeight": 560,
+  "rows": [
+    {
+      "label": "Neutral front",
+      "cells": [
+        {
+          "label": "Reference photo (target)",
+          "path": "../../facs-photo-reference/asian-neutral-reference-v1.png",
+          "crop": [236, 40, 840, 1000]
+        },
+        {
+          "label": "Current CF01 v5 (in-app)",
+          "path": "../../facs-portrait-v5/runtime-neutral-front-close.png",
+          "crop": [760, 131, 1308, 1255]
+        },
+        {
+          "label": "MetaHuman candidate A (Unreal Creator)",
+          "path": "mh-neutral-front.jpg",
+          "crop": [130, 0, 726, 800]
+        }
+      ]
+    },
+    {
+      "label": "Neutral side",
+      "cells": [
+        { "label": "No reference profile exists", "path": "" },
+        {
+          "label": "Current CF01 v5 (in-app)",
+          "path": "../../facs-portrait-v5/runtime-neutral-side-close.png",
+          "crop": [760, 131, 1308, 1255]
+        },
+        {
+          "label": "MetaHuman candidate A (Unreal Creator)",
+          "path": "mh-neutral-side.jpg",
+          "crop": [130, 0, 726, 800]
+        }
+      ]
+    },
+    {
+      "label": "Neutral 3/4",
+      "cells": [
+        { "label": "No reference exists", "path": "" },
+        { "label": "Not captured for CF01", "path": "" },
+        {
+          "label": "MetaHuman candidate A (Unreal Creator)",
+          "path": "mh-neutral-three-quarter.jpg",
+          "crop": [130, 0, 726, 800]
+        }
+      ]
+    },
+    {
+      "label": "Eyes closed",
+      "cells": [
+        { "label": "No reference exists", "path": "" },
+        {
+          "label": "Current CF01 v5 AU43 100% (in-app)",
+          "path": "../../facs-portrait-v5/runtime-au43-100-front-close.png",
+          "crop": [760, 131, 1308, 1255]
+        },
+        {
+          "label": "MetaHuman A eyeBlinkL/R 1.0 (Unreal Creator)",
+          "path": "mh-eyes-closed.jpg",
+          "crop": [130, 0, 726, 800]
+        }
+      ]
+    },
+    {
+      "label": "Smile",
+      "cells": [
+        { "label": "No reference exists", "path": "" },
+        {
+          "label": "Current CF01 v5 AU12 100% (in-app)",
+          "path": "../../facs-portrait-v5/runtime-au12-100-front-close.png",
+          "crop": [760, 131, 1308, 1255]
+        },
+        {
+          "label": "MetaHuman A mouthCornerPull 1.0 + cheekRaise 0.4",
+          "path": "mh-smile.jpg",
+          "crop": [130, 0, 726, 800]
+        }
+      ]
+    },
+    {
+      "label": "Mouth open",
+      "cells": [
+        { "label": "No reference exists", "path": "" },
+        {
+          "label": "Current CF01 v5 AU26 100% (in-app)",
+          "path": "../../facs-portrait-v5/runtime-au26-100-front-close.png",
+          "crop": [760, 131, 1308, 1255]
+        },
+        {
+          "label": "MetaHuman A jawOpen 1.0 (Unreal Creator)",
+          "path": "mh-mouth-open.jpg",
+          "crop": [130, 0, 726, 800]
+        }
+      ]
+    }
+  ]
+}

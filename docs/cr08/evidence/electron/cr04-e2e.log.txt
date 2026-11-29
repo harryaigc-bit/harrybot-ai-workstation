@@ -1,0 +1,14 @@
+PASS [SETUP] SETUP: five projects (source S, destination D, empty E, legacy target L, overwrite target D2)
+PASS [SETUP] SETUP: project S has a terrain with a 3-version history (two pinned asset versions, recipes, placements) and a GLB
+PASS [UI+SETUP] S01 the scene of S built in the real 2D editor (building > floor > room > furniture, obstacle), saved with the explicit Save
+PASS [UI] P01 export through the UI: 1.1.0 with asset files (self-contained, 3 files, 3 terrain versions, 5 objects) and without (not self-contained, says so)
+PASS [UI] P02 UI import of the self-contained package into D: dependency review, explicit work-link choice (when needed), 5 objects + 3 terrain versions + 3 asset files arrive
+PASS [UI] P03 the imported map: hierarchy in 2D, terrain + furniture in 3D, a historical terrain version selectable and drawn, the scope note about the live scene
+PASS [UI+SETUP] P04 the imported scene is edited and saved through the UI; after close and reopen every object, the model reference and the terrain binding are intact
+PASS [UI+FAULT] P05 a package without asset files is blocked in an empty project: 3 unavailable dependencies listed, only Cancel offered, a direct commit is refused, nothing is written
+PASS [UI] P06 the same package into D again: the name conflict is shown, "Keep both" imports a copy, the three assets are matched exactly by SHA-256 (no duplicates)
+PASS [UI] P07 the genuine legacy 1.0.0 package imports; the plan says what it does not carry and lists the dropped links; no scene, history or work link is invented
+PASS [UI+SETUP] P08 OVERWRITE of a map linked to another work: the choice is required, the confirmation lists the history / scene / link that would be replaced, the existing link is kept
+PASS [UI+FAULT] P09 a read-only project: the import control is disabled and a direct commit is refused (staging and export still work)
+PASS [API] final: no CSP violation, no network request, no console or page error
+PASS steps=13 uiActions=62

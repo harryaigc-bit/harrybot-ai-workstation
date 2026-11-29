@@ -1,0 +1,998 @@
+{
+  "packVersion": "PACK-v001",
+  "generatedFrom": [
+    "graduation-gate-v001",
+    "research-v005"
+  ],
+  "description": "Own-written anatomy summaries + public muscle facts. No Manual appearance criteria.",
+  "rule": "Consumers use Hairuibo-normalized knowledge only; external sources live only in provenance/license/evidence.",
+  "profiles": [
+    {
+      "auCode": "AU1",
+      "muscles": [
+        "Frontalis, pars medialis"
+      ],
+      "musclesStatus": "DERIVED_FACT_ONLY",
+      "primaryRegion": "upper",
+      "primaryRegionStatus": "PRODUCTION_ELIGIBLE",
+      "secondaryRegions": [],
+      "observableSummary": "The inner ends of the eyebrows lift.",
+      "observableSummaryOrigin": "HAIRUIBO_AUTHORED",
+      "lateralityCapability": "UNILATERAL_OR_ASYMMETRIC_SCORING_ALLOWED_IN_GENERAL (per-AU capability unknown)",
+      "canonicalLaterality": null,
+      "evidenceStatus": {
+        "muscles": "CROSS_CHECKED",
+        "region": "CROSS_CHECKED",
+        "laterality": "PARTIAL"
+      },
+      "provenanceRefs": [
+        "S01",
+        "S03",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "excluded": [
+        "thirdPartyMuscleMap (RESEARCH_REFERENCE_ONLY)"
+      ],
+      "productionCanonical": false
+    },
+    {
+      "auCode": "AU2",
+      "muscles": [
+        "Frontalis, pars lateralis"
+      ],
+      "musclesStatus": "DERIVED_FACT_ONLY",
+      "primaryRegion": "upper",
+      "primaryRegionStatus": "PRODUCTION_ELIGIBLE",
+      "secondaryRegions": [],
+      "observableSummary": "The outer ends of the eyebrows lift.",
+      "observableSummaryOrigin": "HAIRUIBO_AUTHORED",
+      "lateralityCapability": "UNILATERAL_OR_ASYMMETRIC_SCORING_ALLOWED_IN_GENERAL (per-AU capability unknown)",
+      "canonicalLaterality": null,
+      "evidenceStatus": {
+        "muscles": "CROSS_CHECKED",
+        "region": "CROSS_CHECKED",
+        "laterality": "PARTIAL"
+      },
+      "provenanceRefs": [
+        "S01",
+        "S03",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "excluded": [
+        "thirdPartyMuscleMap (RESEARCH_REFERENCE_ONLY)"
+      ],
+      "productionCanonical": false
+    },
+    {
+      "auCode": "AU4",
+      "muscles": [
+        "Depressor glabellae (procerus)",
+        "Depressor supercilii",
+        "Corrugator supercilii"
+      ],
+      "musclesStatus": "DERIVED_FACT_ONLY",
+      "primaryRegion": "upper",
+      "primaryRegionStatus": "PRODUCTION_ELIGIBLE",
+      "secondaryRegions": [],
+      "observableSummary": "The eyebrows move down and draw together.",
+      "observableSummaryOrigin": "HAIRUIBO_AUTHORED",
+      "lateralityCapability": "UNILATERAL_OR_ASYMMETRIC_SCORING_ALLOWED_IN_GENERAL (per-AU capability unknown)",
+      "canonicalLaterality": null,
+      "evidenceStatus": {
+        "muscles": "CROSS_CHECKED",
+        "region": "CROSS_CHECKED",
+        "laterality": "PARTIAL"
+      },
+      "provenanceRefs": [
+        "S01",
+        "S03",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "excluded": [
+        "thirdPartyMuscleMap (RESEARCH_REFERENCE_ONLY)"
+      ],
+      "productionCanonical": false
+    },
+    {
+      "auCode": "AU5",
+      "muscles": [
+        "Levator palpebrae superioris",
+        "Superior tarsal muscle (S07 only)"
+      ],
+      "musclesStatus": "DERIVED_FACT_ONLY",
+      "primaryRegion": "upper",
+      "primaryRegionStatus": "PRODUCTION_ELIGIBLE",
+      "secondaryRegions": [],
+      "observableSummary": "The upper eyelid lifts, widening the eye opening.",
+      "observableSummaryOrigin": "HAIRUIBO_AUTHORED",
+      "lateralityCapability": "UNILATERAL_OR_ASYMMETRIC_SCORING_ALLOWED_IN_GENERAL (per-AU capability unknown)",
+      "canonicalLaterality": null,
+      "evidenceStatus": {
+        "muscles": "CROSS_CHECKED",
+        "region": "CROSS_CHECKED",
+        "laterality": "PARTIAL"
+      },
+      "provenanceRefs": [
+        "S01",
+        "S03",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "excluded": [
+        "thirdPartyMuscleMap (RESEARCH_REFERENCE_ONLY)"
+      ],
+      "productionCanonical": false
+    },
+    {
+      "auCode": "AU6",
+      "muscles": [
+        "Orbicularis oculi, pars orbitalis"
+      ],
+      "musclesStatus": "DERIVED_FACT_ONLY",
+      "primaryRegion": "upper",
+      "primaryRegionStatus": "PRODUCTION_ELIGIBLE",
+      "secondaryRegions": [
+        "midface"
+      ],
+      "observableSummary": "The cheeks lift and skin around the outer eye gathers toward the eye.",
+      "observableSummaryOrigin": "HAIRUIBO_AUTHORED",
+      "lateralityCapability": "UNILATERAL_OR_ASYMMETRIC_SCORING_ALLOWED_IN_GENERAL (per-AU capability unknown)",
+      "canonicalLaterality": null,
+      "evidenceStatus": {
+        "muscles": "CROSS_CHECKED",
+        "region": "CROSS_CHECKED",
+        "laterality": "PARTIAL"
+      },
+      "provenanceRefs": [
+        "S01",
+        "S03",
+        "S06",
+        "S07",
+        "S08",
+        "S11"
+      ],
+      "excluded": [
+        "thirdPartyMuscleMap (RESEARCH_REFERENCE_ONLY)"
+      ],
+      "productionCanonical": false
+    },
+    {
+      "auCode": "AU7",
+      "muscles": [
+        "Orbicularis oculi, pars palpebralis"
+      ],
+      "musclesStatus": "DERIVED_FACT_ONLY",
+      "primaryRegion": "upper",
+      "primaryRegionStatus": "PRODUCTION_ELIGIBLE",
+      "secondaryRegions": [],
+      "observableSummary": "The eyelids tighten, narrowing the eye opening.",
+      "observableSummaryOrigin": "HAIRUIBO_AUTHORED",
+      "lateralityCapability": "UNILATERAL_OR_ASYMMETRIC_SCORING_ALLOWED_IN_GENERAL (per-AU capability unknown)",
+      "canonicalLaterality": null,
+      "evidenceStatus": {
+        "muscles": "CROSS_CHECKED",
+        "region": "CROSS_CHECKED",
+        "laterality": "PARTIAL"
+      },
+      "provenanceRefs": [
+        "S01",
+        "S03",
+        "S06",
+        "S07",
+        "S08",
+        "S11"
+      ],
+      "excluded": [
+        "thirdPartyMuscleMap (RESEARCH_REFERENCE_ONLY)"
+      ],
+      "productionCanonical": false
+    },
+    {
+      "auCode": "AU8",
+      "muscles": [
+        "Orbicularis oris"
+      ],
+      "musclesStatus": "DERIVED_FACT_ONLY",
+      "primaryRegion": "lower",
+      "primaryRegionStatus": "PRODUCTION_ELIGIBLE",
+      "secondaryRegions": [],
+      "observableSummary": "The lips move toward each other, typically while parted.",
+      "observableSummaryOrigin": "HAIRUIBO_AUTHORED",
+      "lateralityCapability": "UNILATERAL_OR_ASYMMETRIC_SCORING_ALLOWED_IN_GENERAL (per-AU capability unknown)",
+      "canonicalLaterality": null,
+      "evidenceStatus": {
+        "muscles": "CROSS_CHECKED",
+        "region": "HAIRUIBO_PROPOSED",
+        "laterality": "PARTIAL"
+      },
+      "provenanceRefs": [
+        "S01",
+        "S03",
+        "S06",
+        "S07"
+      ],
+      "excluded": [
+        "thirdPartyMuscleMap (RESEARCH_REFERENCE_ONLY)"
+      ],
+      "productionCanonical": false
+    },
+    {
+      "auCode": "AU9",
+      "muscles": [
+        "Levator labii superioris alaeque nasi"
+      ],
+      "musclesStatus": "DERIVED_FACT_ONLY",
+      "primaryRegion": "lower",
+      "primaryRegionStatus": "PRODUCTION_ELIGIBLE",
+      "secondaryRegions": [
+        "midface"
+      ],
+      "observableSummary": "The skin along the nose wrinkles upward.",
+      "observableSummaryOrigin": "HAIRUIBO_AUTHORED",
+      "lateralityCapability": "UNILATERAL_OR_ASYMMETRIC_SCORING_ALLOWED_IN_GENERAL (per-AU capability unknown)",
+      "canonicalLaterality": null,
+      "evidenceStatus": {
+        "muscles": "CROSS_CHECKED",
+        "region": "CROSS_CHECKED",
+        "laterality": "PARTIAL"
+      },
+      "provenanceRefs": [
+        "S01",
+        "S03",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "excluded": [
+        "thirdPartyMuscleMap (RESEARCH_REFERENCE_ONLY)"
+      ],
+      "productionCanonical": false
+    },
+    {
+      "auCode": "AU10",
+      "muscles": [
+        "Levator labii superioris, caput infraorbitalis"
+      ],
+      "musclesStatus": "DERIVED_FACT_ONLY",
+      "primaryRegion": "lower",
+      "primaryRegionStatus": "PRODUCTION_ELIGIBLE",
+      "secondaryRegions": [
+        "midface"
+      ],
+      "observableSummary": "The upper lip lifts.",
+      "observableSummaryOrigin": "HAIRUIBO_AUTHORED",
+      "lateralityCapability": "UNILATERAL_OR_ASYMMETRIC_SCORING_ALLOWED_IN_GENERAL (per-AU capability unknown)",
+      "canonicalLaterality": null,
+      "evidenceStatus": {
+        "muscles": "CROSS_CHECKED",
+        "region": "CROSS_CHECKED",
+        "laterality": "PARTIAL"
+      },
+      "provenanceRefs": [
+        "S01",
+        "S03",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "excluded": [
+        "thirdPartyMuscleMap (RESEARCH_REFERENCE_ONLY)"
+      ],
+      "productionCanonical": false
+    },
+    {
+      "auCode": "AU11",
+      "muscles": [
+        "Zygomaticus minor"
+      ],
+      "musclesStatus": "DERIVED_FACT_ONLY",
+      "primaryRegion": "lower",
+      "primaryRegionStatus": "PRODUCTION_ELIGIBLE",
+      "secondaryRegions": [
+        "midface"
+      ],
+      "observableSummary": "The furrow running from the nose to the mouth corner deepens.",
+      "observableSummaryOrigin": "HAIRUIBO_AUTHORED",
+      "lateralityCapability": "UNILATERAL_OR_ASYMMETRIC_SCORING_ALLOWED_IN_GENERAL (per-AU capability unknown)",
+      "canonicalLaterality": null,
+      "evidenceStatus": {
+        "muscles": "CROSS_CHECKED",
+        "region": "CROSS_CHECKED",
+        "laterality": "PARTIAL"
+      },
+      "provenanceRefs": [
+        "S01",
+        "S03",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "excluded": [
+        "thirdPartyMuscleMap (RESEARCH_REFERENCE_ONLY)"
+      ],
+      "productionCanonical": false
+    },
+    {
+      "auCode": "AU12",
+      "muscles": [
+        "Zygomaticus major"
+      ],
+      "musclesStatus": "DERIVED_FACT_ONLY",
+      "primaryRegion": "lower",
+      "primaryRegionStatus": "PRODUCTION_ELIGIBLE",
+      "secondaryRegions": [],
+      "observableSummary": "The lip corners pull up and outward at an angle.",
+      "observableSummaryOrigin": "HAIRUIBO_AUTHORED",
+      "lateralityCapability": "UNILATERAL_OR_ASYMMETRIC_SCORING_ALLOWED_IN_GENERAL (per-AU capability unknown)",
+      "canonicalLaterality": null,
+      "evidenceStatus": {
+        "muscles": "CROSS_CHECKED",
+        "region": "CROSS_CHECKED",
+        "laterality": "PARTIAL"
+      },
+      "provenanceRefs": [
+        "S01",
+        "S03",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "excluded": [
+        "thirdPartyMuscleMap (RESEARCH_REFERENCE_ONLY)"
+      ],
+      "productionCanonical": false
+    },
+    {
+      "auCode": "AU13",
+      "muscles": [
+        "Levator anguli oris (caninus)"
+      ],
+      "musclesStatus": "DERIVED_FACT_ONLY",
+      "primaryRegion": "lower",
+      "primaryRegionStatus": "PRODUCTION_ELIGIBLE",
+      "secondaryRegions": [
+        "midface"
+      ],
+      "observableSummary": "The lip corners pull up at a sharper, narrower angle.",
+      "observableSummaryOrigin": "HAIRUIBO_AUTHORED",
+      "lateralityCapability": "UNILATERAL_OR_ASYMMETRIC_SCORING_ALLOWED_IN_GENERAL (per-AU capability unknown)",
+      "canonicalLaterality": null,
+      "evidenceStatus": {
+        "muscles": "CROSS_CHECKED",
+        "region": "CROSS_CHECKED",
+        "laterality": "PARTIAL"
+      },
+      "provenanceRefs": [
+        "S01",
+        "S03",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "excluded": [
+        "thirdPartyMuscleMap (RESEARCH_REFERENCE_ONLY)"
+      ],
+      "productionCanonical": false
+    },
+    {
+      "auCode": "AU14",
+      "muscles": [
+        "Buccinator"
+      ],
+      "musclesStatus": "DERIVED_FACT_ONLY",
+      "primaryRegion": "lower",
+      "primaryRegionStatus": "PRODUCTION_ELIGIBLE",
+      "secondaryRegions": [],
+      "observableSummary": "The lip corners tighten and draw inward; dimples may appear.",
+      "observableSummaryOrigin": "HAIRUIBO_AUTHORED",
+      "lateralityCapability": "UNILATERAL_OR_ASYMMETRIC_SCORING_ALLOWED_IN_GENERAL (per-AU capability unknown)",
+      "canonicalLaterality": null,
+      "evidenceStatus": {
+        "muscles": "CROSS_CHECKED",
+        "region": "CROSS_CHECKED",
+        "laterality": "PARTIAL"
+      },
+      "provenanceRefs": [
+        "S01",
+        "S03",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "excluded": [
+        "thirdPartyMuscleMap (RESEARCH_REFERENCE_ONLY)"
+      ],
+      "productionCanonical": false
+    },
+    {
+      "auCode": "AU15",
+      "muscles": [
+        "Depressor anguli oris (triangularis)"
+      ],
+      "musclesStatus": "DERIVED_FACT_ONLY",
+      "primaryRegion": "lower",
+      "primaryRegionStatus": "PRODUCTION_ELIGIBLE",
+      "secondaryRegions": [],
+      "observableSummary": "The lip corners pull down.",
+      "observableSummaryOrigin": "HAIRUIBO_AUTHORED",
+      "lateralityCapability": "UNILATERAL_OR_ASYMMETRIC_SCORING_ALLOWED_IN_GENERAL (per-AU capability unknown)",
+      "canonicalLaterality": null,
+      "evidenceStatus": {
+        "muscles": "CROSS_CHECKED",
+        "region": "CROSS_CHECKED",
+        "laterality": "PARTIAL"
+      },
+      "provenanceRefs": [
+        "S01",
+        "S03",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "excluded": [
+        "thirdPartyMuscleMap (RESEARCH_REFERENCE_ONLY)"
+      ],
+      "productionCanonical": false
+    },
+    {
+      "auCode": "AU16",
+      "muscles": [
+        "Depressor labii inferioris"
+      ],
+      "musclesStatus": "DERIVED_FACT_ONLY",
+      "primaryRegion": "lower",
+      "primaryRegionStatus": "PRODUCTION_ELIGIBLE",
+      "secondaryRegions": [],
+      "observableSummary": "The lower lip pulls down.",
+      "observableSummaryOrigin": "HAIRUIBO_AUTHORED",
+      "lateralityCapability": "UNILATERAL_OR_ASYMMETRIC_SCORING_ALLOWED_IN_GENERAL (per-AU capability unknown)",
+      "canonicalLaterality": null,
+      "evidenceStatus": {
+        "muscles": "CROSS_CHECKED",
+        "region": "CROSS_CHECKED",
+        "laterality": "PARTIAL"
+      },
+      "provenanceRefs": [
+        "S01",
+        "S03",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "excluded": [
+        "thirdPartyMuscleMap (RESEARCH_REFERENCE_ONLY)"
+      ],
+      "productionCanonical": false
+    },
+    {
+      "auCode": "AU17",
+      "muscles": [
+        "Mentalis"
+      ],
+      "musclesStatus": "DERIVED_FACT_ONLY",
+      "primaryRegion": "lower",
+      "primaryRegionStatus": "PRODUCTION_ELIGIBLE",
+      "secondaryRegions": [],
+      "observableSummary": "The chin boss pushes up, raising the lower lip.",
+      "observableSummaryOrigin": "HAIRUIBO_AUTHORED",
+      "lateralityCapability": "UNILATERAL_OR_ASYMMETRIC_SCORING_ALLOWED_IN_GENERAL (per-AU capability unknown)",
+      "canonicalLaterality": null,
+      "evidenceStatus": {
+        "muscles": "CROSS_CHECKED",
+        "region": "CROSS_CHECKED",
+        "laterality": "PARTIAL"
+      },
+      "provenanceRefs": [
+        "S01",
+        "S03",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "excluded": [
+        "thirdPartyMuscleMap (RESEARCH_REFERENCE_ONLY)"
+      ],
+      "productionCanonical": false
+    },
+    {
+      "auCode": "AU18",
+      "muscles": [
+        "Incisivii labii superioris",
+        "Incisivii labii inferioris"
+      ],
+      "musclesStatus": "DERIVED_FACT_ONLY",
+      "primaryRegion": "lower",
+      "primaryRegionStatus": "PRODUCTION_ELIGIBLE",
+      "secondaryRegions": [],
+      "observableSummary": "The lips push forward into a pucker.",
+      "observableSummaryOrigin": "HAIRUIBO_AUTHORED",
+      "lateralityCapability": "UNILATERAL_OR_ASYMMETRIC_SCORING_ALLOWED_IN_GENERAL (per-AU capability unknown)",
+      "canonicalLaterality": null,
+      "evidenceStatus": {
+        "muscles": "CROSS_CHECKED",
+        "region": "CROSS_CHECKED",
+        "laterality": "PARTIAL"
+      },
+      "provenanceRefs": [
+        "S01",
+        "S03",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "excluded": [
+        "thirdPartyMuscleMap (RESEARCH_REFERENCE_ONLY)"
+      ],
+      "productionCanonical": false
+    },
+    {
+      "auCode": "AU20",
+      "muscles": [
+        "Risorius",
+        "Platysma (S07, S08 'with platysma'",
+        "absent in S03)"
+      ],
+      "musclesStatus": "DERIVED_FACT_ONLY",
+      "primaryRegion": "lower",
+      "primaryRegionStatus": "PRODUCTION_ELIGIBLE",
+      "secondaryRegions": [],
+      "observableSummary": "The lips stretch horizontally.",
+      "observableSummaryOrigin": "HAIRUIBO_AUTHORED",
+      "lateralityCapability": "UNILATERAL_OR_ASYMMETRIC_SCORING_ALLOWED_IN_GENERAL (per-AU capability unknown)",
+      "canonicalLaterality": null,
+      "evidenceStatus": {
+        "muscles": "CROSS_CHECKED",
+        "region": "CROSS_CHECKED",
+        "laterality": "PARTIAL"
+      },
+      "provenanceRefs": [
+        "S01",
+        "S03",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "excluded": [
+        "thirdPartyMuscleMap (RESEARCH_REFERENCE_ONLY)"
+      ],
+      "productionCanonical": false
+    },
+    {
+      "auCode": "AU21",
+      "muscles": [
+        "Platysma (S07 only)"
+      ],
+      "musclesStatus": "DERIVED_FACT_ONLY",
+      "primaryRegion": "neck",
+      "primaryRegionStatus": "PRODUCTION_ELIGIBLE",
+      "secondaryRegions": [],
+      "observableSummary": "The skin and cords of the neck tighten.",
+      "observableSummaryOrigin": "HAIRUIBO_AUTHORED",
+      "lateralityCapability": "UNILATERAL_OR_ASYMMETRIC_SCORING_ALLOWED_IN_GENERAL (per-AU capability unknown)",
+      "canonicalLaterality": null,
+      "evidenceStatus": {
+        "muscles": "CROSS_CHECKED",
+        "region": "HAIRUIBO_PROPOSED",
+        "laterality": "PARTIAL"
+      },
+      "provenanceRefs": [
+        "S01",
+        "S03",
+        "S06",
+        "S07"
+      ],
+      "excluded": [
+        "thirdPartyMuscleMap (RESEARCH_REFERENCE_ONLY)"
+      ],
+      "productionCanonical": false
+    },
+    {
+      "auCode": "AU22",
+      "muscles": [
+        "Orbicularis oris"
+      ],
+      "musclesStatus": "DERIVED_FACT_ONLY",
+      "primaryRegion": "lower",
+      "primaryRegionStatus": "PRODUCTION_ELIGIBLE",
+      "secondaryRegions": [],
+      "observableSummary": "The lips flare outward into a funnel shape.",
+      "observableSummaryOrigin": "HAIRUIBO_AUTHORED",
+      "lateralityCapability": "UNILATERAL_OR_ASYMMETRIC_SCORING_ALLOWED_IN_GENERAL (per-AU capability unknown)",
+      "canonicalLaterality": null,
+      "evidenceStatus": {
+        "muscles": "CROSS_CHECKED",
+        "region": "CROSS_CHECKED",
+        "laterality": "PARTIAL"
+      },
+      "provenanceRefs": [
+        "S01",
+        "S03",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "excluded": [
+        "thirdPartyMuscleMap (RESEARCH_REFERENCE_ONLY)"
+      ],
+      "productionCanonical": false
+    },
+    {
+      "auCode": "AU23",
+      "muscles": [
+        "Orbicularis oris"
+      ],
+      "musclesStatus": "DERIVED_FACT_ONLY",
+      "primaryRegion": "lower",
+      "primaryRegionStatus": "PRODUCTION_ELIGIBLE",
+      "secondaryRegions": [],
+      "observableSummary": "The lips tighten and narrow.",
+      "observableSummaryOrigin": "HAIRUIBO_AUTHORED",
+      "lateralityCapability": "UNILATERAL_OR_ASYMMETRIC_SCORING_ALLOWED_IN_GENERAL (per-AU capability unknown)",
+      "canonicalLaterality": null,
+      "evidenceStatus": {
+        "muscles": "CROSS_CHECKED",
+        "region": "CROSS_CHECKED",
+        "laterality": "PARTIAL"
+      },
+      "provenanceRefs": [
+        "S01",
+        "S03",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "excluded": [
+        "thirdPartyMuscleMap (RESEARCH_REFERENCE_ONLY)"
+      ],
+      "productionCanonical": false
+    },
+    {
+      "auCode": "AU24",
+      "muscles": [
+        "Orbicularis oris"
+      ],
+      "musclesStatus": "DERIVED_FACT_ONLY",
+      "primaryRegion": "lower",
+      "primaryRegionStatus": "PRODUCTION_ELIGIBLE",
+      "secondaryRegions": [],
+      "observableSummary": "The lips press together.",
+      "observableSummaryOrigin": "HAIRUIBO_AUTHORED",
+      "lateralityCapability": "UNILATERAL_OR_ASYMMETRIC_SCORING_ALLOWED_IN_GENERAL (per-AU capability unknown)",
+      "canonicalLaterality": null,
+      "evidenceStatus": {
+        "muscles": "CROSS_CHECKED",
+        "region": "CROSS_CHECKED",
+        "laterality": "PARTIAL"
+      },
+      "provenanceRefs": [
+        "S01",
+        "S03",
+        "S06",
+        "S07",
+        "S08",
+        "S11"
+      ],
+      "excluded": [
+        "thirdPartyMuscleMap (RESEARCH_REFERENCE_ONLY)"
+      ],
+      "productionCanonical": false
+    },
+    {
+      "auCode": "AU25",
+      "muscles": [
+        "Depressor labii inferioris",
+        "Relaxation of mentalis",
+        "Relaxation of orbicularis oris"
+      ],
+      "musclesStatus": "DERIVED_FACT_ONLY",
+      "primaryRegion": "lower",
+      "primaryRegionStatus": "PRODUCTION_ELIGIBLE",
+      "secondaryRegions": [],
+      "observableSummary": "The lips separate.",
+      "observableSummaryOrigin": "HAIRUIBO_AUTHORED",
+      "lateralityCapability": "UNILATERAL_OR_ASYMMETRIC_SCORING_ALLOWED_IN_GENERAL (per-AU capability unknown)",
+      "canonicalLaterality": null,
+      "evidenceStatus": {
+        "muscles": "CROSS_CHECKED",
+        "region": "CROSS_CHECKED",
+        "laterality": "PARTIAL"
+      },
+      "provenanceRefs": [
+        "S01",
+        "S03",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "excluded": [
+        "thirdPartyMuscleMap (RESEARCH_REFERENCE_ONLY)"
+      ],
+      "productionCanonical": false
+    },
+    {
+      "auCode": "AU26",
+      "muscles": [
+        "Masseter",
+        "Temporalis (relaxed)",
+        "Internal/medial pterygoid (relaxed)"
+      ],
+      "musclesStatus": "DERIVED_FACT_ONLY",
+      "primaryRegion": "lower",
+      "primaryRegionStatus": "PRODUCTION_ELIGIBLE",
+      "secondaryRegions": [],
+      "observableSummary": "The jaw lowers in a relaxed drop.",
+      "observableSummaryOrigin": "HAIRUIBO_AUTHORED",
+      "lateralityCapability": "UNILATERAL_OR_ASYMMETRIC_SCORING_ALLOWED_IN_GENERAL (per-AU capability unknown)",
+      "canonicalLaterality": null,
+      "evidenceStatus": {
+        "muscles": "CROSS_CHECKED",
+        "region": "CROSS_CHECKED",
+        "laterality": "PARTIAL"
+      },
+      "provenanceRefs": [
+        "S01",
+        "S03",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "excluded": [
+        "thirdPartyMuscleMap (RESEARCH_REFERENCE_ONLY)"
+      ],
+      "productionCanonical": false
+    },
+    {
+      "auCode": "AU27",
+      "muscles": [
+        "Pterygoids",
+        "Digastric"
+      ],
+      "musclesStatus": "DERIVED_FACT_ONLY",
+      "primaryRegion": "lower",
+      "primaryRegionStatus": "PRODUCTION_ELIGIBLE",
+      "secondaryRegions": [],
+      "observableSummary": "The jaw is pulled down, stretching the mouth wide open.",
+      "observableSummaryOrigin": "HAIRUIBO_AUTHORED",
+      "lateralityCapability": "UNILATERAL_OR_ASYMMETRIC_SCORING_ALLOWED_IN_GENERAL (per-AU capability unknown)",
+      "canonicalLaterality": null,
+      "evidenceStatus": {
+        "muscles": "CROSS_CHECKED",
+        "region": "CROSS_CHECKED",
+        "laterality": "PARTIAL"
+      },
+      "provenanceRefs": [
+        "S01",
+        "S03",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "excluded": [
+        "thirdPartyMuscleMap (RESEARCH_REFERENCE_ONLY)"
+      ],
+      "productionCanonical": false
+    },
+    {
+      "auCode": "AU28",
+      "muscles": [
+        "Orbicularis oris"
+      ],
+      "musclesStatus": "DERIVED_FACT_ONLY",
+      "primaryRegion": "lower",
+      "primaryRegionStatus": "PRODUCTION_ELIGIBLE",
+      "secondaryRegions": [],
+      "observableSummary": "The lips are sucked in over the teeth.",
+      "observableSummaryOrigin": "HAIRUIBO_AUTHORED",
+      "lateralityCapability": "UNILATERAL_OR_ASYMMETRIC_SCORING_ALLOWED_IN_GENERAL (per-AU capability unknown)",
+      "canonicalLaterality": null,
+      "evidenceStatus": {
+        "muscles": "CROSS_CHECKED",
+        "region": "CROSS_CHECKED",
+        "laterality": "PARTIAL"
+      },
+      "provenanceRefs": [
+        "S01",
+        "S03",
+        "S06",
+        "S07",
+        "S08",
+        "S11"
+      ],
+      "excluded": [
+        "thirdPartyMuscleMap (RESEARCH_REFERENCE_ONLY)"
+      ],
+      "productionCanonical": false
+    },
+    {
+      "auCode": "AU31",
+      "muscles": null,
+      "musclesStatus": "DERIVED_FACT_ONLY",
+      "primaryRegion": "lower",
+      "primaryRegionStatus": "PRODUCTION_ELIGIBLE",
+      "secondaryRegions": [],
+      "observableSummary": "The jaw clenches shut.",
+      "observableSummaryOrigin": "HAIRUIBO_AUTHORED",
+      "lateralityCapability": "UNILATERAL_OR_ASYMMETRIC_SCORING_ALLOWED_IN_GENERAL (per-AU capability unknown)",
+      "canonicalLaterality": null,
+      "evidenceStatus": {
+        "muscles": "UNRESOLVED",
+        "region": "HAIRUIBO_PROPOSED",
+        "laterality": "PARTIAL"
+      },
+      "provenanceRefs": [
+        "S01",
+        "S03",
+        "S06"
+      ],
+      "excluded": [
+        "thirdPartyMuscleMap (RESEARCH_REFERENCE_ONLY)"
+      ],
+      "productionCanonical": false
+    },
+    {
+      "auCode": "AU38",
+      "muscles": [
+        "Nasalis, pars alaris"
+      ],
+      "musclesStatus": "DERIVED_FACT_ONLY",
+      "primaryRegion": null,
+      "primaryRegionStatus": "PENDING (region decision)",
+      "secondaryRegions": [
+        "midface"
+      ],
+      "observableSummary": "The nostrils widen.",
+      "observableSummaryOrigin": "HAIRUIBO_AUTHORED",
+      "lateralityCapability": "UNILATERAL_OR_ASYMMETRIC_SCORING_ALLOWED_IN_GENERAL (per-AU capability unknown)",
+      "canonicalLaterality": null,
+      "evidenceStatus": {
+        "muscles": "CROSS_CHECKED",
+        "region": "UNRESOLVED",
+        "laterality": "PARTIAL"
+      },
+      "provenanceRefs": [
+        "S01",
+        "S03",
+        "S06",
+        "S11"
+      ],
+      "excluded": [
+        "thirdPartyMuscleMap (RESEARCH_REFERENCE_ONLY)"
+      ],
+      "productionCanonical": false
+    },
+    {
+      "auCode": "AU39",
+      "muscles": [
+        "Nasalis, pars transversa",
+        "Depressor septi nasi"
+      ],
+      "musclesStatus": "DERIVED_FACT_ONLY",
+      "primaryRegion": null,
+      "primaryRegionStatus": "PENDING (region decision)",
+      "secondaryRegions": [
+        "midface"
+      ],
+      "observableSummary": "The nostrils narrow.",
+      "observableSummaryOrigin": "HAIRUIBO_AUTHORED",
+      "lateralityCapability": "UNILATERAL_OR_ASYMMETRIC_SCORING_ALLOWED_IN_GENERAL (per-AU capability unknown)",
+      "canonicalLaterality": null,
+      "evidenceStatus": {
+        "muscles": "CROSS_CHECKED",
+        "region": "UNRESOLVED",
+        "laterality": "PARTIAL"
+      },
+      "provenanceRefs": [
+        "S01",
+        "S03",
+        "S06",
+        "S11"
+      ],
+      "excluded": [
+        "thirdPartyMuscleMap (RESEARCH_REFERENCE_ONLY)"
+      ],
+      "productionCanonical": false
+    },
+    {
+      "auCode": "AU43",
+      "muscles": [
+        "Levator palpebrae superioris (relaxation)",
+        "Orbicularis oculi, pars palpebralis (S07, S08 only)"
+      ],
+      "musclesStatus": "DERIVED_FACT_ONLY",
+      "primaryRegion": "upper",
+      "primaryRegionStatus": "PRODUCTION_ELIGIBLE",
+      "secondaryRegions": [],
+      "observableSummary": "The upper eyelid lowers, from slight droop to fully closed.",
+      "observableSummaryOrigin": "HAIRUIBO_AUTHORED",
+      "lateralityCapability": "UNILATERAL_OR_ASYMMETRIC_SCORING_ALLOWED_IN_GENERAL (per-AU capability unknown)",
+      "canonicalLaterality": null,
+      "evidenceStatus": {
+        "muscles": "CROSS_CHECKED",
+        "region": "CROSS_CHECKED",
+        "laterality": "PARTIAL"
+      },
+      "provenanceRefs": [
+        "S01",
+        "S03",
+        "S06",
+        "S07",
+        "S08",
+        "S11"
+      ],
+      "excluded": [
+        "thirdPartyMuscleMap (RESEARCH_REFERENCE_ONLY)"
+      ],
+      "productionCanonical": false
+    },
+    {
+      "auCode": "AU45",
+      "muscles": [
+        "Levator palpebrae superioris (relaxation)",
+        "Orbicularis oculi, pars palpebralis (contraction)"
+      ],
+      "musclesStatus": "DERIVED_FACT_ONLY",
+      "primaryRegion": "upper",
+      "primaryRegionStatus": "PRODUCTION_ELIGIBLE",
+      "secondaryRegions": [],
+      "observableSummary": "A quick close-and-reopen of the eyes.",
+      "observableSummaryOrigin": "HAIRUIBO_AUTHORED",
+      "lateralityCapability": "USUALLY_BILATERAL; unilateral 45 distinguished from 46 by timing",
+      "canonicalLaterality": null,
+      "evidenceStatus": {
+        "muscles": "CROSS_CHECKED",
+        "region": "CROSS_CHECKED",
+        "laterality": "CROSS_CHECKED"
+      },
+      "provenanceRefs": [
+        "S01",
+        "S03",
+        "S06",
+        "S07",
+        "S08",
+        "S11"
+      ],
+      "excluded": [
+        "thirdPartyMuscleMap (RESEARCH_REFERENCE_ONLY)"
+      ],
+      "productionCanonical": false
+    },
+    {
+      "auCode": "AU46",
+      "muscles": [
+        "Orbicularis oculi (S03)",
+        "Levator palpebrae superioris relaxation (S07, S08)"
+      ],
+      "musclesStatus": "DERIVED_FACT_ONLY",
+      "primaryRegion": "upper",
+      "primaryRegionStatus": "PRODUCTION_ELIGIBLE",
+      "secondaryRegions": [],
+      "observableSummary": "One eye closes briefly with a deliberate pause, then reopens.",
+      "observableSummaryOrigin": "HAIRUIBO_AUTHORED",
+      "lateralityCapability": "UNILATERAL_BY_DEFINITION",
+      "canonicalLaterality": null,
+      "evidenceStatus": {
+        "muscles": "CROSS_CHECKED",
+        "region": "CROSS_CHECKED",
+        "laterality": "CROSS_CHECKED"
+      },
+      "provenanceRefs": [
+        "S01",
+        "S03",
+        "S06",
+        "S07",
+        "S08"
+      ],
+      "excluded": [
+        "thirdPartyMuscleMap (RESEARCH_REFERENCE_ONLY)"
+      ],
+      "productionCanonical": false
+    }
+  ]
+}

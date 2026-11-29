@@ -1,0 +1,283 @@
+/* 表情库 › 2D 资料 (AU cards). Source: frozen M14 design workstation.html (SHA-256 7146d6c8ac459ed10bcc36bfc3ba10bb8d373e1b74e4646958c3106e3a02144c),
+   "2D 资料：标题行 / AU 卡片" rules, scoped to `.au2d` (and the detail dialog) so none of the design's bare class names
+   (.search, .badge, .empty, .sec-h …) can leak into other pages. */
+.au2d .auhead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 14px;
+  flex-wrap: wrap;
+}
+.au2d .auhead h1 {
+  font-size: 22px;
+  line-height: 1.2;
+  font-weight: 600;
+}
+.au2d .auhint {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.au2d .search {
+  position: relative;
+  width: 220px;
+}
+.au2d .search svg {
+  position: absolute;
+  left: 11px;
+  top: 9px;
+  color: var(--meta);
+}
+.au2d .search .input {
+  padding-left: 34px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  border-color: transparent;
+}
+.au2d .search .input:focus-visible {
+  background: var(--bg);
+  border-color: var(--accent);
+}
+.au2d .seg.lg button {
+  height: 32px;
+  padding: 0 20px;
+  font-size: 13px;
+}
+.au2d .badge,
+.au2d-detail .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: var(--radius-pill);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.au2d .badge.dim,
+.au2d-detail .badge.dim {
+  background: var(--surface);
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.au2d .sec-h {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 6px 0 12px;
+  flex-wrap: wrap;
+}
+.au2d .sec-h h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+.au2d .sec-h p {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.au2d .empty {
+  padding: 34px;
+  text-align: center;
+  color: var(--muted);
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  margin-bottom: 30px;
+}
+.au2d .aug {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(206px, 1fr));
+  gap: 14px;
+  margin-bottom: 28px;
+}
+.au2d .auc {
+  position: relative;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  /* a <button> does not stretch its flex children by itself: without this the reference slot collapses to 0 wide */
+  align-items: stretch;
+  width: 100%;
+  background: var(--bg);
+  border: 0;
+  padding: 0;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elev-ring);
+  overflow: hidden;
+  cursor: pointer;
+  transition:
+    transform var(--motion-lift) var(--ease-lift),
+    box-shadow var(--motion-base) var(--ease-standard);
+}
+.au2d .auc:hover {
+  transform: translateY(var(--lift-y-card));
+  box-shadow: var(--elev-ring), var(--elev-lift-md);
+}
+.au2d .auc:active {
+  transform: translateY(-0.5px);
+}
+.au2d .refslot,
+.au2d-detail .refslot {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 118px;
+  background: var(--surface);
+}
+.au2d-detail .refslot.big {
+  height: 168px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.au2d .refslot .fmap,
+.au2d-detail .refslot .fmap {
+  position: absolute;
+  inset: 6px 0 14px;
+  width: 100%;
+  height: calc(100% - 20px);
+}
+.au2d .refslot .cap,
+.au2d-detail .refslot .cap {
+  position: absolute;
+  left: 10px;
+  bottom: 6px;
+  font:
+    500 10.5px var(--font-body),
+    'Microsoft YaHei UI',
+    sans-serif;
+  font-style: normal;
+  color: var(--muted);
+}
+.au2d .fz,
+.au2d-detail .fz {
+  fill: color-mix(in oklab, var(--fg), transparent 78%);
+  stroke: var(--fg-2);
+  stroke-width: 1;
+}
+.au2d .aub {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 11px 14px 14px;
+}
+.au2d .aut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.au2d .aut b {
+  font: 600 12.5px var(--font-mono);
+  color: var(--fg-2);
+}
+.au2d .aub strong {
+  font:
+    600 16px/1.2 var(--font-display),
+    'Microsoft YaHei UI';
+}
+.au2d .aub .brief {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* detail (the design's expanded card), shown in the shared dialog */
+.au2d-detail .auh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.au2d-detail .auh .code {
+  font: 600 12.5px var(--font-mono);
+  color: var(--fg-2);
+}
+.au2d-detail .auh b {
+  font:
+    600 19px/1.2 var(--font-display),
+    'Microsoft YaHei UI';
+}
+.au2d-detail .lead {
+  color: var(--fg-2);
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 10px 0 12px;
+}
+.au2d-detail .aus {
+  margin-bottom: 10px;
+}
+.au2d-detail .aus h5 {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  margin-bottom: 3px;
+}
+.au2d-detail .aus p {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--fg);
+}
+.au2d-detail .thumbs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.au2d-detail .thumbs .refslot {
+  height: 76px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.au2d-detail .thumbs .refslot .fmap {
+  inset: 2px 0 12px;
+  height: calc(100% - 14px);
+}
+.au2d-detail .thumbs .refslot .cap {
+  left: 6px;
+  bottom: 3px;
+  font-size: 10px;
+}
+
+/* 表情合集 cards (默认合集 · 系统表情 / 用户表情): the design's expression card, without the AU bars */
+.au2d .badge.usr {
+  background: color-mix(in oklab, var(--accent), var(--bg) 88%);
+  color: var(--accent-active);
+}
+.au2d .badge.sys {
+  background: var(--border-soft);
+  color: var(--fg-2);
+}
+
+/* a unit's picture (the r79 render / the stored example); a unit without one has no picture box at all */
+.au2d .refslot.has-img {
+  height: auto;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+}
+.au2d .refslot.has-img .ref-pic {
+  border-radius: 0;
+  height: 100%;
+}
+.au2d-detail .au-pictures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 8px 0 14px;
+}
+.au2d-detail .au-pictures figure {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+.au2d-detail .au-pictures figcaption {
+  display: grid;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.au2d-detail .au-pictures .ref-pic {
+  border-radius: var(--radius-md);
+}

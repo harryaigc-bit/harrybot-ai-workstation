@@ -1,0 +1,259 @@
+{
+  "bundleType": "hairuibo.facs-knowledge.runtime-bundle",
+  "formatVersion": 1,
+  "schemaVersion": 1,
+  "contentVersion": "1.0.0",
+  "sourcePack": {
+    "id": "PACK-v001",
+    "manifestPath": "PACK_MANIFEST.json",
+    "manifestSha256": "566f924b0dfd9b0326f2ed8697312839a12cd5869bc3284353c4277741ab0d87",
+    "checksumsPath": "SHA256SUMS.txt",
+    "sourcePackSha256": "144006c050e67c5e2187f36f4fd78350ab7c82a675844dd99882a2e461ca3b4f"
+  },
+  "build": {
+    "generatedAt": "2026-10-26T15:13:12.909Z",
+    "generator": "@hairuibo/facs-knowledge-core buildRuntimeBundle"
+  },
+  "modules": [
+    {
+      "id": "contracts",
+      "required": true,
+      "files": [
+        "contracts/facs-knowledge.schema.json",
+        "contracts/observation.schema.json",
+        "contracts/performance.schema.json",
+        "contracts/expression.schema.json",
+        "contracts/director-consumption.schema.json",
+        "contracts/runtime-reference.schema.json",
+        "contracts/f02-reference.schema.json"
+      ]
+    },
+    {
+      "id": "facs-knowledge",
+      "required": true,
+      "files": [
+        "facs-knowledge/facs-safe-knowledge.json"
+      ]
+    },
+    {
+      "id": "anatomy",
+      "required": true,
+      "files": [
+        "anatomy/anatomy-safe.json"
+      ]
+    },
+    {
+      "id": "observation",
+      "required": true,
+      "files": [
+        "observation/observation-model.json"
+      ]
+    },
+    {
+      "id": "performance",
+      "required": true,
+      "files": [
+        "performance/performance-model.json",
+        "performance/performance-profiles.json"
+      ]
+    },
+    {
+      "id": "expression",
+      "required": true,
+      "files": [
+        "expression/expression-schema.json",
+        "expression/expression-seeds.json"
+      ]
+    },
+    {
+      "id": "provenance",
+      "required": true,
+      "files": [
+        "provenance/source-registry.json",
+        "provenance/license-registry.json",
+        "provenance/field-provenance.json",
+        "provenance/license-filter-policy.json"
+      ]
+    },
+    {
+      "id": "runtime-reference",
+      "required": false,
+      "files": [
+        "runtime-reference/runtime-reference.json"
+      ]
+    },
+    {
+      "id": "f02-reference",
+      "required": false,
+      "files": [
+        "f02-reference/f02-mapping-reference.json",
+        "f02-reference/f02-conflicts.json"
+      ]
+    },
+    {
+      "id": "director-hooks",
+      "required": false,
+      "files": [
+        "director-hooks/director-consumption-contract.json",
+        "director-hooks/director-knowledge-map.json"
+      ]
+    }
+  ],
+  "schemas": [
+    {
+      "id": "facs-knowledge",
+      "path": "contracts/facs-knowledge.schema.json"
+    },
+    {
+      "id": "observation",
+      "path": "contracts/observation.schema.json"
+    },
+    {
+      "id": "performance",
+      "path": "contracts/performance.schema.json"
+    },
+    {
+      "id": "expression",
+      "path": "contracts/expression.schema.json"
+    },
+    {
+      "id": "director-consumption",
+      "path": "contracts/director-consumption.schema.json"
+    },
+    {
+      "id": "runtime-reference",
+      "path": "contracts/runtime-reference.schema.json"
+    },
+    {
+      "id": "f02-reference",
+      "path": "contracts/f02-reference.schema.json"
+    }
+  ],
+  "integrity": [
+    {
+      "path": "anatomy/anatomy-safe.json",
+      "sha256": "6928307a2e502deb395735bc969d1ad13be43a499980e5765578b68ad133e105",
+      "bytes": 30755
+    },
+    {
+      "path": "contracts/director-consumption.schema.json",
+      "sha256": "51019f42434bf2a4c50cf24bf42b72206bc1cfa90fad21bfe02f8406412d72c4",
+      "bytes": 543
+    },
+    {
+      "path": "contracts/expression.schema.json",
+      "sha256": "12da69c52d5eb02d44c16bf703681a466b0e0f0382c2f954ac7e208745346881",
+      "bytes": 971
+    },
+    {
+      "path": "contracts/f02-reference.schema.json",
+      "sha256": "4c20620f1c772717446ef169aee37eaaa2bceeee68ce87bdf05ac58202aca574",
+      "bytes": 666
+    },
+    {
+      "path": "contracts/facs-knowledge.schema.json",
+      "sha256": "55dc2e27234a8d987b99a933276897aea7a98cd5a832a5d77e42db6c66dc186b",
+      "bytes": 1045
+    },
+    {
+      "path": "contracts/observation.schema.json",
+      "sha256": "ee5ef93418f57273266b57b83fc8d207c9c8461dd0414f0666f832b3eab5146b",
+      "bytes": 1141
+    },
+    {
+      "path": "contracts/performance.schema.json",
+      "sha256": "7cb38b6470a9cc74ab7a5485309355578fec59cf56d5fdfd1b20a618698a8343",
+      "bytes": 586
+    },
+    {
+      "path": "contracts/runtime-reference.schema.json",
+      "sha256": "75ddce5d991ea36a0248ac5196fbaa0c6e3b3b4c9cd7a628f7a5a662dd90c7ed",
+      "bytes": 509
+    },
+    {
+      "path": "director-hooks/director-consumption-contract.json",
+      "sha256": "d28be9a3f5de26fdb1e9fd021fb99b4bfddd63d1fc4739f4bef3285a2fce2eab",
+      "bytes": 1537
+    },
+    {
+      "path": "director-hooks/director-knowledge-map.json",
+      "sha256": "0503c48bf0a581d80de44907cfb5cb381ec06c9984e63bede39e3e80b724a71e",
+      "bytes": 857
+    },
+    {
+      "path": "expression/expression-schema.json",
+      "sha256": "c06b1e0a0d5977b3c2e67e2e07363f519ed0adf9b89c90025308bd7ba7501477",
+      "bytes": 1414
+    },
+    {
+      "path": "expression/expression-seeds.json",
+      "sha256": "fc33b5b830489f3bdde1f5773363ebea906b56d0f423847bff6fa622c93eee80",
+      "bytes": 45768
+    },
+    {
+      "path": "f02-reference/f02-conflicts.json",
+      "sha256": "3a62418ada0e3062576652fadbe3a7e257b3f08d9dad6f96639b96769639c44e",
+      "bytes": 3910
+    },
+    {
+      "path": "f02-reference/f02-mapping-reference.json",
+      "sha256": "2bf4ea90d628308a003dffba68c7afeac9bec33265005ff181dd645abd5cbc18",
+      "bytes": 22541
+    },
+    {
+      "path": "facs-knowledge/facs-safe-knowledge.json",
+      "sha256": "a6f5b01765d7bcc8ed1afd543267ebe994288067ee1a6faec7e38181a984773b",
+      "bytes": 274550
+    },
+    {
+      "path": "observation/observation-model.json",
+      "sha256": "a448ebbe475ee018d1e62385f6939329b0296564b9e4b3d5af9d8574502de7c2",
+      "bytes": 3097
+    },
+    {
+      "path": "PACK_MANIFEST.json",
+      "sha256": "566f924b0dfd9b0326f2ed8697312839a12cd5869bc3284353c4277741ab0d87",
+      "bytes": 6486
+    },
+    {
+      "path": "performance/performance-model.json",
+      "sha256": "23c0230d7d6c8b2a8e2d45d84e86fe8520877677bd2bb0d48f9551c569760e17",
+      "bytes": 2495
+    },
+    {
+      "path": "performance/performance-profiles.json",
+      "sha256": "96a4e8285fe2734cb1dfd73e87daa0366b3d4b3ca98869efd34f0697169875c5",
+      "bytes": 17213
+    },
+    {
+      "path": "provenance/field-provenance.json",
+      "sha256": "5ed523baaecdd85dccde250d575ad922fe598cdca08b5cba11041d7e1dfc6668",
+      "bytes": 160627
+    },
+    {
+      "path": "provenance/license-filter-policy.json",
+      "sha256": "cdd28d849e2f6d2f636f3555fdb56ac9facc5807a9801787e2aa8d8d396b08a9",
+      "bytes": 866
+    },
+    {
+      "path": "provenance/license-registry.json",
+      "sha256": "683130ecd6067984b1eca2f2782c0b0c9c939f0f777408a97ed69498f4ff5083",
+      "bytes": 19937
+    },
+    {
+      "path": "provenance/source-registry.json",
+      "sha256": "2fbc28990794aff8e90f7103420979e31e044b372af42b4b157b0e65a6f36ae7",
+      "bytes": 32809
+    },
+    {
+      "path": "runtime-reference/runtime-reference.json",
+      "sha256": "f0963b424325370ee80a884614f1fc22b5d38c3bc50b3a4902f58be0068a7f97",
+      "bytes": 5035
+    },
+    {
+      "path": "SHA256SUMS.txt",
+      "sha256": "144006c050e67c5e2187f36f4fd78350ab7c82a675844dd99882a2e461ca3b4f",
+      "bytes": 3611
+    }
+  ]
+}

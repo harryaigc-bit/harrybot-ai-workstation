@@ -1,0 +1,21 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "types": ["node"]
+  },
+  "include": ["src"],
+  "references": [
+    { "path": "../shared-types" },
+    { "path": "../prompt-domain" },
+    { "path": "../database" },
+    { "path": "../project-core" },
+    { "path": "../asset-core" },
+    { "path": "../character-core" },
+    { "path": "../story-engine" },
+    { "path": "../screenplay-engine" },
+    { "path": "../database-entry-core" },
+    { "path": "../error-codes" }
+  ]
+}

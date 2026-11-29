@@ -1,0 +1,93 @@
+{
+  "packVersion": "PACK-v001",
+  "generatedFrom": [
+    "graduation-gate-v001",
+    "research-v005"
+  ],
+  "description": "Hairuibo Performance Model.",
+  "rule": "Consumers use Hairuibo-normalized knowledge only; external sources live only in provenance/license/evidence.",
+  "phases": [
+    "ONSET",
+    "PEAK",
+    "HOLD",
+    "RECOVERY"
+  ],
+  "origin": "HAIRUIBO_PROPOSED",
+  "notFACSOfficial": true,
+  "evidenceClasses": {
+    "FACT": "published finding restated",
+    "DATASET_SPECIFIC": "one study/dataset; never universal",
+    "DERIVED": "Hairuibo inference from facts",
+    "HAIRUIBO_PROPOSED": "design"
+  },
+  "rules": [
+    {
+      "id": "HO-01",
+      "rule": "Performance phases ONSET / PEAK / HOLD / RECOVERY",
+      "origin": "HAIRUIBO_PROPOSED",
+      "notFACSOfficial": true,
+      "basedOnSources": [
+        "S14"
+      ]
+    },
+    {
+      "id": "HO-02",
+      "rule": "Performance mapping rule: performed/social-display intent -> onsetStyle FAST",
+      "origin": "HAIRUIBO_PROPOSED",
+      "notFACSOfficial": true,
+      "basedOnSources": [
+        "S36",
+        "S37"
+      ]
+    },
+    {
+      "id": "HO-03",
+      "rule": "Onset duration scales monotonically with target intensity (no fixed ms)",
+      "origin": "HAIRUIBO_PROPOSED",
+      "notFACSOfficial": true,
+      "basedOnSources": [
+        "S35"
+      ]
+    },
+    {
+      "id": "HO-04",
+      "rule": "Felt smile riseBehavior SMOOTH; forced smile IRREGULAR allowed",
+      "origin": "HAIRUIBO_PROPOSED",
+      "notFACSOfficial": true,
+      "basedOnSources": [
+        "S38"
+      ]
+    },
+    {
+      "id": "HO-05",
+      "rule": "Deliberate brow flash shorter HOLD",
+      "origin": "HAIRUIBO_PROPOSED",
+      "notFACSOfficial": true,
+      "basedOnSources": [
+        "S37"
+      ]
+    },
+    {
+      "id": "HO-06",
+      "rule": "Masking intent -> blink-rate multiplier > 1",
+      "origin": "HAIRUIBO_PROPOSED",
+      "notFACSOfficial": true,
+      "basedOnSources": [
+        "S40"
+      ]
+    },
+    {
+      "id": "HO-07",
+      "rule": "Intensity-scale non-conversion rule (A-E vs 0-5 vs 0-1)",
+      "origin": "HAIRUIBO_PROPOSED",
+      "notFACSOfficial": true,
+      "basedOnSources": [
+        "S14",
+        "S30",
+        "S48"
+      ]
+    }
+  ],
+  "typicalDuration": "unknown / dataset-specific (no universal per-AU duration exists)",
+  "rawData": "RAW_DATA_NOT_USED (DISFA, BP4D, CK+, FERA, UNBC)"
+}

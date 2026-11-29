@@ -1,0 +1,23 @@
+{
+  "name": "@hairuibo/portfolio-domain",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Portfolio production identities and ID-only binding contracts",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src/",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@hairuibo/error-codes": "workspace:*",
+    "@hairuibo/shared-types": "workspace:*",
+    "@hairuibo/prompt-domain": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3",
+    "vitest": "^3.2.0"
+  }
+}

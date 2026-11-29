@@ -1,0 +1,16 @@
+{
+  "minimax_h3_director_加速版 (lora+sage) .json.txt": "7a8c4ae96dc9783619f60ac6f6274a59ec708ad7223665668fba87e82d60fd16",
+  "video_minimax_h3_r2v.json.txt": "62fb786dceea849fc7c1770dbb5b504fcf691318fae1461042d8c09be7019ad6",
+  "minimax_h3_director_external_groups_i2v.json.txt": "03b9cf7ccf3fb0f5c10acb87ab0d55cb763d126b937680482694fc8c1b278ea5",
+  "minimax_h3_director_加速版.json.txt": "a8d999029f7f312b71ed786cafd5bb72a79e82b0725533e2e5d7faca0a035020",
+  "minimax_h3_director_二采_加速.json.txt": "d578f8cd386765b733e6c0496e9f53baa6799fcb06bd6826c7de404dfb485f75",
+  "minimax_h3_director_external_groups_r2v.json.txt": "3a9a84dc1dc2aebd02c01dc30296a3a0c75b3fdcb82b0940734c7d09c67ec9ee",
+  "minimax_h3_director_r2v.json.txt": "5af73b8e6ae77aec7fce856d077b861358afd0f33dcc4aba79b992a0eee463c2",
+  "minimax_h3_director_二采.json.txt": "5a5e99d5d6fb17443cd3a95335279da4cfcf7445edfcb68558b15b3fe9b0b992",
+  "minimax_h3_director_rv2v.json.txt": "383f80c7bfaff2c1e20eb23d7ce0bc09796fd0e5d3ca214b0454d80b335e9d50",
+  "video_minimax_h3_i2v.json.txt": "5394ff4415bf1a61245b1a10ad9b72356c4840ca4c521f0d37cfe7185e53c76a",
+  "minimax_h3_director_fl2v.json.txt": "84ddcf0c9879ab1effea5b76f85c55f63c2c22003736273ef72206a71f1b4a41",
+  "minimax_h3_director_二采2.json.txt": "85174c3307110f6c4a41f1b7886bd72351802c84c88cdd369a10a746004b6d8b",
+  "video_minimax_h3_t2v.json.txt": "05d8f0b9da13f0630f5941b48036103fd0d68737c65279693f8b87e57c9a6832",
+  "minimax_h3_director_v2v.json.txt": "2ea3e271c667b328157ec7309e523ecb0ea78de7fb65597dadaf9a6a3be71f4b"
+}

@@ -1,0 +1,90 @@
+Hairuibo AI Workstation — M12 ComfyUI Embedded Mirror & Import Bridge
+Claude Code Continuous Development Instruction v1.0
+
+ROLE AND OBJECTIVE
+You are Claude Code, the sole executor of M12. Build the authorized M12 scope on the immutable M11 seal. The product is a Windows Electron/React/TypeScript workstation. M12 must embed the real existing ComfyUI web UI and add exactly one small movable import control. Do not rebuild, imitate, or redesign ComfyUI's own node canvas, workflow tabs, queues, model controls, history, or internal state.
+
+LANGUAGE RULE — MANDATORY
+This instruction, engineering reports, code comments where appropriate, and implementation discussion may be in English. ALL NEW OR CHANGED USER-VISIBLE APPLICATION UI TEXT MUST BE SIMPLIFIED CHINESE (zh-CN). This includes labels, menus, dialogs, warnings, errors, loading states, success messages, tooltips, empty states, accessible names, and native-dialog titles. Established technical product names and file extensions may remain in their original spelling. Never put English placeholder strings into production UI.
+
+IMMUTABLE UPSTREAM BASELINE
+- Work only from m11-final^{} and M11-FINAL-SEALED^{} = a7acea5a5ca25bbdeef2569d6683a4a7fc1aa5f1.
+- M10 upstream seal m10-final^{} = 45f129bb7fbb993a2f934d74db59713ac4910bd2.
+- Fixed Director Core source = 2df804412b0e81545490d063aab87f96df449896; installed TGZ SHA256 = 42ce6533ca372edf6cef488544208e29edab76146388604a9e52dad6a15bbf78.
+- Proposed isolated worktree: D:/hairuibo-worktrees/hairuibo-m12; branch integration/m12, created from the exact M11 seal only after Git PRECHECK. Reuse an existing correct worktree if verified; never blindly overwrite one.
+- Do not move sealed tags, alter existing migrations or M09/M10/M11 fact owners, repack Core, or rewrite completed M11 exports.
+- Start by reading the real repository, M11 final seal report, M11 export package contract, M11 workflow public APIs, M10 generation and asset public APIs, Electron shell and existing settings implementation. Do not assume file paths, package names, IPC methods, or UI routing beyond what is actually present.
+
+DESIGN SOURCE GATE
+The user has accepted the following direction but has reserved final review of the Open Design high-fidelity prototype before formal M12 implementation approval. Locate and read the final user-approved Open Design ComfyUI handoff/source, when supplied; it governs positioning and appearance. The approved written requirements in this instruction govern behavior and scope. If the final Open Design handoff is not available or there is a direct design conflict, complete only read-only architecture PRECHECK/spikes that do not modify official business code, report the missing artifact/conflict, and STOP before production UI implementation. Do not invent a final approved screen or claim visual sign-off.
+
+FROZEN PRODUCT SCOPE
+1. Keep U1 fixed. The U1 ComfyUI entry sits after “工作流” and before “总设置”. For this module only, hide U2. All remaining U1-right workspace is the ComfyUI mirror/operation area (called U3 area for floating-ball bounds). No independent top toolbar, bottom toolbar, extra side panel, or second app navigation.
+2. Display an ACTUAL accessible local or remote ComfyUI website, not a static image, iframe prototype, fake graph, browser mock, or rewritten frontend. Keep native ComfyUI navigation, nodes, tabs, queue, menus, settings, drag/drop and state under ComfyUI's authority. The workstation must not invent its own cloud state/memory store or promise server persistence that ComfyUI has not provided.
+3. Integrate with the existing ComfyUI connection/address configuration in the workstation's settings; do not create a second visible address toolbar or separate connection-management product. Show minimal Chinese connection/error states when the configured instance is missing, unreachable or denies access. User authentication remains with the legitimate endpoint; do not bypass it.
+4. Add exactly ONE workstation-owned circular floating import ball on top of the U3 mirror operation area. Design default is lower right, approximately 48 px in diameter, with safe inset. It may be dragged freely within U3 but must never enter U1, escape the visible area, become inaccessible, or trigger import at drag end. A real click opens a compact menu next to the ball; auto-flip/clamp it to remain in U3. Hover label: “导入工作流包”. The only primary menu entries are “导入工作流 JSON” and “导入完整工作流包”. Clicking outside closes it. The ball and menu must not modify ComfyUI's native web code or install permanent page-level UI.
+5. “导入工作流 JSON” must use the genuine Windows native file picker for .json, validate the selected file, and load a verified compatible UI-format graph into the REAL embedded ComfyUI instance. Ordinary ComfyUI native JSON drag/drop must continue to work. File selection is not proof of successful graph loading.
+6. “导入完整工作流包” must use the genuine native directory picker. M11's sealed output is a DIRECTORY, not a ZIP. Its relevant physical structure includes manifest.json, checksums.json, validation.json, segments.json, dependencies.json, node-mapping.json, workflows/<generationSegmentId>/workflow.json, prompts/<generationSegmentId>/prompt.txt (and optional negative_prompt.txt), parameters, and inputs/images|videos|audio. Verify exact required file membership/sizes/SHA256 and reject path traversal, symlink/junction escapes, missing/modified required bytes, unsafe inputs, duplicate names and unsupported sources. Reuse public M11 contracts/verifier where possible, without duplicating its compiler or creating a second authoritative export format. Do not assert ZIP support. ZIP handling is not in the current authorized M12 scope.
+7. For a complete package, upload the exact necessary media bytes to the selected ComfyUI instance through a verified and permitted mechanism, then map graph input references to the actual remotely staged filenames/subfolders. Preserve Prompt Version content, negative prompt semantics, order, model/parameter provenance, generation-unit identity and asset roles; never substitute placeholders, workstation absolute paths, fake images, or a new Prompt/Planner. Block missing mandatory dependencies and unsupported modes honestly.
+8. When a package has multiple valid generation-unit graphs, attempt to load ALL of them using ComfyUI's OWN native workflow tab/open behavior, preserving source order. Do not create a second tab bar or workstation workflow list. Verify capabilities on the actual target frontend/version first. If dependable multi-open is unsupported, STOP that operation with a clear Chinese compatibility explanation; do not report all tabs opened. An explicit partial-import outcome must identify which graphs loaded and which did not; never fabricate all-success or blank placeholder graphs.
+9. Limit claimed supported format to the M11-audited MiniMax H3 t2v/i2v exact ComfyUI UI-format local export contracts, until a real target-version adapter is verified. M11 did NOT validate live ComfyUI loading/execution. H3 fl2v/r2v/v2v/rv2v, modified/Director/API graphs, Seedance/Kling/Veo and other target platforms must not be silently enabled. UI-format and API-format JSON are NOT interchangeable by assumption. Do not submit generation jobs unless separately authorized.
+10. M12 does NOT implement GPU rental, AutoDL deployment, node editor, new model adapters, unified queue/task center, vendor video generation, cloud billing, automatic video download, portfolio result writeback or stitching. Leave unified task/output/provider orchestration to M13. Do not automatically run an imported graph.
+
+MANDATORY TECHNICAL FEASIBILITY SPIKE
+Before production implementation, audit the installed Electron version and the existing host architecture. Prefer a secure isolated embedded webContents-based solution consistent with the actual app (for example WebContentsView where supported), but DO NOT assume a normal React z-index overlay can render above a native child webContents view. Prove in a real running Electron window that (a) the ComfyUI site renders; (b) a workstation-owned draggable clickable ball and menu can genuinely appear ABOVE that mirror; (c) normal mouse actions, wheel, keyboard, native ComfyUI tabs and JSON drag/drop still reach the page outside the ball; (d) resize and route changes preserve bounds; and (e) the integration is sandboxed and secure. Choose the simplest maintainable proven view/layer solution. If no safe working approach exists, report a hard blocker with minimal alternatives and STOP; never replace the real mirror with a picture or an unsafe iframe just to satisfy a screenshot.
+
+SECURITY CONTRACT
+- Enforce contextIsolation, sandbox and nodeIntegration disabled for untrusted web content. Do not disable webSecurity, bypass TLS validation, expose Node/SQLite/project credentials to remote ComfyUI JS, or mount an unrestricted preload bridge into the remote page.
+- Use the existing Main/Preload/typed IPC and ProjectSession boundaries only for workstation-owned operations. Restrict URL protocols/navigation, new windows, download/import paths, redirects, permissions and origin-specific bridge operations. A remote instance may not arbitrarily request local files or IPC operations.
+- The renderer must never directly access workstation-private paths, DB, secrets or M11 Core internals. Do not log access tokens or private user assets. Authenticate only as configured and explicitly authorized by the user.
+- Validate both source and live target before and after awaits. Cancel or invalidate stale work on project/session switch, ComfyUI target change, window close or user cancellation. Do not publish false success states.
+
+CONTINUOUS IMPLEMENTATION PLAN
+Execute A00–A12 sequentially in one Claude Code task only after the design source gate is satisfied. Each stage: implement the smallest cohesive change, run its focused tests, fix RED to GREEN, record its evidence and commit. Automatically proceed on normal fixable failures. STOP on a genuine authorization gap, missing essential design source, unsolved secure embedding incompatibility, missing required real ComfyUI instance for a mandatory live acceptance gate, or an unsupported native multi-load requirement. Do not skip a gate or relabel NOT_TESTED as PASS.
+A00 — PRECHECK: verify exact sealed ancestry, clean worktree, stage ledger and final UI handoff; inventory real production architecture. Write docs/m12/M12_PRECHECK_REPORT.md only after design gate is met.
+A01 — Public contracts and trust model: define narrow connection/mirror/import DTOs, failure categories and ownership with no duplicate M11/M10 storage or ComfyUI server-state store.
+A02 — REAL EMBED SPIKE: validate native embedded ComfyUI page, secure webContents isolation, z-order/click-through of floating control, navigation restrictions, resize behavior and native UI operation. Attach actual screenshots/logs.
+A03 — Production navigation and view: preserve U1, remove U2 only within ComfyUI route, allocate whole remaining workspace as a real mirror; no toolbar.
+A04 — Existing settings bridge: read current ComfyUI endpoint configuration, enforce safe protocol/origin handling, and implement Chinese missing/connecting/connected/offline/auth states. No second local ComfyUI memory system.
+A05 — Drag ball + compact menu: default lower-right, drag bounds, click-vs-drag threshold, keyboard/accessibility, popup clamping, responsive behavior, no destructive ComfyUI interaction interception.
+A06 — Native JSON import: real file picker, schema/content restrictions, compatibility gate, verified load into a real running frontend, truthful success/failure; preserve native JSON drag/drop.
+A07 — M11 directory import verification: native folder picker, manifest/checksum/source verification, real file reads and safe staging, no ZIP claim and no fake assets.
+A08 — Asset upload/graph adaptation: connect target, verify necessary uploads, exact remote file references, legitimate UI graph load path; preserve immutable M09/M10/M11 facts and H3 mode boundaries.
+A09 — Multiple graph import: audit actual ComfyUI native-tab capability, open ALL valid graphs in original order when supported, otherwise safely block with Chinese diagnostics. Test partial failure truthfully; never add app-owned tabs.
+A10 — Chinese UI/error states: normal/hover/drag/open/loading/verification/upload/load/success/error/partial/reconnect and window sizes 1024x768, 1366x768, 1920x1080. No new controls other than the approved ball/menu and minimal connection/error states.
+A11 — Security/lifecycle/hardening: real cross-origin/session/race tests, malformed files, path traversal, symlinks, credential protection, cancellation, unsupported adapters and restart. Preserve previously sealed project data and settings behavior.
+A12 — Full regression & handoff: run fresh full repository test/typecheck/lint/build, exact fixed Core checks if necessary, actual native Electron smoke and DB/history verification. Produce docs/m12/M12_COMPLETION_REPORT.md, docs/m12/M12_FINAL_REGRESSION_REPORT.md, docs/m12/M12_EMBEDDED_COMFYUI_COMPATIBILITY.md and docs/m12/M12_UI_ACCEPTANCE.md. STOP for user/ChatGPT review, no final release tags and no M13.
+
+REAL ACCEPTANCE / HONEST CLAIMS
+- A real ComfyUI instance with known version, reachability and required authentication/dependencies must be used to certify embedding and graph-load claims. A test server or authored mock is fine for preliminary contract/security tests only, never for LIVE_COMFYUI_LOAD=PASS.
+- Verify at least: real mirror rendered and interacted with; floating ball draggable, bounded and independently clickable; native ComfyUI interactions continue; real JSON selection and successful graph load; one physical M11 t2v directory package loaded; one physical M11 i2v package with actual image bytes and correct remote reference; multiple graphs open as native tabs or are honestly reported unsupported; invalid/missing/tampered file refusal; correct Chinese UI; full close/reopen lifecycle where feasible. Actual generation is NOT required or claimed.
+- If no actual reachable ComfyUI instance or no reliable native UI loading API is available, keep LIVE_COMFYUI_LOAD=NOT_TESTED/BLOCKED and report precisely what is missing. Do not issue a full M12 acceptance claim. No silent fallback to fake pages, app-owned tabs or API-graph conversion.
+- Separate EMBEDDED_COMFYUI_REAL_PAGE, LIVE_COMFYUI_GRAPH_LOAD, PACKAGE_ASSET_UPLOAD, NATIVE_MULTI_TAB_IMPORT and LIVE_VENDOR_GENERATION. The final must state PASS / FAIL / NOT_TESTED / BLOCKED individually. LIVE_VENDOR_GENERATION remains NOT_EXECUTED unless separately authorized and actually run.
+
+FILES, TESTS AND REPORTING
+Use D:/hairuibo-worktrees/hairuibo-m12/.tmp/m12/ for all intermediate logs, screenshots, temp projects, downloaded fixtures and test outputs. Never scatter lint/build/coverage/git diff/error/debug files on C:/Users/MECHREVO/Desktop. Keep release docs in docs/m12/ and builds in approved repository outputs. Avoid deleting or modifying personal desktop files. Include exact commands, exit statuses, raw log paths, screenshot evidence, source commits, version/origin of real ComfyUI, template adapters, failing gates, and known limitations. Do not fabricate hashes or execution evidence.
+
+FINAL FLAGS TO REPORT
+M12_PRECHECK_PASS=
+M12_DESIGN_HANDOFF_VERIFIED=
+M12_REAL_MIRROR_PASS=
+M12_SECURE_EMBED_PASS=
+M12_FLOATING_BALL_DRAG_PASS=
+M12_NATIVE_JSON_IMPORT_PASS=
+M12_M11_PACKAGE_VERIFY_PASS=
+M12_T2V_IMPORT_PASS=
+M12_I2V_IMPORT_PASS=
+M12_NATIVE_MULTI_WORKFLOW_PASS=
+M12_CHINESE_UI_PASS=
+M12_ELECTRON_RUNTIME_PASS=
+M12_FULL_REGRESSION_PASS=
+M12_DB_AND_HISTORY_PRESERVED=
+M11_SEAL_UNCHANGED=
+LIVE_COMFYUI_LOAD=
+LIVE_VENDOR_GENERATION=NOT_EXECUTED
+CRITICAL_BLOCKERS=
+GIT_CLEAN=
+M12_READY_FOR_FINAL_REVIEW=
+
+STOP CONDITIONS
+Do not create M12-FINAL-SEALED or m12-final. Do not start M13. Do not alter the final approved Open Design prototype. Return the implementation/review report and await explicit user approval for final sealing.

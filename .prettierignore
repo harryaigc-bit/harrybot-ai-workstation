@@ -1,0 +1,24 @@
+node_modules
+dist
+out
+build
+release
+coverage
+pnpm-lock.yaml
+*.min.js
+*.min.css
+.git
+.husky
+CHANGELOG.md
+.turbo
+test-results
+# CR-04 B14: byte-exact legacy 1.0.0 package written by the original exporter (SHA-256 pinned in its test)
+packages/database/src/test-fixtures/legacy-map-package-1.0.0.json
+# Byte-identical production driver evidence; protected by SHA256.
+apps/desktop/resources/facs-head/correctives.json
+
+# WorldMap V2 engine deliverables are kept byte-identical to the frozen candidate (ac025a6).
+docs/world-map-v2/
+WORLD_MAP_V2_*.md
+# Sealed FACS knowledge runtime bundle (loader-verified SHA-256; byte-identical to the derived bundle).
+apps/desktop/resources/facs-knowledge/runtime-bundle/

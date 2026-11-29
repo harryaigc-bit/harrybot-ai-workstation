@@ -1,0 +1,25 @@
+{
+  "implementationCommit": "31f16f79f705d4ddafab69d5c6fe7786b2fc33fd",
+  "date": "2026-11-03",
+  "timezone": "Asia/Taipei",
+  "desktopVitest": {
+    "files": 267,
+    "tests": 2799,
+    "passed": true
+  },
+  "ipcVitest": {
+    "files": 8,
+    "tests": 74,
+    "passed": true
+  },
+  "desktopTypecheck": true,
+  "ipcTypecheck": true,
+  "mainBuild": true,
+  "rendererBuild": true,
+  "changedTypeScriptESLint": true,
+  "formatCheck": true,
+  "fullDistributableBuilt": false,
+  "fullDistributableReason": "Shared native ABI switch intentionally avoided; current asset-copy integrity regression passed.",
+  "liveProfileMutated": false,
+  "imageFittingImplemented": false
+}

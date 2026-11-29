@@ -1,0 +1,7 @@
+$ node scripts/native/switch-native-abi.cjs electron
+[native] provisioning better-sqlite3@12.11.1 for Electron 33.4.11 (win32/x64)
+prebuild-install warn install prebuilt binaries enforced with --force!
+prebuild-install warn install prebuilt binaries may be out of date!
+(node:32796) [DEP0176] DeprecationWarning: fs.R_OK is deprecated, use fs.constants.R_OK instead
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[native] done.

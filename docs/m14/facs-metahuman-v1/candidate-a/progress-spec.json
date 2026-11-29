@@ -1,0 +1,27 @@
+{
+  "title": "MetaHuman candidate A - progress (Creator viewport, unrigged, 1k preview textures) vs reference",
+  "cellWidth": 560,
+  "rows": [
+    {
+      "cells": [
+        {
+          "label": "Reference photo (target)",
+          "path": "..\\..\\facs-photo-reference\\asian-neutral-reference-v1.png",
+          "crop": [236, 40, 840, 1000]
+        },
+        {
+          "label": "Candidate A, Creator viewport",
+          "path": "progress-neutral-creator-viewport.jpg",
+          "crop": [0, 120, 1033, 1000]
+        },
+        {
+          "label": "Current CF01 v5 (in-app)",
+          "path": "..\\..\\facs-portrait-v5\\runtime-neutral-front-close.png",
+          "crop": [760, 131, 1308, 1255]
+        }
+      ],
+      "label": "Neutral front"
+    }
+  ],
+  "cellHeight": 600
+}

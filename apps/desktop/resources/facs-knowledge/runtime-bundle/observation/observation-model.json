@@ -1,0 +1,103 @@
+{
+  "packVersion": "PACK-v001",
+  "generatedFrom": [
+    "graduation-gate-v001",
+    "research-v005"
+  ],
+  "description": "Hairuibo-owned observation model.",
+  "rule": "Consumers use Hairuibo-normalized knowledge only; external sources live only in provenance/license/evidence.",
+  "origin": "HAIRUIBO_PROPOSED",
+  "notFACSOfficial": true,
+  "separation": "CanonicalDefinition (code identity, laterality=null) is permanently separate from ObservationInstance.",
+  "fields": {
+    "auCode": {
+      "meaning": "reference to layer-01 code",
+      "evidenceState": "HAIRUIBO_PROPOSED",
+      "provenanceRefs": []
+    },
+    "presence": {
+      "meaning": "boolean",
+      "evidenceState": "VERIFIED_PUBLIC",
+      "provenanceRefs": [
+        "S14"
+      ]
+    },
+    "intensity": {
+      "meaning": "A|B|C|D|E ordinal (trace, slight, marked/pronounced, severe/extreme, maximum)",
+      "evidenceState": "VERIFIED_PUBLIC",
+      "provenanceRefs": [
+        "S14"
+      ]
+    },
+    "laterality": {
+      "meaning": "L|R|bilateral|asymmetric (FACS notation for L/R/U prefixes still PARTIAL)",
+      "evidenceState": "PARTIAL",
+      "provenanceRefs": [
+        "S01",
+        "S14"
+      ]
+    },
+    "visibility": {
+      "meaning": "reference to visibility codes 70-74 as metadata",
+      "evidenceState": "PARTIAL",
+      "provenanceRefs": [
+        "S01",
+        "S14",
+        "S19"
+      ]
+    },
+    "onset/offset/peak time": {
+      "meaning": "timestamps",
+      "evidenceState": "CROSS_CHECKED",
+      "provenanceRefs": [
+        "S14"
+      ]
+    },
+    "confidence": {
+      "meaning": "coder or model confidence; semantics depend on provider (see layer 07)",
+      "evidenceState": "HAIRUIBO_PROPOSED",
+      "provenanceRefs": []
+    },
+    "coderId / modelId": {
+      "meaning": "string",
+      "evidenceState": "HAIRUIBO_PROPOSED",
+      "provenanceRefs": []
+    },
+    "facsVersion": {
+      "meaning": "must be recorded because 41/42/44 and M notation changed",
+      "evidenceState": "VERIFIED_PUBLIC",
+      "provenanceRefs": [
+        "S14"
+      ]
+    }
+  },
+  "ObservationInstance": {
+    "required": [
+      "auCode",
+      "presence",
+      "facsVersion"
+    ],
+    "properties": {
+      "auCode": "ref to FACS code",
+      "presence": "boolean",
+      "intensity": "A|B|C|D|E|null (FACS ordinal)",
+      "laterality": "L|R|bilateral|asymmetric|null",
+      "visibility": "visible|occluded|unscorable (+ optional FACS visibility code ref)",
+      "confidence": "0..1 provider-specific; semantics recorded",
+      "tStart": "seconds",
+      "tPeak": "seconds|null",
+      "tEnd": "seconds|null",
+      "source": "human|model:<provider>",
+      "facsVersion": "2002|1978"
+    }
+  },
+  "intensityRules": {
+    "AU45": "no intensity (2002)",
+    "HEAD_POSITION": "level A treated as Unscorable",
+    "default": "A-E"
+  },
+  "forbidden": [
+    "vendor thresholds (e.g. FaceReader 0-1 cutoffs) as Hairuibo FACS rules",
+    "writing observed side into canonical laterality"
+  ]
+}

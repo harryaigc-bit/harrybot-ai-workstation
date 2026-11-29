@@ -1,0 +1,185 @@
+{
+  "packVersion": "PACK-v001",
+  "generatedFrom": [
+    "graduation-gate-v001",
+    "research-v005"
+  ],
+  "description": "Public capability facts of external runtimes. No proprietary implementation.",
+  "rule": "Consumers use Hairuibo-normalized knowledge only; external sources live only in provenance/license/evidence.",
+  "providers": [
+    {
+      "provider": "OpenFace (Baltrusaitis)",
+      "component": "software",
+      "model": "OpenFace 2.x AU models",
+      "supportedAUs": [
+        "AU1",
+        "AU2",
+        "AU4",
+        "AU5",
+        "AU6",
+        "AU7",
+        "AU9",
+        "AU10",
+        "AU12",
+        "AU14",
+        "AU15",
+        "AU17",
+        "AU20",
+        "AU23",
+        "AU25",
+        "AU26",
+        "AU28",
+        "AU45"
+      ],
+      "presence": true,
+      "intensity": "17 AUs; AU28 presence only (no AU28_r)",
+      "laterality": false,
+      "headPose": true,
+      "gaze": true,
+      "licenseClass": "OpenFace Software License - Academic or Non-Profit Noncommercial Research Use Only",
+      "productionEligible": false,
+      "notes": "0-5 is an implementation convention, not FACS A-E",
+      "provenanceRefs": [
+        "S10",
+        "S46",
+        "S47"
+      ]
+    },
+    {
+      "provider": "Py-Feat (cosanlab)",
+      "component": "weights/model",
+      "model": "xgb (default) / svm AU models",
+      "supportedAUs": [
+        "AU1",
+        "AU2",
+        "AU4",
+        "AU5",
+        "AU6",
+        "AU7",
+        "AU9",
+        "AU10",
+        "AU11",
+        "AU12",
+        "AU14",
+        "AU15",
+        "AU17",
+        "AU20",
+        "AU23",
+        "AU24",
+        "AU25",
+        "AU26",
+        "AU28",
+        "AU43"
+      ],
+      "presence": true,
+      "intensity": "probability-like (xgb) or binary (svm); not FACS intensity",
+      "laterality": false,
+      "headPose": true,
+      "gaze": true,
+      "licenseClass": "code MIT; img2pose CC BY-NC 4.0; ArcFace weights non-commercial; Detectorv2 non-commercial",
+      "productionEligible": false,
+      "notes": "trained on BP4D, DISFA, CK+, UNBC-McMaster, Aff-Wild2 (all research-licensed)",
+      "provenanceRefs": [
+        "S25",
+        "S28"
+      ]
+    },
+    {
+      "provider": "Py-Feat (cosanlab)",
+      "component": "weights/model",
+      "model": "blendshape_to_au (PLS)",
+      "supportedAUs": "20 AUs (list assumed = Py-Feat set; not confirmed)",
+      "presence": false,
+      "intensity": "continuous clipped [0,1]",
+      "laterality": false,
+      "headPose": false,
+      "gaze": false,
+      "licenseClass": "UNKNOWN_LICENSE (weights on HF; trained on CelebV-HQ)",
+      "productionEligible": false,
+      "notes": "maps 52 MediaPipe/ARKit blendshapes -> AU; MODEL_SPECIFIC",
+      "provenanceRefs": [
+        "S27"
+      ]
+    },
+    {
+      "provider": "Noldus",
+      "component": "software",
+      "model": "FaceReader Action Unit Module",
+      "supportedAUs": [
+        "AU1",
+        "AU2",
+        "AU4",
+        "AU5",
+        "AU6",
+        "AU7",
+        "AU9",
+        "AU10",
+        "AU12",
+        "AU14",
+        "AU15",
+        "AU17",
+        "AU18",
+        "AU20",
+        "AU23",
+        "AU24",
+        "AU25",
+        "AU26",
+        "AU27",
+        "AU43"
+      ],
+      "presence": true,
+      "intensity": "YES: A-E labels; continuous 0-1 with vendor thresholds (A>=0.100, B>=0.217, C>=0.334, D>=0.622, E>=0.910)",
+      "laterality": [
+        "AU1",
+        "AU2",
+        "AU5",
+        "AU6",
+        "AU7",
+        "AU12",
+        "AU14",
+        "AU15",
+        "AU20",
+        "AU43"
+      ],
+      "headPose": true,
+      "gaze": "9 global directions + angles",
+      "licenseClass": "commercial proprietary product",
+      "productionEligible": false,
+      "notes": "Baby FaceReader replaces AU4 with AU3+4 (Baby FACS). Vendor names use 1978/secondary forms (Lip Pressor, Eyes Closed).",
+      "provenanceRefs": [
+        "S34",
+        "S48"
+      ]
+    },
+    {
+      "provider": "Py-Feat (cosanlab)",
+      "component": "weights/model",
+      "model": "Detectorv2 (face_multitask_v2, ConvNeXt V2-Tiny)",
+      "supportedAUs": "20 AUs (list not confirmed separately)",
+      "presence": true,
+      "intensity": null,
+      "laterality": false,
+      "headPose": true,
+      "gaze": true,
+      "licenseClass": "non-commercial research",
+      "productionEligible": false,
+      "notes": "also outputs 478-pt MediaPipe mesh, emotion, valence/arousal",
+      "provenanceRefs": [
+        "S25"
+      ]
+    },
+    {
+      "provider": "Py-Feat (cosanlab)",
+      "component": "core code",
+      "model": null,
+      "supportedAUs": null,
+      "licenseClass": "MIT",
+      "productionEligible": "allow_with_attribution",
+      "notes": "code only; every weight/model judged separately",
+      "provenanceRefs": [
+        "S25",
+        "S28"
+      ]
+    }
+  ]
+}

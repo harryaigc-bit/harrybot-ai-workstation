@@ -1,0 +1,1149 @@
+/*
+ * Integrated FACS editor — the layout of the frozen Open Design `workstation.html` FACS Authoring screen
+ * (#edit): a 52 px top bar, the AU selector (left), the 3D stage (centre), the Active AU / information panel
+ * (right) and the phase editor (bottom), all inside the existing U3. Only the workstation design tokens are used;
+ * every rule is scoped to `.fa-workspace` so the shell's own classes (.panel, .tabs, .pager …) are not touched.
+ */
+
+.facs-editor {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  color: var(--fg);
+  font-family: var(--font-body);
+}
+
+.fa-workspace {
+  --wl: 252px;
+  --wr: 316px;
+  --wph: 172px;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: 52px minmax(0, 1fr) var(--wph);
+  grid-template-columns: var(--wl) minmax(0, 1fr) var(--wr);
+  background: var(--surface);
+  color: var(--fg);
+}
+
+/* the design's bare-button reset (the shell gives plain buttons a frame) */
+:where(.fa-workspace) button:not(.btn),
+:where(.facs-open-menu) button {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  padding: 0;
+  cursor: pointer;
+  outline-offset: 2px;
+}
+:where(.fa-workspace) button:disabled {
+  cursor: default;
+}
+
+/* ── top bar ── */
+.fa-workspace .etop {
+  grid-column: 1 / -1;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border-soft);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  min-width: 0;
+}
+.fa-workspace .etop .back {
+  height: 32px;
+  padding: 0 12px 0 8px;
+  border-radius: var(--radius-pill);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent-active);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.fa-workspace .etop .back:hover {
+  background: var(--border-soft);
+}
+.fa-workspace .etop .sep {
+  width: 1px;
+  height: 20px;
+  background: var(--border);
+}
+.fa-workspace .etop .chain {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  min-width: 0;
+  white-space: nowrap;
+}
+.fa-workspace .etop .chain b {
+  color: var(--fg);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 180px;
+}
+.fa-workspace .etop .nm {
+  width: 220px;
+  height: 32px;
+  font-weight: 600;
+  font-size: 15px;
+  border-color: transparent;
+  background: var(--surface);
+}
+.fa-workspace .etop .tag {
+  font: 600 10.5px var(--font-mono);
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.fa-workspace .etop .badge {
+  white-space: nowrap;
+}
+.fa-workspace .etop .grow {
+  flex: 1;
+}
+.fa-workspace .dirty {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.fa-workspace .dirty i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--meta);
+}
+.fa-workspace .dirty.tone-pending i,
+.fa-workspace .dirty.tone-error i {
+  background: var(--warn);
+}
+.fa-workspace .dirty.tone-ok i {
+  background: var(--success);
+}
+
+/* ── panels ── */
+.fa-workspace .panel {
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.fa-workspace .pl {
+  border-right: 1px solid var(--border-soft);
+}
+.fa-workspace .pr {
+  border-left: 1px solid var(--border-soft);
+}
+.fa-workspace .ph {
+  flex: none;
+  padding: 12px 14px 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fa-workspace .ph h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.fa-workspace .pl > :not(.lzone, .lzone-fill) {
+  flex: none;
+}
+.fa-workspace .regs {
+  flex: none;
+  display: flex;
+  gap: 4px;
+  padding: 0 14px 8px;
+  flex-wrap: wrap;
+}
+.fa-workspace .regs button {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--fg-2);
+  background: var(--surface);
+  transition:
+    background var(--motion-fast) var(--ease-standard),
+    transform var(--motion-lift) var(--ease-lift),
+    box-shadow var(--motion-fast) var(--ease-standard);
+}
+.fa-workspace .regs button:hover {
+  background: var(--border-soft);
+  transform: translateY(var(--lift-y-chip));
+  box-shadow: var(--elev-lift-sm);
+}
+.fa-workspace .regs button:active {
+  transform: translateY(0) scale(0.97);
+  box-shadow: none;
+}
+.fa-workspace .regs button[aria-pressed='true'] {
+  background: var(--fg);
+  color: var(--bg);
+}
+.fa-workspace .pickq {
+  padding: 0 14px 8px;
+}
+.fa-workspace .pickq .input {
+  height: 30px;
+  font-size: 12.5px;
+  width: 100%;
+}
+.fa-workspace .pickq.manual {
+  display: flex;
+  gap: 6px;
+}
+.fa-workspace .lzone {
+  flex: 1 1 0;
+  min-height: 0;
+  margin: 0 8px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.fa-workspace .lzone-fill {
+  flex: 1 1 0;
+}
+.fa-workspace .aurow {
+  width: 100%;
+  min-height: 30px;
+  height: 30px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  text-align: left;
+}
+.fa-workspace .aurow:hover:not(:disabled) {
+  background: var(--surface);
+}
+.fa-workspace .aurow .code {
+  width: 40px;
+  font: 600 12px var(--font-mono);
+}
+.fa-workspace .aurow .nmx {
+  flex: 1;
+  font-size: 12.5px;
+  color: var(--fg-2);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fa-workspace .aurow .tg {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  color: var(--accent-on);
+  flex: none;
+}
+.fa-workspace .aurow.on .tg {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.fa-workspace .aurow.on .code {
+  color: var(--accent-active);
+}
+.fa-workspace .lempty {
+  padding: 10px 12px;
+  color: var(--meta);
+  font-size: 12px;
+}
+.fa-workspace .msg-error {
+  margin: 0 14px 4px;
+  color: var(--danger);
+  font-size: 12px;
+}
+.fa-workspace .achips {
+  height: 100px;
+  margin: 6px 14px 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 22px;
+  gap: 4px 6px;
+  align-content: start;
+}
+.fa-workspace .achip {
+  display: flex;
+  align-items: center;
+  height: 22px;
+  min-width: 0;
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1px var(--border-soft);
+}
+.fa-workspace .achip.sel {
+  background: var(--border-soft);
+}
+.fa-workspace .achip.muted {
+  opacity: 0.55;
+}
+.fa-workspace .achip .lb {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  padding: 0 2px 0 9px;
+  border-radius: 6px 0 0 6px;
+  text-align: left;
+  font: 600 12px var(--font-mono);
+  color: inherit;
+}
+.fa-workspace .achip .rm {
+  width: 20px;
+  height: 22px;
+  margin-right: 2px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+.fa-workspace .achip .rm:hover:not(:disabled) {
+  background: var(--border);
+  color: var(--fg);
+}
+.fa-workspace .pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 30px;
+  font: 600 11.5px var(--font-mono);
+  color: var(--muted);
+}
+.fa-workspace .pager button {
+  width: 30px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--fg-2);
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  line-height: 1;
+}
+.fa-workspace .pager.mini {
+  height: 22px;
+  gap: 8px;
+}
+.fa-workspace .pager.mini button {
+  width: 26px;
+  height: 18px;
+  font-size: 12px;
+}
+.fa-workspace .pager button:hover:not(:disabled) {
+  background: var(--border-soft);
+}
+.fa-workspace .pager button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ── stage (the real CF01 head) ── */
+.fa-workspace .stage-cell {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+}
+.fa-workspace .stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  --sb: oklch(0.2 0.005 260);
+  --sf: oklch(0.97 0 0);
+  background: var(--sb);
+  color: var(--sf);
+  --sl: color-mix(in oklab, var(--sf), transparent 86%);
+  --sm: color-mix(in oklab, var(--sf), transparent 48%);
+}
+.fa-workspace .stage .floor {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--sl) 1px, transparent 1px),
+    linear-gradient(90deg, var(--sl) 1px, transparent 1px);
+  background-size: 40px 40px;
+  background-position: center;
+}
+.fa-workspace .stage .floor::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 55%, transparent 0%, var(--sb) 72%);
+}
+.fa-workspace .stage-head {
+  position: absolute;
+  inset: 0;
+}
+.fa-workspace .stage-head .head-preview {
+  position: absolute;
+  inset: 0;
+}
+.fa-workspace .stage-head .head-preview-viewport {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: transparent;
+}
+.fa-workspace .stage-head .head-preview-toolbar {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  margin: 0;
+  color: var(--sm);
+}
+.fa-workspace .stage-head .head-preview-hint {
+  color: var(--sm);
+}
+.fa-workspace .stage-head .head-preview-toolbar .nav-button {
+  background: oklch(0.255 0.005 260);
+  border: 1px solid oklch(0.33 0.005 260);
+  color: var(--sf);
+  border-radius: var(--radius-pill);
+  padding: 3px 12px;
+  width: auto;
+}
+.fa-workspace .stage-head .head-preview-status {
+  inset: 50% 0 auto 0;
+  text-align: center;
+  background: transparent;
+  color: var(--sf);
+  transform: translateY(-50%);
+}
+.fa-workspace .st-tl {
+  position: absolute;
+  left: 16px;
+  top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+.fa-workspace .st-tl .t {
+  font:
+    600 17px var(--font-display),
+    'Microsoft YaHei UI';
+}
+.fa-workspace .st-tl .r {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.fa-workspace .pill-d {
+  height: 22px;
+  padding: 0 9px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--sf), transparent 86%);
+  font: 600 10.5px var(--font-mono);
+  letter-spacing: 0.05em;
+  display: inline-flex;
+  align-items: center;
+}
+.fa-workspace .pill-d.ac {
+  background: var(--accent);
+  color: var(--accent-on);
+}
+.fa-workspace .st-tr {
+  white-space: nowrap;
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--sm);
+}
+.fa-workspace .st-br {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  width: 232px;
+  border-radius: var(--radius-md);
+  background: oklch(0.255 0.005 260);
+  border: 1px solid oklch(0.33 0.005 260);
+  padding: 10px 12px 8px;
+  display: flex;
+  flex-direction: column;
+}
+.fa-workspace .st-br h5 {
+  font: 600 10.5px var(--font-mono);
+  letter-spacing: 0.08em;
+  color: var(--sm);
+  margin: 0 0 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fa-workspace .st-br-toggle {
+  font: 500 10.5px var(--font-mono);
+  color: var(--sm);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.fa-workspace .st-br-toggle:hover {
+  color: var(--sf);
+}
+/* Collapsed readout: one line, no taller than 32 px. */
+.fa-workspace .st-br.st-br-pill {
+  width: auto;
+  height: 28px;
+  padding: 0 12px;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  border-radius: 14px;
+  font: 500 10.5px var(--font-mono);
+  color: var(--sf);
+  cursor: pointer;
+}
+.fa-workspace .bmore {
+  font: 500 10.5px var(--font-mono);
+  color: var(--sm);
+  padding: 4px 0 0;
+}
+.fa-workspace .bind {
+  display: grid;
+  grid-template-columns: 1fr 34px;
+  gap: 2px 8px;
+  padding: 4px 0;
+  align-items: center;
+}
+.fa-workspace .bind code {
+  font: 500 10.5px var(--font-mono);
+  color: var(--sf);
+}
+.fa-workspace .bind .v {
+  font: 600 11px var(--font-mono);
+  text-align: right;
+}
+.fa-workspace .bind .b {
+  grid-column: 1 / -1;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--sl);
+  position: relative;
+}
+.fa-workspace .bind .b i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 2px;
+  background: var(--sf);
+}
+.fa-workspace .st-note {
+  position: absolute;
+  left: 16px;
+  bottom: 56px;
+  margin: 0;
+  max-width: 260px;
+  color: var(--sm);
+}
+.fa-workspace .stage-note {
+  font-size: 12px;
+}
+.fa-workspace .st-msg {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  transform: translateX(-50%);
+  max-width: min(520px, 70%);
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow: var(--elev-ring);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+  z-index: 3;
+}
+.fa-workspace .st-msg .error {
+  color: var(--danger);
+}
+.fa-workspace .st-msg .error p,
+.fa-workspace .st-msg .error ul {
+  margin: 0;
+}
+.fa-workspace .st-msg .error ul {
+  padding-left: 16px;
+}
+.fa-workspace .st-msg .fa-ok {
+  color: var(--success);
+}
+
+/* ── right panel ── */
+.fa-workspace .tabs {
+  flex: none;
+  display: flex;
+  gap: 2px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--border-soft);
+}
+.fa-workspace .tabs button {
+  height: 34px;
+  padding: 0 10px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.fa-workspace .tabs button:hover {
+  color: var(--fg);
+}
+.fa-workspace .tabs button[aria-selected='true'] {
+  color: var(--fg);
+  border-bottom-color: var(--accent);
+}
+.fa-workspace .tabs .mono {
+  color: var(--meta);
+  font-family: var(--font-mono);
+}
+.fa-workspace .pscroll {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 8px 4px;
+}
+.fa-workspace .rnone {
+  padding: 18px 14px;
+  color: var(--meta);
+  font-size: 12.5px;
+  text-align: center;
+}
+.fa-workspace .acclist-wrap {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+.fa-workspace .acclist {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.fa-workspace .acc {
+  flex: none;
+  border-radius: var(--radius-md);
+  box-shadow: var(--elev-ring);
+  margin-bottom: 8px;
+  background: var(--bg);
+}
+.fa-workspace .acc.open {
+  box-shadow: 0 0 0 1.5px var(--accent);
+}
+.fa-workspace .acc.muted .hd {
+  opacity: 0.6;
+}
+.fa-workspace .acc > .hd {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 44px 1fr auto 16px;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  text-align: left;
+  border-radius: var(--radius-md);
+}
+.fa-workspace .acc.open > .hd {
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+.fa-workspace .acc > .hd:hover {
+  background: var(--surface);
+}
+.fa-workspace .acc .code {
+  font: 600 12.5px var(--font-mono);
+}
+.fa-workspace .acc .nm {
+  color: var(--fg-2);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.fa-workspace .acc .val {
+  font: 600 12px var(--font-mono);
+}
+.fa-workspace .acc .ch {
+  color: var(--meta);
+  transition: transform var(--motion-base) var(--ease-standard);
+}
+.fa-workspace .acc.open .ch {
+  transform: rotate(90deg);
+}
+.fa-workspace .acc .body {
+  padding: 8px 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--border-soft);
+}
+.fa-workspace .phase-hint {
+  margin: 0;
+  font-size: 11.5px;
+}
+.fa-workspace .xr1 {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 58px;
+  gap: 10px;
+  align-items: center;
+}
+.fa-workspace .xr1.side {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.fa-workspace .xr1 .xl1 {
+  font: 500 12px var(--font-body);
+  color: var(--muted);
+}
+.fa-workspace .xr1 .input {
+  height: 28px;
+  text-align: right;
+  font-family: var(--font-mono);
+  padding: 0 8px;
+}
+.fa-workspace .xr2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fa-workspace .fa-inline {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 12px;
+}
+.fa-workspace .tlink {
+  color: var(--accent-active);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.fa-workspace .tlink:hover {
+  text-decoration: underline;
+}
+.fa-workspace .tlink.dg {
+  color: var(--danger);
+}
+.fa-workspace input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 22px;
+  background: transparent;
+  cursor: pointer;
+}
+.fa-workspace input[type='range']::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--accent) var(--p, 0%), var(--border) var(--p, 0%));
+}
+.fa-workspace input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: var(--bg);
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 2px 5px rgba(0, 0, 0, 0.22);
+}
+.fa-workspace input[type='range']:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.fa-workspace .info {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.fa-workspace .info .regs {
+  padding: 2px 6px 8px;
+}
+.fa-workspace .fgrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 2px 6px 10px;
+}
+.fa-workspace .fgrid .full {
+  grid-column: 1 / -1;
+}
+.fa-workspace .fgrid .lbl {
+  display: block;
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+.fa-workspace .fgrid .input,
+.fa-workspace .fgrid .select,
+.fa-workspace .fgrid .textarea {
+  width: 100%;
+}
+.fa-workspace .fa-identity {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0;
+}
+.fa-workspace .reserved {
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+  padding: 6px 8px;
+  opacity: 0.6;
+  display: grid;
+  gap: 6px;
+}
+.fa-workspace .fa-reference {
+  padding: 8px 10px;
+  font-size: 12.5px;
+}
+.fa-workspace .fa-reference h3 {
+  font-size: 14px;
+  margin: 0 0 6px;
+}
+.fa-workspace .fa-reference p {
+  margin: 0 0 6px;
+}
+.fa-workspace .fa-muted {
+  color: var(--muted);
+}
+
+/* ── phase editor (bottom) ── */
+.fa-workspace .phase {
+  grid-column: 1 / -1;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 10px 16px 12px;
+  gap: 8px;
+  min-height: 0;
+}
+.fa-workspace .phase .hd {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.fa-workspace .phase .hd h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.fa-workspace .seg {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+}
+.fa-workspace .seg button {
+  height: 24px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fg-2);
+}
+.fa-workspace .seg button[aria-pressed='true'] {
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow: var(--elev-ring);
+}
+.fa-workspace .tl {
+  flex: 1;
+  display: flex;
+  gap: 3px;
+  height: 8px;
+}
+.fa-workspace .tl i {
+  display: block;
+  border-radius: 4px;
+  background: var(--border);
+  transition:
+    flex-grow var(--motion-base),
+    background var(--motion-fast);
+}
+.fa-workspace .tl i.cur {
+  background: var(--accent);
+}
+.fa-workspace .tl i.off {
+  opacity: 0.4;
+}
+.fa-workspace .phase .tot {
+  font: 600 12px var(--font-mono);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.fa-workspace .phase .note {
+  width: 180px;
+  height: 26px;
+  font-size: 12px;
+}
+.fa-workspace .pcards {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.fa-workspace .pc {
+  min-height: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  box-shadow: inset 0 0 0 1.5px transparent;
+  cursor: pointer;
+  transition:
+    background var(--motion-fast) var(--ease-standard),
+    transform var(--motion-lift) var(--ease-lift),
+    box-shadow var(--motion-fast) var(--ease-standard);
+}
+.fa-workspace .pc:hover:not(.off) {
+  background: var(--border-soft);
+  transform: translateY(var(--lift-y-chip));
+  box-shadow: inset 0 0 0 1.5px transparent, var(--elev-lift-sm);
+}
+.fa-workspace .pc.cur {
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.fa-workspace .pc.cur:hover:not(.off) {
+  box-shadow: inset 0 0 0 1.5px var(--accent), var(--elev-lift-sm);
+}
+.fa-workspace .pc:active:not(.off) {
+  transform: translateY(0);
+}
+.fa-workspace .pc.off {
+  cursor: default;
+  opacity: 0.55;
+}
+.fa-workspace .pc .t {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.fa-workspace .pc .t b {
+  font: 700 11.5px var(--font-mono);
+  letter-spacing: 0.07em;
+}
+.fa-workspace .pc .t span {
+  color: var(--muted);
+  font-size: 12px;
+  flex: 1;
+}
+.fa-workspace .pc .ms {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font: 500 11px var(--font-mono);
+  color: var(--muted);
+}
+.fa-workspace .pc .ms input {
+  width: 58px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  text-align: right;
+  padding: 0 6px;
+  font: 600 12px var(--font-mono);
+  color: var(--fg);
+}
+.fa-workspace .pbars {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  border-bottom: 1px solid var(--border);
+}
+.fa-workspace .pbars .col {
+  flex: 1;
+  max-width: 26px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.fa-workspace .pbars .col i {
+  width: 100%;
+  border-radius: 3px 3px 0 0;
+  background: var(--fg-2);
+  min-height: 2px;
+}
+.fa-workspace .pc.cur .pbars .col i {
+  background: var(--accent);
+}
+.fa-workspace .pbars .none {
+  color: var(--meta);
+  font-size: 11.5px;
+  align-self: center;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fa-workspace .pcodes {
+  display: flex;
+  gap: 5px;
+  flex: none;
+  height: 16px;
+  align-items: center;
+}
+.fa-workspace .pcodes span {
+  flex: 1;
+  max-width: 26px;
+  text-align: center;
+  font: 500 9.5px var(--font-mono);
+  color: var(--muted);
+}
+.fa-workspace .pcodes .tlink {
+  margin-left: auto;
+  font-size: 11.5px;
+}
+
+/* the editor's own message states */
+.fa-workspace .loading,
+.fa-workspace .error {
+  font-size: 13px;
+}
+
+/* ── loading / load-error states (before the editor exists) ── */
+.facs-editor .fa-loadstate {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+/* ── dialogs of the workspace (reset confirmation) ── */
+.fa-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+}
+.fa-dialog {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px 20px;
+  min-width: 280px;
+}
+.fa-dialog .fa-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.fa-dialog .nav-button {
+  display: inline-block;
+  width: auto;
+  padding: 4px 10px;
+  text-align: center;
+  font-size: 13px;
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+  color: var(--fg-2);
+}
+.fa-dialog .fa-primary {
+  border-color: var(--accent);
+  background-color: color-mix(in oklab, var(--accent), transparent 85%);
+}
+
+@media (max-width: 1180px) {
+  .fa-workspace {
+    --wl: 220px;
+    --wr: 280px;
+  }
+}
+
+/* ── the host's open / new controls in the top bar ── */
+.facs-open {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.facs-open-menu {
+  position: absolute;
+  left: 0;
+  top: 34px;
+  z-index: 20;
+  min-width: 260px;
+  max-height: 360px;
+  overflow: auto;
+  padding: 6px;
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  box-shadow:
+    var(--elev-ring),
+    0 12px 32px rgba(0, 0, 0, 0.18);
+  display: flex;
+  flex-direction: column;
+}
+.facs-open-menu button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  text-align: left;
+  font-size: 12.5px;
+}
+.facs-open-menu button:hover {
+  background: var(--surface);
+}
+.facs-open-menu small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.facs-open-label {
+  padding: 6px 10px 2px;
+  font-size: 11px;
+  color: var(--meta);
+}
+.facs-open-empty {
+  padding: 4px 10px 6px;
+  font-size: 12px;
+  color: var(--meta);
+}

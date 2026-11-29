@@ -1,0 +1,17 @@
+[
+  {
+    "path": "D:/hairuibo-3d-assets/facs-head/metahuman-multiview/20261105-r4/MH_Multiview_Hair_mask005.glb",
+    "bytes": 41258892,
+    "sha256": "d3b63311a6d05b06c582c630cb56f5ccf6d260e9494ce1033d6cc64c16976379"
+  },
+  {
+    "path": "D:/hairuibo-3d-assets/facs-head/metahuman-multiview/20261105-r4/MH_Multiview_Hair.blend",
+    "bytes": 34880434,
+    "sha256": "0685ab83f682e445ed2531f783912d15f29a13eaf8ef87267c9ec2abe05d37d9"
+  },
+  {
+    "path": "D:/hairuibo-3d-assets/facs-head/metahuman-multiview/20261105-r4/registered-v2/MH_Multiview_Registered.blend",
+    "bytes": 34883184,
+    "sha256": "f4c658a57ca4ebb3e4b9d3538435b7e732fb7400b7f80011e457ccd3fc20da15"
+  }
+]

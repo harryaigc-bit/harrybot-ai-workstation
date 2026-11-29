@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "types": ["node", "better-sqlite3"]
+  },
+  "include": ["src"],
+  "references": [
+    { "path": "../error-codes" },
+    { "path": "../logger" },
+    { "path": "../shared-types" },
+    { "path": "../world-map-core" }
+  ]
+}

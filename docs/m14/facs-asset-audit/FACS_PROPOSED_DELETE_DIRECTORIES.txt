@@ -1,0 +1,1254 @@
+# Directories that become EMPTY once the SAFE_TO_DELETE files are removed (every descendant file is in the manifest).
+# Remove deepest-first with a NON-recursive remove (rmdir). Never recursive-delete; never follow the junction listed at the end.
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\pywin32-312.dist-info\licenses\com\win32comext\mapi\src\MAPIStubLibrary
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-architecture\scripts\templates\Runtime\Async
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-architecture\scripts\templates\Runtime\Composition
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-architecture\scripts\templates\Runtime\Events
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-architecture\scripts\templates\Runtime\Health
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-architecture\scripts\templates\Runtime\Input
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-architecture\scripts\templates\Runtime\Items
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-architecture\scripts\templates\Runtime\Save
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-architecture\scripts\templates\Runtime\Services
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-architecture\scripts\templates\Runtime\Sets
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-architecture\scripts\templates\Tests\EditMode
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-architecture\scripts\templates\Tests\PlayMode
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-pipeline-automation\scripts\AgentKit\Pipeline\Tests
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-pipeline-automation\scripts\templates\PipelineAsmdef\Editor
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-pipeline-automation\scripts\templates\PipelineAsmdef\Tests
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-web\scripts\WebRuntime\Optional\Addressables
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-web\scripts\WebRuntime\Plugins\WebGL
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-web\scripts\WebRuntime\WebGLTemplates\AgentWeb
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\pywin32-312.dist-info\licenses\com\win32comext\mapi\src
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\axscript\demos\client\asp\interrupt
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-2d\scripts\AgentKit\TwoD
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-2d\scripts\Runtime\TwoD
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-2d\scripts\Runtime\TwoDCinemachine
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-animation\scripts\AgentKit\Animation
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-architecture\scripts\AgentKit\Architecture
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-architecture\scripts\templates\Core
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-architecture\scripts\templates\Editor
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-architecture\scripts\templates\Runtime
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-architecture\scripts\templates\Tests
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-gameplay\scripts\AgentKit\Gameplay
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-mobile\scripts\AgentKit\Mobile
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-mobile\scripts\Runtime\Iap5
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-mobile\scripts\Runtime\LevelPlay9
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-performance\scripts\AgentKit\Performance
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-performance\scripts\Runtime\Performance
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-pipeline-automation\scripts\AgentKit\Pipeline
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-pipeline-automation\scripts\AgentKit\PipelineCli
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-pipeline-automation\scripts\templates\PipelineAsmdef
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-rendering-lighting\scripts\AgentKit\Lighting
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-shaders\scripts\AgentKit\Shaders
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-ui\scripts\AgentKit\UI
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-ui\scripts\Runtime\UI
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-ui\scripts\templates\uitk
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-vfx\scripts\AgentKit\Vfx
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-vfx\scripts\EditorGraph\Sdf
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-vfx\scripts\Runtime\Vfx
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-web\scripts\AgentKit\Web
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-web\scripts\AgentKitOptional\Addressables
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-web\scripts\AgentKitOptional\Tests
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-web\scripts\WebRuntime\Optional
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-web\scripts\WebRuntime\Plugins
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-web\scripts\WebRuntime\Scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-web\scripts\WebRuntime\WebGLTemplates
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-world-building\scripts\AgentKit\World
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-world-building\scripts\Runtime\World
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\pythonwin\pywin\framework\editor\color
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\pywin32-312.dist-info\licenses\com\win32comext\mapi
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\pywin32-312.dist-info\licenses\pythonwin\pywin\idle
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\axscript\demos\client\asp
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\axscript\demos\client\ie
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\axscript\demos\client\wsh
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\u3p3AchoIKNKC2D5\cryptography\hazmat\bindings\_rust\openssl
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\animation-quality-gate\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\atlas-uv-fitting\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\blender-animation\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\blender-cameras\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\blender-export\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\blender-lighting\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\blender-materials\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\blender-modeling\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\blender-pro-workflow\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\blender-rendering\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\blender-skill-harmonizer\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\blender-skill-harmonizer\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\blender-uv-texturing\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\closed-surface-uv-coverage\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\contour-to-mesh\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\fit-repair-optimizer\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\landmark-fit-repair\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\multiview-constraint-solver\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\multiview-fit-loop\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\orbital-hud-motion\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\orthographic-registration\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\quality-refinement-autoloop\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\reference-analysis-validator\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\reference-analysis-validator\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\reference-look-calibration\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\reference-to-3d\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\reference-to-3d\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\source-part-segmentation\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\texture-driven-mesh-fitting\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\texture-state-animation\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\wireframe-to-3d\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\wireframe-to-3d\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\pip-cache\http-v2\6\c\3\8\0
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\pip-cache\http-v2\8\c\9\d\0
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\pip-cache\http-v2\a\1\9\5\3
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\pip-cache\http-v2\a\d\e\e\f
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\zbrush\scenario-zbrush-expert\scripts\zb_plugins
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-2d\scripts\AgentKit
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-2d\scripts\Runtime
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-animation\scripts\AgentKit
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-animation\scripts\Runtime
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-architecture\scripts\AgentKit
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-architecture\scripts\templates
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-expert\scripts\AgentKit
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-gameplay\scripts\AgentKit
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-gameplay\scripts\Runtime
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-mobile\scripts\AgentKit
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-mobile\scripts\Runtime
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-performance\scripts\AgentKit
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-performance\scripts\Runtime
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-pipeline-automation\scripts\AgentKit
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-pipeline-automation\scripts\Runtime
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-pipeline-automation\scripts\templates
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-rendering-lighting\scripts\AgentKit
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-rendering-lighting\scripts\Runtime
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-shaders\scripts\AgentKit
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-shaders\scripts\Runtime
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-shaders\scripts\Shaders
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-ui\scripts\AgentKit
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-ui\scripts\Runtime
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-ui\scripts\templates
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-vfx\scripts\AgentKit
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-vfx\scripts\EditorGraph
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-vfx\scripts\Runtime
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-vfx\scripts\Shaders
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-web\scripts\AgentKit
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-web\scripts\AgentKitOptional
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-web\scripts\WebRuntime
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-world-building\scripts\AgentKit
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-world-building\scripts\Runtime
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\7GwwPtjMzoq6iddl\mcp\client\auth\extensions
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\7GwwPtjMzoq6iddl\mcp\server\auth\handlers
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\7GwwPtjMzoq6iddl\mcp\server\auth\middleware
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\7GwwPtjMzoq6iddl\mcp\server\fastmcp\prompts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\7GwwPtjMzoq6iddl\mcp\server\fastmcp\resources
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\7GwwPtjMzoq6iddl\mcp\server\fastmcp\tools
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\7GwwPtjMzoq6iddl\mcp\server\fastmcp\utilities
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\7GwwPtjMzoq6iddl\mcp\shared\experimental\tasks
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\GyJhHm5LJGO5JGs_\jsonschema_specifications\schemas\draft201909\vocabularies
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\GyJhHm5LJGO5JGs_\jsonschema_specifications\schemas\draft202012\vocabularies
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\pythonwin\pywin\Demos\app
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\pythonwin\pywin\Demos\ocx
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\pythonwin\pywin\framework\editor
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\pywin32-312.dist-info\licenses\com\win32comext
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\pywin32-312.dist-info\licenses\pythonwin\Scintilla
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\pywin32-312.dist-info\licenses\pythonwin\pywin
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32\Demos\security\sspi
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\axscript\demos\client
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\shell\demos\servers
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\u3p3AchoIKNKC2D5\cryptography\hazmat\backends\openssl
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\u3p3AchoIKNKC2D5\cryptography\hazmat\bindings\_rust
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\u3p3AchoIKNKC2D5\cryptography\hazmat\bindings\openssl
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\u3p3AchoIKNKC2D5\cryptography\hazmat\decrepit\ciphers
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\u3p3AchoIKNKC2D5\cryptography\hazmat\primitives\asymmetric
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\u3p3AchoIKNKC2D5\cryptography\hazmat\primitives\ciphers
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\u3p3AchoIKNKC2D5\cryptography\hazmat\primitives\kdf
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\u3p3AchoIKNKC2D5\cryptography\hazmat\primitives\serialization
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\u3p3AchoIKNKC2D5\cryptography\hazmat\primitives\twofactor
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\mcp\integrations\codex\plugins\mcp-for-blender\.codex-plugin
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\mcp\integrations\codex\plugins\mcp-for-blender\assets
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\animation-quality-gate
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\atlas-uv-fitting
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\blender-animation
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\blender-cameras
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\blender-export
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\blender-lighting
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\blender-materials
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\blender-modeling
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\blender-pro-workflow
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\blender-rendering
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\blender-skill-harmonizer
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\blender-uv-texturing
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\closed-surface-uv-coverage
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\contour-to-mesh
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\fit-repair-optimizer
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\landmark-fit-repair
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\mascot-logo-reconstruction
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\multiview-constraint-solver
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\multiview-fit-loop
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\orbital-hud-motion
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\orthographic-registration
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\quality-refinement-autoloop
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\reference-analysis-validator
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\reference-look-calibration
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\reference-to-3d
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\source-part-segmentation
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\texture-driven-mesh-fitting
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\texture-state-animation
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules\wireframe-to-3d
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\pip-cache\http-v2\6\c\3\8
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\pip-cache\http-v2\8\c\9\d
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\pip-cache\http-v2\a\1\9\5
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\pip-cache\http-v2\a\d\e\e
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-animation\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-animation\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-expert\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-expert\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-geometry-nodes\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-geometry-nodes\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-grease-pencil\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-grease-pencil\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-hair\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-hair\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-hard-surface\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-hard-surface\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-lighting-rendering\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-lighting-rendering\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-previs-storyboard\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-previs-storyboard\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-retopology\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-retopology\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-rigging\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-rigging\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-sculpting\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-sculpting\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-texturing-shading\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-texturing-shading\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-uv-baking\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-uv-baking\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-animation\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-animation\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-deformation\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-deformation\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-expert\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-expert\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-fx\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-fx\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-groom\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-groom\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-lighting-rendering\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-lighting-rendering\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-lookdev\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-lookdev\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-modeling\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-modeling\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-pipeline-scripting\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-pipeline-scripting\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-retopology-uv\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-retopology-uv\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-rigging\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-rigging\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\zbrush\scenario-zbrush-automation\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\zbrush\scenario-zbrush-automation\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\zbrush\scenario-zbrush-character-creature\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\zbrush\scenario-zbrush-character-creature\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\zbrush\scenario-zbrush-expert\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\zbrush\scenario-zbrush-expert\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\zbrush\scenario-zbrush-hard-surface\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\zbrush\scenario-zbrush-hard-surface\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\zbrush\scenario-zbrush-paint-render\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\zbrush\scenario-zbrush-paint-render\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\zbrush\scenario-zbrush-pose-print\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\zbrush\scenario-zbrush-pose-print\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\zbrush\scenario-zbrush-retopology-export\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\zbrush\scenario-zbrush-retopology-export\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\zbrush\scenario-zbrush-sculpting\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\zbrush\scenario-zbrush-sculpting\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\zbrush\scenario-zbrush-stylized\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\zbrush\scenario-zbrush-stylized\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-2d\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-2d\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-animation\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-animation\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-architecture\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-architecture\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-expert\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-expert\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-gameplay\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-gameplay\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-mobile\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-mobile\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-performance\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-performance\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-pipeline-automation\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-pipeline-automation\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-rendering-lighting\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-rendering-lighting\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-shaders\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-shaders\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-ui\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-ui\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-vfx\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-vfx\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-web\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-web\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-world-building\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-world-building\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unreal\scenario-unreal-animation\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unreal\scenario-unreal-animation\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unreal\scenario-unreal-cinematics\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unreal\scenario-unreal-cinematics\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unreal\scenario-unreal-expert\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unreal\scenario-unreal-expert\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unreal\scenario-unreal-gameplay\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unreal\scenario-unreal-gameplay\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unreal\scenario-unreal-lighting-rendering\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unreal\scenario-unreal-lighting-rendering\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unreal\scenario-unreal-materials\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unreal\scenario-unreal-materials\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unreal\scenario-unreal-performance\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unreal\scenario-unreal-performance\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unreal\scenario-unreal-pipeline-automation\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unreal\scenario-unreal-pipeline-automation\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unreal\scenario-unreal-vfx\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unreal\scenario-unreal-vfx\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unreal\scenario-unreal-world-building\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unreal\scenario-unreal-world-building\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\7GwwPtjMzoq6iddl\mcp\client\auth
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\7GwwPtjMzoq6iddl\mcp\client\experimental
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\7GwwPtjMzoq6iddl\mcp\client\stdio
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\7GwwPtjMzoq6iddl\mcp\os\posix
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\7GwwPtjMzoq6iddl\mcp\os\win32
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\7GwwPtjMzoq6iddl\mcp\server\auth
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\7GwwPtjMzoq6iddl\mcp\server\experimental
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\7GwwPtjMzoq6iddl\mcp\server\fastmcp
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\7GwwPtjMzoq6iddl\mcp\server\lowlevel
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\7GwwPtjMzoq6iddl\mcp\shared\experimental
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\CpyMLgbFvAnXVeXW\h11\tests\data
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\E_0vqUgzUcamlaYx\uvicorn\protocols\http
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\E_0vqUgzUcamlaYx\uvicorn\protocols\websockets
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\GyJhHm5LJGO5JGs_\jsonschema_specifications\schemas\draft201909
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\GyJhHm5LJGO5JGs_\jsonschema_specifications\schemas\draft202012
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\GyJhHm5LJGO5JGs_\jsonschema_specifications\schemas\draft3
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\GyJhHm5LJGO5JGs_\jsonschema_specifications\schemas\draft4
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\GyJhHm5LJGO5JGs_\jsonschema_specifications\schemas\draft6
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\GyJhHm5LJGO5JGs_\jsonschema_specifications\schemas\draft7
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\pythonwin\pywin\Demos
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\pythonwin\pywin\debugger
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\pythonwin\pywin\dialogs
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\pythonwin\pywin\docking
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\pythonwin\pywin\framework
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\pythonwin\pywin\idle
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\pythonwin\pywin\mfc
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\pythonwin\pywin\scintilla
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\pythonwin\pywin\tools
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\pywin32-312.dist-info\licenses\adodbapi
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\pywin32-312.dist-info\licenses\com
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\pywin32-312.dist-info\licenses\isapi
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\pywin32-312.dist-info\licenses\pythonwin
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\pywin32-312.dist-info\licenses\win32
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32\Demos\c_extension
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32\Demos\dde
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32\Demos\images
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32\Demos\pipes
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32\Demos\security
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32\Demos\service
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32\Demos\win32wnet
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32\scripts\VersionStamp
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32\test\win32rcparser
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32com\HTML\image
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\adsi\demos
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\authorization\demos
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\axscript\client
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\axscript\demos
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\axscript\server
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\axscript\test
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\bits\test
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\directsound\test
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\ifilter\demos
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\mapi\demos
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\propsys\test
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\shell\demos
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\shell\test
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\taskscheduler\test
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\sP4u6JJ9Th5_HWnG\jsonschema\benchmarks\issue232
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\sP4u6JJ9Th5_HWnG\jsonschema\tests\typing
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\u3p3AchoIKNKC2D5\cryptography\hazmat\asn1
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\u3p3AchoIKNKC2D5\cryptography\hazmat\backends
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\u3p3AchoIKNKC2D5\cryptography\hazmat\bindings
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\u3p3AchoIKNKC2D5\cryptography\hazmat\decrepit
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\u3p3AchoIKNKC2D5\cryptography\hazmat\primitives
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\mcp\integrations\codex\.agents\plugins
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\mcp\integrations\codex\plugins\mcp-for-blender
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\core
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references\modules
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\pip-cache\http-v2\6\c\3
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\pip-cache\http-v2\8\c\9
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\pip-cache\http-v2\a\1\9
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\pip-cache\http-v2\a\d\e
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\.agents\skills\skill-creator\agents
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\.agents\skills\skill-creator\assets
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\.agents\skills\skill-creator\eval-viewer
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\.agents\skills\skill-creator\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\.agents\skills\skill-creator\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\.agents\skills\skill-development\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\.agents\skills\skills-pr-handle\agents
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\.agents\skills\skills-pr-summary\agents
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\.agents\skills\skills-squash-message\agents
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\.agents\skills\skills-validate\agents
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-animation
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-expert
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-geometry-nodes
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-grease-pencil
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-hair
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-hard-surface
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-lighting-rendering
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-previs-storyboard
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-retopology
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-rigging
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-sculpting
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-texturing-shading
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender\scenario-blender-uv-baking
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-animation
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-deformation
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-expert
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-fx
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-groom
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-lighting-rendering
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-lookdev
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-modeling
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-pipeline-scripting
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-retopology-uv
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya\scenario-maya-rigging
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\zbrush\scenario-zbrush-automation
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\zbrush\scenario-zbrush-character-creature
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\zbrush\scenario-zbrush-expert
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\zbrush\scenario-zbrush-hard-surface
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\zbrush\scenario-zbrush-paint-render
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\zbrush\scenario-zbrush-pose-print
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\zbrush\scenario-zbrush-retopology-export
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\zbrush\scenario-zbrush-sculpting
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\zbrush\scenario-zbrush-stylized
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-2d
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-animation
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-architecture
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-expert
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-gameplay
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-mobile
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-performance
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-pipeline-automation
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-rendering-lighting
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-shaders
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-ui
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-vfx
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-web
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity\scenario-unity-world-building
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unreal\scenario-unreal-animation
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unreal\scenario-unreal-cinematics
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unreal\scenario-unreal-expert
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unreal\scenario-unreal-gameplay
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unreal\scenario-unreal-lighting-rendering
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unreal\scenario-unreal-materials
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unreal\scenario-unreal-performance
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unreal\scenario-unreal-pipeline-automation
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unreal\scenario-unreal-vfx
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unreal\scenario-unreal-world-building
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\tests\scenario-admin-analytics\evidence\example
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\tests\scenario-admin-analytics\evidence\screenshots
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\-32Pv09X7NHgPe36\pydantic-2.12.3.dist-info\licenses
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\-32Pv09X7NHgPe36\pydantic\_internal
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\-32Pv09X7NHgPe36\pydantic\deprecated
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\-32Pv09X7NHgPe36\pydantic\experimental
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\-32Pv09X7NHgPe36\pydantic\plugin
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\-32Pv09X7NHgPe36\pydantic\v1
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\0298VuTakNS-2AIU\cffi-2.1.1.dist-info\licenses
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\0SLnAm5n0BLgGlwH\typing_extensions-4.15.0.dist-info\licenses
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\1TZ0Ez4bX2QQ87z4\typing_inspection-0.4.2.dist-info\licenses
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\5MjrAvBI6EIxzsDF\attrs-26.1.0.dist-info\licenses
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\7GwwPtjMzoq6iddl\mcp-1.29.0.dist-info\licenses
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\7GwwPtjMzoq6iddl\mcp\cli
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\7GwwPtjMzoq6iddl\mcp\client
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\7GwwPtjMzoq6iddl\mcp\os
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\7GwwPtjMzoq6iddl\mcp\server
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\7GwwPtjMzoq6iddl\mcp\shared
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\7TkiTyVFbqN3JYE_\httpx-0.28.1.dist-info\licenses
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\7TkiTyVFbqN3JYE_\httpx\_transports
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\CNMtoYcyHz3l_3hT\pydantic_core-2.41.4.dist-info\licenses
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\CpyMLgbFvAnXVeXW\h11\tests
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\E_0vqUgzUcamlaYx\uvicorn-0.34.0.dist-info\licenses
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\E_0vqUgzUcamlaYx\uvicorn\lifespan
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\E_0vqUgzUcamlaYx\uvicorn\loops
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\E_0vqUgzUcamlaYx\uvicorn\middleware
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\E_0vqUgzUcamlaYx\uvicorn\protocols
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\E_0vqUgzUcamlaYx\uvicorn\supervisors
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\GDaIHKIbHIMuJFS7\rpds_py-2026.6.3.dist-info\licenses
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\GDaIHKIbHIMuJFS7\rpds_py-2026.6.3.dist-info\sboms
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\GyJhHm5LJGO5JGs_\jsonschema_specifications-2025.9.1.dist-info\licenses
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\GyJhHm5LJGO5JGs_\jsonschema_specifications\schemas
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\GyJhHm5LJGO5JGs_\jsonschema_specifications\tests
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\adodbapi\examples
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\adodbapi\test
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\isapi\doc
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\isapi\samples
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\isapi\test
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\pythonwin\pywin
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\pywin32-312.data\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\pywin32-312.dist-info\licenses
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32\Demos
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32\include
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32\lib
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32\libs
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32\test
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32com\HTML
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32com\client
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32com\demos
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32com\include
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32com\libs
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32com\makegw
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32com\server
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32com\servers
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32com\test
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\adsi
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\authorization
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\axcontrol
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\axdebug
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\axscript
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\bits
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\directsound
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\ifilter
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\internet
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\mapi
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\propsys
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\shell
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext\taskscheduler
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Obao2pWLowjcOvpG\sniffio\_tests
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\PL-O3rpi47jAlKOL\pycparser-3.0.dist-info\licenses
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Q_qb-27UgID2XPzd\annotated_types-0.7.0.dist-info\licenses
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\RyDkybdcHGNJu1km\pydantic_settings-2.8.1.dist-info\licenses
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\ZOqMiMyy0Wct2NJX\starlette-0.46.0.dist-info\licenses
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\ZOqMiMyy0Wct2NJX\starlette\middleware
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\_bI9MLgTrRXEsAzQ\httpcore-1.0.7.dist-info\licenses
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\_bI9MLgTrRXEsAzQ\httpcore\_async
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\_bI9MLgTrRXEsAzQ\httpcore\_backends
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\_bI9MLgTrRXEsAzQ\httpcore\_sync
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\_xyZL-pwXsxgqljC\python_multipart-0.0.32.dist-info\licenses
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\aZXyWM6BBQx6ZGu6\colorama-0.4.6.dist-info\licenses
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\aZXyWM6BBQx6ZGu6\colorama\tests
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\jil-dc6CMJOlZilN\blender_mcp\apps
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\jil-dc6CMJOlZilN\blender_mcp\bundled
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\jil-dc6CMJOlZilN\mcp_for_blender-2.1.3.dist-info\licenses
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\oc4qzY9QjCYv62FF\referencing-0.37.0.dist-info\licenses
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\oc4qzY9QjCYv62FF\referencing\tests
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\ogEYZ0QF_MOR16_2\anyio\_backends
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\ogEYZ0QF_MOR16_2\anyio\_core
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\ogEYZ0QF_MOR16_2\anyio\abc
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\ogEYZ0QF_MOR16_2\anyio\streams
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\sP4u6JJ9Th5_HWnG\jsonschema-4.26.0.dist-info\licenses
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\sP4u6JJ9Th5_HWnG\jsonschema\benchmarks
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\sP4u6JJ9Th5_HWnG\jsonschema\tests
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\u3p3AchoIKNKC2D5\cryptography-50.0.0.dist-info\licenses
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\u3p3AchoIKNKC2D5\cryptography-50.0.0.dist-info\sboms
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\u3p3AchoIKNKC2D5\cryptography\hazmat
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\u3p3AchoIKNKC2D5\cryptography\x509
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\wtTBTi8jo-spFxO7\pyjwt-2.13.0.dist-info\licenses
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\url\16ffe9be1889a1a2\mcp-for-blender
+D:\hairuibo-3d-assets\facs-head\source\BASE_HEAD_CANDIDATE_A\original\system-components\teeth\teeth_base
+D:\hairuibo-3d-assets\facs-head\source\BASE_HEAD_CANDIDATE_A\original\system-components\tongue\tongue01
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\mcp\integrations\codex\.agents
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\mcp\integrations\codex\plugins
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\mcp\src\blender_mcp\apps
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\mcp\src\blender_mcp\bundled
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\agents
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\pip-cache\http-v2\6\c
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\pip-cache\http-v2\8\c
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\pip-cache\http-v2\a\1
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\pip-cache\http-v2\a\d
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\.agents\skills\skill-creator
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\.agents\skills\skill-development
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\.agents\skills\skills-pr-handle
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\.agents\skills\skills-pr-summary
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\.agents\skills\skills-squash-message
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\.agents\skills\skills-validate
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\.claude\commands\skills
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\blender
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\maya
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc\zbrush
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unity
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines\unreal
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-admin-analytics\assets
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-admin-analytics\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-formats\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-game-assets\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-inspiration\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-inspiration\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-model-training\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-orbit-views\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-patina-retexture\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-patina-retexture\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-seedance-music-video\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-seedance-music-video\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-seedance-storyboard\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-sprite-animation\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-sprite-animation\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-text-overlay\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-text-overlay\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-video-ads\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-workflow-authoring\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-workflow-authoring\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario\references
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\tests\scenario-admin-analytics\evidence
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\-32Pv09X7NHgPe36\pydantic
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\-32Pv09X7NHgPe36\pydantic-2.12.3.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\0298VuTakNS-2AIU\cffi
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\0298VuTakNS-2AIU\cffi-2.1.1.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\0SLnAm5n0BLgGlwH\typing_extensions-4.15.0.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\1TZ0Ez4bX2QQ87z4\typing_inspection
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\1TZ0Ez4bX2QQ87z4\typing_inspection-0.4.2.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\2N29c3k6MH4VbSZC\click
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\2N29c3k6MH4VbSZC\click-8.1.8.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\4PBb903KmG0C7d4z\idna
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\4PBb903KmG0C7d4z\idna-3.10.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\5MjrAvBI6EIxzsDF\attr
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\5MjrAvBI6EIxzsDF\attrs
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\5MjrAvBI6EIxzsDF\attrs-26.1.0.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\7GwwPtjMzoq6iddl\mcp
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\7GwwPtjMzoq6iddl\mcp-1.29.0.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\7TkiTyVFbqN3JYE_\httpx
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\7TkiTyVFbqN3JYE_\httpx-0.28.1.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Bbda4G_GHmqVgYus\certifi
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Bbda4G_GHmqVgYus\certifi-2025.1.31.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\CNMtoYcyHz3l_3hT\pydantic_core
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\CNMtoYcyHz3l_3hT\pydantic_core-2.41.4.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\CpyMLgbFvAnXVeXW\h11
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\CpyMLgbFvAnXVeXW\h11-0.14.0.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\E_0vqUgzUcamlaYx\uvicorn
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\E_0vqUgzUcamlaYx\uvicorn-0.34.0.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\GDaIHKIbHIMuJFS7\rpds
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\GDaIHKIbHIMuJFS7\rpds_py-2026.6.3.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\GyJhHm5LJGO5JGs_\jsonschema_specifications
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\GyJhHm5LJGO5JGs_\jsonschema_specifications-2025.9.1.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\adodbapi
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\isapi
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\pythonwin
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\pywin32-312.data
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\pywin32-312.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\pywin32_system32
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32com
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA\win32comext
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\NyCN2OPCcEfxj7p2\dotenv
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\NyCN2OPCcEfxj7p2\python_dotenv-1.0.1.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Obao2pWLowjcOvpG\sniffio
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Obao2pWLowjcOvpG\sniffio-1.3.1.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\PL-O3rpi47jAlKOL\pycparser
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\PL-O3rpi47jAlKOL\pycparser-3.0.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Q_qb-27UgID2XPzd\annotated_types
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Q_qb-27UgID2XPzd\annotated_types-0.7.0.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\RyDkybdcHGNJu1km\pydantic_settings
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\RyDkybdcHGNJu1km\pydantic_settings-2.8.1.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\X2W5m8iybI6hzIMh\sse_starlette
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\X2W5m8iybI6hzIMh\sse_starlette-2.2.1.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\ZOqMiMyy0Wct2NJX\starlette
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\ZOqMiMyy0Wct2NJX\starlette-0.46.0.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\_bI9MLgTrRXEsAzQ\httpcore
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\_bI9MLgTrRXEsAzQ\httpcore-1.0.7.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\_xyZL-pwXsxgqljC\multipart
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\_xyZL-pwXsxgqljC\python_multipart
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\_xyZL-pwXsxgqljC\python_multipart-0.0.32.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\aZXyWM6BBQx6ZGu6\colorama
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\aZXyWM6BBQx6ZGu6\colorama-0.4.6.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\i1cgUka36FzkPjAR\httpx_sse
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\i1cgUka36FzkPjAR\httpx_sse-0.4.0.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\jil-dc6CMJOlZilN\blender_mcp
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\jil-dc6CMJOlZilN\mcp_for_blender-2.1.3.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\oc4qzY9QjCYv62FF\referencing
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\oc4qzY9QjCYv62FF\referencing-0.37.0.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\ogEYZ0QF_MOR16_2\anyio
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\ogEYZ0QF_MOR16_2\anyio-4.8.0.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\sP4u6JJ9Th5_HWnG\jsonschema
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\sP4u6JJ9Th5_HWnG\jsonschema-4.26.0.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\u3p3AchoIKNKC2D5\cryptography
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\u3p3AchoIKNKC2D5\cryptography-50.0.0.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\wtTBTi8jo-spFxO7\jwt
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\wtTBTi8jo-spFxO7\pyjwt-2.13.0.dist-info
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi\annotated-types
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi\anyio
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi\attrs
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi\certifi
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi\cffi
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi\click
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi\colorama
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi\cryptography
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi\h11
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi\httpcore
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi\httpx
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi\httpx-sse
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi\idna
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi\jsonschema
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi\jsonschema-specifications
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi\mcp
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi\pycparser
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi\pydantic
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi\pydantic-core
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi\pydantic-settings
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi\pyjwt
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi\python-dotenv
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi\python-multipart
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi\pywin32
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi\referencing
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi\rpds-py
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi\sniffio
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi\sse-starlette
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi\starlette
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi\typing-extensions
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi\typing-inspection
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi\uvicorn
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\url\16ffe9be1889a1a2
+D:\hairuibo-3d-assets\facs-head\references\facs2002\recovery\_temp\extract_from_disc
+D:\hairuibo-3d-assets\facs-head\source\BASE_HEAD_CANDIDATE_A\original\system-components\teeth
+D:\hairuibo-3d-assets\facs-head\source\BASE_HEAD_CANDIDATE_A\original\system-components\tongue
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\mcp\integrations\codex
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\mcp\src\blender_mcp
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\.github\ISSUE_TEMPLATE
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\.github\workflows
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\examples\assets
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills\create-3d-model
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\pip-cache\http-v2\6
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\pip-cache\http-v2\8
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\pip-cache\http-v2\a
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\.agents\skills
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\.claude\agents
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\.claude\commands
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\.claude\hooks
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\.claude\skills
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\.github\ISSUE_TEMPLATE
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\.github\workflows
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\scripts\lib
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\dcc
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\game-engines
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-3d
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-3d-worlds
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-ace-step
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-admin-analytics
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-asset-analysis
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-audio
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-brand-kit
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-caption-studio
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-consistency
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-elevenlabs
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-fan-cam
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-formats
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-game-assets
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-gemini-image
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-gemini-omni
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-gpt-image
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-grok-imagine-image
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-grok-imagine-video
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-identity-library
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-ideogram
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-image
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-image-editing
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-inspiration
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-kling
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-luma-image
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-luma-video
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-mai-image
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-meshy
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-minimax-music
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-minimax-video
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-model-comparison
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-model-training
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-moderation
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-orbit-views
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-patina-retexture
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-product-shots
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-quality-gate
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-refine-loop
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-report
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-reve
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-rodin
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-runway
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-seedance
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-seedance-music-video
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-seedance-storyboard
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-seedream
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-skyboxes
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-sonilo
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-sparc3d
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-sprite-animation
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-storyboards
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-team-admin
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-text-overlay
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-textures
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-ugc
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-veo
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-video
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-video-ads
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-video-assembly
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-video-editing
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-vidu
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-wan
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-workflow-authoring
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills\scenario-workflows
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\tests\scenario-admin-analytics
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\tests\scenario-blender-expert
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\tests\scenario-game-assets
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\tests\scenario-inspiration
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\tests\scenario-maya-expert
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\tests\scenario-orbit-views
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\tests\scenario-patina-retexture
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\tests\scenario-seedance-music-video
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\tests\scenario-sprite-animation
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\tests\scenario-text-overlay
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\tests\scenario-unity-expert
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\tests\scenario-unreal-expert
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\tests\scenario-workflow-authoring
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\tests\scenario-zbrush-expert
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\-32Pv09X7NHgPe36
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\0298VuTakNS-2AIU
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\0SLnAm5n0BLgGlwH
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\1TZ0Ez4bX2QQ87z4
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\2N29c3k6MH4VbSZC
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\4PBb903KmG0C7d4z
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\5MjrAvBI6EIxzsDF
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\7GwwPtjMzoq6iddl
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\7TkiTyVFbqN3JYE_
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Bbda4G_GHmqVgYus
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\CNMtoYcyHz3l_3hT
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\CpyMLgbFvAnXVeXW
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\E_0vqUgzUcamlaYx
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\GDaIHKIbHIMuJFS7
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\GyJhHm5LJGO5JGs_
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Md2t8uJCE95mLiXA
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\NyCN2OPCcEfxj7p2
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Obao2pWLowjcOvpG
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\PL-O3rpi47jAlKOL
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\Q_qb-27UgID2XPzd
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\RyDkybdcHGNJu1km
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\X2W5m8iybI6hzIMh
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\ZOqMiMyy0Wct2NJX
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\_bI9MLgTrRXEsAzQ
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\_xyZL-pwXsxgqljC
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\aZXyWM6BBQx6ZGu6
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\i1cgUka36FzkPjAR
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\jil-dc6CMJOlZilN
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\oc4qzY9QjCYv62FF
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\ogEYZ0QF_MOR16_2
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\sP4u6JJ9Th5_HWnG
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\u3p3AchoIKNKC2D5
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0\wtTBTi8jo-spFxO7
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\interpreter-v4\b828014aa2c8fb59
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\simple-v25\pypi
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\pypi
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6\url
+D:\hairuibo-3d-assets\facs-head\handoff\professional-facial-artist-v002\reference-images\canthus
+D:\hairuibo-3d-assets\facs-head\handoff\professional-facial-artist-v002\reference-images\d2-failure
+D:\hairuibo-3d-assets\facs-head\handoff\professional-facial-artist-v002\reference-images\eyelid
+D:\hairuibo-3d-assets\facs-head\handoff\professional-facial-artist-v002\reference-images\jaw
+D:\hairuibo-3d-assets\facs-head\handoff\professional-facial-artist-v002\reference-images\lips
+D:\hairuibo-3d-assets\facs-head\handoff\professional-facial-artist-v002\reference-images\neutral
+D:\hairuibo-3d-assets\facs-head\handoff\professional-facial-artist-v002\reference-images\oral
+D:\hairuibo-3d-assets\facs-head\references\facs2002\recovery\_temp
+D:\hairuibo-3d-assets\facs-head\source\BASE_HEAD_CANDIDATE_A\original\system-components
+D:\hairuibo-3d-assets\facs-head\source\BASE_HEAD_CANDIDATE_C1\original\FaceXModel
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\mcp\assets
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\mcp\integrations
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\mcp\src
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\mcp\tests
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\.github
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\docs
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\examples
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator\skills
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\pip-cache\http-v2
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\pip-cache\selfcheck
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\.agents
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\.claude
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\.claude-plugin
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\.codex
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\.github
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\.husky
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\.vscode
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\resources
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\scripts
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\skills
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario\tests
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\archive-v0
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\interpreter-v4
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\sdists-v9
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\simple-v25
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache\wheels-v6
+D:\hairuibo-3d-assets\facs-head\handoff\candidate-e1-local-repair-v001\reference-images
+D:\hairuibo-3d-assets\facs-head\handoff\professional-facial-artist-v001\reference-images
+D:\hairuibo-3d-assets\facs-head\handoff\professional-facial-artist-v002\reference-images
+D:\hairuibo-3d-assets\facs-head\references\facs2002\recovery
+D:\hairuibo-3d-assets\facs-head\source\BASE_HEAD_CANDIDATE_A\original
+D:\hairuibo-3d-assets\facs-head\temp\candidate-d2\__pycache__
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\mcp
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\orchestrator
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\pip-cache
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\scenario
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-bin
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\uv-cache
+D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\wheels
+D:\hairuibo-3d-assets\facs-head\temp\e1-handoff-v001\review
+D:\hairuibo-3d-assets\facs-head\exports\candidate-d1-production-v000
+D:\hairuibo-3d-assets\facs-head\exports\candidate-d2-production-v001
+D:\hairuibo-3d-assets\facs-head\exports\candidate-e1-preflight-v001
+D:\hairuibo-3d-assets\facs-head\source\BASE_HEAD_CANDIDATE_A
+D:\hairuibo-3d-assets\facs-head\temp\__pycache__
+D:\hairuibo-3d-assets\facs-head\temp\candidate-d2
+D:\hairuibo-3d-assets\facs-head\temp\candidate-e1-preflight-v001
+D:\hairuibo-3d-assets\facs-head\temp\e1-handoff-v001
+D:\hairuibo-3d-assets\facs-head\temp\f01-smoke
+D:\hairuibo-3d-assets\facs-head\temp\handoff-v002
+D:\hairuibo-3d-assets\facs-head\temp\skill-selftest
+D:\hairuibo-3d-assets\facs-head\exports
+# --- already-empty directories on disk today (no files below): 347
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\codex
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\.temp
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\DLLs
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\__phello__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\__phello__\ham
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\asyncio
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\asyncio\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\collections
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\collections\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\concurrent
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\concurrent\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\concurrent\futures
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\concurrent\futures\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\ctypes
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\ctypes\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\ctypes\macholib
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\curses
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\dbm
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\distutils
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\distutils\command
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\email
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\email\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\email\mime
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\encodings
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\encodings\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\ensurepip
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\ensurepip\_bundled
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\html
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\html\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\http
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\http\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\idlelib
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\idlelib\Icons
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\importlib
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\importlib\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\importlib\metadata
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\importlib\metadata\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\importlib\resources
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\importlib\resources\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\json
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\json\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\lib2to3
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\lib2to3\fixes
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\lib2to3\pgen2
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\logging
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\logging\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\msilib
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\multiprocessing
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\multiprocessing\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\multiprocessing\dummy
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\pydoc_data
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\re
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\re\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\_distutils_hack
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\_distutils_hack\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip-26.2.1.dist-info
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip-26.2.1.dist-info\licenses
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip-26.2.1.dist-info\licenses\src
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip-26.2.1.dist-info\licenses\src\pip
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip-26.2.1.dist-info\licenses\src\pip\_vendor
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip-26.2.1.dist-info\licenses\src\pip\_vendor\cachecontrol
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip-26.2.1.dist-info\licenses\src\pip\_vendor\certifi
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip-26.2.1.dist-info\licenses\src\pip\_vendor\distlib
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip-26.2.1.dist-info\licenses\src\pip\_vendor\distro
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip-26.2.1.dist-info\licenses\src\pip\_vendor\idna
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip-26.2.1.dist-info\licenses\src\pip\_vendor\msgpack
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip-26.2.1.dist-info\licenses\src\pip\_vendor\packaging
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip-26.2.1.dist-info\licenses\src\pip\_vendor\pkg_resources
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip-26.2.1.dist-info\licenses\src\pip\_vendor\platformdirs
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip-26.2.1.dist-info\licenses\src\pip\_vendor\pygments
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip-26.2.1.dist-info\licenses\src\pip\_vendor\pyproject_hooks
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip-26.2.1.dist-info\licenses\src\pip\_vendor\requests
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip-26.2.1.dist-info\licenses\src\pip\_vendor\resolvelib
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip-26.2.1.dist-info\licenses\src\pip\_vendor\rich
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip-26.2.1.dist-info\licenses\src\pip\_vendor\tomli
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip-26.2.1.dist-info\licenses\src\pip\_vendor\tomli_w
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip-26.2.1.dist-info\licenses\src\pip\_vendor\truststore
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip-26.2.1.dist-info\licenses\src\pip\_vendor\urllib3
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\build_env
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\build_env\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\cli
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\cli\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\commands
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\commands\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\distributions
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\distributions\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\index
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\index\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\locations
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\locations\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\metadata
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\metadata\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\metadata\importlib
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\metadata\importlib\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\models
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\models\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\network
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\network\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\operations
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\operations\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\operations\build
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\operations\build\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\operations\install
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\operations\install\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\req
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\req\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\resolution
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\resolution\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\resolution\legacy
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\resolution\legacy\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\resolution\resolvelib
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\resolution\resolvelib\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\utils
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\utils\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\vcs
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_internal\vcs\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\cachecontrol
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\cachecontrol\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\cachecontrol\caches
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\cachecontrol\caches\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\certifi
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\certifi\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\distlib
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\distlib\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\distro
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\distro\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\idna
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\idna\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\msgpack
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\msgpack\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\packaging
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\packaging\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\packaging\licenses
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\packaging\licenses\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\pkg_resources
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\pkg_resources\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\platformdirs
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\platformdirs\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\pygments
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\pygments\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\pygments\filters
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\pygments\filters\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\pygments\formatters
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\pygments\formatters\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\pygments\lexers
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\pygments\lexers\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\pygments\styles
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\pygments\styles\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\pyproject_hooks
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\pyproject_hooks\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\pyproject_hooks\_in_process
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\pyproject_hooks\_in_process\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\requests
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\requests\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\resolvelib
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\resolvelib\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\resolvelib\resolvers
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\resolvelib\resolvers\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\rich
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\rich\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\tomli
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\tomli\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\tomli_w
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\tomli_w\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\truststore
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\truststore\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\urllib3
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\urllib3\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\urllib3\contrib
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\urllib3\contrib\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\urllib3\contrib\emscripten
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\urllib3\contrib\emscripten\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\urllib3\http2
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\urllib3\http2\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\urllib3\util
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\pip\_vendor\urllib3\util\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools-84.0.0.dist-info
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools-84.0.0.dist-info\licenses
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_distutils
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_distutils\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_distutils\command
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_distutils\command\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_distutils\compat
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_distutils\compat\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_distutils\compilers
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_distutils\compilers\C
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_distutils\compilers\C\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_distutils\compilers\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_distutils\compilers\platform
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_distutils\compilers\platform\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\autocommand
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\autocommand-2.2.2.dist-info
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\autocommand\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\backports
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\backports.tarfile-1.2.0.dist-info
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\backports\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\backports\tarfile
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\backports\tarfile\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\backports\tarfile\compat
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\backports\tarfile\compat\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\importlib_metadata
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\importlib_metadata-8.7.1.dist-info
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\importlib_metadata-8.7.1.dist-info\licenses
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\importlib_metadata\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\importlib_metadata\compat
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\importlib_metadata\compat\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\jaraco
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\jaraco.text-4.0.0.dist-info
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\jaraco\context
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\jaraco\context\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\jaraco\functools
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\jaraco\functools\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\jaraco\text
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\jaraco\text\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\jaraco_context-6.1.0.dist-info
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\jaraco_context-6.1.0.dist-info\licenses
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\jaraco_functools-4.4.0.dist-info
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\jaraco_functools-4.4.0.dist-info\licenses
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\more_itertools
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\more_itertools-10.8.0.dist-info
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\more_itertools-10.8.0.dist-info\licenses
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\more_itertools\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\packaging
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\packaging-26.0.dist-info
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\packaging-26.0.dist-info\licenses
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\packaging\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\packaging\licenses
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\packaging\licenses\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\platformdirs
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\platformdirs-4.4.0.dist-info
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\platformdirs-4.4.0.dist-info\licenses
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\platformdirs\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\tomli
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\tomli-2.4.0.dist-info
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\tomli-2.4.0.dist-info\licenses
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\tomli\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\wheel
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\wheel-0.46.3.dist-info
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\wheel-0.46.3.dist-info\licenses
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\wheel\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\wheel\_commands
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\wheel\_commands\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\zipp
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\zipp-3.23.0.dist-info
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\zipp-3.23.0.dist-info\licenses
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\zipp\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\zipp\compat
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\_vendor\zipp\compat\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\command
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\command\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\compat
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\compat\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\config
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\config\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\config\_validate_pyproject
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\site-packages\setuptools\config\_validate_pyproject\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\sqlite3
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\tkinter
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\tomllib
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\tomllib\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\turtledemo
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\unittest
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\urllib
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\urllib\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\venv
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\venv\scripts
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\venv\scripts\common
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\venv\scripts\nt
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\venv\scripts\posix
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\wsgiref
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\xml
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\xml\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\xml\dom
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\xml\etree
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\xml\parsers
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\xml\parsers\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\xml\sax
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\xmlrpc
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\xmlrpc\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\zoneinfo
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Lib\zoneinfo\__pycache__
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\Scripts
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\include
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\include\cpython
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\include\internal
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\libs
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\dde1.4
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\nmake
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\reg1.3
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tcl8
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tcl8.6
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tcl8.6\encoding
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tcl8.6\http1.0
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tcl8.6\msgs
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tcl8.6\opt0.4
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tcl8.6\tzdata
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tcl8.6\tzdata\Africa
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tcl8.6\tzdata\America
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tcl8.6\tzdata\America\Argentina
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tcl8.6\tzdata\America\Indiana
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tcl8.6\tzdata\America\Kentucky
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tcl8.6\tzdata\America\North_Dakota
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tcl8.6\tzdata\Antarctica
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tcl8.6\tzdata\Arctic
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tcl8.6\tzdata\Asia
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tcl8.6\tzdata\Atlantic
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tcl8.6\tzdata\Australia
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tcl8.6\tzdata\Brazil
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tcl8.6\tzdata\Canada
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tcl8.6\tzdata\Chile
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tcl8.6\tzdata\Etc
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tcl8.6\tzdata\Europe
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tcl8.6\tzdata\Indian
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tcl8.6\tzdata\Mexico
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tcl8.6\tzdata\Pacific
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tcl8.6\tzdata\SystemV
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tcl8.6\tzdata\US
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tcl8\8.4
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tcl8\8.4\platform
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tcl8\8.5
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tcl8\8.6
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tix8.4.3
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tix8.4.3\bitmaps
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tix8.4.3\demos
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tix8.4.3\demos\bitmaps
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tix8.4.3\demos\samples
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tix8.4.3\pref
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tk8.6
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tk8.6\demos
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tk8.6\demos\images
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tk8.6\images
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tk8.6\msgs
+# D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none\tcl\tk8.6\ttk
+# --- directory junction (NOT a file; counted 3,983 extra files by naive recursion): D:\hairuibo-3d-assets\facs-head\temp\d2-setup-audit\python\cpython-3.11-windows-x86_64-none -> ...\cpython-3.11.16-windows-x86_64-none
+# It only matters if the BLOCKED live-MCP tree is ever deleted: remove the LINK itself with `cmd /c rmdir <path>` (no /s), then the target tree.

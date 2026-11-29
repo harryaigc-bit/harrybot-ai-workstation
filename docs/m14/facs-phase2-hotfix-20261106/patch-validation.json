@@ -1,0 +1,22 @@
+{
+  "base_commit": "36fbf53d035465ed89cd62fdd2d3c141dc12051e",
+  "patch": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\docs\\m14\\facs-phase2-hotfix-20261106\\facs-runtime-phase2.patch",
+  "file_count": 12,
+  "applies_to_head_snapshot": true,
+  "round_trip_matches_working_sources": true,
+  "snapshot": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-phase2-patch-check-20261106",
+  "files": [
+    "apps/desktop/src/renderer/facs/HeadPreview.tsx",
+    "apps/desktop/src/renderer/facs/facs-runtime-controller.ts",
+    "apps/desktop/src/renderer/facs/head-preview-controller.ts",
+    "apps/desktop/src/renderer/facs/head-preview-runtime.ts",
+    "apps/desktop/src/renderer/facs/facs-runtime-controller.test.ts",
+    "apps/desktop/src/renderer/facs/ui-contract/workspace.test.ts",
+    "apps/desktop/src/renderer/facs/facial-deformation.ts",
+    "apps/desktop/src/renderer/facs/facial-deformation.test.ts",
+    "apps/desktop/src/renderer/facs/facial-response.ts",
+    "apps/desktop/src/renderer/facs/facial-response.test.ts",
+    "apps/desktop/src/renderer/facs/portrait-materials.ts",
+    "apps/desktop/src/renderer/facs/portrait-materials.test.ts"
+  ]
+}

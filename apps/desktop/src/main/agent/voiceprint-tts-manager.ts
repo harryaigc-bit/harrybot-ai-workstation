@@ -1,0 +1,751 @@
+import { execFile, spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import {
+  createWriteStream,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  statSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { delimiter, dirname, join } from 'node:path';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import { promisify } from 'node:util';
+import type { VoiceprintEngineStatus } from '../../shared/agent';
+
+const execFileAsync = promisify(execFile);
+
+export const SHERPA_ONNX_NODE_VERSION = '2.0.3';
+export const VOICEPRINT_ENGINE_NAME = 'sherpa-onnx-kokoro-v1.1-zh' as const;
+export const VOICEPRINT_ENGINE_LABEL = 'Kokoro v1.1-zh 本地开源真人语音（免费离线）';
+
+const KOKORO_EN_SPEAKERS = ['af_maple', 'af_sol', 'bf_vale'] as const;
+
+const KOKORO_ZH_FEMALE_SPEAKERS = [
+  'zf_001',
+  'zf_002',
+  'zf_003',
+  'zf_004',
+  'zf_005',
+  'zf_006',
+  'zf_007',
+  'zf_008',
+  'zf_017',
+  'zf_018',
+  'zf_019',
+  'zf_021',
+  'zf_022',
+  'zf_023',
+  'zf_024',
+  'zf_026',
+  'zf_027',
+  'zf_028',
+  'zf_032',
+  'zf_036',
+  'zf_038',
+  'zf_039',
+  'zf_040',
+  'zf_042',
+  'zf_043',
+  'zf_044',
+  'zf_046',
+  'zf_047',
+  'zf_048',
+  'zf_049',
+  'zf_051',
+  'zf_059',
+  'zf_060',
+  'zf_067',
+  'zf_070',
+  'zf_071',
+  'zf_072',
+  'zf_073',
+  'zf_074',
+  'zf_075',
+  'zf_076',
+  'zf_077',
+  'zf_078',
+  'zf_079',
+  'zf_083',
+  'zf_084',
+  'zf_085',
+  'zf_086',
+  'zf_087',
+  'zf_088',
+  'zf_090',
+  'zf_092',
+  'zf_093',
+  'zf_094',
+  'zf_099',
+] as const;
+
+const KOKORO_ZH_MALE_SPEAKERS = [
+  'zm_009',
+  'zm_010',
+  'zm_011',
+  'zm_012',
+  'zm_013',
+  'zm_014',
+  'zm_015',
+  'zm_016',
+  'zm_020',
+  'zm_025',
+  'zm_029',
+  'zm_030',
+  'zm_031',
+  'zm_033',
+  'zm_034',
+  'zm_035',
+  'zm_037',
+  'zm_041',
+  'zm_045',
+  'zm_050',
+  'zm_052',
+  'zm_053',
+  'zm_054',
+  'zm_055',
+  'zm_056',
+  'zm_057',
+  'zm_058',
+  'zm_061',
+  'zm_062',
+  'zm_063',
+  'zm_064',
+  'zm_065',
+  'zm_066',
+  'zm_068',
+  'zm_069',
+  'zm_080',
+  'zm_081',
+  'zm_082',
+  'zm_089',
+  'zm_091',
+  'zm_095',
+  'zm_096',
+  'zm_097',
+  'zm_098',
+  'zm_100',
+] as const;
+
+/** Exact speaker catalog order baked into sherpa-onnx kokoro-v1.1-zh `voices.bin` (0..102). */
+export const KOKORO_V1_1_ZH_SPEAKERS: readonly string[] = [
+  ...KOKORO_EN_SPEAKERS,
+  ...KOKORO_ZH_FEMALE_SPEAKERS,
+  ...KOKORO_ZH_MALE_SPEAKERS,
+];
+
+const FEMALE_SID_START = KOKORO_EN_SPEAKERS.length; // 3
+const FEMALE_SID_END = FEMALE_SID_START + KOKORO_ZH_FEMALE_SPEAKERS.length - 1; // 57
+const MALE_SID_START = FEMALE_SID_END + 1; // 58
+const MALE_SID_END = KOKORO_V1_1_ZH_SPEAKERS.length - 1; // 102
+
+const REQUIRED_KOKORO_AUX_FILES = [
+  'voices.bin',
+  'tokens.txt',
+  'lexicon-zh.txt',
+  'lexicon-us-en.txt',
+  'phone-zh.fst',
+  'date-zh.fst',
+  'number-zh.fst',
+] as const;
+
+const MODEL_DOWNLOAD_FILES = ['model.int8.onnx', ...REQUIRED_KOKORO_AUX_FILES] as const;
+
+interface InstallProgressState {
+  installing: boolean;
+  stage: string | null;
+  progressPct: number | null;
+  error: string | null;
+}
+
+const installProgressByRoot = new Map<string, InstallProgressState>();
+const inFlightInstalls = new Map<string, Promise<VoiceprintEngineStatus>>();
+
+function updateProgress(ttsRoot: string, patch: Partial<InstallProgressState>): void {
+  const prev = installProgressByRoot.get(ttsRoot) ?? {
+    installing: false,
+    stage: null,
+    progressPct: null,
+    error: null,
+  };
+  installProgressByRoot.set(ttsRoot, { ...prev, ...patch });
+}
+
+function platformBinaryPackage(): string {
+  const plat = process.platform === 'win32' ? 'win' : process.platform;
+  return `sherpa-onnx-${plat}-${process.arch}`;
+}
+
+export function resolveVoiceprintTtsRoot(userDataPath?: string | null): string | null {
+  const envDir = process.env['HAIRUIBO_VOICEPRINT_TTS_DIR']?.trim();
+  if (envDir) return envDir;
+  const base = userDataPath?.trim();
+  return base ? join(base, 'voiceprint-tts') : null;
+}
+
+function speakerGenderFromName(name: string): 'male' | 'female' {
+  return name.startsWith('zm_') || name.startsWith('am_') || name.startsWith('bm_')
+    ? 'male'
+    : 'female';
+}
+
+/** Picks a gender-locked Kokoro speaker ID and display label. Never crosses gender unless explicitly forced. */
+export function resolveKokoroSpeaker(params: {
+  readonly gender: 'male' | 'female';
+  readonly seed: number;
+  readonly explicitSpeakerId?: string | null;
+}): {
+  readonly sid: number;
+  readonly name: string;
+  readonly gender: 'male' | 'female';
+  readonly label: string;
+} {
+  const raw = params.explicitSpeakerId?.trim();
+  if (raw) {
+    const normalized = raw.toLowerCase();
+    const byName = KOKORO_V1_1_ZH_SPEAKERS.findIndex((item) => item === normalized);
+    if (byName >= 0) {
+      const name = KOKORO_V1_1_ZH_SPEAKERS[byName]!;
+      const resolvedGender = speakerGenderFromName(name);
+      return {
+        sid: byName,
+        name,
+        gender: resolvedGender,
+        label: `Kokoro 开源${resolvedGender === 'male' ? '男声' : '女声'} (${name})`,
+      };
+    }
+    if (/^\d+$/.test(normalized)) {
+      const idx = Number(normalized);
+      if (Number.isInteger(idx) && idx >= 0 && idx < KOKORO_V1_1_ZH_SPEAKERS.length) {
+        const name = KOKORO_V1_1_ZH_SPEAKERS[idx]!;
+        const resolvedGender = speakerGenderFromName(name);
+        return {
+          sid: idx,
+          name,
+          gender: resolvedGender,
+          label: `Kokoro 开源${resolvedGender === 'male' ? '男声' : '女声'} (${name})`,
+        };
+      }
+    }
+  }
+
+  const start = params.gender === 'male' ? MALE_SID_START : FEMALE_SID_START;
+  const end = params.gender === 'male' ? MALE_SID_END : FEMALE_SID_END;
+  const count = end - start + 1;
+  const sid = start + ((params.seed >>> 0) % count);
+  const name = KOKORO_V1_1_ZH_SPEAKERS[sid]!;
+  return {
+    sid,
+    name,
+    gender: params.gender,
+    label: `Kokoro 开源${params.gender === 'male' ? '男声' : '女声'} (${name})`,
+  };
+}
+
+function hasNonEmptyFile(filePath: string): boolean {
+  try {
+    return existsSync(filePath) && statSync(filePath).isFile() && statSync(filePath).size > 0;
+  } catch {
+    return false;
+  }
+}
+
+export interface VoiceprintEngineInspection {
+  readonly installed: boolean;
+  readonly runtimeEntry: string | null;
+  readonly nativeAddonDir: string | null;
+  readonly modelDir: string | null;
+  readonly modelFile: string | null;
+  readonly missing: readonly string[];
+}
+
+export function inspectVoiceprintEngine(ttsRoot: string | null): VoiceprintEngineInspection {
+  if (!ttsRoot) {
+    return {
+      installed: false,
+      runtimeEntry: null,
+      nativeAddonDir: null,
+      modelDir: null,
+      modelFile: null,
+      missing: ['ttsRoot'],
+    };
+  }
+  const missing: string[] = [];
+  const binPkg = platformBinaryPackage();
+  const runtimeDir = join(ttsRoot, 'runtime', 'node_modules');
+  const runtimeEntry = join(runtimeDir, 'sherpa-onnx-node', 'sherpa-onnx.js');
+  const nativeAddonDir = join(runtimeDir, binPkg);
+  const nativeAddon = join(nativeAddonDir, 'sherpa-onnx.node');
+  if (!hasNonEmptyFile(runtimeEntry)) missing.push('runtime/sherpa-onnx-node');
+  if (!hasNonEmptyFile(nativeAddon)) missing.push(`runtime/${binPkg}`);
+
+  const modelDir = join(ttsRoot, 'models', 'kokoro-v1_1-zh');
+  const int8Path = join(modelDir, 'model.int8.onnx');
+  const fp32Path = join(modelDir, 'model.onnx');
+  const modelFile = hasNonEmptyFile(int8Path) ? int8Path : hasNonEmptyFile(fp32Path) ? fp32Path : null;
+  if (!modelFile) missing.push('model.int8.onnx');
+
+  for (const rel of REQUIRED_KOKORO_AUX_FILES) {
+    if (!hasNonEmptyFile(join(modelDir, rel))) {
+      missing.push(rel);
+    }
+  }
+
+  return {
+    installed: missing.length === 0,
+    runtimeEntry: hasNonEmptyFile(runtimeEntry) ? runtimeEntry : null,
+    nativeAddonDir: hasNonEmptyFile(nativeAddon) ? nativeAddonDir : null,
+    modelDir: existsSync(modelDir) ? modelDir : null,
+    modelFile,
+    missing,
+  };
+}
+
+export function getVoiceprintEngineStatus(ttsRoot: string | null): VoiceprintEngineStatus {
+  const inspection = inspectVoiceprintEngine(ttsRoot);
+  const progress = ttsRoot ? installProgressByRoot.get(ttsRoot) : undefined;
+  return {
+    installed: inspection.installed,
+    installing: progress?.installing ?? false,
+    engineName: VOICEPRINT_ENGINE_NAME,
+    engineLabel: VOICEPRINT_ENGINE_LABEL,
+    modelDir: inspection.installed ? inspection.modelDir : ttsRoot ? join(ttsRoot, 'models', 'kokoro-v1_1-zh') : null,
+    sizeHintMb: 155,
+    speakerCounts: {
+      male: KOKORO_ZH_MALE_SPEAKERS.length,
+      female: KOKORO_ZH_FEMALE_SPEAKERS.length,
+    },
+    stage: progress?.stage ?? null,
+    progressPct: progress?.progressPct ?? null,
+    error: progress?.error ?? null,
+  };
+}
+
+async function downloadFileWithMirrors(
+  urls: readonly string[],
+  destPath: string,
+  signal?: AbortSignal,
+  onBytes?: (received: number, total: number | null) => void,
+): Promise<void> {
+  mkdirSync(dirname(destPath), { recursive: true });
+  let lastError: unknown = null;
+  for (const url of urls) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 180_000);
+      const combined = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
+      try {
+        const response = await fetch(url, {
+          method: 'GET',
+          redirect: 'follow',
+          headers: { 'User-Agent': 'Hairuibo-Workstation/0.1.75' },
+          signal: combined,
+        });
+        if (!response.ok || !response.body) {
+          throw new Error(`HTTP ${response.status} (${url})`);
+        }
+        const totalHeader = response.headers.get('content-length');
+        const total = totalHeader ? Number(totalHeader) : null;
+        let received = 0;
+        const body = response.body;
+        const nodeStream = Readable.fromWeb(body as unknown as import('node:stream/web').ReadableStream);
+        nodeStream.on('data', (chunk: Buffer) => {
+          received += chunk.length;
+          onBytes?.(received, Number.isFinite(total) && (total ?? 0) > 0 ? total : null);
+        });
+        await pipeline(nodeStream, createWriteStream(destPath), { signal: combined });
+        if (!hasNonEmptyFile(destPath)) {
+          throw new Error(`Downloaded empty file from ${url}`);
+        }
+        return;
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    } catch (error) {
+      lastError = error;
+      rmSync(destPath, { force: true });
+      if (signal?.aborted) throw error;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error('下载文件失败。');
+}
+
+async function extractTarArchive(archivePath: string, destDir: string, stripComponents = 1): Promise<void> {
+  mkdirSync(destDir, { recursive: true });
+  const tarBin = process.platform === 'win32' ? 'tar.exe' : 'tar';
+  const isBz2 = archivePath.endsWith('.tar.bz2') || archivePath.endsWith('.tbz2');
+  const flags = [
+    isBz2 ? '-xjf' : '-xzf',
+    archivePath,
+    ...(stripComponents > 0 ? [`--strip-components=${stripComponents}`] : []),
+    '-C',
+    destDir,
+  ];
+  await execFileAsync(tarBin, flags, { timeout: 120_000, windowsHide: true });
+}
+
+function replaceDirectoryAtomic(srcDir: string, destDir: string): void {
+  mkdirSync(dirname(destDir), { recursive: true });
+  rmSync(destDir, { recursive: true, force: true });
+  renameSync(srcDir, destDir);
+}
+
+const KOKORO_WORKER_SCRIPT = `
+const fs = require('node:fs');
+const chunks = [];
+process.stdin.on('data', (chunk) => chunks.push(chunk));
+process.stdin.on('end', () => {
+  try {
+    const cfg = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    const sherpa = require(cfg.runtimeEntry);
+    const tts = new sherpa.OfflineTts({
+      model: {
+        kokoro: {
+          model: cfg.modelFile,
+          voices: cfg.voices,
+          tokens: cfg.tokens,
+          lexicon: cfg.lexicon,
+          lengthScale: cfg.lengthScale,
+        },
+        numThreads: cfg.numThreads || 2,
+        debug: false,
+        provider: 'cpu',
+      },
+      ruleFsts: cfg.ruleFsts,
+      maxNumSentences: 1,
+    });
+    const audio = tts.generate({
+      text: cfg.text,
+      sid: cfg.sid,
+      speed: 1.0,
+      enableExternalBuffer: false,
+    });
+    if (!audio || !audio.samples || audio.samples.length === 0) {
+      throw new Error('Kokoro generated zero samples');
+    }
+    const ok = sherpa.writeWave(cfg.outPath, {
+      samples: audio.samples,
+      sampleRate: audio.sampleRate,
+    });
+    if (!ok || !fs.existsSync(cfg.outPath)) {
+      throw new Error('writeWave failed');
+    }
+  } catch (err) {
+    process.stderr.write(err && err.stack ? err.stack : String(err));
+    process.exit(1);
+  }
+});
+`;
+
+async function runKokoroWorker(params: {
+  readonly runtimeEntry: string;
+  readonly nativeAddonDir: string | null;
+  readonly modelDir: string;
+  readonly modelFile: string;
+  readonly text: string;
+  readonly sid: number;
+  readonly speechRate: 'slow' | 'medium' | 'fast';
+  readonly signal?: AbortSignal;
+}): Promise<Buffer> {
+  const workDir = mkdtempSync(join(tmpdir(), 'hairuibo-kokoro-'));
+  const outPath = join(workDir, 'kokoro.wav');
+  const lexicon = [join(params.modelDir, 'lexicon-us-en.txt'), join(params.modelDir, 'lexicon-zh.txt')].join(',');
+  const ruleFsts = [
+    join(params.modelDir, 'phone-zh.fst'),
+    join(params.modelDir, 'date-zh.fst'),
+    join(params.modelDir, 'number-zh.fst'),
+  ].join(',');
+  const lengthScale = params.speechRate === 'slow' ? 1.14 : params.speechRate === 'fast' ? 0.9 : 1.0;
+
+  try {
+    const existingPath = process.env['PATH'] ?? process.env['Path'] ?? '';
+    const nextPath = params.nativeAddonDir
+      ? `${params.nativeAddonDir}${delimiter}${existingPath}`
+      : existingPath;
+
+    const payload = JSON.stringify({
+      runtimeEntry: params.runtimeEntry,
+      modelFile: params.modelFile,
+      voices: join(params.modelDir, 'voices.bin'),
+      tokens: join(params.modelDir, 'tokens.txt'),
+      lexicon,
+      ruleFsts,
+      lengthScale,
+      numThreads: 2,
+      text: params.text,
+      sid: params.sid,
+      outPath,
+    });
+
+    await new Promise<void>((resolve, reject) => {
+      let settled = false;
+      const child = spawn(process.execPath, ['-e', KOKORO_WORKER_SCRIPT], {
+        windowsHide: true,
+        stdio: ['pipe', 'pipe', 'pipe'],
+        env: {
+          ...process.env,
+          ELECTRON_RUN_AS_NODE: '1',
+          NODE_OPTIONS: '',
+          PATH: nextPath,
+        },
+      });
+      const stderrChunks: Buffer[] = [];
+      child.stderr.on('data', (chunk: Buffer) => stderrChunks.push(chunk));
+
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        child.kill();
+        reject(new Error('Kokoro 语音合成超时（超过 45 秒）。'));
+      }, 45_000);
+
+      const onAbort = (): void => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        child.kill();
+        reject(new Error('语音合成已取消。'));
+      };
+      params.signal?.addEventListener('abort', onAbort, { once: true });
+
+      child.once('error', (err) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        params.signal?.removeEventListener('abort', onAbort);
+        reject(err);
+      });
+
+      child.once('exit', (code) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        params.signal?.removeEventListener('abort', onAbort);
+        if (code === 0) {
+          resolve();
+          return;
+        }
+        const errText = Buffer.concat(stderrChunks).toString('utf8').trim();
+        reject(new Error(errText || `Kokoro worker exited with code ${code ?? 'unknown'}`));
+      });
+
+      child.stdin.write(payload, 'utf8');
+      child.stdin.end();
+    });
+
+    const bytes = readFileSync(outPath);
+    if (
+      bytes.length <= 256 ||
+      bytes.toString('ascii', 0, 4) !== 'RIFF' ||
+      bytes.toString('ascii', 8, 12) !== 'WAVE'
+    ) {
+      throw new Error('Kokoro 输出音频文件不是有效的 WAV 格式。');
+    }
+    return bytes;
+  } finally {
+    rmSync(workDir, { recursive: true, force: true });
+  }
+}
+
+export async function synthesizeWithKokoro(params: {
+  readonly ttsRoot: string;
+  readonly text: string;
+  readonly sid: number;
+  readonly speechRate: 'slow' | 'medium' | 'fast';
+  readonly signal?: AbortSignal;
+}): Promise<Buffer> {
+  const inspection = inspectVoiceprintEngine(params.ttsRoot);
+  if (!inspection.installed || !inspection.runtimeEntry || !inspection.modelDir || !inspection.modelFile) {
+    throw new Error(`本地开源语音包未完整安装（缺少：${inspection.missing.join(', ')}）。`);
+  }
+  return runKokoroWorker({
+    runtimeEntry: inspection.runtimeEntry,
+    nativeAddonDir: inspection.nativeAddonDir,
+    modelDir: inspection.modelDir,
+    modelFile: inspection.modelFile,
+    text: params.text,
+    sid: params.sid,
+    speechRate: params.speechRate,
+    signal: params.signal,
+  });
+}
+
+function cleanupStaleStaging(ttsRoot: string): void {
+  if (!existsSync(ttsRoot)) return;
+  for (const entry of readdirSync(ttsRoot, { withFileTypes: true })) {
+    if (entry.isDirectory() && entry.name.startsWith('.staging-')) {
+      rmSync(join(ttsRoot, entry.name), { recursive: true, force: true });
+    }
+  }
+}
+
+export async function installVoiceprintEngine(
+  ttsRoot: string,
+  signal?: AbortSignal,
+): Promise<VoiceprintEngineStatus> {
+  const existing = inFlightInstalls.get(ttsRoot);
+  if (existing) return existing;
+
+  const task = (async (): Promise<VoiceprintEngineStatus> => {
+    mkdirSync(ttsRoot, { recursive: true });
+    cleanupStaleStaging(ttsRoot);
+    const stagingDir = join(ttsRoot, `.staging-${randomUUID().slice(0, 8)}`);
+    const binPkg = platformBinaryPackage();
+    const runtimeStaging = join(stagingDir, 'runtime');
+    const modelStaging = join(stagingDir, 'models', 'kokoro-v1_1-zh');
+    const archivesDir = join(stagingDir, 'archives');
+
+    try {
+      updateProgress(ttsRoot, {
+        installing: true,
+        stage: '正在下载本地开源语音引擎（sherpa-onnx）…',
+        progressPct: 8,
+        error: null,
+      });
+
+      const nodeTgz = join(archivesDir, `sherpa-onnx-node-${SHERPA_ONNX_NODE_VERSION}.tgz`);
+      await downloadFileWithMirrors(
+        [
+          `https://registry.npmmirror.com/sherpa-onnx-node/-/sherpa-onnx-node-${SHERPA_ONNX_NODE_VERSION}.tgz`,
+          `https://registry.npmjs.org/sherpa-onnx-node/-/sherpa-onnx-node-${SHERPA_ONNX_NODE_VERSION}.tgz`,
+        ],
+        nodeTgz,
+        signal,
+      );
+      await extractTarArchive(
+        nodeTgz,
+        join(runtimeStaging, 'node_modules', 'sherpa-onnx-node'),
+        1,
+      );
+
+      updateProgress(ttsRoot, {
+        stage: `正在下载平台原生加速组件（${binPkg}）…`,
+        progressPct: 18,
+      });
+      const binTgz = join(archivesDir, `${binPkg}-${SHERPA_ONNX_NODE_VERSION}.tgz`);
+      await downloadFileWithMirrors(
+        [
+          `https://registry.npmmirror.com/${binPkg}/-/${binPkg}-${SHERPA_ONNX_NODE_VERSION}.tgz`,
+          `https://registry.npmjs.org/${binPkg}/-/${binPkg}-${SHERPA_ONNX_NODE_VERSION}.tgz`,
+        ],
+        binTgz,
+        signal,
+      );
+      await extractTarArchive(binTgz, join(runtimeStaging, 'node_modules', binPkg), 1);
+
+      updateProgress(ttsRoot, {
+        stage: '正在下载 Kokoro v1.1-zh 开源中文语音模型（约 140 MB）…',
+        progressPct: 24,
+      });
+
+      let modelReady = false;
+      const modelArchive = join(archivesDir, 'kokoro-int8-multi-lang-v1_1.tar.bz2');
+      try {
+        await downloadFileWithMirrors(
+          [
+            'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-multi-lang-v1_1.tar.bz2',
+          ],
+          modelArchive,
+          signal,
+          (received, total) => {
+            const frac = total ? Math.min(1, received / total) : 0.4;
+            updateProgress(ttsRoot, { progressPct: Math.round(24 + frac * 56) });
+          },
+        );
+        updateProgress(ttsRoot, {
+          stage: '正在解压开源中文语音模型…',
+          progressPct: 82,
+        });
+        await extractTarArchive(modelArchive, modelStaging, 1);
+        modelReady = inspectVoiceprintEngine(stagingDir).installed;
+      } catch {
+        if (signal?.aborted) throw new Error('语音包下载已取消。');
+        modelReady = false;
+      }
+
+      if (!modelReady) {
+        updateProgress(ttsRoot, {
+          stage: '正在从镜像节点逐个下载 Kokoro 模型文件…',
+          progressPct: 35,
+        });
+        for (let i = 0; i < MODEL_DOWNLOAD_FILES.length; i += 1) {
+          const filename = MODEL_DOWNLOAD_FILES[i]!;
+          const target = join(modelStaging, filename);
+          await downloadFileWithMirrors(
+            [
+              `https://hf-mirror.com/csukuangfj/kokoro-int8-multi-lang-v1_1/resolve/main/${filename}`,
+              `https://huggingface.co/csukuangfj/kokoro-int8-multi-lang-v1_1/resolve/main/${filename}`,
+            ],
+            target,
+            signal,
+          );
+          updateProgress(ttsRoot, {
+            progressPct: Math.round(35 + ((i + 1) / MODEL_DOWNLOAD_FILES.length) * 48),
+          });
+        }
+      }
+
+      const stagedInspection = inspectVoiceprintEngine(stagingDir);
+      if (!stagedInspection.installed || !stagedInspection.runtimeEntry || !stagedInspection.modelFile) {
+        throw new Error(
+          `语音包文件校验不完整（缺少：${stagedInspection.missing.join(', ')}）。`,
+        );
+      }
+
+      updateProgress(ttsRoot, {
+        stage: '正在进行本地试音自检…',
+        progressPct: 90,
+      });
+
+      const smokeWav = await runKokoroWorker({
+        runtimeEntry: stagedInspection.runtimeEntry,
+        nativeAddonDir: stagedInspection.nativeAddonDir,
+        modelDir: modelStaging,
+        modelFile: stagedInspection.modelFile,
+        text: '你好，试音正常。',
+        sid: MALE_SID_START,
+        speechRate: 'medium',
+        signal,
+      });
+      if (smokeWav.length < 2048) {
+        throw new Error('开源语音包试音自检失败（输出音频过短）。');
+      }
+
+      updateProgress(ttsRoot, {
+        stage: '正在完成本地安装…',
+        progressPct: 96,
+      });
+
+      replaceDirectoryAtomic(runtimeStaging, join(ttsRoot, 'runtime'));
+      replaceDirectoryAtomic(modelStaging, join(ttsRoot, 'models', 'kokoro-v1_1-zh'));
+
+      updateProgress(ttsRoot, {
+        installing: false,
+        stage: null,
+        progressPct: 100,
+        error: null,
+      });
+      return getVoiceprintEngineStatus(ttsRoot);
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : '开源语音包安装失败。';
+      updateProgress(ttsRoot, {
+        installing: false,
+        stage: null,
+        progressPct: null,
+        error: msg,
+      });
+      throw error;
+    } finally {
+      rmSync(stagingDir, { recursive: true, force: true });
+      inFlightInstalls.delete(ttsRoot);
+    }
+  })();
+
+  inFlightInstalls.set(ttsRoot, task);
+  return task;
+}

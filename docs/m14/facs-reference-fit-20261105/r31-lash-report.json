@@ -1,0 +1,13 @@
+{
+  "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r30\\MH_Photo_Skin.blend",
+  "source_sha256": "2245d6f4af3b1dd1951407e590eda81cfc2c29f2eaa90a65237c87805b069103",
+  "source_unchanged": true,
+  "cards": 211,
+  "lash_targets": 31,
+  "head_pose_hash_unchanged": true,
+  "upper_length_scale": 0.45,
+  "lower_length_scale": 0.35,
+  "max_vertex_move_mm": 6.902828971224121,
+  "max_reversed_faces_across_lash_poses": 0,
+  "status": "candidate; review neutral and closed lids in Electron"
+}

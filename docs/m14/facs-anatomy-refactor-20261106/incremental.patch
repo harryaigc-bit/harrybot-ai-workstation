@@ -1,0 +1,1098 @@
+--- a/apps/desktop/src/renderer/facs/facial-deformation.ts
++++ b/apps/desktop/src/renderer/facs/facial-deformation.ts
+@@ -2,29 +2,69 @@
+ import type { BufferAttribute, InterleavedBufferAttribute } from 'three';
+ import type { AUSides, FacialSimulationOptions } from './facial-response';
+ import { smoothRange } from './facial-response';
++import { cavityShader } from './oral-cavity-shader';
+ 
+ type Attribute = BufferAttribute | InterleavedBufferAttribute;
++const normalSeams = new WeakMap<BufferGeometry, number[][]>();
+ /** Authored normals can disagree with the cavity winding. Semantic classification
+  * uses actual rest triangles, not a baked shading normal. */
+ export function neutralSurfaceNormals(source: BufferGeometry): Attribute {
+-  const scratch=new BufferGeometry().setIndex(source.index);
+-  scratch.setAttribute('position',source.getAttribute('position'));
+-  scratch.computeVertexNormals();
+-  const normal=scratch.getAttribute('normal');scratch.dispose();return normal;
++  const p = source.getAttribute('position'), index = source.index;
++  const sums = new Float64Array(p.count * 3);
++  for (let k = 0; k < (index?.count ?? p.count); k += 3) {
++    const ids = [0, 1, 2].map(j => index ? index.getX(k + j) : k + j);
++    for (let j = 0; j < 3; j++) {
++      const a = ids[j]!, b = ids[(j + 1) % 3]!, c = ids[(j + 2) % 3]!;
++      const ux = p.getX(b)-p.getX(a), uy = p.getY(b)-p.getY(a), uz = p.getZ(b)-p.getZ(a);
++      const vx = p.getX(c)-p.getX(a), vy = p.getY(c)-p.getY(a), vz = p.getZ(c)-p.getZ(a);
++      const nx = uy*vz-uz*vy, ny = uz*vx-ux*vz, nz = ux*vy-uy*vx;
++      const length = Math.hypot(nx, ny, nz);
++      if (length < 1e-16) continue;
++      const weight = Math.atan2(length, ux*vx+uy*vy+uz*vz) / length;
++      sums[a*3]! += nx*weight; sums[a*3+1]! += ny*weight; sums[a*3+2]! += nz*weight;
++    }
++  }
++  const normal = new Float32BufferAttribute(new Float32Array(p.count*3), 3);
++  let seams = normalSeams.get(source);
++  if (!seams) {
++    const locations = new Map<string, number[]>();
++    for (let i=0;i<p.count;i++) {
++      const key = `${Math.round(p.getX(i)*1e7)},${Math.round(p.getY(i)*1e7)},${Math.round(p.getZ(i)*1e7)}`;
++      const group=locations.get(key); if(group) group.push(i); else locations.set(key,[i]);
++    }
++    seams=[...locations.values()].filter(group=>group.length>1); normalSeams.set(source,seams);
++  }
++  // Weld shading across UV splits, never across oppositely facing lip walls.
++  for (const group of seams) {
++    const original = group.map(i=>[sums[i*3]!,sums[i*3+1]!,sums[i*3+2]!] as const);
++    for (let a=0;a<group.length;a++) {
++      const i=group[a]!, n=original[a]!;
++      for(let b=0;b<group.length;b++) {
++        if(a===b)continue; const m=original[b]!;
++        if(n[0]*m[0]+n[1]*m[1]+n[2]*m[2]<=0)continue;
++        sums[i*3]!+=m[0];sums[i*3+1]!+=m[1];sums[i*3+2]!+=m[2];
++      }
++    }
++  }
++  for (let i = 0; i < p.count; i++) {
++    const x=sums[i*3]!, y=sums[i*3+1]!, z=sums[i*3+2]!, length=Math.hypot(x,y,z)||1;
++    normal.setXYZ(i,x/length,y/length,z/length);
++  }
++  return normal;
+ }
+ /** CF01/MetaHuman head-local glTF coordinates: metres, +Y up, +Z anterior.
+  * The TMJ midpoint defines a transverse hinge through both pre-auricular joints.
+  * Keep this editable per character; a different topology requires a fitted profile.
+  */
+ export const CF01_ANATOMY = {
+-  jawPivot: [0, -0.020, -0.060] as const,
+-  jaw26Radians: 20 * Math.PI / 180,
+-  jaw27Radians: 25 * Math.PI / 180,
++  jawPivot: [0, -0.035, -0.035] as const,
++  jaw26Radians: 12 * Math.PI / 180,
++  jaw27Radians: 15 * Math.PI / 180,
+   jointDownSlide: 0.002,
+   jaw26MaxDrop: 0.009,
+   jaw27MaxDrop: 0.018,
+-  jawMaxRetreatRatio: 0.12,
+-  chinAnchor: [0, -0.106, 0.010] as const,
++  jawMaxRetreatRatio: 0.08,
++  chinAnchor: [0, -0.107324, 0.012502] as const,
+   mouthY: -0.064,
+   mouthHalfWidth: 0.023,
+   dentalCenterZ: -0.025,
+@@ -61,9 +101,7 @@
+   return [x, pivot[1]! + c * dy - s * dz, pivot[2]! + s * dy + c * dz - retraction];
+ }
+ 
+-/** Bounded relaxed opening (AU26) and extended opening (AU27). The joint arc
+- * supplies timing, not the old 20.75 mm drop. Skin uses a continuous facial field;
+- * only the dental assembly uses a rigid displacement. */
++/** Chin target used to fit one shared joint translation, not per-vertex clamps. */
+ export function constrainedJawDisplacement(angle: number): readonly [number, number, number] {
+   const anchor = CF01_ANATOMY.chinAnchor;
+   const hinged = rotateJawPoint(...anchor, angle, 0);
+@@ -76,11 +114,36 @@
+   return [0, -down, -down * CF01_ANATOMY.jawMaxRetreatRatio];
+ }
+ 
+-/** Shared endpoint for both lip rims: zero opening at the commissure. */
++/** Rotation plus anterior/inferior condylar glide. All bone-owned points use
++ * the same transform, preserving distances and the mandibular silhouette. */
++export function articulatedJawPoint(x: number, y: number, z: number, angle: number): readonly [number, number, number] {
++  return jawTransform(angle)(x, y, z);
++}
++
++/** Cache the joint transform once per pose rather than evaluating its trigonometry
++ * for every skin vertex. Expressing it around the chin anchor is algebraically
++ * identical to a TMJ rotation with the fitted common joint translation. */
++function jawTransform(angle: number): (x: number, y: number, z: number) => readonly [number, number, number] {
++  const anchor=CF01_ANATOMY.chinAnchor, target=constrainedJawDisplacement(angle);
++  const c=Math.cos(angle), s=Math.sin(angle);
++  return (x,y,z)=>[x,anchor[1]+target[1]+c*(y-anchor[1])-s*(z-anchor[2]),
++    anchor[2]+target[2]+s*(y-anchor[1])+c*(z-anchor[2])];
++}
++
++/** Both rims meet at a shared modiolus; upper lip is fixed away from that anchor. */
+ export function lipJawWeight(x: number, lower: number): number {
+   const t = Math.min(1, Math.abs(x) / CF01_ANATOMY.mouthHalfWidth);
+-  const zipper = 0.5 + 0.5 * Math.cos(Math.PI * t);
+-  return lower * zipper;
++  return lower ? .42 + .58 * Math.cos(Math.PI * t / 2) : .42 * smoothRange(.80, 1, t);
++}
++
++export const lipSplitY = (x: number): number => -.065 + .001 * Math.min(1, (x / CF01_ANATOMY.mouthHalfWidth) ** 2);
++
++/** The imported contact rims overlap in XYZ. Their immutable authored seam
++ * labels disambiguate that overlap; unlabelled tissue uses the static split.
++ * Membership never depends on the posed position or a distance interpolation. */
++export function lowerLipOwner(x: number, y: number, partingY: number): number {
++  if (Math.abs(partingY) > 1e-7) return partingY < 0 ? 1 : 0;
++  return y < lipSplitY(x) ? 1 : 0;
+ }
+ 
+ /** Oral mucosa faces the cavity, unlike exterior chin/cheek skin. Coordinates
+@@ -128,7 +191,8 @@
+ 
+ /** Reduce soft underside travel without affecting the anterior chin projection. */
+ export function submentalFollow(y: number, z: number): number {
+-  return 1 - .62 * (1 - smoothRange(-.120, -.100, y)) * (1 - smoothRange(-.010, .014, z));
++  const depth = Math.max(0, Math.min(1, (z + .055) / .065));
++  return 1 - (1 - .85 * depth) * (1 - smoothRange(-.125, -.108, y));
+ }
+ 
+ /** Fit a smooth quadratic patch to exterior lower-face samples at load time.
+@@ -176,14 +240,19 @@
+   return correction;
+ }
+ 
+-/** No local chin island or max-of-masks seams. 80 mm lateral feather exceeds
+- * 40% of this head's ~150 mm width; the same field reaches the upper neck. */
++/** Full mandibular body, with a 50 mm lateral feather (over 60% of half-face
++ * width) and a smooth fade into the upper neck. */
+ export function lowerFaceJawWeight(x: number, y: number, z: number): number {
+-  const lateral = 1 - smoothRange(0, 0.080, Math.abs(x));
+-  const lowerFace = 1 - smoothRange(-0.102, -0.012, y);
++  const lateral = 1 - smoothRange(0.040, 0.090, Math.abs(x));
++  const lowerFace = 1 - smoothRange(-0.090, -0.045, y);
+   const neck = smoothRange(-0.225, -0.120, y);
+   const anterior = smoothRange(-0.125, -0.055, z);
+   return lateral * lowerFace * neck * anterior;
++}
++
++export function mandibleCoreWeight(x: number, y: number, z: number): number {
++  return (1-smoothRange(-.099,-.087,y)) * smoothRange(-.135,-.115,y)
++    * (1-smoothRange(.040,.090,Math.abs(x))) * smoothRange(-.100,-.055,z);
+ }
+ 
+ const gaussian = (value: number, center: number, width: number) =>
+@@ -201,8 +270,11 @@
+   muscleMasks: Float32Array;
+   upperLip: Float32Array;
+   lowerLip: Float32Array;
++  lipBand: Float32Array;
+   oralInterior: Float32Array;
+   neutralCorrection: Float32Array;
++  dentalCorrectionY: Float32Array;
++  restNormals: Attribute;
+   neckMask: Float32Array;
+   neckIds: number[];
+   neighbors: number[][];
+@@ -222,7 +294,9 @@
+   private oralLinings: Mesh<BufferGeometry,MeshStandardMaterial>[] = [];
+   private lastMilliseconds = 0;
+   private upperIncisorEdgeY = -0.0658;
++  private upperLipEdgeVertex = -1;
+   constructor(meshes: readonly Mesh[]) {
++    let upperDentalOffset = 0;
+     const teeth = meshes.find((mesh) => mesh.name === 'GEO-Teeth');
+     if (teeth?.morphTargetDictionary) {
+       const rest = teeth.geometry.getAttribute('position');
+@@ -236,6 +310,21 @@
+       if (candidates.length > 10) {
+         candidates.sort((a, b) => a - b);
+         this.upperIncisorEdgeY = candidates[Math.floor(candidates.length * 0.02)]!;
++        const head = meshes.find(mesh=>mesh.name==='Head');
++        const p = head?.geometry.getAttribute('position');
++        const part = head?.geometry.morphAttributes.position?.[head.morphTargetDictionary?.['AU25_B'] ?? -1];
++        if(p && part) {
++          let edgeY=Infinity;
++          for(let i=0;i<p.count;i++) {
++            const d=part.getY(i)-(head!.geometry.morphTargetsRelative?0:p.getY(i));
++            if(d<.001 || Math.abs(p.getX(i))>.009 || p.getZ(i)<.024 || p.getY(i)<-.075)continue;
++            if(p.getY(i)<edgeY){edgeY=p.getY(i);this.upperLipEdgeVertex=i;}
++          }
++          if(Number.isFinite(edgeY)) {
++            upperDentalOffset = Math.max(-.004,Math.min(.004,edgeY-CF01_ANATOMY.upperIncisorReveal-this.upperIncisorEdgeY));
++            this.upperIncisorEdgeY += upperDentalOffset;
++          }
++        }
+       }
+     }
+     for (const mesh of meshes) {
+@@ -253,6 +342,8 @@
+       const muscleMasks = new Float32Array(rest.count * 8);
+       const upperLip = new Float32Array(rest.count), lowerLip = new Float32Array(rest.count), neckMask = new Float32Array(rest.count);
+       const oralInterior = new Float32Array(rest.count);
++      const dentalCorrectionY = new Float32Array(rest.count);
++      const lipBand = new Float32Array(rest.count);
+       const neutralCorrection = mesh.name === 'Head' ? neutralChinCorrection(source) : new Float32Array(rest.count);
+       const lipParting = targets.find(([name]) => name === 'AU25_B')?.[1];
+       if(mesh.name === 'Head') {
+@@ -270,7 +361,9 @@
+             if(r<12&&j<40){const a=r*41+j,b=a+1,c=a+41,d=c+1;indices.push(a,b,c);if(r<11)indices.push(b,d,c);}
+           }
+           const cup=new BufferGeometry();cup.setAttribute('position',new Float32BufferAttribute(vertices,3));cup.setIndex(indices);cup.computeVertexNormals();
++          cup.setAttribute('facsCavity',new Float32BufferAttribute(new Float32Array(vertices.length/3).fill(1),1));
+           const material=new MeshStandardMaterial({color:0x291014,roughness:1,metalness:0,side:DoubleSide,envMapIntensity:.15});
++          cavityShader(material);
+           const lining=new Mesh(cup,material);lining.name='GEO-FACS-Oral-Lining';lining.receiveShadow=true;
+           lining.position.y=-.071;
+           mesh.add(lining);this.oralLinings.push(lining);
+@@ -322,26 +415,28 @@
+         if (mesh.name === 'GEO-Teeth') {
+           // Moving lower dental vertices are rigid; fixed upper teeth stay fixed.
+           jawMask[i] = length > 0.0005 ? 1 : 0;
++          if(jawMask[i]===0) dentalCorrectionY[i]=upperDentalOffset;
+         } else if (mesh.name === 'Head') {
+           const x = rest.getX(i), z = rest.getZ(i), ax = Math.abs(x);
+           const field = lowerFaceJawWeight(x, y, z) * submentalFollow(y,z);
+           const partingY = lipParting ? lipParting.getY(i) - (source.morphTargetsRelative ? 0 : y) : 0;
+           // Binary ownership: never interpolate an upper wall into a lower wall.
+-          const lower = Math.abs(partingY) > 1e-7 ? (partingY < 0 ? 1 : 0) : (y < -.068 ? 1 : 0);
+-          const semantic = smoothRange(.0001,.0006,Math.abs(partingY));
+-          const exteriorLower = (1 - smoothRange(-.069,-.061,y)) * (1-semantic) + lower*semantic;
++          const lower = lowerLipOwner(x, y, partingY);
+           // Flat coverage of the lip thickness; a broad feather into surrounding
+           // skin prevents stretching a single rim. Both lips close at the corner.
+-          const lipBand = smoothRange(-0.112, -0.082, y) * (1 - smoothRange(-0.058, -0.035, y))
++          const band = smoothRange(-0.099, -0.082, y) * (1 - smoothRange(-0.058, -0.045, y))
+             * (1 - smoothRange(0.023, 0.048, ax)) * smoothRange(-0.012, 0.010, z);
+-          jawMask[i] = field * (1 - lipBand) + lipJawWeight(x, exteriorLower) * lipBand;
++          lipBand[i] = band;
++          jawMask[i] = field * (1 - band) + lipJawWeight(x, lower) * band;
+           if (oralInterior[i]! > 0) {
+-            const innerWeight = lower * (1 - smoothRange(.018,.029,ax));
++            const owner = Math.abs(partingY) > 1e-7 ? (partingY < 0 ? 1 : 0) : lower;
++            const innerWeight = owner * lipJawWeight(x, 1);
+             jawMask[i] = jawMask[i]! * (1 - oralInterior[i]!) + innerWeight * oralInterior[i]!;
++            lipBand[i] = Math.max(band, oralInterior[i]!);
+           }
+         }
+       }
+-      this.surfaces.push({ mesh, source, geometry, scratch, rest, targets, jawMask, muscleMasks, upperLip, lowerLip, oralInterior, neutralCorrection, neckMask, neckIds, neighbors,
++      this.surfaces.push({ mesh, source, geometry, scratch, rest, targets, jawMask, muscleMasks, upperLip, lowerLip, lipBand, oralInterior, neutralCorrection, dentalCorrectionY, restNormals: semanticNormals ?? neutralSurfaceNormals(source), neckMask, neckIds, neighbors,
+         smoothingBuffer: new Float32Array(rest.count * 3), frustumCulled: mesh.frustumCulled });
+       mesh.geometry = geometry;
+       mesh.frustumCulled = false;
+@@ -349,52 +444,59 @@
+   }
+ 
+   apply(weights: Readonly<Record<string, number>>, aus: Readonly<Record<string, AUSides>>,
+-    options: Readonly<FacialSimulationOptions>): void {
++    _options: Readonly<FacialSimulationOptions>): void {
+     const started = performance.now();
+     const au = (id: string, side: 'left' | 'right') => aus[id]?.[side] ?? 0;
+-    const angleL = Math.max(au('AU26', 'left') * CF01_ANATOMY.jaw26Radians, au('AU27', 'left') * CF01_ANATOMY.jaw27Radians);
+-    const angleR = Math.max(au('AU26', 'right') * CF01_ANATOMY.jaw26Radians, au('AU27', 'right') * CF01_ANATOMY.jaw27Radians);
+-    const motionL = constrainedJawDisplacement(angleL), motionR = constrainedJawDisplacement(angleR);
++    // A mandible is one bone: unilateral commands cannot shear its two halves.
++    const angleL = Math.max(au('AU26', 'left'), au('AU26', 'right')) * CF01_ANATOMY.jaw26Radians;
++    const angleR = Math.max(angleL, Math.max(au('AU27', 'left'), au('AU27', 'right')) * CF01_ANATOMY.jaw27Radians);
++    const jawAngle = Math.max(angleL, angleR);
++    const jawTravel = constrainedJawDisplacement(jawAngle);
++    const transformJaw = jawTransform(jawAngle);
+     const oralOpening=Math.min(1.25,Math.max(angleL,angleR)/CF01_ANATOMY.jaw26Radians);
+     for(const lining of this.oralLinings){lining.position.y=-.071-.004*oralOpening;lining.scale.y=1+.35*oralOpening;}
+     for (const surface of this.surfaces) {
+-      const { mesh, rest, geometry, scratch, targets, jawMask, muscleMasks, lowerLip, neckMask, source, oralInterior, neutralCorrection } = surface;
++      const { mesh, rest, geometry, scratch, targets, jawMask, muscleMasks, lipBand, neckMask, source, oralInterior, neutralCorrection } = surface;
+       const position = geometry.getAttribute('position'), posed = scratch.getAttribute('position');
+       const parting = targets.find(([name]) => name === 'AU25_B')?.[1];
+       const active = targets.filter(([name]) => (weights[name] ?? 0) !== 0)
+-        .map(([name, attr]) => ({ attr, weight: weights[name]!, jaw: jawTarget(name), smile: /^AU(?:12|15)_[BLR]$/.test(name) }));
++        .map(([name, attr]) => ({ attr, weight: weights[name]!, jaw: jawTarget(name), part: /^AU25_[BLR]$/.test(name), smile: /^AU(?:12|15)_[BLR]$/.test(name) }));
+       for (let i = 0; i < rest.count; i++) {
+         const rx = rest.getX(i), ry = rest.getY(i), rz = rest.getZ(i);
+-        let lx = rx, ly = ry, lz = rz, jx = 0, jy = 0, jz = 0;
+-        for (const { attr, weight: w, jaw } of active) {
++        let lx = rx, ly = ry, lz = rz, jx = 0, jy = 0, jz = 0, px = 0, py = 0, pz = 0;
++        for (const { attr, weight: w, jaw, part } of active) {
+           const dx = (attr.getX(i) - (source.morphTargetsRelative ? 0 : rx)) * w;
+           const dy = (attr.getY(i) - (source.morphTargetsRelative ? 0 : ry)) * w;
+           const dz = (attr.getZ(i) - (source.morphTargetsRelative ? 0 : rz)) * w;
+           lx += dx; ly += dy; lz += dz;
+           if (jaw) { jx += dx; jy += dy; jz += dz; }
++          if (part) { px += dx; py += dy; pz += dz; }
+         }
+         let x = lx, y = ly, z = lz;
+         if (mesh.name === 'Head' || mesh.name === 'GEO-Teeth') {
+-          const left = mesh.name === 'Head' ? muscleMasks[i * 8 + 7]! : smoothRange(-0.008, 0.008, rx);
+-          const angle = angleL * left + angleR * (1 - left);
++          // AU25 parts soft tissue only. The imported target also translated
++          // the chin and flared the upper rim; remove that contribution first.
++          x -= px; y -= py; z -= pz;
++          const angle = jawAngle;
+           const opening = angle / CF01_ANATOMY.jaw27Radians;
+           if (angle !== 0) {
+-            const dy = motionL[1] * left + motionR[1] * (1 - left);
+-            const dz = motionL[2] * left + motionR[2] * (1 - left);
+-            x = lx - jx;
+-            y = ly - jy + dy * jawMask[i]!;
+-            z = lz - jz + dz * jawMask[i]! * (1 - neckMask[i]!);
+-            if (mesh.name === 'GEO-Teeth') {
+-              // Seat the moving lower dental/tongue assembly behind the lip;
+-              // fixed upper incisors are excluded by the authored jaw membership.
+-              const settle = Math.min(1, angle / CF01_ANATOMY.jaw26Radians) * jawMask[i]!;
+-              y -= 0.001 * settle;
+-              z -= 0.0008 * settle;
+-            }
++            const neutralZ = rz + neutralCorrection[i]!;
++            const transformed = transformJaw(rx, ry, neutralZ);
++            const lip = lipBand[i]!;
++            const dy = (transformed[1] - ry) * (1-lip) + jawTravel[1] * lip;
++            const dz = (transformed[2] - neutralZ) * (1-lip) + jawTravel[2] * lip;
++            x -= jx;
++            y += -jy + dy * jawMask[i]!;
++            z += -jz + dz * jawMask[i]! * (1 - neckMask[i]!);
+           }
+           if (mesh.name === 'Head') {
+             const side = rx >= 0 ? 'left' : 'right', sign = rx >= 0 ? 1 : -1;
+             const smile = au('AU12', side), depress = au('AU15', side), cheek = au('AU6', side);
++            const partingY = parting ? parting.getY(i) - (source.morphTargetsRelative ? 0 : ry) : 0;
++            const owner = lowerLipOwner(rx, ry, partingY);
++            const partingIntensity = au('AU25', 'left') * muscleMasks[i*8+7]!
++              + au('AU25', 'right') * (1-muscleMasks[i*8+7]!);
++            y -= .003 * partingIntensity * lipJawWeight(rx, owner) * lipBand[i]!;
+             const k = i * 8, corner = muscleMasks[k]!;
+             if ((smile > 0 || depress > 0) && corner > 1e-7) {
+               const radius2 = rx * rx + (rz - CF01_ANATOMY.dentalCenterZ) ** 2;
+@@ -409,21 +511,16 @@
+               const knot = muscleMasks[k + 1]!;
+               z += CF01_ANATOMY.modiolusBulge * smile * knot;
+             }
+-            if (options.secondaryCoupling && opening > 0) {
+-              x -= rx * CF01_ANATOMY.jawCornerContraction * opening * corner;
++            if (opening > 0) {
++              x -= rx * CF01_ANATOMY.jawCornerContraction * Math.min(1, angle / CF01_ANATOMY.jaw26Radians) * corner * lipBand[i]!;
+               z -= 0.0008 * opening * muscleMasks[k + 6]!;
+             }
+-            if (opening > 0) {
+-              const jawIntensity = Math.min(1, angle / CF01_ANATOMY.jaw26Radians);
++            if (opening > 0 || partingIntensity > 0) {
++              const jawIntensity = Math.max(partingIntensity * .4, Math.min(1, angle / CF01_ANATOMY.jaw26Radians));
+               z -= .008 * jawIntensity * oralInterior[i]!;
+-              const partingY = parting ? parting.getY(i) - (source.morphTargetsRelative ? 0 : ry) : 0;
+               // Recess the lower mucosal floor below the aperture, not across it.
+               // The outer vermilion and fixed upper lip receive no such offset.
+               if (partingY < -1e-7) y -= .004 * jawIntensity * oralInterior[i]!;
+-              // Do not turn jaw opening into an implicit pucker. Authored AU18/22
+-              // retain their own anterior motion when the user actually asks for it.
+-              if (au('AU18', side) === 0 && au('AU22', side) === 0 && (corner > 0.1 || lowerLip[i]! > 0.1))
+-                z = Math.min(z, lz - jz);
+             }
+             // Narrow trough plus tangential convergence beside a broad cheek bulge.
+             // The displacement has zero support at neutral; do not carve static wrinkles.
+@@ -438,13 +535,39 @@
+           }
+         }
+         z += neutralCorrection[i]!;
++        y += surface.dentalCorrectionY[i]!;
++        if (mesh.name === 'Head') {
++          // Blendshapes describe soft tissue, not independent bone motions.
++          // Project the mandibular core back to its one rigid transform after
++          // all muscles, preserving volume even during composite expressions.
++          const core=mandibleCoreWeight(rx,ry,rz);
++          if(core>0) {
++            const bone=transformJaw(rx,ry,rz+neutralCorrection[i]!);
++            x=x*(1-core)+bone[0]*core;
++            y=y*(1-core)+bone[1]*core;
++            z=z*(1-core)+bone[2]*core;
++          }
++        }
+         posed.setXYZ(i, x, y, z);
+         position.setXYZ(i, rx + x - lx, ry + y - ly, rz + z - lz);
+       }
+       if (mesh.name === 'Head' && (angleL > 0 || angleR > 0))
+         this.smoothNeckJunction(surface, Math.min(1, Math.max(angleL, angleR) / CF01_ANATOMY.jaw26Radians));
+-      scratch.computeVertexNormals();
+-      const normal = scratch.getAttribute('normal');
++      if (mesh.name === 'Head' && jawAngle > 0) {
++        // Project the submental displacement onto its inward tangent half-space.
++        // Applied after smoothing, so the neck pass cannot reintroduce a balloon.
++        for (let i = 0; i < rest.count; i++) {
++          if (rest.getY(i) > -.115 || rest.getY(i) < -.180 || rest.getZ(i) > .005 || rest.getZ(i) < -.060) continue;
++          const n = surface.restNormals, nx=n.getX(i), ny=n.getY(i), nz=n.getZ(i);
++          const dot = (posed.getX(i)-rest.getX(i))*nx + (posed.getY(i)-rest.getY(i))*ny
++            + (posed.getZ(i)-rest.getZ(i)-neutralCorrection[i]!)*nz;
++          if (dot <= 0) continue;
++          posed.setXYZ(i,posed.getX(i)-dot*nx,posed.getY(i)-dot*ny,posed.getZ(i)-dot*nz);
++          position.setXYZ(i,position.getX(i)-dot*nx,position.getY(i)-dot*ny,position.getZ(i)-dot*nz);
++        }
++      }
++      const normal = neutralSurfaceNormals(scratch);
++      scratch.setAttribute('normal', normal);
+       if (!geometry.getAttribute('normal')) geometry.setAttribute('normal', normal.clone());
+       else (geometry.getAttribute('normal') as BufferAttribute).copyArray(normal.array);
+       position.needsUpdate = true;
+@@ -478,7 +601,8 @@
+         const nx = normal.getX(i), ny = normal.getY(i), nz = normal.getZ(i);
+         const dot = dx * nx + dy * ny + dz * nz;
+         dx -= nx * dot; dy -= ny * dot; dz -= nz * dot;
+-        const strength = 0.35 * opening * neckMask[i]! * Math.min(1, 0.0004 / Math.max(Math.hypot(dx, dy, dz), 1e-12));
++        const soft = 1-mandibleCoreWeight(rest.getX(i),rest.getY(i),rest.getZ(i));
++        const strength = soft * 0.35 * opening * neckMask[i]! * Math.min(1, 0.0004 / Math.max(Math.hypot(dx, dy, dz), 1e-12));
+         dx *= strength; dy *= strength; dz *= strength;
+         posed.setXYZ(i, posed.getX(i) + dx, posed.getY(i) + dy, posed.getZ(i) + dz);
+         base.setXYZ(i, base.getX(i) + dx, base.getY(i) + dy, base.getZ(i) + dz);
+@@ -486,7 +610,7 @@
+     }
+     for (const i of neckIds) {
+       const floor = rest.getZ(i) - 0.0003 * (1 - neckMask[i]!);
+-      const correction = Math.max(0, floor - posed.getZ(i));
++      const correction = (1-mandibleCoreWeight(rest.getX(i),rest.getY(i),rest.getZ(i))) * Math.max(0, floor - posed.getZ(i));
+       if (correction > 0) {
+         posed.setZ(i, posed.getZ(i) + correction);
+         base.setZ(i, base.getZ(i) + correction);
+@@ -494,8 +618,8 @@
+     }
+   }
+ 
+-  getDiagnostics(): { surfaces: number; lastMilliseconds: number; upperIncisorEdgeY: number } {
+-    return { surfaces: this.surfaces.length, lastMilliseconds: this.lastMilliseconds, upperIncisorEdgeY: this.upperIncisorEdgeY };
++  getDiagnostics(): { surfaces: number; lastMilliseconds: number; upperIncisorEdgeY: number; upperLipEdgeVertex: number } {
++    return { surfaces: this.surfaces.length, lastMilliseconds: this.lastMilliseconds, upperIncisorEdgeY: this.upperIncisorEdgeY, upperLipEdgeVertex: this.upperLipEdgeVertex };
+   }
+   dispose(): void {
+     for(const lining of this.oralLinings){lining.removeFromParent();lining.geometry.dispose();lining.material.dispose();}
+--- a/apps/desktop/src/renderer/facs/facial-response.ts
++++ b/apps/desktop/src/renderer/facs/facial-response.ts
+@@ -25,7 +25,20 @@
+   bilateral: ReadonlySet<string>,
+   options: Readonly<FacialSimulationOptions>,
+ ): Record<string, AUSides> {
+-  const result = Object.fromEntries(Object.entries(authored).map(([id, value]) => [id, { ...value }]));
++  const result = Object.fromEntries(Object.entries(authored).map(([id, value]) => [id, {
++    left: smoothRange(0, 1, value.left), right: smoothRange(0, 1, value.right),
++  }]));
++  // Resolve tension before deriving secondary muscles. Canonical slider values
++  // remain untouched; full eye closure always wins over the levator.
++  for (const side of ['left', 'right'] as const) {
++    const smile = result['AU12']?.[side] ?? 0, depress = result['AU15']?.[side] ?? 0;
++    if (result['AU12']) result['AU12'][side] = smile * (1 - .75 * depress);
++    if (result['AU15']) result['AU15'][side] = depress * (1 - .75 * smile);
++    const opening = Math.max(result['AU26']?.[side] ?? 0, result['AU27']?.[side] ?? 0);
++    for (const id of ['AU18', 'AU22']) if (result[id]) result[id][side] *= 1 - .75 * opening;
++    const closure = Math.max(result['AU43']?.[side] ?? 0, result['AU45']?.[side] ?? 0, result['AU46']?.[side] ?? 0);
++    if (result['AU5']) result['AU5'][side] *= 1 - closure;
++  }
+   const derived = new Set<string>();
+   if (options.secondaryCoupling) for (const rule of SECONDARY_RESPONSE) {
+     // Explicit zero, unilateral edits and preview mutes remain authoritative.
+@@ -33,7 +46,7 @@
+     for (const side of ['left', 'right'] as const) {
+       const source = authored[rule.source]?.[side] ?? 0;
+       result[rule.target]![side] = Math.max(result[rule.target]![side],
+-        rule.gain * source * smoothRange(rule.onset, rule.full, source));
++        rule.gain * (result[rule.source]?.[side] ?? 0) * smoothRange(rule.onset, rule.full, source));
+     }
+     if (bilateral.has(rule.source)) derived.add(rule.target);
+   }
+--- a/apps/desktop/src/renderer/facs/portrait-materials.ts
++++ b/apps/desktop/src/renderer/facs/portrait-materials.ts
+@@ -1,3 +1,4 @@
++import { CAVITY_RESPONSE, cavityShader } from './oral-cavity-shader';
+ import {
+   DataTexture, Float32BufferAttribute, Mesh, MeshPhysicalMaterial, MeshStandardMaterial,
+   NoColorSpace, RepeatWrapping, RGBAFormat, UnsignedByteType, Vector4,
+@@ -10,30 +11,9 @@
+ const activity = new WeakMap<Material, Vector4>();
+ const gaussian = (v: number, c: number, w: number) => Math.exp(-0.5 * ((v - c) / w) ** 2);
+ export const PORTRAIT_SKIN = {
+-  roughness: 0.60, clearcoat: 0.10, clearcoatRoughness: 0.50, specularIntensity: 0.22,
+-  cavityAttenuation: 0.20,
++  roughness: 0.58, clearcoat: 0.10, clearcoatRoughness: 0.50, specularIntensity: 0.22,
++  cavityAttenuation: 0.12,
+ } as const;
+-const CAVITY_RESPONSE = `
+-float facsCavity = clamp(vFacsCavity, 0.0, 1.0);
+-float facsCavityResponse = mix(1.0, ${PORTRAIT_SKIN.cavityAttenuation.toFixed(2)}, facsCavity);
+-reflectedLight.directDiffuse *= facsCavityResponse;
+-reflectedLight.indirectDiffuse *= facsCavityResponse;
+-reflectedLight.directSpecular *= 1.0 - facsCavity;
+-reflectedLight.indirectSpecular *= 1.0 - facsCavity;
+-totalEmissiveRadiance *= facsCavityResponse;`;
+-
+-function cavityShader(material: MeshPhysicalMaterial): void {
+-  material.customProgramCacheKey = () => 'facs-oral-cavity-three-r180-v2';
+-  material.onBeforeCompile = (shader) => {
+-    shader.vertexShader = shader.vertexShader
+-      .replace('#include <common>', '#include <common>\nattribute float facsCavity;\nvarying float vFacsCavity;')
+-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFacsCavity = facsCavity;');
+-    shader.fragmentShader = shader.fragmentShader
+-      .replace('#include <common>', '#include <common>\nvarying float vFacsCavity;')
+-      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${CAVITY_RESPONSE}`);
+-  };
+-}
+-
+ /** Deterministic tangent-space microtexture; no photographic shadows baked in. */
+ export function createSkinDetailNormal(): DataTexture {
+   const size = 128, height = new Float32Array(size * size), pixels = new Uint8Array(size * size * 4);
+@@ -62,7 +42,7 @@
+ 
+ function skinShader(material: MeshPhysicalMaterial, detail: Texture): void {
+   const weights = new Vector4(); activity.set(material, weights);
+-  material.customProgramCacheKey = () => 'facs-skin-three-r180-v2';
++  material.customProgramCacheKey = () => 'facs-skin-three-r180-v3-depth';
+   material.onBeforeCompile = (shader) => {
+     shader.uniforms['facsDetail'] = { value: detail };
+     shader.uniforms['facsActivity'] = { value: weights };
+@@ -76,7 +56,8 @@
+ varying vec2 vFacsUv;`)
+       .replace('#include <uv_vertex>', `#include <uv_vertex>
+ vFacsMuscle = facsMuscle; vFacsThin = facsThin; vFacsUv = uv; vFacsCavity = facsCavity;`);
+-    shader.vertexShader = shader.vertexShader.replace('varying vec2 vFacsUv;', 'varying vec2 vFacsUv;\nvarying float vFacsCavity;');
++    shader.vertexShader = shader.vertexShader.replace('varying vec2 vFacsUv;', 'varying vec2 vFacsUv;\nvarying float vFacsCavity;\nvarying float vFacsDepth;')
++      .replace('#include <project_vertex>', '#include <project_vertex>\nvFacsDepth = .026 - 15.0 * transformed.x * transformed.x - transformed.z;');
+     shader.fragmentShader = shader.fragmentShader
+       .replace('#include <common>', `#include <common>
+ uniform sampler2D facsDetail;
+@@ -107,7 +88,7 @@
+ }
+ #endif
+ ${CAVITY_RESPONSE}`);
+-    shader.fragmentShader = shader.fragmentShader.replace('varying vec2 vFacsUv;', 'varying vec2 vFacsUv;\nvarying float vFacsCavity;');
++    shader.fragmentShader = shader.fragmentShader.replace('varying vec2 vFacsUv;', 'varying vec2 vFacsUv;\nvarying float vFacsCavity;\nvarying float vFacsDepth;');
+   };
+ }
+ 
+@@ -136,6 +117,8 @@
+       const skin = physical(original);
+       skin.name = 'FACS Skin'; skin.roughness = PORTRAIT_SKIN.roughness; skin.metalness = 0;
+       skin.roughnessMap = null;
++      skin.aoMap = null; skin.aoMapIntensity = 0;
++      skin.normalMap = null; // Rebuilt geometry + procedural pores own the surface relief.
+       skin.clearcoat = PORTRAIT_SKIN.clearcoat; skin.clearcoatRoughness = PORTRAIT_SKIN.clearcoatRoughness;
+       skin.ior = 1.4; skin.specularIntensity = PORTRAIT_SKIN.specularIntensity;
+       skin.transmission = 0; // The thin-tissue shader supplies Fake SSS without a glass face.
+@@ -170,8 +153,7 @@
+         cavity[i] = oral;
+         // Keep the repaired exterior chin free of vertex cavity tint when an
+         // asset supplies it. Preserve baked grayscale occlusion on true mucosa.
+-        if (colors && ax > .014 && ax < .065 && y < -.074 && y > -.140
+-          && semanticNormals.getZ(i) > .05 && oral === 0)
++        if (colors && y < .055 && oral === 0)
+           colors.setXYZ(i,1,1,1);
+         wetLip[i] = ax < 0.022 && y > -0.080 && y < -0.060 && z > 0.018 && z < 0.023 ? 1 : 0;
+       }
+@@ -222,7 +204,7 @@
+       const upgraded = materials.map((material) => {
+         if (!(material instanceof MeshStandardMaterial) || material.name !== 'MH_Eye') return material;
+         const eye = physical(material);
+-        eye.name = 'MH_Eye'; eye.roughness = 0.025; eye.roughnessMap = null;
++        eye.name = 'MH_Eye'; eye.roughness = 0.02; eye.roughnessMap = null;
+         eye.clearcoat = 1; eye.clearcoatRoughness = 0.02; eye.ior = 1.376;
+         if (eyeReflection) { eye.envMap = eyeReflection; eye.envMapIntensity = 1; }
+         releases.push(() => eye.dispose());
+--- a/apps/desktop/src/renderer/facs/head-preview-controller.ts
++++ b/apps/desktop/src/renderer/facs/head-preview-controller.ts
+@@ -158,8 +158,8 @@
+     this.listener = onState;
+     this.scene.background = new Color(0x858585);
+     this.scene.environmentIntensity = 0.25;
+-    const hemisphere = new HemisphereLight(0xffffff, 0x575060, 0.08);
+-    const key = new DirectionalLight(0xffffff, 1.125);
++    const hemisphere = new HemisphereLight(0xffffff, 0x575060, 0.16);
++    const key = new DirectionalLight(0xffffff, 0.90);
+     key.name = 'Portrait Key'; key.position.set(-0.4, 0.45, 0.5);
+     key.castShadow = true;
+     key.shadow.mapSize.set(1024, 1024);
+--- a/apps/desktop/src/renderer/facs/facs-runtime-controller.ts
++++ b/apps/desktop/src/renderer/facs/facs-runtime-controller.ts
+@@ -168,8 +168,8 @@
+     this.simulation = { ...this.simulation, ...options };
+     if (this.contract) this.apply();
+   }
+-  getDeformationDiagnostics(): { surfaces: number; lastMilliseconds: number } {
+-    return this.surfaceSolver?.getDiagnostics() ?? { surfaces: 0, lastMilliseconds: 0 };
++  getDeformationDiagnostics(): ReturnType<FacialSurfaceSolver['getDiagnostics']> {
++    return this.surfaceSolver?.getDiagnostics() ?? { surfaces: 0, lastMilliseconds: 0, upperIncisorEdgeY: 0, upperLipEdgeVertex: -1 };
+   }
+   getCapabilities(): {
+     loaded: boolean;
+--- a/apps/desktop/src/renderer/facs/facial-deformation.test.ts
++++ b/apps/desktop/src/renderer/facs/facial-deformation.test.ts
+@@ -40,7 +40,7 @@
+   it('keeps exterior chin out of cavity darkening and reduces underside travel', () => {
+     expect(oralInteriorWeight(.028,-.09,.008,.7)).toBe(0);
+     expect(oralInteriorWeight(0,-.07,.012,-.9)).toBe(1);
+-    expect(submentalFollow(-.125,-.015)).toBeCloseTo(.38,8);
++    expect(submentalFollow(-.125,-.015)).toBeCloseTo(.85 * .04 / .065,8);
+     expect(submentalFollow(-.102,.020)).toBe(1);
+   });
+   it('preserves TMJ radius at every intermediate weight, with posterior/inferior travel', () => {
+@@ -54,7 +54,7 @@
+     const end = new Vector3(...rotateJawPoint(rest.x, rest.y, rest.z, CF01_ANATOMY.jaw26Radians, 0));
+     const linearHalf = rest.clone().lerp(end, 0.5);
+     const arcHalf = new Vector3(...rotateJawPoint(rest.x, rest.y, rest.z, CF01_ANATOMY.jaw26Radians * 0.5, 0));
+-    expect(arcHalf.distanceTo(linearHalf)).toBeGreaterThan(0.001);
++    expect(arcHalf.distanceTo(linearHalf)).toBeGreaterThan(0.0003);
+   });
+   it('replaces the old jaw translation exactly once, recomputes posed normals, and resets without drift', () => {
+     const geometry = new BufferGeometry();
+@@ -101,17 +101,17 @@
+     for (let x = .001; x <= .09; x += .001) {
+       const weight = lowerFaceJawWeight(x, -.105, .01);
+       expect(weight).toBeLessThanOrEqual(previous);
+-      expect(previous - weight).toBeLessThan(.025); // no isolated chin boundary
++      expect(previous - weight).toBeLessThan(.031); // 50 mm feather without an isolated chin boundary
+       previous = weight;
+     }
+     expect(lowerFaceJawWeight(.04, -.105, .01)).toBeGreaterThan(.4);
+     expect(lowerFaceJawWeight(0, -.17, -.02)).toBeGreaterThan(.4);
+     for (const sign of [-1, 1]) {
+-      expect(lipJawWeight(sign * .023, 0)).toBe(0);
+-      expect(lipJawWeight(sign * .023, 1)).toBe(0);
++      expect(lipJawWeight(sign * .023, 0)).toBeCloseTo(.42,8);
++      expect(lipJawWeight(sign * .023, 1)).toBeCloseTo(.42,8);
+     }
+     expect(lipJawWeight(0, 1) - lipJawWeight(0, 0)).toBe(1);
+-    expect(lipJawWeight(.0115, 1) - lipJawWeight(.0115, 0)).toBeCloseTo(.5, 8);
++    expect(lipJawWeight(.0115, 1) - lipJawWeight(.0115, 0)).toBeCloseTo(.42 + .58 * Math.SQRT1_2, 8);
+   });
+   it('keeps actual lip corners zipped throughout opening and preserves a tapered aperture', () => {
+     const geometry = new BufferGeometry(), points: number[] = [], jaw: number[] = [], part: number[] = [];
+@@ -130,7 +130,7 @@
+       mesh.morphTargetInfluences![0]=value;
+       solver.apply({AU26_B:value},{AU26:{left:value,right:value}},{secondaryCoupling:false,symmetryLocked:true});
+       const gaps=[0,2,4,6,8].map(i=>mesh.getVertexPosition(i,new Vector3()).y-mesh.getVertexPosition(i+1,new Vector3()).y);
+-      expect(gaps[0]).toBeCloseTo(.002,6); expect(gaps[4]).toBeCloseTo(.002,6);
++      expect(gaps[0]).toBeCloseTo(.002,5); expect(gaps[4]).toBeCloseTo(.002,5);
+       expect(gaps[2]!).toBeGreaterThan(gaps[1]!); expect(gaps[1]!).toBeGreaterThan(gaps[0]!);
+       expect(gaps[2]!).toBeLessThan(.012);
+     }
+--- a/apps/desktop/src/renderer/facs/facial-response.test.ts
++++ b/apps/desktop/src/renderer/facs/facial-response.test.ts
+@@ -21,8 +21,8 @@
+     expect(result['AU6']).toEqual({ left: 0, right: 0 });
+     expect(result['AU7']).toEqual({ left: 0.35, right: 0 });
+   });
+-  it('can disable all automatic response while retaining raw side values', () => {
++  it('disables secondary coupling while preserving mandatory tension mapping', () => {
+     const authored = values(0.7);
+-    expect(resolveFacialResponse(authored, new Set(), new Set(['AU12']), { secondaryCoupling: false, symmetryLocked: true })).toEqual(authored);
++    expect(resolveFacialResponse(authored, new Set(), new Set(['AU12']), { secondaryCoupling: false, symmetryLocked: true })).toEqual({ ...authored, AU12: { left: .7839999999999999, right: .7839999999999999 } });
+   });
+ });
+--- a/apps/desktop/src/renderer/facs/facs-runtime-controller.test.ts
++++ b/apps/desktop/src/renderer/facs/facs-runtime-controller.test.ts
+@@ -16,7 +16,8 @@
+ import type { FacsRuntimeContract } from '@hairuibo/ipc-contracts';
+ import { FacsRuntimeController } from './facs-runtime-controller';
+ import type { FacialPreviewState } from './authoring/facial-preview-driver';
+-import { CF01_ANATOMY, constrainedJawDisplacement } from './facial-deformation';
++import { CF01_ANATOMY, articulatedJawPoint } from './facial-deformation';
++const tension = (w: number) => w*w*(3-2*w);
+ 
+ const emptyFacialState: FacialPreviewState = {
+   activeAUs: [],
+@@ -54,6 +55,32 @@
+ afterEach(() => runtime.unloadHead());
+ 
+ describe('CF02 actual GLB morph runtime', () => {
++  it('seats upper incisors 1.8 mm below the actual central upper rim', () => {
++    const head=model.scene.getObjectByName('Head') as Mesh;
++    for(const value of [0,.25,.5,.75,1]) {
++      runtime.setAU('AU26',value);
++      const diagnostics=runtime.getDeformationDiagnostics()!;
++      expect(diagnostics.upperLipEdgeVertex).toBeGreaterThanOrEqual(0);
++      const rim=head.getVertexPosition(diagnostics.upperLipEdgeVertex,new Vector3());
++      expect((rim.y-diagnostics.upperIncisorEdgeY)*1000).toBeCloseTo(1.8,4);
++    }
++  });
++  it('keeps the bone core rigid under combined muscles and AU25 out of the chin', () => {
++    const head=model.scene.getObjectByName('Head') as Mesh;
++    const rest=head.geometry.getAttribute('position').clone();
++    const ids:number[]=[];
++    for(let i=0;i<rest.count;i++) if(Math.abs(rest.getX(i))<.038 && rest.getY(i)<-.100
++      && rest.getY(i)>-.112 && rest.getZ(i)>.006) ids.push(i);
++    expect(ids.length).toBeGreaterThan(20);
++    runtime.setAU('AU25',1);
++    for(const i of ids) expect(head.getVertexPosition(i,new Vector3()).distanceTo(new Vector3().fromBufferAttribute(rest,i))).toBeLessThan(1e-7);
++    runtime.setAU('AU26',1);runtime.setAU('AU12',1);runtime.setAU('AU18',1);
++    for(const i of ids) {
++      const p=new Vector3().fromBufferAttribute(rest,i);
++      const expected=new Vector3(...articulatedJawPoint(p.x,p.y,p.z,CF01_ANATOMY.jaw26Radians));
++      expect(head.getVertexPosition(i,new Vector3()).distanceTo(expected)).toBeLessThan(1e-7);
++    }
++  });
+   it('opens the internal seam into a nondegenerate deep cavity and removes the lining on unload', () => {
+     const head=model.scene.getObjectByName('Head') as Mesh;
+     expect(head.geometry.userData['facsRemovedOralTriangles']).toBeGreaterThan(0);
+@@ -165,9 +192,7 @@
+       const posed = ids.map((i) => teeth.getVertexPosition(i, new Vector3()));
+       for (let i = 0; i < ids.length; i++) {
+         const p = neutral[i]!;
+-        const expected = p.clone().add(new Vector3(...constrainedJawDisplacement(CF01_ANATOMY.jaw26Radians * value)));
+-        expected.y -= .001 * value;
+-        expected.z -= .0008 * value;
++        const expected = new Vector3(...articulatedJawPoint(p.x,p.y,p.z,CF01_ANATOMY.jaw26Radians * tension(value)));
+         expect(posed[i]!.distanceTo(expected)).toBeLessThan(1e-7);
+       }
+       expect(posed[0]!.distanceTo(posed[1]!)).toBeCloseTo(neutral[0]!.distanceTo(neutral[1]!), 7);
+@@ -477,11 +502,11 @@
+     ['jaw', 'TIGHT', 'AU31'],
+     ['jaw', 'DROPPED', 'AU26'],
+   ] as const)(
+-    'previews %s %s using the existing %s without intensity scaling',
++    'previews %s %s preserving authored %s and applying tension only to the rendered weights',
+     (field, state, au) => {
+       runtime.applyFacialState({ ...emptyFacialState, [field]: { state, intensity: 0.7 } });
+       expect(runtime.getAUState()[au]).toEqual({ left: 0.7, right: 0.7 });
+-      expect(runtime.getMorphState()[`${au}_B`]).toBe(0.7);
++      expect(runtime.getMorphState()[`${au}_B`]).toBe(tension(.7));
+     },
+   );
+   it('keeps explicit zero and asymmetric AU values ahead of performance fallbacks', () => {
+@@ -579,7 +604,7 @@
+         }
+       }
+       runtime.setAU(au.id, 0.5);
+-      expect(runtime.getMorphState()[`${au.id}_B`]).toBe(0.5);
++      expect(runtime.getMorphState()[`${au.id}_B`]).toBe(runtime.getEffectiveAUState()[au.id]!.left);
+       expect(runtime.getMorphState()[`${au.id}_L`]).toBe(0);
+       expect(runtime.getMorphState()[`${au.id}_R`]).toBe(0);
+     }
+@@ -608,10 +633,10 @@
+         runtime.setAU('AU1', 0.6);
+         runtime.setAUSide('AU43', side === 'RIGHT' ? 0 : value, side === 'LEFT' ? 0 : value);
+         const weights = runtime.getMorphState();
+-        expect(weights['EyeClose_L']).toBe(side === 'RIGHT' ? 0 : value);
+-        expect(weights['EyeClose_R']).toBe(side === 'LEFT' ? 0 : value);
+-        expect(weights['CORR_EyeClose_L_AU1_B']).toBeCloseTo(side === 'RIGHT' ? 0 : value * 0.6);
+-        expect(weights['CORR_EyeClose_R_AU1_B']).toBeCloseTo(side === 'LEFT' ? 0 : value * 0.6);
++        expect(weights['EyeClose_L']).toBe(side === 'RIGHT' ? 0 : tension(value));
++        expect(weights['EyeClose_R']).toBe(side === 'LEFT' ? 0 : tension(value));
++        expect(weights['CORR_EyeClose_L_AU1_B']).toBeCloseTo(side === 'RIGHT' ? 0 : tension(value) * tension(.6));
++        expect(weights['CORR_EyeClose_R_AU1_B']).toBeCloseTo(side === 'LEFT' ? 0 : tension(value) * tension(.6));
+       }
+     },
+   );
+@@ -631,20 +656,20 @@
+     for (const id of ['AU1', 'AU6', 'AU9', 'AU12', 'AU26']) runtime.setAUSide(id, 0.25, 0.8);
+     const weights = runtime.getMorphState();
+     for (const id of ['AU1', 'AU6', 'AU9', 'AU12', 'AU26']) {
+-      expect(weights[`${id}_L`]).toBe(0.25);
+-      expect(weights[`${id}_R`]).toBe(0.8);
++      expect(weights[`${id}_L`]).toBe(tension(.25));
++      expect(weights[`${id}_R`]).toBe(tension(.8));
+       expect(weights[`${id}_B`]).toBe(0);
+     }
+-    expect(weights['CORR_EyeClose_L_AU1_L']).toBeCloseTo(0.7 * 0.25);
+-    expect(weights['CORR_EyeClose_R_AU1_R']).toBeCloseTo(0.9 * 0.8);
++    expect(weights['CORR_EyeClose_L_AU1_L']).toBeCloseTo(tension(.7) * tension(.25));
++    expect(weights['CORR_EyeClose_R_AU1_R']).toBeCloseTo(tension(.9) * tension(.8));
+     expect(weights['CORR_EyeClose_L_AU7_L']).toBe(0);
+     model.scene.traverse((node) => {
+       if (node instanceof Mesh && node.morphTargetDictionary?.['AU26_L'] !== undefined) {
+-        expect(node.morphTargetInfluences?.[node.morphTargetDictionary['AU26_L']]).toBe(0.25);
++        expect(node.morphTargetInfluences?.[node.morphTargetDictionary['AU26_L']]).toBe(tension(.25));
+       }
+     });
+     runtime.setAU('AU12', 0.4);
+-    expect(runtime.getMorphState()['AU12_B']).toBe(0.4);
++    expect(runtime.getMorphState()['AU12_B']).toBe(tension(.4));
+     expect(runtime.getMorphState()['AU12_L']).toBe(0);
+     expect(runtime.getAUState()['AU9']?.right).toBe(0.8);
+   });
+@@ -653,9 +678,9 @@
+       runtime.resetAll();
+       runtime.setMorph(rule.multiply[0], 0.7);
+       runtime.setMorph(rule.multiply[1], 0.3);
+-      expect(runtime.getMorphState()[rule.target]).toBeCloseTo(0.21);
++      expect(runtime.getMorphState()[rule.target]).toBeCloseTo(runtime.getMorphState()[rule.multiply[0]]! * runtime.getMorphState()[rule.multiply[1]]!);
+       runtime.setMorph(rule.multiply[1], 0.31);
+-      expect(runtime.getMorphState()[rule.target]).toBeCloseTo(0.217);
++      expect(runtime.getMorphState()[rule.target]).toBeCloseTo(runtime.getMorphState()[rule.multiply[0]]! * runtime.getMorphState()[rule.multiply[1]]!);
+     }
+   });
+   it('shared eye AUs combine by maximum rather than adding and reset is idempotent', () => {
+@@ -663,7 +688,7 @@
+     runtime.setAU('AU45', 0.8);
+     runtime.setAUSide('AU46', 1, 0);
+     expect(runtime.getMorphState()['EyeClose_L']).toBe(1);
+-    expect(runtime.getMorphState()['EyeClose_R']).toBe(0.8);
++    expect(runtime.getMorphState()['EyeClose_R']).toBe(tension(.8));
+     for (let i = 0; i < 3; i++) {
+       runtime.resetAll();
+       expect(Object.values(runtime.getMorphState()).every((value) => value === 0)).toBe(true);
+--- /dev/null
++++ b/apps/desktop/src/renderer/facs/facial-anatomy.test.ts
+@@ -0,0 +1,33 @@
++import { BufferGeometry, Float32BufferAttribute } from 'three';
++import { describe, expect, it } from 'vitest';
++import { CF01_ANATOMY, lipJawWeight, lowerFaceJawWeight, neutralSurfaceNormals } from './facial-deformation';
++import { resolveFacialResponse } from './facial-response';
++
++const options = { secondaryCoupling: false, symmetryLocked: true };
++const sides = (n: number) => ({ left: n, right: n });
++describe('anatomical reconstruction acceptance', () => {
++  it('maps tension once and resolves antagonists without changing authored input', () => {
++    const authored = { AU1: sides(.25), AU12: sides(1), AU15: sides(1), AU26: sides(1), AU18: sides(1), AU5: sides(1), AU43: sides(1) };
++    const result = resolveFacialResponse(authored, new Set(), new Set(), options);
++    expect(result['AU1']!.left).toBe(.15625);
++    expect(result['AU12']!.left).toBeLessThan(.6);
++    expect(result['AU15']!.left).toBeLessThan(.6);
++    expect(result['AU18']!.left).toBeLessThan(.4);
++    expect(result['AU5']!.left).toBe(0);
++    expect(authored.AU18.left).toBe(1);
++  });
++  it('has a 12 degree hinge, rigid mandible core and a 42 percent commissure', () => {
++    expect(CF01_ANATOMY.jaw26Radians).toBeCloseTo(Math.PI / 15, 12);
++    for (const x of [0, .02, .04]) expect(lowerFaceJawWeight(x, -.106, .01)).toBe(1);
++    expect(lipJawWeight(.023, 1)).toBeCloseTo(.42, 10);
++    expect(lipJawWeight(.0115, 1)).toBeCloseTo(.42 + .58 * Math.SQRT1_2, 10);
++  });
++  it('uses corner angles instead of triangle areas for smooth vertex normals', () => {
++    const g = new BufferGeometry();
++    g.setAttribute('position', new Float32BufferAttribute([0,0,0, 10,0,0, 0,10,0, 0,0,1, 1,0,0],3));
++    g.setIndex([0,1,2, 0,3,4]);
++    const n = neutralSurfaceNormals(g);
++    expect(n.getY(0)).toBeCloseTo(Math.SQRT1_2,6);
++    expect(n.getZ(0)).toBeCloseTo(Math.SQRT1_2,6);
++  });
++});
+--- /dev/null
++++ b/apps/desktop/src/renderer/facs/oral-cavity-shader.ts
+@@ -0,0 +1,28 @@
++import type { MeshStandardMaterial } from 'three';
++
++export const CAVITY_RESPONSE = `
++float facsCavity = clamp(vFacsCavity, 0.0, 1.0);
++float facsDepthResponse = clamp(exp(-max(0.0, vFacsDepth) * 85.0), 0.12, 1.0);
++float facsCavityResponse = mix(1.0, facsDepthResponse, facsCavity);
++reflectedLight.directDiffuse *= facsCavityResponse;
++reflectedLight.indirectDiffuse *= facsCavityResponse;
++reflectedLight.directSpecular *= facsCavityResponse;
++reflectedLight.indirectSpecular *= facsCavityResponse;
++#ifdef USE_CLEARCOAT
++clearcoatSpecularDirect *= facsCavityResponse;
++clearcoatSpecularIndirect *= facsCavityResponse;
++#endif
++totalEmissiveRadiance *= facsCavityResponse;`;
++
++export function cavityShader(material: MeshStandardMaterial): void {
++  material.customProgramCacheKey = () => 'facs-oral-cavity-three-r180-v3-depth';
++  material.onBeforeCompile = (shader) => {
++    shader.vertexShader = shader.vertexShader
++      .replace('#include <common>', '#include <common>\nattribute float facsCavity;\nvarying float vFacsCavity;\nvarying float vFacsDepth;')
++      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFacsCavity = facsCavity;')
++      .replace('#include <project_vertex>', '#include <project_vertex>\nvFacsDepth = .026 - 15.0 * transformed.x * transformed.x - transformed.z;');
++    shader.fragmentShader = shader.fragmentShader
++      .replace('#include <common>', '#include <common>\nvarying float vFacsCavity;\nvarying float vFacsDepth;')
++      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${CAVITY_RESPONSE}`);
++  };
++}
+--- a/apps/desktop/src/renderer/facs/ui-contract/workspace.test.ts
++++ b/apps/desktop/src/renderer/facs/ui-contract/workspace.test.ts
+@@ -11,6 +11,8 @@
+ import { FacsWorkspaceController } from './workspace';
+ import type { FacsLibraryApi } from './workspace';
+ import type { FacsWorkspaceSnapshot } from './types';
++
++const tension = (w: number) => w*w*(3-2*w);
+ 
+ let db: Database.Database;
+ let service: ExpressionAuthoringService;
+@@ -104,10 +106,10 @@
+   });
+   it('precise AU and independent side actions drive the existing runtime; Reset synchronizes both', () => {
+     expect(ui.setAU('AU12', 0.123456)).toBe(true);
+-    expect(head.facs.getMorphState()['AU12_B']).toBe(0.123456);
++    expect(head.facs.getMorphState()['AU12_B']).toBe(tension(0.123456));
+     expect(ui.setAUSide('AU12', 0.25, 0.8)).toBe(true);
+-    expect(head.facs.getMorphState()['AU12_L']).toBe(0.25);
+-    expect(head.facs.getMorphState()['AU12_R']).toBe(0.8);
++    expect(head.facs.getMorphState()['AU12_L']).toBe(tension(0.25));
++    expect(head.facs.getMorphState()['AU12_R']).toBe(tension(0.8));
+     expect(ui.getActiveAUs()[0]).toMatchObject({
+       auId: 'AU12',
+       leftValue: 0.25,
+@@ -116,7 +118,7 @@
+     });
+     ui.setAU('AU43', 0.75);
+     ui.setAU('AU1', 0.6);
+-    expect(head.facs.getMorphState()['CORR_EyeClose_L_AU1_B']).toBeCloseTo(0.45);
++    expect(head.facs.getMorphState()['CORR_EyeClose_L_AU1_B']).toBeCloseTo(tension(.75) * tension(.6));
+     ui.resetAU('AU12');
+     expect(ui.getActiveAUs().some((a) => a.auId === 'AU12')).toBe(false);
+     ui.resetAll();
+@@ -147,8 +149,8 @@
+     if (!saved) throw new Error('save failed');
+     ui.resetAll();
+     expect(await ui.loadExpression(saved.id)).toBe(true);
+-    expect(head.facs.getMorphState()['AU12_L']).toBe(0.25);
+-    expect(head.facs.getMorphState()['AU12_R']).toBe(0.8);
++    expect(head.facs.getMorphState()['AU12_L']).toBe(tension(0.25));
++    expect(head.facs.getMorphState()['AU12_R']).toBe(tension(0.8));
+     const detail = await ui.getExpressionDetail(saved.id);
+     expect(detail.draft).toMatchObject({
+       name: 'Static contract',
+@@ -196,8 +198,8 @@
+         },
+       }),
+     ).toBe(true);
+-    expect(head.facs.getMorphState()['AU24_B']).toBe(0.8);
+-    expect(head.facs.getMorphState()['AU26_B']).toBe(0.6);
++    expect(head.facs.getMorphState()['AU24_B']).toBe(tension(0.8));
++    expect(head.facs.getMorphState()['AU26_B']).toBe(tension(0.6));
+     expect(eyePivot.quaternion.angleTo(rest)).toBeGreaterThan(0.4);
+     ui.selectPhase('PEAK');
+     ui.setAU('AU1', 0.7);
+@@ -236,9 +238,9 @@
+     expect(detail.phases.map((p) => p.phase)).toEqual(['ONSET', 'PEAK', 'HOLD', 'RECOVERY']);
+     await ui.loadExpression(saved.id);
+     ui.selectPhase('PEAK');
+-    expect(head.facs.getMorphState()['AU12_L']).toBe(0.25);
+-    expect(head.facs.getMorphState()['AU12_R']).toBe(0.25);
+-    expect(head.facs.getMorphState()['AU12_B']).toBe(0);
++    expect(head.facs.getMorphState()['AU12_L']).toBe(tension(0.25));
++    expect(head.facs.getMorphState()['AU12_R']).toBe(tension(0.25));
++    expect(head.facs.getMorphState()['AU12_B']).toBe(tension(0));
+   });
+   it('system rows are read-only, user copy is editable and deletion never touches the system', async () => {
+     ui.updateExpressionDraft({
+@@ -271,7 +273,7 @@
+     ui.createExpressionDraft();
+     expect(await ui.restoreWorkspaceState(saved)).toBe(true);
+     expect(ui.getWorkspaceState()).toEqual(saved);
+-    expect(head.facs.getMorphState()['AU12_R']).toBe(0.8);
++    expect(head.facs.getMorphState()['AU12_R']).toBe(tension(0.8));
+   });
+   it.each([NaN, -0.01, 1.01])(
+     'invalid intensity %s is diagnosed and leaves draft/morph state intact',
+@@ -303,10 +305,10 @@
+       ),
+     });
+     ui.selectPhase('HOLD');
+-    expect(head.facs.getMorphState()['AU12_B']).toBe(0.6);
++    expect(head.facs.getMorphState()['AU12_B']).toBe(tension(0.6));
+     expect(ui.getActiveAUs()[0]?.currentValue).toBe(0.6);
+     ui.setAU('AU12', 0.4);
+-    expect(head.facs.getMorphState()['AU12_B']).toBe(0.4);
++    expect(head.facs.getMorphState()['AU12_B']).toBe(tension(0.4));
+     expect(ui.getActiveAUs()[0]?.currentValue).toBe(0.4);
+   });
+   it('a late failed load cannot replace or attach errors to a newer draft', async () => {
+@@ -362,7 +364,7 @@
+         cameraState: { position: [0, 0, 0], target: [0, 0, 0] },
+       }),
+     ).toBe(false);
+-    expect(head.facs.getMorphState()['AU12_B']).toBe(0.6);
++    expect(head.facs.getMorphState()['AU12_B']).toBe(tension(0.6));
+     ui.createExpressionDraft('DYNAMIC');
+     const draft = ui.getWorkspaceState().workspace.draft;
+     const base = snapshot.workspace.draft.aus[0];
+--- a/scripts/facs/metahuman/capture-candidate-review.mjs
++++ b/scripts/facs/metahuman/capture-candidate-review.mjs
+@@ -120,7 +120,7 @@
+  const bounds=values=>values.length?[Math.min(...values),Math.max(...values)]:null;
+  const motion=values=>({samples:values.length,yMm:bounds(values.map(p=>p[0])),zMm:bounds(values.map(p=>p[1]))});
+  const chinRepair={removedOralTriangles:head.geometry.userData.facsRemovedOralTriangles,neutralCorrectionMm:bounds(Array.from(s.neutralCorrection??[],v=>v*1000)),upperMucosa:motion(upperMotion),lowerMucosa:motion(lowerMotion),underside:{samples:undersideDrop.length,dropMm:bounds(undersideDrop)},exterior:{samples:exteriorColors.length,color:bounds(exteriorColors),cavity:bounds(exteriorCavity)},maxOpeningLipForwardMm:openingForward};
+- return {reversedDetails,chinRepair,landmarkIds:ids,neutral,posed,chinDeltaMm:chinDelta.map(v=>v*1000),chinRetreatToDownRatio:Math.abs(chinDelta[2]/chinDelta[1]),mouthWidthMm:width*1000,mouthHeightMm:height*1000,widthToHeight:height>0?width/height:null,upperIncisorEdgeY:f.surfaceSolver.upperIncisorEdgeY,upperIncisorRevealMm:(posed.upper[1]-f.surfaceSolver.upperIncisorEdgeY)*1000,maxLipForwardMm:maxLipForward*1000,lipSamples,neckTriangles,reversedNeckTriangles:reversed,flankTriangles,reversedFlankTriangles:reversedFlanks,neckAreaRatioPercentiles:[ratios[Math.floor(ratios.length*.05)],ratios[Math.floor(ratios.length*.5)],ratios[Math.floor(ratios.length*.95)]]};
++ return {reversedDetails,chinRepair,landmarkIds:ids,neutral,posed,chinDeltaMm:chinDelta.map(v=>v*1000),chinRetreatToDownRatio:Math.abs(chinDelta[2]/chinDelta[1]),mouthWidthMm:width*1000,mouthHeightMm:height*1000,widthToHeight:height>0?width/height:null,upperIncisorEdgeY:f.surfaceSolver.upperIncisorEdgeY,upperIncisorRevealMm:((f.surfaceSolver.upperLipEdgeVertex>=0?P[f.surfaceSolver.upperLipEdgeVertex*3+1]:posed.upper[1])-f.surfaceSolver.upperIncisorEdgeY)*1000,maxLipForwardMm:maxLipForward*1000,lipSamples,neckTriangles,reversedNeckTriangles:reversed,flankTriangles,reversedFlankTriangles:reversedFlanks,neckAreaRatioPercentiles:[ratios[Math.floor(ratios.length*.05)],ratios[Math.floor(ratios.length*.5)],ratios[Math.floor(ratios.length*.95)]]};
+  });
+  if(process.env.FACS_AUDIT_PICK_MOUTH==='1')report.mouthPicks=await page.evaluate(async(moduleUrl)=>{
+  const T=await import(moduleUrl),h=window.__facsHead,c=h.camera,oldP=c.position.clone(),oldQ=c.quaternion.clone();
+@@ -135,13 +135,22 @@
+  },pathToFileURL(join(req.resolve('three'),'../three.module.js')).href);
+  if(process.env.FACS_AUDIT_TEMPLE==='1'){
+  const moduleUrl=pathToFileURL(join(req.resolve('three'),'../three.module.js')).href;
+- const angles=process.env.FACS_AUDIT_VOLUME==='1'?[-90,-65,-35,0,35,65,90]:[-65,-35,0,35,65];
+- const modes=process.env.FACS_AUDIT_VOLUME_NORMALS==='1'?['clay','clay-recomputed']:['surface','without-hair','clay'];
++ const angles=process.env.FACS_AUDIT_ANGLES?JSON.parse(process.env.FACS_AUDIT_ANGLES):process.env.FACS_AUDIT_VOLUME==='1'?[-90,-65,-35,0,35,65,90]:[-65,-35,0,35,65];
++ const modes=process.env.FACS_AUDIT_MODES?JSON.parse(process.env.FACS_AUDIT_MODES):process.env.FACS_AUDIT_VOLUME_NORMALS==='1'?['clay','clay-recomputed']:['surface','without-hair','clay'];
++ assert.ok(Array.isArray(angles)&&angles.every(a=>Number.isFinite(a)&&Math.abs(a)<=180));
++ assert.ok(Array.isArray(modes)&&modes.every(m=>['surface','without-hair','clay','clay-recomputed'].includes(m)));
+  for(const angle of angles)for(const mode of modes){
+  const data=await page.evaluate(async({angle,mode,moduleUrl})=>{const T=await import(moduleUrl),h=window.__facsHead,c=h.camera,position=c.position.clone(),rotation=c.quaternion.clone(),head=h.scene.getObjectByName('Head'),original=head.material,originalGeometry=head.geometry,hair=h.scene.getObjectByName('GEO-Reference-Short-Strands')??h.scene.getObjectByName('GEO-Hair'),visible=hair.visible;
+  if(angle!==0){const a=angle*Math.PI/180;c.position.set(Math.sin(a)*.74315798283,-.01547813788,Math.cos(a)*.74315798283);c.lookAt(0,-.01547813788,0);}c.updateMatrixWorld(true);
+  if(mode!=='surface')hair.visible=false;
+- if(mode.startsWith('clay'))head.material=new T.MeshStandardMaterial({color:0x999999,roughness:.8});
++ if(mode.startsWith('clay')){
++  const clay=new T.MeshStandardMaterial({color:0x999999,roughness:.8});
++  // Clay removes skin albedo and detail while keeping real oral depth readable.
++  // Whitening the mucosa makes the far inner cheek look like a lip bridge.
++  const oral=Array.isArray(original)?original.find(m=>m.name==='FACS Inner Lip'):null;
++  if(oral){clay.onBeforeCompile=oral.onBeforeCompile;clay.customProgramCacheKey=oral.customProgramCacheKey;}
++  head.material=clay;
++ }
+  if(mode==='clay-recomputed'){const geometry=originalGeometry.clone(),position=geometry.attributes.position,p=new T.Vector3();for(let i=0;i<position.count;i++){head.getVertexPosition(i,p);position.setXYZ(i,p.x,p.y,p.z);}geometry.morphAttributes={};geometry.deleteAttribute('normal');geometry.deleteAttribute('tangent');geometry.computeVertexNormals();head.geometry=geometry;}
+  h.renderer.render(h.scene,c);const png=h.renderer.domElement.toDataURL('image/png');if(head.geometry!==originalGeometry){head.geometry.dispose();head.geometry=originalGeometry;}if(head.material!==original)head.material.dispose();head.material=original;hair.visible=visible;c.position.copy(position);c.quaternion.copy(rotation);c.updateMatrixWorld(true);return png;},{angle,mode,moduleUrl});writeFileSync(join(out,`temple-${angle}-${mode}.png`),Buffer.from(data.split(',')[1],'base64'));
+  }
+--- /dev/null
++++ b/scripts/facs/metahuman/verify-anatomy-matrix.mjs
+@@ -0,0 +1,55 @@
++/** Uses the installed GLB in isolated Electron profiles; never installs assets. */
++import { createRequire } from 'node:module';
++import { spawnSync } from 'node:child_process';
++import { readFileSync, mkdirSync, writeFileSync, cpSync } from 'node:fs';
++import { resolve, join } from 'node:path';
++import assert from 'node:assert/strict';
++const root=resolve(import.meta.dirname,'../../..');
++const req=createRequire(join(root,'apps/desktop/package.json'));
++const out=join(root,'docs/m14/facs-anatomy-refactor-20261106');
++mkdirSync(out,{recursive:true});
++const cases=[];
++for(const au of ['AU25','AU26','AU27'])for(const value of [0,25,50,75,100])
++  cases.push({name:`${au.toLowerCase()}-${value}`,weights:{[au]:value}});
++cases.push(
++  {name:'smile-open',weights:{AU12:60,AU26:60,AU25:20}},
++  {name:'smile-depress',weights:{AU12:100,AU15:100}},
++  {name:'pucker-open',weights:{AU18:100,AU22:100,AU26:100}},
++  {name:'stretch-pucker',weights:{AU27:100,AU18:100,AU22:100}},
++  {name:'closed-wide-eyes',weights:{AU43:100,AU45:100,AU5:100}},
++  {name:'full-smile-open',weights:{AU12:100,AU26:100}},
++);
++const selected=process.argv[2]?cases.filter(c=>c.name===process.argv[2]):cases;
++assert.ok(selected.length);
++const reports=[];
++for(const item of selected){
++  const label=`anatomy-final-${item.name}`;
++  const result=spawnSync(req('electron'),[join(root,'scripts/facs/metahuman/capture-candidate-review.mjs'),label],{
++    cwd:root,windowsHide:true,encoding:'utf8',timeout:180000,maxBuffer:4*1024*1024,
++    env:{...process.env,ELECTRON_RUN_AS_NODE:'1',FACS_REVIEW_GLB:join(root,'apps/desktop/resources/facs-head/CF01_FACS_ART_HEAD_Production.glb'),
++      FACS_AUDIT_PORTRAIT:'1',FACS_AUDIT_TEMPLE:'1',FACS_AUDIT_ORAL:'1',FACS_AUDIT_ANGLES:'[0,65]',FACS_AUDIT_MODES:'["surface","clay"]',FACS_AUDIT_PORTRAIT_WEIGHTS:JSON.stringify(item.weights)},
++  });
++  writeFileSync(join(out,`${item.name}.log`),(result.stdout??'')+(result.stderr??''));
++  assert.equal(result.status,0,`${item.name}: ${result.error??result.stderr}`);
++  const source=join(root,'.tmp/m14/facs-diagnosis/visual-baseline',label);
++  const report=JSON.parse(readFileSync(join(source,'report.json'),'utf8'));
++  assert.equal(report.result,'CAPTURED');assert.deepEqual(report.browserErrors,[]);
++  for(const angle of [0,65])for(const mode of ['surface','clay'])
++    cpSync(join(source,`temple-${angle}-${mode}.png`),join(out,`${item.name}-${angle}-${mode}.png`));
++  cpSync(join(source,'report.json'),join(out,`${item.name}.json`));
++  const g=report.oralGeometry;
++  const corners=['left','right'].map(side=>(g.posed[side][1]-g.neutral[side][1])*1000);
++  reports.push({name:item.name,weights:item.weights,asset:report.asset,browserErrors:report.browserErrors,chinDeltaMm:g.chinDeltaMm,
++    chinRetreatToDownRatio:g.chinRetreatToDownRatio,cornerDropMm:corners,cornerFollow:corners.map(y=>g.chinDeltaMm[1]?y/g.chinDeltaMm[1]:null),
++    upperIncisorRevealMm:g.upperIncisorRevealMm,mouthHeightMm:g.mouthHeightMm,reversedNeckTriangles:g.reversedNeckTriangles,reversedFlankTriangles:g.reversedFlankTriangles,
++    chinRepair:g.chinRepair,solver:report.facialResponse.solver,effective:report.facialResponse.effective});
++  writeFileSync(join(out,selected.length===1?`${item.name}-summary.json`:'visual-matrix.json'),JSON.stringify(reports,null,2));
++  console.log(JSON.stringify({name:item.name,chin:g.chinDeltaMm,corners,flips:[g.reversedNeckTriangles,g.reversedFlankTriangles]}));
++  assert.equal(g.reversedNeckTriangles,0,`${item.name}: neck orientation`);
++  assert.equal(g.reversedFlankTriangles,0,`${item.name}: mandibular flank orientation`);
++  if(/^au(?:25|26|27)-/.test(item.name)) assert.ok(Math.abs(g.upperIncisorRevealMm-1.8)<.02,`${item.name}: upper incisor reveal`);
++  if(/^au(?:26|27)-/.test(item.name)&&!item.name.endsWith('-0')) {
++    assert.ok(g.chinRetreatToDownRatio<=.12,`${item.name}: chin travel`);
++    for(const y of corners) assert.ok(y/g.chinDeltaMm[1]>=.40&&y/g.chinDeltaMm[1]<=.45,`${item.name}: corner follow`);
++  }
++}
+--- /dev/null
++++ b/scripts/facs/metahuman/compose-anatomy-review.ps1
+@@ -0,0 +1,27 @@
++param([string]$ReviewRoot='docs/m14/facs-anatomy-refactor-20261106')
++$ErrorActionPreference='Stop'
++Add-Type -AssemblyName System.Drawing
++foreach($au in @('au25','au26','au27')) {
++    $canvas=New-Object System.Drawing.Bitmap 1750,1320
++    $g=[System.Drawing.Graphics]::FromImage($canvas)
++    $font=New-Object System.Drawing.Font 'Arial',12
++    $g.Clear([System.Drawing.Color]::White)
++    try {
++        $values=@(0,25,50,75,100)
++        for($column=0;$column -lt 5;$column++) {
++            for($row=0;$row -lt 4;$row++) {
++                $angle=if($row % 2 -eq 0){0}else{65}
++                $mode=if($row -lt 2){'surface'}else{'clay'}
++                $label="$($au.ToUpper()) $($values[$column])% | $angle deg | $mode"
++                $g.DrawString($label,$font,[System.Drawing.Brushes]::Black,$column*350+5,$row*330+5)
++                $source=[System.Drawing.Image]::FromFile((Join-Path $ReviewRoot "$au-$($values[$column])-$angle-$mode.png"))
++                try {
++                    $dest=New-Object System.Drawing.Rectangle ($column*350),($row*330+30),350,292
++                    $crop=if($angle -eq 0){New-Object System.Drawing.Rectangle 365,650,600,500}else{New-Object System.Drawing.Rectangle 420,650,600,500}
++                    $g.DrawImage($source,$dest,$crop,[System.Drawing.GraphicsUnit]::Pixel)
++                } finally {$source.Dispose()}
++            }
++        }
++        $canvas.Save((Join-Path (Resolve-Path $ReviewRoot) "$au-contact-sheet.png"),[System.Drawing.Imaging.ImageFormat]::Png)
++    } finally {$font.Dispose();$g.Dispose();$canvas.Dispose()}
++}

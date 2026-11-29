@@ -1,0 +1,20 @@
+{
+  "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r6\\registered\\MH_Multiview_Registered.blend",
+  "source_sha256": "3dfb4e7f96fb198c6d7fb4708c4dd3e388a8684984a0b3e8b4655f6ef0233f88",
+  "status": "review candidate; likeness not accepted",
+  "reference": "original asian-neutral-reference-v1.png; front identity source",
+  "manual_subnasale_reference_px": [665, 715],
+  "manual_uncertainty_px": 3,
+  "tracked_surface_before_px": [665, 740],
+  "tracked_surface_after_px": [665.0000305175781, 717.1258027851582],
+  "measurement_limit": "Tracks a selected surface point, not independent image landmark detection.",
+  "head_targets": 132,
+  "edited_vertices": 3997,
+  "max_move_mm": 5.5,
+  "morph_delta_max_error_m": 3.725290298461914e-9,
+  "degenerate_before": 0,
+  "degenerate_after": 0,
+  "flipped_face_normals": 0,
+  "lips_and_eye_region_unchanged": true,
+  "source_unchanged": true
+}

@@ -1,0 +1,1188 @@
+[
+  {
+    "label": "mh-nose-fit-r7",
+    "asset": {
+      "bytes": 41278036,
+      "sha256": "984fa0a08447a1c08ffd11c2c95f716153015262c0d976eb1c8f8d6169d13dc4"
+    },
+    "result": "CAPTURED",
+    "steps": [
+      {
+        "name": "neutral",
+        "weights": {},
+        "meshes": [
+          {
+            "name": "GEO-Eyebrows",
+            "weights": {},
+            "vertices": 4137,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.057426467537879944, 0.009333101101219654, -0.007552287541329861],
+              "max": [0.058267273008823395, 0.023546449840068817, 0.021924415603280067]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "GEO-Eyelashes",
+            "weights": {},
+            "vertices": 2144,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.049887966364622116, -0.01136791706085205, 0.0018972977995872498],
+              "max": [0.048992741852998734, 0.009019255638122559, 0.022737808525562286]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "GEO-EyeOcclusion",
+            "weights": {},
+            "vertices": 560,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.041877664625644684, -0.006734609603881836, 0.003127269446849823],
+              "max": [0.041566818952560425, 0.003145456314086914, 0.015311159193515778]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "GEO-Teeth",
+            "weights": {},
+            "vertices": 4613,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.029447246342897415, -0.09418247640132904, -0.05610135942697525],
+              "max": [0.031897298991680145, -0.046371959149837494, 0.018790915608406067]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "Head",
+            "weights": {},
+            "vertices": 24414,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.15567998588085175, -0.26411569118499756, -0.16591113805770874],
+              "max": [0.15672782063484192, 0.100960373878479, 0.03785569965839386]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          }
+        ]
+      },
+      {
+        "name": "au12-0",
+        "weights": {},
+        "meshes": [
+          {
+            "name": "GEO-Eyebrows",
+            "weights": {},
+            "vertices": 4137,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.057426467537879944, 0.009333101101219654, -0.007552287541329861],
+              "max": [0.058267273008823395, 0.023546449840068817, 0.021924415603280067]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "GEO-Eyelashes",
+            "weights": {},
+            "vertices": 2144,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.049887966364622116, -0.01136791706085205, 0.0018972977995872498],
+              "max": [0.048992741852998734, 0.009019255638122559, 0.022737808525562286]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "GEO-EyeOcclusion",
+            "weights": {},
+            "vertices": 560,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.041877664625644684, -0.006734609603881836, 0.003127269446849823],
+              "max": [0.041566818952560425, 0.003145456314086914, 0.015311159193515778]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "GEO-Teeth",
+            "weights": {},
+            "vertices": 4613,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.029447246342897415, -0.09418247640132904, -0.05610135942697525],
+              "max": [0.031897298991680145, -0.046371959149837494, 0.018790915608406067]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "Head",
+            "weights": {},
+            "vertices": 24414,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.15567998588085175, -0.26411569118499756, -0.16591113805770874],
+              "max": [0.15672782063484192, 0.100960373878479, 0.03785569965839386]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          }
+        ]
+      },
+      {
+        "name": "au12-25",
+        "weights": {
+          "AU12_B": 0.25
+        },
+        "meshes": [
+          {
+            "name": "GEO-Eyebrows",
+            "weights": {
+              "AU12_B": 0.25
+            },
+            "vertices": 4137,
+            "moved": 146,
+            "maxDelta": 3.9258841963435586e-5,
+            "rmsDelta": 3.044940903836699e-6,
+            "baseBounds": {
+              "min": [-0.057426467537879944, 0.009333101101219654, -0.007552287541329861],
+              "max": [0.058267273008823395, 0.023546449840068817, 0.021924415603280067]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0.033933419196164334
+          },
+          {
+            "name": "GEO-Eyelashes",
+            "weights": {},
+            "vertices": 2144,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.049887966364622116, -0.01136791706085205, 0.0018972977995872498],
+              "max": [0.048992741852998734, 0.009019255638122559, 0.022737808525562286]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "GEO-EyeOcclusion",
+            "weights": {},
+            "vertices": 560,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.041877664625644684, -0.006734609603881836, 0.003127269446849823],
+              "max": [0.041566818952560425, 0.003145456314086914, 0.015311159193515778]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "GEO-Teeth",
+            "weights": {},
+            "vertices": 4613,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.029447246342897415, -0.09418247640132904, -0.05610135942697525],
+              "max": [0.031897298991680145, -0.046371959149837494, 0.018790915608406067]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "Head",
+            "weights": {
+              "AU12_B": 0.25
+            },
+            "vertices": 24414,
+            "moved": 12849,
+            "maxDelta": 0.004361829402437484,
+            "rmsDelta": 0.0013952634238191227,
+            "baseBounds": {
+              "min": [-0.15567998588085175, -0.26411569118499756, -0.16591113805770874],
+              "max": [0.15672782063484192, 0.100960373878479, 0.03785569965839386]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 1.3961973137244152
+          }
+        ]
+      },
+      {
+        "name": "au12-50",
+        "weights": {
+          "AU12_B": 0.5
+        },
+        "meshes": [
+          {
+            "name": "GEO-Eyebrows",
+            "weights": {
+              "AU12_B": 0.5
+            },
+            "vertices": 4137,
+            "moved": 146,
+            "maxDelta": 7.851768392687117e-5,
+            "rmsDelta": 6.089881807673398e-6,
+            "baseBounds": {
+              "min": [-0.057426467537879944, 0.009333101101219654, -0.007552287541329861],
+              "max": [0.058267273008823395, 0.023546449840068817, 0.021924415603280067]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0.06786683839232867
+          },
+          {
+            "name": "GEO-Eyelashes",
+            "weights": {},
+            "vertices": 2144,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.049887966364622116, -0.01136791706085205, 0.0018972977995872498],
+              "max": [0.048992741852998734, 0.009019255638122559, 0.022737808525562286]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "GEO-EyeOcclusion",
+            "weights": {},
+            "vertices": 560,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.041877664625644684, -0.006734609603881836, 0.003127269446849823],
+              "max": [0.041566818952560425, 0.003145456314086914, 0.015311159193515778]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "GEO-Teeth",
+            "weights": {},
+            "vertices": 4613,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.029447246342897415, -0.09418247640132904, -0.05610135942697525],
+              "max": [0.031897298991680145, -0.046371959149837494, 0.018790915608406067]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "Head",
+            "weights": {
+              "AU12_B": 0.5
+            },
+            "vertices": 24414,
+            "moved": 12849,
+            "maxDelta": 0.008723658804874967,
+            "rmsDelta": 0.0027905268476382454,
+            "baseBounds": {
+              "min": [-0.15567998588085175, -0.26411569118499756, -0.16591113805770874],
+              "max": [0.15672782063484192, 0.100960373878479, 0.03785569965839386]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 2.7923946274488305
+          }
+        ]
+      },
+      {
+        "name": "au12-75",
+        "weights": {
+          "AU12_B": 0.75
+        },
+        "meshes": [
+          {
+            "name": "GEO-Eyebrows",
+            "weights": {
+              "AU12_B": 0.75
+            },
+            "vertices": 4137,
+            "moved": 146,
+            "maxDelta": 0.00011777652589030676,
+            "rmsDelta": 9.134822711510096e-6,
+            "baseBounds": {
+              "min": [-0.057426467537879944, 0.009333101101219654, -0.007552287541329861],
+              "max": [0.058267273008823395, 0.023546449840068817, 0.021924415603280067]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0.101800257588493
+          },
+          {
+            "name": "GEO-Eyelashes",
+            "weights": {},
+            "vertices": 2144,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.049887966364622116, -0.01136791706085205, 0.0018972977995872498],
+              "max": [0.048992741852998734, 0.009019255638122559, 0.022737808525562286]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "GEO-EyeOcclusion",
+            "weights": {},
+            "vertices": 560,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.041877664625644684, -0.006734609603881836, 0.003127269446849823],
+              "max": [0.041566818952560425, 0.003145456314086914, 0.015311159193515778]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "GEO-Teeth",
+            "weights": {},
+            "vertices": 4613,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.029447246342897415, -0.09418247640132904, -0.05610135942697525],
+              "max": [0.031897298991680145, -0.046371959149837494, 0.018790915608406067]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "Head",
+            "weights": {
+              "AU12_B": 0.75
+            },
+            "vertices": 24414,
+            "moved": 12849,
+            "maxDelta": 0.013085488207312451,
+            "rmsDelta": 0.004185790271457377,
+            "baseBounds": {
+              "min": [-0.15567998588085175, -0.26411569118499756, -0.16591113805770874],
+              "max": [0.15672782063484192, 0.100960373878479, 0.03785569965839386]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 4.188591941173246
+          }
+        ]
+      },
+      {
+        "name": "au12-100",
+        "weights": {
+          "AU12_B": 1
+        },
+        "meshes": [
+          {
+            "name": "GEO-Eyebrows",
+            "weights": {
+              "AU12_B": 1
+            },
+            "vertices": 4137,
+            "moved": 146,
+            "maxDelta": 0.00015703536785374234,
+            "rmsDelta": 1.2179763615346795e-5,
+            "baseBounds": {
+              "min": [-0.057426467537879944, 0.009333101101219654, -0.007552287541329861],
+              "max": [0.058267273008823395, 0.023546449840068817, 0.021924415603280067]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0.13573367678465734
+          },
+          {
+            "name": "GEO-Eyelashes",
+            "weights": {},
+            "vertices": 2144,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.049887966364622116, -0.01136791706085205, 0.0018972977995872498],
+              "max": [0.048992741852998734, 0.009019255638122559, 0.022737808525562286]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "GEO-EyeOcclusion",
+            "weights": {},
+            "vertices": 560,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.041877664625644684, -0.006734609603881836, 0.003127269446849823],
+              "max": [0.041566818952560425, 0.003145456314086914, 0.015311159193515778]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "GEO-Teeth",
+            "weights": {},
+            "vertices": 4613,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.029447246342897415, -0.09418247640132904, -0.05610135942697525],
+              "max": [0.031897298991680145, -0.046371959149837494, 0.018790915608406067]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "Head",
+            "weights": {
+              "AU12_B": 1
+            },
+            "vertices": 24414,
+            "moved": 12849,
+            "maxDelta": 0.017447317609749935,
+            "rmsDelta": 0.005581053695276491,
+            "baseBounds": {
+              "min": [-0.15567998588085175, -0.26411569118499756, -0.16591113805770874],
+              "max": [0.15672782063484192, 0.100960373878479, 0.03785569965839386]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 5.584789254897661
+          }
+        ]
+      },
+      {
+        "name": "au4-100",
+        "weights": {
+          "AU4_B": 1
+        },
+        "meshes": [
+          {
+            "name": "GEO-Eyebrows",
+            "weights": {
+              "AU4_B": 1
+            },
+            "vertices": 4137,
+            "moved": 4137,
+            "maxDelta": 0.00794695001404483,
+            "rmsDelta": 0.006167698035258236,
+            "baseBounds": {
+              "min": [-0.057426467537879944, 0.009333101101219654, -0.007552287541329861],
+              "max": [0.058267273008823395, 0.023546449840068817, 0.021924415603280067]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 6.868954168559188
+          },
+          {
+            "name": "GEO-Eyelashes",
+            "weights": {},
+            "vertices": 2144,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.049887966364622116, -0.01136791706085205, 0.0018972977995872498],
+              "max": [0.048992741852998734, 0.009019255638122559, 0.022737808525562286]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "GEO-EyeOcclusion",
+            "weights": {},
+            "vertices": 560,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.041877664625644684, -0.006734609603881836, 0.003127269446849823],
+              "max": [0.041566818952560425, 0.003145456314086914, 0.015311159193515778]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "GEO-Teeth",
+            "weights": {},
+            "vertices": 4613,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.029447246342897415, -0.09418247640132904, -0.05610135942697525],
+              "max": [0.031897298991680145, -0.046371959149837494, 0.018790915608406067]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "Head",
+            "weights": {
+              "AU4_B": 1
+            },
+            "vertices": 24414,
+            "moved": 5652,
+            "maxDelta": 0.008364469487480639,
+            "rmsDelta": 0.0013099122256164616,
+            "baseBounds": {
+              "min": [-0.15567998588085175, -0.26411569118499756, -0.16591113805770874],
+              "max": [0.15672782063484192, 0.100960373878479, 0.03785569965839386]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 2.6774201262030415
+          }
+        ]
+      },
+      {
+        "name": "au5-100",
+        "weights": {
+          "AU5_B": 1
+        },
+        "meshes": [
+          {
+            "name": "GEO-Eyebrows",
+            "weights": {
+              "AU5_B": 1
+            },
+            "vertices": 4137,
+            "moved": 3419,
+            "maxDelta": 0.00032509250694992976,
+            "rmsDelta": 0.00012183879671936479,
+            "baseBounds": {
+              "min": [-0.057426467537879944, 0.009333101101219654, -0.007552287541329861],
+              "max": [0.058267273008823395, 0.023546449840068817, 0.021924415603280067]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0.2809940325325519
+          },
+          {
+            "name": "GEO-Eyelashes",
+            "weights": {
+              "AU5_B": 1
+            },
+            "vertices": 2144,
+            "moved": 1896,
+            "maxDelta": 0.006842914243822052,
+            "rmsDelta": 0.003592346184215271,
+            "baseBounds": {
+              "min": [-0.049887966364622116, -0.01136791706085205, 0.0018972977995872498],
+              "max": [0.048992741852998734, 0.009019255638122559, 0.022737808525562286]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 6.920373414763451
+          },
+          {
+            "name": "GEO-EyeOcclusion",
+            "weights": {
+              "AU5_B": 1
+            },
+            "vertices": 560,
+            "moved": 509,
+            "maxDelta": 0.004595951069774056,
+            "rmsDelta": 0.0018361812723488168,
+            "baseBounds": {
+              "min": [-0.041877664625644684, -0.006734609603881836, 0.003127269446849823],
+              "max": [0.041566818952560425, 0.003145456314086914, 0.015311159193515778]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 5.507794970612622
+          },
+          {
+            "name": "GEO-Teeth",
+            "weights": {},
+            "vertices": 4613,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.029447246342897415, -0.09418247640132904, -0.05610135942697525],
+              "max": [0.031897298991680145, -0.046371959149837494, 0.018790915608406067]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "Head",
+            "weights": {
+              "AU5_B": 1
+            },
+            "vertices": 24414,
+            "moved": 3365,
+            "maxDelta": 0.004595054107856779,
+            "rmsDelta": 0.0004949990448041326,
+            "baseBounds": {
+              "min": [-0.15567998588085175, -0.26411569118499756, -0.16591113805770874],
+              "max": [0.15672782063484192, 0.100960373878479, 0.03785569965839386]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 1.4708512437975678
+          }
+        ]
+      },
+      {
+        "name": "au26-100",
+        "weights": {
+          "AU26_B": 1
+        },
+        "meshes": [
+          {
+            "name": "GEO-Eyebrows",
+            "weights": {
+              "AU26_B": 1
+            },
+            "vertices": 4137,
+            "moved": 521,
+            "maxDelta": 0.0003287010532717616,
+            "rmsDelta": 3.976852935213368e-5,
+            "baseBounds": {
+              "min": [-0.057426467537879944, 0.009333101101219654, -0.007552287541329861],
+              "max": [0.058267273008823395, 0.023546449840068817, 0.021924415603280067]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0.28411308314391587
+          },
+          {
+            "name": "GEO-Eyelashes",
+            "weights": {},
+            "vertices": 2144,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.049887966364622116, -0.01136791706085205, 0.0018972977995872498],
+              "max": [0.048992741852998734, 0.009019255638122559, 0.022737808525562286]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "GEO-EyeOcclusion",
+            "weights": {},
+            "vertices": 560,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.041877664625644684, -0.006734609603881836, 0.003127269446849823],
+              "max": [0.041566818952560425, 0.003145456314086914, 0.015311159193515778]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "GEO-Teeth",
+            "weights": {
+              "AU26_B": 1
+            },
+            "vertices": 4613,
+            "moved": 2633,
+            "maxDelta": 0.017944350072848312,
+            "rmsDelta": 0.01032145822613338,
+            "baseBounds": {
+              "min": [-0.029447246342897415, -0.09418247640132904, -0.05610135942697525],
+              "max": [0.031897298991680145, -0.046371959149837494, 0.018790915608406067]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 29.25174516328801
+          },
+          {
+            "name": "Head",
+            "weights": {
+              "AU26_B": 1
+            },
+            "vertices": 24414,
+            "moved": 18221,
+            "maxDelta": 0.017848273755499015,
+            "rmsDelta": 0.005127051484837808,
+            "baseBounds": {
+              "min": [-0.15567998588085175, -0.26411569118499756, -0.16591113805770874],
+              "max": [0.15672782063484192, 0.100960373878479, 0.03785569965839386]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 5.713133085425128
+          }
+        ]
+      },
+      {
+        "name": "au43-100",
+        "weights": {
+          "EyeClose_L": 1,
+          "EyeClose_R": 1
+        },
+        "meshes": [
+          {
+            "name": "GEO-Eyebrows",
+            "weights": {
+              "EyeClose_L": 1,
+              "EyeClose_R": 1
+            },
+            "vertices": 4137,
+            "moved": 4137,
+            "maxDelta": 0.001038475402144218,
+            "rmsDelta": 0.0005125519404098856,
+            "baseBounds": {
+              "min": [-0.057426467537879944, 0.009333101101219654, -0.007552287541329861],
+              "max": [0.058267273008823395, 0.023546449840068817, 0.021924415603280067]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0.8976072493092273
+          },
+          {
+            "name": "GEO-Eyelashes",
+            "weights": {
+              "EyeClose_L": 1,
+              "EyeClose_R": 1
+            },
+            "vertices": 2144,
+            "moved": 2144,
+            "maxDelta": 0.014522843226905934,
+            "rmsDelta": 0.007772151035858795,
+            "baseBounds": {
+              "min": [-0.049887966364622116, -0.01136791706085205, 0.0018972977995872498],
+              "max": [0.048992741852998734, 0.009019255638122559, 0.022737808525562286]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 14.687236255370912
+          },
+          {
+            "name": "GEO-EyeOcclusion",
+            "weights": {
+              "EyeClose_L": 1,
+              "EyeClose_R": 1
+            },
+            "vertices": 560,
+            "moved": 560,
+            "maxDelta": 0.010022441386426103,
+            "rmsDelta": 0.004292221387767107,
+            "baseBounds": {
+              "min": [-0.041877664625644684, -0.006734609603881836, 0.003127269446849823],
+              "max": [0.041566818952560425, 0.003145456314086914, 0.015311159193515778]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 12.010909477356831
+          },
+          {
+            "name": "GEO-Teeth",
+            "weights": {},
+            "vertices": 4613,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.029447246342897415, -0.09418247640132904, -0.05610135942697525],
+              "max": [0.031897298991680145, -0.046371959149837494, 0.018790915608406067]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "Head",
+            "weights": {
+              "EyeClose_L": 1,
+              "EyeClose_R": 1
+            },
+            "vertices": 24414,
+            "moved": 5917,
+            "maxDelta": 0.010044021929613813,
+            "rmsDelta": 0.0012867005028021374,
+            "baseBounds": {
+              "min": [-0.15567998588085175, -0.26411569118499756, -0.16591113805770874],
+              "max": [0.15672782063484192, 0.100960373878479, 0.03785569965839386]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 3.2150355145204275
+          }
+        ]
+      },
+      {
+        "name": "au6-au12-au26-100",
+        "weights": {
+          "AU6_B": 1,
+          "AU12_B": 1,
+          "AU26_B": 1
+        },
+        "meshes": [
+          {
+            "name": "GEO-Eyebrows",
+            "weights": {
+              "AU6_B": 1,
+              "AU12_B": 1,
+              "AU26_B": 1
+            },
+            "vertices": 4137,
+            "moved": 4137,
+            "maxDelta": 0.0029687489101367696,
+            "rmsDelta": 0.001884233104613681,
+            "baseBounds": {
+              "min": [-0.057426467537879944, 0.009333101101219654, -0.007552287541329861],
+              "max": [0.058267273008823395, 0.023546449840068817, 0.021924415603280067]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 2.566041080622113
+          },
+          {
+            "name": "GEO-Eyelashes",
+            "weights": {
+              "AU6_B": 1
+            },
+            "vertices": 2144,
+            "moved": 2144,
+            "maxDelta": 0.00413101466484016,
+            "rmsDelta": 0.002086794436666305,
+            "baseBounds": {
+              "min": [-0.049887966364622116, -0.01136791706085205, 0.0018972977995872498],
+              "max": [0.048992741852998734, 0.009019255638122559, 0.022737808525562286]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 4.1777761701993965
+          },
+          {
+            "name": "GEO-EyeOcclusion",
+            "weights": {
+              "AU6_B": 1
+            },
+            "vertices": 560,
+            "moved": 560,
+            "maxDelta": 0.003020279919966887,
+            "rmsDelta": 0.001464181520145768,
+            "baseBounds": {
+              "min": [-0.041877664625644684, -0.006734609603881836, 0.003127269446849823],
+              "max": [0.041566818952560425, 0.003145456314086914, 0.015311159193515778]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 3.619508193296261
+          },
+          {
+            "name": "GEO-Teeth",
+            "weights": {
+              "AU26_B": 1
+            },
+            "vertices": 4613,
+            "moved": 2633,
+            "maxDelta": 0.017944350072848312,
+            "rmsDelta": 0.01032145822613338,
+            "baseBounds": {
+              "min": [-0.029447246342897415, -0.09418247640132904, -0.05610135942697525],
+              "max": [0.031897298991680145, -0.046371959149837494, 0.018790915608406067]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 29.25174516328801
+          },
+          {
+            "name": "Head",
+            "weights": {
+              "AU6_B": 1,
+              "AU12_B": 1,
+              "AU26_B": 1
+            },
+            "vertices": 24414,
+            "moved": 21877,
+            "maxDelta": 0.017222556728918113,
+            "rmsDelta": 0.006745820659465697,
+            "baseBounds": {
+              "min": [-0.15567998588085175, -0.26411569118499756, -0.16591113805770874],
+              "max": [0.15672782063484192, 0.100960373878479, 0.03785569965839386]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 5.512844547965208
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "label": "mh-nose-actions-r7",
+    "asset": {
+      "bytes": 41278036,
+      "sha256": "984fa0a08447a1c08ffd11c2c95f716153015262c0d976eb1c8f8d6169d13dc4"
+    },
+    "result": "CAPTURED",
+    "steps": [
+      {
+        "name": "au9-100",
+        "weights": {
+          "AU9_B": 1
+        },
+        "meshes": [
+          {
+            "name": "GEO-Eyebrows",
+            "weights": {
+              "AU9_B": 1
+            },
+            "vertices": 4137,
+            "moved": 1,
+            "maxDelta": 2.2916018844229222e-5,
+            "rmsDelta": 3.562840744596609e-7,
+            "baseBounds": {
+              "min": [-0.057426467537879944, 0.009333101101219654, -0.007552287541329861],
+              "max": [0.058267273008823395, 0.023546449840068817, 0.021924415603280067]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0.019807483737617135
+          },
+          {
+            "name": "GEO-Eyelashes",
+            "weights": {},
+            "vertices": 2144,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.049887966364622116, -0.01136791706085205, 0.0018972977995872498],
+              "max": [0.048992741852998734, 0.009019255638122559, 0.022737808525562286]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "GEO-EyeOcclusion",
+            "weights": {},
+            "vertices": 560,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.041877664625644684, -0.006734609603881836, 0.003127269446849823],
+              "max": [0.041566818952560425, 0.003145456314086914, 0.015311159193515778]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "GEO-Teeth",
+            "weights": {},
+            "vertices": 4613,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.029447246342897415, -0.09418247640132904, -0.05610135942697525],
+              "max": [0.031897298991680145, -0.046371959149837494, 0.018790915608406067]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "Head",
+            "weights": {
+              "AU9_B": 1
+            },
+            "vertices": 24414,
+            "moved": 9067,
+            "maxDelta": 0.010625890735500453,
+            "rmsDelta": 0.002113942366256121,
+            "baseBounds": {
+              "min": [-0.15567998588085175, -0.26411569118499756, -0.16591113805770874],
+              "max": [0.15672782063484192, 0.100960373878479, 0.03785569965839386]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 3.401288480595848
+          }
+        ]
+      },
+      {
+        "name": "au10-100",
+        "weights": {
+          "AU10_B": 1
+        },
+        "meshes": [
+          {
+            "name": "GEO-Eyebrows",
+            "weights": {
+              "AU10_B": 1
+            },
+            "vertices": 4137,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.057426467537879944, 0.009333101101219654, -0.007552287541329861],
+              "max": [0.058267273008823395, 0.023546449840068817, 0.021924415603280067]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "GEO-Eyelashes",
+            "weights": {},
+            "vertices": 2144,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.049887966364622116, -0.01136791706085205, 0.0018972977995872498],
+              "max": [0.048992741852998734, 0.009019255638122559, 0.022737808525562286]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "GEO-EyeOcclusion",
+            "weights": {},
+            "vertices": 560,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.041877664625644684, -0.006734609603881836, 0.003127269446849823],
+              "max": [0.041566818952560425, 0.003145456314086914, 0.015311159193515778]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "GEO-Teeth",
+            "weights": {},
+            "vertices": 4613,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.029447246342897415, -0.09418247640132904, -0.05610135942697525],
+              "max": [0.031897298991680145, -0.046371959149837494, 0.018790915608406067]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "Head",
+            "weights": {
+              "AU10_B": 1
+            },
+            "vertices": 24414,
+            "moved": 10024,
+            "maxDelta": 0.009572891520953196,
+            "rmsDelta": 0.0023210484213228356,
+            "baseBounds": {
+              "min": [-0.15567998588085175, -0.26411569118499756, -0.16591113805770874],
+              "max": [0.15672782063484192, 0.100960373878479, 0.03785569965839386]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 3.064229293025783
+          }
+        ]
+      },
+      {
+        "name": "au38-100",
+        "weights": {
+          "AU38_B": 1
+        },
+        "meshes": [
+          {
+            "name": "GEO-Eyebrows",
+            "weights": {},
+            "vertices": 4137,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.057426467537879944, 0.009333101101219654, -0.007552287541329861],
+              "max": [0.058267273008823395, 0.023546449840068817, 0.021924415603280067]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "GEO-Eyelashes",
+            "weights": {},
+            "vertices": 2144,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.049887966364622116, -0.01136791706085205, 0.0018972977995872498],
+              "max": [0.048992741852998734, 0.009019255638122559, 0.022737808525562286]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "GEO-EyeOcclusion",
+            "weights": {},
+            "vertices": 560,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.041877664625644684, -0.006734609603881836, 0.003127269446849823],
+              "max": [0.041566818952560425, 0.003145456314086914, 0.015311159193515778]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "GEO-Teeth",
+            "weights": {},
+            "vertices": 4613,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.029447246342897415, -0.09418247640132904, -0.05610135942697525],
+              "max": [0.031897298991680145, -0.046371959149837494, 0.018790915608406067]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "Head",
+            "weights": {
+              "AU38_B": 1
+            },
+            "vertices": 24414,
+            "moved": 2744,
+            "maxDelta": 0.002402775807085514,
+            "rmsDelta": 0.00027045078994080893,
+            "baseBounds": {
+              "min": [-0.15567998588085175, -0.26411569118499756, -0.16591113805770874],
+              "max": [0.15672782063484192, 0.100960373878479, 0.03785569965839386]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0.7691151619685316
+          }
+        ]
+      },
+      {
+        "name": "au39-100",
+        "weights": {
+          "AU39_B": 1
+        },
+        "meshes": [
+          {
+            "name": "GEO-Eyebrows",
+            "weights": {},
+            "vertices": 4137,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.057426467537879944, 0.009333101101219654, -0.007552287541329861],
+              "max": [0.058267273008823395, 0.023546449840068817, 0.021924415603280067]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "GEO-Eyelashes",
+            "weights": {},
+            "vertices": 2144,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.049887966364622116, -0.01136791706085205, 0.0018972977995872498],
+              "max": [0.048992741852998734, 0.009019255638122559, 0.022737808525562286]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "GEO-EyeOcclusion",
+            "weights": {},
+            "vertices": 560,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.041877664625644684, -0.006734609603881836, 0.003127269446849823],
+              "max": [0.041566818952560425, 0.003145456314086914, 0.015311159193515778]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "GEO-Teeth",
+            "weights": {},
+            "vertices": 4613,
+            "moved": 0,
+            "maxDelta": 0,
+            "rmsDelta": 0,
+            "baseBounds": {
+              "min": [-0.029447246342897415, -0.09418247640132904, -0.05610135942697525],
+              "max": [0.031897298991680145, -0.046371959149837494, 0.018790915608406067]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0
+          },
+          {
+            "name": "Head",
+            "weights": {
+              "AU39_B": 1
+            },
+            "vertices": 24414,
+            "moved": 2796,
+            "maxDelta": 0.0021919376118867953,
+            "rmsDelta": 0.0002679081784848282,
+            "baseBounds": {
+              "min": [-0.15567998588085175, -0.26411569118499756, -0.16591113805770874],
+              "max": [0.15672782063484192, 0.100960373878479, 0.03785569965839386]
+            },
+            "maxDeltaAsBaseMeshWidthPercent": 0.7016270292133959
+          }
+        ]
+      }
+    ]
+  }
+]

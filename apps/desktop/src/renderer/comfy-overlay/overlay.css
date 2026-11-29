@@ -1,0 +1,158 @@
+/*
+ * ComfyUI overlay: the workstation-owned layer above the real ComfyUI mirror. Its look is the frozen M14
+ * design's floating ball, tooltip and status chip (workstation.html, ComfyUI page rules of the shell
+ * stylesheet); the panel rules are in panel/panel-design.css. The document is transparent: only what
+ * is drawn here covers ComfyUI.
+ */
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent !important;
+  user-select: none;
+}
+#overlay-root {
+  position: absolute;
+  inset: 0;
+}
+.ov-react {
+  position: absolute;
+  inset: 0;
+}
+
+/* 悬浮球 */
+.ovp .ov-ball {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 20;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: var(--raised);
+  color: var(--fg);
+  box-shadow: var(--elev-raised), var(--elev-ring);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  transition:
+    background var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-fast) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-standard);
+}
+.ovp .ov-ball svg {
+  width: 21px;
+  height: 21px;
+  pointer-events: none;
+}
+.ovp .ov-ball:hover {
+  background: color-mix(in oklab, var(--raised), var(--fg) 8%);
+}
+.ovp .ov-ball.is-pressed {
+  transform: scale(0.94);
+  background: color-mix(in oklab, var(--raised), var(--fg) 14%);
+}
+.ovp .ov-ball.is-dragging {
+  cursor: grabbing;
+  transform: scale(1.06);
+  box-shadow:
+    0 18px 40px color-mix(in oklab, var(--fg), transparent 80%),
+    var(--elev-ring);
+}
+.ovp .ov-ball.is-open {
+  background: var(--fg);
+  color: var(--bg);
+}
+.ovp .ov-ball:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring), var(--elev-raised);
+}
+.ovp .ov-ball.is-busy::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: var(--accent);
+  animation: ovp-rot 0.9s linear infinite;
+}
+.ovp .ov-ball.is-colab-live::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 0 2px var(--raised);
+}
+
+/* 悬浮提示 */
+.ovp .ov-tip {
+  position: absolute;
+  z-index: 22;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--fg);
+  color: var(--bg);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 32px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* 导入状态条（面板关闭时） */
+.ovp .ovp-chip {
+  position: absolute;
+  z-index: 21;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  background: var(--raised);
+  box-shadow: var(--elev-raised), var(--elev-ring);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* 旋转指示 */
+.ovp .spin {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2.5px solid var(--fill-3);
+  border-top-color: var(--fg);
+  animation: ovp-rot 0.8s linear infinite;
+  flex: none;
+}
+.ovp .spin.sm {
+  width: 13px;
+  height: 13px;
+  border-width: 2px;
+}
+.ovp {
+  font:
+    400 14px/1.43 var(--font-body),
+    'PingFang SC',
+    'Microsoft YaHei UI',
+    'Microsoft YaHei',
+    sans-serif;
+  color: var(--fg);
+}
+.ovp button {
+  font: inherit;
+  cursor: pointer;
+}
+.ovp .pnl {
+  user-select: text;
+}

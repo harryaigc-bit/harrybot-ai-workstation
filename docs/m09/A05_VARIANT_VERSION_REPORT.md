@@ -1,0 +1,11 @@
+# A05 immutable Variant/Version lifecycle
+
+Baseline A04 `563ef052567678eabbc0f31d79296f3ae3cf66fe`, observed CLEAN. The bridge composes actual package-root ModelAdapter, `createGenerationPlanFromShot`, `compilePromptVariant`, public history validation/edit/adopt and frozen key/2. It uses the root-exported `DirectorPromptVersion` view and keeps its underlying immutable M09 `legacyVersion`; it introduces no replacement Version or IR contract.
+
+Host origins supplement each Core Version with Project scope, sourced fingerprint and explicit configuration. Actual target definition.version must equal selected modelVersion; compiler/capability/schema revisions cannot substitute for it. Source/profile/planning controls must match accepted neutral planning. Core source provenance's resolved Creative sidecar is checked using Core's own public fingerprint/hash functions; no strategy policy is reimplemented.
+
+Same key appends V1/V2/V3 and preserves adoption. New target creates a parallel Variant from the same neutral IR without additional model calls. Manual edit is a new Core Version, preserves the source IR and old text, and survives regeneration. Source/profile changes derive stale status without invalidating or deleting history. Adoption of stale Versions rejects. Adoption of a fresh regenerated Version clears the active Variant's regeneration need while old stale history remains. Cross-Project origins reject before append/stale operations. Scene, Shot, Generation Segment and Execution Task remain distinct; Shot scope here is an official Core snapshot, not an M10 business binding.
+
+Evidence `.tmp/m09/logs/`: initial public API RED4/4; regeneration-state RED1 confirmed and fixed; final Variant tests7/7 (`a05-variant-green.log`), using actual Core neutral planning and H3/Seedance adapters plus a workstation-owned deterministic test transport. Engine full36/36 and Node package/lifecycle10/10, no failed/skipped/cancelled; domain14/14. Affected build/typecheck/lint/Prettier/diff/root-import checks pass, warnings0. Live external providers were not exercised. No Core or historical migration edits.
+
+`PROMPT_VARIANT_PASS=YES`; `PROMPT_VERSION_PASS=YES`; `MODEL_VERSION_IDENTITY_PASS=YES`. H06/H07 remain stage-owned pending capability/provider/persistence/session/runtime checks.

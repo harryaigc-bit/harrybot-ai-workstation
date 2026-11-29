@@ -1,0 +1,107 @@
+{
+  "title": "FACS head: CF01 v5 vs MetaHuman candidate A, both in the desktop app (same camera, same lighting)",
+  "cellWidth": 460,
+  "rows": [
+    {
+      "cells": [
+        {
+          "label": "Reference photo",
+          "path": "../../facs-photo-reference/asian-neutral-reference-v1.png",
+          "crop": [236, 40, 840, 1000]
+        },
+        {
+          "label": "CF01 v5 (old, in-app)",
+          "path": "../../facs-portrait-v5/runtime-neutral-front-close.png",
+          "crop": [760, 131, 1308, 1255]
+        },
+        {
+          "label": "MetaHuman A (new, in-app)",
+          "path": "app-neutral-front-close.png",
+          "crop": [760, 131, 1308, 1255]
+        }
+      ],
+      "label": "Neutral front"
+    },
+    {
+      "cells": [
+        {
+          "label": "CF01 v5 (old, in-app)",
+          "path": "../../facs-portrait-v5/runtime-neutral-side-close.png",
+          "crop": [760, 131, 1308, 1255]
+        },
+        {
+          "label": "MetaHuman A (new, in-app)",
+          "path": "app-neutral-side-close.png",
+          "crop": [760, 131, 1308, 1255]
+        }
+      ],
+      "label": "Neutral side"
+    },
+    {
+      "cells": [
+        {
+          "label": "CF01 v5 (old, in-app)",
+          "path": "../../facs-portrait-v5/runtime-au43-100-front-close.png",
+          "crop": [760, 131, 1308, 1255]
+        },
+        {
+          "label": "MetaHuman A (new, in-app)",
+          "path": "app-au43-100-front-close.png",
+          "crop": [760, 131, 1308, 1255]
+        }
+      ],
+      "label": "AU43 100%"
+    },
+    {
+      "cells": [
+        {
+          "label": "CF01 v5 (old, in-app)",
+          "path": "../../facs-portrait-v5/runtime-au12-100-front-close.png",
+          "crop": [760, 131, 1308, 1255]
+        },
+        {
+          "label": "MetaHuman A (new, in-app)",
+          "path": "app-au12-100-front-close.png",
+          "crop": [760, 131, 1308, 1255]
+        }
+      ],
+      "label": "AU12 100%"
+    },
+    {
+      "cells": [
+        {
+          "label": "CF01 v5 (old, in-app)",
+          "path": "../../facs-portrait-v5/runtime-au26-100-front-close.png",
+          "crop": [760, 131, 1308, 1255]
+        },
+        {
+          "label": "MetaHuman A (new, in-app)",
+          "path": "app-au26-100-front-close.png",
+          "crop": [760, 131, 1308, 1255]
+        }
+      ],
+      "label": "AU26 100%"
+    },
+    {
+      "cells": [
+        {
+          "label": "AU27 100%",
+          "path": "app-au27-100-front-close.png",
+          "crop": [760, 131, 1308, 1255]
+        },
+        {
+          "label": "AU1 100%",
+          "path": "app-au1-100-front-close.png",
+          "crop": [760, 131, 1308, 1255]
+        },
+        {
+          "label": "AU6+AU12+AU26",
+          "path": "app-au6-au12-au26-100-front-close.png",
+          "crop": [760, 131, 1308, 1255]
+        }
+      ],
+      "label": "More (new)"
+    }
+  ],
+  "cellHeight": 460
+}

@@ -1,0 +1,60 @@
+import { ipcRenderer } from 'electron';
+import { AGENT_CHANNEL, type AgentCommand, type HairuiboAgentApi } from '../shared/agent';
+import { IMAGE_TASKS_CHANGED } from '../shared/workflow-image-task';
+export function createAgentApi(): HairuiboAgentApi {
+  const invoke = <T>(command: AgentCommand): Promise<T> =>
+    ipcRenderer.invoke(AGENT_CHANNEL, command) as Promise<T>;
+  return {
+    status: () => invoke({ action: 'status' }),
+    imageTasks: (projectId) => invoke({ action: 'imageTasks', projectId }),
+    onImageTasksChanged: (listener) => {
+      const callback = (_event: unknown, projectId: unknown): void => {
+        if (typeof projectId === 'string') listener(projectId);
+      };
+      ipcRenderer.on(IMAGE_TASKS_CHANGED, callback);
+      return () => ipcRenderer.removeListener(IMAGE_TASKS_CHANGED, callback);
+    },
+    start: (host, port) => invoke({ action: 'start', host, port }),
+    stop: () => invoke({ action: 'stop' }),
+    issue: (name, tools, projectId) => invoke({ action: 'issue', name, tools, projectId }),
+    revoke: (id) => invoke({ action: 'revoke', id }),
+    saveImage: (baseUrl, model, apiKey) =>
+      invoke({ action: 'image', baseUrl, model, ...(apiKey ? { apiKey } : {}) }),
+    saveAssistantApi: (input) => invoke({ action: 'saveAssistantApi', ...input }),
+    testAssistantApi: () => invoke({ action: 'testAssistantApi' }),
+    generate: (input) => invoke({ action: 'generate', input }),
+    generateVoiceprint: (input) => invoke({ action: 'generateVoiceprint', input }),
+    voiceprintEngineStatus: () => invoke({ action: 'voiceprintEngineStatus' }),
+    installVoiceprintEngine: () => invoke({ action: 'installVoiceprintEngine' }),
+    saveNanoRefine: (autoAfterSheet, mode) =>
+      invoke({ action: 'nanoRefineSettings', autoAfterSheet, mode }),
+    installCli: (provider) => invoke({ action: 'installCli', provider }),
+    refineSheet: (input) => invoke({ action: 'refineSheet', input }),
+    cancelRefineSheet: () => invoke({ action: 'cancelRefineSheet' }),
+    revertRefinedSheet: (projectId, stateId) =>
+      invoke({ action: 'revertRefinedSheet', projectId, stateId }),
+    onAssetsChanged: (listener) => {
+      const callback = (): void => listener();
+      ipcRenderer.on('hairuibo:agent:assets-changed', callback);
+      return () => {
+        ipcRenderer.removeListener('hairuibo:agent:assets-changed', callback);
+      };
+    },
+    onWritingChanged: (listener) => {
+      const callback = (_event: unknown, change: Parameters<typeof listener>[0]): void =>
+        listener(change);
+      ipcRenderer.on('hairuibo:agent:writing-changed', callback);
+      return () => {
+        ipcRenderer.removeListener('hairuibo:agent:writing-changed', callback);
+      };
+    },
+    onCreativeChanged: (listener) => {
+      const callback = (_event: unknown, change: Parameters<typeof listener>[0]): void =>
+        listener(change);
+      ipcRenderer.on('hairuibo:agent:creative-changed', callback);
+      return () => {
+        ipcRenderer.removeListener('hairuibo:agent:creative-changed', callback);
+      };
+    },
+  };
+}

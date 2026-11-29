@@ -1,0 +1,213 @@
+• turbo 2.10.12
+
+   • Packages in scope: @hairuibo/asset-core, @hairuibo/blocking-preview, @hairuibo/character-core, @hairuibo/database, @hairuibo/database-entry-core, @hairuibo/desktop, @hairuibo/error-codes, @hairuibo/execution-domain, @hairuibo/execution-production, @hairuibo/ipc-contracts, @hairuibo/location-core, @hairuibo/logger, @hairuibo/portfolio-domain, @hairuibo/portfolio-production, @hairuibo/project-core, @hairuibo/prompt-domain, @hairuibo/prompt-engine, @hairuibo/prompt-workspace, @hairuibo/screenplay-engine, @hairuibo/server, @hairuibo/shared-types, @hairuibo/story-engine, @hairuibo/ui, @hairuibo/workflow-domain, @hairuibo/workflow-production, @hairuibo/world-map-core
+   • Running typecheck, lint, build in 26 packages
+   • Remote caching disabled, using shared worktree cache
+
+@hairuibo/execution-domain:typecheck: cache bypass, force executing 64683473b2f44d30
+@hairuibo/execution-domain:lint: cache bypass, force executing 42ee831ebfa3733e
+@hairuibo/execution-domain:build: cache bypass, force executing a25242a1772c8008
+@hairuibo/server:typecheck: cache bypass, force executing a3deac80f928dedf
+@hairuibo/server:lint: cache bypass, force executing f8e4649cc871ac88
+@hairuibo/server:build: cache bypass, force executing 240b7f4c1547c073
+@hairuibo/shared-types:typecheck: cache bypass, force executing 94c2df31106366b7
+@hairuibo/shared-types:lint: cache bypass, force executing a8073aed0232060c
+@hairuibo/error-codes:typecheck: cache bypass, force executing 3361b3aad07392d8
+@hairuibo/error-codes:lint: cache bypass, force executing e5469bb630a2af9d
+@hairuibo/execution-domain:typecheck: $ tsc --noEmit
+@hairuibo/execution-domain:lint: $ eslint src/
+@hairuibo/execution-domain:build: $ tsc
+@hairuibo/server:typecheck: $ tsc --noEmit
+@hairuibo/server:lint: $ eslint src/
+@hairuibo/server:build: $ nest build
+@hairuibo/error-codes:build: cache bypass, force executing 4b0c90b73750f599
+@hairuibo/shared-types:typecheck: $ tsc --noEmit
+@hairuibo/shared-types:build: cache bypass, force executing 7988e0aed6c72ea8
+@hairuibo/shared-types:lint: $ eslint src/
+@hairuibo/ui:typecheck: cache bypass, force executing 63280360731871aa
+@hairuibo/error-codes:typecheck: $ tsc --noEmit
+@hairuibo/ui:lint: cache bypass, force executing b0bfc70a92f8ce0d
+@hairuibo/error-codes:lint: $ eslint src/
+@hairuibo/error-codes:build: $ tsc
+@hairuibo/ui:build: cache bypass, force executing cf3981343f3314fb
+@hairuibo/shared-types:build: $ tsc
+@hairuibo/ui:typecheck: $ tsc --noEmit
+@hairuibo/ui:lint: $ eslint src/
+@hairuibo/ui:build: $ tsc
+@hairuibo/logger:build: cache bypass, force executing f03b5a831634a695
+@hairuibo/prompt-domain:build: cache bypass, force executing 60fa7479a2a2ef53
+@hairuibo/logger:typecheck: cache bypass, force executing 50c77ad14595d9de
+@hairuibo/logger:lint: cache bypass, force executing 475251d70af3a817
+@hairuibo/prompt-domain:typecheck: cache bypass, force executing f4807e3de44ed3c4
+@hairuibo/prompt-domain:lint: cache bypass, force executing 87b959bd9e19a120
+@hairuibo/world-map-core:lint: cache bypass, force executing ec8bb6ec75081f3d
+@hairuibo/logger:build: $ tsc
+@hairuibo/blocking-preview:typecheck: cache bypass, force executing 35b09848095eabaf
+@hairuibo/prompt-domain:build: $ tsc
+@hairuibo/logger:typecheck: $ tsc --noEmit
+@hairuibo/blocking-preview:lint: cache bypass, force executing 584007cc4fd4da4a
+@hairuibo/blocking-preview:build: cache bypass, force executing c1c29d5a424d549b
+@hairuibo/logger:lint: $ eslint src/
+@hairuibo/prompt-domain:typecheck: $ tsc --noEmit
+@hairuibo/world-map-core:build: cache bypass, force executing 3d18d8d44be12fad
+@hairuibo/prompt-domain:lint: $ eslint src/
+@hairuibo/world-map-core:lint: $ eslint src/
+@hairuibo/world-map-core:typecheck: cache bypass, force executing 5cf0c2db7bb75678
+@hairuibo/blocking-preview:typecheck: $ tsc --noEmit
+@hairuibo/portfolio-domain:typecheck: cache bypass, force executing f38e3c6678beb5f9
+@hairuibo/blocking-preview:lint: $ eslint src/
+@hairuibo/portfolio-domain:lint: cache bypass, force executing 11ce91e95eca752d
+@hairuibo/portfolio-domain:build: cache bypass, force executing 319df150ae95b1ff
+@hairuibo/blocking-preview:build: $ tsc
+@hairuibo/world-map-core:build: $ tsc
+@hairuibo/world-map-core:typecheck: $ tsc --noEmit
+@hairuibo/portfolio-domain:typecheck: $ tsc --noEmit
+@hairuibo/portfolio-domain:lint: $ eslint src/
+@hairuibo/portfolio-domain:build: $ tsc
+@hairuibo/database:build: cache bypass, force executing 54b7ae0ffe147aad
+@hairuibo/database:typecheck: cache bypass, force executing 375411488d6bdb71
+@hairuibo/database:lint: cache bypass, force executing 23b2bc998a078036
+@hairuibo/database:build: $ tsc
+@hairuibo/database:typecheck: $ tsc --noEmit
+@hairuibo/database:lint: $ eslint src/
+@hairuibo/workflow-domain:build: cache bypass, force executing d8e0543428326095
+@hairuibo/workflow-domain:typecheck: cache bypass, force executing 4e89a053dd9110f1
+@hairuibo/workflow-domain:lint: cache bypass, force executing 16ca724416e3f093
+@hairuibo/workflow-domain:build: $ tsc
+@hairuibo/workflow-domain:typecheck: $ tsc --noEmit
+@hairuibo/workflow-domain:lint: $ eslint src/
+@hairuibo/project-core:build: cache bypass, force executing 2f31fcfb1f1fde86
+@hairuibo/database-entry-core:build: cache bypass, force executing 5057840d63f40a28
+@hairuibo/project-core:lint: cache bypass, force executing ba626494ef794c4a
+@hairuibo/project-core:typecheck: cache bypass, force executing 534a795b2af88352
+@hairuibo/database-entry-core:lint: cache bypass, force executing 4673d566bb9f6557
+@hairuibo/database-entry-core:typecheck: cache bypass, force executing 5cef25e1022fddf9
+@hairuibo/ipc-contracts:build: cache bypass, force executing 8a7d1edb643a5557
+@hairuibo/project-core:build: $ tsc
+@hairuibo/ipc-contracts:lint: cache bypass, force executing 1f3eb18a4d68af99
+@hairuibo/database-entry-core:build: $ tsc
+@hairuibo/project-core:lint: $ eslint src/
+@hairuibo/project-core:typecheck: $ tsc --noEmit
+@hairuibo/database-entry-core:lint: $ eslint src/
+@hairuibo/database-entry-core:typecheck: $ tsc --noEmit
+@hairuibo/ipc-contracts:typecheck: cache bypass, force executing 021a2df42708a84f
+@hairuibo/ipc-contracts:build: $ tsc
+@hairuibo/asset-core:typecheck: cache bypass, force executing 54d8e586d728ea08
+@hairuibo/asset-core:lint: cache bypass, force executing 23d8edf3fcd6a615
+@hairuibo/ipc-contracts:lint: $ eslint src/
+@hairuibo/screenplay-engine:lint: cache bypass, force executing d1b1d3ccd01a6cfa
+@hairuibo/ipc-contracts:typecheck: $ tsc --noEmit
+@hairuibo/asset-core:typecheck: $ tsc --noEmit
+@hairuibo/screenplay-engine:build: cache bypass, force executing 3ba29474a6f0e04c
+@hairuibo/asset-core:lint: $ eslint src/
+@hairuibo/screenplay-engine:typecheck: cache bypass, force executing 095512e9acadf73f
+@hairuibo/asset-core:build: cache bypass, force executing 8f556e1e7ad323d2
+@hairuibo/screenplay-engine:lint: $ eslint src/
+@hairuibo/screenplay-engine:build: $ tsc
+@hairuibo/screenplay-engine:typecheck: $ tsc --noEmit
+@hairuibo/asset-core:build: $ tsc
+@hairuibo/character-core:build: cache bypass, force executing a1602c076b92594d
+@hairuibo/character-core:typecheck: cache bypass, force executing b39a9a80dd2dc6fc
+@hairuibo/character-core:lint: cache bypass, force executing 18552d6f15b4b3d4
+@hairuibo/location-core:lint: cache bypass, force executing 47a06e85ed09fabf
+@hairuibo/location-core:build: cache bypass, force executing 98ce59938d5cd6af
+@hairuibo/location-core:typecheck: cache bypass, force executing fa6584a636079da2
+@hairuibo/character-core:build: $ tsc
+@hairuibo/character-core:typecheck: $ tsc --noEmit
+@hairuibo/character-core:lint: $ eslint src/
+@hairuibo/location-core:lint: $ eslint src/
+@hairuibo/location-core:build: $ tsc
+@hairuibo/location-core:typecheck: $ tsc --noEmit
+@hairuibo/story-engine:typecheck: cache bypass, force executing a16cc12442717eac
+@hairuibo/story-engine:build: cache bypass, force executing d0c8ace60978530b
+@hairuibo/story-engine:lint: cache bypass, force executing aa26953c0f7fbb15
+@hairuibo/story-engine:typecheck: $ tsc --noEmit
+@hairuibo/story-engine:build: $ tsc
+@hairuibo/story-engine:lint: $ eslint src/
+@hairuibo/prompt-engine:typecheck: cache bypass, force executing 46102d1b829cdb64
+@hairuibo/prompt-engine:lint: cache bypass, force executing 2c978e07cf972cf7
+@hairuibo/prompt-engine:build: cache bypass, force executing f582ab3da747ee93
+@hairuibo/prompt-engine:typecheck: $ tsc --noEmit
+@hairuibo/prompt-engine:lint: $ eslint src/
+@hairuibo/prompt-engine:build: $ tsc
+@hairuibo/prompt-workspace:build: cache bypass, force executing ec6ce82a8c647787
+@hairuibo/prompt-workspace:typecheck: cache bypass, force executing 204bd75b622dc022
+@hairuibo/prompt-workspace:lint: cache bypass, force executing 5dd78e4fcb60adb4
+@hairuibo/prompt-workspace:build: $ tsc
+@hairuibo/prompt-workspace:typecheck: $ tsc --noEmit
+@hairuibo/prompt-workspace:lint: $ eslint src/
+@hairuibo/portfolio-production:lint: cache bypass, force executing 6455cde9537aae81
+@hairuibo/portfolio-production:build: cache bypass, force executing 92f5bc2f72b15da2
+@hairuibo/portfolio-production:typecheck: cache bypass, force executing decf220876de6670
+@hairuibo/portfolio-production:lint: $ eslint src/
+@hairuibo/portfolio-production:build: $ tsc
+@hairuibo/portfolio-production:typecheck: $ tsc --noEmit
+@hairuibo/workflow-production:build: cache bypass, force executing 54ac1dd026c9e3b2
+@hairuibo/workflow-production:typecheck: cache bypass, force executing 7541d580b3c3c6d7
+@hairuibo/workflow-production:lint: cache bypass, force executing c4bb76e1c80b8a39
+@hairuibo/workflow-production:build: $ tsc
+@hairuibo/workflow-production:typecheck: $ tsc --noEmit
+@hairuibo/workflow-production:lint: $ eslint src/
+@hairuibo/execution-production:typecheck: cache bypass, force executing 62dbdd15df804eda
+@hairuibo/execution-production:lint: cache bypass, force executing 15ef2ebc317c411b
+@hairuibo/execution-production:build: cache bypass, force executing 2ac8ef3bebc13842
+@hairuibo/execution-production:typecheck: $ tsc --noEmit
+@hairuibo/execution-production:lint: $ eslint src/
+@hairuibo/execution-production:build: $ tsc
+@hairuibo/desktop:build: cache bypass, force executing 324078b4bafe2ec5
+@hairuibo/desktop:lint: cache bypass, force executing 22086c7357f4213b
+@hairuibo/desktop:typecheck: cache bypass, force executing cbbcd0c2ca42a4b5
+@hairuibo/desktop:build: $ vite build --config vite.config.main.ts && vite build --config vite.config.preload.ts && vite build --config vite.config.overlay-preload.ts && vite build --config vite.config.renderer.ts
+@hairuibo/desktop:lint: $ eslint src/
+@hairuibo/desktop:typecheck: $ tsc --noEmit
+@hairuibo/desktop:build: [36mvite v6.4.3 [32mbuilding for production...[36m[39m
+@hairuibo/desktop:build: transforming...
+@hairuibo/desktop:build: [32m✓[39m 605 modules transformed.
+@hairuibo/desktop:build: rendering chunks...
+@hairuibo/desktop:build: computing gzip size...
+@hairuibo/desktop:build: [2mdist/main/[22m[36mindex.cjs          [39m[1m[2m    0.12 kB[22m[1m[22m[2m │ gzip:   0.12 kB[22m[2m │ map:     0.09 kB[22m
+@hairuibo/desktop:build: [2mdist/main/[22m[36mindex-BhxJY355.js  [39m[1m[2m   79.88 kB[22m[1m[22m[2m │ gzip:  14.21 kB[22m[2m │ map:   147.68 kB[22m
+@hairuibo/desktop:build: [2mdist/main/[22m[36mindex-pWaNyJnH.js  [39m[1m[33m3,634.80 kB[39m[22m[2m │ gzip: 664.35 kB[22m[2m │ map: 7,733.04 kB[22m
+@hairuibo/desktop:build: [32m✓ built in 4.05s[39m
+@hairuibo/desktop:build: [36mvite v6.4.3 [32mbuilding for production...[36m[39m
+@hairuibo/desktop:build: transforming...
+@hairuibo/desktop:build: [32m✓[39m 33 modules transformed.
+@hairuibo/desktop:build: rendering chunks...
+@hairuibo/desktop:build: computing gzip size...
+@hairuibo/desktop:build: [2mdist/preload/[22m[36mindex.cjs  [39m[1m[2m195.45 kB[22m[1m[22m[2m │ gzip: 29.02 kB[22m[2m │ map: 425.14 kB[22m
+@hairuibo/desktop:build: [32m✓ built in 230ms[39m
+@hairuibo/desktop:build: [36mvite v6.4.3 [32mbuilding for production...[36m[39m
+@hairuibo/desktop:build: transforming...
+@hairuibo/desktop:build: [32m✓[39m 28 modules transformed.
+@hairuibo/desktop:build: rendering chunks...
+@hairuibo/desktop:build: computing gzip size...
+@hairuibo/desktop:build: [2mdist/preload/[22m[36mcomfy-overlay.cjs  [39m[1m[2m1.99 kB[22m[1m[22m[2m │ gzip: 0.79 kB[22m[2m │ map: 8.54 kB[22m
+@hairuibo/desktop:build: [32m✓ built in 124ms[39m
+@hairuibo/desktop:build: [36mvite v6.4.3 [32mbuilding for production...[36m[39m
+@hairuibo/desktop:build: [33m
+@hairuibo/desktop:build: [1m(!)[22m outDir [37m[2mD:\hairuibo-worktrees\hairuibo-cr08-l2-l3\apps\desktop\dist\renderer[22m[33m is not inside project root and will not be emptied.
+@hairuibo/desktop:build: Use --emptyOutDir to override.
+@hairuibo/desktop:build: [39m
+@hairuibo/desktop:build: transforming...
+@hairuibo/desktop:build: [32m✓[39m 196 modules transformed.
+@hairuibo/desktop:build: rendering chunks...
+@hairuibo/desktop:build: computing gzip size...
+@hairuibo/desktop:build: [2m../../dist/renderer/[22m[32mcomfy-overlay.html                         [39m[1m[2m  0.68 kB[22m[1m[22m[2m │ gzip:   0.41 kB[22m
+@hairuibo/desktop:build: [2m../../dist/renderer/[22m[32mindex.html                                 [39m[1m[2m  0.74 kB[22m[1m[22m[2m │ gzip:   0.42 kB[22m
+@hairuibo/desktop:build: [2m../../dist/renderer/[22m[35massets/comfy-overlay-B2Vhrstm.css          [39m[1m[2m  4.35 kB[22m[1m[22m[2m │ gzip:   1.39 kB[22m
+@hairuibo/desktop:build: [2m../../dist/renderer/[22m[35massets/main-CT0pGS5Y.css                   [39m[1m[2m 22.26 kB[22m[1m[22m[2m │ gzip:   5.44 kB[22m
+@hairuibo/desktop:build: [2m../../dist/renderer/[22m[36massets/modulepreload-polyfill-B5Qt9EMX.js  [39m[1m[2m  0.71 kB[22m[1m[22m[2m │ gzip:   0.40 kB[22m
+@hairuibo/desktop:build: [2m../../dist/renderer/[22m[36massets/comfy-overlay-CUNNPykT.js           [39m[1m[2m 10.72 kB[22m[1m[22m[2m │ gzip:   4.24 kB[22m
+@hairuibo/desktop:build: [2m../../dist/renderer/[22m[36massets/main-CliBe7Kr.js                    [39m[1m[2m433.79 kB[22m[1m[22m[2m │ gzip: 125.60 kB[22m
+@hairuibo/desktop:build: [33m
+@hairuibo/desktop:build: (!) Some chunks are larger than 500 kB after minification. Consider:
+@hairuibo/desktop:build: - Using dynamic import() to code-split the application
+@hairuibo/desktop:build: [2m../../dist/renderer/[22m[36massets/index-5Ux21pFH.js                   [39m[1m[33m680.08 kB[39m[22m[2m │ gzip: 178.35 kB[22m
+@hairuibo/desktop:build: - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+@hairuibo/desktop:build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+@hairuibo/desktop:build: [32m✓ built in 1.83s[39m
+
+ Tasks:    78 successful, 78 total
+Cached:    0 cached, 78 total
+  Time:    2m2.781s 
+

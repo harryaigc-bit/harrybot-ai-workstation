@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'"
+    />
+    <title>WM-R01 TEST_ONLY renderer harness</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #111c2a;
+        color: #e2e8f0;
+        font: 14px system-ui;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+      }
+      header {
+        padding: 12px 20px;
+        background: #172536;
+      }
+      h1 {
+        font-size: 18px;
+        margin: 0 0 8px;
+      }
+      button {
+        padding: 6px 14px;
+        margin: 8px 8px 0 0;
+      }
+      #viewport {
+        flex: 1;
+        min-height: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>WM-R02B-2B-I · TEST_ONLY · PNG elevation and Placement preview</h1>
+      <div>
+        TEST_ONLY numeric elevation samples and model fixtures. Local display coordinates. Left
+        drag: orbit · Right drag: pan · Wheel: zoom
+      </div>
+      <button id="reset">Reset</button><button id="pause">Pause</button
+      ><button id="resume">Resume</button><button id="unmount">Unmount</button
+      ><button id="mount">Mount</button>
+    </header>
+    <div id="viewport"></div>
+    <label
+      >TEST_ONLY controlled model bytes:
+      <input id="model-files" type="file" multiple accept=".glb,.gltf,.bin,.png,.jpg,.jpeg"
+    /></label>
+    <div id="model-status"></div>
+    <label
+      >TEST_ONLY raw R16 + explicit JSON metadata:
+      <input id="terrain-files" type="file" multiple accept=".json,.r16"
+    /></label>
+    <div>
+      <button id="terrain-focus">Focus Terrain</button
+      ><button id="terrain-unload">Unload Terrain</button>
+    </div>
+    <div id="terrain-status"></div>
+    <label
+      >TEST_ONLY grayscale PNG + explicit calibration/placement JSON:
+      <input id="png-files" type="file" multiple accept=".png,.json" />
+    </label>
+    <script type="module" src="../../src/renderer/world-map-3d/testing/harness.tsx"></script>
+  </body>
+</html>

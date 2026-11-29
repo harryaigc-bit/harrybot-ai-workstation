@@ -1,0 +1,60 @@
+{
+  "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r7\\portrait85\\MH_Portrait_Camera.blend",
+  "source_sha256": "f57cde9e96c564f7ab39024d1cc02910e45c4388da56327b12845a02118501ce",
+  "source_unchanged": true,
+  "head_targets": 132,
+  "parameters": {
+    "ear_tuck_mm": 3,
+    "ear_height_scale": 0.88,
+    "ear_anchor_z_m": -0.048,
+    "chin_raise_mm": 5.5
+  },
+  "meshes": [
+    {
+      "mesh": "GEO-Hair",
+      "vertices_moved": 3799,
+      "max_offset_mm": 7.864870808291598,
+      "morph_delta_error_m": 0,
+      "flips": 0,
+      "degenerate_before": 0,
+      "degenerate_after": 0
+    },
+    {
+      "mesh": "GEO-Hair-Density-01",
+      "vertices_moved": 3805,
+      "max_offset_mm": 7.864888975688716,
+      "morph_delta_error_m": 0,
+      "flips": 0,
+      "degenerate_before": 0,
+      "degenerate_after": 0
+    },
+    {
+      "mesh": "GEO-Hair-Density-02",
+      "vertices_moved": 3809,
+      "max_offset_mm": 7.864883900972107,
+      "morph_delta_error_m": 0,
+      "flips": 0,
+      "degenerate_before": 0,
+      "degenerate_after": 0
+    },
+    {
+      "mesh": "GEO-Teeth",
+      "vertices_moved": 96,
+      "max_offset_mm": 2.729687325470491,
+      "morph_delta_error_m": 1.4551915228366852e-11,
+      "flips": 0,
+      "degenerate_before": 0,
+      "degenerate_after": 0
+    },
+    {
+      "mesh": "Head",
+      "vertices_moved": 6374,
+      "max_offset_mm": 7.864794410655095,
+      "morph_delta_error_m": 7.450580596923828e-9,
+      "flips": 0,
+      "degenerate_before": 0,
+      "degenerate_after": 0
+    }
+  ],
+  "status": "intermediate candidate; identity acceptance pending"
+}

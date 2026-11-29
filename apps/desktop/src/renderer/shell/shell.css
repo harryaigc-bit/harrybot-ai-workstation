@@ -1,0 +1,134 @@
+/* M14 shell frame. Dimensions measured from the frozen design (workstation.html, 1366x768):
+   title bar 36px, U1 56px, U2 200px, U3 flexible; 总设置 and ComfyUI have no U2. */
+
+.win[data-shell] {
+  min-width: 0;
+  height: 100vh;
+}
+
+.shell-app {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  min-height: 0;
+}
+
+.shell-views {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  padding-right: var(--assistant-inset, 0px);
+  background: var(--bg);
+  transition: padding-right 200ms var(--ease-standard, ease-out);
+}
+.shell-app:has(.shell-view[data-module='workflow'][data-active='true']) .shell-views {
+  padding-right: 0px;
+}
+
+.shell-view {
+  position: absolute;
+  inset: 0;
+  overflow: auto hidden;
+  background: var(--bg);
+  contain: layout style;
+}
+
+.shell-view[data-module='comfyui'] {
+  overflow: hidden;
+}
+
+.module-frame {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+}
+
+.module-frame.no-u2 {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Frameless main window: the 36px bar is the drag handle (double-click toggles maximise natively);
+   everything interactive inside it, and every layer drawn over it, opts out of dragging. */
+.titlebar {
+  -webkit-app-region: drag;
+}
+
+.titlebar .proj,
+.titlebar .ctl,
+.projmenu,
+.backdrop,
+.menu,
+.toast {
+  -webkit-app-region: no-drag;
+}
+
+.titlebar .ctl button:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--accent), transparent 40%);
+}
+
+/* U1 collapse button for the module's U2: sits above the module group, which starts a little lower. */
+.u1-collapse {
+  margin: 2px 0 8px;
+}
+
+.u1-collapse:disabled {
+  opacity: 0.35;
+  cursor: default;
+  pointer-events: none;
+}
+
+.u1-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+/* A module whose U2 is collapsed: U3 takes the freed width. The U2 stays mounted (no state is lost). */
+.shell-view[data-u2-collapsed='true'] .module-frame {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.shell-view[data-u2-collapsed='true'] .module-frame > .u2 {
+  display: none;
+}
+
+/* Focus mode (写作台): U1 and U2 are hidden, U3 takes the whole width; nothing is re-rendered. */
+.shell-app[data-focus='true'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.shell-app[data-focus='true'] > .u1,
+.shell-app[data-focus='true'] .module-frame > .u2 {
+  display: none;
+}
+
+.shell-app[data-focus='true'] .module-frame {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* U1 reordering: long-press a module and drag it. No native link drag (the file path + #module tooltip). */
+.u1-btn {
+  -webkit-user-drag: none;
+  user-select: none;
+}
+.u1.u1-reordering,
+.u1.u1-reordering .u1-btn {
+  cursor: grabbing;
+}
+.u1-btn.u1-dragging {
+  position: relative;
+  z-index: 6;
+  opacity: 0.94;
+  transition: none;
+  box-shadow:
+    var(--elev-ring),
+    0 6px 18px rgba(0, 0, 0, 0.18);
+}
+.u1-btn.u1-drop-before {
+  box-shadow: 0 -2px 0 0 var(--accent);
+}
+.u1-btn.u1-drop-after {
+  box-shadow: 0 2px 0 0 var(--accent);
+}

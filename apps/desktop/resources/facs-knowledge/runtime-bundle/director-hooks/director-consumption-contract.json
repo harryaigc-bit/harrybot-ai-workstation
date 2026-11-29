@@ -1,0 +1,45 @@
+{
+  "packVersion": "PACK-v001",
+  "generatedFrom": [
+    "graduation-gate-v001",
+    "research-v005"
+  ],
+  "description": "Future Director Core interface (contract only; Director Core unchanged).",
+  "rule": "Consumers use Hairuibo-normalized knowledge only; external sources live only in provenance/license/evidence.",
+  "input": {
+    "expressionId": "string",
+    "sceneContext": "object",
+    "characterState": "object",
+    "performanceIntent": "enum: felt|performed|masked|suppressed|exaggerated"
+  },
+  "resolved": {
+    "auComposition": "[{auCode, intensity(A-E), side?}] from expression-seeds",
+    "intensityProfile": "performance-model",
+    "timing": "ONSET/PEAK/HOLD/RECOVERY (HAIRUIBO_PROPOSED)",
+    "gaze": "string|null",
+    "blink": "string|null",
+    "headPose": "string|null",
+    "jaw": "string|null",
+    "actingNotes": "string|null"
+  },
+  "allowedSources": [
+    "expression/expression-seeds.json",
+    "performance/*",
+    "observation/observation-model.json",
+    "anatomy/anatomy-safe.json"
+  ],
+  "forbiddenDirectDependencies": [
+    "OpenFace output definitions",
+    "FaceReader proprietary logic",
+    "DISFA raw annotation",
+    "CK+ raw data",
+    "BP4D raw data",
+    "Py-Feat/Carella/multimodal_prompt_cl tables",
+    "external paper text"
+  ],
+  "rules": [
+    "dataset-specific numbers never universal",
+    "HAIRUIBO_PROPOSED passed as design, not science",
+    "canonical identities referenced by code only (productionCanonical=false until HR-12)"
+  ]
+}

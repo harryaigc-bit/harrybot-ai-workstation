@@ -1,0 +1,553 @@
+--- a/apps/desktop/src/renderer/facs/au-dynamics.ts
++++ b/apps/desktop/src/renderer/facs/au-dynamics.ts
+@@ -9,7 +9,7 @@
+ 
+ /** Peak displacement at 100 % for each AU, in IPD (anatomical scale; larger authored targets are scaled down). */
+ export const AU_PEAK_IPD: Readonly<Record<number, number>> = {
+-  1: .08, 2: .08, 4: .08, 5: .04, 7: .04, 9: .05, 10: .05, 12: .12, 15: .12, 20: .12,
++  1: .08, 2: .08, 4: .08, 5: .04, 7: .04, 9: .05, 10: .05, 12: .16, 15: .12, 17: .10, 20: .12,
+ };
+ 
+ /** Lifting/pulling AUs slide along the skull: only this fraction of an outward-normal component is kept.
+@@ -21,6 +21,9 @@
+ 
+ /** AUs whose motion spreads into surrounding soft tissue. */
+ const MOUTH_FOLLOW = new Set([10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 22, 23, 24, 28]);
++// Not carried into the cheeks (their chin motion is still re-added over the mandible): chin raiser and pucker lifted
++// (AU17, 3.9 mm) or pushed (AU18, 2.4 mm) the alar base, which neither moves.
++const NO_CHEEK_FOLLOW = new Set([17, 18]);
+ const BROW_FOLLOW = new Set([1, 2, 4]);
+ /** Soft-tissue follow: Gaussian falloff (m) from the AU's moving area (~1.5x the area's own radius) and gain. */
+ const FOLLOW_KERNEL = .008;
+@@ -184,6 +187,57 @@
+ }
+ export interface RefineReport { scales: Record<string, number>; follow: Record<string, number> }
+ 
++/** The nasolabial fold line (semantic, one side, |x|): a quadratic curve from the alar base (17, -45 mm) bowing
++ * out through (27, -55) to 8 mm outside the mouth corner (32, -75). Returns the signed distance (m, + toward the
++ * cheek: lateral and up) from it and how far along it the closest point is (0..1). */
++export function nasolabial(x: number, y: number): { s: number; t: number } {
++  const ax = Math.abs(x);
++  let best = Infinity, bt = 0, bx = 0, by = 0, tx = 0, ty = 0;
++  for (let k = 0; k <= 32; k++) {
++    const t = k / 32, u = 1 - t;
++    const px = u * u * .017 + 2 * u * t * .027 + t * t * .032, py = u * u * -.045 + 2 * u * t * -.055 + t * t * -.075;
++    const d = (ax - px) ** 2 + (y - py) ** 2;
++    if (d < best) { best = d; bt = t; bx = px; by = py; tx = 2 * u * (.027 - .017) + 2 * t * (.032 - .027); ty = 2 * u * (-.055 + .045) + 2 * t * (-.075 + .055); }
++  }
++  // Normal to the curve, toward the cheek (+x side of a downward-running line).
++  const l = Math.hypot(tx, ty) || 1, nx = -ty / l, ny = tx / l, sign = nx * (ax - bx) + ny * (y - by) >= 0 ? 1 : -1;
++  return { s: sign * Math.sqrt(best), t: bt };
++}
++
++/** AU12 shape (load time, one side or both): the mouth corner pulled further along the zygomatic line (a ~45 degree
++ * up-and-out arc, wrapping back around the dental arch), and the nasolabial fold sculpted: a narrow sulcus pinched in
++ * along the fold line and the malar roll above it raised. Along the smoothed surface normal; semantic regions. */
++function smileShape(d: Float64Array, name: string, input: RefineInput, normal: Float64Array): void {
++  const { region, graph } = input, sides = name.endsWith('_L') ? [1] : name.endsWith('_R') ? [-1] : [1, -1];
++  for (let i = 0; i < region.count; i++) {
++    const x = region.getX(i), y = region.getY(i), z = region.getZ(i), side = Math.sign(x) || 1;
++    if (!sides.includes(side) || z < -.01) continue;
++    const front = smoothRange(-.004, .006, z), c = graph.canon[i]!;
++    // Corner: Gaussian about the commissure (24, -68 mm), 9 mm.
++    const w = Math.exp(-((Math.abs(x) - .024) ** 2 + (y + .068) ** 2) / (2 * .009 ** 2)) * front;
++    d[i * 3]! += side * .0050 * w; d[i * 3 + 1]! += .0030 * w; d[i * 3 + 2]! -= .0012 * w;
++    // Fold: sulcus 0.7 mm in (1.6 mm wide), malar roll 1.4 mm out (3.5 mm wide, centred 5 mm on the cheek side).
++    const { s, t } = nasolabial(x, y), along = smoothRange(0, .12, t) * (1 - smoothRange(.85, 1, t)) * front * (1 - input.exclude[i]!);
++    if (along <= 0) continue;
++    const push = (-.0007 * Math.exp(-((s / .0016) ** 2)) + .0014 * Math.exp(-(((s - .005) / .0035) ** 2))) * along;
++    const nx = normal[c * 3]!, ny = normal[c * 3 + 1]!, nz = normal[c * 3 + 2]!, nl = Math.hypot(nx, ny, nz) || 1;
++    d[i * 3]! += push * nx / nl; d[i * 3 + 1]! += push * ny / nl; d[i * 3 + 2]! += push * nz / nl;
++  }
++}
++
++/** AU4 corrugator: the medial brows (|x| 16 mm, 18 mm up) also drawn together toward the midline, 1.6 mm at full
++ * weight (Gaussian, 10 mm; from 8 mm above the eye centres, clear of the lids), so the glabella bunches between them
++ * instead of the brows only dropping. */
++function browKnit(d: Float64Array, name: string, input: RefineInput): void {
++  const { region } = input, sides = name.endsWith('_L') ? [1] : name.endsWith('_R') ? [-1] : [1, -1];
++  for (let i = 0; i < region.count; i++) {
++    const x = region.getX(i), y = region.getY(i), z = region.getZ(i), side = Math.sign(x) || 1;
++    if (!sides.includes(side) || z < -.01) continue;
++    const w = Math.exp(-((Math.abs(x) - .016) ** 2 + (y - .018) ** 2) / (2 * .010 ** 2)) * smoothRange(-.004, .006, z) * smoothRange(.001, .006, Math.abs(x)) * smoothRange(.008, .013, y);
++    d[i * 3]! -= side * .0016 * w;
++  }
++}
++
+ /** 0..1 over q in [0, 1] with a constant slope between short eased ends (12 % of the range each): its steepest slope
+  * is 1.14, close to the least a smooth ramp can have. */
+ function evenRamp(q: number): number {
+@@ -544,7 +598,7 @@
+         d[i * 3]! -= cut * nx; d[i * 3 + 1]! -= cut * ny; d[i * 3 + 2]! -= cut * nz;
+       }
+     }
+-    const mask = au !== null && MOUTH_FOLLOW.has(au) ? mouthMask : au !== null && BROW_FOLLOW.has(au) ? browMask : null;
++    const mask = au !== null && MOUTH_FOLLOW.has(au) && !NO_CHEEK_FOLLOW.has(au) ? mouthMask : au !== null && BROW_FOLLOW.has(au) ? browMask : null;
+     if (mask) report.follow[name] = mask === mouthMask
+       ? follow(d, mask, MOUTH_FOLLOW_SIGMA, MOUTH_GAIN, name.endsWith('_B'))
+       : follow(d, mask, BROW_FOLLOW_SIGMA, BROW_GAIN, name.endsWith('_B'));
+@@ -565,6 +619,8 @@
+         for (let k = 0; k < 3; k++) d[i * 3 + k] = a0[i * 3 + k]! + relaxed[c * 3 + k]! * keep;
+       }
+     }
++    if (au === 12) smileShape(d, name, input, smoothN);
++    if (au === 4) browKnit(d, name, input);
+     work.set(name, d);
+   }
+   // Exact mirror symmetry: X_B onto itself, X_L and X_R onto each other (x component flips).
+--- a/apps/desktop/src/renderer/facs/facial-deformation.test.ts
++++ b/apps/desktop/src/renderer/facs/facial-deformation.test.ts
+@@ -1,6 +1,6 @@
+ import { BufferGeometry, Float32BufferAttribute, Mesh, Vector3 } from 'three';
+ import { describe, expect, it } from 'vitest';
+-import { CF01_ANATOMY, FacialSurfaceSolver, rotateJawPoint, constrainedJawDisplacement, lowerFaceJawWeight, lipJawWeight, neutralChinCorrection, oralInteriorWeight, submentalFollow, mutableSurface, separateInnerLipFaces } from './facial-deformation';
++import { CF01_ANATOMY, FacialSurfaceSolver, rotateJawPoint, constrainedJawDisplacement, lowerFaceJawWeight, lipJawWeight, neutralChinCorrection, neutralFaceFairing, oralInteriorWeight, submentalFollow, mutableSurface, separateInnerLipFaces } from './facial-deformation';
+ 
+ describe('jaw arcs and actual posed normals', () => {
+   it('does not classify the external nose base or a folded outer lip as oral cavity', () => {
+@@ -141,4 +141,19 @@
+     }
+     solver.dispose();
+   });
++  it('rounds a bumped lateral chin corner at rest, keeps open edges and leaves the face outside the regions alone', () => {
++    // A 9 x 9 grid (2.5 mm) over the lateral chin, |x| 20-40 mm, y -125..-105 mm, with a 2 mm bump in the middle, plus a
++    // second grid on the cheek (outside both regions).
++    const points: number[] = [], index: number[] = [];
++    for (const [x0, y0] of [[.020, -.125], [.020, -.040]] as const) {
++      const base = points.length / 3;
++      for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) points.push(x0 + c * .0025, y0 + r * .0025, .01 + (r === 4 && c === 4 ? .002 : 0));
++      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const a = base + r * 9 + c; index.push(a, a + 1, a + 9, a + 1, a + 10, a + 9); }
++    }
++    const geometry = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(points, 3)); geometry.setIndex(index);
++    const n = points.length / 3, fairing = neutralFaceFairing(geometry, new Float32Array(n * 3), new Float32Array(n));
++    expect(fairing[(4 * 9 + 4) * 3 + 2]!).toBeLessThan(-.0005); // the bump comes down by more than 0.5 mm
++    for (const i of [0, 8, 72, 80]) for (let k = 0; k < 3; k++) expect(fairing[i * 3 + k]).toBe(0); // open corners stay
++    for (let i = 81; i < n; i++) for (let k = 0; k < 3; k++) expect(fairing[i * 3 + k]).toBe(0); // the cheek grid
++  });
+ });
+--- a/apps/desktop/src/renderer/facs/facial-deformation.ts
++++ b/apps/desktop/src/renderer/facs/facial-deformation.ts
+@@ -4,7 +4,7 @@
+ import { smoothRange } from './facial-response';
+ import { cavityShader } from './oral-cavity-shader';
+ import { neutralLipCorrection } from './lip-surface';
+-import { AU_PEAK_IPD, HEAD_IPD, auOf, deltaMush, liftDents, smoothWeight, followsMouth, globeRadius, inversionGuard, inversionsAround, lidSphere, mirrorTwins, preventInversion, refineAuTargets, softLimit, softPins, weldField, weldGraph, weldedPositions } from './au-dynamics';
++import { AU_PEAK_IPD, HEAD_IPD, auOf, deltaMush, liftDents, smoothWeight, followsMouth, globeRadius, inversionGuard, inversionsAround, lidSphere, mirrorTwins, nasolabial, preventInversion, refineAuTargets, softLimit, softPins, weldField, weldGraph, weldedPositions } from './au-dynamics';
+ import type { Contour, InversionGuard, LidSphere, RefineReport, WeldGraph } from './au-dynamics';
+ 
+ type Attribute = BufferAttribute | InterleavedBufferAttribute;
+@@ -251,6 +251,57 @@
+   return 1 - (1 - .85 * depth) * (1 - smoothRange(-.125, -.108, y));
+ }
+ 
++/** Load-time rest fairing (Taubin, shrink-free) of two refit regions whose polygonal relief reads in close-up: the
++ * lateral chin and lower jaw border (|x| 10-50 mm below the lower lip: two boxy chin corners in the front silhouette)
++ * and the nostril rims (alae and columella around the openings). Region weights are semantic; the actual corrected
++ * neutral surface (with the lip and chin-depth corrections) is smoothed; the result is a further neutral correction. */
++export function neutralFaceFairing(source: BufferGeometry, lip: Float32Array, chinZ: Float32Array, iterations = FACE_FAIRING): Float32Array {
++  const p = source.getAttribute('position'), region = source.getAttribute('_facs_semantic') ?? p, index = source.index, count = p.count;
++  const out = new Float32Array(count * 3);
++  if (!index) return out;
++  const canon = new Uint32Array(count), first = new Map<string, number>();
++  for (let i = 0; i < count; i++) {
++    const key = `${Math.round(p.getX(i) * 1e7)},${Math.round(p.getY(i) * 1e7)},${Math.round(p.getZ(i) * 1e7)}`;
++    const c = first.get(key) ?? i; first.set(key, c); canon[i] = c;
++  }
++  // weight: Taubin (shrink-free) fairing; round: plain Laplacian, which also pulls convex bulges in (the chin corners).
++  const weight = new Float64Array(count), round = new Float64Array(count), pos = new Float64Array(count * 3);
++  for (let i = 0; i < count; i++) {
++    const x = region.getX(i), y = region.getY(i), z = region.getZ(i), ax = Math.abs(x), c = canon[i]!;
++    const chin = smoothRange(.008, .014, ax) * (1 - smoothRange(.044, .052, ax)) * smoothRange(-.142, -.132, y) * (1 - smoothRange(-.095, -.087, y)) * smoothRange(-.05, -.03, z);
++    // Nostril rims: the shell around the vestibule ellipsoid (see nostrilInterior), 1-2.4 of its radii.
++    const q = Math.hypot((ax * 1000 - 6.8) / 7.2, (y * 1000 + 42.2) / 6.3, (z * 1000 - 25.8) / 9.3);
++    const rim = .6 * (1 - smoothRange(1.6, 2.4, q)) * smoothRange(-.0495, -.0465, y); // above the subnasale (not the lip)
++    const corner = smoothRange(.014, .022, ax) * (1 - smoothRange(.038, .048, ax)) * smoothRange(-.138, -.128, y) * (1 - smoothRange(-.104, -.094, y)) * smoothRange(-.05, -.03, z);
++    weight[c] = Math.max(weight[c]!, chin, rim); round[c] = Math.max(round[c]!, corner);
++    pos[c * 3] = p.getX(i) + lip[i * 3]!; pos[c * 3 + 1] = p.getY(i) + lip[i * 3 + 1]!; pos[c * 3 + 2] = p.getZ(i) + lip[i * 3 + 2]! + chinZ[i]!;
++  }
++  const neighbors = Array.from({ length: count }, () => new Set<number>()), edgeUse = new Map<number, number>();
++  for (let k = 0; k < index.count; k += 3) for (let e = 0; e < 3; e++) {
++    const a = canon[index.getX(k + e)]!, b = canon[index.getX(k + (e + 1) % 3)]!;
++    if (a === b) continue;
++    const key = Math.min(a, b) * count + Math.max(a, b); edgeUse.set(key, (edgeUse.get(key) ?? 0) + 1);
++    if (weight[a]! > 0 || weight[b]! > 0 || round[a]! > 0 || round[b]! > 0) { neighbors[a]!.add(b); neighbors[b]!.add(a); }
++  }
++  // Open boundaries stay put (smoothing would pull them in).
++  for (const [key, uses] of edgeUse) if (uses === 1) for (const c of [Math.floor(key / count), key % count]) { weight[c] = 0; round[c] = 0; }
++  const start = Float64Array.from(pos), step = new Float64Array(count * 3);
++  for (let it = 0; it < iterations * 2; it++) {
++    const f = it % 2 ? -.53 : .5;
++    for (let c = 0; c < count; c++) {
++      const list = neighbors[c]!, w = it % 2 ? weight[c]! * (1 - round[c]!) : Math.max(weight[c]!, round[c]!);
++      if (!w || !list.size) { step[c * 3] = step[c * 3 + 1] = step[c * 3 + 2] = 0; continue; }
++      let x = 0, y = 0, z = 0;
++      for (const n of list) { x += pos[n * 3]!; y += pos[n * 3 + 1]!; z += pos[n * 3 + 2]!; }
++      step[c * 3] = f * w * (x / list.size - pos[c * 3]!); step[c * 3 + 1] = f * w * (y / list.size - pos[c * 3 + 1]!); step[c * 3 + 2] = f * w * (z / list.size - pos[c * 3 + 2]!);
++    }
++    for (let c = 0; c < count; c++) if (weight[c] || round[c]) for (let k = 0; k < 3; k++) pos[c * 3 + k]! += step[c * 3 + k]!;
++  }
++  for (let i = 0; i < count; i++) { const c = canon[i]!; for (let k = 0; k < 3; k++) out[i * 3 + k] = pos[c * 3 + k]! - start[c * 3 + k]!; }
++  return out;
++}
++const FACE_FAIRING = 30;
++
+ /** Fit a smooth quadratic patch to exterior lower-face samples at load time.
+  * XY, lip boundaries, UVs and authored morphs are preserved. A spatial fit (not
+  * edge-valence averaging) gives UV duplicates the same displacement. */
+@@ -453,6 +504,10 @@
+       const neutralCorrection = mesh.name === 'Head' ? neutralChinCorrection(source) : new Float32Array(rest.count);
+       const lipParting = targets.find(([name]) => name === 'AU25_B')?.[1];
+       const lipCorrection = mesh.name === 'Head' ? neutralLipCorrection(source,lipParting) : new Float32Array(rest.count*3);
++      if(mesh.name === 'Head') {
++        const fairing = neutralFaceFairing(source, lipCorrection, neutralCorrection);
++        for (let k = 0; k < fairing.length; k++) lipCorrection[k]! += fairing[k]!;
++      }
+       if(mesh.name==='Head') {
+         const repaired=mutableSurface(source),p=repaired.getAttribute('position');
+         for(let i=0;i<rest.count;i++)p.setXYZ(i,rest.getX(i)+lipCorrection[i*3]!,rest.getY(i)+lipCorrection[i*3+1]!,rest.getZ(i)+lipCorrection[i*3+2]!);
+@@ -683,6 +738,12 @@
+         recess = smoothWeight(graph, oralInterior, 8);
+         if (twins) { const src = Float32Array.from(recess); for (let i = 0; i < rest.count; i++) if (twins[i]! >= 0) recess[i] = .5 * (src[i]! + src[twins[i]!]!); }
+         const semantic = weldedPositions(graph, (i, k) => region.getComponent(i, k)), pin = softPins(graph, semantic, seal, lips, core);
++        // The nasolabial sulcus keeps its crease under the per-frame mush (soft pin 0.65 along the fold line).
++        for (let i = 0; i < rest.count; i++) {
++          if (region.getZ(i) < 0) continue;
++          const { s, t } = nasolabial(region.getX(i), region.getY(i)), c = graph.canon[i]!;
++          pin[c] = Math.max(pin[c]!, .65 * Math.exp(-((s / .002) ** 2)) * smoothRange(0, .12, t) * (1 - smoothRange(.85, 1, t)));
++        }
+         // Mirror-averaged per welded vertex (pins, contour zones), like every other static mask of the head.
+         const mirrored = (values: Float32Array) => { const src = Float32Array.from(values); for (let c = 0; c < graph.count; c++) if (mirror[c]! >= 0) values[c] = .5 * (src[c]! + src[mirror[c]!]!); };
+         mirrored(pin);
+--- a/apps/desktop/src/renderer/facs/facs-runtime-controller.test.ts
++++ b/apps/desktop/src/renderer/facs/facs-runtime-controller.test.ts
+@@ -90,7 +90,8 @@
+     }
+   });
+   it('keeps visible skin unfolded on the open jaw and the open smile (baked correctives, short per-frame guard)', () => {
+-    for (const [levels, left] of [[{ AU27: 1 }, 0], [{ AU26: 1 }, 2], [{ AU12: 1, AU26: 1 }, 4], [{ AU12: 1, AU27: 1 }, 8]] as const) {
++    // AU12 + AU27: 11 since r76's wider zygomatic smile; all inside the open commissure (none camera-visible at 0/35 deg).
++    for (const [levels, left] of [[{ AU27: 1 }, 0], [{ AU26: 1 }, 2], [{ AU12: 1, AU26: 1 }, 4], [{ AU12: 1, AU27: 1 }, 11]] as const) {
+       runtime.resetAll();
+       for (const [id, value] of Object.entries(levels)) runtime.setAU(id, value);
+       // A few sub-millimetre slivers stay at the inner commissure (off-mirror base mesh), most with the widest smile.
+@@ -117,6 +118,36 @@
+     expect(worst).toBeLessThan(1.6); // 3.0 with the graph cut around the tip
+   });
+ 
++  it('smiles along the zygomatic line, knits the brows and raises the chin without lifting the nose', () => {
++    type Surface = { mesh: Mesh; region: import('three').BufferAttribute; scratch: import('three').BufferGeometry };
++    const s = (runtime as unknown as { surfaceSolver: { surfaces: Surface[] } }).surfaceSolver.surfaces.find((x) => x.mesh.name === 'Head')!;
++    const region = s.region, rest = Float32Array.from(s.scratch.getAttribute('position').array as Float32Array);
++    const near = (px: number, py: number) => {
++      let best = 0, d = Infinity;
++      for (let i = 0; i < region.count; i++) { if (region.getZ(i) < .004) continue; const v = Math.hypot(region.getX(i) - px, region.getY(i) - py) - .02 * region.getZ(i); if (v < d) { d = v; best = i; } }
++      return best;
++    };
++    const corner = near(.024, -.068), cheek = near(.032, -.022), medialBrow = near(.013, .019), ala = near(.016, -.040), chin = near(0, -.104);
++    const move = (aus: Record<string, number>, i: number) => {
++      runtime.resetAll(); for (const [id, v] of Object.entries(aus)) runtime.setAU(id, v);
++      const p = s.scratch.getAttribute('position').array as Float32Array;
++      return [0, 1, 2].map((k) => (p[i * 3 + k]! - rest[i * 3 + k]!) * 1000);
++    };
++    // AU12: the corner lifts 4.5-6 mm on a 42-48 degree up-and-out arc, wrapping back, and outruns the cheek above.
++    const [cx, cy, cz] = move({ AU12: 1 }, corner);
++    expect(cy!).toBeGreaterThan(4.5); expect(cy!).toBeLessThan(6);
++    const angle = Math.atan2(cy!, cx!) * 180 / Math.PI;
++    expect(angle).toBeGreaterThan(42); expect(angle).toBeLessThan(48); expect(cz!).toBeLessThan(-.5);
++    expect(Math.hypot(...move({ AU12: 1 }, corner))).toBeGreaterThan(Math.hypot(...move({ AU12: 1 }, cheek)) + 1);
++    // AU4: the medial brows come down and together (toward the midline, x > 0 side).
++    const [bx, by] = move({ AU4: 1 }, medialBrow);
++    expect(by!).toBeLessThan(-2); expect(bx!).toBeLessThan(-1.5);
++    // AU17: the chin boss rises; the alar base stays (not carried up through the cheeks).
++    expect(move({ AU17: 1 }, chin)[1]!).toBeGreaterThan(3);
++    expect(Math.hypot(...move({ AU17: 1 }, ala))).toBeLessThan(.6);
++    expect(Math.hypot(...move({ AU18: 1 }, ala))).toBeLessThan(.6);
++  });
++
+   it('draws the larger eyeball at its partner size about its own centre only while its lid closes', () => {
+     const eyes = ['L', 'R'].map((side) => model.scene.getObjectByName(`GEO-Eye-${side}`) as Mesh);
+     const centre = (eye: Mesh) => { eye.geometry.computeBoundingSphere(); eye.updateWorldMatrix(true, false); return eye.localToWorld(eye.geometry.boundingSphere!.center.clone()); };
+--- a/apps/desktop/src/renderer/facs/portrait-materials.test.ts
++++ b/apps/desktop/src/renderer/facs/portrait-materials.test.ts
+@@ -1,6 +1,6 @@
+ import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial } from 'three';
+ import { describe, expect, it, vi } from 'vitest';
+-import { configurePortraitMaterials, updateSkinActivity } from './portrait-materials';
++import { configurePortraitMaterials, nostrilInterior, updateSkinActivity } from './portrait-materials';
+ 
+ function surface(name: string, positions: number[]): Mesh {
+   const geometry = new BufferGeometry();
+@@ -73,24 +73,24 @@
+     expect((teeth.material as MeshPhysicalMaterial).customProgramCacheKey()).toBe('facs-oral-cavity-v7-enamel');
+     expect(head.geometry.groups[0]!.materialIndex).toBe(2);
+     // Stretch-aware albedo: the rest surface rides along; the eyelid mask is 0 at the mouth.
+-    const facsRest = head.geometry.getAttribute('facsRest'), facsLid = head.geometry.getAttribute('facsLid');
+-    expect(facsRest.getY(3)).toBeCloseTo(-.12, 6); expect(facsLid.getX(3)).toBe(0);
++    const facsRest = head.geometry.getAttribute('facsRest'), masks = head.geometry.getAttribute('facsMasks');
++    expect(facsRest.getY(3)).toBeCloseTo(-.12, 6); expect(masks.itemSize).toBe(4);
++    for (const k of [0, 1, 2, 3] as const) expect(masks.getComponent(3, k)).toBe(0); // lid, canthus, nostril, fold: none at the mouth
+     const frame = head.geometry.getAttribute('facsLidFrame'); // eye frame, mm: lateral of |x| 28.4 mm, up
+     expect(frame.getX(3)).toBeCloseTo(-8.4, 4); expect(frame.getY(3)).toBeCloseTo(-120, 3);
+-    expect(head.geometry.getAttribute('facsCanthus').getX(3)).toBe(0);
+     const skinIncludes = ['common', 'uv_vertex', 'project_vertex', 'map_fragment', 'color_fragment', 'roughnessmap_fragment', 'lights_physical_fragment', 'normal_fragment_maps', 'lights_fragment_end'];
+     const skinSource = skinIncludes.map((k) => `#include <${k}>`).join('\n'), skinStub = { vertexShader: skinSource, fragmentShader: skinSource, uniforms: {} };
+     skin.onBeforeCompile(skinStub as never, null as never);
+-    expect(skinStub.vertexShader).toContain('vFacsRest = facsRest; vFacsLidMask = facsLid;');
++    expect(skinStub.vertexShader).toContain('vFacsRest = facsRest; vFacsMasks = facsMasks;');
+     expect(skinStub.fragmentShader).toContain('texture2D( map, vMapUv, facsBlur )');
+-    expect(skinStub.fragmentShader).toContain('float facsBlur = clamp((1.25 + 2.0 * vFacsLidMask) * log2(max(facsStretch, 1.0)) - 0.15, 0.0, 3.0);');
++    expect(skinStub.fragmentShader).toContain('float facsBlur = clamp((1.25 + 2.0 * vFacsMasks.x) * log2(max(facsStretch, 1.0)) - 0.15, 0.0, 3.0);');
+     // Closed-lid micro-relief: only where the lid mask's skin is stretched (0 on the open head), as roughness and bump.
+     expect(skinStub.vertexShader).toContain('vFacsLidFrame = facsLidFrame;');
+-    expect(skinStub.fragmentShader).toContain('float facsLidOn = vFacsLidMask * smoothstep(1.15, 1.6, facsStretch);');
++    expect(skinStub.fragmentShader).toContain('float facsLidOn = vFacsMasks.x * smoothstep(1.15, 1.6, facsStretch);');
+     expect(skinStub.fragmentShader).toContain('roughnessFactor = clamp(roughnessFactor - 0.04 * facsRelief.y * facsLidOn, 0.3, 0.9);');
+     expect(skinStub.fragmentShader).toContain('vec2 facsDh = vec2(dFdx(facsRelief.x), dFdy(facsRelief.x)) * 0.001 * facsLidOn;');
+     // The lateral canthus rim takes skin tone only while that side's eye closes (AU43/45/46, left = +x).
+-    expect(skinStub.fragmentShader).toContain('float facsShut = vFacsCanthus * (vFacsObj.x >= 0.0 ? facsClosure.x : facsClosure.y);');
++    expect(skinStub.fragmentShader).toContain('float facsShut = vFacsMasks.y * (vFacsObj.x >= 0.0 ? facsClosure.x : facsClosure.y);');
+     updateSkinActivity(skin, { AU45: { left: .3, right: 0 }, AU43: { left: .8, right: .2 } });
+     expect((skinStub.uniforms as Record<string, { value: { x: number; y: number } }>)['facsClosure']!.value).toMatchObject({ x: .8, y: .2 });
+     expect(skin.customProgramCacheKey()).toBe('facs-skin-v8-triplanar-pores-stretch-lid-relief');
+@@ -99,4 +99,34 @@
+     expect(dispose).toHaveBeenCalledOnce();
+     expect(head.geometry).toBe(sourceGeometry); expect(head.material).toBe(sourceMaterial);
+   });
++  it('darkens only the nostril vestibule, paints the scalp by real hair coverage and thickens the side strands', () => {
++    // Nostril interior: a wall inside the vestibule ellipsoid facing its axis is masked; the outer alar rim (facing out) is not.
++    const pts = new Float32BufferAttribute([.0098, -.0422, .0258, .0098, -.0422, .0258], 3); // 3 mm off the axis
++    const nrm = new Float32BufferAttribute([-.86, -.18, -.48, .86, .18, .48], 3); // facing the axis / facing away
++    expect(nostrilInterior(pts, nrm, 0)).toBeGreaterThan(.5);
++    expect(nostrilInterior(pts, nrm, 1)).toBe(0);
++    // Hair coverage: a strand rooted beside one forehead vertex covers it, not one 3 cm away; side strands are widened.
++    const scene = new Group();
++    const head = surface('Head', [0, .07, .05, .03, .03, .05, .001, .07, .05]);
++    const ring: number[] = [], uv: number[] = [];
++    for (let k = 0; k < 6; k++) for (let v = 0; v < 4; v++) { ring.push(0, .07 + k * .002, .051); uv.push(k / 5, v / 3); }
++    const strands = new Mesh(new BufferGeometry().setAttribute('position', new Float32BufferAttribute(ring, 3)).setAttribute('uv', new Float32BufferAttribute(uv, 2)), new MeshPhysicalMaterial());
++    strands.name = 'GEO-Reference-Short-Strands'; strands.geometry.setIndex([0, 1, 2]);
++    scene.add(head, strands);
++    const cleanup = configurePortraitMaterials(scene, null), scalp = head.geometry.getAttribute('facsScalp');
++    expect(scalp.getX(0)).toBe(0); expect(scalp.getY(0)).toBeGreaterThan(0); // one strand: hairline zone, not covered
++    expect(scalp.getX(1)).toBe(0); expect(scalp.getY(1)).toBe(0);
++    const hair = strands.material as MeshPhysicalMaterial, hairSource = { vertexShader: '#include <begin_vertex>', fragmentShader: '', uniforms: {} };
++    hair.onBeforeCompile(hairSource as never, null as never);
++    expect(hairSource.vertexShader).toContain('transformed += objectNormal * 0.00006 * facsSide;');
++    expect(hair.customProgramCacheKey()).toBe('facs-hair-v1-side-density');
++    const skin = (head.material as MeshPhysicalMaterial[]).find((m) => m.name === 'FACS Skin')!;
++    const skinSource = { vertexShader: ['common', 'uv_vertex', 'project_vertex'].map((k) => `#include <${k}>`).join(String.fromCharCode(10)), fragmentShader: ['common', 'map_fragment', 'color_fragment', 'lights_fragment_end'].map((k) => `#include <${k}>`).join(String.fromCharCode(10)), uniforms: {} };
++    skin.onBeforeCompile(skinSource as never, null as never);
++    expect(skinSource.fragmentShader).toContain('mix(facsSkin * 0.3, vec3(0.05, 0.037, 0.03), 0.5), vFacsScalp.x)');
++    expect(skinSource.fragmentShader).toContain('reflectedLight.directDiffuse *= mix(1.0, 0.06, vFacsMasks.z);');
++    expect(skinSource.fragmentShader).toContain('float facsFoldShade = vFacsMasks.w * (vFacsObj.x >= 0.0 ? facsActivity.x : facsActivity.y);');
++    cleanup();
++    expect(strands.material).not.toBe(hair);
++  });
+ });
+--- a/apps/desktop/src/renderer/facs/portrait-materials.ts
++++ b/apps/desktop/src/renderer/facs/portrait-materials.ts
+@@ -1,13 +1,14 @@
+ import { CAVITY_RESPONSE, cavityShader } from './oral-cavity-shader';
+ import {
+   DataTexture, Float32BufferAttribute, Mesh, MeshPhysicalMaterial, MeshStandardMaterial,
+-  NoColorSpace, RepeatWrapping, RGBAFormat, ShaderChunk, UnsignedByteType, Vector2, Vector4,
++  NoColorSpace, RepeatWrapping, RGBAFormat, ShaderChunk, UnsignedByteType, Vector2, Vector3, Vector4,
+ } from 'three';
+-import type { Material, Object3D, Texture } from 'three';
++import type { BufferAttribute, InterleavedBufferAttribute, Material, Object3D, Texture } from 'three';
+ import { lipSplitY, mutableSurface, oralInteriorWeight, neutralSurfaceNormals, semanticRest } from './facial-deformation';
+ import { smoothRange } from './facial-response';
+ import type { AUSides } from './facial-response';
+ import { lipTintWeight, neutralLipCorrection } from './lip-surface';
++import { nasolabial } from './au-dynamics';
+ 
+ const activity = new WeakMap<Material, Vector4>(), closure = new WeakMap<Material, Vector2>();
+ const gaussian = (v: number, c: number, w: number) => Math.exp(-0.5 * ((v - c) / w) ** 2);
+@@ -57,13 +58,13 @@
+ attribute float facsLip;
+ attribute float facsLipLower;
+ attribute vec3 facsRest;
+-attribute float facsLid;
++attribute vec4 facsMasks;
+ attribute vec2 facsLidFrame;
+-attribute float facsCanthus;
++attribute vec2 facsScalp;
++varying vec2 vFacsScalp;
+ varying vec3 vFacsRest;
+-varying float vFacsLidMask;
++varying vec4 vFacsMasks; // lid, lateral canthus, nostril interior, nasolabial sulcus
+ varying vec2 vFacsLidFrame;
+-varying float vFacsCanthus;
+ varying float vFacsLip;
+ varying float vFacsLipLower;
+ varying vec4 vFacsMuscle;
+@@ -73,7 +74,7 @@
+ varying vec3 vFacsObjN;`)
+       .replace('#include <uv_vertex>', `#include <uv_vertex>
+ vFacsMuscle = facsMuscle; vFacsThin = facsThin; vFacsUv = uv; vFacsCavity = facsCavity; vFacsLip = facsLip; vFacsLipLower = facsLipLower;
+-vFacsRest = facsRest; vFacsLidMask = facsLid; vFacsLidFrame = facsLidFrame; vFacsCanthus = facsCanthus;`);
++vFacsRest = facsRest; vFacsMasks = facsMasks; vFacsLidFrame = facsLidFrame; vFacsScalp = facsScalp;`);
+     shader.vertexShader = shader.vertexShader.replace('varying vec2 vFacsUv;', 'varying vec2 vFacsUv;\nvarying float vFacsCavity;\nvarying float vFacsDepth;')
+       .replace('#include <project_vertex>', '#include <project_vertex>\nvFacsDepth = .026 - 15.0 * transformed.x * transformed.x - transformed.z;\nvFacsObj = transformed; vFacsObjN = objectNormal;');
+     shader.fragmentShader = shader.fragmentShader
+@@ -81,10 +82,10 @@
+ uniform sampler2D facsDetail;
+ uniform vec4 facsActivity;
+ uniform vec2 facsClosure;
++varying vec2 vFacsScalp;
+ varying vec3 vFacsRest;
+-varying float vFacsLidMask;
++varying vec4 vFacsMasks; // lid, lateral canthus, nostril interior, nasolabial sulcus
+ varying vec2 vFacsLidFrame;
+-varying float vFacsCanthus;
+ varying float vFacsLip;
+ varying float vFacsLipLower;
+ varying vec4 vFacsMuscle;
+@@ -124,9 +125,9 @@
+       // levels (deeper mips of the block-compressed map show blocks), and the procedural pores carry the detail.
+       .replace('#include <map_fragment>', `vec3 facsPx = dFdx(vFacsObj), facsPy = dFdy(vFacsObj), facsRx = dFdx(vFacsRest), facsRy = dFdy(vFacsRest);
+ float facsStretch = length(cross(facsPx, facsPy)) / max(length(cross(facsRx, facsRy)), 1e-20);
+-float facsBlur = clamp((1.25 + 2.0 * vFacsLidMask) * log2(max(facsStretch, 1.0)) - 0.15, 0.0, 3.0);
++float facsBlur = clamp((1.25 + 2.0 * vFacsMasks.x) * log2(max(facsStretch, 1.0)) - 0.15, 0.0, 3.0);
+ // The closing upper lid only: its stretched (unfolded) skin inside the lid mask; 0 on the open head.
+-float facsLidOn = vFacsLidMask * smoothstep(1.15, 1.6, facsStretch);
++float facsLidOn = vFacsMasks.x * smoothstep(1.15, 1.6, facsStretch);
+ vec2 facsRelief = facsLidRelief();
+ ${ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, facsBlur )')}`)
+       .replace('#include <color_fragment>', `#include <color_fragment>
+@@ -144,7 +145,7 @@
+ // Closing eye, lateral canthus: the lower lid's rim rises into view carrying the open eye's sclera and conjunctiva
+ // texels (near white, lit lavender-pink). With the eye closed it takes the albedo of the lid skin 3 mm below it (the
+ // texture step for 1 mm of object height from screen derivatives), a little darker, as the shaded corner it is.
+-float facsShut = vFacsCanthus * (vFacsObj.x >= 0.0 ? facsClosure.x : facsClosure.y);
++float facsShut = vFacsMasks.y * (vFacsObj.x >= 0.0 ? facsClosure.x : facsClosure.y);
+ #ifdef USE_MAP
+ vec2 facsGy = vec2(dFdx(vFacsObj.y), dFdy(vFacsObj.y));
+ vec2 facsUvPerY = (dFdx(vMapUv) * facsGy.x + dFdy(vMapUv) * facsGy.y) / max(dot(facsGy, facsGy), 1e-12);
+@@ -154,6 +155,14 @@
+ facsTint *= vColor.rgb;
+ #endif
+ diffuseColor.rgb = mix(diffuseColor.rgb, facsTint, facsShut);
++// Scalp and hairline (vFacsScalp: x strand coverage, y the zone around the hair). The photo's painted scalp reaches
++// below the strand roots (a grey-lilac band on the forehead, pale flecks, a ragged sideburn): in the zone, paint the
++// strands do not cover (darker or lighter than the skin 12 mm below) returns to that skin; under real hair the scalp
++// is the skin darkened by the roots, toward a warm charcoal.
++vec3 facsSkin = texture2D(map, vMapUv - facsUvPerY * 0.012, 4.0).rgb * diffuse;
++float facsOff = abs(log(max(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 1e-3) / max(dot(facsSkin, vec3(0.2126, 0.7152, 0.0722)), 1e-3)));
++float facsPaint = smoothstep(0.12, 0.45, facsOff) * vFacsScalp.y * (1.0 - vFacsScalp.x);
++diffuseColor.rgb = mix(mix(diffuseColor.rgb, facsSkin, facsPaint), mix(facsSkin * 0.3, vec3(0.05, 0.037, 0.03), 0.5), vFacsScalp.x);
+ #endif`)
+       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+ roughnessFactor = mix(roughnessFactor, 0.45, vFacsLip);
+@@ -198,11 +207,62 @@
+ float facsLit = dot(reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, vec3(0.2126, 0.7152, 0.0722));
+ float facsShadow = 1.0 - smoothstep(0.02, 0.16, facsLit);
+ reflectedLight.indirectDiffuse += vec3(0.12, 0.05, 0.03) * 0.20 * facsShadow * (1.0 - vFacsCavity);
++// Nostril interior (the vestibule walls the opening hides): deep shadow, no sheen, so no lit ledge shows in the hole.
++reflectedLight.directDiffuse *= mix(1.0, 0.06, vFacsMasks.z); reflectedLight.indirectDiffuse *= mix(1.0, 0.06, vFacsMasks.z);
++reflectedLight.directSpecular *= 1.0 - vFacsMasks.z; reflectedLight.indirectSpecular *= 1.0 - vFacsMasks.z;
++// Smiling: the nasolabial sulcus shades itself (up to 25 % direct, 35 % ambient) with that side's AU12.
++float facsFoldShade = vFacsMasks.w * (vFacsObj.x >= 0.0 ? facsActivity.x : facsActivity.y);
++reflectedLight.directDiffuse *= 1.0 - 0.25 * facsFoldShade; reflectedLight.indirectDiffuse *= 1.0 - 0.35 * facsFoldShade;
+ ${CAVITY_RESPONSE}`);
+     shader.fragmentShader = shader.fragmentShader.replace('varying vec2 vFacsUv;', 'varying vec2 vFacsUv;\nvarying float vFacsCavity;\nvarying float vFacsDepth;');
+   };
+ }
+ 
++/** Nostril interior, 0..1 per vertex (semantic coordinates, mm, the side folded onto +x): inside an ellipsoid around
++ * the nasal vestibule (fitted to the vertices that ray-traced occlusion finds more than 60 % hidden: centre (6.8,
++ * -42.2, 25.8), 3 standard deviations) and facing its axis, which keeps the outer alar rim beside it out. */
++export function nostrilInterior(p: BufferAttribute | InterleavedBufferAttribute, normals: BufferAttribute | InterleavedBufferAttribute, i: number): number {
++  const side = Math.sign(p.getX(i)) || 1, x = Math.abs(p.getX(i)) * 1000 - 6.8, y = p.getY(i) * 1000 + 42.2, z = p.getZ(i) * 1000 - 25.8;
++  const q = Math.hypot(x / 7.2, y / 6.3, z / 9.3), inside = 1 - smoothRange(.7, 1, q);
++  if (inside <= 0) return 0;
++  const along = -.51 * x + .30 * y + .81 * z, tx = -.51 * along - x, ty = .30 * along - y, tz = .81 * along - z, t = Math.hypot(tx, ty, tz) || 1;
++  const facing = (normals.getX(i) * side * tx + normals.getY(i) * ty + normals.getZ(i) * tz) / t / (Math.hypot(normals.getX(i), normals.getY(i), normals.getZ(i)) || 1);
++  return inside * Math.max(0, Math.min(1, (facing - .05) / .3));
++}
++
++/** Per head vertex: (x) how much real hair covers it, from the strand roots and first segments (Gaussian, 2 mm),
++ * and (y) the zone around the hair (4 mm), where the photo's scalp paint runs past the roots. 0 without strands. */
++function hairCoverage(scene: Object3D, head: Mesh, position: BufferAttribute | InterleavedBufferAttribute): Float32Array {
++  const out = new Float32Array(position.count * 2);
++  let strands: Mesh | undefined;
++  scene.traverse((o) => { if (!strands && o instanceof Mesh && o.name.includes('Strands')) strands = o; });
++  if (!strands) return out;
++  scene.updateMatrixWorld(true);
++  const sp = strands.geometry.getAttribute('position'), su = strands.geometry.getAttribute('uv'), v = new Vector3();
++  const toHead = head.matrixWorld.clone().invert().multiply(strands.matrixWorld);
++  const CELL = .004, grid = new Map<number, number[]>(), key = (x: number, y: number, z: number) => ((x + 512) * 1024 + y + 512) * 1024 + z + 512;
++  const pts: number[] = [];
++  // Strands are tubes of 4-vertex rings, 6 rings root (uv.x 0) to tip: the first two rings mark where hair grows.
++  for (let i = 0; i < sp.count; i += 4) {
++    if (su && su.getX(i) > .21) continue;
++    v.fromBufferAttribute(sp, i).applyMatrix4(toHead);
++    const k = key(Math.floor(v.x / CELL), Math.floor(v.y / CELL), Math.floor(v.z / CELL));
++    let list = grid.get(k); if (!list) grid.set(k, list = []);
++    list.push(pts.length); pts.push(v.x, v.y, v.z);
++  }
++  for (let i = 0; i < position.count; i++) {
++    const x = position.getX(i), y = position.getY(i), z = position.getZ(i), gx = Math.floor(x / CELL), gy = Math.floor(y / CELL), gz = Math.floor(z / CELL);
++    let near = 0, wide = 0;
++    for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) for (let c = -3; c <= 3; c++) for (const j of grid.get(key(gx + a, gy + b, gz + c)) ?? []) {
++      const d2 = (pts[j]! - x) ** 2 + (pts[j + 1]! - y) ** 2 + (pts[j + 2]! - z) ** 2;
++      if (d2 > 144e-6) continue;
++      wide += Math.exp(-d2 / 32e-6); if (d2 < 36e-6) near += Math.exp(-d2 / 8e-6);
++    }
++    out[i * 2] = smoothRange(3, 18, near); out[i * 2 + 1] = smoothRange(1, 8, wide);
++  }
++  return out;
++}
++
+ export function updateSkinActivity(materials: Material | Material[], aus: Readonly<Record<string, AUSides>>): void {
+   for (const material of Array.isArray(materials) ? materials : [materials])
+   {
+@@ -296,16 +356,26 @@
+         const dx = (Math.abs(p.getX(i)) - .0284) / .017, dy = (p.getY(i) - .007) / .013;
+         return (1 - smoothRange(.7, 1, Math.hypot(dx, dy))) * smoothRange(-.002, .004, p.getY(i)) * smoothRange(-.004, .004, p.getZ(i));
+       });
+-      geometry.setAttribute('facsLid', new Float32BufferAttribute(lid, 1));
+       // Lateral canthus, lower lid rim (8-15 mm lateral of the eye centre, 0-4.5 mm below it), front skin.
+-      geometry.setAttribute('facsCanthus', new Float32BufferAttribute(Float32Array.from({ length: count }, (_, i) => {
++      const canthus = (i: number) => {
+         const u = Math.abs(p.getX(i)) - .0284, v = p.getY(i);
+         return smoothRange(.0065, .0085, u) * (1 - smoothRange(.014, .0165, u)) * smoothRange(-.0055, -.0035, v) * (1 - smoothRange(.0005, .002, v)) * smoothRange(-.004, .004, p.getZ(i));
+-      }), 1));
++      };
+       // The same skin in its eye's frame, mm (lateral, up), for the closed-lid micro-relief.
+       geometry.setAttribute('facsLidFrame', new Float32BufferAttribute(Float32Array.from({ length: count * 2 }, (_, k) => {
+         const i = k >> 1; return k & 1 ? p.getY(i) * 1000 : (Math.abs(p.getX(i)) - .0284) * 1000;
+       }), 2));
++      geometry.setAttribute('facsScalp', new Float32BufferAttribute(hairCoverage(scene, object, actual), 2));
++      // The nasolabial sulcus (2.2 mm band along the fold line, see nasolabial), front skin.
++      const fold = (i: number) => {
++        if (p.getZ(i) < 0) return 0;
++        const { s, t } = nasolabial(p.getX(i), p.getY(i));
++        return Math.exp(-((s / .0022) ** 2)) * smoothRange(0, .12, t) * (1 - smoothRange(.85, 1, t));
++      };
++      // One vec4 (WebGL allows 16 vertex attributes): lid, lateral canthus rim, nostril interior, nasolabial sulcus.
++      const masks = new Float32Array(count * 4);
++      for (let i = 0; i < count; i++) masks.set([lid[i]!, canthus(i), nostrilInterior(p, semanticNormals, i), fold(i)], i * 4);
++      geometry.setAttribute('facsMasks', new Float32BufferAttribute(masks, 4));
+       // Rest surface for the shader's texture-stretch measure (the solver poses 'position' only).
+       geometry.setAttribute('facsRest', new Float32BufferAttribute(Float32Array.from({ length: count * 3 }, (_, k) => actual.getComponent(Math.floor(k / 3), k % 3)), 3));
+       if (colors) geometry.setAttribute('color',colors);
+@@ -345,6 +415,18 @@
+       geometry.setAttribute('facsEnamel', new Float32BufferAttribute(enamel, 1));
+       object.geometry = geometry; object.material = oral;
+       releases.push(() => { object.geometry = source; object.material = original; geometry.dispose(); oral.dispose(); });
++    } else if (object.name.includes('Strands') && original instanceof MeshStandardMaterial) {
++      // Temple, side and sideburn strands (|x| from 45 mm, below the parietal ridge, front half) are drawn up to twice
++      // as thick: the groom is sparse there and the scalp showed through as a flat painted patch.
++      const hair = original.clone();
++      hair.customProgramCacheKey = () => 'facs-hair-v1-side-density';
++      hair.onBeforeCompile = (shader) => {
++        shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
++float facsSide = smoothstep(0.045, 0.06, abs(position.x)) * (1.0 - smoothstep(0.07, 0.09, position.y)) * smoothstep(-0.07, -0.04, position.z);
++transformed += objectNormal * 0.00006 * facsSide;`);
++      };
++      object.material = hair;
++      releases.push(() => { object.material = original; hair.dispose(); });
+     } else {
+       const materials = Array.isArray(original) ? original : [original];
+       const upgraded = materials.map((material) => {

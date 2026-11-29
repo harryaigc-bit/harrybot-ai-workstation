@@ -1,0 +1,29 @@
+{
+  "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r61\\MH_Temple_Transition.blend",
+  "source_sha256": "826f94d773e2c8051ac6765dfcf801944e1c15f18947f0d642da859fbf5b5272",
+  "source_unchanged": true,
+  "moved_vertices": 7898,
+  "max_displacement_mm": 4.292841960244234,
+  "reversed_neutral_triangles": 0,
+  "max_relative_morph_error_m": 7.450580596923828e-9,
+  "head_morphs": 132,
+  "feature_curve_max_displacement_mm": 0.0,
+  "weighted_laplacian_before_mm": 0.2634324675479318,
+  "weighted_laplacian_after_mm": 0.12266254923321294,
+  "frontal_vertex_shift_px_percentiles": [
+    1.0110852775216048, 5.161696686809115, 14.767341968989596
+  ],
+  "followers": [
+    {
+      "name": "GEO-Eyebrows",
+      "max_shift_mm": 0.9832114036816755
+    },
+    {
+      "name": "GEO-Eyelashes",
+      "max_shift_mm": 1.528672865883915e-6
+    }
+  ],
+  "max_groom_root_shift_mm": 2.581154044040019,
+  "status": "geometric candidate; must inspect frontal identity and both oblique/profile views, gray and textured",
+  "depth_policy": "Inferred surface volume, not measured by the frontal reference"
+}

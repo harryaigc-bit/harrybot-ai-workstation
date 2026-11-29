@@ -1,0 +1,18 @@
+{
+  "name": "@hairuibo/execution-domain",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pure M13 generation execution contracts: task, status machine, failures, result assets and runtime adapter",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src/",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3",
+    "vitest": "^3.2.0"
+  }
+}

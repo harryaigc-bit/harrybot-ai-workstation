@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DirectorRequest",
+  "type": "object",
+  "properties": {
+    "expressionId": {
+      "type": "string"
+    },
+    "sceneContext": {
+      "type": "object"
+    },
+    "characterState": {
+      "type": "object"
+    },
+    "performanceIntent": {
+      "enum": [
+        "felt",
+        "performed",
+        "masked",
+        "suppressed",
+        "exaggerated"
+      ]
+    }
+  },
+  "required": [
+    "expressionId",
+    "performanceIntent"
+  ]
+}

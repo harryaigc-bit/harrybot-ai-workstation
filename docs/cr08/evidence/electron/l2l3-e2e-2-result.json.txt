@@ -1,0 +1,185 @@
+{
+  "status": "PASS",
+  "steps": [
+    {
+      "name": "SETUP: four projects (source S, destination D, forged-package E, legacy L)",
+      "kind": "SETUP",
+      "status": "PASS",
+      "evidence": {}
+    },
+    {
+      "name": "SETUP: project S has a terrain with a 2-version history, the multi-file glTF (geometry.bin + color.png) and the same model with embedded data: URIs as assets",
+      "kind": "SETUP",
+      "status": "PASS",
+      "evidence": {
+        "externalGltf": "9955fe6a-efce-4a2c-97dd-207ba82fad55",
+        "embeddedGltf": "64c46933-d256-4590-b7a2-d9c022e764b5"
+      }
+    },
+    {
+      "name": "S01 the scene of S built in the real 2D editor (building > floor > room > furniture, obstacle); the furniture then references the MULTI-FILE glTF",
+      "kind": "UI+SETUP",
+      "status": "PASS",
+      "evidence": {
+        "objects": 5
+      }
+    },
+    {
+      "name": "L2-01 \"Export map…\" with \"Include asset files\" for a map whose model references geometry.bin + color.png fails with an actionable message naming the model and its companions; NO file is written",
+      "kind": "UI",
+      "status": "PASS",
+      "evidence": {
+        "refusal": "HAIRUIBO_WORLDMAP_E_1314: 无法生成自包含地图包：模型“pyramid.gltf”引用了地图包无法携带的外部文件（geometry.bin、color.png）。请改用单文件 .glb，或把缓冲区与图片以 data: URI 内嵌；也可取消“包含素材文件”后导出（该地图包不是自包含的）。 Dismiss"
+      }
+    },
+    {
+      "name": "L2-02 the export WITHOUT asset files of the same map still works and says it is NOT self-contained (never a false self-contained claim)",
+      "kind": "UI",
+      "status": "PASS",
+      "evidence": {
+        "bytes": 12110
+      }
+    },
+    {
+      "name": "L2-03 a .gltf with embedded data: URIs exports with asset files as a self-contained package (every dependency carries its verified bytes)",
+      "kind": "UI",
+      "status": "PASS",
+      "evidence": {
+        "dependencies": 2
+      }
+    },
+    {
+      "name": "L2-04 the self-contained embedded-glTF package imports into D: no completeness warning, assets arrive from the package, no backup panel (nothing was overwritten)",
+      "kind": "UI",
+      "status": "PASS",
+      "evidence": {
+        "map": "CR08 L2L3 地图"
+      }
+    },
+    {
+      "name": "L2-05 a package that declares itself self-contained but carries a glTF with external references is classified by its content: the plan lists the contradiction and the missing companion files, still never trusting the claim",
+      "kind": "UI+FAULT",
+      "status": "PASS",
+      "evidence": {
+        "completeness": "Not fully self-contained:\nThe package declares itself self-contained, but its contents contradict this\npyramid-embedded.gltf references 2 external file(s) (geometry.bin, color.png) that the package does not carry\n\nThe files named above are separate assets and are not tracked by the package; a model "
+      }
+    },
+    {
+      "name": "L2-06 the genuine v1.0.0 fixture still imports (no completeness claim, places arrive)",
+      "kind": "UI",
+      "status": "PASS",
+      "evidence": {
+        "map": "Realm"
+      }
+    },
+    {
+      "name": "L3-01 S gets a sixth object through the real editor and exports the new version (6 objects) with asset files",
+      "kind": "UI",
+      "status": "PASS",
+      "evidence": {}
+    },
+    {
+      "name": "L3-02 an OVERWRITE leaves the replaced content as an UNSAVED backup: a visible warning with what it holds (5 objects, 2 terrain versions); nothing is written by itself; closing the result keeps it",
+      "kind": "UI",
+      "status": "PASS",
+      "evidence": {}
+    },
+    {
+      "name": "L3-03 while the backup is unsaved another overwrite is disabled with an explanation",
+      "kind": "UI",
+      "status": "PASS",
+      "evidence": {}
+    },
+    {
+      "name": "L3-03b leaving the World Map page (sidebar) and coming back keeps the unsaved backup with its full contents; another project shows no backup; D gets it back; the overwrite guard still holds",
+      "kind": "UI+SETUP",
+      "status": "PASS",
+      "evidence": {}
+    },
+    {
+      "name": "L3-04 cancelling the save dialog keeps the backup: it says NOT saved, nothing is written, no success notice; the dialog asks for a .json with the overwrite confirmation and a time-stamped default name",
+      "kind": "UI+FAULT",
+      "status": "PASS",
+      "evidence": {
+        "dialog": {
+          "title": "保存被覆盖地图的备份",
+          "defaultPath": "C:\\Users\\MECHREVO\\Documents\\CR08 L2L3 地图-backup-20261019-083158.hairuibo-map.json",
+          "filters": [
+            {
+              "name": "WorldMap package (JSON)",
+              "extensions": [
+                "json"
+              ]
+            }
+          ],
+          "properties": [
+            "showOverwriteConfirmation"
+          ],
+          "hadOwnerWindow": true
+        }
+      }
+    },
+    {
+      "name": "L3-05 a location that cannot be written fails with a message saying the backup is NOT saved; the backup stays in the window and can be saved again",
+      "kind": "UI+FAULT",
+      "status": "PASS",
+      "evidence": {
+        "failedMessage": "无法保存备份文件：写入失败。备份尚未保存，请换一个位置后重试 The backup has NOT been saved."
+      }
+    },
+    {
+      "name": "L3-06 saving to a good location: \"saved\" appears only now; the file is a 1.1.0 package with exactly the replaced content (same content hash; 5 objects, 2 terrain versions with recipes and placements, asset dependencies)",
+      "kind": "UI+FAULT",
+      "status": "PASS",
+      "evidence": {
+        "bytes": 12183,
+        "contentHash": "6006cb776f8a570b31f00f01b7f3fab6c4ac0f76c7891cea13e356ddb5c637ce"
+      }
+    },
+    {
+      "name": "L3-07 the saved backup file imports again through the normal import flow: the replaced scene (5 objects) and the 2-version terrain history are back",
+      "kind": "UI",
+      "status": "PASS",
+      "evidence": {
+        "restoredMap": "CR08 L2L3 地图 (imported)"
+      }
+    },
+    {
+      "name": "L3-08 a second overwrite (allowed once the first backup was saved) leaves a new unsaved backup (6 objects); the explicit \"Discard the backup without saving\" ends it: nothing is saved and it does not return after navigation",
+      "kind": "UI",
+      "status": "PASS",
+      "evidence": {}
+    },
+    {
+      "name": "final: no CSP violation, no network request, no console or page error",
+      "kind": "API",
+      "status": "PASS",
+      "evidence": {
+        "requests": 4
+      }
+    }
+  ],
+  "instrumentation": [
+    "FAULT: Main answers the export download (will-download -> setSavePath into .tmp/cr08-l2l3-e2e/out/downloads) and counts import-stage / import-commit / export / backup-save calls; the original handlers still run",
+    "FAULT: native open dialogs are answered by the driver (dialog.showOpenDialog override in Main)",
+    "FAULT: the native save dialog of the backup (dialog.showSaveDialog) is answered by the driver in Main: cancel, an unwritable location, a good location; the options Main passes are recorded",
+    "FAULT: the driver writes one forged package (the self-contained one with the multi-file glTF bytes substituted and the integrity re-signed) into .tmp/cr08-l2l3-e2e/run-*/fixtures"
+  ],
+  "console": [],
+  "pageErrors": [],
+  "requests": [
+    {
+      "url": "file:///D:/hairuibo-worktrees/hairuibo-cr08-l2-l3/apps/desktop/dist/renderer/index.html"
+    },
+    {
+      "url": "file:///D:/hairuibo-worktrees/hairuibo-cr08-l2-l3/apps/desktop/dist/renderer/assets/main-CliBe7Kr.js"
+    },
+    {
+      "url": "file:///D:/hairuibo-worktrees/hairuibo-cr08-l2-l3/apps/desktop/dist/renderer/assets/modulepreload-polyfill-B5Qt9EMX.js"
+    },
+    {
+      "url": "file:///D:/hairuibo-worktrees/hairuibo-cr08-l2-l3/apps/desktop/dist/renderer/assets/main-CT0pGS5Y.css"
+    }
+  ],
+  "uiActions": 80
+}

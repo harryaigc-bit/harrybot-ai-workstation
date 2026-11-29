@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ObservationInstance",
+  "type": "object",
+  "properties": {
+    "auCode": {
+      "type": "string"
+    },
+    "presence": {
+      "type": "boolean"
+    },
+    "intensity": {
+      "enum": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        null
+      ]
+    },
+    "laterality": {
+      "enum": [
+        "L",
+        "R",
+        "bilateral",
+        "asymmetric",
+        null
+      ]
+    },
+    "visibility": {
+      "type": "string"
+    },
+    "confidence": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "tStart": {
+      "type": "number"
+    },
+    "tPeak": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "tEnd": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "source": {
+      "type": "string"
+    },
+    "facsVersion": {
+      "enum": [
+        "2002",
+        "1978"
+      ]
+    }
+  },
+  "required": [
+    "auCode",
+    "presence",
+    "facsVersion"
+  ]
+}

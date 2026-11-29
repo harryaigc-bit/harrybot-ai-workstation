@@ -1,0 +1,617 @@
+{
+  "packVersion": "PACK-v001",
+  "generatedFrom": [
+    "graduation-gate-v001",
+    "research-v005"
+  ],
+  "description": "Per-AU performance evidence, normalized.",
+  "rule": "Consumers use Hairuibo-normalized knowledge only; external sources live only in provenance/license/evidence.",
+  "profiles": {
+    "AU1": {
+      "facts": [
+        {
+          "field": "temporal.onset",
+          "finding": "deliberate eyebrow raises: greater max speed and amplitude, shorter duration than spontaneous",
+          "provenanceRefs": [
+            "S37"
+          ],
+          "class": "FACT"
+        },
+        {
+          "field": "cooccurrence.common",
+          "finding": "AU1+AU2 additive (often with AU5)",
+          "provenanceRefs": [
+            "S14"
+          ],
+          "class": "FACT"
+        },
+        {
+          "field": "cooccurrence.common",
+          "finding": "AU1+AU4 non-additive",
+          "provenanceRefs": [
+            "S14"
+          ],
+          "class": "FACT"
+        },
+        {
+          "field": "asymmetry",
+          "finding": "asymmetry did not differ deliberate vs spontaneous (brow raises)",
+          "provenanceRefs": [
+            "S37"
+          ],
+          "class": "FACT"
+        }
+      ],
+      "datasetSpecific": [
+        {
+          "field": "intensity.scale",
+          "finding": "DISFA: frame-level 0-5 intensity (spontaneous, 27 subjects)",
+          "provenanceRefs": [
+            "S30"
+          ],
+          "class": "DATASET_SPECIFIC",
+          "sourceSpecificFinding": true,
+          "universal": false
+        },
+        {
+          "field": "intensity.scale",
+          "finding": "BP4D: intensity-coded subset",
+          "provenanceRefs": [
+            "S32"
+          ],
+          "class": "DATASET_SPECIFIC",
+          "sourceSpecificFinding": true,
+          "universal": false
+        }
+      ],
+      "contextDependentEvidence": []
+    },
+    "AU2": {
+      "facts": [
+        {
+          "field": "temporal.onset",
+          "finding": "deliberate eyebrow raises: greater max speed and amplitude, shorter duration than spontaneous",
+          "provenanceRefs": [
+            "S37"
+          ],
+          "class": "FACT"
+        },
+        {
+          "field": "cooccurrence.common",
+          "finding": "AU1+AU2 additive (often with AU5)",
+          "provenanceRefs": [
+            "S14"
+          ],
+          "class": "FACT"
+        },
+        {
+          "field": "asymmetry",
+          "finding": "asymmetry did not differ deliberate vs spontaneous (brow raises)",
+          "provenanceRefs": [
+            "S37"
+          ],
+          "class": "FACT"
+        }
+      ],
+      "datasetSpecific": [
+        {
+          "field": "intensity.scale",
+          "finding": "DISFA: frame-level 0-5 intensity (spontaneous, 27 subjects)",
+          "provenanceRefs": [
+            "S30"
+          ],
+          "class": "DATASET_SPECIFIC",
+          "sourceSpecificFinding": true,
+          "universal": false
+        }
+      ],
+      "contextDependentEvidence": []
+    },
+    "AU4": {
+      "facts": [
+        {
+          "field": "cooccurrence.common",
+          "finding": "AU1+AU4 non-additive",
+          "provenanceRefs": [
+            "S14"
+          ],
+          "class": "FACT"
+        },
+        {
+          "field": "cooccurrence.context",
+          "finding": "pain: PSPI = AU4 + max(AU6,AU7) + max(AU9,AU10) + AU43",
+          "provenanceRefs": [
+            "S41"
+          ],
+          "class": "FACT"
+        }
+      ],
+      "datasetSpecific": [
+        {
+          "field": "intensity.scale",
+          "finding": "DISFA: frame-level 0-5 intensity (spontaneous, 27 subjects)",
+          "provenanceRefs": [
+            "S30"
+          ],
+          "class": "DATASET_SPECIFIC",
+          "sourceSpecificFinding": true,
+          "universal": false
+        },
+        {
+          "field": "intensity.scale",
+          "finding": "BP4D: intensity-coded subset",
+          "provenanceRefs": [
+            "S32"
+          ],
+          "class": "DATASET_SPECIFIC",
+          "sourceSpecificFinding": true,
+          "universal": false
+        }
+      ],
+      "contextDependentEvidence": []
+    },
+    "AU5": {
+      "facts": [],
+      "datasetSpecific": [
+        {
+          "field": "intensity.scale",
+          "finding": "DISFA: frame-level 0-5 intensity (spontaneous, 27 subjects)",
+          "provenanceRefs": [
+            "S30"
+          ],
+          "class": "DATASET_SPECIFIC",
+          "sourceSpecificFinding": true,
+          "universal": false
+        }
+      ],
+      "contextDependentEvidence": []
+    },
+    "AU6": {
+      "facts": [
+        {
+          "field": "intensity.distribution",
+          "finding": "observer accuracy for enjoyment smiles increased with salience of orbicularis oculi action",
+          "provenanceRefs": [
+            "S38"
+          ],
+          "class": "FACT"
+        },
+        {
+          "field": "cooccurrence.common",
+          "finding": "AU12 (Duchenne marker)",
+          "provenanceRefs": [
+            "S14",
+            "S38"
+          ],
+          "class": "FACT"
+        },
+        {
+          "field": "cooccurrence.context",
+          "finding": "pain: PSPI = AU4 + max(AU6,AU7) + max(AU9,AU10) + AU43",
+          "provenanceRefs": [
+            "S41"
+          ],
+          "class": "FACT"
+        }
+      ],
+      "datasetSpecific": [
+        {
+          "field": "intensity.scale",
+          "finding": "DISFA: frame-level 0-5 intensity (spontaneous, 27 subjects)",
+          "provenanceRefs": [
+            "S30"
+          ],
+          "class": "DATASET_SPECIFIC",
+          "sourceSpecificFinding": true,
+          "universal": false
+        },
+        {
+          "field": "intensity.scale",
+          "finding": "BP4D: intensity-coded subset",
+          "provenanceRefs": [
+            "S32"
+          ],
+          "class": "DATASET_SPECIFIC",
+          "sourceSpecificFinding": true,
+          "universal": false
+        }
+      ],
+      "contextDependentEvidence": []
+    },
+    "AU7": {
+      "facts": [
+        {
+          "field": "cooccurrence.context",
+          "finding": "pain: PSPI = AU4 + max(AU6,AU7) + max(AU9,AU10) + AU43",
+          "provenanceRefs": [
+            "S41"
+          ],
+          "class": "FACT"
+        }
+      ],
+      "datasetSpecific": [],
+      "contextDependentEvidence": []
+    },
+    "AU9": {
+      "facts": [
+        {
+          "field": "cooccurrence.context",
+          "finding": "pain: PSPI = AU4 + max(AU6,AU7) + max(AU9,AU10) + AU43",
+          "provenanceRefs": [
+            "S41"
+          ],
+          "class": "FACT"
+        }
+      ],
+      "datasetSpecific": [
+        {
+          "field": "intensity.scale",
+          "finding": "DISFA: frame-level 0-5 intensity (spontaneous, 27 subjects)",
+          "provenanceRefs": [
+            "S30"
+          ],
+          "class": "DATASET_SPECIFIC",
+          "sourceSpecificFinding": true,
+          "universal": false
+        }
+      ],
+      "contextDependentEvidence": []
+    },
+    "AU10": {
+      "facts": [
+        {
+          "field": "cooccurrence.context",
+          "finding": "pain: PSPI = AU4 + max(AU6,AU7) + max(AU9,AU10) + AU43",
+          "provenanceRefs": [
+            "S41"
+          ],
+          "class": "FACT"
+        }
+      ],
+      "datasetSpecific": [
+        {
+          "field": "intensity.scale",
+          "finding": "BP4D: intensity-coded subset",
+          "provenanceRefs": [
+            "S32"
+          ],
+          "class": "DATASET_SPECIFIC",
+          "sourceSpecificFinding": true,
+          "universal": false
+        }
+      ],
+      "contextDependentEvidence": []
+    },
+    "AU12": {
+      "facts": [
+        {
+          "field": "temporal.onset",
+          "finding": "spontaneous onsets: duration tightly coupled to amplitude (pre-programmed motor routine); deliberate onsets not",
+          "provenanceRefs": [
+            "S35"
+          ],
+          "class": "FACT"
+        },
+        {
+          "field": "temporal.onset",
+          "finding": "deliberate smiles: greater onset & offset speed, amplitude, offset duration than spontaneous",
+          "provenanceRefs": [
+            "S36"
+          ],
+          "class": "FACT"
+        },
+        {
+          "field": "temporal.onset",
+          "finding": "deliberate smiles: greater maximum onset speed",
+          "provenanceRefs": [
+            "S37"
+          ],
+          "class": "FACT"
+        },
+        {
+          "field": "temporal.duration",
+          "finding": "enjoyment smiles: more consistent duration and smoother than non-enjoyment smiles",
+          "provenanceRefs": [
+            "S38"
+          ],
+          "class": "FACT"
+        },
+        {
+          "field": "intensity.distribution",
+          "finding": "FACS intensity of AU12 onset correlated .55 with lip-corner displacement",
+          "provenanceRefs": [
+            "S14"
+          ],
+          "class": "FACT"
+        },
+        {
+          "field": "cooccurrence.common",
+          "finding": "AU6 (+AU7): 6+7+12 more likely than 6+12",
+          "provenanceRefs": [
+            "S14"
+          ],
+          "class": "FACT"
+        },
+        {
+          "field": "cooccurrence.context",
+          "finding": "embarrassment: AU12 -> AU24 -> 51+54",
+          "provenanceRefs": [
+            "S14"
+          ],
+          "class": "FACT"
+        }
+      ],
+      "datasetSpecific": [
+        {
+          "field": "temporal.duration",
+          "finding": "smiles with Duchenne marker in a social interaction: mean duration 0.5-4 s",
+          "provenanceRefs": [
+            "S38"
+          ],
+          "class": "DATASET_SPECIFIC",
+          "sourceSpecificFinding": true,
+          "universal": false
+        },
+        {
+          "field": "intensity.scale",
+          "finding": "DISFA: frame-level 0-5 intensity (spontaneous, 27 subjects)",
+          "provenanceRefs": [
+            "S30"
+          ],
+          "class": "DATASET_SPECIFIC",
+          "sourceSpecificFinding": true,
+          "universal": false
+        },
+        {
+          "field": "intensity.scale",
+          "finding": "BP4D: intensity-coded subset",
+          "provenanceRefs": [
+            "S32"
+          ],
+          "class": "DATASET_SPECIFIC",
+          "sourceSpecificFinding": true,
+          "universal": false
+        }
+      ],
+      "contextDependentEvidence": [
+        {
+          "field": "asymmetry",
+          "finding": "deliberate smiles more often asymmetric (usually stronger on left) than spontaneous",
+          "provenanceRefs": [
+            "S39"
+          ],
+          "class": "CONTEXT_DEPENDENT",
+          "conflictState": "C-P01 OPEN",
+          "universal": false
+        },
+        {
+          "field": "asymmetry",
+          "finding": "lip-corner movement asymmetry NOT greater in deliberate smiles",
+          "provenanceRefs": [
+            "S36",
+            "S37"
+          ],
+          "class": "CONTEXT_DEPENDENT",
+          "conflictState": "C-P01 OPEN",
+          "universal": false
+        }
+      ]
+    },
+    "AU14": {
+      "facts": [
+        {
+          "field": "cooccurrence.context",
+          "finding": "gaze to the side + AU14 (possible contempt sign)",
+          "provenanceRefs": [
+            "S14"
+          ],
+          "class": "FACT"
+        }
+      ],
+      "datasetSpecific": [
+        {
+          "field": "intensity.scale",
+          "finding": "BP4D: intensity-coded subset",
+          "provenanceRefs": [
+            "S32"
+          ],
+          "class": "DATASET_SPECIFIC",
+          "sourceSpecificFinding": true,
+          "universal": false
+        }
+      ],
+      "contextDependentEvidence": []
+    },
+    "AU15": {
+      "facts": [],
+      "datasetSpecific": [
+        {
+          "field": "intensity.scale",
+          "finding": "DISFA: frame-level 0-5 intensity (spontaneous, 27 subjects)",
+          "provenanceRefs": [
+            "S30"
+          ],
+          "class": "DATASET_SPECIFIC",
+          "sourceSpecificFinding": true,
+          "universal": false
+        }
+      ],
+      "contextDependentEvidence": []
+    },
+    "AU17": {
+      "facts": [
+        {
+          "field": "cooccurrence.common",
+          "finding": "17+24 with head nod M59",
+          "provenanceRefs": [
+            "S14"
+          ],
+          "class": "FACT"
+        }
+      ],
+      "datasetSpecific": [
+        {
+          "field": "intensity.scale",
+          "finding": "DISFA: frame-level 0-5 intensity (spontaneous, 27 subjects)",
+          "provenanceRefs": [
+            "S30"
+          ],
+          "class": "DATASET_SPECIFIC",
+          "sourceSpecificFinding": true,
+          "universal": false
+        },
+        {
+          "field": "intensity.scale",
+          "finding": "BP4D: intensity-coded subset",
+          "provenanceRefs": [
+            "S32"
+          ],
+          "class": "DATASET_SPECIFIC",
+          "sourceSpecificFinding": true,
+          "universal": false
+        }
+      ],
+      "contextDependentEvidence": []
+    },
+    "AU20": {
+      "facts": [],
+      "datasetSpecific": [
+        {
+          "field": "intensity.scale",
+          "finding": "DISFA: frame-level 0-5 intensity (spontaneous, 27 subjects)",
+          "provenanceRefs": [
+            "S30"
+          ],
+          "class": "DATASET_SPECIFIC",
+          "sourceSpecificFinding": true,
+          "universal": false
+        }
+      ],
+      "contextDependentEvidence": []
+    },
+    "AU24": {
+      "facts": [
+        {
+          "field": "cooccurrence.common",
+          "finding": "17+24 with head nod M59",
+          "provenanceRefs": [
+            "S14"
+          ],
+          "class": "FACT"
+        }
+      ],
+      "datasetSpecific": [],
+      "contextDependentEvidence": []
+    },
+    "AU25": {
+      "facts": [],
+      "datasetSpecific": [
+        {
+          "field": "intensity.scale",
+          "finding": "DISFA: frame-level 0-5 intensity (spontaneous, 27 subjects)",
+          "provenanceRefs": [
+            "S30"
+          ],
+          "class": "DATASET_SPECIFIC",
+          "sourceSpecificFinding": true,
+          "universal": false
+        }
+      ],
+      "contextDependentEvidence": []
+    },
+    "AU26": {
+      "facts": [
+        {
+          "field": "temporal.onset",
+          "finding": "timing differentiates 26 vs 27",
+          "provenanceRefs": [
+            "S14"
+          ],
+          "class": "FACT"
+        }
+      ],
+      "datasetSpecific": [
+        {
+          "field": "intensity.scale",
+          "finding": "DISFA: frame-level 0-5 intensity (spontaneous, 27 subjects)",
+          "provenanceRefs": [
+            "S30"
+          ],
+          "class": "DATASET_SPECIFIC",
+          "sourceSpecificFinding": true,
+          "universal": false
+        }
+      ],
+      "contextDependentEvidence": []
+    },
+    "AU27": {
+      "facts": [
+        {
+          "field": "temporal.onset",
+          "finding": "timing differentiates 26 vs 27",
+          "provenanceRefs": [
+            "S14"
+          ],
+          "class": "FACT"
+        }
+      ],
+      "datasetSpecific": [],
+      "contextDependentEvidence": []
+    },
+    "AU43": {
+      "facts": [
+        {
+          "field": "cooccurrence.context",
+          "finding": "pain: PSPI = AU4 + max(AU6,AU7) + max(AU9,AU10) + AU43",
+          "provenanceRefs": [
+            "S41"
+          ],
+          "class": "FACT"
+        }
+      ],
+      "datasetSpecific": [
+        {
+          "field": "intensity.scale",
+          "finding": "PSPI treats AU43 as binary 0/1",
+          "provenanceRefs": [
+            "S41"
+          ],
+          "class": "DATASET_SPECIFIC",
+          "sourceSpecificFinding": true,
+          "universal": false
+        }
+      ],
+      "contextDependentEvidence": []
+    },
+    "AU45": {
+      "facts": [
+        {
+          "field": "temporal.duration",
+          "finding": "brief close-reopen; timing separates unilateral 45 from 46",
+          "provenanceRefs": [
+            "S02",
+            "S14"
+          ],
+          "class": "FACT"
+        }
+      ],
+      "datasetSpecific": [],
+      "contextDependentEvidence": []
+    },
+    "AU46": {
+      "facts": [
+        {
+          "field": "temporal.duration",
+          "finding": "deliberate pause; scored 46 when closure < 2 s with pause",
+          "provenanceRefs": [
+            "S02"
+          ],
+          "class": "FACT"
+        }
+      ],
+      "datasetSpecific": [],
+      "contextDependentEvidence": []
+    }
+  },
+  "note": "asymmetry findings are contextDependentEvidence; no universal claim such as 'all deliberate smiles are more asymmetric'"
+}

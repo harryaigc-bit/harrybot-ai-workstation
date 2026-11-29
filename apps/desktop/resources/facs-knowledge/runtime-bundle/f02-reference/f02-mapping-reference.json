@@ -1,0 +1,925 @@
+{
+  "packVersion": "PACK-v001",
+  "generatedFrom": [
+    "graduation-gate-v001",
+    "research-v005"
+  ],
+  "description": "F02 reference only. productionReady=false for all.",
+  "rule": "Consumers use Hairuibo-normalized knowledge only; external sources live only in provenance/license/evidence.",
+  "entries": [
+    {
+      "auCode": "AU1",
+      "ictTargets": [
+        "browInnerUp_L",
+        "browInnerUp_R"
+      ],
+      "pyFeatTargets": [
+        "browInnerUp"
+      ],
+      "arkitTargets": [
+        "browInnerUp"
+      ],
+      "conflicts": [
+        "C-M05"
+      ],
+      "sourceIds": [
+        "S29",
+        "S45"
+      ],
+      "license": "ICT MIT (+cite CVPR 2020); Py-Feat MIT",
+      "confidence": "LOW",
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AU1",
+      "productionCanonical": false,
+      "mediapipeRegion": [
+        "inner frontalis L/R"
+      ]
+    },
+    {
+      "auCode": "AU2",
+      "ictTargets": [
+        "browOuterUp_L",
+        "browOuterUp_R"
+      ],
+      "pyFeatTargets": [
+        "browOuterUpLeft",
+        "browOuterUpRight"
+      ],
+      "arkitTargets": [
+        "browOuterUpLeft",
+        "browOuterUpRight"
+      ],
+      "conflicts": [],
+      "sourceIds": [
+        "S29",
+        "S45"
+      ],
+      "license": "ICT MIT (+cite CVPR 2020); Py-Feat MIT",
+      "confidence": "MEDIUM",
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AU2",
+      "productionCanonical": false,
+      "mediapipeRegion": [
+        "outer frontalis L/R"
+      ]
+    },
+    {
+      "auCode": "AU4",
+      "ictTargets": [
+        "browDown_L",
+        "browDown_R"
+      ],
+      "pyFeatTargets": [
+        "browDownLeft",
+        "browDownRight"
+      ],
+      "arkitTargets": [
+        "browDownLeft",
+        "browDownRight"
+      ],
+      "conflicts": [],
+      "sourceIds": [
+        "S29",
+        "S45"
+      ],
+      "license": "ICT MIT (+cite CVPR 2020); Py-Feat MIT",
+      "confidence": "MEDIUM",
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AU4",
+      "productionCanonical": false,
+      "mediapipeRegion": [
+        "corrugator L/R + procerus"
+      ]
+    },
+    {
+      "auCode": "AU5",
+      "ictTargets": [
+        "eyeWide_L",
+        "eyeWide_R"
+      ],
+      "pyFeatTargets": [
+        "eyeWideLeft",
+        "eyeWideRight"
+      ],
+      "arkitTargets": [
+        "eyeWideLeft",
+        "eyeWideRight"
+      ],
+      "conflicts": [],
+      "sourceIds": [
+        "S29",
+        "S45"
+      ],
+      "license": "ICT MIT (+cite CVPR 2020); Py-Feat MIT",
+      "confidence": "MEDIUM",
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AU5",
+      "productionCanonical": false,
+      "mediapipeRegion": [
+        "levator palpebrae L/R"
+      ]
+    },
+    {
+      "auCode": "AU6",
+      "ictTargets": [
+        "cheekSquint_L",
+        "cheekSquint_R"
+      ],
+      "pyFeatTargets": [
+        "cheekSquintLeft",
+        "cheekSquintRight"
+      ],
+      "arkitTargets": [
+        "cheekSquintLeft",
+        "cheekSquintRight"
+      ],
+      "conflicts": [],
+      "sourceIds": [
+        "S29",
+        "S45"
+      ],
+      "license": "ICT MIT (+cite CVPR 2020); Py-Feat MIT",
+      "confidence": "MEDIUM",
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AU6",
+      "productionCanonical": false,
+      "mediapipeRegion": [
+        "orbicularis oculi orbital L/R"
+      ]
+    },
+    {
+      "auCode": "AU7",
+      "ictTargets": [
+        "eyeSquint_L",
+        "eyeSquint_R"
+      ],
+      "pyFeatTargets": [
+        "eyeSquintLeft",
+        "eyeSquintRight"
+      ],
+      "arkitTargets": [
+        "eyeSquintLeft",
+        "eyeSquintRight"
+      ],
+      "conflicts": [],
+      "sourceIds": [
+        "S29",
+        "S45"
+      ],
+      "license": "ICT MIT (+cite CVPR 2020); Py-Feat MIT",
+      "confidence": "MEDIUM",
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AU7",
+      "productionCanonical": false,
+      "mediapipeRegion": [
+        "orbicularis oculi palpebral L/R"
+      ]
+    },
+    {
+      "auCode": "AU9",
+      "ictTargets": [
+        "noseSneer_L",
+        "noseSneer_R"
+      ],
+      "pyFeatTargets": [
+        "noseSneerLeft",
+        "noseSneerRight"
+      ],
+      "arkitTargets": [
+        "noseSneerLeft",
+        "noseSneerRight"
+      ],
+      "conflicts": [],
+      "sourceIds": [
+        "S29",
+        "S45"
+      ],
+      "license": "ICT MIT (+cite CVPR 2020); Py-Feat MIT",
+      "confidence": "MEDIUM",
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AU9",
+      "productionCanonical": false,
+      "mediapipeRegion": [
+        "LLSAN L/R"
+      ]
+    },
+    {
+      "auCode": "AU10",
+      "ictTargets": [
+        "mouthShrugUpper"
+      ],
+      "pyFeatTargets": [
+        "mouthUpperUpLeft",
+        "mouthUpperUpRight"
+      ],
+      "arkitTargets": [
+        "mouthUpperUpLeft",
+        "mouthUpperUpRight"
+      ],
+      "conflicts": [
+        "C-M02",
+        "C-M03"
+      ],
+      "sourceIds": [
+        "S29",
+        "S45"
+      ],
+      "license": "ICT MIT (+cite CVPR 2020); Py-Feat MIT",
+      "confidence": "LOW",
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AU10",
+      "productionCanonical": false,
+      "mediapipeRegion": [
+        "levator labii L/R"
+      ]
+    },
+    {
+      "auCode": "AU11",
+      "ictTargets": [
+        "mouthUpperUp_L",
+        "mouthUpperUp_R"
+      ],
+      "pyFeatTargets": [],
+      "arkitTargets": [],
+      "conflicts": [
+        "C-M02"
+      ],
+      "sourceIds": [
+        "S29"
+      ],
+      "license": "ICT MIT (+cite CVPR 2020); Py-Feat MIT",
+      "confidence": "LOW",
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AU11",
+      "productionCanonical": false,
+      "mediapipeRegion": [
+        "zygomaticus minor L/R"
+      ]
+    },
+    {
+      "auCode": "AU12",
+      "ictTargets": [
+        "mouthSmile_L",
+        "mouthSmile_R"
+      ],
+      "pyFeatTargets": [
+        "mouthSmileLeft",
+        "mouthSmileRight"
+      ],
+      "arkitTargets": [
+        "mouthSmileLeft",
+        "mouthSmileRight"
+      ],
+      "conflicts": [],
+      "sourceIds": [
+        "S29",
+        "S45"
+      ],
+      "license": "ICT MIT (+cite CVPR 2020); Py-Feat MIT",
+      "confidence": "MEDIUM",
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AU12",
+      "productionCanonical": false,
+      "mediapipeRegion": [
+        "zygomaticus major L/R"
+      ]
+    },
+    {
+      "auCode": "AU14",
+      "ictTargets": [
+        "mouthDimple_L",
+        "mouthDimple_R"
+      ],
+      "pyFeatTargets": [
+        "mouthDimpleLeft",
+        "mouthDimpleRight"
+      ],
+      "arkitTargets": [
+        "mouthDimpleLeft",
+        "mouthDimpleRight"
+      ],
+      "conflicts": [],
+      "sourceIds": [
+        "S29",
+        "S45"
+      ],
+      "license": "ICT MIT (+cite CVPR 2020); Py-Feat MIT",
+      "confidence": "MEDIUM",
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AU14",
+      "productionCanonical": false,
+      "mediapipeRegion": [
+        "buccinator L/R"
+      ]
+    },
+    {
+      "auCode": "AU15",
+      "ictTargets": [
+        "mouthFrown_L",
+        "mouthFrown_R"
+      ],
+      "pyFeatTargets": [
+        "mouthFrownLeft",
+        "mouthFrownRight"
+      ],
+      "arkitTargets": [
+        "mouthFrownLeft",
+        "mouthFrownRight"
+      ],
+      "conflicts": [],
+      "sourceIds": [
+        "S29",
+        "S45"
+      ],
+      "license": "ICT MIT (+cite CVPR 2020); Py-Feat MIT",
+      "confidence": "MEDIUM",
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AU15",
+      "productionCanonical": false,
+      "mediapipeRegion": [
+        "depressor anguli oris L/R"
+      ]
+    },
+    {
+      "auCode": "AU16",
+      "ictTargets": [
+        "mouthLowerDown_L",
+        "mouthLowerDown_R"
+      ],
+      "pyFeatTargets": [
+        "mouthLowerDownLeft",
+        "mouthLowerDownRight"
+      ],
+      "arkitTargets": [
+        "mouthLowerDownLeft",
+        "mouthLowerDownRight"
+      ],
+      "conflicts": [],
+      "sourceIds": [
+        "S29",
+        "S45"
+      ],
+      "license": "ICT MIT (+cite CVPR 2020); Py-Feat MIT",
+      "confidence": "MEDIUM",
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AU16",
+      "productionCanonical": false,
+      "mediapipeRegion": [
+        "depressor labii L/R"
+      ]
+    },
+    {
+      "auCode": "AU17",
+      "ictTargets": [
+        "mouthShrugLower"
+      ],
+      "pyFeatTargets": [
+        "mouthShrugLower",
+        "mouthShrugUpper"
+      ],
+      "arkitTargets": [
+        "mouthShrugLower",
+        "mouthShrugUpper"
+      ],
+      "conflicts": [
+        "C-M03"
+      ],
+      "sourceIds": [
+        "S29",
+        "S45"
+      ],
+      "license": "ICT MIT (+cite CVPR 2020); Py-Feat MIT",
+      "confidence": "LOW",
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AU17",
+      "productionCanonical": false,
+      "mediapipeRegion": [
+        "mentalis (single)"
+      ]
+    },
+    {
+      "auCode": "AU18",
+      "ictTargets": [
+        "mouthPucker"
+      ],
+      "pyFeatTargets": [
+        "mouthPucker"
+      ],
+      "arkitTargets": [
+        "mouthPucker"
+      ],
+      "conflicts": [],
+      "sourceIds": [
+        "S29",
+        "S45"
+      ],
+      "license": "ICT MIT (+cite CVPR 2020); Py-Feat MIT",
+      "confidence": "MEDIUM",
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AU18",
+      "productionCanonical": false,
+      "mediapipeRegion": null
+    },
+    {
+      "auCode": "AU20",
+      "ictTargets": [
+        "mouthStretch_L",
+        "mouthStretch_R"
+      ],
+      "pyFeatTargets": [
+        "mouthStretchLeft",
+        "mouthStretchRight"
+      ],
+      "arkitTargets": [
+        "mouthStretchLeft",
+        "mouthStretchRight"
+      ],
+      "conflicts": [],
+      "sourceIds": [
+        "S29",
+        "S45"
+      ],
+      "license": "ICT MIT (+cite CVPR 2020); Py-Feat MIT",
+      "confidence": "MEDIUM",
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AU20",
+      "productionCanonical": false,
+      "mediapipeRegion": [
+        "risorius L/R"
+      ]
+    },
+    {
+      "auCode": "AU22",
+      "ictTargets": [
+        "mouthFunnel"
+      ],
+      "pyFeatTargets": [
+        "mouthFunnel"
+      ],
+      "arkitTargets": [
+        "mouthFunnel"
+      ],
+      "conflicts": [],
+      "sourceIds": [
+        "S29",
+        "S45"
+      ],
+      "license": "ICT MIT (+cite CVPR 2020); Py-Feat MIT",
+      "confidence": "MEDIUM",
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AU22",
+      "productionCanonical": false,
+      "mediapipeRegion": null
+    },
+    {
+      "auCode": "AU24",
+      "ictTargets": [
+        "mouthPress_L",
+        "mouthPress_R"
+      ],
+      "pyFeatTargets": [],
+      "arkitTargets": [],
+      "conflicts": [],
+      "sourceIds": [
+        "S29"
+      ],
+      "license": "ICT MIT (+cite CVPR 2020); Py-Feat MIT",
+      "confidence": "MEDIUM",
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AU24",
+      "productionCanonical": false,
+      "mediapipeRegion": [
+        "orbicularis oris (single)"
+      ]
+    },
+    {
+      "auCode": "AU27",
+      "ictTargets": [
+        "jawOpen"
+      ],
+      "pyFeatTargets": [],
+      "arkitTargets": [],
+      "conflicts": [
+        "C-M01"
+      ],
+      "sourceIds": [
+        "S29"
+      ],
+      "license": "ICT MIT (+cite CVPR 2020); Py-Feat MIT",
+      "confidence": "LOW",
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AU27",
+      "productionCanonical": false,
+      "mediapipeRegion": null
+    },
+    {
+      "auCode": "AU28",
+      "ictTargets": [
+        "mouthRollLower",
+        "mouthRollUpper"
+      ],
+      "pyFeatTargets": [],
+      "arkitTargets": [],
+      "conflicts": [],
+      "sourceIds": [
+        "S29"
+      ],
+      "license": "ICT MIT (+cite CVPR 2020); Py-Feat MIT",
+      "confidence": "MEDIUM",
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AU28",
+      "productionCanonical": false,
+      "mediapipeRegion": null
+    },
+    {
+      "auCode": "AD29",
+      "ictTargets": [
+        "jawForward"
+      ],
+      "pyFeatTargets": [],
+      "arkitTargets": [],
+      "conflicts": [],
+      "sourceIds": [
+        "S29"
+      ],
+      "license": "ICT MIT (+cite CVPR 2020); Py-Feat MIT",
+      "confidence": "MEDIUM",
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AD29",
+      "productionCanonical": false,
+      "mediapipeRegion": null
+    },
+    {
+      "auCode": "AD30",
+      "ictTargets": [
+        "jawLeft",
+        "jawRight"
+      ],
+      "pyFeatTargets": [],
+      "arkitTargets": [],
+      "conflicts": [],
+      "sourceIds": [
+        "S29"
+      ],
+      "license": "ICT MIT (+cite CVPR 2020); Py-Feat MIT",
+      "confidence": "MEDIUM",
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AD30",
+      "productionCanonical": false,
+      "mediapipeRegion": null
+    },
+    {
+      "auCode": "AD33",
+      "ictTargets": [
+        "cheekPuff_L",
+        "cheekPuff_R"
+      ],
+      "pyFeatTargets": [],
+      "arkitTargets": [],
+      "conflicts": [
+        "C-M04"
+      ],
+      "sourceIds": [
+        "S29"
+      ],
+      "license": "ICT MIT (+cite CVPR 2020); Py-Feat MIT",
+      "confidence": "LOW",
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AD33",
+      "productionCanonical": false,
+      "mediapipeRegion": null
+    },
+    {
+      "auCode": "AU45",
+      "ictTargets": [
+        "eyeBlink_L",
+        "eyeBlink_R"
+      ],
+      "pyFeatTargets": [
+        "eyeBlinkLeft",
+        "eyeBlinkRight"
+      ],
+      "arkitTargets": [
+        "eyeBlinkLeft",
+        "eyeBlinkRight"
+      ],
+      "conflicts": [],
+      "sourceIds": [
+        "S29",
+        "S45"
+      ],
+      "license": "ICT MIT (+cite CVPR 2020); Py-Feat MIT",
+      "confidence": "MEDIUM",
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AU45",
+      "productionCanonical": false,
+      "mediapipeRegion": null
+    },
+    {
+      "auCode": "61",
+      "ictTargets": [
+        "eyeLookOut_L",
+        "eyeLookIn_R"
+      ],
+      "pyFeatTargets": [],
+      "arkitTargets": [],
+      "conflicts": [],
+      "sourceIds": [
+        "S29"
+      ],
+      "license": "ICT MIT (+cite CVPR 2020); Py-Feat MIT",
+      "confidence": "MEDIUM",
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "61",
+      "productionCanonical": false,
+      "mediapipeRegion": null
+    },
+    {
+      "auCode": "62",
+      "ictTargets": [
+        "eyeLookOut_R",
+        "eyeLookIn_L"
+      ],
+      "pyFeatTargets": [],
+      "arkitTargets": [],
+      "conflicts": [],
+      "sourceIds": [
+        "S29"
+      ],
+      "license": "ICT MIT (+cite CVPR 2020); Py-Feat MIT",
+      "confidence": "MEDIUM",
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "62",
+      "productionCanonical": false,
+      "mediapipeRegion": null
+    },
+    {
+      "auCode": "63",
+      "ictTargets": [
+        "eyeLookUp_L",
+        "eyeLookUp_R"
+      ],
+      "pyFeatTargets": [],
+      "arkitTargets": [],
+      "conflicts": [],
+      "sourceIds": [
+        "S29"
+      ],
+      "license": "ICT MIT (+cite CVPR 2020); Py-Feat MIT",
+      "confidence": "MEDIUM",
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "63",
+      "productionCanonical": false,
+      "mediapipeRegion": null
+    },
+    {
+      "auCode": "64",
+      "ictTargets": [
+        "eyeLookDown_L",
+        "eyeLookDown_R"
+      ],
+      "pyFeatTargets": [],
+      "arkitTargets": [],
+      "conflicts": [],
+      "sourceIds": [
+        "S29"
+      ],
+      "license": "ICT MIT (+cite CVPR 2020); Py-Feat MIT",
+      "confidence": "MEDIUM",
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "64",
+      "productionCanonical": false,
+      "mediapipeRegion": null
+    },
+    {
+      "auCode": "AU8",
+      "ictTargets": [],
+      "pyFeatTargets": [],
+      "arkitTargets": [],
+      "conflicts": [],
+      "sourceIds": [],
+      "license": null,
+      "confidence": null,
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AU8",
+      "productionCanonical": false,
+      "mediapipeRegion": null
+    },
+    {
+      "auCode": "AU13",
+      "ictTargets": [],
+      "pyFeatTargets": [],
+      "arkitTargets": [],
+      "conflicts": [],
+      "sourceIds": [],
+      "license": null,
+      "confidence": null,
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AU13",
+      "productionCanonical": false,
+      "mediapipeRegion": [
+        "levator anguli oris L/R"
+      ]
+    },
+    {
+      "auCode": "AU21",
+      "ictTargets": [],
+      "pyFeatTargets": [],
+      "arkitTargets": [],
+      "conflicts": [],
+      "sourceIds": [],
+      "license": null,
+      "confidence": null,
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AU21",
+      "productionCanonical": false,
+      "mediapipeRegion": null
+    },
+    {
+      "auCode": "AU23",
+      "ictTargets": [],
+      "pyFeatTargets": [],
+      "arkitTargets": [],
+      "conflicts": [],
+      "sourceIds": [],
+      "license": null,
+      "confidence": null,
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AU23",
+      "productionCanonical": false,
+      "mediapipeRegion": null
+    },
+    {
+      "auCode": "AU25",
+      "ictTargets": [],
+      "pyFeatTargets": [],
+      "arkitTargets": [],
+      "conflicts": [],
+      "sourceIds": [],
+      "license": null,
+      "confidence": null,
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AU25",
+      "productionCanonical": false,
+      "mediapipeRegion": null
+    },
+    {
+      "auCode": "AU26",
+      "ictTargets": [],
+      "pyFeatTargets": [
+        "jawOpen"
+      ],
+      "arkitTargets": [
+        "jawOpen"
+      ],
+      "conflicts": [
+        "C-M01"
+      ],
+      "sourceIds": [
+        "S45"
+      ],
+      "license": "ICT MIT (+cite CVPR 2020); Py-Feat MIT",
+      "confidence": "LOW",
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AU26",
+      "productionCanonical": false,
+      "mediapipeRegion": [
+        "masseter L/R"
+      ]
+    },
+    {
+      "auCode": "AU31",
+      "ictTargets": [],
+      "pyFeatTargets": [],
+      "arkitTargets": [],
+      "conflicts": [],
+      "sourceIds": [],
+      "license": null,
+      "confidence": null,
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AU31",
+      "productionCanonical": false,
+      "mediapipeRegion": null
+    },
+    {
+      "auCode": "AU38",
+      "ictTargets": [],
+      "pyFeatTargets": [],
+      "arkitTargets": [],
+      "conflicts": [],
+      "sourceIds": [],
+      "license": null,
+      "confidence": null,
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AU38",
+      "productionCanonical": false,
+      "mediapipeRegion": [
+        "nasalis L/R"
+      ]
+    },
+    {
+      "auCode": "AU39",
+      "ictTargets": [],
+      "pyFeatTargets": [],
+      "arkitTargets": [],
+      "conflicts": [],
+      "sourceIds": [],
+      "license": null,
+      "confidence": null,
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AU39",
+      "productionCanonical": false,
+      "mediapipeRegion": null
+    },
+    {
+      "auCode": "AU43",
+      "ictTargets": [],
+      "pyFeatTargets": [],
+      "arkitTargets": [],
+      "conflicts": [],
+      "sourceIds": [],
+      "license": null,
+      "confidence": null,
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AU43",
+      "productionCanonical": false,
+      "mediapipeRegion": null
+    },
+    {
+      "auCode": "AU46",
+      "ictTargets": [],
+      "pyFeatTargets": [],
+      "arkitTargets": [],
+      "conflicts": [],
+      "sourceIds": [],
+      "license": null,
+      "confidence": null,
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AU46",
+      "productionCanonical": false,
+      "mediapipeRegion": null
+    },
+    {
+      "auCode": "AD34",
+      "ictTargets": [],
+      "pyFeatTargets": [
+        "cheekPuff"
+      ],
+      "arkitTargets": [
+        "cheekPuff"
+      ],
+      "conflicts": [
+        "C-M04"
+      ],
+      "sourceIds": [
+        "S45"
+      ],
+      "license": "Py-Feat MIT",
+      "confidence": "LOW",
+      "calibrationNeeded": true,
+      "productionReady": false,
+      "canonicalIdentityRef": "AD34",
+      "productionCanonical": false,
+      "mediapipeRegion": null
+    }
+  ]
+}

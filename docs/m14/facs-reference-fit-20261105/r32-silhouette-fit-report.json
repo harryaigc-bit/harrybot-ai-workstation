@@ -1,0 +1,12 @@
+{
+  "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r31\\MH_Reference_Lashes.blend",
+  "source_sha256": "ea545442a5d06991eb0c7182b684b3b2a6bbc84813817f6ce1f92e35294d7508",
+  "source_unchanged": true,
+  "measurement": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\.tmp\\m14\\facs-diagnosis\\r30-outline-measure.json",
+  "moved_vertices": 2348,
+  "max_offset_mm": 3.970227105385347,
+  "morph_delta_error_m": 3.725290298461914e-9,
+  "flipped_faces": 0,
+  "head_targets": 132,
+  "status": "candidate; recapture silhouette and reproject skin before acceptance"
+}

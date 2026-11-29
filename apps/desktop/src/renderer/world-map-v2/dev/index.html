@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>WorldMap V2 engineering harness</title>
+    <style>
+      body {
+        background: #10151d;
+        color: #e0e6ed;
+        font: 14px system-ui;
+        margin: 20px;
+      }
+      h1 {
+        font-size: 20px;
+      }
+      label {
+        margin-right: 12px;
+      }
+      input {
+        width: 65px;
+      }
+      button,
+      select,
+      input {
+        padding: 5px;
+        margin: 4px;
+        background: #263447;
+        color: white;
+        border: 1px solid #68778a;
+      }
+      main {
+        display: flex;
+        gap: 16px;
+      }
+      canvas {
+        width: 560px;
+        height: 560px;
+        touch-action: none;
+        border: 1px solid #607085;
+      }
+      p {
+        max-width: 1120px;
+      }
+      output {
+        white-space: pre-wrap;
+      }
+      figure {
+        margin: 0;
+      }
+      figcaption {
+        margin: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>WorldMap V2 · DEVELOPMENT ONLY · Candidate rendering</h1>
+    <p>
+      Browser harness has no production save path. Open Design handoff pending. Provisional orbit
+      uses the V1 owned OrbitControls adapter. Select Navigate for camera controls; Edit for a
+      brush. Drag then release commits one reversible spatial stroke; cancel/Escape discards.
+      Switching mode cancels a stroke. Contours: configurable range and interval in terrain
+      controls. Dark gaps are NoData.
+    </p>
+    <div>
+      <label
+        >Fixture
+        <select id="fixture">
+          <option>flat</option>
+          <option selected>ridge</option>
+          <option>valley</option>
+          <option>slope</option>
+          <option>boundaries</option>
+        </select></label
+      ><button id="remount">Remount fixture</button
+      ><label
+        >2D mode
+        <select id="mode">
+          <option>hillshade</option>
+          <option>contour</option>
+        </select></label
+      ><label
+        >Interaction
+        <select id="interaction">
+          <option>Edit</option>
+          <option>Navigate</option>
+          <option>Numeric</option>
+          <option>Direct</option>
+        </select></label
+      >
+    </div>
+    <div>
+      <label
+        >Brush
+        <select id="brush">
+          <option>RAISE</option>
+          <option>LOWER</option>
+          <option>FLATTEN</option>
+          <option>SMOOTH</option>
+        </select></label
+      ><label>Radius (m) <input id="radius" type="number" value="6" min="0.1" /></label
+      ><label>Strength (m / blend) <input id="strength" type="number" value="4" step="0.1" /></label
+      ><label>Height (m) <input id="height" type="number" value="12" /></label
+      ><button id="undo">Undo</button><button id="redo">Redo</button>
+    </div>
+    <div id="terrain-sources"></div>
+    <div id="semantic-controls"></div>
+    <div id="persistence-controls"></div>
+    <div id="portability-controls"></div>
+    <div id="generation-controls"></div>
+    <div id="direct-controls"></div>
+    <button id="new-project">New blank isolated V2 project (no automatic Save)</button>
+    <button id="promote-unified">
+      Promote current world to unified disk paging (preserve scene/history)
+    </button>
+    <button id="unified-project">New unified 1536 × 1024 world (terrain + semantic scene)</button>
+    <button id="resume-unified">
+      Resume unified temporary world (explicit Save remains separate)
+    </button>
+    <button id="paged-project">
+      New disk-paged 1536 × 1024 terrain (temporary draft; explicit Save)
+    </button>
+    <button id="resume-paged">Resume last temporary disk draft (does not mark Saved)</button>
+    <main>
+      <figure>
+        <figcaption>2D · East right / North up</figcaption>
+        <canvas id="two" width="560" height="560"></canvas>
+      </figure>
+      <figure>
+        <figcaption>3D · East / Up / −North · provisional orbit</figcaption>
+        <canvas id="three" width="560" height="560"></canvas>
+      </figure>
+    </main>
+    <p><output id="status">Starting worker…</output></p>
+    <p><output id="readout"></output></p>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

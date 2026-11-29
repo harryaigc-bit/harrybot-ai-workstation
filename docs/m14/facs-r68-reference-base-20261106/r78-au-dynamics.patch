@@ -1,0 +1,379 @@
+--- a/apps/desktop/src/renderer/facs/authoring/AuthoringPreview.test.tsx
++++ b/apps/desktop/src/renderer/facs/authoring/AuthoringPreview.test.tsx
+@@ -232,4 +232,24 @@
+     expect(states.map((s) => s.activeAUs.map((au) => au.code))).toEqual([['AU1'], ['AU1', 'AU12']]);
+     expect(driver.deforms).toBe(false);
+   });
++
++  it('folds the AU readout card into a one-line pill and back, and remembers it', async () => {
++    window.localStorage.removeItem('facs.preview.auHud');
++    const view = () => render(
++      <AuthoringPreview draft={createDraftWithAus(['AU1', 'AU12'])} phase={null} selectedAu="AU12" driver={new NoopFacialPreviewDriver()} renderHead={() => <div />} />,
++    );
++    view();
++    expect(screen.getByTestId('preview-aux').textContent).toContain('AU 数值 · 驱动模型');
++    act(() => screen.getByTestId('preview-aux-collapse').click());
++    const pill = screen.getByTestId('preview-aux');
++    expect(pill.textContent).toBe('AU 驱动（2 激活）展开 ▴');
++    expect(pill.getAttribute('aria-expanded')).toBe('false');
++    expect(screen.queryByTestId('preview-selected-au')).toBeNull();
++    expect(window.localStorage.getItem('facs.preview.auHud')).toBe('collapsed');
++    cleanup(); view(); // remembered
++    expect(screen.getByTestId('preview-aux').textContent).toContain('展开');
++    act(() => screen.getByTestId('preview-aux').click());
++    expect(screen.getByTestId('preview-selected-au').textContent).toBe('AU12 · 50%');
++    expect(window.localStorage.getItem('facs.preview.auHud')).toBe('open');
++  });
+ });
+--- a/apps/desktop/src/renderer/facs/authoring/AuthoringPreview.tsx
++++ b/apps/desktop/src/renderer/facs/authoring/AuthoringPreview.tsx
+@@ -28,6 +28,15 @@
+ import { buildPreviewStageViewModel, toPreviewStageStatus } from '../ui-contract/preview-stage';
+ import type { PreviewStageStatus } from '../ui-contract/preview-stage';
+ 
++/** Collapsed state of the AU readout card on the stage, remembered per viewer (storage may be unavailable). */
++const AU_HUD_KEY = 'facs.preview.auHud';
++function readHudCollapsed(): boolean {
++  try { return window.localStorage.getItem(AU_HUD_KEY) === 'collapsed'; } catch { return false; }
++}
++function writeHudCollapsed(collapsed: boolean): void {
++  try { window.localStorage.setItem(AU_HUD_KEY, collapsed ? 'collapsed' : 'open'); } catch { /* not persisted */ }
++}
++
+ // Three.js is only downloaded when the workspace preview is opened.
+ const HeadPreview = lazy(() => import('../HeadPreview'));
+ 
+@@ -106,6 +115,9 @@
+ 
+   const selected = state.activeAUs.find((au) => au.code === selectedAu) ?? null;
+   const channels = state.activeAUs.slice(0, 5);
++  // The readout card covers the lower right of the head (cheek, jaw, ear): it folds into a one-line pill.
++  const [hudCollapsed, setHudCollapsed] = useState(readHudCollapsed);
++  const toggleHud = useCallback(() => setHudCollapsed((value) => { writeHudCollapsed(!value); return !value; }), []);
+   // only GLB / GLTF models can be shown on the stage (other project assets are not offered)
+   const models =
+     assets.status === 'ready' ? assets.assets.filter((a) => /\.(glb|gltf)$/i.test(a.name)) : [];
+@@ -170,8 +182,18 @@
+         </label>
+       )}
+       {assets.status === 'error' && <p className="stage-note error st-tr">无法列出项目资源。</p>}
++      {hudCollapsed ? (
++        <button type="button" className="st-br st-br-pill" data-od-id="binding-readout" data-testid="preview-aux"
++          aria-expanded={false} onClick={toggleHud} title="展开 AU 数值">
++          AU 驱动（{state.activeAUs.length} 激活）<span className="st-br-toggle">展开 ▴</span>
++        </button>
++      ) : (
+       <div className="st-br" data-od-id="binding-readout" data-testid="preview-aux">
+-        <h5>AU 数值 · 驱动模型</h5>
++        <h5>
++          <span>AU 数值 · 驱动模型</span>
++          <button type="button" className="st-br-toggle" aria-expanded onClick={toggleHud} title="收起 AU 数值"
++            data-testid="preview-aux-collapse">收起 ▾</button>
++        </h5>
+         <div className="bl">
+           {channels.length === 0 && <div className="bmore">尚未添加 AU</div>}
+           {channels.map((au, index) => (
+@@ -197,6 +219,7 @@
+           </strong>
+         </div>
+       </div>
++      )}
+       {!driver.deforms && (renderHead !== undefined || assetId !== CF01_PRODUCTION_ASSET_ID) && (
+         <p className="stage-note fa-muted st-note" data-testid="preview-driver-note">
+           面部形变暂未应用，预览目前只显示头部模型。
+--- a/apps/desktop/src/renderer/facs/au-dynamics.ts
++++ b/apps/desktop/src/renderer/facs/au-dynamics.ts
+@@ -248,6 +248,57 @@
+ const SMILE_LINING_RELAX = 8;
+ 
+ 
++/** Nasal framework (semantic): `core` 1 on the dorsum, tip and columella (|x| under 9-11 mm, from the subnasale up),
++ * `ala` 1 on the alar wings around them (|x| 9-22 mm, 30-48 mm below the eye line). Cartilage and bone: neither is
++ * moved by the mouth or cheek muscles. */
++export function nasalFramework(x: number, y: number, z: number): { core: number; ala: number } {
++  const ax = Math.abs(x), front = smoothRange(-.005, .005, z), below = smoothRange(-.0505, -.0465, y);
++  const core = (1 - smoothRange(.009, .011, ax)) * below * (1 - smoothRange(.004, .010, y)) * front;
++  const ala = smoothRange(.009, .011, ax) * (1 - smoothRange(.020, .024, ax)) * below * (1 - smoothRange(-.032, -.028, y)) * front;
++  return { core, ala };
++}
++
++/** Mouth and cheek AUs leave the nose as it is: their motion (authored and followed) on the dorsum, tip and columella
++ * goes, and the alar wings keep 40 % (AU10, AU12, which flare them a little) or 15 % (the others). Not AU9. */
++function holdNose(d: Float64Array, au: number, input: RefineInput): void {
++  const { region } = input, keepAla = au === 10 || au === 12 ? .4 : .15;
++  for (let i = 0; i < region.count; i++) {
++    const { core, ala } = nasalFramework(region.getX(i), region.getY(i), region.getZ(i));
++    const keep = (1 - core) * (1 - ala * (1 - keepAla));
++    if (keep < 1) for (let k = 0; k < 3; k++) d[i * 3 + k]! *= keep;
++  }
++}
++
++/** Per-frame posed-space fairing of a zone (Taubin, `rounds` shrink-free pairs): each zone vertex's displacement moves
++ * its posed position toward its neighbours' average, by `weight` times how far it has moved (0 below 0.3 mm, full from
++ * 1.5 mm), so the rest shape never changes and only a moving surface is smoothed. In place on `field`. */
++export function fairMoving(graph: WeldGraph, base: Float64Array, field: Float64Array, ids: Uint32Array, weight: Float32Array, rounds: number): void {
++  const w = new Float64Array(ids.length);
++  let any = false;
++  for (let k = 0; k < ids.length; k++) {
++    const c = ids[k]!, m = Math.hypot(field[c * 3]!, field[c * 3 + 1]!, field[c * 3 + 2]!);
++    w[k] = weight[k]! * smoothRange(.0003, .0015, m); if (w[k]) any = true;
++  }
++  if (!any) return;
++  const step = new Float64Array(ids.length * 3);
++  for (let it = 0; it < rounds * 2; it++) {
++    const f = it % 2 ? -.53 : .5;
++    for (let k = 0; k < ids.length; k++) {
++      const c = ids[k]!;
++      if (!w[k]) { step[k * 3] = step[k * 3 + 1] = step[k * 3 + 2] = 0; continue; }
++      let x = 0, y = 0, z = 0, m = 0;
++      for (let e = graph.offsets[c]!; e < graph.offsets[c + 1]!; e++) {
++        const n = graph.neighbors[e]!;
++        x += base[n * 3]! + field[n * 3]!; y += base[n * 3 + 1]! + field[n * 3 + 1]!; z += base[n * 3 + 2]! + field[n * 3 + 2]!; m++;
++      }
++      if (!m) { step[k * 3] = step[k * 3 + 1] = step[k * 3 + 2] = 0; continue; }
++      const g = f * w[k]!;
++      step[k * 3] = g * (x / m - base[c * 3]! - field[c * 3]!); step[k * 3 + 1] = g * (y / m - base[c * 3 + 1]! - field[c * 3 + 1]!); step[k * 3 + 2] = g * (z / m - base[c * 3 + 2]! - field[c * 3 + 2]!);
++    }
++    for (let k = 0; k < ids.length; k++) { const c = ids[k]!; field[c * 3]! += step[k * 3]!; field[c * 3 + 1]! += step[k * 3 + 1]!; field[c * 3 + 2]! += step[k * 3 + 2]!; }
++  }
++}
++
+ /** AU4 corrugator: the medial brows (|x| 16 mm, 18 mm up) also drawn together toward the midline, 1.6 mm at full
+  * weight (Gaussian, 10 mm; from 8 mm above the eye centres, clear of the lids), so the glabella bunches between them
+  * instead of the brows only dropping. */
+@@ -643,6 +694,7 @@
+       }
+     }
+     if (au === 12) smileShape(d, name, input, smoothN);
++    if (au !== null && (MOUTH_FOLLOW.has(au) || au === 6)) holdNose(d, au, input);
+     if (au === 4) browKnit(d, name, input);
+     work.set(name, d);
+   }
+--- a/apps/desktop/src/renderer/facs/authoring/authoring.css
++++ b/apps/desktop/src/renderer/facs/authoring/authoring.css
+@@ -488,6 +488,34 @@
+   letter-spacing: 0.08em;
+   color: var(--sm);
+   margin: 0 0 6px;
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  gap: 8px;
++}
++.fa-workspace .st-br-toggle {
++  font: 500 10.5px var(--font-mono);
++  color: var(--sm);
++  background: none;
++  border: 0;
++  padding: 0;
++  cursor: pointer;
++}
++.fa-workspace .st-br-toggle:hover {
++  color: var(--sf);
++}
++/* Collapsed readout: one line, no taller than 32 px. */
++.fa-workspace .st-br.st-br-pill {
++  width: auto;
++  height: 28px;
++  padding: 0 12px;
++  flex-direction: row;
++  align-items: center;
++  gap: 8px;
++  border-radius: 14px;
++  font: 500 10.5px var(--font-mono);
++  color: var(--sf);
++  cursor: pointer;
+ }
+ .fa-workspace .bmore {
+   font: 500 10.5px var(--font-mono);
+--- a/apps/desktop/src/renderer/facs/facial-deformation.ts
++++ b/apps/desktop/src/renderer/facs/facial-deformation.ts
+@@ -4,7 +4,7 @@
+ import { smoothRange } from './facial-response';
+ import { cavityShader } from './oral-cavity-shader';
+ import { neutralLipCorrection } from './lip-surface';
+-import { AU_PEAK_IPD, HEAD_IPD, auOf, deltaMush, liftDents, smoothWeight, followsMouth, globeRadius, inversionGuard, inversionsAround, lidSphere, mirrorTwins, nasolabial, preventInversion, refineAuTargets, softLimit, softPins, weldField, weldGraph, weldedPositions } from './au-dynamics';
++import { AU_PEAK_IPD, HEAD_IPD, auOf, deltaMush, liftDents, smoothWeight, followsMouth, globeRadius, inversionGuard, inversionsAround, lidSphere, mirrorTwins, fairMoving, nasalFramework, nasolabial, preventInversion, refineAuTargets, softLimit, softPins, weldField, weldGraph, weldedPositions } from './au-dynamics';
+ import type { Contour, InversionGuard, LidSphere, RefineReport, WeldGraph } from './au-dynamics';
+ 
+ type Attribute = BufferAttribute | InterleavedBufferAttribute;
+@@ -251,6 +251,20 @@
+   return 1 - (1 - .85 * depth) * (1 - smoothRange(-.125, -.108, y));
+ }
+ 
++/** Lateral chin border zone (semantic, welded): |x| 14-40 mm, 90-135 mm below the eye line, front. */
++function chinBorderZone(semantic: Float64Array, count: number): { ids: Uint32Array; weight: Float32Array } {
++  const ids: number[] = [], weight: number[] = [];
++  for (let c = 0; c < count; c++) {
++    const ax = Math.abs(semantic[c * 3]!), y = semantic[c * 3 + 1]!, z = semantic[c * 3 + 2]!;
++    const w = smoothRange(.012, .016, ax) * (1 - smoothRange(.038, .044, ax)) * smoothRange(-.138, -.130, y) * (1 - smoothRange(-.094, -.088, y)) * smoothRange(-.035, -.025, z);
++    if (w > .01) { ids.push(c); weight.push(w); }
++  }
++  return { ids: Uint32Array.from(ids), weight: Float32Array.from(weight) };
++}
++const CHIN_BORDER_FAIRING = 4;
++const SPHINCTER = /^AU(?:18|22|23)_[BLR]$/, RADIAL = /^AU(?:12|13|20)_[BLR]$/, ANTAGONIST_DAMPING = .5;
++const NOSE_CORE_BUDGET = .0012, ALA_BUDGET = .0018;
++
+ /** Share of the lid-sphere projection that pulls lid skin raised off its rest sphere back onto it (sunken skin is always
+  * pushed out in full). */
+ const LID_PULL_IN = .35;
+@@ -276,7 +290,7 @@
+     // Nostril rims: the shell around the vestibule ellipsoid (see nostrilInterior), 1-2.4 of its radii.
+     const q = Math.hypot((ax * 1000 - 6.8) / 7.2, (y * 1000 + 42.2) / 6.3, (z * 1000 - 25.8) / 9.3);
+     const rim = .6 * (1 - smoothRange(1.6, 2.4, q)) * smoothRange(-.0495, -.0465, y); // above the subnasale (not the lip)
+-    const corner = smoothRange(.014, .022, ax) * (1 - smoothRange(.038, .048, ax)) * smoothRange(-.138, -.128, y) * (1 - smoothRange(-.104, -.094, y)) * smoothRange(-.05, -.03, z);
++    const corner = smoothRange(.014, .022, ax) * (1 - smoothRange(.038, .048, ax)) * smoothRange(-.138, -.128, y) * (1 - smoothRange(-.092, -.084, y)) * smoothRange(-.05, -.03, z);
+     weight[c] = Math.max(weight[c]!, chin, rim); round[c] = Math.max(round[c]!, corner);
+     pos[c * 3] = p.getX(i) + lip[i * 3]!; pos[c * 3 + 1] = p.getY(i) + lip[i * 3 + 1]!; pos[c * 3 + 2] = p.getZ(i) + lip[i * 3 + 2]! + chinZ[i]!;
+   }
+@@ -288,8 +302,30 @@
+     if (weight[a]! > 0 || weight[b]! > 0 || round[a]! > 0 || round[b]! > 0) { neighbors[a]!.add(b); neighbors[b]!.add(a); }
+   }
+   // Open boundaries stay put (smoothing would pull them in).
+-  for (const [key, uses] of edgeUse) if (uses === 1) for (const c of [Math.floor(key / count), key % count]) { weight[c] = 0; round[c] = 0; }
+-  const start = Float64Array.from(pos), step = new Float64Array(count * 3);
++  const boundary = new Uint8Array(count);
++  for (const [key, uses] of edgeUse) if (uses === 1) for (const c of [Math.floor(key / count), key % count]) { weight[c] = 0; round[c] = 0; boundary[c] = 1; }
++  const start = Float64Array.from(pos);
++  // Carve the lateral chin corner in along its normal before fairing: up to CHIN_CARVE at |x| 29 mm, 99 mm below the eye
++  // line (Gaussian 8 x 7 mm, on the diagonal ridge the sharpest neutral folds trace from (35, -95) to (20, -105) mm), so
++  // the chin tapers into the jaw instead of squaring off.
++  const normal = new Float64Array(count * 3);
++  for (let k = 0; k < index.count; k += 3) {
++    const a = canon[index.getX(k)]!, b = canon[index.getX(k + 1)]!, c = canon[index.getX(k + 2)]!;
++    const ux = pos[b * 3]! - pos[a * 3]!, uy = pos[b * 3 + 1]! - pos[a * 3 + 1]!, uz = pos[b * 3 + 2]! - pos[a * 3 + 2]!;
++    const vx = pos[c * 3]! - pos[a * 3]!, vy = pos[c * 3 + 1]! - pos[a * 3 + 1]!, vz = pos[c * 3 + 2]! - pos[a * 3 + 2]!;
++    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
++    for (const v of [a, b, c]) { normal[v * 3]! += nx; normal[v * 3 + 1]! += ny; normal[v * 3 + 2]! += nz; }
++  }
++  for (let i = 0; i < count; i++) {
++    const c = canon[i]!;
++    if (i !== c || boundary[c]) continue;
++    const ax = Math.abs(region.getX(i)), y = region.getY(i), z = region.getZ(i);
++    const carve = CHIN_CARVE * Math.exp(-(((ax - .029) / .008) ** 2 + ((y + .099) / .007) ** 2) / 2) * smoothRange(-.03, -.015, z);
++    if (carve < 1e-6) continue;
++    const nl = Math.hypot(normal[c * 3]!, normal[c * 3 + 1]!, normal[c * 3 + 2]!) || 1;
++    for (let k = 0; k < 3; k++) pos[c * 3 + k]! -= carve * normal[c * 3 + k]! / nl;
++  }
++  const step = new Float64Array(count * 3);
+   for (let it = 0; it < iterations * 2; it++) {
+     const f = it % 2 ? -.53 : .5;
+     for (let c = 0; c < count; c++) {
+@@ -304,7 +340,7 @@
+   for (let i = 0; i < count; i++) { const c = canon[i]!; for (let k = 0; k < 3; k++) out[i * 3 + k] = pos[c * 3 + k]! - start[c * 3 + k]!; }
+   return out;
+ }
+-const FACE_FAIRING = 30;
++const FACE_FAIRING = 30, CHIN_CARVE = .0045;
+ 
+ /** Fit a smooth quadratic patch to exterior lower-face samples at load time.
+  * XY, lip boundaries, UVs and authored morphs are preserved. A spatial fit (not
+@@ -395,10 +431,14 @@
+   neutralCorrection: Float32Array;
+   lipCorrection: Float32Array;
+   dentalCorrectionY: Float32Array;
++  /** Per-vertex soft budget (m) for the summed AU motion: the nasal framework (Infinity elsewhere). */
++  budget: Float32Array;
+   restNormals: Attribute;
+   /** Head only: welded graph (no edges across the lip parting), soft pins of the delta mush, inversion guard, lid
+    * sphere, and the AU number each capped target belongs to (per-frame soft limit). */
+   dynamics?: { graph: WeldGraph; pin: Float32Array; guard: InversionGuard; contour: Contour; lids: LidSphere | null; original: readonly (readonly [string, Attribute])[];
++    /** Lateral chin border (welded ids, weights) the per-frame fairing keeps round while the lower face moves. */
++    chinBorder: { ids: Uint32Array; weight: Float32Array };
+     caps: ReadonlyMap<string, number>;
+     /** Baked jaw correctives at AU26 and AU27 = 1 (welded field). */
+     jawFix?: { at26: Float64Array; at27: Float64Array; smile26: Float64Array; smile27: Float64Array };
+@@ -765,12 +805,20 @@
+         const contour: Contour = { ids: Uint32Array.from(zone), weight: Float32Array.from(zone, (c) => zoneOf[c]!), normal: Float32Array.from(zone.flatMap((c) => [contourNormal[c * 3]!, contourNormal[c * 3 + 1]!, contourNormal[c * 3 + 2]!])) };
+         dynamics = { graph, pin, guard, contour, lids: centres.length ? lidSphere(rest, region, centres, eyeRadius) : null, original, caps,
+           closures: targets.map(([name]) => name).filter((name) => /^(EyeClose|AU4[356])_[BLR]$/.test(name)), sheet, hidden,
+-          leftSide: Uint8Array.from({ length: graph.count }, (_, c) => semantic[c * 3]! >= 0 ? 1 : 0), chin: { slot, follow: chinFollow } };
++          leftSide: Uint8Array.from({ length: graph.count }, (_, c) => semantic[c * 3]! >= 0 ? 1 : 0), chin: { slot, follow: chinFollow },
++          chinBorder: chinBorderZone(semantic, graph.count) };
+       }
+       const core = Float32Array.from({ length: rest.count }, (_, i) => mirrorRegion
+         ? mandibleCoreWeight(mirrorRegion[i * 3]!, mirrorRegion[i * 3 + 1]!, mirrorRegion[i * 3 + 2]!)
+         : mandibleCoreWeight(region.getX(i), region.getY(i), region.getZ(i)));
+-      this.surfaces.push({ mesh, source, geometry, scratch, rest, region, targets, jawMask, muscleMasks, upperLip, lowerLip, lipBand, oralInterior, recess, core, mirrorRest, mirrorRegion, neutralCorrection, lipCorrection, dentalCorrectionY, restNormals: semanticNormals ?? neutralSurfaceNormals(source), neckMask, neckIds, neighbors,
++      // Nasal framework budget: however many mouth and cheek AUs stack, the tip and columella move at most 1.2 mm and
++      // the alar wings 1.8 mm (soft).
++      const budget = Float32Array.from({ length: rest.count }, (_, i) => {
++        if (mesh.name !== 'Head') return Infinity;
++        const { core, ala } = nasalFramework(region.getX(i), region.getY(i), region.getZ(i));
++        return core > .5 ? NOSE_CORE_BUDGET : ala > .5 ? ALA_BUDGET : Infinity;
++      });
++      this.surfaces.push({ mesh, source, geometry, scratch, rest, region, targets, jawMask, muscleMasks, upperLip, lowerLip, lipBand, oralInterior, recess, core, mirrorRest, mirrorRegion, neutralCorrection, lipCorrection, dentalCorrectionY, budget, restNormals: semanticNormals ?? neutralSurfaceNormals(source), neckMask, neckIds, neighbors,
+         smoothingBuffer: new Float32Array(rest.count * 3), frustumCulled: mesh.frustumCulled, dynamics });
+       mesh.geometry = geometry;
+       mesh.frustumCulled = false;
+@@ -837,12 +885,18 @@
+       const position = geometry.getAttribute('position'), posed = scratch.getAttribute('position');
+       const parting = targets.find(([name]) => name === 'AU25_B')?.[1];
+       const caps = surface.dynamics?.caps, capped: number[] = [];
++      // Antagonists: the lip sphincter (AU18, AU22, AU23) and the radial corner pull (AU12, AU13, AU20) work against each
++      // other; with both groups on, each is damped by half the weaker group's strength (both full: they average rather
++      // than add, so the upper lip keeps its roll instead of stretching flat over the teeth).
++      const strength = (pattern: RegExp) => Object.entries(weights).reduce((m, [name, w]) => pattern.test(name) ? Math.max(m, Math.abs(w)) : m, 0);
++      const sphincter = strength(SPHINCTER), radial = strength(RADIAL), damp = 1 - ANTAGONIST_DAMPING * Math.min(sphincter, radial);
+       const active = targets.filter(([name]) => (weights[name] ?? 0) !== 0)
+         .map(([name, attr]) => {
+           const au = caps?.get(name);
+           let cap = -1;
+           if (au !== undefined) { cap = capped.indexOf(au); if (cap < 0) cap = capped.push(au) - 1; }
+-          return { attr: flat(attr), weight: weights[name]!, jaw: jawTarget(name), part: /^AU25_[BLR]$/.test(name), smile: /^AU(?:12|15|20)_[BLR]$/.test(name), cap };
++          const weight = weights[name]! * (SPHINCTER.test(name) || RADIAL.test(name) ? damp : 1);
++          return { attr: flat(attr), weight, jaw: jawTarget(name), part: /^AU25_[BLR]$/.test(name), smile: /^AU(?:12|15|20)_[BLR]$/.test(name), cap };
+         });
+       // Anatomical limit after all secondary coupling: each capped AU's summed motion is soft-saturated per vertex.
+       const limits = capped.map((au) => AU_PEAK_IPD[au]! * HEAD_IPD), bucket = new Float64Array(capped.length * 3);
+@@ -875,6 +929,11 @@
+           const s = softLimit(m, limits[k]!) / m - 1;
+           x += bx * s; y += by * s; z += bz * s;
+         }
++        const budget = surface.budget[i]!;
++        if (budget < Infinity) {
++          const ex = x - rx, ey = y - ry, ez = z - rz, m = Math.sqrt(ex * ex + ey * ey + ez * ez);
++          if (m > 1e-9) { const s = softLimit(m, budget) / m; x = rx + ex * s; y = ry + ey * s; z = rz + ez * s; }
++        }
+         if (mesh.name === 'Head' || mesh.name === 'GEO-Teeth') {
+           // AU25 parts soft tissue only. The imported target also translated
+           // the chin and flared the upper rim; remove that contribution first.
+@@ -1037,6 +1096,9 @@
+       const r = Math.hypot(px, py, pz), s = (lids.radius[k]! / Math.max(r, 1e-9) - 1) * (r < lids.radius[k]! ? 1 : LID_PULL_IN) * lids.weight[k]!;
+       field[c * 3]! += px * s; field[c * 3 + 1]! += py * s; field[c * 3 + 2]! += pz * s;
+     }
++    // Lateral chin border: stacked mouth AUs must not fold the chin corners into a ridge; the moving surface there is
++    // faired in posed space (nothing changes at rest).
++    fairMoving(graph, dynamics.guard.base, field, dynamics.chinBorder.ids, dynamics.chinBorder.weight, CHIN_BORDER_FAIRING);
+     // Baked jaw correctives, linear in the jaw angle (0 -> AU26 -> AU27); the smile part scaled per side by AU12.
+     const fix = dynamics.jawFix, a26 = CF01_ANATOMY.jaw26Radians, a27 = CF01_ANATOMY.jaw27Radians;
+     if (fix && jawAngle > 0) {
+--- a/apps/desktop/src/renderer/facs/facs-runtime-controller.test.ts
++++ b/apps/desktop/src/renderer/facs/facs-runtime-controller.test.ts
+@@ -148,6 +148,25 @@
+     expect(Math.hypot(...move({ AU18: 1 }, ala))).toBeLessThan(.6);
+   });
+ 
++  it('keeps the nose and upper lip whole under the 11-AU stress pose (cartilage, antagonists, regional budget)', () => {
++    type Surface = { mesh: Mesh; region: import('three').BufferAttribute; scratch: import('three').BufferGeometry };
++    const s = (runtime as unknown as { surfaceSolver: { surfaces: Surface[] } }).surfaceSolver.surfaces.find((x) => x.mesh.name === 'Head')!;
++    const region = s.region, rest = Float32Array.from(s.scratch.getAttribute('position').array as Float32Array);
++    const near = (px: number, py: number, zMin: number) => {
++      let best = 0, d = Infinity;
++      for (let i = 0; i < region.count; i++) { if (region.getZ(i) < zMin) continue; const v = Math.hypot(region.getX(i) - px, region.getY(i) - py) - .02 * region.getZ(i); if (v < d) { d = v; best = i; } }
++      return best;
++    };
++    const tip = near(0, -.036, .03), columella = near(0, -.044, .03), ala = near(.016, -.040, .015), upperLip = near(0, -.058, .02);
++    for (const [id, v] of Object.entries({ AU1: .5, AU2: 1, AU4: 1, AU6: 1, AU12: 1, AU13: 1, AU18: 1, AU20: 1, AU21: 1, AU22: 1, AU23: 1 })) runtime.setAU(id, v);
++    const p = s.scratch.getAttribute('position').array as Float32Array;
++    const moved = (i: number) => Math.hypot(p[i * 3]! - rest[i * 3]!, p[i * 3 + 1]! - rest[i * 3 + 1]!, p[i * 3 + 2]! - rest[i * 3 + 2]!) * 1000;
++    expect(moved(tip)).toBeLessThan(1.2); expect(moved(columella)).toBeLessThan(1.2); // r77: 3.6 and 7.0 mm
++    expect(moved(ala)).toBeLessThan(1.8); // r77: 7.7 mm
++    expect(moved(upperLip)).toBeLessThan(4); // r77: 5.7 mm, a shelf over the gums
++    expect(runtime.getDeformationDiagnostics().invertedTriangles).toBeLessThanOrEqual(4); // r77: 58
++  });
++
+   it('keeps visible skin from folding into short edges in the cheek raiser, the smile and the brow lowerer', () => {
+     // The lid sphere pulls raised lid skin back only partly (a full pull folded the canthal skin under AU6), and the
+     // smile's corner pull relaxes the hidden corner lining; edges under 0.45 of their rest length stay off the skin.

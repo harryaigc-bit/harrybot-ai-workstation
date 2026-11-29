@@ -1,0 +1,66 @@
+{
+  "description": "Canonical FACS AU (CF01 physical contract: AU<n>_L/_R/_B, EyeClose_L/R) -> Epic MetaHuman facial control curves (CTRL_expressions_*) at 100% intensity. Side codes: 'LR' = <name>L/<name>R; 'UD' = <name>UL/UR + <name>DL/DR. split=true: MetaHuman has no per-side control for the action, so _B is posed and _L/_R are the _B displacement divided across the face midline with a smooth 1 cm blend.",
+  "midlineBlendCm": 1.0,
+  "aus": {
+    "AU1": { "controls": [{ "c": "browRaiseIn", "s": "LR", "v": 1.0 }] },
+    "AU2": { "controls": [{ "c": "browRaiseOuter", "s": "LR", "v": 1.0 }] },
+    "AU4": {
+      "controls": [
+        { "c": "browDown", "s": "LR", "v": 1.0 },
+        { "c": "browLateral", "s": "LR", "v": 0.6 }
+      ]
+    },
+    "AU5": { "controls": [{ "c": "eyeUpperLidUp", "s": "LR", "v": 1.0 }] },
+    "AU6": { "controls": [{ "c": "eyeCheekRaise", "s": "LR", "v": 1.0 }] },
+    "AU7": { "controls": [{ "c": "eyeSquintInner", "s": "LR", "v": 1.0 }] },
+    "AU9": { "controls": [{ "c": "noseWrinkle", "s": "LR", "v": 1.0 }] },
+    "AU10": { "controls": [{ "c": "mouthUpperLipRaise", "s": "LR", "v": 1.0 }] },
+    "AU11": { "controls": [{ "c": "noseNasolabialDeepen", "s": "LR", "v": 1.0 }] },
+    "AU12": { "controls": [{ "c": "mouthCornerPull", "s": "LR", "v": 1.0 }] },
+    "AU13": { "controls": [{ "c": "mouthSharpCornerPull", "s": "LR", "v": 1.0 }] },
+    "AU14": { "controls": [{ "c": "mouthDimple", "s": "LR", "v": 1.0 }] },
+    "AU15": { "controls": [{ "c": "mouthCornerDepress", "s": "LR", "v": 1.0 }] },
+    "AU16": { "controls": [{ "c": "mouthLowerLipDepress", "s": "LR", "v": 1.0 }] },
+    "AU17": {
+      "controls": [
+        { "c": "jawChinRaiseD", "s": "LR", "v": 1.0 },
+        { "c": "jawChinRaiseU", "s": "LR", "v": 0.6 }
+      ]
+    },
+    "AU18": { "controls": [{ "c": "mouthLipsPurse", "s": "UD", "v": 1.0 }] },
+    "AU20": { "controls": [{ "c": "mouthStretch", "s": "LR", "v": 1.0 }] },
+    "AU21": { "controls": [{ "c": "neckStretch", "s": "LR", "v": 1.0 }] },
+    "AU22": { "controls": [{ "c": "mouthFunnel", "s": "UD", "v": 1.0 }] },
+    "AU23": { "controls": [{ "c": "mouthLipsTighten", "s": "UD", "v": 1.0 }] },
+    "AU24": { "controls": [{ "c": "mouthLipsPress", "s": "LR", "v": 1.0 }] },
+    "AU25": {
+      "split": true,
+      "controls": [
+        { "c": "jawOpen", "s": "", "v": 0.08 },
+        { "c": "mouthUpperLipRaise", "s": "LR", "v": 0.3 },
+        { "c": "mouthLowerLipDepress", "s": "LR", "v": 0.5 }
+      ]
+    },
+    "AU26": { "split": true, "controls": [{ "c": "jawOpen", "s": "", "v": 0.6 }] },
+    "AU27": {
+      "split": true,
+      "controls": [
+        { "c": "jawOpen", "s": "", "v": 1.0 },
+        { "c": "mouthStretch", "s": "LR", "v": 0.4 }
+      ]
+    },
+    "AU28": {
+      "controls": [
+        { "c": "mouthUpperLipRollIn", "s": "LR", "v": 1.0 },
+        { "c": "mouthLowerLipRollIn", "s": "LR", "v": 1.0 }
+      ]
+    },
+    "AU31": { "controls": [{ "c": "jawClench", "s": "LR", "v": 1.0 }] },
+    "AU38": { "controls": [{ "c": "noseNostrilDilate", "s": "LR", "v": 1.0 }] },
+    "AU39": { "controls": [{ "c": "noseNostrilCompress", "s": "LR", "v": 1.0 }] }
+  },
+  "eyeClose": {
+    "EyeClose_L": [{ "c": "eyeBlink", "s": "L", "v": 1.0 }],
+    "EyeClose_R": [{ "c": "eyeBlink", "s": "R", "v": 1.0 }]
+  }
+}

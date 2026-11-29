@@ -1,0 +1,27 @@
+{
+  "authorizedBy": "user",
+  "authorizationStatement": "I authorize the controlled deletion of T1 + T2 only: the 411 files listed in the audited deletion manifest. Complete all hash, dependency and safety checks before deletion. Abort if any check fails. Preserve all other files and the final production head. After deletion, verify FACS integrity and report the exact results. Do not touch T3, T4, main or real user data.",
+  "authorizedAt": "2026-10-28T09:45:00+08:00",
+  "scope": ["T1", "T2"],
+  "excluded": [
+    "T3",
+    "T4",
+    "every BLOCKED file",
+    "every MUST_RETAIN file",
+    "main",
+    "real user data"
+  ],
+  "fileCount": 411,
+  "tranches": {
+    "T1": 175,
+    "T2": 236
+  },
+  "bytes": 438824720,
+  "manifestSha256": "d5af1c03b2712bcf6251b0e89b32f3c87968aab41a7f434238722d4080f1b952",
+  "filesListSha256": "b959aa80fb0c1bdd58de23a34796ca3567044ae98aa6f4c953e318dfb1666421",
+  "keepManifestSha256": "1ddad31efac3ffd829b4f19b9c3007a403279f7204f05d4cf8ecc014e99a7c23",
+  "keepManifestWaiver": {
+    "scope": "listed-files-only",
+    "note": "KEEP_MANIFEST.txt itself is not edited. Its HOLD protection is lifted only for the individually listed files, after this authorization."
+  }
+}

@@ -1,0 +1,1694 @@
+{
+  "atlas": [
+    {
+      "id": "ENTRY-NEWMAP",
+      "label": "新建地图",
+      "status": "SUPPORTED",
+      "where": "地图库 · 顶部",
+      "capability": "hairuiboAPI.worldMapV2.catalogCreate + engine createWorld",
+      "note": "空白 / 生成 / 导入三种新建"
+    },
+    {
+      "id": "ENTRY-TAB-PROJECT",
+      "label": "作品内地图",
+      "status": "SUPPORTED",
+      "where": "地图库 · 页签",
+      "capability": "hairuiboAPI.worldMapV2.catalogList",
+      "note": ""
+    },
+    {
+      "id": "ENTRY-TAB-LIBRARY",
+      "label": "全局地图库",
+      "status": "SUPPORTED",
+      "where": "地图库 · 页签",
+      "capability": "hairuiboAPI.worldMapV2.templateList",
+      "note": ""
+    },
+    {
+      "id": "ENTRY-SEARCH",
+      "label": "搜索地图",
+      "status": "SUPPORTED",
+      "where": "地图库 · 顶部",
+      "capability": "按名称过滤已读取的目录",
+      "note": "客户端过滤"
+    },
+    {
+      "id": "ENTRY-OPEN-CARD",
+      "label": "打开地图（卡片）",
+      "status": "SUPPORTED",
+      "where": "地图库 · 卡片",
+      "capability": "openSavedWorld → hairuiboAPI.worldMapV2.request LIST/LOAD + 分页会话",
+      "note": ""
+    },
+    {
+      "id": "ENTRY-CARD-MENU",
+      "label": "地图更多操作",
+      "status": "SUPPORTED",
+      "where": "地图库 · 卡片 ⋯",
+      "capability": "打开 / 存为全局模板（hairuiboAPI.worldMapV2.portability TEMPLATE_ADD）",
+      "note": ""
+    },
+    {
+      "id": "ENTRY-LIB-ADD",
+      "label": "添加到作品（创建独立副本）",
+      "status": "SUPPORTED",
+      "where": "地图库 · 模板卡片",
+      "capability": "hairuiboAPI.worldMapV2.templateInstantiate",
+      "note": "创建独立副本"
+    },
+    {
+      "id": "ENTRY-LIB-SAVE",
+      "label": "存为全局模板",
+      "status": "SUPPORTED",
+      "where": "更多 / 卡片菜单 → 对话框",
+      "capability": "hairuiboAPI.worldMapV2.portability TEMPLATE_ADD",
+      "note": "需已保存"
+    },
+    {
+      "id": "ENTRY-BACK",
+      "label": "返回地图列表",
+      "status": "SUPPORTED",
+      "where": "编辑器顶栏 “地图库”",
+      "capability": "离开保护 → 关闭会话 → 地图库视图",
+      "note": ""
+    },
+    {
+      "id": "ENTRY-EXIT",
+      "label": "返回来源页面",
+      "status": "SUPERSEDED",
+      "where": "—",
+      "capability": "—",
+      "note": "地图直接嵌在作品集 / 数据库的 U3 里，没有需要退出的独立页面"
+    },
+    {
+      "id": "ENTRY-SWITCH-MAP",
+      "label": "切换地图",
+      "status": "SUPPORTED",
+      "where": "右侧“层级”页签",
+      "capability": "离开保护 → 关闭当前会话 → openSavedWorld",
+      "note": ""
+    },
+    {
+      "id": "VIEW-2D",
+      "label": "二维",
+      "status": "SUPPORTED",
+      "where": "顶栏",
+      "capability": "Terrain2DView（同一文档的派生视图）",
+      "note": ""
+    },
+    {
+      "id": "VIEW-3D",
+      "label": "三维",
+      "status": "SUPPORTED",
+      "where": "顶栏",
+      "capability": "Terrain3DView（Three.js，同一文档）",
+      "note": ""
+    },
+    {
+      "id": "VIEW-CONTOUR",
+      "label": "等高线图",
+      "status": "SUPPORTED",
+      "where": "顶栏",
+      "capability": "Terrain2DView contour 模式",
+      "note": ""
+    },
+    {
+      "id": "VIEW-SHADED",
+      "label": "地形俯视图",
+      "status": "SUPPORTED",
+      "where": "顶栏",
+      "capability": "Terrain2DView hillshade 模式",
+      "note": ""
+    },
+    {
+      "id": "VIEW-INTERVAL",
+      "label": "等高距",
+      "status": "SUPPORTED",
+      "where": "舞台右上",
+      "capability": "UnifiedViewport.setContours",
+      "note": ""
+    },
+    {
+      "id": "VIEW-GRID",
+      "label": "网格与比例尺",
+      "status": "SUPPORTED",
+      "where": "舞台右上",
+      "capability": "OverlayPainter 网格与比例尺",
+      "note": ""
+    },
+    {
+      "id": "VIEW-VEREXAG",
+      "label": "高程夸张",
+      "status": "SUPPORTED",
+      "where": "舞台右上（3D）",
+      "capability": "Terrain3DView 场景纵向缩放（仅显示）",
+      "note": "拾取时按夸张反算，不改数据"
+    },
+    {
+      "id": "CAM-RESET",
+      "label": "重置相机",
+      "status": "SUPPORTED",
+      "where": "舞台左下",
+      "capability": "fitWorld + OrbitControls 复位",
+      "note": ""
+    },
+    {
+      "id": "CAM-FOCUS",
+      "label": "聚焦所选",
+      "status": "SUPPORTED",
+      "where": "舞台左下",
+      "capability": "focusSelection（对象 / 框选区域）",
+      "note": ""
+    },
+    {
+      "id": "CAM-ZOOM-IN",
+      "label": "放大",
+      "status": "SUPPORTED",
+      "where": "舞台左下",
+      "capability": "2D 视窗缩放 / 3D 相机推进",
+      "note": ""
+    },
+    {
+      "id": "CAM-ZOOM-OUT",
+      "label": "缩小",
+      "status": "SUPPORTED",
+      "where": "舞台左下",
+      "capability": "2D 视窗缩放 / 3D 相机拉远",
+      "note": ""
+    },
+    {
+      "id": "CAM-TILT",
+      "label": "相机俯角",
+      "status": "SUPPORTED",
+      "where": "舞台左下（3D）",
+      "capability": "Terrain3DView 相机俯角",
+      "note": ""
+    },
+    {
+      "id": "TOOL-DOCK",
+      "label": "右侧面板",
+      "status": "SUPPORTED",
+      "where": "顶栏",
+      "capability": "界面状态",
+      "note": ""
+    },
+    {
+      "id": "TOOL-SELECT",
+      "label": "选择",
+      "status": "SUPPORTED",
+      "where": "左侧工具栏",
+      "capability": "GestureHandler → ProjectionPick",
+      "note": ""
+    },
+    {
+      "id": "TOOL-PAN",
+      "label": "平移",
+      "status": "SUPPORTED",
+      "where": "左侧工具栏",
+      "capability": "2D 平移 / OrbitControls PAN",
+      "note": ""
+    },
+    {
+      "id": "TOOL-TERRAIN",
+      "label": "地形",
+      "status": "SUPPORTED",
+      "where": "左侧工具栏",
+      "capability": "打开地形笔刷面板",
+      "note": ""
+    },
+    {
+      "id": "TOOL-PREC",
+      "label": "数值编辑",
+      "status": "SUPPORTED",
+      "where": "左侧工具栏",
+      "capability": "打开数值编辑面板",
+      "note": ""
+    },
+    {
+      "id": "TOOL-WATER",
+      "label": "水系",
+      "status": "SUPPORTED",
+      "where": "左侧工具栏",
+      "capability": "打开水系面板",
+      "note": ""
+    },
+    {
+      "id": "TOOL-ROAD",
+      "label": "道路",
+      "status": "SUPPORTED",
+      "where": "左侧工具栏",
+      "capability": "打开道路面板",
+      "note": ""
+    },
+    {
+      "id": "TOOL-BUILD",
+      "label": "建筑",
+      "status": "SUPPORTED",
+      "where": "左侧工具栏",
+      "capability": "打开建筑面板",
+      "note": ""
+    },
+    {
+      "id": "TOOL-OBJECT",
+      "label": "对象",
+      "status": "SUPPORTED",
+      "where": "左侧工具栏",
+      "capability": "打开对象面板",
+      "note": ""
+    },
+    {
+      "id": "TOOL-EXPAND",
+      "label": "扩展世界",
+      "status": "SUPPORTED",
+      "where": "左侧工具栏",
+      "capability": "打开扩展面板",
+      "note": ""
+    },
+    {
+      "id": "TOOL-REGION",
+      "label": "框选区域",
+      "status": "SUPPORTED",
+      "where": "左侧工具栏",
+      "capability": "DirectSelectionController（导出 / 恢复范围）",
+      "note": ""
+    },
+    {
+      "id": "TOOL-CLOSE-PANEL",
+      "label": "收起工具面板",
+      "status": "SUPPORTED",
+      "where": "工具面板",
+      "capability": "关闭面板（有未应用草稿时拒绝）",
+      "note": ""
+    },
+    {
+      "id": "BRUSH-RAISE",
+      "label": "抬高",
+      "status": "SUPPORTED",
+      "where": "地形笔刷面板",
+      "capability": "brushWorld / UnifiedWorldSession.apply",
+      "note": ""
+    },
+    {
+      "id": "BRUSH-LOWER",
+      "label": "降低",
+      "status": "SUPPORTED",
+      "where": "地形笔刷面板",
+      "capability": "brushWorld / UnifiedWorldSession.apply",
+      "note": ""
+    },
+    {
+      "id": "BRUSH-FLATTEN",
+      "label": "压平",
+      "status": "SUPPORTED",
+      "where": "地形笔刷面板",
+      "capability": "brushWorld / UnifiedWorldSession.apply",
+      "note": ""
+    },
+    {
+      "id": "BRUSH-SMOOTH",
+      "label": "平滑",
+      "status": "SUPPORTED",
+      "where": "地形笔刷面板",
+      "capability": "brushWorld / UnifiedWorldSession.apply",
+      "note": ""
+    },
+    {
+      "id": "BRUSH-RADIUS",
+      "label": "笔刷半径",
+      "status": "SUPPORTED",
+      "where": "地形笔刷面板",
+      "capability": "brushWorld / UnifiedWorldSession.apply",
+      "note": ""
+    },
+    {
+      "id": "BRUSH-STRENGTH",
+      "label": "笔刷强度",
+      "status": "SUPPORTED",
+      "where": "地形笔刷面板",
+      "capability": "brushWorld / UnifiedWorldSession.apply",
+      "note": ""
+    },
+    {
+      "id": "BRUSH-TARGET",
+      "label": "目标高程",
+      "status": "SUPPORTED",
+      "where": "地形笔刷面板",
+      "capability": "brushWorld / UnifiedWorldSession.apply",
+      "note": ""
+    },
+    {
+      "id": "BRUSH-TARGET-PICK",
+      "label": "取光标处高程",
+      "status": "SUPPORTED",
+      "where": "地形笔刷面板",
+      "capability": "brushWorld / UnifiedWorldSession.apply",
+      "note": ""
+    },
+    {
+      "id": "BRUSH-STROKE",
+      "label": "笔刷拖拽（画布）",
+      "status": "SUPPORTED",
+      "where": "画布手势",
+      "capability": "brushWorld（一笔一条撤销记录）",
+      "note": ""
+    },
+    {
+      "id": "PREC-PICK",
+      "label": "选取高程点",
+      "status": "SUPPORTED",
+      "where": "数值编辑面板",
+      "capability": "previewControlPointConstraint / previewSlopeConstraint",
+      "note": "坐标对齐网格，应用后一次撤销记录"
+    },
+    {
+      "id": "PREC-POINT-ROW",
+      "label": "控制点（行）",
+      "status": "SUPPORTED",
+      "where": "数值编辑面板",
+      "capability": "previewControlPointConstraint / previewSlopeConstraint",
+      "note": "坐标对齐网格，应用后一次撤销记录"
+    },
+    {
+      "id": "PREC-HEIGHT",
+      "label": "高程值",
+      "status": "SUPPORTED",
+      "where": "数值编辑面板",
+      "capability": "previewControlPointConstraint / previewSlopeConstraint",
+      "note": "坐标对齐网格，应用后一次撤销记录"
+    },
+    {
+      "id": "PREC-RADIUS",
+      "label": "影响半径",
+      "status": "SUPPORTED",
+      "where": "数值编辑面板",
+      "capability": "previewControlPointConstraint / previewSlopeConstraint",
+      "note": "坐标对齐网格，应用后一次撤销记录"
+    },
+    {
+      "id": "PREC-REMOVE-POINT",
+      "label": "移除控制点",
+      "status": "SUPPORTED",
+      "where": "数值编辑面板",
+      "capability": "previewControlPointConstraint / previewSlopeConstraint",
+      "note": "坐标对齐网格，应用后一次撤销记录"
+    },
+    {
+      "id": "PREC-SLOPE-PICK",
+      "label": "设置坡度线",
+      "status": "SUPPORTED",
+      "where": "数值编辑面板",
+      "capability": "previewControlPointConstraint / previewSlopeConstraint",
+      "note": "坐标对齐网格，应用后一次撤销记录"
+    },
+    {
+      "id": "PREC-SLOPE",
+      "label": "坡度",
+      "status": "SUPPORTED",
+      "where": "数值编辑面板",
+      "capability": "previewControlPointConstraint / previewSlopeConstraint",
+      "note": "坐标对齐网格，应用后一次撤销记录"
+    },
+    {
+      "id": "PREC-APPLY",
+      "label": "应用",
+      "status": "SUPPORTED",
+      "where": "数值编辑面板",
+      "capability": "previewControlPointConstraint / previewSlopeConstraint",
+      "note": "坐标对齐网格，应用后一次撤销记录"
+    },
+    {
+      "id": "PREC-CANCEL",
+      "label": "取消",
+      "status": "SUPPORTED",
+      "where": "数值编辑面板",
+      "capability": "previewControlPointConstraint / previewSlopeConstraint",
+      "note": "坐标对齐网格，应用后一次撤销记录"
+    },
+    {
+      "id": "WATER-RIVER",
+      "label": "绘制河流",
+      "status": "SUPPORTED",
+      "where": "水系面板",
+      "capability": "DirectSceneController 创建 RIVER / LAKE（+ previewConstruction 开挖）",
+      "note": ""
+    },
+    {
+      "id": "WATER-LAKE",
+      "label": "创建湖泊",
+      "status": "SUPPORTED",
+      "where": "水系面板",
+      "capability": "DirectSceneController 创建 RIVER / LAKE（+ previewConstruction 开挖）",
+      "note": ""
+    },
+    {
+      "id": "WATER-MODE",
+      "label": "水系应用方式",
+      "status": "SUPPORTED",
+      "where": "水系面板",
+      "capability": "DirectSceneController 创建 RIVER / LAKE（+ previewConstruction 开挖）",
+      "note": ""
+    },
+    {
+      "id": "WATER-WIDTH",
+      "label": "河宽",
+      "status": "SUPPORTED",
+      "where": "水系面板",
+      "capability": "DirectSceneController 创建 RIVER / LAKE（+ previewConstruction 开挖）",
+      "note": ""
+    },
+    {
+      "id": "WATER-ELEV",
+      "label": "水面高程",
+      "status": "SUPPORTED",
+      "where": "水系面板",
+      "capability": "DirectSceneController 创建 RIVER / LAKE（+ previewConstruction 开挖）",
+      "note": ""
+    },
+    {
+      "id": "WATER-DEPTH",
+      "label": "开挖深度",
+      "status": "SUPPORTED",
+      "where": "水系面板",
+      "capability": "DirectSceneController 创建 RIVER / LAKE（+ previewConstruction 开挖）",
+      "note": ""
+    },
+    {
+      "id": "WATER-APPLY",
+      "label": "创建水系",
+      "status": "SUPPORTED",
+      "where": "水系面板",
+      "capability": "DirectSceneController 创建 RIVER / LAKE（+ previewConstruction 开挖）",
+      "note": ""
+    },
+    {
+      "id": "WATER-CANCEL",
+      "label": "取消",
+      "status": "SUPPORTED",
+      "where": "水系面板",
+      "capability": "DirectSceneController 创建 RIVER / LAKE（+ previewConstruction 开挖）",
+      "note": ""
+    },
+    {
+      "id": "ROAD-DRAW",
+      "label": "绘制道路",
+      "status": "SUPPORTED",
+      "where": "道路面板",
+      "capability": "DirectSceneController 创建 ROAD（+ 自动修整地形）",
+      "note": ""
+    },
+    {
+      "id": "ROAD-MODE",
+      "label": "道路铺设方式",
+      "status": "SUPPORTED",
+      "where": "道路面板",
+      "capability": "DirectSceneController 创建 ROAD（+ 自动修整地形）",
+      "note": ""
+    },
+    {
+      "id": "ROAD-WIDTH",
+      "label": "路宽",
+      "status": "SUPPORTED",
+      "where": "道路面板",
+      "capability": "DirectSceneController 创建 ROAD（+ 自动修整地形）",
+      "note": ""
+    },
+    {
+      "id": "ROAD-CURVE",
+      "label": "曲线平滑",
+      "status": "SUPPORTED",
+      "where": "道路面板",
+      "capability": "DirectSceneController 创建 ROAD（+ 自动修整地形）",
+      "note": ""
+    },
+    {
+      "id": "ROAD-LENGTH",
+      "label": "道路长度",
+      "status": "SUPPORTED",
+      "where": "道路面板",
+      "capability": "DirectSceneController 创建 ROAD（+ 自动修整地形）",
+      "note": ""
+    },
+    {
+      "id": "ROAD-APPLY",
+      "label": "创建道路",
+      "status": "SUPPORTED",
+      "where": "道路面板",
+      "capability": "DirectSceneController 创建 ROAD（+ 自动修整地形）",
+      "note": ""
+    },
+    {
+      "id": "ROAD-CANCEL",
+      "label": "取消",
+      "status": "SUPPORTED",
+      "where": "道路面板",
+      "capability": "DirectSceneController 创建 ROAD（+ 自动修整地形）",
+      "note": ""
+    },
+    {
+      "id": "BLD-FOOTPRINT",
+      "label": "绘制建筑轮廓",
+      "status": "SUPPORTED",
+      "where": "建筑面板",
+      "capability": "DirectSceneController 创建 BUILDING；previewBuildingFloorCount",
+      "note": ""
+    },
+    {
+      "id": "BLD-RECT",
+      "label": "矩形轮廓",
+      "status": "SUPPORTED",
+      "where": "建筑面板",
+      "capability": "DirectSceneController 创建 BUILDING；previewBuildingFloorCount",
+      "note": ""
+    },
+    {
+      "id": "BLD-HEIGHT",
+      "label": "建筑高度",
+      "status": "SUPPORTED",
+      "where": "建筑面板",
+      "capability": "DirectSceneController 创建 BUILDING；previewBuildingFloorCount",
+      "note": ""
+    },
+    {
+      "id": "BLD-FLOORS",
+      "label": "楼层数",
+      "status": "SUPPORTED",
+      "where": "建筑面板",
+      "capability": "DirectSceneController 创建 BUILDING；previewBuildingFloorCount",
+      "note": ""
+    },
+    {
+      "id": "BLD-ROT",
+      "label": "旋转",
+      "status": "SUPPORTED",
+      "where": "建筑面板",
+      "capability": "DirectSceneController 创建 BUILDING；previewBuildingFloorCount",
+      "note": ""
+    },
+    {
+      "id": "BLD-GENERATE",
+      "label": "生成建筑体量",
+      "status": "SUPPORTED",
+      "where": "建筑面板",
+      "capability": "DirectSceneController 创建 BUILDING；previewBuildingFloorCount",
+      "note": ""
+    },
+    {
+      "id": "BLD-IMPORT",
+      "label": "放置导入的建筑模型",
+      "status": "SUPPORTED",
+      "where": "建筑面板",
+      "capability": "parseModelImport + SceneEditor PUT_OBJECT(asset)",
+      "note": "GLB / glTF / OBJ，≤ 8 MB"
+    },
+    {
+      "id": "BLD-CANCEL",
+      "label": "取消",
+      "status": "SUPPORTED",
+      "where": "建筑面板",
+      "capability": "DirectSceneController 创建 BUILDING；previewBuildingFloorCount",
+      "note": ""
+    },
+    {
+      "id": "OBJ-TAB",
+      "label": "对象库",
+      "status": "SUPPORTED",
+      "where": "对象面板 / 对象库",
+      "capability": "SceneEditor PUT_OBJECT / BATCH（点 / 区域 / 路径排布）",
+      "note": ""
+    },
+    {
+      "id": "OBJ-ITEM",
+      "label": "资产项",
+      "status": "PARTIAL",
+      "where": "右侧“对象库”",
+      "capability": "SceneEditor PUT_OBJECT",
+      "note": "引擎提供：树 / 围栏 / 障碍物 / 家具（仅房间）/ 导入模型"
+    },
+    {
+      "id": "OBJ-SEARCH",
+      "label": "搜索资产",
+      "status": "SUPPORTED",
+      "where": "对象面板 / 对象库",
+      "capability": "SceneEditor PUT_OBJECT / BATCH（点 / 区域 / 路径排布）",
+      "note": ""
+    },
+    {
+      "id": "OBJ-MODE-PLACE",
+      "label": "直接放置",
+      "status": "SUPPORTED",
+      "where": "对象面板 / 对象库",
+      "capability": "SceneEditor PUT_OBJECT / BATCH（点 / 区域 / 路径排布）",
+      "note": ""
+    },
+    {
+      "id": "OBJ-MODE-AREA",
+      "label": "区域排布",
+      "status": "SUPPORTED",
+      "where": "对象面板 / 对象库",
+      "capability": "SceneEditor PUT_OBJECT / BATCH（点 / 区域 / 路径排布）",
+      "note": ""
+    },
+    {
+      "id": "OBJ-MODE-PATH",
+      "label": "沿路径排布",
+      "status": "SUPPORTED",
+      "where": "对象面板 / 对象库",
+      "capability": "SceneEditor PUT_OBJECT / BATCH（点 / 区域 / 路径排布）",
+      "note": ""
+    },
+    {
+      "id": "OBJ-DENSITY",
+      "label": "密度 / 间距",
+      "status": "SUPPORTED",
+      "where": "对象面板 / 对象库",
+      "capability": "SceneEditor PUT_OBJECT / BATCH（点 / 区域 / 路径排布）",
+      "note": ""
+    },
+    {
+      "id": "OBJ-ELEV-FOLLOW",
+      "label": "跟随地形",
+      "status": "SUPPORTED",
+      "where": "对象面板 / 对象库",
+      "capability": "SceneEditor PUT_OBJECT / BATCH（点 / 区域 / 路径排布）",
+      "note": ""
+    },
+    {
+      "id": "OBJ-ELEV-FIXED",
+      "label": "固定世界高度",
+      "status": "SUPPORTED",
+      "where": "对象面板 / 对象库",
+      "capability": "SceneEditor PUT_OBJECT / BATCH（点 / 区域 / 路径排布）",
+      "note": ""
+    },
+    {
+      "id": "OBJ-APPLY",
+      "label": "生成对象",
+      "status": "SUPPORTED",
+      "where": "对象面板 / 对象库",
+      "capability": "SceneEditor PUT_OBJECT / BATCH（点 / 区域 / 路径排布）",
+      "note": ""
+    },
+    {
+      "id": "OBJ-CANCEL",
+      "label": "取消",
+      "status": "SUPPORTED",
+      "where": "对象面板 / 对象库",
+      "capability": "SceneEditor PUT_OBJECT / BATCH（点 / 区域 / 路径排布）",
+      "note": ""
+    },
+    {
+      "id": "OBJ-PLACE-CLICK",
+      "label": "地图点击放置（画布）",
+      "status": "SUPPORTED",
+      "where": "画布手势",
+      "capability": "SceneEditor PUT_OBJECT",
+      "note": ""
+    },
+    {
+      "id": "EXP-DIR",
+      "label": "扩展方向",
+      "status": "SUPPORTED",
+      "where": "扩展面板",
+      "capability": "planTerrainExpansion（预览后一次可撤销操作）",
+      "note": ""
+    },
+    {
+      "id": "EXP-EXTENT",
+      "label": "扩展范围",
+      "status": "SUPPORTED",
+      "where": "扩展面板",
+      "capability": "planTerrainExpansion（预览后一次可撤销操作）",
+      "note": ""
+    },
+    {
+      "id": "EXP-STRAT-NATURAL",
+      "label": "自然延续",
+      "status": "SUPPORTED",
+      "where": "扩展面板",
+      "capability": "planTerrainExpansion（预览后一次可撤销操作）",
+      "note": ""
+    },
+    {
+      "id": "EXP-STRAT-FLAT",
+      "label": "平坦扩展",
+      "status": "SUPPORTED",
+      "where": "扩展面板",
+      "capability": "planTerrainExpansion（预览后一次可撤销操作）",
+      "note": ""
+    },
+    {
+      "id": "EXP-CONFIRM",
+      "label": "确认扩展",
+      "status": "SUPPORTED",
+      "where": "扩展面板",
+      "capability": "planTerrainExpansion（预览后一次可撤销操作）",
+      "note": ""
+    },
+    {
+      "id": "EXP-CANCEL",
+      "label": "取消",
+      "status": "SUPPORTED",
+      "where": "扩展面板",
+      "capability": "planTerrainExpansion（预览后一次可撤销操作）",
+      "note": ""
+    },
+    {
+      "id": "EXP-EDGE-PROMPT",
+      "label": "笔刷越界：扩展？",
+      "status": "SUPPORTED",
+      "where": "舞台浮层",
+      "capability": "提示后打开扩展面板；不自动扩展",
+      "note": ""
+    },
+    {
+      "id": "LAYER-TAB",
+      "label": "图层",
+      "status": "SUPPORTED",
+      "where": "右侧“图层”页签",
+      "capability": "SceneEditor PUT_LAYER / 当前图层",
+      "note": ""
+    },
+    {
+      "id": "LAYER-ROW",
+      "label": "图层（行）",
+      "status": "SUPPORTED",
+      "where": "右侧“图层”页签",
+      "capability": "SceneEditor PUT_LAYER / 当前图层",
+      "note": ""
+    },
+    {
+      "id": "LAYER-VIS",
+      "label": "显示 / 隐藏",
+      "status": "SUPPORTED",
+      "where": "右侧“图层”页签",
+      "capability": "SceneEditor PUT_LAYER / 当前图层",
+      "note": ""
+    },
+    {
+      "id": "LAYER-LOCK",
+      "label": "锁定 / 解锁",
+      "status": "SUPPORTED",
+      "where": "右侧“图层”页签",
+      "capability": "SceneEditor PUT_LAYER / 当前图层",
+      "note": ""
+    },
+    {
+      "id": "LAYER-EXPAND",
+      "label": "展开图层内容",
+      "status": "SUPPORTED",
+      "where": "右侧“图层”页签",
+      "capability": "SceneEditor PUT_LAYER / 当前图层",
+      "note": ""
+    },
+    {
+      "id": "LAYER-ITEM",
+      "label": "图层内对象",
+      "status": "SUPPORTED",
+      "where": "右侧“图层”页签",
+      "capability": "SceneEditor PUT_LAYER / 当前图层",
+      "note": ""
+    },
+    {
+      "id": "LAYER-SEARCH",
+      "label": "搜索对象",
+      "status": "SUPPORTED",
+      "where": "右侧“图层”页签",
+      "capability": "SceneEditor PUT_LAYER / 当前图层",
+      "note": ""
+    },
+    {
+      "id": "LAYER-MORE",
+      "label": "显示更多",
+      "status": "SUPPORTED",
+      "where": "右侧“图层”页签",
+      "capability": "SceneEditor PUT_LAYER / 当前图层",
+      "note": ""
+    },
+    {
+      "id": "INSP-TAB",
+      "label": "属性",
+      "status": "SUPPORTED",
+      "where": "右侧“属性”页签",
+      "capability": "SceneEditor PUT_OBJECT / DELETE_SUBTREE / replaceModel",
+      "note": ""
+    },
+    {
+      "id": "INSP-NAME",
+      "label": "名称",
+      "status": "SUPPORTED",
+      "where": "右侧“属性”页签",
+      "capability": "SceneEditor PUT_OBJECT / DELETE_SUBTREE / replaceModel",
+      "note": ""
+    },
+    {
+      "id": "INSP-POS",
+      "label": "位置 X / Y",
+      "status": "SUPPORTED",
+      "where": "右侧“属性”页签",
+      "capability": "SceneEditor PUT_OBJECT / DELETE_SUBTREE / replaceModel",
+      "note": ""
+    },
+    {
+      "id": "INSP-ROT",
+      "label": "旋转",
+      "status": "SUPPORTED",
+      "where": "右侧“属性”页签",
+      "capability": "SceneEditor PUT_OBJECT / DELETE_SUBTREE / replaceModel",
+      "note": ""
+    },
+    {
+      "id": "INSP-HEIGHT",
+      "label": "高度",
+      "status": "SUPPORTED",
+      "where": "右侧“属性”页签",
+      "capability": "SceneEditor PUT_OBJECT / DELETE_SUBTREE / replaceModel",
+      "note": ""
+    },
+    {
+      "id": "INSP-ELEV-FOLLOW",
+      "label": "跟随地形",
+      "status": "SUPPORTED",
+      "where": "右侧“属性”页签",
+      "capability": "SceneEditor PUT_OBJECT / DELETE_SUBTREE / replaceModel",
+      "note": ""
+    },
+    {
+      "id": "INSP-ELEV-FIXED",
+      "label": "固定世界高度",
+      "status": "SUPPORTED",
+      "where": "右侧“属性”页签",
+      "capability": "SceneEditor PUT_OBJECT / DELETE_SUBTREE / replaceModel",
+      "note": ""
+    },
+    {
+      "id": "INSP-REPLACE",
+      "label": "替换为详细模型",
+      "status": "SUPPORTED",
+      "where": "右侧“属性”页签",
+      "capability": "SceneEditor PUT_OBJECT / DELETE_SUBTREE / replaceModel",
+      "note": ""
+    },
+    {
+      "id": "INSP-DUP",
+      "label": "复制",
+      "status": "SUPPORTED",
+      "where": "右侧“属性”页签",
+      "capability": "SceneEditor PUT_OBJECT / DELETE_SUBTREE / replaceModel",
+      "note": ""
+    },
+    {
+      "id": "INSP-DELETE",
+      "label": "删除",
+      "status": "SUPPORTED",
+      "where": "右侧“属性”页签",
+      "capability": "SceneEditor PUT_OBJECT / DELETE_SUBTREE / replaceModel",
+      "note": ""
+    },
+    {
+      "id": "INSP-CLOSE",
+      "label": "取消选择",
+      "status": "SUPPORTED",
+      "where": "右侧“属性”页签",
+      "capability": "SceneEditor PUT_OBJECT / DELETE_SUBTREE / replaceModel",
+      "note": ""
+    },
+    {
+      "id": "HIER-NODE",
+      "label": "层级节点",
+      "status": "SUPPORTED",
+      "where": "层级页签 / 面包屑 / 楼层条",
+      "capability": "enterLevel（世界→建筑→楼层→房间→家具）",
+      "note": ""
+    },
+    {
+      "id": "HIER-CRUMB",
+      "label": "面包屑",
+      "status": "SUPPORTED",
+      "where": "层级页签 / 面包屑 / 楼层条",
+      "capability": "enterLevel（世界→建筑→楼层→房间→家具）",
+      "note": ""
+    },
+    {
+      "id": "HIER-EXIT",
+      "label": "退出室内",
+      "status": "SUPPORTED",
+      "where": "层级页签 / 面包屑 / 楼层条",
+      "capability": "enterLevel（世界→建筑→楼层→房间→家具）",
+      "note": ""
+    },
+    {
+      "id": "FLOOR-SELECT",
+      "label": "选择楼层",
+      "status": "SUPPORTED",
+      "where": "楼层条",
+      "capability": "enterLevel(floor)",
+      "note": ""
+    },
+    {
+      "id": "FLOOR-VIS",
+      "label": "显示 / 隐藏楼层",
+      "status": "PARTIAL",
+      "where": "楼层条",
+      "capability": "SceneProjection.floor（一次只显示一层）",
+      "note": "不支持任意多层独立隐藏"
+    },
+    {
+      "id": "CUTAWAY",
+      "label": "剖切 / 玩偶屋视图",
+      "status": "SUPPORTED",
+      "where": "楼层条",
+      "capability": "SceneProjection.cutaway",
+      "note": ""
+    },
+    {
+      "id": "ROOM-ENTER",
+      "label": "进入房间",
+      "status": "SUPPORTED",
+      "where": "画布点击 / 层级页签",
+      "capability": "enterLevel(room)",
+      "note": ""
+    },
+    {
+      "id": "FURN-ADD",
+      "label": "添加家具",
+      "status": "SUPPORTED",
+      "where": "楼层条",
+      "capability": "SceneEditor PUT_OBJECT(FURNITURE，挂在房间下)",
+      "note": ""
+    },
+    {
+      "id": "FURN-SELECT",
+      "label": "选择家具",
+      "status": "SUPPORTED",
+      "where": "画布点击 / 层级页签",
+      "capability": "enterLevel(furn)",
+      "note": ""
+    },
+    {
+      "id": "INTERIOR-RESTORE",
+      "label": "恢复完整建筑",
+      "status": "SUPPORTED",
+      "where": "楼层条",
+      "capability": "restoreFullBuilding",
+      "note": ""
+    },
+    {
+      "id": "SAVE-BTN",
+      "label": "保存",
+      "status": "SUPPORTED",
+      "where": "顶栏",
+      "capability": "UnifiedWorldSession.save → RevisionStore（不可变版本）",
+      "note": "只有手动保存"
+    },
+    {
+      "id": "SAVE-DLG-SAVE",
+      "label": "保存",
+      "status": "SUPPORTED",
+      "where": "离开确认",
+      "capability": "ed.save() 后继续离开",
+      "note": ""
+    },
+    {
+      "id": "SAVE-DLG-DISCARD",
+      "label": "不保存",
+      "status": "SUPPORTED",
+      "where": "离开确认",
+      "capability": "丢弃草稿后继续离开",
+      "note": ""
+    },
+    {
+      "id": "SAVE-DLG-CANCEL",
+      "label": "取消",
+      "status": "SUPPORTED",
+      "where": "离开确认",
+      "capability": "留在编辑器",
+      "note": ""
+    },
+    {
+      "id": "SAVE-RETRY",
+      "label": "重试保存",
+      "status": "SUPPORTED",
+      "where": "横幅",
+      "capability": "用同一份内容重试保存",
+      "note": ""
+    },
+    {
+      "id": "SAVE-CONFLICT-COPY",
+      "label": "另存为副本",
+      "status": "DISABLED",
+      "where": "冲突对话框",
+      "capability": "—",
+      "note": "暂不支持把草稿另存为新地图；按钮禁用并说明原因"
+    },
+    {
+      "id": "SAVE-CONFLICT-RELOAD",
+      "label": "载入最新版本",
+      "status": "SUPPORTED",
+      "where": "冲突对话框",
+      "capability": "discardToSaved（载入最新保存版本）",
+      "note": "需确认"
+    },
+    {
+      "id": "SAVE-CONFLICT-CANCEL",
+      "label": "稍后处理",
+      "status": "SUPPORTED",
+      "where": "冲突对话框",
+      "capability": "稍后处理",
+      "note": ""
+    },
+    {
+      "id": "DRAFT-KEEP",
+      "label": "继续编辑草稿",
+      "status": "SUPPORTED",
+      "where": "横幅",
+      "capability": "继续编辑恢复出的草稿",
+      "note": ""
+    },
+    {
+      "id": "DRAFT-DISCARD",
+      "label": "放弃草稿",
+      "status": "SUPPORTED",
+      "where": "横幅",
+      "capability": "discardToSaved",
+      "note": "需确认"
+    },
+    {
+      "id": "STATE-READONLY-NOTICE",
+      "label": "只读提示",
+      "status": "SUPPORTED",
+      "where": "横幅",
+      "capability": "项目只读（Main 判定）→ 所有写入被拒绝",
+      "note": ""
+    },
+    {
+      "id": "HIST-UNDO",
+      "label": "撤销",
+      "status": "SUPPORTED",
+      "where": "顶栏",
+      "capability": "UnifiedWorldSession.history(true)",
+      "note": ""
+    },
+    {
+      "id": "HIST-REDO",
+      "label": "重做",
+      "status": "SUPPORTED",
+      "where": "顶栏",
+      "capability": "UnifiedWorldSession.history(false)",
+      "note": ""
+    },
+    {
+      "id": "HIST-OPEN",
+      "label": "历史版本",
+      "status": "SUPPORTED",
+      "where": "顶栏",
+      "capability": "历史对话框",
+      "note": ""
+    },
+    {
+      "id": "HIST-REV",
+      "label": "版本（行）",
+      "status": "SUPPORTED",
+      "where": "历史对话框",
+      "capability": "hairuiboAPI.worldMapV2.request LIST / LOAD",
+      "note": ""
+    },
+    {
+      "id": "HIST-SCOPE",
+      "label": "恢复范围",
+      "status": "SUPPORTED",
+      "where": "历史对话框",
+      "capability": "previewSelectiveRestore（整图 / 对象 / 图层 / 地形区域）",
+      "note": ""
+    },
+    {
+      "id": "HIST-RESTORE",
+      "label": "恢复为当前草稿",
+      "status": "SUPPORTED",
+      "where": "历史对话框",
+      "capability": "restoreHistoricalWorld（成为草稿，可撤销）",
+      "note": ""
+    },
+    {
+      "id": "HIST-CLOSE",
+      "label": "关闭",
+      "status": "SUPPORTED",
+      "where": "历史对话框",
+      "capability": "—",
+      "note": ""
+    },
+    {
+      "id": "CRE-TAB-BLANK",
+      "label": "空白地形",
+      "status": "SUPPORTED",
+      "where": "新建对话框",
+      "capability": "blankTerrainInput",
+      "note": ""
+    },
+    {
+      "id": "CRE-TAB-GEN",
+      "label": "生成地形",
+      "status": "SUPPORTED",
+      "where": "新建对话框",
+      "capability": "generateTerrain（确定性）",
+      "note": ""
+    },
+    {
+      "id": "CRE-TAB-IMPORT",
+      "label": "导入地形",
+      "status": "SUPPORTED",
+      "where": "新建对话框",
+      "capability": "importPngHeightmap / proposeMeshConversion / .wmv2 导入",
+      "note": ""
+    },
+    {
+      "id": "CRE-NAME",
+      "label": "地图名称",
+      "status": "SUPPORTED",
+      "where": "新建对话框",
+      "capability": "catalogCreate.name",
+      "note": ""
+    },
+    {
+      "id": "CRE-SIZE",
+      "label": "地图尺寸",
+      "status": "SUPPORTED",
+      "where": "新建对话框",
+      "capability": "地形坐标系 spacing = 边长 ÷ (格点数 − 1)",
+      "note": "200–40000 米"
+    },
+    {
+      "id": "CRE-UNIT",
+      "label": "单位",
+      "status": "SUPPORTED",
+      "where": "新建对话框",
+      "capability": "场景 displayUnit / abstractUnitsPerMeter",
+      "note": ""
+    },
+    {
+      "id": "CRE-RES",
+      "label": "分辨率",
+      "status": "SUPPORTED",
+      "where": "新建对话框",
+      "capability": "分页地形格点数",
+      "note": ""
+    },
+    {
+      "id": "CRE-BASE",
+      "label": "基准高程",
+      "status": "SUPPORTED",
+      "where": "新建对话框",
+      "capability": "baseElevation",
+      "note": ""
+    },
+    {
+      "id": "CRE-GEN-RELIEF",
+      "label": "地形起伏",
+      "status": "SUPPORTED",
+      "where": "新建对话框",
+      "capability": "generateTerrain amplitude",
+      "note": ""
+    },
+    {
+      "id": "CRE-GEN-MOUNTAIN",
+      "label": "山脉密度",
+      "status": "SUPPORTED",
+      "where": "新建对话框",
+      "capability": "generateTerrain wavelength",
+      "note": ""
+    },
+    {
+      "id": "CRE-GEN-RIVERS",
+      "label": "河流数量",
+      "status": "DISABLED",
+      "where": "新建对话框",
+      "capability": "—",
+      "note": "引擎不随地形生成河流；禁用并说明可用“水系 → 绘制河流”"
+    },
+    {
+      "id": "CRE-GEN-SEED",
+      "label": "随机种子",
+      "status": "SUPPORTED",
+      "where": "新建对话框",
+      "capability": "generateTerrain seed",
+      "note": ""
+    },
+    {
+      "id": "CRE-GEN-NL",
+      "label": "用文字描述地形",
+      "status": "DISABLED",
+      "where": "新建对话框",
+      "capability": "—",
+      "note": "没有配置在线生成服务；禁用并说明"
+    },
+    {
+      "id": "CRE-IMP-FILE",
+      "label": "选择文件",
+      "status": "PARTIAL",
+      "where": "新建对话框",
+      "capability": "inspectHeightmap / parseModelImport / packageImport",
+      "note": "支持 PNG 灰度、GLB / glTF / OBJ、.wmv2；JPG / TIFF / FBX 给出明确的不支持提示"
+    },
+    {
+      "id": "CRE-IMP-MODE-TERRAIN",
+      "label": "转换为可编辑地形",
+      "status": "SUPPORTED",
+      "where": "新建对话框",
+      "capability": "proposeMeshConversion → 新地图",
+      "note": ""
+    },
+    {
+      "id": "CRE-IMP-MODE-MODEL",
+      "label": "作为独立三维模型导入",
+      "status": "SUPPORTED",
+      "where": "新建对话框",
+      "capability": "独立模型对象（需在编辑器内）",
+      "note": ""
+    },
+    {
+      "id": "CRE-IMP-AXIS",
+      "label": "坐标轴朝向",
+      "status": "SUPPORTED",
+      "where": "新建对话框",
+      "capability": "proposeMeshConversion axis",
+      "note": ""
+    },
+    {
+      "id": "CRE-IMP-UNIT",
+      "label": "模型单位",
+      "status": "SUPPORTED",
+      "where": "新建对话框",
+      "capability": "proposeMeshConversion sourceUnit",
+      "note": "米 / 厘米 / 英尺"
+    },
+    {
+      "id": "CRE-IMP-PREVIEW",
+      "label": "生成转换预览",
+      "status": "SUPPORTED",
+      "where": "新建对话框",
+      "capability": "转换预览与诊断（paintRevisionPreview）",
+      "note": ""
+    },
+    {
+      "id": "CRE-CONFIRM",
+      "label": "创建地图",
+      "status": "SUPPORTED",
+      "where": "新建对话框",
+      "capability": "catalogCreate → createWorld → 编辑器",
+      "note": "保存前不进入作品列表"
+    },
+    {
+      "id": "CRE-CANCEL",
+      "label": "取消",
+      "status": "SUPPORTED",
+      "where": "新建对话框",
+      "capability": "—",
+      "note": ""
+    },
+    {
+      "id": "UNIT-OPEN",
+      "label": "单位与缩放",
+      "status": "SUPPORTED",
+      "where": "更多菜单",
+      "capability": "单位与缩放对话框",
+      "note": ""
+    },
+    {
+      "id": "UNIT-MODE-DISPLAY",
+      "label": "仅修改显示单位",
+      "status": "SUPPORTED",
+      "where": "单位对话框",
+      "capability": "previewDisplayUnits",
+      "note": ""
+    },
+    {
+      "id": "UNIT-MODE-SCALE",
+      "label": "整体缩放地图内容",
+      "status": "SUPPORTED",
+      "where": "单位对话框",
+      "capability": "previewWorldScale",
+      "note": ""
+    },
+    {
+      "id": "UNIT-DISPLAY",
+      "label": "显示单位",
+      "status": "SUPPORTED",
+      "where": "单位对话框",
+      "capability": "previewDisplayUnits",
+      "note": ""
+    },
+    {
+      "id": "UNIT-CUSTOM",
+      "label": "自定义抽象单位",
+      "status": "SUPPORTED",
+      "where": "单位对话框",
+      "capability": "abstractUnitsPerMeter",
+      "note": ""
+    },
+    {
+      "id": "UNIT-FACTOR",
+      "label": "缩放系数",
+      "status": "SUPPORTED",
+      "where": "单位对话框",
+      "capability": "previewWorldScale factor（0.01–100）",
+      "note": ""
+    },
+    {
+      "id": "UNIT-ANCHOR",
+      "label": "缩放锚点",
+      "status": "PARTIAL",
+      "where": "单位对话框",
+      "capability": "previewWorldScale（以世界原点为中心）",
+      "note": "其他锚点暂不支持，下拉框只提供世界原点"
+    },
+    {
+      "id": "UNIT-CONFIRM",
+      "label": "确认",
+      "status": "SUPPORTED",
+      "where": "单位对话框",
+      "capability": "一次可撤销操作",
+      "note": ""
+    },
+    {
+      "id": "UNIT-CANCEL",
+      "label": "取消",
+      "status": "SUPPORTED",
+      "where": "单位对话框",
+      "capability": "—",
+      "note": ""
+    },
+    {
+      "id": "OUT-OPEN",
+      "label": "导出",
+      "status": "SUPPORTED",
+      "where": "顶栏",
+      "capability": "导出对话框",
+      "note": ""
+    },
+    {
+      "id": "OUT-IMPORT-OPEN",
+      "label": "导入",
+      "status": "SUPPORTED",
+      "where": "更多菜单",
+      "capability": "导入（新建对话框 · 导入页签）",
+      "note": ""
+    },
+    {
+      "id": "OUT-FORMAT",
+      "label": "导出格式",
+      "status": "SUPPORTED",
+      "where": "导出对话框",
+      "capability": "GLB / glTF / OBJ（exportSceneGeometry）/ 原生 .wmv2（PACKAGE_EXPORT）",
+      "note": ""
+    },
+    {
+      "id": "OUT-RANGE",
+      "label": "导出范围",
+      "status": "SUPPORTED",
+      "where": "导出对话框",
+      "capability": "整张地图 / 框选区域",
+      "note": ""
+    },
+    {
+      "id": "OUT-REGION-DRAW",
+      "label": "在地图上框选",
+      "status": "SUPPORTED",
+      "where": "导出对话框",
+      "capability": "startRegion → onRegionDone 重新打开",
+      "note": ""
+    },
+    {
+      "id": "OUT-COORD",
+      "label": "坐标",
+      "status": "SUPPORTED",
+      "where": "导出对话框",
+      "capability": "GeometryExportOptions.coordinates",
+      "note": ""
+    },
+    {
+      "id": "OUT-ORG",
+      "label": "对象组织",
+      "status": "SUPPORTED",
+      "where": "导出对话框",
+      "capability": "GeometryExportOptions.merged",
+      "note": ""
+    },
+    {
+      "id": "OUT-MATERIAL",
+      "label": "材质",
+      "status": "SUPPORTED",
+      "where": "导出对话框",
+      "capability": "GeometryExportOptions.geometryOnly",
+      "note": "贴图随 GLB / glTF 一起写出"
+    },
+    {
+      "id": "OUT-START",
+      "label": "开始导出",
+      "status": "SUPPORTED",
+      "where": "导出对话框",
+      "capability": "ExportJob → hairuiboAPI.worldMapV2.portability PUBLISH（校验后发布）",
+      "note": ""
+    },
+    {
+      "id": "OUT-CANCEL-RUN",
+      "label": "取消导出",
+      "status": "SUPPORTED",
+      "where": "导出对话框",
+      "capability": "AbortSignal + portability CANCEL",
+      "note": ""
+    },
+    {
+      "id": "OUT-RETRY",
+      "label": "重试",
+      "status": "SUPPORTED",
+      "where": "导出对话框",
+      "capability": "回到设置",
+      "note": ""
+    },
+    {
+      "id": "OUT-DONE",
+      "label": "完成",
+      "status": "SUPPORTED",
+      "where": "导出对话框",
+      "capability": "hairuiboAPI.worldMapV2.deliver（原生文件夹选择，渲染进程看不到路径）",
+      "note": ""
+    },
+    {
+      "id": "OUT-CLOSE",
+      "label": "关闭",
+      "status": "SUPPORTED",
+      "where": "导出对话框",
+      "capability": "—",
+      "note": ""
+    },
+    {
+      "id": "GEN-OPEN",
+      "label": "生成场景",
+      "status": "SUPPORTED",
+      "where": "顶栏",
+      "capability": "生成对话框",
+      "note": ""
+    },
+    {
+      "id": "GEN-PROMPT",
+      "label": "场景描述",
+      "status": "PARTIAL",
+      "where": "生成对话框",
+      "capability": "GenerateSceneRequest.prompt（只记入来源信息）",
+      "note": "离线生成器不理解自然语言"
+    },
+    {
+      "id": "GEN-SCOPE-NEW",
+      "label": "新建地图",
+      "status": "DISABLED",
+      "where": "生成对话框",
+      "capability": "—",
+      "note": "请用“新建地图 → 生成地形”；按钮禁用并说明"
+    },
+    {
+      "id": "GEN-SCOPE-ADD",
+      "label": "添加到当前地图",
+      "status": "SUPPORTED",
+      "where": "生成对话框",
+      "capability": "GenerateSceneRequest.mode=ADD",
+      "note": ""
+    },
+    {
+      "id": "GEN-START",
+      "label": "开始生成",
+      "status": "SUPPORTED",
+      "where": "生成对话框",
+      "capability": "offlineSceneWorkerExecutor → generateOfflineScene",
+      "note": "确定性离线；在线服务未配置"
+    },
+    {
+      "id": "GEN-CANCEL-RUN",
+      "label": "取消生成",
+      "status": "SUPPORTED",
+      "where": "生成对话框",
+      "capability": "AbortSignal（终止 worker）",
+      "note": ""
+    },
+    {
+      "id": "GEN-LAYER-CHECK",
+      "label": "结果分类（勾选）",
+      "status": "PARTIAL",
+      "where": "生成对话框",
+      "capability": "allowedElements",
+      "note": "类别在生成前选择，而不是生成后勾选"
+    },
+    {
+      "id": "GEN-ACCEPT",
+      "label": "接受",
+      "status": "SUPPORTED",
+      "where": "生成预览",
+      "capability": "validateScenePlan → session.restore（一次可撤销操作）",
+      "note": ""
+    },
+    {
+      "id": "GEN-REJECT",
+      "label": "拒绝",
+      "status": "SUPPORTED",
+      "where": "生成预览",
+      "capability": "丢弃预览",
+      "note": ""
+    },
+    {
+      "id": "GEN-RETRY",
+      "label": "重试",
+      "status": "SUPPORTED",
+      "where": "生成对话框",
+      "capability": "返回修改",
+      "note": ""
+    },
+    {
+      "id": "STATUS-SYNC",
+      "label": "同步状态",
+      "status": "SUPPORTED",
+      "where": "状态栏",
+      "capability": "修订号 / 同步状态说明",
+      "note": ""
+    },
+    {
+      "id": "STATUS-RENDER-RETRY",
+      "label": "重试渲染",
+      "status": "SUPPORTED",
+      "where": "横幅 / 状态栏",
+      "capability": "WorldEditor.retryRender（重新派生 2D / 3D）",
+      "note": ""
+    },
+    {
+      "id": "MENU-MORE",
+      "label": "更多",
+      "status": "SUPPORTED",
+      "where": "顶栏",
+      "capability": "导入 / 单位与缩放 / 存为模板",
+      "note": ""
+    },
+    {
+      "id": "DEMO-MENU",
+      "label": "演示：模拟状态",
+      "status": "REMOVED",
+      "where": "—",
+      "capability": "—",
+      "note": "原型专用诊断控件，不进入产品"
+    },
+    {
+      "id": "DEMO-SAVE-FAIL",
+      "label": "模拟：下次保存失败",
+      "status": "REMOVED",
+      "where": "—",
+      "capability": "—",
+      "note": "原型专用诊断控件，不进入产品"
+    },
+    {
+      "id": "DEMO-SAVE-CONFLICT",
+      "label": "模拟：下次保存冲突",
+      "status": "REMOVED",
+      "where": "—",
+      "capability": "—",
+      "note": "原型专用诊断控件，不进入产品"
+    },
+    {
+      "id": "DEMO-READONLY",
+      "label": "模拟：只读地图",
+      "status": "REMOVED",
+      "where": "—",
+      "capability": "—",
+      "note": "原型专用诊断控件，不进入产品"
+    },
+    {
+      "id": "DEMO-RENDER-FAIL",
+      "label": "模拟：渲染失败",
+      "status": "REMOVED",
+      "where": "—",
+      "capability": "—",
+      "note": "原型专用诊断控件，不进入产品"
+    },
+    {
+      "id": "DEMO-DRAFT",
+      "label": "模拟：打开恢复的历史草稿",
+      "status": "REMOVED",
+      "where": "—",
+      "capability": "—",
+      "note": "原型专用诊断控件，不进入产品"
+    }
+  ],
+  "added": [
+    {
+      "id": "HIER-TAB",
+      "label": "层级页签",
+      "status": "SUPPORTED",
+      "where": "右侧面板 · 页签",
+      "capability": "层级树与地图切换（同一文档的派生视图）",
+      "note": ""
+    },
+    {
+      "id": "DB-WORK-SELECT",
+      "label": "选择作品",
+      "status": "SUPPORTED",
+      "where": "数据库 · 作品地图",
+      "capability": "选择作品后打开该作品自己的地图会话",
+      "note": ""
+    },
+    {
+      "id": "OBJ-IMPORT-FILE",
+      "label": "导入模型文件",
+      "status": "SUPPORTED",
+      "where": "对象库",
+      "capability": "选择 GLB / glTF / OBJ 文件 → 作为独立模型对象放置",
+      "note": ""
+    },
+    {
+      "id": "OUT-DELIVER",
+      "label": "保存到文件夹…",
+      "status": "SUPPORTED",
+      "where": "导出对话框",
+      "capability": "hairuiboAPI.worldMapV2.deliver（原生文件夹对话框，主进程写入）",
+      "note": ""
+    },
+    {
+      "id": "SAVE-CONFLICT-OPEN",
+      "label": "处理冲突",
+      "status": "SUPPORTED",
+      "where": "状态栏 · 保存冲突横幅",
+      "capability": "打开保存冲突对话框（编辑不会丢失）",
+      "note": ""
+    },
+    {
+      "id": "GEN-SCOPE-REPLACE",
+      "label": "替换范围内的内容",
+      "status": "SUPPORTED",
+      "where": "生成对话框",
+      "capability": "确定性离线场景生成 · 替换所选范围",
+      "note": ""
+    },
+    {
+      "id": "GEN-LIVE",
+      "label": "在线生成",
+      "status": "DISABLED",
+      "where": "生成对话框",
+      "capability": "—（未配置，不生成任何结果）",
+      "note": ""
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r54\\MH_Upper_Lid_Margin.blend",
+  "source_sha256": "82e1d76f9274899e95f2181a3dbc1b4b168c78d0428e1ecdffcd3560c9949cd4",
+  "source_unchanged": true,
+  "poses_unchanged": true,
+  "head_geometry_and_uv_unchanged": true,
+  "skin_texel_writes": 7098357,
+  "colour_anchors": {
+    "left": {
+      "count": 699,
+      "gain_min": [0.47034981483332683, 0.5038406676688658, 0.4632604598917705],
+      "gain_max": [1.1021606509239497, 1.1614306171625297, 1.145978202881661]
+    },
+    "right": {
+      "count": 622,
+      "gain_min": [0.8084702380391736, 0.769336068504118, 0.7569385296093907],
+      "gain_max": [1.554933232064429, 1.496449108306915, 1.3616129496600236]
+    },
+    "neck": {
+      "count": 467,
+      "gain_min": [0.6734279016585457, 0.7215695308259834, 0.6606120440943508],
+      "gain_max": [0.9498755252525934, 0.9674222090777517, 0.8947604704067973]
+    }
+  },
+  "hair_strands": 47749,
+  "tapered_strands": 13838,
+  "max_hair_shift_mm": 9.671009271853501,
+  "roots_unchanged": true,
+  "contact_corrected_rings": 879,
+  "max_contact_correction_mm": 0.805468365506483,
+  "status": "candidate; compare bilateral temples in actual Electron rendering",
+  "limitation": "Side skin tone is inferred from adjacent frontal skin and authored detail."
+}

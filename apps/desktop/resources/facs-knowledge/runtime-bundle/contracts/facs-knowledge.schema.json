@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FacsKnowledgeField",
+  "type": "object",
+  "properties": {
+    "knowledgeId": {
+      "type": "string"
+    },
+    "code": {
+      "type": "string"
+    },
+    "field": {
+      "type": "string"
+    },
+    "value": {},
+    "status": {
+      "enum": [
+        "PRODUCTION_ELIGIBLE",
+        "PRODUCTION_AFTER_ATTRIBUTION",
+        "DERIVED_FACT_ONLY",
+        "HAIRUIBO_PROPOSED"
+      ]
+    },
+    "origin": {
+      "type": "string"
+    },
+    "notFACSOfficial": {
+      "const": true
+    },
+    "productionCanonical": {
+      "const": false
+    },
+    "confidence": {},
+    "productDestinations": {
+      "type": "array"
+    },
+    "provenanceRefs": {
+      "type": "array"
+    },
+    "licenseRefs": {
+      "type": "array"
+    }
+  },
+  "required": [
+    "knowledgeId",
+    "code",
+    "field",
+    "status",
+    "origin",
+    "notFACSOfficial",
+    "productionCanonical",
+    "provenanceRefs",
+    "licenseRefs"
+  ]
+}

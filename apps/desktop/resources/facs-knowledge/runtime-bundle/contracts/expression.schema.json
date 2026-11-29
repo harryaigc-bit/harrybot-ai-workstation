@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ExpressionSeed",
+  "type": "object",
+  "properties": {
+    "expressionId": {
+      "type": "string"
+    },
+    "name": {
+      "type": "object"
+    },
+    "tier": {
+      "enum": [
+        "EVIDENCE_BACKED_BUILTIN",
+        "EVIDENCE_PLUS_HAIRUIBO_INFERENCE",
+        "HAIRUIBO_CREATIVE_PRESET"
+      ]
+    },
+    "notFACSOfficial": {
+      "const": true
+    },
+    "semantic": {
+      "type": "object"
+    },
+    "facial": {
+      "type": "object"
+    },
+    "performance": {
+      "type": "object"
+    },
+    "coordination": {
+      "type": "object"
+    },
+    "context": {
+      "type": "object"
+    },
+    "provenance": {
+      "type": "array"
+    },
+    "confidence": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "expressionId",
+    "name",
+    "tier",
+    "notFACSOfficial",
+    "semantic",
+    "facial",
+    "provenance"
+  ]
+}

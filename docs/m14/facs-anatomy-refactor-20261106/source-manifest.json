@@ -1,0 +1,72 @@
+[
+  {
+    "file": "apps/desktop/src/renderer/facs/facial-deformation.ts",
+    "before_sha256": "ac63fad72d14825e3fb9d6e92e902f7a1166b970e4d7f40d43f186a28dfe2547",
+    "after_sha256": "8ffd29bdd1bafcaa607d0c05f3dd782d4e0ccdeddb8d8eccafd53a3ac400998a"
+  },
+  {
+    "file": "apps/desktop/src/renderer/facs/facial-response.ts",
+    "before_sha256": "18c71c0c68f9192d308445d6640d83cb070cf8be54109959d2179d8a8bbe655b",
+    "after_sha256": "503a81a431946162d310b6b6a4115ed48465d5f73f3354a05b75009be1213a84"
+  },
+  {
+    "file": "apps/desktop/src/renderer/facs/portrait-materials.ts",
+    "before_sha256": "7020ef2c32a1ba31db6fdaa11a332bab5f1f41e7271ed724671a884fd6670dac",
+    "after_sha256": "56a4a4f367e207d0778d9319048106ecf467f421025baac7e9e8ec31228567b9"
+  },
+  {
+    "file": "apps/desktop/src/renderer/facs/head-preview-controller.ts",
+    "before_sha256": "33d7107dc2a123c2fd05fdb4a2def30c43edb66e7bb38d16e75cedff5a63360a",
+    "after_sha256": "7c505c75bd897857f43ef391f3f633a63ca73c412b90ceebd92262bff323c040"
+  },
+  {
+    "file": "apps/desktop/src/renderer/facs/facs-runtime-controller.ts",
+    "before_sha256": "eb4760120e859910cbd23f9891946bb3dd599076472cc74cb3ac31d6e68a1934",
+    "after_sha256": "de87fcba6aa20cebe02a758ab79019bf8a4c7b8b28f20a68653434c8bb07d93e"
+  },
+  {
+    "file": "apps/desktop/src/renderer/facs/facial-deformation.test.ts",
+    "before_sha256": "54caf05ffa950721bd7cd0b31fbb59eb55d818f91e7d5e67191e4a4d7b802a12",
+    "after_sha256": "818a0217c2c2217097bc0c5bd3025ed481317e534dca21da3bb8ec88ef8adf67"
+  },
+  {
+    "file": "apps/desktop/src/renderer/facs/facial-response.test.ts",
+    "before_sha256": "863b21648b914688d04ccd79300c24d9e7e1fbd0b6ae54b6d9467e76c46dd0c1",
+    "after_sha256": "3baa44c4abd7cb152a137243838bf7dbd007928791b0fd200c702c48f06f025f"
+  },
+  {
+    "file": "apps/desktop/src/renderer/facs/facs-runtime-controller.test.ts",
+    "before_sha256": "b6c071688a066318deb101525f58dbeb6d75850579237faf2e8cc69ffaec5221",
+    "after_sha256": "cc80a35799c4de5b0046b0ea7f2353fc5182a5eafe977ba1e9ca80c25d1305bf"
+  },
+  {
+    "file": "apps/desktop/src/renderer/facs/facial-anatomy.test.ts",
+    "before_sha256": null,
+    "after_sha256": "b29ab0cca115e850027ea8a28c2f69abc6b2be8a7906c25791f7fa3af7ed4ae5"
+  },
+  {
+    "file": "apps/desktop/src/renderer/facs/oral-cavity-shader.ts",
+    "before_sha256": null,
+    "after_sha256": "b1be18e63638abbf2e7220c92bcf9744c76ae34e161f948bd380459e2a93e8bd"
+  },
+  {
+    "file": "apps/desktop/src/renderer/facs/ui-contract/workspace.test.ts",
+    "before_sha256": "6fa131085ac7efea83e1a7224ffad266d0169c3a9cfcd95b3d0c670a6c1e4e8a",
+    "after_sha256": "78e883b3832fbfdf8b1b1788ad65a39313b96c5a184eb14cc001e516cae930ec"
+  },
+  {
+    "file": "scripts/facs/metahuman/capture-candidate-review.mjs",
+    "before_sha256": "3206caa6672b0242de730e9ec927bcc2762149a0f09e4e112bde30eb713c3399",
+    "after_sha256": "49375d390a75da5742fd8908d05ffa669129535c4ace218e0ea0a3c199c824db"
+  },
+  {
+    "file": "scripts/facs/metahuman/verify-anatomy-matrix.mjs",
+    "before_sha256": null,
+    "after_sha256": "3b78f0d44ae8472aacc409d71c34419f751af90a727fc418ec8484e397b2c990"
+  },
+  {
+    "file": "scripts/facs/metahuman/compose-anatomy-review.ps1",
+    "before_sha256": null,
+    "after_sha256": "b40e0e1e3177ca320b1982d3628d6089f38646366a51dbf436a0f941c8078281"
+  }
+]

@@ -1,0 +1,81 @@
+# derived from test.log (commit baf94dbbd1c5c985e18dfd5875cb633cef82c38b) by a text filter; not an independent run
+@hairuibo/ui: Test Files 1 passed (1)
+@hairuibo/ui: Tests 1 passed (1)
+@hairuibo/server: Test Files 1 passed (1)
+@hairuibo/server: Tests 5 passed (5)
+@hairuibo/error-codes: Test Files 4 passed (4)
+@hairuibo/error-codes: Tests 9 passed (9)
+@hairuibo/shared-types: Test Files 4 passed (4)
+@hairuibo/shared-types: Tests 58 passed (58)
+@hairuibo/execution-domain: Test Files 4 passed (4)
+@hairuibo/execution-domain: Tests 23 passed (23)
+@hairuibo/prompt-domain: Test Files 2 passed (2)
+@hairuibo/prompt-domain: Tests 14 passed (14)
+@hairuibo/logger: Test Files 1 passed (1)
+@hairuibo/logger: Tests 9 passed (9)
+@hairuibo/world-map-core: Test Files 12 passed (12)
+@hairuibo/world-map-core: Tests 426 passed (426)
+@hairuibo/blocking-preview: Test Files 3 passed (3)
+@hairuibo/blocking-preview: Tests 43 passed (43)
+@hairuibo/portfolio-domain: Test Files 2 passed (2)
+@hairuibo/portfolio-domain: Tests 23 passed (23)
+@hairuibo/database: Test Files 60 passed (60)
+@hairuibo/database: Tests 1579 passed (1579)
+@hairuibo/workflow-domain: Test Files 2 passed (2)
+@hairuibo/workflow-domain: Tests 39 passed (39)
+@hairuibo/database-entry-core: Test Files 12 passed (12)
+@hairuibo/database-entry-core: Tests 1095 passed (1095)
+@hairuibo/project-core: Test Files 18 passed (18)
+@hairuibo/project-core: Tests 244 passed (244)
+@hairuibo/ipc-contracts: Test Files 7 passed (7)
+@hairuibo/ipc-contracts: Tests 62 passed (62)
+@hairuibo/asset-core: Test Files 20 passed (20)
+@hairuibo/asset-core: Tests 276 passed (276)
+@hairuibo/screenplay-engine: Test Files 18 passed (18)
+@hairuibo/screenplay-engine: Tests 563 passed (563)
+@hairuibo/location-core: Test Files 4 passed (4)
+@hairuibo/location-core: Tests 103 passed (103)
+@hairuibo/character-core: Test Files 5 passed (5)
+@hairuibo/character-core: Tests 137 passed (137)
+@hairuibo/story-engine: Test Files 13 passed (13)
+@hairuibo/story-engine: Tests 261 passed (261)
+@hairuibo/prompt-engine: Test Files 14 passed (14)
+@hairuibo/prompt-engine: Tests 69 passed (69)
+@hairuibo/prompt-engine: node:test tests 35
+@hairuibo/prompt-engine: node:test pass 35
+@hairuibo/prompt-engine: node:test fail 0
+@hairuibo/prompt-engine: node:test cancelled 0
+@hairuibo/prompt-engine: node:test skipped 0
+@hairuibo/prompt-engine: node:test todo 0
+@hairuibo/prompt-workspace: Test Files 4 passed (4)
+@hairuibo/prompt-workspace: Tests 9 passed (9)
+@hairuibo/prompt-workspace: node:test tests 9
+@hairuibo/prompt-workspace: node:test pass 9
+@hairuibo/prompt-workspace: node:test fail 0
+@hairuibo/prompt-workspace: node:test cancelled 0
+@hairuibo/prompt-workspace: node:test skipped 0
+@hairuibo/prompt-workspace: node:test todo 0
+@hairuibo/portfolio-production: node:test tests 87
+@hairuibo/portfolio-production: node:test pass 87
+@hairuibo/portfolio-production: node:test fail 0
+@hairuibo/portfolio-production: node:test cancelled 0
+@hairuibo/portfolio-production: node:test skipped 0
+@hairuibo/portfolio-production: node:test todo 0
+@hairuibo/workflow-production: node:test tests 56
+@hairuibo/workflow-production: node:test pass 56
+@hairuibo/workflow-production: node:test fail 0
+@hairuibo/workflow-production: node:test cancelled 0
+@hairuibo/workflow-production: node:test skipped 0
+@hairuibo/workflow-production: node:test todo 0
+@hairuibo/execution-production: node:test tests 25
+@hairuibo/execution-production: node:test pass 25
+@hairuibo/execution-production: node:test fail 0
+@hairuibo/execution-production: node:test cancelled 0
+@hairuibo/execution-production: node:test skipped 0
+@hairuibo/execution-production: node:test todo 0
+@hairuibo/desktop: Test Files 125 passed (125)
+@hairuibo/desktop: Tests 1378 passed (1378)
+
+TOTAL vitest: passed=6426 failed=0 skipped=0
+TOTAL node:test: passed=212 failed=0 skipped=0
+TOTAL passed=6638

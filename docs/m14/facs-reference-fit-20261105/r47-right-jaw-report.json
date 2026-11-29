@@ -1,0 +1,14 @@
+{
+  "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r45\\MH_Photo_Skin.blend",
+  "source_sha256": "19aef67718ba0ad49004b179e5813c696ab403a9450c1440abd04eeb0b06d750",
+  "source_unchanged": true,
+  "review_request": "Reduce unnatural image-right lower jaw corner",
+  "anatomical_side": "left (+X)",
+  "moved_vertices": 1089,
+  "max_displacement_mm": 3.8858487502053136,
+  "max_inward_mm": 3.667066936204534,
+  "morph_delta_error_m": 3.725290298461914e-9,
+  "reversed_neutral_faces": 0,
+  "head_targets": 132,
+  "status": "candidate; compare front and side, open jaw and smile"
+}

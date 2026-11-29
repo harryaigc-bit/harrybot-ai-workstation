@@ -1,0 +1,24 @@
+{
+  "samples": [
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r54\\MH_Upper_Lid_Margin.blend",
+      "strands": 9403,
+      "centre_samples": 47015,
+      "under_scalp_more_than_0_3mm": 0,
+      "under_scalp_more_than_1mm": 0,
+      "minimum_signed_distance_mm": 0.3438870480749756,
+      "median_signed_distance_mm": 3.022755729034543
+    },
+    {
+      "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r60\\MH_Temple_Transition.blend",
+      "strands": 9403,
+      "centre_samples": 47015,
+      "under_scalp_more_than_0_3mm": 45,
+      "under_scalp_more_than_1mm": 0,
+      "minimum_signed_distance_mm": -0.6754641071893275,
+      "median_signed_distance_mm": 2.022312954068184
+    }
+  ],
+  "new_penetrations_more_than_0_3mm": 45,
+  "recovered_penetrations_more_than_0_3mm": 0
+}

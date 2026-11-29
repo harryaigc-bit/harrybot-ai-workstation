@@ -1,0 +1,82 @@
+# ===========================
+# 哈睿波特 AI 工作站 - .gitignore
+# ===========================
+
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+out/
+build/
+*.tsbuildinfo
+
+# Electron
+release/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Environment
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Testing
+coverage/
+.nyc_output/
+
+# Cache
+.cache/
+.parcel-cache/
+.eslintcache
+.stylelintcache
+
+# Temp
+tmp/
+temp/
+*.tmp
+.tmp/
+
+# Lock files (keep pnpm-lock.yaml for reproducibility)
+# pnpm-lock.yaml is committed
+
+# Misc
+*.bak
+*.orig  
+# Turbo build cache 
+.turbo/
+# Prisma generated clients 
+packages/database/prisma/src/generated/
+# Compiled JS artifacts in src dirs 
+packages/shared-types/src/index.js
+  
+# Electron smoke test output 
+electron-smoke-output.txt
+
+# M08 Rule #8: All temp output only in .tmp/
+test-output*.txt
+test_output.txt
+test-failures*.txt
+test-backup.ts
+final-*.txt
+final-*.js
+append-*.js
+bt_output.txt

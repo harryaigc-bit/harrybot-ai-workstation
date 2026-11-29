@@ -1,0 +1,11 @@
+{
+  "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r37\\MH_Eye_Contact.blend",
+  "source_sha256": "2c815664e87b4c77ea68478db1242be08373e08a255a91c6b921af2cd45cdb7f",
+  "source_unchanged": true,
+  "head_poses_unchanged": true,
+  "brow_poses": 79,
+  "brow_max_move_mm": 5.418190385281369,
+  "brow_alpha_scale": 0.55,
+  "lash_alpha_floor": 0.035,
+  "status": "candidate: verify before use"
+}

@@ -1,0 +1,106 @@
+{
+  "profile": "C:\\Users\\MECHREVO\\Desktop\\hairuibo-ai-workstation\\.tmp\\m14\\agent-entry\\smoke-1794638649238\\profile",
+  "startedAt": "2026-11-14T06:44:09.239Z",
+  "imageMode": "deterministic fixture (not AI generated)",
+  "checks": {
+    "stdioTools": ["agent_context", "query_reference_db", "generate_prompt", "generate_three_view"],
+    "unconfigured": "IMAGE_NOT_CONFIGURED; 0 provider calls",
+    "boundRoles": ["BACK_VIEW", "PORTRAIT", "SIDE_VIEW"],
+    "imageCalls": [
+      {
+        "view": "front",
+        "references": 0
+      },
+      {
+        "view": "side",
+        "references": 1
+      },
+      {
+        "view": "back",
+        "references": 1
+      }
+    ],
+    "referenceQuery": {
+      "total": 42,
+      "returned": 5
+    },
+    "httpTools": ["query_reference_db"],
+    "httpQueryReturned": 3,
+    "revokedStatus": 401,
+    "allImageCalls": [
+      {
+        "view": "front",
+        "references": 0
+      },
+      {
+        "view": "side",
+        "references": 1
+      },
+      {
+        "view": "back",
+        "references": 1
+      },
+      {
+        "view": "front",
+        "references": 1
+      },
+      {
+        "view": "side",
+        "references": 2
+      },
+      {
+        "view": "back",
+        "references": 2
+      },
+      {
+        "view": "front",
+        "references": 1
+      },
+      {
+        "view": "side",
+        "references": 2
+      }
+    ],
+    "referenceCalls": [
+      {
+        "view": "front",
+        "references": 1
+      },
+      {
+        "view": "side",
+        "references": 2
+      },
+      {
+        "view": "back",
+        "references": 2
+      }
+    ],
+    "partialFailureKeptBindings": 3,
+    "httpAddress": "http://127.0.0.1:44475/mcp",
+    "tailscaleHosts": [],
+    "characterUiReferenceAvailable": true,
+    "assetIds": [
+      "941c0f3a-1e04-40d7-ad12-f3575084fc0c",
+      "43142cc8-63ad-448e-b3be-42e4c1fd9d93",
+      "1c3e3c21-7917-4db2-afd3-e0904d3161c6"
+    ],
+    "imageBytes": [
+      {
+        "bytes": 154,
+        "mime": "image/png"
+      },
+      {
+        "bytes": 154,
+        "mime": "image/png"
+      },
+      {
+        "bytes": 154,
+        "mime": "image/png"
+      }
+    ],
+    "referenceDatabaseUnchanged": true,
+    "coldStartToolCount": 4,
+    "restartReplaySameAssets": true
+  },
+  "completedAt": "2026-11-14T06:44:11.656Z"
+}

@@ -1,0 +1,18 @@
+{
+  "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r14\\MH_Photo_Skin.blend",
+  "source_sha256": "a9f1fbca7a57e56507ada81890a7cfe0afc08b21ad0b8a74a83fe7fb105c1241",
+  "source_unchanged": true,
+  "reference": "D:\\hairuibo-worktrees\\hairuibo-m14-merge-batch-20261026\\docs\\m14\\facs-photo-reference\\asian-neutral-reference-v1.png",
+  "reference_sha256": "2be0aaf17460dbe8e81e99107a03be77b1e71964cd3795151c5e522b0381a14c",
+  "photo_oriented_strands": 4404,
+  "strands": 47749,
+  "strand_vertices": 859482,
+  "strand_quads": 716235,
+  "head_targets": 132,
+  "poses_unchanged": true,
+  "hidden_editable_underlayers": ["GEO-Hair", "GEO-Hair-Density-01", "GEO-Hair-Density-02"],
+  "limitations": [
+    "Rear flow inferred, not scanned.",
+    "Candidate requires visual and runtime validation."
+  ]
+}

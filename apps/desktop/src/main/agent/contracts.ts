@@ -1,0 +1,181 @@
+import { z } from 'zod';
+import { AGENT_TOOLS } from '../../shared/agent';
+export const identifier = z.string().uuid();
+export const projectIdentifier = z.union([identifier, z.literal('general-character-library')]);
+export const threeViewSchema = z
+  .object({
+    projectId: projectIdentifier,
+    stateId: identifier,
+    requestId: identifier,
+    description: z.string().trim().max(4000).optional(),
+    referenceAssetId: identifier.optional(),
+    useExistingReference: z.boolean().optional(),
+  })
+  .strict();
+export const workReferenceSchema = z
+  .object({
+    projectId: identifier,
+    workId: identifier,
+    workEntryId: identifier,
+    description: z.string().trim().min(1).max(4000),
+  })
+  .strict();
+
+export const voiceAgeGroupSchema = z.enum(['child', 'teen', 'young', 'middle', 'elder']);
+export const voiceprintSchema = z
+  .object({
+    projectId: projectIdentifier,
+    characterId: identifier,
+    stateId: identifier.optional(),
+    sampleText: z.string().trim().min(1).max(500).optional(),
+    workId: identifier.optional(),
+    gender: z.enum(['male', 'female']).optional(),
+    ageGroup: voiceAgeGroupSchema.optional(),
+    speakerId: z.string().trim().min(1).max(80).optional(),
+    audioAssetId: identifier.optional(),
+  })
+  .strict();
+
+export const productionRefineSchema = z.union([
+  z.object({ projectId: identifier, stateId: identifier }).strict(),
+  z.object({ projectId: identifier, workId: identifier, workEntryId: identifier }).strict(),
+]);
+
+function isAllowedEndpointUrl(value: string, allowLoopbackHttp: boolean): boolean {
+  try {
+    const u = new URL(value);
+    if (u.username || u.password || u.search || u.hash) return false;
+    if (u.protocol === 'https:') return true;
+    return (
+      allowLoopbackHttp &&
+      u.protocol === 'http:' &&
+      (u.hostname === '127.0.0.1' || u.hostname === 'localhost' || u.hostname === '[::1]')
+    );
+  } catch {
+    return false;
+  }
+}
+
+export const imageSettingsSchema = z
+  .object({
+    baseUrl: z
+      .string()
+      .max(2048)
+      .refine((value) => isAllowedEndpointUrl(value, false)),
+    model: z
+      .string()
+      .trim()
+      .min(1)
+      .max(120)
+      .regex(/^[a-zA-Z0-9._:/-]+$/),
+    apiKey: z
+      .string()
+      .trim()
+      .min(1)
+      .max(8192)
+      .regex(/^[^\r\n]+$/)
+      .optional(),
+  })
+  .strict();
+export const assistantApiProviderSchema = z.enum([
+  'openai',
+  'deepseek',
+  'gemini',
+  'anthropic',
+  'custom',
+]);
+export const assistantApiSettingsSchema = z
+  .object({
+    provider: assistantApiProviderSchema,
+    baseUrl: z
+      .string()
+      .max(2048)
+      .refine((value) => isAllowedEndpointUrl(value, true)),
+    model: z
+      .string()
+      .trim()
+      .min(1)
+      .max(120)
+      .regex(/^[a-zA-Z0-9._:/-]+$/),
+    apiKey: z
+      .string()
+      .trim()
+      .min(1)
+      .max(8192)
+      .regex(/^[^\r\n]+$/)
+      .optional(),
+  })
+  .strict();
+export const nanoRefineModeSchema = z.enum(['sheet_and_closeup', 'all_views']);
+export const refineSheetSchema = z
+  .object({
+    projectId: projectIdentifier,
+    stateId: identifier,
+    mode: nanoRefineModeSchema.optional(),
+    guidance: z.string().trim().max(2000).optional(),
+  })
+  .strict();
+export const commandSchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('status') }).strict(),
+  z
+    .object({
+      action: z.literal('start'),
+      host: z.string().max(64),
+      port: z.number().int().min(1024).max(65535),
+    })
+    .strict(),
+  z.object({ action: z.literal('stop') }).strict(),
+  z
+    .object({
+      action: z.literal('issue'),
+      name: z.string().trim().min(1).max(80),
+      tools: z.array(z.enum(AGENT_TOOLS)).min(1).max(AGENT_TOOLS.length),
+      projectId: projectIdentifier,
+    })
+    .strict(),
+  z.object({ action: z.literal('revoke'), id: identifier }).strict(),
+  imageSettingsSchema.extend({ action: z.literal('image') }).strict(),
+  assistantApiSettingsSchema.extend({ action: z.literal('saveAssistantApi') }).strict(),
+  z.object({ action: z.literal('testAssistantApi') }).strict(),
+  z.object({ action: z.literal('imageTasks'), projectId: projectIdentifier }).strict(),
+  z.object({ action: z.literal('generate'), input: threeViewSchema }).strict(),
+  z
+    .object({
+      action: z.literal('nanoRefineSettings'),
+      autoAfterSheet: z.boolean(),
+      mode: nanoRefineModeSchema,
+    })
+    .strict(),
+  z.object({ action: z.literal('refineSheet'), input: refineSheetSchema }).strict(),
+  z.object({ action: z.literal('cancelRefineSheet') }).strict(),
+  z
+    .object({
+      action: z.literal('revertRefinedSheet'),
+      projectId: projectIdentifier,
+      stateId: identifier,
+    })
+    .strict(),
+  z.object({ action: z.literal('generateVoiceprint'), input: voiceprintSchema }).strict(),
+  z.object({ action: z.literal('voiceprintEngineStatus') }).strict(),
+  z.object({ action: z.literal('installVoiceprintEngine') }).strict(),
+  z
+    .object({
+      action: z.literal('installCli'),
+      provider: z.enum(['codex', 'antigravity', 'claude', 'qwen']),
+    })
+    .strict(),
+]);
+/** Only deliberately constructed errors may cross the agent boundary. Never forward provider bodies. */
+export class AgentError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+export function safeAgentError(error: unknown): { code: string; message: string } {
+  return error instanceof AgentError
+    ? { code: error.code, message: error.message }
+    : { code: 'AGENT_OPERATION_FAILED', message: '操作未完成；请在应用内检查项目与接口配置。' };
+}

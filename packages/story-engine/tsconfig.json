@@ -1,0 +1,19 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "types": ["node", "better-sqlite3"]
+  },
+  "include": ["src"],
+  "references": [
+    { "path": "../database" },
+    { "path": "../error-codes" },
+    { "path": "../ipc-contracts" },
+    { "path": "../logger" },
+    { "path": "../project-core" },
+    { "path": "../asset-core" },
+    { "path": "../character-core" },
+    { "path": "../shared-types" }
+  ]
+}

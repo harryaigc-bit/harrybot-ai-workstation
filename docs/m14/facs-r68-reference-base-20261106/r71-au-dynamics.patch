@@ -1,0 +1,623 @@
+diff --git a/apps/desktop/src/renderer/facs/facial-deformation.ts b/apps/desktop/src/renderer/facs/facial-deformation.ts
+index 1d6a61c..84c1a3d 100644
+--- a/apps/desktop/src/renderer/facs/facial-deformation.ts
++++ b/apps/desktop/src/renderer/facs/facial-deformation.ts
+@@ -4,6 +4,8 @@ import type { AUSides, FacialSimulationOptions } from './facial-response';
+ import { smoothRange } from './facial-response';
+ import { cavityShader } from './oral-cavity-shader';
+ import { neutralLipCorrection } from './lip-surface';
++import { deltaMush, lidSphere, refineAuTargets, weldGraph } from './au-dynamics';
++import type { LidSphere, RefineReport, WeldGraph } from './au-dynamics';
+ 
+ type Attribute = BufferAttribute | InterleavedBufferAttribute;
+ const normalSeams = new WeakMap<BufferGeometry, number[][]>();
+@@ -314,6 +316,12 @@ interface Surface {
+   lipCorrection: Float32Array;
+   dentalCorrectionY: Float32Array;
+   restNormals: Attribute;
++  /** Head only: welded graph (no edges across the lip parting), vertices the delta mush leaves alone, lid sphere. */
++  dynamics?: { graph: WeldGraph; fixed: Uint8Array; lids: LidSphere | null; original: readonly (readonly [string, Attribute])[];
++    /** Rigid mandible core: per-vertex slot and each mouth AU's soft-tissue follow there, tangential only. */
++    chin: { slot: Int32Array; follow: readonly (readonly [string, Float32Array])[] } };
++  /** Lashes, eye shell, brows: 4 nearest head vertices and weights, to carry the head's refinement. */
++  follow?: { ids: Uint32Array; weights: Float32Array };
+   neckMask: Float32Array;
+   neckIds: number[];
+   neighbors: number[][];
+@@ -334,6 +342,9 @@ export class FacialSurfaceSolver {
+   private lastMilliseconds = 0;
+   private upperIncisorEdgeY = -0.0658;
+   private upperLipEdgeVertex = -1;
++  /** Head refinement this frame (final dynamic displacement minus the authored linear one), carried by followers. */
++  private headRefinement: Float32Array | null = null;
++  private refineReport: RefineReport | null = null;
+   /** Mean actual-minus-semantic offset of the mouth (zero for the canonical asset). */
+   private readonly mouthShift = [0, 0, 0];
+   /** Fitted chin anchor on the actual surface: the canonical anchor carried by its semantic vertex. */
+@@ -389,7 +400,7 @@ export class FacialSurfaceSolver {
+       let semanticNormals = source.getAttribute('normal');
+       const scratch = new BufferGeometry().setIndex(source.index);
+       scratch.setAttribute('position', new Float32BufferAttribute(new Float32Array(rest.count * 3), 3));
+-      const targets = Object.entries(mesh.morphTargetDictionary).flatMap(([name, index]) =>
++      let targets: readonly (readonly [string, Attribute])[] = Object.entries(mesh.morphTargetDictionary).flatMap(([name, index]) =>
+         attrs[index] ? [[name, attrs[index]!] as const] : []);
+       const jaw = targets.find(([name]) => name === 'AU26_B')?.[1];
+       const jawMask = new Float32Array(rest.count);
+@@ -501,11 +512,82 @@ export class FacialSurfaceSolver {
+           }
+         }
+       }
++      let dynamics: Surface['dynamics'];
++      if (mesh.name === 'Head') {
++        // AU dynamics: refine the authored targets once (tangent sliding, soft-tissue follow, anatomical peaks);
++        // GPU and CPU then use the same refined deltas. The rest shape is untouched.
++        const parting = (i: number) => lipParting ? lipParting.getY(i) - (source.morphTargetsRelative ? 0 : rest.getY(i)) : 0;
++        const graph = weldGraph(source, (a, b) => { const pa = parting(a), pb = parting(b); return !(pa * pb < 0 && Math.abs(pa) > 1e-7 && Math.abs(pb) > 1e-7); });
++        const exclude = new Float32Array(rest.count), fixed = new Uint8Array(graph.count);
++        for (let i = 0; i < rest.count; i++) {
++          const x = region.getX(i), y = region.getY(i), z = region.getZ(i), ax = Math.abs(x);
++          const vermilion = smoothRange(-.084, -.080, y) * (1 - smoothRange(-.056, -.052, y)) * (1 - smoothRange(.022, .028, ax)) * smoothRange(.008, .014, z);
++          exclude[i] = Math.max(vermilion, oralInterior[i]!);
++          if (mandibleCoreWeight(x, y, z) > .01 || exclude[i]! > .5) fixed[graph.canon[i]!] = 1;
++        }
++        const restNormals = semanticNormals ?? neutralSurfaceNormals(source);
++        const { refined, follow, report } = refineAuTargets({ rest, region, normals: restNormals, relative: source.morphTargetsRelative, targets, graph, exclude });
++        this.refineReport = report;
++        const morphs = [...(geometry.morphAttributes.position ?? [])];
++        for (const [name, index] of Object.entries(mesh.morphTargetDictionary)) if (refined.has(name)) morphs[index] = refined.get(name)!;
++        geometry.morphAttributes.position = morphs;
++        const original = targets;
++        targets = targets.map(([name, attr]) => [name, refined.get(name) ?? attr] as const);
++        // Eyeball centres in head-local space, from the runtime pivots.
++        const scene = mesh.parent, centres: [number, number, number][] = [];
++        let eyeRadius = .012;
++        if (scene) {
++          scene.updateMatrixWorld(true);
++          for (const side of ['L', 'R']) {
++            const pivot = scene.getObjectByName(`FACS_EyePivot_${side}`), eye = scene.getObjectByName(`GEO-Eye-${side}`) as Mesh | undefined;
++            if (!pivot) continue;
++            const c = mesh.worldToLocal(pivot.getWorldPosition(pivot.position.clone()));
++            centres.push([c.x, c.y, c.z]);
++            if (eye?.geometry) { eye.geometry.computeBoundingSphere(); eyeRadius = eye.geometry.boundingSphere?.radius ?? eyeRadius; }
++          }
++        }
++        // Chin skin rides the rigid mandible but still slides with the mouth (follow without its normal component).
++        const slot = new Int32Array(rest.count).fill(-1), coreIds: number[] = [];
++        for (let i = 0; i < rest.count; i++) if (mandibleCoreWeight(region.getX(i), region.getY(i), region.getZ(i)) > 0) { slot[i] = coreIds.length; coreIds.push(i); }
++        const chinFollow = [...follow].map(([name, add]) => {
++          const out = new Float32Array(coreIds.length * 3);
++          coreIds.forEach((i, k) => {
++            const nx = restNormals.getX(i), ny = restNormals.getY(i), nz = restNormals.getZ(i);
++            const dn = add[i * 3]! * nx + add[i * 3 + 1]! * ny + add[i * 3 + 2]! * nz;
++            out[k * 3] = add[i * 3]! - dn * nx; out[k * 3 + 1] = add[i * 3 + 1]! - dn * ny; out[k * 3 + 2] = add[i * 3 + 2]! - dn * nz;
++          });
++          return [name, out] as const;
++        });
++        dynamics = { graph, fixed, lids: centres.length ? lidSphere(rest, region, centres, eyeRadius) : null, original, chin: { slot, follow: chinFollow } };
++      }
+       this.surfaces.push({ mesh, source, geometry, scratch, rest, region, targets, jawMask, muscleMasks, upperLip, lowerLip, lipBand, oralInterior, neutralCorrection, lipCorrection, dentalCorrectionY, restNormals: semanticNormals ?? neutralSurfaceNormals(source), neckMask, neckIds, neighbors,
+-        smoothingBuffer: new Float32Array(rest.count * 3), frustumCulled: mesh.frustumCulled });
++        smoothingBuffer: new Float32Array(rest.count * 3), frustumCulled: mesh.frustumCulled, dynamics });
+       mesh.geometry = geometry;
+       mesh.frustumCulled = false;
+     }
++    this.surfaces.sort((a, b) => Number(b.mesh.name === 'Head') - Number(a.mesh.name === 'Head'));
++    const head = this.surfaces.find((s) => s.mesh.name === 'Head');
++    // Candidate skin for followers: the eye/brow region (keeps the load-time nearest-neighbour search small).
++    const candidates: number[] = [];
++    if (head) for (let j = 0; j < head.rest.count; j++)
++      if (Math.abs(head.region.getY(j)) < .06 && Math.abs(head.region.getX(j)) < .075 && head.region.getZ(j) > -.035) candidates.push(j);
++    if (head) for (const surface of this.surfaces) {
++      if (!/^GEO-(Eyebrows|Eyelashes|EyeOcclusion)/.test(surface.mesh.name)) continue;
++      const r = surface.rest, h = head.rest, n = r.count, ids = new Uint32Array(n * 4), weights = new Float32Array(n * 4);
++      for (let i = 0; i < n; i++) {
++        const best = [Infinity, Infinity, Infinity, Infinity], idx = [0, 0, 0, 0];
++        for (const j of candidates) {
++          const d = (h.getX(j) - r.getX(i)) ** 2 + (h.getY(j) - r.getY(i)) ** 2 + (h.getZ(j) - r.getZ(i)) ** 2;
++          if (d >= best[3]!) continue;
++          let k = 3; while (k > 0 && d < best[k - 1]!) { best[k] = best[k - 1]!; idx[k] = idx[k - 1]!; k--; }
++          best[k] = d; idx[k] = j;
++        }
++        const reach = 1 - smoothRange(.006, .012, Math.sqrt(best[0]!));
++        let total = 0; const w = best.map((d) => 1 / (Math.sqrt(d) + 1e-4)); w.forEach((v) => { total += v; });
++        for (let k = 0; k < 4; k++) { ids[i * 4 + k] = idx[k]!; weights[i * 4 + k] = w[k]! / total * reach; }
++      }
++      surface.follow = { ids, weights };
++    }
+   }
+ 
+   apply(weights: Readonly<Record<string, number>>, aus: Readonly<Record<string, AUSides>>,
+@@ -525,7 +607,9 @@ export class FacialSurfaceSolver {
+       const position = geometry.getAttribute('position'), posed = scratch.getAttribute('position');
+       const parting = targets.find(([name]) => name === 'AU25_B')?.[1];
+       const active = targets.filter(([name]) => (weights[name] ?? 0) !== 0)
+-        .map(([name, attr]) => ({ attr, weight: weights[name]!, jaw: jawTarget(name), part: /^AU25_[BLR]$/.test(name), smile: /^AU(?:12|15)_[BLR]$/.test(name) }));
++        .map(([name, attr]) => ({ attr, weight: weights[name]!, jaw: jawTarget(name), part: /^AU25_[BLR]$/.test(name), smile: /^AU(?:12|15|20)_[BLR]$/.test(name) }));
++      const chinSlot = surface.dynamics?.chin.slot;
++      const chinFollow = (surface.dynamics?.chin.follow ?? []).filter(([name]) => (weights[name] ?? 0) !== 0).map(([name, add]) => [weights[name]!, add] as const);
+       for (let i = 0; i < rest.count; i++) {
+         const rx = rest.getX(i), ry = rest.getY(i), rz = rest.getZ(i);
+         const sx = region.getX(i), sy = region.getY(i), sz = region.getZ(i);
+@@ -557,14 +641,15 @@ export class FacialSurfaceSolver {
+           }
+           if (mesh.name === 'Head') {
+             const side = sx >= 0 ? 'left' : 'right', sign = sx >= 0 ? 1 : -1;
+-            const smile = au('AU12', side), depress = au('AU15', side), cheek = au('AU6', side);
++            const smile = au('AU12', side), depress = au('AU15', side), cheek = au('AU6', side), stretch = au('AU20', side);
+             const partingY = parting ? parting.getY(i) - (source.morphTargetsRelative ? 0 : ry) : 0;
+             const owner = lowerLipOwner(sx, sy, partingY);
+             const partingIntensity = au('AU25', 'left') * muscleMasks[i*8+7]!
+               + au('AU25', 'right') * (1-muscleMasks[i*8+7]!);
+             y -= .003 * partingIntensity * lipJawWeight(sx, owner) * lipBand[i]!;
+             const k = i * 8, corner = muscleMasks[k]!;
+-            if ((smile > 0 || depress > 0) && corner > 1e-7) {
++            // Corners that widen (AU12/15/20) wrap back around the dental arch instead of sliding straight out.
++            if ((smile > 0 || depress > 0 || stretch > 0) && corner > 1e-7) {
+               const radius2 = rx * rx + (rz - CF01_ANATOMY.dentalCenterZ) ** 2;
+               const dentalZ = CF01_ANATOMY.dentalCenterZ + Math.sqrt(Math.max(0.000025, radius2 - x * x));
+               const wrap = Math.max(-0.005, Math.min(0, dentalZ - rz));
+@@ -615,11 +700,28 @@ export class FacialSurfaceSolver {
+             x=x*(1-core)+bone[0]*core;
+             y=y*(1-core)+bone[1]*core;
+             z=z*(1-core)+bone[2]*core;
++            const k=chinSlot?chinSlot[i]!:-1;
++            if(k>=0&&chinFollow.length) {
++              // The slide is tangent at rest; carry it with the bone so it stays on the (rotated) chin surface.
++              let fx=0,fy=0,fz=0;
++              for(const [w,add] of chinFollow) { fx+=w*add[k*3]!; fy+=w*add[k*3+1]!; fz+=w*add[k*3+2]!; }
++              const slid=transformJaw(rx+fx,ry+fy,rz+neutralCorrection[i]!+fz);
++              x+=core*(slid[0]-bone[0]); y+=core*(slid[1]-bone[1]); z+=core*(slid[2]-bone[2]);
++            }
++          }
++        }
++        if (surface.follow && this.headRefinement) {
++          // Lashes, eye shell and brows keep their authored motion plus the skin's refinement under them.
++          const { ids, weights } = surface.follow, h = this.headRefinement;
++          for (let k = i * 4; k < i * 4 + 4; k++) {
++            const j = ids[k]!, w = weights[k]!;
++            x += w * h[j * 3]!; y += w * h[j * 3 + 1]!; z += w * h[j * 3 + 2]!;
+           }
+         }
+         posed.setXYZ(i, x, y, z);
+         position.setXYZ(i, rx + x - lx, ry + y - ly, rz + z - lz);
+       }
++      if (surface.dynamics) this.applyDynamics(surface, weights);
+       if (mesh.name === 'Head' && (angleL > 0 || angleR > 0))
+         this.smoothNeckJunction(surface, Math.min(1, Math.max(angleL, angleR) / CF01_ANATOMY.jaw26Radians));
+       if (mesh.name === 'Head' && jawAngle > 0) {
+@@ -645,6 +747,50 @@ export class FacialSurfaceSolver {
+     this.lastMilliseconds = performance.now() - started;
+   }
+ 
++  /** Head, after the anatomical pass: delta mush over the dynamic displacement (never across the lip parting, the
++   * oral interior or the rigid mandible core), then eyelid skin slides on the globe at its rest radius. Records the
++   * refinement (final dynamic displacement minus the authored linear one) for the follower meshes. */
++  private applyDynamics(surface: Surface, weights: Readonly<Record<string, number>>): void {
++    const { rest, scratch, geometry, dynamics, neutralCorrection, lipCorrection, dentalCorrectionY } = surface;
++    if (!dynamics) return;
++    const posed = scratch.getAttribute('position'), position = geometry.getAttribute('position'), n = rest.count;
++    const disp = new Float32Array(n * 3), before = new Float32Array(n * 3);
++    for (let i = 0; i < n; i++) {
++      disp[i * 3] = posed.getX(i) - rest.getX(i) - lipCorrection[i * 3]!;
++      disp[i * 3 + 1] = posed.getY(i) - rest.getY(i) - lipCorrection[i * 3 + 1]! - dentalCorrectionY[i]!;
++      disp[i * 3 + 2] = posed.getZ(i) - rest.getZ(i) - neutralCorrection[i]! - lipCorrection[i * 3 + 2]!;
++    }
++    before.set(disp);
++    deltaMush(dynamics.graph, disp, dynamics.fixed, 2);
++    const lids = dynamics.lids;
++    if (lids) for (let k = 0; k < lids.ids.length; k++) {
++      const i = lids.ids[k]!;
++      if (Math.abs(disp[i * 3]!) + Math.abs(disp[i * 3 + 1]!) + Math.abs(disp[i * 3 + 2]!) < 1e-9) continue;
++      const cx = lids.center[k * 3]!, cy = lids.center[k * 3 + 1]!, cz = lids.center[k * 3 + 2]!;
++      const px = rest.getX(i) + disp[i * 3]! - cx, py = rest.getY(i) + disp[i * 3 + 1]! - cy, pz = rest.getZ(i) + disp[i * 3 + 2]! - cz;
++      const r = Math.hypot(px, py, pz), s = (lids.radius[k]! / Math.max(r, 1e-9) - 1) * lids.weight[k]!;
++      disp[i * 3]! += px * s; disp[i * 3 + 1]! += py * s; disp[i * 3 + 2]! += pz * s;
++    }
++    for (let i = 0; i < n; i++) {
++      const dx = disp[i * 3]! - before[i * 3]!, dy = disp[i * 3 + 1]! - before[i * 3 + 1]!, dz = disp[i * 3 + 2]! - before[i * 3 + 2]!;
++      if (dx === 0 && dy === 0 && dz === 0) continue;
++      posed.setXYZ(i, posed.getX(i) + dx, posed.getY(i) + dy, posed.getZ(i) + dz);
++      position.setXYZ(i, position.getX(i) + dx, position.getY(i) + dy, position.getZ(i) + dz);
++    }
++    // Authored (unrefined) linear displacement, for what the followers' own morphs already carry.
++    const refinement = disp;
++    for (const [name, attr] of dynamics.original) {
++      const w = weights[name] ?? 0;
++      if (!w) continue;
++      for (let i = 0; i < n; i++) {
++        refinement[i * 3]! -= w * (attr.getX(i) - (surface.source.morphTargetsRelative ? 0 : rest.getX(i)));
++        refinement[i * 3 + 1]! -= w * (attr.getY(i) - (surface.source.morphTargetsRelative ? 0 : rest.getY(i)));
++        refinement[i * 3 + 2]! -= w * (attr.getZ(i) - (surface.source.morphTargetsRelative ? 0 : rest.getZ(i)));
++      }
++    }
++    this.headRefinement = refinement;
++  }
++
+   private smoothNeckJunction(surface: Surface, opening: number): void {
+     const { scratch, geometry, rest, region, source, neckIds, neighbors, neckMask, smoothingBuffer } = surface;
+     const posed = scratch.getAttribute('position') as BufferAttribute;
+@@ -687,8 +833,8 @@ export class FacialSurfaceSolver {
+     }
+   }
+ 
+-  getDiagnostics(): { surfaces: number; lastMilliseconds: number; upperIncisorEdgeY: number; upperLipEdgeVertex: number; chinAnchor: readonly [number, number, number] } {
+-    return { surfaces: this.surfaces.length, lastMilliseconds: this.lastMilliseconds, upperIncisorEdgeY: this.upperIncisorEdgeY, upperLipEdgeVertex: this.upperLipEdgeVertex, chinAnchor: this.chinAnchor };
++  getDiagnostics(): { surfaces: number; lastMilliseconds: number; upperIncisorEdgeY: number; upperLipEdgeVertex: number; chinAnchor: readonly [number, number, number]; auRefinement?: RefineReport | null } {
++    return { surfaces: this.surfaces.length, lastMilliseconds: this.lastMilliseconds, upperIncisorEdgeY: this.upperIncisorEdgeY, upperLipEdgeVertex: this.upperLipEdgeVertex, chinAnchor: this.chinAnchor, auRefinement: this.refineReport };
+   }
+   dispose(): void {
+     for(const lining of this.oralLinings){lining.removeFromParent();lining.geometry.dispose();lining.material.dispose();}
+diff --git a/apps/desktop/src/renderer/facs/facs-runtime-controller.test.ts b/apps/desktop/src/renderer/facs/facs-runtime-controller.test.ts
+index 929d20c..86f1e7e 100644
+--- a/apps/desktop/src/renderer/facs/facs-runtime-controller.test.ts
++++ b/apps/desktop/src/renderer/facs/facs-runtime-controller.test.ts
+@@ -65,7 +65,7 @@ describe('CF02 actual GLB morph runtime', () => {
+       expect((rim.y-diagnostics.upperIncisorEdgeY)*1000).toBeCloseTo(1.8,4);
+     }
+   });
+-  it('keeps the bone core rigid under combined muscles and AU25 out of the chin', () => {
++  it('keeps the bone core on the rigid jaw under combined muscles (chin skin only slides) and AU25 out of the chin', () => {
+     const head=model.scene.getObjectByName('Head') as Mesh;
+     const rest=head.geometry.getAttribute('position').clone();
+     const ids:number[]=[];
+@@ -78,7 +78,10 @@ describe('CF02 actual GLB morph runtime', () => {
+     for(const i of ids) {
+       const p=new Vector3().fromBufferAttribute(rest,i);
+       const expected=new Vector3(...articulatedJawPoint(p.x,p.y,p.z,CF01_ANATOMY.jaw26Radians,runtime.getDeformationDiagnostics().chinAnchor));
+-      expect(head.getVertexPosition(i,new Vector3()).distanceTo(expected)).toBeLessThan(1e-7);
++      // Mouth AUs carry the chin's soft tissue along the bone: a small slide, never pushed forward off it.
++      const slide=head.getVertexPosition(i,new Vector3()).sub(expected);
++      expect(slide.length()).toBeLessThan(.0015);
++      expect(slide.z).toBeLessThan(5e-4); // pucker may carry the mentalis skin < 0.5 mm; the old fault was mm-scale
+     }
+   });
+   it('opens the internal seam into a nondegenerate deep cavity and removes the lining on unload', () => {
+diff --git a/apps/desktop/src/renderer/facs/au-dynamics.ts b/apps/desktop/src/renderer/facs/au-dynamics.ts
+new file mode 100644
+index 0000000..9e6e3a5
+--- /dev/null
++++ b/apps/desktop/src/renderer/facs/au-dynamics.ts
+@@ -0,0 +1,279 @@
++import { Float32BufferAttribute } from 'three';
++import type { BufferAttribute, BufferGeometry, InterleavedBufferAttribute } from 'three';
++import { smoothRange } from './facial-response';
++
++type Attribute = BufferAttribute | InterleavedBufferAttribute;
++
++/** Interpupillary distance of the CF01/MetaHuman head (eye pivot centres), the unit for anatomical limits. */
++export const HEAD_IPD = 0.0568;
++
++/** Peak displacement at 100 % for each AU, in IPD (anatomical scale; larger authored targets are scaled down). */
++export const AU_PEAK_IPD: Readonly<Record<number, number>> = {
++  1: .08, 2: .08, 4: .08, 5: .04, 7: .04, 9: .05, 10: .05, 12: .12, 15: .12, 20: .12,
++};
++
++/** Lifting/pulling AUs slide along the skull: only this fraction of an outward-normal component is kept.
++ * Pucker, pressor, chin raiser, nostril and jaw AUs are deliberately absent (they do push tissue). */
++export const AU_OUTWARD_KEEP: Readonly<Record<number, number>> = {
++  1: .25, 2: .25, 4: .25, 5: .25, 6: .4, 7: .25, 9: .25, 10: .25, 11: .25, 12: .25,
++  14: .25, 15: .25, 16: .25, 20: .25, 21: .25,
++};
++
++/** AUs whose motion spreads into surrounding soft tissue. */
++const MOUTH_FOLLOW = new Set([10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 22, 23, 24, 28]);
++const BROW_FOLLOW = new Set([1, 2, 4]);
++/** Soft-tissue follow: Gaussian falloff (m) from the AU's moving area (~1.5x the area's own radius) and gain. */
++const FOLLOW_KERNEL = .008;
++const MOUTH_FOLLOW_SIGMA = .035, MOUTH_GAIN = .6, BROW_FOLLOW_SIGMA = .025, BROW_GAIN = .6;
++
++/** Welded (UV-split duplicates merged) adjacency in CSR form; `canon[i]` is vertex i's welded id. */
++export interface WeldGraph { canon: Uint32Array; count: number; offsets: Uint32Array; neighbors: Uint32Array }
++
++export function weldGraph(geometry: BufferGeometry, keep?: (a: number, b: number) => boolean): WeldGraph {
++  const p = geometry.getAttribute('position'), index = geometry.index;
++  const canon = new Uint32Array(p.count), ids = new Map<string, number>();
++  let count = 0;
++  for (let i = 0; i < p.count; i++) {
++    const key = `${Math.round(p.getX(i) * 1e6)},${Math.round(p.getY(i) * 1e6)},${Math.round(p.getZ(i) * 1e6)}`;
++    let c = ids.get(key);
++    if (c === undefined) { c = count++; ids.set(key, c); }
++    canon[i] = c;
++  }
++  const sets = Array.from({ length: count }, () => new Set<number>());
++  const n = index?.count ?? p.count;
++  for (let k = 0; k < n; k += 3) for (let j = 0; j < 3; j++) {
++    const a = index ? index.getX(k + j) : k + j, b = index ? index.getX(k + (j + 1) % 3) : k + (j + 1) % 3;
++    const ca = canon[a]!, cb = canon[b]!;
++    if (ca === cb || (keep && !keep(a, b))) continue;
++    sets[ca]!.add(cb); sets[cb]!.add(ca);
++  }
++  const offsets = new Uint32Array(count + 1);
++  for (let c = 0; c < count; c++) offsets[c + 1] = offsets[c]! + sets[c]!.size;
++  const neighbors = new Uint32Array(offsets[count]!);
++  for (let c = 0; c < count; c++) neighbors.set([...sets[c]!], offsets[c]!);
++  return { canon, count, offsets, neighbors };
++}
++
++/** Jacobi diffusion of a per-welded-vertex vec3 field inside `inside` (others stay zero). */
++function diffuse(graph: WeldGraph, field: Float64Array, inside: Uint8Array, iterations: number): Float64Array {
++  let a: Float64Array = field, b: Float64Array = new Float64Array(field.length);
++  for (let it = 0; it < iterations; it++) {
++    for (let c = 0; c < graph.count; c++) {
++      if (!inside[c]) { b[c * 3] = b[c * 3 + 1] = b[c * 3 + 2] = 0; continue; }
++      let x = 0, y = 0, z = 0, m = 0;
++      for (let e = graph.offsets[c]!; e < graph.offsets[c + 1]!; e++) {
++        const n = graph.neighbors[e]!;
++        if (!inside[n]) continue;
++        x += a[n * 3]!; y += a[n * 3 + 1]!; z += a[n * 3 + 2]!; m++;
++      }
++      const s = m ? 1 / m : 0;
++      b[c * 3] = .5 * a[c * 3]! + .5 * x * s; b[c * 3 + 1] = .5 * a[c * 3 + 1]! + .5 * y * s; b[c * 3 + 2] = .5 * a[c * 3 + 2]! + .5 * z * s;
++    }
++    [a, b] = [b, a];
++  }
++  return a;
++}
++
++const auOf = (name: string): number | null => { const m = /^AU(\d+)_[BLR]$/.exec(name); return m ? Number(m[1]) : null; };
++
++export interface RefineInput {
++  rest: Attribute; region: Attribute; normals: Attribute; relative: boolean;
++  targets: readonly (readonly [string, Attribute])[];
++  graph: WeldGraph;
++  /** Vertices whose own motion must not be blended into a follow field (vermilion, oral interior). */
++  exclude: Float32Array;
++}
++export interface RefineReport { scales: Record<string, number>; follow: Record<string, number> }
++
++/**
++ * Load-time refinement of authored AU morphs (rest shape untouched; linear, so per-frame cost is unchanged):
++ * 1. tangent sliding — clamp the outward-normal component of lifting AUs;
++ * 2. global soft-tissue follow — mouth/brow AU motion carried into the cheeks, alar base, chin / lids, glabella,
++ *    forehead with a wide Gaussian falloff, never into the vermilion or the oral interior; the whole change is then
++ *    relaxed over the mesh so neighbouring vertices never diverge;
++ * 3. anatomical limits — scale each AU (all sides and its correctives alike) to AU_PEAK_IPD at 100 %.
++ */
++export function refineAuTargets(input: RefineInput): { refined: Map<string, Float32BufferAttribute>; follow: Map<string, Float32Array>; report: RefineReport } {
++  const { rest, region, normals, relative, targets, graph, exclude } = input;
++  const count = rest.count, W = graph.count;
++  const sem = (i: number) => [region.getX(i), region.getY(i), region.getZ(i)] as const;
++  // Follow masks and the diffusion domain, per welded vertex (semantic coordinates).
++  const mouthMask = new Float64Array(W), browMask = new Float64Array(W);
++  for (let i = 0; i < count; i++) {
++    const [x, y, z] = sem(i), ax = Math.abs(x), c = graph.canon[i]!, front = smoothRange(-.03, -.015, z);
++    const keep = 1 - exclude[i]!;
++    mouthMask[c] = smoothRange(-.130, -.120, y) * (1 - smoothRange(-.040, -.030, y)) * (1 - smoothRange(.064, .078, ax)) * front * keep;
++    browMask[c] = smoothRange(-.004, .006, y) * (1 - smoothRange(.062, .076, ax)) * front * keep;
++  }
++  const delta = (attr: Attribute) => {
++    const d = new Float64Array(count * 3);
++    for (let i = 0; i < count; i++) {
++      d[i * 3] = attr.getX(i) - (relative ? 0 : rest.getX(i));
++      d[i * 3 + 1] = attr.getY(i) - (relative ? 0 : rest.getY(i));
++      d[i * 3 + 2] = attr.getZ(i) - (relative ? 0 : rest.getZ(i));
++    }
++    return d;
++  };
++  const work = new Map<string, Float64Array>(), report: RefineReport = { scales: {}, follow: {} };
++  // Smoothed (unnormalised) normal field: across thin folds (lid margin, commissure) opposite normals cancel, so
++  // the outward clamp fades there instead of pulling neighbouring vertices apart.
++  const nf = new Float64Array(W * 3), all = new Uint8Array(W).fill(1), nn = new Float64Array(W);
++  for (let i = 0; i < count; i++) {
++    const c = graph.canon[i]!;
++    nf[c * 3]! += normals.getX(i); nf[c * 3 + 1]! += normals.getY(i); nf[c * 3 + 2]! += normals.getZ(i); nn[c]!++;
++  }
++  for (let c = 0; c < W; c++) if (nn[c]) for (let k = 0; k < 3; k++) nf[c * 3 + k]! /= nn[c]!;
++  const smoothN = diffuse(graph, nf, all, 6);
++  const pos = new Float64Array(count * 3), palpebral = new Float64Array(count);
++  for (let i = 0; i < count; i++) {
++    const [x, y, z] = sem(i), ax = Math.abs(x);
++    pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
++    // Lid aperture: the per-frame spherical slide keeps this skin on the globe, so no normal clamp here.
++    palpebral[i] = (1 - smoothRange(.008, .016, Math.abs(y))) * smoothRange(.004, .010, ax) * (1 - smoothRange(.050, .058, ax));
++  }
++  /** Adds the follow field to d in place; returns it with the mean follow / peak over the masked skin. */
++  const follow = (d: Float64Array, mask: Float64Array, sigma: number, gain: number): { add: Float64Array; ratio: number } => {
++    let peak = 0;
++    for (let i = 0; i < count; i++) peak = Math.max(peak, Math.hypot(d[i * 3]!, d[i * 3 + 1]!, d[i * 3 + 2]!));
++    const add = new Float64Array(count * 3);
++    if (!peak) return { add, ratio: 0 };
++    const src: number[] = [];
++    for (let i = 0; i < count; i++) if (exclude[i]! < .5 && pos[i * 3 + 2]! > -.01 && Math.hypot(d[i * 3]!, d[i * 3 + 1]!, d[i * 3 + 2]!) > .3 * peak) src.push(i);
++    const stride = Math.max(1, Math.ceil(src.length / 256)), S = src.filter((_, k) => k % stride === 0);
++    let sum = 0, m = 0;
++    for (let i = 0; i < count; i++) {
++      const c = graph.canon[i]!, own = Math.hypot(d[i * 3]!, d[i * 3 + 1]!, d[i * 3 + 2]!);
++      const free = (1 - Math.min(1, own / (.3 * peak))) * mask[c]!;
++      if (free <= 0) continue;
++      let dmin = Infinity;
++      const d2 = S.map((j) => { const v = (pos[i * 3]! - pos[j * 3]!) ** 2 + (pos[i * 3 + 1]! - pos[j * 3 + 1]!) ** 2 + (pos[i * 3 + 2]! - pos[j * 3 + 2]!) ** 2; dmin = Math.min(dmin, v); return v; });
++      let w = 0, x = 0, y = 0, z = 0;
++      S.forEach((j, k) => {
++        const g = Math.exp(-(d2[k]! - dmin) / (2 * FOLLOW_KERNEL * FOLLOW_KERNEL)) * Math.hypot(d[j * 3]!, d[j * 3 + 1]!, d[j * 3 + 2]!);
++        w += g; x += g * d[j * 3]!; y += g * d[j * 3 + 1]!; z += g * d[j * 3 + 2]!;
++      });
++      const s = w ? free * gain * Math.exp(-dmin / (2 * sigma * sigma)) / w : 0;
++      add[i * 3] = x * s; add[i * 3 + 1] = y * s; add[i * 3 + 2] = z * s;
++      sum += Math.hypot(add[i * 3]!, add[i * 3 + 1]!, add[i * 3 + 2]!); m++;
++    }
++    for (let k = 0; k < add.length; k++) d[k]! += add[k]!;
++    return { add, ratio: m ? sum / m / peak : 0 };
++  };
++  const added = new Map<string, Float64Array>();
++  for (const [name, attr] of targets) {
++    const au = auOf(name), d = delta(attr), a0 = Float64Array.from(d);
++    if (au !== null && AU_OUTWARD_KEEP[au] !== undefined) {
++      const keepOut = AU_OUTWARD_KEEP[au]!;
++      for (let i = 0; i < count; i++) {
++        const c = graph.canon[i]!, nx = smoothN[c * 3]!, ny = smoothN[c * 3 + 1]!, nz = smoothN[c * 3 + 2]!;
++        const dn = d[i * 3]! * nx + d[i * 3 + 1]! * ny + d[i * 3 + 2]! * nz;
++        if (dn <= 0) continue;
++        const cut = (1 - keepOut) * dn * (1 - exclude[i]!) * (1 - palpebral[i]!);
++        d[i * 3]! -= cut * nx; d[i * 3 + 1]! -= cut * ny; d[i * 3 + 2]! -= cut * nz;
++      }
++    }
++    const mask = au !== null && MOUTH_FOLLOW.has(au) ? mouthMask : au !== null && BROW_FOLLOW.has(au) ? browMask : null;
++    if (mask) {
++      const f = mask === mouthMask ? follow(d, mask, MOUTH_FOLLOW_SIGMA, MOUTH_GAIN) : follow(d, mask, BROW_FOLLOW_SIGMA, BROW_GAIN);
++      report.follow[name] = f.ratio; added.set(name, f.add);
++    }
++    // Keep the change continuous: lips and mouth interior move as authored, the rest of the change is relaxed.
++    if (mask || (au !== null && AU_OUTWARD_KEEP[au] !== undefined)) {
++      const mod = new Float64Array(W * 3), wn = new Float64Array(W);
++      for (let i = 0; i < count; i++) {
++        const c = graph.canon[i]!;
++        for (let k = 0; k < 3; k++) mod[c * 3 + k]! += d[i * 3 + k]! - a0[i * 3 + k]!;
++        wn[c]!++;
++      }
++      for (let c = 0; c < W; c++) if (wn[c]) for (let k = 0; k < 3; k++) mod[c * 3 + k]! /= wn[c]!;
++      const relaxed = diffuse(graph, mod, all, 4);
++      for (let i = 0; i < count; i++) {
++        const c = graph.canon[i]!, keep = 1 - exclude[i]!;
++        for (let k = 0; k < 3; k++) d[i * 3 + k] = a0[i * 3 + k]! + relaxed[c * 3 + k]! * keep;
++      }
++    }
++    work.set(name, d);
++  }
++  // Anatomical peak per AU number, measured on the bilateral target (or the largest side when absent).
++  const scaleOf = new Map<number, number>();
++  for (const [name, d] of work) {
++    const au = auOf(name);
++    if (au === null || AU_PEAK_IPD[au] === undefined) continue;
++    let peak = 0;
++    for (let i = 0; i < count; i++) peak = Math.max(peak, Math.hypot(d[i * 3]!, d[i * 3 + 1]!, d[i * 3 + 2]!));
++    const s = Math.min(1, AU_PEAK_IPD[au]! * HEAD_IPD / Math.max(peak, 1e-9));
++    scaleOf.set(au, Math.min(scaleOf.get(au) ?? 1, s));
++  }
++  const refined = new Map<string, Float32BufferAttribute>(), followOut = new Map<string, Float32Array>();
++  for (const [name, d] of work) {
++    const au = auOf(name);
++    const parts = au !== null ? [au] : [...name.matchAll(/AU(\d+)/g)].map((m) => Number(m[1]));
++    const scale = Math.min(1, ...parts.map((a) => scaleOf.get(a) ?? 1));
++    if (scale < 1) report.scales[name] = scale;
++    const out = new Float32Array(count * 3);
++    for (let i = 0; i < count; i++) for (let k = 0; k < 3; k++)
++      out[i * 3 + k] = d[i * 3 + k]! * scale + (relative ? 0 : rest.getComponent(i, k));
++    refined.set(name, new Float32BufferAttribute(out, 3));
++    const a = added.get(name);
++    if (a) followOut.set(name, Float32Array.from(a, (v) => v * scale));
++  }
++  return { refined, follow: followOut, report };
++}
++
++/** Post-deformation delta mush on the dynamic displacement (2 Jacobi passes over moved vertices and their
++ * 1-ring). `fixed` vertices (rigid mandible core, oral interior) keep their displacement and do not pull others. */
++export function deltaMush(graph: WeldGraph, disp: Float32Array, fixed: Uint8Array, passes = 2): void {
++  const W = graph.count, field = new Float64Array(W * 3), n = new Uint16Array(W), active = new Uint8Array(W);
++  const count = graph.canon.length;
++  for (let i = 0; i < count; i++) {
++    const c = graph.canon[i]!;
++    field[c * 3]! += disp[i * 3]!; field[c * 3 + 1]! += disp[i * 3 + 1]!; field[c * 3 + 2]! += disp[i * 3 + 2]!; n[c]!++;
++  }
++  for (let c = 0; c < W; c++) if (n[c]) {
++    field[c * 3]! /= n[c]!; field[c * 3 + 1]! /= n[c]!; field[c * 3 + 2]! /= n[c]!;
++    if (Math.abs(field[c * 3]!) + Math.abs(field[c * 3 + 1]!) + Math.abs(field[c * 3 + 2]!) > 1e-9) {
++      active[c] = 1;
++      for (let e = graph.offsets[c]!; e < graph.offsets[c + 1]!; e++) active[graph.neighbors[e]!] = 1;
++    }
++  }
++  let a = field, b = new Float64Array(field);
++  for (let pass = 0; pass < passes; pass++) {
++    b.set(a);
++    for (let c = 0; c < W; c++) {
++      if (!active[c] || fixed[c]) continue;
++      let x = 0, y = 0, z = 0, m = 0;
++      for (let e = graph.offsets[c]!; e < graph.offsets[c + 1]!; e++) {
++        const q = graph.neighbors[e]!;
++        x += a[q * 3]!; y += a[q * 3 + 1]!; z += a[q * 3 + 2]!; m++;
++      }
++      if (!m) continue;
++      b[c * 3] = .5 * a[c * 3]! + .5 * x / m; b[c * 3 + 1] = .5 * a[c * 3 + 1]! + .5 * y / m; b[c * 3 + 2] = .5 * a[c * 3 + 2]! + .5 * z / m;
++    }
++    [a, b] = [b, a];
++  }
++  for (let i = 0; i < count; i++) {
++    const c = graph.canon[i]!;
++    disp[i * 3] = a[c * 3]!; disp[i * 3 + 1] = a[c * 3 + 1]!; disp[i * 3 + 2] = a[c * 3 + 2]!;
++  }
++}
++
++/** Eyelid skin over the globe: posed points keep their rest radius about the eyeball centre (spherical slide),
++ * so closure and lid raising never cut through the eye or lift off it. */
++export interface LidSphere { ids: Uint32Array; weight: Float32Array; center: Float32Array; radius: Float32Array }
++
++export function lidSphere(rest: Attribute, region: Attribute, centres: readonly (readonly [number, number, number])[], eyeRadius: number): LidSphere {
++  const ids: number[] = [], weight: number[] = [], center: number[] = [], radius: number[] = [];
++  for (let i = 0; i < rest.count; i++) {
++    const sy = region.getY(i), ax = Math.abs(region.getX(i));
++    if (Math.abs(sy) > .024 || ax < .004 || ax > .060) continue;
++    let best = -1, r0 = Infinity;
++    centres.forEach((c, k) => {
++      const r = Math.hypot(rest.getX(i) - c[0], rest.getY(i) - c[1], rest.getZ(i) - c[2]);
++      if (r < r0) { r0 = r; best = k; }
++    });
++    const w = smoothRange(eyeRadius - .002, eyeRadius - .0005, r0) * (1 - smoothRange(eyeRadius + .003, eyeRadius + .006, r0));
++    if (best < 0 || w <= 1e-3 || rest.getZ(i) < centres[best]![2] - .002) continue;
++    ids.push(i); weight.push(w); center.push(...centres[best]!); radius.push(r0);
++  }
++  return { ids: Uint32Array.from(ids), weight: Float32Array.from(weight), center: Float32Array.from(center), radius: Float32Array.from(radius) };
++}
+diff --git a/apps/desktop/src/renderer/facs/au-dynamics.test.ts b/apps/desktop/src/renderer/facs/au-dynamics.test.ts
+new file mode 100644
+index 0000000..972b3ae
+--- /dev/null
++++ b/apps/desktop/src/renderer/facs/au-dynamics.test.ts
+@@ -0,0 +1,58 @@
++import { BufferGeometry, Float32BufferAttribute } from 'three';
++import { describe, expect, it } from 'vitest';
++import { AU_PEAK_IPD, HEAD_IPD, deltaMush, lidSphere, refineAuTargets, weldGraph } from './au-dynamics';
++
++/** A flat 5x5 forehead patch (semantic = actual, normals +Z) at brow height. */
++function patch(): { geometry: BufferGeometry; normals: Float32BufferAttribute } {
++  const points: number[] = [], index: number[] = [], normals: number[] = [];
++  for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) { points.push(-.02 + c * .01, .01 + r * .01, .02); normals.push(0, 0, 1); }
++  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
++    const a = r * 5 + c;
++    index.push(a, a + 1, a + 5, a + 1, a + 6, a + 5);
++  }
++  const geometry = new BufferGeometry();
++  geometry.setAttribute('position', new Float32BufferAttribute(points, 3));
++  geometry.setIndex(index);
++  return { geometry, normals: new Float32BufferAttribute(normals, 3) };
++}
++
++describe('AU dynamics', () => {
++  it('slides lifting AUs along the surface, caps them at the anatomical peak and spreads them into the forehead', () => {
++    const { geometry, normals } = patch(), rest = geometry.getAttribute('position') as Float32BufferAttribute;
++    const lift = new Float32Array(25 * 3);
++    lift[12 * 3 + 1] = .02; lift[12 * 3 + 2] = .01; // centre: 20 mm up, 10 mm outward — far beyond 0.08 IPD
++    const graph = weldGraph(geometry);
++    const { refined, report } = refineAuTargets({
++      rest, region: rest, normals, relative: true, graph, exclude: new Float32Array(25),
++      targets: [['AU1_B', new Float32BufferAttribute(lift, 3)], ['AU1_AU2_B', new Float32BufferAttribute(lift, 3)]],
++    });
++    const out = refined.get('AU1_B')!;
++    let peak = 0;
++    for (let i = 0; i < 25; i++) peak = Math.max(peak, Math.hypot(out.getX(i), out.getY(i), out.getZ(i)));
++    expect(peak).toBeCloseTo(AU_PEAK_IPD[1]! * HEAD_IPD, 6);
++    expect(out.getZ(12) / out.getY(12)).toBeLessThan(.75 * .01 / .02); // outward bulge largely removed (relaxed)
++    expect(Math.hypot(out.getX(7), out.getY(7), out.getZ(7))).toBeGreaterThan(.05 * peak); // 1 cm neighbours follow
++    expect(report.scales['AU1_AU2_B']).toBe(report.scales['AU1_B']); // correctives share the AU's scale
++  });
++
++  it('delta mush smooths a spike but leaves fixed vertices and an untouched mesh alone', () => {
++    const { geometry } = patch(), graph = weldGraph(geometry);
++    const still = new Float32Array(75);
++    deltaMush(graph, still, new Uint8Array(graph.count));
++    expect(still.every((v) => v === 0)).toBe(true);
++    const disp = new Float32Array(75), fixed = new Uint8Array(graph.count);
++    disp[12 * 3 + 1] = .01; disp[0 * 3 + 1] = .004; fixed[0] = 1;
++    deltaMush(graph, disp, fixed, 2);
++    expect(disp[12 * 3 + 1]).toBeLessThan(.01);
++    expect(disp[7 * 3 + 1]).toBeGreaterThan(0);
++    expect(disp[0 * 3 + 1]).toBeCloseTo(.004, 7);
++  });
++
++  it('keeps lid skin on its rest radius about the globe', () => {
++    const points: number[] = [];
++    for (let a = 0; a < 6; a++) { const t = a * .2; points.push(.03 + .0125 * Math.sin(t - .5), .002 * a, .0125 * Math.cos(t - .5)); }
++    const rest = new Float32BufferAttribute(points, 3), lids = lidSphere(rest, rest, [[.03, 0, 0], [-.03, 0, 0]], .012);
++    expect(lids.ids.length).toBeGreaterThan(0);
++    for (let k = 0; k < lids.ids.length; k++) expect(lids.center[k * 3]).toBeCloseTo(.03, 6);
++  });
++});

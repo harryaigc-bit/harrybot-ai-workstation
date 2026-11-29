@@ -1,0 +1,36 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": ["node"],
+    "paths": {
+      "@hairuibo/database-entry-core": ["../../packages/database-entry-core/src"]
+    }
+  },
+  "include": ["src", "src/**/*.json"],
+  "exclude": ["node_modules", "dist", "e2e"],
+  "references": [
+    { "path": "../../packages/world-map-core" },
+    { "path": "../../packages/portfolio-domain" },
+    { "path": "../../packages/portfolio-production" },
+    { "path": "../../packages/prompt-domain" },
+    { "path": "../../packages/prompt-engine" },
+    { "path": "../../packages/prompt-workspace" },
+    { "path": "../../packages/database" },
+    { "path": "../../packages/database-entry-core" },
+    { "path": "../../packages/error-codes" },
+    { "path": "../../packages/execution-domain" },
+    { "path": "../../packages/execution-production" },
+    { "path": "../../packages/facs-knowledge-core" },
+    { "path": "../../packages/ipc-contracts" },
+    { "path": "../../packages/logger" },
+    { "path": "../../packages/project-core" },
+    { "path": "../../packages/screenplay-engine" },
+    { "path": "../../packages/shared-types" },
+    { "path": "../../packages/workflow-domain" },
+    { "path": "../../packages/workflow-production" }
+  ]
+}

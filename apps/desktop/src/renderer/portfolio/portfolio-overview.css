@@ -1,0 +1,97 @@
+/* 作品集 总览 styles. Source: frozen M14 design workstation.html (SHA-256 7146d6c8ac459ed10bcc36bfc3ba10bb8d373e1b74e4646958c3106e3a02144c), tpl-portfolio style, verbatim for the classes used. */
+.ol-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+}
+.ol-row:hover {
+  background: var(--fill);
+}
+.ol-row .ttl {
+  font-weight: 600;
+}
+.ol-row p {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 2px;
+}
+.ol-row .x {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+.ol-row .go {
+  opacity: 0;
+}
+.ol-row:hover .go,
+.ol-row:focus-within .go {
+  opacity: 1;
+}
+.tb2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.tb2 .input {
+  height: 32px;
+  width: 200px;
+  font-size: 13px;
+}
+.tb2 .seg button {
+  height: 26px;
+}
+.stage {
+  position: relative;
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  overflow: hidden;
+}
+.stage > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.gtext {
+  font:
+    500 12px var(--font-body),
+    'Microsoft YaHei UI',
+    sans-serif;
+  fill: var(--fg);
+}
+.gn.dim,
+.gl.dim {
+  opacity: 0.22;
+}
+.legend {
+  display: flex;
+  gap: 14px;
+  font-size: 12.5px;
+  color: var(--fg-2);
+  align-items: center;
+}
+/* scoped to the graph legend: a bare `.lg` also matched `.av.lg` (the 64px avatar) and replaced its grid centring */
+.legend .lg {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--fg-2);
+  font-size: 12.5px;
+}
+.legend .lg i {
+  width: 18px;
+  height: 3px;
+  border-radius: 2px;
+  display: inline-block;
+}
+.legend .lg.off {
+  opacity: 0.4;
+  text-decoration: line-through;
+}

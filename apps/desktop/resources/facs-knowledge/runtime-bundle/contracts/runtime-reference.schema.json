@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RuntimeProvider",
+  "type": "object",
+  "properties": {
+    "provider": {
+      "type": "string"
+    },
+    "component": {
+      "type": "string"
+    },
+    "supportedAUs": {},
+    "licenseClass": {},
+    "productionEligible": {},
+    "provenanceRefs": {
+      "type": "array"
+    }
+  },
+  "required": [
+    "provider",
+    "component",
+    "licenseClass",
+    "productionEligible",
+    "provenanceRefs"
+  ]
+}

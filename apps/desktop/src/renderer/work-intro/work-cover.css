@@ -1,0 +1,50 @@
+/* The cover tile of a 作品 and the work row of the design (thumbnail square + name), shared by the 写作台, the 作品集 and the 角色库. */
+.cover {
+  overflow: hidden;
+  width: 26px;
+  height: 34px;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  font:
+    600 12px/1 var(--font-display),
+    'Microsoft YaHei UI',
+    sans-serif;
+  box-shadow: var(--elev-ring);
+}
+.cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.cover.lg {
+  width: 38px;
+  height: 50px;
+  font-size: 16px;
+  border-radius: 7px;
+}
+.cv1 {
+  background: var(--fill-3);
+  color: var(--fg);
+}
+.cv2 {
+  background: var(--fg);
+  color: var(--bg);
+}
+.cv3 {
+  background: var(--fg-2);
+  color: var(--bg);
+}
+.cv4 {
+  background: var(--border);
+  color: var(--fg);
+}
+.cv5 {
+  background: var(--fill-2);
+  color: var(--fg);
+}
+.nav-row.work {
+  min-height: 46px;
+}

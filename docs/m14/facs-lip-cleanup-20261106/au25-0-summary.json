@@ -1,0 +1,177 @@
+[
+  {
+    "name": "au25-0",
+    "weights": {
+      "AU25": 0
+    },
+    "asset": {
+      "bytes": 38268704,
+      "sha256": "23d13ca8b0a7320f2072918c4b2a81398b4ada265d521a9ef3593f97097663ca"
+    },
+    "browserErrors": [],
+    "chinDeltaMm": [0, 0, 0],
+    "chinRetreatToDownRatio": null,
+    "cornerDropMm": [0, 0.0000026193447411060333],
+    "cornerFollow": [null, null],
+    "upperIncisorRevealMm": 1.799999999999996,
+    "mouthHeightMm": 4.04047966003418,
+    "reversedNeckTriangles": 0,
+    "reversedFlankTriangles": 0,
+    "chinRepair": {
+      "removedOralTriangles": 128,
+      "neutralCorrectionMm": [-0.9598116739653051, 3.844083985313773],
+      "upperMucosa": {
+        "samples": 238,
+        "yMm": [0, 0],
+        "zMm": [0, 0]
+      },
+      "lowerMucosa": {
+        "samples": 269,
+        "yMm": [-0.0000036470737541094422, 0.0000036852725315839052],
+        "zMm": [-4.511093720793724e-7, 4.6566128730773926e-7]
+      },
+      "underside": {
+        "samples": 24,
+        "dropMm": [0, 0]
+      },
+      "exterior": {
+        "samples": 305,
+        "color": [1, 1],
+        "cavity": [0, 0]
+      },
+      "maxOpeningLipForwardMm": 9.313225746154785e-7
+    },
+    "solver": {
+      "surfaces": 5,
+      "lastMilliseconds": 31.80000001192093,
+      "upperIncisorEdgeY": -0.07012003593444824,
+      "upperLipEdgeVertex": 22203
+    },
+    "effective": {
+      "AU1": {
+        "left": 0,
+        "right": 0
+      },
+      "AU2": {
+        "left": 0,
+        "right": 0
+      },
+      "AU4": {
+        "left": 0,
+        "right": 0
+      },
+      "AU5": {
+        "left": 0,
+        "right": 0
+      },
+      "AU6": {
+        "left": 0,
+        "right": 0
+      },
+      "AU7": {
+        "left": 0,
+        "right": 0
+      },
+      "AU9": {
+        "left": 0,
+        "right": 0
+      },
+      "AU10": {
+        "left": 0,
+        "right": 0
+      },
+      "AU11": {
+        "left": 0,
+        "right": 0
+      },
+      "AU12": {
+        "left": 0,
+        "right": 0
+      },
+      "AU13": {
+        "left": 0,
+        "right": 0
+      },
+      "AU14": {
+        "left": 0,
+        "right": 0
+      },
+      "AU15": {
+        "left": 0,
+        "right": 0
+      },
+      "AU16": {
+        "left": 0,
+        "right": 0
+      },
+      "AU17": {
+        "left": 0,
+        "right": 0
+      },
+      "AU18": {
+        "left": 0,
+        "right": 0
+      },
+      "AU20": {
+        "left": 0,
+        "right": 0
+      },
+      "AU21": {
+        "left": 0,
+        "right": 0
+      },
+      "AU22": {
+        "left": 0,
+        "right": 0
+      },
+      "AU23": {
+        "left": 0,
+        "right": 0
+      },
+      "AU24": {
+        "left": 0,
+        "right": 0
+      },
+      "AU25": {
+        "left": 0,
+        "right": 0
+      },
+      "AU26": {
+        "left": 0,
+        "right": 0
+      },
+      "AU27": {
+        "left": 0,
+        "right": 0
+      },
+      "AU28": {
+        "left": 0,
+        "right": 0
+      },
+      "AU31": {
+        "left": 0,
+        "right": 0
+      },
+      "AU38": {
+        "left": 0,
+        "right": 0
+      },
+      "AU39": {
+        "left": 0,
+        "right": 0
+      },
+      "AU43": {
+        "left": 0,
+        "right": 0
+      },
+      "AU45": {
+        "left": 0,
+        "right": 0
+      },
+      "AU46": {
+        "left": 0,
+        "right": 0
+      }
+    }
+  }
+]

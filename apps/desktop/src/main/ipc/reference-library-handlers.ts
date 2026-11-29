@@ -1,0 +1,352 @@
+/**
+ * Reference library IPC handlers: the delivered database package, read-only. Every channel needs an application window as
+ * sender and an exact request schema; nothing here writes to the package. The only state this module keeps is which
+ * directory the package is read from (saved in the app data, never inside the package).
+ */
+import { BrowserWindow, app, dialog, type IpcMainInvokeEvent, type Protocol } from 'electron';
+import { Readable } from 'node:stream';
+import { createReadStream } from 'node:fs';
+import { HairuiboError, PROJECT_ERROR_CODES } from '@hairuibo/error-codes';
+import {
+  REFERENCE_LIBRARY_CHANNELS as C,
+  REFERENCE_LIBRARY_IDS,
+  REFERENCE_LIBRARY_PROTOCOL,
+  REFERENCE_TABLES,
+  toIpcRejection,
+  type ReferenceLibraryIpcRequestMap,
+  type ReferenceLibraryIpcResponseMap,
+} from '@hairuibo/ipc-contracts';
+import { legacyIpcMain as ipcMain } from './legacy-ipc-boundary';
+import {
+  int,
+  oneOf,
+  str,
+  text,
+  validateRequest,
+  type FieldCheck,
+  type Schema,
+} from './request-schema';
+import { ReferenceLibraryHost } from '../reference-library/host';
+import {
+  ReferenceLibraryError,
+  type ReferenceLibrary,
+} from '../reference-library/reference-library';
+import { resolveReferenceImage } from '../reference-library/protocol';
+import { briefHits } from '../reference-library/brief-retrieval';
+import {
+  listFederated,
+  listLibraryFederated,
+  mergedTrees,
+  type LocalCategory,
+  type LocalEntryPort,
+} from '../reference-library/federation';
+import { LibraryCatalogService, type LibraryCategoryNode } from '@hairuibo/database-entry-core';
+import { getGlobalDatabase } from './project-session-access';
+
+export interface ReferenceLibraryIpcDeps {
+  isTrustedSender(sender: unknown): boolean;
+  host(): ReferenceLibraryHost;
+  /** The user's own entries of the libraries (the Library Catalog of the app database). */
+  localEntries(): Promise<LocalEntryPort | null>;
+  /** Ask for the directory of the package (null: cancelled). */
+  pickDirectory(sender: unknown): Promise<string | null>;
+}
+
+let sharedHost: ReferenceLibraryHost | null = null;
+/** The one host of the running app: the directory is resolved from the app data and the environment. */
+export function getReferenceLibraryHost(): ReferenceLibraryHost {
+  sharedHost ??= new ReferenceLibraryHost({
+    userDataDirectory: app.getPath('userData'),
+    environment: process.env,
+  });
+  return sharedHost;
+}
+
+function defaultDeps(): ReferenceLibraryIpcDeps {
+  return {
+    isTrustedSender: (sender) =>
+      BrowserWindow.getAllWindows().some(
+        (window) => !window.isDestroyed() && window.webContents === sender,
+      ),
+    host: getReferenceLibraryHost,
+    localEntries: async () => {
+      const service = new LibraryCatalogService(await getGlobalDatabase());
+      const categoriesOf = (nodes: readonly LibraryCategoryNode[]): LocalCategory[] =>
+        nodes.map((node) => ({
+          id: node.id,
+          name: node.name,
+          totalEntryCount: node.totalEntryCount,
+          children: categoriesOf(node.children),
+        }));
+      return {
+        categories: (libraryKey) => categoriesOf(service.categoryTree(libraryKey)),
+        list: (request) => {
+          const answer = service.listEntries({
+            libraryKey: request.libraryKey,
+            ...(request.categoryId !== undefined ? { categoryId: request.categoryId } : {}),
+            // the system's own expressions (the knowledge pack's 默认合集) are not entries of the user's: they never mix into the lists
+            ...(request.libraryKey === 'EXPRESSION' ? { excludeOfficial: true } : {}),
+            ...(request.query !== undefined ? { query: request.query } : {}),
+            limit: request.limit,
+            offset: request.offset,
+          });
+          return {
+            total: answer.total,
+            entries: answer.entries.map((entry) => ({
+              id: entry.id,
+              name: entry.name,
+              description: entry.description,
+              sourceIdentity: entry.sourceIdentity,
+            })),
+          };
+        },
+      };
+    },
+    pickDirectory: async (sender) => {
+      const window = BrowserWindow.getAllWindows().find((item) => item.webContents === sender);
+      const options = {
+        title: '选择资料库数据包所在目录（含 database.db 的目录）',
+        properties: ['openDirectory' as const],
+      };
+      const result = window
+        ? await dialog.showOpenDialog(window, options)
+        : await dialog.showOpenDialog(options);
+      return result.canceled ? null : (result.filePaths[0] ?? null);
+    },
+  };
+}
+
+const table = oneOf(REFERENCE_TABLES);
+const categoryPath: FieldCheck = {
+  label: '分类路径',
+  test: (value) =>
+    Array.isArray(value) &&
+    value.length <= 3 &&
+    (value as unknown[]).every(
+      (part) => typeof part === 'string' && part.length > 0 && part.length <= 120,
+    ),
+};
+const libraryId = oneOf(REFERENCE_LIBRARY_IDS);
+const IDENT = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
+const filterList: FieldCheck = {
+  label: '筛选条件',
+  test: (value) =>
+    Array.isArray(value) &&
+    value.length <= 12 &&
+    (value as unknown[]).every((item) => {
+      if (typeof item !== 'object' || item === null || Array.isArray(item)) return false;
+      const record = item as Record<string, unknown>;
+      return (
+        Object.keys(record).every((key) => key === 'column' || key === 'values') &&
+        typeof record['column'] === 'string' &&
+        IDENT.test(record['column']) &&
+        Array.isArray(record['values']) &&
+        record['values'].length <= 200 &&
+        (record['values'] as unknown[]).every(
+          (v) => v === null || (typeof v === 'string' && v.length <= 200),
+        )
+      );
+    }),
+};
+
+const entryRefs: FieldCheck = {
+  label: '引用条目',
+  test: (value) =>
+    Array.isArray(value) &&
+    value.length <= 50 &&
+    (value as unknown[]).every((item) => {
+      if (typeof item !== 'object' || item === null || Array.isArray(item)) return false;
+      const record = item as Record<string, unknown>;
+      return (
+        Object.keys(record).every((key) => key === 'table' || key === 'id') &&
+        (REFERENCE_TABLES as readonly unknown[]).includes(record['table']) &&
+        typeof record['id'] === 'number' &&
+        Number.isSafeInteger(record['id']) &&
+        record['id'] >= 1
+      );
+    }),
+};
+
+type Channel = keyof ReferenceLibraryIpcRequestMap & string;
+
+function readerOf(host: ReferenceLibraryHost): ReferenceLibrary {
+  const library = host.library();
+  if (library === null) {
+    const message = host.status().message ?? '资料库数据包不可用。';
+    throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_REQUEST_INVALID, message);
+  }
+  return library;
+}
+
+/** Register the reference library channels. Returns a disposer. */
+export function registerReferenceLibraryHandlers(
+  deps: ReferenceLibraryIpcDeps = defaultDeps(),
+): () => void {
+  const handle = <TChannel extends Channel>(
+    channel: TChannel,
+    schema: Schema,
+    run: (
+      host: ReferenceLibraryHost,
+      request: ReferenceLibraryIpcRequestMap[TChannel],
+      sender: unknown,
+    ) =>
+      ReferenceLibraryIpcResponseMap[TChannel] | Promise<ReferenceLibraryIpcResponseMap[TChannel]>,
+  ): void => {
+    ipcMain.handle(channel, async (event: IpcMainInvokeEvent, rawRequest: unknown) => {
+      try {
+        if (!deps.isTrustedSender(event.sender)) {
+          throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_IPC_SENDER_INVALID, '请求来源无效');
+        }
+        const request = validateRequest(rawRequest ?? {}, schema);
+        return await run(
+          deps.host(),
+          request as unknown as ReferenceLibraryIpcRequestMap[TChannel],
+          event.sender,
+        );
+      } catch (error) {
+        throw toIpcRejection(
+          error instanceof ReferenceLibraryError
+            ? new HairuiboError(PROJECT_ERROR_CODES.PROJECT_REQUEST_INVALID, error.message)
+            : error,
+        );
+      }
+    });
+  };
+
+  handle(C.STATUS, {}, (host) => host.status());
+  handle(C.VERIFY, {}, (host) => readerOf(host).verify());
+  handle(C.CATALOG, {}, (host) => ({ libraries: readerOf(host).catalog() }));
+  handle(
+    C.FACETS,
+    { required: { table }, optional: { library: libraryId, category: categoryPath } },
+    (host, r) => ({
+      table: r.table,
+      facets: readerOf(host).facets(
+        r.table,
+        r.library !== undefined ? { library: r.library, category: r.category ?? [] } : undefined,
+      ),
+    }),
+  );
+  handle(C.TREE, {}, async (host) => ({
+    libraries: mergedTrees(readerOf(host).tree(), await deps.localEntries()),
+  }));
+  handle(
+    C.ENTRIES,
+    {
+      required: { library: libraryId },
+      optional: {
+        category: categoryPath,
+        table,
+        source: oneOf(['all', 'builtin', 'local']),
+        query: text(200),
+        filters: filterList,
+        page: int(0, 100_000),
+        pageSize: int(1, 100),
+      },
+    },
+    async (host, r) =>
+      listLibraryFederated(
+        readerOf(host),
+        r.source === undefined || r.source === 'builtin' ? null : await deps.localEntries(),
+        {
+          library: r.library,
+          ...(r.category !== undefined ? { category: r.category } : {}),
+          ...(r.table !== undefined ? { table: r.table } : {}),
+          ...(r.source !== undefined ? { source: r.source } : {}),
+          ...(r.query !== undefined ? { query: r.query } : {}),
+          ...(r.filters !== undefined ? { filters: r.filters } : {}),
+          ...(r.page !== undefined ? { page: r.page } : {}),
+          ...(r.pageSize !== undefined ? { pageSize: r.pageSize } : {}),
+        },
+      ),
+  );
+  handle(
+    C.LIST,
+    {
+      required: { table },
+      optional: {
+        source: oneOf(['all', 'builtin', 'local']),
+        query: text(200),
+        filters: filterList,
+        page: int(0, 100_000),
+        pageSize: int(1, 100),
+      },
+    },
+    async (host, r) =>
+      listFederated(
+        readerOf(host),
+        r.source === undefined || r.source === 'builtin' ? null : await deps.localEntries(),
+        {
+          table: r.table,
+          ...(r.source !== undefined ? { source: r.source } : {}),
+          ...(r.query !== undefined ? { query: r.query } : {}),
+          ...(r.filters !== undefined ? { filters: r.filters } : {}),
+          ...(r.page !== undefined ? { page: r.page } : {}),
+          ...(r.pageSize !== undefined ? { pageSize: r.pageSize } : {}),
+        },
+      ),
+  );
+  handle(C.GET, { required: { table, id: int(0, 2_000_000_000) } }, (host, r) =>
+    readerOf(host).get(r.table, r.id),
+  );
+  handle(
+    C.SEARCH,
+    {
+      required: { query: str(200) },
+      optional: { library: libraryId, page: int(0, 100_000), pageSize: int(1, 100) },
+    },
+    (host, r) =>
+      readerOf(host).search({
+        query: r.query,
+        ...(r.library !== undefined ? { library: r.library } : {}),
+        ...(r.page !== undefined ? { page: r.page } : {}),
+        ...(r.pageSize !== undefined ? { pageSize: r.pageSize } : {}),
+      }),
+  );
+  // the 提示词's 数据库命中: the entries a brief names (the same retrieval the prompt context uses); no package → none
+  handle(
+    C.BRIEF_HITS,
+    { required: { brief: text(4000) }, optional: { refs: entryRefs } },
+    (host, r) => briefHits(host.library(), r.brief, r.refs ?? []),
+  );
+  handle(C.CHOOSE_DIRECTORY, {}, async (host, _r, sender) => {
+    const chosen = await deps.pickDirectory(sender);
+    return chosen === null ? null : host.chooseDirectory(chosen);
+  });
+  handle(C.RESET_DIRECTORY, {}, (host) => host.resetDirectory());
+
+  return () => {
+    for (const channel of Object.values(C)) ipcMain.removeHandler(channel);
+    sharedHost?.dispose();
+  };
+}
+
+/** Must run before the app is ready: the image protocol has to be declared privileged. */
+export function declareReferenceLibraryScheme(
+  protocol: Pick<Protocol, 'registerSchemesAsPrivileged'>,
+): void {
+  protocol.registerSchemesAsPrivileged([
+    {
+      scheme: REFERENCE_LIBRARY_PROTOCOL,
+      privileges: { standard: true, secure: true, supportFetchAPI: true },
+    },
+  ]);
+}
+
+/** Serve the package's images (read-only, images/ only) once the app is ready. */
+export function registerReferenceLibraryProtocol(
+  protocol: Pick<Protocol, 'handle'>,
+  host: () => ReferenceLibraryHost = getReferenceLibraryHost,
+): void {
+  protocol.handle(REFERENCE_LIBRARY_PROTOCOL, (request) => {
+    const target = resolveReferenceImage(request.url, host().resolveDirectory().directory);
+    if (target === null) return new Response(null, { status: 404 });
+    return new Response(Readable.toWeb(createReadStream(target.path)) as ReadableStream, {
+      headers: {
+        'Content-Type': target.contentType,
+        'Cache-Control': 'private, max-age=3600',
+        'X-Content-Type-Options': 'nosniff',
+      },
+    });
+  });
+}

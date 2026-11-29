@@ -1,0 +1,25 @@
+{
+  "source": "D:\\hairuibo-3d-assets\\facs-head\\metahuman-multiview\\20261105-r25\\MH_Iris_Fit.blend",
+  "source_sha256": "fb6c0ea5d22c1a1b7340c474153c510cdb051087e0fe889d1537c9fe9b15934a",
+  "source_unchanged": true,
+  "meshes": [
+    {
+      "mesh": "Head",
+      "moved_vertices": 2717,
+      "max_move_mm": 1.0045857575849269,
+      "pose_delta_error_m": 1.862645149230957e-9,
+      "flipped_faces": 0
+    },
+    {
+      "mesh": "GEO-EyeOcclusion",
+      "moved_vertices": 291,
+      "max_move_mm": 2.5,
+      "pose_delta_error_m": 1.862645149230957e-9,
+      "flipped_faces": 0
+    }
+  ],
+  "eye_shell_alpha_range": [0.10414185375089499, 0.85],
+  "head_targets": 132,
+  "status": "candidate; verify all eyes and nose expressions before acceptance",
+  "reference_policy": "nose frontal vertex projection preserved; relief inferred from frontal shading"
+}

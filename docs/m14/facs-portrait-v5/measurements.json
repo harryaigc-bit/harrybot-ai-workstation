@@ -1,0 +1,76 @@
+{
+  "method": "Manual visible landmarks on the fixed 900x1000 frontal v3 render, ray-cast to the source surface; same vertices reprojected after editing. These are proportion checks, not a 1:1 identity score.",
+  "before": {
+    "headVertices": 53487,
+    "triangles": 106752,
+    "headTargets": 132,
+    "lipWidthToPupilDistance": 0.8791307236421555,
+    "eyeToLipDistanceRatio": 0.9619883139503194,
+    "lipThicknessToWidth": 0.23868840623966636,
+    "landmarkPixels": {
+      "cornerLeft": [367.52800047397614, 652.6049673557281],
+      "cornerRight": [531.9254457950592, 653.1786620616913],
+      "upperLeft": [433.49081575870514, 631.9331526756287],
+      "upperDip": [450.21629333496094, 631.4452588558197],
+      "upperRight": [466.60609245300293, 632.4324011802673],
+      "bottom": [449.4169682264328, 671.42254114151]
+    },
+    "enabledDrivers": 46,
+    "allKeysFinite": true
+  },
+  "after": {
+    "headVertices": 53487,
+    "triangles": 106752,
+    "headTargets": 132,
+    "lipWidthToPupilDistance": 0.8652255496876763,
+    "eyeToLipDistanceRatio": 1.1734283805530976,
+    "lipThicknessToWidth": 0.2890405076252911,
+    "landmarkPixels": {
+      "cornerLeft": [368.83243918418884, 692.1584904193878],
+      "cornerRight": [530.6296169757843, 692.7037239074707],
+      "upperLeft": [433.7508022785187, 670.5159842967987],
+      "upperDip": [450.2128601074219, 669.9239015579224],
+      "upperRight": [466.3442015647888, 671.118438243866],
+      "bottom": [449.42624866962433, 717.5831496715546]
+    },
+    "enabledDrivers": 46,
+    "allKeysFinite": true
+  },
+  "geometry": {
+    "sameTopology": true,
+    "sameSkinUV": true,
+    "minTriangleAreaRatio": 0.5441039204597473,
+    "degenerateTrianglesBefore": 0,
+    "degenerateTrianglesAfter": 0
+  },
+  "sourcePixelSelections": {
+    "cornerLeft": [368, 652],
+    "cornerRight": [532, 653],
+    "upperLeft": [434, 632],
+    "upperDip": [450, 633],
+    "upperRight": [465, 632],
+    "bottom": [450, 673]
+  },
+  "boundVertexIndices": {
+    "cornerLeft": 8986,
+    "cornerRight": 20934,
+    "upperLeft": 49731,
+    "upperDip": 22879,
+    "upperRight": 44576,
+    "bottom": 10685
+  },
+  "referenceManualPixels": {
+    "dimensions": [1312, 1199],
+    "pupils": [
+      [545, 535],
+      [782, 535]
+    ],
+    "mouthCorners": [
+      [580, 808],
+      [785, 813]
+    ],
+    "lipWidthToPupilDistance": 0.8649789029535865,
+    "eyeToLipDistanceRatio": 1.1624472573839661,
+    "note": "Manual visible contour estimates; a single photograph does not define depth or hidden surfaces."
+  }
+}

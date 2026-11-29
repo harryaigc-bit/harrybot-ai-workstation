@@ -1,0 +1,821 @@
+/**
+ * Asset Service
+ *
+ * Core service for Asset lifecycle operations.
+ * Orchestrates Repository, Version, Reference, and Tag services.
+ *
+ * Operations:
+ * - get / list / update
+ * - import / replace
+ * - restoreVersion
+ * - recycle / restoreFromRecycle / forceDelete / purge
+ * - relink
+ * - fork
+ */
+
+import type Database from 'better-sqlite3';
+import { HairuiboError, ASSET_ERROR_CODES } from '@hairuibo/error-codes';
+import type { ILogger } from '@hairuibo/logger';
+import { nowIso } from '@hairuibo/database';
+import { AssetRepository } from './asset-repository';
+import { AssetVersionRepository } from './asset-version-repository';
+import { AssetReferenceRepository } from './asset-reference-repository';
+import { AssetTagRepository } from './asset-tag-repository';
+import type { Asset, AssetListFilter, AssetReference } from './types';
+import type { AssetReferenceInfo } from './asset-reference-service';
+import { assertDefined } from '@hairuibo/shared-types';
+
+// ---- Result Types (IPC-aligned) ----
+
+export interface AssetInfoResponse {
+  readonly assetId: string;
+  readonly projectId: string;
+  readonly type: string;
+  readonly name: string;
+  readonly lifecycleState: string;
+  readonly healthState: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface AssetGetResult extends AssetInfoResponse {
+  readonly description: string | null;
+  readonly mimeType: string;
+  readonly storagePath: string;
+  readonly sizeBytes: number;
+  readonly hashSha256: string;
+  readonly width: number | null;
+  readonly height: number | null;
+  readonly durationMs: number | null;
+  readonly metadata: Record<string, unknown> | null;
+  readonly currentVersionId: string | null;
+  readonly previousVersionId: string | null;
+  readonly deletedAt: string | null;
+  readonly purgeAfter: string | null;
+}
+
+export interface AssetListResult {
+  readonly assets: AssetInfoResponse[];
+  readonly total: number;
+}
+
+export interface AssetImportResult extends AssetInfoResponse {
+  readonly duplicateDetected: boolean;
+  readonly duplicateInfo: {
+    existingAssetId: string;
+    existingAssetName: string;
+    hashSha256: string;
+  } | null;
+  readonly durationMs: number;
+}
+
+export interface AssetReplaceResult extends AssetInfoResponse {
+  readonly previousVersionId: string | null;
+  readonly durationMs: number;
+}
+
+export interface AssetRestoreVersionResult extends AssetInfoResponse {
+  readonly currentVersionId: string;
+  readonly previousVersionId: string | null;
+  readonly durationMs: number;
+}
+
+export interface AssetRecycleResult {
+  readonly assetId: string;
+  readonly recycled: boolean;
+  readonly referenceCount: number;
+  readonly references: AssetReferenceInfo[];
+  readonly allowedActions: string[];
+}
+
+export interface AssetForkResult extends AssetInfoResponse {
+  readonly movedReferenceCount: number;
+  readonly durationMs: number;
+}
+
+/** Compare recorded storage paths independent of separator style and `.` segments. */
+function normalizeStoragePath(path: string): string {
+  return path
+    .replace(/\\/g, '/')
+    .split('/')
+    .filter((segment) => segment !== '' && segment !== '.')
+    .join('/')
+    .toLowerCase();
+}
+
+// ---- Asset Service ----
+
+export class AssetService {
+  private readonly db: Database.Database;
+  private readonly assetRepo: AssetRepository;
+  private readonly versionRepo: AssetVersionRepository;
+  private readonly refRepo: AssetReferenceRepository;
+  private readonly tagRepo: AssetTagRepository;
+  private readonly logger?: ILogger;
+
+  constructor(db: Database.Database, logger?: ILogger) {
+    this.db = db;
+    this.assetRepo = new AssetRepository(db);
+    this.versionRepo = new AssetVersionRepository(db);
+    this.refRepo = new AssetReferenceRepository(db);
+    this.tagRepo = new AssetTagRepository(db);
+    this.logger = logger;
+  }
+
+  // ---- CRUD ----
+
+  /**
+   * Get a single asset by ID within a project.
+   */
+  get(projectId: string, assetId: string): AssetGetResult {
+    const asset = this.assetRepo.findByIdAndProject(assetId, projectId);
+    if (!asset) {
+      throw new HairuiboError(
+        ASSET_ERROR_CODES.ASSET_NOT_FOUND,
+        `Asset not found: ${assetId} in project ${projectId}`,
+      );
+    }
+    return this.mapGetResult(asset);
+  }
+
+  /**
+   * List assets with optional filters.
+   */
+  list(projectId: string, filter?: AssetListFilter, limit = 100, offset = 0): AssetListResult {
+    const result = this.assetRepo.list(projectId, filter, limit, offset);
+    return {
+      assets: result.records.map((a) => this.mapInfoResponse(a)),
+      total: result.total,
+    };
+  }
+
+  /**
+   * Update asset metadata (name, description, metadata).
+   */
+  update(
+    projectId: string,
+    assetId: string,
+    name?: string,
+    description?: string,
+    metadata?: Record<string, unknown>,
+  ): AssetInfoResponse {
+    const asset = this.assetRepo.findByIdAndProject(assetId, projectId);
+    if (!asset) {
+      throw new HairuiboError(
+        ASSET_ERROR_CODES.ASSET_NOT_FOUND,
+        `Asset not found: ${assetId} in project ${projectId}`,
+      );
+    }
+
+    if (asset.lifecycleState !== 'ACTIVE') {
+      throw new HairuiboError(
+        ASSET_ERROR_CODES.ASSET_INVALID_STATE,
+        `Cannot update asset in state: ${asset.lifecycleState}`,
+        { assetId, lifecycleState: asset.lifecycleState },
+      );
+    }
+
+    const updated = this.assetRepo.update(assetId, {
+      name,
+      description: description !== undefined ? description : undefined,
+      metadata: metadata ? JSON.stringify(metadata) : undefined,
+    });
+
+    this.logger?.info('Asset updated', { assetId, projectId });
+    return this.mapInfoResponse(updated);
+  }
+
+  // ---- Import & Replace ----
+
+  /**
+   * Import a new asset.
+   *
+   * Checks for duplicates by hash. If a duplicate is found and no
+   * duplicateDecision is provided, returns with duplicateDetected=true
+   * without creating a new asset.
+   *
+   * NOTE: File system operations (copying file to storage) are the
+   * responsibility of the IPC handler layer. This service only handles
+   * the database record.
+   */
+  import(
+    projectId: string,
+    _filePath: string,
+    name: string,
+    mimeType: string,
+    sizeBytes: number,
+    hashSha256: string,
+    type: string,
+    storagePath: string,
+    description?: string,
+    tags?: readonly string[],
+    duplicateDecision?: string,
+    width?: number,
+    height?: number,
+    durationMs?: number,
+    metadata?: Record<string, unknown>,
+  ): AssetImportResult {
+    const startTime = Date.now();
+
+    // Check for duplicate
+    const existing = this.assetRepo.findByHash(hashSha256, projectId);
+    if (existing) {
+      if (duplicateDecision === 'REPLACE') {
+        // Replace the existing asset
+        const replaceResult = this.replace(
+          projectId,
+          existing.id,
+          storagePath,
+          hashSha256,
+          sizeBytes,
+          mimeType,
+          width,
+          height,
+          durationMs,
+        );
+        return {
+          ...replaceResult,
+          duplicateDetected: true,
+          duplicateInfo: {
+            existingAssetId: existing.id,
+            existingAssetName: existing.name,
+            hashSha256: existing.hashSha256,
+          },
+          durationMs: Date.now() - startTime,
+        };
+      }
+
+      if (duplicateDecision === 'KEEP_BOTH' || duplicateDecision === 'SKIP') {
+        if (duplicateDecision === 'SKIP') {
+          return {
+            ...this.mapInfoResponse(existing),
+            duplicateDetected: true,
+            duplicateInfo: {
+              existingAssetId: existing.id,
+              existingAssetName: existing.name,
+              hashSha256: existing.hashSha256,
+            },
+            durationMs: Date.now() - startTime,
+          };
+        }
+        // KEEP_BOTH - fall through to create new asset
+      } else {
+        // No decision - report duplicate
+        return {
+          ...this.mapInfoResponse(existing),
+          duplicateDetected: true,
+          duplicateInfo: {
+            existingAssetId: existing.id,
+            existingAssetName: existing.name,
+            hashSha256: existing.hashSha256,
+          },
+          durationMs: Date.now() - startTime,
+        };
+      }
+    }
+
+    // Create new asset
+    const asset = this.assetRepo.create({
+      projectId,
+      type,
+      name,
+      description,
+      mimeType,
+      storagePath,
+      sizeBytes,
+      hashSha256,
+      width,
+      height,
+      durationMs,
+      metadata: metadata ? JSON.stringify(metadata) : undefined,
+      lifecycleState: 'ACTIVE',
+      healthState: 'UNKNOWN',
+    });
+
+    // Add tags if provided
+    if (tags) {
+      for (const tag of tags) {
+        const colonIdx = tag.indexOf(':');
+        if (colonIdx > 0 && colonIdx < tag.length - 1) {
+          const ns = tag.substring(0, colonIdx);
+          const name = tag.substring(colonIdx + 1);
+          try {
+            this.tagRepo.create({ assetId: asset.id, namespace: ns, name });
+          } catch {
+            // Tag may already exist, ignore
+          }
+        }
+      }
+    }
+
+    const durationMsResult = Date.now() - startTime;
+    this.logger?.info('Asset imported', {
+      assetId: asset.id,
+      projectId,
+      durationMs: durationMsResult,
+    });
+
+    return {
+      ...this.mapInfoResponse(asset),
+      duplicateDetected: false,
+      duplicateInfo: null,
+      durationMs: durationMsResult,
+    };
+  }
+
+  /**
+   * Replace an asset's file with a new version.
+   * Creates a new version record and updates the asset's version pointers.
+   */
+  replace(
+    projectId: string,
+    assetId: string,
+    storagePath: string,
+    hashSha256: string,
+    sizeBytes: number,
+    mimeType: string,
+    width?: number,
+    height?: number,
+    durationMs?: number,
+  ): AssetReplaceResult {
+    const startTime = Date.now();
+
+    const asset = this.assetRepo.findByIdAndProject(assetId, projectId);
+    if (!asset) {
+      throw new HairuiboError(
+        ASSET_ERROR_CODES.ASSET_NOT_FOUND,
+        `Asset not found: ${assetId} in project ${projectId}`,
+      );
+    }
+
+    if (asset.lifecycleState !== 'ACTIVE') {
+      throw new HairuiboError(
+        ASSET_ERROR_CODES.ASSET_REPLACE_FAILED,
+        `Cannot replace asset in state: ${asset.lifecycleState}`,
+        { assetId, lifecycleState: asset.lifecycleState },
+      );
+    }
+
+    this.assertPinnedTerrainSourceKept(assetId, storagePath);
+
+    // Create a new version record
+    const versionNumber = this.versionRepo.getNextVersionNumber(assetId);
+    const version = this.versionRepo.create({
+      assetId,
+      versionNumber,
+      storagePath,
+      hashSha256,
+      sizeBytes,
+      mimeType,
+      width,
+      height,
+      durationMs,
+      createdByOperation: 'REPLACE',
+    });
+
+    // Update asset version pointers: current → previous, new → current
+    const previousVersionId = asset.currentVersionId;
+    const updated = this.assetRepo.update(assetId, {
+      currentVersionId: version.id,
+      previousVersionId,
+      storagePath,
+      hashSha256,
+      sizeBytes,
+      mimeType,
+      width,
+      height,
+      durationMs,
+    });
+
+    const durationMsResult = Date.now() - startTime;
+    this.logger?.info('Asset replaced', {
+      assetId,
+      versionId: version.id,
+      durationMs: durationMsResult,
+    });
+
+    return {
+      ...this.mapInfoResponse(updated),
+      previousVersionId,
+      durationMs: durationMsResult,
+    };
+  }
+
+  /**
+   * Pre-M14 source-version protection: a World Map terrain version pins an asset VERSION and
+   * relies on that version's file bytes staying where its record says. A replace that names
+   * the storage path of a pinned version would overwrite those bytes, so it is refused; a
+   * replace into a NEW path keeps the pinned version (and its file) intact as before.
+   */
+  private assertPinnedTerrainSourceKept(assetId: string, storagePath: string): void {
+    const hasPins = this.db
+      .prepare(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 't_terrain_version_source'",
+      )
+      .get();
+    if (hasPins === undefined) return;
+    const target = normalizeStoragePath(storagePath);
+    const pinnedPaths = this.db
+      .prepare(
+        `SELECT DISTINCT v.storage_path AS storage_path FROM t_terrain_version_source s JOIN t_asset_version v ON v.id = s.asset_version_id WHERE s.source_asset_id = ?`,
+      )
+      .all(assetId) as Array<{ storage_path: string }>;
+    if (pinnedPaths.some((row) => normalizeStoragePath(row.storage_path) === target)) {
+      throw new HairuiboError(
+        ASSET_ERROR_CODES.ASSET_REPLACE_FAILED,
+        '该素材的文件已被世界地图地形版本锁定：替换必须写入新的存储路径，不能覆盖原文件',
+        { assetId, reason: 'PINNED_TERRAIN_SOURCE_PATH' },
+      );
+    }
+  }
+
+  // ---- Version ----
+
+  /**
+   * Restore the previous version of an asset.
+   * Swaps current and previous version pointers.
+   */
+  restoreVersion(projectId: string, assetId: string): AssetRestoreVersionResult {
+    const startTime = Date.now();
+
+    const asset = this.assetRepo.findByIdAndProject(assetId, projectId);
+    if (!asset) {
+      throw new HairuiboError(
+        ASSET_ERROR_CODES.ASSET_NOT_FOUND,
+        `Asset not found: ${assetId} in project ${projectId}`,
+      );
+    }
+
+    if (!asset.previousVersionId) {
+      throw new HairuiboError(
+        ASSET_ERROR_CODES.ASSET_VERSION_NOT_AVAILABLE,
+        `No previous version available for asset: ${assetId}`,
+        { assetId },
+      );
+    }
+
+    const previousVersion = this.versionRepo.findById(asset.previousVersionId);
+    if (!previousVersion) {
+      throw new HairuiboError(
+        ASSET_ERROR_CODES.ASSET_VERSION_NOT_AVAILABLE,
+        `Previous version record not found: ${asset.previousVersionId}`,
+        { assetId, previousVersionId: asset.previousVersionId },
+      );
+    }
+
+    // Swap: current becomes previous, previous becomes current
+    const oldCurrentVersionId = asset.currentVersionId;
+    const updated = this.assetRepo.update(assetId, {
+      currentVersionId: asset.previousVersionId,
+      previousVersionId: oldCurrentVersionId,
+      storagePath: previousVersion.storagePath,
+      hashSha256: previousVersion.hashSha256,
+      sizeBytes: previousVersion.sizeBytes,
+      mimeType: previousVersion.mimeType,
+      width: previousVersion.width,
+      height: previousVersion.height,
+      durationMs: previousVersion.durationMs,
+    });
+
+    const durationMsResult = Date.now() - startTime;
+    this.logger?.info('Asset version restored', { assetId, durationMs: durationMsResult });
+
+    return {
+      ...this.mapInfoResponse(updated),
+      currentVersionId: assertDefined(
+        updated.currentVersionId,
+        'Expected defined value (updated.currentVersionId) in asset-service.ts',
+      ),
+      previousVersionId: updated.previousVersionId,
+      durationMs: durationMsResult,
+    };
+  }
+
+  // ---- Relink ----
+
+  /**
+   * Relink an asset to a new file path.
+   * Updates the storage path and marks health for re-check.
+   */
+  relink(projectId: string, assetId: string, newFilePath: string): AssetInfoResponse {
+    const asset = this.assetRepo.findByIdAndProject(assetId, projectId);
+    if (!asset) {
+      throw new HairuiboError(
+        ASSET_ERROR_CODES.ASSET_NOT_FOUND,
+        `Asset not found: ${assetId} in project ${projectId}`,
+      );
+    }
+
+    const updated = this.assetRepo.update(assetId, {
+      storagePath: newFilePath,
+      healthState: 'UNKNOWN',
+    });
+
+    this.logger?.info('Asset relinked', { assetId, newFilePath });
+    return this.mapInfoResponse(updated);
+  }
+
+  // ---- Recycle & Delete ----
+
+  /**
+   * Move an asset to the recycle bin.
+   * If the asset has active references, returns guard info instead of recycling.
+   */
+  recycle(projectId: string, assetId: string): AssetRecycleResult {
+    const asset = this.assetRepo.findByIdAndProject(assetId, projectId);
+    if (!asset) {
+      throw new HairuiboError(
+        ASSET_ERROR_CODES.ASSET_NOT_FOUND,
+        `Asset not found: ${assetId} in project ${projectId}`,
+      );
+    }
+
+    if (asset.lifecycleState !== 'ACTIVE') {
+      throw new HairuiboError(
+        ASSET_ERROR_CODES.ASSET_INVALID_STATE,
+        `Cannot recycle asset in state: ${asset.lifecycleState}`,
+        { assetId, lifecycleState: asset.lifecycleState },
+      );
+    }
+
+    // Check for active references
+    const refResult = this.refRepo.findByAssetId(assetId);
+    const activeRefs = refResult.records;
+
+    if (activeRefs.length > 0) {
+      // Return guard info - don't recycle
+      return {
+        assetId,
+        recycled: false,
+        referenceCount: activeRefs.length,
+        references: activeRefs.map((r: AssetReference) => ({
+          referenceId: r.id,
+          assetId: r.assetId,
+          domainType: r.domainType,
+          targetType: r.targetType,
+          targetId: r.targetId,
+          role: r.role,
+        })),
+        allowedActions: ['FORCE_DELETE', 'FORK'],
+      };
+    }
+
+    // No references - safe to recycle
+    const now = nowIso();
+    const purgeAfter = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(); // 30 days
+    this.assetRepo.update(assetId, {
+      lifecycleState: 'RECYCLED',
+      recycledAt: now,
+      purgeAfter,
+    });
+
+    this.logger?.info('Asset recycled', { assetId, projectId, purgeAfter });
+
+    return {
+      assetId,
+      recycled: true,
+      referenceCount: 0,
+      references: [],
+      allowedActions: ['RESTORE', 'PURGE'],
+    };
+  }
+
+  /**
+   * Restore an asset from the recycle bin.
+   */
+  restoreFromRecycle(projectId: string, assetId: string): AssetInfoResponse {
+    const asset = this.assetRepo.findByIdAndProject(assetId, projectId);
+    if (!asset) {
+      throw new HairuiboError(
+        ASSET_ERROR_CODES.ASSET_NOT_FOUND,
+        `Asset not found: ${assetId} in project ${projectId}`,
+      );
+    }
+
+    if (asset.lifecycleState !== 'RECYCLED') {
+      throw new HairuiboError(
+        ASSET_ERROR_CODES.ASSET_RESTORE_FAILED,
+        `Cannot restore asset from state: ${asset.lifecycleState}`,
+        { assetId, lifecycleState: asset.lifecycleState },
+      );
+    }
+
+    const updated = this.assetRepo.update(assetId, {
+      lifecycleState: 'ACTIVE',
+      recycledAt: null,
+      purgeAfter: null,
+    });
+
+    this.logger?.info('Asset restored from recycle', { assetId, projectId });
+    return this.mapInfoResponse(updated);
+  }
+
+  /**
+   * Force delete an asset even with active references.
+   * Tombstones references instead of deleting them.
+   */
+  forceDelete(
+    projectId: string,
+    assetId: string,
+    _reason: string, // reserved for audit log
+  ): { assetId: string; forceDeleted: boolean; tombstonedReferences: number } {
+    const asset = this.assetRepo.findByIdAndProject(assetId, projectId);
+    if (!asset) {
+      throw new HairuiboError(
+        ASSET_ERROR_CODES.ASSET_NOT_FOUND,
+        `Asset not found: ${assetId} in project ${projectId}`,
+      );
+    }
+
+    // Count and delete references
+    const refResult = this.refRepo.findByAssetId(assetId);
+    const refCount = refResult.records.length;
+    this.refRepo.deleteByAssetId(assetId);
+
+    // Delete tags
+    this.tagRepo.deleteByAssetId(assetId);
+
+    // Delete versions
+    this.versionRepo.deleteByAssetId(assetId);
+
+    // Soft-delete the asset
+    const now = nowIso();
+    this.assetRepo.update(assetId, {
+      lifecycleState: 'PURGED',
+      deletedAt: now,
+    });
+
+    this.logger?.info('Asset force deleted', {
+      assetId,
+      projectId,
+      tombstonedReferences: refCount,
+    });
+
+    return {
+      assetId,
+      forceDeleted: true,
+      tombstonedReferences: refCount,
+    };
+  }
+
+  /**
+   * Permanently purge a recycled asset.
+   */
+  purge(projectId: string, assetId: string): { assetId: string; purged: boolean } {
+    const asset = this.assetRepo.findByIdAndProject(assetId, projectId);
+    if (!asset) {
+      throw new HairuiboError(
+        ASSET_ERROR_CODES.ASSET_NOT_FOUND,
+        `Asset not found: ${assetId} in project ${projectId}`,
+      );
+    }
+
+    if (asset.lifecycleState !== 'RECYCLED') {
+      throw new HairuiboError(
+        ASSET_ERROR_CODES.ASSET_PURGE_FAILED,
+        `Cannot purge asset in state: ${asset.lifecycleState}. Must be RECYCLED first.`,
+        { assetId, lifecycleState: asset.lifecycleState },
+      );
+    }
+
+    // Delete all related records
+    this.refRepo.deleteByAssetId(assetId);
+    this.tagRepo.deleteByAssetId(assetId);
+    this.versionRepo.deleteByAssetId(assetId);
+
+    // Mark as purged
+    const now = nowIso();
+    this.assetRepo.update(assetId, {
+      lifecycleState: 'PURGED',
+      deletedAt: now,
+    });
+
+    this.logger?.info('Asset purged', { assetId, projectId });
+    return { assetId, purged: true };
+  }
+
+  // ---- Fork ----
+
+  /**
+   * Fork an asset: create a copy and optionally move references to the new asset.
+   */
+  fork(
+    projectId: string,
+    sourceAssetId: string,
+    referenceIdsToMove: readonly string[],
+    newName?: string,
+  ): AssetForkResult {
+    const startTime = Date.now();
+
+    const source = this.assetRepo.findByIdAndProject(sourceAssetId, projectId);
+    if (!source) {
+      throw new HairuiboError(
+        ASSET_ERROR_CODES.ASSET_NOT_FOUND,
+        `Source asset not found: ${sourceAssetId} in project ${projectId}`,
+      );
+    }
+
+    if (source.lifecycleState !== 'ACTIVE') {
+      throw new HairuiboError(
+        ASSET_ERROR_CODES.ASSET_FORK_FAILED,
+        `Cannot fork asset in state: ${source.lifecycleState}`,
+        { sourceAssetId, lifecycleState: source.lifecycleState },
+      );
+    }
+
+    // Create the forked asset (same file, new record)
+    const forked = this.assetRepo.create({
+      projectId,
+      type: source.type,
+      name: newName ?? `${source.name} (fork)`,
+      description: source.description ?? undefined,
+      mimeType: source.mimeType,
+      storagePath: source.storagePath,
+      sizeBytes: source.sizeBytes,
+      hashSha256: source.hashSha256,
+      width: source.width ?? undefined,
+      height: source.height ?? undefined,
+      durationMs: source.durationMs ?? undefined,
+      metadata: source.metadata ?? undefined,
+      lifecycleState: 'ACTIVE',
+      healthState: source.healthState,
+    });
+
+    // Move specified references to the forked asset
+    let movedCount = 0;
+    for (const refId of referenceIdsToMove) {
+      const ref = this.refRepo.findById(refId);
+      if (ref && ref.assetId === sourceAssetId && ref.projectId === projectId) {
+        // Delete old reference and create new one pointing to forked asset
+        this.refRepo.deleteById(refId);
+        this.refRepo.create({
+          projectId: ref.projectId,
+          assetId: forked.id,
+          domainType: ref.domainType,
+          targetType: ref.targetType,
+          targetId: ref.targetId,
+          role: ref.role,
+          context: ref.context ?? undefined,
+        });
+        movedCount++;
+      }
+    }
+
+    const durationMsResult = Date.now() - startTime;
+    this.logger?.info('Asset forked', {
+      sourceAssetId,
+      forkedAssetId: forked.id,
+      movedReferences: movedCount,
+      durationMs: durationMsResult,
+    });
+
+    return {
+      ...this.mapInfoResponse(forked),
+      movedReferenceCount: movedCount,
+      durationMs: durationMsResult,
+    };
+  }
+
+  // ---- Helpers ----
+
+  private mapInfoResponse(asset: Asset): AssetInfoResponse {
+    return {
+      assetId: asset.id,
+      projectId: asset.projectId,
+      type: asset.type,
+      name: asset.name,
+      lifecycleState: asset.lifecycleState,
+      healthState: asset.healthState,
+      createdAt: asset.createdAt,
+      updatedAt: asset.updatedAt,
+    };
+  }
+
+  private mapGetResult(asset: Asset): AssetGetResult {
+    let metadata: Record<string, unknown> | null = null;
+    if (asset.metadata) {
+      try {
+        metadata = JSON.parse(asset.metadata) as Record<string, unknown>;
+      } catch {
+        // Invalid JSON metadata
+      }
+    }
+
+    return {
+      ...this.mapInfoResponse(asset),
+      description: asset.description,
+      mimeType: asset.mimeType,
+      storagePath: asset.storagePath,
+      sizeBytes: asset.sizeBytes,
+      hashSha256: asset.hashSha256,
+      width: asset.width,
+      height: asset.height,
+      durationMs: asset.durationMs,
+      metadata,
+      currentVersionId: asset.currentVersionId,
+      previousVersionId: asset.previousVersionId,
+      deletedAt: asset.deletedAt,
+      purgeAfter: asset.purgeAfter,
+    };
+  }
+}
