@@ -12,6 +12,7 @@ import { Icon } from '../shell/Icon';
 import {
   PROMPT,
   SCRIPT,
+  adoptedPromptSummary,
   assetProgress,
   buildNextActions,
   counts,
@@ -707,7 +708,7 @@ export function RailProgress({
           <RailSection>
             <div className="wf-insp-metrics-line">
               分段 {totals.segmented}/{totals.scenes} · 素材 {totals.materials}/{totals.segments} · 角色{' '}
-              {totals.cast}/{totals.segments} · 采用 {totals.prompts}/{totals.segments}
+              {totals.cast}/{totals.segments} · {adoptedPromptSummary(totals)}
             </div>
           </RailSection>
         </RailView>
@@ -942,7 +943,7 @@ export function RailProgress({
               odId="wf-rail-step-prompts"
               leading={<RailStepMark state={promptsState} />}
               title="提示词"
-              value={`${totals.segmented}/${totals.scenes} 场分段 · ${totals.prompts}/${totals.segments} 段采用`}
+              value={`${totals.segmented}/${totals.scenes} 场分段 · ${adoptedPromptSummary(totals)}`}
               chevron="push"
               onClick={() => stack.push({ kind: 'prompts' })}
             />

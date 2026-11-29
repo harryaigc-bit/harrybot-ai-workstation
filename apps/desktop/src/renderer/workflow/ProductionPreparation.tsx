@@ -55,6 +55,7 @@ export function counts(scenes: readonly VideoPreparationScene[]) {
     materials: segments.filter(materialsReady).length,
     generatedPrompts: segments.filter((part) => part.prompt !== 'missing').length,
     prompts: segments.filter((part) => part.prompt === 'ready').length,
+    stalePrompts: segments.filter((part) => part.prompt === 'stale').length,
     ready: scenes.reduce(
       (total, scene) =>
         total + (scene.script === 'saved' ? scene.segments.filter(segmentReady).length : 0),
@@ -75,6 +76,11 @@ export function counts(scenes: readonly VideoPreparationScene[]) {
     weightedPrompts: sceneRatio((part) => part.prompt === 'ready'),
     weightedReady: sceneRatio(segmentReady, true),
   };
+}
+
+export function adoptedPromptSummary(totals: ReturnType<typeof counts>): string {
+  const stale = totals.stalePrompts;
+  return `${totals.prompts + stale}/${totals.segments} 段已采用${stale ? ` · ${stale} 段待更新` : ''}`;
 }
 
 function SegmentChecklist({ part }: { readonly part: VideoPreparationSegment }) {
@@ -670,7 +676,7 @@ export function ProductionPreparation({ compact = false }: { readonly compact?: 
             totals.generatedPrompts < totals.segments,
         },
         {
-          label: '视频提示词已采用',
+          label: '视频提示词已采用且有效',
           text: hasPartialSegmentation
             ? `已分场 ${totals.prompts}/${totals.segments} 段`
             : `${totals.prompts}/${totals.segments} 段`,
@@ -915,8 +921,8 @@ export function ProductionPreparation({ compact = false }: { readonly compact?: 
                     <b>提示词</b>
                     <small>
                       {hasPartialSegmentation
-                        ? `${totals.promptAdoptedScenes}/${totals.scenes} 场完 · 已分 ${totals.prompts}/${totals.segments} 段`
-                        : `${totals.prompts}/${totals.segments} 已采用`}
+                        ? `${totals.promptAdoptedScenes}/${totals.scenes} 场就绪 · ${adoptedPromptSummary(totals)}`
+                        : adoptedPromptSummary(totals)}
                     </small>
                   </div>
                 </div>
@@ -984,7 +990,7 @@ export function ProductionPreparation({ compact = false }: { readonly compact?: 
                   >
                     {hasPartialSegmentation
                       ? `${totals.promptAdoptedScenes}/${totals.scenes} 场完 · 仅分 ${totals.segmented} 场`
-                      : `${totals.prompts}/${totals.segments} 段已采用`}
+                      : adoptedPromptSummary(totals)}
                   </span>
                 </summary>
                 <div className="wf-prep-compact-fold-body">
@@ -1042,7 +1048,7 @@ export function ProductionPreparation({ compact = false }: { readonly compact?: 
                   >
                     {hasPartialSegmentation
                       ? `${totals.promptAdoptedScenes}/${totals.scenes} 场完 · 仅分 ${totals.segmented} 场`
-                      : `${totals.prompts}/${totals.segments} 段已采用`}
+                      : adoptedPromptSummary(totals)}
                   </span>
                 </div>
                 {hasPartialSegmentation && totals.segments > 0 && (

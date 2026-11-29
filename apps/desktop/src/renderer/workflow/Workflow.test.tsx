@@ -7,6 +7,7 @@ import { setupWorkflow } from './testing/workflow-harness';
 import { enqueueSceneVideoTasks, markSceneVideoTaskStatus, updateSceneVideoTaskStage } from '../portfolio/portfolio-video-tasks';
 import { readAssistantPage } from '../codex/page-context';
 import { writeStoredScriptTasks } from '../prompt-workspace/script-task-queue';
+import { adoptedPromptSummary, counts } from './ProductionPreparation';
 
 const rig = setupWorkflow();
 
@@ -48,6 +49,18 @@ async function pickSource(scope: 'DIVISION' | 'SEGMENT' = 'DIVISION', segment = 
 }
 
 describe('工作流 page', () => {
+  it('counts a stale adopted prompt without making the segment ready', () => {
+    const stats = counts([{
+      id: 'scene', title: '夜渡', divisionId: 'scene', script: 'saved', cast: [], location: null,
+      segments: [{
+        id: 'segment', divisionId: 'scene', order: 0, durationSeconds: 12, prompt: 'stale',
+        characters: [], castReview: false, materialReview: false, materialGaps: [],
+        references: { images: 0, audio: 0, videos: 0 }, preparedWorkflow: false,
+      }],
+    }]);
+    expect(adoptedPromptSummary(stats)).toBe('1/1 段已采用 · 1 段待更新');
+    expect(stats.ready).toBe(0);
+  });
   it('shows saved preparation and publishes precisely the selected work to the assistant', async () => {
     const works = [{ id: 'work-film', title: '潮汐之下' }, { id: 'work-drama', title: '雾港纪事' }];
     const read = vi.fn(async (args: { workId?: string }) => ({
