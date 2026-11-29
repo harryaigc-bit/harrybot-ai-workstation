@@ -37,6 +37,7 @@ export interface VideoPreparationProfile {
     readonly scenes: number;
     readonly purposes?: number;
     readonly beats?: number;
+    readonly scenesWithBeats?: number;
   };
   readonly worldEntries: number;
   readonly people: readonly {

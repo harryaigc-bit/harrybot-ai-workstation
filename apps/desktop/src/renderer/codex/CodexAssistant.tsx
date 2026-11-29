@@ -16,6 +16,7 @@ import {
 } from './assistant-dock';
 import { groupMessages } from './message-groups';
 import { CreativeBriefCard } from './CreativeBriefCard';
+import { bareCreativeRequest, followCreativeBrief, shouldOpenCreativeBrief, syncCreativeBrief } from './creative-brief-flow';
 import { AssistantMessageBody } from './AssistantMessageBody';
 import { formatFriendlyError } from './assistant-message-format';
 import {
@@ -24,7 +25,6 @@ import {
   readFloatingOrbVisible,
 } from '../shell/shell-preferences';
 
-const UNSPECIFIED_CREATIVE_REQUEST = /^(?:你好[，, ]*)?(?:请|能|可以)?(?:你)?(?:帮我|给我|替我|我想|我要|我们来)?(?:开始|做|写|创作|策划|准备|生成|制作)(?:一下|一个|一部|一份)?(?:剧本|电影|短剧|短片|故事|创作)(?:吧|吗|好吗)?[。！!？?]*$/u;
 
 const GENERAL = 'general-character-library';
 const ORB_SIZE = 44;
@@ -540,6 +540,10 @@ function AssistantPanel({
   }, [api, label, accept]);
 
   useEffect(() => {
+    syncCreativeBrief(scope, provider, view);
+  }, [provider, scope, view]);
+
+  useEffect(() => {
     if (!api || !panelVisible) return;
     let live = true;
     const acceptWhileLive = (next: CodexView): void => {
@@ -620,7 +624,7 @@ function AssistantPanel({
   }, [open, docked, pinned, moreOpen, briefScope, scope, hasModal]);
 
   const submit = useCallback(
-    (value: string): void => {
+    (value: string, newBrief = false): void => {
       if (
         !api ||
         !value ||
@@ -645,6 +649,7 @@ function AssistantPanel({
             viewRef.current.projectId !== scope
           )
             throw new Error('当前项目已切换，本次需求尚未发送。');
+          followCreativeBrief(scope, provider, viewRef.current, page.storyId, newBrief);
           return api.send(requestId, value, selectedModel, page);
         })
         .then(accept)
@@ -661,7 +666,7 @@ function AssistantPanel({
           setPending(false);
         });
     },
-    [accept, activeModule, api, model, pending, projectSessionId, scope],
+    [accept, activeModule, api, model, pending, projectSessionId, provider, scope],
   );
 
   useEffect(() => {
@@ -723,7 +728,7 @@ function AssistantPanel({
   const send = (): void => {
     const value = input.trim();
     if (!value || !canSend) return;
-    if (canUseBrief && UNSPECIFIED_CREATIVE_REQUEST.test(value)) setBriefScope(scope);
+    if (canUseBrief && shouldOpenCreativeBrief(value)) setBriefScope(scope);
     else submit(value);
   };
 
@@ -766,12 +771,12 @@ function AssistantPanel({
   const panelBody = showingBrief ? (
     <CreativeBriefCard
       key={scope}
-      initialBrief={UNSPECIFIED_CREATIVE_REQUEST.test(input.trim()) ? '' : input}
+      initialBrief={bareCreativeRequest.test(input.trim()) ? '' : input}
       onClose={() => setBriefScope(null)}
       canSend={canSend}
       onStart={(brief) => {
         setBriefScope(null);
-        if (canSend) submit(brief);
+        if (canSend) submit(brief, true);
         else setInput(brief);
       }}
     />

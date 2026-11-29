@@ -92,6 +92,7 @@ export interface PortfolioSources {
     };
   }[];
   characters: PromptSourceOptions['characters'];
+  characterSnapshotNames?: Record<string, string>;
   assets: (PromptSourceOptions['assets'][number] & { versionIds: string[] })[];
   assetMeta?: Record<string, PortfolioAssetMeta>;
   promptHistory: PromptWorkspaceState['history'] | null;

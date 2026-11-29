@@ -1,5 +1,6 @@
 import type { PortfolioSegment } from '@hairuibo/portfolio-domain';
 import { notifyWorkflowTasks, taskStorageScopes } from '../shell/workflow-task-events';
+import type { VideoAspectRatio } from './portfolio-video-preview';
 
 export type PortfolioVideoTaskScope = 'SEGMENT' | 'RANGE' | 'SCENE';
 
@@ -21,6 +22,8 @@ export interface PortfolioVideoTask {
   readonly updatedAt: string;
   readonly errorMessage?: string;
   readonly resultClipId?: string;
+  readonly aspectRatio?: VideoAspectRatio;
+  readonly jobId?: string;
 }
 
 export interface PortfolioVideoTaskDraftInput {
@@ -33,6 +36,7 @@ export interface PortfolioVideoTaskDraftInput {
   readonly hasStartFrame: boolean;
   readonly hasEndFrame: boolean;
   readonly note?: string;
+  readonly aspectRatio?: VideoAspectRatio;
 }
 
 export interface EnqueueVideoTasksResult {
@@ -55,7 +59,7 @@ export function updateSceneVideoTaskStage(
   stage: string,
 ): void {
   const key = stageKey(projectId, divisionId, taskId);
-  if (!runningStages.has(key) || runningStages.get(key) === stage) return;
+  if (runningStages.get(key) === stage) return;
   runningStages.set(key, stage);
   notifyWorkflowTasks(projectId);
 }
@@ -65,7 +69,10 @@ export function listProjectVideoTasks(projectId: string) {
     loadSceneVideoTasks(projectId, divisionId).map((task) => ({
       task,
       divisionId,
-      stage: runningStages.get(stageKey(projectId, divisionId, task.id)),
+      stage: runningStages.get(stageKey(projectId, divisionId, task.id)) ??
+        (task.status === 'running'
+          ? task.jobId ? '正在查询原云端任务…' : '旧版任务缺少恢复编号，请核对原 ComfyUI 队列'
+          : undefined),
     })),
   );
 }
@@ -210,6 +217,7 @@ export function enqueueSceneVideoTasks(
       hasStartFrame: input.hasStartFrame,
       hasEndFrame: input.hasEndFrame,
       note: input.note?.trim() ?? '',
+      ...(input.aspectRatio ? { aspectRatio: input.aspectRatio } : {}),
       status: 'pending',
       createdAt: now,
       updatedAt: now,
@@ -284,7 +292,7 @@ export function markSceneVideoTaskStatus(
   divisionId: string,
   taskId: string,
   status: PortfolioVideoTaskStatus,
-  patch: { errorMessage?: string; resultClipId?: string } = {},
+  patch: { errorMessage?: string; resultClipId?: string; jobId?: string } = {},
 ): PortfolioVideoTask[] {
   const now = new Date().toISOString();
   const existing = loadSceneVideoTasks(projectId, divisionId);
@@ -294,21 +302,12 @@ export function markSceneVideoTaskStatus(
   const next = existing.map((item) => {
     if (item.id !== taskId) return item;
     const updated: PortfolioVideoTask = {
-      id: item.id,
-      scope: item.scope,
-      segmentIds: item.segmentIds,
-      label: item.label,
-      durationSeconds: item.durationSeconds,
-      promptReadyCount: item.promptReadyCount,
-      totalSegmentCount: item.totalSegmentCount,
-      hasStartFrame: item.hasStartFrame,
-      hasEndFrame: item.hasEndFrame,
-      note: item.note,
+      ...item,
       status,
-      createdAt: item.createdAt,
       updatedAt: now,
-      ...(patch.errorMessage !== undefined ? { errorMessage: patch.errorMessage } : {}),
-      ...(patch.resultClipId !== undefined ? { resultClipId: patch.resultClipId } : {}),
+      errorMessage: patch.errorMessage,
+      resultClipId: patch.resultClipId,
+      jobId: patch.jobId ?? item.jobId,
     };
     return updated;
   });

@@ -102,7 +102,7 @@ test('preparation reads the authored scene and detects the missing prompt withou
     assert.equal(result.works.length, 2);
     assert.equal((await read()).work, null);
     assert.equal(result.work?.title, '河畔片场');
-    assert.deepEqual(result.work?.profile.outline, { acts: 1, scenes: 1, purposes: 0, beats: 0 });
+    assert.deepEqual(result.work?.profile.outline, { acts: 1, scenes: 1, purposes: 0, beats: 0, scenesWithBeats: 0 });
     assert.equal(result.work?.profile.introductionSaved, true);
     assert.equal(result.work?.profile.worldEntries, 1);
     assert.deepEqual(result.work?.profile.people, [
@@ -124,8 +124,9 @@ test('preparation reads the authored scene and detects the missing prompt withou
     const { StoryProfileService } = await import('@hairuibo/story-engine');
     new StoryProfileService(fixture.db).setScenePurpose(projectId, scene.id, '建立夜渡危机氛围');
     stories.createBeat({ projectId, sceneId: scene.id, beatType: 'CUSTOM', content: '船夫点亮旧灯笼。' });
+    stories.createBeat({ projectId, sceneId: scene.id, beatType: 'CUSTOM', content: '' });
     const afterOutlineFill = await read(work.storyId);
-    assert.deepEqual(afterOutlineFill.work?.profile.outline, { acts: 1, scenes: 1, purposes: 1, beats: 1 });
+    assert.deepEqual(afterOutlineFill.work?.profile.outline, { acts: 1, scenes: 1, purposes: 1, beats: 1, scenesWithBeats: 1 });
     stories.createScene({ projectId, sequenceId: sequence.id, title: '第1场：另一处场景' });
     const ambiguous = defined((await read(work.storyId)).work);
     assert.deepEqual(ambiguous.scenes.map(({ script }) => script), ['missing', 'missing', 'unlinked']);

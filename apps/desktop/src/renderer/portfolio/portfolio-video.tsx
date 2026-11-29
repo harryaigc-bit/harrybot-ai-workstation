@@ -1,5 +1,3 @@
-import { portfolioSegmentAssetIds } from '@hairuibo/portfolio-domain';
-import type { ComfyVideoReferenceAsset } from '@hairuibo/ipc-contracts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComfyConnectionView } from '@hairuibo/workflow-domain';
 import { readMedia } from '../characters/AssetMedia';
@@ -41,10 +39,12 @@ import {
   type PortfolioVideoTaskDraftInput,
 } from './portfolio-video-tasks';
 import { PortfolioVideoTaskPanel, type VideoQueueTab } from './PortfolioVideoTaskPanel';
+import { PortfolioModal } from './portfolio-modal';
+import { applyPortfolioVideoStatus, pollPortfolioVideoTask, portfolioVideoResultsChanged } from './portfolio-video-recovery';
+import { activeVideoPreset, buildVideoPreview, defaultVideoAspectRatio, VideoRequestPreview, type VideoPreview } from './portfolio-video-preview';
 import { portfolioDisabled, type PortfolioViewProps } from './portfolio-view-props';
 
-const videoJobIds = new Map<string, string>();
-const videoResultsChanged = new EventTarget();
+
 
 interface StageTake {
   readonly id: string;
@@ -170,6 +170,8 @@ export function PortfolioVideo({
   const [importOpen, setImportOpen] = useState(false);
   const [composeOpen, setComposeOpen] = useState(false);
   const [comfyConnection, setComfyConnection] = useState<ComfyConnectionView | null>(null);
+  const [videoPreset, setVideoPreset] = useState<VideoPreview['preset']>(null);
+  const [previewTaskIds, setPreviewTaskIds] = useState<readonly string[]>([]);
   const [activeJobStage, setActiveJobStage] = useState<string | null>(null);
   const batchCancelRef = useRef(false);
   const mountedRef = useRef(true);
@@ -196,9 +198,20 @@ export function PortfolioVideo({
             if (mountedRef.current) setComfyConnection(view);
           })
         : () => undefined;
+    let alive = true;
+    if (typeof comfyApi.COLAB === 'function') {
+      void comfyApi.COLAB({ op: 'GET_STATE' })
+        .then((view) => { if (alive) setVideoPreset(activeVideoPreset(view)); })
+        .catch(() => undefined);
+    }
+    const unlistenColab = typeof comfyApi.onColabChanged === 'function'
+      ? comfyApi.onColabChanged((view) => setVideoPreset(activeVideoPreset(view)))
+      : () => undefined;
     return () => {
+      alive = false;
       mountedRef.current = false;
       unsub();
+      unlistenColab();
     };
   }, []);
 
@@ -211,8 +224,8 @@ export function PortfolioVideo({
       setTasks(loadSceneVideoTasks(projectId, divisionId));
       void refreshSources();
     };
-    videoResultsChanged.addEventListener('change', sync);
-    return () => videoResultsChanged.removeEventListener('change', sync);
+    portfolioVideoResultsChanged.addEventListener('change', sync);
+    return () => portfolioVideoResultsChanged.removeEventListener('change', sync);
   }, [projectId, divisionId, store]);
 
   useEffect(() => {
@@ -221,6 +234,7 @@ export function PortfolioVideo({
     setPlaylistQueue(null);
     setPlaylistIndex(0);
     setSelectedTakeId('');
+    setPreviewTaskIds([]);
   }, [projectId, divisionId]);
 
   useEffect(() => {
@@ -357,15 +371,18 @@ export function PortfolioVideo({
 
   const handleEnqueueTasks = (
     inputs: readonly PortfolioVideoTaskDraftInput[],
-    startNow = false,
+    preview: VideoPreview | null = null,
   ): void => {
     if (!projectId || !divisionId || inputs.length === 0) return;
-    const res = enqueueSceneVideoTasks(projectId, divisionId, inputs);
+    const res = enqueueSceneVideoTasks(projectId, divisionId, inputs.map((input) => ({
+      ...input,
+      aspectRatio: input.aspectRatio ?? defaultVideoAspectRatio(state),
+    })));
     setTasks(res.tasks);
     setQueueTab('pending');
-    if (startNow && comfyConnected && res.addedCount === 1) {
+    if (preview && comfyConnected && res.addedCount === 1) {
       const task = res.tasks.at(-1);
-      if (task) void runSingleTask(task.id);
+      if (task) void runSingleTask(task.id, preview);
       return;
     }
     if (res.addedCount > 0) {
@@ -401,47 +418,10 @@ export function PortfolioVideo({
     setSelectedTakeId(takeId ?? '');
   };
 
-  const resolveTaskPromptText = (task: PortfolioVideoTask): string => {
-    const segById = new Map(segments.map((item) => [item.id, item]));
-    const allBindings = state.production?.state.promptBindings ?? [];
-    const versionsById = new Map(
-      (state.sources?.promptHistory?.core.versions ?? []).map((item) => [item.id, item.prompt]),
-    );
-    const parts: string[] = [];
-    for (const segId of task.segmentIds) {
-      const seg = segById.get(segId);
-      const candidates = allBindings.filter((b) => b.segmentId === segId && b.state !== 'ARCHIVED');
-      const adopted = seg?.adoptedPromptBindingId
-        ? candidates.find((b) => b.id === seg.adoptedPromptBindingId)
-        : undefined;
-      const picked = adopted ?? candidates[0];
-      const text = picked ? (versionsById.get(picked.promptVersionId)?.trim() ?? '') : '';
-      if (text) {
-        parts.push(task.segmentIds.length > 1 && seg ? `[第 ${seg.order + 1} 段] ${text}` : text);
-      }
-    }
-    return [parts.join('\n'), task.note.trim()].filter(Boolean).join('\n\n');
-  };
-
-  const resolveTaskReferences = (task: PortfolioVideoTask): ComfyVideoReferenceAsset[] => {
-    const production = state.production?.state;
-    if (!production) return [];
-    const labels = new Map((state.sources?.assets ?? []).map((asset) => [asset.id, asset.label]));
-    const ids = new Set<string>();
-    for (const segmentId of task.segmentIds) {
-      for (const id of portfolioSegmentAssetIds(production, segmentId)) ids.add(id);
-      for (const binding of production.characterBindings) {
-        if (binding.segmentId !== segmentId || binding.state === 'ARCHIVED') continue;
-        for (const id of binding.selectedAssetIds) ids.add(id);
-      }
-    }
-    return [...ids].map((assetId) => ({
-      assetId,
-      label: (labels.get(assetId) || '参考素材').slice(0, 160),
-    }));
-  };
-
-  const runSingleTask = async (taskId: string): Promise<'SUCCEEDED' | 'FAILED' | 'CANCELLED'> => {
+  const runSingleTask = async (
+    taskId: string,
+    preview: VideoPreview,
+  ): Promise<'SUCCEEDED' | 'FAILED' | 'CANCELLED'> => {
     const isMounted = (): boolean =>
       mountedRef.current &&
       activeScopeRef.current.projectId === projectId &&
@@ -452,158 +432,113 @@ export function PortfolioVideo({
       return 'FAILED';
     }
     const task = loadSceneVideoTasks(projectId, divisionId).find((item) => item.id === taskId);
-    if (!task || task.status === 'running') return 'FAILED';
+    if (!task || task.status === 'running' || task.status === 'done') return 'FAILED';
 
-    const promptText = resolveTaskPromptText(task);
-    if (!promptText) {
-      const msg = '所选片段尚未生成提示词，请先在提示词区编写或补充任务备注。';
-      setTasks(
-        markSceneVideoTaskStatus(projectId, divisionId, taskId, 'failed', { errorMessage: msg }),
-      );
-      toast(msg);
+    if (preview.issues.length || preview.request.projectId !== projectId) {
+      toast(preview.issues[0] ?? '当前作品已切换，请重新预览。');
       return 'FAILED';
     }
-
-    const framesMap = loadSceneSegmentFrames(projectId, divisionId);
-    const firstSegId = task.segmentIds[0];
-    const lastSegId = task.segmentIds.at(-1);
-    const firstFrame = firstSegId ? framesMap[firstSegId]?.first : undefined;
-    const lastFrame = lastSegId ? framesMap[lastSegId]?.last : undefined;
-
-    const referenceAssets = resolveTaskReferences(task);
-    setTasks(markSceneVideoTaskStatus(projectId, divisionId, taskId, 'running'));
-    setActiveJobStage(`准备提交：${task.label}`);
-
-    try {
-      let job = await comfyApi.GENERATE_VIDEO({
-        projectId,
-        label: task.label,
-        prompt: promptText,
-        durationSeconds: Math.max(2, task.durationSeconds || 3),
-        aspectRatio: '16:9',
-        ...(firstFrame ? { firstFrameAssetId: firstFrame.assetId } : {}),
-        ...(firstFrame?.assetVersionId
-          ? { firstFrameAssetVersionId: firstFrame.assetVersionId }
-          : {}),
-        ...(lastFrame ? { lastFrameAssetId: lastFrame.assetId } : {}),
-        ...(lastFrame?.assetVersionId ? { lastFrameAssetVersionId: lastFrame.assetVersionId } : {}),
-        ...(referenceAssets.length ? { referenceAssets } : {}),
-      });
-      videoJobIds.set(taskId, job.jobId);
-      updateSceneVideoTaskStage(projectId, divisionId, taskId, job.stageLabel);
-      if (isMounted()) setActiveJobStage(job.stageLabel);
-
-      while (job.status !== 'SUCCEEDED' && job.status !== 'FAILED' && job.status !== 'CANCELLED') {
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-        job = await comfyApi.VIDEO_STATUS({ jobId: job.jobId });
-        updateSceneVideoTaskStage(projectId, divisionId, taskId, job.stageLabel);
-        if (isMounted()) setActiveJobStage(job.stageLabel);
+    if (typeof comfyApi.COLAB === 'function') {
+      try {
+        const currentPreset = activeVideoPreset(await comfyApi.COLAB({ op: 'GET_STATE' }));
+        if (currentPreset !== preview.preset) {
+          if (isMounted()) setVideoPreset(currentPreset);
+          toast('Colab 套餐已变化，请重新预览后再提交。');
+          return 'FAILED';
+        }
+      } catch {
+        toast('暂时无法核对 Colab 套餐，请重连后确认。');
+        return 'FAILED';
       }
+    }
+    if (!isMounted()) return 'CANCELLED';
+    if (loadSceneVideoTasks(projectId, divisionId).find((item) => item.id === taskId)?.status === 'running')
+      return 'FAILED';
+    let jobId: string = crypto.randomUUID();
+    let running = { ...task, jobId };
+    setTasks(markSceneVideoTaskStatus(projectId, divisionId, taskId, 'running', { jobId }));
+    setActiveJobStage(`准备提交：${task.label}`);
+    try {
+      const job = await comfyApi.GENERATE_VIDEO({ ...preview.request, jobId });
+      if (job.jobId !== jobId) {
+        jobId = job.jobId;
+        running = { ...task, jobId };
+        markSceneVideoTaskStatus(projectId, divisionId, taskId, 'running', { jobId });
+      }
+      applyPortfolioVideoStatus(projectId, divisionId, running, job);
+    } catch {
+      updateSceneVideoTaskStage(projectId, divisionId, taskId, '提交连接中断，正在检查原任务…');
+    }
 
-      videoJobIds.delete(taskId);
-      if (job.status === 'SUCCEEDED' && job.result) {
-        const clipId =
-          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-            ? crypto.randomUUID()
-            : `vclip_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-        const nextClips = addSceneVideoClip(projectId, divisionId, {
-          id: clipId,
-          scope: task.scope,
-          segmentIds: [...task.segmentIds],
-          label: task.label,
-          assetId: job.result.assetId,
-          assetVersionId: job.result.assetVersionId,
-          mimeType: job.result.mimeType,
-          source: 'GENERATED',
-          createdAt: new Date().toISOString(),
-        });
-        const nextTasks = markSceneVideoTaskStatus(projectId, divisionId, taskId, 'done', {
-          resultClipId: clipId,
-        });
-        videoResultsChanged.dispatchEvent(new Event('change'));
-        if (!isMounted()) return 'SUCCEEDED';
-        setClips(nextClips);
-        setTasks(nextTasks);
+    while (isMounted()) {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      if (!isMounted()) break;
+      const current = loadSceneVideoTasks(projectId, divisionId).find((item) => item.id === taskId);
+      if (current?.status === 'done' && current.resultClipId) {
         setPlaylistQueue(null);
-        setSelectedTakeId(clipId);
-        if (task.scope === 'SCENE') {
-          setViewMode('SCENE');
-        } else {
+        setSelectedTakeId(current.resultClipId);
+        if (task.scope === 'SCENE') setViewMode('SCENE');
+        else {
           setViewMode('SEGMENT');
-          if (firstSegId) {
-            setPreviewSegmentId(firstSegId);
-            if (firstSegId !== selectedSegmentId) setIsLocked(true);
+          const firstSegment = task.segmentIds[0];
+          if (firstSegment) {
+            setPreviewSegmentId(firstSegment);
+            if (firstSegment !== selectedSegmentId) setIsLocked(true);
           }
         }
         setActiveJobStage(null);
         toast(`已生成成片：${task.label}`);
         return 'SUCCEEDED';
       }
-
-      if (job.status === 'CANCELLED') {
-        const updated = markSceneVideoTaskStatus(projectId, divisionId, taskId, 'cancelled');
-        videoResultsChanged.dispatchEvent(new Event('change'));
-        if (!isMounted()) return 'CANCELLED';
-        setTasks(updated);
+      if (!current || current.jobId !== jobId || current.status !== 'running') {
         setActiveJobStage(null);
-        toast(`已取消：${task.label}`);
-        return 'CANCELLED';
+        if (current?.errorMessage) toast(current.errorMessage);
+        return current?.status === 'failed' ? 'FAILED' : 'CANCELLED';
       }
-
-      const errorMessage = job.errorMessage || '云端 ComfyUI 生成视频失败。';
-      const updated = markSceneVideoTaskStatus(projectId, divisionId, taskId, 'failed', {
-        errorMessage,
-      });
-      videoResultsChanged.dispatchEvent(new Event('change'));
-      if (!isMounted()) return 'FAILED';
-      setTasks(updated);
-      setActiveJobStage(null);
-      toast(errorMessage);
-      return 'FAILED';
-    } catch (error) {
-      videoJobIds.delete(taskId);
-      const errorMessage =
-        error instanceof Error && error.message.trim()
-          ? error.message.trim()
-          : '提交或轮询视频生成任务失败。';
-      const updated = markSceneVideoTaskStatus(projectId, divisionId, taskId, 'failed', {
-        errorMessage,
-      });
-      videoResultsChanged.dispatchEvent(new Event('change'));
-      if (isMounted()) {
-        setTasks(updated);
-        setActiveJobStage(null);
-        toast(errorMessage);
-      }
-      return 'FAILED';
+      const job = await pollPortfolioVideoTask(comfyApi, projectId, divisionId, current);
+      if (isMounted() && job) setActiveJobStage(job.stageLabel);
     }
+    return 'CANCELLED';
   };
 
-  const handleRunAllPending = async (): Promise<void> => {
-    if (!projectId || !divisionId) return;
+  const runReviewedTasks = async (
+    entries: readonly { taskId: string; preview: VideoPreview }[],
+  ): Promise<void> => {
     const shouldStopBatch = (): boolean => !mountedRef.current || batchCancelRef.current;
     batchCancelRef.current = false;
-    const pendingIds = loadSceneVideoTasks(projectId, divisionId)
-      .filter((item) => item.status === 'pending')
-      .map((item) => item.id);
-    for (const id of pendingIds) {
+    for (const { taskId, preview } of entries) {
       if (shouldStopBatch()) break;
-      const outcome = await runSingleTask(id);
+      const outcome = await runSingleTask(taskId, preview);
       if (outcome === 'CANCELLED') break;
     }
   };
 
+  const queuedPreviews = useMemo(() => {
+    if (!previewTaskIds.length) return [];
+    const frames = loadSceneSegmentFrames(projectId, divisionId);
+    return previewTaskIds.flatMap((taskId) => {
+      const task = tasks.find((item) => item.id === taskId);
+      if (!task || task.status === 'running' || task.status === 'done') return [];
+      const aspectRatio = task.aspectRatio ?? '16:9';
+      return [{ taskId, preview: buildVideoPreview(state, task, frames, aspectRatio, videoPreset) }];
+    });
+  }, [previewTaskIds, tasks, projectId, divisionId, state, videoPreset]);
+
   const handleCancelRunningTask = async (taskId: string): Promise<void> => {
     batchCancelRef.current = true;
-    const comfyApi = getOptionalHairuiboApi()?.comfyui;
-    const jobId = videoJobIds.get(taskId);
-    if (comfyApi && jobId) {
-      await comfyApi.CANCEL_VIDEO({ jobId }).catch(() => undefined);
+    const api = getOptionalHairuiboApi()?.comfyui;
+    const task = loadSceneVideoTasks(projectId, divisionId).find((item) => item.id === taskId);
+    if (!api || !task?.jobId) {
+      toast('请在原 ComfyUI 确认旧版任务是否仍在执行。');
+      return;
     }
-    if (projectId && divisionId) {
-      setTasks(markSceneVideoTaskStatus(projectId, divisionId, taskId, 'cancelled'));
+    try {
+      const job = await api.CANCEL_VIDEO({ jobId: task.jobId, projectId });
+      applyPortfolioVideoStatus(projectId, divisionId, task, job);
+      setActiveJobStage(job.stageLabel);
+    } catch (error) {
+      toast(error instanceof Error ? error.message : '暂时无法取消原云端任务。');
     }
-    setActiveJobStage(null);
   };
 
   const isComparingOtherSegment = Boolean(
@@ -904,11 +839,9 @@ export function PortfolioVideo({
         activeJobStage={activeJobStage}
         onTabChange={setQueueTab}
         onOpenCustomTask={() => setCustomTaskOpen(true)}
-        onRunTask={(taskId) => {
-          batchCancelRef.current = false;
-          void runSingleTask(taskId);
-        }}
-        onRunAllPending={() => void handleRunAllPending()}
+        onRunTask={(taskId) => setPreviewTaskIds([taskId])}
+        onRunAllPending={() => setPreviewTaskIds(tasks
+          .filter((item) => item.status === 'pending').map((item) => item.id))}
         onCancelTask={(taskId) => void handleCancelRunningTask(taskId)}
         onLocateScope={handleLocateScope}
         onMoveTask={(taskId, direction) =>
@@ -941,9 +874,34 @@ export function PortfolioVideo({
           segments={segments}
           defaultSegmentId={activePreviewId || selectedSegmentId}
           connected={comfyConnected}
-          onEnqueue={(draft, startNow) => handleEnqueueTasks([draft], startNow)}
+          preset={videoPreset}
+          onEnqueue={(draft, preview) => handleEnqueueTasks([draft], preview)}
           onClose={() => setGenerateOpen(false)}
         />
+      )}
+
+      {queuedPreviews.length > 0 && (
+        <PortfolioModal title="确认待生成任务" wide onClose={() => setPreviewTaskIds([])}>
+          <div className="pf-video-modal-body">
+            {queuedPreviews.map(({ taskId, preview }) => (
+              <div key={taskId}>
+                <strong>{preview.request.label}</strong>
+                <VideoRequestPreview preview={preview} />
+              </div>
+            ))}
+            <div className="foot">
+              <button type="button" className="btn btn-secondary" onClick={() => setPreviewTaskIds([])}>取消</button>
+              <button type="button" className="btn btn-primary" data-od-id="pf-video-confirm-queue"
+                disabled={!comfyConnected || queuedPreviews.some(({ preview }) => preview.issues.length > 0)}
+                onClick={() => {
+                  setPreviewTaskIds([]);
+                  void runReviewedTasks(queuedPreviews);
+                }}>
+                确认并开始生成
+              </button>
+            </div>
+          </div>
+        </PortfolioModal>
       )}
 
       {customTaskOpen && (

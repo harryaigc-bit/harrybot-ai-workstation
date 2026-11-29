@@ -157,18 +157,19 @@ export function readVideoPreparation(
       .filter((item) => item.workId === work.id && item.status === 'PREPARED')
       .map((item) => item.promptBindingId),
   );
-  const versions = new Set(
+  const versions = new Map(
     segments.length
       ? (
           db
             .prepare(
-              `SELECT json_extract(v.value, '$.id') AS id
+              `SELECT json_extract(v.value, '$.id') AS id,
+                       json_type(v.value, '$.stale') = 'true' AS stale
       FROM t_prompt_workspace w, json_each(w.workspace_json, '$.history.core.versions') v
       WHERE w.project_id = ? AND json_type(v.value, '$.prompt') = 'text'
         AND trim(json_extract(v.value, '$.prompt')) <> ''`,
             )
-            .all(projectId) as { id: string }[]
-        ).map((item) => item.id)
+            .all(projectId) as { id: string; stale: number | null }[]
+        ).map((item) => [item.id, Boolean(item.stale)] as const)
       : [],
   );
 
@@ -263,7 +264,6 @@ export function readVideoPreparation(
     return {
       description,
       imageIds: new Set(imageRefs.map((item) => item.assetId)),
-      sceneLookId: sceneLook?.id,
     };
   }
 
@@ -278,7 +278,8 @@ export function readVideoPreparation(
     const prompt = adopted
       ? !versions.has(adopted.promptVersionId)
         ? 'missing'
-        : adopted.stale || adopted.needsRegeneration
+        : adopted.stale || adopted.needsRegeneration || versions.get(adopted.promptVersionId) ||
+            adopted.provenance.sourceRevision !== String(segment.sourceRevision)
           ? 'stale'
           : 'ready'
       : segmentPrompts.some((item) => versions.has(item.promptVersionId))
@@ -296,13 +297,12 @@ export function readVideoPreparation(
     ]);
     const characters: VideoPreparationSegment['characters'][number][] = [...required].map((id) => {
       const binding = byCharacter.get(id);
-      const { description, imageIds, sceneLookId } = describeLook(id, sceneId, binding?.stateId);
+      const { description, imageIds } = describeLook(id, sceneId, binding?.stateId);
       return {
         ...description,
         linked: Boolean(
           cast.has(id) &&
           binding &&
-          (!sceneLookId || !binding.stateId || binding.stateId === sceneLookId) &&
           binding.selectedAssetIds.some((assetId) => imageIds.has(assetId)),
         ),
       };
@@ -441,17 +441,21 @@ export function readVideoPreparation(
            AND length(trim(coalesce(json_extract(s.metadata, '$.purpose'), ''))) > 0`,
       )
       .get(workId, projectId) as { purposes: number };
-    const { beats } = db
+    const { beats, scenesWithBeats } = db
       .prepare(
-        `SELECT count(*) AS beats
+        `SELECT count(*) AS beats, count(DISTINCT b.scene_id) AS scenesWithBeats
          FROM t_story_beat b
          JOIN t_story_scene s ON b.scene_id = s.id AND b.project_id = s.project_id
          JOIN t_story_sequence q ON s.sequence_id = q.id AND s.project_id = q.project_id
          JOIN t_story_act a ON q.act_id = a.id AND a.project_id = q.project_id
          WHERE a.story_id = ? AND a.project_id = ?
-           AND b.deleted_at IS NULL AND s.deleted_at IS NULL AND q.deleted_at IS NULL AND a.deleted_at IS NULL`,
+           AND b.deleted_at IS NULL AND s.deleted_at IS NULL AND q.deleted_at IS NULL AND a.deleted_at IS NULL
+           AND (length(trim(coalesce(b.content, ''))) > 0
+                OR CASE WHEN json_valid(b.metadata)
+                     THEN length(trim(coalesce(json_extract(b.metadata, '$.title'), ''))) > 0
+                     ELSE 0 END)`,
       )
-      .get(workId, projectId) as { beats: number };
+       .get(workId, projectId) as { beats: number; scenesWithBeats: number };
     const { worldEntries } = db
       .prepare(
         `SELECT count(*) AS worldEntries FROM t_wd_world_entry
@@ -559,7 +563,7 @@ export function readVideoPreparation(
     });
     return {
       introductionSaved: Boolean(overview.loglineSaved || overview.synopsisSaved),
-      outline: { acts, scenes: scenes.length, purposes, beats },
+      outline: { acts, scenes: scenes.length, purposes, beats, scenesWithBeats },
       worldEntries,
       people,
       materials: assetStages,

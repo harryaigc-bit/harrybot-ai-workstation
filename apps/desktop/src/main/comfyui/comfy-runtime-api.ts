@@ -109,7 +109,7 @@ export function classifyPromptRejection(body: unknown): {
 export async function postPrompt(
   fetcher: ComfyFetch,
   endpoint: ComfyEndpoint,
-  input: { output: Json; workflow: unknown; clientId: string },
+  input: { output: Json; workflow: unknown; clientId: string; trackingId?: string },
   signal: AbortSignal,
 ): Promise<{ promptId: string }> {
   const response = await request(
@@ -122,7 +122,10 @@ export async function postPrompt(
       body: JSON.stringify({
         prompt: input.output,
         client_id: input.clientId,
-        extra_data: { extra_pnginfo: { workflow: input.workflow } },
+        extra_data: {
+          extra_pnginfo: { workflow: input.workflow },
+          ...(input.trackingId ? { hairuibo_video_job: input.trackingId } : {}),
+        },
       }),
     },
     signal,
@@ -136,6 +139,38 @@ export async function postPrompt(
   if (typeof promptId !== 'string' || !SAFE_NAME.test(promptId))
     throw new ExecutionFailureError('RUNTIME_REJECTED', 'ComfyUI 未返回执行编号。');
   return { promptId };
+}
+
+/** Recover an accepted submission even if the POST reply never reached the workstation. */
+export async function findTrackedVideoPrompt(
+  fetcher: ComfyFetch, endpoint: ComfyEndpoint, trackingId: string, signal: AbortSignal,
+): Promise<string | null> {
+  const read = async (path: string) => {
+    const response = await request(fetcher, endpoint, path, { method: 'GET' }, signal);
+    if (!response.ok) throw new ExecutionFailureError('PROVIDER_UNAVAILABLE', 'ComfyUI 记录暂不可读。');
+    return readJson(response, 'PROVIDER_UNAVAILABLE');
+  };
+  const matches = (row: unknown): string | null =>
+    Array.isArray(row) && isRecord(row[3]) && row[3]['hairuibo_video_job'] === trackingId &&
+    typeof row[1] === 'string' && SAFE_NAME.test(row[1]) ? row[1] : null;
+  const queue = await read('api/queue');
+  if (isRecord(queue)) {
+    for (const key of ['queue_running', 'queue_pending']) {
+      const rows = queue[key];
+      if (Array.isArray(rows)) {
+        for (const row of rows) {
+          const id = matches(row);
+          if (id) return id;
+        }
+      }
+    }
+  }
+  const history = await read('api/history?max_items=100');
+  for (const entry of isRecord(history) ? Object.values(history) : []) {
+    const id = isRecord(entry) ? matches(entry['prompt']) : null;
+    if (id) return id;
+  }
+  return null;
 }
 
 export async function readQueue(

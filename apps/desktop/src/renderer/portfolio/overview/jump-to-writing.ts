@@ -8,7 +8,7 @@ export async function openInWritingDesk(
   projectId: string,
   storyId: string,
   nodeId?: string,
-  tab: 'outline' | 'story' = 'outline',
+  tab: 'outline' | 'story' | 'script' | 'assets' = 'outline',
 ): Promise<string> {
   await window.hairuiboAPI.setWritingWorkspaceState({
     projectId,

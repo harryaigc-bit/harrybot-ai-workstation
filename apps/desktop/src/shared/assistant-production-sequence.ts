@@ -8,6 +8,7 @@ export const ASSISTANT_PRODUCTION_SEQUENCE = `
 - P0-4 枚举与 UI 口径对齐：仅使用真实 6 种 generationMode（t2v / i2v / fl2v / r2v / v2v / rv2v）及 6 个活跃视频模型（minimax_h3 / seedance_2_5 / seedance_2_0 / kling_3_0 / veo_3_1 / google_omni_flash_1_2，其中 veo_3_1 上限 8s、Gemini Omni fl2v 硬上限 10s），严禁旧词；区分电影台（3 个提示词版本标签页）与短剧台（仅终版视图）及 0.1.88+ 参考缩略图左上角「···」与项目内优先选图。
 
 【六个强制确认门禁】
+当且仅当整套创作因用户选择或授权而暂停，在回复末尾另起一行写「【制作待确认】」加一条具体问题，保留原始选项。已经通过工具核对真实作品 ID 时，可另起一行写「【制作作品】」和作品 UUID。用户确认并已实际继续制作时，若没有新门禁，另起一行写「【制作已继续】」。这些标记用于同步工作流 U1。
 1. 门禁1（开案范围）：用 agent_context 与 portfolio.PREPARATION 盘点后，确认目标作品（新建或续做）与本轮制作范围；同名项目先查并复用。
 2. 门禁2（通用库复用）：复用通用角色库前，须说明拟复用角色、在当前作品建立独立人物的方式与对应关系并等待确认；复用不代表切换当前创作项目。
 3. 门禁3（视觉生图与 Nano 精修）：批量生图核对清单；仅对已授权图片调用 refine_production_image / refine_character_sheet 做 Nano 去噪并保留原件。

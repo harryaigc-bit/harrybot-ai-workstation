@@ -147,9 +147,11 @@ describe('isolated floating Codex conversation', () => {
     await waitFor(() => expect(api.connect).toHaveBeenCalledWith(project.projectId));
     expect(screen.getByLabelText('当前项目').textContent).toBe('作品项目');
     expect(screen.queryByText('通用角色库')).toBeNull();
-    fireEvent.change(screen.getByLabelText('发送给 Codex 的指令'), { target: { value: '帮我写一个剧本' } });
+    const request = '我想做一部 90 年代的悬疑短剧，先帮我把剧本和角色资产做起来';
+    fireEvent.change(screen.getByLabelText('发送给 Codex 的指令'), { target: { value: request } });
     fireEvent.click(screen.getByLabelText('发送 Codex 指令'));
     expect(screen.getByRole('region', { name: '创作需求' })).toBeDefined();
+    expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: /想创作什么/ }).value).toBe(request);
     expect(api.send).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText('人物、场景、道具'), { target: { value: '雨夜旅馆，一把旧钥匙' } });
     fireEvent.click(screen.getByRole('button', { name: '提交创作需求' }));

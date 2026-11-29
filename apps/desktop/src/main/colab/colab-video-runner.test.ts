@@ -189,7 +189,7 @@ describe('colab-video-runner', () => {
     expect(wan['15']?.inputs).toEqual({ images: ['12', 0], fps: 24 });
   });
 
-  it('auto-prepares Colab models when missing, uploads first frame, generates MP4, and persists Asset + AssetVersion', async () => {
+  it.each([false, true])('resumes and imports exactly once after restart (lost submit reply: %s)', async (lostReply) => {
     const projectId = 'proj-video-1';
     db = openTestProjectDb(projectId);
 
@@ -230,6 +230,7 @@ describe('colab-video-runner', () => {
     let modelsPrepared = false;
     let postedPrompt: Record<string, unknown> | null = null;
     let historyPollCount = 0;
+    let restarted = false;
     let promptSubmitCount = 0;
     let outputDownloadCount = 0;
 
@@ -321,9 +322,11 @@ describe('colab-video-runner', () => {
       if (url.includes('/api/prompt')) {
         promptSubmitCount += 1;
         postedPrompt = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+        if (lostReply) throw new Error('POST response was lost');
         return new Response(JSON.stringify({ prompt_id: 'pid-h3-100' }), { status: 200 });
       }
       if (url.includes('/api/history/pid-h3-100')) {
+        if (!restarted) return new Response('{}', { status: 200 });
         historyPollCount += 1;
         if (historyPollCount === 1) {
           throw new Error('Colab tunnel disconnected');
@@ -353,7 +356,7 @@ describe('colab-video-runner', () => {
       }
       if (url.includes('/api/queue')) {
         return new Response(
-          JSON.stringify({ queue_running: [[0, 'pid-h3-100']], queue_pending: [] }),
+          JSON.stringify({ queue_running: [[0, 'pid-h3-100', {}, { hairuibo_video_job: 'job-uuid-1' }]], queue_pending: [] }),
           { status: 200 },
         );
       }
@@ -373,20 +376,22 @@ describe('colab-video-runner', () => {
     const connection = new ComfyConnection();
     connection.setEndpoint(normalizeComfyEndpoint('127.0.0.1:18188'), 'SESSION');
 
-    const runner = new ComfyVideoRunner({
+    const makeRunner = (sessionId: string) => new ComfyVideoRunner({
       connection,
       fetcher,
       getActiveProject: () => ({
         projectId,
-        sessionId: 'sess-1',
+        sessionId,
         projectRoot: tempDir,
         readOnly: false,
       }),
       getDb: () => db!,
+      getRuntimeIdentity: () => 'colab:original',
       ensureColabModelsReady,
       pollIntervalMs: 5,
       newId: () => 'job-uuid-1',
     });
+    const runner = makeRunner('sess-1');
 
     const initial = await runner.startJob({
       projectId,
@@ -399,15 +404,20 @@ describe('colab-video-runner', () => {
       preferTurbo: true,
     });
     expect(initial.jobId).toBe('job-uuid-1');
+    await vi.waitFor(() => expect(promptSubmitCount).toBe(1));
+    runner.dispose();
+    restarted = true;
+    connection.setEndpoint(normalizeComfyEndpoint('127.0.0.1:18189'), 'SESSION');
+    const resumed = makeRunner('sess-2');
 
     await vi.waitFor(() => {
-      expect(runner.getJob('job-uuid-1').status).toBe('SUCCEEDED');
+      expect(resumed.getJob('job-uuid-1').status).toBe('SUCCEEDED');
     });
 
     expect(ensureColabModelsReady).toHaveBeenCalledTimes(1);
     expect(promptSubmitCount).toBe(1);
     expect(outputDownloadCount).toBe(2);
-    const doneView = runner.getJob('job-uuid-1');
+    const doneView = resumed.getJob('job-uuid-1');
     expect(doneView.result).toMatchObject({
       mimeType: 'video/mp4',
       fileName: 'hairuibo_gen_00001_.mp4',
@@ -422,7 +432,11 @@ describe('colab-video-runner', () => {
     expect(savedAsset?.currentVersionId).toBe(doneView.result!.assetVersionId);
     expect(postedPrompt?.['prompt']).toBeDefined();
 
-    runner.dispose();
+    resumed.dispose();
+    const reopened = makeRunner('sess-3');
+    expect(reopened.getJob('job-uuid-1').result).toEqual(doneView.result);
+    expect(promptSubmitCount).toBe(1);
+    reopened.dispose();
   });
 
   it.each(['0.33.0', '0.32.0', 'timeout'])(
@@ -432,6 +446,7 @@ describe('colab-video-runner', () => {
       const projectId = 'proj-video-cancel';
       db = openTestProjectDb(projectId);
       const canceledUrls: string[] = [];
+      let interrupted = false;
 
       const fetcher = vi.fn(async (url: string) => {
         if (url.includes('system_stats'))
@@ -439,6 +454,7 @@ describe('colab-video-runner', () => {
         if (url.includes('/api/queue') || url.includes('/api/interrupt')) {
           canceledUrls.push(url);
         }
+        if (url.includes('/api/interrupt')) interrupted = true;
         if (url.includes('/api/object_info/UNETLoader')) {
           return new Response(
             JSON.stringify({
@@ -485,7 +501,9 @@ describe('colab-video-runner', () => {
           return new Response(JSON.stringify({ prompt_id: 'pid-cancel-1' }), { status: 200 });
         }
         if (url.includes('/api/history/')) {
-          return new Response(JSON.stringify({}), { status: 200 });
+          return new Response(JSON.stringify(interrupted ? {
+            'pid-cancel-1': { status: { messages: [['execution_interrupted', {}]] } },
+          } : {}), { status: 200 });
         }
         if (url.includes('/api/queue')) {
           return new Response(
@@ -529,18 +547,21 @@ describe('colab-video-runner', () => {
 
       if (scenario === 'timeout') {
         try {
-          await vi.waitFor(() => expect(runner.getJob('job-cancel-1').status).toBe('FAILED'));
-          expect(runner.getJob('job-cancel-1').errorMessage).toContain('超时');
-          await vi.waitFor(() =>
-            expect(canceledUrls.some((u) => u.includes('/api/interrupt'))).toBe(true),
-          );
+          await new Promise((resolve) => setTimeout(resolve, 30));
+          expect(runner.getJob('job-cancel-1').status).toBe('EXECUTING');
+          expect(canceledUrls.some((u) => u.includes('/api/interrupt'))).toBe(false);
         } finally {
           runner.dispose();
         }
         return;
       }
-      const canceled = await runner.cancelJob('job-cancel-1');
-      expect(canceled.status).toBe('CANCELLED');
+      if (version === '0.33.0') {
+        await runner.cancelJob('job-cancel-1');
+        await vi.waitFor(() => expect(runner.getJob('job-cancel-1').status).toBe('CANCELLED'));
+      } else {
+        await expect(runner.cancelJob('job-cancel-1')).rejects.toThrow('不支持定向取消');
+        expect(runner.getJob('job-cancel-1').status).toBe('EXECUTING');
+      }
       expect(canceledUrls.some((u) => u.includes('/api/interrupt'))).toBe(version === '0.33.0');
       runner.dispose();
     },

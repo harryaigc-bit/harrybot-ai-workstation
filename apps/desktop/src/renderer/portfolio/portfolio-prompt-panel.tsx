@@ -41,10 +41,23 @@ export interface PartitionedPromptBindings {
   readonly shotLabelByBindingId: ReadonlyMap<string, string>;
 }
 
+export function displayedSegmentPrompt(
+  currentBindings: readonly PortfolioPromptBindingView[],
+  allowedCharacterNames?: readonly string[],
+  segmentDurationSeconds?: number,
+): string {
+  const merged = buildMergedSegmentPrompt({
+    bindings: currentBindings,
+    ...(allowedCharacterNames !== undefined ? { allowedCharacterNames } : {}),
+    ...(segmentDurationSeconds !== undefined ? { segmentDurationSeconds } : {}),
+  });
+  return merged.text || (currentBindings.length === 1 ? currentBindings[0]?.version?.prompt ?? '' : '');
+}
+
 /** Splits a segment's prompt bindings into active current-batch shots and superseded history versions. */
 export function partitionSegmentPromptBindings(
   bindings: readonly PortfolioPromptBindingView[],
-  shots: readonly PortfolioShotView[],
+  shots: readonly Pick<PortfolioShotView, 'shot' | 'promptBinding'>[],
   origins?: Readonly<Record<string, WorkspacePromptOrigin | undefined>>,
 ): PartitionedPromptBindings {
   const shotByBindingId = new Map<string, { label: string; order: number; coreShotId?: string }>();
@@ -669,11 +682,9 @@ export function PortfolioPromptPanel({
         ? activeSegment.plannedCharacters
         : undefined;
 
-  const mergedSegmentPrompt = buildMergedSegmentPrompt({
-    bindings: currentBindings,
-    ...(allowedCharacterNames !== undefined ? { allowedCharacterNames } : {}),
-    ...(activeSegment ? { segmentDurationSeconds: activeSegment.durationSeconds } : {}),
-  });
+  const displayedPrompt = displayedSegmentPrompt(
+    currentBindings, allowedCharacterNames, activeSegment?.durationSeconds,
+  );
 
   const renderMainPromptSurface = (
     displayPrompt: string,
@@ -1302,17 +1313,17 @@ export function PortfolioPromptPanel({
           data-od-id="pf-prompt-unified-segment"
         >
           {renderMainPromptSurface(
-            mergedSegmentPrompt.text,
+            displayedPrompt,
             '__combined__',
             'pf-copy-combined-h3',
           )}
           <div className="pf-prompt-tools">
-            {Boolean(mergedSegmentPrompt.text) && (
+            {Boolean(displayedPrompt) && (
               <button
                 type="button"
                 className="btn btn-secondary sm"
                 data-od-id="pf-view-full-prompt"
-                onClick={() => setFullPromptModalText(mergedSegmentPrompt.text)}
+                onClick={() => setFullPromptModalText(displayedPrompt)}
               >
                 查看全文
               </button>
@@ -1326,7 +1337,7 @@ export function PortfolioPromptPanel({
             index,
             defaultOpen: true,
             isMainSingleCard: true,
-            ...(mergedSegmentPrompt.text ? { displayPromptOverride: mergedSegmentPrompt.text } : {}),
+            ...(displayedPrompt ? { displayPromptOverride: displayedPrompt } : {}),
           }),
         )
       ) : (

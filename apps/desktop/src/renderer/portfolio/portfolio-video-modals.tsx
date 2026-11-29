@@ -10,6 +10,7 @@ import { PortfolioModal } from './portfolio-modal';
 import { loadSceneSegmentFrames, type SceneSegmentFramesMap } from './portfolio-segment-frames';
 import { portfolioDisabled } from './portfolio-view-props';
 import type { PortfolioViewProps } from './portfolio-view-props';
+import { buildVideoPreview, defaultVideoAspectRatio, VideoRequestPreview, type VideoAspectRatio, type VideoPreview } from './portfolio-video-preview';
 import type {
   PortfolioVideoClipEntry,
   PortfolioVideoClipScope,
@@ -554,6 +555,7 @@ export function PortfolioVideoGenerateModal({
   defaultSegmentId,
   onEnqueue,
   connected = false,
+  preset,
   onClose,
 }: {
   state: PortfolioViewProps['state'];
@@ -561,8 +563,9 @@ export function PortfolioVideoGenerateModal({
   divisionId: string;
   segments: readonly PortfolioSegment[];
   defaultSegmentId: string | null;
-  onEnqueue: (draft: PortfolioVideoTaskDraftInput, startNow?: boolean) => void;
+  onEnqueue: (draft: PortfolioVideoTaskDraftInput, preview: VideoPreview | null) => void;
   connected?: boolean;
+  preset: VideoPreview['preset'];
   onClose: () => void;
 }): React.ReactElement {
   const fallbackSegId = defaultSegmentId ?? segments[0]?.id ?? '';
@@ -576,6 +579,7 @@ export function PortfolioVideoGenerateModal({
   );
   const [customTitle, setCustomTitle] = useState('');
   const [note, setNote] = useState('');
+  const [aspectRatio, setAspectRatio] = useState<VideoAspectRatio>(() => defaultVideoAspectRatio(state));
 
   const framesMap = useMemo(
     () => loadSceneSegmentFrames(projectId, divisionId),
@@ -597,10 +601,14 @@ export function PortfolioVideoGenerateModal({
   );
 
   const disabled = portfolioDisabled(state);
+  const preview = useMemo(
+    () => buildVideoPreview(state, draftSummary, framesMap, aspectRatio, preset),
+    [state, draftSummary, framesMap, aspectRatio, preset],
+  );
   const missingTarget = pickedSegments.length === 0;
 
   return (
-    <PortfolioModal title="生成视频" onClose={onClose}>
+    <PortfolioModal title="生成视频" wide onClose={onClose}>
       <div className="pf-video-modal-body" data-od-id="pf-video-generate-modal">
         <div className="pf-import-section">
           <span className="pf-field-label">生成范围</span>
@@ -725,14 +733,16 @@ export function PortfolioVideoGenerateModal({
           />
         </label>
 
-        <div className="pf-vt-box" role="note">
-          <b>{connected ? '已连接云端 ComfyUI' : '视频生成入口待配置'}</b>
-          <span>
-            {connected
-              ? '使用所选片段的已采用提示词、关联素材和首尾帧。生成后可在 ComfyUI 查看本次工作流。'
-              : '提交后加入「待生成」队列。连接 ComfyUI 后即可开始。'}
-          </span>
-        </div>
+        <label>
+          视频画幅
+          <select aria-label="视频画幅" value={aspectRatio}
+            onChange={(event) => setAspectRatio(event.target.value as VideoAspectRatio)}>
+            {(['16:9', '9:16', '21:9', '4:3', '3:4', '1:1'] as const).map((ratio) =>
+              <option key={ratio} value={ratio}>{ratio}</option>)}
+          </select>
+        </label>
+        <VideoRequestPreview preview={preview} />
+        {!connected && <p className="muted">连接 ComfyUI 后，在队列中确认输入并开始。</p>}
 
         <div className="foot">
           <button type="button" className="btn btn-secondary" onClick={onClose}>
@@ -742,9 +752,9 @@ export function PortfolioVideoGenerateModal({
             type="button"
             className="btn btn-primary"
             data-od-id="pf-video-gen-enqueue"
-            disabled={disabled || missingTarget}
+            disabled={disabled || missingTarget || (connected && preview.issues.length > 0)}
             onClick={() => {
-              onEnqueue(draftSummary, connected);
+              onEnqueue({ ...draftSummary, aspectRatio }, connected ? preview : null);
               onClose();
             }}
           >

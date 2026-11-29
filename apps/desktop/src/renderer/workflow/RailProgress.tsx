@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { VideoPreparationScene } from '@hairuibo/ipc-contracts';
 import { requestAssistantCompose } from '../codex/assistant-compose';
+import { useCreativeBriefConfirmations } from '../codex/creative-brief-flow';
+import { openInWritingDesk } from '../portfolio/overview/jump-to-writing';
+import { writeDefaultAssistantProvider } from '../shell/shell-preferences';
 import {
   requestPortfolioTargetHandoff,
   requestPromptTargetHandoff,
@@ -9,9 +12,11 @@ import { Icon } from '../shell/Icon';
 import {
   PROMPT,
   SCRIPT,
+  assetProgress,
   buildNextActions,
   counts,
   segmentReady,
+  writingProgress,
   type NextActionItem,
 } from './ProductionPreparation';
 import {
@@ -62,7 +67,7 @@ function ProgressRing({
   const clamped = Math.max(0, Math.min(1, ratio));
   const offset = circumference * (1 - clamped);
   return (
-    <div className="wf-progress-ring" aria-label={`全片就绪 ${ready}/${total} 场`}>
+    <div className="wf-progress-ring" aria-label={`生成准备 ${ready}/${total} 场就绪`}>
       <svg viewBox="0 0 56 56" aria-hidden="true">
         <circle className="wf-progress-ring-track" cx="28" cy="28" r={r} />
         <circle
@@ -94,6 +99,20 @@ export function RailProgress({
 }): React.ReactElement {
   const { project, preparation, navigate, setView } = useWorkflow();
   const { work, works, available, loading, error, updatedAt } = preparation;
+  const confirmations = useCreativeBriefConfirmations(project?.projectId, work?.id);
+  const confirmationSection = confirmations.length ? (
+    <RailSection title="助手待确认" count={confirmations.length} odId="wf-rail-assistant-confirmations">
+      {confirmations.map(({ provider, question }) => (
+        <RailRow key={provider} title={question ?? ''}
+          subtitle={provider === 'gemini' ? 'Antigravity' : 'Codex'}
+          leading={<RailDot tone="warn" />} chevron="push"
+          onClick={() => {
+            writeDefaultAssistantProvider(provider);
+            setView('assistant');
+          }} />
+      ))}
+    </RailSection>
+  ) : null;
   const { rows: taskRows } = useWorkflowTasks(project, true);
   const stack = useRailStack<ProgressRoute>(resetSignal);
   const [now, setNow] = useState(() => Date.now());
@@ -147,11 +166,20 @@ export function RailProgress({
 
   const pushForAction = (item: NextActionItem): void => {
     if (item.target === 'writing') {
+      if (work && project && item.writingTab && typeof window.hairuiboAPI?.setWritingWorkspaceState === 'function') {
+        void openInWritingDesk(project.projectId, work.id, item.writingNodeId, item.writingTab)
+          .then((route) => navigate('writing', route), () => stack.push({ kind: 'writing' }));
+        return;
+      }
       stack.push({ kind: 'writing' });
       return;
     }
     if (item.target === 'characters') {
       stack.push({ kind: 'assets' });
+      return;
+    }
+    if (item.target === 'portfolio' && item.divisionId && item.segmentId) {
+      openPortfolio(item.divisionId, item.segmentId);
       return;
     }
     if (work && item.divisionId) {
@@ -187,32 +215,17 @@ export function RailProgress({
               {emptyText}
             </p>
           </RailSection>
+          {confirmationSection}
         </RailView>
       </section>
     );
   }
 
-  const writingDoneCount =
-    Number(work.profile.introductionSaved) +
-    Number(work.profile.outline.scenes > 0) +
-    Number(work.authoredSceneCount > 0) +
-    Number(work.profile.people.some((person) => person.draftSaved)) +
-    Number(work.profile.worldEntries > 0);
-  const purposesDone =
-    work.profile.outline.purposes === undefined ||
-    work.profile.outline.purposes >= work.profile.outline.scenes;
+  const { done: writingDoneCount, drafted, scripted, unlinked, outlineReady } = writingProgress(work);
 
   const createdPeople = work.profile.people.filter((p) => p.created);
-  const looks = createdPeople.flatMap((p) => p.looks);
-  const savedLooks = looks.filter((l) => l.missingViews.length === 0);
-  const missingLooks = looks.length - savedLooks.length;
-  const savedVoiceprints = createdPeople.filter((p) => p.voiceprintSaved).length;
-  const missingVoiceprints = Math.max(0, createdPeople.length - savedVoiceprints);
-  const assetsAllReady =
-    work.profile.people.length > 0 &&
-    createdPeople.length === work.profile.people.length &&
-    missingLooks === 0 &&
-    missingVoiceprints === 0;
+  const { ready: assetsAllReady, missingLooks, missingVoiceprints, missingProfiles, missingImages, pendingRefinements } =
+    assetProgress(work);
 
   const hasPartialSegmentation = totals.unsegmented > 0;
   const allPromptsAdopted =
@@ -397,7 +410,6 @@ export function RailProgress({
   // ── Level 2: Writing Detail ──
   if (route?.kind === 'writing') {
     const { profile } = work;
-    const drafted = profile.people.filter((p) => p.draftSaved).length;
     return (
       <section data-od-id="wf-production-preparation" aria-label="生视频准备">
         <RailView viewKey="writing" direction={stack.direction} odId="wf-rail-panel-progress">
@@ -419,17 +431,17 @@ export function RailProgress({
                 <dd>
                   {profile.outline.acts} 幕／集 · {profile.outline.scenes} 场
                   {profile.outline.scenes > 0 && profile.outline.purposes !== undefined
-                    ? ` · 目的 ${profile.outline.purposes}/${profile.outline.scenes} · ${profile.outline.beats ?? 0} 节拍`
+                    ? ` · 目的 ${profile.outline.purposes}/${profile.outline.scenes} 场 · 节拍 ${profile.outline.scenesWithBeats ?? '待核对'}/${profile.outline.scenes} 场`
                     : ''}
                 </dd>
               </div>
               <div className="wf-insp-kv-row">
                 <dt>剧本正文</dt>
-                <dd>{work.authoredSceneCount ? `${work.authoredSceneCount} 场已保存` : '待写正文'}</dd>
+                <dd>{scripted}/{profile.outline.scenes} 场正文已关联{unlinked ? ` · ${unlinked} 项待核对归属` : ''}</dd>
               </div>
               <div className="wf-insp-kv-row">
                 <dt>人物设定</dt>
-                <dd>{drafted ? `${drafted} 人有设定` : '待填写'}</dd>
+                <dd>{drafted}/{profile.people.length} 人有设定</dd>
               </div>
               <div className="wf-insp-kv-row">
                 <dt>世界观设定</dt>
@@ -439,7 +451,7 @@ export function RailProgress({
           </RailSection>
           <RailSection title="操作">
             <div className="wf-insp-list">
-              {!purposesDone && project && (
+              {!outlineReady && profile.outline.scenes > 0 && project && (
                 <RailRow
                   leading={<RailDot tone="warn" />}
                   title="补全缺失的场景目的与剧情节拍"
@@ -821,14 +833,14 @@ export function RailProgress({
       : allScenesReady
         ? `全片 ${totals.scenes} 场全部就绪 · 共 ${totals.segments} 段`
         : hasPartialSegmentation
-          ? `全片就绪 · ${totals.segmented}/${totals.scenes} 场已分段`
+          ? `${totals.segmented}/${totals.scenes} 场已分段 · ${totals.readyScenes} 场可生成`
           : `全片 ${totals.scenes} 场已分段 · ${totals.ready}/${totals.segments} 段就绪`;
 
   const writingState: 'done' | 'active' | 'idle' =
-    writingDoneCount === 5 && purposesDone ? 'done' : writingDoneCount > 0 ? 'active' : 'idle';
+    writingDoneCount === 5 ? 'done' : writingDoneCount > 0 ? 'active' : 'idle';
   const assetsState: 'done' | 'active' | 'idle' = assetsAllReady
     ? 'done'
-    : createdPeople.length > 0 || work.profile.people.length > 0
+    : work.profile.people.length > 0 || work.profile.materials.length > 0
       ? 'active'
       : 'idle';
   const promptsState: 'done' | 'active' | 'idle' = allPromptsAdopted
@@ -867,6 +879,7 @@ export function RailProgress({
           </div>
         </RailSection>
 
+        {confirmationSection}
         {nextActions.length > 0 && (
           <RailSection title="待处理" count={nextActions.length} odId="wf-rail-next-actions">
             <div className="wf-insp-list">
@@ -903,9 +916,7 @@ export function RailProgress({
               leading={<RailStepMark state={writingState} />}
               title="写作台"
               value={
-                work.profile.outline.scenes > 0 && work.profile.outline.purposes !== undefined
-                  ? `${writingDoneCount}/5 · 目的 ${work.profile.outline.purposes}/${work.profile.outline.scenes}`
-                  : `${writingDoneCount}/5`
+                `${writingDoneCount}/5 · 正文 ${scripted}/${work.profile.outline.scenes} 场${unlinked ? ` · ${unlinked} 项待关联` : ''}`
               }
               chevron="push"
               onClick={() => stack.push({ kind: 'writing' })}
@@ -915,11 +926,14 @@ export function RailProgress({
               leading={<RailStepMark state={assetsState} />}
               title="角色与资产"
               value={
-                missingVoiceprints > 0
-                  ? `${createdPeople.length}/${work.profile.people.length} 角色 · 缺 ${missingVoiceprints} 声纹`
-                  : missingLooks > 0
-                    ? `${createdPeople.length}/${work.profile.people.length} 角色 · 缺 ${missingLooks} 视图`
-                    : `${createdPeople.length}/${work.profile.people.length} 角色`
+                [
+                  `${createdPeople.length}/${work.profile.people.length} 角色`,
+                  missingProfiles ? `${missingProfiles} 人待补档案` : '',
+                  missingLooks ? `${missingLooks} 套待补视图` : '',
+                  missingVoiceprints ? `${missingVoiceprints} 人缺声纹` : '',
+                  missingImages ? `缺 ${missingImages} 张场景／道具图` : '',
+                  pendingRefinements ? `${pendingRefinements} 项待去噪` : '',
+                ].filter(Boolean).join(' · ')
               }
               chevron="push"
               onClick={() => stack.push({ kind: 'assets' })}
@@ -935,7 +949,7 @@ export function RailProgress({
             <RailRow
               odId="wf-rail-step-video"
               leading={<RailStepMark state={videoState} />}
-              title="视频生成"
+              title="视频生成准备"
               value={`${totals.readyScenes}/${totals.scenes} 场可生成`}
               chevron="push"
               onClick={() => stack.push({ kind: 'video' })}

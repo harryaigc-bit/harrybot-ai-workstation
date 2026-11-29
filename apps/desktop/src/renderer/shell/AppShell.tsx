@@ -13,6 +13,7 @@ import { ThemeProvider } from './ThemeProvider';
 import { TitleBar } from './TitleBar';
 import { U1Nav } from './U1Nav';
 import { WorldMapProvider } from '../worldmap/WorldMapProvider';
+import { usePortfolioVideoRecovery } from '../portfolio/portfolio-video-recovery';
 import { SHELL_MODULES } from './modules';
 import { formatShellRoute, parseShellRoute } from './shell-route';
 import {
@@ -92,6 +93,7 @@ function ShellLayout({
 
 /** Created only after the first read of the main-process session, so the first project is not mistaken for a switch. */
 function ReadyShell({ project }: { readonly project: ShellProject | null }): React.ReactElement {
+  usePortfolioVideoRecovery(project?.projectId, project?.sessionId);
   const sessionKey = project?.sessionId ?? NO_PROJECT_KEY;
   const [state, setState] = useState<ShellState>(() => initialState(sessionKey, project, true));
   // Opening or switching a project restores that project's own navigation state (not the previous one's).

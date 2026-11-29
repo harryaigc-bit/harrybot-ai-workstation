@@ -117,6 +117,7 @@ function optionalBoundedString(value: unknown, maxLen: number): string | undefin
 export function parseGenerateVideo(value: unknown): ComfyVideoGenerateRequest {
   const request = expectKeys(value, [
     'projectId',
+    'jobId',
     'label',
     'prompt',
     'durationSeconds',
@@ -131,6 +132,8 @@ export function parseGenerateVideo(value: unknown): ComfyVideoGenerateRequest {
   ]);
   const projectId = optionalBoundedString(request['projectId'], 128);
   const label = optionalBoundedString(request['label'], 200);
+  const jobId = request['jobId'];
+  if (jobId !== undefined && (typeof jobId !== 'string' || !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/iu.test(jobId))) invalid();
   if (!projectId || !label) invalid();
   if (typeof request['prompt'] !== 'string' || request['prompt'].length > 8000) invalid();
   const durationSeconds = request['durationSeconds'];
@@ -172,6 +175,7 @@ export function parseGenerateVideo(value: unknown): ComfyVideoGenerateRequest {
 
   return {
     projectId: projectId as string,
+    ...(typeof jobId === 'string' ? { jobId } : {}),
     label: label as string,
     prompt: request['prompt'] as string,
     durationSeconds: durationSeconds as number,
@@ -188,9 +192,12 @@ export function parseGenerateVideo(value: unknown): ComfyVideoGenerateRequest {
   };
 }
 function parseVideoJobId(value: unknown): { jobId: string } {
-  const request = expectKeys(value, ['jobId']);
+  const request = expectKeys(value, ['jobId', 'projectId']);
   const jobId = optionalBoundedString(request['jobId'], 128);
   if (!jobId) invalid();
+  const projectId = optionalBoundedString(request['projectId'], 128);
+  if (projectId && getSharedProjectSession().getCurrentContext()?.projectId !== projectId)
+    throw new ComfyRequestError(COMFYUI_ERROR_CODES.COMFYUI_CONTRACT, '请切回原项目再查询云端任务。');
   return { jobId: jobId as string };
 }
 function parseEmpty(value: unknown): Record<string, never> {
@@ -342,6 +349,13 @@ export function registerComfyHandlers(
         : null;
     },
     getDb: () => getSharedProjectSession().getDb(),
+    getRuntimeIdentity: () => {
+      const { tunnel, sessions } = colabService.view();
+      if (!tunnel.active || !tunnel.mappedUrl || !connection.endpoint ||
+          new URL(tunnel.mappedUrl).origin !== connection.endpoint.origin) return null;
+      const runtime = sessions.find((entry) => entry.name === tunnel.sessionName && !entry.orphaned);
+      return runtime ? `colab:${runtime.endpoint}` : null;
+    },
     ensureColabModelsReady: () => colabService.ensureVideoModelsReadyIfConnected(),
     presentWorkflow: async ({ endpoint, name, prompt }) => {
       if (connection.endpoint !== endpoint) throw new Error('ComfyUI 连接已改变，请重新生成。');
@@ -453,7 +467,7 @@ export function registerComfyHandlers(
 
   const removeCloseHook = registerProjectCloseHook(() => {
     service.cancel();
-    videoRunner.dispose();
+    videoRunner.suspend();
   });
   let disposed = false;
   const dispose = (): void => {

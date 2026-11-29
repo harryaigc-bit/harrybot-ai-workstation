@@ -11,6 +11,7 @@ import {
 import { requestAssistantCompose } from '../codex/assistant-compose';
 import { Icon } from '../shell/Icon';
 import { useWorkflow } from './WorkflowProvider';
+import { openInWritingDesk } from '../portfolio/overview/jump-to-writing';
 import './production-preparation.css';
 
 export const SCRIPT = { saved: '正文已保存', missing: '缺剧本正文', unlinked: '待核对剧本与分场关联' };
@@ -216,10 +217,41 @@ export interface NextActionItem {
   segmentId?: string;
   smartSegment?: boolean;
   assistantPrompt?: string;
+  writingNodeId?: string;
+  writingTab?: 'outline' | 'story' | 'script' | 'assets';
 }
 
 export function buildNextActions(work: WorkPreparation): NextActionItem[] {
   const actions: NextActionItem[] = [];
+  for (const scene of work.scenes) {
+    if (actions.length >= 3) break;
+    if (scene.script === 'saved') continue;
+    actions.push({
+      key: `script-${scene.id}`,
+      label: `「${scene.title}」${SCRIPT[scene.script]}`,
+      cta: '去写作台',
+      target: 'writing',
+      writingNodeId: scene.script === 'missing' ? scene.id : undefined,
+      writingTab: scene.script === 'missing' ? 'outline' : 'script',
+      assistantPrompt: scene.script === 'missing'
+        ? `请参照大纲为「${scene.title}」撰写并保存剧本正文。`
+        : `请核对「${scene.title}」的已有剧本与分场关联。`,
+    });
+  }
+  for (const material of work.profile.materials) {
+    if (actions.length >= 3) break;
+    if (material.kind === 'SOUND' || (material.entrySaved && material.imageSaved && material.nanoRefined)) continue;
+    const name = `${material.kind === 'SCENE' ? '场景' : '道具'}「${material.name}」`;
+    const action = !material.entrySaved ? '待建档' : !material.imageSaved ? '缺参考图' : '待 Nano 去噪';
+    actions.push({
+      key: `material-${material.kind}-${material.name}`,
+      label: `${name}${action}`,
+      cta: '去写作台',
+      target: 'writing',
+      writingTab: 'assets',
+      assistantPrompt: `请核对当前作品的${name}，处理此项缺口：${action}。`,
+    });
+  }
   for (const person of work.profile.people) {
     if (actions.length >= 3) break;
     if (!person.created) {
@@ -286,36 +318,26 @@ export function buildNextActions(work: WorkPreparation): NextActionItem[] {
   }
   for (const scene of work.scenes) {
     if (actions.length >= 3) break;
-    if (scene.script !== 'saved') {
-      actions.push({
-        key: `script-${scene.id}`,
-        label: `「${scene.title}」缺剧本正文`,
-        cta: '去写作台',
-        target: 'writing',
-        divisionId: scene.divisionId ?? undefined,
-        assistantPrompt: `请参照大纲为「${scene.title}」撰写并保存格式化剧本正文。`,
-      });
-      continue;
-    }
+    if (scene.script !== 'saved') continue;
     for (const part of scene.segments) {
       if (actions.length >= 3) break;
-      if (part.prompt !== 'ready') {
+      const missing = [
+        ...part.materialGaps,
+        ...(part.materialReview ? ['待核对场景／道具清单'] : []),
+        ...part.characters.filter((character) => !character.linked).map((character) => `未绑定角色「${character.name}」`),
+        ...part.characters.filter((character) => character.linked && character.missingViews.length > 0)
+          .map((character) => `「${character.name}」缺${character.missingViews.join('、')}`),
+        ...(part.castReview ? ['待核对出场角色'] : []),
+      ];
+      if (missing.length || part.prompt !== 'ready') {
         actions.push({
-          key: `prompt-${part.id}`,
-          label: `${scene.title} · 第 ${part.order + 1} 段${PROMPT[part.prompt]}`,
-          cta: '去提示词',
-          target: 'prompts',
-          assistantPrompt: `帮我核对「${scene.title}」第 ${part.order + 1} 段的视频提示词准备情况并说明缺项。`,
-        });
-      } else if (part.characters.some((c) => !c.linked) || part.materialGaps.length > 0) {
-        actions.push({
-          key: `bind-${part.id}`,
-          label: `${scene.title} · 第 ${part.order + 1} 段待绑定角色或道具`,
+          key: `segment-${part.id}`,
+          label: `${scene.title} · 第 ${part.order + 1} 段 · ${missing.length ? missing.join('、') : PROMPT[part.prompt]}`,
           cta: '去作品集',
           target: 'portfolio',
           divisionId: part.divisionId,
           segmentId: part.id,
-          assistantPrompt: `帮我核对「${scene.title}」第 ${part.order + 1} 段的角色与道具绑定缺项，并帮我自动补齐绑定。`,
+          assistantPrompt: `请核对「${scene.title}」第 ${part.order + 1} 段的素材、角色绑定和已采用的提示词，优先处理当前缺项。`,
         });
       }
     }
@@ -324,6 +346,48 @@ export function buildNextActions(work: WorkPreparation): NextActionItem[] {
 }
 
 export type WorkPreparation = NonNullable<VideoPreparationView['work']>;
+
+export function writingProgress(work: WorkPreparation) {
+  const { profile } = work;
+  const { outline } = profile;
+  const drafted = profile.people.filter((person) => person.draftSaved).length;
+  const scripted = work.scenes.filter((scene) => scene.script === 'saved').length;
+  const unlinked = work.scenes.filter((scene) => scene.script === 'unlinked').length;
+  const outlineReady =
+    outline.scenes > 0 &&
+    outline.purposes === outline.scenes &&
+    outline.scenesWithBeats === outline.scenes;
+  const scriptReady = outline.scenes > 0 && scripted === outline.scenes && unlinked === 0;
+  const done =
+    Number(profile.introductionSaved) +
+    Number(outlineReady) +
+    Number(scriptReady) +
+    Number(drafted > 0 && drafted === profile.people.length) +
+    Number(profile.worldEntries > 0);
+  return { done, drafted, scripted, unlinked, outlineReady };
+}
+
+export function assetProgress(work: WorkPreparation) {
+  const { people, materials } = work.profile;
+  const created = people.filter((person) => person.created);
+  const missingProfiles = created.filter((person) => person.profileGaps.length > 0).length;
+  const missingLooks = created.reduce(
+    (sum, person) => sum + Math.max(1, person.looks.length) -
+      person.looks.filter((look) => look.missingViews.length === 0).length,
+    0,
+  );
+  const missingVoiceprints = created.filter((person) => !person.voiceprintSaved).length;
+  const visuals = materials.filter((material) => material.kind !== 'SOUND');
+  const missingImages = visuals.filter((material) => !material.entrySaved || !material.imageSaved).length;
+  const pendingRefinements =
+    created.flatMap((person) => person.looks).filter((look) => !look.missingViews.length && !look.nanoRefined).length +
+    visuals.filter((material) => material.imageSaved && !material.nanoRefined).length;
+  const ready =
+    (people.length > 0 || visuals.length > 0) &&
+    created.length === people.length &&
+    missingProfiles + missingLooks + missingVoiceprints + missingImages + pendingRefinements === 0;
+  return { ready, missingProfiles, missingLooks, missingVoiceprints, missingImages, pendingRefinements };
+}
 
 function WritingProgress({
   work,
@@ -335,15 +399,7 @@ function WritingProgress({
   readonly onOpenWriting: () => void;
 }) {
   const { profile } = work;
-  const drafted = profile.people.filter((person) => person.draftSaved).length;
-  const doneCount =
-    Number(profile.introductionSaved) +
-    Number(profile.outline.scenes > 0) +
-    Number(work.authoredSceneCount > 0) +
-    Number(drafted > 0) +
-    Number(profile.worldEntries > 0);
-  const purposesDone =
-    profile.outline.purposes === undefined || profile.outline.purposes >= profile.outline.scenes;
+  const { done: doneCount, drafted, scripted, unlinked } = writingProgress(work);
   const header = (
     <>
       <h3>
@@ -368,17 +424,17 @@ function WritingProgress({
         <dd>
           {profile.outline.acts} 幕／集 · {profile.outline.scenes} 场
           {profile.outline.scenes > 0 && profile.outline.purposes !== undefined
-            ? ` · 目的 ${profile.outline.purposes}/${profile.outline.scenes} · ${profile.outline.beats ?? 0} 节拍`
+            ? ` · 目的 ${profile.outline.purposes}/${profile.outline.scenes} 场 · 节拍 ${profile.outline.scenesWithBeats ?? '待核对'}/${profile.outline.scenes} 场`
             : ''}
         </dd>
       </div>
       <div>
         <dt>剧本正文</dt>
-        <dd>{work.authoredSceneCount ? `${work.authoredSceneCount} 场已保存` : '待写正文'}</dd>
+        <dd>{scripted}/{profile.outline.scenes} 场正文已关联{unlinked > 0 ? ` · ${unlinked} 项待核对归属` : ''}</dd>
       </div>
       <div>
         <dt>人物设定</dt>
-        <dd>{drafted ? `${drafted} 人有设定` : '待填写'}</dd>
+        <dd>{drafted}/{profile.people.length} 人有设定</dd>
       </div>
       <div>
         <dt>世界观</dt>
@@ -390,7 +446,7 @@ function WritingProgress({
     return (
       <details
         className="wf-prep-phase wf-prep-compact-fold"
-        open={!(doneCount === 5 && purposesDone)}
+        open={doneCount !== 5}
       >
         <summary className="wf-prep-phase-head">{header}</summary>
         <div className="wf-prep-compact-fold-body">
@@ -435,11 +491,7 @@ function AssetProgress({
     items.length
       ? `${items.filter((item) => item.imageSaved).length}/${items.length} 已入库 · ${items.filter((item) => item.nanoRefined).length} 已去噪`
       : '待列清单';
-  const assetsAllReady =
-    people.length > 0 &&
-    created.length === people.length &&
-    savedLooks.length === looks.length &&
-    savedVoiceprints === created.length;
+  const assetsAllReady = assetProgress(work).ready;
   const header = (
     <>
       <h3>
@@ -665,13 +717,8 @@ export function ProductionPreparation({ compact = false }: { readonly compact?: 
   }
 
   const nextActions = useMemo(() => (work ? buildNextActions(work) : []), [work]);
-  const writingDoneCount = work
-    ? Number(work.profile.introductionSaved) +
-      Number(work.profile.outline.scenes > 0) +
-      Number(work.authoredSceneCount > 0) +
-      Number(work.profile.people.some((person) => person.draftSaved)) +
-      Number(work.profile.worldEntries > 0)
-    : 0;
+  const writingDoneCount = work ? writingProgress(work).done : 0;
+  const assets = work ? assetProgress(work) : null;
   const createdPeopleCount = work ? work.profile.people.filter((p) => p.created).length : 0;
   const totalPeopleCount = work ? work.profile.people.length : 0;
 
@@ -769,11 +816,10 @@ export function ProductionPreparation({ compact = false }: { readonly compact?: 
         </p>
       ) : (
         <>
-          {compact && nextActions.length > 0 && (
+          {nextActions.length > 0 && (
             <section className="wf-prep-next-card" aria-label="下一步待处理">
               <div className="wf-prep-next-head">
-                <b>下一步待处理</b>
-                <span>{nextActions.length} 项阻塞</span>
+                <b>优先待处理</b>
               </div>
               <ul className="wf-prep-next-list">
                 {nextActions.map((item) => (
@@ -819,6 +865,10 @@ export function ProductionPreparation({ compact = false }: { readonly compact?: 
                             );
                           } else if (item.target === 'portfolio') {
                             open(item.divisionId, item.segmentId);
+                          } else if (item.target === 'writing' && project && item.writingTab &&
+                              typeof window.hairuiboAPI?.setWritingWorkspaceState === 'function') {
+                            void openInWritingDesk(project.projectId, work.id, item.writingNodeId, item.writingTab)
+                              .then((route) => navigate('writing', route), () => navigate('writing'));
                           } else {
                             navigate(item.target);
                           }
@@ -844,13 +894,15 @@ export function ProductionPreparation({ compact = false }: { readonly compact?: 
                 </div>
                 <div className="wf-prep-pipe-line" aria-hidden="true" />
                 <div
-                  className={`wf-prep-pipe-node ${totalPeopleCount > 0 && createdPeopleCount === totalPeopleCount ? 'is-ok' : 'is-active'}`}
+                  className={`wf-prep-pipe-node ${assets?.ready ? 'is-ok' : 'is-active'}`}
                 >
                   <span className="wf-prep-pipe-no">02</span>
                   <div>
                     <b>角色与资产</b>
                     <small>
                       {createdPeopleCount}/{totalPeopleCount} 角色
+                      {assets?.missingImages ? ` · 缺 ${assets.missingImages} 张场景／道具图` : ''}
+                      {assets?.pendingRefinements ? ` · ${assets.pendingRefinements} 项待去噪` : ''}
                     </small>
                   </div>
                 </div>
@@ -874,7 +926,7 @@ export function ProductionPreparation({ compact = false }: { readonly compact?: 
                 >
                   <span className="wf-prep-pipe-no">04</span>
                   <div>
-                    <b>视频生成</b>
+                    <b>视频生成准备</b>
                     <small>
                       {hasPartialSegmentation
                         ? `${totals.readyScenes}/${totals.scenes} 场就绪 · 已分 ${totals.ready}/${totals.segments} 段`

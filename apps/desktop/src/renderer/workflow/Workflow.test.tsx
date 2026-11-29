@@ -56,7 +56,7 @@ describe('工作流 page', () => {
         ...works[0],
         authoredSceneCount: 1,
         profile: {
-          introductionSaved: true, outline: { acts: 1, scenes: 1 }, worldEntries: 2,
+          introductionSaved: true, outline: { acts: 1, scenes: 2, purposes: 2, beats: 2, scenesWithBeats: 1 }, worldEntries: 2,
           people: [{ name: '船夫', draftSaved: true, created: true, profileGaps: ['说话方式'], looks: [] }],
           materials: [{ kind: 'PROP', name: '灯笼', entrySaved: true, imageSaved: true, nanoRefined: false }],
         },
@@ -70,6 +70,9 @@ describe('工作流 page', () => {
             references: { images: 1, videos: 0, audio: 0 },
             materialGaps: ['道具「灯笼」已入库，待绑定本段'], preparedWorkflow: false,
           }],
+        }, {
+          id: 'scene-2', title: '天明', divisionId: 'scene-2', divisionKind: 'SCENE', script: 'missing',
+          cast: [], location: null, segments: [],
         }],
       } : null,
     }));
@@ -84,6 +87,10 @@ describe('工作流 page', () => {
     expect(progress).toContain('3. 提示词制作');
     expect(progress).toContain('4. 视频生成');
     expect(progress).toContain('2 条已填写');
+    expect(progress).toContain('3/5 项完成');
+    expect(progress).toContain('1/2 场正文已关联');
+    expect(progress).toContain('1 项待去噪');
+    expect(block('wf-production-preparation')?.querySelectorAll('.wf-prep-pipe-node.is-ok')).toHaveLength(0);
     await press(byText(u3(), 'button', '智能分段'));
     expect(rig.navigate).toHaveBeenCalledWith('prompts', expect.stringContaining('target/scene-1/'));
     await press(byText(u3(), 'button', '手动分段'));

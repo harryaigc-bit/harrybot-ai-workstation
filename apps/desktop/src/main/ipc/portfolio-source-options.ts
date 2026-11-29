@@ -414,12 +414,21 @@ export async function readPortfolioSources(
       label: item.name,
       states: statesByCharId.get(item.id) ?? [],
     })),
+    characterSnapshotNames: Object.fromEntries(
+      (db.prepare(
+        `SELECT id, json_extract(snapshot_json, '$.name') AS name
+           FROM t_portfolio_character_snapshot
+          WHERE project_id = ? AND json_valid(snapshot_json)`,
+      ).all(state.projectId) as { id: string; name: string | null }[])
+        .flatMap(({ id, name }) => name ? [[id, name]] : []),
+    ),
     assets: assetRecords.map((item) => ({
       id: item.id,
       label: item.name,
       mimeType: item.mimeType,
       type: item.type,
       versionIds: versionIdsByAsset.get(item.id) ?? [],
+      ...(item.currentVersionId ? { versionId: item.currentVersionId } : {}),
     })),
     assetMeta,
     promptHistory: canonical?.state.history ?? null,

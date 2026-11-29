@@ -99,6 +99,7 @@ export interface ComfyVideoReferenceAsset {
 
 export interface ComfyVideoGenerateRequest {
   readonly projectId: string;
+  readonly jobId?: string;
   readonly label: string;
   readonly prompt: string;
   readonly durationSeconds: number;
@@ -136,8 +137,8 @@ export interface ComfyUiRequestMap {
   'hairuibo:workflow:comfyui-reconnect': Record<string, never>;
   'hairuibo:workflow:comfyui-layout': ComfyLayoutRequest;
   'hairuibo:workflow:comfyui-generate-video': ComfyVideoGenerateRequest;
-  'hairuibo:workflow:comfyui-video-status': { jobId: string };
-  'hairuibo:workflow:comfyui-cancel-video': { jobId: string };
+  'hairuibo:workflow:comfyui-video-status': { jobId: string; projectId?: string };
+  'hairuibo:workflow:comfyui-cancel-video': { jobId: string; projectId?: string };
   'hairuibo:workflow:comfyui-window-import-json': Record<string, never>;
   'hairuibo:workflow:comfyui-window-import-package': Record<string, never>;
   'hairuibo:workflow:comfyui-window-cancel-import': Record<string, never>;

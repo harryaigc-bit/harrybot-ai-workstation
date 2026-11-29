@@ -6,7 +6,7 @@
  */
 import type Database from 'better-sqlite3';
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   AssetRepository,
@@ -26,6 +26,7 @@ import type { ComfyEndpoint, JsonValue } from '@hairuibo/workflow-domain';
 import type { ComfyConnection } from '../comfyui/comfy-connection';
 import {
   deleteQueued,
+  findTrackedVideoPrompt,
   interruptRunning,
   postPrompt,
   readHistory,
@@ -50,6 +51,7 @@ export interface ComfyVideoRunnerDeps {
   readonly fetcher: ComfyFetch;
   readonly getActiveProject: () => ComfyVideoProjectRef | null;
   readonly getDb: () => Database.Database;
+  readonly getRuntimeIdentity?: () => string | null;
   readonly presentWorkflow?: (request: {
     endpoint: ComfyEndpoint;
     name: string;
@@ -79,11 +81,37 @@ interface InternalJobState {
   readonly projectRoot: string;
   readonly endpoint: ComfyEndpoint;
   readonly controller: AbortController;
+  readonly runtimeIdentity: string;
+  plan: VideoOutputPlan | null;
   status: ComfyVideoJobView['status'];
   stageLabel: string;
   promptId: string | null;
   errorMessage: string | null;
   result: ComfyVideoJobResult | null;
+}
+
+interface VideoOutputPlan {
+  readonly label: string;
+  readonly metadata: Record<string, unknown>;
+  readonly width: number;
+  readonly height: number;
+  readonly frames: number;
+  readonly runningLabel: string;
+}
+
+interface SavedVideoJob extends ComfyVideoJobView {
+  runtimeIdentity: string;
+  plan: VideoOutputPlan | null;
+}
+
+class ConfirmedVideoFailure extends Error {}
+
+function readSavedVideoJob(db: Database.Database, projectId: string, jobId: string): SavedVideoJob | null {
+  if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 't_comfy_video_job'").get())
+    return null;
+  const row = db.prepare('SELECT snapshot FROM t_comfy_video_job WHERE project_id = ? AND id = ?')
+    .get(projectId, jobId) as { snapshot: string } | undefined;
+  return row ? JSON.parse(row.snapshot) as SavedVideoJob : null;
 }
 
 const DEFAULT_POLL_MS = 1200;
@@ -574,7 +602,7 @@ export function buildWan22ApiPrompt(input: {
   return graph;
 }
 
-function toView(job: InternalJobState): ComfyVideoJobView {
+function toView(job: ComfyVideoJobView): ComfyVideoJobView {
   return {
     jobId: job.jobId,
     status: job.status,
@@ -587,6 +615,7 @@ function toView(job: InternalJobState): ComfyVideoJobView {
 
 export class ComfyVideoRunner {
   private readonly jobs = new Map<string, InternalJobState>();
+  private readonly workers = new Set<InternalJobState>();
   private readonly pollMs: number;
   private readonly newId: () => string;
   private disposed = false;
@@ -607,6 +636,9 @@ export class ComfyVideoRunner {
     if (project.projectId !== request.projectId) {
       throw videoError('当前活动项目与视频生成请求不匹配。');
     }
+    if (request.jobId && readSavedVideoJob(this.deps.getDb(), project.projectId, request.jobId)) {
+      return this.getJob(request.jobId);
+    }
 
     const promptText = request.prompt.trim();
     if (!promptText) {
@@ -626,7 +658,7 @@ export class ComfyVideoRunner {
       }
     }
 
-    const jobId = this.newId();
+    const jobId = request.jobId ?? this.newId();
     const job: InternalJobState = {
       jobId,
       projectId: project.projectId,
@@ -634,76 +666,131 @@ export class ComfyVideoRunner {
       projectRoot: project.projectRoot,
       endpoint,
       controller: new AbortController(),
+      runtimeIdentity: this.runtimeIdentity(endpoint),
+      plan: null,
       status: 'QUEUED',
       stageLabel: '已加入云端视频生成队列，准备检查模型…',
       promptId: null,
       errorMessage: null,
       result: null,
     };
+    this.saveJob(job);
     this.jobs.set(jobId, job);
-
-    void this.runJob(job, request).catch((error: unknown) => {
-      if (job.controller.signal.aborted || this.disposed) {
-        if (job.status !== 'CANCELLED') {
-          job.status = 'CANCELLED';
-          job.stageLabel = '已取消生成任务';
-        }
-        return;
-      }
-      job.status = 'FAILED';
-      job.stageLabel = '视频生成失败';
-      job.errorMessage =
-        error instanceof Error && error.message.trim()
-          ? error.message.trim().slice(0, 500)
-          : '云端 ComfyUI 生成视频失败。';
-    });
-
+    this.launch(job, () => this.runJob(job, request));
     return toView(job);
   }
 
+  private runtimeIdentity(endpoint: ComfyEndpoint): string {
+    return this.deps.getRuntimeIdentity?.() ?? `direct:${endpoint.baseUrl}`;
+  }
+
+  private saveJob(job: InternalJobState): void {
+    const db = this.deps.getDb();
+    db.exec(`CREATE TABLE IF NOT EXISTS t_comfy_video_job (
+      project_id TEXT NOT NULL, id TEXT NOT NULL, snapshot TEXT NOT NULL,
+      PRIMARY KEY (project_id, id)
+    )`);
+    const saved: SavedVideoJob = { ...toView(job), runtimeIdentity: job.runtimeIdentity, plan: job.plan };
+    db.prepare(`INSERT INTO t_comfy_video_job (project_id, id, snapshot) VALUES (?, ?, ?)
+      ON CONFLICT(project_id, id) DO UPDATE SET snapshot = excluded.snapshot`)
+      .run(job.projectId, job.jobId, JSON.stringify(saved));
+  }
+
+  private launch(job: InternalJobState, run: () => Promise<void>): void {
+    this.workers.add(job);
+    void run().catch((error: unknown) => {
+      if (job.controller.signal.aborted || this.disposed || this.deps.getActiveProject()?.sessionId !== job.sessionId) return;
+      job.errorMessage = error instanceof Error && error.message.trim()
+        ? error.message.trim().slice(0, 500) : '云端 ComfyUI 生成视频失败。';
+      if (!job.plan || error instanceof ConfirmedVideoFailure) {
+        job.status = 'FAILED';
+        job.stageLabel = '视频生成失败';
+      } else {
+        job.status = 'EXECUTING';
+        job.stageLabel = '等待核对原云端任务，可重连后继续查询';
+      }
+    }).finally(() => {
+      this.workers.delete(job);
+      if (!job.controller.signal.aborted && this.deps.getActiveProject()?.sessionId === job.sessionId)
+        this.saveJob(job);
+    }).catch(() => undefined);
+  }
+
   getJob(jobId: string): ComfyVideoJobView {
-    const job = this.jobs.get(jobId);
-    if (!job) throw videoError('找不到对应的视频生成任务。');
+    const project = this.deps.getActiveProject();
+    if (!project) throw videoError('请先打开原作品项目。');
+    const current = this.jobs.get(jobId);
+    if (current?.sessionId === project.sessionId && this.workers.has(current)) return toView(current);
+    const saved = readSavedVideoJob(this.deps.getDb(), project.projectId, jobId);
+    if (!saved) {
+      return { jobId, status: 'FAILED', stageLabel: '本机没有此提交记录',
+        promptId: null, result: null, errorMessage: '本机没有此提交记录，可以重新预览后提交。' };
+    }
+    if (saved.status === 'FAILED' || saved.status === 'SUCCEEDED' || saved.status === 'CANCELLED') return toView(saved);
+    if (!saved.plan) {
+      const failed: SavedVideoJob = { ...saved, status: 'FAILED',
+        stageLabel: '提交前已中断', errorMessage: '此任务在提交云端前中断，可以重新预览后提交。' };
+      if (!project.readOnly)
+        this.deps.getDb().prepare('UPDATE t_comfy_video_job SET snapshot = ? WHERE project_id = ? AND id = ?')
+          .run(JSON.stringify(failed), project.projectId, jobId);
+      return toView(failed);
+    }
+    const endpoint = this.deps.connection.endpoint;
+    if (!endpoint || project.readOnly || this.runtimeIdentity(endpoint) !== saved.runtimeIdentity) {
+      return { ...toView(saved), stageLabel: '请连接原 ComfyUI 实例，以便查回此任务' };
+    }
+    const job: InternalJobState = { ...saved, ...project, endpoint, controller: new AbortController(),
+      status: 'EXECUTING', errorMessage: null, stageLabel: '正在查回原云端任务…' };
+    this.jobs.set(jobId, job);
+    this.launch(job, () => this.resumeJob(job, saved.plan!));
     return toView(job);
   }
 
   async cancelJob(jobId: string): Promise<ComfyVideoJobView> {
+    const observed = this.getJob(jobId);
+    if (observed.status === 'SUCCEEDED' || observed.status === 'FAILED' || observed.status === 'CANCELLED')
+      return observed;
     const job = this.jobs.get(jobId);
-    if (!job) throw videoError('找不到对应的视频生成任务。');
-    if (job.status === 'SUCCEEDED' || job.status === 'FAILED' || job.status === 'CANCELLED') {
-      return toView(job);
-    }
-
-    job.controller.abort();
-    job.status = 'CANCELLED';
-    job.stageLabel = '正在取消云端视频生成…';
-
-    await this.stopRemoteJob(job);
-    job.stageLabel = '已取消生成任务';
-    return toView(job);
-  }
-
-  private async stopRemoteJob(job: InternalJobState): Promise<void> {
-    if (job.promptId) {
-      const cancelSignal = AbortSignal.timeout(5000);
-      await deleteQueued(this.deps.fetcher, job.endpoint, job.promptId, cancelSignal).catch(
-        () => undefined,
-      );
-      const version = await readRuntimeVersion(this.deps.fetcher, job.endpoint, cancelSignal);
-      if (supportsTargetedInterrupt(version)) {
-        await interruptRunning(this.deps.fetcher, job.endpoint, job.promptId, cancelSignal).catch(
-          () => undefined,
-        );
+    if (!job) throw videoError('请连接原 ComfyUI 实例再取消此任务。');
+    this.assertNotCancelled(job);
+    if (job.plan) {
+      const promptId = job.promptId;
+      if (!promptId) throw videoError('正在确认提交是否成功，请稍后再取消。');
+      const signal = AbortSignal.any([job.controller.signal, AbortSignal.timeout(5000)]);
+      const queue = await readQueue(this.deps.fetcher, job.endpoint, signal);
+      if (queue.pending.includes(promptId)) {
+        await deleteQueued(this.deps.fetcher, job.endpoint, promptId, signal);
+        const after = await readQueue(this.deps.fetcher, job.endpoint, signal);
+        const history = await readHistory(this.deps.fetcher, job.endpoint, promptId, signal);
+        if (history || after.pending.includes(promptId) || after.running.includes(promptId)) return toView(job);
+      } else {
+        const version = await readRuntimeVersion(this.deps.fetcher, job.endpoint, signal);
+        if (!supportsTargetedInterrupt(version))
+          throw videoError('此版本的 ComfyUI 不支持定向取消，请在原队列中操作。');
+        if (queue.running.includes(promptId)) {
+          await interruptRunning(this.deps.fetcher, job.endpoint, promptId, signal);
+          job.stageLabel = '已请求取消，等待云端确认…';
+        }
+        return toView(job);
       }
     }
+    this.assertNotCancelled(job);
+    job.controller.abort();
+    job.status = 'CANCELLED';
+    job.stageLabel = '已取消生成任务';
+    this.saveJob(job);
+    return toView(job);
   }
 
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    for (const job of this.jobs.values()) {
-      job.controller.abort();
-    }
+    this.suspend();
+  }
+
+  suspend(): void {
+    for (const job of this.jobs.values()) job.controller.abort();
+    this.jobs.clear();
   }
 
   private assertNotCancelled(job: InternalJobState): void {
@@ -1038,6 +1125,25 @@ export class ComfyVideoRunner {
     });
     this.assertNotCancelled(job);
     job.stageLabel = '正在向 ComfyUI 提交视频生成工作流…';
+    const runningLabel = preferTurbo && models.turboLora
+      ? `正在云端 GPU 推理生成视频（${turboSteps} 步${hdSizes ? '，含超分' : ''}）…`
+      : hdSizes ? '正在云端 GPU 生成与超分…' : '正在云端 GPU 生成视频…';
+    const plan: VideoOutputPlan = {
+      label: request.label,
+      width, height, frames: length, runningLabel,
+      metadata: {
+        generator: wan ? 'colab-comfyui-wan22' : 'colab-comfyui-minimax-h3',
+        model: models.unet,
+        turbo: preferTurbo && models.turboLora !== null,
+        preset: preset || null,
+        upscaleModel: models.latentUpscaler ?? models.frameUpscaler ?? null,
+        referenceAssets: references.map(({ assetId, assetVersionId }) => ({ assetId, assetVersionId })),
+        generationWidth: baseSize.width, generationHeight: baseSize.height, width, height, frames: length,
+        prompt: request.prompt.trim().slice(0, 400),
+      },
+    };
+    job.plan = plan;
+    this.saveJob(job);
     const { promptId } = await postPrompt(
       this.deps.fetcher,
       job.endpoint,
@@ -1049,22 +1155,36 @@ export class ComfyVideoRunner {
           generator: 'hairuibo-colab-video',
         },
         clientId: presented?.clientId ?? `hairuibo-video-${job.jobId}`,
+        trackingId: job.jobId,
       },
       job.controller.signal,
-    );
+    ).catch((error: unknown) => {
+      if (error instanceof ExecutionFailureError && ['MODEL_MISSING', 'WORKFLOW_INVALID'].includes(error.code))
+        throw new ConfirmedVideoFailure(error.message);
+      throw error;
+    });
+    this.assertNotCancelled(job);
     job.promptId = promptId;
     job.status = 'EXECUTING';
-    job.stageLabel =
-      preferTurbo && models.turboLora
-        ? `正在云端 GPU 生成视频（${turboSteps} 步）…`
-        : '正在云端 GPU 生成视频…';
+    job.stageLabel = runningLabel;
+    this.saveJob(job);
+    await this.resumeJob(job, plan);
+  }
 
+  private async resumeJob(job: InternalJobState, plan: VideoOutputPlan): Promise<void> {
+    const promptId = job.promptId ?? await findTrackedVideoPrompt(
+      this.deps.fetcher, job.endpoint, job.jobId, job.controller.signal,
+    );
+    if (!promptId) throw videoError('尚未在原实例中找到可核对的提交记录。');
+    this.assertNotCancelled(job);
+    job.promptId = promptId;
+    job.status = 'EXECUTING';
+    this.saveJob(job);
     let finishedOutputs: Awaited<ReturnType<typeof readHistory>> = null;
     const deadline = Date.now() + (this.deps.executionTimeoutMs ?? 2 * 60 * 60 * 1000);
     while (!job.controller.signal.aborted && !this.disposed) {
       if (Date.now() >= deadline) {
-        await this.stopRemoteJob(job);
-        throw videoError('等待云端生成超时，请检查实例和 ComfyUI 队列后再试。');
+        throw videoError('等待云端生成超时，正在保留原执行编号。');
       }
       const history = await this.readWithReconnectGrace(job, deadline, () =>
         readHistory(this.deps.fetcher, job.endpoint, promptId, job.controller.signal),
@@ -1078,7 +1198,7 @@ export class ComfyVideoRunner {
           return;
         }
         if (history.state === 'FAILED') {
-          throw videoError(
+          throw new ConfirmedVideoFailure(
             history.detail
               ? `ComfyUI 生成视频失败：${history.detail}`
               : 'ComfyUI 执行视频工作流时出现错误。',
@@ -1093,10 +1213,7 @@ export class ComfyVideoRunner {
       );
       if (queue) {
         if (queue.running.includes(promptId)) {
-          job.stageLabel =
-            preferTurbo && models.turboLora
-              ? `正在云端 GPU 推理生成视频（${turboSteps} 步${hdSizes ? '，含超分' : ''}）…`
-              : '正在云端 GPU 推理生成视频…';
+          job.stageLabel = plan.runningLabel;
         } else if (queue.pending.includes(promptId)) {
           job.stageLabel = '已在 ComfyUI 队列排队等待执行…';
         }
@@ -1109,11 +1226,11 @@ export class ComfyVideoRunner {
     const outputs = finishedOutputs?.outputs ?? [];
     const primaryVideo = outputs.find((item) => item.kind === 'VIDEO') ?? outputs[0] ?? null;
     if (!primaryVideo) {
-      throw videoError('ComfyUI 已完成执行，但未返回任何视频输出文件。');
+      throw new ConfirmedVideoFailure('ComfyUI 已完成执行，但未返回任何视频输出文件。');
     }
     const media = classifyOutputFile(primaryVideo.filename);
     if (!media || media.kind !== 'VIDEO') {
-      throw videoError(`ComfyUI 返回的输出文件不是有效视频格式：${primaryVideo.filename}`);
+      throw new ConfirmedVideoFailure(`ComfyUI 返回的输出文件不是有效视频格式：${primaryVideo.filename}`);
     }
 
     job.status = 'COLLECTING';
@@ -1126,34 +1243,26 @@ export class ComfyVideoRunner {
     this.assertNotCancelled(job);
 
     if (!bytes.byteLength || !isValidVideoContainerBytes(bytes, media.extension)) {
-      throw videoError(`下载的视频文件头部校验失败：${primaryVideo.filename}`);
+      throw new ConfirmedVideoFailure(`下载的视频文件头部校验失败：${primaryVideo.filename}`);
     }
 
     const storagePath = `assets/generated/comfy-video/${job.jobId}.${media.extension}`;
     const outputDir = join(job.projectRoot, 'assets', 'generated', 'comfy-video');
     mkdirSync(outputDir, { recursive: true });
     const absolutePath = join(outputDir, `${job.jobId}.${media.extension}`);
-    writeFileSync(absolutePath, bytes, { flag: 'wx' });
-
     const hashSha256 = createHash('sha256').update(bytes).digest('hex');
-    const durationMs = Math.round((length / 24) * 1000);
+    if (!existsSync(absolutePath)) {
+      const partial = `${absolutePath}.partial`;
+      writeFileSync(partial, bytes);
+      renameSync(partial, absolutePath);
+    }
+    else if (createHash('sha256').update(readFileSync(absolutePath)).digest('hex') !== hashSha256)
+      throw new ConfirmedVideoFailure('同名本地文件与云端视频不一致，无法自动入库。');
+    const { width, height, frames } = plan;
+    const durationMs = Math.round((frames / 24) * 1000);
     const metadata = JSON.stringify({
-      generator: wan ? 'colab-comfyui-wan22' : 'colab-comfyui-minimax-h3',
+      ...plan.metadata,
       promptId,
-      model: models.unet,
-      turbo: preferTurbo && models.turboLora !== null,
-      preset: preset || null,
-      upscaleModel: models.latentUpscaler ?? models.frameUpscaler ?? null,
-      referenceAssets: references.map(({ assetId, assetVersionId }) => ({
-        assetId,
-        assetVersionId,
-      })),
-      generationWidth: baseSize.width,
-      generationHeight: baseSize.height,
-      width,
-      height,
-      frames: length,
-      prompt: request.prompt.trim().slice(0, 400),
       sourceOutput: primaryVideo.filename,
     });
 
@@ -1167,7 +1276,7 @@ export class ComfyVideoRunner {
         const asset = assets.create({
           projectId: job.projectId,
           type: 'VIDEO',
-          name: `${request.label || '云端生成视频'}.mp4`,
+          name: `${plan.label || '云端生成视频'}.mp4`,
           description: '通过 Colab ComfyUI 生成的视频素材',
           mimeType: media.mimeType,
           storagePath,
@@ -1194,15 +1303,22 @@ export class ComfyVideoRunner {
           metadataSnapshot: metadata,
         });
         assets.update(asset.id, { currentVersionId: version.id });
-        return {
+        const result = {
           assetId: asset.id,
           assetVersionId: version.id,
           mimeType: media.mimeType,
           fileName: primaryVideo.filename,
           sizeBytes: bytes.byteLength,
         };
+        job.result = result;
+        job.status = 'SUCCEEDED';
+        job.stageLabel = '视频生成完成，已保存并加入成片列表';
+        job.errorMessage = null;
+        this.saveJob(job);
+        return result;
       })();
     } catch (error) {
+      job.result = null;
       try {
         unlinkSync(absolutePath);
       } catch {

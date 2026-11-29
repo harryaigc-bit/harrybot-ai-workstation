@@ -2949,6 +2949,63 @@ textarea.pf-prompt-edit-area.pf-prompt-box:focus {
   gap: 5px;
   flex-wrap: wrap;
 }
+
+.pf-gen-preview {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.pf-gen-preview h4,
+.pf-gen-preview h5,
+.pf-gen-preview p,
+.pf-gen-preview ul {
+  margin: 0;
+}
+
+.pf-gen-preview-version {
+  overflow-wrap: anywhere;
+}
+
+.pf-gen-preview pre {
+  max-height: 12rem;
+  overflow: auto;
+  margin: 0;
+  padding: 8px;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.pf-gen-preview-media {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.pf-gen-preview-media li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pf-gen-preview-media img {
+  width: 3rem;
+  height: 3rem;
+  object-fit: contain;
+  border-radius: 4px;
+}
+
+.pf-gen-preview-issues {
+  padding-left: 1.2em;
+  color: var(--warning, #bd761b);
+}
 .pf-custom-task-body {
   gap: 10px;
 }

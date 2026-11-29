@@ -368,6 +368,19 @@ describe('PortfolioVideo studio, task queue, and director reference', () => {
     const divisionId = f.state.navigation!.actOrEpisodeId!;
     const seg1 = f.state.production!.state.segments[0]!;
     seg1.linkedAssetIds = ['ref-1'];
+    seg1.adoptedPromptBindingId = 'adopted-live-1';
+    seg1.plannedCharacters = ['船夫'];
+    f.state.production!.state.characterBindings[0]!.selectedAssetIds = ['ref-1'];
+    const leftPrompt = [
+      '===== 提示词组 1 =====',
+      '详细描述:\n[Shot 1] At 00:00.000, 晨雾海港渡轮靠岸的电影感镜头。',
+      '整体声景:\n木舷拍水声。',
+      '非叙事配乐:\n无配乐。',
+    ].join('\n\n');
+    const savedPrompt = leftPrompt.replace(
+      '详细描述:\n',
+      '详细描述:\n[reference generation] 参考关系：<Picture 1>：外观/服装，支持 站务员\n\n',
+    );
 
     f.state.production!.state.promptBindings = [
       {
@@ -390,6 +403,7 @@ describe('PortfolioVideo studio, task queue, and director reference', () => {
           type: 'IMAGE',
           mimeType: 'image/png',
           versionIds: ['ref-ver-1'],
+          versionId: 'ref-ver-1',
         },
       ],
       promptHistory: {
@@ -399,7 +413,7 @@ describe('PortfolioVideo studio, task queue, and director reference', () => {
               id: 'pv-live-1',
               version: 1,
               modelId: 'minimax-h3',
-              prompt: '晨雾海港渡轮靠岸的电影感镜头',
+              prompt: savedPrompt,
               stale: false,
             },
           ],
@@ -445,6 +459,10 @@ describe('PortfolioVideo studio, task queue, and director reference', () => {
 
     vi.stubGlobal('hairuiboAPI', {
       comfyui: {
+        COLAB: vi.fn(async () => ({
+          tunnel: { active: true },
+          config: { videoModelPreset: 'minimax_h3_reference_hd' },
+        })),
         STATE: vi.fn(async () => ({
           status: 'CONNECTED',
           endpoint: 'http://127.0.0.1:18188',
@@ -476,11 +494,32 @@ describe('PortfolioVideo studio, task queue, and director reference', () => {
     expect(rtBar?.textContent).toContain('已连接云端 ComfyUI');
     expect(rtBar?.classList.contains('is-connected') || rtBar?.classList.contains('on')).toBe(true);
 
+    const generate = host.querySelector<HTMLButtonElement>('[data-od-id="pf-video-generate-btn"]');
+    await act(async () => generate!.click());
+    const range = host.querySelector<HTMLButtonElement>('[data-od-id="pf-gen-scope-range"]');
+    await act(async () => range!.click());
+    expect(host.querySelector('[data-od-id="pf-video-request-preview"]')?.textContent)
+      .toContain('第 3 段缺已采用的提示词');
+    expect(host.querySelector<HTMLButtonElement>('[data-od-id="pf-video-gen-enqueue"]')?.disabled).toBe(true);
+    await act(async () => {
+      const cancel = [...host.querySelectorAll<HTMLButtonElement>('.dialog .foot button')]
+        .find((button) => button.textContent === '取消');
+      cancel!.click();
+    });
+
     const itemStart = [
       ...document.querySelectorAll<HTMLButtonElement>('[data-od-id^="pf-vtask-"] button'),
     ].find((btn) => btn.textContent?.trim() === '开始');
     expect(itemStart).toBeDefined();
     await act(async () => itemStart!.click());
+    const preview = host.querySelector('[data-od-id="pf-video-request-preview"]');
+    expect(preview?.textContent).toContain('云端超分后入库');
+    expect(preview?.textContent).toContain('渡轮参考图');
+    expect(preview?.querySelector('pre')?.textContent).toBe(leftPrompt);
+    expect(generateVideo).not.toHaveBeenCalled();
+    const confirm = host.querySelector<HTMLButtonElement>('[data-od-id="pf-video-confirm-queue"]');
+    expect(confirm?.disabled).toBe(false);
+    await act(async () => confirm!.click());
     await vi.waitFor(
       () => {
         expect(videoStatus).toHaveBeenCalled();
@@ -493,8 +532,8 @@ describe('PortfolioVideo studio, task queue, and director reference', () => {
       expect.objectContaining({
         projectId,
         label: '第1段云端直出',
-        prompt: '晨雾海港渡轮靠岸的电影感镜头',
-        referenceAssets: expect.arrayContaining([{ assetId: 'ref-1', label: '渡轮参考图' }]),
+        prompt: leftPrompt,
+        referenceAssets: [{ assetId: 'ref-1', assetVersionId: 'ref-ver-1', label: '渡轮参考图' }],
 
       }),
     );
