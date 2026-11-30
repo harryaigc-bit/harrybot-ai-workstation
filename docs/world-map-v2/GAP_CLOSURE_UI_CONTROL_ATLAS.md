@@ -2,7 +2,7 @@
 
 Source implementation commit: 07ac4addc28e3d537b6add4a9ebff39b6302cbdb.
 Implementation root: `D:/hairuibo-worktrees/hairuibo-worldmap-v2-gap-closure`.
-This supplements `WORLDMAP_V2_INTERFACE_ATLAS_FOR_CLAUDE.md`. It describes actual
+This supplements [the unified interface atlas](UNIFIED_WORLD_INTERFACE_ATLAS.md). It describes actual
 standalone capabilities, not production-connected prototype controls.
 
 ## Direct editing control mapping
