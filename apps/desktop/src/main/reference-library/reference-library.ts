@@ -14,6 +14,7 @@ import Database from 'better-sqlite3';
 import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { V6_SCENE_WORLDS, type PromptReferenceProductionRules, type PromptScenePack } from '@hairuibo/prompt-engine';
 import {
   REFERENCE_LIBRARY_IDS,
   REFERENCE_LIBRARY_PROTOCOL,
@@ -43,12 +44,14 @@ import {
   FTS_REF_TO_TABLE,
   IDENTIFIER,
   LIBRARY_NAMES,
+  PRODUCTION_RULE_FIELDS,
   TABLES,
   TABLE_BY_KEY,
   type FieldDefinition,
   type TableDefinition,
   type TextSpec,
 } from './catalog';
+import { selectScenePacks } from './scene-packs';
 
 export const DATABASE_FILE = 'database.db';
 export const MANIFEST_FILE = 'manifest.json';
@@ -206,6 +209,7 @@ export interface ReferencePromptEnhancements {
   canonicalCode?: string;
   errataNote?: string;
   phoneticFix?: string;
+  productionRules?: PromptReferenceProductionRules;
 }
 
 export class ReferenceLibrary {
@@ -213,6 +217,7 @@ export class ReferenceLibrary {
   private readonly tableColumns = new Map<string, Set<string>>();
   private groupCache: TaxonomyGroup[] | null = null;
   private facsCatalogCache: Record<string, unknown>[] | null = null;
+  private scenePackCache: Row[] | null = null;
   readonly manifest: ReferenceManifest | null;
   readonly searchAvailable: boolean;
   readonly imagesAvailable: boolean;
@@ -1025,6 +1030,8 @@ export class ReferenceLibrary {
     const blocks: ReferenceDetailBlock[] = [];
     const main = this.fieldsBlock(null, def.fields, row);
     if (main) blocks.push(main);
+    const rules = this.fieldsBlock('参考制作规则', PRODUCTION_RULE_FIELDS, row);
+    if (rules) blocks.push(rules);
     this.addSpecialBlocks(def, row, id, blocks);
     const extra = this.extraFields(def, row);
     if (extra) blocks.push(extra);
@@ -1060,6 +1067,7 @@ export class ReferenceLibrary {
       '_rowid',
       'id',
       ...def.fields.map((field) => field.column),
+      ...PRODUCTION_RULE_FIELDS.map((field) => field.column),
       ...def.detailImages.flatMap((slot) => [
         slot.column,
         ...(slot.creditColumn ? [slot.creditColumn] : []),
@@ -1383,6 +1391,9 @@ export class ReferenceLibrary {
       table === 'expressions' ? text(row['facs_2002_canonical_code']) : null;
     const errataNote = table === 'expressions' ? text(row['errata_note']) : null;
     const phoneticFix = table === 'slang' ? text(row['phonetic_or_gloss_fix']) : null;
+    const promptZh = text(row['foolproof_prompt_zh']);
+    const negative = text(row['anti_hallucination_ban']);
+    const combination = text(row['recommended_combo']);
 
     if (
       zh === null &&
@@ -1394,7 +1405,10 @@ export class ReferenceLibrary {
       correctedNameZh === null &&
       canonicalCode === null &&
       errataNote === null &&
-      phoneticFix === null
+      phoneticFix === null &&
+      promptZh === null &&
+      negative === null &&
+      combination === null
     )
       return null;
     return {
@@ -1409,7 +1423,20 @@ export class ReferenceLibrary {
       ...(canonicalCode ? { canonicalCode } : {}),
       ...(errataNote ? { errataNote } : {}),
       ...(phoneticFix ? { phoneticFix } : {}),
+      ...(promptZh || negative || combination
+        ? { productionRules: {
+            ...(promptZh ? { promptZh } : {}),
+            ...(negative ? { negative } : {}),
+            ...(combination ? { combination } : {}),
+          } }
+        : {}),
     };
+  }
+
+  matchScenePacks(brief: string, explicitIds: readonly number[] = []): PromptScenePack[] {
+    if ((!brief.trim() && explicitIds.length === 0) || !this.tableExists('foolproof_scene_packs')) return [];
+    this.scenePackCache ??= this.db.prepare('SELECT * FROM foolproof_scene_packs ORDER BY id').all() as Row[];
+    return selectScenePacks(this.scenePackCache, brief, explicitIds);
   }
 
   /** Match v2.1.0 curated five-model gold prompt exemplars for few-shot style anchoring. */
@@ -1822,18 +1849,20 @@ export class ReferenceLibrary {
     if (!query) return { wardrobeAndPropAnchors: [], spatialSceneAnchors: [] };
     const ERA_RULES: readonly [RegExp, readonly string[]][] = [
       [/大唐|盛唐|长安|大明宫|不良|明光铠|鱼符|唐代/u, ['唐代', '中国历史·唐代', '长安']],
-      [/两宋|宋代|汴京|临安|大宋/u, ['两宋', '中国历史·两宋与明清', '宋']],
-      [/大明|明代|锦衣卫|飞鱼服|午门/u, ['明代', '中国历史·两宋与明清', '明']],
-      [/魏晋|南北朝|竹林/u, ['魏晋南北朝', '魏晋']],
+      [/两宋|宋代|北宋|南宋|汴京|临安|大宋/u, ['两宋', '中国历史·两宋', '宋代']],
+      [/大明|明代|锦衣卫|飞鱼服|午门/u, ['明代', '中国历史·明代', '明朝']],
+      [/魏晋|南北朝|竹林/u, ['魏晋南北朝', '中国历史·魏晋南北朝', '魏晋']],
       [/先秦|战国|秦汉|汉代|三国|咸阳/u, ['先秦与秦汉三国', '中国历史·先秦秦汉三国', '秦']],
-      [/大清|清代|旗装|八旗|清宫/u, ['清代与民族古风', '中国历史·两宋与明清', '清']],
+      [/大清|清代|旗装|八旗|清宫/u, ['清代与民族古风', '中国历史·清代', '清代']],
       [/民国|海派|上海滩|旗袍|谍战|梨园/u, ['近代民国', '近代民国与年代怀旧', '民国']],
       [/年代怀旧|70s|80s|90s|绿皮|知青/u, ['年代怀旧（70s–90s）', '近代民国与年代怀旧']],
       [/豪门|商战|总裁|峰会/u, ['现代豪门商战与都市人设', '现代豪门商战与都市情感']],
       [/法庭|律政|翻案|法槌|刑侦|法医|医疗|消防|军旅|现代/u, ['现代警律·医护·军旅与学府制服', '现代悬疑·律政与医疗', '法庭', '律政']],
       [/赛博|赛博朋克|霓虹|义体|全息|太空|科幻|废土|末日|沙暴/u, ['科幻太空·赛博与废土', '近未来科幻与赛博废土', '赛博']],
-      [/西方|奇幻|维多利亚|哥特|西部/u, ['西方奇幻·哥特古典与西片', '世界奇幻·古典西片与军旅竞技']],
-      [/仙侠|玄幻|剑阵|修仙|武侠/u, ['仙侠·武侠与中式奇幻', '仙侠武侠与中式民俗']],
+      [/西方|维多利亚|哥特|西部/u, ['西方奇幻·哥特古典与西片', '世界奇幻·古典西片与军旅竞技']],
+      [/仙侠|玄幻|剑阵|修仙|修真/u, ['仙侠修真与东方神话', '东方仙侠与神话秘境', '仙侠·武侠与中式奇幻']],
+      [/传统武侠|江湖|侠客|侠女/u, ['传统武侠与江湖百态', '传统武侠与江湖胜景', '仙侠·武侠与中式奇幻']],
+      [/中式民俗|志怪|画皮|聊斋/u, ['中式志怪与民俗悬疑', '中式民俗与志怪诡境', '仙侠武侠与中式民俗']],
     ];
     const eraTerms: string[] = [];
     for (const [pat, terms] of ERA_RULES) {
@@ -1911,12 +1940,13 @@ export class ReferenceLibrary {
       ];
       if (sceneWhereCols.length > 0) {
         const whereSql = sceneWhereCols.map((col) => `${col} LIKE ? ESCAPE '\\'`).join(' OR ');
-        const sql = `SELECT ${hasDistinctLoc ? 'COALESCE(distinct_location_zh, location_tag)' : 'location_tag'} AS sname,
-          ${hasSpatial ? 'COALESCE(spatial_anchor_prompt_zh, environment)' : 'environment'} AS sanchor
-          FROM scenes WHERE ${whereSql} ORDER BY id DESC LIMIT 3`;
-        for (const term of eraTerms.slice(0, 3)) {
-          const pat = likePattern(term);
-          const rows = this.db.prepare(sql).all(...sceneWhereCols.map(() => pat)) as Row[];
+        const select = `SELECT ${hasDistinctLoc ? 'COALESCE(distinct_location_zh, location_tag)' : 'location_tag'} AS sname,
+          ${hasSpatial ? 'COALESCE(spatial_anchor_prompt_zh, environment)' : 'environment'} AS sanchor FROM scenes`;
+        const exactCols = ['cat_secondary', 'worldview'].filter((col) => this.has('scenes', col));
+        const exactGroups = [...new Set(eraTerms)].filter((term) =>
+          V6_SCENE_WORLDS.some((group) => group === term),
+        );
+        const addScenes = (rows: Row[]): void => {
           for (const r of rows) {
             const sname = text(r['sname']);
             const sanchor = text(r['sanchor']);
@@ -1927,6 +1957,27 @@ export class ReferenceLibrary {
                 spatialSceneAnchors.push(line);
               }
             }
+          }
+        };
+        if (exactCols.length > 0 && exactGroups.length > 0) {
+          const exactSql = exactCols.map((col) => `${col} = ?`).join(' OR ');
+          for (const group of exactGroups) {
+            addScenes(this.db.prepare(`${select} WHERE ${exactSql} ORDER BY id DESC LIMIT 3`)
+              .all(...exactCols.map(() => group)) as Row[]);
+          }
+        }
+        if (spatialSceneAnchors.length === 0) {
+          const statement = this.db.prepare(`${select} WHERE ${whereSql} ORDER BY id DESC LIMIT 3`);
+          const legacyGroup = [
+            ...(['中国历史·两宋', '中国历史·明代', '中国历史·清代'].some(
+              (group) => exactGroups.includes(group),
+            ) ? ['中国历史·两宋与明清'] : []),
+            ...(['东方仙侠与神话秘境', '传统武侠与江湖胜景', '中式民俗与志怪诡境'].some(
+              (group) => exactGroups.includes(group),
+            ) ? ['仙侠武侠与中式民俗'] : []),
+          ];
+          for (const term of [...eraTerms.slice(0, 3), ...legacyGroup]) {
+            addScenes(statement.all(...sceneWhereCols.map(() => likePattern(term))) as Row[]);
           }
         }
       }

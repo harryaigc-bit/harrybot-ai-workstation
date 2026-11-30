@@ -17,7 +17,7 @@ import type {
   ReferenceLibraryId,
   ReferenceTable,
 } from '@hairuibo/ipc-contracts';
-import type { PromptLibraryContext, PromptLibraryFact } from '@hairuibo/prompt-engine';
+import type { PromptLibraryContext, PromptLibraryFact, PromptScenePack } from '@hairuibo/prompt-engine';
 import type { ReferenceLibrary, TitleParts } from './reference-library';
 
 /** The content tables a brief can name (structure tables and portrait references are not prompt material). */
@@ -119,6 +119,7 @@ export function findBriefHits(
   library: ReferenceLibrary,
   brief: string,
   refs: readonly ReferenceEntryRef[] = [],
+  scenePacks = library.matchScenePacks(brief, scenePackIds(refs)),
 ): ReferenceBriefHit[] {
   const found = new Map<string, Candidate>();
   const offer = (candidate: Candidate): void => {
@@ -126,6 +127,18 @@ export function findBriefHits(
     const previous = found.get(key);
     if (!previous || previous.score < candidate.score) found.set(key, candidate);
   };
+  for (const pack of scenePacks) {
+    const explicit = refs.some((ref) => ref.table === 'foolproof_scene_packs' && ref.id === pack.id);
+    offer({
+      table: 'foolproof_scene_packs',
+      id: pack.id,
+      title: pack.title,
+      library: 'DIALOGUE',
+      via: explicit ? 'reference' : 'full-text',
+      matched: explicit ? `@${pack.title}` : pack.world,
+      score: explicit ? 1000 : 175,
+    });
+  }
   // 3. explicit references (always kept)
   for (const ref of refs) {
     if (!BRIEF_TABLES.has(ref.table)) continue;
@@ -189,10 +202,15 @@ export function findBriefHits(
       '唐代',
       '明代',
       '两宋',
+      '宋代',
+      '北宋',
+      '南宋',
       '魏晋',
       '清代',
       '民国',
       '先秦',
+      '战国',
+      '汉代',
       '秦汉',
       '三国',
       '鱼符',
@@ -261,6 +279,10 @@ export function findBriefHits(
     }));
 }
 
+function scenePackIds(refs: readonly ReferenceEntryRef[]): number[] {
+  return refs.flatMap((ref) => ref.table === 'foolproof_scene_packs' ? [ref.id] : []);
+}
+
 export function briefHits(
   library: ReferenceLibrary | null,
   brief: string,
@@ -308,7 +330,8 @@ export function briefLibraryContext(
   options?: { generationMode?: string; targetModel?: string },
 ): PromptLibraryContext | undefined {
   if (!library) return undefined;
-  const hits = findBriefHits(library, brief, refs);
+  const scenePacks: PromptScenePack[] = library.matchScenePacks(brief, scenePackIds(refs));
+  const hits = findBriefHits(library, brief, refs, scenePacks);
   const matchedFacs = library.matchFacsCatalog(brief, 6);
   const goldExemplars = library.matchGoldExemplars({
     brief,
@@ -323,6 +346,7 @@ export function briefLibraryContext(
   const { wardrobeAndPropAnchors, spatialSceneAnchors } = library.matchEraAnchors(brief);
   if (
     hits.length === 0 &&
+    scenePacks.length === 0 &&
     matchedFacs.length === 0 &&
     goldExemplars.length === 0 &&
     sensoryRecipes.length === 0 &&
@@ -337,6 +361,7 @@ export function briefLibraryContext(
   const entries: PromptLibraryFact[] = [];
   const coveredFacsIds = new Set<string>();
   for (const hit of hits) {
+    if (hit.table === 'foolproof_scene_packs') continue;
     const detail = library.get(hit.table, hit.id);
     if (!detail) continue;
     const enhanced = library.promptEnhancements(hit.table, hit.id);
@@ -363,6 +388,7 @@ export function briefLibraryContext(
     for (const block of detail.blocks) {
       if (block.kind === 'fields') {
         for (const field of block.fields) {
+          if (block.title === '参考制作规则') continue;
           if (field.kind === 'link' || SKIPPED_LABELS.test(field.label) || !field.value.trim())
             continue;
           if (hasDistilled && DISTILLED_REPLACED_LABELS.has(field.label)) continue;
@@ -438,6 +464,7 @@ export function briefLibraryContext(
       ...(actingGuide ? { actingGuide } : {}),
       ...(enhanced?.distinctName ? { distinctName: enhanced.distinctName } : {}),
       ...(incrementalStatePromptEn ? { incrementalStatePromptEn } : {}),
+      ...(enhanced?.productionRules ? { productionRules: enhanced.productionRules } : {}),
     };
     entries.push(fact);
   }
@@ -446,6 +473,7 @@ export function briefLibraryContext(
     return id !== '' && !coveredFacsIds.has(id);
   });
   return entries.length > 0 ||
+    scenePacks.length > 0 ||
     extraFacs.length > 0 ||
     goldExemplars.length > 0 ||
     sensoryRecipes.length > 0 ||
@@ -457,6 +485,7 @@ export function briefLibraryContext(
     ? {
         packageVersion: library.manifest?.version ?? null,
         entries,
+        ...(scenePacks.length > 0 ? { scenePacks } : {}),
         ...(extraFacs.length > 0 ? { facsCatalog: extraFacs } : {}),
         ...(goldExemplars.length > 0 ? { goldExemplars } : {}),
         ...(sensoryRecipes.length > 0 ? { sensoryRecipes } : {}),

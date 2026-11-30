@@ -28,6 +28,22 @@ import type {
   PromptTransitionGrammarAnchor,
 } from '@hairuibo/prompt-domain';
 
+export interface PromptReferenceProductionRules {
+  promptZh?: string;
+  negative?: string;
+  combination?: string;
+}
+
+export interface PromptScenePack {
+  id: number;
+  code: string;
+  title: string;
+  world: string;
+  genre: string;
+  specs: Record<string, string>;
+  negative: string;
+}
+
 /** One retrieved entry, as Main read it from the package. */
 export interface PromptLibraryFact {
   /** `reflib:<table>:<id>` — stable within one package version. */
@@ -60,12 +76,14 @@ export interface PromptLibraryFact {
   distinctName?: string;
   /** v2.1.0 incremental costume state change prompt (for r2v / continuity). */
   incrementalStatePromptEn?: string;
+  productionRules?: PromptReferenceProductionRules;
 }
 
 export interface PromptLibraryContext {
   /** Package version the entries come from (null: unknown). */
   packageVersion: string | null;
   entries: PromptLibraryFact[];
+  scenePacks?: PromptScenePack[];
   /** Matched structured FACS catalog entries from v2.0.0 `director_facs_catalog` (zero-conversion for FACSExpressionResolver). */
   facsCatalog?: Record<string, unknown>[];
   /** v2.1.0 matched target-model gold exemplars. */
@@ -87,6 +105,8 @@ export interface PromptLibraryContext {
 /** Told to the planning model with every retrieved entry. */
 const USE =
   '宿主从用户资料库（数据库）检索到的条目：规划与生成时采用其中的具体内容，落实到对应的主体动作、表情、环境、镜头、光影或声音，不要用泛泛的常识替代，也不要编造条目里没有的细节。';
+const USE_PRODUCTION_RULES =
+  '仅在参考资料与本场已确认的时代、题材和素材相符时落实其防穿帮禁令。已确认的剧本和绑定素材优先，保留人物、地点、对白和剧情，仅取适用的制作细节。';
 
 const LETTER: Record<string, number> = { A: 1, B: 2, C: 3, D: 4, E: 5 };
 
@@ -257,6 +277,10 @@ function plainEntry(
 ): Record<string, unknown> {
   const distilled = pickDistilledPrompt(fact, outputLanguage);
   const rawFacts: Record<string, string> = {};
+  const rules = fact.productionRules;
+  if (rules?.negative) rawFacts['防穿帮禁令'] = rules.negative;
+  if (rules?.promptZh) rawFacts['可执行画面提示'] = rules.promptZh;
+  if (rules?.combination) rawFacts['部门搭配建议'] = rules.combination;
   if (distilled) {
     rawFacts[outputLanguage === 'en' ? 'Distilled Video Prompt' : '精炼视频提示词'] = distilled;
   }
@@ -280,7 +304,7 @@ function plainEntry(
     ...(displayName !== fact.title ? { originalTitle: fact.title } : {}),
     ...(fact.subtitle ? { subtitle: fact.subtitle } : {}),
     library: fact.libraryLabel,
-    use: USE,
+    use: rules ? USE + USE_PRODUCTION_RULES : USE,
     ...(distilled ? { distilledPrompt: distilled } : {}),
     ...(fact.actingGuide ? { actingGuide: fact.actingGuide } : {}),
     ...(fact.incrementalStatePromptEn
@@ -307,7 +331,21 @@ export function libraryDatabaseContext(
   outputLanguage?: 'zh' | 'en',
 ): GenerateDirectorPlanRequest['context']['databaseContext'] {
   const expressions: unknown[] = [];
-  const actions: unknown[] = [];
+  const actions: unknown[] = (library.scenePacks ?? []).map((pack) => ({
+    sourceId: `reflib:foolproof_scene_packs:${pack.id}`,
+    name: pack.title,
+    library: '十库场景母版',
+    use: USE_PRODUCTION_RULES,
+    facts: {
+      防穿帮禁令: pack.negative,
+      母版编号: pack.code,
+      适用世界观: pack.world,
+      适用题材: pack.genre,
+      ...pack.specs,
+    },
+    selected: true,
+    retrieved: true,
+  }));
   const dialogueCases: unknown[] = [];
   const idioms: unknown[] = [];
   const seenExpressionIds = new Set<string>();
@@ -331,6 +369,7 @@ export function libraryDatabaseContext(
           })
         : null;
       if (normalized) {
+        if (fact.productionRules) actions.push(plainEntry({ ...fact, facts: [] }, outputLanguage));
         expressions.push(normalized);
         seenExpressionIds.add(normalized.sourceId);
         continue;
@@ -339,6 +378,7 @@ export function libraryDatabaseContext(
       const effect =
         value(fact, '描述', '可见', '外观', '面部动作', '说明') ?? fact.subtitle ?? fact.title;
       if (units.length) {
+        if (fact.productionRules) actions.push(plainEntry({ ...fact, facts: [] }, outputLanguage));
         expressions.push({
           sourceId: fact.sourceId,
           label: fact.title.replace(/^\d+\s*·\s*/, ''),
@@ -486,6 +526,19 @@ export const V4_UNIFIED_TAXONOMY = {
     '现代商战短剧·仙侠与科幻语汇',
   ] as const,
 } as const;
+
+export const V6_SCENE_WORLDS = [
+  '中国历史·唐代',
+  '中国历史·明代',
+  '中国历史·清代',
+  '中国历史·两宋',
+  '中国历史·先秦秦汉三国',
+  '中国历史·魏晋南北朝',
+  ...V4_UNIFIED_TAXONOMY.scenesWorldviews.slice(3).filter((group) => group !== '仙侠武侠与中式民俗'),
+  '东方仙侠与神话秘境',
+  '传统武侠与江湖胜景',
+  '中式民俗与志怪诡境',
+] as const;
 
 export interface BetterSqliteLike {
   prepare(sql: string): {

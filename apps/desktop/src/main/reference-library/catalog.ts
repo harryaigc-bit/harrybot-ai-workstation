@@ -31,6 +31,24 @@ export interface FieldDefinition {
   readonly link?: boolean;
 }
 
+export const PRODUCTION_RULE_FIELDS: readonly FieldDefinition[] = [
+  { column: 'foolproof_prompt_zh', label: '可执行画面提示', long: true },
+  { column: 'anti_hallucination_ban', label: '防穿帮禁令', long: true },
+  { column: 'recommended_combo', label: '部门搭配建议', long: true },
+];
+
+export const SCENE_PACK_SPEC_FIELDS: readonly FieldDefinition[] = [
+  { column: 'costume_lock_spec', label: '服装', long: true },
+  { column: 'scene_art_spec', label: '场景', long: true },
+  { column: 'mandatory_props_spec', label: '道具', long: true },
+  { column: 'facs_acting_arc_spec', label: '三拍表演', long: true },
+  { column: 'blocking_action_spec', label: '动作调度', long: true },
+  { column: 'camera_lens_spec', label: '镜头与焦段', long: true },
+  { column: 'lighting_color_spec', label: '光影与色温', long: true },
+  { column: 'sound_foley_spec', label: '拟音与声景', long: true },
+  { column: 'idiom_dialogue_demo', label: '行话与潜台词示例', long: true },
+];
+
 export interface TableDefinition {
   readonly table: ReferenceTable;
   readonly library: ReferenceLibraryId;
@@ -688,6 +706,31 @@ export const TABLES: readonly TableDefinition[] = [
     ],
     searchColumns: ['title_zh', 'genre', 'dramatic_beat', 'generation_mode', 'scene_brief_zh'],
     ftsRefTables: ['gold_prompt_exemplars'],
+    order: 'id',
+    provenance: { source: 'source' },
+  },
+  {
+    table: 'foolproof_scene_packs',
+    library: 'DIALOGUE',
+    label: '十库场景母版',
+    emptyText: '当前资料包未包含场景母版。',
+    title: { first: ['scene_archetype_title'] },
+    subtitle: { join: ['era_or_world', 'genre_label'], sep: ' · ' },
+    tagColumns: ['era_or_world', 'genre_label'],
+    snippetColumn: 'scene_art_spec',
+    filters: [{ column: 'era_or_world', label: '时代与世界观' }],
+    detailImages: [],
+    fields: [
+      { column: 'pack_code', label: '母版编号' },
+      { column: 'era_or_world', label: '时代与世界观' },
+      { column: 'genre_label', label: '题材' },
+      ...SCENE_PACK_SPEC_FIELDS,
+      { column: 'strict_negative_bans', label: '防穿帮禁令', long: true },
+      { column: 'ready_to_use_video_prompt', label: '视频提示词示例', long: true },
+      { column: 'prompt_veo_or_omni', label: 'Veo / Omni 提示词示例', long: true },
+    ],
+    searchColumns: ['pack_code', 'scene_archetype_title', 'era_or_world', 'genre_label', 'strict_negative_bans'],
+    ftsRefTables: ['foolproof_scene_packs'],
     order: 'id',
     provenance: { source: 'source' },
   },

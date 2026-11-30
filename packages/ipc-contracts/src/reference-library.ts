@@ -59,6 +59,7 @@ export const REFERENCE_TABLES = [
   'costumes',
   'face_references',
   'gold_prompt_exemplars',
+  'foolproof_scene_packs',
   'director_sensory_recipes',
 ] as const;
 export type ReferenceTable = (typeof REFERENCE_TABLES)[number];

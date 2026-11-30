@@ -294,11 +294,8 @@ export async function buildWorkspaceDraft(
   const mergedLibrary: PromptLibraryContext | undefined =
     customFacts.length > 0 || library
       ? {
-          packageVersion: library?.packageVersion ?? null,
+          ...(library ?? { packageVersion: null }),
           entries: [...customFacts, ...(library?.entries ?? [])],
-          ...(library?.facsCatalog?.length ? { facsCatalog: library.facsCatalog } : {}),
-          ...(library?.goldExemplars?.length ? { goldExemplars: library.goldExemplars } : {}),
-          ...(library?.sensoryRecipes?.length ? { sensoryRecipes: library.sensoryRecipes } : {}),
         }
       : undefined;
   let cueFacts: PromptSourceFacts = facts;

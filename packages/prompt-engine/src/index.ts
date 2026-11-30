@@ -11,7 +11,12 @@ export { projectPromptControls } from './control-projection.js';
 export { buildPromptContext } from './context-adapter.js';
 export { validatePromptContextInput } from './context-validation.js';
 export type { WorkspacePromptContext } from './context-adapter.js';
-export type { PromptLibraryContext, PromptLibraryFact } from './library-context.js';
+export type {
+  PromptLibraryContext,
+  PromptLibraryFact,
+  PromptReferenceProductionRules,
+  PromptScenePack,
+} from './library-context.js';
 export {
   createPromptSourceFingerprint,
   createLegacyPromptSourceFingerprint,
@@ -84,6 +89,7 @@ export {
   libraryDatabaseContext,
   searchReferenceIndex,
   buildLibraryV3PromptAugmentation,
+  V6_SCENE_WORLDS,
   type SupportedTargetModelId,
   type SupportedGenerationMode,
   type BetterSqliteLike,
