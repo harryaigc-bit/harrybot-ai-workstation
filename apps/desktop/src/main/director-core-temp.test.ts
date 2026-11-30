@@ -6,7 +6,7 @@ import { DIRECTOR_CORE_TEMP_MAX_AGE_MS, sweepDirectorCoreTemp } from './director
 
 describe('stale Director Core temp folders', () => {
   let base: string;
-  const now = Date.UTC(2026, 10, 10);
+  const now = Date.now() + DIRECTOR_CORE_TEMP_MAX_AGE_MS + 60_000;
   const make = (name: string, ageMs: number, file = true): string => {
     const target = join(base, name);
     mkdirSync(join(target, 'extracted'), { recursive: true });
@@ -32,10 +32,19 @@ describe('stale Director Core temp folders', () => {
       make('int01-verified-toolong1', old),
     ];
     writeFileSync(join(base, 'h3-knowledge-FILE00'), 'a file, not a folder');
-    expect(await sweepDirectorCoreTemp({ directory: base, now })).toEqual({ removed: 2, kept: 2 });
+    expect(await sweepDirectorCoreTemp({ directory: base, now, processStartedAt: now })).toEqual({
+      removed: 2,
+      kept: 2,
+    });
     for (const target of stale) expect(existsSync(target)).toBe(false);
     for (const target of kept) expect(existsSync(target)).toBe(true);
     expect(existsSync(join(base, 'h3-knowledge-FILE00'))).toBe(true);
+  });
+
+  it('keeps a current-session folder even when both its age and modified time look stale', async () => {
+    const target = make('h3-knowledge-active', DIRECTOR_CORE_TEMP_MAX_AGE_MS + 120_000);
+    expect(await sweepDirectorCoreTemp({ directory: base, now })).toEqual({ removed: 0, kept: 1 });
+    expect(existsSync(join(target, 'extracted', 'sealed.zip'))).toBe(true);
   });
 
   it('answers quietly when the temp folder cannot be read', async () => {

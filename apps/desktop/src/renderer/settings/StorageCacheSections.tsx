@@ -319,12 +319,18 @@ export function CacheSection(): React.ReactElement {
     try {
       const result = await cleaner(key);
       if (result.removedFiles === 0 && result.skippedFiles > 0) {
-        toast('缓存文件当前正被程序占用，可退出重开后再清理');
+        toast(
+          key === 'directorTemp'
+            ? '本次运行或近期的解包文件已保留'
+            : '缓存文件当前正被程序占用，可退出重开后再清理',
+        );
       } else if (result.removedFiles === 0) {
         toast('没有可清理的缓存文件');
       } else {
         const skippedNote =
-          result.skippedFiles > 0 ? `（另有 ${result.skippedFiles} 个占用中文件已跳过）` : '';
+          result.skippedFiles > 0
+            ? `（另有 ${result.skippedFiles} 个${key === 'directorTemp' ? '解包文件已保留' : '占用中文件已跳过'}）`
+            : '';
         toast(`已清理 ${result.removedFiles} 个文件，释放 ${formatBytes(result.freedBytes)}${skippedNote}`);
       }
       setConfirmKey(null);

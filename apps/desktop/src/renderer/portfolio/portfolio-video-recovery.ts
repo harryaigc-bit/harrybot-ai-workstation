@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import type { ComfyUiApi, ComfyVideoJobView } from '@hairuibo/ipc-contracts';
-import { addSceneVideoClip } from './portfolio-video-clips';
+import { addSceneVideoClip, loadSceneVideoClips } from './portfolio-video-clips';
 import {
   listProjectVideoTasks, loadSceneVideoTasks, markSceneVideoTaskStatus, updateSceneVideoTaskStage,
   type PortfolioVideoTask,
@@ -11,16 +11,26 @@ const inFlight = new Map<string, Promise<ComfyVideoJobView | null>>();
 
 export function applyPortfolioVideoStatus(
   projectId: string, divisionId: string, task: PortfolioVideoTask, job: ComfyVideoJobView,
-): void {
+): ComfyVideoJobView {
   const current = loadSceneVideoTasks(projectId, divisionId).find((item) => item.id === task.id);
-  if (current?.status !== 'running' || current.jobId !== task.jobId) return;
+  if (current?.status !== 'running' || current.jobId !== task.jobId) return job;
   if (job.status === 'SUCCEEDED' && job.result) {
     const clipId = `video-${task.jobId}`;
+    const { assetId, assetVersionId } = job.result;
     addSceneVideoClip(projectId, divisionId, {
       id: clipId, scope: task.scope, segmentIds: [...task.segmentIds], label: task.label,
-      assetId: job.result.assetId, assetVersionId: job.result.assetVersionId,
+      assetId, assetVersionId,
       mimeType: job.result.mimeType, source: 'GENERATED', createdAt: new Date().toISOString(),
     });
+    const saved = loadSceneVideoClips(projectId, divisionId).some(
+      (clip) =>
+        clip.id === clipId && clip.assetId === assetId && clip.assetVersionId === assetVersionId,
+    );
+    if (!saved) {
+      const stageLabel = '云端已生成，成片列表保存失败，等待重试入库…';
+      updateSceneVideoTaskStage(projectId, divisionId, task.id, stageLabel);
+      return { ...job, status: 'COLLECTING', stageLabel, result: null };
+    }
     markSceneVideoTaskStatus(projectId, divisionId, task.id, 'done', { resultClipId: clipId });
   } else if (job.status === 'FAILED' || job.status === 'CANCELLED') {
     markSceneVideoTaskStatus(projectId, divisionId, task.id,
@@ -28,9 +38,10 @@ export function applyPortfolioVideoStatus(
       job.errorMessage ? { errorMessage: job.errorMessage } : {});
   } else {
     updateSceneVideoTaskStage(projectId, divisionId, task.id, job.stageLabel);
-    return;
+    return job;
   }
   portfolioVideoResultsChanged.dispatchEvent(new Event('change'));
+  return job;
 }
 
 export function pollPortfolioVideoTask(
@@ -41,13 +52,14 @@ export function pollPortfolioVideoTask(
   const key = `${projectId}:${jobId}`;
   const existing = inFlight.get(key);
   if (existing) return existing;
-  const read = api.VIDEO_STATUS({ jobId, projectId }).then((job) => {
-    applyPortfolioVideoStatus(projectId, divisionId, task, job);
-    return job;
-  }).catch(() => {
-    updateSceneVideoTaskStage(projectId, divisionId, task.id, '连接暂不可用，保留原任务等待恢复…');
-    return null;
-  }).finally(() => inFlight.delete(key));
+  const read = api
+    .VIDEO_STATUS({ jobId, projectId })
+    .then((job) => applyPortfolioVideoStatus(projectId, divisionId, task, job))
+    .catch(() => {
+      updateSceneVideoTaskStage(projectId, divisionId, task.id, '连接暂不可用，保留原任务等待恢复…');
+      return null;
+    })
+    .finally(() => inFlight.delete(key));
   inFlight.set(key, read);
   return read;
 }

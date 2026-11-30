@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -34,6 +34,7 @@ vi.mock('electron', () => ({
 
 import { APP_PREFERENCE_CHANNELS } from '../shared/app-preferences';
 import { registerAppPreferences } from './app-preferences';
+import { DIRECTOR_CORE_TEMP_MAX_AGE_MS } from './director-core-temp';
 import {
   buildStorageOverview,
   clearCacheCategory,
@@ -129,7 +130,11 @@ describe('storage-maintenance', () => {
     seedFile(join(userDataDir, 'Cache', 'sub', 'c1'), 220);
     seedFile(join(userDataDir, 'DawnWebGPUCache', 'd1'), 180);
     seedFile(join(userDataDir, 'codex-assistant', 'images', 'preview.png'), 512);
-    seedFile(join(tempDir, 'h3-knowledge-123456', 'a.json'), 140);
+    const oldDirectorFolder = join(tempDir, 'h3-knowledge-123456');
+    seedFile(join(oldDirectorFolder, 'a.json'), 140);
+    const now = Date.now() + DIRECTOR_CORE_TEMP_MAX_AGE_MS + 60_000;
+    const oldTime = new Date(now - DIRECTOR_CORE_TEMP_MAX_AGE_MS - 120_000);
+    utimesSync(oldDirectorFolder, oldTime, oldTime);
 
     const clearSessionCache = vi.fn(async () => {});
     const deps = {
@@ -138,6 +143,7 @@ describe('storage-maintenance', () => {
       userDataDir,
       referenceLibraryDir: refDir,
       tempDir,
+      directorTempTiming: { now, processStartedAt: now },
       clearSessionCache,
     };
 
@@ -157,6 +163,30 @@ describe('storage-maintenance', () => {
 
     expect(existsSync(dbPath)).toBe(true);
     expect(existsSync(refDbPath)).toBe(true);
+  });
+
+  it('keeps both kinds of live Director Core packages during manual cache cleanup', async () => {
+    const base = makeTempDir('hrb-active-director-');
+    const tempDir = join(base, 'os-temp');
+    const packages = ['h3-knowledge-active', 'int01-verified-active'].map((name) => join(tempDir, name));
+    const now = Date.now() + DIRECTOR_CORE_TEMP_MAX_AGE_MS + 60_000;
+    const oldTime = new Date(now - DIRECTOR_CORE_TEMP_MAX_AGE_MS - 120_000);
+    for (const path of packages) {
+      seedFile(join(path, 'in-use.json'), 140);
+      utimesSync(path, oldTime, oldTime);
+    }
+
+    const result = await clearCacheCategory('directorTemp', {
+      mode: 'portable',
+      softwareDir: base,
+      userDataDir: join(base, 'user-data'),
+      referenceLibraryDir: join(base, 'reference-library'),
+      tempDir,
+      directorTempTiming: { now },
+    });
+
+    expect(result).toEqual({ key: 'directorTemp', removedFiles: 0, freedBytes: 0, skippedFiles: 2 });
+    for (const path of packages) expect(existsSync(join(path, 'in-use.json'))).toBe(true);
   });
 
   it('serves storage overview, openPath, and cache clear handlers only to main windows', async () => {

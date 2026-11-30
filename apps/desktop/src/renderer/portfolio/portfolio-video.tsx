@@ -534,8 +534,7 @@ export function PortfolioVideo({
     }
     try {
       const job = await api.CANCEL_VIDEO({ jobId: task.jobId, projectId });
-      applyPortfolioVideoStatus(projectId, divisionId, task, job);
-      setActiveJobStage(job.stageLabel);
+      setActiveJobStage(applyPortfolioVideoStatus(projectId, divisionId, task, job).stageLabel);
     } catch (error) {
       toast(error instanceof Error ? error.message : '暂时无法取消原云端任务。');
     }

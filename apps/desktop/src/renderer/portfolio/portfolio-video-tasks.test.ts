@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ComfyVideoJobView } from '@hairuibo/ipc-contracts';
 import type { PortfolioSegment } from '@hairuibo/portfolio-domain';
 import { productionFixture } from '../../../../../packages/portfolio-domain/src/testing/production-fixture';
+import { loadSceneVideoClips } from './portfolio-video-clips';
+import { pollPortfolioVideoTask } from './portfolio-video-recovery';
 import {
   buildVideoTaskLabel,
   clearDoneSceneVideoTasks,
@@ -46,6 +49,7 @@ describe('portfolio-video-tasks', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     window.localStorage.clear();
   });
 
@@ -94,6 +98,59 @@ describe('portfolio-video-tasks', () => {
 
     const reloaded = loadSceneVideoTasks('p-1', 'div-1');
     expect(reloaded).toHaveLength(3);
+  });
+
+  it('retries saving a generated clip on the original job until it can mark the task done', async () => {
+    const projectId = 'p-1';
+    const divisionId = 'div-1';
+    const jobId = 'cloud-job-1';
+    const { tasks } = enqueueSceneVideoTasks(projectId, divisionId, [draft()]);
+    const [running] = markSceneVideoTaskStatus(projectId, divisionId, tasks[0]!.id, 'running', {
+      jobId,
+    });
+    const completed: ComfyVideoJobView = {
+      jobId,
+      status: 'SUCCEEDED',
+      stageLabel: '视频已生成',
+      promptId: 'prompt-1',
+      errorMessage: null,
+      result: {
+        assetId: 'asset-1',
+        assetVersionId: 'version-1',
+        mimeType: 'video/mp4',
+        fileName: 'test.mp4',
+        sizeBytes: 12,
+      },
+    };
+    const api = { VIDEO_STATUS: vi.fn().mockResolvedValue(completed) };
+    const setItem = Storage.prototype.setItem;
+    const save = vi
+      .spyOn(Storage.prototype, 'setItem')
+      .mockImplementation(function (this: Storage, key, value) {
+        if (key.startsWith('hairuibo.portfolio.videoClips.v1.')) {
+          throw new DOMException('quota', 'QuotaExceededError');
+        }
+        setItem.call(this, key, value);
+      });
+
+    const pending = await pollPortfolioVideoTask(api, projectId, divisionId, running!);
+    expect(pending).toMatchObject({ status: 'COLLECTING', result: null });
+    expect(pending?.stageLabel).toContain('成片列表保存失败');
+    expect(loadSceneVideoTasks(projectId, divisionId)[0]).toMatchObject({ status: 'running', jobId });
+    expect(loadSceneVideoTasks(projectId, divisionId)[0]?.resultClipId).toBeUndefined();
+    expect(loadSceneVideoClips(projectId, divisionId)).toEqual([]);
+
+    save.mockRestore();
+    expect(await pollPortfolioVideoTask(api, projectId, divisionId, running!)).toEqual(completed);
+    await pollPortfolioVideoTask(api, projectId, divisionId, running!);
+    expect(api.VIDEO_STATUS.mock.calls).toEqual(Array.from({ length: 3 }, () => [{ projectId, jobId }]));
+    expect(loadSceneVideoTasks(projectId, divisionId)[0]).toMatchObject({
+      status: 'done',
+      resultClipId: 'video-cloud-job-1',
+    });
+    expect(loadSceneVideoClips(projectId, divisionId)).toEqual([
+      expect.objectContaining({ id: 'video-cloud-job-1', assetId: 'asset-1', assetVersionId: 'version-1' }),
+    ]);
   });
 
   it('reorders pending tasks without displacing done/running tasks and clears pending/done cleanly', () => {

@@ -3,7 +3,7 @@
  * workspace databases, character/global libraries, credentials, or reference library assets.
  */
 import { existsSync, mkdirSync } from 'node:fs';
-import { readdir, readFile, rm, stat } from 'node:fs/promises';
+import { lstat, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import type {
@@ -18,6 +18,12 @@ import type {
   StorageOverview,
   StoragePathKey,
 } from '../shared/app-preferences';
+import {
+  DIRECTOR_TEMP_PATTERN,
+  directorCoreTempCutoff,
+  isStaleDirectorCoreTemp,
+  type DirectorCoreTempTiming,
+} from './director-core-temp';
 
 export const CHROMIUM_CACHE_DIRS = [
   'Cache',
@@ -28,8 +34,6 @@ export const CHROMIUM_CACHE_DIRS = [
 ] as const;
 
 export const DATABASE_SUBDIRS = ['data', 'registry', 'general-library', 'world-map-v2'] as const;
-
-export const DIRECTOR_TEMP_PATTERN = /^(?:h3-knowledge|int01-verified)-[A-Za-z0-9_-]{6}$/u;
 
 export const CREATABLE_STORAGE_KEYS: readonly StoragePathKey[] = [
   'userData',
@@ -52,6 +56,7 @@ export interface StorageMaintenanceDeps {
   readonly userDataDir: string;
   readonly referenceLibraryDir: string;
   readonly tempDir?: string;
+  readonly directorTempTiming?: DirectorCoreTempTiming;
   readonly clearSessionCache?: () => Promise<void>;
 }
 
@@ -119,7 +124,7 @@ async function measureDirectorTemp(tempDir: string): Promise<PathStats> {
     if (!DIRECTOR_TEMP_PATTERN.test(name)) continue;
     const candidate = join(tempDir, name);
     try {
-      const info = await stat(candidate);
+      const info = await lstat(candidate);
       if (!info.isDirectory()) continue;
       matched.push(await measurePath(candidate));
     } catch {
@@ -251,7 +256,8 @@ export async function buildStorageOverview(deps: StorageMaintenanceDeps): Promis
     {
       key: 'directorTemp',
       label: '导演核心临时解包缓存',
-      description: '系统临时目录中残留的提示词知识包解包文件夹（h3-knowledge-* / int01-verified-*）',
+      description:
+        '提示词知识包的临时解包目录。清理时保留本次运行使用的目录和最近两天的解包目录',
       path: tempDir,
       exists: directorTempStats.exists,
       sizeBytes: directorTempStats.sizeBytes,
@@ -348,6 +354,7 @@ export async function clearCacheCategory(
     freedBytes += res.freedBytes;
     skippedFiles += res.skippedFiles;
   } else {
+    const cutoff = directorCoreTempCutoff(deps.directorTempTiming);
     let names: string[];
     try {
       names = await readdir(tempDir);
@@ -357,14 +364,19 @@ export async function clearCacheCategory(
     for (const name of names) {
       if (!DIRECTOR_TEMP_PATTERN.test(name)) continue;
       const target = join(tempDir, name);
-      try {
-        const info = await stat(target);
-        if (!info.isDirectory()) continue;
-      } catch {
+      const info = await lstat(target).catch(() => null);
+      if (!info?.isDirectory()) continue;
+      const stats = await measurePath(target);
+      if (!isStaleDirectorCoreTemp(info, cutoff)) {
+        skippedFiles += stats.fileCount;
         continue;
       }
-      const stats = await measurePath(target);
       try {
+        const current = await lstat(target);
+        if (current.ino !== info.ino || !isStaleDirectorCoreTemp(current, cutoff)) {
+          skippedFiles += stats.fileCount;
+          continue;
+        }
         await rm(target, { recursive: true, force: true, maxRetries: 0 });
         removedFiles += stats.fileCount;
         freedBytes += stats.sizeBytes;

@@ -267,19 +267,19 @@ it('uses authored scene estimatedDurationSeconds in SCRIPT mode when controls.ta
   if (!facts.script) throw new Error('missing script fixture');
   const scriptWithDuration = globalThis.structuredClone(facts);
   const baseBlock = scriptWithDuration.script!.value.blocks[0]!;
+  const headingId = baseBlock.id;
   scriptWithDuration.script!.value = {
     ...scriptWithDuration.script!.value,
     blocks: [
       {
         ...baseBlock,
-        id: 'heading-dur-1',
         index: 0,
         type: 'SCENE_HEADING',
         text: '第1场 外/内景 栖霞里天井 日 预计时长：8分钟',
       },
       {
         ...baseBlock,
-        id: 'action-dur-1',
+        id: 'b850e75a-9e31-4667-8d43-b1a05841a0fd',
         index: 1,
         type: 'ACTION',
         text: '林知夏站在天井里仰望雨幕。',
@@ -288,14 +288,14 @@ it('uses authored scene estimatedDurationSeconds in SCRIPT mode when controls.ta
   };
   const fromHeading = await build(
     scriptWithDuration,
-    { kind: 'SCRIPT', sceneHeadingBlockId: 'heading-dur-1' },
+    { kind: 'SCRIPT', sceneHeadingBlockId: headingId },
     config,
   );
   expect(fromHeading.coreContext.targetDuration).toBe(480);
 
   const overridden = await build(
     scriptWithDuration,
-    { kind: 'SCRIPT', sceneHeadingBlockId: 'heading-dur-1' },
+    { kind: 'SCRIPT', sceneHeadingBlockId: headingId },
     config,
     { targetDuration: 60 },
   );
