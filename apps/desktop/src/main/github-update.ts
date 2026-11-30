@@ -6,6 +6,7 @@ import type { AppUpdateRelease } from '../shared/app-update';
 
 // The repository ID keeps update checks working across repository renames.
 const API = 'https://api.github.com/repositories/1476678174';
+const RELEASE_PAGE = 'https://github.com/harryaigc-bit/harrybot-ai-workstation/releases/tag/';
 const CDN_HOSTS = new Set([
   'release-assets.githubusercontent.com',
   'objects.githubusercontent.com',
@@ -19,6 +20,10 @@ export interface GitHubInstaller extends AppUpdateRelease {
   sha256: string;
   publiclyReadable: boolean;
   releaseMirror?: string;
+}
+
+export interface LinuxUpdateRelease extends AppUpdateRelease {
+  releaseUrl: string;
 }
 
 export class UpdateError extends Error {}
@@ -72,8 +77,12 @@ export function isNewerVersion(candidate: string, current: string): boolean {
   if (!VERSION.test(candidate) || !VERSION.test(current)) return false;
   const parts = candidate.split('.').map(Number);
   const installed = current.split('.').map(Number);
-  const index = parts.findIndex((part, i) => part !== installed[i]);
-  return index >= 0 && parts[index]! > installed[index]!;
+  for (const [index, part] of parts.entries()) {
+    const installedPart = installed[index];
+    if (installedPart === undefined || part === installedPart) continue;
+    return part > installedPart;
+  }
+  return false;
 }
 
 export async function getLatestInstaller(
@@ -82,7 +91,7 @@ export async function getLatestInstaller(
   request: typeof fetch = fetch,
 ): Promise<GitHubInstaller | null> {
   const signal = AbortSignal.timeout(15_000);
-  const latest = (authorization: string | null) =>
+  const latest = (authorization: string | null): Promise<Response> =>
     request(API + '/releases/latest', {
       headers: headers(authorization),
       redirect: 'error',
@@ -158,6 +167,84 @@ export async function getLatestInstaller(
     publiclyReadable,
     ...(releaseMirror ? { releaseMirror } : {}),
   };
+}
+
+export async function getLatestLinuxRelease(
+  token: string | null,
+  current: string,
+  request: typeof fetch = fetch,
+): Promise<LinuxUpdateRelease | null> {
+  const signal = AbortSignal.timeout(15_000);
+  let authorization: string | null = null;
+
+  for (let page = 1; page <= 100; page += 1) {
+    const url = API + '/releases?per_page=100&page=' + page;
+    let response = await request(url, {
+      headers: headers(authorization),
+      redirect: 'error',
+      signal,
+    });
+    if (page === 1) {
+      if (!response.ok && token && [401, 403, 404, 429].includes(response.status)) {
+        void response.body?.cancel().catch(() => undefined);
+        authorization = token;
+        response = await request(url, {
+          headers: headers(authorization),
+          redirect: 'error',
+          signal,
+        });
+      }
+    }
+    if (!response.ok) explainStatus(response.status);
+
+    const releases: unknown = await response.json();
+    if (!Array.isArray(releases)) throw new UpdateError('GitHub 的 Linux 发布列表格式无效。');
+    let candidate: { version: string; release: Record<string, unknown> } | null = null;
+    for (const raw of releases) {
+      const release = record(raw);
+      const tag = release?.['tag_name'];
+      const match =
+        typeof tag === 'string'
+          ? /^v((?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5}))-linux$/u.exec(tag)
+          : null;
+      const version = match?.[1];
+      if (!release || !version || release['draft'] !== false || release['prerelease'] !== true)
+        continue;
+      if (!candidate || isNewerVersion(version, candidate.version))
+        candidate = { version, release };
+    }
+
+    if (candidate) {
+      const { version, release } = candidate;
+      if (!isNewerVersion(version, current)) return null;
+      const prefix = 'Harrybot-AI-Workstation-' + version + '-x64.';
+      const assets = Array.isArray(release['assets']) ? release['assets'].map(record) : [];
+      const asset =
+        assets.find((item) => item?.['name'] === prefix + 'AppImage') ??
+        assets.find((item) => item?.['name'] === prefix + 'deb');
+      const bytes = asset?.['size'];
+      if (
+        asset?.['state'] !== 'uploaded' ||
+        typeof bytes !== 'number' ||
+        !Number.isSafeInteger(bytes) ||
+        bytes <= 0 ||
+        bytes > MAX_INSTALLER_BYTES
+      )
+        throw new UpdateError('Linux 最新发布缺少有效的 x64 AppImage 或 deb 安装包。');
+      const body = release['body'];
+      const tag = release['tag_name'];
+      return {
+        version,
+        notes: typeof body === 'string' ? body.trim().slice(0, 4000) : '',
+        bytes,
+        releaseUrl: RELEASE_PAGE + encodeURIComponent(String(tag)),
+      };
+    }
+
+    if (releases.length < 100) return null;
+  }
+
+  throw new UpdateError('GitHub 的 Linux 发布列表超出检查范围。');
 }
 
 export function installerName(version: string): string {
@@ -255,6 +342,6 @@ export async function verifyInstaller(path: string, release: GitHubInstaller): P
   if (!info.isFile() || info.isSymbolicLink() || info.size !== release.bytes)
     throw new UpdateError('安装包已变更，请重新下载。');
   const hash = createHash('sha256');
-  for await (const chunk of createReadStream(path)) hash.update(chunk);
+  for await (const chunk of createReadStream(path)) hash.update(chunk as Buffer);
   if (hash.digest('hex') !== release.sha256) throw new UpdateError('安装包已变更，请重新下载。');
 }

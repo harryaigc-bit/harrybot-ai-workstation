@@ -5,9 +5,10 @@ import { mkdtemp } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { APP_UPDATE_CHANNELS } from '../shared/app-update';
-import type { AppUpdateStatus } from '../shared/app-update';
+import type { AppUpdatePlatform, AppUpdateRelease, AppUpdateStatus } from '../shared/app-update';
 import {
   downloadInstaller,
+  getLatestLinuxRelease,
   getLatestInstaller,
   GitHubAccessError,
   installerName,
@@ -53,6 +54,14 @@ function takeReceipt(path: string, installed: string): string | null {
 export function registerAppUpdates(): void {
   const installed = app.getVersion();
   const executable = app.getPath('exe');
+  const platform: AppUpdatePlatform =
+    process.platform === 'win32'
+      ? 'windows'
+      : process.platform === 'linux'
+        ? 'linux'
+        : process.platform === 'darwin'
+          ? 'macos'
+          : 'unsupported';
   const credentialPath = join(app.getPath('userData'), 'github-update-credential.bin');
   const receipt = join(app.getPath('userData'), 'github-update-result.json');
   const mirrorPath = join(app.getPath('userData'), 'github-update-mirror.txt');
@@ -65,8 +74,12 @@ export function registerAppUpdates(): void {
       // Portable unpacked builds can use the browser release link.
     }
   }
+  const checkSupported =
+    supported || (platform === 'linux' && app.isPackaged && process.arch === 'x64');
   let phase: AppUpdateStatus['phase'] = 'idle';
   let release: GitHubInstaller | null = null;
+  let releaseInfo: AppUpdateRelease | null = null;
+  let releaseUrl: string | null = null;
   let downloadedBytes = 0;
   let error = supported ? takeReceipt(receipt, installed) : null;
   let staged: { directory: string; installer: string } | null = null;
@@ -97,12 +110,15 @@ export function registerAppUpdates(): void {
 
   const status = (): AppUpdateStatus => ({
     supported,
+    checkSupported,
+    platform,
     configured: readToken() !== null,
     mirror,
     mirrorAvailable: mirrorFor(release) !== null,
     requiresAuthorization,
     phase,
-    release: release && { version: release.version, notes: release.notes, bytes: release.bytes },
+    release: releaseInfo,
+    releaseUrl,
     downloadedBytes,
     error,
   });
@@ -121,7 +137,7 @@ export function registerAppUpdates(): void {
   };
 
   const resetting = (): boolean =>
-    supported && phase !== 'checking' && phase !== 'downloading' && phase !== 'installing';
+    checkSupported && phase !== 'checking' && phase !== 'downloading' && phase !== 'installing';
   const fail = (cause: unknown, fallback: string): AppUpdateStatus => {
     requiresAuthorization = cause instanceof GitHubAccessError;
     error = cause instanceof UpdateError ? cause.message : fallback;
@@ -135,15 +151,25 @@ export function registerAppUpdates(): void {
     error = null;
     requiresAuthorization = false;
     try {
-      const next = await getLatestInstaller(token, installed);
+      const nextLinux = platform === 'linux' ? await getLatestLinuxRelease(token, installed) : null;
+      const nextWindows =
+        platform === 'windows' ? await getLatestInstaller(token, installed) : null;
       if (replacement !== undefined)
         replaceFile(credentialPath, safeStorage.encryptString(replacement));
       discardDownload();
-      release = next;
-      phase = release ? 'available' : 'current';
+      release = nextWindows;
+      releaseInfo = platform === 'linux' ? nextLinux : nextWindows;
+      releaseUrl =
+        platform === 'linux'
+          ? (nextLinux?.releaseUrl ?? null)
+          : nextWindows
+            ? 'https://github.com/harryaigc-bit/harrybot-ai-workstation/releases/tag/v' +
+              nextWindows.version
+            : null;
+      phase = releaseInfo ? 'available' : 'current';
       return status();
     } catch (cause) {
-      phase = staged ? 'ready' : release ? 'available' : 'idle';
+      phase = staged ? 'ready' : releaseInfo ? 'available' : 'idle';
       return fail(cause, '检查更新失败。请检查网络和系统安全存储后重试。');
     }
   }
@@ -188,6 +214,8 @@ export function registerAppUpdates(): void {
       rmSync(credentialPath, { force: true });
       discardDownload();
       release = null;
+      releaseInfo = null;
+      releaseUrl = null;
       phase = 'idle';
       error = null;
       requiresAuthorization = false;
