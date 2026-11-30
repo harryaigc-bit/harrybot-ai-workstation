@@ -121,6 +121,7 @@ export interface LogsClearResult {
 }
 
 export interface HairuiboPreferencesApi {
+  readonly updates?: import('./app-update').AppUpdateApi;
   readonly getStorageOverview?: () => Promise<StorageOverview>;
   readonly openStoragePath?: (key: StoragePathKey) => Promise<OpenStoragePathResult>;
   readonly clearCacheCategory?: (key: CacheCategoryKey) => Promise<CacheClearResult>;

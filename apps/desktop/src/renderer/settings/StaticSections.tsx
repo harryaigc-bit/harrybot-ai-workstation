@@ -17,6 +17,7 @@ import {
   SettingsSectionHeader,
 } from './SettingsPrimitives';
 import { formatBytes } from './StorageCacheSections';
+import { GitHubUpdateControls } from './GitHubUpdateControls';
 
 interface PlaceholderProps {
   readonly id: string;
@@ -136,7 +137,7 @@ export function UpdateSection(): React.ReactElement {
       <SettingsSectionHeader
         icon="download"
         title="版本与本地升级"
-        lead="离线安装包与便携数据目录管理（本版本暂不接入自动在线更新）。"
+        lead="检查 GitHub 发布、下载并覆盖安装，保留本地创作数据。"
       />
       <div className="group">
         <div className="item">
@@ -165,6 +166,7 @@ export function UpdateSection(): React.ReactElement {
             </button>
           </div>
         </div>
+        <GitHubUpdateControls />
         <div className="item">
           <span className="t">
             <b>覆盖升级与便携数据保护</b>

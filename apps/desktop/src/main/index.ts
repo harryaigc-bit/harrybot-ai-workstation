@@ -9,6 +9,7 @@ import { app, BrowserWindow, Menu, protocol } from 'electron';
 import { createMainWindow, revealMainWindow } from './browser-window';
 import { APP_USER_MODEL_ID } from './app-icon';
 import { registerAppPreferences } from './app-preferences';
+import { registerAppUpdates } from './app-update';
 import { checkNativeDatabase, reportNativeDatabase } from './native-database-check';
 import { defaultWorkspaceDeps, ensureDefaultWorkspace } from './default-workspace';
 import { registerWindowControls } from './window-controls';
@@ -104,6 +105,7 @@ void app.whenReady().then(() => {
   registerIpcHandlers();
   registerWindowControls();
   registerAppPreferences();
+  registerAppUpdates();
   void registerAgentEntry()
     .then((dispose) =>
       app.on('before-quit', () => {
