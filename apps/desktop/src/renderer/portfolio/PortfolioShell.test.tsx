@@ -150,7 +150,7 @@ describe('作品集 in the shell', () => {
     expect(u2().textContent).toContain('电影台');
     expect(u2().textContent).toContain('短剧台');
     expect(u2().textContent).toContain('即将上线');
-    expect(u2().querySelector('.u2-foot')?.textContent).toBe('电影台与短剧台的作品数据完全独立。');
+    expect(u2().querySelector('.u2-foot')).toBeNull();
     expect(u3().textContent).toContain('选择电影台或短剧台开始');
   });
 

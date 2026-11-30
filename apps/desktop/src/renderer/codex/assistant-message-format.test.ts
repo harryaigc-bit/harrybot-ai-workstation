@@ -59,6 +59,13 @@ describe('assistant message formatting for creators', () => {
     expect(blocks[4]).toEqual({ kind: 'code', lang: 'python', content: 'print("streaming...")' });
   });
 
+  it.each(['1. ', '- ', '```typescript 示例'])('handles the unfinished streamed line %j', (line) => {
+    expect(parseAssistantBlocks('操作步骤\n' + line)).toEqual([
+      { kind: 'paragraph', text: '操作步骤' },
+      { kind: 'paragraph', text: line },
+    ]);
+  });
+
   it('summarizes auto-composed machine prompts while leaving normal user text untouched', () => {
     const autoPrompt =
       '请为作品《长街灯火：栖霞里19号》的数据库条目「周建国（声纹）」（workEntryId=233140ae-2187-421f-8843-3c150a9cd988，类型=SOUND）生成并入库「声纹频谱图与音色样本」。1) 先用 agent_context 与 read_writing 查看本作品画风；usageNotes: 基频 104Hz';

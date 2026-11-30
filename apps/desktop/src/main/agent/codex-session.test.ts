@@ -275,6 +275,25 @@ describe('embedded Codex task lifecycle', () => {
     );
     await f.session.disconnect();
   });
+  it('provides the user manual for a how-to request and preserves the visible question', async () => {
+    const f = fixture();
+    await f.session.connect('project');
+    const question = '旧版项目事实在哪里？';
+    await f.session.send(randomUUID(), question);
+    expect(f.rpc.call).toHaveBeenCalledWith(
+      'turn/start',
+      expect.objectContaining({
+        input: [
+          { type: 'text', text: expect.stringContaining('项目共享资料') },
+          { type: 'text', text: question },
+        ],
+      }),
+    );
+    expect(f.session.snapshot().messages.filter((message) => message.role === 'user'))
+      .toEqual([expect.objectContaining({ text: question })]);
+    await f.session.disconnect();
+  });
+
   it('deduplicates simultaneous connection requests', async () => {
     const f = fixture();
     await Promise.all([f.session.connect('project'), f.session.connect('project')]);

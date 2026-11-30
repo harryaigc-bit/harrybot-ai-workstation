@@ -356,11 +356,6 @@ export function PortfolioU3({ subRoute, navigate, active }: ModuleSlotProps): Re
             <b>
               {nav?.route === 'WORK_LIST' ? '选择作品，或添加新作品' : '选择电影台或短剧台开始'}
             </b>
-            <span>
-              {nav?.route === 'WORK_LIST'
-                ? '作品与写作台的作品一一对应，作品集在此管理电影分场与短剧分集的制作。'
-                : '电影台与短剧台的作品数据完全独立。'}
-            </span>
           </div>
         </div>
       </div>

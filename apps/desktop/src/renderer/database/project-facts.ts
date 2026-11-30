@@ -39,7 +39,19 @@ export function factOf(record: WorkScopeBindResponse): ProjectFact {
   const nested = isRecord(entry) && isRecord(entry['entryRecord']) ? entry['entryRecord'] : null;
   const entryRecord = nested ?? (isRecord(entry) ? entry : null);
   const content = entryRecord ? parseJson(entryRecord['contentJson']) : null;
-  const fields = isRecord(content) && isRecord(content['fields']) ? content['fields'] : {};
+  const fields = isRecord(content) && isRecord(content['fields']) ? { ...content['fields'] } : {};
+  const scene = isRecord(entry) && isRecord(entry['sceneTemplatePayload'])
+    ? entry['sceneTemplatePayload']
+    : null;
+  const template = isRecord(scene?.['template']) ? scene['template'] : null;
+  for (const [key, value] of Object.entries({
+    sceneDescription: scene?.['architecture'],
+    lightingNote: scene?.['baseEnvironmentJson'],
+    promptDescription: scene?.['visualTraitsJson'],
+  })) {
+    if (typeof value === 'string' && value.trim()) fields[key] = value;
+  }
+  const description = template?.['description'] ?? entryRecord?.['description'];
   const entryType =
     typeof entryRecord?.['entryType'] === 'string'
       ? entryRecord['entryType']
@@ -53,8 +65,7 @@ export function factOf(record: WorkScopeBindResponse): ProjectFact {
     relationship: record.binding.relationshipType,
     library: libraryOfEntryType(entryType) ?? null,
     name: typeof entryRecord?.['name'] === 'string' ? entryRecord['name'] : '（无法读取名称）',
-    description:
-      typeof entryRecord?.['description'] === 'string' ? entryRecord['description'] : null,
+    description: typeof description === 'string' ? description : null,
     entryType,
     fields,
   };

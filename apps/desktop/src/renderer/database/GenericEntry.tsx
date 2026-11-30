@@ -252,8 +252,7 @@ export function GenericEntryEditor({
 
   return (
     <div data-od-id="library-entry-editor">
-      <div className="row-flex" style={{ marginBottom: 12 }}>
-        <span className="muted grow">你创建的条目，修改会自动保存。</span>
+      <div className="row-flex" style={{ marginBottom: 12, justifyContent: 'flex-end' }}>
         <SaveBadge status={status} />
       </div>
       <div className="grid2">

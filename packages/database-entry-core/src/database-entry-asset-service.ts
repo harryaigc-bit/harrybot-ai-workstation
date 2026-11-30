@@ -125,6 +125,14 @@ export class DatabaseEntryAssetService {
       );
     }
 
+    return this.compareEntryRecords(source, target);
+  }
+
+  compareEntryRecords(
+    source: DatabaseEntry,
+    target: DatabaseEntry,
+    snapshot?: Readonly<Record<string, unknown>>,
+  ): DatabaseEntryCompareResult {
     const differences: DatabaseEntryFieldDifference[] = [];
 
     // Compare key fields with change type classification
@@ -162,7 +170,12 @@ export class DatabaseEntryAssetService {
       const targetContributor = this.contributorRegistry.resolve(target);
       if (sourceContributor || targetContributor) {
         const sourcePayload = sourceContributor?.getCanonicalPayload(source) ?? null;
-        const targetPayload = targetContributor?.getCanonicalPayload(target) ?? null;
+        const targetPayloadKey = sourcePayload?.key;
+        const targetPayload = snapshot === undefined
+          ? (targetContributor?.getCanonicalPayload(target) ?? null)
+          : targetPayloadKey !== undefined && Object.hasOwn(snapshot, targetPayloadKey)
+            ? { key: targetPayloadKey, payload: snapshot[targetPayloadKey] }
+            : null;
         domainPayloadChanged = JSON.stringify(sourcePayload) !== JSON.stringify(targetPayload);
       }
     }

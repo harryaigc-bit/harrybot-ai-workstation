@@ -255,7 +255,6 @@ export function SettingsPage({ navigate, subRoute, active }: ModuleSlotProps): R
               icon="globe"
               groupEyebrow="AI 模型与 CLI / MCP"
               title="API 管理"
-              lead="统一管理 Prompt API、Video API、AI 助手直连与备选生图 HTTP 接口。修改后与业务弹窗实时同步。"
             />
             <ApiManager />
           </section>
@@ -271,7 +270,7 @@ export function SettingsPage({ navigate, subRoute, active }: ModuleSlotProps): R
           <SubscriptionSection />
           <UpdateSection />
           <LogSection />
-          <AboutSection navigate={navigate} onJumpSection={go} />
+          <AboutSection navigate={navigate} />
         </div>
       </div>
     </div>

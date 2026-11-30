@@ -78,7 +78,7 @@ describe('提示词 page', () => {
       '创意广告',
     ]);
     expect(u2().querySelectorAll('.nav-row.soon')).toHaveLength(2);
-    expect(u2().querySelector('.u2-foot')?.textContent).toBe('电影台与短剧台数据相互独立。');
+    expect(u2().querySelector('.u2-foot')).toBeNull();
     expect(u2().querySelector('[data-od-id="platform-film"]')?.getAttribute('aria-selected')).toBe(
       'true',
     );
@@ -1134,6 +1134,8 @@ describe('设置', () => {
     expect(document.querySelector('[data-od-id="script-to-prompt-dialog"]')).toBeNull();
     const preview = u3().querySelector<HTMLElement>('[aria-label="剧本预览"]');
     expect(preview?.getAttribute('data-od-id')).toBe('script-rich-preview');
+    const previewPanel = u3().querySelector('[data-od-id="script-preview-panel"]');
+    expect(previewPanel?.textContent).not.toMatch(/角色·对白|镜头·转场/);
     expect(preview?.textContent).toContain('第1场 渡轮站 日 外');
     expect(preview?.textContent).toContain('林舟推门而入。');
     expect(preview?.querySelector('[data-block-type="SCENE_HEADING"]')).not.toBeNull();

@@ -5165,14 +5165,19 @@ describe('DatabaseBindingService (M08-A08)', () => {
       // copyGlobalEntryToProject creates a snapshot (no Global DB copy)
       bindingService.copyGlobalEntryToProject(entry.id, 'project-1');
 
-      // Modify source to create a difference
+      const beforeCount = mainService.listEntries({}).total;
+      expect(bindingService.compareBindingVersion(entry.id, 'project-1').isIdentical).toBe(true);
       mainService.updateEntry(entry.id, { contentJson: '{"field": "modified"}' });
 
       const result = bindingService.compareBindingVersion(entry.id, 'project-1');
 
-      // The source entry has been modified, so comparison should show differences
-      expect(result.isIdentical).toBe(false);
-      expect(result.differences.length).toBeGreaterThan(0);
+      expect(result.differences).toEqual([{
+        field: 'contentJson',
+        changeType: 'MODIFIED',
+        sourceValue: '{"field": "modified"}',
+        targetValue: '{"field": "original"}',
+      }]);
+      expect(mainService.listEntries({}).total).toBe(beforeCount);
     });
   });
 

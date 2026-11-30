@@ -194,7 +194,6 @@ export function StorageSection(): React.ReactElement {
         icon="folder"
         groupEyebrow="存储、缓存与快捷键"
         title="存储路径"
-        lead="当前应用的数据根目录、项目工作区、参考素材库、AI 助手数据与运行日志位置。"
       />
       {!supported ? (
         <div className="group">

@@ -496,10 +496,8 @@ export class DatabaseBindingService {
       );
     }
 
-    // Deserialize snapshot to reconstruct the entry at bind/copy time
-    const snapshotEntry = this.deserializeEntry(snapshot.snapshotPayload);
-
-    // Get current source entry (may be missing)
+    const payload = JSON.parse(snapshot.snapshotPayload) as Record<string, unknown>;
+    const snapshotEntry = this.deserializeEntry(payload, sourceEntryId);
     const sourceEntry = this.entryRepo.findById(sourceEntryId);
     if (!sourceEntry) {
       // SOURCE_MISSING: return comparison against snapshot (self-comparison = identical)
@@ -513,7 +511,7 @@ export class DatabaseBindingService {
     }
 
     // Compare source entry vs snapshot entry
-    return this.assetService.compareEntries(sourceEntry.id, snapshotEntry.id);
+    return this.assetService.compareEntryRecords(sourceEntry, snapshotEntry, payload);
   }
 
   // ================================================================
@@ -842,31 +840,25 @@ export class DatabaseBindingService {
     return JSON.stringify(base);
   }
 
-  /**
-   * Deserialize a snapshot payload back into a DatabaseEntry.
-   * P0: For SOURCE_MISSING fallback and compareBindingVersion.
-   *
-   * NOTE: This creates a temporary entry in Global DB for comparison purposes.
-   * The entry is immediately used for compareEntries and can be cleaned up.
-   * In a production system, this would use an in-memory comparison instead.
-   */
-  private deserializeEntry(payload: string): DatabaseEntry {
-    const data = JSON.parse(payload) as Record<string, unknown>;
-    // Create a temporary entry for comparison
-    // In production, compareEntries should accept raw data objects
-    const tempEntry = this.entryRepo.create({
-      category: data['category'] as string,
-      name: `[Snapshot] ${data['name'] as string}`,
-      description: data['description'] as string | undefined,
-      contentJson: data['contentJson'] as string | undefined,
-      sourceIdentity: 'IMPORTED',
-      sourceType: 'snapshot:temporary',
-      sourceVersion: data['sourceVersion'] as string | undefined,
-      sourceFingerprint: data['sourceFingerprint'] as string | undefined,
-      isBuiltIn: 0,
-      sortOrder: (data['sortOrder'] as number | undefined) ?? 0,
-      metadata: data['metadata'] as string | undefined,
-    });
-    return tempEntry;
+  /** Read the nested record or the flat representation from older project snapshots. */
+  private deserializeEntry(payload: Record<string, unknown>, sourceEntryId: string): DatabaseEntry {
+    const entry = (payload['entryRecord'] ?? payload) as Partial<DatabaseEntry>;
+    return {
+      id: entry.id ?? sourceEntryId,
+      entryType: entry.entryType ?? entry.category ?? '',
+      category: entry.category ?? '',
+      name: entry.name ?? '',
+      description: entry.description ?? null,
+      contentJson: entry.contentJson ?? null,
+      sourceIdentity: entry.sourceIdentity ?? 'IMPORTED',
+      sourceType: entry.sourceType ?? null,
+      sourceVersion: entry.sourceVersion ?? null,
+      sourceFingerprint: entry.sourceFingerprint ?? null,
+      isBuiltIn: entry.isBuiltIn ?? 0,
+      sortOrder: entry.sortOrder ?? 0,
+      metadata: entry.metadata ?? null,
+      createdAt: entry.createdAt ?? '',
+      updatedAt: entry.updatedAt ?? '',
+    };
   }
 }

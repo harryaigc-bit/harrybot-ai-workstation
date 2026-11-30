@@ -781,12 +781,6 @@ export function ScriptWorkspacePanels({
       >
         <div className="panel-h">
           <h2 style={{ fontSize: 15, flex: 'none' }}>剧本预览</h2>
-          <div className="script-preview-legend" aria-hidden="true">
-            <span><i className="spl-dot is-heading" />场景</span>
-            <span><i className="spl-dot is-char" />角色·对白</span>
-            <span><i className="spl-dot is-action" />动作</span>
-            <span><i className="spl-dot is-shot" />镜头·转场</span>
-          </div>
           {selectedScene && (
             <span className="script-preview-scene-title" title={selectedScene.title}>
               {selectedScene.title}

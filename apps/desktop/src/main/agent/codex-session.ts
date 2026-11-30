@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { ASSISTANT_PRODUCTION_SEQUENCE } from '../../shared/assistant-production-sequence';
+import { workstationHelpContext } from '../../shared/workstation-help';
 import { ASSISTANT_REPLY_STYLE_INSTRUCTIONS } from '../../shared/assistant-reply-style';
 import { CHARACTER_SHEET_PROMPT } from '../../shared/character-sheet';
 import { CHARACTER_BEHAVIOR_AGENT_INSTRUCTIONS } from '../../shared/character-behaviors-guide';
@@ -364,10 +365,14 @@ export class CodexSession {
         return this.update();
       }
       this.scope.check();
+      const help = workstationHelpContext(input);
       const started = object(
         await rpc.call('turn/start', {
           threadId: this.view.threadId,
-          input: [{ type: 'text', text: input }],
+          input: [
+            ...(help ? [{ type: 'text', text: help }] : []),
+            { type: 'text', text: input },
+          ],
           ...(selectedModel ? { model: selectedModel } : {}),
         }),
       );

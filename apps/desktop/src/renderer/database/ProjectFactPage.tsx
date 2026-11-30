@@ -11,10 +11,12 @@ import { describeIpcError } from '../shell/ipc-error';
 import { useLoaded } from '../writing-desk/tabs/use-loaded';
 import { useDatabase } from './DatabaseProvider';
 import { diffRows } from './diff-rows';
+import { CopyToWorkDialog } from './CopyToWorkDialog';
 import { GenericEntryView } from './GenericEntry';
 import { LIBRARY_BY_KEY } from './library-meta';
 import { STATUS_LABELS } from './project-facts';
 import type { ProjectFact } from './project-facts';
+import { workFieldsOf } from './work-fields';
 
 type Decision = 'UPDATE' | 'KEEP_CURRENT' | 'DISCONNECT';
 type FactDialog =
@@ -24,15 +26,18 @@ export function ProjectFactPage({ fact }: { readonly fact: ProjectFact }): React
   const db = useDatabase();
   const { toast } = useFeedback();
   const [dialog, setDialog] = useState<FactDialog | null>(null);
+  const [copying, setCopying] = useState(false);
   const scope = { scopeType: 'PROJECT', scopeId: db.projectId ?? '' };
   const status = useLoaded(
     () => window.hairuiboAPI.syncResolveStatus({ sourceEntryId: fact.sourceEntryId, ...scope }),
-    `${fact.sourceEntryId}:${fact.status}`,
+    `${scope.scopeId}:${fact.sourceEntryId}:${fact.status}`,
   );
+  const showDiff = dialog?.kind === 'diff';
   const diff = useLoaded(
-    () =>
-      window.hairuiboAPI.workScopeCompareBinding({ sourceEntryId: fact.sourceEntryId, ...scope }),
-    `diff:${fact.sourceEntryId}:${fact.status}`,
+    () => showDiff
+      ? window.hairuiboAPI.workScopeCompareBinding({ sourceEntryId: fact.sourceEntryId, ...scope })
+      : Promise.resolve(null),
+    `diff:${scope.scopeId}:${fact.sourceEntryId}:${fact.status}:${showDiff}`,
   );
   const available = new Set<string>(status.data?.availableDecisions ?? []);
   const rows = diffRows(diff.data?.differences ?? [], LIBRARY_BY_KEY.get(fact.library ?? 'SCENE'));
@@ -49,7 +54,7 @@ export function ProjectFactPage({ fact }: { readonly fact: ProjectFact }): React
       decision === 'UPDATE'
         ? '已同步通用库的最新内容'
         : decision === 'KEEP_CURRENT'
-          ? '已保持当前项目事实'
+          ? '已保留当前资料'
           : '已断联',
     );
   };
@@ -77,7 +82,7 @@ export function ProjectFactPage({ fact }: { readonly fact: ProjectFact }): React
     <div data-od-id="project-fact">
       <div className="prov">
         <span className="grow">
-          项目事实 · 来自通用库的「{fact.name}」。二者相互独立，通用库更新不会自动覆盖这里。
+          项目共享资料
           <span className="tag" style={{ marginLeft: 8 }}>
             {STATUS_LABELS[fact.status] ?? fact.status}
           </span>
@@ -93,7 +98,26 @@ export function ProjectFactPage({ fact }: { readonly fact: ProjectFact }): React
         {button('UPDATE', '同步')}
         {button('KEEP_CURRENT', '保持当前')}
         {button('DISCONNECT', '断联', true)}
+        {fact.library && (
+          <button
+            type="button"
+            className="btn btn-secondary sm"
+            disabled={db.readOnly || db.works.length === 0}
+            onClick={() => setCopying(true)}
+          >
+            复制到作品…
+          </button>
+        )}
       </div>
+      {copying && fact.library && (
+        <CopyToWorkDialog
+          libraryKey={fact.library}
+          name={fact.name}
+          description={fact.description}
+          fields={fact.fields}
+          onClose={() => setCopying(false)}
+        />
+      )}
       <div style={{ marginTop: 24 }}>
         {library && library.fields.length > 0 ? (
           <GenericEntryView
@@ -116,10 +140,21 @@ export function ProjectFactPage({ fact }: { readonly fact: ProjectFact }): React
             }}
           />
         ) : (
-          <section className="dsec">
-            <h3>简介</h3>
-            <p style={{ lineHeight: 1.6 }}>{fact.description ?? '—'}</p>
-          </section>
+          <>
+            <section className="dsec">
+              <h3>简介</h3>
+              <p style={{ lineHeight: 1.6 }}>{fact.description ?? '—'}</p>
+            </section>
+            {fact.library === 'SCENE' && workFieldsOf('SCENE').map(({ key, label }) => {
+              const value = fact.fields[key];
+              return typeof value === 'string' && value.trim() ? (
+                <section className="dsec" key={key}>
+                  <h3>{label}</h3>
+                  <p>{value}</p>
+                </section>
+              ) : null;
+            })}
+          </>
         )}
       </div>
       {dialog?.kind === 'diff' && (
@@ -146,8 +181,8 @@ export function ProjectFactPage({ fact }: { readonly fact: ProjectFact }): React
               <thead>
                 <tr>
                   <th>字段</th>
-                  <th>通用库（Global）</th>
-                  <th>项目（Project）</th>
+                  <th>通用库</th>
+                  <th>项目共享资料</th>
                 </tr>
               </thead>
               <tbody>
@@ -171,7 +206,7 @@ export function ProjectFactPage({ fact }: { readonly fact: ProjectFact }): React
           body={
             dialog.decision === 'UPDATE'
               ? `项目里的「${fact.name}」将被通用库的当前内容覆盖，项目中的修改会丢失。`
-              : '断联后，这条项目事实不再关联通用库，也不再提示差异。'
+              : '断联后，这条资料不再关联通用库，也不再提示差异。'
           }
           okLabel={dialog.decision === 'UPDATE' ? '同步' : '断联'}
           danger={dialog.decision === 'DISCONNECT'}

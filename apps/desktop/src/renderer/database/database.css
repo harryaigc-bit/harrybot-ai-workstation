@@ -674,20 +674,6 @@
   align-items: center;
   gap: 4px;
 }
-.u2-scope-info {
-  display: inline-grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  font-size: 12px;
-  color: var(--meta);
-  cursor: help;
-}
-.u2-scope-info:hover {
-  background: var(--fill-2);
-  color: var(--fg);
-}
 .u2-head-add {
   display: inline-grid;
   place-items: center;
@@ -870,20 +856,6 @@
   font-size: 19px;
   font-weight: 700;
   letter-spacing: -0.015em;
-}
-.db-u3-dir-info {
-  display: inline-grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  font-size: 12px;
-  color: var(--meta);
-  cursor: help;
-}
-.db-u3-dir-info:hover {
-  background: var(--fill-2);
-  color: var(--fg);
 }
 .db-u3-dir-path {
   font-size: 12.5px;

@@ -1,6 +1,6 @@
 /**
  * 数据库 state shared by U2 (the page-by-page listing) and U3 (cards, breadcrumbs, entry pages):
- * where the author is (library → 通用库 / 项目事实 → categories → entry), the libraries' overview, the
+ * where the author is (library → 通用库 / 作品集 → categories → entry), the libraries' overview, the
  * category tree and the entries of the current directory, the selected entry and, for the libraries
  * with work groups, what the open project holds. Library data lives in the Global database and needs
  * no project; project facts need one.
@@ -39,13 +39,15 @@ export interface DatabaseNav {
   readonly categoryPath: readonly string[];
   /** The selected entry (a Global entry id, the source entry id of a project fact, or an entry of a work). */
   readonly selected: string | null;
-  /** In the project group: the 作品 whose entries are shown (null = the project facts of the library). */
+  /** In the project group: the 作品 whose entries are shown (null = the work directory or a project snapshot). */
   readonly workId?: string | null;
 }
 
 const HOME: DatabaseNav = { key: null, group: null, categoryPath: [], selected: null };
 const NAV_KEY = 'hairuibo.database.nav';
 const PAGE_SIZE = 200;
+const NO_FACTS: readonly ProjectFact[] = [];
+const NO_WORKS: readonly WorkDto[] = [];
 
 export interface DatabaseValue {
   readonly projectId: string | null;
@@ -61,6 +63,7 @@ export interface DatabaseValue {
   readonly entries: readonly LibraryEntrySummaryDto[];
   readonly entriesTotal: number;
   readonly facts: readonly ProjectFact[];
+  readonly factsRead: boolean;
   /** The 作品 of the open project (the registry the 写作台, 作品集 and 角色库 share). */
   readonly works: readonly WorkDto[];
   /** The open 作品 (nav.workId), if any. */
@@ -154,14 +157,22 @@ export function DatabaseProvider({
         : readNav(),
   );
   const [overview, setOverview] = useState<readonly LibraryOverviewDto[]>([]);
-  const [works, setWorks] = useState<readonly WorkDto[]>([]);
-  // true once the works of the open project were read: only then can a missing work be told from an unread one
-  const [worksRead, setWorksRead] = useState(false);
+  const [loadedWorks, setLoadedWorks] = useState<{
+    projectId: string;
+    records: readonly WorkDto[];
+  } | null>(null);
+  const worksRead = loadedWorks !== null && loadedWorks.projectId === projectId;
+  const works = worksRead ? loadedWorks.records : NO_WORKS;
   const [workCounts, setWorkCounts] = useState<Readonly<Record<string, number>>>({});
   const [tree, setTree] = useState<readonly LibraryCategoryDto[]>([]);
   const [entries, setEntries] = useState<readonly LibraryEntrySummaryDto[]>([]);
   const [entriesTotal, setEntriesTotal] = useState(0);
-  const [facts, setFacts] = useState<readonly ProjectFact[]>([]);
+  const [loadedFacts, setLoadedFacts] = useState<{
+    projectId: string;
+    libraryKey: LibraryKeyDto;
+    records: readonly ProjectFact[];
+  } | null>(null);
+  const factsRequest = useRef(0);
   const [detail, setDetail] = useState<LibraryEntryDetailDto | null>(null);
   const [phase, setPhase] = useState<DatabaseValue['phase']>('loading');
   const [message, setMessage] = useState<string | null>(null);
@@ -275,27 +286,28 @@ export function DatabaseProvider({
   // The 作品 of the open project: one registry for 写作台, 作品集, 角色库 and this 数据库.
   const worksLoadedProjectRef = useRef<string | null>(null);
   const worksDirtyRef = useRef(false);
+  const worksRequest = useRef(0);
   const worksFetchedAtRef = useRef(0);
   const activeRef = useRef(active);
   activeRef.current = active;
 
   const reloadWorks = useCallback(async (): Promise<void> => {
+    const request = ++worksRequest.current;
     worksDirtyRef.current = false;
     if (projectId === null) {
       worksLoadedProjectRef.current = null;
       worksFetchedAtRef.current = Date.now();
-      setWorks([]);
-      setWorksRead(false);
+      setLoadedWorks(null);
       return;
     }
     try {
       const answer = await window.hairuiboAPI.listWorks({ projectId });
+      if (request !== worksRequest.current) return;
       worksLoadedProjectRef.current = projectId;
       worksFetchedAtRef.current = Date.now();
-      setWorks(answer.records);
-      setWorksRead(true);
+      setLoadedWorks({ projectId, records: answer.records });
     } catch (error) {
-      fail(error);
+      if (request === worksRequest.current) fail(error);
     }
   }, [projectId, fail]);
   useEffect(() => {
@@ -384,14 +396,19 @@ export function DatabaseProvider({
     [works, nav.workId],
   );
 
-  // Project facts of the current library.
+  const factsRead =
+    loadedFacts !== null && loadedFacts.projectId === projectId && loadedFacts.libraryKey === libraryKey;
+  const facts = factsRead ? loadedFacts.records : NO_FACTS;
+
+  // Project snapshots are shown only for their own project and library.
   const reloadFacts = useCallback(async (): Promise<void> => {
+    const request = ++factsRequest.current;
     if (
       projectId === null ||
       libraryKey === null ||
       LIBRARY_BY_KEY.get(libraryKey)?.hasWorkGroups !== true
     ) {
-      setFacts([]);
+      setLoadedFacts(null);
       return;
     }
     try {
@@ -399,9 +416,14 @@ export function DatabaseProvider({
         scopeType: 'PROJECT',
         scopeId: projectId,
       });
-      setFacts(answer.records.map(factOf).filter((fact) => fact.library === libraryKey));
+      if (request !== factsRequest.current) return;
+      setLoadedFacts({
+        projectId,
+        libraryKey,
+        records: answer.records.map(factOf).filter((fact) => fact.library === libraryKey),
+      });
     } catch (error) {
-      fail(error);
+      if (request === factsRequest.current) fail(error);
     }
   }, [projectId, libraryKey, fail]);
   useEffect(() => {
@@ -474,6 +496,7 @@ export function DatabaseProvider({
       entries,
       entriesTotal,
       facts,
+      factsRead,
       works,
       work,
       workCounts,
@@ -504,6 +527,7 @@ export function DatabaseProvider({
       entries,
       entriesTotal,
       facts,
+      factsRead,
       works,
       work,
       workCounts,

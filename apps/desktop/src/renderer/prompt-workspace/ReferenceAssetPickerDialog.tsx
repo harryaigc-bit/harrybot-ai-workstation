@@ -104,7 +104,6 @@ export function ReferenceAssetPickerDialog({
   return (
     <Dialog
       title={kind === 'image' ? '选择参考图片' : '选择参考视频'}
-      lead="优先从当前项目素材库中选择，也可以直接导入本机文件。"
       wide
       dismissible
       dataOdId="ref-asset-picker"

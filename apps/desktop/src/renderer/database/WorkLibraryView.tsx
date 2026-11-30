@@ -505,7 +505,7 @@ export function WorkLibraryPage(): React.ReactElement {
             {`《${work.title}》`}
           </h1>
           <p className="lead" style={{ marginTop: 6 }}>
-            {`${library.name} › 作品集 › 《${work.title}》 — 这个作品自己的条目，与通用内容相互独立。`}
+            {`${library.name} › 作品集 › 《${work.title}》`}
           </p>
         </div>
         <button
@@ -621,7 +621,7 @@ export function WorkLibraryPage(): React.ReactElement {
                 onClick={() => db.go({ ...nav, selected: WORLD_MAP_NODE })}
               >
                 <span className="t">作品地图 · 3D 空间</span>
-                <span className="s">{`《${work.title}》的 3D 作品地图（项目事实）`}</span>
+                <span className="s">{`《${work.title}》的 3D 作品地图`}</span>
                 <span className="tags">
                   <span className="tag solid">作品地图</span>
                 </span>

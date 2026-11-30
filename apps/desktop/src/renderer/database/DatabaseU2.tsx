@@ -165,26 +165,6 @@ export function DatabaseU2(): React.ReactElement {
 
   const toolsEl = (
     <div className="u2-head-tools">
-      {library.projectPart && (
-        <>
-          <span
-            className="u2-scope-info"
-            title={
-              inProject
-                ? '作品集是这个项目自己的内容（Project），与通用内容相互独立。'
-                : '这里是可复用的通用内容（Global），不属于任何一个作品。'
-            }
-            aria-label={inProject ? '作品集说明' : '通用库说明'}
-          >
-            ⓘ
-          </span>
-          <span className="hrb-sr-only">
-            {inProject
-              ? '作品集是这个项目自己的内容（Project），与通用内容相互独立。'
-              : '这里是可复用的通用内容（Global），不属于任何一个作品。'}
-          </span>
-        </>
-      )}
       {canQuickAdd && (
         <button
           type="button"
@@ -436,7 +416,7 @@ export function DatabaseU2(): React.ReactElement {
                 disabled={db.projectId === null}
                 title={
                   db.projectId === null
-                    ? '打开项目后才有作品地图（3D 空间，项目事实）。'
+                    ? '打开项目后才有作品地图。'
                     : undefined
                 }
                 onClick={() =>
@@ -486,37 +466,6 @@ export function DatabaseU2(): React.ReactElement {
                 <span className="grow">新建作品</span>
               </button>
             )}
-            {library.hasWorkGroups && (
-              <button
-                type="button"
-                className="nav-row"
-                data-od-id="group-project"
-                aria-selected={inProject && (nav.workId ?? null) === null && nav.selected === null}
-                disabled={db.projectId === null}
-                title={db.projectId === null ? '打开项目后才有项目事实。' : undefined}
-                onClick={() =>
-                  open({ group: 'project', categoryPath: [], selected: null, workId: null })
-                }
-              >
-                <Icon name="file" size={16} />
-                <span className="grow">项目事实（用到项目里的通用条目）</span>
-              </button>
-            )}
-            {inProject &&
-              (nav.workId ?? null) === null &&
-              db.facts.map((fact) => (
-                <button
-                  key={fact.sourceEntryId}
-                  type="button"
-                  className="nav-row"
-                  data-od-id={`fact-${fact.sourceEntryId}`}
-                  aria-selected={nav.selected === fact.sourceEntryId}
-                  onClick={() => open({ selected: fact.sourceEntryId })}
-                >
-                  <Icon name="file" size={16} />
-                  <span className="grow">{fact.name}</span>
-                </button>
-              ))}
           </>
         )}
       </div>

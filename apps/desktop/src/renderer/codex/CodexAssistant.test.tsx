@@ -191,6 +191,7 @@ describe('isolated floating Codex conversation', () => {
       revision: 1,
       status: 'ready',
       projectId: 'general-character-library',
+      account: 'Google 本机登录',
       messages: [{ id: 'gemini-old', role: 'assistant', text: 'Gemini 旧对话' }],
     };
     const gemini: HairuiboCodexApi = {
@@ -210,6 +211,9 @@ describe('isolated floating Codex conversation', () => {
     fireEvent.change(screen.getByLabelText('智能体'), { target: { value: 'gemini' } });
     await waitFor(() => expect(screen.getByLabelText('发送给 Antigravity 的消息')).toBeDefined());
     await waitFor(() => expect(screen.getByText('Gemini 旧对话')).toBeDefined());
+    expect(screen.getByText('已连接')).toBeDefined();
+    expect(screen.queryByText(/Google 本机登录/)).toBeNull();
+    expect(screen.getByLabelText('当前项目').classList.contains('hrb-sr-only')).toBe(true);
     expect(api.disconnect).toHaveBeenCalledOnce();
     expect(localStorage.getItem('hairuibo.assistant.provider')).toBe('gemini');
     fireEvent.change(screen.getByLabelText('发送给 Antigravity 的消息'), {

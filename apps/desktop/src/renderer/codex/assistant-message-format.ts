@@ -170,8 +170,8 @@ function splitTableRow(line: string): string[] {
     .trim()
     .replace(/^\|/, '')
     .replace(/\|$/, '')
-    .split('|')
-    .map((cell) => cell.trim());
+    .split(/(?<!\\)\|/u)
+    .map((cell) => cell.trim().replace(/\\\|/gu, '|'));
 }
 
 /** Parse assistant Markdown into structured display blocks (headings, lists, quotes, tables, fenced code). */
@@ -270,7 +270,8 @@ export function parseAssistantBlocks(source: string): MessageBlock[] {
       continue;
     }
 
-    const paraLines: string[] = [];
+    const paraLines = [line];
+    i += 1;
     while (i < lines.length) {
       const cur = lines[i] ?? '';
       const curTrim = cur.trim();
@@ -289,9 +290,7 @@ export function parseAssistantBlocks(source: string): MessageBlock[] {
       paraLines.push(cur);
       i += 1;
     }
-    if (paraLines.length > 0) {
-      blocks.push({ kind: 'paragraph', text: paraLines.join('\n') });
-    }
+    blocks.push({ kind: 'paragraph', text: paraLines.join('\n') });
   }
 
   return blocks;

@@ -89,7 +89,6 @@ export function BaseSection(): React.ReactElement {
         icon="sliders"
         groupEyebrow="工作站与外观"
         title="基础"
-        lead="工作站启动默认页面、AI 助手默认引擎与界面布局复位控制，修改后立即生效。"
       />
       <div className="group">
         <div className="item">
@@ -243,7 +242,6 @@ export function AppearanceSection(): React.ReactElement {
       <SettingsSectionHeader
         icon="layers"
         title="外观"
-        lead="切换整个应用的外观模式，更改立即生效。"
       />
       <div className="themes" role="radiogroup" aria-label="外观模式">
         {cards.map((card) => {
@@ -509,7 +507,6 @@ export function VideoModelsSection({
       <SettingsSectionHeader
         icon="video"
         title="视频模型"
-        lead="汇总当前已启用的异步视频 API 模型与 Google Colab 云端算力状态。"
       />
       {colab && (
         <div className="wf-api-card" style={{ marginBottom: 12 }}>
@@ -735,7 +732,6 @@ export function CharactersSection(): React.ReactElement {
       <SettingsSectionHeader
         icon="users"
         title="角色库"
-        lead="角色列表默认分组、行密度与标签编辑预设偏好，修改后立即生效。"
       />
       <div className="group">
         <div className="item">

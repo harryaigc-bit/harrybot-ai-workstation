@@ -76,7 +76,6 @@ describe('数据库 home and navigation', () => {
     expect([...u3().querySelectorAll('.chip')].map((el) => el.textContent)).toEqual(
       expect.arrayContaining(['中景', '近景']),
     );
-    expect(u3().textContent).toContain('通用模板 · Global');
     expect(u3().textContent).toContain('系统');
 
     await press(u2().querySelector('.u2-back'));
@@ -110,7 +109,7 @@ describe('数据库 home and navigation', () => {
   });
 });
 
-describe('数据库 libraries with 通用库 and 项目事实', () => {
+describe('数据库 libraries with 通用库 and 作品集', () => {
   it('offers 通用库 and the open project, and keeps the project one disabled without a project', async () => {
     await rig.mount(seed, { noProject: true });
     await openLibrary('服装库');
@@ -122,9 +121,8 @@ describe('数据库 libraries with 通用库 and 项目事实', () => {
     expect(
       scope?.querySelector<HTMLButtonElement>('[data-od-id="u2-scope-works"]')?.disabled,
     ).toBe(true);
-    // only the 数据库 side is shown: no works, no 项目事实 rows
     expect(u2().querySelector('[data-od-id="group-project"]')).toBeNull();
-    expect(u2().textContent).toContain('可复用的通用内容（Global）');
+    expect(u3().querySelector('[data-od-id="work-shared-materials"]')).toBeNull();
   });
 
   it('shows the generic costume fields: parts and the prompt text', async () => {
@@ -138,23 +136,39 @@ describe('数据库 libraries with 通用库 and 项目事实', () => {
     expect(u3().textContent).toContain('洗旧的羊毛毛衣');
   });
 
-  it('uses an entry in the project after an explicit confirmation and lists it as a project fact', async () => {
-    await rig.mount(seed);
+  it('copies only to the selected work and opens the new entry', async () => {
+    await rig.mount((fake) => {
+      seed(fake);
+      fake.seedWork('雾港纪事');
+      fake.seedWork('潮汐之下');
+    });
     await openLibrary('服装库');
     await press(byText(u2(), '.nav-row', '旧毛衣'));
     await press(u3().querySelector('[data-act="use"]'));
-    expect(document.querySelector('.dialog')?.textContent).toContain('不会自动覆盖');
-    await dialogButton('复制到项目');
+    const picker = document.querySelector<HTMLSelectElement>('#fd-work');
+    expect(picker?.value).toBe('');
+    expect(rig.fake.api.createWorkEntry).not.toHaveBeenCalled();
+    await selectOption(picker, rig.fake.works[1]!.storyId);
+    await dialogButton('复制');
     await settle();
-    expect(rig.fake.api.workScopeCopy).toHaveBeenCalledWith({
-      sourceEntryId: rig.fake.entries.find((entry) => entry.name === '旧毛衣')?.id,
-      scopeType: 'PROJECT',
-      scopeId: 'p-1',
+    expect(rig.fake.api.createWorkEntry).toHaveBeenCalledExactlyOnceWith({
+      projectId: 'p-1',
+      workId: rig.fake.works[1]?.storyId,
+      libraryKey: 'COSTUME',
+      entry: {
+        name: '旧毛衣',
+        description: null,
+        categoryPath: [],
+        fields: { parts: '毛衣 | 深灰\n围巾', promptDescription: '洗旧的羊毛毛衣' },
+        tags: [],
+      },
     });
-    expect(document.body.textContent).toContain('已复制为项目事实');
-    await press(u2().querySelector('[data-od-id="u2-scope-works"]'));
-    await press(u2().querySelector('[data-od-id="group-project"]'));
-    expect(u2().textContent).toContain('旧毛衣');
+    expect(rig.fake.api.workScopeCopy).not.toHaveBeenCalled();
+    expect(u3().textContent).toContain('旧毛衣');
+    expect(document.body.textContent).toContain('已复制到作品');
+    await press(byText(u3(), '.crumbs button', '作品集'));
+    expect(u3().querySelector('[data-od-id="work-shared-materials"]')).toBeNull();
+    expect(u3().querySelector('[aria-label="作品"]')?.textContent).toContain('潮汐之下');
   });
 
   it('cannot use an entry without a project, or in a read-only project', async () => {
@@ -172,6 +186,7 @@ describe('数据库 libraries with 通用库 and 项目事实', () => {
 describe('数据库 project facts and explicit sync', () => {
   const withFact: DatabaseSeed = (fake) => {
     seed(fake);
+    fake.seedWork('雾港纪事');
     const source = fake.seedEntry('PROP', '怀表', { fields: { usageNotes: '新的说明' } });
     fake.seedFact(source, 'UPDATE_AVAILABLE');
     fake.differ(source.id, [
@@ -182,18 +197,34 @@ describe('数据库 project facts and explicit sync', () => {
   const openFact = async (): Promise<void> => {
     await openLibrary('道具库');
     await press(u2().querySelector('[data-od-id="u2-scope-works"]'));
-    await press(u2().querySelector('[data-od-id="group-project"]'));
-    await press(byText(u2(), '.nav-row', '怀表'));
+    expect(u2().querySelector('[data-od-id="group-project"]')).toBeNull();
+    await press(byText(u3(), '[data-od-id="work-shared-materials"] .dcard', '怀表'));
   };
 
   it('shows where the fact came from and which decisions are available', async () => {
     await rig.mount(withFact);
     await openFact();
     const banner = u3().querySelector('.prov');
-    expect(banner?.textContent).toContain('来自通用库');
+    expect(banner?.textContent).toContain('项目共享资料');
     expect(banner?.textContent).toContain('通用库有更新');
     expect(u3().querySelector<HTMLButtonElement>('[data-act="UPDATE"]')?.disabled).toBe(false);
     expect(u3().querySelector<HTMLButtonElement>('[data-act="DISCONNECT"]')?.disabled).toBe(false);
+  });
+
+  it('can copy a legacy snapshot into a work while keeping the shared entry', async () => {
+    await rig.mount(withFact);
+    await openFact();
+    await press(byText(u3(), '.prov button', '复制到作品'));
+    await selectOption(document.querySelector('#fd-work'), rig.fake.works[0]!.storyId);
+    await dialogButton('复制');
+    await settle();
+    expect(rig.fake.api.createWorkEntry).toHaveBeenCalledWith(expect.objectContaining({
+      workId: rig.fake.works[0]?.storyId,
+      entry: expect.objectContaining({ name: '怀表' }),
+    }));
+    expect(rig.fake.api.syncExecuteDecision).not.toHaveBeenCalled();
+    await press(byText(u3(), '.crumbs button', '作品集'));
+    expect(u3().querySelector('[data-od-id="work-shared-materials"]')?.textContent).toContain('怀表');
   });
 
   it('lists only the differences, then synchronises only after the author confirms', async () => {

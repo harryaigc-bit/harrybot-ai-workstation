@@ -48,7 +48,6 @@ export function PromptU2(): React.ReactElement {
           <span className="tag">即将上线</span>
         </div>
       </div>
-      <div className="u2-foot">电影台与短剧台数据相互独立。</div>
     </>
   );
 }

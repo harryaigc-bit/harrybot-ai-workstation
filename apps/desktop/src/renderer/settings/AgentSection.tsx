@@ -218,7 +218,6 @@ export function AgentSection({
       <SettingsSectionHeader
         icon="share"
         title="CLI 与 MCP 接入"
-        lead="统一管理本机 AI CLI 平台（免 API Key）、外部 MCP 客户端授权以及 Nano / Kokoro 本地引擎。"
         actions={
           <>
             <span className="set-badge">

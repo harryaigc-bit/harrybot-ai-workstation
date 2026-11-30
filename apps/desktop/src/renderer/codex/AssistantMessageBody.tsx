@@ -8,7 +8,7 @@ import {
 } from './assistant-message-format';
 
 function renderInline(text: string) {
-  const lines = text.split('\n');
+  const lines = text.replace(/<br\s*\/?\s*>/giu, '\n').split('\n');
   return lines.map((line, lineIndex) => (
     <Fragment key={lineIndex}>
       {lineIndex > 0 && <br />}
@@ -116,6 +116,10 @@ function renderBlock(block: MessageBlock, key: number) {
         </p>
       );
   }
+}
+
+export function HelpMarkdown({ text }: { readonly text: string }): React.ReactElement {
+  return <div className="hrb-msg-body">{parseAssistantBlocks(text).map(renderBlock)}</div>;
 }
 
 export function AssistantMessageBody({

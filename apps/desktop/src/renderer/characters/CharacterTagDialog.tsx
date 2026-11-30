@@ -156,7 +156,6 @@ export function CharacterTagDialog({
   return (
     <Dialog
       title={`角色标签 · ${character.name}`}
-      lead="把「番位主标」「职业身份」「阵营/故事线」拆开填写，左侧列表双行可完整展示。"
       wide
       busy={busy}
       onClose={onClose}

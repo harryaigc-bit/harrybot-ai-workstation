@@ -129,12 +129,10 @@ export function CastTab({ work }: { readonly work: WorkDto }): React.ReactElemen
         {cast.loaded && !selected && (
           <div className="col">
             <h1 className="h-page">人物</h1>
-            <p className="lead">引用角色库中的人物，编辑他们在故事中的定位与目标。</p>
             <div className="sect-head" />
             <div className="pending">
               <Icon name="user" size={28} />
               <b>还没有人物</b>
-              <span>添加后可编辑故事定位与目标，并自动关联出场场次。</span>
               <button
                 type="button"
                 className="btn btn-secondary sm"

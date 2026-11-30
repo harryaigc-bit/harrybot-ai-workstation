@@ -12,7 +12,7 @@ export function SettingsSectionHeader({
 }: {
   readonly icon: IconName;
   readonly title: string;
-  readonly lead: string;
+  readonly lead?: string;
   readonly groupEyebrow?: string;
   readonly tone?: 'accent' | 'neutral';
   readonly actions?: ReactNode;
@@ -27,7 +27,7 @@ export function SettingsSectionHeader({
           </span>
           <div>
             <h2>{title}</h2>
-            <p className="lead">{lead}</p>
+            {lead && <p className="lead">{lead}</p>}
           </div>
         </div>
         {actions && <div className="set-sec-head-actions">{actions}</div>}

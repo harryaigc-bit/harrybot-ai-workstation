@@ -189,7 +189,6 @@ export function PortfolioNavigation({ state, store }: PortfolioViewProps): React
             <span className="tag">即将上线</span>
           </div>
         </div>
-        <div className="u2-foot">电影台与短剧台的作品数据完全独立。</div>
       </>
     );
   } else if (isList) {
@@ -253,7 +252,6 @@ export function PortfolioNavigation({ state, store }: PortfolioViewProps): React
             </details>
           )}
         </div>
-        <div className="u2-foot">作品合集与角色库中的合集一对一绑定，改名会同步。</div>
       </>
     );
   } else {

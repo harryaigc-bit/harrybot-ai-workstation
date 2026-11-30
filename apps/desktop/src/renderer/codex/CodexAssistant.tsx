@@ -790,8 +790,6 @@ function AssistantPanel({
       >
         {view.messages.length === 0 && (
           <div className="hrb-codex-empty">
-            <span>从一个创作想法开始</span>
-            <p>告诉助手想做什么，或用需求卡记录你已确定的故事、人物和风格。</p>
             <div className="hrb-codex-starters">
               {starters.map((starter) => (
                 <button
@@ -802,7 +800,6 @@ function AssistantPanel({
                   onClick={() => setInput(starter.prompt)}
                 >
                   <b>{starter.title}</b>
-                  <small>{starter.prompt}</small>
                 </button>
               ))}
             </div>
@@ -994,19 +991,12 @@ function AssistantPanel({
                 Antigravity
               </option>
             </select>
-            <small
-              title={view.account ? `${STATUS[view.status]} · ${view.account}` : STATUS[view.status]}
-            >
+            <small title={STATUS[view.status]}>
               <i data-status={view.status} />
               <span>{STATUS[view.status]}</span>
-              {view.account && <span className="hrb-codex-account"> · {view.account}</span>}
             </small>
           </div>
-          <span
-            className="hrb-codex-project hrb-sr-only"
-            aria-label="当前项目"
-            title={project?.name ?? undefined}
-          >
+          <span className="hrb-sr-only" aria-label="当前项目">
             {project?.name || (project ? '当前项目' : '未打开项目')}
           </span>
           <div className="hrb-codex-docked-acts">
@@ -1098,13 +1088,8 @@ function AssistantPanel({
                 {STATUS[view.status]}
               </span>
             </div>
-            <span
-              className="hrb-codex-project"
-              aria-label="当前项目"
-              title={project?.name ?? undefined}
-            >
+            <span className="hrb-sr-only" aria-label="当前项目">
               {project?.name || (project ? '当前项目' : '未打开项目')}
-              {view.account ? ` · ${view.account}` : ''}
             </span>
           </div>
           <div className="hrb-drawer-actions" ref={moreRef}>

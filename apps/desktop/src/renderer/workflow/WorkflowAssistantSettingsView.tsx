@@ -589,10 +589,6 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
 
               {channel === 'cli' && (
                 <div className="wf-channel-panel" data-od-id="wf-channel-cli">
-                  <p className="lead">
-                    工作站助手支持直接挂载本机 CLI（免填 API Key），未安装的用户可直接点击下方按钮一键安装。现统一支持以下 4 大 CLI 平台（原 Gemini CLI 已合并至反重力 Antigravity CLI）：
-                  </p>
-
                   <div className="wf-cli-grid">
                     <section className="wf-cli-card" data-od-id="wf-cli-card-codex">
                       <div className="wf-cli-card-head">

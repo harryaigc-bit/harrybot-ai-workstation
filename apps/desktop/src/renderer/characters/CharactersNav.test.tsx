@@ -50,7 +50,7 @@ describe('角色库 U2 navigation', () => {
     expect(u2().textContent).not.toContain('创意广告');
     expect(u2().textContent).not.toContain('即将上线');
     expect(u2().querySelector('.soon')).toBeNull();
-    expect(u2().querySelector('.u2-foot')?.textContent).toBe('电影台与短剧台的角色数据完全独立。');
+    expect(u2().querySelector('.u2-foot')).toBeNull();
     expect(u3().textContent).toContain('选择一个功能');
   });
 

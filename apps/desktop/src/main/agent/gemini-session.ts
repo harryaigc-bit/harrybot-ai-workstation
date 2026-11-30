@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { ASSISTANT_PRODUCTION_SEQUENCE } from '../../shared/assistant-production-sequence';
+import { workstationHelpContext } from '../../shared/workstation-help';
 import { ASSISTANT_REPLY_STYLE_INSTRUCTIONS } from '../../shared/assistant-reply-style';
 import type { CodexView, CodexMessage } from '../../shared/codex';
 import { AgentError } from './contracts';
@@ -395,11 +396,13 @@ export class GeminiSession {
         this.view.status = 'ready';
         return;
       }
+      const help = workstationHelpContext(input);
       const result = object(
         await rpc.call('session/prompt', {
           sessionId,
           prompt: [
             { type: 'text', text: instructions },
+            ...(help ? [{ type: 'text', text: help }] : []),
             { type: 'text', text: input },
           ],
         }),

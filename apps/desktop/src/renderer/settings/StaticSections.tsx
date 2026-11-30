@@ -7,7 +7,6 @@ import { useCallback, useEffect, useState } from 'react';
 import type { AppVersionInfo } from '@hairuibo/shared-types';
 import type { LogsOverview } from '../../shared/app-preferences';
 import { useFeedback } from '../shell/FeedbackProvider';
-import { Icon } from '../shell/Icon';
 import type { IconName } from '../shell/icons.data';
 import { describeIpcError } from '../shell/ipc-error';
 import type { ShellModuleId } from '../shell/shell-types';
@@ -18,6 +17,7 @@ import {
 } from './SettingsPrimitives';
 import { formatBytes } from './StorageCacheSections';
 import { GitHubUpdateControls } from './GitHubUpdateControls';
+import { WorkstationHelp } from './WorkstationHelp';
 
 interface PlaceholderProps {
   readonly id: string;
@@ -88,19 +88,9 @@ export const SubscriptionSection = (): React.ReactElement => (
 );
 
 export function UpdateSection(): React.ReactElement {
-  const [version, setVersion] = useState<string | null>(null);
-  useEffect(() => {
-    let active = true;
-    void window.hairuiboAPI?.getAppVersion?.()
-      .then((info) => { if (active) setVersion(info.version); })
-      .catch(() => undefined);
-    return () => { active = false; };
-  }, []);
-
   return (
     <section className="sec" id="s-update" data-od-id="set-update">
-      <SettingsSectionHeader icon="download" title="版本与本地升级"
-        lead={version ? '当前版本 v' + version : '工作站版本'} />
+      <SettingsSectionHeader icon="download" title="版本与本地升级" />
       <div className="group">
         <GitHubUpdateControls />
       </div>
@@ -371,50 +361,18 @@ export function LogSection(): React.ReactElement {
   );
 }
 
-const HELP_WORKFLOW_STEPS: readonly {
-  readonly num: string;
-  readonly title: string;
-  readonly desc: string;
-  readonly module: ShellModuleId;
-}[] = [
-  {
-    num: '01',
-    title: '写作台写剧本',
-    desc: '导入或编写剧本与场次结构',
-    module: 'writing',
-  },
-  {
-    num: '02',
-    title: '角色库建资产',
-    desc: '生成四视图、声纹与关联道具',
-    module: 'characters',
-  },
-  {
-    num: '03',
-    title: '提示词出分镜',
-    desc: '结合导演内核生成连续分镜提示词',
-    module: 'prompts',
-  },
-  {
-    num: '04',
-    title: '作品集排时间线',
-    desc: '管理分段素材与生成视频预览',
-    module: 'portfolio',
-  },
-  {
-    num: '05',
-    title: '工作流联调跑图',
-    desc: 'AI 助手 · Colab 算力 · ComfyUI',
-    module: 'workflow',
-  },
+const HELP_WORKFLOW_STEPS: readonly { readonly title: string; readonly module: ShellModuleId }[] = [
+  { title: '写作台', module: 'writing' },
+  { title: '角色库', module: 'characters' },
+  { title: '提示词', module: 'prompts' },
+  { title: '作品集', module: 'portfolio' },
+  { title: '工作流', module: 'workflow' },
 ];
 
 export function AboutSection({
   navigate,
-  onJumpSection,
 }: {
   readonly navigate?: (target: ShellModuleId, subRoute?: string | null) => void;
-  readonly onJumpSection?: (sectionId: string) => void;
 } = {}): React.ReactElement {
   const [info, setInfo] = useState<AppVersionInfo | null>(null);
   useEffect(() => {
@@ -436,7 +394,6 @@ export function AboutSection({
       <SettingsSectionHeader
         icon="help"
         title="关于 / 帮助"
-        lead="工作站运行时版本信息、标准创作流水线快速引导与常见问题排查。"
       />
 
       <div className="set-kv-grid">
@@ -458,7 +415,7 @@ export function AboutSection({
         </div>
       </div>
 
-      <h3 className="set-help-subhead">创作流水线快速上手</h3>
+      <h3 className="set-help-subhead">快捷入口</h3>
       <div className="set-help-steps" data-od-id="set-help-steps">
         {HELP_WORKFLOW_STEPS.map((step) => (
           <button
@@ -468,80 +425,12 @@ export function AboutSection({
             data-od-id={`set-help-step-${step.module}`}
             onClick={() => navigate?.(step.module)}
           >
-            <span className="set-help-step-num">{step.num}</span>
             <strong>{step.title}</strong>
-            <small>{step.desc}</small>
           </button>
         ))}
       </div>
 
-      <h3 className="set-help-subhead">常见问题与快捷入口</h3>
-      <div className="set-faq-list" data-od-id="set-help-faq">
-        <details className="set-disclosure set-faq-item">
-          <summary>
-            <span className="set-disclosure-chev" aria-hidden="true">
-              <Icon name="chevR" size={14} />
-            </span>
-            <span>如何免填 API Key 直接使用 Codex 或反重力（agy）AI 助手？</span>
-          </summary>
-          <div className="set-faq-body">
-            <span>前往「CLI 与 MCP 接入」一键安装并登录 Codex CLI 或 Antigravity CLI，工作站助手会自动免 Key 接管。</span>
-            {onJumpSection && (
-              <button
-                type="button"
-                className="btn btn-secondary sm"
-                onClick={() => onJumpSection('s-agent')}
-              >
-                跳转 CLI 与 MCP
-              </button>
-            )}
-          </div>
-        </details>
-        <details className="set-disclosure set-faq-item">
-          <summary>
-            <span className="set-disclosure-chev" aria-hidden="true">
-              <Icon name="chevR" size={14} />
-            </span>
-            <span>重装或转移电脑时，如何完整备份作品集与参考库？</span>
-          </summary>
-          <div className="set-faq-body">
-            <span>
-              便携模式下全部作品、角色与声纹模型均在 <code>user-data</code> 目录。升级直接覆盖主程序即可，重装前先在「存储路径」复制备份该目录。
-            </span>
-            {onJumpSection && (
-              <button
-                type="button"
-                className="btn btn-secondary sm"
-                onClick={() => onJumpSection('s-path')}
-              >
-                跳转存储路径
-              </button>
-            )}
-          </div>
-        </details>
-        <details className="set-disclosure set-faq-item">
-          <summary>
-            <span className="set-disclosure-chev" aria-hidden="true">
-              <Icon name="chevR" size={14} />
-            </span>
-            <span>遇到提示词或数据库连接异常时如何定位问题？</span>
-          </summary>
-          <div className="set-faq-body">
-            <span>
-              可在「日志与诊断」实时查看 <code>startup-diagnostics.log</code> 并一键复制诊断摘要反馈排查。
-            </span>
-            {onJumpSection && (
-              <button
-                type="button"
-                className="btn btn-secondary sm"
-                onClick={() => onJumpSection('s-log')}
-              >
-                跳转日志与诊断
-              </button>
-            )}
-          </div>
-        </details>
-      </div>
+      <WorkstationHelp />
     </section>
   );
 }

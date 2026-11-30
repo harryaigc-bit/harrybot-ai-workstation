@@ -296,6 +296,26 @@ describe('local Antigravity ACP session', () => {
     await f.session.disconnect();
   });
 
+  it('provides the user manual for a how-to request and preserves the visible question', async () => {
+    const f = fixture();
+    await f.session.connect('project');
+    const question = '旧版项目事实在哪里？';
+    await f.session.send(randomUUID(), question);
+    await vi.waitFor(() => expect(f.rpc.call).toHaveBeenCalledWith(
+      'session/prompt',
+      expect.objectContaining({
+        prompt: [
+          { type: 'text', text: expect.any(String) },
+          { type: 'text', text: expect.stringContaining('项目共享资料') },
+          { type: 'text', text: question },
+        ],
+      }),
+    ));
+    expect(f.session.snapshot().messages.filter((message) => message.role === 'user'))
+      .toEqual([expect.objectContaining({ text: question })]);
+    await f.session.disconnect();
+  });
+
   it('rejects terminal/file permissions', async () => {
     const f = fixture();
     await f.session.connect('project');

@@ -458,7 +458,6 @@ export function CharactersU2(): React.ReactElement {
             </button>
           ))}
         </div>
-        <div className="u2-foot">电影台与短剧台的角色数据完全独立。</div>
       </>
     );
   }

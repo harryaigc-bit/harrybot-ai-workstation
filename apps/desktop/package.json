@@ -1,6 +1,6 @@
 {
   "name": "@hairuibo/desktop",
-  "version": "0.1.105",
+  "version": "0.1.106",
   "private": true,
   "description": "Hairuibo AI Workstation Desktop Application",
   "main": "./dist/main/index.cjs",

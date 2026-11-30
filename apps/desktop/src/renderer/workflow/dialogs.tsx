@@ -479,7 +479,6 @@ export function TreeDialog({ onClose }: { readonly onClose: () => void }): React
   return (
     <Dialog
       title="包内容"
-      lead="导出的本地目录包的结构。"
       wide
       dataOdId="wf-tree-dialog"
       onClose={onClose}

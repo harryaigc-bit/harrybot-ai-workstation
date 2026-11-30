@@ -70,7 +70,6 @@ export function PromptSettingsDialog({
   return (
     <Dialog
       title="设置"
-      lead="仅包含已确认的设置项。"
       dataOdId="prompt-settings"
       onClose={onClose}
       footer={

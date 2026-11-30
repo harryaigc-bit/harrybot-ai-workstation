@@ -82,6 +82,19 @@ afterEach(async () => {
 });
 
 describe('总设置 page', () => {
+  it('finds the shared-materials instructions in the in-app manual', async () => {
+    await mount();
+    const manual = host.querySelector('[data-od-id="set-help-manual"]');
+    await typeInto(manual?.querySelector('[aria-label="搜索帮助"]'), '项目事实');
+    expect(manual?.querySelector('article')?.id).toBe('guide-database-facs');
+    await press(manual?.querySelector('#guide-database-facs button'));
+    expect(manual?.querySelector('#guide-database-facs-content')?.textContent).toContain(
+      '复制到作品…',
+    );
+    expect(manual?.querySelector('#guide-database-facs-content tr:nth-child(6)')?.children)
+      .toHaveLength(4);
+  });
+
   it('renders the Opus two-column layout, preserves Account/Subscription placeholders, and wires Base/Update/About sections', async () => {
     await mount();
     const pills = [...host.querySelectorAll('.pill')].map((pill) => pill.textContent);
