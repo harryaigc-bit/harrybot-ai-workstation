@@ -6,7 +6,7 @@ No `.tmp/` output is committed. File list is generated from the staged Git diff;
 
 148 changed files:
 
-- `WORLD_MAP_V2_ONE_SHOT_FINAL_ENGINEERING_REPORT.md`
+- Final report, now in the [engineering and verification report](ENGINEERING_VERIFICATION.md).
 - `apps/desktop/src/main/world-map-v2/artifact-publisher.test.ts`
 - `apps/desktop/src/main/world-map-v2/artifact-publisher.ts`
 - `apps/desktop/src/main/world-map-v2/portability-operations.ts`

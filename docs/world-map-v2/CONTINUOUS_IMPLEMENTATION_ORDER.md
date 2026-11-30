@@ -1638,7 +1638,7 @@ Required reports:
 
 `docs/world-map-v2/WORLDMAP_V2_OPEN_DESIGN_UI_GAPS.md`
 
-`WORLD_MAP_V2_ONE_SHOT_FINAL_ENGINEERING_REPORT.md`
+[WorldMap V2 engineering and verification report](ENGINEERING_VERIFICATION.md)
 
 ## Each phase report must include
 
