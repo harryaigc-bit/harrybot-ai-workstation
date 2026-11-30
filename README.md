@@ -1,28 +1,50 @@
-# 哈睿波特 AI 工作站
+<p align="center">
+  <img src="apps/desktop/resources/icons/hairuibo-window-256.png" alt="哈睿波特 AI 工作站图标" width="72">
+</p>
 
-面向影视创作的 Windows 桌面工作站，串联剧本写作、角色与场景资产、导演提示词、作品集和云端视频制作。
+<h1 align="center">哈睿波特 AI 工作站</h1>
 
-## 安装与更新
+<p align="center">把电影和短剧的剧本、角色素材、导演提示词与成片放在同一个作品里。</p>
 
-1. 使用有仓库访问权限的 GitHub 账号打开 [Releases](https://github.com/harryaigc-bit/hairuibo-ai-workstation/releases)。
-2. 在正式发布的 Assets 中下载 Windows x64 安装包，文件名为 `Hairuibo-AI-Workstation-Setup-<版本>.exe`。已有工作站时先保存、退出，再选择原安装目录覆盖安装。
-3. 在「总设置 → 版本与本地升级」点击「检查更新」。发现新版后点击「立即更新」，应用下载并校验安装包，确认退出后覆盖原目录。便携版的 `user-data` 目录会保留。
+<p align="center">
+  <a href="https://github.com/harryaigc-bit/hairuibo-ai-workstation/releases/latest"><b>下载 Windows 版</b></a> ·
+  <a href="docs/guides/installation.md">安装与更新</a> ·
+  <a href="docs/guides/creative-workflow.md">创作指南</a> ·
+  <a href="docs/README.md">文档中心</a>
+</p>
 
-仓库公开后可以直接检查更新。私有阶段首次检查按提示授权。创建 [GitHub 细粒度令牌](https://github.com/settings/personal-access-tokens/new)，仓库仅选 `harryaigc-bit/hairuibo-ai-workstation`，在 Repository permissions 中启用 Contents 读取权限。应用使用 Windows 安全存储加密保存。
+![临时示例作品《雾港来信》的写作台，左侧为场次导航，右侧为剧本正文](docs/images/writing-desk.png)
 
-公开发布支持勾选「使用国内镜像」。应用从 GitHub 获取版本及 SHA-256，在镜像可用时优先下载，连接或校验失败后回退到 GitHub。
+## 工作站能做什么
 
-## 功能与文档
+| 工作环节 | 功能 |
+| --- | --- |
+| 写作与开发 | 从简介、大纲、剧本写到人物和世界观。可手写，也可通过已连接的 Codex 或 Antigravity CLI 让助手写回指定作品。 |
+| 人物与素材 | 按作品整理角色造型、声音、场景和道具，查看 2D／3D 角色关系图，并用世界地图规划场景空间。 |
+| 提示词与分段 | 智能或手动分段，绑定人物、场景、道具与参考图。导演核心读取原文和绑定素材，按目标模型生成提示词。 |
+| 视频制作 | 在作品集确认提示词、素材、画幅和生成套餐，再提交已配置的 ComfyUI 或 Colab。随套餐设置执行云端超分，成片返回作品集播放。 |
+| 进度与恢复 | 在工作流页查看剧本、图片、绑定和提示词各环节的完成情况，定位具体缺项。断线后可从作品集查看原视频任务。 |
 
-- 写作台管理作品简介、大纲、剧本、世界观与场次。
-- 角色库和参考资料库管理创作资产。v6 参考库包含场景母版和制作规则。
-- 提示词区将剧本、分段、绑定素材和参考库检索结果交给导演核心。
-- 作品集管理分段素材、视频生成任务和成片，工作流区查看制作进度。
+### 电影台与短剧台
 
-[开发文档](docs/README.md) · [架构](docs/ARCHITECTURE.md) · [开发规则](docs/DEVELOPMENT_RULES.md)
+- **电影台**按幕、场和人物弧光组织写作与导演规划，检索 v9 电影资料和通用资料。
+- **短剧台**按集与场写作，检索短剧资料和通用资料。在剧本页可以导出抖音送审正文，作品内的场景与道具绑定继续用于分段和视频制作。
 
-## 发布 Windows 安装包
+## 开始创作
 
-从干净提交构建，将桌面端的 `apps/desktop/package.json` 版本、Git 标签 `v<版本>` 和 Setup 文件名保持一致。用面向 Windows x64 的 NSIS 安装包做隔离验收，再将安装包上传为 GitHub Release 的资产。确认资产已上传且显示 SHA-256，然后将该版本发布为 Latest。应用只提供高于当前安装版本的正式发布。
+1. 在 [Releases](https://github.com/harryaigc-bit/hairuibo-ai-workstation/releases/latest) 下载 Windows x64 安装包并运行。当前仓库为私有，下载需要有访问权限的 GitHub 账号。
+2. 打开「写作台」，新建并确认电影或短剧作品。先写一场剧本，或在「AI 写作」填写创意，请助手写回。
+3. 补齐这一场的角色、场景和道具。在「提示词」分段、绑定素材并生成提示词。
+4. 到「作品集」确认采用的提示词和生成预览。云端环境就绪后提交，完成后在原作品播放。
 
-公开发布配置国内镜像时，把同名安装包放入 HTTPS 镜像目录，并在 GitHub Release 正文单独添加一行 `<!-- hairuibo-update-mirror: https://你的镜像域名/下载目录/ -->`。该地址由发布者维护，安装者只需勾选复选框。
+本地写作、整理素材和查看作品可以先开始。使用 AI 写作、提示词生成或云端视频功能时，在总设置配置所用的模型或运行环境。查看 [安装后如何配置](docs/guides/installation.md#按需配置服务) 和 [完整创作流程](docs/guides/creative-workflow.md)。
+
+## 文档与下载
+
+| 需求 | 入口 |
+| --- | --- |
+| 安装、检查更新或了解本机数据目录 | [安装与更新](docs/guides/installation.md) · [存储与备份](docs/reference/storage.md) |
+| 配置 ComfyUI／Colab、提交视频或恢复任务 | [视频生成与恢复](docs/guides/video-generation.md) |
+| 下载 v9 参考库 SQLite 和校验清单 | [v9 数据包](data/reference-library/v9.0.0/) |
+| 查找界面操作、设置和常见问题 | [使用手册](apps/desktop/src/shared/workstation-help.md) · [文档中心](docs/README.md) |
+| 从源码运行、开发和发布安装包 | [开发与发布](docs/DEVELOPMENT_RULES.md) · [应用架构](docs/ARCHITECTURE.md) |
