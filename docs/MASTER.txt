@@ -1726,8 +1726,8 @@ Milestone 00
 验收：
 
 - 不开发业务 UI
-- 建立 DEVELOPMENT_RULES.md
-- 建立 ARCHITECTURE.md
+- 建立 docs/DEVELOPMENT_RULES.md
+- 建立 docs/ARCHITECTURE.md
 
 ----------------------------------------------------------------------
 PHASE 1：工程骨架

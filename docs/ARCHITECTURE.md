@@ -38,8 +38,9 @@ hairuibo-ai-workstation/
 │   ├── error-codes/               # 统一 Error Code 定义
 │   ├── logger/                    # 统一日志
 │   └── ...                        # V2+ 新增包
-├── ARCHITECTURE.md
-├── DEVELOPMENT_RULES.md
+├── docs/
+│   ├── ARCHITECTURE.md
+│   └── DEVELOPMENT_RULES.md
 ├── tsconfig.base.json
 ├── eslint.config.mjs
 ├── .prettierrc

@@ -501,7 +501,7 @@ Owner contributors construct private remap maps (Character at `packages/characte
 
 ### Segment semantics and M10 boundary
 
-All repository roadmap Segment occurrences in examined planning scope: `docs/MASTER.txt:346` entity inventory; `:895` Project→Episode/Act→Scene→Shot→Segment hierarchy; `:915` portfolio UI; `:1588` generation failure mitigation by splitting Segment; `:1884` M10 milestone. `DEVELOPMENT_RULES.md:44` reserves `hairuibo:segment:`. Search of packages/apps/docs/architecture/development text for 15s/15秒/duration 15 found no enforced <=15-second domain rule. This does not override an explicit M09 user specification or attached H3 source.
+All repository roadmap Segment occurrences in examined planning scope: `docs/MASTER.txt:346` entity inventory; `:895` Project→Episode/Act→Scene→Shot→Segment hierarchy; `:915` portfolio UI; `:1588` generation failure mitigation by splitting Segment; `:1884` M10 milestone. [DEVELOPMENT_RULES.md](../../DEVELOPMENT_RULES.md) (line 44) reserves `hairuibo:segment:`. Search of packages/apps/docs/architecture/development text for 15s/15秒/duration 15 found no enforced <=15-second domain rule. This does not override an explicit M09 user specification or attached H3 source.
 
 Disambiguate in M09 contracts:
 

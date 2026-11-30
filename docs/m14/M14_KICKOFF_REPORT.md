@@ -42,7 +42,7 @@ Open Design project (read-only): `C:/Users/MECHREVO/AppData/Roaming/Open Design/
 | `docs/pre-m14/PRE_M14_OPEN_DESIGN_HANDOFF.md` (+ atlas, gap register)                                                               | main         | in repo                                                                                                                          | which Preload method and backend operation each page binds                   |
 | `docs/m09`–`m13` contracts, `docs/cr08/*`                                                                                           | sealed       | in repo                                                                                                                          | sealed behaviour M14 must preserve                                           |
 
-The 09-21 instructions override the 09-20 PRD where they differ and supplement it elsewhere. See `DEVELOPMENT_RULES.md` for the repository rules.
+The 09-21 instructions override the 09-20 PRD where they differ and supplement it elsewhere. See [DEVELOPMENT_RULES.md](../DEVELOPMENT_RULES.md) for the repository rules.
 
 ## 4. Conflicts found in the specifications, and the resolution applied
 

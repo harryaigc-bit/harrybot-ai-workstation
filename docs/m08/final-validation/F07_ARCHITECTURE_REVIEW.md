@@ -72,7 +72,7 @@ All project-scoped handlers (asset / character / story / database-entry / locati
 
 ## F07.9 Scope leak (M09+) — PASS
 
-No M09+ formal system exists in source. The prohibited terms (`ComfyUI`, Provider Runtime, Generation Engine, generation/shot-segment runtime) appear **only in planning docs** (`.env.example`, `ARCHITECTURE.md`, `DEVELOPMENT_RULES.md`, `docs/MASTER.txt`). The `shot` nodes in `screenplay-engine` and `generation-provenance-service` in `asset-core` are pre-M08, in-scope modules (screenplay editor node type and asset metadata provenance) — not new generation runtimes. No Shot/Generation-Segment system, Provider Runtime, ComfyUI runtime, or final M14 UI redesign was introduced.
+No M09+ formal system exists in source. The prohibited terms (`ComfyUI`, Provider Runtime, Generation Engine, generation/shot-segment runtime) appear **only in planning docs** (`.env.example`, [ARCHITECTURE.md](../../ARCHITECTURE.md), [DEVELOPMENT_RULES.md](../../DEVELOPMENT_RULES.md), `docs/MASTER.txt`). The `shot` nodes in `screenplay-engine` and `generation-provenance-service` in `asset-core` are pre-M08, in-scope modules (screenplay editor node type and asset metadata provenance) — not new generation runtimes. No Shot/Generation-Segment system, Provider Runtime, ComfyUI runtime, or final M14 UI redesign was introduced.
 
 ---
 
