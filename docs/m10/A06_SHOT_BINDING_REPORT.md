@@ -1,7 +1,0 @@
-# A06 — Stable segment Shot instances
-
-Base A05 `e45cf2463df3674ca553c1e011a602fd9614bbcd`, CLEAN. The public PortfolioShotService imports actual accepted M09 Director IR through package roots. Each work Shot receives a stable UUID, separate Core Shot ID, exact Director-result hash/source fingerprint, scoped parent, order and immutable provenance. Repeated identical import is a no-op. Local label, notes, assets, confirmation and ordering remain separate from the immutable Core archive and camera database facts.
-
-Shot Prompt adoption references existing segment bindings and exact canonical Core Shot/Version identity. Delete archives with confirmation when production history exists; explicit restore retains the same UUID, provenance, assets and history. Active Shot order must be contiguous and unique at the persistence boundary. Foreign segment/Shot/asset, malformed edit and stale revision fail without partial writes. Lifecycle remaps the new local adoption reference.
-
-Observed RED: a06-shots-red.log four missing-public-service failures; a06-order-red.log real missing persistence rejection. GREEN a06-gates.log: forced 28/28 tasks, cached0, exit0, Production48/48, Domain20/20, Desktop396/396; typecheck/build PASS, lint0 errors/0 warnings. Prettier/diff/source-size checks PASS. No Core/knowledge/history migration changes. Actual Renderer connection and Electron restore remain A12/A13 validation. Continue A07.
