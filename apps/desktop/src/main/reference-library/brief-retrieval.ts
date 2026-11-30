@@ -17,8 +17,17 @@ import type {
   ReferenceLibraryId,
   ReferenceTable,
 } from '@hairuibo/ipc-contracts';
-import type { PromptLibraryContext, PromptLibraryFact, PromptScenePack } from '@hairuibo/prompt-engine';
+import type {
+  PromptLibraryContext,
+  PromptLibraryFact,
+  PromptScenePack,
+} from '@hairuibo/prompt-engine';
 import type { ReferenceLibrary, TitleParts } from './reference-library';
+import {
+  ETIQUETTE_ACTION_CATEGORY,
+  ETIQUETTE_IDIOM_CATEGORY,
+  selectEtiquetteEntries,
+} from './etiquette-retrieval';
 
 /** The content tables a brief can name (structure tables and portrait references are not prompt material). */
 export const BRIEF_TABLES: ReadonlySet<ReferenceTable> = new Set<ReferenceTable>([
@@ -122,13 +131,18 @@ export function findBriefHits(
   scenePacks = library.matchScenePacks(brief, scenePackIds(refs)),
 ): ReferenceBriefHit[] {
   const found = new Map<string, Candidate>();
-  const offer = (candidate: Candidate): void => {
+  const etiquette = library.etiquetteEntries();
+  const etiquetteKeys = new Set(etiquette.map((entry) => entry.table + ':' + entry.id));
+  const offer = (candidate: Candidate, scopedEtiquette = false): void => {
     const key = `${candidate.table}:${candidate.id}`;
+    if (!scopedEtiquette && candidate.via !== 'reference' && etiquetteKeys.has(key)) return;
     const previous = found.get(key);
     if (!previous || previous.score < candidate.score) found.set(key, candidate);
   };
   for (const pack of scenePacks) {
-    const explicit = refs.some((ref) => ref.table === 'foolproof_scene_packs' && ref.id === pack.id);
+    const explicit = refs.some(
+      (ref) => ref.table === 'foolproof_scene_packs' && ref.id === pack.id,
+    );
     offer({
       table: 'foolproof_scene_packs',
       id: pack.id,
@@ -156,6 +170,17 @@ export function findBriefHits(
   }
   const text = brief.trim();
   if (text) {
+    for (const entry of selectEtiquetteEntries(text, etiquette)) {
+      offer(
+        {
+          ...entry,
+          library: entry.table === 'actions' ? 'ACTION' : 'IDIOM',
+          via: 'full-text',
+          score: 160,
+        },
+        true,
+      );
+    }
     // 1. names
     const entries = library.titleParts(BRIEF_TABLES);
     const named = entries.map((entry) => ({ entry, ways: alternatives(entry) }));
@@ -280,7 +305,7 @@ export function findBriefHits(
 }
 
 function scenePackIds(refs: readonly ReferenceEntryRef[]): number[] {
-  return refs.flatMap((ref) => ref.table === 'foolproof_scene_packs' ? [ref.id] : []);
+  return refs.flatMap((ref) => (ref.table === 'foolproof_scene_packs' ? [ref.id] : []));
 }
 
 export function briefHits(
@@ -394,11 +419,7 @@ export function briefLibraryContext(
           if (hasDistilled && DISTILLED_REPLACED_LABELS.has(field.label)) continue;
           if (actingGuide && (field.label === '微表情' || field.label === '去模板化表演指导'))
             continue;
-          if (
-            incrementalStatePromptEn &&
-            field.label === '增量连戏状态提示词（英）'
-          )
-            continue;
+          if (incrementalStatePromptEn && field.label === '增量连戏状态提示词（英）') continue;
           if (
             hit.table === 'dialogues' &&
             (field.label === '中文译文' || field.label === '对话原文')
@@ -439,6 +460,11 @@ export function briefLibraryContext(
         ? enhanced.directorFacs['sourceId'].trim()
         : '';
     if (facsSourceId) coveredFacsIds.add(facsSourceId);
+    const scope = detail.categoryPath.includes(ETIQUETTE_ACTION_CATEGORY)
+      ? detail.categoryPath[1] || ETIQUETTE_ACTION_CATEGORY
+      : detail.categoryPath.includes(ETIQUETTE_IDIOM_CATEGORY)
+        ? ETIQUETTE_IDIOM_CATEGORY
+        : null;
     const fact: PromptLibraryFact = {
       sourceId,
       library: hit.library,
@@ -450,6 +476,7 @@ export function briefLibraryContext(
       via: hit.via,
       matched: hit.matched,
       facts: facts.slice(0, MAX_FACTS),
+      ...(scope ? { etiquetteScope: scope } : {}),
       ...(auRecipe?.length ? { auRecipe } : {}),
       ...(dialogueLines?.length ? { dialogueLines } : {}),
       ...(hasDistilled

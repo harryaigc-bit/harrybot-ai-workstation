@@ -77,6 +77,7 @@ export interface PromptLibraryFact {
   /** v2.1.0 incremental costume state change prompt (for r2v / continuity). */
   incrementalStatePromptEn?: string;
   productionRules?: PromptReferenceProductionRules;
+  etiquetteScope?: string;
 }
 
 export interface PromptLibraryContext {
@@ -278,6 +279,10 @@ function plainEntry(
   const distilled = pickDistilledPrompt(fact, outputLanguage);
   const rawFacts: Record<string, string> = {};
   const rules = fact.productionRules;
+  if (fact.etiquetteScope) {
+    rawFacts['礼仪资料分类'] = fact.etiquetteScope;
+    rawFacts['本场检索依据'] = fact.matched;
+  }
   if (rules?.negative) rawFacts['防穿帮禁令'] = rules.negative;
   if (rules?.promptZh) rawFacts['可执行画面提示'] = rules.promptZh;
   if (rules?.combination) rawFacts['部门搭配建议'] = rules.combination;
@@ -304,7 +309,11 @@ function plainEntry(
     ...(displayName !== fact.title ? { originalTitle: fact.title } : {}),
     ...(fact.subtitle ? { subtitle: fact.subtitle } : {}),
     library: fact.libraryLabel,
-    use: rules ? USE + USE_PRODUCTION_RULES : USE,
+    use: fact.etiquetteScope
+      ? USE_PRODUCTION_RULES + '只取与本场时地、人物身份及礼仪动作相符的分支。'
+      : rules
+        ? USE + USE_PRODUCTION_RULES
+        : USE,
     ...(distilled ? { distilledPrompt: distilled } : {}),
     ...(fact.actingGuide ? { actingGuide: fact.actingGuide } : {}),
     ...(fact.incrementalStatePromptEn

@@ -51,6 +51,11 @@ import {
   type TableDefinition,
   type TextSpec,
 } from './catalog';
+import {
+  ETIQUETTE_ACTION_CATEGORY,
+  ETIQUETTE_IDIOM_CATEGORY,
+  type EtiquetteEntry,
+} from './etiquette-retrieval';
 import { selectScenePacks } from './scene-packs';
 
 export const DATABASE_FILE = 'database.db';
@@ -218,6 +223,7 @@ export class ReferenceLibrary {
   private groupCache: TaxonomyGroup[] | null = null;
   private facsCatalogCache: Record<string, unknown>[] | null = null;
   private scenePackCache: Row[] | null = null;
+  private etiquetteCache: EtiquetteEntry[] | null = null;
   readonly manifest: ReferenceManifest | null;
   readonly searchAvailable: boolean;
   readonly imagesAvailable: boolean;
@@ -1431,6 +1437,25 @@ export class ReferenceLibrary {
           } }
         : {}),
     };
+  }
+
+  etiquetteEntries(): readonly EtiquetteEntry[] {
+    if (this.etiquetteCache !== null) return this.etiquetteCache;
+    const entries: EtiquetteEntry[] = [];
+    if (this.has('actions', 'cat_primary')) {
+      const rows = this.db
+        .prepare('SELECT rowid AS id, action_name AS title FROM actions WHERE cat_primary = ? ORDER BY rowid')
+        .all(ETIQUETTE_ACTION_CATEGORY) as Omit<EtiquetteEntry, 'table'>[];
+      entries.push(...rows.map((row): EtiquetteEntry => ({ ...row, table: 'actions' })));
+    }
+    if (this.has('slang', 'cat_secondary')) {
+      const rows = this.db
+        .prepare('SELECT rowid AS id, term AS title FROM slang WHERE cat_secondary = ? ORDER BY rowid')
+        .all(ETIQUETTE_IDIOM_CATEGORY) as Omit<EtiquetteEntry, 'table'>[];
+      entries.push(...rows.map((row): EtiquetteEntry => ({ ...row, table: 'slang' })));
+    }
+    this.etiquetteCache = entries;
+    return entries;
   }
 
   matchScenePacks(brief: string, explicitIds: readonly number[] = []): PromptScenePack[] {

@@ -20,6 +20,10 @@ const WORLDS: readonly [string, RegExp][] = [
   ['近未来科幻与赛博废土', /科幻|赛博|太空|空间站|气闸舱|废土/u],
   ['世界奇幻·古典西片与军旅竞技', /中世纪|维多利亚|哥特|西部|西方奇幻/u],
 ];
+const V8_WORLDS: typeof WORLDS = [
+  ['中国历史·辽金西夏与蒙元', /辽金|西夏|蒙元|元朝|元代|元廷/u],
+  ['近现代抗战与峥嵘军旅', /抗战|抗日战争|抗日军旅|淞沪会战/u],
+];
 const MODERN = '现代';
 const MODERN_GENRE = /现代|都市|商战|豪门|刑侦|警匪|律政|医疗|医院|青春校园|职场|咖啡馆|董事会/u;
 
@@ -27,8 +31,8 @@ function world(era: string): string {
   return era.startsWith(MODERN) ? MODERN : era;
 }
 
-function knownWorlds(value: string): string[] {
-  const exact = WORLDS.filter(([, pattern]) => pattern.test(value)).map(([era]) => era);
+function knownWorlds(value: string, worlds: typeof WORLDS): string[] {
+  const exact = worlds.filter(([, pattern]) => pattern.test(value)).map(([era]) => era);
   return exact.length ? exact : MODERN_GENRE.test(value) ? [MODERN] : [];
 }
 
@@ -53,7 +57,9 @@ export function selectScenePacks(
   explicitIds: readonly number[],
 ): PromptScenePack[] {
   const clean = compact(brief);
-  const scopes = knownWorlds(brief);
+  const importedWorlds = new Set(rows.map((row) => words(row['era_or_world'])));
+  const worlds = [...WORLDS, ...V8_WORLDS.filter(([era]) => importedWorlds.has(era))];
+  const scopes = knownWorlds(brief, worlds);
   const candidates = rows
     .flatMap((row) => {
       const id = Number(row['id']);
@@ -65,7 +71,7 @@ export function selectScenePacks(
       if (!title || !era || !code || !negative || !Number.isSafeInteger(id)) return [];
       const isExplicit = explicitIds.includes(id);
       const packWorld = world(era);
-      const titleWorlds = knownWorlds(title + ' ' + genre);
+      const titleWorlds = knownWorlds(title + ' ' + genre, worlds);
       // Some imported exemplar titles and era metadata disagree. Let the author select them explicitly.
       if (
         !isExplicit &&
