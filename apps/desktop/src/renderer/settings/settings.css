@@ -1868,6 +1868,15 @@
   gap: 8px 16px;
 }
 
+.set-update-row > .t {
+  min-inline-size: 0;
+}
+
+.set-update-action {
+  flex: none;
+  margin-inline-start: auto;
+}
+
 .set-update-mirror {
   display: inline-flex;
   align-items: center;

@@ -81,35 +81,33 @@ export function GitHubUpdateControls(): React.ReactElement {
 
   return (
     <div className="item set-update-row">
-      <div className="set-inline-actions">
-        <button
-          type="button"
-          className="btn btn-secondary sm"
+      <label className="set-update-mirror">
+        <input
+          type="checkbox"
+          checked={useMirror}
           disabled={locked || !state?.supported}
-          onClick={() => run((api) => (canUpdate ? api.update(useMirror) : api.check()))}
-        >
-          {label}
-        </button>
-        <label className="set-update-mirror">
-          <input
-            type="checkbox"
-            checked={useMirror}
-            disabled={locked || !state?.supported}
-            onChange={(event) => {
-              const checked = event.currentTarget.checked;
-              setUseMirror(checked);
-              localStorage.setItem(MIRROR_PREFERENCE, String(checked));
-            }}
-          />
-          使用国内镜像
-        </label>
-      </div>
+          onChange={(event) => {
+            const checked = event.currentTarget.checked;
+            setUseMirror(checked);
+            localStorage.setItem(MIRROR_PREFERENCE, String(checked));
+          }}
+        />
+        使用国内镜像
+      </label>
       <span className="t">
         {message && <small role="status">{message}</small>}
         {!authorizing && (failed || state?.error) && (
           <small role="alert">{state?.error ?? '暂时无法更新，请重试。'}</small>
         )}
       </span>
+      <button
+        type="button"
+        className="btn btn-secondary sm set-update-action"
+        disabled={locked || !state?.supported}
+        onClick={() => run((api) => (canUpdate ? api.update(useMirror) : api.check()))}
+      >
+        {label}
+      </button>
       {authorizing && (
         <Dialog
           title="授权检查更新"
