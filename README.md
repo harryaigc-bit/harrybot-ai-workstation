@@ -4,7 +4,7 @@
 
 <h1 align="center">哈睿波特 AI 工作站</h1>
 
-<p align="center"><b>Hairuibo AI Workstation</b> · 面向电影与 AI 短剧／漫剧的 Windows 桌面导演工作站</p>
+<p align="center"><b>Hairuibot AI Workstation</b> · 面向电影与 AI 短剧／漫剧的 Windows 桌面导演工作站</p>
 
 把作品简介、大纲、剧本、角色造型、场景道具和成片保存在同一个作品里。提示词和视频制作可以回到具体场次，核对原剧本、采用版本和所用参考素材。
 
