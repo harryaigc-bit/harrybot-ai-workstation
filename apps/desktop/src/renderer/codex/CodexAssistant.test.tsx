@@ -52,8 +52,12 @@ describe('isolated floating Codex conversation', () => {
       ...extra,
     };
     window.hairuiboCodex = api;
-    render(<CodexAssistant project={project} activeModule={activeModule} />);
-    return { api, emit: (value: CodexView) => listener(value) };
+    const rendered = render(<CodexAssistant project={project} activeModule={activeModule} />);
+    return {
+      api,
+      emit: (value: CodexView) => listener(value),
+      rerender: rendered.rerender,
+    };
   }
   it('opens from the orb, sends once and keeps the task alive when collapsed', async () => {
     const { api } = setup();
@@ -567,5 +571,98 @@ describe('isolated floating Codex conversation', () => {
     fireEvent.click(screen.getByRole('button', { name: '查看原样' }));
     expect(screen.getByText(/`saved=true`/)).toBeDefined();
     expect(screen.getByRole('button', { name: '简洁视图' })).toBeDefined();
+  });
+
+  it('preselects platform presets, deliverables, and track guidance inside CreativeBriefCard', async () => {
+    const project = {
+      projectId: 'project-brief',
+      name: '短剧测试',
+      type: null,
+      readOnly: false,
+      sessionId: 'open-brief',
+    };
+    const ready: CodexView = { ...view, revision: 2, projectId: project.projectId, status: 'ready' };
+    publishWorkflowPage(project.projectId, 'work-brief');
+    const { api } = setup('workflow', project, {
+      connect: vi.fn(async () => ready),
+    });
+
+    fireEvent.click(screen.getByLabelText('打开 Codex 助手'));
+    await waitFor(() => expect(api.connect).toHaveBeenCalledWith(project.projectId));
+
+    const request = '帮我策划一部都市悬疑短剧，先拟大纲';
+    fireEvent.change(screen.getByLabelText('发送给 Codex 的指令'), { target: { value: request } });
+    fireEvent.click(screen.getByLabelText('发送 Codex 指令'));
+
+    const briefRegion = screen.getByRole('region', { name: '创作需求' });
+    expect(briefRegion).toBeDefined();
+    // Auto-inferred category from "短剧" -> 抖音短剧台 is active and episode presets appear.
+    expect(
+      screen.getByRole('button', { name: '抖音短剧台' }).getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(screen.getByRole('button', { name: '精品短剧（12 集）' })).toBeDefined();
+
+    fireEvent.change(screen.getByLabelText('作品名称（可选）'), {
+      target: { value: '夜班保安' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '悬疑推理' }));
+    fireEvent.click(screen.getByRole('button', { name: '强反转快节奏' }));
+    fireEvent.click(screen.getByRole('button', { name: '精品短剧（12 集）' }));
+
+    // Open Deliverables fold and choose 仅文字与剧本
+    const deliverablesFold = briefRegion.querySelector<HTMLDetailsElement>(
+      '[data-od-id="assistant-brief-deliverables"]',
+    );
+    expect(deliverablesFold).not.toBeNull();
+    deliverablesFold!.open = true;
+    fireEvent.click(screen.getByRole('button', { name: '仅文字与剧本' }));
+
+    fireEvent.click(screen.getByRole('button', { name: '提交创作需求' }));
+    await waitFor(() => expect(api.send).toHaveBeenCalledTimes(1));
+    const sentPrompt = (api.send as ReturnType<typeof vi.fn>).mock.calls[0]?.[1] as string;
+    expect(sentPrompt).toContain('【作品名称】\n夜班保安');
+    expect(sentPrompt).toContain('【创作平台】抖音短剧台（SHORT_DRAMA）');
+    expect(sentPrompt).toContain('题材：悬疑推理');
+    expect(sentPrompt).toContain('基调：强反转快节奏');
+    expect(sentPrompt).toContain('精品短剧（12 集）');
+    expect(sentPrompt).toContain('暂不生成图片');
+  });
+
+  it('renders upgraded module starter cards, ComfyUI starters, and fills input cleanly', async () => {
+    const project = {
+      projectId: 'project-starters',
+      name: 'Starter Test',
+      type: null,
+      readOnly: false,
+      sessionId: 'open-starters',
+    };
+    const ready: CodexView = { ...view, revision: 2, projectId: project.projectId, status: 'ready' };
+    const connect = vi.fn(async () => ready);
+    const { rerender } = setup('portfolio', project, { connect });
+
+    fireEvent.click(screen.getByLabelText('打开 Codex 助手'));
+    await waitFor(() => expect(connect).toHaveBeenCalledWith(project.projectId));
+
+    expect(screen.getByText('作品集 · 分场制作')).toBeDefined();
+    expect(screen.getByText('补齐分场与提示词')).toBeDefined();
+    expect(screen.getByText('核对人景物与换装绑定')).toBeDefined();
+    expect(screen.getByText('优化首尾帧与节奏衔接')).toBeDefined();
+    expect(screen.getByText('生视频前就绪核验')).toBeDefined();
+    expect(screen.queryByText('准备一键合成检查')).toBeNull();
+
+    fireEvent.click(screen.getByText('生视频前就绪核验'));
+    const input = screen.getByLabelText('发送给 Codex 的指令') as HTMLTextAreaElement;
+    expect(input.value).toContain('未经我明确确认不要自动提交视频生成队列');
+
+    // Empty-state creative brief banner also opens CreativeBriefCard
+    fireEvent.click(screen.getByText('发起全流程创作需求'));
+    expect(screen.getByRole('region', { name: '创作需求' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: '← 返回对话' }));
+
+    // ComfyUI module uses dedicated starters instead of workflow fallback
+    rerender(<CodexAssistant project={project} activeModule="comfyui" />);
+    expect(screen.getByText('ComfyUI · 本地与云端')).toBeDefined();
+    expect(screen.getByText('排查连接与 Colab 算力')).toBeDefined();
+    expect(screen.getByText('检查导出工作流与槽位')).toBeDefined();
   });
 });

@@ -58,24 +58,79 @@ const STATUS: Record<CodexView['status'], string> = {
   error: '连接需检查',
 };
 
-type StarterCard = { readonly title: string; readonly prompt: string };
+type StarterCard = {
+  readonly title: string;
+  readonly description: string;
+  readonly tag: string;
+  readonly prompt: string;
+};
+
+type EmptyModuleMeta = {
+  readonly badge: string;
+  readonly subtitle: string;
+};
+
+const DEFAULT_EMPTY_META: EmptyModuleMeta = {
+  badge: '工作流 · 全片总控',
+  subtitle: '总览四阶段进度、资产补齐、分段规划与导出检查',
+};
+
+const MODULE_EMPTY_META: Readonly<Record<string, EmptyModuleMeta>> = {
+  portfolio: {
+    badge: '作品集 · 分场制作',
+    subtitle: '围绕时间线分段、素材绑定与生视频前核验快速发起',
+  },
+  writing: {
+    badge: '写作台 · 故事创作',
+    subtitle: '围绕双轨大纲、分场剧本与世界观连续性快速推进',
+  },
+  characters: {
+    badge: '角色库 · 人物资产',
+    subtitle: '覆盖四视图、声纹、换装时间线与特征行为档案',
+  },
+  prompts: {
+    badge: '提示词 · 导演内核',
+    subtitle: '适配电影台/短剧台双轨、6 种模式与视频模型规范',
+  },
+  database: {
+    badge: '数据库 · v9 专业库',
+    subtitle: '涵盖十大专业库检索、作品复制与 FACS 表情参考',
+  },
+  comfyui: {
+    badge: 'ComfyUI · 本地与云端',
+    subtitle: '排查连接与 Colab 算力、工作流槽位及任务恢复',
+  },
+  workflow: DEFAULT_EMPTY_META,
+};
 
 const WORKFLOW_STARTERS: readonly StarterCard[] = [
   {
-    title: '检查当前作品缺项',
-    prompt: '帮我按场次检查当前作品哪些场次还没分段、哪些角色或素材有缺项，用通俗清单列出下一步优先做什么。',
+    title: '盘点全片制作缺口',
+    tag: '进度总览',
+    description: '按写作、角色、提示词与作品集列优先待办',
+    prompt:
+      '帮我按工作站四阶段（写作台、角色与视觉资产、分场提示词、作品集时间线）盘点当前作品缺项，用清晰清单列出下一步优先做什么。',
   },
   {
-    title: '生成角色四视图与声纹',
-    prompt: '为当前作品的主要出场角色补齐角色四视图和声纹档案。',
+    title: '核对角色资产与声纹',
+    tag: '角色资产',
+    description: '清点缺四视图、声纹或场景道具图的对象',
+    prompt:
+      '核对当前作品主要出场角色与核心场景/道具的视觉与声纹缺口，先列出待生成清单供我确认，再按确认范围补齐。',
   },
   {
-    title: '按剧本智能分段',
-    prompt: '梳理已保存的剧本场次，规划合理的分段与镜头时长。',
+    title: '按剧本规划分场分段',
+    tag: '分场分段',
+    description: '梳理已保存场次并规划合理段落与时长',
+    prompt:
+      '梳理当前作品已保存的剧本场次，列出尚未分段的场次与建议分段时长方案；开始写入分段前先向我确认选择智能分段还是手动分段。',
   },
   {
-    title: '核对角色与道具绑定',
-    prompt: '核对各分场正文提到的角色与道具是否已正确绑定到对应制作段。',
+    title: '核验绑定与导出阻断项',
+    tag: '就绪核验',
+    description: '检查素材绑定、提示词采用与导出前置条件',
+    prompt:
+      '核对各分场制作段的角色造型、场景道具绑定与提示词采用状态，并检查工作流导出或视频生成前是否还有阻断项。',
   },
 ];
 
@@ -83,91 +138,181 @@ const MODULE_STARTERS: Readonly<Record<string, readonly StarterCard[]>> = {
   prompts: [
     {
       title: '扩写当前分镜提示词',
-      prompt: '根据当前场次的剧本与镜头需求，帮我润色成兼具景别、运镜、光线与表演细节的专业视频提示词。',
+      tag: '导演润色',
+      description: '补足景别、运镜、光线与表演细节',
+      prompt:
+        '根据当前场次剧本、所选平台（电影台/短剧台）与生成模式（t2v/i2v/fl2v/r2v/v2v/rv2v），帮我润色成兼具景别、运镜、光线与表演细节的视频提示词。',
     },
     {
-      title: '检查景别与运镜衔接',
-      prompt: '检查当前连续镜头的景别变化与运镜方向是否连贯，给出导演级调整建议。',
+      title: '检查景别与情绪弧线',
+      tag: '连贯性',
+      description: '复核连续镜头景别运镜衔接与情绪递进',
+      prompt:
+        '检查当前连续镜头的景别变化、运镜方向衔接与角色情绪弧线是否连贯，给出导演级修正建议。',
     },
     {
-      title: '按导演风格润色',
-      prompt: '参考当前作品基调与题材，帮我统一提示词里的画面质感、色彩与光影关键词。',
+      title: '按目标视频模型适配',
+      tag: '模型适配',
+      description: '针对 H3 / Seedance / Kling / Veo / Omni 调优',
+      prompt:
+        '结合当前选用的视频模型与平台画幅要求，优化提示词结构、语言表达与单段时长控制，避免超出模型参考素材与时长上限。',
     },
     {
-      title: '匹配参考镜头',
-      prompt: '结合镜头库、光影库和动作库，为当前描述推荐最贴近的参考镜头写法。',
+      title: '检索 v9 参考库配镜',
+      tag: '资料检索',
+      description: '按当前作品赛道匹配镜头、光影与动作写法',
+      prompt:
+        '按当前作品赛道（电影台/短剧台）检索 v9 参考资料库中的镜头、光影、动作与表情参考，为当前画面推荐最贴近的组合写法。',
     },
   ],
   writing: [
     {
-      title: '补全当前分场大纲',
-      prompt: '结合当前作品世界观与人物设定，帮我把下一场的故事冲突与转折补全到大纲里。',
+      title: '补全大纲目的与节拍',
+      tag: '大纲',
+      description: '按电影/短剧节奏补齐下一场目的与 3–5 节拍',
+      prompt:
+        '结合当前作品赛道（电影台/短剧台）、世界观与人物设定，帮我把下一场的场景目的（purpose）、核心冲突与 3–5 个剧情节拍补全到大纲中。',
     },
     {
-      title: '检查剧本连续性',
-      prompt: '梳理已保存的剧本场次，排查时间线、道具和人物动机是否存在前后矛盾。',
+      title: '排查剧本连续性与格式',
+      tag: '剧本校验',
+      description: '检查时间线道具矛盾及短剧送审稿规范',
+      prompt:
+        '梳理已保存的剧本场次，排查时间线、道具、人物动机是否存在前后矛盾；若为短剧作品，顺带对照抖音送审稿规范检查场号、地点、时间与内外景标记。',
     },
     {
-      title: '深化人物戏剧冲突',
-      prompt: '针对当前场次的对白与动作描写，强化人物潜台词与情绪张力。',
+      title: '深化对白与戏剧冲突',
+      tag: '润色',
+      description: '强化当前场次潜台词、动作描写与情绪张力',
+      prompt:
+        '针对当前正在编辑的剧本场次，强化人物潜台词、对白节奏与动作描写，在不偏离大纲节拍的前提下提升戏剧冲突。',
     },
     {
-      title: '整理世界观档案',
-      prompt: '把当前剧本里出现的地点、时代规则与关键物品整理进世界观设定。',
+      title: '完善世界观与阵营档案',
+      tag: '世界观',
+      description: '沉淀 7 张世界观卡片、阵营成员与时间线',
+      prompt:
+        '把当前剧本里出现的地点、时代规则、特殊机制与关键阵营整理进世界观设定与阵营档案，便于同步到角色关系图与世界地图。',
     },
   ],
   characters: [
     {
-      title: '补齐四视图与声纹',
-      prompt: '检查当前作品主要角色是否缺四视图或 Kokoro 声纹设定，并协助补齐。',
+      title: '核对四视图与声纹缺口',
+      tag: '视觉声纹',
+      description: '盘点缺四视图、Nano 精修或 Kokoro 声纹角色',
+      prompt:
+        '检查当前作品主要出场角色是否缺四视图、Nano 真人精修或 Kokoro 声纹档案，先列出缺口清单与建议方案，经我确认后再执行生图或精修。',
     },
     {
-      title: '校验外貌与服装一致',
-      prompt: '核对当前角色各阶段形象的外貌特征与标志随身物描写是否前后统一。',
+      title: '规划多造型与成长线',
+      tag: '造型换装',
+      description: '核对外貌服装一致、跨场换装与 6 阶段成长线',
+      prompt:
+        '核对当前角色各阶段形象的外貌特征、服装与随身物描写是否前后统一，并梳理跨场换装节点与成长时间线（0–60 岁+）缺项。',
     },
     {
-      title: '细化微表情与特征行为',
-      prompt: '为当前角色补充符合人物性格的招牌动作序列与典型 FACS 微表情。',
+      title: '提取招牌动作与微表情',
+      tag: '特征行为',
+      description: '从剧本梳理分拍招牌序列、习惯动作与 FACS',
+      prompt:
+        '结合当前角色性格与出场剧本，整理招牌动作序列（含剧本触发词与分拍描述）、常驻习惯小动作和典型 FACS 微表情，便于存入特征行为库。',
     },
     {
-      title: '梳理角色关系图谱',
-      prompt: '按剧情发展整理核心角色与配角之间的核心矛盾与关系变化。',
+      title: '梳理人物关系与阵营网',
+      tag: '关系图谱',
+      description: '整理正向/对立/中性双向边并同步关系图',
+      prompt:
+        '按剧情发展整理核心角色与配角之间的双向人物关系（区分正向/对立/中性及阵营归属），列出可同步写入关系图谱的边清单。',
     },
   ],
   portfolio: [
     {
-      title: '检查缺少的分段',
-      prompt: '排查当前分场的时间线分段、首尾帧和提示词绑定，列出还需要补齐的部分。',
+      title: '补齐分场与提示词',
+      tag: '时间线',
+      description: '排查缺失分段、未采用提示词及双轨缺口',
+      prompt:
+        '排查当前分场的时间线分段、提示词采用状态与镜头时长分配，按作品所属轨道（电影台/短剧台）列出需要补齐的段落清单；如尚未分段，先询问我选择智能分段还是手动分段。',
     },
     {
-      title: '优化首尾帧与节奏',
-      prompt: '检查当前时间线各段时长与首尾帧过渡，给出剪辑节奏优化建议。',
+      title: '核对人景物与换装绑定',
+      tag: '资产绑定',
+      description: '检查各段角色造型、场景与道具参考图挂载',
+      prompt:
+        '核对当前分场各制作段引用的角色形象（含跨场换装）、场景与道具参考图是否已完整绑定，标出仍为待生图或漏绑的条目清单。',
     },
     {
-      title: '核对角色与道具绑定',
-      prompt: '核对各制作段里引用的角色、场景与道具是否已经完整挂载。',
+      title: '优化首尾帧与节奏衔接',
+      tag: '视觉节奏',
+      description: '复核各段时长、首尾帧过渡与生成模式适配',
+      prompt:
+        '检查当前时间线各段时长分布、首尾帧衔接与所选视频生成模式（t2v/i2v/fl2v/r2v/v2v/rv2v）是否合理，给出导演级节奏与过渡优化建议。',
     },
     {
-      title: '准备一键合成检查',
-      prompt: '检查当前场次是否已满足视频生成与合成前置条件。',
+      title: '生视频前就绪核验',
+      tag: '出片前检',
+      description: '校验模型上限与素材完备度，确认后再入队',
+      prompt:
+        '按当前分场检查是否满足视频生成前置条件（分段提示词、首尾帧/参考图数量上限、单段时长与素材完备度），输出就绪清单与阻断项；仅做核验，未经我明确确认不要自动提交视频生成队列。',
     },
   ],
   database: [
     {
-      title: '帮我找参考镜头',
-      prompt: '按我现在想拍的场景氛围与情绪，在镜头库和光影库中推荐最合适的参考组合。',
+      title: '按赛道检索镜头与光影',
+      tag: '镜头光影',
+      description: '从 v9 库匹配贴合作品氛围的镜头与布光',
+      prompt:
+        '按当前作品所属赛道（电影台/短剧台）与目标情绪，在 v9 镜头库和光影库中推荐最贴合的参考组合与 @ 引用建议。',
     },
     {
-      title: '查找动作与微表情',
-      prompt: '根据剧情表演需要，推荐匹配的动作序列和 FACS AU 肌肉组合。',
+      title: '匹配动作与 FACS 微表情',
+      tag: '表演参考',
+      description: '根据剧情反应推荐动作序列与 AU 肌肉组合',
+      prompt:
+        '根据当前剧情表演需求，在动作库、表情库（含 FACS AU 动作单元）与俗语库中推荐精准的肢体与微表情组合。',
     },
     {
-      title: '整理场景与服装参考',
-      prompt: '对比当前作品需要的时代感，筛选相近的场景、服装和道具资料。',
+      title: '筛选场景与服装道具',
+      tag: '美术参考',
+      description: '筛选相近通用条目，便于复制到目标作品库',
+      prompt:
+        '结合当前作品的时代背景与美术风格，筛选相近的场景、服装与道具参考条目，列出建议复制到本作品专属库的清单。',
     },
     {
-      title: '生成可复用自定义条目',
-      prompt: '把我总结出的常用光影或镜头模板整理成标准条目结构。',
+      title: '整理可复用通用库条目',
+      tag: '沉淀总库',
+      description: '将常用模板规范化并准备同步通用总库',
+      prompt:
+        '把我常用的镜头、光影或场景道具模板整理为结构化标准条目，方便写入自建库或同步到通用总库跨项目复用。',
+    },
+  ],
+  comfyui: [
+    {
+      title: '排查连接与 Colab 算力',
+      tag: '环境诊断',
+      description: '核对 ComfyUI 地址、GPU 实例与映射状态',
+      prompt:
+        '帮我排查当前 ComfyUI 连接状态与 Colab 云端 GPU 环境配置，列出需要检查的端口映射、实例状态或启动步骤。',
+    },
+    {
+      title: '检查导出工作流与槽位',
+      tag: '模板校验',
+      description: '核对工作流 JSON / 完整包的输入参数映射',
+      prompt:
+        '帮我检查即将导入 ComfyUI 的工作流模板与参数槽位（Prompt、参考图、分辨率、帧数与步数）是否存在缺失或映射风险。',
+    },
+    {
+      title: '核对生视频模型与超分',
+      tag: '模型预设',
+      description: '对照 H3 / Wan 2.2 核对显存、时长与超分',
+      prompt:
+        '结合当前任务使用的视频模型预设（如 MiniMax H3、Wan 2.2 等），帮我核对显存要求、单段时长限制与超分配置建议。',
+    },
+    {
+      title: '梳理失败任务与重试',
+      tag: '任务恢复',
+      description: '定位中断队列项并给出最小化补跑方案',
+      prompt:
+        '帮我梳理当前 ComfyUI 生成任务队列中的异常、超时或待补跑项，给出最小化重试与结果回流建议；未经我确认不自动重新提交任务。',
     },
   ],
 };
@@ -463,6 +608,7 @@ function AssistantPanel({
   const panelRef = useRef<HTMLElement>(null);
   const orbRef = useRef<HTMLButtonElement>(null);
   const moreRef = useRef<HTMLDivElement>(null);
+  const composerInputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (composed && composed.projectId === scope && composedAppliedIdRef.current !== composed.id) {
@@ -702,6 +848,11 @@ function AssistantPanel({
     () => (docked ? WORKFLOW_STARTERS : (MODULE_STARTERS[activeModule] ?? WORKFLOW_STARTERS)),
     [docked, activeModule],
   );
+  const emptyMeta = useMemo(
+    () =>
+      docked ? DEFAULT_EMPTY_META : (MODULE_EMPTY_META[activeModule] ?? DEFAULT_EMPTY_META),
+    [docked, activeModule],
+  );
 
   if (!api) return null;
 
@@ -789,7 +940,11 @@ function AssistantPanel({
         aria-live="polite"
       >
         {view.messages.length === 0 && (
-          <div className="hrb-codex-empty">
+          <div className="hrb-codex-empty" data-od-id="assistant-starters">
+            <div className="hrb-codex-empty-head">
+              <span className="hrb-codex-empty-badge">{emptyMeta.badge}</span>
+              <p className="hrb-codex-empty-sub">{emptyMeta.subtitle}</p>
+            </div>
             <div className="hrb-codex-starters">
               {starters.map((starter) => (
                 <button
@@ -797,12 +952,41 @@ function AssistantPanel({
                   type="button"
                   className="hrb-codex-starter-card"
                   disabled={busy || pending}
-                  onClick={() => setInput(starter.prompt)}
+                  onClick={() => {
+                    setInput(starter.prompt);
+                    composerInputRef.current?.focus();
+                  }}
                 >
+                  <span className="hrb-codex-starter-top">
+                    <span className="hrb-codex-starter-tag">{starter.tag}</span>
+                    <span className="hrb-codex-starter-arrow" aria-hidden="true">
+                      ↗
+                    </span>
+                  </span>
                   <b>{starter.title}</b>
+                  <span className="hrb-codex-starter-desc">{starter.description}</span>
                 </button>
               ))}
             </div>
+            {canUseBrief && (
+              <button
+                type="button"
+                className="hrb-codex-brief-banner"
+                disabled={busy || pending}
+                onClick={() => setBriefScope(scope)}
+              >
+                <span className="hrb-codex-brief-banner-icon" aria-hidden="true">
+                  ✦
+                </span>
+                <span className="hrb-codex-brief-banner-copy">
+                  <b>发起全流程创作需求</b>
+                  <small>选定电影台或抖音短剧台、题材篇幅与交付范围，一次拆解落盘</small>
+                </span>
+                <span className="hrb-codex-brief-banner-go" aria-hidden="true">
+                  ›
+                </span>
+              </button>
+            )}
           </div>
         )}
         {groupMessages(view.messages).map((group) =>
@@ -862,6 +1046,7 @@ function AssistantPanel({
         }}
       >
         <textarea
+          ref={composerInputRef}
           aria-label={`发送给 ${label} 的${provider === 'gemini' ? '消息' : '指令'}`}
           placeholder={
             provider === 'gemini' ? '和 Antigravity 聊聊剧本…' : `给 ${label} 一个任务…`
