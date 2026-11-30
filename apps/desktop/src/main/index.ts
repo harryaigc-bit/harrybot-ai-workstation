@@ -1,7 +1,7 @@
 /**
  * Electron Main Process Entry
  *
- * Hairuibo AI Workstation - Desktop Application
+ * Harrybot AI Workstation - Desktop Application
  * Milestone 01: Engineering Shell
  */
 

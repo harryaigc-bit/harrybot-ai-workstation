@@ -2,7 +2,7 @@
   "name": "@hairuibo/database-entry-core",
   "version": "0.0.0",
   "private": true,
-  "description": "Global Database Entry Engine for Hairuibo AI Workstation - DatabaseEntry, FACS, Expression, Action, Dialogue, Scene Template",
+  "description": "Global Database Entry Engine for Harrybot AI Workstation - DatabaseEntry, FACS, Expression, Action, Dialogue, Scene Template",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "scripts": {

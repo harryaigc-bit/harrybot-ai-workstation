@@ -66,7 +66,7 @@ test('3. Window is visible and open', async () => {
 test('4. The window and About show the Chinese and English app names', async () => {
   await page.locator('#u1 [data-mod="settings"]').click();
   await expect(page).toHaveTitle(/哈睿波特 AI 工作站$/);
-  await expect(page.locator('#s-about .lead')).toHaveText('Hairuibot AI Workstation');
+  await expect(page.locator('#s-about .lead')).toHaveText('Harrybot AI Workstation');
 });
 
 test('5. window.hairuiboAPI exists in Renderer', async () => {

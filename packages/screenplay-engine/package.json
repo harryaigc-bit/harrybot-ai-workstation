@@ -2,7 +2,7 @@
   "name": "@hairuibo/screenplay-engine",
   "version": "0.0.0",
   "private": true,
-  "description": "Screenplay Engine for Hairuibo AI Workstation - script document, block, reference, version management",
+  "description": "Screenplay Engine for Harrybot AI Workstation - script document, block, reference, version management",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "scripts": {

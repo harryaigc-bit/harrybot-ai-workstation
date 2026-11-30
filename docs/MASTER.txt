@@ -2,7 +2,7 @@
 
 文档版本：MASTER 1.0
 产品名称：哈睿波特 AI 工作站
-英文建议名：Hairuibo AI Workstation
+英文建议名：Harrybot AI Workstation
 文档用途：
 1. 作为整个产品从零重构到商业化、平台化、Agent 化的唯一总开发基线。
 2. 作为长期开发任务总纲。
@@ -279,7 +279,7 @@ Monorepo：
 第 3 章：Monorepo 目录结构
 ======================================================================
 
-hairuibo-ai-workstation/
+harrybot-ai-workstation/
 
 apps/
   desktop/

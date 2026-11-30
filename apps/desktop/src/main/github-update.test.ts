@@ -19,26 +19,35 @@ const target = {
   bytes: bytes.length,
   notes: 'Changes',
   assetId: 17,
+  assetName: 'Harrybot-AI-Workstation-Setup-0.1.102.exe',
   sha256,
   publiclyReadable: false,
 };
 const cleanups: string[] = [];
 
+const primaryAsset = {
+  id: target.assetId,
+  name: target.assetName,
+  state: 'uploaded',
+  size: bytes.length,
+  digest: 'sha256:' + sha256,
+};
+const legacyAsset = {
+  ...primaryAsset,
+  id: 18,
+  name: 'Hairuibo-AI-Workstation-Setup-0.1.102.exe',
+};
+
 function release(
-  asset = {
-    id: 17,
-    name: 'Hairuibo-AI-Workstation-Setup-0.1.102.exe',
-    state: 'uploaded',
-    size: bytes.length,
-    digest: 'sha256:' + sha256,
-  },
+  asset = primaryAsset,
   body = 'Changes',
+  additionalAssets: (typeof primaryAsset)[] = [],
 ): Response {
   return Response.json({
     tag_name: 'v0.1.102',
     draft: false,
     prerelease: false,
-    assets: [asset],
+    assets: [asset, ...additionalAssets],
     body,
   });
 }
@@ -67,13 +76,7 @@ it('compares numeric stable versions and skips an installed or older release', a
 
 it('rejects a private release without a registered matching digest or valid access', async () => {
   const request = vi.fn().mockResolvedValue(
-    release({
-      id: 17,
-      name: 'Hairuibo-AI-Workstation-Setup-0.1.102.exe',
-      state: 'uploaded',
-      size: bytes.length,
-      digest: '',
-    }),
+    release({ ...primaryAsset, digest: '' }, undefined, [legacyAsset]),
   );
   await expect(getLatestInstaller(token, '0.1.101', request)).rejects.toThrow('SHA-256');
   await expect(
@@ -83,6 +86,21 @@ it('rejects a private release without a registered matching digest or valid acce
       vi.fn().mockResolvedValue(new Response(null, { status: 401 })),
     ),
   ).rejects.toThrow('授权已失效');
+});
+
+it('prefers the Harrybot asset, while allowing a release with only the legacy installer', async () => {
+  const both = vi.fn().mockResolvedValue(release(legacyAsset, undefined, [primaryAsset]));
+  await expect(getLatestInstaller(null, '0.1.101', both)).resolves.toMatchObject({
+    assetId: primaryAsset.id,
+    assetName: primaryAsset.name,
+  });
+  const legacy = vi.fn().mockResolvedValue(release(legacyAsset));
+  const selected = await getLatestInstaller(null, '0.1.101', legacy);
+  expect(selected).toMatchObject({ assetId: legacyAsset.id, assetName: legacyAsset.name });
+  const download = vi.fn().mockResolvedValue(new Response(Uint8Array.from(bytes)));
+  const mirror = 'https://mirror.example.cn/releases/';
+  await downloadInstaller(null, selected!, await fixture(), () => undefined, download, mirror);
+  expect(String(download.mock.calls[0]?.[0])).toBe(mirror + legacyAsset.name);
 });
 
 it('downloads a private asset without forwarding its authorization to the CDN', async () => {
@@ -148,7 +166,7 @@ it('uses an anonymous mirror for public releases and falls back if its hash diff
     mirror,
   );
   expect(String(request.mock.calls[0]?.[0])).toBe(
-    mirror + 'Hairuibo-AI-Workstation-Setup-0.1.102.exe',
+    mirror + target.assetName,
   );
   expect(request).toHaveBeenCalledTimes(2);
   for (const [, options] of request.mock.calls)

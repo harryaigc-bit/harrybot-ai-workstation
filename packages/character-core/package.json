@@ -2,7 +2,7 @@
   "name": "@hairuibo/character-core",
   "version": "0.0.0",
   "private": true,
-  "description": "Character Engine for Hairuibo AI Workstation - collection, character, state, timeline, override, lifecycle",
+  "description": "Character Engine for Harrybot AI Workstation - collection, character, state, timeline, override, lifecycle",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "scripts": {

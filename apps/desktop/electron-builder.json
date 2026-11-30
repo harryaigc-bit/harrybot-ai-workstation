@@ -2,7 +2,7 @@
   "appId": "com.hairuibo.workstation",
   "productName": "哈睿波特 AI 工作站",
   "executableName": "Hairuibo",
-  "copyright": "Hairuibot AI Workstation",
+  "copyright": "Harrybot AI Workstation",
   "electronVersion": "33.4.11",
   "extraResources": [
     {
@@ -22,7 +22,7 @@
     "target": [{ "target": "nsis", "arch": ["x64"] }],
     "icon": "resources/icons/Hairuibote_H_centered_icon.ico",
     "signAndEditExecutable": false,
-    "artifactName": "Hairuibo-AI-Workstation-Setup-${version}.${ext}"
+    "artifactName": "Harrybot-AI-Workstation-Setup-${version}.${ext}"
   },
   "nsis": {
     "oneClick": false,

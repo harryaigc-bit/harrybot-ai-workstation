@@ -1,7 +1,7 @@
 /**
  * @hairuibo/shared-types
  *
- * Cross-process shared types for Hairuibo AI Workstation.
+ * Cross-process shared types for Harrybot AI Workstation.
  * This package contains types used by both Main process, Preload, and Renderer.
  * Zero external dependencies.
  */
@@ -345,7 +345,7 @@ export type AIParameterSchema = readonly AIParameterSchemaEntry[];
 // ---- Project Type ----
 
 /**
- * Supported project types in Hairuibo AI Workstation.
+ * Supported project types in Harrybot AI Workstation.
  *
  * V1 stable contract - existing values MUST NOT be removed.
  * Future types can be appended.

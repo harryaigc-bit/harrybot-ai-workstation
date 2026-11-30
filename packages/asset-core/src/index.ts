@@ -1,7 +1,7 @@
 /**
  * @hairuibo/asset-core
  *
- * Asset Engine for Hairuibo AI Workstation.
+ * Asset Engine for Harrybot AI Workstation.
  * Import, version, reference, health, lifecycle management.
  */
 

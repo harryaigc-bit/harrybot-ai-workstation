@@ -1,7 +1,7 @@
 /**
  * NestJS Application Entry Point
  *
- * Hairuibo AI Workstation - Backend Server
+ * Harrybot AI Workstation - Backend Server
  * Milestone 01: Engineering Shell
  *
  * Starts the NestJS application on the configured port.
@@ -23,7 +23,7 @@ async function bootstrap(): Promise<void> {
   const port = process.env['PORT'] ?? '3000';
   await app.listen(port);
 
-  console.error(`[Server] Hairuibo AI Workstation server running on port ${port}`);
+  console.error(`[Server] Harrybot AI Workstation server running on port ${port}`);
 }
 
 bootstrap().catch((err: unknown) => {

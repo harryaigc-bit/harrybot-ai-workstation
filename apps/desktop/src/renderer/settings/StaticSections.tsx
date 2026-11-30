@@ -394,7 +394,7 @@ export function AboutSection({
       <SettingsSectionHeader
         icon="help"
         title="关于 / 帮助"
-        lead="Hairuibot AI Workstation"
+        lead="Harrybot AI Workstation"
       />
 
       <div className="set-kv-grid">

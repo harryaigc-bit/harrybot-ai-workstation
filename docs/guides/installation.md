@@ -1,25 +1,25 @@
 # 安装与更新
 
-[返回项目首页](../../README.md) · [打开最新 Release](https://github.com/harryaigc-bit/hairuibot-ai-workstation/releases/latest)
+[返回项目首页](../../README.md) · [打开最新 Release](https://github.com/harryaigc-bit/harrybot-ai-workstation/releases/latest)
 
 ## 安装 Windows 桌面版
 
-1. 登录有仓库访问权限的 GitHub 账号，打开 [最新 Release](https://github.com/harryaigc-bit/hairuibot-ai-workstation/releases/latest)。
-2. 在 Assets 下载 `Hairuibo-AI-Workstation-Setup-<版本>.exe`。安装包适用于 Windows x64。
+1. 登录有仓库访问权限的 GitHub 账号，打开 [最新 Release](https://github.com/harryaigc-bit/harrybot-ai-workstation/releases/latest)。
+2. 在 Assets 下载 `Harrybot-AI-Workstation-Setup-<版本>.exe`。安装包适用于 Windows x64。
 3. 运行安装包。覆盖升级前保存并退出工作站，安装时选择原安装目录。
 4. 打开应用，通过「总设置 → 版本与本地升级」核对版本。
 
 需要核对下载文件时，使用 PowerShell 计算安装包 SHA-256，与 Release 公布的值比较。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath '.\Hairuibo-AI-Workstation-Setup-<版本>.exe'
+Get-FileHash -Algorithm SHA256 -LiteralPath '.\Harrybot-AI-Workstation-Setup-<版本>.exe'
 ```
 
 ## 在应用内更新
 
 在「总设置 → 版本与本地升级」点「检查更新」。发现新版后点「立即更新」，下载并校验安装包。确认退出应用后，安装器覆盖原目录，保留程序旁的 `user-data`。
 
-当前私有仓库首次检查更新会提示授权。创建 [GitHub 细粒度令牌](https://github.com/settings/personal-access-tokens/new)，只选择 `harryaigc-bit/hairuibot-ai-workstation`，在 Repository permissions 将 Contents 设为只读，然后填写到应用授权弹窗。应用在 Windows 安全存储中加密保存令牌。
+当前私有仓库首次检查更新会提示授权。创建 [GitHub 细粒度令牌](https://github.com/settings/personal-access-tokens/new)，只选择 `harryaigc-bit/harrybot-ai-workstation`，在 Repository permissions 将 Contents 设为只读，然后填写到应用授权弹窗。应用在 Windows 安全存储中加密保存令牌。
 
 公开发布配置了国内镜像时，可以勾选「使用国内镜像」。版本和校验信息仍从 GitHub 获取，镜像连接或校验失败时回退到 GitHub。
 

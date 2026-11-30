@@ -2,7 +2,7 @@
   "name": "@hairuibo/database",
   "version": "0.0.0",
   "private": true,
-  "description": "Database foundation for Hairuibo AI Workstation - SQLite + Prisma + Repository + Backup + Archive",
+  "description": "Database foundation for Harrybot AI Workstation - SQLite + Prisma + Repository + Backup + Archive",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "scripts": {

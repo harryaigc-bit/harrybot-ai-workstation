@@ -2,7 +2,7 @@
   "name": "@hairuibo/world-map-core",
   "version": "0.0.0",
   "private": true,
-  "description": "World Map Spatial Data Foundation for Hairuibo AI Workstation - WorldMap, Region, SpatialArea, SpatialRelation domain contracts",
+  "description": "World Map Spatial Data Foundation for Harrybot AI Workstation - WorldMap, Region, SpatialArea, SpatialRelation domain contracts",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "scripts": {

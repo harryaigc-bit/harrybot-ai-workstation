@@ -1,7 +1,7 @@
 /**
  * @hairuibo/location-core
  *
- * Location Engine for Hairuibo AI Workstation — M08-A18/A34 Domain Contract.
+ * Location Engine for Harrybot AI Workstation — M08-A18/A34 Domain Contract.
  * Schema, validator, type definitions, and project lifecycle contributors
  * for Project Location entities.
  *
