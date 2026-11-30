@@ -49,6 +49,7 @@ export interface ComfyVideoProjectRef {
 export interface ComfyVideoRunnerDeps {
   readonly connection: ComfyConnection;
   readonly fetcher: ComfyFetch;
+  readonly submitFetcher?: ComfyFetch;
   readonly getActiveProject: () => ComfyVideoProjectRef | null;
   readonly getDb: () => Database.Database;
   readonly getRuntimeIdentity?: () => string | null;
@@ -1145,7 +1146,7 @@ export class ComfyVideoRunner {
     job.plan = plan;
     this.saveJob(job);
     const { promptId } = await postPrompt(
-      this.deps.fetcher,
+      this.deps.submitFetcher ?? this.deps.fetcher,
       job.endpoint,
       {
         output: apiPrompt,

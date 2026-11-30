@@ -37,6 +37,7 @@ import { buildVideoWorkflowLoadScript } from './comfy-frontend-bridge';
 import { registerComfySheetUpscaler } from './character-sheet-upscaler';
 import { ComfyImportService } from './comfy-import-service';
 import { ComfyViewHost } from './comfy-views';
+import { sendVideoPromptOnce } from './comfy-video-submit';
 import { ComfyRuntimeAdapter } from './comfy-runtime-adapter';
 import { ComfyTasksError } from './comfy-overlay-tasks';
 import type { ComfyOverlayTasksBridge } from './comfy-overlay-tasks';
@@ -337,6 +338,7 @@ export function registerComfyHandlers(
   const videoRunner = new ComfyVideoRunner({
     connection,
     fetcher: (url, init) => host.mirrorSession.fetch(url, init),
+    submitFetcher: (url, init) => sendVideoPromptOnce(host.mirrorSession, url, init),
     getActiveProject: () => {
       const ctx = getSharedProjectSession().getCurrentContext();
       return ctx
