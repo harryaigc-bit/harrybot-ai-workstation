@@ -1,14 +1,16 @@
 ---
 name: hairuibo-creative-production
-description: 哈睿波特 / 海瑞博 AI 创作工作站（0.1.90+ / 0.1.99 · 含 Google Flow / Omni）全流程导演与制作 Skill：规范从需求拆解、写作台（简介/大纲/剧本/人物设定/世界观/3D 地图）、角色声纹与视觉资产（GPT 生图/Nano 精修/超分切图）、作品集分段与参考绑定、Director Core 2.1.1（含 Gemini Omni 1.2 Flash 与 Veo 3.1 独立管线）提示词生成到视频提交的完整闭环与验收恢复。
+description: 哈睿波特 AI 工作站的创作流程规范。用于电影台与抖音短剧台的剧本写作、角色与制作资产、智能分段、导演提示词及作品集交接。按作品赛道选择写作和提示词规则，保存真实场次与素材绑定。
 metadata:
   version: "0.1.90-flow"
   workstation: "hairuibo-ai-workstation"
+  workstation_release: "0.1.109"
+  reference_library: "9.0.0"
   director_core: "2.1.1"
   actions_catalog_count: 532
 ---
 
-# 哈睿波特 AI 创作全流程制作规范（0.1.90+ · 含 Google Flow / Omni）
+# 哈睿波特 AI 创作全流程制作规范
 
 本 Skill 用于约束内置助手（Codex / Antigravity）与外部 Codex CLI 在工作站中执行全流程创作时的操作顺序、MCP 持久化边界、确认门禁、状态验收、UI 口径及多模型提示词格式。
 
@@ -35,13 +37,15 @@ metadata:
 
 ## 三、四阶段总览（18 步）与按需加载路由
 
+进入剧本写作、智能分段或提示词生成前，从目标作品取得赛道，先读[电影台与抖音短剧台](references/10-电影台与抖音短剧台.md)。此规则决定各阶段使用的写作结构、资料和节奏。
+
 **严禁一次性盲读全部参考文档。** 仅按当前任务所属环节加载对应文档：
 
 | 阶段 | 涵盖步骤 | 核心产出与工具主线 | 按需加载文档 |
 | :--- | :--- | :--- | :--- |
-| **阶段 1：写作台与世界观** | 步骤 1–5、8–9 | `agent_context`、`portfolio.PREPARATION`、作品简介、`write_work`、大纲（幕/集/场 `purpose` + 3–5 节拍）、`write_screenplay`（绑定 `sceneId`）、人物/场景/道具前期笔记、世界观与 `mapEditor` | `references/01`、`02`、`04` |
+| **阶段 1：写作台与世界观** | 步骤 1–5、8–9 | `agent_context`、`portfolio.PREPARATION`、作品简介、`write_work`、大纲（幕/集/场 `purpose` + 3–5 节拍）、`write_screenplay`（绑定 `sceneId`）、人物/场景/道具前期笔记、世界观与 `mapEditor` | `references/01`、`02`、`04`、`10` |
 | **阶段 2：角色、声纹与视觉资产** | 步骤 6–7、10–13 | 正式人物库与 `defaultStateId.metadata.characterBehaviors`、`lookBinding`、`sceneLooks`、`listSceneCharacterRefs`/`addCharacterToScene`、`generate_character_voiceprint`、GPT 四视图与场景/道具图、Nano 去噪 vs 超分切图 | `references/03`、`05` |
-| **阶段 3：分段、绑定与提示词** | 步骤 14–17 | 智能/手动分段询问（Gate 4）、`portfolio.LOAD`/`SEGMENT_VIEW`/`MUTATE`/`WORKSPACE_SAVE`、先场景道具后角色形象绑定、按真实 6 种 `generationMode` 生成并采用段落提示词 | `references/06`、`07`、`09-Google-Flow与Omni视频提示词规范.md` |
+| **阶段 3：分段、绑定与提示词** | 步骤 14–17 | 智能/手动分段询问（Gate 4）、`portfolio.LOAD`/`SEGMENT_VIEW`/`MUTATE`/`WORKSPACE_SAVE`、先场景道具后角色形象绑定、按真实 6 种 `generationMode` 生成并采用段落提示词 | `references/06`、`07`、`09-Google-Flow与Omni视频提示词规范.md`、`10` |
 | **阶段 4：验收、恢复与视频交接** | 步骤 18 | 全流程证据矩阵盘点、4 种非完成态识别、从最早缺项恢复、用户明确授权后提交作品集视频生成队列 | `references/07`、`08` |
 
 ---

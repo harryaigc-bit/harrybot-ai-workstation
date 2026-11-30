@@ -334,6 +334,7 @@ describe('tree and layout verification', () => {
   it('rejects a package missing the bundled hairuibo-creative-production Skill files', () => {
     const out = fakePackage();
     rmSync(join(out, 'resources', 'skills', 'hairuibo-creative-production', 'references', '09-Google-Flow与Omni视频提示词规范.md'));
+    rmSync(join(out, 'resources', 'skills', 'hairuibo-creative-production', 'references', '10-电影台与抖音短剧台.md'));
     rmSync(join(out, 'resources', 'app', 'resources', 'skills', 'hairuibo-creative-production', 'SKILL.md'));
     const problems = packaging.checkPackagedLayout(out, { platform: 'win32', nodeAbi: '137' });
     expect(problems).toContain(
@@ -341,6 +342,9 @@ describe('tree and layout verification', () => {
     );
     expect(problems).toContain(
       'missing: resources/skills/hairuibo-creative-production/references/09-Google-Flow与Omni视频提示词规范.md',
+    );
+    expect(problems).toContain(
+      'missing: resources/skills/hairuibo-creative-production/references/10-电影台与抖音短剧台.md',
     );
   });
 

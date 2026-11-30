@@ -20,10 +20,11 @@ const expectedSkillFiles = [
   'references/07-导演提示词与视频交接.md',
   'references/08-进度验收与恢复.md',
   'references/09-Google-Flow与Omni视频提示词规范.md',
+  'references/10-电影台与抖音短剧台.md',
 ];
 
 describe('hairuibo-creative-production skill & ASSISTANT_PRODUCTION_SEQUENCE', () => {
-  it('contains all 11 bundled skill files in apps/desktop/resources/skills', () => {
+  it('contains all bundled skill files in apps/desktop/resources/skills', () => {
     for (const relPath of expectedSkillFiles) {
       const fullPath = join(skillRoot, relPath);
       expect(existsSync(fullPath), `Missing skill file: ${relPath}`).toBe(true);
@@ -34,6 +35,7 @@ describe('hairuibo-creative-production skill & ASSISTANT_PRODUCTION_SEQUENCE', (
     expect(skillMd).toContain('t2v');
     expect(skillMd).toContain('rv2v');
     expect(skillMd).toContain('09-Google-Flow与Omni视频提示词规范.md');
+    expect(skillMd).toContain('references/10-电影台与抖音短剧台.md');
 
     const promptHandoff = readFileSync(
       join(skillRoot, 'references/07-导演提示词与视频交接.md'),
@@ -49,6 +51,7 @@ describe('hairuibo-creative-production skill & ASSISTANT_PRODUCTION_SEQUENCE', (
     expect(promptHandoff).toContain('电影台');
     expect(promptHandoff).toContain('短剧台');
     expect(promptHandoff).toContain('09-Google-Flow与Omni视频提示词规范.md');
+    expect(promptHandoff).toContain('10-电影台与抖音短剧台.md');
 
     const flowSpec = readFileSync(
       join(skillRoot, 'references/09-Google-Flow与Omni视频提示词规范.md'),
@@ -63,6 +66,7 @@ describe('hairuibo-creative-production skill & ASSISTANT_PRODUCTION_SEQUENCE', (
     );
     expect(outlineRef).toContain('expectedRevision');
     expect(outlineRef).toContain('saved=true');
+    expect(outlineRef).toContain('10-电影台与抖音短剧台.md');
     expect(outlineRef).not.toContain('作为可选开关存在');
   });
 
