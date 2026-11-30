@@ -1872,7 +1872,10 @@
   min-inline-size: 0;
 }
 
-.set-update-action {
+.set-update-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   flex: none;
   margin-inline-start: auto;
 }

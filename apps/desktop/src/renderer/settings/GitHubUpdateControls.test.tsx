@@ -42,7 +42,7 @@ it('uses one button for checking and applying the update with the selected mirro
   expect(screen.getAllByRole('button')).toHaveLength(1);
   const mirror = screen.getByRole<HTMLInputElement>('checkbox', { name: '使用国内镜像' });
   expect(mirror.checked).toBe(false);
-  expect(mirror.closest('label')?.parentElement?.lastElementChild).toBe(button);
+  expect(mirror.closest('label')?.nextElementSibling).toBe(button);
   fireEvent.click(mirror);
   fireEvent.click(button);
   const update = await screen.findByRole<HTMLButtonElement>('button', { name: '立即更新' });
