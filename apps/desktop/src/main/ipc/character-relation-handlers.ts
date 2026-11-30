@@ -43,7 +43,7 @@ export function registerCharacterRelationHandlers(
     C.CREATE,
     {
       required: { fromCharacterId: id, toCharacterId: id, label: str(200) },
-      optional: { tone: oneOf(TONES), note: nullable(text(5000)) },
+      optional: { tone: oneOf(TONES), note: nullable(text(5000)), reverseLabel: str(200) },
     },
     { write: write(C.CREATE) },
     ({ request, db }) => {

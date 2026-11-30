@@ -332,7 +332,14 @@ export function PortfolioU3({ subRoute, navigate, active }: ModuleSlotProps): Re
             onJump={(nodeId) => goWriting(nodeId)}
           />
         )}
-        {tab === 'graph' && <GraphPane projectId={projectId} storyId={work.id} />}
+        {tab === 'graph' && (
+          <GraphPane
+            projectId={projectId}
+            storyId={work.id}
+            readOnly={state.project.readOnly}
+            onOpenCharacter={() => navigate('characters')}
+          />
+        )}
         {tab === 'map' && <WorldMapSurface workId={work.id} active={active} />}
       </div>
     );

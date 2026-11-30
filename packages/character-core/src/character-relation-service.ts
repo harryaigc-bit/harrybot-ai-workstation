@@ -44,6 +44,7 @@ export interface CreateCharacterRelationInput {
   readonly label: string;
   readonly tone?: CharacterRelationTone;
   readonly note?: string | null;
+  readonly reverseLabel?: string;
 }
 
 export interface UpdateCharacterRelationInput {
@@ -160,7 +161,21 @@ export class CharacterRelationService {
     return this.map(row);
   }
 
-  create(input: CreateCharacterRelationInput): CharacterRelation {
+  create({ reverseLabel, ...forward }: CreateCharacterRelationInput): CharacterRelation {
+    if (reverseLabel === undefined) return this.insert(forward);
+    return this.db.transaction(() => {
+      const relation = this.insert(forward);
+      this.insert({
+        ...forward,
+        fromCharacterId: forward.toCharacterId,
+        toCharacterId: forward.fromCharacterId,
+        label: reverseLabel,
+      });
+      return relation;
+    })();
+  }
+
+  private insert(input: CreateCharacterRelationInput): CharacterRelation {
     const label = cleanLabel(input.label);
     const tone = cleanTone(input.tone ?? 'NEUTRAL');
     const note = cleanNote(input.note);

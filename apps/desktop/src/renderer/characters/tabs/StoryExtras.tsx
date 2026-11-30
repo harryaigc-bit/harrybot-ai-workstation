@@ -1,17 +1,13 @@
 import { useEffect, useState } from 'react';
 import type { CharacterRelationDto } from '@hairuibo/ipc-contracts';
-import { ConfirmDialog, FormDialog } from '../../shell/DialogKit';
+import { ConfirmDialog } from '../../shell/DialogKit';
 import { Icon } from '../../shell/Icon';
 import { useCharacters } from '../CharactersProvider';
 import { useLoaded } from '../../writing-desk/tabs/use-loaded';
 import { eventsFrom } from '../character-shapes';
+import { RelationEditorDialog } from '../../portfolio/overview/RelationEditorDialog';
 
 const TONE_CLASS: Readonly<Record<string, string>> = { POSITIVE: 'b', NEGATIVE: 'r', NEUTRAL: 'w' };
-const TONES = [
-  { value: 'NEUTRAL', label: '中性' },
-  { value: 'POSITIVE', label: '正向' },
-  { value: 'NEGATIVE', label: '对立' },
-] as const;
 
 export function StoryExtras({ characterId }: { readonly characterId: string }): React.ReactElement {
   const { projectId, characters, readOnly, trackSave, setSection } = useCharacters();
@@ -27,7 +23,6 @@ export function StoryExtras({ characterId }: { readonly characterId: string }): 
     `${projectId}:${characterId}:nodes`,
   );
   const candidates = characters.filter((character) => character.id !== characterId);
-  const initial = dialog?.kind === 'edit' ? dialog.relation : undefined;
   const close = (): void => setDialog(null);
   const reloadRelations = relations.reload;
   useEffect(() => {
@@ -35,7 +30,15 @@ export function StoryExtras({ characterId }: { readonly characterId: string }): 
       if ((event as CustomEvent<string>).detail === projectId) void reloadRelations();
     };
     window.addEventListener('hairuibo:character-relations-changed', refresh);
-    return () => window.removeEventListener('hairuibo:character-relations-changed', refresh);
+    const unsubAgent = window.hairuiboAgent?.onCreativeChanged?.((change) => {
+      if (change.projectId === projectId && ['characters', 'writing'].includes(change.module)) {
+        void reloadRelations();
+      }
+    });
+    return () => {
+      window.removeEventListener('hairuibo:character-relations-changed', refresh);
+      unsubAgent?.();
+    };
   }, [projectId, reloadRelations]);
   const changed = (): void => {
     window.dispatchEvent(
@@ -75,8 +78,8 @@ export function StoryExtras({ characterId }: { readonly characterId: string }): 
               <div className="item muted character-extra-empty">暂无人物关系</div>
             )}
             {relations.data?.map((relation) => {
-              const other =
-                relation.fromCharacterId === characterId ? relation.toName : relation.fromName;
+              const outgoing = relation.fromCharacterId === characterId;
+              const other = outgoing ? relation.toName : relation.fromName;
               const toneClass =
                 relation.tone === 'POSITIVE'
                   ? 'tag ok'
@@ -87,7 +90,10 @@ export function StoryExtras({ characterId }: { readonly characterId: string }): 
                 <div className="item character-extra-row" key={relation.id}>
                   <i className={`rel ${TONE_CLASS[relation.tone] ?? 'w'}`} />
                   <span className="t">
-                    <b>{other}</b>
+                    <b>
+                      {outgoing ? '→ ' : '← '}
+                      {other}
+                    </b>
                     {relation.note && <small>{relation.note}</small>}
                   </span>
                   <span className={toneClass}>{relation.label}</span>
@@ -155,56 +161,15 @@ export function StoryExtras({ characterId }: { readonly characterId: string }): 
         </section>
       </div>
       {!readOnly && (dialog?.kind === 'add' || dialog?.kind === 'edit') && (
-        <FormDialog
-          title={initial ? '编辑人物关系' : '新增人物关系'}
-          okLabel={initial ? '保存' : '添加'}
+        <RelationEditorDialog
+          projectId={projectId}
+          candidates={characters.map((c) => ({ id: c.id, name: c.name }))}
+          initial={dialog.kind === 'edit' ? dialog.relation : null}
+          defaultFromId={characterId}
+          lockFromCharacter
+          wrapSave={trackSave}
+          onSaved={changed}
           onClose={close}
-          fields={[
-            ...(!initial
-              ? [
-                  {
-                    id: 'character',
-                    label: '关联角色',
-                    type: 'select' as const,
-                    options: candidates.map((character) => ({
-                      value: character.id,
-                      label: character.name,
-                    })),
-                  },
-                ]
-              : []),
-            { id: 'label', label: '关系名称', value: initial?.label, placeholder: '例如：旧识' },
-            {
-              id: 'tone',
-              label: '倾向',
-              type: 'select',
-              value: initial?.tone ?? 'NEUTRAL',
-              options: TONES,
-            },
-            { id: 'note', label: '备注', type: 'textarea', value: initial?.note ?? '' },
-          ]}
-          errorField="label"
-          check={(values) => (!values['label']?.trim() ? '请填写关系名称。' : null)}
-          onSubmit={async (values) => {
-            const tone = TONES.find((entry) => entry.value === values['tone'])?.value ?? 'NEUTRAL';
-            const fields = {
-              label: values['label']?.trim() ?? '',
-              tone,
-              note: values['note']?.trim() || null,
-            };
-            const api = window.hairuiboAPI;
-            await trackSave(
-              initial
-                ? api.updateCharacterRelation({ projectId, relationId: initial.id, ...fields })
-                : api.createCharacterRelation({
-                    projectId,
-                    fromCharacterId: characterId,
-                    toCharacterId: values['character'] ?? '',
-                    ...fields,
-                  }),
-            );
-            changed();
-          }}
         />
       )}
       {!readOnly && dialog?.kind === 'remove' && (

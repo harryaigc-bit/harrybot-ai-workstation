@@ -182,6 +182,28 @@ describe('Pre-M14 G-08 character relationships → real services (native)', () =
     await call(R.DELETE, { projectId: P, relationId: x.id });
   });
 
+  it('creates both directions together and rolls back when the reverse label already exists', async () => {
+    const input = { reverseLabel: '受教于', note: '共同学习' };
+    const first = await create('林见月', '阿岚', '教导', input);
+    const read = async () => (await call(R.LIST, { projectId: P })).records;
+    const initial = await read();
+    expect(initial).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: first.id, label: '教导' }),
+        expect.objectContaining({
+          fromCharacterId: ids['阿岚'],
+          toCharacterId: ids['林见月'],
+          label: '受教于',
+          note: '共同学习',
+        }),
+      ]),
+    );
+    expect(await fail(R.CREATE, create('林见月', '阿岚', '辅导', input))).toMatchObject({
+      code: CHARACTER_ERROR_CODES.CHARACTER_RELATION_ALREADY_EXISTS,
+    });
+    expect(await read()).toEqual(initial);
+  });
+
   it('a relation of one project is invisible and untouchable from another', async () => {
     const own = (await call(R.LIST, { projectId: P })).records[0];
     await call(PROJECT_CHANNELS.CLOSE);

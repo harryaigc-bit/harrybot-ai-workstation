@@ -51,6 +51,8 @@ export interface CharacterRelationCreateRequest {
   readonly label: string;
   readonly tone?: CharacterRelationToneDto;
   readonly note?: string | null;
+  /** Add the reverse direction in the same transaction, with this label and the same tone and note. */
+  readonly reverseLabel?: string;
 }
 
 /** Endpoints are immutable: delete and create to re-point a relation. */
