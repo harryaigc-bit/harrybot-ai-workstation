@@ -33,6 +33,6 @@ Get-FileHash -Algorithm SHA256 -LiteralPath '.\Hairuibo-AI-Workstation-Setup-<�
 
 ## 接入 v9 参考资料库
 
-在 [v9 数据包](../../data/reference-library/v9.0.0/) 下载数据库 ZIP、清单和 SHA-256 校验文件。把 ZIP 解压到独立目录，保证 `database.db` 和 `manifest.json` 同级。在应用「数据库」的资料库入口选择该目录。数据库和图片资产使用独立目录，已有图片的相对路径应随参考库保留。
+下载数据库 ZIP、清单和 SHA-256 校验文件。把 ZIP 解压到独立目录，保证 `database.db` 和 `manifest.json` 同级。在应用「数据库」的资料库入口选择该目录。已有图片按原相对路径保留在参考库目录。[v9 下载、来源和许可](../../data/reference-library/v9.0.0/)
 
 在「总设置」核对实际数据位置。备份或搬移时按 [存储、素材与参考库](../reference/storage.md) 核对项目根目录、素材和资料库。

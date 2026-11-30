@@ -1,4 +1,4 @@
-# 哈睿波特 AI 工作站文档
+# 海瑞博 AI 创作工作站文档
 
 工作站把写作、角色与资产、提示词、视频制作放在同一个作品里。下面按要完成的工作查找文档。
 
@@ -8,6 +8,7 @@
 | 了解从写剧本到视频准备的顺序           | [创作流程](guides/creative-workflow.md)      |
 | 在作品集确认素材、提交视频或找回原任务 | [视频生成与恢复](guides/video-generation.md) |
 | 找项目、参考库、缓存与备份的位置       | [存储与参考库](reference/storage.md)         |
+| 下载 v9 数据库或核对资料出处与许可      | [v9 参考资料库](../data/reference-library/v9.0.0/) |
 | 查软件内的界面操作、快捷键与常见问题   | [使用手册](../apps/desktop/src/shared/workstation-help.md) |
 | 理解源代码入口、IPC 和模块分工         | [应用架构](ARCHITECTURE.md)                  |
 | 配置开发环境、运行测试和打包           | [开发与发布](DEVELOPMENT_RULES.md)           |
