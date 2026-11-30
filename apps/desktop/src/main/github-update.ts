@@ -4,7 +4,8 @@ import { lstat, open, rm } from 'node:fs/promises';
 import { isIP } from 'node:net';
 import type { AppUpdateRelease } from '../shared/app-update';
 
-const API = 'https://api.github.com/repos/harryaigc-bit/hairuibo-ai-workstation';
+// The repository ID keeps update checks working across repository renames.
+const API = 'https://api.github.com/repositories/1476678174';
 const CDN_HOSTS = new Set([
   'release-assets.githubusercontent.com',
   'objects.githubusercontent.com',
@@ -14,6 +15,7 @@ const VERSION = /^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/u;
 
 export interface GitHubInstaller extends AppUpdateRelease {
   assetId: number;
+  assetName: string;
   sha256: string;
   publiclyReadable: boolean;
   releaseMirror?: string;
@@ -106,9 +108,15 @@ export async function getLatestInstaller(
 
   const version = tag.slice(1);
   if (!isNewerVersion(version, current)) return null;
-  const name = installerName(version);
   const assets = Array.isArray(release['assets']) ? release['assets'].map(record) : [];
-  const matches = assets.filter((item) => item?.['name'] === name);
+  const preferredName = installerName(version);
+  const preferred = assets.filter((item) => item?.['name'] === preferredName);
+  const assetName = preferred.length
+    ? preferredName
+    : 'Hairuibo-AI-Workstation-Setup-' + version + '.exe';
+  const matches = preferred.length
+    ? preferred
+    : assets.filter((item) => item?.['name'] === assetName);
   const asset = matches.length === 1 ? matches[0] : null;
   const id = asset?.['id'];
   const bytes = asset?.['size'];
@@ -145,6 +153,7 @@ export async function getLatestInstaller(
     notes: typeof body === 'string' ? body.trim().slice(0, 4000) : '',
     bytes,
     assetId: id,
+    assetName,
     sha256: digest.slice('sha256:'.length),
     publiclyReadable,
     ...(releaseMirror ? { releaseMirror } : {}),
@@ -152,7 +161,7 @@ export async function getLatestInstaller(
 }
 
 export function installerName(version: string): string {
-  return 'Hairuibo-AI-Workstation-Setup-' + version + '.exe';
+  return 'Harrybot-AI-Workstation-Setup-' + version + '.exe';
 }
 
 export async function downloadInstaller(
@@ -166,7 +175,7 @@ export async function downloadInstaller(
   if (mirror && release.publiclyReadable) {
     try {
       // Only public filenames are sent to the mirror. The digest always comes from GitHub.
-      const url = new URL(installerName(release.version), normalizeMirror(mirror));
+      const url = new URL(release.assetName, normalizeMirror(mirror));
       const response = await request(url, {
         redirect: 'error',
         signal: AbortSignal.timeout(180_000),

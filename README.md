@@ -4,7 +4,7 @@
 
 <h1 align="center">哈睿波特 AI 工作站</h1>
 
-<p align="center"><b>Hairuibo AI Workstation</b> · 面向电影与 AI 短剧／漫剧的 Windows 桌面导演工作站</p>
+<p align="center"><b>Harrybot AI Workstation</b> · 面向电影与 AI 短剧／漫剧的 Windows 桌面导演工作站</p>
 
 把作品简介、大纲、剧本、角色造型、场景道具和成片保存在同一个作品里。提示词和视频制作可以回到具体场次，核对原剧本、采用版本和所用参考素材。
 
@@ -38,21 +38,21 @@ Director Core 支持快速生成、导演增强、专业导演和精准控制四
 ### 安装 Windows 桌面版
 
 1. 登录有仓库访问权限的 GitHub 账号，在本仓库的 Releases 中打开标有 Latest 的版本。
-2. 在 Assets 下载 `Hairuibo-AI-Workstation-Setup-<版本>.exe`。安装包适用于 Windows x64。
+2. 在 Assets 下载 `Harrybot-AI-Workstation-Setup-<版本>.exe`。安装包适用于 Windows x64。
 3. 运行安装包。覆盖升级前保存并退出工作站，安装时选择原安装目录。
 4. 打开应用，通过「总设置 → 版本与本地升级」核对版本。
 
 需要核对下载文件时，使用 PowerShell 计算安装包 SHA-256，与 Release 公布的值比较。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath '.\Hairuibo-AI-Workstation-Setup-<版本>.exe'
+Get-FileHash -Algorithm SHA256 -LiteralPath '.\Harrybot-AI-Workstation-Setup-<版本>.exe'
 ```
 
 ### 在应用内更新
 
 在「总设置 → 版本与本地升级」点「检查更新」。发现新版后点「立即更新」，下载并校验安装包。确认退出应用后，安装器覆盖原目录，保留程序旁的 `user-data`。
 
-当前私有仓库首次检查更新会提示授权。创建 GitHub 细粒度令牌（`https://github.com/settings/personal-access-tokens/new`），只选择 `harryaigc-bit/hairuibo-ai-workstation`，在 Repository permissions 将 Contents 设为只读，然后填写到应用授权弹窗。应用在 Windows 安全存储中加密保存令牌。
+当前私有仓库首次检查更新会提示授权。创建 GitHub 细粒度令牌（`https://github.com/settings/personal-access-tokens/new`），只选择 `harryaigc-bit/harrybot-ai-workstation`，在 Repository permissions 将 Contents 设为只读，然后填写到应用授权弹窗。应用在 Windows 安全存储中加密保存令牌。
 
 公开发布配置了国内镜像时，可以勾选「使用国内镜像」。版本和校验信息仍从 GitHub 获取，镜像连接或校验失败时回退到 GitHub。
 
@@ -142,7 +142,7 @@ Colab 套餐定义（`packages/ipc-contracts/src/colab.ts`） · 远端模型与
 
 项目里的媒体资产与作品集的任务、播放片段状态目前分开保存。看到成片资产但任务列表或播放入口缺失时，核对 Main 的任务记录和 Renderer 的作品集状态。
 
-单次提交实现（主分支）（`https://github.com/harryaigc-bit/hairuibo-ai-workstation/blob/fe21408404a4210b0906c4b474b88cfd266e3ef3/apps/desktop/src/main/comfyui/comfy-video-submit.ts`） · 作品集恢复（`apps/desktop/src/renderer/portfolio/portfolio-video-recovery.ts`） · 作品集成片记录（`apps/desktop/src/renderer/portfolio/portfolio-video-clips.ts`）
+单次提交实现（主分支）（`https://github.com/harryaigc-bit/harrybot-ai-workstation/blob/fe21408404a4210b0906c4b474b88cfd266e3ef3/apps/desktop/src/main/comfyui/comfy-video-submit.ts`） · 作品集恢复（`apps/desktop/src/renderer/portfolio/portfolio-video-recovery.ts`） · 作品集成片记录（`apps/desktop/src/renderer/portfolio/portfolio-video-clips.ts`）
 
 </details>
 
@@ -823,7 +823,7 @@ node apps/desktop/scripts/package-desktop.cjs --out <独立的解包输出目录
 
 ### 发布到 GitHub
 
-从干净提交打包，把 `apps/desktop/package.json` 的桌面版号、Git 标签 `v<版本>` 和安装包内部版本对齐。安装包命名为 `Hairuibo-AI-Workstation-Setup-<版本>.exe`。用隔离数据完成安装验收后上传到该版本的 GitHub Release，核对资产 SHA-256，再发布为 Latest。应用会识别高于当前安装版本的正式发布。
+从干净提交打包，把 `apps/desktop/package.json` 的桌面版号、Git 标签 `v<版本>` 和安装包内部版本对齐。安装包命名为 `Harrybot-AI-Workstation-Setup-<版本>.exe`。用隔离数据完成安装验收后上传到该版本的 GitHub Release，核对资产 SHA-256，再发布为 Latest。应用会识别高于当前安装版本的正式发布。
 
 公开发布需要支持国内镜像时，将同名安装包放到 HTTPS 镜像目录，并在 Release 正文单独加入下面一行，填入实际地址。
 

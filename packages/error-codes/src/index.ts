@@ -1,7 +1,7 @@
 /**
  * @hairuibo/error-codes
  *
- * Unified error code definitions for Hairuibo AI Workstation.
+ * Unified error code definitions for Harrybot AI Workstation.
  * Zero external dependencies.
  */
 

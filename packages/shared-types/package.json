@@ -2,7 +2,7 @@
   "name": "@hairuibo/shared-types",
   "version": "0.0.0",
   "private": true,
-  "description": "Cross-process shared types for Hairuibo AI Workstation",
+  "description": "Cross-process shared types for Harrybot AI Workstation",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "scripts": {

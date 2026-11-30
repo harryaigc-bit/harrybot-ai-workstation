@@ -30,7 +30,7 @@ function findWorkspaceRoot(start: string): string {
     const candidate = join(dir, 'package.json');
     if (existsSync(candidate)) {
       const pkg = JSON.parse(readFileSync(candidate, 'utf8')) as { name?: string };
-      if (pkg.name === 'hairuibo-ai-workstation') return dir;
+      if (pkg.name === 'harrybot-ai-workstation') return dir;
     }
     const parent = dirname(dir);
     if (parent === dir) break;

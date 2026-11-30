@@ -2,7 +2,7 @@
   "name": "@hairuibo/project-core",
   "version": "0.0.0",
   "private": true,
-  "description": "Project Core for Hairuibo AI Workstation - lifecycle, session, health, backup, import/export",
+  "description": "Project Core for Harrybot AI Workstation - lifecycle, session, health, backup, import/export",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "scripts": {

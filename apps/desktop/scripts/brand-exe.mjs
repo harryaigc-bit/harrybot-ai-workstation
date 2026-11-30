@@ -40,8 +40,8 @@ if (info) {
   info.setStringValues(
     { lang: 1033, codepage: 1200 },
     {
-      FileDescription: 'Hairuibo AI Workstation',
-      ProductName: 'Hairuibo AI Workstation',
+      FileDescription: 'Harrybot AI Workstation',
+      ProductName: 'Harrybot AI Workstation',
       CompanyName: 'Hairuibo',
       InternalName: 'Hairuibo',
       OriginalFilename: 'Hairuibo.exe',

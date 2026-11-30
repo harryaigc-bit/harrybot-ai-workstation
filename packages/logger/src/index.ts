@@ -1,7 +1,7 @@
 /**
  * @hairuibo/logger
  *
- * Unified logging infrastructure for Hairuibo AI Workstation.
+ * Unified logging infrastructure for Harrybot AI Workstation.
  */
 
 export { LOG_MODULES } from './log-module';

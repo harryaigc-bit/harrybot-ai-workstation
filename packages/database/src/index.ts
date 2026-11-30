@@ -1,7 +1,7 @@
 /**
  * @hairuibo/database - Main Entry Point
  *
- * Database foundation for Hairuibo AI Workstation.
+ * Database foundation for Harrybot AI Workstation.
  * Three-scope SQLite architecture: AppRegistry / Global / Project.
  */
 

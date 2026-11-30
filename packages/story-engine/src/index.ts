@@ -1,7 +1,7 @@
 /**
  * @hairuibo/story-engine
  *
- * Story Engine for Hairuibo AI Workstation.
+ * Story Engine for Harrybot AI Workstation.
  * Story, Act, Sequence, Scene, Beat, Scene-Character Reference, Scene-Asset Binding, Lifecycle management.
  */
 

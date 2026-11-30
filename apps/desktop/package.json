@@ -1,8 +1,8 @@
 {
   "name": "@hairuibo/desktop",
-  "version": "0.1.109",
+  "version": "0.1.111",
   "private": true,
-  "description": "Hairuibo AI Workstation Desktop Application",
+  "description": "Harrybot AI Workstation Desktop Application",
   "main": "./dist/main/index.cjs",
   "scripts": {
     "dev": "concurrently -n main,preload,overlay,renderer,electron -c blue,green,cyan,yellow,red --kill-others \"vite build --config vite.config.main.ts --watch\" \"vite build --config vite.config.preload.ts --watch\" \"vite build --config vite.config.overlay-preload.ts --watch\" \"vite --config vite.config.renderer.ts\" \"wait-on http://localhost:5173 && node ../../scripts/native/ensure-native-abi.cjs electron && cross-env HAIRUIBO_ELECTRON_DEV_SERVER_URL=http://localhost:5173 electron .\"",

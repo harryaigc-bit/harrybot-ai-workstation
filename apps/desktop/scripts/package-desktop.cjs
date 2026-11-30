@@ -356,7 +356,7 @@ function createShortcut(outDir, exeName, shortcutDir = outDir) {
     `$link.TargetPath = '${exe.replace(/'/g, "''")}'`,
     `$link.WorkingDirectory = '${outDir.replace(/'/g, "''")}'`,
     `$link.IconLocation = '${exe.replace(/'/g, "''")},0'`,
-    "$link.Description = 'Hairuibo AI Workstation'",
+    "$link.Description = 'Harrybot AI Workstation'",
     '$link.Save()',
   ].join('; ');
   const result = spawnSync(

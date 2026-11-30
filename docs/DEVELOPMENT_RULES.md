@@ -34,7 +34,7 @@ node apps/desktop/scripts/package-desktop.cjs --out <独立的解包输出目录
 
 ## 发布到 GitHub
 
-从干净提交打包，把 `apps/desktop/package.json` 的桌面版号、Git 标签 `v<版本>` 和安装包内部版本对齐。安装包命名为 `Hairuibo-AI-Workstation-Setup-<版本>.exe`。用隔离数据完成安装验收后上传到该版本的 GitHub Release，核对资产 SHA-256，再发布为 Latest。应用会识别高于当前安装版本的正式发布。
+从干净提交打包，把 `apps/desktop/package.json` 的桌面版号、Git 标签 `v<版本>` 和安装包内部版本对齐。安装包命名为 `Harrybot-AI-Workstation-Setup-<版本>.exe`。用隔离数据完成安装验收后上传到该版本的 GitHub Release，核对资产 SHA-256，再发布为 Latest。应用会识别高于当前安装版本的正式发布。
 
 公开发布需要支持国内镜像时，将同名安装包放到 HTTPS 镜像目录，并在 Release 正文单独加入下面一行，填入实际地址。
 

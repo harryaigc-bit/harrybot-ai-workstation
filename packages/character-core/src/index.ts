@@ -1,7 +1,7 @@
 /**
  * @hairuibo/character-core
  *
- * Character Engine for Hairuibo AI Workstation.
+ * Character Engine for Harrybot AI Workstation.
  * Collection, Character, State, Timeline, Profile, Lifecycle management.
  */
 

@@ -1,7 +1,7 @@
 /**
  * @hairuibo/world-map-core
  *
- * World Map Spatial Data Foundation for Hairuibo AI Workstation.
+ * World Map Spatial Data Foundation for Harrybot AI Workstation.
  * Schema, validator, type definitions for WorldMap, Region, SpatialArea, SpatialRelation.
  *
  * B01: WorldMap, Region, SpatialArea, SpatialRelation domain contracts.

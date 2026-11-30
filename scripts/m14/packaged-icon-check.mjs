@@ -73,7 +73,7 @@ const info = execFileSync(
   ],
   { encoding: 'utf8' },
 ).trim();
-assert.match(info, /^Hairuibo AI Workstation\|Hairuibo AI Workstation\|Hairuibo\.exe$/);
+assert.match(info, /^Harrybot AI Workstation\|Harrybot AI Workstation\|Hairuibo\.exe$/);
 ok('version strings are the application’s own', { info });
 
 // 2. the shortcut (next to the package; optionally also created in a folder standing in for the Desktop)

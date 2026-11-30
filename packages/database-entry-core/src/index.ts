@@ -1,7 +1,7 @@
 /**
  * @hairuibo/database-entry-core
  *
- * Global Database Entry domain for Hairuibo AI Workstation.
+ * Global Database Entry domain for Harrybot AI Workstation.
  * DatabaseEntry, Tags, FACS Unit/Extension, Expression, Action/ActionSequence,
  * DialogueCase/Turn, GlobalSceneTemplate — all in GLOBAL scope (database.db).
  */

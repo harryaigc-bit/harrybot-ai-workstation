@@ -1,7 +1,7 @@
 /**
  * @hairuibo/ipc-contracts
  *
- * Typed IPC contracts for Hairuibo AI Workstation.
+ * Typed IPC contracts for Harrybot AI Workstation.
  * Single source of truth for all IPC channel names, request types, and response types.
  */
 

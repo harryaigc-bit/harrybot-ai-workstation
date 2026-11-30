@@ -5,7 +5,7 @@
  * 1. Launch the built Electron app
  * 2. Get the first main window
  * 3. Verify window opens successfully
- * 4. Verify Renderer contains "Hairuibo AI Workstation"
+ * 4. Verify the Chinese window title and English name in About
  * 5. Verify window.hairuiboAPI exists
  * 6. Verify window.hairuiboAPI.getAppVersion() returns valid data
  * 7. Verify Renderer does NOT expose raw ipcRenderer
@@ -63,14 +63,10 @@ test('3. Window is visible and open', async () => {
   expect(documentReady).toBe(true);
 });
 
-test('4. Renderer contains "Hairuibo AI Workstation"', async () => {
-  // Wait for React to render the h1 element (domcontentloaded fires before React renders)
-  await page.waitForSelector('h1', { timeout: 10000 });
-  const headingText = await page.evaluate(() => {
-    const h1 = document.querySelector('h1');
-    return h1?.textContent ?? null;
-  });
-  expect(headingText).toBe('Hairuibo AI Workstation');
+test('4. The window and About show the Chinese and English app names', async () => {
+  await page.locator('#u1 [data-mod="settings"]').click();
+  await expect(page).toHaveTitle(/哈睿波特 AI 工作站$/);
+  await expect(page.locator('#s-about .lead')).toHaveText('Harrybot AI Workstation');
 });
 
 test('5. window.hairuiboAPI exists in Renderer', async () => {
