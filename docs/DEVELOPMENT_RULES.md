@@ -522,5 +522,5 @@ Milestone 00 为基础建设阶段，不包含业务功能。验收标准：
 - [x] 环境变量规范已建立
 - [x] Error Code 规范已建立
 - [x] 日志规范已建立
-- [x] DEVELOPMENT_RULES.md 已建立
-- [x] ARCHITECTURE.md 已建立
+- [x] `docs/DEVELOPMENT_RULES.md` 已建立
+- [x] `docs/ARCHITECTURE.md` 已建立
