@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   analyzeColabCliError,
+  buildPosixProxyCommand,
   buildRemoteComfyBootstrapScript,
   buildWindowsProxyCommand,
   explainColabCliError,
@@ -13,6 +14,7 @@ import {
   parseSessionsOutput,
   parseUsageOutput,
   parseWhoamiOutput,
+  quotePosixArg,
   quoteWindowsArg,
   sanitizeCliLogLine,
   sanitizeSessionName,
@@ -142,6 +144,20 @@ describe('colab-parsers', () => {
       ),
     ).toBe(
       '"C:\\Program Files\\Python\\python.exe" -m colab_cli.cli --auth oauth2 ssh --proxy-mode -s hairuibo-comfy',
+    );
+  });
+
+  it('quotes POSIX ProxyCommand arguments safely', () => {
+    expect(quotePosixArg('simple')).toBe("'simple'");
+    expect(quotePosixArg("path with space/it's")).toBe("'path with space/it'\\''s'");
+    expect(
+      buildPosixProxyCommand(
+        '/opt/Colab Python/bin/python',
+        ['-m', 'colab_cli.cli'],
+        ['--identity', '/tmp/key with spaces'],
+      ),
+    ).toBe(
+      "'/opt/Colab Python/bin/python' '-m' 'colab_cli.cli' '--identity' '/tmp/key with spaces'",
     );
   });
 

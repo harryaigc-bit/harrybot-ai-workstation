@@ -50,6 +50,24 @@ Director Core 支持快速生成、导演增强、专业导演和精准控制四
 Get-FileHash -Algorithm SHA256 -LiteralPath '.\Harrybot-AI-Workstation-Setup-<版本>.exe'
 ```
 
+### 构建 Ubuntu/Debian x64 版
+
+在 Ubuntu x64 环境准备 Node.js 20+、pnpm 和网络连接，在仓库根目录运行：
+
+```bash
+pnpm install --frozen-lockfile
+pnpm --filter @hairuibo/desktop package:linux
+```
+
+命令会在 `apps/desktop/release/linux-artifacts/` 生成 AppImage 与 Debian `.deb`，不会上传或发布。AppImage 可直接运行：
+
+```bash
+chmod +x apps/desktop/release/linux-artifacts/*.AppImage
+./apps/desktop/release/linux-artifacts/*.AppImage
+```
+
+Ubuntu/Debian 可用 `sudo apt install ./apps/desktop/release/linux-artifacts/*.deb` 安装。Linux 版暂不支持应用内更新；发布新版后需要手动下载并安装。Linux 语音生成需要先安装 Kokoro 引擎。
+
 ### 在应用内更新
 
 在「总设置 → 版本与本地升级」点「检查更新」。发现新版后点「立即更新」，下载并校验安装包。确认退出应用后，安装器覆盖原目录，保留程序旁的 `user-data`。

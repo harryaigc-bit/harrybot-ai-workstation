@@ -42,6 +42,7 @@ import { buildColabStarterWorkflows } from './colab-starter-workflows';
 import { verifyColabVideoEndpoint } from './colab-readiness';
 import {
   analyzeColabCliError,
+  buildPosixProxyCommand,
   buildRemoteComfyBootstrapScript,
   buildWindowsProxyCommand,
   explainColabCliError,
@@ -1732,7 +1733,9 @@ export class ColabCliService {
       '--identity',
       keyPath,
     ];
-    const proxyCommand = buildWindowsProxyCommand(
+    const buildProxyCommand =
+      this.platform === 'win32' ? buildWindowsProxyCommand : buildPosixProxyCommand;
+    const proxyCommand = buildProxyCommand(
       this.cliInvocation.command,
       this.cliInvocation.prefixArgs,
       proxyArgs,

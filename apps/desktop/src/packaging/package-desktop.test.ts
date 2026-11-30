@@ -42,9 +42,18 @@ interface PackagingModule {
   copyProductionHead(source: string, target: string): void;
   prepareElectronNative(addon: string, electron: string, rebuild: () => void): boolean;
 }
+interface LinuxPackagingModule {
+  buildBuilderArgs(prepackagedDir: string, artifactDir: string): string[];
+}
 
 const scriptPath = fileURLToPath(new URL('../../scripts/package-desktop.cjs', import.meta.url));
 const packaging = createRequire(import.meta.url)(scriptPath) as PackagingModule;
+const linuxPackageScriptPath = fileURLToPath(
+  new URL('../../scripts/package-linux.cjs', import.meta.url),
+);
+const linuxPackaging = createRequire(import.meta.url)(
+  linuxPackageScriptPath,
+) as LinuxPackagingModule;
 
 describe('packaging with a running Electron review', () => {
   const electron = createRequire(import.meta.url)('electron') as string;
@@ -158,14 +167,35 @@ const TEST_BUNDLED_SKILL_FILES = [
 ];
 
 /** A complete packaged layout on a synthetic tree. */
-function fakePackage(options: { addonAbi?: number } = {}): string {
+function fakePackage(options: { addonAbi?: number; platform?: string } = {}): string {
   const out = tempDir();
   put(out, 'Hairuibo.exe');
   put(out, 'chrome_100_percent.pak');
   put(out, 'chrome_200_percent.pak');
+  if (options.platform === 'linux') {
+    put(out, 'Hairuibo');
+    for (const rel of [
+      'chrome-sandbox',
+      'chrome_crashpad_handler',
+      'icudtl.dat',
+      'libEGL.so',
+      'libGLESv2.so',
+      'libffmpeg.so',
+      'libvulkan.so.1',
+      'locales/en-US.pak',
+      'locales/zh-CN.pak',
+      'resources.pak',
+      'snapshot_blob.bin',
+      'v8_context_snapshot.bin',
+      'vk_swiftshader_icd.json',
+    ])
+      put(out, rel);
+  }
   put(out, 'resources/app/package.json', '{}');
   put(out, 'resources/app/LICENSE', 'MIT License');
   put(out, 'resources/app/dist/main/index.cjs');
+  put(out, 'resources/app/dist/main/agent-stdio.cjs');
+  put(out, 'resources/app/dist/main/world-map-v2-worker.cjs');
   put(out, 'resources/app/dist/preload/index.cjs');
   put(out, 'resources/app/dist/renderer/index.html');
   put(out, 'resources/app/resources/facs-head/CF01_FACS_ART_HEAD_Production.glb');
@@ -305,6 +335,27 @@ describe('tree and layout verification', () => {
     ).toEqual([]);
   });
 
+  it('accepts a complete Linux Electron runtime and its required Chromium resources', () => {
+    expect(
+      packaging.checkPackagedLayout(fakePackage({ platform: 'linux' }), {
+        platform: 'linux',
+        nodeAbi: '137',
+      }),
+    ).toEqual([]);
+  });
+
+  it('rejects Linux packages missing the sandbox, Chinese locale, or world-map worker', () => {
+    const out = fakePackage({ platform: 'linux' });
+    rmSync(join(out, 'chrome-sandbox'));
+    rmSync(join(out, 'locales', 'zh-CN.pak'));
+    rmSync(join(out, 'resources', 'app', 'dist', 'main', 'world-map-v2-worker.cjs'));
+    expect(packaging.checkPackagedLayout(out, { platform: 'linux', nodeAbi: '137' })).toEqual([
+      'missing: chrome-sandbox',
+      'missing: locales/zh-CN.pak',
+      'missing: resources/app/dist/main/world-map-v2-worker.cjs',
+    ]);
+  });
+
   it('rejects an Electron runtime missing the display resource packs', () => {
     const out = fakePackage();
     rmSync(join(out, 'chrome_100_percent.pak'));
@@ -334,9 +385,37 @@ describe('tree and layout verification', () => {
 
   it('rejects a package missing the bundled hairuibo-creative-production Skill files', () => {
     const out = fakePackage();
-    rmSync(join(out, 'resources', 'skills', 'hairuibo-creative-production', 'references', '09-Google-Flow与Omni视频提示词规范.md'));
-    rmSync(join(out, 'resources', 'skills', 'hairuibo-creative-production', 'references', '10-电影台与抖音短剧台.md'));
-    rmSync(join(out, 'resources', 'app', 'resources', 'skills', 'hairuibo-creative-production', 'SKILL.md'));
+    rmSync(
+      join(
+        out,
+        'resources',
+        'skills',
+        'hairuibo-creative-production',
+        'references',
+        '09-Google-Flow与Omni视频提示词规范.md',
+      ),
+    );
+    rmSync(
+      join(
+        out,
+        'resources',
+        'skills',
+        'hairuibo-creative-production',
+        'references',
+        '10-电影台与抖音短剧台.md',
+      ),
+    );
+    rmSync(
+      join(
+        out,
+        'resources',
+        'app',
+        'resources',
+        'skills',
+        'hairuibo-creative-production',
+        'SKILL.md',
+      ),
+    );
     const problems = packaging.checkPackagedLayout(out, { platform: 'win32', nodeAbi: '137' });
     expect(problems).toContain(
       'missing: resources/app/resources/skills/hairuibo-creative-production/SKILL.md',
@@ -365,6 +444,59 @@ describe('tree and layout verification', () => {
     expect(problems).toContain('default_app.asar still present');
     expect(problems.some((p) => p.startsWith('forbidden path in package: '))).toBe(true);
     expect(problems.filter((p) => p.startsWith('forbidden path in package: '))).toHaveLength(2);
+  });
+});
+
+describe('Linux release configuration', () => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../electron-builder.json', import.meta.url), 'utf8'),
+  ) as {
+    win: { target: Array<{ target: string; arch: string[] }> };
+    linux: {
+      target: Array<{ target: string; arch: string[] }>;
+      icon: string;
+      maintainer: string;
+      artifactName: string;
+    };
+    deb: { packageName: string };
+  };
+
+  it('adds Linux x64 AppImage/deb targets without changing the Windows NSIS target', () => {
+    expect(config.linux.target).toEqual([
+      { target: 'AppImage', arch: ['x64'] },
+      { target: 'deb', arch: ['x64'] },
+    ]);
+    expect(config.linux.maintainer).toBe(
+      'Harrybot <352884052+harryaigc-bit@users.noreply.github.com>',
+    );
+    expect(config.deb.packageName).toBe('harrybot-ai-workstation');
+    expect(config.linux.artifactName).toBe('Harrybot-AI-Workstation-${version}-${arch}.${ext}');
+    expect(config.win.target).toEqual([{ target: 'nsis', arch: ['x64'] }]);
+  });
+
+  it('provides the Linux PNG icon and builds locally without publishing', () => {
+    const appPackage = JSON.parse(
+      readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
+    ) as { author: { email: string }; homepage: string };
+    expect(appPackage.author.email).toBe('352884052+harryaigc-bit@users.noreply.github.com');
+    expect(appPackage.homepage).toBe('https://github.com/harryaigc-bit/harrybot-ai-workstation');
+    const icon = readFileSync(new URL('../../resources/icons/linux/256x256.png', import.meta.url));
+    expect(icon.readUInt32BE(16)).toBe(256);
+    expect(icon.readUInt32BE(20)).toBe(256);
+    const args = linuxPackaging.buildBuilderArgs('/tmp/prepackaged', '/tmp/linux-artifacts');
+    expect(args).toEqual(
+      expect.arrayContaining([
+        '--prepackaged',
+        '/tmp/prepackaged',
+        '--linux',
+        'AppImage',
+        'deb',
+        '--x64',
+        '--publish',
+        'never',
+      ]),
+    );
+    expect(args).toContain('-c.directories.output=/tmp/linux-artifacts');
   });
 });
 

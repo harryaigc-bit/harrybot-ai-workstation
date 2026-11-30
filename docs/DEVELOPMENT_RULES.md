@@ -32,6 +32,10 @@ node apps/desktop/scripts/package-desktop.cjs --out <独立的解包输出目录
 
 创建安装器时，从当前构建环境调用 electron-builder，使用 `apps/desktop/electron-builder.json` 与已验证的解包输出。把安装器产物与应用构建目录分开。覆盖安装前保存退出工作站，安装后核对包版本、资源布局和实际有效数据路径，再使用隔离资料验证模块入口。[原生 ABI 脚本](../scripts/native/ensure-native-abi.cjs) · [桌面打包](../apps/desktop/scripts/package-desktop.cjs) · [安装器配置](../apps/desktop/electron-builder.json) · [用户数据保留脚本](../apps/desktop/scripts/nsis-preserve-userdata.nsh)
 
+### Linux x64
+
+在 Ubuntu x64 环境运行 `pnpm --filter @hairuibo/desktop package:linux`，脚本会构建并验证解包应用，再生成 AppImage 和 Debian `.deb`。产物位于 `apps/desktop/release/linux-artifacts/`，仅本地生成，不会自动发布。打包流程会将 `better-sqlite3` 切换到 Electron ABI，并在结束时恢复 Node ABI。Linux 应用内更新尚未实现；Linux 语音生成需要 Kokoro 引擎。
+
 ## 发布到 GitHub
 
 从干净提交打包，把 `apps/desktop/package.json` 的桌面版号、Git 标签 `v<版本>` 和安装包内部版本对齐。安装包命名为 `Harrybot-AI-Workstation-Setup-<版本>.exe`。用隔离数据完成安装验收后上传到该版本的 GitHub Release，核对资产 SHA-256，再发布为 Latest。应用会识别高于当前安装版本的正式发布。
