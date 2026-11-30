@@ -3,8 +3,8 @@ name: hairuibo-creative-production
 description: 哈睿波特 AI 工作站的创作流程规范。用于电影台与抖音短剧台的剧本写作、角色与制作资产、智能分段、导演提示词及作品集交接。按作品赛道选择写作和提示词规则，保存真实场次与素材绑定。
 metadata:
   version: "0.1.90-flow"
-  workstation: "hairuibo-ai-workstation"
-  workstation_release: "0.1.109"
+  workstation: "hairuibot-ai-workstation"
+  workstation_release: "0.1.110"
   reference_library: "9.0.0"
   director_core: "2.1.1"
   actions_catalog_count: 532

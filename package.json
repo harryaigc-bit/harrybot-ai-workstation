@@ -1,8 +1,8 @@
 {
-  "name": "hairuibo-ai-workstation",
+  "name": "hairuibot-ai-workstation",
   "version": "0.1.95",
   "private": true,
-  "description": "鍝堢澘娉㈢壒 AI 宸ヤ綔绔?- Hairuibo AI Workstation",
+  "description": "哈睿波特 AI 工作站 · Hairuibot AI Workstation",
   "license": "UNLICENSED",
   "scripts": {
     "dev": "turbo dev",

@@ -1,6 +1,6 @@
 # 历史记录与固定输入
 
-当前使用的说明从[文档首页](../README.md)进入。旧阶段报告、验收截图和设计过程保留在重构前的 Git 快照，可按历史路径查看原文。开发总任务书仍按原内容保存。[开发总任务书](../MASTER.txt) · [私有仓库的历史文档](https://github.com/harryaigc-bit/hairuibo-ai-workstation/tree/fe21408404a4210b0906c4b474b88cfd266e3ef3/docs)
+当前使用的说明从[文档首页](../README.md)进入。旧阶段报告、验收截图和设计过程保留在重构前的 Git 快照，可按历史路径查看原文。开发总任务书仍按原内容保存。[开发总任务书](../MASTER.txt) · [私有仓库的历史文档](https://github.com/harryaigc-bit/hairuibot-ai-workstation/tree/fe21408404a4210b0906c4b474b88cfd266e3ef3/docs)
 
 旧路径在代码里还有用途时，保留原文件及路径。这些输入按工具定位，平时阅读按功能找文档即可。
 

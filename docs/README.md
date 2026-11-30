@@ -14,6 +14,6 @@
 | 配置开发环境、运行测试和打包           | [开发与发布](DEVELOPMENT_RULES.md)           |
 | 排查地图编辑、保存和导出               | [世界观地图](reference/world-map.md)         |
 
-安装版以正式发布页为准，开发版本可查桌面端版本文件。[最新 Release](https://github.com/harryaigc-bit/hairuibo-ai-workstation/releases/latest) · [桌面端版本](../apps/desktop/package.json)
+安装版以正式发布页为准，开发版本可查桌面端版本文件。[最新 Release](https://github.com/harryaigc-bit/hairuibot-ai-workstation/releases/latest) · [桌面端版本](../apps/desktop/package.json)
 
 有些较早的路径还供测试和审计脚本读取。要查旧阶段报告、截图或固定输入，从维护索引进入。[历史记录与固定输入](reference/repository-inputs.md)

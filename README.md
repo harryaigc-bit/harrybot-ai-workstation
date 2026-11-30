@@ -52,7 +52,7 @@ Get-FileHash -Algorithm SHA256 -LiteralPath '.\Hairuibo-AI-Workstation-Setup-<�
 
 在「总设置 → 版本与本地升级」点「检查更新」。发现新版后点「立即更新」，下载并校验安装包。确认退出应用后，安装器覆盖原目录，保留程序旁的 `user-data`。
 
-当前私有仓库首次检查更新会提示授权。创建 GitHub 细粒度令牌（`https://github.com/settings/personal-access-tokens/new`），只选择 `harryaigc-bit/hairuibo-ai-workstation`，在 Repository permissions 将 Contents 设为只读，然后填写到应用授权弹窗。应用在 Windows 安全存储中加密保存令牌。
+当前私有仓库首次检查更新会提示授权。创建 GitHub 细粒度令牌（`https://github.com/settings/personal-access-tokens/new`），只选择 `harryaigc-bit/hairuibot-ai-workstation`，在 Repository permissions 将 Contents 设为只读，然后填写到应用授权弹窗。应用在 Windows 安全存储中加密保存令牌。
 
 公开发布配置了国内镜像时，可以勾选「使用国内镜像」。版本和校验信息仍从 GitHub 获取，镜像连接或校验失败时回退到 GitHub。
 
@@ -142,7 +142,7 @@ Colab 套餐定义（`packages/ipc-contracts/src/colab.ts`） · 远端模型与
 
 项目里的媒体资产与作品集的任务、播放片段状态目前分开保存。看到成片资产但任务列表或播放入口缺失时，核对 Main 的任务记录和 Renderer 的作品集状态。
 
-单次提交实现（主分支）（`https://github.com/harryaigc-bit/hairuibo-ai-workstation/blob/fe21408404a4210b0906c4b474b88cfd266e3ef3/apps/desktop/src/main/comfyui/comfy-video-submit.ts`） · 作品集恢复（`apps/desktop/src/renderer/portfolio/portfolio-video-recovery.ts`） · 作品集成片记录（`apps/desktop/src/renderer/portfolio/portfolio-video-clips.ts`）
+单次提交实现（主分支）（`https://github.com/harryaigc-bit/hairuibot-ai-workstation/blob/fe21408404a4210b0906c4b474b88cfd266e3ef3/apps/desktop/src/main/comfyui/comfy-video-submit.ts`） · 作品集恢复（`apps/desktop/src/renderer/portfolio/portfolio-video-recovery.ts`） · 作品集成片记录（`apps/desktop/src/renderer/portfolio/portfolio-video-clips.ts`）
 
 </details>
 

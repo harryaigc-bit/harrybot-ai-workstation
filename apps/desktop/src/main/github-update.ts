@@ -4,7 +4,8 @@ import { lstat, open, rm } from 'node:fs/promises';
 import { isIP } from 'node:net';
 import type { AppUpdateRelease } from '../shared/app-update';
 
-const API = 'https://api.github.com/repos/harryaigc-bit/hairuibo-ai-workstation';
+// The repository ID keeps update checks working across repository renames.
+const API = 'https://api.github.com/repositories/1476678174';
 const CDN_HOSTS = new Set([
   'release-assets.githubusercontent.com',
   'objects.githubusercontent.com',

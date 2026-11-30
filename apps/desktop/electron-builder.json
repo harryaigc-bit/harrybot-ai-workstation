@@ -2,7 +2,7 @@
   "appId": "com.hairuibo.workstation",
   "productName": "哈睿波特 AI 工作站",
   "executableName": "Hairuibo",
-  "copyright": "Hairuibo AI Workstation",
+  "copyright": "Hairuibot AI Workstation",
   "electronVersion": "33.4.11",
   "extraResources": [
     {
