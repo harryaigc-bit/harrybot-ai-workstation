@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import type { CharacterRelationDto, CharacterRelationToneDto } from '@hairuibo/ipc-contracts';
 import { AppSelect } from '../../shell/AppSelect';
 import { Dialog } from '../../shell/Dialog';
@@ -16,7 +17,7 @@ export const RELATION_PRESETS: readonly RelationPreset[] = [
   { label: '挚友', tone: 'POSITIVE', reverseLabel: '挚友' },
   { label: '恋人', tone: 'POSITIVE', reverseLabel: '恋人' },
   { label: '亲属', tone: 'POSITIVE', reverseLabel: '亲属' },
-  { label: '师徒', tone: 'POSITIVE', reverseLabel: '师徒' },
+  { label: '师徒', tone: 'POSITIVE', reverseLabel: '徒弟' },
   { label: '上下级', tone: 'NEUTRAL', reverseLabel: '下属' },
   { label: '旧识', tone: 'NEUTRAL', reverseLabel: '旧识' },
   { label: '怀疑', tone: 'NEUTRAL', reverseLabel: '被怀疑' },
@@ -28,24 +29,28 @@ const TONE_OPTIONS: readonly {
   readonly value: CharacterRelationToneDto;
   readonly label: string;
 }[] = [
-  { value: 'NEUTRAL', label: '中性' },
   { value: 'POSITIVE', label: '正向' },
+  { value: 'NEUTRAL', label: '中性' },
   { value: 'NEGATIVE', label: '对立' },
 ];
 
 export interface RelationEditorCandidate {
   readonly id: string;
   readonly name: string;
+  readonly avatarUrl?: string;
+  readonly factionColor?: string;
 }
 
 export interface RelationEditorDialogProps {
   readonly projectId: string;
   readonly candidates: readonly RelationEditorCandidate[];
   readonly initial?: CharacterRelationDto | null;
+  readonly existingRelations?: readonly CharacterRelationDto[];
   readonly defaultFromId?: string;
   readonly defaultToId?: string;
   readonly lockFromCharacter?: boolean;
-  readonly onSaved?: () => void;
+  readonly lockedEndpoints?: boolean;
+  readonly onSaved?: (createdIds?: readonly string[]) => void;
   readonly onClose: () => void;
   readonly wrapSave?: <T>(promise: Promise<T>) => Promise<T>;
 }
@@ -53,13 +58,38 @@ export interface RelationEditorDialogProps {
 const LABEL_MAX = 40;
 const NOTE_MAX = 500;
 
+function CandidateAvatar({
+  candidate,
+  fallbackName,
+}: {
+  readonly candidate?: RelationEditorCandidate;
+  readonly fallbackName: string;
+}): React.ReactElement {
+  const name = candidate?.name ?? fallbackName;
+  return (
+    <span
+      className="rg-dlg-avatar"
+      style={candidate?.factionColor ? { borderColor: candidate.factionColor } : undefined}
+      aria-hidden="true"
+    >
+      {candidate?.avatarUrl ? (
+        <img src={candidate.avatarUrl} alt="" />
+      ) : (
+        <span>{Array.from(name)[0] ?? '?'}</span>
+      )}
+    </span>
+  );
+}
+
 export function RelationEditorDialog({
   projectId,
   candidates,
   initial = null,
+  existingRelations = [],
   defaultFromId,
   defaultToId,
   lockFromCharacter = false,
+  lockedEndpoints = false,
   onSaved,
   onClose,
   wrapSave,
@@ -81,6 +111,7 @@ export function RelationEditorDialog({
 
   const [fromId, setFromId] = useState(initialFrom);
   const [toId, setToId] = useState(initialTo);
+  const [unlockEndpoints, setUnlockEndpoints] = useState(!lockedEndpoints);
   const [label, setLabel] = useState(initial?.label ?? '');
   const [tone, setTone] = useState<CharacterRelationToneDto>(initial?.tone ?? 'NEUTRAL');
   const [note, setNote] = useState(initial?.note ?? '');
@@ -89,6 +120,21 @@ export function RelationEditorDialog({
   const [reverseEdited, setReverseEdited] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const candidateById = new Map(candidates.map((c) => [c.id, c]));
+  const fromCandidate = candidateById.get(fromId);
+  const toCandidate = candidateById.get(toId);
+  const fromName = fromCandidate?.name ?? initial?.fromName ?? fromId;
+  const toName = toCandidate?.name ?? initial?.toName ?? toId;
+
+  const existingBetween =
+    !editing && fromId && toId
+      ? existingRelations.filter(
+          (r) =>
+            (r.fromCharacterId === fromId && r.toCharacterId === toId) ||
+            (r.fromCharacterId === toId && r.toCharacterId === fromId),
+        )
+      : [];
 
   const applyPreset = (preset: RelationPreset): void => {
     setLabel(preset.label);
@@ -154,8 +200,9 @@ export function RelationEditorDialog({
     const run = wrapSave ?? (<T,>(p: Promise<T>): Promise<T> => p);
     const api = window.hairuiboAPI;
     try {
+      const createdIds: string[] = [];
       if (editing && initial) {
-        await run(
+        const updated = await run(
           api.updateCharacterRelation({
             projectId,
             relationId: initial.id,
@@ -164,8 +211,9 @@ export function RelationEditorDialog({
             note: cleanNote,
           }),
         );
+        if (updated?.id) createdIds.push(updated.id);
       } else {
-        await run(
+        const created = await run(
           api.createCharacterRelation({
             projectId,
             fromCharacterId: fromId,
@@ -176,8 +224,9 @@ export function RelationEditorDialog({
             ...(createReverse ? { reverseLabel: cleanReverse } : {}),
           }),
         );
+        if (created?.id) createdIds.push(created.id);
       }
-      onSaved?.();
+      onSaved?.(createdIds);
       onClose();
     } catch (err) {
       setError(describeIpcError(err));
@@ -186,10 +235,19 @@ export function RelationEditorDialog({
     }
   };
 
+  const handleInputKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
+    if (event.key === 'Enter' && !saving) {
+      event.preventDefault();
+      void submit();
+    }
+  };
+
   const toOptions = candidates
     .filter((c) => c.id !== fromId)
     .map((c) => ({ value: c.id, label: c.name }));
   const fromOptions = candidates.map((c) => ({ value: c.id, label: c.name }));
+  const previewForward = label.trim() || '关系名称';
+  const previewReverse = reverseLabel.trim() || previewForward;
 
   return (
     <Dialog
@@ -218,19 +276,60 @@ export function RelationEditorDialog({
         </>
       }
     >
-      {!editing && (
+      {!editing && lockedEndpoints && !unlockEndpoints && (
+        <div className="rg-locked-endpoints" data-od-id="rg-locked-endpoints">
+          <div className="rg-locked-card">
+            <CandidateAvatar candidate={fromCandidate} fallbackName={fromName} />
+            <div className="rg-locked-meta">
+              <small>起点</small>
+              <b>{fromName}</b>
+            </div>
+          </div>
+          {!lockFromCharacter && (
+            <button
+              type="button"
+              className="btn btn-secondary sm rg-swap-btn"
+              aria-label="交换起点与目标角色"
+              title="交换起点与目标角色"
+              disabled={saving}
+              onClick={swapEndpoints}
+            >
+              ⇄
+            </button>
+          )}
+          <div className="rg-locked-card">
+            <CandidateAvatar candidate={toCandidate} fallbackName={toName} />
+            <div className="rg-locked-meta">
+              <small>目标</small>
+              <b>{toName}</b>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="rg-locked-unlock"
+            onClick={() => setUnlockEndpoints(true)}
+          >
+            更换
+          </button>
+        </div>
+      )}
+
+      {!editing && (!lockedEndpoints || unlockEndpoints) && (
         <div className="rg-endpoints-row">
           <div className="field">
             <label htmlFor="rg-from-char">起点角色</label>
-            <AppSelect
-              id="rg-from-char"
-              ariaLabel="起点角色"
-              dataOdId="rg-from-char"
-              disabled={saving || lockFromCharacter}
-              value={fromId}
-              options={fromOptions}
-              onChange={handleFromChange}
-            />
+            <div className="rg-endpoint-picker">
+              <CandidateAvatar candidate={fromCandidate} fallbackName={fromName} />
+              <AppSelect
+                id="rg-from-char"
+                ariaLabel="起点角色"
+                dataOdId="rg-from-char"
+                disabled={saving || lockFromCharacter}
+                value={fromId}
+                options={fromOptions}
+                onChange={handleFromChange}
+              />
+            </div>
           </div>
           {!lockFromCharacter && (
             <button
@@ -246,19 +345,32 @@ export function RelationEditorDialog({
           )}
           <div className="field">
             <label htmlFor="rg-to-char">{lockFromCharacter ? '关联角色' : '目标角色'}</label>
-            <AppSelect
-              id="rg-to-char"
-              ariaLabel={lockFromCharacter ? '关联角色' : '目标角色'}
-              dataOdId="rg-to-char"
-              disabled={saving || toOptions.length === 0}
-              value={toId}
-              options={toOptions}
-              onChange={(next) => {
-                setToId(next);
-                setError(null);
-              }}
-            />
+            <div className="rg-endpoint-picker">
+              <CandidateAvatar candidate={toCandidate} fallbackName={toName} />
+              <AppSelect
+                id="rg-to-char"
+                ariaLabel={lockFromCharacter ? '关联角色' : '目标角色'}
+                dataOdId="rg-to-char"
+                disabled={saving || toOptions.length === 0}
+                value={toId}
+                options={toOptions}
+                onChange={(next) => {
+                  setToId(next);
+                  setError(null);
+                }}
+              />
+            </div>
           </div>
+        </div>
+      )}
+
+      {existingBetween.length > 0 && (
+        <div className="rg-existing-hint" role="status">
+          <Icon name="info" size={14} />
+          <span>
+            两人已有关系：
+            {existingBetween.map((r) => `${r.label}（${r.fromName} → ${r.toName}）`).join('、')}
+          </span>
         </div>
       )}
 
@@ -271,6 +383,7 @@ export function RelationEditorDialog({
               type="button"
               className={`rg-preset-chip${label.trim() === preset.label ? ' is-active' : ''}`}
               data-tone={preset.tone}
+              title={`${preset.label} · 反向：${preset.reverseLabel}`}
               disabled={saving}
               onClick={() => applyPreset(preset)}
             >
@@ -292,19 +405,29 @@ export function RelationEditorDialog({
             disabled={saving}
             value={label}
             onChange={(event) => handleLabelChange(event.target.value)}
+            onKeyDown={handleInputKeyDown}
           />
         </div>
         <div className="field">
-          <label htmlFor="rg-rel-tone">倾向</label>
-          <AppSelect
-            id="rg-rel-tone"
-            ariaLabel="倾向"
-            dataOdId="rg-rel-tone"
-            disabled={saving}
-            value={tone}
-            options={TONE_OPTIONS}
-            onChange={(value) => setTone(value as CharacterRelationToneDto)}
-          />
+          <span className="rg-presets-label" id="rg-rel-tone-label">
+            倾向
+          </span>
+          <div className="rg-tone-seg" role="group" aria-labelledby="rg-rel-tone-label">
+            {TONE_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                className="rg-tone-btn"
+                data-tone={opt.value}
+                aria-pressed={tone === opt.value}
+                disabled={saving}
+                onClick={() => setTone(opt.value)}
+              >
+                <i />
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -325,22 +448,33 @@ export function RelationEditorDialog({
             <span>同时创建反向关系（目标 → 起点）</span>
           </label>
           {createReverse && (
-            <div className="field" style={{ marginTop: 8 }}>
-              <label htmlFor="rg-rev-label">反向关系名称</label>
-              <input
-                id="rg-rev-label"
-                className="input"
-                maxLength={LABEL_MAX}
-                placeholder="默认与正向关系同名，如“下属”"
-                disabled={saving}
-                value={reverseLabel}
-                onChange={(event) => {
-                  setReverseEdited(true);
-                  setReverseLabel(event.target.value);
-                  setError(null);
-                }}
-              />
-            </div>
+            <>
+              <div className="field" style={{ marginTop: 8 }}>
+                <label htmlFor="rg-rev-label">反向关系名称</label>
+                <input
+                  id="rg-rev-label"
+                  className="input"
+                  maxLength={LABEL_MAX}
+                  placeholder="默认与正向关系同名，如“下属”"
+                  disabled={saving}
+                  value={reverseLabel}
+                  onChange={(event) => {
+                    setReverseEdited(true);
+                    setReverseLabel(event.target.value);
+                    setError(null);
+                  }}
+                  onKeyDown={handleInputKeyDown}
+                />
+              </div>
+              <div className="rg-bi-preview" aria-label="双向连线预览">
+                <span>
+                  {fromName} <b>—{previewForward}→</b> {toName}
+                </span>
+                <span>
+                  {toName} <b>—{previewReverse}→</b> {fromName}
+                </span>
+              </div>
+            </>
           )}
         </div>
       )}

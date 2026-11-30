@@ -165,6 +165,7 @@ export function StoryExtras({ characterId }: { readonly characterId: string }): 
           projectId={projectId}
           candidates={characters.map((c) => ({ id: c.id, name: c.name }))}
           initial={dialog.kind === 'edit' ? dialog.relation : null}
+          existingRelations={relations.data ?? []}
           defaultFromId={characterId}
           lockFromCharacter
           wrapSave={trackSave}

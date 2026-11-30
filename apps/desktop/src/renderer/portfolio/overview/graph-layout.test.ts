@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CharacterRelationDto } from '@hairuibo/ipc-contracts';
 import {
   applyGraphLayout,
+  buildVisualEdges,
   computeFactionHulls,
   computeNeighborhood,
   layoutGraph,
@@ -12,6 +13,7 @@ import {
   MAX_PITCH,
   MIN_PITCH,
   clampPitch,
+  computeNodeRadii,
   edgeCurve,
   nodeRadiusForDegree,
   projectGraph,
@@ -186,17 +188,71 @@ describe('graph enhancements (isolated nodes, multi-layout, neighborhood, hulls,
     expect(nodeRadiusForDegree(0)).toBe(20);
     expect(nodeRadiusForDegree(9)).toBe(26);
     const graph = layoutGraph([relation('1', A, B, '同盟')]);
-    const world = screenDeltaToWorldDelta(
-      100,
-      50,
-      graph.nodes,
-      { width: 850, height: 500 },
-      {
-        ...DEFAULT_VIEW,
-        zoom: 2,
-      },
-    );
+    const world = screenDeltaToWorldDelta(100, 50, graph.nodes, { width: 850, height: 500 }, {
+      ...DEFAULT_VIEW,
+      zoom: 2,
+    });
     expect(world.dx).toBeGreaterThan(0);
     expect(world.dy).toBeGreaterThan(0);
+  });
+
+  it('merges reciprocal edges into bidirectional VisualEdges while separating same-pair lanes', () => {
+    const graph = layoutGraph([
+      relation('r1', A, B, '师父', 'POSITIVE'),
+      relation('r2', B, A, '徒弟', 'POSITIVE'),
+      relation('r3', A, B, '猜忌', 'NEGATIVE'),
+    ]);
+    const visual = buildVisualEdges(graph.edges);
+    expect(visual).toHaveLength(2);
+    const bi = visual.find((v) => v.reciprocal);
+    expect(bi?.primary.label).toBe('师父');
+    expect(bi?.reciprocal?.label).toBe('徒弟');
+    expect(bi?.edgeIds).toEqual(['r1', 'r2']);
+    expect(visual.map((v) => v.lane).sort()).toEqual([0, 1]);
+  });
+
+  it('computes three-tier node radii and enforces collision-free force layout + member-only hulls', () => {
+    const nodes = [
+      { id: '1', name: '主角', x: 0, y: 0, z: 0, degree: 4, roleLabel: '第一主角' },
+      { id: '2', name: '配角', x: 5, y: 5, z: 0, degree: 2, roleLabel: '重要配角' },
+      { id: '3', name: '路人', x: 8, y: 2, z: 0, degree: 1, roleLabel: '龙套' },
+      { id: '4', name: '反派', x: 10, y: 10, z: 0, degree: 1, roleLabel: '对立' },
+    ];
+    const radii = computeNodeRadii(nodes);
+    expect(radii.get('1')).toBe(28);
+    expect(radii.get('2')).toBe(22);
+    expect(radii.get('3')).toBe(18);
+
+    const edges = [
+      { id: 'e1', from: '1', to: '2', label: '同伴', tone: 'POSITIVE' as const, note: null, lane: 0, lanes: 1 },
+      { id: 'e2', from: '1', to: '4', label: '对立', tone: 'NEGATIVE' as const, note: null, lane: 0, lanes: 1 },
+    ];
+    const laidOut = applyGraphLayout({ nodes, edges }, 'force', undefined, undefined, {
+      aspect: 1.8,
+      nodeRadii: radii,
+    });
+    for (let i = 0; i < laidOut.nodes.length; i += 1) {
+      for (let j = i + 1; j < laidOut.nodes.length; j += 1) {
+        const a = laidOut.nodes[i]!;
+        const b = laidOut.nodes[j]!;
+        const rA = radii.get(a.id) ?? 22;
+        const rB = radii.get(b.id) ?? 22;
+        const separated =
+          Math.abs(a.x - b.x) >= rA + rB + 44 || Math.abs(a.y - b.y) >= rA + rB + 44;
+        expect(separated).toBe(true);
+      }
+    }
+
+    const hulls = computeFactionHulls(
+      laidOut.nodes.map((n) => ({ ...n, scale: 1, radius: radii.get(n.id) })),
+      new Map([
+        ['1', [{ id: 'f1', name: '青云宗（核心派系）', color: '#7356d8' }]],
+        ['2', [{ id: 'f1', name: '青云宗（核心派系）', color: '#7356d8' }]],
+      ]),
+    );
+    expect(hulls).toHaveLength(1);
+    expect(hulls[0]?.shortName).toBe('青云宗');
+    expect(hulls[0]?.memberCount).toBe(2);
+    expect(hulls[0]?.path.startsWith('M ')).toBe(true);
   });
 });

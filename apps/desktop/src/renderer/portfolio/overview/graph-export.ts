@@ -1,26 +1,22 @@
-/**
- * Exports the rendered SVG of 角色关系图 with resolved CSS variable colors so it displays cleanly
- * outside the workstation stylesheet context.
- */
-async function embedPortrait(url: string): Promise<string> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error('无法读取角色头像');
-  const blob = await response.blob();
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') resolve(reader.result);
-      else reject(new Error('无法导出角色头像'));
-    };
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
-  });
+async function blobUrlToDataUrl(url: string): Promise<string | null> {
+  try {
+    const resp = await fetch(url);
+    const blob = await resp.blob();
+    return await new Promise<string | null>((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : null);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
 }
 
-export async function exportGraphSvg(
+async function buildStandaloneSvg(
   svgElement: SVGSVGElement,
-  filename = '角色关系图.svg',
-): Promise<void> {
+  inlineImages: boolean,
+): Promise<{ xml: string; width: number; height: number; bg: string }> {
   const clone = svgElement.cloneNode(true) as SVGSVGElement;
   const host = svgElement.closest('.rg-pane') ?? document.documentElement;
   const computed = getComputedStyle(host);
@@ -70,32 +66,54 @@ export async function exportGraphSvg(
     }
   }
 
+  if (inlineImages) {
+    const imgs = [...clone.querySelectorAll('image')];
+    await Promise.all(
+      imgs.map(async (img) => {
+        const href = img.getAttribute('href') ?? img.getAttribute('xlink:href');
+        if (href && href.startsWith('blob:')) {
+          const dataUrl = await blobUrlToDataUrl(href);
+          if (dataUrl) img.setAttribute('href', dataUrl);
+          else img.remove();
+        }
+      }),
+    );
+  }
+
   const stageBg = varValues.get('--rg-stage') ?? '#f7f8fa';
+  const cardBg = varValues.get('--card') ?? '#ffffff';
+  const borderColor = varValues.get('--border') ?? '#d5dce6';
   const fgColor = varValues.get('--fg') ?? '#1e2430';
+
+  const vb = svgElement.viewBox.baseVal;
+  const rect = svgElement.getBoundingClientRect();
+  const width = Math.max(1, Math.round(vb?.width || rect.width || 960));
+  const height = Math.max(1, Math.round(vb?.height || rect.height || 540));
+
+  clone.setAttribute('width', String(width));
+  clone.setAttribute('height', String(height));
   clone.style.background = stageBg;
-  await Promise.all(
-    [...clone.querySelectorAll('image')].map(async (portrait) => {
-      const url = portrait.getAttribute('href');
-      if (url?.startsWith('blob:')) portrait.setAttribute('href', await embedPortrait(url));
-    }),
-  );
 
   const styleEl = document.createElementNS('http://www.w3.org/2000/svg', 'style');
   styleEl.textContent = `
     text { font-family: "Microsoft YaHei UI", "PingFang SC", sans-serif; fill: ${fgColor}; }
     .rg-initial { font-size: 15px; font-weight: 650; }
-    .rg-node-label { font-size: 13px; font-weight: 600; paint-order: stroke fill; stroke: ${stageBg}; stroke-width: 5px; stroke-linejoin: round; }
-    .rg-edge-label { font-size: 11px; font-weight: 500; }
-    .rg-node-disc { stroke: ${varValues.get('--accent') ?? '#0071e3'}; stroke-width: 1.5px; }
-    .rg-edge-pill { fill: ${varValues.get('--card') ?? stageBg}; stroke: ${varValues.get('--border') ?? '#999'}; }
-    .rg-faction-label { font-size: 12px; }
-    .dim { opacity: 0.2; }
+    .rg-node-label { font-size: 12.5px; font-weight: 600; paint-order: stroke fill; stroke: ${stageBg}; stroke-width: 4.5px; stroke-linejoin: round; }
+    .rg-edge-pill { fill: ${cardBg}; fill-opacity: 0.96; stroke: ${borderColor}; stroke-width: 1px; }
+    .rg-edge-label { font-size: 11px; font-weight: 550; }
+    .rg-faction-hull { fill-opacity: 0.08; stroke-opacity: 0.4; stroke-width: 1.3px; }
+    .rg-faction-hull-pill { fill: ${cardBg}; fill-opacity: 0.94; stroke-width: 1px; }
+    .rg-faction-hull-label { font-size: 11.5px; font-weight: 650; }
+    .dim { opacity: 0.16; }
   `;
   clone.insertBefore(styleEl, clone.firstChild);
 
   const serializer = new XMLSerializer();
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n${serializer.serializeToString(clone)}`;
-  const blob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
+  return { xml, width, height, bg: stageBg };
+}
+
+function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -104,4 +122,54 @@ export async function exportGraphSvg(
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/**
+ * Exports the rendered SVG of 角色关系图 with resolved CSS variables so it displays cleanly
+ * outside the workstation stylesheet context.
+ */
+export async function exportGraphSvg(
+  svgElement: SVGSVGElement,
+  filename = '角色关系图.svg',
+): Promise<void> {
+  const { xml } = await buildStandaloneSvg(svgElement, true);
+  downloadBlob(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }), filename);
+}
+
+/**
+ * Renders the graph SVG onto a 2x hi-DPI canvas and downloads a crisp PNG image.
+ */
+export async function exportGraphPng(
+  svgElement: SVGSVGElement,
+  filename = '角色关系图.png',
+  scale = 2,
+): Promise<void> {
+  const { xml, width, height, bg } = await buildStandaloneSvg(svgElement, true);
+  const svgBlob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
+  const svgUrl = URL.createObjectURL(svgBlob);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error('SVG 渲染 PNG 失败'));
+      image.src = svgUrl;
+    });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('无法初始化图像画布');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const pngBlob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error('PNG 编码失败'));
+      }, 'image/png');
+    });
+    downloadBlob(pngBlob, filename);
+  } finally {
+    URL.revokeObjectURL(svgUrl);
+  }
 }

@@ -34,6 +34,34 @@ export function nodeRadiusForDegree(degree: number): number {
   return Math.min(26, 20 + Math.floor(Math.sqrt(Math.max(0, degree)) * 2));
 }
 
+const LEAD_ROLE_PATTERN = /主角|主演|男主|女主/u;
+
+/**
+ * Computes three-tier node radii (`28` lead/top-hub, `22` supporting `degree >= 2`, `18` minor).
+ */
+export function computeNodeRadii(nodes: readonly GraphNode[]): Map<string, number> {
+  const topHubs = new Set(
+    [...nodes]
+      .filter((n) => n.degree >= 3)
+      .sort((a, b) => b.degree - a.degree || a.id.localeCompare(b.id))
+      .slice(0, 3)
+      .map((n) => n.id),
+  );
+
+  const radii = new Map<string, number>();
+  for (const node of nodes) {
+    const isLeadRole = Boolean(node.roleLabel && LEAD_ROLE_PATTERN.test(node.roleLabel));
+    if (isLeadRole || topHubs.has(node.id)) {
+      radii.set(node.id, 28);
+    } else if (node.degree >= 2) {
+      radii.set(node.id, 22);
+    } else {
+      radii.set(node.id, 18);
+    }
+  }
+  return radii;
+}
+
 export function graphFitScale(
   nodes: readonly GraphNode[],
   viewport: GraphViewport,
@@ -43,9 +71,9 @@ export function graphFitScale(
   const spatial = mode === '3D';
   const extent = Math.hypot(bounds.width, bounds.height, 190);
   const fit = Math.min(
-    (viewport.width - 140) / Math.max(1, spatial ? extent : bounds.width),
-    (viewport.height - 120) / Math.max(1, spatial ? extent : bounds.height),
-    1.35,
+    (viewport.width - 96) / Math.max(1, spatial ? extent : bounds.width),
+    (viewport.height - 108) / Math.max(1, spatial ? extent : bounds.height),
+    1.55,
   );
   return Math.max(0.04, fit);
 }
@@ -113,11 +141,11 @@ export function projectGraph(
   const sinPitch = Math.sin(view.pitch);
   const cosPitch = Math.cos(view.pitch);
   const extent = Math.hypot(bounds.width, bounds.height, 190);
-  const camera = extent * 2;
+  const camera = extent * 2.15;
   const fit = Math.min(
-    (viewport.width - 140) / Math.max(1, spatial ? extent : bounds.width),
-    (viewport.height - 120) / Math.max(1, spatial ? extent : bounds.height),
-    1.35,
+    (viewport.width - 96) / Math.max(1, spatial ? extent : bounds.width),
+    (viewport.height - 108) / Math.max(1, spatial ? extent : bounds.height),
+    1.55,
   );
   const scale = Math.max(0.04, fit) * view.zoom;
 
@@ -138,7 +166,7 @@ export function projectGraph(
         view.y +
         (spatial ? y * cosPitch - turnedZ * sinPitch : y) * projection * scale,
       depth,
-      scale: spatial ? 0.92 * projection : 1,
+      scale: spatial ? Math.max(0.8, Math.min(1.15, 0.92 * projection)) : 1,
     };
   });
 }
@@ -179,5 +207,62 @@ export function edgeCurve(
     path: `M ${sx} ${sy} Q ${cx} ${cy} ${ex} ${ey}`,
     x: startWeight * sx + controlWeight * cx + endWeight * ex,
     y: startWeight * sy + controlWeight * cy + endWeight * ey,
+  };
+}
+
+export interface VisualCurveGeometry {
+  readonly path: string;
+  readonly x: number;
+  readonly y: number;
+  readonly nx: number;
+  readonly ny: number;
+  readonly pointAt: (t: number) => { readonly x: number; readonly y: number };
+}
+
+export function visualEdgeCurve(
+  from: ProjectedNode,
+  to: ProjectedNode,
+  lane: number,
+  lanes: number,
+  radii?: { readonly fromRadius?: number; readonly toRadius?: number },
+): VisualCurveGeometry | null {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const length = Math.hypot(dx, dy);
+  const startRadius = (radii?.fromRadius ?? 22) * from.scale;
+  const endRadius = (radii?.toRadius ?? 22) * to.scale;
+  if (length < startRadius + endRadius + 8) return null;
+
+  const centeredLane = (lane - (lanes - 1) / 2) * (from.id < to.id ? 1 : -1);
+  const offset = lanes === 1 ? 0 : centeredLane * Math.min(54, length * 0.28);
+  const ux = dx / length;
+  const uy = dy / length;
+  const nx = -uy;
+  const ny = ux;
+  const cx = (from.x + to.x) / 2 + nx * offset;
+  const cy = (from.y + to.y) / 2 + ny * offset;
+
+  const startTangent = Math.max(1, Math.hypot(cx - from.x, cy - from.y));
+  const endTangent = Math.max(1, Math.hypot(cx - to.x, cy - to.y));
+  const sx = from.x + ((cx - from.x) * startRadius) / startTangent;
+  const sy = from.y + ((cy - from.y) * startRadius) / startTangent;
+  const ex = to.x + ((cx - to.x) * endRadius) / endTangent;
+  const ey = to.y + ((cy - to.y) * endRadius) / endTangent;
+
+  const pointAt = (t: number): { readonly x: number; readonly y: number } => {
+    const u = 1 - t;
+    return {
+      x: u * u * sx + 2 * u * t * cx + t * t * ex,
+      y: u * u * sy + 2 * u * t * cy + t * t * ey,
+    };
+  };
+  const mid = pointAt(0.5);
+  return {
+    path: `M ${sx} ${sy} Q ${cx} ${cy} ${ex} ${ey}`,
+    x: mid.x,
+    y: mid.y,
+    nx,
+    ny,
+    pointAt,
   };
 }

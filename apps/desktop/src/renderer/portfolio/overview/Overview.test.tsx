@@ -373,9 +373,17 @@ describe('角色关系图 (relations of the 角色库)', () => {
   });
   const withRelations = (records: ReturnType<typeof relation>[]): { storyId: string } => {
     const { work } = fakeWithWork();
+    const names = new Map(
+      records.flatMap((edge) => [
+        [edge.fromCharacterId, edge.fromName] as const,
+        [edge.toCharacterId, edge.toName] as const,
+      ]),
+    );
     Object.assign(window.hairuiboAPI, {
       listCharacterRelations: vi.fn(async () => ({ records })),
-      listWorks: vi.fn(async () => ({ records: [] })),
+      listStoryCast: vi.fn(async () => ({
+        records: [...names].map(([characterId, name]) => ({ characterId, name })),
+      })),
     });
     return { storyId: work.storyId };
   };
@@ -391,9 +399,14 @@ describe('角色关系图 (relations of the 角色库)', () => {
     ).toEqual(expect.arrayContaining(['林见月', '陆沉舟', '周叙']));
     expect(host.querySelectorAll('[data-edge]')).toHaveLength(2);
 
+    await press(host.querySelector('[data-od-id="graph-filter-trigger"]'));
     await press(byText(host, '.rg-filter', '对立'));
     expect(host.querySelectorAll('[data-edge]')).toHaveLength(1);
+    expect(host.querySelector('[data-od-id="graph-filter-trigger"]')?.textContent).toContain(
+      '筛选 · 1',
+    );
     await press(byText(host, '.rg-filter', '对立'));
+    await press(host.querySelector('[data-od-id="graph-filter-trigger"]'));
 
     await typeInto(host.querySelector('input[aria-label="搜索关系图"]'), '周叙');
     expect(host.textContent).toContain('匹配 1 位人物');
@@ -413,14 +426,18 @@ describe('角色关系图 (relations of the 角色库)', () => {
       })),
     });
     await mount(<GraphPane projectId="p-1" storyId={storyId} />);
+    await press(host.querySelector('[data-od-id="graph-filter-trigger"]'));
     await press(byText(host, '.rg-filter', '对立'));
+    await press(host.querySelector('[data-od-id="graph-filter-trigger"]'));
     await press(host.querySelector('[data-node="林见月"]'));
     expect(host.querySelector('.rg-details h3')?.textContent).toBe('林见月');
     expect(host.querySelector('.rg-details')?.textContent).toContain('交换线索');
     expect(host.querySelector('.rg-details [aria-label="来自 周叙"]')).not.toBeNull();
     expect(host.querySelector('[data-faction="调查组"]')).not.toBeNull();
+    expect(host.querySelector('.rg-breadcrumb')?.textContent).toContain('林见月');
 
     const before = host.querySelector('[data-node="陆沉舟"]')?.getAttribute('transform');
+    await press(host.querySelector('[data-od-id="graph-view-trigger"]'));
     const three = byText(host, '.seg button', '3D') as HTMLButtonElement;
     expect(three.disabled).toBe(false);
     await press(three);
@@ -445,7 +462,7 @@ describe('角色关系图 (relations of the 角色库)', () => {
     expect(host.textContent).toContain('在角色库添加人物关系');
   });
 
-  it('supports in-graph bidirectional relation creation, edge inspection, and delete', async () => {
+  it('supports in-graph bidirectional relation creation, edge inspection, edit, and delete', async () => {
     const { storyId } = withRelations([
       relation('r1', 'c-1', '林见月', 'c-2', '陆沉舟', '同盟', 'POSITIVE'),
     ]);
@@ -486,6 +503,10 @@ describe('角色关系图 (relations of the 角色库)', () => {
     }));
     const deleteCharacterRelation = vi.fn(async () => ({ removed: true }));
     Object.assign(window.hairuiboAPI, {
+      listStoryCast: vi.fn(async () => ({ records: [] })),
+      listWorks: vi.fn(async () => ({
+        records: [{ storyId, collectionId: 'col-1', category: 'MOVIE' }],
+      })),
       listCharactersByProject: vi.fn(async () => ({
         records: [
           {
@@ -517,32 +538,41 @@ describe('角色关系图 (relations of the 角色库)', () => {
     });
 
     await mount(<GraphPane projectId="p-1" storyId={storyId} />);
-    // Isolated character 周叙 renders when 含未连线 is active
-    expect(host.querySelector('[data-node="周叙"]')).not.toBeNull();
+    // Isolated character 周叙 renders inside the bottom tray when 含未连线 is active
+    expect(
+      host.querySelector('[data-od-id="graph-unlinked-tray"] [data-node="周叙"]'),
+    ).not.toBeNull();
 
     // Open Edge Inspector by clicking an edge
     await press(host.querySelector('[data-edge="同盟"]'));
     expect(host.querySelector('.rg-details')?.textContent).toContain('起点：林见月');
     expect(host.querySelector('.rg-details')?.textContent).toContain('目标：陆沉舟');
 
-    // Open in-graph Create Dialog & create bidirectional relation
+    // Open in-graph Create Dialog & verify existing relation hint + bidirectional preview
     await press(host.querySelector('[data-od-id="graph-add-relation"]'));
     const dlg = document.querySelector('[data-od-id="relation-editor-dialog"]')!;
     expect(dlg).not.toBeNull();
+    expect(dlg.querySelector('.rg-existing-hint')?.textContent).toContain('同盟');
     await press(byText(dlg, '.rg-preset-chip', '宿敌'));
+    expect(
+      dlg.querySelector('.rg-tone-btn[data-tone="NEGATIVE"]')?.getAttribute('aria-pressed'),
+    ).toBe('true');
     const biCheck = dlg.querySelector<HTMLInputElement>('.rg-check-row input[type="checkbox"]')!;
     await act(async () => biCheck.click());
+    expect(dlg.querySelector('.rg-bi-preview')?.textContent).toContain('宿敌');
     await press(byText(dlg, 'button', '添加'));
     await settle(8);
     expect(createCharacterRelation).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ label: '宿敌', reverseLabel: '宿敌', tone: 'NEGATIVE' }),
     );
 
-    // Switch layout mode to 力导向
+    // Switch layout mode to 力导向 via 视图 popover
+    await press(host.querySelector('[data-od-id="graph-view-trigger"]'));
     await press(byText(host, '.rg-layout-seg button', '力导向'));
     expect(byText(host, '.rg-layout-seg button', '力导向')?.getAttribute('aria-pressed')).toBe(
       'true',
     );
+    await press(host.querySelector('[data-od-id="graph-view-trigger"]'));
 
     // Delete via Node Inspector
     await press(host.querySelector('[data-node="林见月"]'));
@@ -553,31 +583,104 @@ describe('角色关系图 (relations of the 角色库)', () => {
     expect(deleteCharacterRelation).toHaveBeenCalledWith({ projectId: 'p-1', relationId: 'r1' });
   });
 
-  it('uses the current work collection when a work has no explicit cast', async () => {
+  it('merges bidirectional edges visually and shows both directions inside the drawer', async () => {
+    const { storyId } = withRelations([
+      relation('r1', 'c-1', '林见月', 'c-2', '陆沉舟', '师父', 'POSITIVE'),
+      relation('r2', 'c-2', '陆沉舟', 'c-1', '林见月', '徒弟', 'POSITIVE'),
+    ]);
+    await mount(<GraphPane projectId="p-1" storyId={storyId} />);
+    expect(host.querySelectorAll('[data-edge]')).toHaveLength(1);
+    await press(host.querySelector('[data-edge="师父"]'));
+    expect(host.querySelector('.rg-drawer.is-open')).not.toBeNull();
+    expect(host.querySelector('.rg-details')?.textContent).toContain('双向关系详情');
+    expect(host.querySelector('.rg-details')?.textContent).toContain('师父');
+    expect(host.querySelector('.rg-details')?.textContent).toContain('徒弟');
+    await press(host.querySelector('.rg-bc-close'));
+    expect(host.querySelector('.rg-drawer.is-open')).toBeNull();
+  });
+
+  it('keeps the unlinked tray inside the exact work collection when the cast is unavailable', async () => {
     const { storyId } = withRelations([
       relation('r1', 'c-1', '林见月', 'c-2', '陆沉舟', '同盟', 'POSITIVE'),
-      relation('r2', 'c-1', '林见月', 'c-3', '周叙', '旧识', 'NEUTRAL'),
     ]);
     Object.assign(window.hairuiboAPI, {
-      listStoryCast: vi.fn(async () => ({ records: [] })),
+      listStoryCast: vi.fn(async () => {
+        throw new Error('cast unavailable');
+      }),
       listWorks: vi.fn(async () => ({
         records: [{ storyId, collectionId: 'current', category: 'MOVIE' }],
       })),
+      listCharacterCollections: vi.fn(async () => ({
+        collections: [
+          { id: 'current', platform: 'MOVIE' },
+          { id: 'other-film', platform: 'MOVIE' },
+          { id: 'other-drama', platform: 'SHORT_DRAMA' },
+        ],
+      })),
       listCharactersByProject: vi.fn(async () => ({
-        records: [
+        characters: [
           { id: 'c-1', name: '林见月', collectionId: 'current' },
           { id: 'c-2', name: '陆沉舟', collectionId: 'current' },
-          { id: 'c-3', name: '周叙', collectionId: 'other-movie' },
+          { id: 'c-3', name: '本片未连线', collectionId: 'current' },
+          { id: 'c-4', name: '其他电影角色', collectionId: 'other-film' },
+          { id: 'c-5', name: '其他短剧角色', collectionId: 'other-drama' },
         ],
       })),
     });
     await mount(<GraphPane projectId="p-1" storyId={storyId} />);
-    expect(host.querySelector('[data-node="周叙"]')).toBeNull();
-    expect(host.querySelectorAll('[data-edge]')).toHaveLength(1);
+    const tray = '[data-od-id="graph-unlinked-tray"]';
+    expect(host.querySelector(tray)?.textContent).toContain('本片未连线');
+    expect(host.querySelector(tray)?.textContent).not.toContain('其他电影角色');
+    expect(host.querySelector(tray)?.textContent).not.toContain('其他短剧角色');
+
     await press(byText(host, '.rg-scope-seg button', '全项目'));
-    expect(host.querySelector('[data-node="周叙"]')).not.toBeNull();
-    expect(host.querySelectorAll('[data-edge]')).toHaveLength(2);
+    expect(host.querySelector(tray)?.textContent).toContain('其他电影角色');
+    expect(host.querySelector(tray)?.textContent).toContain('其他短剧角色');
+    await press(byText(host, '.rg-scope-seg button', '本作品'));
+    expect(host.querySelector(tray)?.textContent).not.toContain('其他电影角色');
   });
+
+  it.each([false, true])(
+    'never substitutes the project when the work is empty or unreadable (%s)',
+    async (unavailable) => {
+      const { storyId } = withRelations([
+        relation('r1', 'c-1', '其他作品甲', 'c-2', '其他作品乙', '同盟', 'POSITIVE'),
+      ]);
+      const fail = async () => {
+        throw new Error('unavailable');
+      };
+      Object.assign(window.hairuiboAPI, {
+        listStoryCast: unavailable ? fail : vi.fn(async () => ({ records: [] })),
+        listWorks: unavailable
+          ? fail
+          : vi.fn(async () => ({
+              records: [{ storyId, collectionId: 'empty-work', category: 'MOVIE' }],
+            })),
+        listCharactersByProject: vi.fn(async () => ({
+          characters: [
+            { id: 'c-1', name: '其他作品甲', collectionId: 'other' },
+            { id: 'c-2', name: '其他作品乙', collectionId: 'other' },
+            { id: 'c-3', name: '其他作品未连线', collectionId: 'other' },
+          ],
+        })),
+      });
+      await mount(<GraphPane projectId="p-1" storyId={storyId} />);
+      expect(byText(host, '.rg-scope-seg button', '本作品')?.getAttribute('aria-pressed')).toBe(
+        'true',
+      );
+      expect(host.querySelectorAll('[data-node], [data-edge]')).toHaveLength(0);
+      expect(
+        (host.querySelector('[data-od-id="graph-add-relation"]') as HTMLButtonElement).disabled,
+      ).toBe(true);
+      expect(host.textContent).toContain(unavailable ? '无法读取本作品角色名单' : '还没有人物关系');
+
+      await press(byText(host, '.rg-scope-seg button', '全项目'));
+      expect(host.querySelector('[data-node="其他作品未连线"]')).not.toBeNull();
+      expect(host.querySelectorAll('[data-edge]')).toHaveLength(1);
+      await press(byText(host, '.rg-scope-seg button', '本作品'));
+      expect(host.querySelectorAll('[data-node], [data-edge]')).toHaveLength(0);
+    },
+  );
 
   it('scopes characters by work cast vs whole project and toggles 1-hop vs 2-hop focus', async () => {
     const { storyId } = withRelations([
