@@ -1,0 +1,167 @@
+{
+  "package": "hairuibo-ai-workstation-db",
+  "version": "9.0.0",
+  "schema_version": "9.0.0",
+  "released_at": "2026-11-08T19:27:15+08:00",
+  "database": {
+    "file": "database.db",
+    "bytes": 74702848,
+    "sha256": "18ba899abda7ca8c61ce39db6e3f3b3194c16ed46a245fa7ed0d97a2d2ae97dd",
+    "integrity_check": "ok"
+  },
+  "tables": {
+    "action_beats": 137,
+    "action_breakdowns": 294,
+    "action_links": 326,
+    "action_sequence_items": 210,
+    "action_sequences": 50,
+    "actions": 811,
+    "cases": 386,
+    "costumes": 688,
+    "dialogues": 570,
+    "director_character_archetypes": 52,
+    "director_facs_catalog": 131,
+    "director_sensory_recipes": 24,
+    "director_story_beats": 122,
+    "director_transition_grammars": 28,
+    "douyin_short_drama_rules": 38,
+    "expression_dynamics": 65,
+    "expression_instances": 108,
+    "expressions": 86,
+    "face_references": 1499,
+    "foolproof_scene_packs": 120,
+    "gold_prompt_exemplars": 52,
+    "library_taxonomy": 348,
+    "props": 465,
+    "scenes": 714,
+    "shot_techniques": 373,
+    "shots": 233,
+    "slang": 532,
+    "sounds": 257,
+    "visual_styles": 166
+  },
+  "total_rows": 8537,
+  "fts": {
+    "table": "search_index",
+    "total_rows": 7681,
+    "per_ref_table": {
+      "action_breakdowns": 294,
+      "action_sequences": 50,
+      "actions": 811,
+      "cases": 386,
+      "costumes": 688,
+      "dialogues": 570,
+      "director_character_archetypes": 52,
+      "director_story_beats": 122,
+      "douyin_short_drama_rules": 38,
+      "expression_dynamics": 65,
+      "expression_instances": 108,
+      "expressions": 86,
+      "face_references": 1499,
+      "foolproof_scene_packs": 120,
+      "gold_prompt_exemplars": 52,
+      "props": 465,
+      "scenes": 714,
+      "shot_techniques": 373,
+      "shots": 233,
+      "slang": 532,
+      "sounds": 257,
+      "visual_styles": 166
+    }
+  },
+  "assets": {
+    "image_files": 3520,
+    "image_bytes": 435588692,
+    "thumb_files": 1631,
+    "thumb_bytes": 24001144,
+    "per_directory": {
+      "actions_diagrams": {
+        "files": 294,
+        "bytes": 15225306
+      },
+      "cases": {
+        "files": 0,
+        "bytes": 0
+      },
+      "costumes": {
+        "files": 295,
+        "bytes": 36618516
+      },
+      "costumes_flats": {
+        "files": 592,
+        "bytes": 39360366
+      },
+      "expression_instances": {
+        "files": 137,
+        "bytes": 10600188
+      },
+      "expressions": {
+        "files": 0,
+        "bytes": 0
+      },
+      "face_refs": {
+        "files": 1499,
+        "bytes": 240318618
+      },
+      "props": {
+        "files": 228,
+        "bytes": 25559494
+      },
+      "scenes": {
+        "files": 386,
+        "bytes": 56839606
+      },
+      "shots_diagrams": {
+        "files": 36,
+        "bytes": 1472306
+      },
+      "styles": {
+        "files": 53,
+        "bytes": 9594292
+      },
+      "thumbs/costumes": {
+        "files": 24,
+        "bytes": 485930
+      },
+      "thumbs/face_refs": {
+        "files": 1499,
+        "bytes": 22082108
+      },
+      "thumbs/props": {
+        "files": 105,
+        "bytes": 1291932
+      },
+      "thumbs/styles": {
+        "files": 3,
+        "bytes": 141174
+      }
+    }
+  },
+  "modified_at": "2026-11-30T11:07:37.205225+00:00",
+  "modification": "v9.0 电影与短剧双轨参考资料。本机 v8 路径与现行工作站分类结构兼容升级。",
+  "taxonomy": {
+    "columns": [
+      "lib_key",
+      "cat_primary",
+      "cat_secondary",
+      "cat_tertiary"
+    ],
+    "libraries": 10,
+    "entries": 348,
+    "per_library": {
+      "ACTION": 861,
+      "COSTUME": 2187,
+      "DIALOGUE": 1128,
+      "EXPRESSION": 259,
+      "IDIOM": 532,
+      "LIGHTING": 270,
+      "PROP": 465,
+      "SCENE": 714,
+      "SHOT": 506,
+      "SOUND": 277
+    },
+    "table": "library_taxonomy",
+    "view": "library_entries"
+  },
+  "content_package_sha256": "90dd43b3281941e8659a9fdf78d566e813af08be52cb1a61000400bbc04d3dda"
+}
