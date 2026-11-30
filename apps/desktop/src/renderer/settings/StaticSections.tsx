@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import type { AppVersionInfo } from '@hairuibo/shared-types';
-import type { LogsOverview, StorageOverview } from '../../shared/app-preferences';
+import type { LogsOverview } from '../../shared/app-preferences';
 import { useFeedback } from '../shell/FeedbackProvider';
 import { Icon } from '../shell/Icon';
 import type { IconName } from '../shell/icons.data';
@@ -88,113 +88,21 @@ export const SubscriptionSection = (): React.ReactElement => (
 );
 
 export function UpdateSection(): React.ReactElement {
-  const { toast } = useFeedback();
-  const [info, setInfo] = useState<AppVersionInfo | null>(null);
-  const [storage, setStorage] = useState<StorageOverview | null>(null);
-
+  const [version, setVersion] = useState<string | null>(null);
   useEffect(() => {
-    let alive = true;
-    window.hairuiboAPI
-      ?.getAppVersion?.()
-      .then((value) => {
-        if (alive) setInfo(value);
-      })
-      .catch(() => {
-        if (alive) setInfo(null);
-      });
-    window.hairuiboPreferences
-      ?.getStorageOverview?.()
-      .then((value) => {
-        if (alive) setStorage(value);
-      })
-      .catch(() => {
-        if (alive) setStorage(null);
-      });
-    return () => {
-      alive = false;
-    };
+    let active = true;
+    void window.hairuiboAPI?.getAppVersion?.()
+      .then((info) => { if (active) setVersion(info.version); })
+      .catch(() => undefined);
+    return () => { active = false; };
   }, []);
-
-  const openDir = (key: 'software' | 'userData'): void => {
-    const fn = window.hairuiboPreferences?.openStoragePath;
-    if (typeof fn !== 'function') {
-      toast('当前环境暂不支持打开本地目录');
-      return;
-    }
-    void fn(key)
-      .then((res) => {
-        if (!res.ok) toast(res.error ?? '无法打开目录');
-      })
-      .catch((err) => toast(describeIpcError(err)));
-  };
-
-  const versionSummary = info
-    ? `哈睿波特 AI 工作站 v${info.version} (Electron ${info.electronVersion || '-'} · Chrome ${info.chromeVersion || '-'} · Node ${info.nodeVersion || '-'})`
-    : '哈睿波特 AI 工作站';
 
   return (
     <section className="sec" id="s-update" data-od-id="set-update">
-      <SettingsSectionHeader
-        icon="download"
-        title="版本与本地升级"
-        lead="检查 GitHub 发布、下载并覆盖安装，保留本地创作数据。"
-      />
+      <SettingsSectionHeader icon="download" title="版本与本地升级"
+        lead={version ? '当前版本 v' + version : '工作站版本'} />
       <div className="group">
-        <div className="item">
-          <span className="t">
-            <b>当前已安装版本</b>
-            <small>
-              {info
-                ? `v${info.version} · Electron ${info.electronVersion || '-'} · Node ${info.nodeVersion || '-'}`
-                : '正在读取版本信息…'}
-            </small>
-          </span>
-          <div className="set-inline-actions">
-            <span className="set-badge ok">{info ? `v${info.version}` : '读取中'}</span>
-            <button
-              type="button"
-              className="btn btn-ghost sm"
-              data-od-id="set-update-copy-version"
-              onClick={() =>
-                void navigator.clipboard
-                  .writeText(versionSummary)
-                  .then(() => toast('已复制版本信息'))
-                  .catch(() => toast('复制失败'))
-              }
-            >
-              <Icon name="copy" size={13} /> 复制版本信息
-            </button>
-          </div>
-        </div>
         <GitHubUpdateControls />
-        <div className="item">
-          <span className="t">
-            <b>覆盖升级与便携数据保护</b>
-            <small>
-              {storage?.mode === 'portable'
-                ? `当前为便携模式，作品与模型保存在 ${storage.userDataDir}；安装新版本时请直接安装到同一软件目录，升级前建议备份 user-data。`
-                : '运行新版 Setup 安装包直接覆盖安装目录即可保留本地项目数据。'}
-            </small>
-          </span>
-          <div className="set-inline-actions">
-            <button
-              type="button"
-              className="btn btn-secondary sm"
-              disabled={!window.hairuiboPreferences?.openStoragePath}
-              onClick={() => openDir('userData')}
-            >
-              打开数据目录备份
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary sm"
-              disabled={!window.hairuiboPreferences?.openStoragePath}
-              onClick={() => openDir('software')}
-            >
-              打开安装目录
-            </button>
-          </div>
-        </div>
       </div>
     </section>
   );

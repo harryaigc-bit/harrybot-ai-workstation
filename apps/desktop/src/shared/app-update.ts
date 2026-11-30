@@ -1,6 +1,3 @@
-export const APP_UPDATE_RELEASES_URL =
-  'https://github.com/harryaigc-bit/hairuibo-ai-workstation/releases';
-
 export const APP_UPDATE_CHANNELS = {
   status: 'app-update:status',
   configure: 'app-update:configure',
@@ -9,6 +6,7 @@ export const APP_UPDATE_CHANNELS = {
   check: 'app-update:check',
   download: 'app-update:download',
   install: 'app-update:install',
+  update: 'app-update:update',
 } as const;
 
 export interface AppUpdateRelease {
@@ -21,6 +19,8 @@ export interface AppUpdateStatus {
   supported: boolean;
   configured: boolean;
   mirror: string | null;
+  mirrorAvailable: boolean;
+  requiresAuthorization: boolean;
   phase: 'idle' | 'checking' | 'current' | 'available' | 'downloading' | 'ready' | 'installing';
   release: AppUpdateRelease | null;
   downloadedBytes: number;
@@ -35,4 +35,5 @@ export interface AppUpdateApi {
   check(): Promise<AppUpdateStatus>;
   download(): Promise<AppUpdateStatus>;
   install(): Promise<AppUpdateStatus>;
+  update(useMirror: boolean): Promise<AppUpdateStatus>;
 }

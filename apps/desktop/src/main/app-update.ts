@@ -9,6 +9,7 @@ import type { AppUpdateStatus } from '../shared/app-update';
 import {
   downloadInstaller,
   getLatestInstaller,
+  GitHubAccessError,
   installerName,
   normalizeMirror,
   UpdateError,
@@ -70,6 +71,7 @@ export function registerAppUpdates(): void {
   let error = supported ? takeReceipt(receipt, installed) : null;
   let staged: { directory: string; installer: string } | null = null;
   let pending = false;
+  let requiresAuthorization = false;
 
   const readToken = (): string | null => {
     try {
@@ -90,10 +92,15 @@ export function registerAppUpdates(): void {
     // A missing or invalid mirror uses the GitHub release asset.
   }
 
+  const mirrorFor = (target: GitHubInstaller | null): string | null =>
+    target?.publiclyReadable ? (mirror ?? target.releaseMirror ?? null) : null;
+
   const status = (): AppUpdateStatus => ({
     supported,
     configured: readToken() !== null,
     mirror,
+    mirrorAvailable: mirrorFor(release) !== null,
+    requiresAuthorization,
     phase,
     release: release && { version: release.version, notes: release.notes, bytes: release.bytes },
     downloadedBytes,
@@ -116,6 +123,7 @@ export function registerAppUpdates(): void {
   const resetting = (): boolean =>
     supported && phase !== 'checking' && phase !== 'downloading' && phase !== 'installing';
   const fail = (cause: unknown, fallback: string): AppUpdateStatus => {
+    requiresAuthorization = cause instanceof GitHubAccessError;
     error = cause instanceof UpdateError ? cause.message : fallback;
     return status();
   };
@@ -125,6 +133,7 @@ export function registerAppUpdates(): void {
     const token = replacement ?? readToken();
     phase = 'checking';
     error = null;
+    requiresAuthorization = false;
     try {
       const next = await getLatestInstaller(token, installed);
       if (replacement !== undefined)
@@ -143,7 +152,7 @@ export function registerAppUpdates(): void {
     if (!pending || !event.defaultPrevented) return;
     pending = false;
     phase = 'ready';
-    error = '保存项目后，请再次点击退出并安装。';
+    error = '保存项目后，请再次点击立即更新。';
   });
   app.on('quit', () => {
     if (pending && staged && release && shell) {
@@ -181,6 +190,7 @@ export function registerAppUpdates(): void {
       release = null;
       phase = 'idle';
       error = null;
+      requiresAuthorization = false;
       return status();
     } catch {
       return fail(null, '清除 GitHub 授权失败。');
@@ -204,8 +214,7 @@ export function registerAppUpdates(): void {
     trustedWindow(event);
     return check();
   });
-  ipcMain.handle(APP_UPDATE_CHANNELS.download, async (event) => {
-    trustedWindow(event);
+  async function download(useMirror: boolean): Promise<AppUpdateStatus> {
     const target = release;
     const token = readToken();
     if (!supported || phase !== 'available' || !target || (!target.publiclyReadable && !token))
@@ -224,7 +233,7 @@ export function registerAppUpdates(): void {
           downloadedBytes = bytes;
         },
         fetch,
-        mirror,
+        useMirror ? mirrorFor(target) : null,
       );
       phase = 'ready';
       return status();
@@ -233,9 +242,9 @@ export function registerAppUpdates(): void {
       phase = 'available';
       return fail(cause, '下载失败。请检查连接和临时目录空间后重试。');
     }
-  });
-  ipcMain.handle(APP_UPDATE_CHANNELS.install, async (event) => {
-    const window = trustedWindow(event);
+  }
+
+  async function install(window: BrowserWindow): Promise<AppUpdateStatus> {
     const target = release;
     if (!supported || phase !== 'ready' || !staged || !target) return status();
     phase = 'installing';
@@ -267,11 +276,25 @@ export function registerAppUpdates(): void {
         if (!pending) return;
         pending = false;
         phase = 'ready';
-        error = '软件保持打开。保存项目后，请再次点击退出并安装。';
+        error = '软件保持打开。保存项目后，请再次点击立即更新。';
       }, 5000).unref();
     } else {
       phase = 'ready';
     }
     return status();
+  }
+
+  ipcMain.handle(APP_UPDATE_CHANNELS.download, (event) => {
+    trustedWindow(event);
+    return download(true);
+  });
+  ipcMain.handle(APP_UPDATE_CHANNELS.install, (event) => install(trustedWindow(event)));
+  ipcMain.handle(APP_UPDATE_CHANNELS.update, async (event, useMirror: unknown) => {
+    const window = trustedWindow(event);
+    if (phase === 'available') {
+      const downloaded = await download(useMirror === true);
+      if (downloaded.error || downloaded.phase !== 'ready') return downloaded;
+    }
+    return window.isDestroyed() ? status() : install(window);
   });
 }

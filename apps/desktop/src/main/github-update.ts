@@ -16,9 +16,11 @@ export interface GitHubInstaller extends AppUpdateRelease {
   assetId: number;
   sha256: string;
   publiclyReadable: boolean;
+  releaseMirror?: string;
 }
 
 export class UpdateError extends Error {}
+export class GitHubAccessError extends UpdateError {}
 
 function headers(token: string | null, accept = 'application/vnd.github+json'): HeadersInit {
   return {
@@ -51,9 +53,9 @@ export function normalizeMirror(value: string): string {
 }
 
 function explainStatus(status: number): never {
-  if (status === 401) throw new UpdateError('GitHub 令牌已失效，请重新授权。');
+  if (status === 401) throw new GitHubAccessError('GitHub 授权已失效，请重新授权。');
   if (status === 403 || status === 404)
-    throw new UpdateError('无法读取私有发布，请检查令牌的仓库选择及 Contents 读取权限。');
+    throw new GitHubAccessError('检查私有仓库更新需要 GitHub 只读授权。');
   if (status === 429) throw new UpdateError('GitHub 请求过于频繁，请稍后再试。');
   throw new UpdateError('GitHub 暂时无法提供更新，请稍后再试。');
 }
@@ -126,6 +128,18 @@ export async function getLatestInstaller(
     throw new UpdateError('最新版缺少带 SHA-256 校验的 Windows 安装包。');
 
   const body = release['body'];
+  const mirrorMarker =
+    publiclyReadable && typeof body === 'string'
+      ? /(?:^|\n)<!-- hairuibo-update-mirror: (https:\/\/[^\s<>]+) -->/u.exec(body)?.[1]
+      : undefined;
+  let releaseMirror: string | undefined;
+  if (mirrorMarker) {
+    try {
+      releaseMirror = normalizeMirror(mirrorMarker);
+    } catch {
+      // Malformed mirror metadata leaves the official download route available.
+    }
+  }
   return {
     version,
     notes: typeof body === 'string' ? body.trim().slice(0, 4000) : '',
@@ -133,6 +147,7 @@ export async function getLatestInstaller(
     assetId: id,
     sha256: digest.slice('sha256:'.length),
     publiclyReadable,
+    ...(releaseMirror ? { releaseMirror } : {}),
   };
 }
 

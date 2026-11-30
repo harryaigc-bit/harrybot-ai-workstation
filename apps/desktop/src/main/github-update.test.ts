@@ -32,13 +32,14 @@ function release(
     size: bytes.length,
     digest: 'sha256:' + sha256,
   },
+  body = 'Changes',
 ): Response {
   return Response.json({
     tag_name: 'v0.1.102',
     draft: false,
     prerelease: false,
     assets: [asset],
-    body: 'Changes',
+    body,
   });
 }
 
@@ -81,7 +82,7 @@ it('rejects a private release without a registered matching digest or valid acce
       '0.1.101',
       vi.fn().mockResolvedValue(new Response(null, { status: 401 })),
     ),
-  ).rejects.toThrow('令牌已失效');
+  ).rejects.toThrow('授权已失效');
 });
 
 it('downloads a private asset without forwarding its authorization to the CDN', async () => {
@@ -168,4 +169,20 @@ it('skips the configured mirror for a private release', async () => {
   );
   expect(request).toHaveBeenCalledTimes(1);
   expect(String(request.mock.calls[0]?.[0])).toContain('https://api.github.com/');
+});
+
+it('reads the publisher mirror only from public release metadata', async () => {
+  const notes = 'Changes\n<!-- hairuibo-update-mirror: https://mirror.example.cn/releases -->';
+  const publicRequest = vi.fn<typeof fetch>().mockResolvedValue(release(undefined, notes));
+  await expect(getLatestInstaller(null, '0.1.101', publicRequest)).resolves.toMatchObject({
+    publiclyReadable: true,
+    releaseMirror: 'https://mirror.example.cn/releases/',
+  });
+  const privateRequest = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(new Response(null, { status: 404 }))
+    .mockResolvedValueOnce(release(undefined, notes));
+  const privateRelease = await getLatestInstaller(token, '0.1.101', privateRequest);
+  expect(privateRelease?.publiclyReadable).toBe(false);
+  expect(privateRelease?.releaseMirror).toBeUndefined();
 });

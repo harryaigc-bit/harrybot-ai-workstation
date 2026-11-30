@@ -1903,21 +1903,24 @@
   }
 }
 
-.set-update-notes p {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+.set-update-row {
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.set-update-mirror {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  white-space: nowrap;
 }
 
 .set-update-token {
-  min-width: 10rem;
-  max-width: 100%;
+  width: 100%;
   padding: 0.35rem 0.55rem;
   border: 1px solid var(--border, currentColor);
   border-radius: 6px;
   color: inherit;
   background: transparent;
-}
-
-.set-update-options .set-inline-actions {
-  flex-wrap: wrap;
 }

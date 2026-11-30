@@ -18,8 +18,8 @@ import type {
 export function createAppPreferencesApi(): HairuiboPreferencesApi {
   const update = (
     channel: (typeof APP_UPDATE_CHANNELS)[keyof typeof APP_UPDATE_CHANNELS],
-    token?: string,
-  ): Promise<AppUpdateStatus> => ipcRenderer.invoke(channel, token) as Promise<AppUpdateStatus>;
+    value?: string | boolean,
+  ): Promise<AppUpdateStatus> => ipcRenderer.invoke(channel, value) as Promise<AppUpdateStatus>;
   return {
     updates: {
       status: () => update(APP_UPDATE_CHANNELS.status),
@@ -29,6 +29,7 @@ export function createAppPreferencesApi(): HairuiboPreferencesApi {
       check: () => update(APP_UPDATE_CHANNELS.check),
       download: () => update(APP_UPDATE_CHANNELS.download),
       install: () => update(APP_UPDATE_CHANNELS.install),
+      update: (useMirror) => update(APP_UPDATE_CHANNELS.update, useMirror),
     },
     getStorageOverview: () =>
       ipcRenderer.invoke(APP_PREFERENCE_CHANNELS.STORAGE_OVERVIEW_GET) as Promise<StorageOverview>,
