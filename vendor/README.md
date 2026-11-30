@@ -1,5 +1,5 @@
-# Pinned Director Core dependency
+# Director Core for Harrybot AI Workstation
 
-`hairuibo-director-core-v2.1.1.tgz` wraps the complete unchanged contents of the accepted Core2.1.1 ZIP under npm's `package/` root. This preserves every inventory-listed configuration, script, runtime and sealed nested knowledge asset; a reduced `npm pack` file set would fail the Core integrity gate.
+The workstation installs `@prompt-skills/h3-prompt-director` 2.1.1 from `hairuibo-director-core-v2.1.1-m09-execution-final.tgz` and uses the pnpm patch declared in `pnpm-workspace.yaml`. The directory also contains the original 2.1.1 archive and the intermediate pacing archive for provenance.
 
-Source commit, original ZIP SHA256, npm container SHA256 and public schema pins are recorded in [M09_CORE_DEPENDENCY.json](../metadata/M09_CORE_DEPENDENCY.json). The technical package ID remains `@prompt-skills/h3-prompt-director`; the product and packaged Skill are Hairuibo Director Core. Workstation production code imports only the package root through the Main-owned native ESM loader, without copying or importing implementation files.
+The archives include inventory-listed runtime and knowledge assets. The desktop app loads the package's public entry point from the Electron main process. The [dependency manifest](../metadata/M09_CORE_DEPENDENCY.json) records the source commits and SHA-256 values.

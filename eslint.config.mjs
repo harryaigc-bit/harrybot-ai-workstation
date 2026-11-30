@@ -1,5 +1,5 @@
 // ===========================
-// 哈睿波特 AI 工作站 - ESLint Flat Config
+// Harrybot AI Workstation ESLint configuration
 // ===========================
 
 import js from '@eslint/js';

@@ -37,7 +37,7 @@ Director Core 支持快速生成、导演增强、专业导演和精准控制四
 
 ### 安装 Windows 桌面版
 
-1. 登录有仓库访问权限的 GitHub 账号，在本仓库的 Releases 中打开标有 Latest 的版本。
+1. 登录有仓库访问权限的 GitHub 账号，打开最新发布（`https://github.com/harryaigc-bit/harrybot-ai-workstation/releases/latest`）。
 2. 在 Assets 下载 `Harrybot-AI-Workstation-Setup-<版本>.exe`。安装包适用于 Windows x64。
 3. 运行安装包。覆盖升级前保存并退出工作站，安装时选择原安装目录。
 4. 打开应用，通过「总设置 → 版本与本地升级」核对版本。
@@ -142,7 +142,7 @@ Colab 套餐定义（`packages/ipc-contracts/src/colab.ts`） · 远端模型与
 
 项目里的媒体资产与作品集的任务、播放片段状态目前分开保存。看到成片资产但任务列表或播放入口缺失时，核对 Main 的任务记录和 Renderer 的作品集状态。
 
-单次提交实现（主分支）（`https://github.com/harryaigc-bit/harrybot-ai-workstation/blob/fe21408404a4210b0906c4b474b88cfd266e3ef3/apps/desktop/src/main/comfyui/comfy-video-submit.ts`） · 作品集恢复（`apps/desktop/src/renderer/portfolio/portfolio-video-recovery.ts`） · 作品集成片记录（`apps/desktop/src/renderer/portfolio/portfolio-video-clips.ts`）
+单次提交实现（`apps/desktop/src/main/comfyui/comfy-video-submit.ts`） · 作品集恢复（`apps/desktop/src/renderer/portfolio/portfolio-video-recovery.ts`） · 作品集成片记录（`apps/desktop/src/renderer/portfolio/portfolio-video-clips.ts`）
 
 </details>
 

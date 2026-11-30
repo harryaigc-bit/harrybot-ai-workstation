@@ -1,4 +1,4 @@
-# 强制 LF 行尾，确保跨平台一致性
+# Harrybot AI Workstation 源码统一使用 LF 行尾。
 * text=auto eol=lf
 
 # 二进制文件

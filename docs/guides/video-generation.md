@@ -24,4 +24,4 @@
 
 项目里的媒体资产与作品集的任务、播放片段状态目前分开保存。看到成片资产但任务列表或播放入口缺失时，核对 Main 的任务记录和 Renderer 的作品集状态。
 
-[单次提交实现（主分支）](https://github.com/harryaigc-bit/harrybot-ai-workstation/blob/fe21408404a4210b0906c4b474b88cfd266e3ef3/apps/desktop/src/main/comfyui/comfy-video-submit.ts) · [作品集恢复](../../apps/desktop/src/renderer/portfolio/portfolio-video-recovery.ts) · [作品集成片记录](../../apps/desktop/src/renderer/portfolio/portfolio-video-clips.ts)
+[单次提交实现](../../apps/desktop/src/main/comfyui/comfy-video-submit.ts) · [作品集恢复](../../apps/desktop/src/renderer/portfolio/portfolio-video-recovery.ts) · [作品集成片记录](../../apps/desktop/src/renderer/portfolio/portfolio-video-clips.ts)

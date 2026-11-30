@@ -1,4 +1,5 @@
 {
+  // Shared TypeScript defaults for Harrybot AI Workstation.
   "compilerOptions": {
     // 语言与环境
     "target": "ES2022",
