@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="apps/desktop/resources/icons/hairuibo-window-256.png" alt="海瑞博 AI 创作工作站图标" width="72">
+  <img src="apps/desktop/resources/icons/hairuibo-window-256.png" alt="哈睿波特 AI 工作站图标" width="72">
 </p>
 
-<h1 align="center">海瑞博 AI 创作工作站</h1>
+<h1 align="center">哈睿波特 AI 工作站</h1>
 
 <p align="center"><b>Hairuibo AI Workstation</b> · 面向电影与 AI 短剧／漫剧的 Windows 桌面导演工作站</p>
 
@@ -17,7 +17,7 @@
 
 ![示例作品《雾港来信》的写作台，左侧为场次导航，右侧为剧本正文](docs/images/writing-desk.png)
 
-<sub>界面截图取自 v0.1.109 安装版，窗口标题沿用「哈睿波特 AI 工作站」。</sub>
+<sub>界面截图取自 v0.1.109 安装版。</sub>
 
 ## 从一场戏到一段成片
 
