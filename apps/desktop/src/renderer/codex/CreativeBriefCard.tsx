@@ -1,29 +1,40 @@
 import { useId, useState } from 'react';
+import { Icon } from '../shell/Icon';
 
 const FIELDS = [
-  { key: 'story', label: '想创作什么', example: '故事点子、主题，或想改编的现有剧本', defaultOpen: true },
+  {
+    key: 'story',
+    label: '想创作什么',
+    guide: '可以说说故事围绕谁、发生了什么，也可以粘贴需要改编的梗概。',
+    example: '例如，一名夜班保安发现失踪多年的住户回来了。',
+    defaultOpen: true,
+  },
   {
     key: 'world',
     label: '人物、场景、道具',
-    example: '想保留的人物、关键地点或重要物件',
+    guide: '写下已经想好的角色、地点或关键物件，助手会在剧本中梳理它们的关系。',
+    example: '例如，姐弟俩、旧邮局、一封没寄出的信。',
     defaultOpen: false,
   },
   {
     key: 'style',
     label: '风格与篇幅',
-    example: '类型、受众、基调、集数或时长',
+    guide: '可以指定题材、观众、叙事基调，以及目标集数或时长。',
+    example: '例如，都市悬疑，24 集，每集约 2 分钟。',
     defaultOpen: false,
   },
   {
     key: 'reuse',
     label: '通用角色库复用',
-    example: '如需复用，请填写想用的角色名或先让助手列出候选',
+    guide: '填角色库里的名字，或请助手先列出候选供你挑选。',
+    example: '例如，复用角色「林舟」，保留现有人设和造型。',
     defaultOpen: false,
   },
   {
     key: 'limits',
     label: '其他要求',
-    example: '必须保留的内容、参考素材或生成限制',
+    guide: '写下必留情节、参考素材，或你希望避开的内容。',
+    example: '例如，保留原结尾，夜景参考我上传的街巷照片。',
     defaultOpen: false,
   },
 ] as const;
@@ -69,8 +80,12 @@ ${value}`,
           ← 返回对话
         </button>
         <div className="hrb-brief-title-wrap">
-          <strong>创作需求</strong>
-          <small>选填你已确定的内容，提交后助手会自动拆解并推进创作。</small>
+          <div className="hrb-brief-title">
+            <span className="hrb-brief-icon" aria-hidden="true"><Icon name="prompt" size={18} /></span>
+            <h2>创作需求</h2>
+          </div>
+          <p>有一个故事念头就可以开始。填一项即可，其余可以留空。</p>
+          <small>助手会先梳理简介、大纲和分场剧本，再按剧本完善角色、场景和道具。</small>
         </div>
       </div>
       <form
@@ -89,9 +104,10 @@ ${value}`,
             需求内容太长，请删减到 11,840 字以内。
           </p>
         )}
-        {FIELDS.map(({ key, label, example, defaultOpen }) => {
+        {FIELDS.map(({ key, label, guide, example, defaultOpen }) => {
           const val = fields[key] ?? '';
           const filled = val.trim().length > 0;
+          const guideId = `${formId}-${key}-guide`;
           if (defaultOpen) {
             return (
               <div key={key} className="hrb-brief-block is-open">
@@ -100,8 +116,11 @@ ${value}`,
                     {label}
                     {filled && <em className="hrb-brief-filled">已填</em>}
                   </span>
+                  <small id={guideId} className="hrb-brief-guide">{guide}</small>
                   <textarea
                     rows={3}
+                    aria-label={label}
+                    aria-describedby={guideId}
                     value={val}
                     maxLength={11_840}
                     placeholder={example}
@@ -116,12 +135,16 @@ ${value}`,
           return (
             <details key={key} className="hrb-brief-fold" open={filled || undefined}>
               <summary>
-                <span>{label}</span>
+                <span className="hrb-brief-field-guide">
+                  <span>{label}</span>
+                  <small id={guideId} className="hrb-brief-guide">{guide}</small>
+                </span>
                 {filled && <em className="hrb-brief-filled">已填</em>}
               </summary>
               <textarea
                 rows={2}
                 aria-label={label}
+                aria-describedby={guideId}
                 value={val}
                 maxLength={1_200}
                 placeholder={example}
@@ -134,9 +157,6 @@ ${value}`,
         })}
       </form>
       <div className="hrb-brief-foot">
-        <button type="button" className="hrb-brief-btn is-secondary" onClick={onClose}>
-          返回对话
-        </button>
         <button
           type="submit"
           form={formId}

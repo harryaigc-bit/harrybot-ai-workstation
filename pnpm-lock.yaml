@@ -229,6 +229,9 @@ importers:
       '@prompt-skills/h3-prompt-director':
         specifier: file:../../vendor/hairuibo-director-core-v2.1.1-m09-execution-final.tgz
         version: file:vendor/hairuibo-director-core-v2.1.1-m09-execution-final.tgz(patch_hash=8d36148f010706905ba556dcdff7ff5b3d67e7f4829719021f89451868646919)
+      adm-zip:
+        specifier: ^0.5.16
+        version: 0.5.18
       better-sqlite3:
         specifier: 12.11.1
         version: 12.11.1
@@ -251,6 +254,9 @@ importers:
       '@testing-library/react':
         specifier: ~16.3.3
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@types/adm-zip':
+        specifier: ^0.5.7
+        version: 0.5.8
       '@types/better-sqlite3':
         specifier: ^7.6.13
         version: 7.6.13

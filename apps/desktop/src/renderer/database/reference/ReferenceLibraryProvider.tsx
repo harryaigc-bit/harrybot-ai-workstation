@@ -2,7 +2,7 @@
  * The reference library's state, shared by its U2 rows and U3 pages: whether the delivered package is there, the ten
  * libraries with ONE category tree each (the package's categories and the user's own, merged), where the author is
  * (library → category path), the keyword, the filters and the page, the list, the facets of the category, the open entry
- * and the cross-library search. Everything is read through the Main process; nothing here can change the package.
+ * and the cross-library search. The Main process also installs the verified downloadable snapshot.
  */
 import {
   createContext,
@@ -62,6 +62,10 @@ export type ReferenceFilters = Readonly<Record<string, readonly (string | null)[
 /** The pill of a library: everything, the delivered package only, or the user's own entries only. */
 export type SourcePill = ReferenceListSource;
 
+type ReferenceUpdate =
+  | { readonly state: 'idle' | 'checking' | 'current' | 'updated' }
+  | { readonly state: 'available'; readonly version: string };
+
 export interface ReferenceLibraryValue {
   readonly status: ReferenceLibraryStatus | null;
   readonly libraries: readonly ReferenceLibraryDefinition[];
@@ -94,6 +98,8 @@ export interface ReferenceLibraryValue {
   readonly listing: ReferenceEntriesPage | null;
   readonly facets: readonly ReferenceFacet[];
   readonly loading: boolean;
+  readonly downloading: boolean;
+  readonly update: ReferenceUpdate;
   readonly message: string | null;
   readonly selected: { readonly table: ReferenceTable; readonly id: number } | null;
   readonly detail: ReferenceEntryDetail | null;
@@ -112,6 +118,8 @@ export interface ReferenceLibraryValue {
   readonly runSearch: (query: string) => void;
   readonly clearSearch: () => void;
   readonly chooseDirectory: () => Promise<void>;
+  readonly checkUpdate: () => Promise<void>;
+  readonly download: (version?: string) => Promise<void>;
   readonly resetDirectory: () => Promise<void>;
   readonly reload: () => Promise<void>;
   readonly reloadTree: () => void;
@@ -182,6 +190,8 @@ export function ReferenceLibraryProvider({
   const [listing, setListing] = useState<ReferenceEntriesPage | null>(null);
   const [facets, setFacets] = useState<readonly ReferenceFacet[]>([]);
   const [loading, setLoading] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [update, setUpdate] = useState<ReferenceUpdate>({ state: 'idle' });
   const [message, setMessage] = useState<string | null>(null);
   const [selected, setSelected] = useState<ReferenceLibraryValue['selected']>(null);
   const [detail, setDetail] = useState<ReferenceEntryDetail | null>(null);
@@ -520,9 +530,40 @@ export function ReferenceLibraryProvider({
         setStatus(next);
         setEpoch((value) => value + 1);
         setMessage(null);
+        setVerification(null);
+        setUpdate({ state: 'idle' });
       }
     } catch (error) {
       fail(error);
+    }
+  }, [fail]);
+  const checkUpdate = useCallback(async (): Promise<void> => {
+    setUpdate({ state: 'checking' });
+    setMessage(null);
+    setVerification(null);
+    try {
+      const version = await window.hairuiboAPI.referenceLibrary.CHECK_UPDATE({});
+      setUpdate(version === null ? { state: 'current' } : { state: 'available', version });
+    } catch (error) {
+      setUpdate({ state: 'idle' });
+      fail(error);
+    }
+  }, [fail]);
+  const download = useCallback(async (version?: string): Promise<void> => {
+    setDownloading(true);
+    setMessage(null);
+    setVerification(null);
+    try {
+      const next = await window.hairuiboAPI.referenceLibrary.DOWNLOAD(
+        version === undefined ? {} : { version },
+      );
+      setStatus(next);
+      setEpoch((value) => value + 1);
+      setUpdate({ state: version !== undefined && next.version === version ? 'updated' : 'idle' });
+    } catch (error) {
+      fail(error);
+    } finally {
+      setDownloading(false);
     }
   }, [fail]);
   const resetDirectory = useCallback(async (): Promise<void> => {
@@ -530,6 +571,8 @@ export function ReferenceLibraryProvider({
       setStatus(await window.hairuiboAPI.referenceLibrary.RESET_DIRECTORY({}));
       setEpoch((value) => value + 1);
       setMessage(null);
+      setVerification(null);
+      setUpdate({ state: 'idle' });
     } catch (error) {
       fail(error);
     }
@@ -537,9 +580,12 @@ export function ReferenceLibraryProvider({
   const reload = useCallback(async (): Promise<void> => {
     await refreshStatus();
     setEpoch((value) => value + 1);
+    setVerification(null);
+    setUpdate({ state: 'idle' });
   }, [refreshStatus]);
   const reloadTree = useCallback((): void => setLocalStamp((value) => value + 1), []);
   const verify = useCallback(async (): Promise<void> => {
+    setMessage(null);
     try {
       setVerification(await window.hairuiboAPI.referenceLibrary.VERIFY({}));
     } catch (error) {
@@ -571,6 +617,8 @@ export function ReferenceLibraryProvider({
       listing,
       facets,
       loading,
+      downloading,
+      update,
       message,
       selected,
       detail,
@@ -592,6 +640,8 @@ export function ReferenceLibraryProvider({
         setSearchQuery('');
       },
       chooseDirectory,
+      checkUpdate,
+      download,
       resetDirectory,
       reload,
       reloadTree,
@@ -620,6 +670,8 @@ export function ReferenceLibraryProvider({
       listing,
       facets,
       loading,
+      downloading,
+      update,
       message,
       selected,
       detail,
@@ -634,6 +686,8 @@ export function ReferenceLibraryProvider({
       clearFilters,
       runSearch,
       chooseDirectory,
+      checkUpdate,
+      download,
       resetDirectory,
       reload,
       reloadTree,

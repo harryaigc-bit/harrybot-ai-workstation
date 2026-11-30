@@ -4,7 +4,7 @@ description: 哈睿波特 AI 工作站的创作流程规范。用于电影台与
 metadata:
   version: "0.1.90-flow"
   workstation: "harrybot-ai-workstation"
-  workstation_release: "0.1.112"
+  workstation_release: "0.1.115"
   reference_library: "9.0.0"
   director_core: "2.1.1"
   actions_catalog_count: 532

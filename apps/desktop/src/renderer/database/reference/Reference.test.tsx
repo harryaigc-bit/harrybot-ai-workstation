@@ -44,6 +44,18 @@ const TEN = [
 ];
 
 describe('资料库 — the delivered package is missing', () => {
+  it('downloads the available data package and opens it without restarting', async () => {
+    await rig.mount(() => undefined, { reference: 'missing' });
+    await press(u3().querySelector('[data-od-id="reference-download"]'));
+    await settle(8);
+    expect(rig.reference.calls.DOWNLOAD).toHaveBeenCalledWith({});
+    expect(u3().querySelector('[data-od-id="reference-bar-status"]')?.textContent).toContain(
+      '资料库 v9.0.0',
+    );
+    expect(u3().querySelector('[data-od-id="reference-download"]')).toBeNull();
+    expect(u3().querySelector('[data-od-id="reference-search"]')).not.toBeNull();
+  });
+
   it('shows one compact line (not a second set of libraries) with the way to choose the directory', async () => {
     await rig.mount(() => undefined, { reference: 'missing' });
     const bar = u3().querySelector('[data-od-id="reference-bar"]');
@@ -106,8 +118,24 @@ describe('资料库 — home', () => {
     await press(u3().querySelector('[data-od-id="reference-settings"]'));
     await press(document.querySelector('[data-od-id="reference-verify"]'));
     await settle(6);
-    expect(document.querySelector('[data-od-id="reference-verification"]')?.textContent).toContain(
+    expect(document.querySelector('[data-od-id="reference-verification"]')?.textContent).toBe(
       '校验通过',
+    );
+  });
+
+  it('checks for a newer library and switches to it from the same button', async () => {
+    await rig.mount(() => undefined, { reference: 'ready' });
+    await press(u3().querySelector('[data-od-id="reference-settings"]'));
+    const update = () => document.querySelector('[data-od-id="reference-update"]');
+    expect(update()?.textContent).toContain('检查更新');
+    await press(update());
+    await settle(6);
+    expect(update()?.textContent).toContain('立即更新');
+    await press(update());
+    await settle(6);
+    expect(rig.reference.calls.DOWNLOAD).toHaveBeenCalledWith({ version: '9.0.0' });
+    expect(document.querySelector('[data-od-id="reference-update-status"]')?.textContent).toBe(
+      '资料库已更新',
     );
   });
 

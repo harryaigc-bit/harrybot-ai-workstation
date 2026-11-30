@@ -1,4 +1,4 @@
-/** 数据库 → 场景库 → 项目事实 → 作品地图: pick one of the project's works and edit its map right here. */
+/** 数据库 → 场景库 → 作品地图: browse and edit the maps of works in the current project. */
 import { useEffect, useState } from 'react';
 import type { WorkDto } from '@hairuibo/ipc-contracts';
 import { describeIpcError } from '../shell/ipc-error';
@@ -9,13 +9,15 @@ const KEY = 'hairuibo.worldmap.database.work';
 
 export function WorldMapDbPage({
   projectId,
+  initialWorkId,
   active,
 }: {
   readonly projectId: string | null;
+  readonly initialWorkId: string | null;
   readonly active: boolean;
 }): React.ReactElement {
   const [works, setWorks] = useState<readonly WorkDto[] | null>(null);
-  const [workId, setWorkId] = useState<string | null>(null);
+  const [workId, setWorkId] = useState<string | null>(initialWorkId);
   const [error, setError] = useState('');
   useEffect(() => {
     if (!projectId) return;
@@ -37,7 +39,8 @@ export function WorldMapDbPage({
           }
           setWorkId(
             (selected) =>
-              list.records.find((w) => w.storyId === (selected ?? remembered))?.storyId ??
+              list.records.find((w) => w.storyId === selected)?.storyId ??
+              list.records.find((w) => w.storyId === remembered)?.storyId ??
               list.records[0]?.storyId ??
               null,
           );
@@ -90,9 +93,6 @@ export function WorldMapDbPage({
               </option>
             ))}
           </select>
-        </span>
-        <span className="wm-hint">
-          这里和“作品集 → 地图”页签里编辑的是同一部作品的同一份世界地图。
         </span>
       </div>
       <WorldMapSurface workId={workId} active={active} />

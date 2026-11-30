@@ -1,12 +1,13 @@
 /**
  * 参考资料库 (Reference Library) — the delivered Hairuibo AI 工作站数据库 package (database.db + images/ + manifest.json),
- * read through the Main process and never written. The package is an immutable upstream artifact: these contracts only
- * ever read from it. Rows are mapped strictly by column name; every image field may be empty, remote or missing.
+ * installed and read through the Main process. Published snapshots are immutable; rows are mapped by column name.
  */
 
 export const REFERENCE_LIBRARY_CHANNELS = {
   STATUS: 'hairuibo:reflib:status',
   VERIFY: 'hairuibo:reflib:verify',
+  CHECK_UPDATE: 'hairuibo:reflib:check-update',
+  DOWNLOAD: 'hairuibo:reflib:download',
   CATALOG: 'hairuibo:reflib:catalog',
   FACETS: 'hairuibo:reflib:facets',
   LIST: 'hairuibo:reflib:list',
@@ -332,6 +333,8 @@ export interface ReferenceBriefHits {
 export interface ReferenceLibraryIpcRequestMap {
   'hairuibo:reflib:status': Record<string, never>;
   'hairuibo:reflib:verify': Record<string, never>;
+  'hairuibo:reflib:check-update': Record<string, never>;
+  'hairuibo:reflib:download': { version?: string };
   'hairuibo:reflib:catalog': Record<string, never>;
   'hairuibo:reflib:facets': {
     table: ReferenceTable;
@@ -377,6 +380,8 @@ export interface ReferenceLibraryIpcRequestMap {
 export interface ReferenceLibraryIpcResponseMap {
   'hairuibo:reflib:status': ReferenceLibraryStatus;
   'hairuibo:reflib:verify': ReferenceLibraryVerification;
+  'hairuibo:reflib:check-update': string | null;
+  'hairuibo:reflib:download': ReferenceLibraryStatus;
   'hairuibo:reflib:catalog': { libraries: ReferenceLibraryDefinition[] };
   'hairuibo:reflib:facets': { table: ReferenceTable; facets: ReferenceFacet[] };
   'hairuibo:reflib:list': ReferenceListPage;

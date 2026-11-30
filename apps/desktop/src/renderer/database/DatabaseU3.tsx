@@ -468,7 +468,14 @@ export function DatabaseU3(): React.ReactElement {
   let page: React.ReactElement;
   if (library === undefined) page = <Home />;
   else if (nav.selected === WORLD_MAP_NODE && library.key === 'SCENE' && nav.group === 'project')
-    page = <WorldMapDbPage projectId={db.projectId} active={db.active} />;
+    page = (
+      <WorldMapDbPage
+        key={JSON.stringify([db.projectId, nav.workId])}
+        projectId={db.projectId}
+        initialWorkId={nav.workId ?? null}
+        active={db.active}
+      />
+    );
   else if (nav.selected === FACS_2D) page = <FacsReferencePage />;
   else if (nav.group === 'project' && (nav.workId ?? null) !== null && nav.selected !== null)
     page = <WorkEntryPage />;

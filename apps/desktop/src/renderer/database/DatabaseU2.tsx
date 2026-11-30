@@ -318,6 +318,22 @@ export function DatabaseU2(): React.ReactElement {
         </div>
       )}
       <div className="u2-scroll" aria-label={title}>
+        {library.key === 'SCENE' && (
+          <button
+            type="button"
+            className="nav-row"
+            data-od-id="fact-world-map"
+            aria-selected={nav.selected === WORLD_MAP_NODE && (nav.workId ?? null) === null}
+            disabled={db.projectId === null}
+            title={db.projectId === null ? '打开项目后才有作品地图。' : undefined}
+            onClick={() =>
+              open({ group: 'project', categoryPath: [], selected: WORLD_MAP_NODE, workId: null })
+            }
+          >
+            <Icon name="map" size={16} />
+            <span className="grow">作品地图 · 3D 空间</span>
+          </button>
+        )}
         {library.key === 'EXPRESSION' && !inProject && (
           <div className="u2-facs-block">
             <div className="u2-label">FACS 系统</div>
@@ -407,31 +423,6 @@ export function DatabaseU2(): React.ReactElement {
             <div className="u2-label" data-od-id="project-part-label">
               作品集
             </div>
-            {library.key === 'SCENE' && (
-              <button
-                type="button"
-                className="nav-row"
-                data-od-id="fact-world-map"
-                aria-selected={nav.selected === WORLD_MAP_NODE && (nav.workId ?? null) === null}
-                disabled={db.projectId === null}
-                title={
-                  db.projectId === null
-                    ? '打开项目后才有作品地图。'
-                    : undefined
-                }
-                onClick={() =>
-                  open({
-                    group: 'project',
-                    categoryPath: [],
-                    selected: WORLD_MAP_NODE,
-                    workId: null,
-                  })
-                }
-              >
-                <Icon name="map" size={16} />
-                <span className="grow">作品地图 · 3D 空间</span>
-              </button>
-            )}
             {db.works.map((item) => (
               <button
                 key={item.storyId}

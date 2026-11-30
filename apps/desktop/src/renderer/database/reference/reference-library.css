@@ -302,8 +302,16 @@
   color: var(--danger);
 }
 .ref-bar .ref-search {
-  flex: 1 1 100%;
-  margin: 6px 0 0;
+  flex: 0 1 358px;
+  margin: 0;
+}
+.ref-bar .ref-searchbox {
+  min-width: 110px;
+  max-width: 300px;
+}
+.ref-bar .ref-searchbox .input {
+  height: 32px;
+  min-width: 0;
 }
 /* 全部 | 内置资料库 | 我的自建 */
 .ref-pills {

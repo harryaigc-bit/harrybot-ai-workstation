@@ -22,6 +22,8 @@ export function createReferenceLibraryApi(
   return {
     STATUS: (request) => invoke(REFERENCE_LIBRARY_CHANNELS.STATUS, request),
     VERIFY: (request) => invoke(REFERENCE_LIBRARY_CHANNELS.VERIFY, request),
+    CHECK_UPDATE: (request) => invoke(REFERENCE_LIBRARY_CHANNELS.CHECK_UPDATE, request),
+    DOWNLOAD: (request) => invoke(REFERENCE_LIBRARY_CHANNELS.DOWNLOAD, request),
     CATALOG: (request) => invoke(REFERENCE_LIBRARY_CHANNELS.CATALOG, request),
     FACETS: (request) => invoke(REFERENCE_LIBRARY_CHANNELS.FACETS, request),
     LIST: (request) => invoke(REFERENCE_LIBRARY_CHANNELS.LIST, request),

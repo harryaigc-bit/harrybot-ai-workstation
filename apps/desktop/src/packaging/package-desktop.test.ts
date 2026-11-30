@@ -164,6 +164,7 @@ function fakePackage(options: { addonAbi?: number } = {}): string {
   put(out, 'chrome_100_percent.pak');
   put(out, 'chrome_200_percent.pak');
   put(out, 'resources/app/package.json', '{}');
+  put(out, 'resources/app/LICENSE', 'MIT License');
   put(out, 'resources/app/dist/main/index.cjs');
   put(out, 'resources/app/dist/preload/index.cjs');
   put(out, 'resources/app/dist/renderer/index.html');

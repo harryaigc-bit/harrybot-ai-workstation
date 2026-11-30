@@ -205,6 +205,7 @@ function checkPackagedLayout(
     need('chrome_200_percent.pak');
   }
   need('resources/app/package.json');
+  need('resources/app/LICENSE');
   need('resources/app/dist/main/index.cjs');
   need('resources/app/dist/preload/index.cjs');
   need('resources/app/dist/renderer/index.html');
@@ -445,6 +446,7 @@ function main() {
 
     const appDir = path.join(outDir, 'resources', 'app');
     fs.mkdirSync(appDir, { recursive: true });
+    fs.copyFileSync(path.join(DESKTOP_DIR, '..', '..', 'LICENSE'), path.join(appDir, 'LICENSE'));
     const desktopPackage = JSON.parse(
       fs.readFileSync(path.join(DESKTOP_DIR, 'package.json'), 'utf8'),
     );

@@ -1,7 +1,6 @@
 /**
- * Reference library IPC handlers: the delivered database package, read-only. Every channel needs an application window as
- * sender and an exact request schema; nothing here writes to the package. The only state this module keeps is which
- * directory the package is read from (saved in the app data, never inside the package).
+ * Reference library IPC handlers. Requests come from an application window and are validated before
+ * installing the published snapshot or accessing the active reference library.
  */
 import { BrowserWindow, app, dialog, type IpcMainInvokeEvent, type Protocol } from 'electron';
 import { Readable } from 'node:stream';
@@ -17,6 +16,7 @@ import {
   type ReferenceWorkScope,
   type ReferenceLibraryIpcRequestMap,
   type ReferenceLibraryIpcResponseMap,
+  type ReferenceLibraryStatus,
 } from '@hairuibo/ipc-contracts';
 import { legacyIpcMain as ipcMain } from './legacy-ipc-boundary';
 import {
@@ -30,6 +30,11 @@ import {
   type Schema,
 } from './request-schema';
 import { ReferenceLibraryHost } from '../reference-library/host';
+import {
+  checkReferenceLibraryUpdate,
+  installReferenceLibrary,
+  type ReferenceLibrarySnapshot,
+} from '../reference-library/download';
 import {
   ReferenceLibraryError,
   type ReferenceLibrary,
@@ -197,6 +202,8 @@ function readerOf(host: ReferenceLibraryHost): ReferenceLibrary {
 export function registerReferenceLibraryHandlers(
   deps: ReferenceLibraryIpcDeps = defaultDeps(),
 ): () => void {
+  let pendingDownload: Promise<ReferenceLibraryStatus> | null = null;
+  let checkedUpdate: ReferenceLibrarySnapshot | null = null;
   const handle = <TChannel extends Channel>(
     channel: TChannel,
     schema: Schema,
@@ -233,6 +240,25 @@ export function registerReferenceLibraryHandlers(
 
   handle(C.STATUS, {}, (host) => host.status());
   handle(C.VERIFY, {}, (host) => readerOf(host).verify());
+  handle(C.CHECK_UPDATE, {}, async (host) => {
+    checkedUpdate = null;
+    const status = host.status();
+    if (status.directorySource === 'environment') {
+      throw new ReferenceLibraryError('invalid', '当前资料库由环境变量指定。');
+    }
+    checkedUpdate = await checkReferenceLibraryUpdate(status);
+    return checkedUpdate?.version ?? null;
+  });
+  handle(C.DOWNLOAD, { optional: { version: text(24) } }, (host, request) => {
+    const update = request.version === undefined ? undefined : checkedUpdate;
+    if (request.version !== undefined && update?.version !== request.version) {
+      throw new ReferenceLibraryError('invalid', '请重新检查资料库更新。');
+    }
+    pendingDownload ??= installReferenceLibrary(host, fetch, update ?? undefined).finally(() => {
+      pendingDownload = null;
+    });
+    return pendingDownload;
+  });
   handle(C.CATALOG, {}, (host) => ({ libraries: readerOf(host).catalog() }));
   handle(
     C.FACETS,

@@ -634,6 +634,19 @@ export function createFakeReferenceApi(
         })),
       };
     }),
+    CHECK_UPDATE: vi.fn(async () => '9.0.0'),
+    DOWNLOAD: vi.fn(async () => {
+      status = {
+        ...status,
+        state: 'ready',
+        directory: 'C:/data/reference-library-v9.0.0',
+        version: '9.0.0',
+        totalRows: 8537,
+        searchAvailable: true,
+        message: null,
+      };
+      return status;
+    }),
     CHOOSE_DIRECTORY: vi.fn(async () => {
       status = {
         ...status,

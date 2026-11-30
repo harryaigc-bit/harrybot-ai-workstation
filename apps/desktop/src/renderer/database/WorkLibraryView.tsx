@@ -565,31 +565,36 @@ export function WorkLibraryPage(): React.ReactElement {
           </div>
         )}
         <div className="ref-toolbar" data-od-id="reference-toolbar">
-          <input
-            className="input"
-            type="search"
-            placeholder="搜索本作品的条目"
-            aria-label="搜索本作品的条目"
-            data-od-id="work-entry-query"
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setPage(0);
-            }}
-          />
-          {narrowed && (
-            <button
-              type="button"
-              className="btn btn-ghost sm"
-              onClick={() => {
-                setCategory([]);
-                setQuery('');
-                setPage(0);
-              }}
-            >
-              清除筛选
-            </button>
-          )}
+          <div className="ref-toolbar-main">
+            <span className="ref-searchbox">
+              <Icon name="search" size={14} />
+              <input
+                className="input"
+                type="search"
+                placeholder="搜索本作品的条目"
+                aria-label="搜索本作品的条目"
+                data-od-id="work-entry-query"
+                value={query}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setPage(0);
+                }}
+              />
+            </span>
+            {narrowed && (
+              <button
+                type="button"
+                className="btn btn-ghost sm"
+                onClick={() => {
+                  setCategory([]);
+                  setQuery('');
+                  setPage(0);
+                }}
+              >
+                清除筛选
+              </button>
+            )}
+          </div>
         </div>
         {list !== null && (
           <div className="muted ref-count" data-od-id="work-entry-count" aria-live="polite">

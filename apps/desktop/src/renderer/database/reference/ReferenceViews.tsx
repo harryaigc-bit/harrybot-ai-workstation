@@ -123,6 +123,17 @@ export function ReferenceStatusPanel(): React.ReactElement | null {
   const { status } = ref;
   if (status === null) return null;
   const ready = status.state === 'ready';
+  const { update } = ref;
+  const available = update.state === 'available' ? update.version : undefined;
+  const checking = update.state === 'checking';
+  const busy = ref.downloading || checking;
+  const updateMessage = available
+    ? `发现资料库 v${available}`
+    : update.state === 'current'
+      ? '已是最新版本'
+      : update.state === 'updated'
+        ? '资料库已更新'
+        : null;
   return (
     <div
       className={`pstate ${ready ? '' : 'bad'} ref-status`}
@@ -133,8 +144,6 @@ export function ReferenceStatusPanel(): React.ReactElement | null {
         <>
           <b>资料库 v{status.version ?? '？'}</b>
           {' · '}共 {status.totalRows?.toLocaleString('zh-CN') ?? '？'} 条
-          {status.searchAvailable ? ' · 全文检索可用' : ' · 无全文检索（用普通搜索）'}
-          {status.message && <div className="muted">{status.message}</div>}
         </>
       ) : (
         <>
@@ -146,10 +155,23 @@ export function ReferenceStatusPanel(): React.ReactElement | null {
         {DIRECTORY_SOURCES[status.directorySource]}：<code>{status.directory}</code>
       </div>
       <div className="row-flex" style={{ gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
+        {status.directorySource !== 'environment' && (
+          <button
+            type="button"
+            className={`btn ${available ? 'btn-primary' : 'btn-secondary'} sm`}
+            data-od-id="reference-update"
+            disabled={busy}
+            onClick={() => void (available ? ref.download(available) : ref.checkUpdate())}
+          >
+            <Icon name={available ? 'download' : 'refresh'} size={15} />
+            {ref.downloading ? '正在更新…' : checking ? '检查中…' : available ? '立即更新' : '检查更新'}
+          </button>
+        )}
         <button
           type="button"
           className="btn btn-secondary sm"
           data-od-id="reference-choose"
+          disabled={busy}
           onClick={() => void ref.chooseDirectory()}
         >
           <Icon name="folder" size={15} />
@@ -160,6 +182,7 @@ export function ReferenceStatusPanel(): React.ReactElement | null {
             type="button"
             className="btn btn-ghost sm"
             data-od-id="reference-reset"
+            disabled={busy}
             onClick={() => void ref.resetDirectory()}
           >
             恢复默认目录
@@ -169,6 +192,7 @@ export function ReferenceStatusPanel(): React.ReactElement | null {
           type="button"
           className="btn btn-ghost sm"
           data-od-id="reference-reload"
+          disabled={busy}
           onClick={() => void ref.reload()}
         >
           <Icon name="refresh" size={15} />
@@ -179,6 +203,7 @@ export function ReferenceStatusPanel(): React.ReactElement | null {
             type="button"
             className="btn btn-ghost sm"
             data-od-id="reference-verify"
+            disabled={busy}
             onClick={() => void ref.verify()}
           >
             <Icon name="check" size={15} />
@@ -186,23 +211,18 @@ export function ReferenceStatusPanel(): React.ReactElement | null {
           </button>
         )}
       </div>
+      {!busy && !ref.message && updateMessage && (
+        <div className="muted" role="status" data-od-id="reference-update-status">
+          {updateMessage}
+        </div>
+      )}
       {ref.verification && (
         <div
           className={`ref-verify${ref.verification.ok ? ' ok' : ' bad'}`}
           data-od-id="reference-verification"
           role="status"
         >
-          {ref.verification.ok
-            ? `校验通过：完整性 ok，${ref.verification.tables.length} 张表的行数与 manifest.json 一致${
-                ref.verification.databaseHashOk ? '，database.db 的 SHA-256 一致' : ''
-              }。`
-            : `校验未通过：${ref.verification.integrityOk ? '' : `完整性：${ref.verification.integrityMessage}；`}${ref.verification.tables
-                .filter((table) => !table.ok)
-                .map(
-                  (table) =>
-                    `${table.table} 应为 ${table.expected}、实际 ${table.actual ?? '无此表'}`,
-                )
-                .join('；')}`}
+          {ref.verification.ok ? '校验通过' : '校验失败'}
         </div>
       )}
       {ref.message && (
@@ -224,6 +244,7 @@ export function ReferenceHomeBar(): React.ReactElement | null {
   const { status } = ref;
   if (status === null) return null;
   const ready = status.state === 'ready';
+  const canDownload = !ready && status.directorySource !== 'environment';
   return (
     <section className="ref-bar" data-od-id="reference-bar" aria-label="资料库">
       <div className="ref-bar-row">
@@ -239,10 +260,23 @@ export function ReferenceHomeBar(): React.ReactElement | null {
               ? '资料库数据包不可用'
               : '还没有资料库数据包'}
         </span>
+        {canDownload && (
+          <button
+            type="button"
+            className="btn btn-primary sm"
+            data-od-id="reference-download"
+            disabled={ref.downloading}
+            onClick={() => void ref.download()}
+          >
+            <Icon name="download" size={15} />
+            {ref.downloading ? '正在下载并安装…' : '一键下载资料库'}
+          </button>
+        )}
         <button
           type="button"
           className="btn btn-ghost sm"
           data-od-id="reference-settings"
+          disabled={ref.downloading}
           onClick={() => setSettings(true)}
         >
           <Icon name="sliders" size={15} />
@@ -279,11 +313,13 @@ export function ReferenceHomeBar(): React.ReactElement | null {
           </form>
         )}
       </div>
+      {!settings && !ready && ref.message && (
+        <div className="muted" role="alert">{ref.message}</div>
+      )}
       {ready && ref.search && <SearchResults />}
       {settings && (
         <Dialog
           title="资料库设置"
-          lead="软件随附的资料库数据包（只读）：它读取自己的目录，不会改动软件自己的数据库，也不会被软件修改。"
           onClose={() => setSettings(false)}
           dataOdId="reference-settings-dialog"
           footer={

@@ -205,7 +205,7 @@ button.chip:active {
   border-color: var(--border) !important;
 }
 .bare:focus {
-  border-color: var(--accent) !important;
+  border-color: transparent !important;
   background: var(--field) !important;
 }
 .beat {
@@ -304,6 +304,19 @@ button.chip:active {
   font-size: 16px;
   line-height: 1.85;
   caret-color: var(--accent);
+}
+.sheet[contenteditable='plaintext-only']:focus,
+.shell-view[data-module='writing'] :is(.input, .textarea):focus {
+  outline: 2px dashed #161616;
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.shell-view[data-module='writing'] :is(.input, .textarea):focus {
+  border-color: var(--border);
+}
+[data-theme='dark'] .sheet[contenteditable='plaintext-only']:focus,
+[data-theme='dark'] .shell-view[data-module='writing'] :is(.input, .textarea):focus {
+  outline-color: var(--fg);
 }
 .blk {
   position: relative;
