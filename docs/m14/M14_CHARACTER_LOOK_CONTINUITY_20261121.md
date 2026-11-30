@@ -8,7 +8,7 @@
 
 角色绑定不能只传名字。同一角色需要按剧本场次管理不同服装、发型、年龄、妆容等形象状态，再由 Codex 读取剧本、默认身份与对应状态生成独立资产；生成提示词时读取当前状态资料和真实图片，保存到作品集时保留该状态。
 
-用户要求角色时间线先优化，沿用软件现有风格，不添加解释性 UI 段落。用户同时提出可以将 UI 需求交给 Opus 5.5；已提供独立交接文件 `CHARACTER_LOOKS_UI_HANDOFF_FOR_OPUS_20261121.md`，视觉设计可继续调整，保留本轮接通的数据链。
+用户要求角色时间线先优化，沿用软件现有风格，不添加解释性 UI 段落。视觉设计可继续调整，保留本轮接通的数据链。
 
 ## 原问题及证据
 
@@ -109,7 +109,6 @@
 - `apps/desktop/src/main/ipc/prompt-character-assets.ts`、对应 `.test.ts`：当前状态图片选取与切换清理。
 - `packages/prompt-engine/src/character-look-context.test.ts`、`character-look-guidance.ts`：连续性事实/图片映射与公开 Core 回归。
 - `packages/portfolio-production/tests/character-state-snapshot.test.mjs`：不同状态快照同步回归。
-- 本报告与 `CHARACTER_LOOKS_UI_HANDOFF_FOR_OPUS_20261121.md`。
 
 修改：
 

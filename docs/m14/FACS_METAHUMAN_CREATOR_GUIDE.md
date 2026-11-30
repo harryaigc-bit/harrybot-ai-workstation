@@ -1,6 +1,6 @@
 # FACS Head Replacement — MetaHuman Creator Setup Guide
 
-Date: November 4, 2026. Decision: Zhang chose Epic MetaHuman as the replacement source for the FACS 3D head (see `CLAUDE_FACS_MODEL_REPLACEMENT_HANDOFF_EN.md`). Zhang confirms the licence terms on Epic's licence page himself; this guide does not interpret them.
+Date: November 4, 2026. Decision: Zhang chose Epic MetaHuman as the replacement source for the FACS 3D head. Zhang confirms the licence terms on Epic's licence page himself; this guide does not interpret them.
 
 Scope of this stage: build a candidate face in MetaHuman Creator that matches `docs/m14/facs-photo-reference/asian-neutral-reference-v1.png`, then review neutral / side / closed-eye / smile / open-mouth comparisons. **No FACS rigging, baking, adapter or application change happens until Zhang approves the candidate.** Epic's own MetaHuman auto-rig is part of this stage only because Creator cannot preview expressions without it.
 

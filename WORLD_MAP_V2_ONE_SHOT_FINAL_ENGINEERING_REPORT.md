@@ -28,7 +28,7 @@ gestures, final visual approval, live generation and production integration are 
 Durable [plan](docs/world-map-v2/FULL_CONTINUOUS_IMPLEMENTATION_PLAN.md), original
 [authorized order](docs/world-map-v2/CONTINUOUS_IMPLEMENTATION_ORDER.md),
 [complete changed-file inventory](docs/world-map-v2/FINAL_CHANGED_FILES.md),
-[Claude interface atlas](docs/world-map-v2/WORLDMAP_V2_INTERFACE_ATLAS_FOR_CLAUDE.md) and
+[WorldMap V2 interface atlas](docs/world-map-v2/UNIFIED_WORLD_INTERFACE_ATLAS.md) and
 [Open Design gaps/control inventory](docs/world-map-v2/WORLDMAP_V2_OPEN_DESIGN_UI_GAPS.md).
 
 ## Requirements matrix

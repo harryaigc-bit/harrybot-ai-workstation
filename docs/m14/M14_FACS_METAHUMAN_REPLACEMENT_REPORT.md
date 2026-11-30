@@ -1,7 +1,7 @@
 # M14 FACS Head Replacement — MetaHuman Candidate A (round 2)
 
 Date: November 4, 2026. Branch `integration/m14` (local commit only; nothing pushed, merged or tagged).
-Handoff: `docs/m14/CLAUDE_FACS_MODEL_REPLACEMENT_HANDOFF_EN.md`. Status: **round 2 (likeness rework after Zhang rejected the first in-app head as too ugly) integrated and verified by automated tests and real Electron captures; awaiting Zhang's in-app visual acceptance.** No similarity percentage is claimed.
+Status: **round 2 (likeness rework after Zhang rejected the first in-app head as too ugly) integrated and verified by automated tests and real Electron captures; awaiting Zhang's in-app visual acceptance.** No similarity percentage is claimed.
 
 ## 1. Decision and source
 

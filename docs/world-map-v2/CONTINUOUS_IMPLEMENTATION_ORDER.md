@@ -1634,7 +1634,7 @@ Required reports:
 
 `docs/world-map-v2/PHASE6_GATE_REPORT.md`
 
-`docs/world-map-v2/WORLDMAP_V2_INTERFACE_ATLAS_FOR_CLAUDE.md`
+`docs/world-map-v2/UNIFIED_WORLD_INTERFACE_ATLAS.md`
 
 `docs/world-map-v2/WORLDMAP_V2_OPEN_DESIGN_UI_GAPS.md`
 

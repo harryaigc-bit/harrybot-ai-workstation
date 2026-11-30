@@ -274,4 +274,4 @@ API 和 CLI 使用同一份准备结果及现有 Director/Skill 链路。支持�
 
 继续复用封装的 Director/Skill 与既有 API/CLI 通道，不修改计费、密钥或模型选择。未来其他模型 Skill 继续通过现有扩展接口接入，不把某一个视频模型的时长规则写死在角色库里。
 
-相关资料：`M14_CHARACTER_LOOK_CONTINUITY_20261121.md`（0.1.55 已实现和验证）、`CHARACTER_LOOKS_UI_HANDOFF_FOR_OPUS_20261121.md`（视觉需求）、`M14_SCENE_PROMPT_DISTRIBUTION_20261121.md`（逐段保存背景）。
+相关资料：`M14_CHARACTER_LOOK_CONTINUITY_20261121.md`（0.1.55 已实现和验证）、`M14_SCENE_PROMPT_DISTRIBUTION_20261121.md`（逐段保存背景）。
