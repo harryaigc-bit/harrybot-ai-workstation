@@ -24,6 +24,16 @@
     "signAndEditExecutable": false,
     "artifactName": "Harrybot-AI-Workstation-Setup-${version}.${ext}"
   },
+  "mac": {
+    "target": [
+      { "target": "dmg", "arch": ["arm64", "x64"] },
+      { "target": "zip", "arch": ["arm64", "x64"] }
+    ],
+    "icon": "resources/icons/Hairuibote_H_centered_icon.icns",
+    "category": "public.app-category.productivity",
+    "hardenedRuntime": true,
+    "artifactName": "Harrybot-AI-Workstation-${version}-${arch}.${ext}"
+  },
   "nsis": {
     "oneClick": false,
     "perMachine": false,

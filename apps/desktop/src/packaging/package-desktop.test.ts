@@ -158,11 +158,15 @@ const TEST_BUNDLED_SKILL_FILES = [
 ];
 
 /** A complete packaged layout on a synthetic tree. */
-function fakePackage(options: { addonAbi?: number } = {}): string {
+function fakePackage(options: { addonAbi?: number; platform?: string } = {}): string {
   const out = tempDir();
   put(out, 'Hairuibo.exe');
   put(out, 'chrome_100_percent.pak');
   put(out, 'chrome_200_percent.pak');
+  if (options.platform === 'darwin') {
+    put(out, 'Hairuibo');
+    put(out, 'resources/app/resources/icons/Hairuibote_H_centered_icon.icns');
+  }
   put(out, 'resources/app/package.json', '{}');
   put(out, 'resources/app/LICENSE', 'MIT License');
   put(out, 'resources/app/dist/main/index.cjs');
@@ -305,6 +309,15 @@ describe('tree and layout verification', () => {
     ).toEqual([]);
   });
 
+  it('accepts a macOS package only when the ICNS app icon is present', () => {
+    const out = fakePackage({ platform: 'darwin' });
+    expect(packaging.checkPackagedLayout(out, { platform: 'darwin', nodeAbi: '137' })).toEqual([]);
+    rmSync(join(out, 'resources', 'app', 'resources', 'icons', 'Hairuibote_H_centered_icon.icns'));
+    expect(packaging.checkPackagedLayout(out, { platform: 'darwin', nodeAbi: '137' })).toContain(
+      'missing: resources/app/resources/icons/Hairuibote_H_centered_icon.icns',
+    );
+  });
+
   it('rejects an Electron runtime missing the display resource packs', () => {
     const out = fakePackage();
     rmSync(join(out, 'chrome_100_percent.pak'));
@@ -334,9 +347,37 @@ describe('tree and layout verification', () => {
 
   it('rejects a package missing the bundled hairuibo-creative-production Skill files', () => {
     const out = fakePackage();
-    rmSync(join(out, 'resources', 'skills', 'hairuibo-creative-production', 'references', '09-Google-Flow与Omni视频提示词规范.md'));
-    rmSync(join(out, 'resources', 'skills', 'hairuibo-creative-production', 'references', '10-电影台与抖音短剧台.md'));
-    rmSync(join(out, 'resources', 'app', 'resources', 'skills', 'hairuibo-creative-production', 'SKILL.md'));
+    rmSync(
+      join(
+        out,
+        'resources',
+        'skills',
+        'hairuibo-creative-production',
+        'references',
+        '09-Google-Flow与Omni视频提示词规范.md',
+      ),
+    );
+    rmSync(
+      join(
+        out,
+        'resources',
+        'skills',
+        'hairuibo-creative-production',
+        'references',
+        '10-电影台与抖音短剧台.md',
+      ),
+    );
+    rmSync(
+      join(
+        out,
+        'resources',
+        'app',
+        'resources',
+        'skills',
+        'hairuibo-creative-production',
+        'SKILL.md',
+      ),
+    );
     const problems = packaging.checkPackagedLayout(out, { platform: 'win32', nodeAbi: '137' });
     expect(problems).toContain(
       'missing: resources/app/resources/skills/hairuibo-creative-production/SKILL.md',
