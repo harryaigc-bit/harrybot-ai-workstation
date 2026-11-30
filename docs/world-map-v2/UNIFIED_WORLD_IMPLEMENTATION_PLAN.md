@@ -55,7 +55,8 @@ preflight budget; unsupported assets/history block promotion before source mutat
       Reproduce the unchanged nine-tile benchmark and measure a larger paged scene.
       Report CPU submission separately from GPU presentation, and retain slow samples.
 - [ ] Commit verified implementation, architecture/interface/testing handoff and
-      `WORLD_MAP_V2_UNIFIED_WORLD_FINAL_REPORT.md`; verify protected refs and stop.
+      [the engineering and verification report](ENGINEERING_VERIFICATION.md), then
+      verify protected refs and stop.
 
 Review focus: an interrupted promotion must leave its source usable; a successful
 disk publication must never be reported as rolled back; page eviction must preserve

@@ -62,5 +62,5 @@ An unresolved Save blocks checkpointing. Checkpoints never create MapRevision Sa
 Record unique test counts and exact exits, actual native/Electron crash stages,
 resource hashes and screenshots, benchmark regressions, resource bounds, production
 IPC/permission/backup handoff and all independent required flags in
-`WORLD_MAP_V2_FINAL_SAFETY_CLOSURE_REPORT.md`. Commit verified source, report, and
+[the engineering and verification report](ENGINEERING_VERIFICATION.md). Commit verified source, report, and
 stop; no merge, push, production UI or speculative optimization follows.
