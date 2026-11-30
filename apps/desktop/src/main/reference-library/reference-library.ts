@@ -18,6 +18,7 @@ import { V6_SCENE_WORLDS, type PromptReferenceProductionRules, type PromptSceneP
 import {
   REFERENCE_LIBRARY_IDS,
   REFERENCE_LIBRARY_PROTOCOL,
+  type ReferenceFormatTrack,
   type ReferenceCategoryNode,
   type ReferenceDetailBlock,
   type ReferenceDetailField,
@@ -92,6 +93,10 @@ export interface ReferenceManifest {
 }
 
 type Row = Record<string, unknown>;
+
+function inTrack(value: unknown, track: ReferenceFormatTrack | undefined): boolean {
+  return track === undefined || value == null || value === 'universal' || value === track;
+}
 
 /** One entry's title parts, for matching a creative brief against the package (see titleParts). */
 export interface TitleParts {
@@ -590,6 +595,20 @@ export class ReferenceLibrary {
   private specColumns(spec: TextSpec | undefined): readonly string[] {
     if (!spec) return [];
     return 'first' in spec ? spec.first : spec.join;
+  }
+
+  private readonly trackByTable = new Map<ReferenceTable, Map<number, unknown>>();
+
+  isInTrack(table: ReferenceTable, id: number, track?: ReferenceFormatTrack): boolean {
+    if (track === undefined || !this.has(table, 'format_track')) return true;
+    let tracks = this.trackByTable.get(table);
+    if (!tracks) {
+      const rows = this.db.prepare(`SELECT rowid AS id, format_track FROM ${table}`).all() as
+        { id: number; format_track: unknown }[];
+      tracks = new Map(rows.map((row) => [row.id, row.format_track]));
+      this.trackByTable.set(table, tracks);
+    }
+    return tracks.has(id) && inTrack(tracks.get(id), track);
   }
 
   private titlePartCache: TitleParts[] | null = null;
@@ -1220,6 +1239,7 @@ export class ReferenceLibrary {
     library?: ReferenceLibraryId;
     page?: number;
     pageSize?: number;
+    track?: ReferenceFormatTrack;
   }): ReferenceSearchResult {
     const pageSize = Math.min(Math.max(request.pageSize ?? DEFAULT_PAGE_SIZE, 1), MAX_PAGE_SIZE);
     const page = Math.max(request.page ?? 0, 0);
@@ -1246,7 +1266,7 @@ export class ReferenceLibrary {
     const seen = new Set<string>();
     const push = (table: ReferenceTable, id: number): void => {
       const key = `${table}:${id}`;
-      if (seen.has(key)) return;
+      if (seen.has(key) || !this.isInTrack(table, id, request.track)) return;
       seen.add(key);
       found.push({ table, id });
     };
@@ -1458,10 +1478,14 @@ export class ReferenceLibrary {
     return entries;
   }
 
-  matchScenePacks(brief: string, explicitIds: readonly number[] = []): PromptScenePack[] {
+  matchScenePacks(
+    brief: string,
+    explicitIds: readonly number[] = [],
+    track?: ReferenceFormatTrack,
+  ): PromptScenePack[] {
     if ((!brief.trim() && explicitIds.length === 0) || !this.tableExists('foolproof_scene_packs')) return [];
     this.scenePackCache ??= this.db.prepare('SELECT * FROM foolproof_scene_packs ORDER BY id').all() as Row[];
-    return selectScenePacks(this.scenePackCache, brief, explicitIds);
+    return selectScenePacks(this.scenePackCache.filter((row) => inTrack(row['format_track'], track)), brief, explicitIds);
   }
 
   /** Match v2.1.0 curated five-model gold prompt exemplars for few-shot style anchoring. */
@@ -1689,7 +1713,7 @@ export class ReferenceLibrary {
   }
 
   /** Match v3.0.0 screenwriting story beats & dramatic reversals. */
-  matchStoryBeats(brief: string, limit = 3): {
+  matchStoryBeats(brief: string, limit = 3, track?: ReferenceFormatTrack): {
     beatCode: string;
     beatNameZh: string;
     genre: string;
@@ -1703,7 +1727,8 @@ export class ReferenceLibrary {
   }[] {
     const query = brief.trim();
     if (!query || !this.tableExists('director_story_beats')) return [];
-    const rows = this.db.prepare('SELECT * FROM director_story_beats ORDER BY id').all() as Row[];
+    const rows = (this.db.prepare('SELECT * FROM director_story_beats ORDER BY id').all() as Row[])
+      .filter((row) => inTrack(row['format_track'], track));
     const tokens = query
       .split(/[\s，。、：；！？,.;:!?“”"'《》（）()\n·]+/u)
       .map((s) => s.trim())
@@ -1866,7 +1891,7 @@ export class ReferenceLibrary {
   }
 
   /** Match v3.0.0 dynasty & genre wardrobe, prop & spatial scene anti-anachronism anchors. */
-  matchEraAnchors(brief: string): {
+  matchEraAnchors(brief: string, track?: ReferenceFormatTrack): {
     wardrobeAndPropAnchors: string[];
     spatialSceneAnchors: string[];
   } {
@@ -1965,8 +1990,13 @@ export class ReferenceLibrary {
       ];
       if (sceneWhereCols.length > 0) {
         const whereSql = sceneWhereCols.map((col) => `${col} LIKE ? ESCAPE '\\'`).join(' OR ');
+        const hasOverhead = this.has('scenes', 'overhead_layout_anchor');
+        const trackSql = track && this.has('scenes', 'format_track')
+          ? " AND COALESCE(format_track, 'universal') IN ('universal', ?)"
+          : '';
+        const trackArgs = trackSql ? [track] : [];
         const select = `SELECT ${hasDistinctLoc ? 'COALESCE(distinct_location_zh, location_tag)' : 'location_tag'} AS sname,
-          ${hasSpatial ? 'COALESCE(spatial_anchor_prompt_zh, environment)' : 'environment'} AS sanchor FROM scenes`;
+          ${hasSpatial ? 'COALESCE(spatial_anchor_prompt_zh, environment)' : 'environment'} AS sanchor${hasOverhead ? ', overhead_layout_anchor' : ''} FROM scenes`;
         const exactCols = ['cat_secondary', 'worldview'].filter((col) => this.has('scenes', col));
         const exactGroups = [...new Set(eraTerms)].filter((term) =>
           V6_SCENE_WORLDS.some((group) => group === term),
@@ -1976,7 +2006,8 @@ export class ReferenceLibrary {
             const sname = text(r['sname']);
             const sanchor = text(r['sanchor']);
             if (sname && sanchor) {
-              const line = `【场景空间·${sname}】${sanchor}`;
+              const overhead = text(r['overhead_layout_anchor']);
+              const line = `【场景空间·${sname}】${sanchor}${overhead ? `｜鸟瞰机位：${overhead}` : ''}`;
               if (!seenSc.has(line) && spatialSceneAnchors.length < 4) {
                 seenSc.add(line);
                 spatialSceneAnchors.push(line);
@@ -1987,12 +2018,12 @@ export class ReferenceLibrary {
         if (exactCols.length > 0 && exactGroups.length > 0) {
           const exactSql = exactCols.map((col) => `${col} = ?`).join(' OR ');
           for (const group of exactGroups) {
-            addScenes(this.db.prepare(`${select} WHERE ${exactSql} ORDER BY id DESC LIMIT 3`)
-              .all(...exactCols.map(() => group)) as Row[]);
+            addScenes(this.db.prepare(`${select} WHERE (${exactSql})${trackSql} ORDER BY id DESC LIMIT 3`)
+              .all(...exactCols.map(() => group), ...trackArgs) as Row[]);
           }
         }
         if (spatialSceneAnchors.length === 0) {
-          const statement = this.db.prepare(`${select} WHERE ${whereSql} ORDER BY id DESC LIMIT 3`);
+          const statement = this.db.prepare(`${select} WHERE (${whereSql})${trackSql} ORDER BY id DESC LIMIT 3`);
           const legacyGroup = [
             ...(['中国历史·两宋', '中国历史·明代', '中国历史·清代'].some(
               (group) => exactGroups.includes(group),
@@ -2002,7 +2033,7 @@ export class ReferenceLibrary {
             ) ? ['仙侠武侠与中式民俗'] : []),
           ];
           for (const term of [...eraTerms.slice(0, 3), ...legacyGroup]) {
-            addScenes(statement.all(...sceneWhereCols.map(() => likePattern(term))) as Row[]);
+            addScenes(statement.all(...sceneWhereCols.map(() => likePattern(term)), ...trackArgs) as Row[]);
           }
         }
       }

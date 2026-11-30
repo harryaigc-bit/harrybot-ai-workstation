@@ -101,6 +101,7 @@ export type ScriptBlockTypeDto =
   | 'NOTE';
 export type ScriptReferenceEntityTypeDto = 'CHARACTER' | 'LOCATION' | 'ASSET' | 'PROP' | 'SCENE';
 export type ScriptImportExportFormatDto = 'json' | 'fountain' | 'plain_text';
+export type ScriptExportFormatDto = ScriptImportExportFormatDto | 'douyin_submission';
 
 export interface ScriptDocumentDto {
   readonly id: string;
@@ -406,7 +407,7 @@ export interface ScriptImportRequest extends Scoped {
 }
 export interface ScriptExportRequest extends Scoped {
   readonly documentId: string;
-  readonly format: ScriptImportExportFormatDto;
+  readonly format: ScriptExportFormatDto;
 }
 export type ScriptAiWritingCapabilitiesRequest = Scoped;
 
@@ -464,7 +465,7 @@ export interface ScriptReplaceResponse {
   readonly affectedBlockIds: readonly string[];
 }
 export interface ScriptExportResponse {
-  readonly format: ScriptImportExportFormatDto;
+  readonly format: ScriptExportFormatDto;
   readonly content: string;
   readonly fileNameHint: string;
 }

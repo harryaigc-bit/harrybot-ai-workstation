@@ -42,11 +42,16 @@ import {
   type ScriptVersion,
 } from '@hairuibo/screenplay-engine';
 import { createHash } from 'node:crypto';
+import { OutlineService, SceneCharacterReferenceRepository } from '@hairuibo/story-engine';
+import { CharacterRepository } from '@hairuibo/character-core';
+import { WorkLinkService } from '@hairuibo/portfolio-production';
+import { renderDouyinSubmission } from './douyin-screenplay-export';
 import { HairuiboError, SCRIPT_ERROR_CODES, DB_ERROR_CODES } from '@hairuibo/error-codes';
 import type { ILogger } from '@hairuibo/logger';
 import {
   SCREENPLAY_SERVED_CHANNELS as C,
   SCREENPLAY_WRITE_CHANNELS,
+  type ScriptExportRequest,
   type ScriptVersionSummaryDto,
 } from '@hairuibo/ipc-contracts';
 import {
@@ -139,7 +144,7 @@ function fileNameHint(title: string, format: string): string {
       .trim()
       .slice(0, 80) || 'screenplay';
   const extension = format === 'fountain' ? 'fountain' : format === 'json' ? 'json' : 'txt';
-  return `${base}.${extension}`;
+  return `${base}${format === 'douyin_submission' ? ' - 抖音送审稿' : ''}.${extension}`;
 }
 
 /** Does the entity exist in this Project? (soft references are validated here, not in the engine) */
@@ -796,10 +801,29 @@ export function registerScreenplayHandlers(
 
   handle(
     C.EXPORT,
-    { required: { documentId: id, format: oneOf(FORMATS) } },
-    ({ request }, script) => {
-      const r = request as unknown as { projectId: string; documentId: string; format: 'json' };
+    { required: { documentId: id, format: oneOf([...FORMATS, 'douyin_submission']) } },
+    ({ request, db }, script) => {
+      const r = request as unknown as ScriptExportRequest;
       const document = script.getDocument(r.documentId, r.projectId);
+      if (r.format === 'douyin_submission') {
+        const work = new WorkLinkService(db).get(r.projectId, document.storyId);
+        if (work.category !== 'SHORT_DRAMA') {
+          throw new HairuiboError(SCRIPT_ERROR_CODES.SCRIPT_EXPORT_FORMAT_UNSUPPORTED, '抖音送审稿仅用于短剧作品');
+        }
+        const outline = new OutlineService(db).generateOutlineTree(document.storyId, r.projectId);
+        const sceneCast = new SceneCharacterReferenceRepository(db);
+        const characters = new CharacterRepository(db);
+        const content = renderDouyinSubmission(script.listBlocks(r.documentId), outline, (sceneId) =>
+          sceneCast.findByFilter({ projectId: r.projectId, sceneId }).records.flatMap((row) => {
+            const character = characters.findByIdAndProject(row.characterId, r.projectId);
+            return character ? [character.name] : [];
+          }),
+        );
+        if (!content) {
+          throw new HairuiboError(SCRIPT_ERROR_CODES.SCRIPT_EXPORT_FORMAT_UNSUPPORTED, '剧本暂无可导出的正文');
+        }
+        return { format: r.format, content, fileNameHint: fileNameHint(document.title, r.format) };
+      }
       return {
         format: r.format,
         content: importExportFor(script).exportDocument(r.documentId, r.projectId, r.format),

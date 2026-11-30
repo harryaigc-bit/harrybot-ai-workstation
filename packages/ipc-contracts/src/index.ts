@@ -1002,6 +1002,8 @@ export type {
   ReferenceLibraryIpcRequestMap,
   ReferenceLibraryIpcResponseMap,
   ReferenceLibraryApi,
+  ReferenceFormatTrack,
+  ReferenceWorkScope,
 } from './reference-library';
 export type {
   PromptRequestScope,

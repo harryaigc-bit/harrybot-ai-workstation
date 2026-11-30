@@ -24,6 +24,8 @@ export interface ScriptToolbarProps {
   readonly onFind: () => void;
   readonly onComments: () => void;
   readonly onVersions: () => void;
+  readonly onExportSubmission?: () => void;
+  readonly exportDisabled?: boolean;
 }
 
 export function ScriptToolbar(props: ScriptToolbarProps): React.ReactElement {
@@ -112,6 +114,17 @@ export function ScriptToolbar(props: ScriptToolbarProps): React.ReactElement {
       >
         <Icon name="history" size={17} />
       </button>
+      {props.onExportSubmission && (
+        <button
+          type="button"
+          className="btn btn-secondary sm"
+          data-od-id="script-export-douyin"
+          disabled={props.exportDisabled}
+          onClick={props.onExportSubmission}
+        >
+          导出抖音送审稿
+        </button>
+      )}
       <span className="grow" />
       <span className="muted" style={{ fontSize: 12.5 }}>
         Enter 新建 · <kbd>Tab</kbd> / <kbd>Shift+Tab</kbd> 切换元素类型

@@ -13,11 +13,14 @@ import {
   REFERENCE_LIBRARY_PROTOCOL,
   REFERENCE_TABLES,
   toIpcRejection,
+  type ReferenceFormatTrack,
+  type ReferenceWorkScope,
   type ReferenceLibraryIpcRequestMap,
   type ReferenceLibraryIpcResponseMap,
 } from '@hairuibo/ipc-contracts';
 import { legacyIpcMain as ipcMain } from './legacy-ipc-boundary';
 import {
+  id,
   int,
   oneOf,
   str,
@@ -41,11 +44,13 @@ import {
   type LocalEntryPort,
 } from '../reference-library/federation';
 import { LibraryCatalogService, type LibraryCategoryNode } from '@hairuibo/database-entry-core';
-import { getGlobalDatabase } from './project-session-access';
+import { getGlobalDatabase, getSharedProjectSession } from './project-session-access';
+import { trackForProfile, trackForWork } from '../reference-library/format-track';
 
 export interface ReferenceLibraryIpcDeps {
   isTrustedSender(sender: unknown): boolean;
   host(): ReferenceLibraryHost;
+  resolveTrack?(scope: ReferenceWorkScope): ReferenceFormatTrack | undefined;
   /** The user's own entries of the libraries (the Library Catalog of the app database). */
   localEntries(): Promise<LocalEntryPort | null>;
   /** Ask for the directory of the package (null: cancelled). */
@@ -69,6 +74,15 @@ function defaultDeps(): ReferenceLibraryIpcDeps {
         (window) => !window.isDestroyed() && window.webContents === sender,
       ),
     host: getReferenceLibraryHost,
+    resolveTrack: (scope) => {
+      if (!scope.storyId) return trackForProfile(scope.creativeProfile);
+      const session = getSharedProjectSession();
+      const project = session.getCurrentContext();
+      if (!project) {
+        throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_REQUEST_INVALID, '请先打开作品所属项目');
+      }
+      return trackForWork(session.getDb(), project.projectId, scope);
+    },
     localEntries: async () => {
       const service = new LibraryCatalogService(await getGlobalDatabase());
       const categoriesOf = (nodes: readonly LibraryCategoryNode[]): LocalCategory[] =>
@@ -117,6 +131,7 @@ function defaultDeps(): ReferenceLibraryIpcDeps {
 }
 
 const table = oneOf(REFERENCE_TABLES);
+const workScopeFields = { storyId: id, creativeProfile: oneOf(['MOVIE', 'SHORT_DRAMA']) };
 const categoryPath: FieldCheck = {
   label: '分类路径',
   test: (value) =>
@@ -213,6 +228,9 @@ export function registerReferenceLibraryHandlers(
     });
   };
 
+  const trackOf = (scope: ReferenceWorkScope) =>
+    deps.resolveTrack?.(scope) ?? trackForProfile(scope.creativeProfile);
+
   handle(C.STATUS, {}, (host) => host.status());
   handle(C.VERIFY, {}, (host) => readerOf(host).verify());
   handle(C.CATALOG, {}, (host) => ({ libraries: readerOf(host).catalog() }));
@@ -293,21 +311,24 @@ export function registerReferenceLibraryHandlers(
     C.SEARCH,
     {
       required: { query: str(200) },
-      optional: { library: libraryId, page: int(0, 100_000), pageSize: int(1, 100) },
+      optional: { library: libraryId, page: int(0, 100_000), pageSize: int(1, 100), ...workScopeFields },
     },
-    (host, r) =>
-      readerOf(host).search({
+    (host, r) => {
+      const track = trackOf(r);
+      return readerOf(host).search({
         query: r.query,
+        ...(track ? { track } : {}),
         ...(r.library !== undefined ? { library: r.library } : {}),
         ...(r.page !== undefined ? { page: r.page } : {}),
         ...(r.pageSize !== undefined ? { pageSize: r.pageSize } : {}),
-      }),
+      });
+    },
   );
   // the 提示词's 数据库命中: the entries a brief names (the same retrieval the prompt context uses); no package → none
   handle(
     C.BRIEF_HITS,
-    { required: { brief: text(4000) }, optional: { refs: entryRefs } },
-    (host, r) => briefHits(host.library(), r.brief, r.refs ?? []),
+    { required: { brief: text(4000) }, optional: { refs: entryRefs, ...workScopeFields } },
+    (host, r) => briefHits(host.library(), r.brief, r.refs ?? [], trackOf(r)),
   );
   handle(C.CHOOSE_DIRECTORY, {}, async (host, _r, sender) => {
     const chosen = await deps.pickDirectory(sender);

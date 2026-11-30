@@ -8,6 +8,7 @@ import type { ReferenceSearchHit } from '@hairuibo/ipc-contracts';
 import { Dialog } from '../shell/Dialog';
 import { describeIpcError } from '../shell/ipc-error';
 import { LIBRARY_BY_KEY } from '../database/library-meta';
+import { usePrompt } from './PromptProvider';
 
 export function LibraryReferenceDialog({
   onPick,
@@ -16,6 +17,8 @@ export function LibraryReferenceDialog({
   readonly onPick: (hit: ReferenceSearchHit) => void;
   readonly onClose: () => void;
 }): React.ReactElement {
+  const { platform, state } = usePrompt();
+  const storyId = state.draft?.selection.storyId;
   const [query, setQuery] = useState('');
   const [hits, setHits] = useState<readonly ReferenceSearchHit[]>([]);
   const [message, setMessage] = useState<string | null>(null);
@@ -30,7 +33,7 @@ export function LibraryReferenceDialog({
     let alive = true;
     const timer = window.setTimeout(() => {
       window.hairuiboAPI.referenceLibrary
-        .SEARCH({ query: term, pageSize: 20 })
+        .SEARCH({ query: term, pageSize: 20, creativeProfile: platform, ...(storyId ? { storyId } : {}) })
         .then((result) => {
           if (!alive) return;
           setHits(result.hits);
@@ -44,7 +47,7 @@ export function LibraryReferenceDialog({
       alive = false;
       window.clearTimeout(timer);
     };
-  }, [query]);
+  }, [query, platform, storyId]);
 
   return (
     <Dialog

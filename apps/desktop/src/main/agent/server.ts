@@ -30,10 +30,12 @@ export function createAgentServer(principal: AgentPrincipal, invoke: AgentInvoke
       readOnly: true,
     },
     query_reference_db: {
-      description: 'Search the reference database read-only. No SQL or file paths accepted.',
+      description: 'Search reference materials read-only. Supply storyId to use the work’s track, or creativeProfile for an unbound draft. Both include shared materials.',
       schema: z
         .object({
           query: z.string().trim().min(1).max(500),
+          storyId: identifier.optional(),
+          creativeProfile: z.enum(['MOVIE', 'SHORT_DRAMA']).optional(),
           page: z.number().int().min(0).max(1000).default(0),
           pageSize: z.number().int().min(1).max(50).default(20),
         })

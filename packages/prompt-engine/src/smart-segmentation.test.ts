@@ -36,6 +36,14 @@ function adapterReplying(replies: unknown[]): { adapter: PromptModelAdapter; ask
 }
 
 describe('planSegmentation — the API model decides, the app uses its answer as it is', () => {
+  it('uses short-drama pacing without changing the user duration or planning response shape', async () => {
+    const { adapter, asked } = adapterReplying([sixty]);
+    const plan = await planSegmentation(adapter, { creationText: '{}', explicitSeconds: 60, creativeProfile: 'SHORT_DRAMA' });
+    expect(asked[0]).toContain('抖音短剧台（SHORT_DRAMA）');
+    expect(asked[0]).not.toContain('电影台（MOVIE）');
+    expect(plan.segments).toEqual(sixty.segments);
+  });
+
   it('asks the model for the total (a stated duration is the total) and the segments, and returns its plan unchanged', async () => {
     const { adapter, asked } = adapterReplying([sixty]);
     const plan = await planSegmentation(adapter, {

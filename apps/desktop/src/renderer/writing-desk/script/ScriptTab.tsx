@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { WorkDto } from '@hairuibo/ipc-contracts';
 import { useFeedback } from '../../shell/FeedbackProvider';
+import { describeIpcError } from '../../shell/ipc-error';
 import { useWritingDesk } from '../WritingDeskProvider';
 import { useOutline } from '../outline/use-outline';
 import { CommentsPanel } from './CommentsPanel';
@@ -49,6 +50,7 @@ export function ScriptTab({ work }: { readonly work: WorkDto }): React.ReactElem
   const [query, setQuery] = useState('');
   const [replacement, setReplacement] = useState('');
   const [commentsOpen, setCommentsOpen] = useState(() => window.innerWidth >= 1500);
+  const [exporting, setExporting] = useState(false);
   const [dialog, setDialog] = useState<ScriptDialog | null>(null);
   const publishTimer = useRef<number | null>(null);
 
@@ -112,6 +114,29 @@ export function ScriptTab({ work }: { readonly work: WorkDto }): React.ReactElem
     if (count > 0) toast(`已替换 ${count} 处`);
   };
 
+  const exportSubmission = async (): Promise<void> => {
+    if (!doc.documentId || exporting) return;
+    setExporting(true);
+    try {
+      await doc.sync.flush();
+      const result = await window.hairuiboAPI.exportScript({
+        projectId,
+        documentId: doc.documentId,
+        format: 'douyin_submission',
+      });
+      const url = URL.createObjectURL(new Blob([result.content], { type: 'text/plain;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = result.fileNameHint;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      toast(describeIpcError(error));
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const targets = useMemo(() => navigationTargets(scenes, blocks), [scenes, blocks]);
   const sceneByHeading = useMemo(
     () => new Map([...targets].map(([scene, uid]) => [uid, scene])),
@@ -163,6 +188,11 @@ export function ScriptTab({ work }: { readonly work: WorkDto }): React.ReactElem
           onFind={() => setFindOpen((open) => !open)}
           onComments={() => setCommentsOpen((open) => !open)}
           onVersions={() => setDialog({ kind: 'versions' })}
+          {...(work.category === 'SHORT_DRAMA' ? {
+            onExportSubmission: () => void exportSubmission(),
+            exportDisabled: exporting || doc.phase !== 'ready' || !doc.documentId ||
+              !blocks.some((block) => block.text.trim()),
+          } : {})}
         />
         {findOpen && (
           <FindBar

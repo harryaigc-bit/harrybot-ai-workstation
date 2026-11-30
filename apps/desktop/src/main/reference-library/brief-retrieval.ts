@@ -14,6 +14,7 @@ import type {
   ReferenceBriefHit,
   ReferenceBriefHits,
   ReferenceEntryRef,
+  ReferenceFormatTrack,
   ReferenceLibraryId,
   ReferenceTable,
 } from '@hairuibo/ipc-contracts';
@@ -128,14 +129,19 @@ export function findBriefHits(
   library: ReferenceLibrary,
   brief: string,
   refs: readonly ReferenceEntryRef[] = [],
-  scenePacks = library.matchScenePacks(brief, scenePackIds(refs)),
+  track?: ReferenceFormatTrack,
+  scenePacks = library.matchScenePacks(brief, scenePackIds(refs), track),
 ): ReferenceBriefHit[] {
   const found = new Map<string, Candidate>();
   const etiquette = library.etiquetteEntries();
+  const scopedEtiquetteEntries = track === undefined
+    ? etiquette
+    : etiquette.filter((item) => library.isInTrack(item.table, item.id, track));
   const etiquetteKeys = new Set(etiquette.map((entry) => entry.table + ':' + entry.id));
   const offer = (candidate: Candidate, scopedEtiquette = false): void => {
     const key = `${candidate.table}:${candidate.id}`;
     if (!scopedEtiquette && candidate.via !== 'reference' && etiquetteKeys.has(key)) return;
+    if (track !== undefined && !library.isInTrack(candidate.table, candidate.id, track)) return;
     const previous = found.get(key);
     if (!previous || previous.score < candidate.score) found.set(key, candidate);
   };
@@ -155,7 +161,8 @@ export function findBriefHits(
   }
   // 3. explicit references (always kept)
   for (const ref of refs) {
-    if (!BRIEF_TABLES.has(ref.table)) continue;
+    if (!BRIEF_TABLES.has(ref.table) ||
+        (track !== undefined && !library.isInTrack(ref.table, ref.id, track))) continue;
     const detail = library.get(ref.table, ref.id);
     if (detail)
       offer({
@@ -170,7 +177,7 @@ export function findBriefHits(
   }
   const text = brief.trim();
   if (text) {
-    for (const entry of selectEtiquetteEntries(text, etiquette)) {
+    for (const entry of selectEtiquetteEntries(text, scopedEtiquetteEntries)) {
       offer(
         {
           ...entry,
@@ -182,7 +189,10 @@ export function findBriefHits(
       );
     }
     // 1. names
-    const entries = library.titleParts(BRIEF_TABLES);
+    const titles = library.titleParts(BRIEF_TABLES);
+    const entries = track === undefined ? titles : titles.filter((item) =>
+      library.isInTrack(item.table, item.id, track),
+    );
     const named = entries.map((entry) => ({ entry, ways: alternatives(entry) }));
     const frequency = new Map<string, number>();
     for (const { ways } of named)
@@ -208,7 +218,7 @@ export function findBriefHits(
       }
     // 2. the full-text index, phrase by phrase
     for (const phrase of briefPhrases(text)) {
-      const result = library.search({ query: phrase, pageSize: 3 });
+      const result = library.search({ query: phrase, pageSize: 3, ...(track ? { track } : {}) });
       result.hits.forEach((hit, rank) => {
         if (!BRIEF_TABLES.has(hit.table)) return;
         offer({
@@ -253,7 +263,7 @@ export function findBriefHits(
       ]),
     ].slice(0, 8);
     for (const term of twoCharTerms) {
-      const result = library.search({ query: term, pageSize: 2 });
+      const result = library.search({ query: term, pageSize: 2, ...(track ? { track } : {}) });
       result.hits.forEach((hit, rank) => {
         if (!BRIEF_TABLES.has(hit.table)) return;
         offer({
@@ -312,12 +322,13 @@ export function briefHits(
   library: ReferenceLibrary | null,
   brief: string,
   refs: readonly ReferenceEntryRef[] = [],
+  track?: ReferenceFormatTrack,
 ): ReferenceBriefHits {
   if (!library) return { available: false, packageVersion: null, hits: [] };
   return {
     available: true,
     packageVersion: library.manifest?.version ?? null,
-    hits: findBriefHits(library, brief, refs),
+    hits: findBriefHits(library, brief, refs, track),
   };
 }
 
@@ -352,11 +363,12 @@ export function briefLibraryContext(
   library: ReferenceLibrary | null,
   brief: string,
   refs: readonly ReferenceEntryRef[] = [],
-  options?: { generationMode?: string; targetModel?: string },
+  options?: { generationMode?: string; targetModel?: string; track?: ReferenceFormatTrack },
 ): PromptLibraryContext | undefined {
   if (!library) return undefined;
-  const scenePacks: PromptScenePack[] = library.matchScenePacks(brief, scenePackIds(refs));
-  const hits = findBriefHits(library, brief, refs, scenePacks);
+  const track = options?.track;
+  const scenePacks: PromptScenePack[] = library.matchScenePacks(brief, scenePackIds(refs), track);
+  const hits = findBriefHits(library, brief, refs, track, scenePacks);
   const matchedFacs = library.matchFacsCatalog(brief, 6);
   const goldExemplars = library.matchGoldExemplars({
     brief,
@@ -365,10 +377,10 @@ export function briefLibraryContext(
     limit: 2,
   });
   const sensoryRecipes = library.matchSensoryRecipes(brief, 2);
-  const storyBeats = library.matchStoryBeats(brief, 3);
+  const storyBeats = library.matchStoryBeats(brief, 3, track);
   const characterArchetypes = library.matchCharacterArchetypes(brief, 3);
   const transitionGrammars = library.matchTransitionGrammars(brief, 2);
-  const { wardrobeAndPropAnchors, spatialSceneAnchors } = library.matchEraAnchors(brief);
+  const { wardrobeAndPropAnchors, spatialSceneAnchors } = library.matchEraAnchors(brief, track);
   if (
     hits.length === 0 &&
     scenePacks.length === 0 &&

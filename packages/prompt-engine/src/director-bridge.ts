@@ -15,6 +15,7 @@ import { keepOfferedKnowledgeSelections } from './knowledge-selection';
 import { withCharacterLookReferences } from './character-look-guidance';
 import { withCharacterBehaviorGuidance } from './character-behavior-guidance';
 import { withGoldStyleAnchorGuidance } from './gold-style-guidance';
+import { withDirectingTrack } from './dual-track-guidance';
 
 import type { WorkspaceDirectorResult } from '@hairuibo/prompt-domain';
 export type { WorkspaceDirectorResult } from '@hairuibo/prompt-domain';
@@ -172,7 +173,10 @@ export async function generateWorkspaceDirector(
               withCharacterBehaviorGuidance(
                 withCharacterLookReferences(
                   withDirectorDimensionsGuidance(
-                    withSegmentationGuidance(request, options.segmentation),
+                    withSegmentationGuidance(
+                      withDirectingTrack(request, controls.planning.creativeProfile),
+                      options.segmentation,
+                    ),
                   ),
                   snapshot,
                   (adapter.capabilities?.supportsImages ?? adapter.capabilities?.multimodal) === true,

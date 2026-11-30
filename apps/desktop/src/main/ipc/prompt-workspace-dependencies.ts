@@ -1,7 +1,7 @@
 import type { PromptModelAdapter, ModelMediaInput } from '@prompt-skills/h3-prompt-director';
 import type { AssetGetResult } from '@hairuibo/asset-core';
 import type { PromptWorkspaceRepository } from '@hairuibo/prompt-workspace';
-import type { PromptModelOptions } from '@hairuibo/ipc-contracts';
+import type { PromptModelOptions, ReferenceFormatTrack, ReferenceWorkScope } from '@hairuibo/ipc-contracts';
 import type {
   M08PromptFactReaders,
   WorkspaceExecutionPackageInput,
@@ -76,6 +76,7 @@ export interface PromptWorkspaceDependencies {
   referencedVersionIds?(projectId: string): ReadonlySet<string>;
   /** The reference library package the brief is searched in (absent / null: no retrieval). */
   referenceLibrary?(): import('../reference-library/reference-library').ReferenceLibrary | null;
+  referenceTrack?(scope: ReferenceWorkScope): ReferenceFormatTrack | undefined;
   /** Retrieve hits from the active work's 数据库 › 作品集 & user-created 通用总库 entries. */
   customLibrary?(
     briefText: string,

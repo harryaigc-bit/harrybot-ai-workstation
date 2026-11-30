@@ -416,6 +416,7 @@ describe('creative brief and autosave', () => {
     expect(hits?.textContent).toContain('动作库');
     expect(rig.fake.api.referenceLibrary.BRIEF_HITS).toHaveBeenLastCalledWith({
       brief: '雨夜码头，打一式白鹤亮翅',
+      creativeProfile: 'MOVIE',
     });
   });
 

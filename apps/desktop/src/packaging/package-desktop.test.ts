@@ -154,6 +154,7 @@ const TEST_BUNDLED_SKILL_FILES = [
   'references/07-导演提示词与视频交接.md',
   'references/08-进度验收与恢复.md',
   'references/09-Google-Flow与Omni视频提示词规范.md',
+  'references/10-电影台与抖音短剧台.md',
 ];
 
 /** A complete packaged layout on a synthetic tree. */

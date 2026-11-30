@@ -25,6 +25,7 @@ import {
 } from '@hairuibo/prompt-engine';
 import type { PromptWorkspaceDependencies } from './prompt-workspace-dependencies';
 import { REFERENCE_TABLES, type ReferenceTable } from '@hairuibo/ipc-contracts';
+import { trackForProfile } from '../reference-library/format-track';
 import { briefLibraryContext } from '../reference-library/brief-retrieval';
 import { withCharacterReferenceAssets } from './prompt-character-assets';
 
@@ -188,7 +189,7 @@ export async function buildWorkspaceDraft(
   draft: PromptWorkspaceDraft,
   deps: Pick<
     PromptWorkspaceDependencies,
-    'readers' | 'media' | 'referenceLibrary' | 'customLibrary' | 'production'
+    'readers' | 'media' | 'referenceLibrary' | 'referenceTrack' | 'customLibrary' | 'production'
   >,
   check: (state: PromptWorkspaceState) => void,
 ): Promise<PromptWorkspaceState> {
@@ -217,6 +218,7 @@ export async function buildWorkspaceDraft(
   }
   let searchText =
     state.input.kind === 'NATURAL_LANGUAGE' ? state.input.text : (state.input.direction ?? '');
+  let referenceStoryId = state.selection.storyId;
   let sceneContext:
     | {
         readonly activeScene?: { readonly scriptId: string; readonly headingBlockId: string };
@@ -231,6 +233,7 @@ export async function buildWorkspaceDraft(
     try {
       const headingBlockId = state.input.sceneHeadingBlockId;
       const doc = deps.readers.script(state.selection.scriptId, state.projectId);
+      referenceStoryId = doc.document.storyId ?? referenceStoryId;
       const parsedScenes = promptScriptScenes(doc.blocks);
       const scene = headingBlockId
         ? parsedScenes.find((item) => item.headingBlockId === headingBlockId)
@@ -279,6 +282,15 @@ export async function buildWorkspaceDraft(
     return state;
   }
   // the reference library entries + work entries + global custom entries matching the brief/script become sourced facts
+  const profile = state.configuration.creativeProfile ?? 'MOVIE';
+  const track = deps.referenceTrack?.({
+    creativeProfile: profile,
+    ...(referenceStoryId ? { storyId: referenceStoryId } : {}),
+  }) ?? trackForProfile(profile);
+  if (referenceStoryId && track) {
+    const creativeProfile = track === 'cinema' ? 'MOVIE' : 'SHORT_DRAMA';
+    state.configuration = { ...state.configuration, creativeProfile };
+  }
   const library = briefLibraryContext(
     deps.referenceLibrary?.() ?? null,
     searchText,
@@ -288,6 +300,7 @@ export async function buildWorkspaceDraft(
     {
       generationMode: state.configuration.generationMode,
       targetModel: state.configuration.targetModel,
+      ...(track ? { track } : {}),
     },
   );
   const customFacts = deps.customLibrary?.(searchText, state.selection.storyId) ?? [];

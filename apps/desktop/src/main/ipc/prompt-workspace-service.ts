@@ -114,6 +114,7 @@ export class PromptWorkspaceService {
       const entityCatalog = this.loadSegmentationEntityCatalog(state);
       const plan = await planSegmentation(adapter, {
         creationText: state.context.coreContext.creationText,
+        ...(state.configuration.creativeProfile ? { creativeProfile: state.configuration.creativeProfile } : {}),
         ...(explicitSeconds !== undefined ? { explicitSeconds } : {}),
         maxSegmentSeconds,
         minSegmentSeconds: 5,
@@ -552,6 +553,7 @@ export class PromptWorkspaceService {
             try {
               const durationPlan = await planSegmentation(adapter, {
                 creationText: state.context.coreContext.creationText,
+                ...(state.configuration.creativeProfile ? { creativeProfile: state.configuration.creativeProfile } : {}),
                 maxSegmentSeconds,
                 minSegmentSeconds: 5,
                 ...(entityCatalog ? { entityCatalog } : {}),
@@ -596,6 +598,7 @@ export class PromptWorkspaceService {
           try {
             const autoPlan = await planSegmentation(adapter, {
               creationText: state.context.coreContext.creationText,
+              ...(state.configuration.creativeProfile ? { creativeProfile: state.configuration.creativeProfile } : {}),
               ...(sceneTargetDuration !== undefined
                 ? { explicitSeconds: sceneTargetDuration }
                 : {}),
@@ -1146,6 +1149,7 @@ export class PromptWorkspaceService {
           const entityCatalog = this.loadSegmentationEntityCatalog(state);
           const plan = await planSegmentation(adapter, {
             creationText: state.context.coreContext.creationText,
+            ...(state.configuration.creativeProfile ? { creativeProfile: state.configuration.creativeProfile } : {}),
             ...(explicit !== undefined ? { explicitSeconds: explicit } : {}),
             maxSegmentSeconds,
             ...(entityCatalog ? { entityCatalog } : {}),

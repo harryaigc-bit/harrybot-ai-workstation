@@ -18,7 +18,7 @@ metadata:
 
 | 层级 | 职责范围 | 权威来源 |
 | :--- | :--- | :--- |
-| **1. 外层工作流与持久化编排** | 任务拆解、创作顺序、MCP 工具调用、乐观锁校验、确认门禁、进度盘点与恢复 | 本 Skill（`SKILL.md` + `references/01`–`09`）及 `ASSISTANT_PRODUCTION_SEQUENCE` |
+| **1. 外层工作流与持久化编排** | 任务拆解、创作顺序、MCP 工具调用、乐观锁校验、确认门禁、进度盘点与恢复 | 本 Skill（`SKILL.md` + `references/01`–`10`）及 `ASSISTANT_PRODUCTION_SEQUENCE` |
 | **2. Director Core 2.1.1 提示词内核** | 导演规则引擎、分段文本切分、模式适配、精度约束、提示词校验与多模型编译器 | `@prompt-skills/h3-prompt-director` **2.1.1**（H3 / Seedance / Kling / Veo 3.1 / 独立 `google_omni_flash_1_2`；注意不要误读本机旧版 `h3-prompt-director 1.1.3`） |
 | **3. 客户端执行与 UI 呈现** | 写作台、角色/声音库、地图编辑器、作品集时间线、提示词工作区（`电影台`/`短剧台`）与视频队列 | Work / Portfolio / PromptWorkspace 渲染层与主进程 IPC |
 
@@ -68,3 +68,4 @@ metadata:
 - `references/07-导演提示词与视频交接.md`：6 种真实 `generationMode`、0.1.88+ 提示词工作区交互、`电影台`/`短剧台` 差异与视频交接
 - `references/08-进度验收与恢复.md`：进度证据矩阵、4 种非完成态、双端加载路径对齐与断点续作规则
 - `references/09-Google-Flow与Omni视频提示词规范.md`：Google Flow（Veo 3.1 / Gemini Omni Flash 1.2）黄金句序、4 套模式模板与脏内容清洗清单
+- 电影台／短剧台写作、v9 按作品检索、短剧正文导出，读 [电影台与抖音短剧台](references/10-电影台与抖音短剧台.md)

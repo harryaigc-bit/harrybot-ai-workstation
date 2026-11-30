@@ -62,6 +62,7 @@ export function BriefLibraryHits({
       stateId: c.stateId ?? '',
     })) ?? [],
   );
+  const creativeProfile = draft?.configuration.creativeProfile ?? 'MOVIE';
   const refsKey = JSON.stringify(draft?.selection.libraryRefs ?? []);
 
   // Load selected scene text when in SCRIPT mode so triggers inside the screenplay itself are visible immediately.
@@ -147,7 +148,12 @@ export function BriefLibraryHits({
     const refs = JSON.parse(refsKey) as { table: ReferenceTable; id: number }[];
     const timer = window.setTimeout(() => {
       window.hairuiboAPI.referenceLibrary
-        .BRIEF_HITS({ brief: combinedText.slice(0, 4000), ...(refs.length ? { refs } : {}) })
+        .BRIEF_HITS({
+          brief: combinedText.slice(0, 4000),
+          creativeProfile,
+          ...(storyId ? { storyId } : {}),
+          ...(refs.length ? { refs } : {}),
+        })
         .then((answer) => {
           if (alive) setHits(answer);
         })
@@ -159,7 +165,7 @@ export function BriefLibraryHits({
       alive = false;
       window.clearTimeout(timer);
     };
-  }, [combinedText, refsKey]);
+  }, [combinedText, refsKey, creativeProfile, storyId]);
 
   // Live hits from Character Behaviors + Work Library + Global Custom Library (debounced)
   useEffect(() => {

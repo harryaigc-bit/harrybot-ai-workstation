@@ -20,6 +20,7 @@ import { createPromptFactReaders } from './prompt-fact-readers';
 import { createPromptModelProfiles } from './prompt-model-profiles';
 import { readReferencedPromptVersionIds } from './prompt-referenced-versions';
 import { getReferenceLibraryHost } from './reference-library-handlers';
+import { trackForWork } from '../reference-library/format-track';
 import { retrieveCustomLibraryFacts } from '../reference-library/custom-retrieval';
 import {
   PortfolioProductionRepository,
@@ -53,6 +54,7 @@ export async function getPromptWorkspaceService(
         guard.check(token);
         return new PromptWorkspaceService({
           repository: new PromptWorkspaceRepository(db),
+          referenceTrack: (scope) => trackForWork(db, request.projectId, scope),
           production: () =>
             new PortfolioProductionRepository(db).load(request.projectId)?.state ?? null,
           sceneMaterialCatalog: ({ projectId, workId }) => {

@@ -13,6 +13,7 @@ import { matchCharacterNames, promptScriptScenes } from '@hairuibo/prompt-domain
 import { CHARACTER_BEHAVIOR_GUIDE } from '../../shared/character-behaviors-guide';
 import { CHARACTER_WARDROBE_GUIDE } from '../../shared/character-wardrobe-guide';
 import { WORLD_BIBLE_GUIDE } from '../../shared/world-bible';
+import { writingTrackGuidance } from '../../shared/writing-track-guidance';
 import { safeSceneLooks } from './character-context';
 import { worldEntryWithRevision } from './world-revision';
 import { WorkLinkService } from '@hairuibo/portfolio-production';
@@ -282,6 +283,7 @@ export function invokeWriting(
       ...(storyId && storyData && castPersonas
         ? {
             ...storyData,
+            writingTrackGuidance: writingTrackGuidance(storyData.work.category),
             outline: readOutlineWithDetails(storyId),
             castPersonas,
             scriptScenes: readStoryScriptScenes(documents, castPersonas),

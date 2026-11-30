@@ -110,6 +110,10 @@ export function registerCodexAssistant(
         async (owner, tool, args, signal) => {
           scope.check();
           signal.throwIfAborted();
+          if (tool === 'query_reference_db' && !args['storyId'] &&
+              page?.projectId === scope.projectId && page.storyId) {
+            return invoke(owner, tool, { ...args, storyId: page.storyId }, signal);
+          }
           if (tool !== 'agent_context') return invoke(owner, tool, args, signal);
           const selection =
             !args['characterId'] && !args['stateId'] && page?.projectId === scope.projectId

@@ -19,6 +19,7 @@ import {
   recommendedMaxSegmentSecondsForModelMode,
   type PromptConfiguration,
 } from '@hairuibo/prompt-domain';
+import { withDirectingTrack } from './dual-track-guidance';
 
 /** The default clip limit when a model or host does not specify one: checked on the model's answer. */
 export const SMART_SEGMENT_MAX_SECONDS = 15;
@@ -275,6 +276,7 @@ export async function planSegmentation(
     explicitSeconds?: number;
     maxSegmentSeconds?: number;
     minSegmentSeconds?: number;
+    creativeProfile?: NonNullable<PromptConfiguration['creativeProfile']>;
     entityCatalog?: SegmentationEntityCatalog;
     signal?: globalThis.AbortSignal;
   },
@@ -292,7 +294,7 @@ export async function planSegmentation(
         PROMPT_ERROR_CODES.PROMPT_STALE_SESSION,
         'Segmentation was cancelled.',
       );
-    const response = await adapter.generate({
+    const response = await adapter.generate(withDirectingTrack({
       purpose: 'director_plan',
       systemPrompt: SYSTEM,
       prompt: request(
@@ -305,7 +307,7 @@ export async function planSegmentation(
       ),
       responseFormat: 'json',
       metadata: { stage: 'segmentation' },
-    });
+    }, input.creativeProfile));
     let answer: SegmentationPlan | string;
     try {
       answer = check(

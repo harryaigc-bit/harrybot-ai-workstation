@@ -1,4 +1,5 @@
 import type { WorkCategoryDto } from '@hairuibo/ipc-contracts';
+import { writingTrackGuidance } from '../../shared/writing-track-guidance';
 
 export type AiWritingProvider = 'codex' | 'gemini';
 
@@ -279,6 +280,9 @@ export function buildAiWritingPrompt(input: AiWritingPromptInput): string {
   if (input.extraNotes && input.extraNotes.trim()) {
     lines.push(`- 补充要求 / 禁忌 / 特别设定: ${input.extraNotes.trim()}`);
   }
+
+  const trackGuidance = writingTrackGuidance(input.category);
+  if (trackGuidance) lines.push('', trackGuidance);
 
   lines.push(
     '',

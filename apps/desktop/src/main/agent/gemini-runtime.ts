@@ -85,8 +85,11 @@ export function registerGeminiAssistant(invoke: AgentInvoke): () => Promise<void
               throw error;
             }
           };
-          if (tool !== 'agent_context') return execute(owner, tool, args, activeSignal);
           const currentPage = page?.projectId === scope.projectId ? page : null;
+          if (tool === 'query_reference_db' && !args['storyId'] && currentPage?.storyId) {
+            return execute(owner, tool, { ...args, storyId: currentPage.storyId }, activeSignal);
+          }
+          if (tool !== 'agent_context') return execute(owner, tool, args, activeSignal);
           const selection = currentPage
             ? {
                 ...(!args['characterId'] && !args['stateId'] && currentPage.characterId

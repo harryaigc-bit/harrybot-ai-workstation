@@ -64,6 +64,13 @@ export const REFERENCE_TABLES = [
 ] as const;
 export type ReferenceTable = (typeof REFERENCE_TABLES)[number];
 
+export type ReferenceFormatTrack = 'cinema' | 'short_drama';
+
+export interface ReferenceWorkScope {
+  storyId?: string;
+  creativeProfile?: 'MOVIE' | 'SHORT_DRAMA';
+}
+
 export type ReferenceLibraryState = 'ready' | 'missing' | 'invalid';
 
 export interface ReferenceLibraryStatus {
@@ -356,13 +363,13 @@ export interface ReferenceLibraryIpcRequestMap {
     pageSize?: number;
   };
   'hairuibo:reflib:get': { table: ReferenceTable; id: number };
-  'hairuibo:reflib:search': {
+  'hairuibo:reflib:search': ReferenceWorkScope & {
     query: string;
     library?: ReferenceLibraryId;
     page?: number;
     pageSize?: number;
   };
-  'hairuibo:reflib:brief-hits': { brief: string; refs?: ReferenceEntryRef[] };
+  'hairuibo:reflib:brief-hits': ReferenceWorkScope & { brief: string; refs?: ReferenceEntryRef[] };
   'hairuibo:reflib:choose-directory': Record<string, never>;
   'hairuibo:reflib:reset-directory': Record<string, never>;
 }

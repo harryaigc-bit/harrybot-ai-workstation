@@ -59,6 +59,21 @@ const adapterThrowing = (error: unknown): PromptModelAdapter => ({
   },
 });
 
+it.each([
+  ['MOVIE', '电影台（MOVIE）', '抖音短剧台（SHORT_DRAMA）'],
+  ['SHORT_DRAMA', '抖音短剧台（SHORT_DRAMA）', '电影台（MOVIE）'],
+] as const)('sends only the %s track to the planning adapter', async (creativeProfile, own, other) => {
+  const failure = new HairuiboError(PROMPT_ERROR_CODES.PROMPT_PROVIDER_BAD_REPLY, 'test stop');
+  const generate = vi.fn<PromptModelAdapter['generate']>().mockRejectedValue(failure);
+  await expect(generateWorkspaceDirector(
+    { ...context, configuration: { ...context.configuration, creativeProfile } },
+    { generate },
+  )).rejects.toBe(failure);
+  const request = generate.mock.calls[0]?.[0];
+  expect(request?.systemPrompt).toContain(own);
+  expect(request?.systemPrompt).not.toContain(other);
+});
+
 describe('director bridge — what the planning service said survives the Core', () => {
   it.each([
     PROMPT_ERROR_CODES.PROMPT_PROVIDER_AUTH_REJECTED,

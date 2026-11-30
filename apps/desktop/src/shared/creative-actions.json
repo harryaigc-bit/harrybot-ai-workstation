@@ -4215,7 +4215,11 @@
     "module": "writing",
     "parameters": [
       { "name": "documentId", "required": true, "type": "string" },
-      { "name": "format", "required": true, "type": "\"json\" | \"fountain\" | \"plain_text\"" },
+      {
+        "name": "format",
+        "required": true,
+        "type": "import(\"@hairuibo/ipc-contracts\").ScriptImportExportFormatDto | \"douyin_submission\""
+      },
       { "name": "projectId", "required": true, "type": "string" }
     ],
     "requestSchema": {
@@ -4223,7 +4227,12 @@
       "properties": {
         "documentId": { "type": "string" },
         "format": {
-          "anyOf": [{ "const": "json" }, { "const": "fountain" }, { "const": "plain_text" }]
+          "anyOf": [
+            { "const": "json" },
+            { "const": "fountain" },
+            { "const": "plain_text" },
+            { "const": "douyin_submission" }
+          ]
         },
         "projectId": { "type": "string" }
       },

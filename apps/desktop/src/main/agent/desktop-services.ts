@@ -28,6 +28,8 @@ import { CHARACTER_WARDROBE_GUIDE } from '../../shared/character-wardrobe-guide'
 import { StoryRepository } from '@hairuibo/story-engine';
 import { getActiveProjectRef, getSharedProjectSession } from '../ipc/project-session-access';
 import { getGeneralLibrary, runInGeneralScope } from '../ipc/general-library';
+import type { ReferenceWorkScope } from '@hairuibo/ipc-contracts';
+import { trackForProfile, trackForWork } from '../reference-library/format-track';
 import { getReferenceLibraryHost } from '../ipc/reference-library-handlers';
 import { getPromptWorkspaceService } from '../ipc/prompt-service-factory';
 import { validatePromptRequest } from '../ipc/prompt-request-guard';
@@ -486,7 +488,13 @@ ${description}`,
     if (tool === 'query_reference_db') {
       const library = getReferenceLibraryHost().library();
       if (!library) throw new AgentError('REFERENCE_DB_MISSING', '请先在应用内配置参考资料库。');
-      return library.search(input as { query: string; page?: number; pageSize?: number });
+      const query = input as unknown as ReferenceWorkScope & { query: string; page?: number; pageSize?: number };
+      const project = query.storyId ? agentProject(principal.projectId) : null;
+      project?.check();
+      const track = project
+        ? trackForWork(project.db, principal.projectId, query)
+        : trackForProfile(query.creativeProfile);
+      return library.search({ ...query, ...(track ? { track } : {}) });
     }
     const project = agentProject(principal.projectId);
     signal.throwIfAborted();
