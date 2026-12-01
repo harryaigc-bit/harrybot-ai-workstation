@@ -28,6 +28,6 @@ Windows 保留安装目录旁的 `user-data`；macOS 使用系统应用数据目
 
 ## 接入 v9 参考资料库
 
-工作站 v0.1.118 起可在「数据库」一键下载 v9.1 公开净版，或在「资料库设置」检查更新。也可选择本地包含 `database.db` 和 `manifest.json` 的目录。[v9.1 下载、来源和校验清单](../../data/reference-library/v9.1.0/)
+工作站 v0.1.118 起可在「数据库」一键下载 v9.2 公开净版，或在「资料库设置」检查更新。也可选择本地包含 `database.db` 和 `manifest.json` 的目录。[v9.2 下载、来源和校验清单](../../data/reference-library/v9.2.0/)
 
 在「总设置」核对实际数据位置。备份或搬移时按 [存储、素材与参考库](../reference/storage.md) 核对项目根目录、素材和资料库。
