@@ -72,7 +72,7 @@ export function registerAppUpdates(): void {
       // Portable unpacked builds can use the browser release link.
     }
   }
-  const arch = process.arch;
+  const arch = platform === 'macos' && app.runningUnderARM64Translation ? 'arm64' : process.arch;
   const target: InstallerTarget | null = supported
     ? 'windows-x64'
     : platform === 'linux' && arch === 'x64'
