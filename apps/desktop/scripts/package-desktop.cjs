@@ -234,6 +234,7 @@ function checkPackagedLayout(
   need('resources/app/resources/facs-head/correctives.json');
   need('resources/app/resources/icons/Hairuibote_H_centered_icon.ico');
   need('resources/app/resources/icons/hairuibo-window-256.png');
+  if (platform === 'darwin') need('resources/app/resources/icons/Hairuibote_H_centered_icon.icns');
   for (const rel of BUNDLED_SKILL_FILES) {
     need(`resources/app/resources/skills/${BUNDLED_SKILL_NAME}/${rel}`);
     need(`resources/skills/${BUNDLED_SKILL_NAME}/${rel}`);
@@ -459,10 +460,13 @@ function main() {
     console.log('[package] assembling the distribution');
     copyDir(path.dirname(electronExe), outDir);
     const exeName = process.platform === 'win32' ? 'Hairuibo.exe' : 'Hairuibo';
-    fs.renameSync(
-      path.join(outDir, process.platform === 'win32' ? 'electron.exe' : 'electron'),
-      path.join(outDir, exeName),
-    );
+    const electronBinaryName =
+      process.platform === 'win32'
+        ? 'electron.exe'
+        : process.platform === 'darwin'
+          ? 'Electron'
+          : 'electron';
+    fs.renameSync(path.join(outDir, electronBinaryName), path.join(outDir, exeName));
     fs.rmSync(path.join(outDir, 'resources', 'default_app.asar'), { force: true });
 
     const appDir = path.join(outDir, 'resources', 'app');

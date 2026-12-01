@@ -191,6 +191,10 @@ function fakePackage(options: { addonAbi?: number; platform?: string } = {}): st
     ])
       put(out, rel);
   }
+  if (options.platform === 'darwin') {
+    put(out, 'Hairuibo');
+    put(out, 'resources/app/resources/icons/Hairuibote_H_centered_icon.icns');
+  }
   put(out, 'resources/app/package.json', '{}');
   put(out, 'resources/app/LICENSE', 'MIT License');
   put(out, 'resources/app/dist/main/index.cjs');
@@ -354,6 +358,15 @@ describe('tree and layout verification', () => {
       'missing: locales/zh-CN.pak',
       'missing: resources/app/dist/main/world-map-v2-worker.cjs',
     ]);
+  });
+
+  it('accepts a macOS package only when the ICNS app icon is present', () => {
+    const out = fakePackage({ platform: 'darwin' });
+    expect(packaging.checkPackagedLayout(out, { platform: 'darwin', nodeAbi: '137' })).toEqual([]);
+    rmSync(join(out, 'resources', 'app', 'resources', 'icons', 'Hairuibote_H_centered_icon.icns'));
+    expect(packaging.checkPackagedLayout(out, { platform: 'darwin', nodeAbi: '137' })).toContain(
+      'missing: resources/app/resources/icons/Hairuibote_H_centered_icon.icns',
+    );
   });
 
   it('rejects an Electron runtime missing the display resource packs', () => {
