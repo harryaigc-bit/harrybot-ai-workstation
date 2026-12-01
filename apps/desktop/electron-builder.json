@@ -24,6 +24,19 @@
     "signAndEditExecutable": false,
     "artifactName": "Harrybot-AI-Workstation-Setup-${version}.${ext}"
   },
+  "linux": {
+    "target": [
+      { "target": "AppImage", "arch": ["x64"] },
+      { "target": "deb", "arch": ["x64"] }
+    ],
+    "icon": "resources/icons/linux",
+    "category": "Utility",
+    "maintainer": "Harrybot <352884052+harryaigc-bit@users.noreply.github.com>",
+    "artifactName": "Harrybot-AI-Workstation-${version}-${arch}.${ext}"
+  },
+  "deb": {
+    "packageName": "harrybot-ai-workstation"
+  },
   "nsis": {
     "oneClick": false,
     "perMachine": false,

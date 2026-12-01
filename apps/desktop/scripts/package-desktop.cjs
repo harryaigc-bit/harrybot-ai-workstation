@@ -203,10 +203,31 @@ function checkPackagedLayout(
   if (platform === 'win32') {
     need('chrome_100_percent.pak');
     need('chrome_200_percent.pak');
+  } else if (platform === 'linux') {
+    for (const rel of [
+      'chrome-sandbox',
+      'chrome_crashpad_handler',
+      'chrome_100_percent.pak',
+      'chrome_200_percent.pak',
+      'icudtl.dat',
+      'libEGL.so',
+      'libGLESv2.so',
+      'libffmpeg.so',
+      'libvulkan.so.1',
+      'locales/en-US.pak',
+      'locales/zh-CN.pak',
+      'resources.pak',
+      'snapshot_blob.bin',
+      'v8_context_snapshot.bin',
+      'vk_swiftshader_icd.json',
+    ])
+      need(rel);
   }
   need('resources/app/package.json');
   need('resources/app/LICENSE');
   need('resources/app/dist/main/index.cjs');
+  need('resources/app/dist/main/agent-stdio.cjs');
+  need('resources/app/dist/main/world-map-v2-worker.cjs');
   need('resources/app/dist/preload/index.cjs');
   need('resources/app/dist/renderer/index.html');
   need('resources/app/resources/facs-head/CF01_FACS_ART_HEAD_Production.glb');

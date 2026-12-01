@@ -15,14 +15,21 @@ export interface AppUpdateRelease {
   bytes: number;
 }
 
+export type AppUpdatePlatform = 'windows' | 'linux' | 'macos' | 'unsupported';
+
 export interface AppUpdateStatus {
+  /** Whether this packaged build supports applying updates in-app. */
   supported: boolean;
+  /** Whether this packaged build can check its own platform release channel. */
+  checkSupported: boolean;
+  platform: AppUpdatePlatform;
   configured: boolean;
   mirror: string | null;
   mirrorAvailable: boolean;
   requiresAuthorization: boolean;
   phase: 'idle' | 'checking' | 'current' | 'available' | 'downloading' | 'ready' | 'installing';
   release: AppUpdateRelease | null;
+  releaseUrl: string | null;
   downloadedBytes: number;
   error: string | null;
 }

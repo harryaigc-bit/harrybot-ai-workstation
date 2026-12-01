@@ -230,6 +230,19 @@ export function buildWindowsProxyCommand(
   return [command, ...prefixArgs, ...proxyArgs].map(quoteWindowsArg).join(' ');
 }
 
+/** Quote one argument for a POSIX shell using single quotes, escaping embedded single quotes. */
+export function quotePosixArg(arg: string): string {
+  return `'${arg.replaceAll("'", "'\\''")}'`;
+}
+
+export function buildPosixProxyCommand(
+  command: string,
+  prefixArgs: readonly string[],
+  proxyArgs: readonly string[],
+): string {
+  return [command, ...prefixArgs, ...proxyArgs].map(quotePosixArg).join(' ');
+}
+
 export interface RemoteComfyBootstrapOptions {
   readonly remotePort: number;
   readonly remoteComfyDir: string;
