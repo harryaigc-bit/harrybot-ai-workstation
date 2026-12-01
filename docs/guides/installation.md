@@ -28,6 +28,6 @@ Windows 保留安装目录旁的 `user-data`；macOS 使用系统应用数据目
 
 ## 接入 v9 参考资料库
 
-缺少资料库时，在「数据库」首页点「一键下载资料库」。应用校验数据包后会自动启用。已有资料库可选择包含 `database.db` 和 `manifest.json` 的目录。[v9 下载、来源和许可](../../data/reference-library/v9.0.0/)
+旧 v9 资料包已暂停公开下载。已有资料库可在「数据库」选择包含 `database.db` 和 `manifest.json` 的目录。[v9 来源和许可](../../data/reference-library/v9.0.0/)
 
 在「总设置」核对实际数据位置。备份或搬移时按 [存储、素材与参考库](../reference/storage.md) 核对项目根目录、素材和资料库。

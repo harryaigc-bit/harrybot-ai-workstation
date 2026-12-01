@@ -254,7 +254,7 @@ export function registerReferenceLibraryHandlers(
     if (request.version !== undefined && update?.version !== request.version) {
       throw new ReferenceLibraryError('invalid', '请重新检查资料库更新。');
     }
-    pendingDownload ??= installReferenceLibrary(host, fetch, update ?? undefined).finally(() => {
+    pendingDownload ??= installReferenceLibrary(host, fetch, update?.version).finally(() => {
       pendingDownload = null;
     });
     return pendingDownload;

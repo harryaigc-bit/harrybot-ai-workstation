@@ -63,7 +63,7 @@ Windows 保留安装目录旁的 `user-data`；macOS 使用系统应用数据目
 
 ### 接入 v9 参考资料库
 
-首次使用时，在「数据库」首页点「一键下载资料库」，等待自动校验和启用。已有数据包可用「选择资料库目录」指定，目录内应包含同级的 `database.db` 和 `manifest.json`。来源、许可与校验值见本页「v9 参考资料库与许可」。
+旧 v9 资料包已暂停公开下载。已有资料库可继续使用，也可以在「数据库」中选择已有资料库目录。目录内应包含同级的 `database.db` 和 `manifest.json`。来源与许可见本页「v9 参考资料库与许可」。
 
 在「总设置」核对实际数据位置。备份或搬移时，同时核对项目根目录、素材和参考库的位置。
 
@@ -191,14 +191,7 @@ SELECT id, license, source_url FROM sounds WHERE source_url IS NOT NULL;
 
 这份清单记录来源和已查到的条款，单条资料的授权仍以原始来源和权利人声明为准。公开再分发时，需逐项核验第三方内容、署名和使用范围。
 
-### 文件校验
-
-数据库 ZIP 和清单位于 `data/reference-library/v9.0.0/`。解压之前核对以下 SHA-256。
-
-```text
-fa98fffa026c41c36b3f62b6e355a6fceb7da1ff9c4f6e6990f41a05e5a1090c  reference-library-v9.0.0-database.zip
-757ca46f659dc3f4a88ba0eaa40b5696913e4adc3212a5315c7c77b4613bc026  manifest.json
-```
+已有资料库可在「资料库设置」校验。v9 数据包清单保存在 `data/reference-library/v9.0.0/manifest.json`。
 
 </details>
 
@@ -500,7 +493,7 @@ fa98fffa026c41c36b3f62b6e355a6fceb7da1ff9c4f6e6990f41a05e5a1090c  reference-libr
 | **俗语库** | 表演级俗语/潜台词（眼神/呼吸/身体反应）+ **`关联表情 / 关联动作`** | ❌ | ❌ |
 | **对话库** | 完整 `DialogueCase`（参与者/冲突/节奏/逐轮 **`表演细节`**） | ❌ | ❌ |
 
-- **首页资料库管理**：缺少数据包时，点 **`一键下载资料库`**。已有资料库可在 **`资料库设置`** 检查更新、切换目录或校验数据包。
+- **首页资料库管理**：旧 v9 资料包已暂停公开下载。已有资料库可在 **`资料库设置`** 切换目录或校验。
 
 ### 7.2 通用资料库与作品资料
 
@@ -715,7 +708,7 @@ fa98fffa026c41c36b3f62b6e355a6fceb7da1ff9c4f6e6990f41a05e5a1090c  reference-libr
 
 参考库路径依次取环境变量 `HAIRUIBO_REFERENCE_LIBRARY_DIR`、已保存的目录和默认位置。升级数据包时先校验 SQLite 与清单，保留旧版备份和原有相对图片路径。v9 提供场景母版、鸟瞰空间锚点和礼仪资料。创作检索按电影或短剧筛选，两台共享通用资料。仓库的 v9 数据包包含完整 SQLite，图片从本机参考库的图片目录加载。
 
-资料库目录与打开方式（`apps/desktop/src/main/reference-library/host.ts`） · 参考库实现目录（`apps/desktop/src/main/reference-library`） · v9 下载、来源和许可
+资料库目录与打开方式（`apps/desktop/src/main/reference-library/host.ts`） · 参考库实现目录（`apps/desktop/src/main/reference-library`） · v9 来源和许可
 
 角色的 FACS 运行资源由桌面包单独查找和校验。角色素材、原图和精修结果仍归相应作品及资产版本。代码中的 FACS 对照图和验证输入可从历史记录与固定输入定位。FACS 运行资源定位（`apps/desktop/src/main/facs-knowledge/pack-location.ts`） · 随安装版发放的运行包（`apps/desktop/resources/facs-knowledge/runtime-bundle`）
 

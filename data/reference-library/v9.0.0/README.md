@@ -2,7 +2,9 @@
 
 哈睿波特 AI 工作站的 v9 参考资料库是一个 SQLite 汇编，含开放授权素材的索引、研究资料、影视文本引用、编辑整理与 AI 生成示例。下列说明对应仓库的 v9 快照和表内记录。公开可下载、开放许可和有条件使用的资料分别遵循其原始条款。
 
-[下载数据库 ZIP](reference-library-v9.0.0-database.zip) · [SHA-256 校验清单](SHA256SUMS.txt) · [数据包清单](manifest.json) · [安装说明](../../../docs/guides/installation.md#接入-v9-参考资料库)
+旧 v9 资料包已暂停公开下载。已有本地资料库可继续使用。
+
+[数据包清单](manifest.json) · [安装说明](../../../docs/guides/installation.md#接入-v9-参考资料库)
 
 ZIP 包含 `database.db` 和 `manifest.json`。图片和声音等素材可用 SQLite 中记录的本地相对路径或原始 URL 定位，使用条件详见相应来源和许可字段。
 

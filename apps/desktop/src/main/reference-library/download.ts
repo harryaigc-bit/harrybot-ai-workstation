@@ -22,16 +22,7 @@ export interface ReferenceLibrarySnapshot {
   readonly sha256: string;
 }
 
-const INITIAL_SNAPSHOT: ReferenceLibrarySnapshot = {
-  version: '9.0.0',
-  url:
-    RAW +
-    '/0ec2033ba307439dd145f277e49ab81246dde8c2/' +
-    ROOT +
-    '/v9.0.0/reference-library-v9.0.0-database.zip',
-  bytes: 33_978_315,
-  sha256: 'fa98fffa026c41c36b3f62b6e355a6fceb7da1ff9c4f6e6990f41a05e5a1090c',
-};
+const DOWNLOADS_PAUSED = 'downloads-paused.txt';
 
 function installedVersion(status: ReferenceLibraryStatus): string {
   if (status.state !== 'ready') return '0.0.0';
@@ -63,6 +54,9 @@ export async function checkReferenceLibraryUpdate(
       type?: string;
       name?: string;
     }[];
+    if (entries.some((entry) => entry.type === 'file' && entry.name === DOWNLOADS_PAUSED)) {
+      throw new ReferenceLibraryError('invalid', '资料库公开下载已暂停。已有资料库可继续使用。');
+    }
     let latest = '0.0.0';
     for (const entry of entries) {
       if (entry.type !== 'dir' || !entry.name?.startsWith('v')) continue;
@@ -82,7 +76,8 @@ export async function checkReferenceLibraryUpdate(
       }
     }
     throw new Error('Reference library checksum is missing');
-  } catch {
+  } catch (error) {
+    if (error instanceof ReferenceLibraryError) throw error;
     throw new ReferenceLibraryError('invalid', '无法检查资料库更新，请稍后重试。');
   }
 }
@@ -149,19 +144,23 @@ async function retainImages(from: string, to: string): Promise<void> {
 export async function installReferenceLibrary(
   host: ReferenceLibraryHost,
   request: typeof fetch = fetch,
-  update?: ReferenceLibrarySnapshot,
+  requestedVersion?: string,
 ): Promise<ReferenceLibraryStatus> {
   const initial = host.status();
   if (
     initial.state === 'ready' &&
-    (!update || !isNewerVersion(update.version, installedVersion(initial)))
+    (!requestedVersion || !isNewerVersion(requestedVersion, installedVersion(initial)))
   ) {
     return initial;
   }
   if (initial.directorySource === 'environment') {
     throw new ReferenceLibraryError('invalid', '当前资料库由环境变量指定，请先检查该目录。');
   }
-  const snapshot = update ?? INITIAL_SNAPSHOT;
+  // Resolve the published package again so a previously checked update cannot bypass a pause.
+  const snapshot = await checkReferenceLibraryUpdate(initial, request);
+  if (!snapshot || (requestedVersion && snapshot.version !== requestedVersion)) {
+    throw new ReferenceLibraryError('invalid', '请重新检查资料库更新。');
+  }
   const root = dirname(host.defaultDirectory);
   const destination = join(root, 'reference-library-v' + snapshot.version);
   let staging: string | undefined;
