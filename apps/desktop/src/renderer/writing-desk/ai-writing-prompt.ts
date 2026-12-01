@@ -1,7 +1,7 @@
 import type { WorkCategoryDto } from '@hairuibo/ipc-contracts';
 import { writingTrackGuidance } from '../../shared/writing-track-guidance';
 
-export type AiWritingProvider = 'codex' | 'gemini';
+export type { AssistantProvider as AiWritingProvider } from '../../shared/codex';
 
 export interface AiWritingSections {
   readonly intro: boolean;
@@ -252,6 +252,7 @@ export interface AiWritingPromptInput {
   readonly scale: AiWritingScalePreset;
   readonly extraNotes?: string;
   readonly sections: AiWritingSections;
+  readonly localOllama?: boolean;
 }
 
 /**
@@ -361,8 +362,9 @@ export function buildAiWritingPrompt(input: AiWritingPromptInput): string {
   }
 
   if (input.sections.screenplay) {
-    stages.push(
-      '编写完整格式化剧本正文（MAIN）：按场次分批调用 write_screenplay（单次 ≤ 200 段，带对应 sceneId，续写前重读 documentId 与最新 expectedRevision），写入 SCENE_HEADING/ACTION/CHARACTER/DIALOGUE/PARENTHETICAL/TRANSITION，充分体现人物性格、口癖、微表情及道具/服装连续性。',
+    stages.push(input.localOllama
+      ? '编写剧本正文：先从项目大纲确认幕、集和场次。调用 write_screenplay 时传 storyId 与 requirement，requirement 用自然语言指定一场的集场号、剧情重点和连续性要求。应用负责生成正文、自动绑定和保存。仅根据 saved 与 boundBlocks 确认可追溯的保存结果。'
+      : '编写完整格式化剧本正文（MAIN）：按场次分批调用 write_screenplay（单次 ≤ 200 段，带对应 sceneId，续写前重读 documentId 与最新 expectedRevision），写入 SCENE_HEADING/ACTION/CHARACTER/DIALOGUE/PARENTHETICAL/TRANSITION，充分体现人物性格、口癖、微表情及道具/服装连续性。',
     );
   }
 

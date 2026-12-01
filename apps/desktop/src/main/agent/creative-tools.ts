@@ -28,18 +28,20 @@ export async function invokeCreative(
   projectId: string,
   signal: AbortSignal,
   openProject: typeof agentProject,
+  allow: (action: string, module: string) => boolean = () => true,
 ): Promise<unknown> {
+  const available = catalog.filter((item) => allow(item.action, item.module));
   if (tool === 'list_creative_actions') {
     const r = creativeDefinitions.list_creative_actions.schema.parse(input);
     if (!r.module && !r.query && !r.action)
       return {
-        modules: [...new Set(catalog.map((a) => a.module))].map((module) => ({
+        modules: [...new Set(available.map((a) => a.module))].map((module) => ({
           module,
-          actions: catalog.filter((a) => a.module === module).length,
+          actions: available.filter((a) => a.module === module).length,
         })),
-        total: catalog.length,
+        total: available.length,
       };
-    const actions = catalog.filter(
+    const actions = available.filter(
       (a) =>
         (!r.module || a.module === r.module) &&
         (!r.query || a.action.toLowerCase().includes(r.query.toLowerCase())) &&
@@ -59,7 +61,7 @@ export async function invokeCreative(
   const r = creativeDefinitions.execute_creative_action.schema.parse(input);
   if (r.projectId !== projectId)
     throw new AgentError('PROJECT_FORBIDDEN', '请求项目不在授权范围内。');
-  const action = catalog.find((a) => a.action === r.action);
+  const action = available.find((a) => a.action === r.action);
   if (!action)
     throw new AgentError(
       'CREATIVE_ACTION_UNAVAILABLE',

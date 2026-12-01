@@ -9,6 +9,7 @@ import type { CodexView } from '../../shared/codex';
 import { ASSISTANT_COMPOSE_EVENT, type AssistantComposeDetail } from '../codex/assistant-compose';
 import { registerAssistantDock } from '../codex/assistant-dock';
 import { Icon } from '../shell/Icon';
+import { ASSISTANT_PROVIDER_EVENT, readDefaultAssistantProvider } from '../shell/shell-preferences';
 import {
   ImportPickDialog,
   ImportResultDialog,
@@ -73,16 +74,15 @@ export function WorkflowU3(): React.ReactElement {
     });
   }, []);
 
+  const [assistantProvider, setAssistantProvider] = useState(readDefaultAssistantProvider);
   useEffect(() => {
-    let provider: 'codex' | 'gemini' = 'codex';
-    try {
-      if (window.localStorage?.getItem('hairuibo.assistant.provider') === 'gemini') {
-        provider = 'gemini';
-      }
-    } catch {
-      /* Provider storage read is optional. */
-    }
-    const api = provider === 'gemini' ? window.hairuiboGemini : window.hairuiboCodex;
+    const sync = (): void => setAssistantProvider(readDefaultAssistantProvider());
+    window.addEventListener(ASSISTANT_PROVIDER_EVENT, sync);
+    return () => window.removeEventListener(ASSISTANT_PROVIDER_EVENT, sync);
+  }, []);
+  useEffect(() => {
+    const api = assistantProvider === 'ollama' ? window.hairuiboOllama
+      : assistantProvider === 'gemini' ? window.hairuiboGemini : window.hairuiboCodex;
     if (typeof api?.read !== 'function') return undefined;
     let alive = true;
     void api
@@ -98,7 +98,7 @@ export function WorkflowU3(): React.ReactElement {
       alive = false;
       off?.();
     };
-  }, [view, sideDockOpen]);
+  }, [assistantProvider, view, sideDockOpen]);
 
   const [dialog, setDialog] = useState<ExportDialog | null>(null);
   const [importing, setImporting] = useState<ImportRequest | null>(null);

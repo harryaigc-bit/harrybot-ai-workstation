@@ -83,7 +83,10 @@ export class PromptWorkspaceService {
     const state = await this.build(token, request.draft);
     return this.publish(token, state);
   }
-  async planSegments(request: PromptPlanSegmentsRequest): Promise<PromptPlanSegmentsResponse> {
+  async planSegments(
+    request: PromptPlanSegmentsRequest,
+    planning = this.deps.planning,
+  ): Promise<PromptPlanSegmentsResponse> {
     const token = this.deps.guard.begin(request, false);
     let adapter: Awaited<ReturnType<PromptWorkspaceDependencies['planning']>> | undefined;
     try {
@@ -104,7 +107,7 @@ export class PromptWorkspaceService {
           : undefined;
       const explicitSeconds =
         sceneTarget ?? explicitFromControls ?? state.context.coreContext.targetDuration;
-      adapter = await this.deps.planning(
+      adapter = await planning(
         request.planningModelProfileId,
         token.controller.signal,
         undefined,
@@ -143,7 +146,11 @@ export class PromptWorkspaceService {
       adapter?.dispose?.();
     }
   }
-  async generate(request: PromptGenerateRequest): Promise<PromptWorkspaceView> {
+  async generate(
+    request: PromptGenerateRequest,
+    planning?: PromptWorkspaceDependencies['planning'],
+  ): Promise<PromptWorkspaceView> {
+    const planner = planning ?? this.deps.planning;
     const id = request.requestId;
     const token = this.deps.guard.begin(request, true);
     this.calls.begin(id);
@@ -193,7 +200,7 @@ export class PromptWorkspaceService {
           : `输出语言：最终提示词 ${languageName(languages.final)}；八维公式 ${languageName(languages.dimensions)}；情绪弧线 ${languageName(languages.emotion)}`,
       );
       step = '准备规划模型';
-      adapter = await this.deps.planning(
+      adapter = await planner(
         request.planningModelProfileId,
         token.controller.signal,
         (event) => this.calls.add(id, event),
@@ -225,7 +232,7 @@ export class PromptWorkspaceService {
           );
         }
       }
-      if (!supportsImages && this.deps.describeImageAsset) {
+      if (!planning && !supportsImages && this.deps.describeImageAsset) {
         const imageItems = [
           ...(state.context.coreContext.materials.referenceImages ?? []),
           ...(state.context.coreContext.materials.inputImage
@@ -999,7 +1006,7 @@ export class PromptWorkspaceService {
               this.fresh(token, state);
               selectedAdapter.dispose?.();
               adapter = undefined;
-              selectedAdapter = await this.deps.planning(
+              selectedAdapter = await planner(
                 request.planningModelProfileId,
                 token.controller.signal,
                 (event) => this.calls.add(id, event),

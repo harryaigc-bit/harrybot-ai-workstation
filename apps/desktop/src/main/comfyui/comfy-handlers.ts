@@ -35,6 +35,8 @@ import { ComfyVideoRunner } from '../colab/colab-video-runner';
 import { ComfyConnection } from './comfy-connection';
 import { buildVideoWorkflowLoadScript } from './comfy-frontend-bridge';
 import { registerComfySheetUpscaler } from './character-sheet-upscaler';
+import { registerLocalComfyConnection } from './local-comfy-image';
+import { assertDirectLocalVideo, registerLocalVideoOperations } from './local-comfy-video';
 import { ComfyImportService } from './comfy-import-service';
 import { ComfyViewHost } from './comfy-views';
 import { sendVideoPromptOnce } from './comfy-video-submit';
@@ -335,6 +337,11 @@ export function registerComfyHandlers(
     openExternal: (url) => shell.openExternal(url),
   });
 
+  const removeLocalImageConnection = registerLocalComfyConnection(() => {
+    const { tunnel } = colabService.view();
+    return { endpoint: connection.endpoint, tunnelUrl: tunnel.active ? tunnel.mappedUrl : null };
+  });
+
   const videoRunner = new ComfyVideoRunner({
     connection,
     fetcher: (url, init) => host.mirrorSession.fetch(url, init),
@@ -383,6 +390,25 @@ export function registerComfyHandlers(
         workflow: data['workflow'],
         ...(typeof clientId === 'string' && /^[\w-]{1,128}$/u.test(clientId) ? { clientId } : {}),
       };
+    },
+  });
+
+  const requireLocalVideo = (): void => {
+    const { tunnel } = colabService.view();
+    assertDirectLocalVideo(connection.endpoint, tunnel.active ? tunnel.mappedUrl : null);
+  };
+  const removeLocalVideoOperations = registerLocalVideoOperations({
+    submit(input) {
+      requireLocalVideo();
+      return videoRunner.startJob(parseGenerateVideo(input), true);
+    },
+    status(jobId) {
+      requireLocalVideo();
+      return videoRunner.getJob(jobId, true);
+    },
+    cancel(jobId) {
+      requireLocalVideo();
+      return videoRunner.cancelJob(jobId, true);
     },
   });
 
@@ -478,6 +504,8 @@ export function registerComfyHandlers(
     colabService.dispose();
     videoRunner.dispose();
     removeSheetUpscaler();
+    removeLocalImageConnection();
+    removeLocalVideoOperations();
     service.cancel();
     removeCloseHook();
     unsubscribe();

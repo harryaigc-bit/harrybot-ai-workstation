@@ -65,6 +65,8 @@ import {
 } from './antigravity-image-refiner';
 import { pixelSheetRegions, type SheetRegions } from '../../shared/character-sheet';
 import { invokeWriting, writingDefinitions } from './writing-tools';
+import { offlineAction } from './ollama-offline-tools';
+import { localSheetUpscaler } from '../comfyui/local-comfy-image';
 import { invokeCreative } from './creative-tools';
 import { creativeDefinitions } from './creative-contracts';
 import type { GeneratedImage } from './codex-images';
@@ -176,6 +178,7 @@ export function createDesktopAgentServices(
     signal: AbortSignal,
     regions?: SheetRegions,
   ): Promise<ThreeViewResult>;
+  saveLocalCharacterSheet(input: ThreeViewInput, bytes: Buffer, signal: AbortSignal): Promise<ThreeViewResult>;
   refineSheet(input: RefineSheetInput, signal: AbortSignal): Promise<RefineSheetResult>;
   revertRefinedSheet(projectId: string, stateId: string): Promise<RevertSheetResult>;
   processExistingSheet(
@@ -286,7 +289,7 @@ ${description}`,
   const generate = async (
     input: ThreeViewInput,
     signal: AbortSignal,
-    supplied?: { bytes: Buffer; regions?: SheetRegions; masterAssetId?: string },
+    supplied?: { bytes: Buffer; regions?: SheetRegions; masterAssetId?: string; localOnly?: boolean },
   ): Promise<ThreeViewResult> => {
     const project = agentProject(input.projectId);
     if (project.readOnly) throw new AgentError('PROJECT_READ_ONLY', '当前项目只读。');
@@ -362,7 +365,8 @@ ${description}`,
           (url, init) => net.fetch(url instanceof URL ? url.href : url, init),
         );
       },
-      prepare: (bytes) => prepareCharacterSheet(bytes, signal, supplied?.regions),
+      prepare: (bytes) => prepareCharacterSheet(bytes, signal, supplied?.regions,
+        supplied?.localOnly ? localSheetUpscaler : undefined),
       save: async (_request, prepared) => {
         const imported: string[] = [];
         let saved: { view: SheetImage['view']; assetId: string; role: string }[] = [];
@@ -484,7 +488,10 @@ ${description}`,
     if (!principal.tools.includes(tool as never))
       throw new AgentError('TOOL_FORBIDDEN', '令牌无权调用此工具。');
     if (Object.hasOwn(creativeDefinitions, tool))
-      return invokeCreative(tool, input, principal.projectId, signal, agentProject);
+      return invokeCreative(
+        tool, input, principal.projectId, signal, agentProject,
+        principal.id === 'embedded-ollama' ? offlineAction : undefined,
+      );
     if (tool === 'query_reference_db') {
       const library = getReferenceLibraryHost().library();
       if (!library) throw new AgentError('REFERENCE_DB_MISSING', '请先在应用内配置参考资料库。');
@@ -1567,6 +1574,10 @@ ${description}`,
       };
       return input.projectId === GENERAL_LIBRARY_PROJECT_ID ? runInGeneralScope(exec) : exec();
     },
+    saveLocalCharacterSheet: (input, bytes, signal) =>
+      input.projectId === GENERAL_LIBRARY_PROJECT_ID
+        ? runInGeneralScope(() => generate(input, signal, { bytes, localOnly: true }))
+        : generate(input, signal, { bytes, localOnly: true }),
     refineSheet: (input, signal) =>
       input.projectId === GENERAL_LIBRARY_PROJECT_ID
         ? runInGeneralScope(() => refineTracked(input, signal))

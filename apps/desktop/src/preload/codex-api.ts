@@ -3,6 +3,8 @@ import {
   CODEX_CHANNEL,
   CODEX_CHANGED,
   CODEX_IMAGE_CHANNEL,
+  OLLAMA_CHANNEL,
+  OLLAMA_IMAGE_CHANNEL,
   type CodexCommand,
   type CodexView,
   type HairuiboCodexApi,
@@ -11,7 +13,9 @@ export function createCodexApi(channel = CODEX_CHANNEL, changed = CODEX_CHANGED)
   const invoke = (command: CodexCommand): Promise<CodexView> =>
     ipcRenderer.invoke(channel, command) as Promise<CodexView>;
   return {
-    setup: () => ipcRenderer.invoke(channel, { action: 'setup' }) as Promise<CodexView>,
+    ...(channel !== OLLAMA_CHANNEL
+      ? { setup: () => ipcRenderer.invoke(channel, { action: 'setup' }) as Promise<CodexView> }
+      : {}),
     ...(channel === CODEX_CHANNEL
       ? { newThread: () => ipcRenderer.invoke(channel, { action: 'newThread' }) as Promise<CodexView> }
       : {}),
@@ -28,8 +32,9 @@ export function createCodexApi(channel = CODEX_CHANNEL, changed = CODEX_CHANGED)
     cancel: () => invoke({ action: 'cancel' }),
     reset: () => invoke({ action: 'reset' }),
     disconnect: () => invoke({ action: 'disconnect' }),
-    image: (id, projectId) =>
-      ipcRenderer.invoke(CODEX_IMAGE_CHANNEL, projectId ? { id, projectId } : id) as Promise<string>,
+    image: (id, projectId) => channel === OLLAMA_CHANNEL
+      ? ipcRenderer.invoke(OLLAMA_IMAGE_CHANNEL, { id, ...(projectId ? { projectId } : {}) }) as Promise<string>
+      : ipcRenderer.invoke(CODEX_IMAGE_CHANNEL, projectId ? { id, projectId } : id) as Promise<string>,
     onChanged: (listener) => {
       const callback = (_event: IpcRendererEvent, view: CodexView): void => listener(view);
       ipcRenderer.on(changed, callback);

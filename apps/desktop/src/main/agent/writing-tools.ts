@@ -108,7 +108,7 @@ export const writingDefinitions = {
     readOnly: false,
   },
 };
-const hash = (value: unknown): string =>
+export const writingRevision = (value: unknown): string =>
   createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const conflict = (): never => {
   throw new AgentError('WRITING_CONFLICT', '内容在读取后已改变，请重新读取再修改；本次未写入。');
@@ -143,7 +143,7 @@ export function invokeWriting(
     const work = works.get(projectId, storyId);
     const story = stories.getStory(storyId, projectId);
     const profile = profiles.getStoryProfile(projectId, storyId);
-    return { work, story, profile, storyRevision: hash({ story, profile }) };
+    return { work, story, profile, storyRevision: writingRevision({ story, profile }) };
   };
   const characters = new CharacterService(db);
   const characterStates = new CharacterStateRepository(db);
@@ -297,7 +297,7 @@ export function invokeWriting(
             },
           }
         : {}),
-      ...(full ? { ...full, revision: hash(full) } : {}),
+      ...(full ? { ...full, revision: writingRevision(full) } : {}),
     };
   }
   if (tool === 'write_work') {
@@ -335,7 +335,7 @@ export function invokeWriting(
     if (full) {
       if (full.document.storyId !== r.storyId)
         throw new AgentError('DOCUMENT_FORBIDDEN', '剧本文档不属于指定作品。');
-      if (r.expectedRevision !== hash(full)) conflict();
+      if (r.expectedRevision !== writingRevision(full)) conflict();
     } else {
       const existing = scripts
         .listDocumentsByStory(projectId, r.storyId)
@@ -391,7 +391,7 @@ export function invokeWriting(
       saved: true,
       storyId: r.storyId,
       documentId,
-      revision: hash(saved),
+      revision: writingRevision(saved),
       beforeVersionId: version?.id ?? null,
       writtenBlocks: r.blocks.length,
       totalBlocks: saved.blocks.length,

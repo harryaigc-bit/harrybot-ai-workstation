@@ -1,9 +1,11 @@
+import type { AssistantProvider } from '../../shared/codex';
+
 export const ASSISTANT_COMPOSE_EVENT = 'hairuibo:assistant:compose';
 
 export interface AssistantComposeDetail {
   readonly projectId: string;
   readonly text: string;
-  readonly provider?: 'codex' | 'gemini';
+  readonly provider?: AssistantProvider;
   readonly autoSend?: boolean;
 }
 

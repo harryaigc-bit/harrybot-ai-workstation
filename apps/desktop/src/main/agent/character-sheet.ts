@@ -32,6 +32,7 @@ export async function prepareCharacterSheet(
   bytes: Buffer,
   signal: AbortSignal,
   regions?: SheetRegions,
+  upscaler: typeof provider = provider,
 ): Promise<SheetPrepared> {
   signal.throwIfAborted();
   const master = nativeImage.createFromBuffer(bytes);
@@ -56,7 +57,7 @@ export async function prepareCharacterSheet(
   let upscale: SheetPrepared['upscale'];
   let views = raw;
   try {
-    const engine = await provider?.(signal);
+    const engine = await upscaler?.(signal);
     if (!engine)
       throw new AgentError(
         'UPSCALER_UNAVAILABLE',

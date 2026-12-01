@@ -47,7 +47,7 @@ function statusLabel(snapshot: ProviderSnapshot): string {
 function readPreferredProvider(): AiWritingProvider | null {
   try {
     const saved = localStorage.getItem('hairuibo.assistant.provider');
-    return saved === 'gemini' || saved === 'codex' ? saved : null;
+    return saved === 'gemini' || saved === 'codex' || saved === 'ollama' ? saved : null;
   } catch {
     return null;
   }
@@ -55,6 +55,7 @@ function readPreferredProvider(): AiWritingProvider | null {
 
 function pickInitialProvider(codex: ProviderSnapshot, gemini: ProviderSnapshot): AiWritingProvider {
   const saved = readPreferredProvider();
+  if (saved === 'ollama' && window.hairuiboOllama) return 'ollama';
   const codexIdle = codex.installed && codex.status !== 'running' && codex.status !== 'stopping';
   const geminiIdle =
     gemini.installed && gemini.status !== 'running' && gemini.status !== 'stopping';
@@ -66,7 +67,7 @@ function pickInitialProvider(codex: ProviderSnapshot, gemini: ProviderSnapshot):
   if (saved === 'gemini' && gemini.installed) return 'gemini';
   if (codex.installed) return 'codex';
   if (gemini.installed) return 'gemini';
-  return saved ?? 'codex';
+  return window.hairuiboOllama ? 'ollama' : 'codex';
 }
 
 export function AiWritingDialog({
@@ -136,6 +137,10 @@ export function AiWritingDialog({
     };
   }, [userPickedProvider]);
 
+  const [ollamaSnap, setOllamaSnap] = useState<ProviderSnapshot>({
+    ...DEFAULT_SNAPSHOT, installed: Boolean(window.hairuiboOllama),
+  });
+
   const scaleOptions = scalePresetsForCategory(category);
   const selectedScale = scaleOptions.find((item) => item.id === scaleId) ?? scaleOptions[0]!;
 
@@ -146,9 +151,10 @@ export function AiWritingDialog({
     setScaleId(nextCategory === 'MOVIE' ? (nextPresets[1]?.id ?? nextPresets[0]!.id) : (nextPresets[1]?.id ?? nextPresets[0]!.id));
   };
 
-  const selectedSnap = provider === 'gemini' ? geminiSnap : codexSnap;
+  const selectedSnap = provider === 'ollama' ? ollamaSnap
+    : provider === 'gemini' ? geminiSnap : codexSnap;
   const selectedBusy = selectedSnap.status === 'running' || selectedSnap.status === 'stopping';
-  const anyInstalled = codexSnap.installed || geminiSnap.installed;
+  const anyInstalled = codexSnap.installed || geminiSnap.installed || ollamaSnap.installed;
   const checkedCount = Object.values(sections).filter(Boolean).length;
   const totalCount = AI_WRITING_SECTION_GROUPS.reduce((sum, group) => sum + group.items.length, 0);
   const allSelected = checkedCount === totalCount;
@@ -173,12 +179,24 @@ export function AiWritingDialog({
       return;
     }
     if (!selectedSnap.installed) {
-      setError('当前选择的 AI 助手尚未配置，请切换可用的 Codex 或反重力 CLI。');
+      setError('当前选择的 AI 助手尚未配置。');
       return;
     }
     setSubmitting(true);
     setError(null);
     try {
+      if (provider === 'ollama') {
+        const api = window.hairuiboOllama;
+        const active = await api?.read();
+        const view = active?.status === 'ready' && active.projectId === projectId
+          ? active
+          : await api?.connect(projectId);
+        if (view?.status !== 'ready') {
+          setError(view?.error ?? '请启动 Ollama，并导入支持工具调用的本机模型。');
+          return;
+        }
+        setOllamaSnap({ installed: true, status: 'ready', account: view.model });
+      }
       const created = await createWork(cleanTitle, category);
       const text = buildAiWritingPrompt({
         projectId,
@@ -191,6 +209,7 @@ export function AiWritingDialog({
         scale: selectedScale,
         extraNotes,
         sections,
+        localOllama: provider === 'ollama',
       });
       const effectiveAutoSend = autoSend && !selectedBusy;
       window.dispatchEvent(
@@ -203,7 +222,8 @@ export function AiWritingDialog({
           },
         }),
       );
-      const aiLabel = provider === 'gemini' ? '反重力 CLI' : 'Codex 助手';
+      const aiLabel = provider === 'ollama' ? 'Ollama 本机助手'
+        : provider === 'gemini' ? '反重力 CLI' : 'Codex 助手';
       if (effectiveAutoSend) {
         toast(`已创建《${created.title}》，已交由 ${aiLabel} 开始补齐全部内容`);
       } else if (autoSend && selectedBusy) {
@@ -475,6 +495,13 @@ export function AiWritingDialog({
                   title: '反重力 CLI (Antigravity)',
                   snap: geminiSnap,
                   desc: '擅长高并发长剧本构思、人物塑造与多阶段自动落地',
+                },
+                {
+                  id: 'ollama' as const,
+                  badge: 'O',
+                  title: 'Ollama 本机',
+                  snap: ollamaSnap,
+                  desc: '使用已安装的本机模型创作并保存到项目',
                 },
               ] as const
             ).map((card) => {

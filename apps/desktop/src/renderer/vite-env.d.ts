@@ -31,6 +31,7 @@ type HairuiboSettingsCall<
 interface Window {
   hairuiboCodex?: import('../shared/codex').HairuiboCodexApi;
   hairuiboGemini?: import('../shared/codex').HairuiboCodexApi;
+  hairuiboOllama?: import('../shared/codex').HairuiboCodexApi;
   hairuiboAgent?: import('../shared/agent').HairuiboAgentApi;
   /** Application preferences shared by every project; absent outside the Electron preload. */
   hairuiboPreferences?: import('../shared/app-preferences').HairuiboPreferencesApi;

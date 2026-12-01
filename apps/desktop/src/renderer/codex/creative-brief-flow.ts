@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { CodexView } from '../../shared/codex';
+import type { AssistantProvider, CodexView } from '../../shared/codex';
 import { notifyWorkflowTasks, onWorkflowTasks } from '../shell/workflow-task-events';
 
 export const bareCreativeRequest = /^(?:你好[，, ]*)?(?:请|能|可以)?(?:你)?(?:帮我|给我|替我|我想|我要|我们来)?(?:开始|做|写|创作|策划|准备|生成|制作)(?:一下|一个|一部|一份)?(?:剧本|电影|短剧|短片|故事|创作)(?:吧|吗|好吗)?[。！!？?]*$/u;
@@ -19,7 +19,7 @@ export function shouldOpenCreativeBrief(text: string): boolean {
   return hasNewProject || stages >= 2;
 }
 
-type Provider = 'codex' | 'gemini';
+type Provider = AssistantProvider;
 type Flow = {
   readonly provider: Provider;
   readonly workId?: string;
@@ -82,7 +82,7 @@ export function useCreativeBriefConfirmations(projectId?: string, workId?: strin
   const [flows, setFlows] = useState<Flow[]>([]);
   useEffect(() => {
     if (!projectId) { setFlows([]); return; }
-    const refresh = () => setFlows((['codex', 'gemini'] as const).flatMap((provider) => {
+    const refresh = () => setFlows((['codex', 'gemini', 'ollama'] as const).flatMap((provider) => {
       const flow = readFlow(projectId, provider);
       return flow?.question && (!flow.workId || flow.workId === workId) ? [flow] : [];
     }));

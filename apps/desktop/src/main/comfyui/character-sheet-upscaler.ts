@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { ComfyConnection } from './comfy-connection';
 import { uploadAndVerifyInput, type ComfyFetch } from './comfy-uploader';
 import { postPrompt, readHistory, readOutputBytes, deleteQueued } from './comfy-runtime-api';
-import { registerSheetUpscaler } from '../agent/character-sheet';
+import { registerSheetUpscaler, type SheetUpscaler } from '../agent/character-sheet';
 import { AgentError } from '../agent/contracts';
 
 export function installedUpscaleModels(body: unknown): string[] {
@@ -24,7 +24,14 @@ export function registerComfySheetUpscaler(
   connection: ComfyConnection,
   fetcher: ComfyFetch,
 ): () => void {
-  return registerSheetUpscaler(async (signal) => {
+  return registerSheetUpscaler(createComfySheetUpscaler(connection, fetcher));
+}
+
+export function createComfySheetUpscaler(
+  connection: Pick<ComfyConnection, 'endpoint' | 'revision'>,
+  fetcher: ComfyFetch,
+): (signal: AbortSignal) => Promise<SheetUpscaler | null> {
+  return async (signal: AbortSignal) => {
     const endpoint = connection.endpoint;
     if (!endpoint) return null;
     const revision = connection.revision;
@@ -128,5 +135,5 @@ export function registerComfySheetUpscaler(
         }
       },
     };
-  });
+  };
 }

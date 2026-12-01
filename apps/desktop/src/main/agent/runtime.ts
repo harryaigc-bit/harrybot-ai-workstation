@@ -25,6 +25,7 @@ import { findCodexCommand } from './codex-rpc';
 import { findGeminiCommand } from './gemini-rpc';
 import { registerCodexAssistant } from './codex-runtime';
 import { registerGeminiAssistant } from './gemini-runtime';
+import { registerOllamaAssistant } from './ollama-runtime';
 import {
   getVoiceprintEngineStatus,
   installVoiceprintEngine,
@@ -387,6 +388,7 @@ export async function registerAgentEntry(): Promise<() => Promise<void>> {
   );
   const closeCodex = registerCodexAssistant(invoke, services);
   const closeGemini = registerGeminiAssistant(invoke);
+  const closeOllama = registerOllamaAssistant(invoke, services);
   const unsubscribeImages = onImageTasksChanged((projectId) => {
     if (getActiveProjectRef()?.projectId !== projectId) return;
     for (const window of BrowserWindow.getAllWindows()) {
@@ -537,6 +539,7 @@ export async function registerAgentEntry(): Promise<() => Promise<void>> {
   });
   return async () => {
     unsubscribeImages();
+    closeOllama();
     await closeGemini();
     await closeCodex();
     ipcMain.removeHandler(AGENT_CHANNEL);

@@ -9,7 +9,7 @@ type Scene = { heading: string; number: number; cast: Set<string>; lines: string
 const digits = '零一二三四五六七八九';
 const units = ['', '十', '百', '千'];
 
-function chineseNumber(value: number): string {
+export function chineseNumber(value: number): string {
   return [...String(value)]
     .map((digit, index, all) => digit === '0' ? '零' : digits.charAt(Number(digit)) + (units[all.length - index - 1] ?? ''))
     .join('')
@@ -18,7 +18,7 @@ function chineseNumber(value: number): string {
     .replace(/^一十/u, '十');
 }
 
-function episodeNumber(value: string): number {
+export function episodeNumber(value: string): number {
   if (/^\d+$/u.test(value)) return Number(value);
   let count = 0;
   let digit = 0;
@@ -65,7 +65,7 @@ function headingLabel(value: string): string {
   return location;
 }
 
-const sceneHeadingFormat = /^\d+-\d+[^\d].*(?:日|夜|晨|午|黄昏|傍晚|清晨|黎明)[内外]$/u;
+export const sceneHeadingFormat = /^\d+-\d+[^\d].*(?:日|夜|晨|午|黄昏|傍晚|清晨|黎明)[内外]$/u;
 
 function actingState(value: string): string {
   return value.split(/[，,；;、]/u)

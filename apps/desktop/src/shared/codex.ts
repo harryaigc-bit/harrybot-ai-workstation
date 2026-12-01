@@ -2,6 +2,10 @@ export const CODEX_CHANNEL = 'hairuibo:codex:control';
 export const CODEX_CHANGED = 'hairuibo:codex:changed';
 export const GEMINI_CHANNEL = 'hairuibo:gemini:control';
 export const GEMINI_CHANGED = 'hairuibo:gemini:changed';
+export const OLLAMA_CHANNEL = 'hairuibo:ollama:control';
+export const OLLAMA_IMAGE_CHANNEL = 'hairuibo:ollama:image';
+export const OLLAMA_CHANGED = 'hairuibo:ollama:changed';
+export type AssistantProvider = 'codex' | 'gemini' | 'ollama';
 export interface CodexPageContext {
   projectId: string;
   module: string;

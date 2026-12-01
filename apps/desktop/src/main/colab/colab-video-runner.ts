@@ -626,7 +626,7 @@ export class ComfyVideoRunner {
     this.newId = deps.newId ?? randomUUID;
   }
 
-  async startJob(request: ComfyVideoGenerateRequest): Promise<ComfyVideoJobView> {
+  async startJob(request: ComfyVideoGenerateRequest, localOnly = false): Promise<ComfyVideoJobView> {
     if (this.disposed) throw videoError('视频生成服务已关闭。');
     const endpoint = this.deps.connection.endpoint;
     if (!endpoint) throw videoError('尚未连接 ComfyUI 服务，请先启动或连接 Colab 算力。');
@@ -638,7 +638,7 @@ export class ComfyVideoRunner {
       throw videoError('当前活动项目与视频生成请求不匹配。');
     }
     if (request.jobId && readSavedVideoJob(this.deps.getDb(), project.projectId, request.jobId)) {
-      return this.getJob(request.jobId);
+      return this.getJob(request.jobId, localOnly);
     }
 
     const promptText = request.prompt.trim();
@@ -670,14 +670,14 @@ export class ComfyVideoRunner {
       runtimeIdentity: this.runtimeIdentity(endpoint),
       plan: null,
       status: 'QUEUED',
-      stageLabel: '已加入云端视频生成队列，准备检查模型…',
+      stageLabel: localOnly ? '已加入本机视频生成队列，准备检查模型…' : '已加入云端视频生成队列，准备检查模型…',
       promptId: null,
       errorMessage: null,
       result: null,
     };
     this.saveJob(job);
     this.jobs.set(jobId, job);
-    this.launch(job, () => this.runJob(job, request));
+    this.launch(job, () => this.runJob(job, request, localOnly));
     return toView(job);
   }
 
@@ -717,16 +717,22 @@ export class ComfyVideoRunner {
     }).catch(() => undefined);
   }
 
-  getJob(jobId: string): ComfyVideoJobView {
+  getJob(jobId: string, localOnly = false): ComfyVideoJobView {
     const project = this.deps.getActiveProject();
     if (!project) throw videoError('请先打开原作品项目。');
+    const localEndpoint = localOnly ? this.deps.connection.endpoint : null;
+    const localIdentity = localEndpoint ? `direct:${localEndpoint.baseUrl}` : null;
     const current = this.jobs.get(jobId);
+    if (localOnly && current?.sessionId === project.sessionId && current.runtimeIdentity !== localIdentity)
+      throw videoError('该任务不属于已连接的本机 ComfyUI。');
     if (current?.sessionId === project.sessionId && this.workers.has(current)) return toView(current);
     const saved = readSavedVideoJob(this.deps.getDb(), project.projectId, jobId);
     if (!saved) {
       return { jobId, status: 'FAILED', stageLabel: '本机没有此提交记录',
         promptId: null, result: null, errorMessage: '本机没有此提交记录，可以重新预览后提交。' };
     }
+    if (localOnly && saved.runtimeIdentity !== localIdentity)
+      throw videoError('该任务不属于已连接的本机 ComfyUI。');
     if (saved.status === 'FAILED' || saved.status === 'SUCCEEDED' || saved.status === 'CANCELLED') return toView(saved);
     if (!saved.plan) {
       const failed: SavedVideoJob = { ...saved, status: 'FAILED',
@@ -747,8 +753,8 @@ export class ComfyVideoRunner {
     return toView(job);
   }
 
-  async cancelJob(jobId: string): Promise<ComfyVideoJobView> {
-    const observed = this.getJob(jobId);
+  async cancelJob(jobId: string, localOnly = false): Promise<ComfyVideoJobView> {
+    const observed = this.getJob(jobId, localOnly);
     if (observed.status === 'SUCCEEDED' || observed.status === 'FAILED' || observed.status === 'CANCELLED')
       return observed;
     const job = this.jobs.get(jobId);
@@ -991,19 +997,20 @@ export class ComfyVideoRunner {
     return staged.reference;
   }
 
-  private async runJob(job: InternalJobState, request: ComfyVideoGenerateRequest): Promise<void> {
+  private async runJob(job: InternalJobState, request: ComfyVideoGenerateRequest, localOnly: boolean): Promise<void> {
     this.assertNotCancelled(job);
     job.status = 'PREPARING';
-    job.stageLabel = '正在检查远端 ComfyUI 生视频模型…';
+    job.stageLabel = localOnly ? '正在检查本机 ComfyUI 生视频模型…' : '正在检查远端 ComfyUI 生视频模型…';
 
-    const preset = (await this.deps.ensureColabModelsReady?.()) ?? false;
+    const preset = localOnly ? false : (await this.deps.ensureColabModelsReady?.()) ?? false;
     this.assertNotCancelled(job);
     const models = await this.queryAvailableModels(job.endpoint, job.controller.signal, preset);
     this.assertNotCancelled(job);
 
     if (!models) {
       throw videoError(
-        '远端 ComfyUI 尚未检测到当前套餐所需模型，请在悬浮球「Colab 云端」面板检查 Google Drive 与本地高速盘模型后再试。',
+        localOnly ? '本机 ComfyUI 缺少现有视频工作流所需模型。请检查本机模型目录。'
+          : '远端 ComfyUI 尚未检测到当前套餐所需模型，请在悬浮球「Colab 云端」面板检查 Google Drive 与本地高速盘模型后再试。',
       );
     }
 

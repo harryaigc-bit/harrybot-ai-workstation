@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ShellProject } from '../shell/shell-types';
-import type { CodexView } from '../../shared/codex';
+import type { AssistantProvider, CodexView } from '../../shared/codex';
 import './codex-assistant.css';
 import { readAssistantPage, flushAssistantWriting } from './page-context';
 import { emitStructureChanged } from '../shell/structure-events';
@@ -21,6 +21,8 @@ import { AssistantMessageBody } from './AssistantMessageBody';
 import { formatFriendlyError } from './assistant-message-format';
 import {
   ASSISTANT_PROVIDER_EVENT,
+  readDefaultAssistantProvider,
+  writeDefaultAssistantProvider,
   FLOATING_ORB_EVENT,
   readFloatingOrbVisible,
 } from '../shell/shell-preferences';
@@ -453,7 +455,7 @@ type AssistantProps = {
   activeModule?: string;
   onOpenWorkflow?: () => void;
 };
-type Provider = 'codex' | 'gemini';
+type Provider = AssistantProvider;
 
 type ComposedRequest = {
   id: number;
@@ -495,23 +497,9 @@ export function CodexAssistant(props: AssistantProps): React.ReactElement | null
   );
   const [initiallyOpen, setInitiallyOpen] = useState(false);
   const scope = props.project?.projectId ?? GENERAL;
-  const [provider, setProvider] = useState<Provider>(() => {
-    try {
-      return localStorage.getItem('hairuibo.assistant.provider') === 'gemini' ? 'gemini' : 'codex';
-    } catch {
-      return 'codex';
-    }
-  });
+  const [provider, setProvider] = useState<Provider>(readDefaultAssistantProvider);
   useEffect(() => {
-    const syncProvider = (): void => {
-      try {
-        setProvider(
-          localStorage.getItem('hairuibo.assistant.provider') === 'gemini' ? 'gemini' : 'codex',
-        );
-      } catch {
-        setProvider('codex');
-      }
-    };
+    const syncProvider = (): void => setProvider(readDefaultAssistantProvider());
     window.addEventListener(ASSISTANT_PROVIDER_EVENT, syncProvider);
     return () => window.removeEventListener(ASSISTANT_PROVIDER_EVENT, syncProvider);
   }, []);
@@ -519,12 +507,8 @@ export function CodexAssistant(props: AssistantProps): React.ReactElement | null
     const compose = (event: Event): void => {
       const detail = (event as CustomEvent<Partial<AssistantComposeDetail>>).detail;
       if (detail?.projectId !== scope || !detail.text) return;
-      if (detail.provider === 'codex' || detail.provider === 'gemini') {
-        try {
-          localStorage.setItem('hairuibo.assistant.provider', detail.provider);
-        } catch {
-          /* Device preference is optional. */
-        }
+      if (detail.provider === 'codex' || detail.provider === 'gemini' || detail.provider === 'ollama') {
+        writeDefaultAssistantProvider(detail.provider);
         setProvider(detail.provider);
       }
       setInitiallyOpen(true);
@@ -540,11 +524,7 @@ export function CodexAssistant(props: AssistantProps): React.ReactElement | null
     return () => window.removeEventListener(ASSISTANT_COMPOSE_EVENT, compose);
   }, [scope]);
   const changeProvider = (next: Provider): void => {
-    try {
-      localStorage.setItem('hairuibo.assistant.provider', next);
-    } catch {
-      /* Device preference is optional. */
-    }
+    writeDefaultAssistantProvider(next);
     setProvider(next);
     setInitiallyOpen(true);
   };
@@ -580,9 +560,10 @@ function AssistantPanel({
   scope: string;
   composed: ComposedRequest | null;
 }): React.ReactElement | null {
-  const api = provider === 'gemini' ? window.hairuiboGemini : window.hairuiboCodex;
-  const label = provider === 'gemini' ? 'Antigravity' : 'Codex';
-  const mark = provider === 'gemini' ? 'A' : 'C';
+  const api = provider === 'ollama' ? window.hairuiboOllama
+    : provider === 'gemini' ? window.hairuiboGemini : window.hairuiboCodex;
+  const label = provider === 'ollama' ? 'Ollama' : provider === 'gemini' ? 'Antigravity' : 'Codex';
+  const mark = label[0];
   const dockTarget = useAssistantDockTarget();
   const docked = activeModule === 'workflow' && dockTarget !== null;
   const avoidZones = useAssistantAvoidZones();
@@ -1175,6 +1156,7 @@ function AssistantPanel({
               <option value="gemini" disabled={!window.hairuiboGemini}>
                 Antigravity
               </option>
+              <option value="ollama" disabled={!window.hairuiboOllama}>Ollama 本机</option>
             </select>
             <small title={STATUS[view.status]}>
               <i data-status={view.status} />
@@ -1267,6 +1249,7 @@ function AssistantPanel({
                 <option value="gemini" disabled={!window.hairuiboGemini}>
                   Antigravity
                 </option>
+                <option value="ollama" disabled={!window.hairuiboOllama}>Ollama 本机</option>
               </select>
               <span className="hrb-drawer-status" data-status={view.status}>
                 <i />

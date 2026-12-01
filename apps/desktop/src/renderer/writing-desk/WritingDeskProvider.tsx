@@ -102,8 +102,9 @@ export function WritingDeskProvider({
       module: 'writing',
       section: tab,
       ...(activeId ? { storyId: activeId } : {}),
+      ...(workspace.nodeId ? { nodeId: workspace.nodeId } : {}),
     });
-  }, [projectId, activeId, tab]);
+  }, [projectId, activeId, tab, workspace.nodeId]);
 
   // Focus mode hides U1 and U2 while the 写作台 is the visible module, and never outlives it.
   const focusMode = workspace.focusMode === true;

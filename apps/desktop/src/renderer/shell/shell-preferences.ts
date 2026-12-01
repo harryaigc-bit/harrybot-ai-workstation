@@ -175,12 +175,13 @@ export function writeStartupModuleMode(mode: StartupModuleMode): boolean {
   }
 }
 
-export type AssistantEngineProvider = 'codex' | 'gemini';
+export type AssistantEngineProvider = import('../../shared/codex').AssistantProvider;
 export const ASSISTANT_PROVIDER_EVENT = 'hairuibo:assistant-provider-changed';
 const ASSISTANT_PROVIDER_KEY = 'hairuibo.assistant.provider';
 
 export function readDefaultAssistantProvider(): AssistantEngineProvider {
-  return readStored(ASSISTANT_PROVIDER_KEY) === 'gemini' ? 'gemini' : 'codex';
+  const saved = readStored(ASSISTANT_PROVIDER_KEY);
+  return saved === 'ollama' || saved === 'gemini' ? saved : 'codex';
 }
 
 export function writeDefaultAssistantProvider(provider: AssistantEngineProvider): boolean {

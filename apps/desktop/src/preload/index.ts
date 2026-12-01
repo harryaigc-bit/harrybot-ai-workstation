@@ -14,10 +14,11 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import { createAgentApi } from './agent-api';
 import { createCodexApi } from './codex-api';
-import { GEMINI_CHANNEL, GEMINI_CHANGED } from '../shared/codex';
+import { GEMINI_CHANNEL, GEMINI_CHANGED, OLLAMA_CHANNEL, OLLAMA_CHANGED } from '../shared/codex';
 contextBridge.exposeInMainWorld('hairuiboAgent', createAgentApi());
 contextBridge.exposeInMainWorld('hairuiboCodex', createCodexApi());
 contextBridge.exposeInMainWorld('hairuiboGemini', createCodexApi(GEMINI_CHANNEL, GEMINI_CHANGED));
+contextBridge.exposeInMainWorld('hairuiboOllama', createCodexApi(OLLAMA_CHANNEL, OLLAMA_CHANGED));
 import { createAppPreferencesApi } from './app-preferences';
 import { createWindowControlsApi } from './window-controls';
 import { createPromptWorkspaceApi } from './prompt-api';

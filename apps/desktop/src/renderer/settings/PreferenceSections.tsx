@@ -158,6 +158,18 @@ export function BaseSection(): React.ReactElement {
             >
               反重力 Antigravity
             </button>
+            <button
+              type="button"
+              data-assistant-provider="ollama"
+              aria-pressed={assistantProvider === 'ollama'}
+              onClick={() => {
+                setAssistantProvider('ollama');
+                writeDefaultAssistantProvider('ollama');
+                toast('已切换为 Ollama 本机助手');
+              }}
+            >
+              Ollama 本机
+            </button>
           </div>
         </div>
 
