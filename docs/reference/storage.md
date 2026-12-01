@@ -22,7 +22,7 @@
 
 参考库路径依次取环境变量 `HAIRUIBO_REFERENCE_LIBRARY_DIR`、已保存的目录和默认位置。升级数据包时先校验 SQLite 与清单，保留旧版备份和原有相对图片路径。v9 提供场景母版、鸟瞰空间锚点和礼仪资料。创作检索按电影或短剧筛选，两台共享通用资料。仓库的 v9 数据包包含完整 SQLite，图片从本机参考库的图片目录加载。
 
-[资料库目录与打开方式](../../apps/desktop/src/main/reference-library/host.ts) · [参考库实现目录](../../apps/desktop/src/main/reference-library/) · [v9 来源和许可](../../data/reference-library/v9.0.0/)
+[资料库目录与打开方式](../../apps/desktop/src/main/reference-library/host.ts) · [参考库实现目录](../../apps/desktop/src/main/reference-library/) · [v9.1 下载、来源和校验清单](../../data/reference-library/v9.1.0/)
 
 角色的 FACS 运行资源由桌面包单独查找和校验。角色素材、原图和精修结果仍归相应作品及资产版本。代码中的 FACS 对照图和验证输入可从[历史记录与固定输入](repository-inputs.md)定位。[FACS 运行资源定位](../../apps/desktop/src/main/facs-knowledge/pack-location.ts) · [随安装版发放的运行包](../../apps/desktop/resources/facs-knowledge/runtime-bundle/)
 
