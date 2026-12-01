@@ -4,7 +4,7 @@
 
 ## 构建
 
-在目标 Mac 上安装项目要求的 Node.js（20+）、pnpm（9+）和 Xcode Command Line Tools，然后在仓库根目录运行：
+在目标 Mac 上安装 Node.js 24、项目指定的 pnpm 和 Xcode Command Line Tools，然后在仓库根目录运行：
 
 ```sh
 pnpm install
@@ -17,6 +17,6 @@ pnpm --filter @hairuibo/desktop package:mac
 
 ## 签名与更新
 
-当前 review 构建生成未签名的 DMG/ZIP。macOS Gatekeeper 可能在首次打开时显示安全提示；公开分发前还需要配置 Apple Developer ID 签名和公证流程，本分支目前不会代为签名或公证。
+当前 DMG 未使用 Apple Developer ID 签名与公证，首次启动可能出现 macOS 安全提示。
 
-应用内自动更新目前仅实现 Windows 安装器流程。Mac 用户需要从正式发布页手动下载安装更新；本构建流程不会创建 GitHub Release 或上传文件。
+应用内「检查更新」会选择与当前架构一致的 DMG。下载后退出应用，再将新版拖至「应用程序」替换。工作站数据保存在用户的系统应用数据目录。GitHub Actions 在 `main` 上构建和发布两个架构的 DMG。

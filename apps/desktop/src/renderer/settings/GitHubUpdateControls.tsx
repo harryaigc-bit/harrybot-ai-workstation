@@ -70,17 +70,15 @@ export function GitHubUpdateControls(): React.ReactElement {
           : '检查更新';
   const release = state?.release;
   const percent = release ? Math.floor((state.downloadedBytes * 100) / release.bytes) : 0;
-  const mirrorUnavailable = useMirror && phase === 'available' && !state?.mirrorAvailable;
+  const mirrorUnavailable =
+    canUpdate && useMirror && phase === 'available' && !state?.mirrorAvailable;
   let message: string | null = null;
   if (phase === 'current') message = '已是最新版本';
   if (phase === 'available' && release)
     message = '发现 v' + release.version + (mirrorUnavailable ? '，将从 GitHub 下载' : '');
-  if (phase === 'available' && release && state.platform === 'linux')
-    message = '发现 Linux x64 更新 v' + release.version + '；请手动安装对应软件包';
   if (phase === 'downloading') message = '正在下载 ' + percent + '%';
   if (phase === 'ready') message = '已下载，等待安装';
-  if (state && !state.checkSupported)
-    message = state.platform === 'macos' ? 'macOS 版暂未配置更新通道' : '当前版本暂不支持检查更新';
+  if (state && !state.checkSupported) message = '当前版本暂不支持检查更新';
 
   return (
     <div className="item set-update-row">
@@ -89,26 +87,28 @@ export function GitHubUpdateControls(): React.ReactElement {
         {!authorizing && (failed || state?.error) && (
           <small role="alert">{state?.error ?? '暂时无法更新，请重试。'}</small>
         )}
-        {state?.platform === 'linux' && phase === 'available' && state.releaseUrl && (
+        {state?.releaseUrl && phase === 'available' && (
           <a href={state.releaseUrl} target="_blank" rel="noreferrer">
-            打开 Linux 版本下载页
+            下载{state.platform === 'linux' ? ' Linux ' : ' macOS '}安装包
           </a>
         )}
       </span>
       <div className="set-update-actions">
-        <label className="set-update-mirror">
-          <input
-            type="checkbox"
-            checked={useMirror}
-            disabled={locked || !state?.supported}
-            onChange={(event) => {
-              const checked = event.currentTarget.checked;
-              setUseMirror(checked);
-              localStorage.setItem(MIRROR_PREFERENCE, String(checked));
-            }}
-          />
-          使用国内镜像
-        </label>
+        {state?.supported && (
+          <label className="set-update-mirror">
+            <input
+              type="checkbox"
+              checked={useMirror}
+              disabled={locked || !state?.supported}
+              onChange={(event) => {
+                const checked = event.currentTarget.checked;
+                setUseMirror(checked);
+                localStorage.setItem(MIRROR_PREFERENCE, String(checked));
+              }}
+            />
+            使用国内镜像
+          </label>
+        )}
         <button
           type="button"
           className="btn btn-secondary sm"

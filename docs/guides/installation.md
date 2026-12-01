@@ -2,24 +2,21 @@
 
 [返回项目首页](../../README.md) · [打开最新 Release](https://github.com/harryaigc-bit/harrybot-ai-workstation/releases/latest)
 
-## 安装 Windows 桌面版
+## 选择安装包
 
-1. 打开 GitHub 的 [最新 Release](https://github.com/harryaigc-bit/harrybot-ai-workstation/releases/latest)。
-2. 在 Assets 下载 `Harrybot-AI-Workstation-Setup-<版本>.exe`。安装包适用于 Windows x64。
-3. 运行安装包。覆盖升级前保存并退出工作站，安装时选择原安装目录。
-4. 打开应用，通过「总设置 → 版本与本地升级」核对版本。
+打开 GitHub 最新发布（`https://github.com/harryaigc-bit/harrybot-ai-workstation/releases/latest`），按系统和处理器从 Assets 下载安装包。
 
-需要核对下载文件时，使用 PowerShell 计算安装包 SHA-256，与 Release 公布的值比较。
-
-```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath '.\Harrybot-AI-Workstation-Setup-<版本>.exe'
-```
+| 系统 | 安装包 | 安装方式 |
+| --- | --- | --- |
+| Windows x64 | `Harrybot-AI-Workstation-Setup-<版本>.exe` | 运行安装程序。升级时先退出工作站，再选择原安装目录。 |
+| Linux x64 | `Harrybot-AI-Workstation-<版本>-x86_64.AppImage` 或 `-amd64.deb` | 给 AppImage 添加执行权限后运行。Debian / Ubuntu 可用 `sudo apt install ./文件名.deb`。 |
+| macOS Apple Silicon / Intel | `Harrybot-AI-Workstation-<版本>-arm64.dmg` 或 `-x64.dmg` | 打开 DMG，将应用拖入「应用程序」。当前 DMG 未经 Apple 公证。 |
 
 ## 在应用内更新
 
-在「总设置 → 版本与本地升级」点「检查更新」。发现新版后点「立即更新」，下载并校验安装包。确认退出应用后，安装器覆盖原目录，保留程序旁的 `user-data`。
+在「总设置 → 版本与本地升级」点「检查更新」，应用只查本机系统和处理器架构能安装的最新版。Windows 点「立即更新」下载、校验并覆盖安装，可按需勾选国内镜像。Linux 和 macOS 点对应的下载入口，关闭工作站后安装新版。
 
-公开发布支持直接检查更新和下载安装包。如果发布配置了国内镜像，可在「检查更新」左侧勾选「使用国内镜像」。版本和校验信息仍从 GitHub 获取，镜像下载或校验失败时会回退到 GitHub。
+Windows 保留安装目录旁的 `user-data`；macOS 使用系统应用数据目录。Linux 的实际数据位置可在「总设置」查看。
 
 ## 按需配置服务
 

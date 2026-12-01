@@ -20,11 +20,10 @@ export interface GitHubInstaller extends AppUpdateRelease {
   sha256: string;
   publiclyReadable: boolean;
   releaseMirror?: string;
+  downloadUrl?: string;
 }
 
-export interface LinuxUpdateRelease extends AppUpdateRelease {
-  releaseUrl: string;
-}
+export type InstallerTarget = 'windows-x64' | 'linux-x64' | 'macos-x64' | 'macos-arm64';
 
 export class UpdateError extends Error {}
 export class GitHubAccessError extends UpdateError {}
@@ -85,166 +84,148 @@ export function isNewerVersion(candidate: string, current: string): boolean {
   return false;
 }
 
+function matchingAssetNames(target: InstallerTarget, version: string): readonly string[] {
+  const stem = 'Harrybot-AI-Workstation-' + version;
+  switch (target) {
+    case 'windows-x64':
+      return [installerName(version), 'Hairuibo-AI-Workstation-Setup-' + version + '.exe'];
+    case 'linux-x64':
+      return [
+        stem + '-x86_64.AppImage',
+        stem + '-x64.AppImage',
+        stem + '-amd64.deb',
+        stem + '-x64.deb',
+      ];
+    case 'macos-x64':
+      return [stem + '-x64.dmg'];
+    case 'macos-arm64':
+      return [stem + '-arm64.dmg'];
+  }
+}
+
+function versionForTarget(
+  tag: string,
+  prerelease: boolean,
+  target: InstallerTarget,
+): string | null {
+  if (!tag.startsWith('v')) return null;
+  const version = tag.slice(1);
+  if (!prerelease && VERSION.test(version)) return version;
+  // Older Linux previews used a dedicated tag. Keep them visible to Linux only.
+  if (target === 'linux-x64' && prerelease && version.endsWith('-linux')) {
+    const previewVersion = version.slice(0, -'-linux'.length);
+    if (VERSION.test(previewVersion)) return previewVersion;
+  }
+  return null;
+}
+
 export async function getLatestInstaller(
   token: string | null,
   current: string,
   request: typeof fetch = fetch,
+  target: InstallerTarget = 'windows-x64',
 ): Promise<GitHubInstaller | null> {
   const signal = AbortSignal.timeout(15_000);
-  const latest = (authorization: string | null): Promise<Response> =>
-    request(API + '/releases/latest', {
-      headers: headers(authorization),
-      redirect: 'error',
-      signal,
-    });
-  let response = await latest(null);
-  const publiclyReadable = response.ok;
-  if (!publiclyReadable && token && [401, 403, 404, 429].includes(response.status)) {
-    void response.body?.cancel().catch(() => undefined);
-    response = await latest(token);
-  }
-  if (!response.ok) explainStatus(response.status);
-  const release = record(await response.json());
-  const tag = release?.['tag_name'];
-  if (
-    typeof tag !== 'string' ||
-    !tag.startsWith('v') ||
-    !VERSION.test(tag.slice(1)) ||
-    release?.['draft'] !== false ||
-    release['prerelease'] !== false
-  )
-    throw new UpdateError('GitHub 的最新发布格式无效。');
-
-  const version = tag.slice(1);
-  if (!isNewerVersion(version, current)) return null;
-  const assets = Array.isArray(release['assets']) ? release['assets'].map(record) : [];
-  const preferredName = installerName(version);
-  const preferred = assets.filter((item) => item?.['name'] === preferredName);
-  const assetName = preferred.length
-    ? preferredName
-    : 'Hairuibo-AI-Workstation-Setup-' + version + '.exe';
-  const matches = preferred.length
-    ? preferred
-    : assets.filter((item) => item?.['name'] === assetName);
-  const asset = matches.length === 1 ? matches[0] : null;
-  const id = asset?.['id'];
-  const bytes = asset?.['size'];
-  const digest = asset?.['digest'];
-  if (
-    asset?.['state'] !== 'uploaded' ||
-    typeof id !== 'number' ||
-    !Number.isSafeInteger(id) ||
-    id <= 0 ||
-    typeof bytes !== 'number' ||
-    !Number.isSafeInteger(bytes) ||
-    bytes <= 0 ||
-    bytes > MAX_INSTALLER_BYTES ||
-    typeof digest !== 'string' ||
-    !/^sha256:[0-9a-f]{64}$/u.test(digest)
-  )
-    throw new UpdateError('最新版缺少带 SHA-256 校验的 Windows 安装包。');
-
-  const body = release['body'];
-  const mirrorMarker =
-    publiclyReadable && typeof body === 'string'
-      ? /(?:^|\n)<!-- hairuibo-update-mirror: (https:\/\/[^\s<>]+) -->/u.exec(body)?.[1]
-      : undefined;
-  let releaseMirror: string | undefined;
-  if (mirrorMarker) {
-    try {
-      releaseMirror = normalizeMirror(mirrorMarker);
-    } catch {
-      // Malformed mirror metadata leaves the official download route available.
-    }
-  }
-  return {
-    version,
-    notes: typeof body === 'string' ? body.trim().slice(0, 4000) : '',
-    bytes,
-    assetId: id,
-    assetName,
-    sha256: digest.slice('sha256:'.length),
-    publiclyReadable,
-    ...(releaseMirror ? { releaseMirror } : {}),
-  };
-}
-
-export async function getLatestLinuxRelease(
-  token: string | null,
-  current: string,
-  request: typeof fetch = fetch,
-): Promise<LinuxUpdateRelease | null> {
-  const signal = AbortSignal.timeout(15_000);
   let authorization: string | null = null;
+  let newest: GitHubInstaller | null = null;
+  let invalidVersion: string | null = null;
 
-  for (let page = 1; page <= 100; page += 1) {
-    const url = API + '/releases?per_page=100&page=' + page;
-    let response = await request(url, {
-      headers: headers(authorization),
-      redirect: 'error',
-      signal,
-    });
-    if (page === 1) {
-      if (!response.ok && token && [401, 403, 404, 429].includes(response.status)) {
-        void response.body?.cancel().catch(() => undefined);
-        authorization = token;
-        response = await request(url, {
-          headers: headers(authorization),
-          redirect: 'error',
-          signal,
-        });
-      }
+  for (let page = 1; ; page += 1) {
+    const read = () =>
+      request(API + '/releases?per_page=100&page=' + page, {
+        headers: headers(authorization),
+        redirect: 'error',
+        signal,
+      });
+    let response = await read();
+    if (page === 1 && !response.ok && token && [401, 403, 404, 429].includes(response.status)) {
+      void response.body?.cancel().catch(() => undefined);
+      authorization = token;
+      response = await read();
     }
     if (!response.ok) explainStatus(response.status);
-
     const releases: unknown = await response.json();
-    if (!Array.isArray(releases)) throw new UpdateError('GitHub 的 Linux 发布列表格式无效。');
-    let candidate: { version: string; release: Record<string, unknown> } | null = null;
+    if (!Array.isArray(releases)) throw new UpdateError('GitHub 发布列表格式无效。');
+
     for (const raw of releases) {
       const release = record(raw);
       const tag = release?.['tag_name'];
-      const match =
-        typeof tag === 'string'
-          ? /^v((?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5}))-linux$/u.exec(tag)
-          : null;
-      const version = match?.[1];
-      if (!release || !version || release['draft'] !== false || release['prerelease'] !== true)
+      const prerelease = release?.['prerelease'];
+      if (
+        release?.['draft'] !== false ||
+        typeof tag !== 'string' ||
+        typeof prerelease !== 'boolean'
+      )
         continue;
-      if (!candidate || isNewerVersion(version, candidate.version))
-        candidate = { version, release };
-    }
+      const version = versionForTarget(tag, prerelease, target);
+      if (!version || !isNewerVersion(version, newest?.version ?? current)) continue;
 
-    if (candidate) {
-      const { version, release } = candidate;
-      if (!isNewerVersion(version, current)) return null;
-      const prefix = 'Harrybot-AI-Workstation-' + version + '-x64.';
       const assets = Array.isArray(release['assets']) ? release['assets'].map(record) : [];
-      const asset =
-        assets.find((item) => item?.['name'] === prefix + 'AppImage') ??
-        assets.find((item) => item?.['name'] === prefix + 'deb');
+      const matches = matchingAssetNames(target, version)
+        .map((name) => assets.filter((asset) => asset?.['name'] === name))
+        .find((group) => group.length > 0);
+      if (!matches) continue;
+      const asset = matches.length === 1 ? matches[0] : null;
+      const id = asset?.['id'];
       const bytes = asset?.['size'];
+      const digest = asset?.['digest'];
+      const assetName = asset?.['name'];
       if (
         asset?.['state'] !== 'uploaded' ||
+        typeof id !== 'number' ||
+        !Number.isSafeInteger(id) ||
+        id <= 0 ||
         typeof bytes !== 'number' ||
         !Number.isSafeInteger(bytes) ||
         bytes <= 0 ||
-        bytes > MAX_INSTALLER_BYTES
-      )
-        throw new UpdateError('Linux 最新发布缺少有效的 x64 AppImage 或 deb 安装包。');
+        bytes > MAX_INSTALLER_BYTES ||
+        typeof digest !== 'string' ||
+        !/^sha256:[0-9a-f]{64}$/u.test(digest) ||
+        typeof assetName !== 'string'
+      ) {
+        if (!invalidVersion || isNewerVersion(version, invalidVersion)) invalidVersion = version;
+        continue;
+      }
+
+      const publiclyReadable = authorization === null;
       const body = release['body'];
-      const tag = release['tag_name'];
-      return {
+      const mirrorMarker =
+        publiclyReadable && typeof body === 'string'
+          ? /(?:^|\n)<!-- hairuibo-update-mirror: (https:\/\/[^\s<>]+) -->/u.exec(body)?.[1]
+          : undefined;
+      let releaseMirror: string | undefined;
+      if (mirrorMarker) {
+        try {
+          releaseMirror = normalizeMirror(mirrorMarker);
+        } catch {
+          // Malformed mirror metadata leaves the official download route available.
+        }
+      }
+      newest = {
         version,
         notes: typeof body === 'string' ? body.trim().slice(0, 4000) : '',
         bytes,
-        releaseUrl: RELEASE_PAGE + encodeURIComponent(String(tag)),
+        assetId: id,
+        assetName,
+        sha256: digest.slice('sha256:'.length),
+        publiclyReadable,
+        ...(releaseMirror ? { releaseMirror } : {}),
+        ...(target === 'windows-x64'
+          ? {}
+          : {
+              downloadUrl: publiclyReadable
+                ? RELEASE_PAGE.replace('/tag/', '/download/') + tag + '/' + assetName
+                : RELEASE_PAGE + tag,
+            }),
       };
     }
 
-    if (releases.length < 100) return null;
+    if (!/(?:^|,)\s*<[^>]+>;\s*rel="next"/u.test(response.headers.get('link') ?? '')) break;
   }
 
-  throw new UpdateError('GitHub 的 Linux 发布列表超出检查范围。');
+  if (!newest && invalidVersion)
+    throw new UpdateError('本机的新版本安装包缺少有效的 SHA-256 校验。');
+  return newest;
 }
 
 export function installerName(version: string): string {

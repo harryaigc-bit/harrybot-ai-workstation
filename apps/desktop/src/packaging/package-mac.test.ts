@@ -63,7 +63,7 @@ describe('macOS release configuration', () => {
       config,
     );
     expect(options).toMatchObject({
-      dir: '/tmp/mac-payload/resources/app',
+      dir: join('/tmp/mac-payload', 'resources', 'app'),
       out: '/tmp/mac-packager-output',
       name: config['productName'],
       platform: 'darwin',
@@ -75,8 +75,8 @@ describe('macOS release configuration', () => {
       buildVersion: '0.1.116',
       icon: join(desktop, 'resources/icons/Hairuibote_H_centered_icon.icns'),
       extraResource: [
-        '/tmp/mac-payload/resources/facs-knowledge',
-        '/tmp/mac-payload/resources/skills',
+        join('/tmp/mac-payload', 'resources', 'facs-knowledge'),
+        join('/tmp/mac-payload', 'resources', 'skills'),
       ],
       asar: false,
       prune: false,

@@ -57,12 +57,15 @@ it('uses one button for checking and applying the update with the selected mirro
   expect(api.update).toHaveBeenCalledWith(true);
 });
 
-it('checks and links to the Linux x64 release without invoking the Windows installer', async () => {
+it.each([
+  ['linux', 'Linux'],
+  ['macos', 'macOS'],
+] as const)('offers a platform download for %s', async (platform, label) => {
   const linuxAvailable: AppUpdateStatus = {
     ...idle,
     supported: false,
     checkSupported: true,
-    platform: 'linux',
+    platform,
     phase: 'available',
     release: { version: '0.1.117', notes: 'Linux fixes', bytes: 200 },
     releaseUrl:
@@ -71,7 +74,7 @@ it('checks and links to the Linux x64 release without invoking the Windows insta
   let state: AppUpdateStatus = {
     ...idle,
     supported: false,
-    platform: 'linux',
+    platform,
   };
   const api = {
     status: vi.fn(async () => state),
@@ -83,8 +86,8 @@ it('checks and links to the Linux x64 release without invoking the Windows insta
   const button = screen.getByRole<HTMLButtonElement>('button', { name: '检查更新' });
   await waitFor(() => expect(button.disabled).toBe(false));
   fireEvent.click(button);
-  await screen.findByText('发现 Linux x64 更新 v0.1.117；请手动安装对应软件包');
-  expect(screen.getByRole<HTMLAnchorElement>('link', { name: '打开 Linux 版本下载页' }).href).toBe(
+  await screen.findByText('发现 v0.1.117');
+  expect(screen.getByRole<HTMLAnchorElement>('link', { name: `下载 ${label} 安装包` }).href).toBe(
     linuxAvailable.releaseUrl,
   );
   expect(api.check).toHaveBeenCalledOnce();

@@ -5,18 +5,16 @@ import { mkdtemp } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { APP_UPDATE_CHANNELS } from '../shared/app-update';
-import type { AppUpdatePlatform, AppUpdateRelease, AppUpdateStatus } from '../shared/app-update';
+import type { AppUpdatePlatform, AppUpdateStatus } from '../shared/app-update';
 import {
   downloadInstaller,
-  getLatestLinuxRelease,
   getLatestInstaller,
   GitHubAccessError,
-  installerName,
   normalizeMirror,
   UpdateError,
   verifyInstaller,
 } from './github-update';
-import type { GitHubInstaller } from './github-update';
+import type { GitHubInstaller, InstallerTarget } from './github-update';
 import { handOffWindowsUpdate, windowsUpdateShell } from './windows-update-install';
 
 function replaceFile(path: string, value: string | Buffer): void {
@@ -74,12 +72,17 @@ export function registerAppUpdates(): void {
       // Portable unpacked builds can use the browser release link.
     }
   }
-  const checkSupported =
-    supported || (platform === 'linux' && app.isPackaged && process.arch === 'x64');
+  const arch = process.arch;
+  const target: InstallerTarget | null = supported
+    ? 'windows-x64'
+    : platform === 'linux' && arch === 'x64'
+      ? 'linux-x64'
+      : platform === 'macos' && (arch === 'x64' || arch === 'arm64')
+        ? `macos-${arch}`
+        : null;
+  const checkSupported = app.isPackaged && target !== null;
   let phase: AppUpdateStatus['phase'] = 'idle';
   let release: GitHubInstaller | null = null;
-  let releaseInfo: AppUpdateRelease | null = null;
-  let releaseUrl: string | null = null;
   let downloadedBytes = 0;
   let error = supported ? takeReceipt(receipt, installed) : null;
   let staged: { directory: string; installer: string } | null = null;
@@ -117,8 +120,8 @@ export function registerAppUpdates(): void {
     mirrorAvailable: mirrorFor(release) !== null,
     requiresAuthorization,
     phase,
-    release: releaseInfo,
-    releaseUrl,
+    release: release && { version: release.version, notes: release.notes, bytes: release.bytes },
+    releaseUrl: release?.downloadUrl ?? null,
     downloadedBytes,
     error,
   });
@@ -145,31 +148,21 @@ export function registerAppUpdates(): void {
   };
 
   async function check(replacement?: string): Promise<AppUpdateStatus> {
-    if (!resetting()) return status();
+    if (!target || !resetting()) return status();
     const token = replacement ?? readToken();
     phase = 'checking';
     error = null;
     requiresAuthorization = false;
     try {
-      const nextLinux = platform === 'linux' ? await getLatestLinuxRelease(token, installed) : null;
-      const nextWindows =
-        platform === 'windows' ? await getLatestInstaller(token, installed) : null;
+      const next = await getLatestInstaller(token, installed, fetch, target);
       if (replacement !== undefined)
         replaceFile(credentialPath, safeStorage.encryptString(replacement));
       discardDownload();
-      release = nextWindows;
-      releaseInfo = platform === 'linux' ? nextLinux : nextWindows;
-      releaseUrl =
-        platform === 'linux'
-          ? (nextLinux?.releaseUrl ?? null)
-          : nextWindows
-            ? 'https://github.com/harryaigc-bit/harrybot-ai-workstation/releases/tag/v' +
-              nextWindows.version
-            : null;
-      phase = releaseInfo ? 'available' : 'current';
+      release = next;
+      phase = release ? 'available' : 'current';
       return status();
     } catch (cause) {
-      phase = staged ? 'ready' : releaseInfo ? 'available' : 'idle';
+      phase = staged ? 'ready' : release ? 'available' : 'idle';
       return fail(cause, '检查更新失败。请检查网络和系统安全存储后重试。');
     }
   }
@@ -214,8 +207,6 @@ export function registerAppUpdates(): void {
       rmSync(credentialPath, { force: true });
       discardDownload();
       release = null;
-      releaseInfo = null;
-      releaseUrl = null;
       phase = 'idle';
       error = null;
       requiresAuthorization = false;
@@ -251,7 +242,7 @@ export function registerAppUpdates(): void {
     error = null;
     try {
       const directory = await mkdtemp(join(app.getPath('temp'), 'hairuibo-update-'));
-      const installer = join(directory, installerName(target.version));
+      const installer = join(directory, target.assetName);
       staged = { directory, installer };
       await downloadInstaller(
         token,

@@ -30,7 +30,8 @@ import { resolveAppUserDataPath, setActiveStorageLocation } from './storage-loca
 // Portable mode puts packaged app data under `<exeDir>/user-data`; env override isolates agent/test runs.
 const resolvedStorage = resolveAppUserDataPath({
   envUserData: process.env['HAIRUIBO_AGENT_USER_DATA'],
-  isPackaged: app.isPackaged,
+  // Replacing a macOS .app also replaces its bundle contents.
+  isPackaged: app.isPackaged && process.platform !== 'darwin',
   exePath: app.getPath('exe'),
   defaultUserData: app.getPath('userData'),
 });

@@ -1,0 +1,125 @@
+name: Desktop release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: windows-2025, target: windows-x64, directory: windows-artifacts }
+          - { runner: ubuntu-22.04, target: linux-x64, directory: linux-artifacts }
+          - { runner: macos-15, target: macos-arm64, directory: mac-artifacts-arm64 }
+          - { runner: macos-15-intel, target: macos-x64, directory: mac-artifacts-x64 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: pnpm/action-setup@f53f5227a9e83886ab598c617f3c170fab62f0d3 # v6
+      - run: pnpm install --frozen-lockfile
+      - name: Package Windows x64
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          pnpm --filter @hairuibo/desktop package --out "$PWD/apps/desktop/release/win-unpacked"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Set-Location apps/desktop
+          pnpm exec electron-builder --win nsis --x64 --prepackaged "$PWD/release/win-unpacked" --publish never "-c.directories.output=$PWD/release/windows-artifacts"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:ELECTRON_RUN_AS_NODE='1'
+          $addon="$PWD/release/win-unpacked/resources/app/node_modules/better-sqlite3"
+          & ./release/win-unpacked/Hairuibo.exe -e 'const db = new (require(process.argv[1]))(":memory:"); db.prepare("SELECT 1").get(); db.close();' $addon
+          exit $LASTEXITCODE
+      - name: Package Linux x64
+        if: runner.os == 'Linux'
+        run: |
+          pnpm --filter @hairuibo/desktop package:linux
+          ELECTRON_RUN_AS_NODE=1 apps/desktop/release/linux-unpacked/Hairuibo -e 'const db = new (require(process.argv[1]))(":memory:"); db.prepare("SELECT 1").get(); db.close();' "$PWD/apps/desktop/release/linux-unpacked/resources/app/node_modules/better-sqlite3"
+      - name: Package macOS
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          arch="${TARGET#macos-}"
+          pnpm --filter @hairuibo/desktop package:mac --arch "$arch"
+          bundles=("apps/desktop/release/mac-$arch-app/"*.app)
+          test "${#bundles[@]}" -eq 1
+          app="${bundles[0]}"
+          ELECTRON_RUN_AS_NODE=1 "$app/Contents/MacOS/Hairuibo" -e 'const db = new (require(process.argv[1]))(":memory:"); db.prepare("SELECT 1").get(); db.close();' "$PWD/$app/Contents/Resources/app/node_modules/better-sqlite3"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: ${{ matrix.target }}
+          compression-level: 0
+          if-no-files-found: error
+          path: |
+            apps/desktop/release/${{ matrix.directory }}/*.exe
+            apps/desktop/release/${{ matrix.directory }}/*.AppImage
+            apps/desktop/release/${{ matrix.directory }}/*.deb
+            apps/desktop/release/${{ matrix.directory }}/*.dmg
+
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: package
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Verify and publish installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./apps/desktop/package.json').version")"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          cd release-assets
+          shopt -s nullglob
+          prefix="Harrybot-AI-Workstation-$version"
+          windows="Harrybot-AI-Workstation-Setup-$version.exe"
+          linux_appimage=("$prefix"-*.AppImage)
+          linux_deb=("$prefix"-*.deb)
+          test "${#linux_appimage[@]}" -eq 1
+          test "${#linux_deb[@]}" -eq 1
+          files=("$windows" "${linux_appimage[0]}" "${linux_deb[0]}" "$prefix-arm64.dmg" "$prefix-x64.dmg")
+          for file in "${files[@]}"; do test -s "$file"; done
+          legacy="Hairuibo-AI-Workstation-Setup-$version.exe"
+          cp "$windows" "$legacy"
+          files+=("$legacy")
+          tag="v$version"
+          if gh release view "$tag" --json isDraft,targetCommitish > existing.json 2>/dev/null; then
+            jq -e --arg sha "$GITHUB_SHA" '.isDraft and .targetCommitish == $sha' existing.json >/dev/null
+          else
+            gh release create "$tag" --draft --target "$GITHUB_SHA" --title "哈睿波特 AI 工作站 $tag" --notes "Windows x64 (.exe), Linux x64 (AppImage / .deb), macOS Apple Silicon / Intel (.dmg). macOS builds are not notarized by Apple."
+          fi
+          gh release upload "$tag" "${files[@]}" --clobber
+          gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq ".[] | select(.tag_name == \"$tag\") | .assets" > uploaded.json
+          for file in "${files[@]}"; do
+            digest="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
+            jq -e --arg name "$file" --arg digest "$digest" 'any(.name == $name and .digest == $digest)' uploaded.json >/dev/null
+          done
+          gh release edit "$tag" --draft=false --latest

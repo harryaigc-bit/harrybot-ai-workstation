@@ -34,13 +34,17 @@ node apps/desktop/scripts/package-desktop.cjs --out <独立的解包输出目录
 
 ### Linux x64
 
-在 Ubuntu x64 环境运行 `pnpm --filter @hairuibo/desktop package:linux`，脚本会构建并验证解包应用，再生成 AppImage 和 Debian `.deb`。产物位于 `apps/desktop/release/linux-artifacts/`，仅本地生成，不会自动发布。打包流程会将 `better-sqlite3` 切换到 Electron ABI，并在结束时恢复 Node ABI。Linux x64 安装版只检查标签为 `v<版本>-linux` 的 Linux 预发布，并确认有同版本 x64 AppImage 或 `.deb`；它不会把 Windows/macOS Release 当作 Linux 更新。应用内自动替换安装包尚未实现，发现更新后需从对应 Linux Release 页面手动安装。Linux 语音生成需要 Kokoro 引擎。
+在 Ubuntu x64 环境运行 `pnpm --filter @hairuibo/desktop package:linux`。解包应用通过验证后，AppImage 和 Debian `.deb` 会生成在 `apps/desktop/release/linux-artifacts/`。Linux 语音生成需要 Kokoro 引擎。
+
+### macOS
+
+在与目标架构一致的 Mac 上运行 `pnpm --filter @hairuibo/desktop package:mac`。DMG 和 ZIP 会生成在 `apps/desktop/release/mac-artifacts-<架构>/`。正式发布提供 Apple Silicon 和 Intel 两种 DMG。[macOS 构建说明](BUILD_MACOS.md)
 
 ## 发布到 GitHub
 
-Windows 从干净提交打包，把 `apps/desktop/package.json` 的桌面版号、Git 标签 `v<版本>` 和安装包内部版本对齐。安装包命名为 `Harrybot-AI-Workstation-Setup-<版本>.exe`。用隔离数据完成安装验收后上传到该版本的 GitHub Release，核对资产 SHA-256，再发布为 Latest；Windows 应用只检查高于当前安装版本的稳定版。Linux 使用相同的桌面版号，但发布标签必须使用 `v<版本>-linux` 且作为预发布；Linux 检查仅选择该通道的 x64 AppImage 或 `.deb`。macOS 应用内更新通道尚未配置，且不会回退检查 Windows 稳定版或 Linux 预发布。
+以 `main` 为共同发布源码。在 GitHub Actions 运行 Desktop release 后，各系统在原生环境构建并检查 SQLite 可用性。全部产物齐全且 SHA-256 与 GitHub 一致后，发布到同一个 `v<版本>` Release。应用按版本号在对应系统和处理器架构的安装包中挑选可用的最新版本。旧 `v<版本>-linux` 预发布只对 Linux 检查可见。
 
-公开发布需要支持国内镜像时，将同名安装包放到 HTTPS 镜像目录，并在 Release 正文单独加入下面一行，填入实际地址。
+Windows 公开发布需要支持国内镜像时，将同名安装包放到 HTTPS 镜像目录，并在 Release 正文单独加入下面一行，填入实际地址。
 
 ```html
 <!-- hairuibo-update-mirror: https://你的镜像域名/下载目录/ -->

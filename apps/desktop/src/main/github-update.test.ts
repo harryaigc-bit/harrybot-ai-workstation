@@ -5,7 +5,6 @@ import { join } from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
   downloadInstaller,
-  getLatestLinuxRelease,
   getLatestInstaller,
   isNewerVersion,
   verifyInstaller,
@@ -44,13 +43,15 @@ function release(
   body = 'Changes',
   additionalAssets: (typeof primaryAsset)[] = [],
 ): Response {
-  return Response.json({
-    tag_name: 'v0.1.102',
-    draft: false,
-    prerelease: false,
-    assets: [asset, ...additionalAssets],
-    body,
-  });
+  return Response.json([
+    {
+      tag_name: 'v0.1.102',
+      draft: false,
+      prerelease: false,
+      assets: [asset, ...additionalAssets],
+      body,
+    },
+  ]);
 }
 
 async function fixture(): Promise<string> {
@@ -75,64 +76,75 @@ it('compares numeric stable versions and skips an installed or older release', a
   ).resolves.toEqual({ ...target, publiclyReadable: true });
 });
 
-it('selects only a newer Linux x64 prerelease, never a newer Windows or macOS release', async () => {
-  const linuxVersion = '0.1.117';
-  const request = vi.fn<typeof fetch>().mockResolvedValue(
-    Response.json([
-      {
-        tag_name: 'v9.9.9',
-        draft: false,
-        prerelease: false,
-        assets: [primaryAsset],
-        body: 'Windows release',
-      },
-      {
-        tag_name: 'v9.9.8-macos',
-        draft: false,
-        prerelease: true,
-        assets: [primaryAsset],
-        body: 'macOS release',
-      },
-      {
-        tag_name: 'v' + linuxVersion + '-linux',
-        draft: false,
-        prerelease: true,
-        assets: [
-          {
-            id: 119,
-            name: 'Harrybot-AI-Workstation-' + linuxVersion + '-x64.AppImage',
-            state: 'uploaded',
-            size: 512,
-          },
-          {
-            id: 120,
-            name: 'Harrybot-AI-Workstation-' + linuxVersion + '-x64.deb',
-            state: 'uploaded',
-            size: 640,
-          },
+function platformRelease(tag: string, ...names: string[]) {
+  return {
+    tag_name: tag,
+    draft: false,
+    prerelease: tag.endsWith('-linux'),
+    assets: names.map((name, i) => ({ ...primaryAsset, id: 119 + i, name })),
+  };
+}
+
+it('chooses the highest compatible release across pages, regardless of release order', async () => {
+  const name = 'Harrybot-AI-Workstation-0.1.117-x86_64.AppImage';
+  const request = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(
+      Response.json(
+        [
+          platformRelease('v9.9.9', 'Harrybot-AI-Workstation-Setup-9.9.9.exe'),
+          platformRelease('v0.1.116-linux', 'Harrybot-AI-Workstation-0.1.116-amd64.deb'),
         ],
-        body: 'Linux improvements',
-      },
-    ]),
-  );
-  await expect(getLatestLinuxRelease(null, '0.1.116', request)).resolves.toEqual({
-    version: linuxVersion,
-    notes: 'Linux improvements',
-    bytes: 512,
-    releaseUrl:
-      'https://github.com/harryaigc-bit/harrybot-ai-workstation/releases/tag/v0.1.117-linux',
+        {
+          headers: {
+            Link: '<https://api.github.com/repositories/1476678174/releases?page=2>; rel="next"',
+          },
+        },
+      ),
+    )
+    .mockResolvedValueOnce(
+      Response.json([
+        platformRelease('v0.1.117', name, 'Harrybot-AI-Workstation-0.1.117-arm64.dmg'),
+      ]),
+    );
+  await expect(getLatestInstaller(null, '0.1.115', request, 'linux-x64')).resolves.toMatchObject({
+    version: '0.1.117',
+    assetName: name,
+    downloadUrl:
+      'https://github.com/harryaigc-bit/harrybot-ai-workstation/releases/download/v0.1.117/' + name,
   });
-  expect(String(request.mock.calls[0]?.[0])).toContain('/releases?per_page=100&page=1');
+  expect(String(request.mock.calls[1]?.[0])).toContain('page=2');
 });
 
-it('does not report a newer stable Windows release as a Linux update', async () => {
-  const request = vi.fn<typeof fetch>().mockResolvedValue(
-    Response.json([
-      { tag_name: 'v0.1.117', draft: false, prerelease: false, assets: [primaryAsset] },
-      { tag_name: 'v0.1.116-linux', draft: false, prerelease: true, assets: [] },
-    ]),
-  );
-  await expect(getLatestLinuxRelease(null, '0.1.116', request)).resolves.toBeNull();
+it.each([
+  ['macos-arm64', 'arm64', 'x64'],
+  ['macos-x64', 'x64', 'arm64'],
+] as const)('filters macOS updates by architecture for %s', async (target, arch, otherArch) => {
+  const name = 'Harrybot-AI-Workstation-0.1.117-' + arch + '.dmg';
+  const request = vi
+    .fn<typeof fetch>()
+    .mockResolvedValue(
+      Response.json([
+        platformRelease('v0.1.118', 'Harrybot-AI-Workstation-0.1.118-' + otherArch + '.dmg'),
+        platformRelease('v0.1.117', name),
+      ]),
+    );
+  await expect(getLatestInstaller(null, '0.1.116', request, target)).resolves.toMatchObject({
+    version: '0.1.117',
+    assetName: name,
+  });
+});
+
+it('does not offer Linux previews or macOS-only releases to Windows', async () => {
+  const request = vi
+    .fn<typeof fetch>()
+    .mockResolvedValue(
+      Response.json([
+        platformRelease('v0.1.118-linux', 'Harrybot-AI-Workstation-0.1.118-x64.AppImage'),
+        platformRelease('v0.1.117', 'Harrybot-AI-Workstation-0.1.117-x64.dmg'),
+      ]),
+    );
+  await expect(getLatestInstaller(null, '0.1.116', request)).resolves.toBeNull();
 });
 
 it('rejects a private release without a registered matching digest or valid access', async () => {
