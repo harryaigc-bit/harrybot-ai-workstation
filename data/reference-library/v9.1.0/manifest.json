@@ -1,0 +1,228 @@
+{
+  "package": "hairuibo-ai-workstation-db",
+  "version": "9.1.0",
+  "schema_version": "9.1.0",
+  "released_at": "2026-11-08T19:27:15+08:00",
+  "database": {
+    "file": "database.db",
+    "bytes": 43458560,
+    "sha256": "5c9fc56497b94f07797b63df879e7c86afecec4879cc91ecb0563ea1ed820f7e",
+    "integrity_check": "ok"
+  },
+  "tables": {
+    "action_beats": 137,
+    "action_breakdowns": 294,
+    "action_links": 326,
+    "action_sequence_items": 210,
+    "action_sequences": 50,
+    "actions": 811,
+    "cases": 386,
+    "costumes": 688,
+    "dialogues": 570,
+    "director_character_archetypes": 52,
+    "director_facs_catalog": 131,
+    "director_sensory_recipes": 24,
+    "director_story_beats": 122,
+    "director_transition_grammars": 28,
+    "douyin_short_drama_rules": 38,
+    "expression_dynamics": 65,
+    "expression_instances": 108,
+    "expressions": 86,
+    "face_references": 1499,
+    "foolproof_scene_packs": 120,
+    "gold_prompt_exemplars": 52,
+    "library_taxonomy": 336,
+    "props": 465,
+    "scenes": 714,
+    "shot_techniques": 373,
+    "shots": 233,
+    "slang": 532,
+    "sounds": 257,
+    "visual_styles": 166
+  },
+  "total_rows": 8537,
+  "fts": {
+    "table": "search_index",
+    "total_rows": 7681,
+    "per_ref_table": {
+      "action_breakdowns": 294,
+      "action_sequences": 50,
+      "actions": 811,
+      "cases": 386,
+      "costumes": 688,
+      "dialogues": 570,
+      "director_character_archetypes": 52,
+      "director_story_beats": 122,
+      "douyin_short_drama_rules": 38,
+      "expression_dynamics": 65,
+      "expression_instances": 108,
+      "expressions": 86,
+      "face_references": 1499,
+      "foolproof_scene_packs": 120,
+      "gold_prompt_exemplars": 52,
+      "props": 465,
+      "scenes": 714,
+      "shot_techniques": 373,
+      "shots": 233,
+      "slang": 532,
+      "sounds": 257,
+      "visual_styles": 166
+    }
+  },
+  "assets": {
+    "image_files": 0,
+    "image_bytes": 0,
+    "thumb_files": 0,
+    "thumb_bytes": 0,
+    "per_directory": {}
+  },
+  "modified_at": "2026-12-01T05:37:26.155105+00:00",
+  "modification": {
+    "base_version": "1.9",
+    "base_database_sha256": "70bce53062fa04c964ad38c1146211c87542550ac202bd47ad88c38162eb00c1",
+    "summary": "十库分类整理：每张内容表追加 lib_key / cat_primary / cat_secondary / cat_tertiary；新增 library_taxonomy 表与 library_entries 视图；FTS5 tags 追加分类路径。内容数据与图片未改动。 1.9.2：表情库 FACS 动作单元（86）移出分类树（library_taxonomy.browsable）；表情分类改为 静态表情 / 动态表情；全部 http(s) 图片（表情 41 + 光影 57）已本地化为 images/ 内的 WebP；86 个 AU 中 39 个用 r79 FACS 渲染器渲染成本地图片；光影风格补齐缩略图。 2026-11-09：39 个 AU 换成灰模标红示意图（au-units-grey-set-20261109，替换 26、新增 13），其余 13 个保留原 r79 渲染图。",
+    "script": "scripts/reference-db/restructure.mjs",
+    "images": {
+      "columns_added": [
+        "expressions.thumb_path",
+        "expressions.render_path",
+        "expressions.render_thumb_path",
+        "expressions.render_credit",
+        "expressions.image_origin_url",
+        "visual_styles.reference_image_url"
+      ],
+      "expressions": {
+        "examples_localized": 41,
+        "renders": 52
+      },
+      "visual_styles": {
+        "localized": 57,
+        "thumbnails_made_for_local_pictures": 50
+      },
+      "remote_pictures_left": 0,
+      "folders": {
+        "images/au_units": {
+          "files": 52,
+          "bytes": 1751108
+        },
+        "images/thumbs/au_units": {
+          "files": 52,
+          "bytes": 300490
+        },
+        "images/au_examples": {
+          "files": 41,
+          "bytes": 594028
+        },
+        "images/thumbs/au_examples": {
+          "files": 41,
+          "bytes": 319612
+        },
+        "images/lighting_styles": {
+          "files": 57,
+          "bytes": 2728570
+        },
+        "images/thumbs/lighting_styles": {
+          "files": 57,
+          "bytes": 1508198
+        },
+        "images/thumbs/visual_styles": {
+          "files": 50,
+          "bytes": 1226184
+        }
+      },
+      "au_units_update_20261109": {
+        "date": "2026-11-09",
+        "source": "au-units-grey-set-20261109.zip",
+        "credit": "AI 生成灰模示意图（Muse Image 生成，2026-11-09），全套共用同一底模",
+        "replaced": [
+          "AU0",
+          "AU1",
+          "AU4",
+          "AU6",
+          "AU7",
+          "AU9",
+          "AU10",
+          "AU16",
+          "AU17",
+          "AU18",
+          "AU21",
+          "AU23",
+          "AU24",
+          "AU25",
+          "AU26",
+          "AU27",
+          "AU28",
+          "AU38",
+          "AU39",
+          "AU43",
+          "AU51",
+          "AU52",
+          "AU53",
+          "AU54",
+          "AU57",
+          "AU58"
+        ],
+        "added": [
+          "AU19",
+          "AU32",
+          "AU35",
+          "AU36",
+          "AU42",
+          "AU44",
+          "AU82",
+          "AU55",
+          "M55",
+          "AU56",
+          "M56",
+          "M57",
+          "M83"
+        ],
+        "kept_previous_renders": [
+          "AU11",
+          "AU12",
+          "AU13",
+          "AU14",
+          "AU15",
+          "AU2",
+          "AU20",
+          "AU22",
+          "AU31",
+          "AU45",
+          "AU46",
+          "AU5",
+          "AU8"
+        ],
+        "not_delivered": 47
+      }
+    }
+  },
+  "taxonomy": {
+    "columns": [
+      "lib_key",
+      "cat_primary",
+      "cat_secondary",
+      "cat_tertiary"
+    ],
+    "libraries": 10,
+    "entries": 7123,
+    "per_library": {
+      "ACTION": 861,
+      "COSTUME": 2187,
+      "DIALOGUE": 1076,
+      "EXPRESSION": 259,
+      "IDIOM": 532,
+      "LIGHTING": 246,
+      "PROP": 465,
+      "SCENE": 714,
+      "SHOT": 506,
+      "SOUND": 277
+    },
+    "table": "library_taxonomy",
+    "view": "library_entries"
+  },
+  "edition": "public-clean-release",
+  "distribution_compatibility": {
+    "source_database_sha256": "4b4fb88236c7cea441d586a012bb1dd712c4b6e65d321a92d9cc167ce623341f",
+    "summary": "Restores workstation taxonomy fields and catalog view on the supplied clean content; identifiers, content and FTS are preserved."
+  }
+}
