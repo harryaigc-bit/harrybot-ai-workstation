@@ -19,22 +19,24 @@ import {
 } from 'three';
 import type { Texture, WebGLRenderTarget } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { PreviewDependencies } from './head-preview-controller';
 import { loadPreviewModel } from './model-loader';
 import { configurePortraitMaterials } from './portrait-materials';
 
 export function createBrowserPreviewDependencies(): PreviewDependencies {
-  // A broad room reflection washes across the iris like a gray band. The wet
-  // eye surface uses compact window reflections; the diffuse portrait fill stays
-  // unchanged. Each preview owns both PMREM targets for its entire lifetime.
+  // Custom portrait studio softbox reflections give skin and hair cohesive wrap
+  // without RoomEnvironment's harsh industrial bands; eyes keep compact softbox catchlights.
   let eyeReflection: Texture | null = null;
   return {
     createRenderer: () => {
-      const renderer = new WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
+      const renderer = new WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        powerPreference: 'high-performance',
+      });
       renderer.outputColorSpace = SRGBColorSpace;
       renderer.toneMapping = ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1;
+      renderer.toneMappingExposure = 1.05;
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = PCFShadowMap;
       renderer.domElement.className = 'head-preview-canvas';
@@ -43,18 +45,34 @@ export function createBrowserPreviewDependencies(): PreviewDependencies {
     createEnvironment: (renderer) => {
       if (!(renderer instanceof WebGLRenderer)) throw new Error('WebGL renderer required');
       const generator = new PMREMGenerator(renderer);
-      const room = new RoomEnvironment();
-      const windows = new Scene();
-      windows.background = new Color(0.025, 0.025, 0.025);
-      // One small soft catchlight high in each iris, as in the reference (the larger pair read as hard squares).
-      const boxes = [
-        { position: [-1, 1.3, 5], size: [0.5, 0.65], power: 55 },
-        { position: [2, 1.2, 4], size: [0.3, 0.45], power: 9 },
+      const studio = new Scene();
+      studio.background = new Color(0x161a21);
+      const studioLightPanels = [
+        { position: [-2.2, 2.0, 3.6], size: [3.2, 3.2], color: new Color(2.6, 2.58, 2.54) },
+        { position: [3.0, 1.0, 2.8], size: [3.4, 3.0], color: new Color(1.55, 1.58, 1.66) },
+        { position: [0.0, 3.6, 1.4], size: [2.8, 2.0], color: new Color(1.4, 1.42, 1.46) },
+        { position: [1.8, 2.0, -3.4], size: [2.0, 2.0], color: new Color(1.6, 1.72, 1.92) },
       ];
-      const panels = boxes.map(({ position, size, power }) => {
+      const studioPanels = studioLightPanels.map(({ position, size, color }) => {
         const panel = new Mesh(
           new PlaneGeometry(size[0], size[1]),
-          new MeshBasicMaterial({ color: new Color(power, power, power), side: DoubleSide }),
+          new MeshBasicMaterial({ color, side: DoubleSide }),
+        );
+        panel.position.set(position[0]!, position[1]!, position[2]!);
+        panel.lookAt(0, 0, 0);
+        studio.add(panel);
+        return panel;
+      });
+      const windows = new Scene();
+      windows.background = new Color(0.02, 0.022, 0.026);
+      const boxes = [
+        { position: [-1.0, 1.35, 4.8], size: [0.55, 0.68], color: new Color(62, 62, 62) },
+        { position: [2.0, -0.25, 4.4], size: [0.26, 0.32], color: new Color(10, 10.5, 11.5) },
+      ];
+      const panels = boxes.map(({ position, size, color }) => {
+        const panel = new Mesh(
+          new PlaneGeometry(size[0], size[1]),
+          new MeshBasicMaterial({ color, side: DoubleSide }),
         );
         panel.position.set(position[0]!, position[1]!, position[2]!);
         panel.lookAt(0, 0, 0);
@@ -64,8 +82,8 @@ export function createBrowserPreviewDependencies(): PreviewDependencies {
       let target: WebGLRenderTarget | undefined;
       let eyes: WebGLRenderTarget | undefined;
       try {
-        target = generator.fromScene(room, 0.04);
-        eyes = generator.fromScene(windows, 0.01);
+        target = generator.fromScene(studio, 0.06);
+        eyes = generator.fromScene(windows, 0.012);
         eyeReflection = eyes.texture;
         return {
           texture: target.texture,
@@ -80,8 +98,7 @@ export function createBrowserPreviewDependencies(): PreviewDependencies {
         target?.dispose();
         throw error;
       } finally {
-        room.dispose();
-        for (const panel of panels) {
+        for (const panel of [...studioPanels, ...panels]) {
           panel.geometry.dispose();
           panel.material.dispose();
         }

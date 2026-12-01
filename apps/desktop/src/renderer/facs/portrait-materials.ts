@@ -44,32 +44,66 @@ const activity = new WeakMap<Material, Vector4>(),
   activity4 = new WeakMap<Material, Vector4>();
 const gaussian = (v: number, c: number, w: number) => Math.exp(-0.5 * ((v - c) / w) ** 2);
 export const PORTRAIT_SKIN = {
-  roughness: 0.58,
-  clearcoat: 0.1,
-  clearcoatRoughness: 0.5,
-  specularIntensity: 0.22,
+  roughness: 0.55,
+  clearcoat: 0.085,
+  clearcoatRoughness: 0.44,
+  specularIntensity: 0.29,
   cavityAttenuation: 0.12,
 } as const;
 /** Brow card albedo multiplier (linear). */
 const BROW_TINT = 0.34;
-/** Tangent-space pore normal map from the reference cheek's height tile (skin-pore-reference.ts, cut from the
- * 2026-11-11 photo by the r82 asset pipeline). Tiles; mip-mapped so it never sparkles at portrait distance. */
+/** Tangent-space pore normal + signed height map from the reference cheek's height tile (skin-pore-reference.ts).
+ * R,G store sharpened tangent normals; B stores true zero-mean signed pore height (128 = 0, <128 = follicular pit,
+ * >128 = epidermal ridge) so roughness, cavity micro-AO, and normal bump all align to every individual pore. */
 export function createSkinDetailNormal(): DataTexture {
   const size = SKIN_PORE_TILE_SIZE,
+    raw = new Float32Array(size * size),
     height = new Float32Array(size * size),
     pixels = new Uint8Array(size * size * 4);
   const bytes = atob(SKIN_PORE_TILE_BASE64);
-  for (let i = 0; i < height.length; i++) height[i] = (bytes.charCodeAt(i) - 128) / 255;
+  for (let i = 0; i < raw.length; i++) raw[i] = (bytes.charCodeAt(i) - 128) / 255;
+  // Discard outer 18px border artifacts (0xFF rows in raw tile) via variance-preserving 4-phase periodic cosine quilting.
+  const sampleInterior = (fx: number, fy: number): number => {
+    const sx = 18 + (fx - Math.floor(fx)) * 91,
+      sy = 18 + (fy - Math.floor(fy)) * 91;
+    const x0 = Math.floor(sx),
+      y0 = Math.floor(sy),
+      tx = sx - x0,
+      ty = sy - y0;
+    const r00 = raw[y0 * size + x0]!,
+      r10 = raw[y0 * size + x0 + 1]!,
+      r01 = raw[(y0 + 1) * size + x0]!,
+      r11 = raw[(y0 + 1) * size + x0 + 1]!;
+    return (r00 * (1 - tx) + r10 * tx) * (1 - ty) + (r01 * (1 - tx) + r11 * tx) * ty;
+  };
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const u = x / size,
+        v = y / size;
+      const wu0 = Math.sin(Math.PI * u) ** 2,
+        wu1 = 1 - wu0;
+      const wv0 = Math.sin(Math.PI * v) ** 2,
+        wv1 = 1 - wv0;
+      const norm = Math.sqrt((wu0 * wu0 + wu1 * wu1) * (wv0 * wv0 + wv1 * wv1)) || 1;
+      const blended =
+        (wu0 * wv0 * sampleInterior(u, v) +
+          wu1 * wv0 * sampleInterior(u + 0.5, v) +
+          wu0 * wv1 * sampleInterior(u, v + 0.5) +
+          wu1 * wv1 * sampleInterior(u + 0.5, v + 0.5)) /
+        norm;
+      height[y * size + x] = Math.max(-0.38, Math.min(0.38, blended));
+    }
   const h = (x: number, y: number) => height[((y + size) % size) * size + ((x + size) % size)]!;
   for (let y = 0; y < size; y++)
     for (let x = 0; x < size; x++) {
-      const nx = h(x - 1, y) - h(x + 1, y),
-        ny = h(x, y - 1) - h(x, y + 1);
+      const nx = (h(x - 1, y) - h(x + 1, y)) * 1.85,
+        ny = (h(x, y - 1) - h(x, y + 1)) * 1.85;
       const inv = 1 / Math.hypot(nx, ny, 1),
         offset = (y * size + x) * 4;
+      const signedH = Math.max(-0.5, Math.min(0.5, h(x, y) * 1.35));
       pixels[offset] = Math.round((nx * inv * 0.5 + 0.5) * 255);
       pixels[offset + 1] = Math.round((ny * inv * 0.5 + 0.5) * 255);
-      pixels[offset + 2] = Math.round((inv * 0.5 + 0.5) * 255);
+      pixels[offset + 2] = Math.round((signedH + 0.5) * 255);
       pixels[offset + 3] = 255;
     }
   const texture = new DataTexture(pixels, size, size, RGBAFormat, UnsignedByteType);
@@ -78,6 +112,7 @@ export function createSkinDetailNormal(): DataTexture {
   texture.wrapS = texture.wrapT = RepeatWrapping;
   texture.magFilter = LinearFilter;
   texture.minFilter = LinearMipmapLinearFilter;
+  texture.anisotropy = 8;
   texture.generateMipmaps = true;
   texture.needsUpdate = true;
   return texture;
@@ -94,7 +129,7 @@ function skinShader(material: MeshPhysicalMaterial, detail: Texture): void {
   activity3.set(material, weights3);
   const weights4 = new Vector4();
   activity4.set(material, weights4);
-  material.customProgramCacheKey = () => 'facs-skin-v13-zonal-skin';
+  material.customProgramCacheKey = () => 'facs-skin-v24-satin-cellular-pores';
   material.onBeforeCompile = (shader) => {
     shader.uniforms['facsDetail'] = { value: detail };
     shader.uniforms['facsActivity'] = { value: weights };
@@ -215,12 +250,95 @@ vec3 facsPoreTile(vec2 uv) {
   // patch never lines up with itself.
   return texture2D(facsDetail, uv).xyz * 0.62 + texture2D(facsDetail, mat2(0.857, -0.515, 0.515, 0.857) * uv * 2.3 + vec2(0.37, 0.61)).xyz * 0.38;
 }
+vec3 facsMesoPoreTile(vec2 uv) {
+  // Portrait-scale sebaceous ostia (0.55-0.90 mm spacing, resolved crisply at headshot distance without tiling).
+  return texture2D(facsDetail, uv).xyz * 0.64 + texture2D(facsDetail, mat2(0.799, 0.602, -0.602, 0.799) * uv * 1.53 + vec2(0.53, 0.19)).xyz * 0.36;
+}
 vec3 facsPores(float stretch) {
   vec3 w = pow(abs(normalize(vFacsObjN)), vec3(4.0)); w /= max(w.x + w.y + w.z, 1e-5);
-  vec3 p = vFacsObj * 47.0; // the tile is 21 mm of the reference cheek
+  vec3 p = vFacsObj * 44.0;
   return (facsPoreTile(p.zy * vec2(1.0, stretch)) * w.x
         + facsPoreTile(p.xz) * w.y
         + facsPoreTile(p.xy * vec2(1.0, stretch)) * w.z) * 2.0 - 1.0;
+}
+vec3 facsMesoPores(float stretch) {
+  vec3 w = pow(abs(normalize(vFacsObjN)), vec3(4.0)); w /= max(w.x + w.y + w.z, 1e-5);
+  vec3 p = vFacsObj * 23.5;
+  return (facsMesoPoreTile(p.zy * vec2(1.0, stretch)) * w.x
+        + facsMesoPoreTile(p.xz) * w.y
+        + facsMesoPoreTile(p.xy * vec2(1.0, stretch)) * w.z) * 2.0 - 1.0;
+}
+float facsSebaceousMap() {
+  float ax = vFacsLidFrame.x + 28.4, y = vFacsLidFrame.y;
+  float noseTipAla = exp(-pow(ax / 15.5, 2.0)) * smoothstep(-50.0, -43.0, y) * (1.0 - smoothstep(-10.0, 2.0, y));
+  float cheekButterfly = exp(-pow((ax - 25.5) / 13.5, 2.0)) * exp(-pow((y + 28.5) / 14.5, 2.0));
+  float tZone = exp(-pow(ax / 20.0, 2.0)) * smoothstep(6.0, 14.0, y) * (1.0 - smoothstep(38.0, 50.0, y));
+  float chinCenter = exp(-pow(ax / 15.0, 2.0)) * smoothstep(-102.0, -94.0, y) * (1.0 - smoothstep(-80.0, -75.0, y));
+  return clamp(noseTipAla + 0.92 * cheekButterfly + 0.65 * tZone + 0.60 * chinCenter, 0.0, 1.0);
+}
+vec2 facsCellHash2(vec2 p) {
+  return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453);
+}
+// Seamless, fwidth-antialiased cellular pinpoint sebaceous pores (0.62 mm lattice) + sulci cutis diamond skin cells (0.36 mm):
+// returns vec4(gradX, gradY, porePit 0..1, cellCrest 0..1).
+vec4 facsCellularSkin(float sebaceous, float stretch) {
+  vec3 rp = vFacsRest * 1000.0 + vec3(13.7, 29.3, 7.1);
+  vec3 wn = pow(abs(normalize(vFacsObjN)), vec3(4.0)); wn /= max(wn.x + wn.y + wn.z, 1e-5);
+  vec2 uvBase = rp.xy * wn.z + rp.zy * wn.x + rp.xz * wn.y;
+  uvBase.y *= mix(1.0, 1.0 / max(stretch, 0.65), 0.6);
+  // Subtle Langer-line diagonal elongation on medial/malar cheeks.
+  float sideSgn = vFacsRest.x >= 0.0 ? 1.0 : -1.0;
+  float cheekShear = 0.18 * sebaceous * smoothstep(10.0, 24.0, abs(vFacsRest.x * 1000.0));
+  vec2 pUv = vec2(uvBase.x + sideSgn * cheekShear * uvBase.y, uvBase.y) / 0.64;
+  float pFoot = max(length(fwidth(pUv)), 1e-4);
+  float poreVis = smoothstep(0.32, 0.95, 1.0 / pFoot);
+  vec2 ip = floor(pUv), fp = fract(pUv);
+  float d1 = 8.0, d2 = 8.0;
+  vec2 bestDelta = vec2(0.0), bestRnd = vec2(0.5);
+  for (int j = -1; j <= 1; j++) {
+    for (int i = -1; i <= 1; i++) {
+      vec2 g = vec2(float(i), float(j));
+      vec2 rnd = facsCellHash2(ip + g);
+      vec2 r = g + 0.16 + 0.68 * rnd - fp;
+      float d = dot(r, r);
+      if (d < d1) {
+        d2 = d1; d1 = d; bestDelta = r; bestRnd = rnd;
+      } else if (d < d2) {
+        d2 = d;
+      }
+    }
+  }
+  float dist1 = sqrt(max(d1, 1e-6)), dist2 = sqrt(max(d2, 1e-6));
+  float poreRad = mix(0.20, 0.34, bestRnd.x) * mix(0.78, 1.12, sebaceous);
+  float poreActive = smoothstep(0.18, 0.55, bestRnd.y + 0.38 * sebaceous);
+  float pit = exp(-pow(dist1 / poreRad, 2.2)) * poreActive * poreVis;
+  // Inward-sloping funnel rim normal + subtle raised lipid collar around each ostium.
+  float collar = (dist1 / poreRad) * exp(0.5 - 1.35 * pow(dist1 / poreRad, 1.8)) * poreActive * poreVis;
+  vec2 poreDir = bestDelta / dist1;
+  vec2 poreGrad = poreDir * (1.65 * pit * (dist1 / poreRad) - 0.28 * collar);
+
+  // Secondary 0.37 mm sulci cutis polygonal epidermal micro-mesh across all skin.
+  vec2 cUv = (mat2(0.866, -0.5, 0.5, 0.866) * uvBase + vec2(41.2, 17.9)) / 0.38;
+  float cFoot = max(length(fwidth(cUv)), 1e-4);
+  float cellVis = smoothstep(0.38, 1.05, 1.0 / cFoot);
+  vec2 ic = floor(cUv), fc = fract(cUv);
+  float cd1 = 8.0, cd2 = 8.0;
+  vec2 cDelta = vec2(0.0);
+  for (int j = -1; j <= 1; j++) {
+    for (int i = -1; i <= 1; i++) {
+      vec2 g = vec2(float(i), float(j));
+      vec2 rnd = facsCellHash2(ic + g + vec2(73.1, 19.7));
+      vec2 r = g + 0.18 + 0.64 * rnd - fc;
+      float d = dot(r, r);
+      if (d < cd1) { cd2 = cd1; cd1 = d; cDelta = r; }
+      else if (d < cd2) { cd2 = d; }
+    }
+  }
+  float cEdge = sqrt(max(cd2, 1e-6)) - sqrt(max(cd1, 1e-6));
+  float sulcus = exp(-pow(cEdge / 0.16, 1.7)) * cellVis;
+  float crista = (1.0 - sulcus) * cellVis;
+  vec2 cellGrad = (cDelta / sqrt(max(cd1, 1e-6))) * (-0.38 * crista);
+  return vec4(poreGrad + cellGrad, pit, crista);
 }
 // Skin zones (semantic mm: ax off the midline, y above the eye line). x: coarse-pore share (nose, inner cheeks,
 // glabella), y: fine-grain share (lids, under-eye, temples, neck), z: sebum sheen (nose bridge and tip, mid forehead,
@@ -305,6 +423,59 @@ vec3 facsSubdermalTint(float skinMask, float au6, float au12) {
   tint *= mix(vec3(1.0), vec3(1.018, 0.994, 0.965), 0.07 * foreheadWarm);
   tint *= mix(vec3(1.0), vec3(0.972, 0.978, 0.97), 0.08 * jawCool);
   return mix(vec3(1.0), tint, skinMask);
+}
+float facsCupidTopY(float ax) {
+  float bowPeak = exp(-pow((ax - 4.6) / 2.7, 2.0));
+  float bowNotch = exp(-pow(ax / 2.0, 2.0));
+  float lat = clamp((ax - 4.4) / 18.8, 0.0, 1.0);
+  return -55.15 + 0.62 * bowPeak - 0.72 * bowNotch - 10.20 * pow(lat, 1.52);
+}
+float facsLowerBorderY(float ax) {
+  float t = clamp(ax / 23.2, 0.0, 1.0);
+  return -75.05 + 9.25 * pow(t, 2.35);
+}
+float facsMouthSplitY(float ax) {
+  float t = clamp(ax / 23.2, 0.0, 1.0);
+  return -64.05 - 1.55 * pow(t, 1.85);
+}
+// Returns (vermilionMask, lowerShare, whiteRollAndPhiltrum, softContactAndCornerShadow)
+vec4 facsAnatLipMask(float stretch) {
+  float rx = vFacsRest.x * 1000.0, ry = vFacsRest.y * 1000.0, rz = vFacsRest.z * 1000.0;
+  float ax = abs(rx);
+  float upperY = facsCupidTopY(ax);
+  float lowerY = facsLowerBorderY(ax);
+  float splitY = facsMouthSplitY(ax);
+  float upperFeather = mix(0.75, 1.25, smoothstep(8.0, 20.0, ax));
+  float lowerFeather = mix(1.45, 2.05, smoothstep(6.0, 20.0, ax));
+  float upperIn = 1.0 - smoothstep(upperY - upperFeather, upperY + upperFeather, ry);
+  float lowerIn = smoothstep(lowerY - lowerFeather, lowerY + lowerFeather, ry);
+  float frontMask = upperIn * lowerIn * (1.0 - smoothstep(21.8, 24.6, ax)) * smoothstep(9.0, 16.5, rz);
+  float mask = clamp(max(frontMask, vFacsLip * smoothstep(18.5, 22.2, ax)), 0.0, 1.0);
+  float lowerShare = clamp(max(vFacsLipLower, 1.0 - smoothstep(splitY - 0.95, splitY + 0.85, ry)), 0.0, 1.0);
+  float rollBand = exp(-pow((ry - (upperY + 0.85)) / 0.82, 2.0)) * (1.0 - smoothstep(13.5, 20.5, ax)) * smoothstep(18.0, 25.0, rz);
+  float philCol = exp(-pow((ax - 4.4) / 1.45, 2.0)) * smoothstep(-56.2, -54.0, ry) * (1.0 - smoothstep(-49.5, -46.0, ry)) * smoothstep(22.0, 27.0, rz);
+  float whiteRoll = clamp(rollBand + 0.45 * philCol, 0.0, 1.0);
+  float closedGate = 1.0 - smoothstep(1.08, 1.38, stretch);
+  float seamShade = exp(-pow((ry - splitY) / 1.05, 2.0)) * (1.0 - smoothstep(19.5, 23.5, ax)) * smoothstep(13.0, 19.5, rz);
+  float cornerTuck = exp(-pow((ax - 21.6) / 1.7, 2.0)) * exp(-pow((ry - (splitY - 0.3)) / 1.4, 2.0)) * smoothstep(10.5, 16.0, rz);
+  return vec4(mask, lowerShare, whiteRoll, clamp(0.18 * seamShade + 0.11 * cornerTuck, 0.0, 0.24) * closedGate);
+}
+// Organic radial vertical lip sulci separating plump rounded vermilion pillows: (heightMm, grooveShade)
+vec2 facsAnatLipSulci(float lowerShare) {
+  float rx = vFacsRest.x * 1000.0, ry = vFacsRest.y * 1000.0, ax = abs(rx);
+  float upperY = facsCupidTopY(ax), lowerY = facsLowerBorderY(ax), splitY = facsMouthSplitY(ax);
+  float fanX = rx / (1.0 + 0.018 * lowerShare * clamp(splitY - ry, 0.0, 11.5));
+  float foot = max(fwidth(fanX), 1e-3);
+  float f1 = smoothstep(1.6, 3.0, 2.20 / foot), f2 = smoothstep(1.6, 3.0, 0.98 / foot);
+  float warp = 0.55 * sin(0.60 * fanX + 0.26 * ry) + 0.35 * sin(1.34 * fanX - 0.39 * ry + 1.1);
+  float g1 = pow(clamp(0.5 - 0.5 * cos(6.2832 * (fanX / 2.20 + 0.20 * warp)), 0.0, 1.0), 1.9) * f1;
+  float g2 = pow(clamp(0.5 - 0.5 * cos(6.2832 * (fanX / 0.98 + 0.34 * warp + 0.43)), 0.0, 1.0), 1.7) * f2;
+  float upperEnv = smoothstep(splitY + 0.3, splitY + 1.9, ry) * (1.0 - smoothstep(upperY - 2.0, upperY - 0.3, ry));
+  float lowerEnv = smoothstep(lowerY + 0.8, lowerY + 3.4, ry) * (1.0 - smoothstep(splitY - 2.2, splitY - 0.4, ry));
+  float env = mix(upperEnv, lowerEnv, lowerShare) * (1.0 - smoothstep(15.0, 21.5, ax));
+  float groove = (0.68 * g1 + 0.32 * g2) * env;
+  float pillow = (0.50 * (1.0 - g1) * f1) * env;
+  return vec2(0.028 * pillow - 0.042 * groove, groove);
 }`,
       )
       // Texture stretch: posed over rest surface area (object space, screen derivatives). Where the skin is stretched
@@ -327,6 +498,12 @@ vec2 facsExprExtra = facsExpressionExtra(mix(facsActivity.w, facsActivity.z, fac
 // darker than its 0.8 mm surroundings is a crease. -1..1; set below once the map is read.
 float facsLipCrease = 0.0;
 float facsLipOn = vFacsLip * vFacsLip; // squared: none on the skin past the border
+vec4 facsLipAnat = facsAnatLipMask(facsStretch);
+vec2 facsSulci = facsAnatLipSulci(facsLipAnat.y);
+float facsLipAxCur = abs(vFacsRest.x * 1000.0), facsLipRyCur = vFacsRest.y * 1000.0;
+float facsLipSplitCur = facsMouthSplitY(facsLipAxCur);
+float facsLipUpperT = clamp((facsLipRyCur - facsLipSplitCur) / max(facsCupidTopY(facsLipAxCur) - facsLipSplitCur, 1.5), 0.0, 1.0);
+float facsLipLowerT = clamp((facsLipRyCur - facsLowerBorderY(facsLipAxCur)) / max(facsLipSplitCur - facsLowerBorderY(facsLipAxCur), 1.5), 0.0, 1.0);
 ${ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, facsBlur )')}
 #ifdef USE_MAP
 // Skin evenness (face front and sides, not lips, scalp or nostrils): the photo projection left orange and pale
@@ -334,6 +511,8 @@ ${ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, 
 // moves 60 % of the way to the hue of the surrounding 13 mm (mip 7), and 35 % of the 3-13 mm brightness swing goes.
 vec3 facsWide = textureLod(map, vMapUv, 7.0).rgb * diffuse, facsMid = textureLod(map, vMapUv, 5.0).rgb * diffuse;
 facsLipCrease = clamp(dot(texture2D(map, vMapUv).rgb - textureLod(map, vMapUv, 3.0).rgb, vec3(0.2126, 0.7152, 0.0722)) * 12.0, -1.0, 1.0);
+// Mask out the painted brown capsule step (v < 0.612) so its sharp edge never embosses a horizontal ridge on the lower lip.
+facsLipCrease *= smoothstep(0.612, 0.616, vMapUv.y) * (1.0 - smoothstep(0.627, 0.631, vMapUv.y));
 float facsL0 = max(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 1e-3), facsLWide = max(dot(facsWide, vec3(0.2126, 0.7152, 0.0722)), 1e-3), facsLMid = max(dot(facsMid, vec3(0.2126, 0.7152, 0.0722)), 1e-3);
 // Not where the surroundings are another tissue (brow hair, nostril, mouth): there the wide mean is no skin tone.
 float facsEven = (1.0 - vFacsLip) * (1.0 - vFacsMasks.z) * (1.0 - max(vFacsScalp.x, vFacsScalp.y)) * (1.0 - vFacsCavity) * (1.0 - smoothstep(0.12, 0.4, abs(log(facsLWide / facsL0))));
@@ -349,7 +528,7 @@ float facsBx = vFacsLidFrame.x + 28.4, facsBy = vFacsLidFrame.y;
 float facsBrowArchY = 14.8 + 2.6 * sin(clamp((facsBx - 12.0) / 34.0, 0.0, 1.0) * 3.14159);
 float facsBrowRootFill = smoothstep(11.0, 16.0, facsBx) * (1.0 - smoothstep(42.0, 49.0, facsBx)) * exp(-pow(abs((facsBy - facsBrowArchY) / 2.7), 2.0));
 float facsBrowStroke = 0.5 + 0.5 * sin(vFacsObj.y * 1200.0 + 3.0 * sin(vFacsObj.x * 160.0));
-diffuseColor.rgb = mix(diffuseColor.rgb, mix(facsWide * 0.55, vec3(0.042, 0.032, 0.026), 0.55), 0.22 * facsBrowRootFill * (0.55 + 0.45 * facsBrowStroke));
+diffuseColor.rgb = mix(diffuseColor.rgb, mix(facsWide * 0.55, vec3(0.042, 0.032, 0.026), 0.55), 0.08 * facsBrowRootFill * (0.55 + 0.45 * facsBrowStroke));
 #endif`,
       )
       .replace(
@@ -372,26 +551,76 @@ vec3 facsLipAlbedo = mix(vec3(facsLipLuma), diffuseColor.rgb, 0.74) * 1.05;
 // letting the scene lights provide the actual lip shading.
 facsLipAlbedo.b = min(facsLipAlbedo.b, facsLipAlbedo.g * 0.92);
 facsLipAlbedo *= max(1.0, 0.16 / max(dot(facsLipAlbedo, vec3(0.2126, 0.7152, 0.0722)), 0.001));
-// The lower vermilion faces the key light; the photo's flatter light left it darker than it renders.
-facsLipAlbedo *= mix(1.0, 0.84, vFacsLipLower);
+// Keep lower and upper lip values natural so the vermilion border merges organically with skin.
+facsLipAlbedo *= mix(1.0, 0.92, vFacsLipLower);
 // Creases keep their contrast in the shade too: the bump alone only shows them on the lit side.
-facsLipAlbedo *= 1.0 + 0.35 * facsLipCrease;
-// Toward the reference's vermilion: its hue (upper lip a brown mauve, lower lip a rosy pink; 60 %), and on the upper
-// lip one even tone from the border to the mouth line (the photo's own upper lip is shorter than the lip, so the
-// top of it rendered as pale skin).
+facsLipAlbedo *= 1.0 + 0.25 * facsLipCrease;
 float facsLipL = max(dot(facsLipAlbedo, vec3(0.2126, 0.7152, 0.0722)), 1e-3);
-vec3 facsLipHue = mix(vec3(2.1, 0.72, 0.52), vec3(2.14, 0.7, 0.67), vFacsLipLower);
-// r83, upper lip: half of its top-to-mouth-line gradient is taken out around a mid level and the whole lip lifted
-// 12 %. (A stronger evening toward a brighter level hit the photo's value at the sample point, which on this head
-// falls in the mouth-line shade, and left the rest of the lip as pale as skin.)
-facsLipAlbedo = mix(facsLipAlbedo / facsLipL, facsLipHue, 0.3) * mix(1.12 * mix(facsLipL, 0.22, 0.5), facsLipL, vFacsLipLower);
-// No texel redder than the reference's vermilion (a saturated spot sat on the lower lip's midline).
+vec3 facsLipHue = mix(vec3(2.05, 0.76, 0.62), vec3(2.1, 0.74, 0.70), vFacsLipLower);
+facsLipAlbedo = mix(facsLipAlbedo / facsLipL, facsLipHue, 0.26) * mix(1.16 * mix(facsLipL, 0.25, 0.5), facsLipL, vFacsLipLower);
 float facsLipMax = max(facsLipAlbedo.r, max(facsLipAlbedo.g, facsLipAlbedo.b)), facsLipMin = min(facsLipAlbedo.r, min(facsLipAlbedo.g, facsLipAlbedo.b));
 float facsLipSat = (facsLipMax - facsLipMin) / max(facsLipMax, 1e-3);
-facsLipAlbedo = mix(vec3(dot(facsLipAlbedo, vec3(0.2126, 0.7152, 0.0722))), facsLipAlbedo, min(1.0, 0.62 / max(facsLipSat, 1e-3)));
-diffuseColor.rgb = mix(diffuseColor.rgb, facsLipAlbedo, vFacsLip);
-vec3 facsTargetLip = mix(vec3(0.21, 0.062, 0.056), vec3(0.27, 0.088, 0.082), vFacsLipLower);
-diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb, facsTargetLip, mix(0.62, 0.3, vFacsLipLower)), vFacsLip * (1.0 - vFacsCavity));
+facsLipAlbedo = mix(vec3(dot(facsLipAlbedo, vec3(0.2126, 0.7152, 0.0722))), facsLipAlbedo, min(1.0, 0.56 / max(facsLipSat, 1e-3)));
+float facsLipFeather = facsLipAnat.x;
+diffuseColor.rgb = mix(diffuseColor.rgb, facsLipAlbedo, 0.10 * facsLipFeather);
+vec3 facsTargetLip = mix(vec3(0.36, 0.145, 0.115), vec3(0.41, 0.165, 0.130), facsLipAnat.y);
+#ifdef USE_MAP
+// Symmetrized blotch-free macroscopic base (no forehead orange blotch, no hairline halo) + full RGB <3.2mm photo skin grain
+// + cellular pinpoint follicular pore micro-shadows & multi-chromophore mottling.
+vec3 facsCanonSkin = 0.5 * (textureLod(map, vec2(0.35, 0.52), 6.0).rgb + textureLod(map, vec2(0.65, 0.52), 6.0).rgb) * diffuse * vec3(0.95, 0.94, 0.93);
+float facsCanonL = max(dot(facsCanonSkin, vec3(0.2126, 0.7152, 0.0722)), 1e-3);
+vec3 facsFineMip = textureLod(map, vMapUv, 3.0).rgb * diffuse;
+vec3 facsMedMip = textureLod(map, vMapUv, 4.8).rgb * diffuse;
+vec3 facsTwinMedMip = textureLod(map, vec2(1.0 - vMapUv.x, vMapUv.y), 4.8).rgb * diffuse;
+float facsLFine = max(dot(facsFineMip, vec3(0.2126, 0.7152, 0.0722)), 1e-3);
+float facsLMed = max(dot(facsMedMip, vec3(0.2126, 0.7152, 0.0722)), 1e-3);
+float facsNoEdge = 1.0 - smoothstep(0.14, 0.34, abs(log(facsLFine / facsLMed)));
+vec3 facsRgbMicro = mix(vec3(1.0), clamp(diffuseColor.rgb / max(facsFineMip, vec3(0.055)), vec3(0.88), vec3(1.07)), 0.80 * facsNoEdge);
+vec3 facsSymMed = 0.5 * (facsMedMip + facsTwinMedMip);
+float facsSymMedL = max(dot(facsSymMed, vec3(0.2126, 0.7152, 0.0722)), 0.045);
+float facsAnatDepth = clamp(pow(facsSymMedL / facsCanonL, 0.34), 0.84, 1.04);
+vec3 facsSymChroma = mix(facsCanonSkin / facsCanonL, facsSymMed / facsSymMedL, 0.30);
+float facsBxCur = vFacsLidFrame.x + 28.4, facsByCur = vFacsLidFrame.y;
+float facsArchCur = 14.8 + 2.6 * sin(clamp((facsBxCur - 12.0) / 34.0, 0.0, 1.0) * 3.14159);
+float facsBrowSmooth = smoothstep(8.0, 13.0, facsBxCur) * (1.0 - smoothstep(46.0, 54.0, facsBxCur))
+  * exp(-pow((facsByCur - facsArchCur) / 3.3, 2.0));
+float facsSkinBaseMask = (1.0 - facsLipAnat.x) * (1.0 - vFacsMasks.z) * (1.0 - vFacsScalp.x) * (1.0 - vFacsCavity);
+float facsDeLightWeight = 0.82 * facsSkinBaseMask * (1.0 - 0.82 * facsBrowSmooth);
+vec3 facsDeLightedSkin = facsSymChroma * (facsCanonL * facsAnatDepth) * facsRgbMicro;
+diffuseColor.rgb = mix(diffuseColor.rgb, facsDeLightedSkin, facsDeLightWeight);
+
+vec4 facsColorZones = facsSkinZones();
+float facsSebMap = facsSebaceousMap();
+vec4 facsCellPore = facsCellularSkin(facsSebMap, facsStretch);
+// Subtle subsurface melanin & capillary micro-mottling (1.5-3.5 mm organic variation) + pinpoint follicular pore-pit AO.
+float facsMottleMel = facsMesoPores(0.65).z;
+float facsMottleHem = facsPores(0.45).z;
+vec3 facsChromophore = mix(vec3(1.0), vec3(0.962, 0.935, 0.912), 0.30 * max(0.0, -facsMottleMel))
+  * mix(vec3(1.0), vec3(1.028, 0.980, 0.976), 0.28 * max(0.0, facsMottleHem));
+diffuseColor.rgb *= mix(vec3(1.0), facsChromophore, facsSkinBaseMask * (1.0 - 0.6 * facsBrowSmooth));
+diffuseColor.rgb *= facsSubdermalTint(facsSkinBaseMask * (1.0 - 0.7 * facsBrowSmooth), mix(facsActivity.w, facsActivity.z, facsSideL), mix(facsActivity.y, facsActivity.x, facsSideL));
+float facsPoreOcc = clamp(facsCellPore.z * (0.045 + 0.068 * facsSebMap + 0.025 * facsColorZones.x), 0.0, 0.115);
+diffuseColor.rgb *= mix(vec3(1.0), vec3(1.0 - facsPoreOcc, 1.0 - 1.15 * facsPoreOcc, 1.0 - 1.22 * facsPoreOcc), facsSkinBaseMask);
+
+// Natural unpainted bare-skin vermilion anchored to facsCanonSkin, with subtle mucosal tissue grain & radial sulci.
+float facsBelly = exp(-pow((facsLipLowerT - 0.44) / 0.34, 2.0));
+vec3 facsUpperInner = facsCanonSkin * vec3(0.70, 0.415, 0.425);
+vec3 facsUpperBody = facsCanonSkin * vec3(0.78, 0.480, 0.490);
+vec3 facsUpperRim = facsCanonSkin * vec3(0.95, 0.79, 0.78);
+vec3 facsUpperCol = mix(facsUpperInner, mix(facsUpperBody, facsUpperRim, 0.42 * smoothstep(0.64, 1.0, facsLipUpperT)), smoothstep(0.0, 0.52, facsLipUpperT));
+vec3 facsLowerRim = facsCanonSkin * vec3(0.96, 0.81, 0.80);
+vec3 facsLowerInner = facsCanonSkin * vec3(0.73, 0.435, 0.445);
+vec3 facsLowerBelly = facsCanonSkin * vec3(0.84, 0.525, 0.535);
+vec3 facsLowerMid = mix(facsLowerInner, facsLowerBelly, facsBelly);
+vec3 facsLowerCol = mix(facsLowerRim, facsLowerMid, smoothstep(0.0, 0.28, facsLipLowerT));
+facsTargetLip = mix(facsUpperCol, facsLowerCol, facsLipAnat.y);
+facsTargetLip *= mix(1.0, 0.91, smoothstep(13.0, 23.0, facsLipAxCur));
+facsTargetLip *= 1.0 + 0.028 * facsPores(1.35).z;
+facsTargetLip *= mix(vec3(1.0), vec3(0.89, 0.81, 0.80), 0.42 * facsSulci.y);
+#endif
+diffuseColor.rgb = mix(diffuseColor.rgb, facsTargetLip, 0.92 * facsLipFeather * (1.0 - vFacsCavity));
+diffuseColor.rgb *= 1.0 + 0.032 * facsLipAnat.z * (1.0 - facsLipFeather) * (1.0 - vFacsCavity);
+diffuseColor.rgb *= mix(vec3(1.0), vec3(0.76, 0.62, 0.60), facsLipAnat.w * (1.0 - vFacsCavity));
 // Closing eye, lateral canthus: the lower lid's rim rises into view carrying the open eye's sclera and conjunctiva
 // texels (near white, lit lavender-pink). With the eye closed it takes the albedo of the lid skin 3 mm below it (the
 // texture step for 1 mm of object height from screen derivatives), a little darker, as the shaded corner it is.
@@ -399,8 +628,8 @@ float facsShut = vFacsMasks.y * (vFacsObj.x >= 0.0 ? facsClosure.x : facsClosure
 #ifdef USE_MAP
 vec2 facsGy = vec2(dFdx(vFacsObj.y), dFdy(vFacsObj.y));
 vec2 facsUvPerY = (dFdx(vMapUv) * facsGy.x + dFdy(vMapUv) * facsGy.y) / max(dot(facsGy, facsGy), 1e-12);
-vec3 facsBelow = texture2D(map, vMapUv - facsUvPerY * 0.003, 1.0).rgb;
-vec3 facsTint = facsBelow * diffuse * 0.85;
+vec3 facsBelow = mix(texture2D(map, vMapUv - facsUvPerY * 0.003, 1.0).rgb * diffuse, facsCanonSkin, 0.82);
+vec3 facsTint = facsBelow * 0.88;
 #if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
 facsTint *= vColor.rgb;
 #endif
@@ -409,33 +638,15 @@ diffuseColor.rgb = mix(diffuseColor.rgb, facsTint, facsShut);
 // alone do not draw at portrait scale. Lower: the rim's projected pink conjunctiva returns to a muted skin tone with
 // a faint lash line.
 float facsRimLuma = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.8, 0.7) * facsRimLuma * 0.8, 0.75 * vFacsLashLine.y);
+diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(1.0, 0.84, 0.76) * facsRimLuma * 0.86, facsCanonSkin * 0.90, 0.65), 0.72 * vFacsLashLine.y);
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.045, 0.03, 0.025), 0.8 * vFacsLashLine.x);
-// Scalp and hairline (vFacsScalp: x strand coverage, y the zone around the hair). The photo's painted scalp reaches
-// below the strand roots (a grey-lilac band on the forehead, pale flecks, a ragged sideburn): in the zone, paint the
-// strands do not cover (darker or lighter than the skin 12 mm below) returns to that skin; under real hair the scalp
-// is the skin darkened by the roots, toward a warm charcoal.
-vec3 facsSkin = texture2D(map, vMapUv - facsUvPerY * 0.012, 4.0).rgb * diffuse;
+// Scalp and hairline: heal painted fringe into clean forehead skin and feather softly into hair roots.
+vec3 facsSkin = mix(texture2D(map, vMapUv - facsUvPerY * 0.012, 4.0).rgb * diffuse, facsSymChroma * (facsCanonL * facsAnatDepth), 0.88);
 float facsOff = abs(log(max(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 1e-3) / max(dot(facsSkin, vec3(0.2126, 0.7152, 0.0722)), 1e-3)));
-float facsPaint = smoothstep(0.12, 0.45, facsOff) * vFacsScalp.y * (1.0 - vFacsScalp.x);
+float facsPaint = smoothstep(0.08, 0.34, facsOff) * vFacsScalp.y * (1.0 - vFacsScalp.x);
 diffuseColor.rgb = mix(mix(diffuseColor.rgb, facsSkin, facsPaint), mix(facsSkin * 0.15, vec3(0.014, 0.011, 0.009), 0.92), vFacsScalp.x);
-// Hairline: the skin within a few millimetres of the hair falls into its shade (up to 30 %), so the front edge
-// blends into the forehead.
 diffuseColor.rgb *= 1.0 - 0.3 * vFacsScalp.y * (1.0 - vFacsScalp.x);
-diffuseColor.rgb /= 1.0 - 0.18 * vFacsScalp.y * (1.0 - vFacsScalp.x);
-float facsSkinArea = (1.0 - vFacsLip) * (1.0 - vFacsMasks.z) * (1.0 - max(vFacsScalp.x, vFacsScalp.y)) * (1.0 - vFacsCavity);
-vec3 facsBaseWide = textureLod(map, vMapUv, 6.0).rgb * diffuse;
-vec3 facsTwinWide = textureLod(map, vec2(1.0 - vMapUv.x, vMapUv.y), 6.0).rgb * diffuse;
-vec3 facsSpotMid = textureLod(map, vMapUv, 4.5).rgb * diffuse;
-float facsSymOk = 1.0 - smoothstep(0.15, 0.42, abs(log(max(dot(facsTwinWide, vec3(0.2126, 0.7152, 0.0722)), 1e-3) / max(dot(facsBaseWide, vec3(0.2126, 0.7152, 0.0722)), 1e-3))));
-vec3 facsCleanWide = mix(facsBaseWide, 0.5 * (facsBaseWide + facsTwinWide), 0.65 * facsSymOk);
-diffuseColor.rgb = mix(diffuseColor.rgb, max(diffuseColor.rgb + 0.62 * (facsCleanWide - facsBaseWide), vec3(0.0)), facsSkinArea);
-diffuseColor.rgb = mix(diffuseColor.rgb, max(diffuseColor.rgb + 0.35 * (facsCleanWide - facsSpotMid), vec3(0.0)), facsSkinArea);
-diffuseColor.rgb *= mix(vec3(1.0), vec3(1.045, 1.032, 1.038), 0.75 * facsSkinArea);
-vec4 facsColorZones = facsSkinZones();
-diffuseColor.rgb *= facsSubdermalTint(facsSkinArea, mix(facsActivity.w, facsActivity.z, facsSideL), mix(facsActivity.y, facsActivity.x, facsSideL));
-float facsPoreOcc = clamp(facsPores(1.0).z * (0.018 + 0.016 * facsColorZones.x), -0.025, 0.032);
-diffuseColor.rgb *= 1.0 - facsPoreOcc * facsSkinArea;
+diffuseColor.rgb /= 1.0 - 0.25 * vFacsScalp.y * (1.0 - vFacsScalp.x);
 #endif`,
       )
       .replace(
@@ -448,17 +659,26 @@ roughnessFactor = clamp(roughnessFactor * (1.0 + 0.2 * facsPores(1.0).z * (1.0 -
 // Zonal finish: a soft sebum sheen on the nose, mid forehead, cheekbone and lower-lid rim; matte jaw and lower cheek.
 vec4 facsZone = facsSkinZones();
 roughnessFactor = clamp(roughnessFactor - (0.14 * facsZone.z + 0.1 * vFacsLashLine.y - 0.07 * facsZone.w) * (1.0 - vFacsLip), 0.3, 0.9);
+float facsSebSpec = facsSebaceousMap();
+vec4 facsCellSpec = facsCellularSkin(facsSebSpec, facsStretch);
+float facsPitMask = facsCellSpec.z * (1.0 - facsLipAnat.x);
+float facsRidgeMask = facsCellSpec.w * (1.0 - facsLipAnat.x);
+// Matte inside pinpoint follicular pits, silky satin epidermal cristae micro-sheen on surrounding cell cushions (never oily).
+roughnessFactor = clamp(roughnessFactor + 0.24 * facsPitMask * (0.45 + 0.55 * facsSebSpec) - 0.085 * facsRidgeMask * (0.35 + 0.55 * facsZone.z + 0.25 * facsSebSpec), 0.37, 0.92);
 // Closed lid: line crests a little glossier, troughs and the crease a little duller (+-0.04).
 roughnessFactor = clamp(roughnessFactor - 0.04 * facsRelief.y * facsLidOn, 0.3, 0.9);
 roughnessFactor = mix(roughnessFactor, 0.75, facsShut); // the shut corner is dry skin, not wet rim
-float facsLowerCenterGlow = vFacsLipLower * vFacsLip * (1.0 - smoothstep(8.0, 18.0, vFacsLidFrame.x + 28.4));
-roughnessFactor = clamp(roughnessFactor - 0.14 * facsLowerCenterGlow, 0.28, 0.9);`,
+float facsBellySpecEnv = exp(-pow((facsLipLowerT - 0.42) / 0.24, 2.0));
+float facsLowerCenterGlow = facsLipAnat.y * facsLipAnat.x * facsBellySpecEnv * (1.0 - smoothstep(9.0, 20.0, facsLipAxCur));
+roughnessFactor = clamp(roughnessFactor - 0.14 * facsLowerCenterGlow, 0.30, 0.9);
+roughnessFactor = mix(roughnessFactor, clamp(mix(0.52, 0.43, facsLipAnat.y * facsBellySpecEnv) + 0.10 * facsSulci.y, 0.36, 0.68), facsLipAnat.x);
+roughnessFactor = clamp(roughnessFactor - 0.05 * facsLipAnat.z * (1.0 - facsLipAnat.x), 0.3, 0.9);`,
       )
       .replace(
         '#include <lights_physical_fragment>',
         `#include <lights_physical_fragment>
 #ifdef USE_CLEARCOAT
-material.clearcoat = mix(material.clearcoat, 0.025, vFacsLip);
+material.clearcoat = mix(material.clearcoat * (0.76 + 0.44 * facsZone.z + 0.26 * facsRidgeMask) * (1.0 - 0.88 * facsPitMask), mix(0.030, 0.088, facsLowerCenterGlow) * (1.0 - 0.55 * facsSulci.y), facsLipAnat.x);
 #endif`,
       )
       .replace(
@@ -474,11 +694,25 @@ facsB *= inversesqrt(max(dot(facsB, facsB), 1e-12));
 float facsCompression = clamp(dot(vFacsMuscle, facsActivity), 0.0, 1.0);
 // Finer, stretched grain on lids, under-eye, temples and neck; sharper pores on nose, inner cheeks and glabella.
 vec3 facsDetailN = facsPores(1.0 + 0.2 * facsCompression + 0.8 * facsZone.y);
+facsDetailN *= 0.72 * (1.0 - 0.8 * facsLipAnat.x);
 // Pore grain: 0.20 at rest (0.10 read as smooth CG skin beside the reference's pores), not on the vermilion.
 normal = normalize(normal + (facsT * facsDetailN.x + facsB * facsDetailN.y) * (mix(0.20 * (1.0 + 0.7 * facsZone.x - 0.5 * facsZone.y), 0.05, vFacsLip) + 0.65 * facsCompression));
+// Anatomically zoned pinpoint cellular sebaceous ostia + sulci cutis diamond skin-cell 3D normal micro-relief.
+float facsCellGain = (0.24 + 0.44 * facsSebSpec + 0.14 * facsZone.x - 0.12 * facsZone.y) * (1.0 - 0.90 * facsLipAnat.x) * (1.0 - vFacsMasks.z) * (1.0 - vFacsScalp.x) * (1.0 - vFacsCavity);
+normal = normalize(normal + (facsT * facsCellSpec.x + facsB * facsCellSpec.y) * facsCellGain);
 // Closed-lid micro-relief as a bump (screen derivatives of its height, in metres) on the posed surface.
 vec2 facsDh = (vec2(dFdx(facsRelief.x), dFdy(facsRelief.x)) * facsLidOn + vec2(dFdx(facsExpr.x), dFdy(facsExpr.x)) + vec2(dFdx(facsLipCrease), dFdy(facsLipCrease)) * 0.015 * facsLipOn) * 0.001;
 facsDh += vec2(dFdx(facsExprExtra.x), dFdy(facsExprExtra.x)) * 0.001;
+// Analytic per-pixel vermilion pillow normal contour (zero dFdx/dFdy quad artifacts): rounds off the flat upper-lower shelf smoothly.
+float facsPillowLat = 1.0 - smoothstep(14.0, 22.5, facsLipAxCur);
+float facsLowerTiltY = (0.24 * sin(3.14159 * clamp(facsLipLowerT / 0.50, 0.0, 1.0))
+  - 0.38 * sin(3.14159 * clamp((facsLipLowerT - 0.44) / 0.56, 0.0, 1.0))) * facsLipAnat.y;
+float facsUpperTiltY = (0.14 * sin(3.14159 * clamp(facsLipUpperT / 0.55, 0.0, 1.0))
+  - 0.10 * sin(3.14159 * clamp((facsLipUpperT - 0.50) / 0.50, 0.0, 1.0))) * (1.0 - facsLipAnat.y);
+vec3 facsUpView = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+normal = normalize(normal + facsUpView * (facsLowerTiltY + facsUpperTiltY) * facsLipAnat.x * facsPillowLat);
+float facsLipSurfH = facsSulci.x * facsLipAnat.x + 0.026 * facsLipAnat.z * (1.0 - 0.5 * facsLipAnat.x);
+facsDh += vec2(dFdx(facsLipSurfH), dFdy(facsLipSurfH)) * 0.001;
 vec3 facsR1 = cross(facsQy, normal), facsR2 = cross(normal, facsQx);
 float facsDet = dot(facsQx, facsR1);
 normal = normalize(abs(facsDet) * normal - sign(facsDet) * (facsDh.x * facsR1 + facsDh.y * facsR2));`,
@@ -486,20 +720,18 @@ normal = normalize(abs(facsDet) * normal - sign(facsDet) * (facsDh.x * facsR1 + 
       .replace(
         '#include <lights_fragment_end>',
         `#include <lights_fragment_end>
-// Bounded thin-tissue wrapped/back diffuse approximation, not glass transmission.
+// Gentle thin-tissue & terminator wrap without harsh red/orange edge banding.
 #if NUM_DIR_LIGHTS > 0
 for (int facsLight = 0; facsLight < NUM_DIR_LIGHTS; facsLight++) {
   float facsNdotL = dot(normal, directionalLights[facsLight].direction);
   float facsBack = pow(max(0.0, -facsNdotL), 2.0);
   float facsWrap = max(0.0, (facsNdotL + 0.35) / 1.35) - max(0.0, facsNdotL);
-  reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.0, 0.24, 0.15)
-    * directionalLights[facsLight].color * vFacsThin * 0.12 * (facsBack + 0.4 * facsWrap);
-  // Subsurface wrap over all skin: light bleeds a warm 9 % past the terminator (out to 30 degrees behind it), so the
-  // cheek and jaw shade off softly and never grey.
+  reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.0, 0.42, 0.30)
+    * directionalLights[facsLight].color * vFacsThin * 0.055 * (facsBack + 0.4 * facsWrap);
   float facsBleed = max(0.0, (facsNdotL + 0.5) / 1.5) - max(0.0, facsNdotL);
-  reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.0, 0.42, 0.3) * directionalLights[facsLight].color * 0.09 * facsBleed * (1.0 - vFacsLip);
+  reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.0, 0.62, 0.50) * directionalLights[facsLight].color * 0.032 * facsBleed * (1.0 - facsLipAnat.x);
   float facsTermBand = exp(-pow(abs((facsNdotL - 0.04) / 0.22), 2.0));
-  reflectedLight.directDiffuse += diffuseColor.rgb * vec3(0.95, 0.26, 0.14) * directionalLights[facsLight].color * 0.075 * facsTermBand * (1.0 - vFacsLip) * (1.0 - vFacsMasks.z);
+  reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.0, 0.55, 0.42) * directionalLights[facsLight].color * 0.02 * facsTermBand * (1.0 - facsLipAnat.x) * (1.0 - vFacsMasks.z);
 }
 #endif
 // Warm, bounded diffuse fill only in shadowed exterior tissue. Oral darkness
@@ -510,17 +742,27 @@ reflectedLight.indirectDiffuse += vec3(0.12, 0.05, 0.03) * 0.20 * facsShadow * (
 // Nostril interior (the vestibule walls the opening hides): deep shadow, no sheen, so no lit ledge shows in the hole.
 reflectedLight.directDiffuse *= mix(1.0, 0.06, vFacsMasks.z); reflectedLight.indirectDiffuse *= mix(1.0, 0.06, vFacsMasks.z);
 reflectedLight.directSpecular *= 1.0 - vFacsMasks.z; reflectedLight.indirectSpecular *= 1.0 - vFacsMasks.z;
-// Upper vermilion: its top catches the key and its underside falls into its own shade, a light step the reference's
-// soft frontal light does not have. 70 % of its diffuse light is evened to one level (0.47 of the albedo).
-float facsUpperLip = vFacsLip * (1.0 - vFacsLipLower);
+float facsUpperLip = facsLipAnat.x * (1.0 - facsLipAnat.y);
 float facsLipLight = dot(reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, vec3(0.2126, 0.7152, 0.0722));
-float facsLipGain = mix(1.0, 0.47 * dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) / max(facsLipLight, 1e-4), 0.7 * facsUpperLip);
+float facsLipGain = mix(1.0, 0.47 * dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) / max(facsLipLight, 1e-4), 0.22 * facsUpperLip);
 reflectedLight.directDiffuse *= facsLipGain; reflectedLight.indirectDiffuse *= facsLipGain;
-reflectedLight.directDiffuse *= mix(1.0, 0.85, facsUpperLip); reflectedLight.indirectDiffuse *= mix(1.0, 0.9, facsUpperLip);
+// Gentle upper-lip overhang contact occlusion on the inner lower-lip mucosal rim, paired with facsLowerPillowH normal rounding.
+float facsOverhangOcc = facsLipAnat.x * facsLipAnat.y
+  * smoothstep(0.58, 0.98, facsLipLowerT)
+  * (1.0 - smoothstep(18.5, 24.2, facsLipAxCur))
+  * (1.0 - smoothstep(1.08, 1.45, facsStretch))
+  * (1.0 - vFacsCavity);
+reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(0.68, 0.60, 0.59), facsOverhangOcc);
+reflectedLight.indirectDiffuse *= mix(vec3(1.0), vec3(0.78, 0.70, 0.69), facsOverhangOcc);
 // Lips, lid margins and the scalp under hair carry no sheen (the reference's lips are matte; a lash line is not skin;
 // a lit scalp showed between the front strands as a pale patch).
 float facsMatte = max(max(mix(0.45, 0.75, vFacsLipLower) * vFacsLip, vFacsScalp.x), vFacsLashLine.x);
 reflectedLight.directSpecular *= 1.0 - facsMatte; reflectedLight.indirectSpecular *= 1.0 - facsMatte;
+reflectedLight.directSpecular *= 1.0 - 0.92 * facsOverhangOcc;
+reflectedLight.indirectSpecular *= 1.0 - 0.82 * facsOverhangOcc;
+float facsLipPillowSpec = facsLipAnat.x * mix(0.20, 1.0, facsLipAnat.y * facsBellySpecEnv) * (1.0 - 0.6 * facsSulci.y) * (1.0 - smoothstep(10.0, 21.0, facsLipAxCur));
+reflectedLight.directSpecular *= 1.0 + 1.35 * facsLipPillowSpec;
+reflectedLight.indirectSpecular *= 1.0 + 0.80 * facsLipPillowSpec;
 #ifdef USE_CLEARCOAT
 clearcoatSpecularDirect *= 1.0 - vFacsScalp.x; clearcoatSpecularIndirect *= 1.0 - vFacsScalp.x;
 #endif
@@ -533,7 +775,7 @@ reflectedLight.directDiffuse *= 1.0 - 0.25 * facsFoldShade; reflectedLight.indir
 // Velvety vellus peach-fuzz Fresnel sheen along lit cheek, jaw and ear silhouettes.
 float facsVellusRim = pow(max(1e-4, 1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0)), 3.6);
 float facsVellusMask = (1.0 - vFacsScalp.x) * (1.0 - vFacsLashLine.x) * (1.0 - vFacsLip) * (1.0 - vFacsMasks.z) * (1.0 - vFacsCavity);
-reflectedLight.indirectSpecular += vec3(0.055, 0.048, 0.042) * facsVellusRim * facsVellusMask * clamp(facsLit * 3.0 + 0.25, 0.0, 1.0);
+reflectedLight.indirectSpecular += vec3(0.036, 0.032, 0.028) * facsVellusRim * facsVellusMask * clamp(facsLit * 2.5 + 0.2, 0.0, 1.0);
 ${CAVITY_RESPONSE}`,
       );
     shader.fragmentShader = shader.fragmentShader.replace(
@@ -662,7 +904,7 @@ function irisShader(material: MeshPhysicalMaterial, geometry: BufferGeometry): v
       cap++;
     }
   apex.divideScalar(Math.max(cap, 1));
-  material.customProgramCacheKey = () => 'facs-eye-v1-iris-fibres';
+  material.customProgramCacheKey = () => 'facs-eye-v2-portrait-realism';
   material.onBeforeCompile = (shader) => {
     shader.uniforms['facsIris'] = { value: apex };
     shader.vertexShader = shader.vertexShader
@@ -694,7 +936,12 @@ float facsFibre = 0.55 * sin(facsA * 60.0 + 2.5 * sin(facsR * 1.9)) * smoothstep
 diffuseColor.rgb *= mix(1.0, 1.45 * (1.0 + 0.4 * facsFibre), facsIrisOn);
 diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.55, 1.05, 0.6), facsIrisOn * exp(-pow((facsR - 3.0) / 1.3, 2.0)));
 diffuseColor.rgb *= mix(1.0, 1.28, facsIrisOn * smoothstep(1.9, 3.8, facsR) * (1.0 - smoothstep(4.6, 5.4, facsR)));
-diffuseColor.rgb *= 1.0 - 0.55 * smoothstep(4.5, 5.4, facsR) * facsIrisOn;`,
+diffuseColor.rgb *= 1.0 - 0.55 * smoothstep(4.5, 5.4, facsR) * facsIrisOn;
+// Natural sclera whiteness recovery & faint corner vascular warmth + gentle upper-eyelid socket gradient.
+float facsSclera = smoothstep(5.6, 6.6, facsR);
+diffuseColor.rgb *= mix(1.0, 1.52, facsSclera);
+diffuseColor.rgb *= mix(vec3(1.0), vec3(1.06, 0.94, 0.92), smoothstep(9.2, 12.0, facsR) * facsSclera);
+diffuseColor.rgb *= 1.0 - 0.16 * smoothstep(1.2, 5.4, vFacsIris.y);`,
       );
   };
 }
@@ -821,7 +1068,7 @@ export function configurePortraitMaterials(
       skin.roughnessMap = null;
       skin.aoMap = null;
       skin.aoMapIntensity = 0;
-      skin.normalMap = null; // Rebuilt geometry + procedural pores own the surface relief.
+      skin.normalMap = null; // Avoid baked JPEG cheek contour ripples; procedural micro-relief handles surface detail cleanly.
       skin.clearcoat = PORTRAIT_SKIN.clearcoat;
       skin.clearcoatRoughness = PORTRAIT_SKIN.clearcoatRoughness;
       skin.ior = 1.4;
@@ -843,7 +1090,7 @@ export function configurePortraitMaterials(
       innerLip.map = null;
       innerLip.normalMap = null;
       innerLip.aoMap = null;
-      innerLip.color.setRGB(0.15, 0.065, 0.055); // the closed mouth line reads as a dark rose, not black
+      innerLip.color.setRGB(0.28, 0.155, 0.145); // warm mucosal rose-umbra at the closed mouth contact line
       innerLip.vertexColors = false;
       innerLip.clearcoat = 0;
       innerLip.clearcoatRoughness = 0.5;
@@ -1087,14 +1334,19 @@ export function configurePortraitMaterials(
         oral.dispose();
       });
     } else if (object.name.includes('Strands') && original instanceof MeshStandardMaterial) {
-      // Temple, side and sideburn strands (|x| from 45 mm, below the parietal ridge, front half): the groom is sparse
-      // there and the scalp showed through as a flat painted patch. They are drawn thicker along the shaft (about 1.1x
-      // at the root, 1.8x mid-shaft, easing toward the tip; uv.x runs root to tip), thinned by a dither over the first
-      // ~2 mm where they leave the skin, and each widened tube is split around its circumference (uv.y) into fine
-      // stripes, gaps discarded and each stripe its own shade, so it reads as 3-4 hairs rather than one plug.
-      const hair = original.clone();
-      hair.roughness = 0.75; // the side light drew a brown sheen across the top at 0.5
-      hair.customProgramCacheKey = () => 'facs-hair-v2-side-density-breakup';
+      // Velvety dark portrait strands: remove screen-space pixel noise and curb harsh env glints while preserving
+      // circumferential hairline splitting and root-to-tip ambient depth.
+      const hair = physical(original);
+      hair.name = 'FACS Hair Strands';
+      hair.color.setRGB(0.016, 0.013, 0.01);
+      hair.roughness = 0.58;
+      hair.envMapIntensity = 0.18;
+      hair.specularIntensity = 0.28;
+      hair.specularColor.setRGB(0.54, 0.46, 0.41);
+      hair.sheen = 0.22;
+      hair.sheenRoughness = 0.68;
+      hair.sheenColor.setRGB(0.24, 0.19, 0.16);
+      hair.customProgramCacheKey = () => 'facs-hair-v3-velvet-strands';
       hair.onBeforeCompile = (shader) => {
         shader.vertexShader = shader.vertexShader
           .replace(
@@ -1124,13 +1376,12 @@ varying vec3 vFacsHair;`,
 float facsPhase = vFacsHair.y * 6.2832 * 3.5 + vFacsHair.x * 9.0;
 if (vFacsHair.z > 0.01) {
   if (sin(facsPhase) < mix(-1.1, -0.3, vFacsHair.z)) discard;
-  float facsRoot = mix(1.0, mix(0.35, 1.0, smoothstep(0.0, 0.13, vFacsHair.x)), vFacsHair.z);
-  if (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) > facsRoot) discard;
 }`,
           )
           .replace(
             '#include <color_fragment>',
             `#include <color_fragment>
+diffuseColor.rgb *= mix(0.48, 1.08, smoothstep(0.0, 0.55, vFacsHair.x));
 diffuseColor.rgb *= mix(1.0, 0.85 + 0.3 * fract(sin(floor(facsPhase / 6.2832 * 2.0) * 91.7) * 4375.85), vFacsHair.z);`,
           );
       };
@@ -1172,7 +1423,8 @@ transformed += normalize(objectNormal) * 0.00003 * facsUpperLash;`,
       });
     } else if (object.name === 'GEO-EyeOcclusion' && original instanceof MeshStandardMaterial) {
       const occ = original.clone();
-      occ.opacity = 0.38;
+      occ.opacity = 0.24;
+      occ.color.setRGB(0.22, 0.15, 0.13);
       object.material = occ;
       releases.push(() => {
         object.material = original;
@@ -1212,7 +1464,7 @@ diffuseColor.rgb *= 0.78;`,
         irisShader(eye, object.geometry as BufferGeometry);
         if (eyeReflection) {
           eye.envMap = eyeReflection;
-          eye.envMapIntensity = 1;
+          eye.envMapIntensity = 1.15;
         }
         releases.push(() => eye.dispose());
         return eye;

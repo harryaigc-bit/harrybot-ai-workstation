@@ -16,6 +16,7 @@ import type { FacsCameraState } from './ui-contract/types';
 import { DEFAULT_FACIAL_SIMULATION } from './facial-response';
 
 export interface HeadPreviewProps {
+  readonly authoring?: boolean;
   readonly initialCameraState?: FacsCameraState | null;
   readonly onCameraStateChange?: (state: FacsCameraState) => void;
   /** Host handoff for M14 or minimal contract verification; no Three.js objects. */
@@ -47,6 +48,7 @@ function statusText(state: PreviewState): string | null {
 
 export function HeadPreview({
   assetId,
+  authoring = false,
   facialState,
   initialCameraState,
   onCameraStateChange,
@@ -58,6 +60,7 @@ export function HeadPreview({
   const controllerRef = useRef<HeadPreviewController | null>(null);
   const workspaceRef = useRef<FacsWorkspaceController | null>(null);
   const createDependenciesRef = useRef(createDependencies);
+  const initialFraming = useRef(authoring);
   const onStateChangeRef = useRef(onStateChange);
   onStateChangeRef.current = onStateChange;
   const [state, setState] = useState<PreviewState>({ status: 'idle' });
@@ -81,6 +84,7 @@ export function HeadPreview({
         onStateChangeRef.current?.(next);
       },
       createDependenciesRef.current(),
+      initialFraming.current,
     );
     controllerRef.current = controller;
     const stopCamera = controller.subscribeCamera((camera) =>
@@ -149,7 +153,29 @@ export function HeadPreview({
           </p>
         )}
       </div>
-      <div className="head-preview-toolbar">
+      <div className="head-preview-toolbar" aria-label="视口工具">
+        {authoring && (
+          <div className="head-preview-angles" role="group" aria-label="观察角度">
+            {(
+              [
+                { angle: 0, label: '正面' },
+                { angle: 45, label: '斜侧' },
+                { angle: 90, label: '侧面' },
+                { angle: 180, label: '后脑' },
+              ] as const
+            ).map(({ angle, label }) => (
+              <button
+                key={angle}
+                type="button"
+                className="nav-button"
+                disabled={!canReset}
+                onClick={() => controllerRef.current?.setViewPreset(angle)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         <button
           type="button"
           className="nav-button"
@@ -158,27 +184,29 @@ export function HeadPreview({
         >
           重置视角
         </button>
-        <span className="head-preview-hint">拖动旋转 · 滚轮缩放</span>
-        <label title="笑容自动带动脸颊和眼部，并补偿张嘴时的嘴唇张力；手动设置与静音优先。">
-          <input
-            type="checkbox"
-            checked={simulation.secondaryCoupling}
-            onChange={(event) =>
-              setSimulation((old) => ({ ...old, secondaryCoupling: event.target.checked }))
-            }
-          />
-          自然联动
-        </label>
-        <label title="关闭自动的左右微差；手动输入的单侧强度保持有效。">
-          <input
-            type="checkbox"
-            checked={simulation.symmetryLocked}
-            onChange={(event) =>
-              setSimulation((old) => ({ ...old, symmetryLocked: event.target.checked }))
-            }
-          />
-          锁定对称
-        </label>
+        {!authoring && <span className="head-preview-hint">拖动旋转 · 滚轮缩放</span>}
+        <div className="head-preview-simulation" role="group" aria-label="表情模拟">
+          <label title="笑容自动带动脸颊和眼部，并补偿张嘴时的嘴唇张力；手动设置与静音优先。">
+            <input
+              type="checkbox"
+              checked={simulation.secondaryCoupling}
+              onChange={(event) =>
+                setSimulation((old) => ({ ...old, secondaryCoupling: event.target.checked }))
+              }
+            />
+            自然联动
+          </label>
+          <label title="关闭自动的左右微差；手动输入的单侧强度保持有效。">
+            <input
+              type="checkbox"
+              checked={simulation.symmetryLocked}
+              onChange={(event) =>
+                setSimulation((old) => ({ ...old, symmetryLocked: event.target.checked }))
+              }
+            />
+            锁定对称
+          </label>
+        </div>
       </div>
       {driverError && <p role="alert">{driverError}</p>}
     </div>

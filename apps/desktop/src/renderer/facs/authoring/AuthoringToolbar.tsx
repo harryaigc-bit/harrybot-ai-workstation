@@ -65,7 +65,6 @@ export function AuthoringTopBar({
       <span className="chain">
         <b>表情库</b>›<b data-testid="authoring-title">{viewModel.expressionTitle}</b>
       </span>
-      <span className="tag">FACS AUTHORING</span>
       <input
         className="input nm"
         type="text"

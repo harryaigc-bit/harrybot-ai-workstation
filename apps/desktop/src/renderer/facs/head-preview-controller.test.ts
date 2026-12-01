@@ -264,6 +264,25 @@ describe('HeadPreviewController lifecycle', () => {
     h.controller.dispose();
   });
 
+  it('orbits the preset views at the same distance around the model', async () => {
+    const h = createHarness({ parseModel: () => Promise.resolve(fakeModel(2)) });
+    await h.controller.setAsset('head');
+    const front = h.controller.getCameraState();
+    h.controller.setViewPreset(90);
+    const side = h.controller.getCameraState();
+    expect(side.target).toEqual(front.target);
+    expect(side.position[0] - side.target[0]).toBeCloseTo(front.position[2] - front.target[2]);
+    expect(side.position[2]).toBeCloseTo(side.target[2]);
+    h.controller.setViewPreset(180);
+    const back = h.controller.getCameraState();
+    expect(back.target).toEqual(front.target);
+    expect(back.position[0]).toBeCloseTo(back.target[0]);
+    expect(back.position[2] - back.target[2]).toBeCloseTo(front.target[2] - front.position[2]);
+    h.controller.setViewPreset(0);
+    expect(h.controller.getCameraState()).toEqual(front);
+    h.controller.dispose();
+  });
+
   it('retains the studio environment across model changes and disposes it once', async () => {
     const texture = new Texture();
     const dispose = vi.fn();

@@ -122,7 +122,7 @@ export class HeadPreviewController {
   private assetId: string | null = null;
   private pendingLoad: Promise<void> | null = null;
   private readonly scene = new Scene();
-  private readonly camera = new PerspectiveCamera(28, 1, 0.01, 1000);
+  private readonly camera = new PerspectiveCamera(25, 1, 0.01, 1000);
   private readonly lights: (HemisphereLight | DirectionalLight)[] = [];
   private readonly homePosition = DEFAULT_CAMERA_POSITION.clone();
   private readonly homeTarget = DEFAULT_TARGET.clone();
@@ -154,38 +154,39 @@ export class HeadPreviewController {
     private readonly container: PreviewContainer,
     onState: (state: PreviewState) => void,
     private readonly deps: PreviewDependencies,
+    private readonly faceFraming = false,
   ) {
     this.listener = onState;
-    this.scene.background = new Color(0x343840);
-    this.scene.environmentIntensity = 0.44;
-    const hemisphere = new HemisphereLight(0xf8faff, 0x4a423e, 0.45);
-    const key = new DirectionalLight(0xfff8f2, 1.85);
+    this.scene.background = faceFraming ? null : new Color(0x343840);
+    this.scene.environmentIntensity = 0.36;
+    const hemisphere = new HemisphereLight(0xf5f7fc, 0x564a44, 0.4);
+    const key = new DirectionalLight(0xfffaf4, 1.62);
     key.name = 'Portrait Key';
-    key.position.set(-0.36, 0.38, 0.62);
+    key.position.set(-0.28, 0.34, 0.78);
     key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048);
     Object.assign(key.shadow.camera, {
-      left: -0.35,
-      right: 0.35,
-      top: 0.35,
-      bottom: -0.35,
+      left: -0.24,
+      right: 0.24,
+      top: 0.24,
+      bottom: -0.24,
       near: 0.05,
       far: 3,
     });
     key.shadow.camera.updateProjectionMatrix();
-    key.shadow.normalBias = 0.00035;
-    key.shadow.bias = -0.00008;
-    key.shadow.radius = 5;
-    const fill = new DirectionalLight(0xe8efff, 0.92);
+    key.shadow.normalBias = 0.0022;
+    key.shadow.bias = -0.00018;
+    key.shadow.radius = 6;
+    const fill = new DirectionalLight(0xeff4ff, 0.82);
     fill.name = 'Portrait Fill';
-    fill.position.set(0.48, 0.14, 0.55);
-    const rim = new DirectionalLight(0xc8dcff, 0.95);
+    fill.position.set(0.38, 0.14, 0.72);
+    const rim = new DirectionalLight(0xdce8ff, 0.55);
     rim.name = 'Portrait Rim';
-    rim.position.set(0.35, 0.25, -0.5);
-    // Soft frontal-side studio wrap light to polish skin transitions without harsh shadows.
-    const side = new DirectionalLight(0xffe9d8, 0.78);
+    rim.position.set(0.36, 0.32, -0.56);
+    // Soft frontal-side studio wrap light to polish cheek transitions smoothly.
+    const side = new DirectionalLight(0xfff2e8, 0.28);
     side.name = 'Portrait Side';
-    side.position.set(-0.78, 0.02, 0.26);
+    side.position.set(-0.68, 0.08, 0.34);
     this.lights.push(hemisphere, key, fill, rim, side);
     this.scene.add(...this.lights);
     this.camera.position.copy(this.homePosition);
@@ -322,6 +323,16 @@ export class HeadPreviewController {
     this.requestRender();
   }
 
+  /** Turn the camera around the neutral pose while keeping the eyes at the orbit center. */
+  setViewPreset(degrees: 0 | 45 | 90 | 180): void {
+    const position = this.homePosition
+      .clone()
+      .sub(this.homeTarget)
+      .applyAxisAngle(new Vector3(0, 1, 0), (degrees * Math.PI) / 180)
+      .add(this.homeTarget);
+    this.restoreCameraState({ position: position.toArray(), target: this.homeTarget.toArray() });
+  }
+
   /** Apply a container size in CSS pixels. Zero sizes (hidden container) are ignored. */
   resize(width: number, height: number): void {
     if (!this.renderer || width <= 0 || height <= 0) {
@@ -436,12 +447,17 @@ export class HeadPreviewController {
         // Keep the orbit center at eye height too: zoom follows the
         // camera-to-target line and must not lower the camera toward the mouth.
         this.homeTarget.y = eyeHeight;
+        if (this.faceFraming) {
+          this.homePosition.z = this.homeTarget.z + distance * 0.28;
+        }
       }
       this.camera.near = Math.max(distance / 100, 1e-3);
       this.camera.far = distance * 100;
       this.camera.updateProjectionMatrix();
       if (this.controls) {
-        this.controls.minDistance = radius * 0.5;
+        this.controls.minDistance = this.faceFraming
+          ? Math.min(radius * 0.5, distance * 0.14)
+          : radius * 0.5;
         this.controls.maxDistance = distance * 5;
       }
     }

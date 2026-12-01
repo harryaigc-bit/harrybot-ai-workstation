@@ -154,6 +154,7 @@ export function AuthoringPreview({
               renderHead(assetId, handleHeadState)
             ) : (
               <HeadPreview
+                authoring
                 assetId={assetId}
                 facialState={state}
                 initialCameraState={initialCameraState}
@@ -172,7 +173,9 @@ export function AuthoringPreview({
           <span className="pill-d ac" data-testid="preview-phase">
             {state.phase ?? 'STATIC'}
           </span>
-          <span className="pill-d">CF01 正式头部</span>
+          <span className="pill-d">
+            {assetId === CF01_PRODUCTION_ASSET_ID ? 'FACS 头模' : '项目模型'}
+          </span>
         </div>
       </div>
       {models.length > 0 && (

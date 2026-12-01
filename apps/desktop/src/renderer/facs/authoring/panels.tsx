@@ -196,7 +196,7 @@ export function AuSelectorPanel({
       aria-label="AU 选择"
     >
       <div className="ph">
-        <h3>AU 选择</h3>
+        <h3>动作单元</h3>
       </div>
       {catalog.status === 'loading' && <p className="loading lempty">正在加载 AU 列表…</p>}
       {catalog.status === 'unavailable' && (

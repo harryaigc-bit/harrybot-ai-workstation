@@ -1,11 +1,10 @@
 /*
- * Integrated FACS editor — the layout of the frozen Open Design `workstation.html` FACS Authoring screen
- * (#edit): a 52 px top bar, the AU selector (left), the 3D stage (centre), the Active AU / information panel
- * (right) and the phase editor (bottom), all inside the existing U3. Only the workstation design tokens are used;
- * every rule is scoped to `.fa-workspace` so the shell's own classes (.panel, .tabs, .pager …) are not touched.
+ * The integrated FACS editor keeps the model between the action browser and inspector,
+ * with a dedicated phase strip underneath and a full-width view for inspecting the face.
  */
 
 .facs-editor {
+  container-type: inline-size;
   flex: 1;
   min-height: 0;
   min-width: 0;
@@ -15,18 +14,27 @@
 }
 
 .fa-workspace {
-  --wl: 252px;
-  --wr: 316px;
-  --wph: 172px;
+  --wl: 224px;
+  --wr: 284px;
+  --wph: 148px;
   flex: 1;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
   display: grid;
-  grid-template-rows: 52px minmax(0, 1fr) var(--wph);
+  grid-template-rows: 50px minmax(0, 1fr) var(--wph);
   grid-template-columns: var(--wl) minmax(0, 1fr) var(--wr);
   background: var(--surface);
   color: var(--fg);
+}
+.fa-workspace[data-expression-mode='STATIC'] {
+  --wph: 48px;
+}
+.fa-workspace[data-expression-mode='STATIC'] .phase :is(.pcards, .tl) {
+  display: none;
+}
+.fa-workspace[data-expression-mode='STATIC'] .phase .tot {
+  margin-inline-start: auto;
 }
 
 /* the design's bare-button reset (the shell gives plain buttons a frame) */
@@ -89,6 +97,9 @@
   text-overflow: ellipsis;
   max-width: 180px;
 }
+.fa-workspace .etop .chain b:last-child {
+  max-width: 120px;
+}
 .fa-workspace .etop .nm {
   width: 220px;
   height: 32px;
@@ -96,12 +107,6 @@
   font-size: 15px;
   border-color: transparent;
   background: var(--surface);
-}
-.fa-workspace .etop .tag {
-  font: 600 10.5px var(--font-mono);
-  letter-spacing: 0.06em;
-  color: var(--muted);
-  white-space: nowrap;
 }
 .fa-workspace .etop .badge {
   white-space: nowrap;
@@ -362,6 +367,8 @@
   min-width: 0;
   min-height: 0;
   display: flex;
+  padding: 8px;
+  background: var(--surface);
 }
 .fa-workspace .stage {
   position: relative;
@@ -369,9 +376,10 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  --sb: oklch(0.2 0.005 260);
+  border-radius: 12px;
+  --sb: #181d25;
   --sf: oklch(0.97 0 0);
-  background: var(--sb);
+  background: radial-gradient(ellipse 68% 62% at 50% 42%, #2c333f 0%, #1c222b 58%, #13171e 100%);
   color: var(--sf);
   --sl: color-mix(in oklab, var(--sf), transparent 86%);
   --sm: color-mix(in oklab, var(--sf), transparent 48%);
@@ -379,17 +387,15 @@
 .fa-workspace .stage .floor {
   position: absolute;
   inset: 0;
-  background-image:
-    linear-gradient(var(--sl) 1px, transparent 1px),
-    linear-gradient(90deg, var(--sl) 1px, transparent 1px);
-  background-size: 40px 40px;
-  background-position: center;
+  background-image: none;
+  background: radial-gradient(ellipse 56% 42% at 50% 46%, rgb(138 164 198 / 9%) 0%, transparent 70%);
+  pointer-events: none;
 }
 .fa-workspace .stage .floor::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at 50% 55%, transparent 0%, var(--sb) 72%);
+  background: radial-gradient(ellipse at 50% 50%, transparent 38%, rgb(10 13 18 / 58%) 100%);
 }
 .fa-workspace .stage-head {
   position: absolute;
@@ -409,10 +415,53 @@
 }
 .fa-workspace .stage-head .head-preview-toolbar {
   position: absolute;
-  left: 14px;
-  bottom: 14px;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-start;
   margin: 0;
-  color: var(--sm);
+  padding: 6px;
+  border-radius: 9px;
+  background: rgb(21 27 35 / 88%);
+  border: 1px solid rgb(255 255 255 / 8%);
+  backdrop-filter: blur(10px);
+  color: var(--sf);
+  font-size: 12px;
+}
+.head-preview-angles,
+.head-preview-simulation {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fa-workspace .head-preview-simulation {
+  gap: 10px;
+  padding: 0 5px;
+}
+.fa-workspace .head-preview-simulation label {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+.fa-workspace .fa-viewport-focus {
+  position: absolute;
+  top: 21px;
+  right: 21px;
+  z-index: 2;
+  padding: 5px 11px;
+  border-radius: 6px;
+  background: rgb(21 27 35 / 88%);
+  color: #f1f5f9;
+  font-size: 12px;
+}
+.fa-workspace.fa-focus-viewport .stage-cell {
+  grid-column: 1 / -1;
+}
+.fa-workspace.fa-focus-viewport :is(.pl, .pr) {
+  display: none;
 }
 .fa-workspace .stage-head .head-preview-hint {
   color: var(--sm);
@@ -421,8 +470,8 @@
   background: oklch(0.255 0.005 260);
   border: 1px solid oklch(0.33 0.005 260);
   color: var(--sf);
-  border-radius: var(--radius-pill);
-  padding: 3px 12px;
+  border-radius: 5px;
+  padding: 3px 8px;
   width: auto;
 }
 .fa-workspace .stage-head .head-preview-status {
@@ -469,7 +518,7 @@
   white-space: nowrap;
   position: absolute;
   right: 14px;
-  top: 14px;
+  top: 46px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -479,8 +528,8 @@
 .fa-workspace .st-br {
   position: absolute;
   right: 14px;
-  bottom: 14px;
-  width: 232px;
+  bottom: 65px;
+  width: min(184px, calc(100% - 28px));
   border-radius: var(--radius-md);
   background: oklch(0.255 0.005 260);
   border: 1px solid oklch(0.33 0.005 260);
@@ -935,14 +984,18 @@
 .fa-workspace .pc:hover:not(.off) {
   background: var(--border-soft);
   transform: translateY(var(--lift-y-chip));
-  box-shadow: inset 0 0 0 1.5px transparent, var(--elev-lift-sm);
+  box-shadow:
+    inset 0 0 0 1.5px transparent,
+    var(--elev-lift-sm);
 }
 .fa-workspace .pc.cur {
   background: var(--bg);
   box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 .fa-workspace .pc.cur:hover:not(.off) {
-  box-shadow: inset 0 0 0 1.5px var(--accent), var(--elev-lift-sm);
+  box-shadow:
+    inset 0 0 0 1.5px var(--accent),
+    var(--elev-lift-sm);
 }
 .fa-workspace .pc:active:not(.off) {
   transform: translateY(0);
@@ -1089,10 +1142,40 @@
   background-color: color-mix(in oklab, var(--accent), transparent 85%);
 }
 
-@media (max-width: 1180px) {
+@container (max-width: 1100px) {
   .fa-workspace {
-    --wl: 220px;
-    --wr: 280px;
+    --wl: 196px;
+    --wr: 248px;
+  }
+  .fa-workspace .etop {
+    gap: 6px;
+    padding-inline: 8px;
+  }
+  .fa-workspace .etop .chain {
+    display: none;
+  }
+  .fa-workspace .etop .nm {
+    flex: 0 1 170px;
+    min-width: 75px;
+  }
+}
+@container (max-width: 780px) {
+  .fa-workspace {
+    --wl: 156px;
+    --wr: 204px;
+  }
+  .fa-workspace .etop .sep,
+  .fa-workspace .etop .badge {
+    display: none;
+  }
+  .fa-workspace .phase {
+    padding-inline: 8px;
+  }
+  .fa-workspace .pcards {
+    gap: 4px;
+  }
+  .fa-workspace .pc {
+    padding-inline: 6px;
   }
 }
 

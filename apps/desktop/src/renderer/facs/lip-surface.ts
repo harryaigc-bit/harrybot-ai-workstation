@@ -126,10 +126,15 @@ export function neutralLipCorrection(
  * five millimetres; the attribute follows deformation rather than sliding. */
 export function lipTintWeight(x: number, y: number, z: number): number {
   const ax = Math.abs(x),
-    t = Math.min(1, ax / 0.023);
+    t = Math.min(1, ax / 0.023),
+    axMm = ax * 1000;
   // Lower border: a round U (cubic toward the corners), as the reference's full lower lip; a parabola read as a V.
+  // Upper border (_FACS_SEMANTIC space, ~4.15 mm below rest POSITION): aligned to the 3D sculpted Cupid's bow ridge.
+  const bowPeak = Math.exp(-(((axMm - 4.6) / 2.7) ** 2)),
+    bowNotch = Math.exp(-((axMm / 2.0) ** 2)),
+    lat = Math.min(1, Math.max(0, (axMm - 4.4) / 18.8));
   const bottom = -0.079 + 0.011 * t * t * t,
-    top = -0.057 - 0.009 * t * t;
+    top = (-59.3 + 0.62 * bowPeak - 0.72 * bowNotch - 10.2 * lat ** 1.52) * 0.001;
   const front =
     smoothRange(bottom - 0.0025, bottom + 0.0025, y) *
     (1 - smoothRange(top - 0.0025, top + 0.0025, y)) *

@@ -147,6 +147,7 @@ export function ExpressionAuthoringWorkspace({
   } | null>(null);
   const [leaveSaving, setLeaveSaving] = useState(false);
   const [tab, setTab] = useState<'au' | 'info'>('au');
+  const [focusViewport, setFocusViewport] = useState(false);
   const cameraRef = useRef<FacsCameraState | null>(initialSession?.cameraState ?? null);
   const restoredSession = useRef(initialSession);
   // set when the user chose 不保存: from then on nothing may report this draft's state to the owner again
@@ -355,10 +356,11 @@ export function ExpressionAuthoringWorkspace({
 
   return (
     <div
-      className="fa-workspace"
+      className={`fa-workspace${focusViewport ? ' fa-focus-viewport' : ''}`}
       id="edit"
       data-testid="authoring-workspace"
       data-status={workspace.status}
+      data-expression-mode={draft.mode}
       data-canonical-status="NOT_READY"
     >
       <AuthoringTopBar
@@ -409,9 +411,22 @@ export function ExpressionAuthoringWorkspace({
           onCameraStateChange={cameraChanged}
         />
         <AuthoringMessages status={status} />
+        <button
+          type="button"
+          className="fa-viewport-focus"
+          aria-pressed={focusViewport}
+          onClick={() => setFocusViewport((focused) => !focused)}
+        >
+          {focusViewport ? '显示面板' : '专注视口'}
+        </button>
       </div>
 
-      <aside ref={paramAvoidRef} className="panel pr" data-od-id="param-panel" aria-label="参数面板">
+      <aside
+        ref={paramAvoidRef}
+        className="panel pr"
+        data-od-id="param-panel"
+        aria-label="参数面板"
+      >
         {reference !== null ? (
           <div className="pscroll">
             <BuiltInReference view={reference} skipped={skippedDescriptors} />
@@ -436,7 +451,7 @@ export function ExpressionAuthoringWorkspace({
                   setTab('au');
                 }}
               >
-                Active AU <span className="mono">{draft.aus.length}</span>
+                已选动作 <span className="mono">{draft.aus.length}</span>
               </button>
               <button
                 type="button"

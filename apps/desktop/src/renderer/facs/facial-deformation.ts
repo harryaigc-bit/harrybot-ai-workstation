@@ -619,11 +619,11 @@ export function portraitHarmonizeSculpt(region: Attribute): Float32Array {
 
     const lipTrimW =
       g(ax, 0, 0.016) *
-      g(y, -0.0775, 0.0035) *
+      g(y, -0.0775, 0.0045) *
       smoothRange(0.012, 0.019, z) *
-      (1 - smoothRange(-0.0745, -0.0725, y));
-    dz -= 0.0005 * lipTrimW;
-    dy += 0.0007 * lipTrimW;
+      (1 - smoothRange(-0.0765, -0.0705, y));
+    dz -= 0.00012 * lipTrimW;
+    dy += 0.00018 * lipTrimW;
 
     const cornerW = g(ax, 0.024, 0.0045) * g(y, -0.068, 0.0045) * smoothRange(0.006, 0.013, z);
     dx += side * 0.0012 * cornerW;

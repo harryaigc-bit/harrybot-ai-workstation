@@ -228,6 +228,19 @@ afterEach(() => {
 });
 
 describe('workspace structure', () => {
+  it('focuses the viewport and restores the editing panels without losing the draft', async () => {
+    const { api } = fakeApi();
+    mount({ kind: 'new' }, api);
+    await ready();
+    const name = screen.getByRole<HTMLInputElement>('textbox', { name: '表情名称' });
+    fireEvent.change(name, { target: { value: '视口测试' } });
+    fireEvent.click(screen.getByRole('button', { name: '专注视口' }));
+    expect(screen.getByTestId('authoring-workspace').classList.contains('fa-focus-viewport')).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: '显示面板' }));
+    expect(screen.getByTestId('authoring-workspace').classList.contains('fa-focus-viewport')).toBe(false);
+    expect(name.value).toBe('视口测试');
+  });
+
   it('shows every area (A–I), the empty state, and keeps Canonical as internal state only', async () => {
     const { api } = fakeApi();
     mount({ kind: 'new' }, api);

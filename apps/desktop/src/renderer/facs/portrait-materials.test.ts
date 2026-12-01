@@ -5,6 +5,7 @@ import {
   Mesh,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
+  Texture,
   Vector4,
 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
@@ -229,7 +230,7 @@ describe('portrait skin and oral material separation', () => {
         >
       )['facsActivity2']!.value,
     ).toMatchObject({ x: 0.7, y: 0.5, z: 1, w: 0.25 });
-    expect(skin.customProgramCacheKey()).toBe('facs-skin-v13-zonal-skin');
+    expect(skin.customProgramCacheKey()).toBe('facs-skin-v24-satin-cellular-pores');
     const dispose = vi.spyOn(skin, 'dispose');
     cleanup();
     cleanup();
@@ -320,7 +321,9 @@ describe('portrait skin and oral material separation', () => {
     expect(irisSource.uniforms['facsIris']!.value.x).toBeCloseTo(1 / 3, 6); // the flat test eye: its centroid
     expect(irisSource.fragmentShader).toContain('sin(facsA * 60.0 + 2.5 * sin(facsR * 1.9))');
     expect(irisSource.fragmentShader).toContain('smoothstep(4.5, 5.4, facsR) * facsIrisOn');
-    expect(iris.customProgramCacheKey()).toBe('facs-eye-v1-iris-fibres');
+    expect(irisSource.fragmentShader).toContain('float facsSclera = smoothstep(5.6, 6.6, facsR);');
+    expect(irisSource.fragmentShader).toContain('smoothstep(1.2, 5.4, vFacsIris.y)');
+    expect(iris.customProgramCacheKey()).toBe('facs-eye-v2-portrait-realism');
     for (const expected of [
       'vec3 facsWide = textureLod(map, vMapUv, 7.0).rgb * diffuse', // skin evenness against the surrounding 13 mm
       'vec3 facsTwin = texture2D(map, vec2(1.0 - vMapUv.x, vMapUv.y), facsBlur).rgb * diffuse;', // no midline step
@@ -333,7 +336,7 @@ describe('portrait skin and oral material separation', () => {
       'vec4 facsSkinZones() {',
       'roughnessFactor - (0.14 * facsZone.z + 0.1 * vFacsLashLine.y - 0.07 * facsZone.w)',
       'float facsBleed = max(0.0, (facsNdotL + 0.5) / 1.5) - max(0.0, facsNdotL);',
-      'facsLipAlbedo *= 1.0 + 0.35 * facsLipCrease;',
+      'facsLipAlbedo *= 1.0 + 0.25 * facsLipCrease;',
       // r82: lip relief from the projected vermilion texture (darker than its surroundings = crease); r81: pore
       // grain and hairline shade
       'facsLipCrease = clamp(dot(texture2D(map, vMapUv).rgb - textureLod(map, vMapUv, 3.0).rgb',
@@ -396,7 +399,12 @@ describe('portrait skin and oral material separation', () => {
     expect(hairSource.fragmentShader).toContain(
       'if (sin(facsPhase) < mix(-1.1, -0.3, vFacsHair.z)) discard;',
     ); // split into fine hairs
-    expect(hair.customProgramCacheKey()).toBe('facs-hair-v2-side-density-breakup');
+    expect(hairSource.fragmentShader).not.toContain('gl_FragCoord');
+    expect(hairSource.fragmentShader).toContain(
+      'diffuseColor.rgb *= mix(0.48, 1.08, smoothstep(0.0, 0.55, vFacsHair.x));',
+    );
+    expect(hair.envMapIntensity).toBeLessThanOrEqual(0.25);
+    expect(hair.customProgramCacheKey()).toBe('facs-hair-v3-velvet-strands');
     const skin = (head.material as MeshPhysicalMaterial[]).find((m) => m.name === 'FACS Skin')!;
     const skinSource = {
       vertexShader: ['common', 'uv_vertex', 'project_vertex']
@@ -451,6 +459,9 @@ describe('portrait skin and oral material separation', () => {
     expect(skinSource.fragmentShader).toContain('facsPoreOcc');
     expect(skinSource.fragmentShader).toContain('facsTermBand');
     expect(skinSource.fragmentShader).toContain('facsVellusRim');
+    expect(skinSource.fragmentShader).toContain('facsCupidTopY');
+    expect(skinSource.fragmentShader).toContain('facsAnatLipMask');
+    expect(skinSource.fragmentShader).toContain('facsAnatLipSulci');
     expect(skinSource.fragmentShader).toContain('uniform vec4 facsActivity3;');
     expect(skinSource.fragmentShader).toContain('uniform vec4 facsActivity4;');
     expect(skinSource.fragmentShader).not.toMatch(/clamp\([^)]*,\s*\)/);
@@ -469,5 +480,26 @@ describe('portrait skin and oral material separation', () => {
     expect([act3.x, act3.y, act3.z, act3.w]).toEqual([0.8, 0.6, 0.7, 0.9]);
     expect([act4.x, act4.y, act4.z, act4.w]).toEqual([0.3, 0.5, 0.4, 0.6]);
     cleanup();
+  });
+
+  it('excludes baked face normal and occlusion maps from the portrait skin', () => {
+    const scene = new Group();
+    const head = surface('Head', [0.02, 0.01, 0.02, 0.03, 0.01, 0.02, 0.025, 0.02, 0.02]);
+    const normalMap = new Texture();
+    const aoMap = new Texture();
+    const orig = head.material as MeshStandardMaterial;
+    orig.normalMap = normalMap;
+    orig.aoMap = aoMap;
+    scene.add(head);
+
+    const cleanup = configurePortraitMaterials(scene, null);
+    const mats = head.material as MeshPhysicalMaterial[];
+    const skin = mats.find((m) => m.name === 'FACS Skin')!;
+    expect(skin.normalMap).toBeNull();
+    expect(skin.aoMap).toBeNull();
+    expect(skin.aoMapIntensity).toBe(0);
+    cleanup();
+    normalMap.dispose();
+    aoMap.dispose();
   });
 });
