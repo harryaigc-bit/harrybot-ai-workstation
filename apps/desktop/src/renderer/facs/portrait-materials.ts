@@ -129,7 +129,7 @@ function skinShader(material: MeshPhysicalMaterial, detail: Texture): void {
   activity3.set(material, weights3);
   const weights4 = new Vector4();
   activity4.set(material, weights4);
-  material.customProgramCacheKey = () => 'facs-skin-v24-satin-cellular-pores';
+  material.customProgramCacheKey = () => 'facs-skin-v25-nose-cheek-grain';
   material.onBeforeCompile = (shader) => {
     shader.uniforms['facsDetail'] = { value: detail };
     shader.uniforms['facsActivity'] = { value: weights };
@@ -254,12 +254,15 @@ vec3 facsMesoPoreTile(vec2 uv) {
   // Portrait-scale sebaceous ostia (0.55-0.90 mm spacing, resolved crisply at headshot distance without tiling).
   return texture2D(facsDetail, uv).xyz * 0.64 + texture2D(facsDetail, mat2(0.799, 0.602, -0.602, 0.799) * uv * 1.53 + vec2(0.53, 0.19)).xyz * 0.36;
 }
-vec3 facsPores(float stretch) {
+vec3 facsPoresAt(vec3 surface, float stretch) {
   vec3 w = pow(abs(normalize(vFacsObjN)), vec3(4.0)); w /= max(w.x + w.y + w.z, 1e-5);
-  vec3 p = vFacsObj * 44.0;
+  vec3 p = surface * 44.0;
   return (facsPoreTile(p.zy * vec2(1.0, stretch)) * w.x
         + facsPoreTile(p.xz) * w.y
         + facsPoreTile(p.xy * vec2(1.0, stretch)) * w.z) * 2.0 - 1.0;
+}
+vec3 facsPores(float stretch) {
+  return facsPoresAt(vFacsObj, stretch);
 }
 vec3 facsMesoPores(float stretch) {
   vec3 w = pow(abs(normalize(vFacsObjN)), vec3(4.0)); w /= max(w.x + w.y + w.z, 1e-5);
@@ -499,6 +502,15 @@ vec2 facsExprExtra = facsExpressionExtra(mix(facsActivity.w, facsActivity.z, fac
 float facsLipCrease = 0.0;
 float facsLipOn = vFacsLip * vFacsLip; // squared: none on the skin past the border
 vec4 facsLipAnat = facsAnatLipMask(facsStretch);
+// The rest-frame mask ends below the eye rim and above the mouth.
+float facsGrainX = vFacsLidFrame.x + 28.4, facsGrainY = vFacsLidFrame.y;
+float facsAla = smoothstep(4.0, 9.0, facsGrainX) * (1.0 - smoothstep(16.0, 23.0, facsGrainX))
+  * smoothstep(-51.0, -44.0, facsGrainY);
+float facsCheek = smoothstep(11.0, 22.0, facsGrainX) * (1.0 - smoothstep(43.0, 56.0, facsGrainX))
+  * smoothstep(-56.0, -38.0, facsGrainY);
+float facsLocalGrain = max(facsAla, facsCheek) * (1.0 - smoothstep(-23.0, -14.0, facsGrainY))
+  * (1.0 - max(max(vFacsMasks.x, vFacsMasks.y), vFacsMasks.z))
+  * (1.0 - max(vFacsLashLine.x, vFacsLashLine.y)) * (1.0 - max(vFacsCavity, facsLipAnat.x));
 vec2 facsSulci = facsAnatLipSulci(facsLipAnat.y);
 float facsLipAxCur = abs(vFacsRest.x * 1000.0), facsLipRyCur = vFacsRest.y * 1000.0;
 float facsLipSplitCur = facsMouthSplitY(facsLipAxCur);
@@ -588,6 +600,7 @@ float facsSkinBaseMask = (1.0 - facsLipAnat.x) * (1.0 - vFacsMasks.z) * (1.0 - v
 float facsDeLightWeight = 0.82 * facsSkinBaseMask * (1.0 - 0.82 * facsBrowSmooth);
 vec3 facsDeLightedSkin = facsSymChroma * (facsCanonL * facsAnatDepth) * facsRgbMicro;
 diffuseColor.rgb = mix(diffuseColor.rgb, facsDeLightedSkin, facsDeLightWeight);
+diffuseColor.rgb *= 1.0 + 0.38 * facsLocalGrain * (facsRgbMicro - vec3(1.0));
 
 vec4 facsColorZones = facsSkinZones();
 float facsSebMap = facsSebaceousMap();
@@ -665,6 +678,7 @@ float facsPitMask = facsCellSpec.z * (1.0 - facsLipAnat.x);
 float facsRidgeMask = facsCellSpec.w * (1.0 - facsLipAnat.x);
 // Matte inside pinpoint follicular pits, silky satin epidermal cristae micro-sheen on surrounding cell cushions (never oily).
 roughnessFactor = clamp(roughnessFactor + 0.24 * facsPitMask * (0.45 + 0.55 * facsSebSpec) - 0.085 * facsRidgeMask * (0.35 + 0.55 * facsZone.z + 0.25 * facsSebSpec), 0.37, 0.92);
+roughnessFactor = mix(roughnessFactor, max(roughnessFactor, 0.67), 0.65 * facsLocalGrain);
 // Closed lid: line crests a little glossier, troughs and the crease a little duller (+-0.04).
 roughnessFactor = clamp(roughnessFactor - 0.04 * facsRelief.y * facsLidOn, 0.3, 0.9);
 roughnessFactor = mix(roughnessFactor, 0.75, facsShut); // the shut corner is dry skin, not wet rim
@@ -692,9 +706,10 @@ vec3 facsB = -facsQx * facsUy.x + facsQy * facsUx.x;
 facsT *= inversesqrt(max(dot(facsT, facsT), 1e-12));
 facsB *= inversesqrt(max(dot(facsB, facsB), 1e-12));
 float facsCompression = clamp(dot(vFacsMuscle, facsActivity), 0.0, 1.0);
-// Finer, stretched grain on lids, under-eye, temples and neck; sharper pores on nose, inner cheeks and glabella.
-vec3 facsDetailN = facsPores(1.0 + 0.2 * facsCompression + 0.8 * facsZone.y);
-facsDetailN *= 0.72 * (1.0 - 0.8 * facsLipAnat.x);
+// The added nose and cheek grain stays attached to the skin during expression changes.
+vec3 facsGrainSurface = mix(vFacsObj, vFacsRest, facsLocalGrain);
+vec3 facsDetailN = facsPoresAt(facsGrainSurface, 1.0 + 0.2 * facsCompression + 0.8 * facsZone.y);
+facsDetailN *= 0.72 * (1.0 - 0.8 * facsLipAnat.x) * (1.0 + 0.25 * facsLocalGrain);
 // Pore grain: 0.20 at rest (0.10 read as smooth CG skin beside the reference's pores), not on the vermilion.
 normal = normalize(normal + (facsT * facsDetailN.x + facsB * facsDetailN.y) * (mix(0.20 * (1.0 + 0.7 * facsZone.x - 0.5 * facsZone.y), 0.05, vFacsLip) + 0.65 * facsCompression));
 // Anatomically zoned pinpoint cellular sebaceous ostia + sulci cutis diamond skin-cell 3D normal micro-relief.

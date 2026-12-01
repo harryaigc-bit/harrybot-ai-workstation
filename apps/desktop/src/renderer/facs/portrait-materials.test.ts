@@ -230,7 +230,7 @@ describe('portrait skin and oral material separation', () => {
         >
       )['facsActivity2']!.value,
     ).toMatchObject({ x: 0.7, y: 0.5, z: 1, w: 0.25 });
-    expect(skin.customProgramCacheKey()).toBe('facs-skin-v24-satin-cellular-pores');
+    expect(skin.customProgramCacheKey()).toBe('facs-skin-v25-nose-cheek-grain');
     const dispose = vi.spyOn(skin, 'dispose');
     cleanup();
     cleanup();
@@ -345,6 +345,9 @@ describe('portrait skin and oral material separation', () => {
       'mix(0.20 * (1.0 + 0.7 * facsZone.x - 0.5 * facsZone.y), 0.05, vFacsLip) + 0.65 * facsCompression',
       'diffuseColor.rgb *= 1.0 - 0.3 * vFacsScalp.y * (1.0 - vFacsScalp.x);',
       '0.007 * l1 * fine1 * along', // closed lid nearly smooth
+      'max(facsAla, facsCheek) * (1.0 - smoothstep(-23.0, -14.0, facsGrainY))',
+      '(1.0 - max(vFacsLashLine.x, vFacsLashLine.y)) * (1.0 - max(vFacsCavity, facsLipAnat.x))',
+      'mix(vFacsObj, vFacsRest, facsLocalGrain)',
     ])
       expect(skinSource.fragmentShader).toContain(expected);
     cleanup();
