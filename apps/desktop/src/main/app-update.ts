@@ -15,7 +15,8 @@ import {
   verifyInstaller,
 } from './github-update';
 import type { GitHubInstaller, InstallerTarget } from './github-update';
-import { handOffWindowsUpdate, windowsUpdateShell } from './windows-update-install';
+import { prepareWindowsUpdate, windowsUpdateShell } from './windows-update-install';
+import type { WindowsUpdateHandoff } from './windows-update-install';
 
 function replaceFile(path: string, value: string | Buffer): void {
   const temporary = path + '.' + randomUUID() + '.tmp';
@@ -86,7 +87,7 @@ export function registerAppUpdates(): void {
   let downloadedBytes = 0;
   let error = supported ? takeReceipt(receipt, installed) : null;
   let staged: { directory: string; installer: string } | null = null;
-  let pending = false;
+  let pending: WindowsUpdateHandoff | null = null;
   let requiresAuthorization = false;
 
   const readToken = (): string | null => {
@@ -169,23 +170,24 @@ export function registerAppUpdates(): void {
 
   app.on('before-quit', (event) => {
     if (!pending || !event.defaultPrevented) return;
-    pending = false;
+    pending.cancel();
+    pending = null;
     phase = 'ready';
     error = '保存项目后，请再次点击立即更新。';
   });
   app.on('quit', () => {
-    if (pending && staged && release && shell) {
-      handOffWindowsUpdate({
-        shell,
-        installer: staged.installer,
-        executable,
-        receipt,
-        version: release.version,
-        parentPid: process.pid,
-      });
-    } else {
-      discardDownload();
+    if (pending && release) {
+      try {
+        pending.commit();
+        return;
+      } catch {
+        pending.cancel();
+        try { replaceFile(receipt, JSON.stringify({ version: release.version, exitCode: -1 })); } catch {
+          console.error('[Update] 无法保存安装失败回执。');
+        }
+      }
     }
+    discardDownload();
   });
 
   ipcMain.handle(APP_UPDATE_CHANNELS.status, (event) => {
@@ -265,7 +267,7 @@ export function registerAppUpdates(): void {
 
   async function install(window: BrowserWindow): Promise<AppUpdateStatus> {
     const target = release;
-    if (!supported || phase !== 'ready' || !staged || !target) return status();
+    if (!supported || !shell || phase !== 'ready' || !staged || !target) return status();
     phase = 'installing';
     error = null;
     try {
@@ -288,12 +290,32 @@ export function registerAppUpdates(): void {
       })
       .catch(() => null);
     if (choice?.response === 0) {
-      pending = true;
+      const download = staged;
+      try {
+        const handoff = await prepareWindowsUpdate({
+          shell,
+          installer: download.installer,
+          executable,
+          receipt,
+          version: target.version,
+          parentPid: process.pid,
+        });
+        if (window.isDestroyed()) {
+          handoff.cancel();
+          phase = 'ready';
+          return status();
+        }
+        pending = handoff;
+      } catch {
+        phase = 'ready';
+        return fail(null, '安装进程未能启动，软件仍可使用。请再次点击立即更新。');
+      }
       setImmediate(() => app.quit());
       // Don't arm a later, unrelated app exit if a window blocked this request.
       setTimeout(() => {
         if (!pending) return;
-        pending = false;
+        pending.cancel();
+        pending = null;
         phase = 'ready';
         error = '软件保持打开。保存项目后，请再次点击立即更新。';
       }, 5000).unref();

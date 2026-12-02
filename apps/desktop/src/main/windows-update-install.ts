@@ -1,18 +1,43 @@
 import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { existsSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+
+// Launch outside the Electron process job so the worker can outlive the app.
+const LAUNCH_SCRIPT = String.raw`
+$ErrorActionPreference = 'Stop'
+$shell = New-Object -ComObject Shell.Application
+$hwnd = 0
+$desktop = $shell.Windows().FindWindowSW(0,0,8,[ref]$hwnd,1)
+if (!$desktop) { throw 'The Windows desktop shell is unavailable' }
+$arguments = '-NoLogo -NoProfile -NonInteractive -EncodedCommand ' + $env:HAIRUIBO_UPDATE_COMMAND
+$desktop.Document.Application.ShellExecute($env:HAIRUIBO_UPDATE_SHELL, $arguments, $env:TEMP, 'open', 0)
+`;
 
 const INSTALL_SCRIPT = String.raw`
 $ErrorActionPreference = 'Stop'
-$installer = $env:HAIRUIBO_UPDATE_SETUP
-$app = $env:HAIRUIBO_UPDATE_EXE
+$config = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($encodedConfig)) | ConvertFrom-Json
+$installer = $config.installer
+$app = $config.executable
 $directory = Split-Path -Parent $app
-$receipt = $env:HAIRUIBO_UPDATE_RESULT
-$version = $env:HAIRUIBO_UPDATE_VERSION
-$appPid = [int]$env:HAIRUIBO_UPDATE_PID
-$process = Get-Process -Id $appPid -ErrorAction SilentlyContinue
-if ($process) {
-  try { Wait-Process -InputObject $process -Timeout 30 -ErrorAction Stop } catch { exit 1 }
+$receipt = $config.receipt
+$version = $config.version
+$ready = $config.ready
+$commit = $config.commit
+try {
+  $process = Get-Process -Id $config.parentPid
+  # Acquire the process handle before the application is allowed to exit.
+  $null = $process.Handle
+  [IO.File]::WriteAllText($ready, 'ready')
+  $deadline = [DateTime]::UtcNow.AddSeconds(30)
+  while (!$process.WaitForExit(200)) {
+    if ([DateTime]::UtcNow -ge $deadline -or !(Test-Path -LiteralPath $ready -PathType Leaf)) { exit 1 }
+  }
+  if (!(Test-Path -LiteralPath $commit -PathType Leaf)) { exit 1 }
+} finally {
+  Remove-Item -LiteralPath $ready,$commit -Force -ErrorAction SilentlyContinue
 }
 $exitCode = -1
 try {
@@ -27,9 +52,7 @@ try {
     Remove-Item -LiteralPath $installer -ErrorAction Stop
     Remove-Item -LiteralPath (Split-Path -Parent $installer) -ErrorAction Stop
   } catch { }
-  foreach ($key in @('HAIRUIBO_UPDATE_SETUP','HAIRUIBO_UPDATE_EXE','HAIRUIBO_UPDATE_RESULT','HAIRUIBO_UPDATE_VERSION','HAIRUIBO_UPDATE_PID')) {
-    [Environment]::SetEnvironmentVariable($key, $null)
-  }
+  [Environment]::SetEnvironmentVariable('HAIRUIBO_AGENT_USER_DATA', $config.userData)
   if (Test-Path -LiteralPath $app -PathType Leaf) { Start-Process -FilePath $app -WorkingDirectory $directory }
 }
 `;
@@ -45,14 +68,29 @@ export function windowsUpdateShell(): string | null {
   return existsSync(shell) ? shell : null;
 }
 
-export function handOffWindowsUpdate(options: {
+export interface WindowsUpdateHandoff {
+  commit(): void;
+  cancel(): void;
+}
+
+export async function prepareWindowsUpdate(options: {
   shell: string;
   installer: string;
   executable: string;
   receipt: string;
   version: string;
   parentPid: number;
-}): void {
+}): Promise<WindowsUpdateHandoff> {
+  const marker = join(dirname(options.installer), randomUUID());
+  const ready = marker + '.ready';
+  const commit = marker + '.commit';
+  const encodedConfig = Buffer.from(JSON.stringify({
+    ...options,
+    ready,
+    commit,
+    userData: process.env['HAIRUIBO_AGENT_USER_DATA'] || null,
+  })).toString('base64');
+  const command = `$encodedConfig = '${encodedConfig}'\n${INSTALL_SCRIPT}`;
   const child = spawn(
     options.shell,
     [
@@ -60,22 +98,44 @@ export function handOffWindowsUpdate(options: {
       '-NoProfile',
       '-NonInteractive',
       '-EncodedCommand',
-      Buffer.from(INSTALL_SCRIPT, 'utf16le').toString('base64'),
+      Buffer.from(LAUNCH_SCRIPT, 'utf16le').toString('base64'),
     ],
     {
-      cwd: dirname(options.executable),
+      cwd: tmpdir(),
       stdio: 'ignore',
       windowsHide: true,
       env: {
         ...process.env,
-        HAIRUIBO_UPDATE_SETUP: options.installer,
-        HAIRUIBO_UPDATE_EXE: options.executable,
-        HAIRUIBO_UPDATE_RESULT: options.receipt,
-        HAIRUIBO_UPDATE_VERSION: options.version,
-        HAIRUIBO_UPDATE_PID: String(options.parentPid),
+        HAIRUIBO_UPDATE_SHELL: options.shell,
+        HAIRUIBO_UPDATE_COMMAND: Buffer.from(command, 'utf16le').toString('base64'),
       },
     },
   );
-  child.on('error', () => console.error('[Update] 安装进程未能启动。'));
-  child.unref();
+  let failed = false;
+  child.on('error', () => { failed = true; });
+  child.once('exit', (code) => { if (code !== 0) failed = true; });
+  const cancel = (): void => {
+    child.kill();
+    for (const file of [ready, commit]) {
+      try { rmSync(file, { force: true }); } catch {
+        // Each attempt has its own markers, so a leftover file cannot commit a retry.
+      }
+    }
+  };
+  const deadline = Date.now() + 10_000;
+  while (!failed && Date.now() < deadline) {
+    if (existsSync(ready)) {
+      child.unref();
+      return {
+        commit: () => {
+          if (failed) throw new Error('The update helper exited before commit');
+          writeFileSync(commit, '', { flag: 'wx' });
+        },
+        cancel,
+      };
+    }
+    await delay(40);
+  }
+  cancel();
+  throw new Error('The update helper did not become ready');
 }
