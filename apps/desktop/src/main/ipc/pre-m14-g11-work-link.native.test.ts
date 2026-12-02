@@ -364,7 +364,7 @@ describe('Pre-M14 G-11 作品 link → real services (native)', () => {
         });
       await mutate({ action: 'create-division', workId: work.storyId, title: '第一幕' });
       const unit = (await production()).state.divisions.find((d: any) => d.workId === work.storyId);
-      for (const seconds of [5, 4])
+      for (const seconds of [5, 5])
         await mutate({
           action: 'create-segment',
           workId: work.storyId,

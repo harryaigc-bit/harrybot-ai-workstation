@@ -233,6 +233,17 @@ export class AssetVersionContentService {
         );
       } catch (error) {
         if (options.signal?.aborted) throw sessionExpired();
+        // A concurrent purge/delete may remove the backing file before this read finishes.
+        // Re-check authorization so lifecycle changes take precedence over the I/O error.
+        const latest = this.authorize(request);
+        if (
+          latest.storagePath !== version.storagePath ||
+          latest.sizeBytes !== version.sizeBytes ||
+          latest.hashSha256 !== version.hashSha256 ||
+          latest.mimeType !== version.mimeType
+        ) {
+          throw notAvailable();
+        }
         throw error;
       }
       if (options.signal?.aborted) throw sessionExpired();

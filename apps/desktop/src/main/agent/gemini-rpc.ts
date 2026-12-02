@@ -1,5 +1,5 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import { existsSync, readdirSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { homedir } from 'node:os';
 import { AgentError } from './contracts';
@@ -33,7 +33,11 @@ export function findGeminiCommand(env: Record<string, string | undefined> = proc
   }
   for (const dir of dirs) {
     const native = join(dir, process.platform === 'win32' ? 'agy.exe' : 'agy');
-    if (existsSync(native)) return native;
+    try {
+      if (statSync(native).isFile()) return native;
+    } catch {
+      // Continue searching when a candidate does not exist or cannot be inspected.
+    }
   }
   throw new AgentError(
     'GEMINI_NOT_INSTALLED',

@@ -5,6 +5,7 @@ const mocked = vi.hoisted(() => ({
   handles: new Map<string, (...args: unknown[]) => unknown>(),
   run: vi.fn(),
   factory: vi.fn(),
+  window: { isDestroyed: () => false, webContents: { mainFrame: {} } },
 }));
 vi.mock('electron', () => ({
   ipcMain: {
@@ -14,6 +15,7 @@ vi.mock('electron', () => ({
     on: vi.fn(),
   },
   app: { getVersion: () => '0.0.0', on: vi.fn() },
+  BrowserWindow: { getAllWindows: () => [mocked.window] },
 }));
 vi.mock('./portfolio-service-factory', () => ({ getPortfolioMainService: mocked.factory }));
 vi.mock('./project-handlers', () => ({ registerProjectHandlers: vi.fn() }));
@@ -42,13 +44,17 @@ it('real Main composition registers every typed Portfolio channel and dispatches
     requestId: randomUUID(),
     revision: 0,
   };
-  expect(await handler({}, scope)).toEqual({ production: null });
+  const event = {
+    sender: mocked.window.webContents,
+    senderFrame: mocked.window.webContents.mainFrame,
+  };
+  expect(await handler(event, scope)).toEqual({ production: null });
   expect(mocked.run).toHaveBeenCalledWith(PORTFOLIO_CHANNELS.LOAD, scope);
   mocked.factory.mockClear();
-  await expect(handler({}, { ...scope, apiKey: 'forbidden' })).rejects.toBeDefined();
+  await expect(handler(event, { ...scope, apiKey: 'forbidden' })).rejects.toBeDefined();
   expect(mocked.factory).not.toHaveBeenCalled();
   mocked.factory.mockRejectedValue(new Error('SQLITE C:/secret token=raw'));
-  await expect(handler({}, scope)).rejects.toMatchObject({
+  await expect(handler(event, scope)).rejects.toMatchObject({
     message: 'Portfolio production operation could not be completed.',
   });
   const dispose = registerPortfolioHandlers();
