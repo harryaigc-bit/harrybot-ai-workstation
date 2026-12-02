@@ -7,6 +7,7 @@ import { readAssistantPage, flushAssistantWriting } from './page-context';
 import { emitStructureChanged } from '../shell/structure-events';
 import { emitIntroChanged } from '../work-intro/events';
 import { AntigravityModelPicker } from './AntigravityModelPicker';
+import { OllamaModelRecommendations } from './OllamaModelRecommendations';
 import { ASSISTANT_COMPOSE_EVENT, type AssistantComposeDetail } from './assistant-compose';
 import {
   type AvoidZone,
@@ -1043,6 +1044,13 @@ function AssistantPanel({
             }
           }}
         />
+        {provider === 'ollama' && (
+          <OllamaModelRecommendations
+            installed={view.models}
+            disabled={!canSend}
+            onSelect={setModel}
+          />
+        )}
         <div className="hrb-codex-compose-actions">
           {canUseBrief && (
             <button

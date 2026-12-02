@@ -871,6 +871,35 @@
   line-height: 1.7;
   padding: 2px;
 }
+.hrb-ollama-recommendations {
+  padding: 4px 6px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.hrb-ollama-recommendations summary {
+  cursor: pointer;
+}
+
+.hrb-ollama-recommendations ul {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.hrb-ollama-recommendations li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.hrb-ollama-recommendations button {
+  flex-shrink: 0;
+  font: inherit;
+}
+
 .hrb-codex-compose-actions {
   display: flex;
   justify-content: space-between;

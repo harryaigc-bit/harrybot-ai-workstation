@@ -4,18 +4,20 @@ import {
   CODEX_CHANGED,
   CODEX_IMAGE_CHANNEL,
   OLLAMA_CHANNEL,
+  OLLAMA_HARDWARE_CHANNEL,
   OLLAMA_IMAGE_CHANNEL,
   type CodexCommand,
   type CodexView,
   type HairuiboCodexApi,
 } from '../shared/codex';
+import type { OllamaHardware } from '../shared/ollama-model-presets';
 export function createCodexApi(channel = CODEX_CHANNEL, changed = CODEX_CHANGED): HairuiboCodexApi {
   const invoke = (command: CodexCommand): Promise<CodexView> =>
     ipcRenderer.invoke(channel, command) as Promise<CodexView>;
   return {
     ...(channel !== OLLAMA_CHANNEL
       ? { setup: () => ipcRenderer.invoke(channel, { action: 'setup' }) as Promise<CodexView> }
-      : {}),
+      : { getOllamaHardware: () => ipcRenderer.invoke(OLLAMA_HARDWARE_CHANNEL) as Promise<OllamaHardware | undefined> }),
     ...(channel === CODEX_CHANNEL
       ? { newThread: () => ipcRenderer.invoke(channel, { action: 'newThread' }) as Promise<CodexView> }
       : {}),

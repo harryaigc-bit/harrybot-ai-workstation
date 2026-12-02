@@ -6,6 +6,7 @@ import { registerAssistantDock } from './assistant-dock';
 import type { CodexView, HairuiboCodexApi } from '../../shared/codex';
 import { publishCharacterPage, publishWorkflowPage, registerWritingFlush } from './page-context';
 import type { ShellProject } from '../shell/shell-types';
+import { writeDefaultAssistantProvider } from '../shell/shell-preferences';
 const view: CodexView = {
   revision: 1,
   projectId: null,
@@ -22,12 +23,14 @@ describe('isolated floating Codex conversation', () => {
     cleanup();
     delete window.hairuiboCodex;
     delete window.hairuiboGemini;
+    delete window.hairuiboOllama;
     localStorage.clear();
   });
   function setup(
     activeModule?: string,
     project: ShellProject | null = null,
     extra: Partial<HairuiboCodexApi> = {},
+    provider: 'codex' | 'ollama' = 'codex',
   ) {
     let listener: (v: CodexView) => void = () => undefined;
     const ready: CodexView = {
@@ -51,7 +54,12 @@ describe('isolated floating Codex conversation', () => {
       },
       ...extra,
     };
-    window.hairuiboCodex = api;
+    if (provider === 'ollama') {
+      window.hairuiboOllama = api;
+      writeDefaultAssistantProvider(provider);
+    } else {
+      window.hairuiboCodex = api;
+    }
     const rendered = render(<CodexAssistant project={project} activeModule={activeModule} />);
     return {
       api,
@@ -73,6 +81,38 @@ describe('isolated floating Codex conversation', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(api.cancel).not.toHaveBeenCalled();
     expect(api.disconnect).not.toHaveBeenCalled();
+  });
+  it('offers Ollama recommendations by GPU capacity while preserving the downloaded model picker', async () => {
+    const { api } = setup(undefined, null, {
+      getOllamaHardware: vi.fn(async () => ({
+        gpuName: 'NVIDIA GeForce RTX 5070 Ti Laptop GPU',
+        memoryMiB: 12227,
+        freeVramMiB: 360,
+        systemRamMiB: 32768,
+      })),
+      connect: vi.fn(async () => ({
+        ...view,
+        revision: 2,
+        status: 'ready' as const,
+        projectId: 'general-character-library',
+        model: 'qwen3:8b',
+        models: [
+          { id: 'qwen3:8b', label: 'qwen3:8b' },
+          { id: 'gemma4:12b', label: 'gemma4:12b' },
+        ],
+      })),
+    }, 'ollama');
+
+    fireEvent.click(screen.getByRole('button', { name: '打开 Ollama 助手' }));
+    fireEvent.click(await screen.findByText('常用模型 · 12 GB 档 · 检测时空闲 0.4 GiB'));
+    expect(api.getOllamaHardware).toHaveBeenCalledOnce();
+    expect(screen.getByRole('button', { name: '复制 ollama pull qwen3:14b' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '复制 ollama pull zhihu/zhi-create-dsr1-14b' })).toBeTruthy();
+    const picker = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Ollama 执行模型' });
+    fireEvent.click(screen.getByRole('button', { name: '选用 gemma4:12b' }));
+    expect(picker.value).toBe('gemma4:12b');
+    fireEvent.change(picker, { target: { value: 'qwen3:8b' } });
+    expect(picker.value).toBe('qwen3:8b');
   });
   it('keeps saved milestones visible and makes old tool chatter expandable', async () => {
     const f = setup();

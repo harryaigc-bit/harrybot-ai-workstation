@@ -1,7 +1,7 @@
 import { app, BrowserWindow, ipcMain } from 'electron';
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { OLLAMA_CHANNEL, OLLAMA_CHANGED, OLLAMA_IMAGE_CHANNEL } from '../../shared/codex';
+import { OLLAMA_CHANNEL, OLLAMA_CHANGED, OLLAMA_HARDWARE_CHANNEL, OLLAMA_IMAGE_CHANNEL } from '../../shared/codex';
 import { z } from 'zod';
 import type { AgentTool } from '../../shared/agent';
 import { registerProjectCloseHook } from '../ipc/project-close-hooks';
@@ -10,6 +10,7 @@ import { savedConversation, commands } from './codex-runtime';
 import { createCodexTools } from './codex-tools';
 import { agentProject } from './desktop-services';
 import { OllamaClient } from './ollama-client';
+import { detectOllamaHardware } from './ollama-hardware';
 import { OllamaSession } from './ollama-session';
 import { registerOllamaPlanningTools } from './ollama-planning';
 import { registerOllamaImageTools, type OllamaAssetServices } from './ollama-images';
@@ -101,6 +102,10 @@ export function registerOllamaAssistant(invoke: AgentInvoke, services: OllamaAss
         event.senderFrame !== event.sender.mainFrame)
       throw new AgentError('INVALID_SENDER', '请求来源无效。');
   };
+  ipcMain.handle(OLLAMA_HARDWARE_CHANNEL, (event) => {
+    requireSender(event);
+    return detectOllamaHardware();
+  });
   ipcMain.handle(OLLAMA_IMAGE_CHANNEL, async (event, input: unknown) => {
     requireSender(event);
     const view = session.snapshot();
@@ -132,6 +137,7 @@ export function registerOllamaAssistant(invoke: AgentInvoke, services: OllamaAss
     unregister();
     ipcMain.removeHandler(OLLAMA_CHANNEL);
     ipcMain.removeHandler(OLLAMA_IMAGE_CHANNEL);
+    ipcMain.removeHandler(OLLAMA_HARDWARE_CHANNEL);
     session.disconnect();
   };
 }

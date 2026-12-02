@@ -1,9 +1,12 @@
+import type { OllamaHardware } from './ollama-model-presets';
+
 export const CODEX_CHANNEL = 'hairuibo:codex:control';
 export const CODEX_CHANGED = 'hairuibo:codex:changed';
 export const GEMINI_CHANNEL = 'hairuibo:gemini:control';
 export const GEMINI_CHANGED = 'hairuibo:gemini:changed';
 export const OLLAMA_CHANNEL = 'hairuibo:ollama:control';
 export const OLLAMA_IMAGE_CHANNEL = 'hairuibo:ollama:image';
+export const OLLAMA_HARDWARE_CHANNEL = 'hairuibo:ollama:hardware';
 export const OLLAMA_CHANGED = 'hairuibo:ollama:changed';
 export type AssistantProvider = 'codex' | 'gemini' | 'ollama';
 export interface CodexPageContext {
@@ -47,6 +50,7 @@ export type CodexCommand =
   | { action: 'disconnect' };
 export const CODEX_IMAGE_CHANNEL = 'hairuibo:codex:image';
 export interface HairuiboCodexApi {
+  getOllamaHardware?(): Promise<OllamaHardware | undefined>;
   setup?(): Promise<CodexView>;
   newThread?(): Promise<CodexView>;
   read(): Promise<CodexView>;
