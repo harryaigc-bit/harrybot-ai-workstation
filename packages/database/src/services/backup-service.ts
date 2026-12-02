@@ -507,6 +507,7 @@ export class BackupService {
       if (existsSync(backup.filePath)) {
         unlinkSync(backup.filePath);
       }
+      this.removeWalAuxFiles(backup.filePath);
       if (existsSync(backup.metadataPath)) {
         unlinkSync(backup.metadataPath);
       }

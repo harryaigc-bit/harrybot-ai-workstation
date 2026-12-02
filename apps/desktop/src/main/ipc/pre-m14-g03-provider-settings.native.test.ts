@@ -286,23 +286,26 @@ describe('Pre-M14 G-03 provider settings → real services (native)', () => {
     const redirected = await call(S.PROVIDER_TEST, { providerId });
     expect(redirected.status).toBe('NETWORK_ERROR');
     expect(otherHits).toBe(0);
-    // an unreachable cloud address
     const cloud = await call(S.PROMPT_API_SAVE, {
-      baseUrl: 'https://127.0.0.1:9/v1',
+      baseUrl: 'https://cloud.example.com/v1',
       modelName: 'm',
     });
     await call(S.CREDENTIAL_SET, { providerId: cloud.providerId, secret: SECRET });
-    expect((await call(S.PROVIDER_TEST, { providerId: cloud.providerId })).status).toBe(
-      'NETWORK_ERROR',
-    );
+    const unavailable = vi.spyOn(electronMock.net, 'fetch').mockRejectedValueOnce(new Error('fixture network error'));
+    try {
+      expect((await call(S.PROVIDER_TEST, { providerId: cloud.providerId })).status).toBe(
+        'NETWORK_ERROR',
+      );
+    } finally {
+      unavailable.mockRestore();
+    }
   });
 
   it('a cloud provider without a key is "未填写 API Key" and no request is sent', async () => {
     const cloud = await call(S.PROMPT_API_SAVE, {
-      baseUrl: 'https://127.0.0.1:9/v1',
+      baseUrl: 'https://cloud.example.com/v1',
       modelName: 'm',
     });
-    // (a key from a previous test may be attached to this provider; remove it)
     await call(S.CREDENTIAL_CLEAR, { providerId: cloud.providerId });
     const result = await call(S.PROVIDER_TEST, { providerId: cloud.providerId });
     expect(result).toMatchObject({ status: 'NO_CREDENTIAL', label: '未填写 API Key' });
@@ -331,6 +334,7 @@ describe('Pre-M14 G-03 provider settings → real services (native)', () => {
     });
 
     const saved = await saveLocalPrompt();
+    await call(S.CREDENTIAL_CLEAR, { providerId: saved.providerId });
     harness.safeStorageAvailable = false;
     expect(await call(S.SECURE_STORAGE_STATUS, {})).toEqual({ available: false });
     const refused = await fail(

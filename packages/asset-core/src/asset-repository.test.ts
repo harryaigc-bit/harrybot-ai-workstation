@@ -285,7 +285,7 @@ describe('AssetRepository', () => {
         healthState: 'HEALTHY',
       });
 
-      repo.create({
+      const missingAsset = repo.create({
         projectId: 'proj-1',
         type: 'image',
         name: 'missing-1.png',
@@ -303,6 +303,9 @@ describe('AssetRepository', () => {
       const missing = repo.listByHealth('proj-1', 'MISSING');
       expect(missing.records).toHaveLength(1);
       expect(missing.records[0]!.name).toBe('missing-1.png');
+
+      repo.update(missingAsset.id, { deletedAt: new Date().toISOString() });
+      expect(repo.listByHealth('proj-1', 'MISSING')).toEqual({ total: 0, records: [] });
     });
   });
 

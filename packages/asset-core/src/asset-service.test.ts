@@ -7,6 +7,7 @@
  * forceDelete, purge, fork.
  */
 
+import { createHash } from 'node:crypto';
 import { symlinkSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -464,18 +465,26 @@ describe('AssetService', () => {
 
   describe('relink()', () => {
     it('should update storage path and reset health to UNKNOWN', () => {
+      const hash = createHash('sha256').update('fixture').digest('hex');
       const assetId = createTestAsset({
         storage_path: '/assets/old-location.png',
         health_state: 'HEALTHY',
+        hash_sha256: hash,
       });
+      const previous = createTestVersion(assetId, 1, 'assets/previous.png', 'previous-hash');
+      const current = createTestVersion(assetId, 2, '/assets/old-location.png', hash);
+      db.prepare('UPDATE t_asset SET current_version_id = ?, previous_version_id = ? WHERE id = ?')
+        .run(current, previous, assetId);
 
       const root = mkdtempSync(join(tmpdir(), 'relink-test-'));
       try {
         const real = join(root, 'project');
         mkdirSync(join(real, 'assets'), {recursive: true});
-        writeFileSync(join(real, 'assets/new-location.png'), 'fixture');
+        writeFileSync(join(real, 'assets/new-location.png'), 'wrong bytes');
         const alias = join(root, 'junction');
         symlinkSync(real, alias, process.platform === 'win32' ? 'junction' : 'dir');
+        expect(() => service.relink('proj-1', assetId, 'assets/new-location.png', alias)).toThrow('内容不一致');
+        writeFileSync(join(real, 'assets/new-location.png'), 'fixture');
         const result = service.relink('proj-1', assetId, 'assets/new-location.png', alias);
         expect(result.assetId).toBe(assetId);
       } finally {
@@ -486,6 +495,9 @@ describe('AssetService', () => {
         unknown
       >;
       expect(asset['storage_path']).toBe('assets/new-location.png');
+      const versionPath = db.prepare('SELECT storage_path FROM t_asset_version WHERE id = ?');
+      expect(versionPath.get(current)).toEqual({ storage_path: 'assets/new-location.png' });
+      expect(versionPath.get(previous)).toEqual({ storage_path: 'assets/previous.png' });
       expect(asset['health_state']).toBe('UNKNOWN');
     });
 

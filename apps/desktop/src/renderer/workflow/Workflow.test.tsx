@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
 import { describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
+import type { AgentSettingsChange, AgentStatus } from '../../shared/agent';
 import { byText, press, selectOption, settle, typeInto } from '../testing/dom-helpers';
 import type { FakeTemplate } from './testing/fake-workflow-api';
 import { setupWorkflow } from './testing/workflow-harness';
@@ -286,6 +287,38 @@ describe('工作流 page', () => {
     expect(image).toHaveBeenCalledWith('generated-image', 'p-1');
     expect(dialog()?.querySelector('img')?.alt).toBe('生成角色四视图');
     window.localStorage.clear();
+  });
+
+  it('refreshes the workbench settings badge when API settings change elsewhere', async () => {
+    const listeners = new Set<(change: AgentSettingsChange) => void>();
+    let status: AgentStatus = {
+      address: null, hosts: [], port: 43127, clients: [],
+      image: { baseUrl: '', model: '', configured: false },
+      projectId: null, codexStdioConfig: '',
+    };
+    await rig.mount(() => {
+      vi.stubGlobal('hairuiboAgent', {
+        status: async () => status,
+        onSettingsChanged: (listener: (change: AgentSettingsChange) => void) => {
+          listeners.add(listener);
+          return () => listeners.delete(listener);
+        },
+      });
+    }, {}, 'assistant');
+
+    await press(block('wf-rail-tab-settings'));
+    expect(block('wf-rail-set-assistant-api')?.textContent).toContain('未配置');
+    const assistantApi = {
+      provider: 'openai' as const,
+      baseUrl: 'https://api.example.com/v1',
+      model: 'updated-model',
+      configured: true,
+    };
+    status = { ...status, assistantApi };
+    await act(async () => {
+      listeners.forEach((listener) => listener({ assistantApi }));
+    });
+    expect(block('wf-rail-set-assistant-api')?.textContent).toContain('updated-model · 已配置');
   });
 
   it('centers on the AI assistant workbench with live rail, Colab, assistant settings and ComfyUI workflow import without embedding a ComfyUI page', async () => {

@@ -107,14 +107,19 @@ export function registerOllamaAssistant(invoke: AgentInvoke, services: OllamaAss
     return detectOllamaHardware();
   });
   ipcMain.handle(OLLAMA_IMAGE_CHANNEL, async (event, input: unknown) => {
-    requireSender(event);
-    const view = session.snapshot();
-    const request = z.object({ id: identifier, projectId: projectIdentifier.optional() }).strict().parse(input);
-    if (!view.projectId || (request.projectId && request.projectId !== view.projectId) ||
-        !view.messages.some((message) => message.imageId === request.id))
-      throw new AgentError('OLLAMA_IMAGE_FORBIDDEN', '此图片不在当前对话。');
-    const bytes = await services.readProjectImage(view.projectId, request.id, AbortSignal.timeout(15000));
-    return 'data:image/png;base64,' + bytes.toString('base64');
+    try {
+      requireSender(event);
+      const view = session.snapshot();
+      const request = z.object({ id: identifier, projectId: projectIdentifier.optional() }).strict().parse(input);
+      if (!view.projectId || (request.projectId && request.projectId !== view.projectId) ||
+          !view.messages.some((message) => message.imageId === request.id))
+        throw new AgentError('OLLAMA_IMAGE_FORBIDDEN', '此图片不在当前对话。');
+      const bytes = await services.readProjectImage(view.projectId, request.id, AbortSignal.timeout(15000));
+      return 'data:image/png;base64,' + bytes.toString('base64');
+    } catch (error) {
+      const safe = safeAgentError(error);
+      throw new Error(safe.code + '：' + safe.message);
+    }
   });
   ipcMain.handle(OLLAMA_CHANNEL, async (event, input: unknown) => {
     try {

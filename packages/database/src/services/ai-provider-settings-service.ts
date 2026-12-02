@@ -147,6 +147,7 @@ export interface SaveModelInput {
 
 export interface ConnectionTestContext {
   readonly providerId: string;
+  readonly purpose: AiSettingsPurpose;
   readonly providerType: string;
   readonly providerMode: AIProviderMode;
   readonly baseUrl: string | null;
@@ -246,9 +247,18 @@ const PROMPT_ENDPOINT_SUFFIX = /\/(?:chat\/completions|messages|models)$/i;
  * (`https://modelservice.jdcloud.com/v1`), so both spellings configure the same service.
  */
 export function normalizePromptApiBaseUrl(raw: unknown, mode: AIProviderMode): string {
+  return normalizeCompatibleApiBaseUrl(raw, mode, 'PROMPT');
+}
+
+/** Shared address validation for the OpenAI-compatible connection probe. */
+export function normalizeCompatibleApiBaseUrl(
+  raw: unknown,
+  mode: AIProviderMode,
+  purpose: AiSettingsPurpose,
+): string {
   const base = validateProviderBaseUrl(raw, mode);
   const url = new URL(base);
-  if (requiresPublicProviderHost(mode) && !isCloudProviderHost(url.hostname)) {
+  if (purpose === 'PROMPT' && requiresPublicProviderHost(mode) && !isCloudProviderHost(url.hostname)) {
     throw new HairuiboError(AI_ERROR_CODES.AI_PROVIDER_BASE_URL_INVALID, '内网提示词服务需要私有部署模式', { field: 'baseUrl' });
   }
   url.pathname = url.pathname.replace(PROMPT_ENDPOINT_SUFFIX, '');
@@ -635,6 +645,7 @@ export class AiProviderSettingsService {
     const defaultModel = models.find((m) => m.id === meta.defaultModelId) ?? models[0] ?? null;
     return {
       providerId: provider.id,
+      purpose: this.purposeOf(provider),
       providerType: provider.providerType,
       providerMode: provider.providerMode,
       baseUrl: provider.baseUrl,

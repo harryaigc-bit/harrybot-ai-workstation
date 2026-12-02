@@ -430,6 +430,7 @@ export {
   PROMPT_PROTOCOL_PROVIDER_TYPES,
   validateProviderBaseUrl,
   normalizePromptApiBaseUrl,
+  normalizeCompatibleApiBaseUrl,
   credentialHandleFor,
 } from './services/ai-provider-settings-service';
 export type {

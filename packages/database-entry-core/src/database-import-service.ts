@@ -414,6 +414,9 @@ export class DatabaseImportService {
    */
   async selectiveUpdate(input: SelectiveUpdateInput): Promise<SelectiveUpdateResult> {
     const { source, entryIds, options = {} } = input;
+    if (entryIds?.length === 0) {
+      return { success: true, updated: [], skipped: [], failed: [], durationMs: 0 };
+    }
     const log = options.logger ?? this.logger;
     const startTime = Date.now();
 
@@ -440,12 +443,10 @@ export class DatabaseImportService {
         manifest = this.readPackageManifest(source);
       }
 
-      // Filter entries if specific IDs requested
-      let entriesToProcess = manifest.entries;
-      if (entryIds && entryIds.length > 0) {
-        const idSet = new Set(entryIds);
-        entriesToProcess = manifest.entries.filter((e) => idSet.has(e.id));
-      }
+      const requestedIds = new Set(entryIds ?? manifest.entries.map((entry) => entry.id));
+      const entriesToProcess = entryIds
+        ? manifest.entries.filter((entry) => requestedIds.has(entry.id))
+        : manifest.entries;
 
       // Create filtered manifest for conflict plan
       const filteredManifest: DatabasePackageManifest = {
@@ -472,7 +473,6 @@ export class DatabaseImportService {
       }
 
       // §22: No partial success — if we can't process all requested entries, fail
-      const requestedIds = new Set(entryIds ?? manifest.entries.map((e) => e.id));
       const processableIds = new Set([
         ...conflictPlan.additions.map((e) => e.id),
         ...conflictPlan.conflicts.map((c) => c.entryId),

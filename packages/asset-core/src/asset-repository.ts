@@ -153,8 +153,9 @@ export class AssetRepository {
     limit = 100,
     offset = 0,
   ): AssetQueryResult<Asset> {
-    const countSql = `SELECT COUNT(*) as total FROM ${this.tableName} WHERE project_id = ? AND health_state = ?`;
-    const dataSql = `SELECT * FROM ${this.tableName} WHERE project_id = ? AND health_state = ? ORDER BY updated_at DESC LIMIT ? OFFSET ?`;
+    const where = 'project_id = ? AND health_state = ? AND deleted_at IS NULL';
+    const countSql = `SELECT COUNT(*) as total FROM ${this.tableName} WHERE ${where}`;
+    const dataSql = `SELECT * FROM ${this.tableName} WHERE ${where} ORDER BY updated_at DESC LIMIT ? OFFSET ?`;
 
     const countRow = this.db.prepare(countSql).get(projectId, healthState) as { total: number };
     const rows = this.db.prepare(dataSql).all(projectId, healthState, limit, offset) as Record<

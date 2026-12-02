@@ -17,7 +17,7 @@
 
 import {
   PROMPT_PROTOCOL_PROVIDER_TYPES,
-  normalizePromptApiBaseUrl,
+  normalizeCompatibleApiBaseUrl,
   type ConnectionTestContext,
   type ConnectionTestResult,
 } from '@hairuibo/database';
@@ -107,7 +107,7 @@ export async function testProviderConnection(
   }
   let base: string;
   try {
-    base = normalizePromptApiBaseUrl(context.baseUrl, context.providerMode);
+    base = normalizeCompatibleApiBaseUrl(context.baseUrl, context.providerMode, context.purpose);
   } catch {
     return result('URL_INVALID');
   }

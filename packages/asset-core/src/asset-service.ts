@@ -13,7 +13,8 @@
  * - fork
  */
 
-import { realpathSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { closeSync, openSync, readSync, realpathSync } from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
 import { assetStoragePaths, removeUnusedAssetFiles } from './asset-file-gc';
 import { projectAssetFile } from './asset-file-ingest';
@@ -513,10 +514,34 @@ export class AssetService {
     const root = projectRoot ?? (this.db.name && this.db.name !== ':memory:' ? dirname(resolve(this.db.name)) : null);
     if (!root) throw new HairuiboError(ASSET_ERROR_CODES.ASSET_PATH_UNSAFE, '无法确定项目素材目录。');
     const file = projectAssetFile(root, newFilePath);
-    const updated = this.assetRepo.update(assetId, {
-      storagePath: relative(realpathSync(root), file).split(sep).join('/'),
-      healthState: 'UNKNOWN',
-    });
+    const storagePath = relative(realpathSync(root), file).split(sep).join('/');
+    const version = asset.currentVersionId ? this.versionRepo.findById(asset.currentVersionId) : null;
+    if (version) {
+      if (version.assetId !== assetId || version.hashSha256.toLowerCase() !== asset.hashSha256.toLowerCase()) {
+        throw new HairuiboError(ASSET_ERROR_CODES.ASSET_RELINK_FAILED, '当前素材版本与素材记录不一致。');
+      }
+      const hash = createHash('sha256');
+      const fd = openSync(file, 'r');
+      try {
+        const buffer = Buffer.alloc(64 * 1024);
+        for (let bytes = readSync(fd, buffer); bytes > 0; bytes = readSync(fd, buffer)) {
+          hash.update(buffer.subarray(0, bytes));
+        }
+      } finally {
+        closeSync(fd);
+      }
+      if (hash.digest('hex') !== version.hashSha256.toLowerCase()) {
+        throw new HairuiboError(ASSET_ERROR_CODES.ASSET_RELINK_FAILED, '所选文件与当前素材版本的内容不一致。');
+      }
+    }
+
+    const updated = this.db.transaction(() => {
+      if (version) {
+        this.db.prepare('UPDATE t_asset_version SET storage_path = ? WHERE id = ? AND asset_id = ?')
+          .run(storagePath, version.id, assetId);
+      }
+      return this.assetRepo.update(assetId, { storagePath, healthState: 'UNKNOWN' });
+    })();
 
     this.logger?.info('Asset relinked', { assetId, newFilePath });
     return this.mapInfoResponse(updated);

@@ -3,6 +3,7 @@ import type { ConnectionTestContext } from '@hairuibo/database';
 import { testProviderConnection, type FetchLike } from './provider-connection-tester';
 
 const context = (over: Partial<ConnectionTestContext> = {}): ConnectionTestContext => ({
+  purpose: 'PROMPT',
   providerId: 'p',
   providerType: 'OPENAI_COMPATIBLE',
   providerMode: 'CLOUD',
@@ -20,6 +21,16 @@ const respond = (status: number, body: unknown): FetchLike =>
     ok: status >= 200 && status < 300,
     body: new Response(typeof body === 'string' ? body : JSON.stringify(body)).body,
   }));
+
+it('keeps private HTTPS video connections consistent with saving while protecting Prompt API', async () => {
+  const fetchImpl = vi.fn<FetchLike>().mockResolvedValue(Response.json({ data: [{ id: 'm' }] }));
+  const internal = { baseUrl: 'https://video.internal/v1', providerMode: 'CUSTOM' as const };
+  expect((await testProviderConnection(context(internal), { fetchImpl })).status).toBe('URL_INVALID');
+  expect(fetchImpl).not.toHaveBeenCalled();
+  const video = context({ ...internal, purpose: 'VIDEO', testedModelId: 'm' });
+  expect((await testProviderConnection(video, { fetchImpl })).status).toBe('CONNECTED');
+  expect(fetchImpl).toHaveBeenCalledWith('https://video.internal/v1/models', expect.anything());
+});
 
 describe('provider connection tester (G-03)', () => {
   it('GETs <base>/models with a bearer token, never redirects, never POSTs', async () => {

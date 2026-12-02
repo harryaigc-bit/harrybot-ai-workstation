@@ -292,7 +292,12 @@ describe('API 管理', () => {
       '已保存',
     );
     expect(document.querySelector<HTMLInputElement>('#pa-key')?.value).toBe('');
-    expect(document.querySelector<HTMLInputElement>('#pa-key')?.placeholder).toContain('已保存');
+    const key = document.querySelector<HTMLInputElement>('#pa-key');
+    expect(key?.placeholder).toContain('已保存');
+    await typeInto(document.querySelector('#pa-base'), 'https://api.example.com/v2');
+    expect(key?.placeholder).toContain('已保存');
+    await typeInto(document.querySelector('#pa-base'), 'https://other.example.com/v1');
+    expect(key?.placeholder).not.toContain('已保存');
   });
 
   it('treats a plain-http loopback address as a local model', async () => {
@@ -389,6 +394,12 @@ describe('API 管理', () => {
     expect(row?.textContent).toContain('默认模型 · video-v1');
     // The same model is now the "currently connected" list in 视频模型.
     expect(host.querySelector('#s-video')?.textContent).toContain('video-v1');
+    await press(row?.querySelector('button') ?? row);
+    await settle();
+    const key = document.querySelector<HTMLInputElement>('#ap-key');
+    expect(key?.placeholder).toContain('已保存');
+    await typeInto(document.querySelector('#ap-base'), 'https://different.example.com/v1');
+    expect(key?.placeholder).not.toContain('已保存');
   });
 
   it('tells the truth when a video provider is tested: the probe only supports OpenAI-compatible protocols', async () => {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ColabStateView } from '@hairuibo/ipc-contracts';
 import type { ComfyConnectionView } from '@hairuibo/workflow-domain';
 import type { AgentStatus, CliProviderId } from '../../shared/agent';
@@ -31,20 +31,26 @@ export function WorkflowWorkbenchRail(): React.ReactElement {
     setTab(next);
   };
 
-  const refreshAgentStatus = (): void => {
+  const agentStatusRequest = useRef(0);
+  const refreshAgentStatus = useCallback((): void => {
     const agentApi = window.hairuiboAgent;
     if (typeof agentApi?.status !== 'function') return;
+    const request = ++agentStatusRequest.current;
     void agentApi
       .status()
-      .then((next) => setAgentStatus(next))
+      .then((next) => {
+        if (agentStatusRequest.current === request) setAgentStatus(next);
+      })
       .catch(() => undefined);
-  };
+  }, []);
 
   useEffect(() => {
     refreshAgentStatus();
     const comfy = window.hairuiboAPI?.comfyui;
     let alive = true;
     const offs: Array<() => void> = [];
+    const offAgent = window.hairuiboAgent?.onSettingsChanged?.(refreshAgentStatus);
+    if (offAgent) offs.push(offAgent);
     if (typeof comfy?.COLAB === 'function') {
       void comfy
         .COLAB({ op: 'GET_STATE' })
@@ -77,9 +83,10 @@ export function WorkflowWorkbenchRail(): React.ReactElement {
     }
     return () => {
       alive = false;
+      agentStatusRequest.current++;
       for (const off of offs) off();
     };
-  }, []);
+  }, [refreshAgentStatus]);
 
   const installedCliCount = RAIL_CLI_PLATFORMS.filter(
     (id) => agentStatus?.cli?.[id]?.installed,

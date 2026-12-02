@@ -14,7 +14,7 @@ import { Dialog } from '../shell/Dialog';
 import { describeIpcError } from '../shell/ipc-error';
 import { useApiSettings } from './ApiSettingsProvider';
 import { ApiStatus } from './ApiStatus';
-import { defaultModelOf, statusHint } from './api-status';
+import { defaultModelOf, sameApiOrigin, statusHint } from './api-status';
 import './api-settings.css';
 
 const VIDEO_CAPABILITIES: readonly string[] = ['VIDEO_GENERATION'];
@@ -186,7 +186,8 @@ export function VideoProviderDialog({
       onClose();
     }, setSaving);
 
-  const hasKey = existing?.credential.configured === true;
+  const hasKey = existing?.credential.configured === true &&
+    sameApiOrigin(existing.baseUrl ?? undefined, base);
   const failed = shown && !testing && shown.status !== 'CONNECTED' && shown.status !== 'UNTESTED';
   const keyPlaceholder = hasKey
     ? '已保存（留空则保持不变）'

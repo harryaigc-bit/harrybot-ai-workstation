@@ -8,7 +8,7 @@ import { Dialog } from '../shell/Dialog';
 import { describeIpcError } from '../shell/ipc-error';
 import { useApiSettings } from './ApiSettingsProvider';
 import { ApiStatus } from './ApiStatus';
-import { defaultModelOf, isLocalAddress, statusHint } from './api-status';
+import { defaultModelOf, isLocalAddress, sameApiOrigin, statusHint } from './api-status';
 import type { SettingsConnectionStatus } from '@hairuibo/ipc-contracts';
 import './api-settings.css';
 
@@ -40,7 +40,8 @@ export function PromptApiDialog({
 
   const dirty =
     base.trim() !== (prompt?.baseUrl ?? '') || model.trim() !== savedModel || key !== '';
-  const hasKey = prompt?.credential.configured === true;
+  const hasKey = prompt?.credential.configured === true &&
+    sameApiOrigin(prompt.baseUrl ?? undefined, base);
   const busy = testing || saving;
   const shown: TestResult | null = result ?? (!dirty && prompt ? prompt.connection : null);
 

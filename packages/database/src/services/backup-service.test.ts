@@ -354,17 +354,27 @@ describe('BackupService', () => {
       writeFileSync(dbPath, 'content');
 
       const service = new BackupService();
-      // Create 7 auto backups (max default is 5)
+      writeFileSync(dbPath + '-wal', 'wal');
+      writeFileSync(dbPath + '-shm', 'shm');
       for (let i = 0; i < 7; i++) {
         await service.createBackup(dbPath, backupDir, { type: 'auto' });
       }
 
+      const toRemove = service.listBackups(backupDir).slice(5);
       const removed = service.applyRetentionPolicy(backupDir, { maxAutoBackups: 5 });
       expect(removed).toBe(2);
 
       const remaining = service.listBackups(backupDir);
       const autoBackups = remaining.filter((b) => b.metadata?.type === 'auto');
       expect(autoBackups.length).toBe(5);
+      for (const { filePath } of toRemove) {
+        expect(existsSync(filePath + '-wal')).toBe(false);
+        expect(existsSync(filePath + '-shm')).toBe(false);
+      }
+      for (const { filePath } of autoBackups) {
+        expect(existsSync(filePath + '-wal')).toBe(true);
+        expect(existsSync(filePath + '-shm')).toBe(true);
+      }
     });
 
     it('should protect manual backups by default', async () => {
