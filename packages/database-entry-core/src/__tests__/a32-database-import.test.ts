@@ -679,6 +679,20 @@ describe('DatabaseImportService (M08-A32)', () => {
   // ================================================================
 
   describe('5. INSTALL — New Entry with Domain Materialization', () => {
+    it('verifies a complete package when installing one selected entry and skips it on retry', async () => {
+      const entries = ['selected', 'unselected'].map((id) =>
+        createPackageEntry({ id, domainPayload: createExpressionPayload(id) }));
+      const source = createStagingDir();
+      try {
+        fs.writeFileSync(path.join(source, 'database-manifest.json'), JSON.stringify(createManifest(entries)));
+        const input = { source, entryIds: ['selected'], options: { ...SKIP_ALL, verifyIntegrity: true } };
+        expect(await importService.selectiveUpdate(input)).toMatchObject({ success: true, updated: ['selected'] });
+        expect(await importService.selectiveUpdate(input)).toMatchObject({ success: true, skipped: ['selected'] });
+        expect(globalDb.prepare('SELECT id FROM t_database_entry WHERE id = ?').get('unselected')).toBeUndefined();
+      } finally {
+        cleanupStagingDir(source);
+      }
+    });
     it('should install a new EXPRESSION entry with domain child', async () => {
       const entryId = crypto.randomUUID();
       const pkgEntry = createPackageEntry({

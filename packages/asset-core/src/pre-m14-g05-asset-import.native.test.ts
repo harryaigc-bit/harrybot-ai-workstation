@@ -120,6 +120,22 @@ describe('Pre-M14 G-05 asset import pipeline (native, real files)', () => {
     rmSync(caseDir, { recursive: true, force: true });
   });
 
+  it('retains forked bytes until the last owner is purged, and preserves the external source', async () => {
+    const source = writeExternal('shared.png', buildPng({ width: 6, height: 6 }));
+    const imported = await service.importFile(P, source);
+    expect(imported.status).toBe('IMPORTED');
+    if (imported.status !== 'IMPORTED') throw new Error('missing imported asset');
+    const file = join(root, imported.storedFile.storagePath);
+    const assets = new AssetService(db);
+    const fork = assets.fork(P, imported.assetId, []);
+    assets.forceDelete(P, imported.assetId, 'test');
+    expect(existsSync(file)).toBe(true);
+    assets.recycle(P, fork.assetId);
+    assets.purge(P, fork.assetId);
+    expect(existsSync(file)).toBe(false);
+    expect(existsSync(source)).toBe(true);
+  });
+
   it('A. import stores a verified project-owned copy with Asset + AssetVersion 1', async () => {
     const png = buildPng({ width: 33, height: 17 });
     const source = writeExternal('参考图 01.png', png);

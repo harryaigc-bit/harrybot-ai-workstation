@@ -1,11 +1,16 @@
 import { ipcRenderer } from 'electron';
-import { AGENT_CHANNEL, type AgentCommand, type HairuiboAgentApi } from '../shared/agent';
+import { AGENT_CHANNEL, AGENT_SETTINGS_CHANGED, type AgentSettingsChange, type AgentCommand, type HairuiboAgentApi } from '../shared/agent';
 import { IMAGE_TASKS_CHANGED } from '../shared/workflow-image-task';
 export function createAgentApi(): HairuiboAgentApi {
   const invoke = <T>(command: AgentCommand): Promise<T> =>
     ipcRenderer.invoke(AGENT_CHANNEL, command) as Promise<T>;
   return {
     status: () => invoke({ action: 'status' }),
+    onSettingsChanged: (listener) => {
+      const changed = (_event: unknown, change: AgentSettingsChange): void => listener(change);
+      ipcRenderer.on(AGENT_SETTINGS_CHANGED, changed);
+      return () => ipcRenderer.removeListener(AGENT_SETTINGS_CHANGED, changed);
+    },
     imageTasks: (projectId) => invoke({ action: 'imageTasks', projectId }),
     onImageTasksChanged: (listener) => {
       const callback = (_event: unknown, projectId: unknown): void => {
@@ -20,7 +25,7 @@ export function createAgentApi(): HairuiboAgentApi {
     revoke: (id) => invoke({ action: 'revoke', id }),
     saveImage: (baseUrl, model, apiKey) =>
       invoke({ action: 'image', baseUrl, model, ...(apiKey ? { apiKey } : {}) }),
-    saveAssistantApi: (input) => invoke({ action: 'saveAssistantApi', ...input }),
+    saveAssistantApi: (input) => invoke({ ...input, action: 'saveAssistantApi' }),
     testAssistantApi: () => invoke({ action: 'testAssistantApi' }),
     generate: (input) => invoke({ action: 'generate', input }),
     generateVoiceprint: (input) => invoke({ action: 'generateVoiceprint', input }),

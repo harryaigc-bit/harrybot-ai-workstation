@@ -83,6 +83,9 @@ export class JsonImportAdapter implements ImportAdapter {
     let parsed: JsonScreenplayDocument;
     try {
       parsed = JSON.parse(content) as JsonScreenplayDocument;
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('Expected a screenplay document object');
+      }
     } catch (e) {
       return {
         blocks: [],
@@ -148,6 +151,11 @@ export class JsonImportAdapter implements ImportAdapter {
     for (let i = 0; i < parsed.blocks.length; i++) {
       // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
       const block: JsonScreenplayBlock = parsed.blocks[i];
+
+      if (!block || typeof block !== 'object' || Array.isArray(block)) {
+        warnings.push({ severity: 'error', code: 'JSON_INVALID_BLOCKS', message: '正文块格式无效', blockIndex: i });
+        continue;
+      }
 
       // Validate type
       if (!VALID_BLOCK_TYPES.has(block.type)) {

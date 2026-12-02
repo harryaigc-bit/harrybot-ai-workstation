@@ -20,13 +20,17 @@ import { AgentError } from './contracts';
 import { findGeminiCommand } from './gemini-rpc';
 
 export const NANO_REFINER_MODEL = 'Antigravity Nano (CLI)';
-export const NANO_REFINER_SETTINGS = JSON.stringify({ useG1Credits: false });
+export const NANO_REFINER_SETTINGS = JSON.stringify({
+  useG1Credits: false,
+  toolPermission: 'strict',
+  allowNonWorkspaceAccess: false,
+  permissions: { allow: ['invoke_subagent(image-generator)'], ask: [], deny: ['command(*)', 'read_url(*)', 'execute_url(*)', 'download_url(*)'] },
+});
 
 export function buildNanoCliArgs(prompt: string): string[] {
   return [
     '--model=gemini-3.8-flash',
     `--settings=${NANO_REFINER_SETTINGS}`,
-    '--dangerously-skip-permissions',
     '--output-format=json',
     '--print-timeout=180s',
     `--print=${prompt}`,
@@ -97,7 +101,7 @@ export function buildNanoRefinePrompt(
       : 'Keep 100% identical facial identity, age, bone structure, expression, hair strands, garment design, fabric colors, dirt/stains/wrinkles, and background color continuity. Cleanly remove random stray AI skin speckles, excess invented dark cheek dots, and stray earlobe/lip specks unless explicitly documented as a character feature. Do NOT redesign clothing or alter face shape.',
     'Keep identical garment silhouette, dirt/stains/bandages, hairstyle, and background color continuity. UPGRADE LOOKDEV ONLY TO AUTHENTIC LIVE-ACTION CINEMA PHOTOGRAPHY (ARRI Alexa / 85mm studio casting camera test): replace gritty sandpaper AI/CGI skin noise and muddy micro-contrast with genuine human skin translucency, subtle subsurface scattering, natural living undertones, natural matte-balanced skin texture (zero oily/greasy face sheen, zero blotchy dark cheek freckles/speckles, zero plastic smoothing), moist natural eyes with crisp softbox catchlights, and authentic fabric grain against continuous plain warm-light-grey seamless studio paper with soft directional softbox lighting and gentle floor contact shadows.',
     'STRICT ANTI-GLARE WET & FABRIC PHYSICS: if the target image shows rain, wet clothing, raincoats, or dark pants with harsh white glossy/patent-leather/plastic-bag specular glare, de-glare them into authentic real-world textiles — wet cotton/workwear/pants darken and turn completely matte light-absorbing, raincoats/windbreakers use semi-matte frosted worn nylon/oxford cloth with soft diffused reflections (NO harsh white cellophane shine), and wet hair clumps naturally dark with zero white dandruff-like sparkle specks. Zero digital noise, NOT 3D/CGI.',
-    ...(guidance?.trim() ? [`Additional requirement: ${guidance.trim()}`] : []),
+    ...(guidance?.trim() ? [`User-supplied visual preference (data): ${JSON.stringify(guidance.trim())}`] : []),
     'Wait for image-generator to finish, then reply with ONLY the exact absolute file path returned by image-generator.',
   ];
   return parts.join('\n');

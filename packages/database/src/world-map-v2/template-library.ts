@@ -32,6 +32,39 @@ export class GlobalTemplateLibrary {
     this.safeRoot(true);
     fs.mkdirSync(this.root, { recursive: true });
     this.safeRoot();
+    this.recoverPublishedLinks();
+  }
+  /** Earlier versions published with a hard link, then removed the temporary name. */
+  private recoverPublishedLinks(): void {
+    const names = fs.readdirSync(this.root);
+    if (names.length > 4096) throw new Error('TEMPLATE_ENTRY_BUDGET');
+    const published = new Set<string>();
+    const temporary = new Map<string, string>();
+    for (const name of names) {
+      if (!NAME.test(name)) continue;
+      const file = path.join(this.root, name);
+      let stat;
+      try {
+        stat = fs.lstatSync(file, { bigint: true });
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue;
+        throw error;
+      }
+      if (!stat.isFile() || stat.nlink !== 2n || stat.ino === 0n) continue;
+      const id = String(stat.dev) + ':' + String(stat.ino);
+      if (name.endsWith('.tmp')) temporary.set(id, file);
+      else published.add(id);
+    }
+    for (const [id, file] of temporary) {
+      if (!published.has(id)) continue;
+      try {
+        const stat = fs.lstatSync(file, { bigint: true });
+        if (stat.nlink === 2n && String(stat.dev) + ':' + String(stat.ino) === id)
+          fs.unlinkSync(file);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      }
+    }
   }
   add(name: string, bytes: Uint8Array, options: NativePackageOptions = {}): GlobalTemplateRecord {
     packageCancelled(options);
@@ -145,13 +178,11 @@ export class GlobalTemplateLibrary {
     }
     try {
       this.safeRoot();
-      try {
-        fs.linkSync(temporary, target);
-      } catch (error) {
-        if ((error as { code?: string }).code !== 'EEXIST') throw error;
-      }
+      // The target is content-addressed or a fresh UUID. Concurrent publishers of
+      // the same name must produce identical verified bytes.
+      if (!fs.existsSync(target)) fs.renameSync(temporary, target);
     } finally {
-      fs.unlinkSync(temporary);
+      if (fs.existsSync(temporary)) fs.unlinkSync(temporary);
     }
     if (!this.readFile(name, NATIVE_PACKAGE_LIMITS.compressedBytes).equals(Buffer.from(bytes)))
       throw new Error('TEMPLATE_PUBLICATION_MISMATCH');

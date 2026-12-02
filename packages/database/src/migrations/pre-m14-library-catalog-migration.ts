@@ -86,6 +86,7 @@ export const PRE_M14_LIBRARY_CATALOG_MIGRATION: MigrationDefinition = {
   `,
   down: `
     DROP INDEX IF EXISTS idx_db_entry_library_category;
+    ALTER TABLE t_database_entry DROP COLUMN library_category_id;
     DROP TABLE IF EXISTS t_library_category;
   `,
 };

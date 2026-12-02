@@ -36,7 +36,6 @@ export function useScriptDocument(
   const [documentId, setDocumentId] = useState<string | null>(null);
   const [externalRevision, setExternalRevision] = useState(0);
   const known = useRef(documentId);
-  known.current = documentId;
   const creating = useRef<Promise<string> | null>(null);
   const latestBlocks = useRef<SheetBlock[]>([]);
   const latestKnownScenes = useRef(knownScenes);
@@ -117,6 +116,7 @@ export function useScriptDocument(
       let blocks: SheetBlock[] = blankSheet();
       if (main) {
         const full = await api.getScriptDocument({ projectId, documentId: main.id });
+        if (!life.alive) return;
         sync.adopt(full.blocks);
         blocks = full.blocks.length > 0 ? sheetFromBlocks(full.blocks) : blankSheet();
         if (life.alive) {
@@ -124,6 +124,7 @@ export function useScriptDocument(
           setDocumentId(main.id);
         }
       } else {
+        if (!life.alive) return;
         sync.adopt([]);
       }
       if (!life.alive) return;

@@ -18,7 +18,7 @@
  * 5. Extension point: ProjectBackupContributor for M04+
  */
 
-import { existsSync, mkdirSync, copyFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, copyFileSync, rmSync } from 'node:fs';
 import { join, basename } from 'node:path';
 import type Database from 'better-sqlite3';
 import {
@@ -167,11 +167,10 @@ export class ProjectBackupService {
     }
 
     // 3. Create staging directory
-    const stagingDir = join(outputDir, `.backup-staging-${projectId}`);
+    let stagingDir: string;
     try {
-      if (!existsSync(stagingDir)) {
-        mkdirSync(stagingDir, { recursive: true });
-      }
+      mkdirSync(outputDir, { recursive: true });
+      stagingDir = mkdtempSync(join(outputDir, '.backup-staging-'));
     } catch (error: unknown) {
       this.operationLock.release(
         projectId,
@@ -183,7 +182,7 @@ export class ProjectBackupService {
       throw new HairuiboError(
         PROJECT_ERROR_CODES.PROJECT_BACKUP_FAILED,
         `Failed to create staging directory: ${error instanceof Error ? error.message : String(error)}`,
-        { stagingDir, projectId },
+        { outputDir, projectId },
       );
     }
 

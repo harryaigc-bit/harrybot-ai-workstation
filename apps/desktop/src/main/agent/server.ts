@@ -1,3 +1,4 @@
+import { networkInterfaces, type NetworkInterfaceInfo } from 'node:os';
 import { createServer, type Server } from 'node:http';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
@@ -6,6 +7,25 @@ import type { AgentPrincipal } from './settings';
 import { identifier, safeAgentError, threeViewSchema, voiceprintSchema, workReferenceSchema, productionRefineSchema } from './contracts';
 import { writingDefinitions } from './writing-tools';
 import { creativeDefinitions } from './creative-contracts';
+export function agentHosts(
+  interfaces: Record<string, readonly Pick<NetworkInterfaceInfo, 'address' | 'family'>[] | undefined> = networkInterfaces(),
+  platform: NodeJS.Platform = process.platform,
+): string[] {
+  const hosts = new Set(['127.0.0.1']);
+  for (const [name, addresses] of Object.entries(interfaces)) {
+    if (!addresses) continue;
+    const macTunnel = platform === 'darwin' && /^utun\d+$/.test(name) &&
+      addresses.some(({ family, address }) => family === 'IPv6' && /^fd7a:115c:a1e0:/i.test(address));
+    if (!/tailscale/i.test(name) && !macTunnel) continue;
+    for (const { family, address } of addresses) {
+      if (family !== 'IPv4') continue;
+      const [first, second] = address.split('.').map(Number);
+      if (first === 100 && second !== undefined && second >= 64 && second <= 127) hosts.add(address);
+    }
+  }
+  return [...hosts];
+}
+
 export type AgentInvoke = (
   principal: AgentPrincipal,
   tool: string,
@@ -153,7 +173,7 @@ export async function startAgentHttp(options: {
         const chunk = Buffer.from(value);
         length += Buffer.byteLength(chunk);
         if (length > 256 * 1024) {
-          res.writeHead(413).end();
+          res.writeHead(413, { Connection: 'close' }).end(() => req.destroy());
           return;
         }
         chunks.push(Buffer.from(chunk));

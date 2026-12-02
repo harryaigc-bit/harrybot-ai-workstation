@@ -531,10 +531,11 @@ export function CodexAssistant(props: AssistantProps): React.ReactElement | null
   };
   return (
     <AssistantPanel
-      key={provider}
+      key={JSON.stringify([provider, scope, props.project?.sessionId])}
       {...props}
       provider={provider}
-      initiallyOpen={initiallyOpen}
+      open={initiallyOpen}
+      setOpen={setInitiallyOpen}
       changeProvider={changeProvider}
       scope={scope}
       composed={composed}
@@ -547,7 +548,8 @@ function AssistantPanel({
   activeModule = 'prompts',
   onOpenWorkflow,
   provider,
-  initiallyOpen,
+  open,
+  setOpen,
   changeProvider,
   scope,
   composed,
@@ -556,7 +558,8 @@ function AssistantPanel({
   activeModule?: string;
   onOpenWorkflow?: () => void;
   provider: Provider;
-  initiallyOpen: boolean;
+  open: boolean;
+  setOpen: React.Dispatch<React.SetStateAction<boolean>>;
   changeProvider(next: Provider): void;
   scope: string;
   composed: ComposedRequest | null;
@@ -569,7 +572,10 @@ function AssistantPanel({
   const docked = activeModule === 'workflow' && dockTarget !== null;
   const avoidZones = useAssistantAvoidZones();
   const hasModal = useHasOpenModalDialog();
-  const [open, setOpen] = useState(initiallyOpen);
+  const [otherTask, setOtherTask] = useState<{
+    projectId: string;
+    status: 'running' | 'stopping' | 'connecting';
+  } | null>(null);
   const [pinned, setPinned] = useState<boolean>(readDrawerPinned);
   const [drawerWidth, setDrawerWidth] = useState<number>(readDrawerWidth);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -629,6 +635,15 @@ function AssistantPanel({
   const messages = useRef<HTMLDivElement>(null);
 
   const accept = useCallback((next: CodexView): void => {
+    const foreign = next.projectId && next.projectId !== currentScope.current.projectId;
+    const { projectId, status } = next;
+    if (foreign && projectId && (status === 'running' || status === 'stopping' || status === 'connecting')) {
+      setOtherTask((previous) => previous?.projectId === projectId && previous.status === status
+        ? previous : { projectId, status });
+    } else {
+      setOtherTask(null);
+    }
+    if (foreign) return;
     setView((current) => {
       if (next.revision < current.revision) return current;
       viewRef.current = next;
@@ -682,9 +697,10 @@ function AssistantPanel({
       .then(async (current) => {
         if (!live) return;
         accept(current);
+        if (current.projectId !== scope && ['connecting', 'running', 'stopping'].includes(current.status)) return;
         if (
           current.status === 'disconnected' ||
-          (current.status === 'ready' && current.projectId !== scope)
+          (current.projectId !== null && current.projectId !== scope)
         ) {
           await api.connect(scope).then(acceptWhileLive);
         }
@@ -695,7 +711,7 @@ function AssistantPanel({
     return () => {
       live = false;
     };
-  }, [api, panelVisible, scope, accept]);
+  }, [api, panelVisible, scope, accept, otherTask]);
 
   // Apply --assistant-inset when drawer is open & pinned on a non-workflow module
   useEffect(() => {
@@ -1089,7 +1105,16 @@ function AssistantPanel({
               ))}
             </select>
           )}
-          {view.status === 'running' || view.status === 'stopping' ? (
+          {otherTask ? (
+            <button type="button" className="hrb-codex-send" disabled={otherTask.status !== 'running'} onClick={() => void work(async () => {
+              const current = await api.read();
+              if (current.projectId === otherTask.projectId && current.status === 'running') return api.cancel();
+              return current;
+            })}>
+              {otherTask.status === 'running' ? '停止上一项目的任务' :
+                otherTask.status === 'stopping' ? '上一项目正在停止' : '上一项目正在连接'}
+            </button>
+          ) : view.status === 'running' || view.status === 'stopping' ? (
             <button
               type="button"
               className="hrb-codex-send"

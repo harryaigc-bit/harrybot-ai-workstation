@@ -51,7 +51,7 @@
 
 import * as crypto from 'crypto';
 import type Database from 'better-sqlite3';
-import { existsSync, readFileSync, rmSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { BackupService, ArchiveService, Sha256Service, SignatureService } from '@hairuibo/database';
@@ -147,8 +147,7 @@ export class DatabaseImportService {
     log?.info('Starting database package import from archive', { archivePath });
 
     // §21: Use system temp directory for staging, never Desktop
-    const stagingDir = join(tmpdir(), `hairuibo-db-import-${Date.now()}`);
-    mkdirSync(stagingDir, { recursive: true });
+    const stagingDir = mkdtempSync(join(tmpdir(), 'hairuibo-db-import-'));
     let manifest: DatabasePackageManifest;
 
     try {
@@ -201,6 +200,7 @@ export class DatabaseImportService {
     stagingDir: string,
     manifest: DatabasePackageManifest,
     options: DatabaseImportOptions = {},
+    selectedIds?: ReadonlySet<string>,
   ): Promise<DatabaseImportResult> {
     const {
       validateSchema = true,
@@ -242,8 +242,15 @@ export class DatabaseImportService {
     }
 
     // Step 5: §9 Signature verification using M02 SignatureService (Ed25519)
-    if (verifySignature && signaturePublicKey) {
+    if (verifySignature) {
+      if (!signaturePublicKey) throw new HairuiboError(DATABASE_ENTRY_ERROR_CODES.PACKAGE_SIGNATURE_VERIFICATION_FAILED, 'Signature verification requires a trusted public key.');
       await this.verifyPackageSignature(stagingDir, signaturePublicKey, log);
+    }
+
+    // Filter only after the complete manifest and its entries have been verified.
+    if (selectedIds) {
+      const entries = manifest.entries.filter((entry) => selectedIds.has(entry.id));
+      manifest = { ...manifest, entries, totalEntries: entries.length };
     }
 
     // Step 6: Generate conflict plan
@@ -389,24 +396,6 @@ export class DatabaseImportService {
       );
 
       // Rollback: transaction already rolled back by better-sqlite3 on throw.
-      // For safety, also restore from backup if available (handles edge cases
-      // where the DB file itself may be in an inconsistent state).
-      if (backupPath && existsSync(backupPath)) {
-        try {
-          await this.backupService.restoreBackup(backupPath, this.globalDb.name, {
-            createPreRestoreBackup: false,
-            logger: log,
-          });
-          log?.info('Rollback completed from backup', { backupPath });
-        } catch (rollbackError: unknown) {
-          const rollbackMessage =
-            rollbackError instanceof Error ? rollbackError.message : String(rollbackError);
-          log?.error('Rollback failed', DATABASE_ENTRY_ERROR_CODES.PACKAGE_UPDATE_ROLLBACK, {
-            error: rollbackMessage,
-          });
-        }
-      }
-
       throw new HairuiboError(
         DATABASE_ENTRY_ERROR_CODES.PACKAGE_UPDATE_ROLLBACK,
         `Import failed and was rolled back: ${message}`,
@@ -437,102 +426,101 @@ export class DatabaseImportService {
     let manifest: DatabasePackageManifest;
     let stagingDir: string | null = null;
 
-    if (source.endsWith('.zip') || source.endsWith('.hrdb')) {
-      // §21: Use system temp directory
-      stagingDir = join(tmpdir(), `hairuibo-db-selective-${Date.now()}`);
-      mkdirSync(stagingDir, { recursive: true });
-      await this.archiveService.extractArchive(source, stagingDir, {
-        verifyHashes: options.verifyIntegrity ?? true,
-        logger: log,
-      });
-      manifest = this.readPackageManifest(stagingDir);
-    } else {
-      // Source is a directory
-      manifest = this.readPackageManifest(source);
-    }
-
-    // Filter entries if specific IDs requested
-    let entriesToProcess = manifest.entries;
-    if (entryIds && entryIds.length > 0) {
-      const idSet = new Set(entryIds);
-      entriesToProcess = manifest.entries.filter((e) => idSet.has(e.id));
-    }
-
-    // Create filtered manifest for conflict plan
-    const filteredManifest: DatabasePackageManifest = {
-      ...manifest,
-      entries: entriesToProcess,
-      totalEntries: entriesToProcess.length,
-    };
-
-    // Generate conflict plan for filtered entries
-    const conflictPlan = this.generateConflictPlan(filteredManifest);
-
-    // Apply conflict resolutions
-    if (options.conflictResolutions) {
-      this.applyConflictResolutions(conflictPlan, options.conflictResolutions);
-    }
-
-    // Check for unresolved conflicts
-    if (conflictPlan.hasUnresolvedConflicts) {
-      this.cleanupStaging(stagingDir);
-      throw new HairuiboError(
-        DATABASE_ENTRY_ERROR_CODES.PACKAGE_CONFLICT_UNRESOLVED,
-        `Selective update has unresolved conflicts`,
-        { conflictCount: conflictPlan.conflicts.length },
-      );
-    }
-
-    // §22: No partial success — if we can't process all requested entries, fail
-    const requestedIds = new Set(entryIds ?? manifest.entries.map((e) => e.id));
-    const processableIds = new Set([
-      ...conflictPlan.additions.map((e) => e.id),
-      ...conflictPlan.conflicts.map((c) => c.entryId),
-    ]);
-    const unprocessableIds = [...requestedIds].filter((id) => !processableIds.has(id));
-    if (unprocessableIds.length > 0) {
-      this.cleanupStaging(stagingDir);
-      throw new HairuiboError(
-        DATABASE_ENTRY_ERROR_CODES.PACKAGE_PARTIAL_UPDATE_NOT_ALLOWED,
-        `Cannot process all requested entries. Partial success not allowed.`,
-        { unprocessableIds },
-      );
-    }
-
-    // Perform the import with filtered manifest
-    const effectiveStagingDir = stagingDir ?? source;
-    const result = await this.importFromStaging(effectiveStagingDir, filteredManifest, options);
-
-    const durationMs = Date.now() - startTime;
-    const updated: string[] = [];
-    const skipped: string[] = [];
-    const failed: string[] = [];
-
-    // Track which entries were updated vs skipped
-    for (const entry of conflictPlan.additions) {
-      updated.push(entry.id);
-    }
-    for (const conflict of conflictPlan.conflicts) {
-      if (conflict.resolution === 'REPLACE' || conflict.resolution === 'FORK_IMPORT_AS_NEW') {
-        updated.push(conflict.entryId);
+    try {
+      if (/\.(?:zip|hrdb)$/iu.test(source)) {
+        // §21: Use system temp directory
+        stagingDir = mkdtempSync(join(tmpdir(), 'hairuibo-db-selective-'));
+        await this.archiveService.extractArchive(source, stagingDir, {
+          verifyHashes: options.verifyIntegrity ?? true,
+          logger: log,
+        });
+        manifest = this.readPackageManifest(stagingDir);
       } else {
-        skipped.push(conflict.entryId);
+        // Source is a directory
+        manifest = this.readPackageManifest(source);
       }
-    }
-    for (const id of conflictPlan.unchanged) {
-      skipped.push(id);
-    }
 
-    // §21: Clean up staging
-    this.cleanupStaging(stagingDir);
+      // Filter entries if specific IDs requested
+      let entriesToProcess = manifest.entries;
+      if (entryIds && entryIds.length > 0) {
+        const idSet = new Set(entryIds);
+        entriesToProcess = manifest.entries.filter((e) => idSet.has(e.id));
+      }
 
-    return {
-      success: result.success,
-      updated,
-      skipped,
-      failed,
-      durationMs,
-    };
+      // Create filtered manifest for conflict plan
+      const filteredManifest: DatabasePackageManifest = {
+        ...manifest,
+        entries: entriesToProcess,
+        totalEntries: entriesToProcess.length,
+      };
+
+      // Generate conflict plan for filtered entries
+      const conflictPlan = this.generateConflictPlan(filteredManifest);
+
+      // Apply conflict resolutions
+      if (options.conflictResolutions) {
+        this.applyConflictResolutions(conflictPlan, options.conflictResolutions);
+      }
+
+      // Check for unresolved conflicts
+      if (conflictPlan.hasUnresolvedConflicts) {
+        throw new HairuiboError(
+          DATABASE_ENTRY_ERROR_CODES.PACKAGE_CONFLICT_UNRESOLVED,
+          `Selective update has unresolved conflicts`,
+          { conflictCount: conflictPlan.conflicts.length },
+        );
+      }
+
+      // §22: No partial success — if we can't process all requested entries, fail
+      const requestedIds = new Set(entryIds ?? manifest.entries.map((e) => e.id));
+      const processableIds = new Set([
+        ...conflictPlan.additions.map((e) => e.id),
+        ...conflictPlan.conflicts.map((c) => c.entryId),
+        ...conflictPlan.unchanged,
+      ]);
+      const unprocessableIds = [...requestedIds].filter((id) => !processableIds.has(id));
+      if (unprocessableIds.length > 0) {
+        throw new HairuiboError(
+          DATABASE_ENTRY_ERROR_CODES.PACKAGE_PARTIAL_UPDATE_NOT_ALLOWED,
+          `Cannot process all requested entries. Partial success not allowed.`,
+          { unprocessableIds },
+        );
+      }
+
+      // Perform the import with filtered manifest
+      const effectiveStagingDir = stagingDir ?? source;
+      const result = await this.importFromStaging(effectiveStagingDir, manifest, options, requestedIds);
+
+      const durationMs = Date.now() - startTime;
+      const updated: string[] = [];
+      const skipped: string[] = [];
+      const failed: string[] = [];
+
+      // Track which entries were updated vs skipped
+      for (const entry of conflictPlan.additions) {
+        updated.push(entry.id);
+      }
+      for (const conflict of conflictPlan.conflicts) {
+        if (conflict.resolution === 'REPLACE' || conflict.resolution === 'FORK_IMPORT_AS_NEW') {
+          updated.push(conflict.entryId);
+        } else {
+          skipped.push(conflict.entryId);
+        }
+      }
+      for (const id of conflictPlan.unchanged) {
+        skipped.push(id);
+      }
+
+      return {
+        success: result.success,
+        updated,
+        skipped,
+        failed,
+        durationMs,
+      };
+    } finally {
+      this.cleanupStaging(stagingDir);
+    }
   }
 
   // ================================================================
@@ -924,7 +912,7 @@ export class DatabaseImportService {
   /**
    * Read the database package manifest from a staging directory.
    */
-  private readPackageManifest(stagingDir: string): DatabasePackageManifest {
+  readPackageManifest(stagingDir: string): DatabasePackageManifest {
     const manifestPath = join(stagingDir, 'database-manifest.json');
 
     if (!existsSync(manifestPath)) {
@@ -1183,6 +1171,14 @@ export class DatabaseImportService {
     // Extract the payload — domainPayload may be wrapped in { key, payload } from DomainPayloadContributor
     const payload = (domainData['payload'] as Record<string, unknown>) ?? domainData;
 
+    if (targetEntryId !== undefined) {
+      payload['id'] = crypto.randomUUID();
+      const dialogue = payload['dialogueCase'];
+      if (dialogue && typeof dialogue === 'object') {
+        (dialogue as Record<string, unknown>)['id'] = crypto.randomUUID();
+      }
+    }
+
     switch (packageEntry.entryType) {
       case 'EXPRESSION':
         this.materializeExpression(entryId, packageEntry, payload);
@@ -1197,6 +1193,12 @@ export class DatabaseImportService {
         this.materializeSceneTemplate(entryId, packageEntry, payload);
         break;
       case 'EXPRESSION_ACTION':
+        if (targetEntryId && this.globalDb.prepare(
+          'SELECT 1 FROM t_expression_action WHERE expression_id=? AND action_id=?',
+        ).get(payload['expressionId'], payload['actionId'])) {
+          throw new HairuiboError(DATABASE_ENTRY_ERROR_CODES.PACKAGE_CONFLICT_UNRESOLVED,
+            '该表情与动作的关联已存在。请选择保留或替换，不能重复创建同一关联。');
+        }
         this.materializeExpressionAction(entryId, payload);
         break;
       default:
@@ -1410,7 +1412,7 @@ export class DatabaseImportService {
 
     this.globalDb
       .prepare(
-        `INSERT OR REPLACE INTO t_expression_action (
+        `INSERT INTO t_expression_action (
           id, entry_id, expression_id, action_id, relation_type,
           intensity, phase_alignment, phase_offset_ms,
           emotion_context, performance_notes, prompt_description,

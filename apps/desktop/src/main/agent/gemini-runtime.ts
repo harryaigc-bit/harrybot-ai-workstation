@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { GEMINI_CHANNEL, GEMINI_CHANGED, type CodexPageContext } from '../../shared/codex';
 import { AGENT_TOOLS } from '../../shared/agent';
@@ -65,10 +65,7 @@ export function registerGeminiAssistant(invoke: AgentInvoke): () => Promise<void
       const bridgeProfile = join(directory, 'mcp');
       const close = await startLocalAgent(
         bridgeProfile,
-        (value) =>
-          value.length === token.length && timingSafeEqual(Buffer.from(value), Buffer.from(token))
-            ? principal
-            : null,
+        (matches) => (matches(token) ? principal : null),
         async (owner, tool, args, signal) => {
           scope.check();
           const operation = session.operation();
@@ -231,7 +228,7 @@ export function registerGeminiAssistant(invoke: AgentInvoke): () => Promise<void
         case 'disconnect':
           return await session.disconnect();
         case 'reset':
-          return session.reset();
+          return await session.reset();
       }
     } catch (error) {
       const safe = safeAgentError(error);

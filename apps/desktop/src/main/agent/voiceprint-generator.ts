@@ -651,7 +651,7 @@ export function parseWavPcmSamples(wavBytes: Buffer): {
     offset = body + chunkSize + (chunkSize % 2);
   }
 
-  if (dataOffset < 0 || dataSize <= 0) {
+  if (dataOffset < 0 || dataSize <= 0 || ![8, 16, 24, 32].includes(bitsPerSample)) {
     return { samples: new Float32Array(256), sampleRate };
   }
 

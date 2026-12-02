@@ -188,7 +188,7 @@ export class ProjectRepository extends RepositoryBase<
     const orderBy = options?.orderBy ?? 'last_opened_at DESC NULLS LAST, created_at DESC';
     const limit = options?.limit ?? 100;
     const offset = options?.offset ?? 0;
-    const sql = `SELECT * FROM ${this.tableName} WHERE archived_at IS NULL AND deleted_at IS NULL ORDER BY ${orderBy} LIMIT ? OFFSET ?`;
+    const sql = `SELECT * FROM ${this.tableName} WHERE archived_at IS NULL AND deleted_at IS NULL ORDER BY ${this.validateOrderBy(orderBy)} LIMIT ? OFFSET ?`;
     const rows = this.db.prepare(sql).all(limit, offset) as Record<string, unknown>[];
     return rows.map((row) => this.mapRow(row));
   }
@@ -198,7 +198,7 @@ export class ProjectRepository extends RepositoryBase<
     const orderBy = options?.orderBy ?? 'archived_at DESC';
     const limit = options?.limit ?? 100;
     const offset = options?.offset ?? 0;
-    const sql = `SELECT * FROM ${this.tableName} WHERE archived_at IS NOT NULL AND deleted_at IS NULL ORDER BY ${orderBy} LIMIT ? OFFSET ?`;
+    const sql = `SELECT * FROM ${this.tableName} WHERE archived_at IS NOT NULL AND deleted_at IS NULL ORDER BY ${this.validateOrderBy(orderBy)} LIMIT ? OFFSET ?`;
     const rows = this.db.prepare(sql).all(limit, offset) as Record<string, unknown>[];
     return rows.map((row) => this.mapRow(row));
   }

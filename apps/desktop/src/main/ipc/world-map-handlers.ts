@@ -103,8 +103,16 @@ function defaultDeps(): WorldMapIpcDeps {
 const INTEGRATION_CHANNELS = new Set<string>(Object.values(WORLD_MAP_INTEGRATION_CHANNELS));
 const INTEGRATION_WRITE_CHANNELS = new Set<string>(WORLD_MAP_INTEGRATION_WRITE_CHANNELS);
 const PACKAGE_WRITE_CHANNELS = new Set<string>(WORLD_MAP_PACKAGE_WRITE_CHANNELS);
-/** B16 channels that still require one of the application's own windows as sender (they touch the filesystem). */
-const TRUSTED_SENDER_CHANNELS = new Set<string>([WORLD_MAP_CHANNELS.WORLD_MAP_BACKUP_SAVE]);
+const EDIT_WRITE_CHANNELS = new Set<string>([
+  WORLD_MAP_CHANNELS.WORLD_MAP_CREATE,
+  WORLD_MAP_CHANNELS.WORLD_MAP_TRANSPORT_SET,
+  WORLD_MAP_CHANNELS.WORLD_MAP_TRANSPORT_RESET,
+  WORLD_MAP_CHANNELS.WORLD_MAP_EDIT_APPLY,
+  WORLD_MAP_CHANNELS.WORLD_MAP_EDIT_UNDO,
+  WORLD_MAP_CHANNELS.WORLD_MAP_EDIT_REDO,
+  WORLD_MAP_CHANNELS.WORLD_MAP_EDIT_RESET,
+  WORLD_MAP_CHANNELS.WORLD_MAP_PLACE_COPY_FROM_GLOBAL,
+]);
 
 type Channel = keyof WorldMapIpcRequestMap & string;
 
@@ -135,15 +143,14 @@ export function registerWorldMapHandlers(deps: WorldMapIpcDeps = defaultDeps()):
     ipcMain.handle(channel, async (event, rawRequest: unknown) => {
       try {
         const integration = INTEGRATION_CHANNELS.has(channel);
-        if (integration || TRUSTED_SENDER_CHANNELS.has(channel))
-          requireTrustedSender(deps.isTrustedSender(event.sender), channel);
+        requireTrustedSender(deps.isTrustedSender(event.sender) && event.senderFrame === event.sender?.mainFrame, channel);
         const active = deps.getActiveProject();
         const record = requireActiveProjectRequest(rawRequest, channel, active);
         if (integration) validateWorldMapIntegrationRequest(channel, record);
         else validateWorldMapRequestShape(channel, record);
         // `active` is non-null here: requireActiveProjectRequest throws otherwise.
         const session = active as ActiveProjectRef;
-        if (INTEGRATION_WRITE_CHANNELS.has(channel) || PACKAGE_WRITE_CHANNELS.has(channel))
+        if (EDIT_WRITE_CHANNELS.has(channel) || INTEGRATION_WRITE_CHANNELS.has(channel) || PACKAGE_WRITE_CHANNELS.has(channel))
           requireWritableProject(session, channel);
         return await run(
           appFor(session),

@@ -16,6 +16,10 @@ describe('immutable independent global templates', () => {
         library = new GlobalTemplateLibrary(path.join(original.directory, 'templates'));
       const template = library.add('My terrain', bytes);
       expect(library.list()).toEqual([template]);
+      const leftByOldPublisher = path.join(library.root, randomUUID() + '.tmp');
+      fs.linkSync(path.join(library.root, template.hash + '.wmv2'), leftByOldPublisher);
+      expect(Buffer.from(new GlobalTemplateLibrary(library.root).read(template.id)).equals(Buffer.from(bytes))).toBe(true);
+      expect(fs.existsSync(leftByOldPublisher)).toBe(false);
       const target = () => ({
           ...authority,
           projectId: randomUUID(),

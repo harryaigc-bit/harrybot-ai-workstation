@@ -1,7 +1,8 @@
 /** Renderer DTOs for M13 tasks: Chinese labels, no paths, no bytes. */
-import { statSync } from 'node:fs';
+import { realpathSync, statSync } from 'node:fs';
 import { basename, isAbsolute, join, relative, sep } from 'node:path';
 import {
+  classifyOutputFile,
   EXECUTION_STATUS_LABELS,
   MAX_EXECUTION_ATTEMPTS,
   isCancellableExecutionStatus,
@@ -80,11 +81,17 @@ export function taskView(task: ExecutionTask): ExecutionTaskView {
 
 /** Absolute path of a stored result inside the project root, or null if it escapes the root. */
 export function resultPath(projectRoot: string, result: ExecutionResultAsset): string | null {
-  const path = join(projectRoot, ...result.storagePath.split('/'));
-  const local = relative(projectRoot, path);
-  return !local || local.startsWith('..' + sep) || local === '..' || isAbsolute(local)
-    ? null
-    : path;
+  try {
+    if (isAbsolute(result.storagePath) || result.storagePath.includes(':')) return null;
+    const root = realpathSync(projectRoot);
+    const path = realpathSync(join(root, result.storagePath));
+    const local = relative(root, path);
+    if (!local || local.startsWith('..' + sep) || local === '..' || isAbsolute(local)) return null;
+    const media = classifyOutputFile(basename(path));
+    return media && media.mimeType === result.mimeType && media.kind === result.kind && statSync(path).isFile() ? path : null;
+  } catch {
+    return null;
+  }
 }
 
 function resultView(projectRoot: string, result: ExecutionResultAsset): ExecutionResultView {

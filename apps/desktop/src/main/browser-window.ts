@@ -16,6 +16,7 @@
 
 import { BrowserWindow, shell } from 'electron';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { appIconPath } from './app-icon';
 import { watchWindowState } from './window-controls';
 
@@ -80,23 +81,27 @@ export function createMainWindow(): BrowserWindow {
     });
   }
 
-  // Block navigation to external URLs
-  mainWindow.webContents.on('will-navigate', (event, url) => {
-    const allowedOrigins = isDev ? ['http://localhost:5173'] : ['file://'];
-
-    const isAllowed = allowedOrigins.some((origin) => url.startsWith(origin));
-    if (!isAllowed) {
-      event.preventDefault();
-      console.error(`[Security] Blocked navigation to: ${url}`);
+  const entryFile = join(__dirname, '..', 'renderer', 'index.html');
+  const entryUrl = pathToFileURL(entryFile).href;
+  const guardNavigation = (event: Electron.Event, url: string): void => {
+    const target = URL.canParse(url) ? new URL(url) : null;
+    if (target) {
+      target.hash = '';
+      if (isDev && DEV_SERVER_URL && target.origin === new URL(DEV_SERVER_URL).origin) return;
+      if (!(isDev && DEV_SERVER_URL) && target.href === entryUrl) return;
     }
-  });
-
-  // Block new window creation (window.open, target="_blank")
+    event.preventDefault();
+  };
+  mainWindow.webContents.on('will-navigate', guardNavigation);
+  mainWindow.webContents.on('will-redirect', guardNavigation);
+  mainWindow.webContents.on('will-attach-webview', (event) => event.preventDefault());
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    // Open external links in system browser instead
-    shell.openExternal(url).catch((err: unknown) => {
-      console.error('[Security] Failed to open external URL:', err);
-    });
+    const target = URL.canParse(url) ? new URL(url) : null;
+    if (target?.protocol === 'https:' && !target.username && !target.password) {
+      void shell.openExternal(target.href).catch((error: unknown) => {
+        console.error('[Security] Failed to open external URL:', error);
+      });
+    }
     return { action: 'deny' };
   });
 
@@ -111,7 +116,7 @@ export function createMainWindow(): BrowserWindow {
       console.error('[Main] Failed to load dev server:', err);
     });
   } else {
-    mainWindow.loadFile(join(__dirname, '..', 'renderer', 'index.html')).catch((err: unknown) => {
+    mainWindow.loadFile(entryFile).catch((err: unknown) => {
       console.error('[Main] Failed to load renderer:', err);
     });
   }

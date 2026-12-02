@@ -84,7 +84,8 @@ function collect(type, prefix = '') {
     const key = prefix ? `${prefix}.${name}` : name;
     if (
       excluded.test(key) ||
-      (blocked.test(name) && !/^comfyui\.(?:CONNECT|RECONNECT)$/.test(key)) ||
+      ['comfyui.COLAB', 'comfyui.CONNECT', 'comfyui.RECONNECT', 'workflow.OPEN_RECORD', 'execution.OPEN_RESULT', 'importFromArchive', 'importFromStaging', 'importSelectiveUpdate'].includes(key) ||
+      blocked.test(name) ||
       /^on[A-Z]/.test(name)
     )
       continue;

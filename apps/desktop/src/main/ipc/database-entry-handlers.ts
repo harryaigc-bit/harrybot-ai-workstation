@@ -13,6 +13,7 @@
  * - Errors are serialized for IPC boundary crossing
  */
 
+import { dialog } from 'electron';
 import { legacyIpcMain as ipcMain } from './legacy-ipc-boundary';
 import {
   DATABASE_ENTRY_CHANNELS,
@@ -382,6 +383,12 @@ class DatabaseEntryIpcContext {
   /** The current project database from the shared active session. */
   getProjectDb(): ReturnType<DatabaseClient['getDb']> {
     return getSharedProjectSession().getDb();
+  }
+
+  getWritableProjectDb(): ReturnType<DatabaseClient['getDb']> {
+    if (getSharedProjectSession().getCurrentContext()?.readOnly)
+      throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_PATH_NOT_WRITABLE, '当前项目以只读方式打开，不能修改');
+    return this.getProjectDb();
   }
 
   get sessionService(): ProjectSessionService {
@@ -3140,7 +3147,7 @@ export function registerDatabaseEntryHandlers(): void {
     async (_event, request: GlobalSceneTemplateCopyToProjectRequest) => {
       try {
         const globalDb = await ctx.getGlobalDb();
-        const projectDb = ctx.getProjectDb();
+        const projectDb = ctx.getWritableProjectDb();
         const service = new SceneTemplateCopyService({ globalDb, projectDb });
         return service.copyToProject(request.templateId, request.projectId);
       } catch (error) {
@@ -3158,7 +3165,7 @@ export function registerDatabaseEntryHandlers(): void {
     async (_event, request: DbEntryBindToProjectRequest) => {
       try {
         const globalDb = await ctx.getGlobalDb();
-        const projectDb = ctx.getProjectDb();
+        const projectDb = ctx.getWritableProjectDb();
         const service = new DatabaseBindingService(globalDb, projectDb);
         service.bindEntryToProject(request.entryId, request.projectId);
         return {
@@ -3177,7 +3184,7 @@ export function registerDatabaseEntryHandlers(): void {
     async (_event, request: DbEntryUnbindFromProjectRequest) => {
       try {
         const globalDb = await ctx.getGlobalDb();
-        const projectDb = ctx.getProjectDb();
+        const projectDb = ctx.getWritableProjectDb();
         const service = new DatabaseBindingService(globalDb, projectDb);
         const unbound = service.unbindEntryFromProject(request.entryId, request.projectId);
         return {
@@ -3350,7 +3357,7 @@ export function registerDatabaseEntryHandlers(): void {
     async (_event, request: DbEntryCopyToProjectRequest) => {
       try {
         const globalDb = await ctx.getGlobalDb();
-        const projectDb = ctx.getProjectDb();
+        const projectDb = ctx.getWritableProjectDb();
         const service = new DatabaseBindingService(globalDb, projectDb);
         const result = service.copyGlobalEntryToProject(request.sourceEntryId, request.projectId);
         // Deserialize snapshot payload to reconstruct the copied entry data
@@ -3388,7 +3395,7 @@ export function registerDatabaseEntryHandlers(): void {
     async (_event, request: DbEntryRefreshBindingStateRequest) => {
       try {
         const globalDb = await ctx.getGlobalDb();
-        const projectDb = ctx.getProjectDb();
+        const projectDb = ctx.getWritableProjectDb();
         const service = new DatabaseBindingService(globalDb, projectDb);
         return service.refreshBindingState(request.sourceEntryId, request.projectId);
       } catch (error) {
@@ -3427,7 +3434,7 @@ export function registerDatabaseEntryHandlers(): void {
     async (_event, request: DbEntryForkBindingRequest) => {
       try {
         const globalDb = await ctx.getGlobalDb();
-        const projectDb = ctx.getProjectDb();
+        const projectDb = ctx.getWritableProjectDb();
         const service = new DatabaseBindingService(globalDb, projectDb);
         const result = service.forkProjectBinding(
           request.sourceEntryId,
@@ -3456,7 +3463,7 @@ export function registerDatabaseEntryHandlers(): void {
     async (_event, request: DbEntryUpdateFromSourceRequest) => {
       try {
         const globalDb = await ctx.getGlobalDb();
-        const projectDb = ctx.getProjectDb();
+        const projectDb = ctx.getWritableProjectDb();
         const service = new DatabaseBindingService(globalDb, projectDb);
         const result = service.updateFromSource(request.sourceEntryId, request.projectId);
         // Deserialize snapshot payload to reconstruct the updated entry data
@@ -4104,7 +4111,7 @@ export function registerDatabaseEntryHandlers(): void {
     LOCATION_CHANNELS.LOCATION_ASSET_UNBIND,
     async (_event, request: LocationAssetUnbindRequest) => {
       try {
-        const projectDb = ctx.getProjectDb();
+        const projectDb = ctx.getWritableProjectDb();
         const service = new AssetReferenceService(projectDb);
         const projectId = ctx.sessionService.getCurrentProjectId();
         if (!projectId) {
@@ -4230,7 +4237,7 @@ export function registerDatabaseEntryHandlers(): void {
     async (_event, request: WorkScopeBindRequest) => {
       try {
         const globalDb = await ctx.getGlobalDb();
-        const projectDb = ctx.getProjectDb();
+        const projectDb = ctx.getWritableProjectDb();
         const service = new WorkScopeBindingService(globalDb, projectDb);
         const workScope: WorkScopeRef = {
           scopeType: request.scopeType as WorkScopeRef['scopeType'],
@@ -4258,7 +4265,7 @@ export function registerDatabaseEntryHandlers(): void {
     async (_event, request: WorkScopeUnbindRequest) => {
       try {
         const globalDb = await ctx.getGlobalDb();
-        const projectDb = ctx.getProjectDb();
+        const projectDb = ctx.getWritableProjectDb();
         const service = new WorkScopeBindingService(globalDb, projectDb);
         const workScope: WorkScopeRef = {
           scopeType: request.scopeType as WorkScopeRef['scopeType'],
@@ -4279,7 +4286,7 @@ export function registerDatabaseEntryHandlers(): void {
     async (_event, request: WorkScopeCopyRequest) => {
       try {
         const globalDb = await ctx.getGlobalDb();
-        const projectDb = ctx.getProjectDb();
+        const projectDb = ctx.getWritableProjectDb();
         const service = new WorkScopeBindingService(globalDb, projectDb);
         const workScope: WorkScopeRef = {
           scopeType: request.scopeType as WorkScopeRef['scopeType'],
@@ -4331,7 +4338,7 @@ export function registerDatabaseEntryHandlers(): void {
     async (_event, request: WorkScopeRefreshBindingRequest) => {
       try {
         const globalDb = await ctx.getGlobalDb();
-        const projectDb = ctx.getProjectDb();
+        const projectDb = ctx.getWritableProjectDb();
         const service = new WorkScopeBindingService(globalDb, projectDb);
         const workScope: WorkScopeRef = {
           scopeType: request.scopeType as WorkScopeRef['scopeType'],
@@ -4382,7 +4389,7 @@ export function registerDatabaseEntryHandlers(): void {
     async (_event, request: WorkScopeForkBindingRequest) => {
       try {
         const globalDb = await ctx.getGlobalDb();
-        const projectDb = ctx.getProjectDb();
+        const projectDb = ctx.getWritableProjectDb();
         const service = new WorkScopeBindingService(globalDb, projectDb);
         const workScope: WorkScopeRef = {
           scopeType: request.scopeType as WorkScopeRef['scopeType'],
@@ -4410,7 +4417,7 @@ export function registerDatabaseEntryHandlers(): void {
     async (_event, request: WorkScopeUpdateFromSourceRequest) => {
       try {
         const globalDb = await ctx.getGlobalDb();
-        const projectDb = ctx.getProjectDb();
+        const projectDb = ctx.getWritableProjectDb();
         const service = new WorkScopeBindingService(globalDb, projectDb);
         const workScope: WorkScopeRef = {
           scopeType: request.scopeType as WorkScopeRef['scopeType'],
@@ -4582,7 +4589,7 @@ export function registerDatabaseEntryHandlers(): void {
     async (_event, request: SyncExecuteDecisionRequest) => {
       try {
         const globalDb = await ctx.getGlobalDb();
-        const projectDb = ctx.getProjectDb();
+        const projectDb = ctx.getWritableProjectDb();
         const service = new ExplicitSyncService(globalDb, projectDb);
         const workScope: WorkScopeRef = {
           scopeType: request.scopeType as WorkScopeRef['scopeType'],
@@ -4612,7 +4619,7 @@ export function registerDatabaseEntryHandlers(): void {
     async (_event, request: SyncHandleSourceMissingRequest) => {
       try {
         const globalDb = await ctx.getGlobalDb();
-        const projectDb = ctx.getProjectDb();
+        const projectDb = ctx.getWritableProjectDb();
         const service = new ExplicitSyncService(globalDb, projectDb);
         const workScope: WorkScopeRef = {
           scopeType: request.scopeType as WorkScopeRef['scopeType'],
@@ -4667,13 +4674,15 @@ export function registerDatabaseEntryHandlers(): void {
       try {
         const globalDb = await ctx.getGlobalDb();
         const service = new DatabaseImportService(globalDb);
-        const result = await service.importFromArchive(request.archivePath, {
-          validateSchema: request.validateSchema,
-          verifyIntegrity: request.verifyIntegrity,
+        const picked = await dialog.showOpenDialog({title: '选择要导入的资料包', properties: ['openFile'], filters: [{name: '数据库包', extensions: ['zip', 'hrdb']}]});
+        if (picked.canceled || !picked.filePaths[0]) throw new Error('已取消导入。');
+        const result = await service.importFromArchive(picked.filePaths[0], {
+          validateSchema: true,
+          verifyIntegrity: true,
           verifySignature: request.verifySignature,
           signaturePublicKey: request.signaturePublicKey,
-          createBackup: request.createBackup,
-          backupDir: request.backupDir,
+          createBackup: true,
+
         });
         return {
           success: result.success,
@@ -4697,15 +4706,16 @@ export function registerDatabaseEntryHandlers(): void {
       try {
         const globalDb = await ctx.getGlobalDb();
         const service = new DatabaseImportService(globalDb);
-        const manifest =
-          request.manifest as import('@hairuibo/database-entry-core').DatabasePackageManifest;
-        const result = await service.importFromStaging(request.stagingDir, manifest, {
-          validateSchema: request.validateSchema,
-          verifyIntegrity: request.verifyIntegrity,
+        const picked = await dialog.showOpenDialog({title: '选择已解包的资料目录', properties: ['openDirectory']});
+        if (picked.canceled || !picked.filePaths[0]) throw new Error('已取消导入。');
+        const dir = picked.filePaths[0];
+        const result = await service.importFromStaging(dir, service.readPackageManifest(dir), {
+          validateSchema: true,
+          verifyIntegrity: true,
           verifySignature: request.verifySignature,
           signaturePublicKey: request.signaturePublicKey,
-          createBackup: request.createBackup,
-          backupDir: request.backupDir,
+          createBackup: true,
+
         });
         return {
           success: result.success,
@@ -4729,14 +4739,17 @@ export function registerDatabaseEntryHandlers(): void {
       try {
         const globalDb = await ctx.getGlobalDb();
         const service = new DatabaseImportService(globalDb);
+        const directory = !/\.(?:zip|hrdb)$/iu.test(request.source);
+        const picked = await dialog.showOpenDialog({title: '选择更新来源', properties: [directory ? 'openDirectory' : 'openFile']});
+        if (picked.canceled || !picked.filePaths[0]) throw new Error('已取消更新。');
         const result = await service.selectiveUpdate({
-          source: request.source,
+          source: picked.filePaths[0],
           entryIds: request.entryIds ? [...request.entryIds] : undefined,
           options: {
-            validateSchema: request.validateSchema,
-            verifyIntegrity: request.verifyIntegrity,
-            createBackup: request.createBackup,
-            backupDir: request.backupDir,
+            validateSchema: true,
+            verifyIntegrity: true,
+            createBackup: true,
+
           },
         });
         return {

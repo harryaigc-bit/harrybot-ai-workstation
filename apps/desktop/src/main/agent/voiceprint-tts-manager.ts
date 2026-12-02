@@ -1,5 +1,5 @@
 import { execFile, spawn } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import {
   createWriteStream,
   existsSync,
@@ -13,7 +13,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
-import { Readable } from 'node:stream';
+import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { promisify } from 'node:util';
 import type { VoiceprintEngineStatus } from '../../shared/agent';
@@ -21,6 +21,17 @@ import type { VoiceprintEngineStatus } from '../../shared/agent';
 const execFileAsync = promisify(execFile);
 
 export const SHERPA_ONNX_NODE_VERSION = '2.0.3';
+// SHA-512 values from npm registry metadata for the pinned 2.0.3 tarballs.
+const runtimeHashes: Readonly<Record<string, string>> = {
+  'sherpa-onnx-node': 'aReA35w32vyoFvX6W1D7nfcN2E7ITOSvs7IU8hjSIN2GaiqIJnjpGhTECC+TwL37DqCTWHqWAMVCQdyBgIC2CA==',
+  'sherpa-onnx-win-x64': 'UDPUCNmuhWWC0oNMphHjgdRE0M8bVbUFXk9AyyJUuOtubmxhQBLz2sd2v6RWIAXSDh/7GwPbImLqAWI51ITTNQ==',
+  'sherpa-onnx-win-ia32': 'Y2t59PcLLCkMm0EYAFN+Qy8/PEaM04hTmIRTwnL5xo5c9G/EsAvwFw7LODALomBFNNoOE/MOLI3RIaTpO7MZTg==',
+  'sherpa-onnx-linux-x64': 'cORrflhfgu/vD22UAfU4DvwCjKC6cSmVGM2o2fXnM6O9meN8Mpu5enqb/afIi+Nwweo9eS6YmaQcvmT+L6ia2A==',
+  'sherpa-onnx-win-arm64': 'oRBCmaF705o+LD9gMexG2yUcQRT619xD+HGKpuTTYyxM3BB/4GtNkt5rXrKT9Z9ZzFt8guKeAw29Xob3K6LMlg==',
+  'sherpa-onnx-darwin-x64': 'ZFSsikOf0xrnvEl8Xj5Z8IpG0hqWGFDy3HwLFagwV1apftVgh/SVXbwQ+pIf0xFRBrAr+SaR3asvoCEc6DxOSg==',
+  'sherpa-onnx-linux-arm64': 'F4cciAFw4rrV39CR6o1yNLG1e/Gcd4Je2wGxi4Q+jl1NJh7VSvE3n4NCz4bQzBlvZWgU8ThhV9ggD6xC5iJWFQ==',
+  'sherpa-onnx-darwin-arm64': 'PuPsSgMvzKYYBG+/CwEZbbtl4kmztravlpN8KmsQy2jWGJ3WjEJ1NkPzUNgEbrq/9s5xnyd20FFlWJXOIcAHoA==',
+};
 export const VOICEPRINT_ENGINE_NAME = 'sherpa-onnx-kokoro-v1.1-zh' as const;
 export const VOICEPRINT_ENGINE_LABEL = 'Kokoro v1.1-zh 本地开源真人语音（免费离线）';
 
@@ -331,6 +342,7 @@ async function downloadFileWithMirrors(
   destPath: string,
   signal?: AbortSignal,
   onBytes?: (received: number, total: number | null) => void,
+  runtimePackage?: string,
 ): Promise<void> {
   mkdirSync(dirname(destPath), { recursive: true });
   let lastError: unknown = null;
@@ -354,11 +366,17 @@ async function downloadFileWithMirrors(
         let received = 0;
         const body = response.body;
         const nodeStream = Readable.fromWeb(body as unknown as import('node:stream/web').ReadableStream);
-        nodeStream.on('data', (chunk: Buffer) => {
+        const hash = createHash('sha512');
+        const limit = (runtimePackage ? 256 : 512) * 1024 * 1024;
+        const check = new Transform({transform(chunk: Buffer, _encoding, callback) {
           received += chunk.length;
+          if (received > limit) return callback(new Error('语音包超过大小上限。'));
+          if (runtimePackage) hash.update(chunk);
           onBytes?.(received, Number.isFinite(total) && (total ?? 0) > 0 ? total : null);
-        });
-        await pipeline(nodeStream, createWriteStream(destPath), { signal: combined });
+          callback(null, chunk);
+        }});
+        await pipeline(nodeStream, check, createWriteStream(destPath), { signal: combined });
+        if (runtimePackage && hash.digest('base64') !== runtimeHashes[runtimePackage]) throw new Error('语音引擎安装包校验失败。');
         if (!hasNonEmptyFile(destPath)) {
           throw new Error(`Downloaded empty file from ${url}`);
         }
@@ -494,6 +512,7 @@ async function runKokoroWorker(params: {
           PATH: nextPath,
         },
       });
+      child.stdout.resume();
       const stderrChunks: Buffer[] = [];
       child.stderr.on('data', (chunk: Buffer) => stderrChunks.push(chunk));
 
@@ -616,6 +635,8 @@ export async function installVoiceprintEngine(
         ],
         nodeTgz,
         signal,
+        undefined,
+        'sherpa-onnx-node',
       );
       await extractTarArchive(
         nodeTgz,
@@ -635,6 +656,8 @@ export async function installVoiceprintEngine(
         ],
         binTgz,
         signal,
+        undefined,
+        binPkg,
       );
       await extractTarArchive(binTgz, join(runtimeStaging, 'node_modules', binPkg), 1);
 

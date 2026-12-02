@@ -10,8 +10,8 @@ it.runIf(process.platform === 'win32')(
     const token = 'path-alias-test-token';
     const stop = await startLocalAgent(
       profile,
-      (t) =>
-        t === token ? { id: 'path-test', projectId: randomUUID(), tools: ['agent_context'] } : null,
+      (matches) =>
+        matches(token) ? { id: 'path-test', projectId: randomUUID(), tools: ['agent_context'] } : null,
       async () => ({}),
     );
     try {
@@ -27,8 +27,8 @@ it('authenticates local child then carries SDK JSON-RPC over the private pipe', 
   const token = 'test-local-token';
   const stop = await startLocalAgent(
     profile,
-    (t) =>
-      t === token ? { id: 'test', projectId: randomUUID(), tools: ['query_reference_db'] } : null,
+    (matches) =>
+      matches(token) ? { id: 'test', projectId: randomUUID(), tools: ['query_reference_db'] } : null,
     async () => ({}),
   );
   try {

@@ -155,6 +155,7 @@ export class ScriptImportExportService {
         format,
         errorCount: result.report.warnings.filter((w) => w.severity === 'error').length,
       });
+      return result.report;
     }
 
     // Optionally create version checkpoint before import

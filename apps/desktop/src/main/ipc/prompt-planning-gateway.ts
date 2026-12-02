@@ -1,6 +1,6 @@
 import type { AIProviderProfile, AIModelProfile, CredentialReference } from '@hairuibo/database';
 import { setTimeout as wait } from 'node:timers/promises';
-import type { AICapabilityGateway, AIModelCapability } from '@hairuibo/shared-types';
+import { isCloudProviderHost, requiresPublicProviderHost, type AICapabilityGateway, type AIModelCapability } from '@hairuibo/shared-types';
 import type { PromptModelRequest } from '@prompt-skills/h3-prompt-director';
 import { HairuiboError, PROMPT_ERROR_CODES } from '@hairuibo/error-codes';
 import type { HairuiboErrorCode } from '@hairuibo/error-codes';
@@ -198,6 +198,8 @@ function endpoint(provider: AIProviderProfile): URL {
   }
   const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
   if (
+    (requiresPublicProviderHost(provider.providerMode) && !isCloudProviderHost(url.hostname)) ||
+    (provider.providerMode === 'LOCAL' && !loopback) ||
     url.username ||
     url.password ||
     url.search ||

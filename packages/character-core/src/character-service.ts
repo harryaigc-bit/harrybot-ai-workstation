@@ -131,7 +131,12 @@ export class CharacterService {
       );
     }
 
-    return this.collectionRepo.deleteById(collectionId, projectId);
+    return this.db.transaction(() => {
+      for (const character of this.characterRepo.findByCollection(collectionId)) {
+        this.removeCharacterAssetReferences(projectId, character.id);
+      }
+      return this.collectionRepo.deleteById(collectionId, projectId);
+    })();
   }
 
   /** Ensure a project has a default collection. Call when creating/opening a project. */
@@ -434,6 +439,19 @@ export class CharacterService {
     };
   }
 
+  private hasAssetReferences(): boolean {
+    return !!this.db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='t_asset_reference'").get();
+  }
+
+  private removeCharacterAssetReferences(projectId: string, characterId: string): void {
+    if (!this.hasAssetReferences()) return;
+    this.db.prepare(
+      "DELETE FROM t_asset_reference WHERE project_id = ? AND domain_type = 'CHARACTER' AND " +
+      "((target_type = 'CHARACTER' AND target_id = ?) OR (target_type = 'CHARACTER_STATE' AND target_id IN " +
+      "(SELECT id FROM t_character_state WHERE character_id = ? AND project_id = ?)))"
+    ).run(projectId, characterId, characterId, projectId);
+  }
+
   deleteCharacter(projectId: string, characterId: string, force = false): boolean {
     const guard = this.checkCharacterDeleteGuard(projectId, characterId);
     if (!guard.canDelete && !force) {
@@ -444,7 +462,10 @@ export class CharacterService {
     }
 
     // CASCADE DELETE will handle states and timeline participants
-    const deleted = this.characterRepo.deleteById(characterId, projectId);
+    const deleted = this.db.transaction(() => {
+      this.removeCharacterAssetReferences(projectId, characterId);
+      return this.characterRepo.deleteById(characterId, projectId);
+    })();
     this.logger?.info('Character deleted', { characterId, projectId, force });
     return deleted;
   }
@@ -646,7 +667,14 @@ export class CharacterService {
       );
     }
 
-    return this.stateRepo.deleteById(stateId, projectId);
+    return this.db.transaction(() => {
+      if (this.hasAssetReferences()) {
+        this.db.prepare(
+          "DELETE FROM t_asset_reference WHERE project_id = ? AND domain_type = 'CHARACTER' AND target_type = 'CHARACTER_STATE' AND target_id = ?",
+        ).run(projectId, stateId);
+      }
+      return this.stateRepo.deleteById(stateId, projectId);
+    })();
   }
 
   // ---- Effective Profile (M05-08: Base Profile + State Override Resolver) ----

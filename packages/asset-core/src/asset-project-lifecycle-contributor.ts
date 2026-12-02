@@ -49,6 +49,7 @@ import type {
   ProjectImportContributor,
 } from '@hairuibo/project-core';
 
+import { assetStoragePaths, removeUnusedAssetFiles } from './asset-file-gc';
 import { AssetRepository } from './asset-repository';
 import { AssetVersionRepository } from './asset-version-repository';
 import { AssetReferenceRepository } from './asset-reference-repository';
@@ -355,8 +356,9 @@ export class AssetCloneContributor implements ProjectCloneContributor {
 
     // 1. Delete RECYCLED and PURGED assets and their related data
     //    (we don't clone trash)
-    this.deleteAssetsByLifecycleState(targetDb, sourceProjectId, 'RECYCLED');
-    this.deleteAssetsByLifecycleState(targetDb, sourceProjectId, 'PURGED');
+    const discarded = this.deleteAssetsByLifecycleState(targetDb, sourceProjectId, 'RECYCLED');
+    discarded.push(...this.deleteAssetsByLifecycleState(targetDb, sourceProjectId, 'PURGED'));
+    if (discarded.length && existsSync(_targetRoot)) removeUnusedAssetFiles(targetDb, _targetRoot, discarded);
 
     // 2. Delete all temporary asset results (temp data is not cloned)
     const tempResult = targetDb
@@ -461,7 +463,8 @@ export class AssetCloneContributor implements ProjectCloneContributor {
     db: Database.Database,
     projectId: string,
     state: string,
-  ): void {
+  ): string[] {
+    const discarded: string[] = [];
     // Find asset IDs in the given lifecycle state
     const assets = db
       .prepare(`SELECT id FROM t_asset WHERE project_id = ? AND lifecycle_state = ?`)
@@ -469,6 +472,7 @@ export class AssetCloneContributor implements ProjectCloneContributor {
 
     for (const asset of assets) {
       const assetId = asset.id;
+      discarded.push(...assetStoragePaths(db, assetId));
       // Delete related data in dependency order
       db.prepare(`DELETE FROM t_asset_link WHERE local_asset_id = ?`).run(assetId);
       db.prepare(`DELETE FROM t_generation_provenance WHERE asset_id = ?`).run(assetId);
@@ -479,6 +483,7 @@ export class AssetCloneContributor implements ProjectCloneContributor {
     }
 
     this.logger?.debug('assetClone.deletedAssetsByState', { state, count: assets.length });
+    return discarded;
   }
 
   private remapProjectIdInTables(
@@ -1459,8 +1464,9 @@ export class AssetImportContributor implements ProjectImportContributor {
     _projectRoot: string,
     db: Database.Database,
   ): Promise<void> {
-    this.deleteAssetsByLifecycleState(db, originalProjectId, 'RECYCLED');
-    this.deleteAssetsByLifecycleState(db, originalProjectId, 'PURGED');
+    const discarded = this.deleteAssetsByLifecycleState(db, originalProjectId, 'RECYCLED');
+    discarded.push(...this.deleteAssetsByLifecycleState(db, originalProjectId, 'PURGED'));
+    if (discarded.length && existsSync(_projectRoot)) removeUnusedAssetFiles(db, _projectRoot, discarded);
     db.prepare('DELETE FROM t_temporary_asset_result WHERE project_id=?').run(originalProjectId);
   }
 
@@ -1514,8 +1520,9 @@ export class AssetImportContributor implements ProjectImportContributor {
     }
 
     // 2. Delete RECYCLED/PURGED assets and temp results
-    this.deleteAssetsByLifecycleState(db, newProjectId, 'RECYCLED');
-    this.deleteAssetsByLifecycleState(db, newProjectId, 'PURGED');
+    const discarded = this.deleteAssetsByLifecycleState(db, newProjectId, 'RECYCLED');
+    discarded.push(...this.deleteAssetsByLifecycleState(db, newProjectId, 'PURGED'));
+    if (discarded.length && existsSync(projectRoot)) removeUnusedAssetFiles(db, projectRoot, discarded);
     db.prepare(`DELETE FROM t_temporary_asset_result WHERE project_id = ?`).run(newProjectId);
 
     // 3. Generate new UUIDs for all asset entities
@@ -1623,13 +1630,15 @@ export class AssetImportContributor implements ProjectImportContributor {
     db: Database.Database,
     projectId: string,
     state: string,
-  ): void {
+  ): string[] {
+    const discarded: string[] = [];
     const assets = db
       .prepare(`SELECT id FROM t_asset WHERE project_id = ? AND lifecycle_state = ?`)
       .all(projectId, state) as Array<{ id: string }>;
 
     for (const asset of assets) {
       const assetId = asset.id;
+      discarded.push(...assetStoragePaths(db, assetId));
       db.prepare(`DELETE FROM t_asset_link WHERE local_asset_id = ?`).run(assetId);
       db.prepare(`DELETE FROM t_generation_provenance WHERE asset_id = ?`).run(assetId);
       db.prepare(`DELETE FROM t_asset_tag WHERE asset_id = ?`).run(assetId);
@@ -1639,6 +1648,7 @@ export class AssetImportContributor implements ProjectImportContributor {
     }
 
     this.logger?.debug('assetImport.deletedAssetsByState', { state, count: assets.length });
+    return discarded;
   }
 
   private remapAllEntityIds(db: Database.Database, projectId: string): void {

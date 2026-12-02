@@ -487,14 +487,9 @@ describe('Pre-M14 G-06 screenplay → real services (native)', () => {
         })
       ).records,
     ).toEqual([]);
-    expect(
-      (
-        await fail(
-          S.SEARCH,
-          call(S.SEARCH, { projectId: P, documentId: docId, text: '雾', scope: 'ALL_SCRIPTS' }),
-        )
-      ).code,
-    ).toBe(PROJECT_ERROR_CODES.PROJECT_REQUEST_INVALID);
+    expect((await call(S.SEARCH, {
+      projectId: P, documentId: docId, text: '雾', scope: 'ALL_SCRIPTS',
+    })).records).toEqual(found.records);
 
     const stale = await fail(
       S.REPLACE,

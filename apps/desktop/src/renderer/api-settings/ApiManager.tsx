@@ -1,3 +1,4 @@
+import { sameApiOrigin } from '../api-settings/api-status';
 /** 总设置 → API 管理: Studio cards (Assistant API, Prompt API, Video API, Fallback Image HTTP API). */
 import { useEffect, useState } from 'react';
 import type { SettingsProviderView } from '@hairuibo/ipc-contracts';
@@ -88,6 +89,22 @@ function AssistantDirectApiArea(): React.ReactElement | null {
     };
   }, [agent]);
 
+  useEffect(() => agent?.onSettingsChanged?.((change) => {
+    if (change.assistantApi) {
+      setProvider(change.assistantApi.provider);
+      setBaseUrl(change.assistantApi.baseUrl);
+      setModel(change.assistantApi.model);
+      setApiKey('');
+      setTestResult(null);
+    }
+    if (change.image) {
+      setImgBaseUrl(change.image.baseUrl);
+      setImgModel(change.image.model);
+      setImgKey('');
+    }
+    setStatus((previous) => previous ? { ...previous, ...change } : previous);
+  }), [agent]);
+
   if (!agent?.saveAssistantApi) return null;
 
   const saveAssistant = async (withTest: boolean): Promise<void> => {
@@ -136,8 +153,8 @@ function AssistantDirectApiArea(): React.ReactElement | null {
       <section className="wf-api-card area" data-od-id="set-api-assistant">
         <div className="wf-api-card-head">
           <div>
-            <h3>AI 助手直连 API（剧本 · 作品 · 问答）</h3>
-            <small>当不使用本机 CLI，或希望直连 OpenAI / DeepSeek / Gemini / Claude / Ollama 时生效</small>
+            <h3>助手 API 连接设置</h3>
+            <small>在这里保存接口并测试连接。对话模型在助手下拉菜单中选择。</small>
           </div>
           <span
             className={`wf-cli-badge ${
@@ -164,6 +181,7 @@ function AssistantDirectApiArea(): React.ReactElement | null {
                 disabled={busy}
                 onChange={(event) => {
                   const next = event.target.value as AssistantApiProvider;
+                  setApiKey('');
                   setProvider(next);
                   setBaseUrl(ASSISTANT_PRESETS[next].baseUrl);
                 }}
@@ -206,7 +224,7 @@ function AssistantDirectApiArea(): React.ReactElement | null {
               disabled={busy}
               onChange={(event) => setApiKey(event.target.value)}
               placeholder={
-                status?.assistantApi?.configured
+                status?.assistantApi?.configured && sameApiOrigin(status.assistantApi.baseUrl, baseUrl) && status.assistantApi.provider === provider
                   ? '已安全保存；留空保持不变'
                   : '粘贴 API Key（本地模型可留空）'
               }
@@ -277,7 +295,7 @@ function AssistantDirectApiArea(): React.ReactElement | null {
               value={imgKey}
               disabled={busy}
               onChange={(event) => setImgKey(event.target.value)}
-              placeholder={status?.image.configured ? '已保存；留空保持不变' : '尚未配置'}
+              placeholder={status?.image.configured && sameApiOrigin(status.image.baseUrl, imgBaseUrl) ? '已保存；留空保持不变' : '尚未配置'}
             />
           </label>
         </div>

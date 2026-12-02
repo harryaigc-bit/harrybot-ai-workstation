@@ -1,3 +1,4 @@
+import { checkWorkspaceSender } from './legacy-ipc-boundary';
 import { ipcMain } from 'electron';
 import {
   PROMPT_CHANNELS,
@@ -77,8 +78,9 @@ export function registerPromptHandlers(): () => void {
   };
   for (const key of Object.keys(PROMPT_CHANNELS) as (keyof typeof PROMPT_CHANNELS)[]) {
     const channel = PROMPT_CHANNELS[key];
-    ipcMain.handle(channel, async (_event, value: unknown) => {
+    ipcMain.handle(channel, async (event, value: unknown) => {
       try {
+        checkWorkspaceSender(event);
         validatePromptRequest(channel, value);
         return await methods[key](await getPromptWorkspaceService(value), value);
       } catch (error) {

@@ -21,7 +21,10 @@ async function bootstrap(): Promise<void> {
   });
 
   const port = process.env['PORT'] ?? '3000';
-  await app.listen(port);
+  if (!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535) {
+    throw new Error('PORT must be an integer from 1 to 65535');
+  }
+  await app.listen(Number(port), '127.0.0.1');
 
   console.error(`[Server] Harrybot AI Workstation server running on port ${port}`);
 }

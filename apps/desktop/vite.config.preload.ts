@@ -18,6 +18,7 @@ export default defineConfig({
       fileName: () => 'index.cjs',
     },
     outDir: resolve(__dirname, 'dist/preload'),
+    emptyOutDir: false,
     minify: false,
     sourcemap: true,
     rollupOptions: {

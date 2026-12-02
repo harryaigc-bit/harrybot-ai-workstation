@@ -196,19 +196,19 @@ export class PortfolioProductionService {
           'DELETE FROM t_portfolio_draft WHERE project_id = ? AND segment_id IN (SELECT value FROM json_each(?))',
         )
         .run(projectId, segments);
-      const tasks = `SELECT id FROM t_execution_task WHERE project_id = ? AND generation_segment_id IN (SELECT value FROM json_each(?))`;
+      const tasks = `SELECT id FROM t_execution_task WHERE project_id = ? AND (generation_segment_id IN (SELECT value FROM json_each(?)) OR json_extract(task_json, '$.source.workId') = ?)`;
       const generations = JSON.stringify(generationSegmentIds);
       this.db
         .prepare(
           `UPDATE t_execution_task SET retry_of_task_id = NULL WHERE retry_of_task_id IN (${tasks})`,
         )
-        .run(projectId, generations);
+        .run(projectId, generations, storyId);
       // transitions and results of a task go with it (ON DELETE CASCADE)
       this.db
         .prepare(
-          'DELETE FROM t_execution_task WHERE project_id = ? AND generation_segment_id IN (SELECT value FROM json_each(?))',
+          `DELETE FROM t_execution_task WHERE id IN (${tasks})`,
         )
-        .run(projectId, generations);
+        .run(projectId, generations, storyId);
       return saved;
     })();
   }

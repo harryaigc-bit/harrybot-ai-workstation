@@ -1272,297 +1272,17 @@
   {
     "action": "comfyui.CANCEL_VIDEO",
     "module": "comfyui",
-    "parameters": [{ "name": "jobId", "required": true, "type": "string" }],
-    "requestSchema": {
-      "type": "object",
-      "properties": { "jobId": { "type": "string" } },
-      "required": ["jobId"]
-    }
-  },
-  {
-    "action": "comfyui.COLAB",
-    "module": "comfyui",
     "parameters": [
-      [{ "name": "op", "required": true, "type": "\"GET_STATE\"" }],
-      [{ "name": "op", "required": true, "type": "\"REFRESH\"" }],
-      [{ "name": "op", "required": true, "type": "\"INSTALL_CLI\"" }],
-      [{ "name": "op", "required": true, "type": "\"START_LOGIN\"" }],
-      [
-        { "name": "op", "required": true, "type": "\"SUBMIT_AUTH_CODE\"" },
-        { "name": "code", "required": true, "type": "string" }
-      ],
-      [{ "name": "op", "required": true, "type": "\"CANCEL_LOGIN\"" }],
-      [{ "name": "op", "required": true, "type": "\"LOGOUT\"" }],
-      [{ "name": "op", "required": true, "type": "\"OPEN_BILLING\"" }],
-      [{ "name": "op", "required": true, "type": "\"OPEN_AUTH_URL\"" }],
-      [{ "name": "op", "required": true, "type": "\"CONTINUE_DRIVE_AUTH\"" }],
-      [
-        { "name": "op", "required": true, "type": "\"SAVE_CONFIG\"" },
-        {
-          "name": "config",
-          "required": true,
-          "type": "{ readonly gpu?: \"T4\" | \"L4\" | \"A100\" | \"H100\" | \"G4\" | \"CPU\" | undefined; readonly highMem?: boolean | undefined; readonly mountDrive?: boolean | undefined; readonly sessionName?: string | undefined; readonly remoteComfyDir?: string | undefined; readonly remotePort?: number | undefined; readonly extraLaunchArgs?: string | undefined; readonly preStartScript?: string | undefined; readonly authMode?: import(\"@hairuibo/ipc-contracts\").ColabAuthMode | undefined; readonly customCliPath?: string | undefined; readonly driveModelsDir?: string | undefined; readonly localModelsDir?: string | undefined; readonly videoModelPreset?: \"minimax_h3_turbo\" | \"minimax_h3_standard\" | \"minimax_h3_balanced_hd\" | \"minimax_h3_quality_hd\" | \"minimax_h3_reference_hd\" | \"wan22_5b_hd\" | \"minimax_h3_compact\" | \"none\" | undefined; readonly autoDownloadMissingModels?: boolean | undefined; readonly syncModelsToLocalSsd?: boolean | undefined; }"
-        }
-      ],
-      [
-        { "name": "op", "required": true, "type": "\"LAUNCH_AND_CONNECT\"" },
-        { "name": "sessionName", "required": false, "type": "string | undefined" }
-      ],
-      [{ "name": "op", "required": true, "type": "\"CONNECT_MIRROR\"" }],
-      [{ "name": "op", "required": true, "type": "\"DISCONNECT_TUNNEL\"" }],
-      [
-        { "name": "op", "required": true, "type": "\"STOP_SESSION\"" },
-        { "name": "sessionName", "required": true, "type": "string" }
-      ],
-      [{ "name": "op", "required": true, "type": "\"STOP_ALL_SESSIONS\"" }],
-      [
-        { "name": "op", "required": true, "type": "\"OPEN_COLAB_URL\"" },
-        { "name": "sessionName", "required": true, "type": "string" }
-      ],
-      [
-        { "name": "op", "required": true, "type": "\"INSPECT_MODELS\"" },
-        { "name": "sessionName", "required": false, "type": "string | undefined" }
-      ],
-      [
-        { "name": "op", "required": true, "type": "\"PREPARE_MODELS\"" },
-        { "name": "sessionName", "required": false, "type": "string | undefined" },
-        { "name": "downloadMissing", "required": false, "type": "boolean | undefined" },
-        { "name": "syncToLocal", "required": false, "type": "boolean | undefined" }
-      ],
-      [
-        { "name": "op", "required": true, "type": "\"DOWNLOAD_CUSTOM_MODEL\"" },
-        { "name": "sessionName", "required": false, "type": "string | undefined" },
-        { "name": "repoId", "required": true, "type": "string" },
-        { "name": "remoteFile", "required": true, "type": "string" },
-        {
-          "name": "category",
-          "required": true,
-          "type": "\"diffusion_models\" | \"text_encoders\" | \"vae\" | \"loras\" | \"checkpoints\" | \"controlnet\" | \"model_patches\" | \"embeddings\" | \"upscale_models\" | \"latent_upscale_models\""
-        },
-        { "name": "syncToLocal", "required": false, "type": "boolean | undefined" }
-      ],
-      [{ "name": "op", "required": true, "type": "\"CANCEL_OPERATION\"" }],
-      [{ "name": "op", "required": true, "type": "\"CLEAR_LOGS\"" }]
+      { "name": "jobId", "required": true, "type": "string" },
+      { "name": "projectId", "required": false, "type": "string | undefined" }
     ],
     "requestSchema": {
-      "anyOf": [
-        { "type": "object", "properties": { "op": { "const": "GET_STATE" } }, "required": ["op"] },
-        { "type": "object", "properties": { "op": { "const": "REFRESH" } }, "required": ["op"] },
-        {
-          "type": "object",
-          "properties": { "op": { "const": "INSTALL_CLI" } },
-          "required": ["op"]
-        },
-        {
-          "type": "object",
-          "properties": { "op": { "const": "START_LOGIN" } },
-          "required": ["op"]
-        },
-        {
-          "type": "object",
-          "properties": { "op": { "const": "SUBMIT_AUTH_CODE" }, "code": { "type": "string" } },
-          "required": ["op", "code"]
-        },
-        {
-          "type": "object",
-          "properties": { "op": { "const": "CANCEL_LOGIN" } },
-          "required": ["op"]
-        },
-        { "type": "object", "properties": { "op": { "const": "LOGOUT" } }, "required": ["op"] },
-        {
-          "type": "object",
-          "properties": { "op": { "const": "OPEN_BILLING" } },
-          "required": ["op"]
-        },
-        {
-          "type": "object",
-          "properties": { "op": { "const": "OPEN_AUTH_URL" } },
-          "required": ["op"]
-        },
-        {
-          "type": "object",
-          "properties": { "op": { "const": "CONTINUE_DRIVE_AUTH" } },
-          "required": ["op"]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "op": { "const": "SAVE_CONFIG" },
-            "config": {
-              "type": "object",
-              "properties": {
-                "gpu": {
-                  "anyOf": [
-                    { "const": "T4" },
-                    { "const": "L4" },
-                    { "const": "A100" },
-                    { "const": "H100" },
-                    { "const": "G4" },
-                    { "const": "CPU" }
-                  ]
-                },
-                "highMem": {
-                  "anyOf": [
-                    { "type": "boolean", "const": false },
-                    { "type": "boolean", "const": true }
-                  ]
-                },
-                "mountDrive": {
-                  "anyOf": [
-                    { "type": "boolean", "const": false },
-                    { "type": "boolean", "const": true }
-                  ]
-                },
-                "sessionName": { "anyOf": [{ "type": "string" }] },
-                "remoteComfyDir": { "anyOf": [{ "type": "string" }] },
-                "remotePort": { "anyOf": [{ "type": "number" }] },
-                "extraLaunchArgs": { "anyOf": [{ "type": "string" }] },
-                "preStartScript": { "anyOf": [{ "type": "string" }] },
-                "authMode": { "anyOf": [{ "const": "oauth2" }, { "const": "adc" }] },
-                "customCliPath": { "anyOf": [{ "type": "string" }] },
-                "driveModelsDir": { "anyOf": [{ "type": "string" }] },
-                "localModelsDir": { "anyOf": [{ "type": "string" }] },
-                "videoModelPreset": {
-                  "anyOf": [
-                    { "const": "minimax_h3_turbo" },
-                    { "const": "minimax_h3_standard" },
-                    { "const": "minimax_h3_balanced_hd" },
-                    { "const": "minimax_h3_quality_hd" },
-                    { "const": "minimax_h3_reference_hd" },
-                    { "const": "wan22_5b_hd" },
-                    { "const": "minimax_h3_compact" },
-                    { "const": "none" }
-                  ]
-                },
-                "autoDownloadMissingModels": {
-                  "anyOf": [
-                    { "type": "boolean", "const": false },
-                    { "type": "boolean", "const": true }
-                  ]
-                },
-                "syncModelsToLocalSsd": {
-                  "anyOf": [
-                    { "type": "boolean", "const": false },
-                    { "type": "boolean", "const": true }
-                  ]
-                }
-              },
-              "required": []
-            }
-          },
-          "required": ["op", "config"]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "op": { "const": "LAUNCH_AND_CONNECT" },
-            "sessionName": { "anyOf": [{ "type": "string" }] }
-          },
-          "required": ["op"]
-        },
-        {
-          "type": "object",
-          "properties": { "op": { "const": "CONNECT_MIRROR" } },
-          "required": ["op"]
-        },
-        {
-          "type": "object",
-          "properties": { "op": { "const": "DISCONNECT_TUNNEL" } },
-          "required": ["op"]
-        },
-        {
-          "type": "object",
-          "properties": { "op": { "const": "STOP_SESSION" }, "sessionName": { "type": "string" } },
-          "required": ["op", "sessionName"]
-        },
-        {
-          "type": "object",
-          "properties": { "op": { "const": "STOP_ALL_SESSIONS" } },
-          "required": ["op"]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "op": { "const": "OPEN_COLAB_URL" },
-            "sessionName": { "type": "string" }
-          },
-          "required": ["op", "sessionName"]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "op": { "const": "INSPECT_MODELS" },
-            "sessionName": { "anyOf": [{ "type": "string" }] }
-          },
-          "required": ["op"]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "op": { "const": "PREPARE_MODELS" },
-            "sessionName": { "anyOf": [{ "type": "string" }] },
-            "downloadMissing": {
-              "anyOf": [
-                { "type": "boolean", "const": false },
-                { "type": "boolean", "const": true }
-              ]
-            },
-            "syncToLocal": {
-              "anyOf": [
-                { "type": "boolean", "const": false },
-                { "type": "boolean", "const": true }
-              ]
-            }
-          },
-          "required": ["op"]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "op": { "const": "DOWNLOAD_CUSTOM_MODEL" },
-            "sessionName": { "anyOf": [{ "type": "string" }] },
-            "repoId": { "type": "string" },
-            "remoteFile": { "type": "string" },
-            "category": {
-              "anyOf": [
-                { "const": "diffusion_models" },
-                { "const": "text_encoders" },
-                { "const": "vae" },
-                { "const": "loras" },
-                { "const": "checkpoints" },
-                { "const": "controlnet" },
-                { "const": "model_patches" },
-                { "const": "embeddings" },
-                { "const": "upscale_models" },
-                { "const": "latent_upscale_models" }
-              ]
-            },
-            "syncToLocal": {
-              "anyOf": [
-                { "type": "boolean", "const": false },
-                { "type": "boolean", "const": true }
-              ]
-            }
-          },
-          "required": ["op", "repoId", "remoteFile", "category"]
-        },
-        {
-          "type": "object",
-          "properties": { "op": { "const": "CANCEL_OPERATION" } },
-          "required": ["op"]
-        },
-        { "type": "object", "properties": { "op": { "const": "CLEAR_LOGS" } }, "required": ["op"] }
-      ]
-    }
-  },
-  {
-    "action": "comfyui.CONNECT",
-    "module": "comfyui",
-    "parameters": [{ "name": "address", "required": true, "type": "string" }],
-    "requestSchema": {
       "type": "object",
-      "properties": { "address": { "type": "string" } },
-      "required": ["address"]
+      "properties": {
+        "jobId": { "type": "string" },
+        "projectId": { "anyOf": [{ "type": "string" }] }
+      },
+      "required": ["jobId"]
     }
   },
   {
@@ -1570,6 +1290,7 @@
     "module": "comfyui",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
+      { "name": "jobId", "required": false, "type": "string | undefined" },
       { "name": "label", "required": true, "type": "string" },
       { "name": "prompt", "required": true, "type": "string" },
       { "name": "durationSeconds", "required": true, "type": "number" },
@@ -1594,6 +1315,7 @@
       "type": "object",
       "properties": {
         "projectId": { "type": "string" },
+        "jobId": { "anyOf": [{ "type": "string" }] },
         "label": { "type": "string" },
         "prompt": { "type": "string" },
         "durationSeconds": { "type": "number" },
@@ -1699,12 +1421,6 @@
     }
   },
   {
-    "action": "comfyui.RECONNECT",
-    "module": "comfyui",
-    "parameters": [],
-    "requestSchema": { "type": "object", "additionalProperties": { "description": "never" } }
-  },
-  {
     "action": "comfyui.STATE",
     "module": "comfyui",
     "parameters": [],
@@ -1713,10 +1429,16 @@
   {
     "action": "comfyui.VIDEO_STATUS",
     "module": "comfyui",
-    "parameters": [{ "name": "jobId", "required": true, "type": "string" }],
+    "parameters": [
+      { "name": "jobId", "required": true, "type": "string" },
+      { "name": "projectId", "required": false, "type": "string | undefined" }
+    ],
     "requestSchema": {
       "type": "object",
-      "properties": { "jobId": { "type": "string" } },
+      "properties": {
+        "jobId": { "type": "string" },
+        "projectId": { "anyOf": [{ "type": "string" }] }
+      },
       "required": ["jobId"]
     }
   },
@@ -4160,26 +3882,6 @@
     }
   },
   {
-    "action": "execution.OPEN_RESULT",
-    "module": "execution",
-    "parameters": [
-      { "name": "projectId", "required": true, "type": "string" },
-      { "name": "sessionId", "required": true, "type": "string" },
-      { "name": "taskId", "required": true, "type": "string" },
-      { "name": "resultId", "required": true, "type": "string" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "projectId": { "type": "string" },
-        "sessionId": { "type": "string" },
-        "taskId": { "type": "string" },
-        "resultId": { "type": "string" }
-      },
-      "required": ["projectId", "sessionId", "taskId", "resultId"]
-    }
-  },
-  {
     "action": "execution.RETRY",
     "module": "execution",
     "parameters": [
@@ -5788,52 +5490,6 @@
         "accept": { "anyOf": [{ "const": "IMAGE" }] }
       },
       "required": ["projectId"]
-    }
-  },
-  {
-    "action": "importFromArchive",
-    "module": "writing",
-    "parameters": [
-      { "name": "archivePath", "required": true, "type": "string" },
-      { "name": "validateSchema", "required": false, "type": "boolean | undefined" },
-      { "name": "verifyIntegrity", "required": false, "type": "boolean | undefined" },
-      { "name": "verifySignature", "required": false, "type": "boolean | undefined" },
-      { "name": "signaturePublicKey", "required": false, "type": "string | undefined" },
-      { "name": "createBackup", "required": false, "type": "boolean | undefined" },
-      { "name": "backupDir", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "archivePath": { "type": "string" },
-        "validateSchema": {
-          "anyOf": [
-            { "type": "boolean", "const": false },
-            { "type": "boolean", "const": true }
-          ]
-        },
-        "verifyIntegrity": {
-          "anyOf": [
-            { "type": "boolean", "const": false },
-            { "type": "boolean", "const": true }
-          ]
-        },
-        "verifySignature": {
-          "anyOf": [
-            { "type": "boolean", "const": false },
-            { "type": "boolean", "const": true }
-          ]
-        },
-        "signaturePublicKey": { "anyOf": [{ "type": "string" }] },
-        "createBackup": {
-          "anyOf": [
-            { "type": "boolean", "const": false },
-            { "type": "boolean", "const": true }
-          ]
-        },
-        "backupDir": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["archivePath"]
     }
   },
   {
@@ -7751,8 +7407,8 @@
                               "description": "(searchElement: number, fromIndex?: number) => boolean"
                             },
                             "at": { "description": "(index: number) => number | undefined" },
-                            "__@iterator@973": { "description": "() => ArrayIterator<number>" },
-                            "__@toStringTag@904": { "description": "\"Uint8Array\"" }
+                            "__@iterator@975": { "description": "() => ArrayIterator<number>" },
+                            "__@toStringTag@906": { "description": "\"Uint8Array\"" }
                           },
                           "required": [
                             "BYTES_PER_ELEMENT",
@@ -7787,8 +7443,8 @@
                             "values",
                             "includes",
                             "at",
-                            "__@iterator@973",
-                            "__@toStringTag@904"
+                            "__@iterator@975",
+                            "__@toStringTag@906"
                           ]
                         }
                       },
@@ -11013,7 +10669,7 @@
       {
         "name": "target",
         "required": true,
-        "type": "{ readonly kind: \"MATCH\"; readonly blockId: string; readonly matchStart: number; readonly matchEnd: number; readonly expectedText: string; } | { readonly kind: \"ALL\"; readonly text: string; readonly caseSensitive?: boolean; readonly wholeWord?: boolean; readonly scope: \"CURRENT_SCENE\" | \"CURRENT_SCRIPT\"; readonly sceneId?: string; }"
+        "type": "{ readonly kind: \"MATCH\"; readonly blockId: string; readonly matchStart: number; readonly matchEnd: number; readonly expectedText: string; readonly scope?: \"ALL_SCRIPTS\"; } | { readonly kind: \"ALL\"; readonly text: string; readonly caseSensitive?: boolean; readonly wholeWord?: boolean; readonly scope: \"CURRENT_SCENE\" | \"CURRENT_SCRIPT\" | \"ALL_SCRIPTS\"; readonly sceneId?: string; }"
       },
       { "name": "projectId", "required": true, "type": "string" }
     ],
@@ -11031,7 +10687,8 @@
                 "blockId": { "type": "string" },
                 "matchStart": { "type": "number" },
                 "matchEnd": { "type": "number" },
-                "expectedText": { "type": "string" }
+                "expectedText": { "type": "string" },
+                "scope": { "anyOf": [{ "const": "ALL_SCRIPTS" }] }
               },
               "required": ["kind", "blockId", "matchStart", "matchEnd", "expectedText"]
             },
@@ -11052,7 +10709,13 @@
                     { "type": "boolean", "const": true }
                   ]
                 },
-                "scope": { "anyOf": [{ "const": "CURRENT_SCENE" }, { "const": "CURRENT_SCRIPT" }] },
+                "scope": {
+                  "anyOf": [
+                    { "const": "CURRENT_SCENE" },
+                    { "const": "CURRENT_SCRIPT" },
+                    { "const": "ALL_SCRIPTS" }
+                  ]
+                },
                 "sceneId": { "anyOf": [{ "type": "string" }] }
               },
               "required": ["kind", "text", "scope"]
@@ -11513,7 +11176,11 @@
       { "name": "text", "required": true, "type": "string" },
       { "name": "caseSensitive", "required": false, "type": "boolean | undefined" },
       { "name": "wholeWord", "required": false, "type": "boolean | undefined" },
-      { "name": "scope", "required": true, "type": "\"CURRENT_SCENE\" | \"CURRENT_SCRIPT\"" },
+      {
+        "name": "scope",
+        "required": true,
+        "type": "\"CURRENT_SCENE\" | \"CURRENT_SCRIPT\" | \"ALL_SCRIPTS\""
+      },
       { "name": "sceneId", "required": false, "type": "string | undefined" },
       { "name": "projectId", "required": true, "type": "string" }
     ],
@@ -11534,7 +11201,13 @@
             { "type": "boolean", "const": true }
           ]
         },
-        "scope": { "anyOf": [{ "const": "CURRENT_SCENE" }, { "const": "CURRENT_SCRIPT" }] },
+        "scope": {
+          "anyOf": [
+            { "const": "CURRENT_SCENE" },
+            { "const": "CURRENT_SCRIPT" },
+            { "const": "ALL_SCRIPTS" }
+          ]
+        },
         "sceneId": { "anyOf": [{ "type": "string" }] },
         "projectId": { "type": "string" }
       },
@@ -13894,28 +13567,6 @@
     }
   },
   {
-    "action": "workflow.OPEN_RECORD",
-    "module": "workflow",
-    "parameters": [
-      { "name": "projectId", "required": true, "type": "string" },
-      { "name": "sessionId", "required": true, "type": "string" },
-      { "name": "requestId", "required": true, "type": "string" },
-      { "name": "recordId", "required": true, "type": "string" },
-      { "name": "action", "required": true, "type": "\"FOLDER\" | \"MANIFEST\"" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "projectId": { "type": "string" },
-        "sessionId": { "type": "string" },
-        "requestId": { "type": "string" },
-        "recordId": { "type": "string" },
-        "action": { "anyOf": [{ "const": "FOLDER" }, { "const": "MANIFEST" }] }
-      },
-      "required": ["projectId", "sessionId", "requestId", "recordId", "action"]
-    }
-  },
-  {
     "action": "workflow.RECORDS",
     "module": "workflow",
     "parameters": [
@@ -14152,9 +13803,9 @@
                       "properties": {
                         "byteLength": { "type": "number" },
                         "slice": { "description": "(begin?: number, end?: number) => ArrayBuffer" },
-                        "__@toStringTag@904": { "const": "ArrayBuffer" }
+                        "__@toStringTag@906": { "const": "ArrayBuffer" }
                       },
-                      "required": ["byteLength", "slice", "__@toStringTag@904"]
+                      "required": ["byteLength", "slice", "__@toStringTag@906"]
                     },
                     {
                       "type": "object",
@@ -14163,9 +13814,9 @@
                         "slice": {
                           "description": "(begin?: number, end?: number) => SharedArrayBuffer"
                         },
-                        "__@toStringTag@904": { "const": "SharedArrayBuffer" }
+                        "__@toStringTag@906": { "const": "SharedArrayBuffer" }
                       },
-                      "required": ["byteLength", "slice", "__@toStringTag@904"]
+                      "required": ["byteLength", "slice", "__@toStringTag@906"]
                     }
                   ]
                 },
@@ -14235,8 +13886,8 @@
                   "description": "(searchElement: number, fromIndex?: number) => boolean"
                 },
                 "at": { "description": "(index: number) => number | undefined" },
-                "__@iterator@973": { "description": "() => ArrayIterator<number>" },
-                "__@toStringTag@904": { "const": "Uint8Array" }
+                "__@iterator@975": { "description": "() => ArrayIterator<number>" },
+                "__@toStringTag@906": { "const": "Uint8Array" }
               },
               "required": [
                 "BYTES_PER_ELEMENT",
@@ -14271,8 +13922,8 @@
                 "values",
                 "includes",
                 "at",
-                "__@iterator@973",
-                "__@toStringTag@904"
+                "__@iterator@975",
+                "__@toStringTag@906"
               ]
             }
           ]
@@ -14325,9 +13976,9 @@
                   "properties": {
                     "byteLength": { "type": "number" },
                     "slice": { "description": "(begin?: number, end?: number) => ArrayBuffer" },
-                    "__@toStringTag@904": { "const": "ArrayBuffer" }
+                    "__@toStringTag@906": { "const": "ArrayBuffer" }
                   },
-                  "required": ["byteLength", "slice", "__@toStringTag@904"]
+                  "required": ["byteLength", "slice", "__@toStringTag@906"]
                 },
                 {
                   "type": "object",
@@ -14336,9 +13987,9 @@
                     "slice": {
                       "description": "(begin?: number, end?: number) => SharedArrayBuffer"
                     },
-                    "__@toStringTag@904": { "const": "SharedArrayBuffer" }
+                    "__@toStringTag@906": { "const": "SharedArrayBuffer" }
                   },
-                  "required": ["byteLength", "slice", "__@toStringTag@904"]
+                  "required": ["byteLength", "slice", "__@toStringTag@906"]
                 }
               ]
             },
@@ -14402,8 +14053,8 @@
             "values": { "description": "() => ArrayIterator<number>" },
             "includes": { "description": "(searchElement: number, fromIndex?: number) => boolean" },
             "at": { "description": "(index: number) => number | undefined" },
-            "__@iterator@973": { "description": "() => ArrayIterator<number>" },
-            "__@toStringTag@904": { "const": "Uint8Array" }
+            "__@iterator@975": { "description": "() => ArrayIterator<number>" },
+            "__@toStringTag@906": { "const": "Uint8Array" }
           },
           "required": [
             "BYTES_PER_ELEMENT",
@@ -14438,8 +14089,8 @@
             "values",
             "includes",
             "at",
-            "__@iterator@973",
-            "__@toStringTag@904"
+            "__@iterator@975",
+            "__@toStringTag@906"
           ]
         }
       },

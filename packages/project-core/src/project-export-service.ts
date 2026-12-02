@@ -237,7 +237,8 @@ export class ProjectExportService {
 
       // 8. Create .hrprojbak archive (same container as Backup, archivePurpose = EXPORT)
       const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-      const exportFileName = `${projectName}_${timestamp}_${operationId}.hrprojbak`;
+      const safeName = projectName.replace(/[<>:"/\\|?*\x00-\x1f]/gu, '_').slice(0, 80);
+      const exportFileName = `${safeName}_${timestamp}_${operationId}.hrprojbak`;
       const exportPath = join(outputDir, exportFileName);
 
       if (!existsSync(outputDir)) {

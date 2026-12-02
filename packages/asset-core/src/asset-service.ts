@@ -13,6 +13,10 @@
  * - fork
  */
 
+import { realpathSync } from 'node:fs';
+import { dirname, relative, resolve, sep } from 'node:path';
+import { assetStoragePaths, removeUnusedAssetFiles } from './asset-file-gc';
+import { projectAssetFile } from './asset-file-ingest';
 import type Database from 'better-sqlite3';
 import { HairuiboError, ASSET_ERROR_CODES } from '@hairuibo/error-codes';
 import type { ILogger } from '@hairuibo/logger';
@@ -128,7 +132,7 @@ export class AssetService {
    * Get a single asset by ID within a project.
    */
   get(projectId: string, assetId: string): AssetGetResult {
-    const asset = this.assetRepo.findByIdAndProject(assetId, projectId);
+    const asset = this.assetRepo.findByIdAndProject(assetId, projectId, true);
     if (!asset) {
       throw new HairuiboError(
         ASSET_ERROR_CODES.ASSET_NOT_FOUND,
@@ -497,7 +501,7 @@ export class AssetService {
    * Relink an asset to a new file path.
    * Updates the storage path and marks health for re-check.
    */
-  relink(projectId: string, assetId: string, newFilePath: string): AssetInfoResponse {
+  relink(projectId: string, assetId: string, newFilePath: string, projectRoot?: string): AssetInfoResponse {
     const asset = this.assetRepo.findByIdAndProject(assetId, projectId);
     if (!asset) {
       throw new HairuiboError(
@@ -506,8 +510,11 @@ export class AssetService {
       );
     }
 
+    const root = projectRoot ?? (this.db.name && this.db.name !== ':memory:' ? dirname(resolve(this.db.name)) : null);
+    if (!root) throw new HairuiboError(ASSET_ERROR_CODES.ASSET_PATH_UNSAFE, '无法确定项目素材目录。');
+    const file = projectAssetFile(root, newFilePath);
     const updated = this.assetRepo.update(assetId, {
-      storagePath: newFilePath,
+      storagePath: relative(realpathSync(root), file).split(sep).join('/'),
       healthState: 'UNKNOWN',
     });
 
@@ -627,23 +634,8 @@ export class AssetService {
       );
     }
 
-    // Count and delete references
-    const refResult = this.refRepo.findByAssetId(assetId);
-    const refCount = refResult.records.length;
-    this.refRepo.deleteByAssetId(assetId);
-
-    // Delete tags
-    this.tagRepo.deleteByAssetId(assetId);
-
-    // Delete versions
-    this.versionRepo.deleteByAssetId(assetId);
-
-    // Soft-delete the asset
-    const now = nowIso();
-    this.assetRepo.update(assetId, {
-      lifecycleState: 'PURGED',
-      deletedAt: now,
-    });
+    const refCount = this.refRepo.findByAssetId(assetId).total;
+    this.purgeAssetRecords(assetId);
 
     this.logger?.info('Asset force deleted', {
       assetId,
@@ -678,20 +670,25 @@ export class AssetService {
       );
     }
 
-    // Delete all related records
-    this.refRepo.deleteByAssetId(assetId);
-    this.tagRepo.deleteByAssetId(assetId);
-    this.versionRepo.deleteByAssetId(assetId);
-
-    // Mark as purged
-    const now = nowIso();
-    this.assetRepo.update(assetId, {
-      lifecycleState: 'PURGED',
-      deletedAt: now,
-    });
+    this.purgeAssetRecords(assetId);
 
     this.logger?.info('Asset purged', { assetId, projectId });
     return { assetId, purged: true };
+  }
+
+  private purgeAssetRecords(assetId: string): void {
+    const paths = this.assetRepo.transaction(() => {
+      const paths = assetStoragePaths(this.db, assetId);
+      this.refRepo.deleteByAssetId(assetId);
+      this.tagRepo.deleteByAssetId(assetId);
+      this.versionRepo.deleteByAssetId(assetId);
+      this.assetRepo.update(assetId, { lifecycleState: 'PURGED', deletedAt: nowIso() });
+      return paths;
+    });
+    // A caller-owned transaction can still roll back. Its bytes must stay intact.
+    if (this.db.name && this.db.name !== ':memory:' && !this.db.inTransaction) {
+      removeUnusedAssetFiles(this.db, dirname(resolve(this.db.name)), paths);
+    }
   }
 
   // ---- Fork ----
@@ -707,73 +704,75 @@ export class AssetService {
   ): AssetForkResult {
     const startTime = Date.now();
 
-    const source = this.assetRepo.findByIdAndProject(sourceAssetId, projectId);
-    if (!source) {
-      throw new HairuiboError(
-        ASSET_ERROR_CODES.ASSET_NOT_FOUND,
-        `Source asset not found: ${sourceAssetId} in project ${projectId}`,
-      );
-    }
-
-    if (source.lifecycleState !== 'ACTIVE') {
-      throw new HairuiboError(
-        ASSET_ERROR_CODES.ASSET_FORK_FAILED,
-        `Cannot fork asset in state: ${source.lifecycleState}`,
-        { sourceAssetId, lifecycleState: source.lifecycleState },
-      );
-    }
-
-    // Create the forked asset (same file, new record)
-    const forked = this.assetRepo.create({
-      projectId,
-      type: source.type,
-      name: newName ?? `${source.name} (fork)`,
-      description: source.description ?? undefined,
-      mimeType: source.mimeType,
-      storagePath: source.storagePath,
-      sizeBytes: source.sizeBytes,
-      hashSha256: source.hashSha256,
-      width: source.width ?? undefined,
-      height: source.height ?? undefined,
-      durationMs: source.durationMs ?? undefined,
-      metadata: source.metadata ?? undefined,
-      lifecycleState: 'ACTIVE',
-      healthState: source.healthState,
-    });
-
-    // Move specified references to the forked asset
-    let movedCount = 0;
-    for (const refId of referenceIdsToMove) {
-      const ref = this.refRepo.findById(refId);
-      if (ref && ref.assetId === sourceAssetId && ref.projectId === projectId) {
-        // Delete old reference and create new one pointing to forked asset
-        this.refRepo.deleteById(refId);
-        this.refRepo.create({
-          projectId: ref.projectId,
-          assetId: forked.id,
-          domainType: ref.domainType,
-          targetType: ref.targetType,
-          targetId: ref.targetId,
-          role: ref.role,
-          context: ref.context ?? undefined,
-        });
-        movedCount++;
+    return this.assetRepo.transaction(() => {
+      const source = this.assetRepo.findByIdAndProject(sourceAssetId, projectId);
+      if (!source) {
+        throw new HairuiboError(
+          ASSET_ERROR_CODES.ASSET_NOT_FOUND,
+          `Source asset not found: ${sourceAssetId} in project ${projectId}`,
+        );
       }
-    }
 
-    const durationMsResult = Date.now() - startTime;
-    this.logger?.info('Asset forked', {
-      sourceAssetId,
-      forkedAssetId: forked.id,
-      movedReferences: movedCount,
-      durationMs: durationMsResult,
+      if (source.lifecycleState !== 'ACTIVE') {
+        throw new HairuiboError(
+          ASSET_ERROR_CODES.ASSET_FORK_FAILED,
+          `Cannot fork asset in state: ${source.lifecycleState}`,
+          { sourceAssetId, lifecycleState: source.lifecycleState },
+        );
+      }
+
+      // Create the forked asset (same file, new record)
+      const forked = this.assetRepo.create({
+        projectId,
+        type: source.type,
+        name: newName ?? `${source.name} (fork)`,
+        description: source.description ?? undefined,
+        mimeType: source.mimeType,
+        storagePath: source.storagePath,
+        sizeBytes: source.sizeBytes,
+        hashSha256: source.hashSha256,
+        width: source.width ?? undefined,
+        height: source.height ?? undefined,
+        durationMs: source.durationMs ?? undefined,
+        metadata: source.metadata ?? undefined,
+        lifecycleState: 'ACTIVE',
+        healthState: source.healthState,
+      });
+
+      // Move specified references to the forked asset
+      let movedCount = 0;
+      for (const refId of referenceIdsToMove) {
+        const ref = this.refRepo.findById(refId);
+        if (ref && ref.assetId === sourceAssetId && ref.projectId === projectId) {
+          // Delete old reference and create new one pointing to forked asset
+          this.refRepo.deleteById(refId);
+          this.refRepo.create({
+            projectId: ref.projectId,
+            assetId: forked.id,
+            domainType: ref.domainType,
+            targetType: ref.targetType,
+            targetId: ref.targetId,
+            role: ref.role,
+            context: ref.context ?? undefined,
+          });
+          movedCount++;
+        }
+      }
+
+      const durationMsResult = Date.now() - startTime;
+      this.logger?.info('Asset forked', {
+        sourceAssetId,
+        forkedAssetId: forked.id,
+        movedReferences: movedCount,
+        durationMs: durationMsResult,
+      });
+
+      return {
+        ...this.mapInfoResponse(forked),
+        movedReferenceCount: movedCount,
+        durationMs: durationMsResult,
+      };
     });
-
-    return {
-      ...this.mapInfoResponse(forked),
-      movedReferenceCount: movedCount,
-      durationMs: durationMsResult,
-    };
   }
 
   // ---- Helpers ----

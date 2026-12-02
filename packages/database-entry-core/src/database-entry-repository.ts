@@ -104,10 +104,10 @@ export class DatabaseEntryRepository {
       .prepare(`SELECT COUNT(*) as total FROM ${this.tableName} WHERE ${whereClause}`)
       .get(...params) as { total: number };
 
-    const limitClause = filter.limit ? ` LIMIT ?` : '';
+    const limitClause = filter.limit !== undefined ? ' LIMIT ?' : filter.offset ? ' LIMIT -1' : '';
     const offsetClause = filter.offset ? ` OFFSET ?` : '';
     const dataParams = [...params];
-    if (filter.limit) dataParams.push(filter.limit);
+    if (filter.limit !== undefined) dataParams.push(filter.limit);
     if (filter.offset) dataParams.push(filter.offset);
 
     const rows = this.db

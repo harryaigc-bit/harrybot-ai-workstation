@@ -118,6 +118,7 @@ class FbxBinaryParser {
       const propsEnd = propsStart + propListLen;
       if (propsEnd > endOffset) invalidSource('FBX', `node "${name}" properties exceed its record`);
 
+      if (numProps > propListLen || numProps > 1_000_000) invalidSource('FBX', 'too many node properties');
       const props: FbxProp[] = [];
       let p = propsStart;
       for (let k = 0; k < numProps; k++) {
@@ -352,6 +353,7 @@ function inspectBinary(bytes: Uint8Array): Map3DInspection {
 
 function inspectAscii(bytes: Uint8Array): Map3DInspection {
   const warnings: Map3DValidationWarning[] = [];
+  if (bytes.length > 256 * 1024 * 1024) invalidSource('FBX', 'text file exceeds parser limit');
   const text = decodeUtf8(bytes, 'FBX', false);
   if (text.includes('\0')) invalidSource('FBX', 'ASCII FBX contains NUL bytes');
   if (!text.includes('FBXHeaderExtension:')) invalidSource('FBX', 'missing FBXHeaderExtension');

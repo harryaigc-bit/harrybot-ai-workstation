@@ -23,6 +23,7 @@ export function portfolioRemapIds(remap: ProjectLifecycleRemap): ReadonlyMap<str
       ...state.shotPromptBindings.map((item) => item.id),
       ...state.generationSegments.map((item) => item.generationSegmentId),
       ...state.packageBindings.map((item) => item.id),
+      ...(state.sceneSnapshots ?? []).map((snap) => snap.id),
       ...state.results.map((item) => item.resultId),
     ];
     for (const id of owned) {

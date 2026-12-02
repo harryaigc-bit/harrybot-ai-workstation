@@ -138,6 +138,9 @@ export interface FindBarProps {
   readonly replacement: string;
   readonly count: number;
   readonly readOnly: boolean;
+  readonly allScripts: boolean;
+  readonly allScriptsAvailable: boolean;
+  readonly onScopeChange: (value: boolean) => void;
   readonly inputRef: React.RefObject<HTMLInputElement>;
   readonly onQuery: (value: string) => void;
   readonly onReplacement: (value: string) => void;
@@ -171,14 +174,23 @@ export function FindBar(props: FindBarProps): React.ReactElement {
           if (event.key === 'Escape') props.onClose();
         }}
       />
+      <label>
+        <input
+          type="checkbox"
+          checked={props.allScripts}
+          onChange={(event) => props.onScopeChange(event.target.checked)}
+        />
+        所有剧本
+      </label>
       <span className="muted" id="fc" style={{ fontSize: 12.5, minWidth: 56 }}>
-        {props.query ? `${props.count} 处` : ''}
+        {props.query && !props.allScripts ? `${props.count} 处` : ''}
       </span>
       <button
         type="button"
         className="btn btn-secondary sm"
         id="fgo"
-        disabled={props.readOnly || props.query === '' || props.count === 0}
+        disabled={props.readOnly || props.query === '' ||
+          (props.allScripts ? !props.allScriptsAvailable || !props.query.trim() : props.count === 0)}
         onClick={props.onReplaceAll}
       >
         全部替换

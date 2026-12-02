@@ -23,6 +23,7 @@ const savedSchema = z
         handle: handle.nullable(),
       })
       .optional(),
+    previousCloudKey: z.object({ origin: z.string(), provider: assistantApiProviderSchema, handle }).optional(),
     assistantPromptRoute: z.enum(['assistant', 'prompt_config']).optional(),
     clients: z
       .array(
@@ -117,13 +118,14 @@ export class AgentSettings {
   authenticate(token: string): AgentPrincipal | null {
     if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
     const bytes = Buffer.from(token);
+    return this.matchLocalCredential((secret) =>
+      Buffer.byteLength(secret) === bytes.length && timingSafeEqual(bytes, Buffer.from(secret)),
+    );
+  }
+  matchLocalCredential(matches: (secret: string) => boolean): AgentPrincipal | null {
     for (const client of this.saved.clients) {
       const secret = this.vault.read(client.handle);
-      if (
-        secret &&
-        Buffer.byteLength(secret) === bytes.length &&
-        timingSafeEqual(bytes, Buffer.from(secret))
-      )
+      if (secret && matches(secret))
         return { id: client.id, tools: [...client.tools], projectId: client.projectId };
     }
     return null;
@@ -171,15 +173,26 @@ export class AgentSettings {
       model: '',
       handle: null,
     };
-    const isLoopback = new URL(parsed.baseUrl).protocol === 'http:';
-    const originChanged = new URL(prior.baseUrl).origin !== new URL(parsed.baseUrl).origin;
-    const nextHandle =
-      originChanged && isLoopback && !parsed.apiKey
-        ? null
-        : this.updateEndpointCredential(prior, parsed.baseUrl, parsed.apiKey, !isLoopback);
+    const url = new URL(parsed.baseUrl);
+    const isLocal = ['127.0.0.1', '[::1]', 'localhost'].includes(url.hostname);
+    const priorUrl = new URL(prior.baseUrl);
+    const priorIsCloud = !['127.0.0.1', '[::1]', 'localhost'].includes(priorUrl.hostname);
+    const previous = this.saved.previousCloudKey;
+    const sameEndpoint = priorUrl.origin === url.origin && prior.provider === parsed.provider;
+    const reusable = sameEndpoint ? prior.handle :
+      previous?.origin === url.origin && previous.provider === parsed.provider ? previous.handle : null;
+    if (!isLocal && !sameEndpoint && !reusable && !parsed.apiKey)
+      throw new AgentError('ASSISTANT_API_KEY_REQUIRED', '更换服务商或接口域名时，请重新填写 API Key。');
+    const nextHandle = parsed.apiKey ? this.vault.store(parsed.apiKey) : reusable;
+    const previousCloudKey = isLocal
+      ? priorIsCloud && prior.handle
+        ? { origin: priorUrl.origin, provider: prior.provider, handle: prior.handle }
+        : previous
+      : undefined;
     try {
       this.persist({
         ...this.saved,
+        previousCloudKey,
         assistantApi: {
           provider: parsed.provider,
           baseUrl: parsed.baseUrl.replace(/\/+$/, ''),
@@ -188,10 +201,12 @@ export class AgentSettings {
         },
       });
     } catch (error) {
-      if (nextHandle && nextHandle !== prior.handle) this.vault.remove(nextHandle);
+      if (parsed.apiKey && nextHandle) this.vault.remove(nextHandle);
       throw error;
     }
-    if (prior.handle && prior.handle !== nextHandle) this.vault.remove(prior.handle);
+    for (const old of new Set([prior.handle, previous?.handle])) {
+      if (old && old !== nextHandle && old !== previousCloudKey?.handle) this.vault.remove(old);
+    }
   }
   assistantApiConnection(): {
     provider: AssistantApiProvider;
@@ -203,8 +218,9 @@ export class AgentSettings {
     if (!saved || !saved.model) {
       throw new AgentError('ASSISTANT_API_NOT_CONFIGURED', '请先填写并保存 AI 助手 API 地址和模型。');
     }
+    assistantApiSettingsSchema.parse({ provider: saved.provider, baseUrl: saved.baseUrl, model: saved.model });
     const secret = saved.handle ? this.vault.read(saved.handle) : null;
-    if (new URL(saved.baseUrl).protocol === 'https:' && !secret) {
+    if (!['127.0.0.1', '[::1]', 'localhost'].includes(new URL(saved.baseUrl).hostname) && !secret) {
       throw new AgentError('ASSISTANT_API_KEY_REQUIRED', '公网 AI 助手接口需要先填写 API Key。');
     }
     return {
@@ -222,6 +238,7 @@ export class AgentSettings {
         'IMAGE_NOT_CONFIGURED',
         '请在总设置 → Agent 入口配置 GPT 生图地址、模型和 API Key。',
       );
+    imageSettingsSchema.parse({ baseUrl, model });
     return { baseUrl, model, secret };
   }
   nanoRefine(): { autoAfterSheet: boolean; mode: 'sheet_and_closeup' | 'all_views' } {

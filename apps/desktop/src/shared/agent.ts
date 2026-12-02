@@ -16,6 +16,8 @@ export const AGENT_TOOLS = [
   'execute_creative_action',
 ] as const;
 export type AgentTool = (typeof AGENT_TOOLS)[number];
+export const AGENT_SETTINGS_CHANGED = 'hairuibo:agent:settings-changed';
+export type AgentSettingsChange = Partial<Pick<AgentStatus, 'assistantApi' | 'image' | 'nanoRefine'>>;
 export const AGENT_CHANNEL = 'hairuibo:agent:control';
 export interface ThreeViewInput {
   projectId: string;
@@ -173,6 +175,7 @@ export type AgentCommand =
   | { action: 'installCli'; provider: CliProviderId };
 export interface HairuiboAgentApi {
   status(): Promise<AgentStatus>;
+  onSettingsChanged?(listener: (change: AgentSettingsChange) => void): () => void;
   imageTasks?(projectId: string): Promise<WorkflowImageTask[]>;
   onImageTasksChanged?(listener: (projectId: string) => void): () => void;
   start(host: string, port: number): Promise<AgentStatus>;

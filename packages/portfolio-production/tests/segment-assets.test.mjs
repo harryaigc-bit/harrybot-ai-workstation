@@ -71,12 +71,26 @@ test('project remapping rewrites segment asset IDs while keeping original source
     old = sourceId(80),
     next = sourceId(81);
   s.segments[0].linkedAssetIds = [old];
+  const segment = s.segments[0];
+  s.sceneSnapshots = [{
+    id: sourceId(88), projectId: s.projectId, workId: segment.workId, actOrEpisodeId: segment.actOrEpisodeId,
+    timelineId: segment.timelineId, createdAt: '2026-11-23T09:00:00.000Z', reason: '保存前备份',
+    totalDurationSeconds: segment.durationSeconds,
+    nodes: s.nodes.filter(n => n.timelineId === segment.timelineId).map(({id, order, timeSeconds, label}) => ({id, order, timeSeconds, label})),
+    segments: [{id: segment.id, order: segment.order, durationSeconds: segment.durationSeconds, linkedAssetIds: [old]}]
+  }];
   const copied = remapPortfolioProduction(s, {
     sourceProjectId: s.projectId,
     targetProjectId: sourceId(82),
     rows: new Map([['t_portfolio_production', [{ production_json: JSON.stringify(s) }]]]),
     id: (table, value) => (table === 't_asset' && value === old ? next : value),
   });
+  const snap = copied.sceneSnapshots[0];
+  assert.equal(snap.timelineId, copied.segments[0].timelineId);
+  assert.equal(snap.projectId, copied.projectId);
+  assert.equal(snap.segments[0].id, copied.segments[0].id);
+  assert.deepEqual(snap.segments[0].linkedAssetIds, [next]);
+  assert.notEqual(snap.id, s.sceneSnapshots[0].id);
   assert.deepEqual(copied.segments[0].linkedAssetIds, [next]);
   assert.deepEqual(s.segments[0].linkedAssetIds, [old]);
 });

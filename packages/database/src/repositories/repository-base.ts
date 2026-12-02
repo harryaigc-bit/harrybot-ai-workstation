@@ -78,6 +78,14 @@ export abstract class RepositoryBase<TEntity extends BaseEntity, TCreateInput, T
     return this.mapRow(row);
   }
 
+  protected validateOrderBy(order: string): string {
+    const term = /^[a-z_][a-z0-9_]*(?:\s+(?:asc|desc))?(?:\s+nulls\s+(?:first|last))?$/iu;
+    if (typeof order !== 'string' || !order.split(',').every((part) => term.test(part.trim()))) {
+      throw new Error('Invalid sort order');
+    }
+    return order;
+  }
+
   /** Find many entities with filtering and pagination */
   findMany(options: FindManyOptions = {}): FindManyResult<TEntity> {
     const {
@@ -89,7 +97,7 @@ export abstract class RepositoryBase<TEntity extends BaseEntity, TCreateInput, T
 
     const whereClause = includeDeleted ? '' : 'WHERE deleted_at IS NULL';
     const countSql = `SELECT COUNT(*) as total FROM ${this.tableName} ${whereClause}`;
-    const dataSql = `SELECT * FROM ${this.tableName} ${whereClause} ORDER BY ${orderBy} LIMIT ? OFFSET ?`;
+    const dataSql = `SELECT * FROM ${this.tableName} ${whereClause} ORDER BY ${this.validateOrderBy(orderBy)} LIMIT ? OFFSET ?`;
 
     const countRow = this.db.prepare(countSql).get() as { total: number };
     const rows = this.db.prepare(dataSql).all(limit, offset) as Record<string, unknown>[];

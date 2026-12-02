@@ -40,23 +40,13 @@ export function mountScenePanel(
     editor.session.scene()?.objects.find((o) => o.id === editor.selected);
   const refresh = (): void => {
     const scene = editor.session.scene() ?? emptyScene();
-    el('layer').innerHTML = scene.layers
-      .slice()
-      .sort((a, b) => a.order - b.order)
-      .map(
-        (l) =>
-          `<option value="${l.id}">${l.category} ${l.visible ? 'shown' : 'hidden'} ${l.locked ? 'locked' : ''}</option>`,
-      )
-      .join('');
+    el('layer').replaceChildren(...scene.layers.slice().sort((a, b) => a.order - b.order).map(
+      (layer) => new Option(`${layer.category} ${layer.visible ? 'shown' : 'hidden'} ${layer.locked ? 'locked' : ''}`, layer.id),
+    ));
     if (editor.activeLayer) el<HTMLSelectElement>('layer').value = editor.activeLayer;
-    el('object').innerHTML =
-      '<option value="">Select object</option>' +
-      scene.objects
-        .map(
-          (o) =>
-            `<option value="${o.id}">${o.kind} ${o.id.slice(0, 8)} ${o.parentId ? 'child' : ''}</option>`,
-        )
-        .join('');
+    el('object').replaceChildren(new Option('Select object', ''), ...scene.objects.map(
+      (object) => new Option(`${object.kind} ${object.id.slice(0, 8)} ${object.parentId ? 'child' : ''}`, object.id),
+    ));
     if (editor.selected) el<HTMLSelectElement>('object').value = editor.selected;
   };
   const report = (r: TerrainV2Result<unknown>): void => {

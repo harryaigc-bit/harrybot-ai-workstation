@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
+import type { AgentSettingsChange } from '../../shared/agent';
 import { ApiSettingsProvider } from '../api-settings/ApiSettingsProvider';
 import { createFakeSettingsApi, rejection } from '../api-settings/testing/fake-settings-api';
 import { FeedbackProvider } from '../shell/FeedbackProvider';
@@ -784,6 +785,7 @@ describe('日志与诊断、助手直连 API 与 ComfyUI 实时状态', () => {
       projectId: null,
       codexStdioConfig: 'cfg',
     };
+    let notifyChange: (change: AgentSettingsChange) => void = () => {};
     const saveAssistantApi = vi.fn(async () => baseAgentStatus);
     const testAssistantApi = vi.fn(async () => ({
       ok: true,
@@ -812,6 +814,10 @@ describe('日志与诊断、助手直连 API 与 ComfyUI 实时状态', () => {
     Object.assign(window, {
       hairuiboAgent: {
         status: vi.fn(async () => baseAgentStatus),
+        onSettingsChanged: (listener: typeof notifyChange) => {
+          notifyChange = listener;
+          return () => { notifyChange = () => {}; };
+        },
         start: vi.fn(),
         stop: vi.fn(),
         issue: vi.fn(),
@@ -853,9 +859,11 @@ describe('日志与诊断、助手直连 API 与 ComfyUI 实时状态', () => {
     await settle();
 
     expect(host.querySelector('[data-od-id="set-api-assistant"]')).not.toBeNull();
+    const updated = { provider: 'custom' as const, baseUrl: 'http://127.0.0.1:11434/v1', model: 'local-model', configured: false };
+    await act(async () => notifyChange({ assistantApi: updated }));
     await press(host.querySelector('[data-od-id="set-api-assistant-test"]'));
     await settle();
-    expect(saveAssistantApi).toHaveBeenCalled();
+    expect(saveAssistantApi).toHaveBeenCalledWith({ provider: updated.provider, baseUrl: updated.baseUrl, model: updated.model });
     expect(testAssistantApi).toHaveBeenCalled();
     expect(host.querySelector('[data-od-id="set-comfyui-status"]')?.textContent).toBe('已连接');
     delete (window as { hairuiboAgent?: unknown }).hairuiboAgent;

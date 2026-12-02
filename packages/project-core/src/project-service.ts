@@ -178,7 +178,7 @@ export class ProjectService {
     }
 
     // 5. Create staging directory
-    const stagingRoot = `${projectRoot}.staging`;
+    const stagingRoot = `${projectRoot}.staging-${randomUUID()}`;
     try {
       this.pathResolver.ensureProjectDirectories(stagingRoot);
     } catch (error: unknown) {
@@ -332,15 +332,6 @@ export class ProjectService {
       try {
         if (existsSync(stagingRoot)) {
           rmSync(stagingRoot, { recursive: true, force: true });
-        }
-      } catch {
-        // Best-effort cleanup
-      }
-
-      // Also clean up final root if it was somehow created
-      try {
-        if (existsSync(projectRoot)) {
-          rmSync(projectRoot, { recursive: true, force: true });
         }
       } catch {
         // Best-effort cleanup

@@ -168,7 +168,7 @@ export class AssetVersionContentService {
    */
   private authorize(request: AssetVersionBytesRequest): AssetVersion {
     const { projectId, assetId, assetVersionId } = request;
-    const asset = this.assets.findByIdAndProject(assetId, projectId);
+    const asset = this.assets.findByIdAndProject(assetId, projectId, true);
     if (asset === null) {
       throw new HairuiboError(ASSET_ERROR_CODES.ASSET_NOT_FOUND, '素材不存在');
     }

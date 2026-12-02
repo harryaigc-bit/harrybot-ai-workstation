@@ -15,7 +15,7 @@
 
 import { Buffer } from 'node:buffer';
 import { createHash, randomUUID } from 'node:crypto';
-import { createReadStream, createWriteStream } from 'node:fs';
+import { createReadStream, createWriteStream, realpathSync, statSync } from 'node:fs';
 import { lstat, mkdir, open, readdir, rename, rm, stat } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { Transform } from 'node:stream';
@@ -77,6 +77,14 @@ export function containedPath(root: string, base: string, path: string): string 
     throw ingestError(ASSET_ERROR_CODES.ASSET_PATH_UNSAFE, '路径不安全：超出项目受控目录');
   }
   return resolved;
+}
+
+/** Resolve an existing project asset for relinking or a health check, including legacy absolute paths. */
+export function projectAssetFile(root: string, path: string): string {
+  const file = containedPath(root, 'assets', path);
+  const real = containedPath(realpathSync(root), 'assets', realpathSync(file));
+  if (!statSync(real).isFile()) throw ingestError(ASSET_ERROR_CODES.ASSET_PATH_UNSAFE, '请选择项目内的素材文件。');
+  return real;
 }
 
 /** Every existing component below the project root must be a real directory/file, no links. */

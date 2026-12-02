@@ -7,6 +7,9 @@
  * forceDelete, purge, fork.
  */
 
+import { symlinkSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, it, expect, beforeEach, afterEach, beforeAll } from 'vitest';
 import {
   initSqlJsOnce,
@@ -466,15 +469,23 @@ describe('AssetService', () => {
         health_state: 'HEALTHY',
       });
 
-      const result = service.relink('proj-1', assetId, '/assets/new-location.png');
-
-      expect(result.assetId).toBe(assetId);
-
+      const root = mkdtempSync(join(tmpdir(), 'relink-test-'));
+      try {
+        const real = join(root, 'project');
+        mkdirSync(join(real, 'assets'), {recursive: true});
+        writeFileSync(join(real, 'assets/new-location.png'), 'fixture');
+        const alias = join(root, 'junction');
+        symlinkSync(real, alias, process.platform === 'win32' ? 'junction' : 'dir');
+        const result = service.relink('proj-1', assetId, 'assets/new-location.png', alias);
+        expect(result.assetId).toBe(assetId);
+      } finally {
+        rmSync(root, {recursive: true, force: true});
+      }
       const asset = db.prepare('SELECT * FROM t_asset WHERE id = ?').get(assetId) as Record<
         string,
         unknown
       >;
-      expect(asset['storage_path']).toBe('/assets/new-location.png');
+      expect(asset['storage_path']).toBe('assets/new-location.png');
       expect(asset['health_state']).toBe('UNKNOWN');
     });
 

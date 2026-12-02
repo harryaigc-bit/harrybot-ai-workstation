@@ -257,14 +257,6 @@ export class ProjectRelocateService {
           );
         }
 
-        // 8. Update Registry path FIRST (Registry is the source of truth)
-        const registryRepo = new RegisteredProjectRepository(registryDb);
-        const registered = registryRepo.findByProjectId(projectId);
-        if (registered !== null) {
-          registryRepo.update(registered.id, { projectPath: targetPath });
-        }
-
-        // 9. Then sync Project.storagePath (mirror/hint) to match Registry
         projectRepo.update(projectId, { storagePath: targetPath });
 
         // Refresh manifest (DB wins)
@@ -297,12 +289,12 @@ export class ProjectRelocateService {
       // 10. Verify reopen
       const targetHealth = this.healthService.check(projectId, targetPath, { registered: true });
       if (targetHealth.status !== 'AVAILABLE' && targetHealth.status !== 'NEEDS_MIGRATION') {
-        this.logger?.warn('project.relocate.verifyReopenFailed', {
-          projectId,
-          targetPath,
-          healthStatus: targetHealth.status,
-        });
+        throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_RELOCATE_FAILED, '迁移后的项目未通过检查。', {projectId, targetPath, healthStatus: targetHealth.status});
       }
+
+      const registryRepo = new RegisteredProjectRepository(registryDb);
+      const registered = registryRepo.findByProjectId(projectId);
+      if (registered !== null) registryRepo.update(registered.id, { projectPath: targetPath });
 
       // 12. Delete source after successful commit (if requested)
       let sourceDeleted = false;

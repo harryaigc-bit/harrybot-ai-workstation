@@ -88,7 +88,7 @@ const BLOCK_TYPES = [
 ];
 const ENTITY_TYPES = ['CHARACTER', 'LOCATION', 'ASSET', 'PROP', 'SCENE'];
 const FORMATS = ['json', 'fountain', 'plain_text'];
-const SCOPES = ['CURRENT_SCENE', 'CURRENT_SCRIPT'];
+const SCOPES = ['CURRENT_SCENE', 'CURRENT_SCRIPT', 'ALL_SCRIPTS'] as const;
 const MAX_IMPORT_CHARS = 5 * 1024 * 1024;
 
 const silentLogger: ILogger = {
@@ -650,7 +650,7 @@ export function registerScreenplayHandlers(
         projectId: string;
         documentId: string;
         text: string;
-        scope: 'CURRENT_SCENE';
+        scope: (typeof SCOPES)[number];
         caseSensitive?: boolean;
         wholeWord?: boolean;
         sceneId?: string;
@@ -699,12 +699,14 @@ export function registerScreenplayHandlers(
             matchEnd: int(0, 10_000_000),
             expectedText: str(500),
           },
+          optional: { scope: oneOf(['ALL_SCRIPTS']) },
         };
         validateRequest(target, shape);
         const block = script.getBlock(target['blockId'] as string, r.projectId);
         const start = target['matchStart'] as number;
         const end = target['matchEnd'] as number;
-        if (block.documentId !== r.documentId) {
+        if (block.documentId !== r.documentId &&
+          (target['scope'] !== 'ALL_SCRIPTS' || script.getDocument(block.documentId, r.projectId).status !== 'ACTIVE')) {
           throw new HairuiboError(
             SCRIPT_ERROR_CODES.SCRIPT_BLOCK_DOCUMENT_MISMATCH,
             '段落不属于该剧本',
@@ -732,7 +734,7 @@ export function registerScreenplayHandlers(
         });
         return service.replaceAll(r.documentId, {
           text: target['text'] as string,
-          scope: target['scope'] as 'CURRENT_SCENE',
+          scope: target['scope'] as (typeof SCOPES)[number],
           replacementText: r.replacementText,
           ...(target['caseSensitive'] !== undefined
             ? { caseSensitive: target['caseSensitive'] as boolean }

@@ -1,3 +1,4 @@
+import { sameApiOrigin } from '../api-settings/api-status';
 import { useCallback, useEffect, useState } from 'react';
 import { GENERAL_LIBRARY_PROJECT_ID, type ColabStateView } from '@hairuibo/ipc-contracts';
 import {
@@ -294,6 +295,26 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const [notice, setNotice] = useState('');
+
+  useEffect(() => api?.onSettingsChanged?.((change) => {
+    if (change.assistantApi) {
+      setAssistantProvider(change.assistantApi.provider);
+      setAssistantBaseUrl(change.assistantApi.baseUrl);
+      setAssistantModel(change.assistantApi.model);
+      setAssistantKey('');
+      setAssistantTest(null);
+    }
+    if (change.image) {
+      setBaseUrl(change.image.baseUrl);
+      setModel(change.image.model);
+      setImageKey('');
+    }
+    if (change.nanoRefine) {
+      setAutoNano(change.nanoRefine.autoAfterSheet);
+      setNanoMode(change.nanoRefine.mode);
+    }
+    setStatus((previous) => previous ? { ...previous, ...change } : previous);
+  }), [api]);
 
   const reloadAll = useCallback(async () => {
     setProblem('');
@@ -1064,8 +1085,8 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                   <section className="wf-api-card" data-od-id="wf-api-section-assistant">
                     <div className="wf-api-card-head">
                       <div>
-                        <h2>AI 助手 API（剧本 / 作品 / 问答直连）</h2>
-                        <small>当本机未安装 Codex / 反重力 CLI，或希望直连云端/本地 OpenAI 兼容模型时使用</small>
+                        <h2>助手 API 连接设置</h2>
+                        <small>在这里保存接口并测试连接。对话模型在助手下拉菜单中选择。</small>
                       </div>
                       <span
                         className={`wf-cli-badge ${
@@ -1090,7 +1111,8 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                           disabled={busy}
                           onChange={(e) => {
                             const next = e.target.value as AssistantApiProvider;
-                            setAssistantProvider(next);
+                            setAssistantKey('');
+                  setAssistantProvider(next);
                             setAssistantBaseUrl(ASSISTANT_PRESETS[next].baseUrl);
                           }}
                         >
@@ -1131,7 +1153,7 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                           disabled={busy}
                           onChange={(e) => setAssistantKey(e.target.value)}
                           placeholder={
-                            status?.assistantApi?.configured
+                            status?.assistantApi?.configured && sameApiOrigin(status.assistantApi.baseUrl, assistantBaseUrl) && status.assistantApi.provider === assistantProvider
                               ? '已安全保存；留空保持不变'
                               : '粘贴 API Key（本地模型可留空）'
                           }
@@ -1214,7 +1236,7 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                           autoComplete="new-password"
                           value={imageKey}
                           onChange={(e) => setImageKey(e.target.value)}
-                          placeholder={status?.image.configured ? '已保存；留空保持' : '尚未配置'}
+                          placeholder={status?.image.configured && sameApiOrigin(status.image.baseUrl, baseUrl) ? '已保存；留空保持' : '尚未配置'}
                         />
                       </label>
                     </div>

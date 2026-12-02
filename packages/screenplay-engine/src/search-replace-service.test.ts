@@ -276,6 +276,22 @@ describe('SearchReplaceService', () => {
   });
 
   describe('replace', () => {
+    it('edits a result in another active document and leaves archived documents out of bulk replacement', async () => {
+      for (const id of ['other', 'archived']) {
+        const storyId = id + '-story';
+        insertStoryRow(db, storyId, PROJECT_ID);
+        insertScriptDocumentRow(db, id, PROJECT_ID, storyId);
+        insertScriptBlockRow(db, id + '-block', id, 0, 'ACTION', 'Lantern');
+      }
+      db.prepare("UPDATE t_script_document SET status='ARCHIVED' WHERE id=?").run('archived');
+      const options = { text: 'Lantern', scope: 'ALL_SCRIPTS' as const };
+      expect((await service.search(DOC_ID, options)).map((match) => match.blockId)).toEqual(['other-block']);
+      await service.replace(DOC_ID, 'other-block', 0, 7, 'Lantern B');
+      await service.replaceAll(DOC_ID, { ...options, replacementText: 'Lamp' });
+      expect(db.prepare('SELECT text FROM t_script_block WHERE id=?').get('archived-block')).toMatchObject({ text: 'Lantern' });
+      expect(db.prepare('SELECT text FROM t_script_block WHERE id=?').get('other-block')).toMatchObject({ text: 'Lamp B' });
+    });
+
     it('should replace a single match in a block', async () => {
       // First search to find a match
       const results = await service.search(DOC_ID, {

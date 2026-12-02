@@ -57,7 +57,8 @@ export function mountPersistencePanel(
   const decide = (reason: ExitReason): Promise<ExitDecision> =>
     new Promise((resolve) => {
       const dialog = document.createElement('dialog');
-      dialog.innerHTML = `<p>Unsaved map (${reason}).</p><button data-choice="SAVE">Save</button><button data-choice="DISCARD">Don't Save</button><button data-choice="CANCEL">Cancel</button>`;
+      dialog.innerHTML = `<p></p><button data-choice="SAVE">Save</button><button data-choice="DISCARD">Don't Save</button><button data-choice="CANCEL">Cancel</button>`;
+      dialog.querySelector('p')!.textContent = `Unsaved map (${reason}).`;
       document.body.append(dialog);
       const finish = (decision: ExitDecision): void => {
         dialog.close();
@@ -97,12 +98,9 @@ export function mountPersistencePanel(
   on('list', async () => {
     const list = await transport.list();
     if (closed) return;
-    el('revision').innerHTML = list
-      .map(
-        (r) =>
-          `<option value="${r.revision}">Revision ${r.revision} ${r.contentHash.slice(0, 12)}</option>`,
-      )
-      .join('');
+    el('revision').replaceChildren(...list.map(
+      (r) => new Option(`Revision ${r.revision} ${r.contentHash.slice(0, 12)}`, String(r.revision)),
+    ));
     message(`${list.length} retained immutable revisions`);
   });
   on('restore', async () => {

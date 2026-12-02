@@ -92,7 +92,8 @@ async function pictureUrl(projectId: string, assetId: string): Promise<string> {
 }
 
 export function useWorkPoster(projectId: string, storyId: string): WorkPoster {
-  const [url, setUrl] = useState<string | null>(null);
+  const [poster, setPoster] = useState<{ projectId: string; storyId: string; url: string | null } | null>(null);
+  const url = poster?.projectId === projectId && poster.storyId === storyId ? poster.url : null;
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -125,12 +126,13 @@ export function useWorkPoster(projectId: string, storyId: string): WorkPoster {
     [projectId, storyId],
   );
 
+  const visibleUrl = useRef<string | null>(null);
+  const scope = useRef(0);
   const show = useCallback((next: string | null): void => {
-    setUrl((previous) => {
-      if (previous !== null) URL.revokeObjectURL(previous);
-      return next;
-    });
-  }, []);
+    if (visibleUrl.current) URL.revokeObjectURL(visibleUrl.current);
+    visibleUrl.current = next;
+    setPoster({ projectId, storyId, url: next });
+  }, [projectId, storyId]);
 
   useEffect(() => {
     const alive = { current: true };
@@ -159,18 +161,14 @@ export function useWorkPoster(projectId: string, storyId: string): WorkPoster {
     };
   }, [projectId, storyId, show, tick]);
 
-  // release the picture when the page goes away
-  useEffect(
-    () => () => {
-      setUrl((previous) => {
-        if (previous !== null) URL.revokeObjectURL(previous);
-        return null;
-      });
-    },
-    [],
-  );
+  useEffect(() => () => {
+    scope.current++;
+    if (visibleUrl.current) URL.revokeObjectURL(visibleUrl.current);
+    visibleUrl.current = null;
+  }, [projectId, storyId]);
 
   const choose = useCallback(async (): Promise<boolean> => {
+    const token = scope.current;
     const api = window.hairuiboAPI;
     setBusy(true);
     setProblem(null);
@@ -207,7 +205,12 @@ export function useWorkPoster(projectId: string, storyId: string): WorkPoster {
         if (old.assetId === result.assetId) continue;
         await api.detachAssetReference({ projectId, referenceId: old.referenceId });
       }
-      show(await pictureUrl(projectId, result.assetId));
+      const next = await pictureUrl(projectId, result.assetId);
+      if (token !== scope.current) {
+        if (next) URL.revokeObjectURL(next);
+        return false;
+      }
+      show(next);
       emitIntroChanged({ kind: 'poster', projectId, storyId, source: self.current });
       return true;
     } catch (error) {

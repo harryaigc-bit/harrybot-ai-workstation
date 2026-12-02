@@ -7,8 +7,9 @@
 
 import { existsSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { isAbsolute, resolve } from 'node:path';
+import { openSync, closeSync, readSync } from 'node:fs';
+import { projectAssetFile } from './asset-file-ingest';
+import { dirname, resolve } from 'node:path';
 import type Database from 'better-sqlite3';
 import { HairuiboError, ASSET_ERROR_CODES } from '@hairuibo/error-codes';
 import type { ILogger } from '@hairuibo/logger';
@@ -45,13 +46,15 @@ export class AssetHealthService {
   constructor(db: Database.Database, logger?: ILogger, options: { projectRoot?: string } = {}) {
     this.assetRepo = new AssetRepository(db);
     this.logger = logger;
-    this.projectRoot = options.projectRoot !== undefined ? resolve(options.projectRoot) : null;
+    this.projectRoot = options.projectRoot !== undefined ? resolve(options.projectRoot) : db.name && db.name !== ':memory:' ? dirname(resolve(db.name)) : null;
   }
 
-  private filePath(storagePath: string): string {
-    return this.projectRoot !== null && !isAbsolute(storagePath)
-      ? resolve(this.projectRoot, storagePath)
-      : storagePath;
+  private filePath(storagePath: string): string | null {
+    try {
+      return this.projectRoot ? projectAssetFile(this.projectRoot, storagePath) : null;
+    } catch {
+      return null;
+    }
   }
 
   /**
@@ -86,8 +89,7 @@ export class AssetHealthService {
 
     // 2. FILE_EXISTS
     const filePath = this.filePath(asset.storagePath);
-    const fileExists = existsSync(filePath);
-    if (!fileExists) {
+    if (!filePath || !existsSync(filePath)) {
       checks.push({ check: 'FILE_EXISTS', status: 'ERROR', message: 'Storage file not found' });
       overallState = 'MISSING';
     } else {
@@ -173,9 +175,17 @@ export class AssetHealthService {
   // ---- Helpers ----
 
   private computeFileHash(filePath: string): string {
-    const fileBuffer = readFileSync(filePath);
-    const hashSum = createHash('sha256');
-    hashSum.update(fileBuffer);
-    return hashSum.digest('hex');
+    const descriptor = openSync(filePath, 'r');
+    try {
+      const buffer = Buffer.allocUnsafe(128 * 1024);
+      const hash = createHash('sha256');
+      let count;
+      while ((count = readSync(descriptor, buffer, 0, buffer.length, null)) > 0) {
+        hash.update(buffer.subarray(0, count));
+      }
+      return hash.digest('hex');
+    } finally {
+      closeSync(descriptor);
+    }
   }
 }

@@ -1,7 +1,7 @@
 import { app, BrowserWindow, ipcMain, safeStorage, shell } from 'electron';
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { homedir, networkInterfaces } from 'node:os';
+import { homedir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { AppSettingRepository, SETTING_KEYS } from '@hairuibo/database';
 import { getRegistryDatabase, getActiveProjectRef } from '../ipc/project-session-access';
@@ -9,10 +9,13 @@ import { createCredentialVault } from '../settings/credential-vault';
 import { AgentSettings } from './settings';
 import { AgentError, commandSchema, safeAgentError } from './contracts';
 import { agentProject, createDesktopAgentServices } from './desktop-services';
-import { startAgentHttp, type AgentInvoke } from './server';
+import { agentHosts, startAgentHttp, type AgentInvoke } from './server';
+export { agentHosts } from './server';
 import { startLocalAgent } from './local-pipe';
 import {
   AGENT_CHANNEL,
+  AGENT_SETTINGS_CHANGED,
+  type AgentSettingsChange,
   type AgentCliEntry,
   type AgentCliStatus,
   type AgentStatus,
@@ -168,7 +171,7 @@ const NPM_CLI_META: Readonly<
 };
 
 async function runInstallCli(provider: CliProviderId): Promise<InstallCliResult> {
-  if (process.platform !== 'win32') {
+  if (process.platform !== 'win32' || provider === 'antigravity') {
     const url =
       provider === 'antigravity'
         ? 'https://antigravity.google/docs/getting-started/'
@@ -178,18 +181,6 @@ async function runInstallCli(provider: CliProviderId): Promise<InstallCliResult>
       launched: true,
       method: 'browser',
       message: `已打开 ${provider === 'antigravity' ? 'Antigravity CLI' : NPM_CLI_META[provider].title} 官方安装页面。`,
-    };
-  }
-
-  if (provider === 'antigravity') {
-    await launchTerminalCommand(
-      "Write-Host '正在安装 Google Antigravity CLI (agy)...'; irm https://antigravity.google/cli/install.ps1 | iex; $env:Path = \"$env:LOCALAPPDATA\\agy\\bin;$env:Path\"; if (Get-Command agy -ErrorAction SilentlyContinue) { agy --version; Write-Host '反重力 CLI 安装完成，正在引导 Google 账号登录...'; agy acp --login } else { Write-Host '请重新打开终端验证 agy 安装结果，或查看上方日志。' }",
-    );
-    return {
-      launched: true,
-      method: 'powershell',
-      message:
-        '已打开安装终端，正在安装反重力 Antigravity CLI（agy）；完成后将自动引导 Google 账号登录，安装结束后请点击「重新检测环境」。',
     };
   }
 
@@ -203,16 +194,6 @@ async function runInstallCli(provider: CliProviderId): Promise<InstallCliResult>
       launched: true,
       method: 'npm',
       message: `已打开安装终端，正在通过 npm 安装 ${meta.title}；完成后将引导登录，安装结束后请点击「重新检测环境」。`,
-    };
-  }
-  if (provider === 'claude') {
-    await launchTerminalCommand(
-      "Write-Host '正在运行 Claude Code 官方 Windows 安装脚本...'; irm https://claude.ai/install.ps1 | iex; Write-Host '安装完成后请重新检测环境或执行 claude 登录。'",
-    );
-    return {
-      launched: true,
-      method: 'powershell',
-      message: '已打开安装终端，正在通过 Claude Code 官方脚本安装；完成后请点击「重新检测环境」。',
     };
   }
   if (cli.wingetAvailable) {
@@ -274,17 +255,6 @@ async function runAssistantApiTest(settings: AgentSettings): Promise<AssistantAp
   }
 }
 
-export function agentHosts(): string[] {
-  const tailscale = Object.values(networkInterfaces())
-    .flat()
-    .filter((entry) => {
-      if (!entry || entry.family !== 'IPv4') return false;
-      const octets = entry.address.split('.').map(Number);
-      return octets[0] === 100 && octets[1]! >= 64 && octets[1]! <= 127;
-    })
-    .map((entry) => entry!.address);
-  return ['127.0.0.1', ...new Set(tailscale)];
-}
 export async function registerAgentEntry(): Promise<() => Promise<void>> {
   configureImageTaskHistory(join(app.getPath('userData'), 'workflow-image-tasks'));
   const repository = new AppSettingRepository(await getRegistryDatabase());
@@ -375,6 +345,13 @@ export async function registerAgentEntry(): Promise<() => Promise<void>> {
       2,
     ),
   });
+  const publishSettings = (section: keyof AgentSettingsChange): AgentStatus => {
+    const next = status();
+    for (const window of BrowserWindow.getAllWindows()) {
+      if (!window.isDestroyed()) window.webContents.send(AGENT_SETTINGS_CHANGED, { [section]: next[section] });
+    }
+    return next;
+  };
   const stop = async (): Promise<void> => {
     for (const controller of active.keys()) controller.abort();
     const old = http;
@@ -383,7 +360,7 @@ export async function registerAgentEntry(): Promise<() => Promise<void>> {
   };
   const closeLocal = await startLocalAgent(
     app.getPath('userData'),
-    (t) => settings.authenticate(t),
+    (matches) => settings.matchLocalCredential(matches),
     invoke,
   );
   const closeCodex = registerCodexAssistant(invoke, services);
@@ -448,7 +425,7 @@ export async function registerAgentEntry(): Promise<() => Promise<void>> {
             model: command.model,
             ...(command.apiKey ? { apiKey: command.apiKey } : {}),
           });
-          return status();
+          return publishSettings('image');
         }
         case 'saveAssistantApi': {
           settings.saveAssistantApi({
@@ -457,7 +434,7 @@ export async function registerAgentEntry(): Promise<() => Promise<void>> {
             model: command.model,
             ...(command.apiKey ? { apiKey: command.apiKey } : {}),
           });
-          return status();
+          return publishSettings('assistantApi');
         }
         case 'testAssistantApi':
           return await runAssistantApiTest(settings);
@@ -481,7 +458,7 @@ export async function registerAgentEntry(): Promise<() => Promise<void>> {
         }
         case 'nanoRefineSettings': {
           settings.saveNanoRefine({ autoAfterSheet: command.autoAfterSheet, mode: command.mode });
-          return status();
+          return publishSettings('nanoRefine');
         }
         case 'refineSheet': {
           const controller = new AbortController();

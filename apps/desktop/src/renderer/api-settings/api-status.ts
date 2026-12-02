@@ -57,3 +57,8 @@ export function isLocalAddress(baseUrl: string): boolean {
     return false;
   }
 }
+
+export function sameApiOrigin(saved: string | undefined, edited: string): boolean {
+  if (!saved) return false;
+  try { return new URL(saved).origin === new URL(edited).origin; } catch { return false; }
+}

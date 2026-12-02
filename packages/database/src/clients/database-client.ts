@@ -100,6 +100,9 @@ export class DatabaseClient {
       this.applyPragmas();
       this.logger?.info('Database connected', { scope: this.scope, path: filePath });
     } catch (error: unknown) {
+      const failed = this.db;
+      this.db = null;
+      if (failed?.open) failed.close();
       const message = error instanceof Error ? error.message : String(error);
       this.logger?.error('Database connection failed', DB_ERROR_CODES.CONNECTION_FAILED, {
         scope: this.scope,
@@ -180,6 +183,9 @@ export class DatabaseClient {
   private applyPragmas(): void {
     if (this.db === null) return;
     for (const [key, value] of Object.entries(this.pragmas)) {
+      if (!/^[a-z_][a-z0-9_]*$/iu.test(key) || !/^(?:-?[0-9]+|[a-z_]+)$/iu.test(value)) {
+        throw new Error('Invalid SQLite pragma setting');
+      }
       // Setting journal mode can write even before any application SQL executes.
       if (this.readonly && key === 'journal_mode') continue;
       this.db.pragma(`${key} = ${value}`);

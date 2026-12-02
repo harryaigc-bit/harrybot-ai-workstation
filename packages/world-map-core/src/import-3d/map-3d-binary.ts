@@ -113,6 +113,7 @@ export function latin1(bytes: Uint8Array): string {
 
 /** Decode bytes as UTF-8; invalid sequences are rejected when `fatal` */
 export function decodeUtf8(bytes: Uint8Array, format: string, fatal = true): string {
+  if (bytes.byteLength > 256 * 1024 * 1024) return invalidSource(format, 'text exceeds size limit');
   try {
     return new globalThis.TextDecoder('utf-8', { fatal }).decode(bytes);
   } catch {

@@ -42,6 +42,12 @@ export function configureLegacyIpcGuard(next: LegacyIpcGuard | null): void {
   guard = next;
 }
 
+export function checkWorkspaceSender(event: IpcMainInvokeEvent): void {
+  if (guard && (!guard.isTrustedSender(event.sender) || !event.senderFrame || event.senderFrame !== event.sender.mainFrame)) {
+    throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_IPC_SENDER_INVALID, '请求来源无效');
+  }
+}
+
 const PROJECT_LIFECYCLE_PREFIX = 'hairuibo:project:';
 
 function isPlainObject(value: unknown): boolean {

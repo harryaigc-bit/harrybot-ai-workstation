@@ -15,6 +15,7 @@
 import {
   existsSync,
   mkdirSync,
+  mkdtempSync,
   renameSync,
   rmSync,
   readdirSync,
@@ -157,7 +158,8 @@ export class InstallRestoreService {
     }
 
     // Create staging directory
-    const stagingDir = join(dirname(targetDir), `.staging-${Date.now()}`);
+    mkdirSync(dirname(targetDir), { recursive: true });
+    const stagingDir = mkdtempSync(join(dirname(targetDir), '.staging-'));
     const progress: InstallProgress = {
       state: 'staging',
       targetDir,
@@ -229,19 +231,22 @@ export class InstallRestoreService {
       this.updateInstallProgress(targetDir, { state: 'switching' });
       log?.info('Switching staged files to target', { stagingDir, targetDir });
 
-      // Remove existing target if present
-      if (existsSync(targetDir)) {
-        const oldDir = `${targetDir}.old-${Date.now()}`;
-        renameSync(targetDir, oldDir);
+      const oldDir = stagingDir + '.previous';
+      const replacing = existsSync(targetDir);
+      if (replacing) renameSync(targetDir, oldDir);
+      try {
+        renameSync(stagingDir, targetDir);
+      } catch (error) {
+        if (replacing && !existsSync(targetDir)) renameSync(oldDir, targetDir);
+        throw error;
+      }
+      if (replacing) {
         try {
           rmSync(oldDir, { recursive: true, force: true });
         } catch {
-          // Non-fatal: old directory cleanup failed
+          log?.warn('Previous installation retained', {oldDir});
         }
       }
-
-      // Rename staging to target
-      renameSync(stagingDir, targetDir);
 
       // Step 5: Complete
       this.updateInstallProgress(targetDir, { state: 'completed', percentComplete: 100 });
@@ -320,7 +325,8 @@ export class InstallRestoreService {
     }
 
     // Extract archive to staging
-    const stagingDir = join(dirname(targetDir), `.staging-archive-${Date.now()}`);
+    mkdirSync(dirname(targetDir), {recursive: true});
+    const stagingDir = mkdtempSync(join(dirname(targetDir), '.staging-archive-'));
     log?.info('Extracting archive for installation', { archivePath, stagingDir });
 
     try {

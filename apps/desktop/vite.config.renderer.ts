@@ -12,7 +12,13 @@ import react from '@vitejs/plugin-react';
 import { resolve } from 'node:path';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), {
+    name: 'development-csp',
+    apply: 'serve',
+    transformIndexHtml(html) {
+      return html.replace("connect-src 'self'", "connect-src 'self' ws://localhost:5173");
+    },
+  }],
   root: resolve(__dirname, 'src/renderer'),
   base: './',
   build: {

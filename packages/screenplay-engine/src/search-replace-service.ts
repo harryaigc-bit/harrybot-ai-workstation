@@ -317,7 +317,8 @@ export class SearchReplaceService {
     this.logger.info('SearchReplaceService.replace', { documentId, blockId, matchStart, matchEnd });
 
     const blocks = this.blockRepo.listByDocument(documentId);
-    const block = blocks.find((b) => b.id === blockId);
+    const block = blocks.find((b) => b.id === blockId) ??
+      this.blockRepo.listForDocumentProject(documentId).find((b) => b.id === blockId);
 
     if (!block) {
       throw new Error(`Block not found: ${blockId} in document ${documentId}`);
@@ -387,8 +388,7 @@ export class SearchReplaceService {
         return allBlocks;
 
       case 'ALL_SCRIPTS':
-        // For now, same as CURRENT_SCRIPT since we operate within one document
-        return allBlocks;
+        return this.blockRepo.listForDocumentProject(documentId);
 
       default:
         return allBlocks;
@@ -414,18 +414,23 @@ export class SearchReplaceService {
       flags += 'i';
     }
 
-    let pattern: string;
+    const pattern = this.escapeRegex(searchText);
+    const boundaries = new Set<number>();
     if (options.wholeWord) {
-      pattern = `\\b${this.escapeRegex(searchText)}\\b`;
-    } else {
-      pattern = this.escapeRegex(searchText);
+      for (const part of new Intl.Segmenter('zh', { granularity: 'word' }).segment(text)) {
+        boundaries.add(part.index);
+      }
+      boundaries.add(text.length);
     }
-
     try {
       const regex = new RegExp(pattern, flags);
       let match: RegExpExecArray | null;
 
       while ((match = regex.exec(text)) !== null) {
+        if (options.wholeWord && (!boundaries.has(match.index) || !boundaries.has(match.index + match[0].length))) {
+          regex.lastIndex = match.index + 1;
+          continue;
+        }
         matches.push({
           start: match.index,
           end: match.index + match[0].length,

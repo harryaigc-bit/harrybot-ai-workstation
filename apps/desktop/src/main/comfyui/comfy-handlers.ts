@@ -327,6 +327,17 @@ export function registerComfyHandlers(
 
   const colabService = new ColabCliService({
     userDataDir: colabUserDataDir,
+    confirmCustomConfig: async (kind, value) => {
+      const result = await dialog.showMessageBox(window, {
+        type: 'question',
+        message: kind === 'cli' ? '允许工作站运行这个 Colab CLI？' : '允许在云端执行此启动脚本？',
+        detail: value,
+        buttons: ['取消', '允许'],
+        defaultId: 0,
+        cancelId: 0,
+      });
+      return result.response === 1;
+    },
     connectMirror: (url) => {
       connectToAddress(url);
     },

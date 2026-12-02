@@ -30,6 +30,7 @@ function fixture() {
     receipt: join(directory, 'receipt.json'),
     version: '0.1.125',
     parentPid: process.pid,
+    sha256: 'a'.repeat(64),
   });
   const options = vi.mocked(spawn).mock.calls.at(-1)?.[2] as SpawnOptions;
   const worker = Buffer.from(options.env!['HAIRUIBO_UPDATE_COMMAND']!, 'base64').toString('utf16le');

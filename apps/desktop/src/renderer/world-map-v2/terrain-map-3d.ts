@@ -465,6 +465,7 @@ export class Terrain3DView {
       this.gridHelper = null;
     }
     this.material.dispose();
+    this.sunLight.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
   }

@@ -309,15 +309,11 @@ export function ExpressionAuthoringWorkspace({
     onSaved,
   });
 
-  if (load.status === 'loading') {
-    return (
+  const loadNotice = load.status === 'loading' ? (
       <p className="loading fa-loadstate" data-testid="authoring-loading">
         正在加载表情…
       </p>
-    );
-  }
-  if (load.status === 'error') {
-    return (
+    ) : load.status === 'error' ? (
       <div className="fa-loadstate" data-testid="authoring-error">
         <p className="error" role="alert">
           {load.message}
@@ -326,8 +322,7 @@ export function ExpressionAuthoringWorkspace({
           返回表情库
         </button>
       </div>
-    );
-  }
+    ) : null;
 
   const selectedAu = ui.selectedAuCode;
   const editedPhase =
@@ -355,10 +350,13 @@ export function ExpressionAuthoringWorkspace({
   };
 
   return (
+    <>
+    {loadNotice}
     <div
+      style={load.status === 'ready' ? undefined : { display: 'none' }}
       className={`fa-workspace${focusViewport ? ' fa-focus-viewport' : ''}`}
       id="edit"
-      data-testid="authoring-workspace"
+      data-testid={load.status === 'ready' ? 'authoring-workspace' : undefined}
       data-status={workspace.status}
       data-expression-mode={draft.mode}
       data-canonical-status="NOT_READY"
@@ -627,6 +625,7 @@ export function ExpressionAuthoringWorkspace({
         </Dialog>
       )}
     </div>
+    </>
   );
 }
 

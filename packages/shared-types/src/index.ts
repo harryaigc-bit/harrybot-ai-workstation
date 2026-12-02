@@ -16,6 +16,24 @@ export type Brand<T, TBrand extends string> = T & { readonly __brand: TBrand };
 
 // ---- Runtime Guard Helpers ----
 
+/** Classify a normalized URL hostname before accepting a cloud provider setting. */
+export function isCloudProviderHost(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/\.$/, '');
+  if (host.startsWith('[')) {
+    // Only ordinary global-unicast IPv6 literals. Exclude transition and documentation prefixes.
+    return /^\[[23][0-9a-f]{3}:/.test(host) &&
+      !/^\[(?:2002:|2001:(?:0:|:|db8:))/.test(host);
+  }
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) {
+    const [a, b] = host.split('.').map(Number) as [number, number, number, number];
+    return !(a === 0 || a === 10 || a === 127 || a >= 224 ||
+      (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) ||
+      (a === 198 && (b === 18 || b === 19)));
+  }
+  return host.includes('.') && !/(?:^|\.)(?:localhost|local|internal|home\.arpa)$/.test(host);
+}
+
 export { assertDefined } from './assert-defined';
 import type { CharacterTagMeta } from './character-tags';
 
@@ -208,6 +226,11 @@ export const AI_PROVIDER_MODES = ['CLOUD', 'LOCAL', 'PRIVATE', 'PARTNER', 'CUSTO
 
 /** AI provider connection mode */
 export type AIProviderMode = (typeof AI_PROVIDER_MODES)[number];
+
+/** Intranet endpoints require an explicit private deployment or local model. */
+export function requiresPublicProviderHost(mode: AIProviderMode): boolean {
+  return mode !== 'LOCAL' && mode !== 'PRIVATE';
+}
 
 // ---- AI Provider Type ----
 

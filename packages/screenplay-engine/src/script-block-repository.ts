@@ -50,6 +50,15 @@ export class ScriptBlockRepository {
     return rows.map((row) => this.mapRow(row));
   }
 
+  listForDocumentProject(documentId: string): ScriptBlock[] {
+    const rows = this.db.prepare(
+      'SELECT b.* FROM t_script_block b JOIN t_script_document d ON d.id = b.document_id ' +
+      "WHERE d.status = 'ACTIVE' AND d.project_id = (SELECT project_id FROM t_script_document WHERE id = ?) " +
+      'ORDER BY d.created_at, d.id, b.[index]'
+    ).all(documentId) as Record<string, unknown>[];
+    return rows.map(row => this.mapRow(row));
+  }
+
   findByScene(projectId: string, sceneId: string): ScriptBlock[] {
     // sceneId is a soft reference, so we need project_id filtering via document
     // But t_script_block doesn't have project_id directly — we filter via document

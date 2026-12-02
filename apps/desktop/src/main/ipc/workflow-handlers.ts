@@ -1,3 +1,4 @@
+import { checkWorkspaceSender } from './legacy-ipc-boundary';
 import { ipcMain, dialog, shell, app } from 'electron';
 import { WORKFLOW_CHANNELS } from '@hairuibo/ipc-contracts';
 import { WorkflowContractError } from '@hairuibo/workflow-domain';
@@ -16,8 +17,9 @@ export function registerWorkflowHandlers(): () => void {
   };
   const removeHook = registerProjectCloseHook(dispose);
   for (const channel of Object.values(WORKFLOW_CHANNELS))
-    ipcMain.handle(channel, async (_event, input: unknown) => {
+    ipcMain.handle(channel, async (event, input: unknown) => {
       try {
+        checkWorkspaceSender(event);
         const request: unknown = globalThis.structuredClone(input);
         validateWorkflowRequest(channel, request);
         const owner = getSharedProjectSession(),

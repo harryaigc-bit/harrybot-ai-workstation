@@ -1,3 +1,4 @@
+import { sameApiOrigin } from '../api-settings/api-status';
 import { useEffect, useState } from 'react';
 import type { ColabStateView } from '@hairuibo/ipc-contracts';
 import type {
@@ -117,6 +118,25 @@ export function WorkflowRailSettings({
     setImgBaseUrl(agentStatus.image.baseUrl || 'https://api.openai.com/v1');
     setImgModel(agentStatus.image.model || '');
   }, [agentStatus]);
+
+  useEffect(() => window.hairuiboAgent?.onSettingsChanged?.((change) => {
+    if (change.assistantApi) {
+      setApiProvider(change.assistantApi.provider);
+      setApiBaseUrl(change.assistantApi.baseUrl);
+      setApiModel(change.assistantApi.model);
+      setApiKey('');
+      setFeedback(null);
+    }
+    if (change.image) {
+      setImgBaseUrl(change.image.baseUrl);
+      setImgModel(change.image.model);
+      setImgKey('');
+    }
+    if (change.nanoRefine) {
+      setNanoAuto(change.nanoRefine.autoAfterSheet);
+      setNanoMode(change.nanoRefine.mode);
+    }
+  }), []);
 
   const installCli = async (provider: CliProviderId): Promise<void> => {
     const install = window.hairuiboAgent?.installCli;
@@ -343,7 +363,7 @@ export function WorkflowRailSettings({
             expandTitle="打开完整设置页"
           />
           {feedbackBanner}
-          <RailSection first title="直连语言模型">
+          <RailSection first title="接口连接测试">
             <div className="wf-insp-form">
               <label>
                 <span>服务商预设</span>
@@ -351,7 +371,8 @@ export function WorkflowRailSettings({
                   value={apiProvider}
                   onChange={(e) => {
                     const next = e.target.value as AssistantApiProvider;
-                    setApiProvider(next);
+                    setApiKey('');
+                  setApiProvider(next);
                     setApiBaseUrl(ASSISTANT_API_PRESETS[next].baseUrl);
                     if (ASSISTANT_API_PRESETS[next].model) {
                       setApiModel(ASSISTANT_API_PRESETS[next].model);
@@ -384,7 +405,7 @@ export function WorkflowRailSettings({
                   value={apiKey}
                   onChange={(e) => setApiKey(e.target.value)}
                   placeholder={
-                    agentStatus?.assistantApi?.configured ? '已保存密钥（留空保持不变）' : '输入 API Key'
+                    agentStatus?.assistantApi?.configured && sameApiOrigin(agentStatus.assistantApi.baseUrl, apiBaseUrl) && agentStatus.assistantApi.provider === apiProvider ? '已保存密钥（留空保持不变）' : '输入 API Key'
                   }
                 />
               </label>
@@ -543,7 +564,7 @@ export function WorkflowRailSettings({
                   type="password"
                   value={imgKey}
                   onChange={(e) => setImgKey(e.target.value)}
-                  placeholder={agentStatus?.image?.configured ? '已保存（留空保持不变）' : '输入 Key'}
+                  placeholder={agentStatus?.image?.configured && sameApiOrigin(agentStatus.image.baseUrl, imgBaseUrl) ? '已保存（留空保持不变）' : '输入 Key'}
                 />
               </label>
               <div className="wf-insp-actions-row" style={{ marginTop: 2 }}>
@@ -642,7 +663,7 @@ export function WorkflowRailSettings({
               title="助手 API"
               value={
                 agentStatus?.assistantApi?.configured
-                  ? `${agentStatus.assistantApi.model || '已配置'} · 已连接`
+                  ? `${agentStatus.assistantApi.model || '接口'} · 已配置`
                   : '未配置'
               }
               chevron="push"

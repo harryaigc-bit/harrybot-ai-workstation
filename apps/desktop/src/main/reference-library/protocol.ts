@@ -5,7 +5,7 @@
  * it. The renderer never gets a file path or a `file:` URL.
  */
 import { extname, join, resolve, sep } from 'node:path';
-import { statSync } from 'node:fs';
+import { realpathSync, statSync } from 'node:fs';
 import { REFERENCE_LIBRARY_PROTOCOL } from '@hairuibo/ipc-contracts';
 import { IMAGES_DIRECTORY, safeImagePath } from './reference-library';
 
@@ -43,19 +43,18 @@ export function resolveReferenceImage(
   const images = resolve(directory, IMAGES_DIRECTORY);
   const path = resolve(join(directory, ...safe.split('/')));
   if (!path.startsWith(images + sep)) return null;
-  try {
-    if (statSync(path).isFile()) return { path, contentType };
-  } catch {
-    // fallback below
-  }
-  if (/\.(png|jpe?g)$/i.test(safe)) {
-    const webpPath = path.replace(/\.(png|jpe?g)$/i, '.webp');
-    if (webpPath.startsWith(images + sep)) {
-      try {
-        if (statSync(webpPath).isFile()) return { path: webpPath, contentType: 'image/webp' };
-      } catch {
-        // missing
+  const candidates = [path];
+  if (/\.(png|jpe?g)$/i.test(path)) candidates.push(path.replace(/\.(png|jpe?g)$/i, '.webp'));
+  for (const candidate of candidates) {
+    try {
+      const root = realpathSync(images);
+      const file = realpathSync(candidate);
+      const type = IMAGE_TYPES[extname(file).toLowerCase()];
+      if (file.startsWith(root + sep) && type && statSync(file).isFile()) {
+        return { path: file, contentType: type };
       }
+    } catch {
+      // An older package may have a WebP replacement for the named image.
     }
   }
   return null;

@@ -100,7 +100,9 @@ export function registerCodexAssistant(
   const session: CodexSession = new CodexSession({
     open: (projectId) => {
       const project = agentProject(projectId);
-      return { projectId, cwd: project.projectRoot, check: project.check };
+      const cwd = join(directory, 'workspaces', projectIdentifier.parse(projectId));
+      mkdirSync(cwd, { recursive: true });
+      return { projectId, cwd, check: project.check };
     },
     launch: (cwd) => launchCodex(process.execPath, cwd),
     image: (result, savedPath) => images.capture(result, savedPath),

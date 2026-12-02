@@ -48,6 +48,8 @@ export function ScriptTab({ work }: { readonly work: WorkDto }): React.ReactElem
   const [history, setHistory] = useState({ canUndo: false, canRedo: false });
   const [findOpen, setFindOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [allScripts, setAllScripts] = useState(false);
+  const [replacing, setReplacing] = useState(false);
   const [replacement, setReplacement] = useState('');
   const [commentsOpen, setCommentsOpen] = useState(() => window.innerWidth >= 1500);
   const [exporting, setExporting] = useState(false);
@@ -109,7 +111,36 @@ export function ScriptTab({ work }: { readonly work: WorkDto }): React.ReactElem
     return blocks.reduce((total, block) => total + block.text.split(query).length - 1, 0);
   }, [blocks, query]);
 
-  const replaceAll = (): void => {
+  const replaceAll = async (): Promise<void> => {
+    if (allScripts) {
+      if (!doc.documentId || replacing || readOnly || !query.trim()) return;
+      if (!(await confirm({
+        title: '替换项目中的剧本',
+        body: '将替换当前项目所有未归档剧本中的匹配文字。',
+        ok: '全部替换',
+      }))) return;
+      setDialog(null);
+      setReplacing(true);
+      try {
+        await doc.sync.flush();
+        const api = window.hairuiboAPI;
+        const request = { projectId, documentId: doc.documentId };
+        const result = await api.replaceInScript({
+          ...request, replacementText: replacement,
+          target: { kind: 'ALL', text: query, scope: 'ALL_SCRIPTS', caseSensitive: true },
+        });
+        if (result.count > 0) {
+          doc.adoptFromEngine((await api.getScriptDocument(request)).blocks);
+          publish();
+        }
+        toast(result.count ? `已替换 ${result.count} 处` : '未找到匹配文字');
+      } catch (error) {
+        toast(describeIpcError(error));
+      } finally {
+        setReplacing(false);
+      }
+      return;
+    }
     const count = editor.current?.replaceText(query, replacement) ?? 0;
     if (count > 0) toast(`已替换 ${count} 处`);
   };
@@ -199,11 +230,14 @@ export function ScriptTab({ work }: { readonly work: WorkDto }): React.ReactElem
             query={query}
             replacement={replacement}
             count={findCount}
-            readOnly={readOnly}
+            readOnly={readOnly || replacing}
+            allScripts={allScripts}
+            allScriptsAvailable={Boolean(doc.documentId)}
+            onScopeChange={setAllScripts}
             inputRef={findInput}
             onQuery={setQuery}
             onReplacement={setReplacement}
-            onReplaceAll={replaceAll}
+            onReplaceAll={() => void replaceAll()}
             onClose={() => setFindOpen(false)}
           />
         )}
@@ -212,7 +246,7 @@ export function ScriptTab({ work }: { readonly work: WorkDto }): React.ReactElem
             ref={editor}
             navigationScene={(uid) => sceneByHeading.get(uid) ?? null}
             sceneOrder={scenes.map((scene) => scene.id)}
-            readOnly={readOnly}
+            readOnly={readOnly || replacing}
             onChange={(next) => {
               doc.latestBlocks.current = next;
               if (!readOnly) doc.sync.markDirty();

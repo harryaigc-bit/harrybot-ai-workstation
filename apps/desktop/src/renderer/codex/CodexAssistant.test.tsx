@@ -82,6 +82,31 @@ describe('isolated floating Codex conversation', () => {
     expect(api.cancel).not.toHaveBeenCalled();
     expect(api.disconnect).not.toHaveBeenCalled();
   });
+  it('keeps the drawer open across projects and lets the user stop the previous task', async () => {
+    const project: ShellProject = {
+      projectId: 'project-a', sessionId: 'session-a', name: '作品甲', type: null, readOnly: false,
+    };
+    let current: CodexView = {
+      ...view, projectId: project.projectId, status: 'running',
+      messages: [{ id: 'a', role: 'assistant', text: '作品甲专属对白' }],
+    };
+    const f = setup(undefined, project, {
+      read: vi.fn(async () => current),
+      cancel: vi.fn(async () => (current = { ...current, revision: 2, status: 'ready' })),
+      connect: vi.fn(async (projectId) => (current = {
+        ...view, projectId, revision: 3, status: 'ready',
+      })),
+    });
+    fireEvent.click(screen.getByLabelText('打开 Codex 助手'));
+    await screen.findByText('作品甲专属对白');
+    f.rerender(<CodexAssistant project={{ ...project, projectId: 'project-b', sessionId: 'session-b' }} />);
+    const stop = await screen.findByRole('button', { name: '停止上一项目的任务' });
+    expect(screen.queryByText('作品甲专属对白')).toBeNull();
+    expect(f.api.connect).not.toHaveBeenCalled();
+    fireEvent.click(stop);
+    await waitFor(() => expect(f.api.connect).toHaveBeenCalledWith('project-b'));
+    expect(f.api.cancel).toHaveBeenCalledOnce();
+  });
   it('offers Ollama recommendations by GPU capacity while preserving the downloaded model picker', async () => {
     const { api } = setup(undefined, null, {
       getOllamaHardware: vi.fn(async () => ({

@@ -64,6 +64,7 @@ export class PromptWorkspaceStore {
   };
   private listeners = new Set<() => void>();
   private epoch = 0;
+  private draftEdits = 0;
   private pendingRequestId: string | null = null;
   constructor(private readonly api: PromptPageApi) {}
   getState = (): PromptUiState => this.state;
@@ -137,6 +138,7 @@ export class PromptWorkspaceStore {
     if (epoch === this.epoch && !current.dirty && !current.busy) this.publish(view, false);
   }
   setDraft(draft: PromptWorkspaceDraft): void {
+    this.draftEdits++;
     this.update({
       draft: structuredClone(draft),
       dirty: true,
@@ -348,6 +350,7 @@ export class PromptWorkspaceStore {
       this.logLine('info', '已提交：生成提示词');
       this.setLog('running');
       const epoch = this.epoch;
+      const edits = this.draftEdits;
       const stop = this.followCallLog(request.requestId, epoch);
       let planned;
       try {
@@ -359,7 +362,7 @@ export class PromptWorkspaceStore {
             try {
               const latest = await this.api.promptWorkspace.LOAD(this.scope());
               if (epoch === this.epoch && latest.revision > (this.state.view?.revision ?? -1)) {
-                this.publish(latest, false);
+                this.publish(latest, this.draftEdits !== edits);
                 if (this.state.project && this.state.draft?.selection.storyId) {
                   emitStructureChanged({
                     projectId: this.state.project.projectId,
@@ -381,8 +384,9 @@ export class PromptWorkspaceStore {
         throw error;
       }
       await stop();
+      if (epoch !== this.epoch) return;
       if (planned.portfolioStreamed === true) {
-        this.publish(planned, false);
+        this.publish(planned, this.draftEdits !== edits);
         if (
           this.state.project &&
           this.state.draft?.input.kind === 'SCRIPT' &&
@@ -434,7 +438,7 @@ export class PromptWorkspaceStore {
         this.setLog('failed');
         throw error;
       }
-      await this.autoFillPortfolioIfNeeded(epoch);
+      if (edits === this.draftEdits) await this.autoFillPortfolioIfNeeded(epoch);
       this.update({ activeSegment: 0 });
       this.logLine('ok', '全部完成：提示词已生成');
       this.setLog('done');
@@ -503,7 +507,8 @@ export class PromptWorkspaceStore {
           () => this.scope(),
         );
         if (epoch !== this.epoch) return;
-        this.publish(saved, false);
+        this.publish(saved, this.state.draft !== draft);
+        if (this.state.draft !== draft && this.state.dirty) return;
       }
       const loaded = await this.api.portfolio.LOAD({
         projectId: project.projectId,
@@ -605,7 +610,8 @@ export class PromptWorkspaceStore {
   async completeShots(): Promise<void> {
     const key = this.state.view?.state.director?.planning.provenance.contentFingerprint;
     const missing = this.missingShotIds();
-    if (!key || missing.length === 0 || this.completionTried.has(key)) return;
+    if (this.state.busy || !key || missing.length === 0 || this.completionTried.has(key)) return;
+    const epoch = ++this.epoch;
     this.completionTried.add(key);
     // no error banner if it cannot be done (a plan whose source changed needs a new generation): the box says what is missing
     this.update({ busy: true });
@@ -614,7 +620,7 @@ export class PromptWorkspaceStore {
     } catch {
       /* the missing shots stay marked as not compiled */
     } finally {
-      this.update({ busy: false });
+      if (epoch === this.epoch) this.update({ busy: false });
     }
   }
   /** 智能分段: the segment whose versions / 采用 the page is about (the box shows all of them). */
@@ -673,6 +679,7 @@ export class PromptWorkspaceStore {
   async save(): Promise<void> {
     await this.run(async () => {
       if (!this.state.draft || !this.state.view) return;
+      const previousDraft = this.state.draft;
       const saved = await savePromptDraft(
         this.state.view,
         this.state.draft,
@@ -684,7 +691,7 @@ export class PromptWorkspaceStore {
         },
         () => this.scope(),
       );
-      this.publish(saved, false);
+      this.publish(saved, this.state.draft !== previousDraft);
       this.update({ notice: '已保存。' });
     });
   }
@@ -777,7 +784,7 @@ export class PromptWorkspaceStore {
   }
   async cancel(): Promise<void> {
     const id = this.pendingRequestId;
-    ++this.epoch;
+    const epoch = ++this.epoch;
     this.pendingRequestId = null;
     this.update({ busy: false, notice: '已取消。' });
     if (id && this.state.callLog.status === 'running') {
@@ -786,12 +793,12 @@ export class PromptWorkspaceStore {
     }
     if (id && this.state.project) {
       await this.api.promptWorkspace.CANCEL({ ...this.scope(), cancelledRequestId: id });
-      if (typeof this.api.promptWorkspace.LOAD === 'function') {
+      if (epoch === this.epoch && typeof this.api.promptWorkspace.LOAD === 'function') {
         try {
           const beforeRev = this.state.view?.revision ?? -1;
           const latest = await this.api.promptWorkspace.LOAD(this.scope());
-          if (latest.revision > beforeRev) {
-            this.publish(latest, false);
+          if (epoch === this.epoch && latest.revision > beforeRev) {
+            this.publish(latest, this.state.dirty);
             this.update({ notice: '已取消。' });
             if (this.state.draft?.selection.storyId) {
               emitStructureChanged({
@@ -818,7 +825,7 @@ export class PromptWorkspaceStore {
   private publish(view: PromptWorkspaceView, dirty: boolean): void {
     this.update({
       view: structuredClone(view),
-      draft: draftFromView(view),
+      draft: dirty && this.state.dirty && this.state.draft ? this.state.draft : draftFromView(view),
       dirty,
       selectedVersionId: nextPromptVersionSelection(this.state, view),
     });

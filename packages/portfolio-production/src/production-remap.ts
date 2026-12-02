@@ -49,6 +49,7 @@ export function remapPortfolioProduction(
     ...state.generationSegments,
     ...state.packageBindings,
     ...state.results,
+    ...(state.sceneSnapshots ?? []),
   ];
   for (const row of scoped) {
     row.projectId = remap.targetProjectId;
@@ -148,6 +149,21 @@ export function remapPortfolioProduction(
     if (row.assetId) row.assetId = canonical(remap, 't_asset', row.assetId);
     if (row.assetVersionId)
       row.assetVersionId = canonical(remap, 't_asset_version', row.assetVersionId);
+  }
+  for (const snap of state.sceneSnapshots ?? []) {
+    snap.id = local(snap.id);
+    snap.timelineId = local(snap.timelineId);
+    for (const node of snap.nodes) node.id = local(node.id);
+    for (const segment of snap.segments) {
+      segment.id = local(segment.id);
+      if (segment.adoptedPromptBindingId) segment.adoptedPromptBindingId = local(segment.adoptedPromptBindingId);
+      if (segment.linkedAssetIds) segment.linkedAssetIds = segment.linkedAssetIds.map(id => canonical(remap, 't_asset', id));
+    }
+    for (const shot of snap.shots ?? []) {
+      shot.shotId = local(shot.shotId);
+      shot.segmentId = local(shot.segmentId);
+      if (shot.adoptedShotPromptBindingId) shot.adoptedShotPromptBindingId = local(shot.adoptedShotPromptBindingId);
+    }
   }
   assertPortfolioProductionState(state, remap.targetProjectId);
   return state;

@@ -2,6 +2,7 @@
  * Pure parsers, command builders, bootstrap script generator, error translators, and strict IPC
  * validators for `google-colab-cli`. No child processes, network calls, or filesystem I/O here.
  */
+import { win32 } from 'node:path';
 import { COMFYUI_ERROR_CODES, HairuiboError } from '@hairuibo/error-codes';
 import {
   COLAB_GPU_TYPES,
@@ -201,7 +202,7 @@ export function sanitizeSessionName(raw: string): string {
  */
 export function quoteWindowsArg(arg: string): string {
   if (arg === '') return '""';
-  if (!/[\s\t"]/u.test(arg)) return arg;
+  if (!/[\s\t"()]/u.test(arg)) return arg;
   let result = '"';
   let backslashes = 0;
   for (const ch of arg) {
@@ -227,7 +228,36 @@ export function buildWindowsProxyCommand(
   prefixArgs: readonly string[],
   proxyArgs: readonly string[],
 ): string {
-  return [command, ...prefixArgs, ...proxyArgs].map(quoteWindowsArg).join(' ');
+  const args = [command, ...prefixArgs, ...proxyArgs];
+  if (args.some((arg) => /[|<>^%"\0\r\n]/u.test(arg))) {
+    throw new Error('Colab SSH 命令路径或参数含有不支持的字符。');
+  }
+  if (args.some((arg) => /[&!]/u.test(arg))) {
+    // Pass paths as data. Inherit the SSH byte streams without a PowerShell pipeline.
+    const systemRoot = process.env['SystemRoot'] || 'C:\\Windows';
+    if (!/^[a-z]:\\[\w\\ .-]+$/iu.test(systemRoot)) {
+      throw new Error('无法定位系统 PowerShell。');
+    }
+    const powershell = win32.join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+    const payload = Buffer.from(JSON.stringify({
+      command,
+      arguments: [...prefixArgs, ...proxyArgs].map(quoteWindowsArg).join(' '),
+    }), 'utf8').toString('base64');
+    const script = [
+      "$ErrorActionPreference = 'Stop'",
+      `$data = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${payload}')) | ConvertFrom-Json`,
+      '$info = New-Object System.Diagnostics.ProcessStartInfo',
+      '$info.UseShellExecute = $false',
+      '$info.FileName = $data.command',
+      '$info.Arguments = $data.arguments',
+      '$child = [System.Diagnostics.Process]::Start($info)',
+      '$child.WaitForExit()',
+      'exit $child.ExitCode',
+    ].join('\n');
+    return quoteWindowsArg(powershell) + ' -NoLogo -NoProfile -NonInteractive -EncodedCommand ' +
+      Buffer.from(script, 'utf16le').toString('base64');
+  }
+  return args.map(quoteWindowsArg).join(' ');
 }
 
 /** Quote one argument for a POSIX shell using single quotes, escaping embedded single quotes. */
@@ -240,7 +270,7 @@ export function buildPosixProxyCommand(
   prefixArgs: readonly string[],
   proxyArgs: readonly string[],
 ): string {
-  return [command, ...prefixArgs, ...proxyArgs].map(quotePosixArg).join(' ');
+  return [command, ...prefixArgs, ...proxyArgs].map((arg) => quotePosixArg(arg.replaceAll('%', '%%'))).join(' ');
 }
 
 export interface RemoteComfyBootstrapOptions {

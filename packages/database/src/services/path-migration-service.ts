@@ -12,8 +12,8 @@
  * - Progress tracking and cancellation support
  */
 
-import { existsSync, mkdirSync, readdirSync, copyFileSync, rmSync } from 'node:fs';
-import { join, relative, dirname } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, lstatSync, realpathSync, copyFileSync, rmSync } from 'node:fs';
+import { join, relative, dirname, resolve, isAbsolute, sep } from 'node:path';
 import { HairuiboError, DB_ERROR_CODES } from '@hairuibo/error-codes';
 import type { ILogger } from '@hairuibo/logger';
 import { Sha256Service } from './sha256-service';
@@ -134,6 +134,21 @@ export class PathMigrationService {
       );
     }
 
+    if (lstatSync(sourcePath).isSymbolicLink()) throw new HairuiboError(DB_ERROR_CODES.PATH_MIGRATION_FAILED, '请选择真实的项目目录。');
+    sourcePath = realpathSync(sourcePath);
+    const destination = resolve(targetPath);
+    let parent = dirname(destination);
+    while (!existsSync(parent)) {
+      const next = dirname(parent);
+      if (next === parent) throw new HairuiboError(DB_ERROR_CODES.PATH_MIGRATION_FAILED, '目标卷不存在或无法访问。', { targetPath });
+      parent = next;
+    }
+    const target = resolve(realpathSync(parent), relative(parent, destination));
+    const child = relative(sourcePath, target);
+    if (!child || (!isAbsolute(child) && child !== '..' && !child.startsWith('..' + sep)) || existsSync(target)) {
+      throw new HairuiboError(DB_ERROR_CODES.PATH_MIGRATION_FAILED, '请选择独立、尚未占用的迁移目录。');
+    }
+    targetPath = target;
     // Check for concurrent migration
     if (this.activeMigrations.has(sourcePath)) {
       throw new HairuiboError(
@@ -156,8 +171,12 @@ export class PathMigrationService {
     this.activeMigrations.set(sourcePath, progress);
 
     let rolledBack = false;
+    let createdTarget = false;
 
     try {
+      mkdirSync(dirname(targetPath), {recursive: true});
+      mkdirSync(targetPath);
+      createdTarget = true;
       // Step 1: Create backup
       if (createBackup) {
         log?.info('Creating pre-migration backup', { sourcePath });
@@ -236,7 +255,7 @@ export class PathMigrationService {
 
       // Rollback
       this.updateProgress(sourcePath, { state: 'rolling-back', error: message });
-      rolledBack = await this.rollback(targetPath, sourcePath, log);
+      rolledBack = createdTarget && await this.rollback(targetPath, sourcePath, log);
 
       this.updateProgress(sourcePath, { state: 'failed', error: message });
 
@@ -266,7 +285,8 @@ export class PathMigrationService {
    * @returns Migration progress, or null if no active migration
    */
   getProgress(sourcePath: string): MigrationProgress | null {
-    return this.activeMigrations.get(sourcePath) ?? null;
+    const key = existsSync(sourcePath) ? realpathSync(sourcePath) : resolve(sourcePath);
+    return this.activeMigrations.get(key) ?? null;
   }
 
   /**
@@ -276,8 +296,8 @@ export class PathMigrationService {
    * @returns True if migration is active
    */
   isMigrationInProgress(sourcePath: string): boolean {
-    const progress = this.activeMigrations.get(sourcePath);
-    return progress !== undefined && !['completed', 'failed'].includes(progress.state);
+    const progress = this.getProgress(sourcePath);
+    return progress !== null && !['completed', 'failed'].includes(progress.state);
   }
 
   // ---- Private helpers ----
@@ -309,6 +329,8 @@ export class PathMigrationService {
         files.push(...this.listFilesRecursive(fullPath));
       } else if (entry.isFile()) {
         files.push(fullPath);
+      } else {
+        throw new HairuiboError(DB_ERROR_CODES.PATH_MIGRATION_FAILED, '项目含有无法安全迁移的特殊文件。', { fullPath });
       }
     }
     return files;

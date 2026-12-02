@@ -142,6 +142,7 @@ export class GeminiSession {
     this.update();
   }
   private update(): CodexView {
+    if (this.view.messages.length > 4000) this.view.messages.splice(0, this.view.messages.length - 4000);
     this.view.revision++;
     const v = this.snapshot();
     this.ports.changed(v);
@@ -151,7 +152,7 @@ export class GeminiSession {
     if (this.view.projectId)
       this.ports.save(this.view.projectId, {
         threadId: this.view.threadId,
-        messages: this.view.messages,
+        messages: this.view.messages.slice(-4000),
       });
   }
   private fail(error: unknown): void {
@@ -199,8 +200,10 @@ export class GeminiSession {
       );
   }
   private async open(projectId: string): Promise<CodexView> {
-    await this.disconnect();
-    const epoch = ++this.epoch;
+    const closing = this.disconnect();
+    const epoch = this.epoch;
+    await closing;
+    if (epoch !== this.epoch) return this.snapshot();
     try {
       const scope = this.ports.open(projectId);
       this.scope = scope;
@@ -468,18 +471,15 @@ export class GeminiSession {
     }, 10_000);
     return this.update();
   }
-  reset(): CodexView {
+  async reset(): Promise<CodexView> {
     if (this.run || this.connecting)
       throw new AgentError('GEMINI_BUSY', '请先结束 Antigravity 当前任务。');
     this.view.threadId = null;
     this.view.messages = [];
-    this.view.status = 'disconnected';
-    this.view.error = null;
-    this.persist();
-    return this.update();
+    return this.disconnect();
   }
   async disconnect(): Promise<CodexView> {
-    ++this.epoch;
+    const epoch = ++this.epoch;
     this.clearProgressStatus();
     this.run?.controller.abort();
     if (this.run?.timer) clearTimeout(this.run.timer);
@@ -489,6 +489,7 @@ export class GeminiSession {
     const server = this.toolServer;
     this.toolServer = null;
     await server?.close();
+    if (epoch !== this.epoch) return this.snapshot();
     this.view.status = 'disconnected';
     this.view.error = null;
     this.persist();

@@ -21,7 +21,7 @@ export const harness = {
   paths: {} as Record<string, string>,
   dialogQueue: [] as Array<{ canceled: boolean; filePaths: string[] }>,
   dialogCalls: 0,
-  sender: { id: 'main-window-webcontents' },
+  sender: { id: 'main-window-webcontents', mainFrame: { id: 'main-frame' } },
   untrusted: { id: 'foreign-frame' },
   messages: [] as string[],
   safeStorageAvailable: true,
@@ -88,13 +88,13 @@ export function usePaths(base: string): { userData: string; documents: string; p
 export function call(channel: string, ...args: unknown[]): Promise<any> {
   const handler = harness.handlers.get(channel);
   if (!handler) throw new Error(`no handler registered for ${channel}`);
-  return Promise.resolve(handler({ sender: harness.sender }, ...args));
+  return Promise.resolve(handler({ sender: harness.sender, senderFrame: harness.sender.mainFrame }, ...args));
 }
 
 export function callAs(sender: unknown, channel: string, ...args: unknown[]): Promise<any> {
   const handler = harness.handlers.get(channel);
   if (!handler) throw new Error(`no handler registered for ${channel}`);
-  return Promise.resolve(handler({ sender }, ...args));
+  return Promise.resolve(handler({ sender, senderFrame: sender === harness.sender ? harness.sender.mainFrame : undefined }, ...args));
 }
 
 /** Await a rejection and return what the Renderer sees (Electron wire string → decode). */

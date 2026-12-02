@@ -30,7 +30,7 @@ function replaceFile(path: string, value: string | Buffer): void {
 
 function trustedWindow(event: IpcMainInvokeEvent): BrowserWindow {
   const window = BrowserWindow.fromWebContents(event.sender);
-  if (!window || window.isDestroyed() || event.senderFrame !== event.sender.mainFrame)
+  if (!window || window.isDestroyed() || window.webContents !== event.sender || event.senderFrame !== event.sender.mainFrame)
     throw new Error('请求来源无效。');
   return window;
 }
@@ -299,6 +299,7 @@ export function registerAppUpdates(): void {
           receipt,
           version: target.version,
           parentPid: process.pid,
+          sha256: target.sha256,
         });
         if (window.isDestroyed()) {
           handoff.cancel();

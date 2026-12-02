@@ -17,9 +17,10 @@
  * - Decompression bomb protection (max size limit)
  */
 
+import { inflateRawSync } from 'node:zlib';
 import AdmZip from 'adm-zip';
-import { existsSync, mkdirSync, statSync } from 'node:fs';
-import { resolve, normalize, extname } from 'node:path';
+import { existsSync, lstatSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { resolve, dirname, extname } from 'node:path';
 import { HairuiboError, DB_ERROR_CODES } from '@hairuibo/error-codes';
 import type { ILogger } from '@hairuibo/logger';
 import { Sha256Service } from './sha256-service';
@@ -101,7 +102,7 @@ const DANGEROUS_EXTENSIONS = new Set([
   '.dll',
   '.sys',
   '.sh',
-  '.bash',
+  '.bash', '.psm1', '.hta', '.lnk', '.url', '.desktop', '.command', '.app', '.scf', '.jse', '.vbe', '.ws', '.wsh', '.cpl', '.reg', '.node', '.mjs', '.cjs',
 ]);
 
 /**
@@ -257,68 +258,25 @@ export class ArchiveService {
 
     log?.debug('Extracting archive', { archivePath, targetDir });
 
-    const zip = new AdmZip(archivePath);
+    const zip = this.openArchive(archivePath);
     const entries = zip.getEntries();
 
-    // Security checks
-    let totalSize = 0;
+    if (entries.length > MAX_ENTRIES) throw new HairuiboError(DB_ERROR_CODES.ARCHIVE_DECOMPRESSION_BOMB, 'Too many archive entries');
+    let total = 0;
+    const names = new Set<string>();
     for (const entry of entries) {
-      if (entry.isDirectory) continue;
-
-      const entryPath = entry.entryName;
-
-      // 1. Path traversal check (zip slip)
-      if (this.isPathTraversal(entryPath)) {
-        throw new HairuiboError(
-          DB_ERROR_CODES.ARCHIVE_ZIP_SLIP,
-          `Archive entry contains path traversal: ${entryPath}`,
-          { entryPath },
-        );
+      const name = entry.entryName;
+      if (this.isAbsolutePath(name)) throw new HairuiboError(DB_ERROR_CODES.ARCHIVE_ABSOLUTE_PATH_FORBIDDEN, 'Absolute archive path');
+      const components = (entry.isDirectory ? name.slice(0, -1) : name).split('/');
+      if (components.some((part) => !part || part === '.' || part === '..' || /[\\:\x00-\x1f<>|"?*]|[. ]$/u.test(part) || /^(?:aux|nul|con|prn|com[1-9]|lpt[1-9])(?:\.|$)/iu.test(part))) {
+        throw new HairuiboError(DB_ERROR_CODES.ARCHIVE_ZIP_SLIP, 'Invalid archive path');
       }
-
-      // 2. Absolute path check
-      if (this.isAbsolutePath(entryPath)) {
-        throw new HairuiboError(
-          DB_ERROR_CODES.ARCHIVE_ABSOLUTE_PATH_FORBIDDEN,
-          `Archive entry has absolute path: ${entryPath}`,
-          { entryPath },
-        );
-      }
-
-      // 3. Executable check
-      if (forbidExecutables && this.isExecutable(entryPath)) {
-        throw new HairuiboError(
-          DB_ERROR_CODES.ARCHIVE_EXECUTABLE_FORBIDDEN,
-          `Archive entry is an executable: ${entryPath}`,
-          { entryPath },
-        );
-      }
-
-      // 4. Size check (decompression bomb protection)
-      const size = entry.header.size;
-      totalSize += size;
-      if (totalSize > maxUncompressedSize) {
-        throw new HairuiboError(
-          DB_ERROR_CODES.ARCHIVE_DECOMPRESSION_BOMB,
-          `Archive exceeds maximum uncompressed size`,
-          {
-            totalSize,
-            maxSize: maxUncompressedSize,
-          },
-        );
-      }
-
-      // 5. Entry count check
-      if (entries.length > MAX_ENTRIES) {
-        throw new HairuiboError(
-          DB_ERROR_CODES.ARCHIVE_DECOMPRESSION_BOMB,
-          `Archive exceeds maximum entry count: ${entries.length}`,
-          {
-            entryCount: entries.length,
-            maxEntries: MAX_ENTRIES,
-          },
-        );
-      }
+      const key = components.join('/').toLowerCase();
+      if (names.has(key) || ((entry.attr >>> 16) & 0xf000) === 0xa000) throw new HairuiboError(DB_ERROR_CODES.ARCHIVE_MANIFEST_INVALID, 'Duplicate or linked archive entry');
+      names.add(key);
+      if (forbidExecutables && components.some(part => this.isExecutable(part))) throw new HairuiboError(DB_ERROR_CODES.ARCHIVE_EXECUTABLE_FORBIDDEN, 'Executable archive entry');
+      total += entry.header.size;
+      if (total > maxUncompressedSize) throw new HairuiboError(DB_ERROR_CODES.ARCHIVE_DECOMPRESSION_BOMB, 'Archive exceeds size limit');
     }
 
     // Read and validate manifest
@@ -343,18 +301,20 @@ export class ArchiveService {
       );
     }
 
-    // Hash verification
-    if (verifyHashes) {
-      this.verifyArchiveHashes(zip, manifest);
+    this.verifyArchiveHashes(zip, manifest, verifyHashes, maxUncompressedSize);
+    if (existsSync(targetDir) && (lstatSync(targetDir).isSymbolicLink() || readdirSync(targetDir).length > 0)) {
+      throw new HairuiboError(DB_ERROR_CODES.ARCHIVE_MANIFEST_INVALID, 'Extraction requires an empty staging directory');
     }
-
-    // Ensure target directory exists
-    if (!existsSync(targetDir)) {
-      mkdirSync(targetDir, { recursive: true });
+    mkdirSync(targetDir, { recursive: true });
+    for (const entry of entries) {
+      const file = resolve(targetDir, entry.entryName);
+      if (entry.isDirectory) {
+        mkdirSync(file, {recursive: true});
+      } else {
+        mkdirSync(dirname(file), {recursive: true});
+        writeFileSync(file, this.entryBytes(entry, maxUncompressedSize), { flag: 'wx' });
+      }
     }
-
-    // Extract all entries
-    zip.extractAllTo(targetDir, true);
     log?.info('Archive extracted', { archivePath, targetDir, fileCount: manifest.files.length });
 
     return manifest;
@@ -374,7 +334,7 @@ export class ArchiveService {
         { path: archivePath },
       );
     }
-    const zip = new AdmZip(archivePath);
+    const zip = this.openArchive(archivePath);
     return this.readManifest(zip);
   }
 
@@ -393,7 +353,7 @@ export class ArchiveService {
       );
     }
 
-    const zip = new AdmZip(archivePath);
+    const zip = this.openArchive(archivePath);
     const manifest = this.readManifest(zip);
     if (manifest === null) {
       throw new HairuiboError(DB_ERROR_CODES.ARCHIVE_MANIFEST_MISSING, 'Archive manifest missing', {
@@ -407,6 +367,14 @@ export class ArchiveService {
 
   // ---- Private helpers ----
 
+  private openArchive(archivePath: string): AdmZip {
+    // adm-zip loads the whole input before reading its central directory.
+    if (statSync(archivePath).size > MAX_UNCOMPRESSED_SIZE + 8 * 1024 * 1024) {
+      throw new HairuiboError(DB_ERROR_CODES.ARCHIVE_DECOMPRESSION_BOMB, 'Archive exceeds input size limit');
+    }
+    return new AdmZip(archivePath);
+  }
+
   /** Read manifest from an opened zip */
   private readManifest(zip: AdmZip): ArchiveManifest | null {
     const manifestEntry = zip.getEntry('manifest.json');
@@ -415,7 +383,7 @@ export class ArchiveService {
     }
 
     try {
-      const content = manifestEntry.getData().toString('utf-8');
+      const content = this.entryBytes(manifestEntry, 8 * 1024 * 1024).toString('utf-8');
       const manifest = JSON.parse(content) as ArchiveManifest;
 
       // Basic validation
@@ -443,7 +411,23 @@ export class ArchiveService {
   }
 
   /** Verify all file hashes in the archive match the manifest */
-  private verifyArchiveHashes(zip: AdmZip, manifest: ArchiveManifest): void {
+  private entryBytes(entry: AdmZip.IZipEntry, limit: number): Buffer {
+    const size = entry.header.size;
+    if (size > limit) throw new HairuiboError(DB_ERROR_CODES.ARCHIVE_DECOMPRESSION_BOMB, 'Entry exceeds size limit');
+    const bytes = entry.getCompressedData();
+    if (entry.header.method !== 0 && entry.header.method !== 8) throw new HairuiboError(DB_ERROR_CODES.ARCHIVE_MANIFEST_INVALID, 'Unsupported compression method');
+    const content = entry.header.method === 0 ? bytes : inflateRawSync(bytes, {maxOutputLength: Math.max(1, size)});
+    if (content.length !== size) throw new HairuiboError(DB_ERROR_CODES.ARCHIVE_MANIFEST_INVALID, 'Entry size mismatch');
+    return content;
+  }
+
+  private verifyArchiveHashes(zip: AdmZip, manifest: ArchiveManifest, verifyHashes = true, maxSize = MAX_UNCOMPRESSED_SIZE): void {
+    const files = zip.getEntries().filter((entry) => !entry.isDirectory && entry.entryName !== 'manifest.json');
+    const declared = new Set(manifest.files.map((file) => file.path));
+    if (files.length > MAX_ENTRIES || files.length !== declared.size || manifest.files.length !== declared.size || files.some((entry) => !declared.has(entry.entryName))) {
+      throw new HairuiboError(DB_ERROR_CODES.ARCHIVE_MANIFEST_INVALID, 'Archive entries and manifest differ');
+    }
+    let remaining = maxSize;
     for (const fileEntry of manifest.files) {
       const zipEntry = zip.getEntry(fileEntry.path);
       if (!zipEntry) {
@@ -454,7 +438,10 @@ export class ArchiveService {
         );
       }
 
-      const content = zipEntry.getData();
+      if (!Number.isSafeInteger(fileEntry.size) || fileEntry.size !== zipEntry.header.size) throw new HairuiboError(DB_ERROR_CODES.ARCHIVE_HASH_MISMATCH, 'Manifest size mismatch');
+      const content = this.entryBytes(zipEntry, remaining);
+      remaining -= content.length;
+      if (!verifyHashes) continue;
       const hashResult = this.sha256.hashBuffer(content);
       if (hashResult.hex !== fileEntry.sha256) {
         throw new HairuiboError(
@@ -468,16 +455,6 @@ export class ArchiveService {
         );
       }
     }
-  }
-
-  /** Check if a path contains traversal sequences */
-  private isPathTraversal(entryPath: string): boolean {
-    const normalized = normalize(entryPath);
-    // Check for .. segments or paths that resolve outside the root
-    if (normalized.startsWith('..') || normalized.includes('/..') || normalized.includes('\\..')) {
-      return true;
-    }
-    return false;
   }
 
   /** Check if a path is absolute */

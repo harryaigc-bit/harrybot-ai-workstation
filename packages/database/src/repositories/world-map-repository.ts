@@ -153,7 +153,7 @@ export class WorldMapRepository extends RepositoryBase<
 
     const archiveFilter = includeArchived ? '' : "AND status != 'ARCHIVED'";
     const countSql = `SELECT COUNT(*) as total FROM ${this.tableName} WHERE project_id = ? AND deleted_at IS NULL ${archiveFilter}`;
-    const dataSql = `SELECT * FROM ${this.tableName} WHERE project_id = ? AND deleted_at IS NULL ${archiveFilter} ORDER BY ${orderBy} LIMIT ? OFFSET ?`;
+    const dataSql = `SELECT * FROM ${this.tableName} WHERE project_id = ? AND deleted_at IS NULL ${archiveFilter} ORDER BY ${this.validateOrderBy(orderBy)} LIMIT ? OFFSET ?`;
 
     const countRow = this.db.prepare(countSql).get(projectId) as { total: number };
     const rows = this.db.prepare(dataSql).all(projectId, limit, offset) as Record<

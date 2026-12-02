@@ -27,6 +27,8 @@ import type Database from 'better-sqlite3';
 import { AI_ERROR_CODES, HairuiboError } from '@hairuibo/error-codes';
 import {
   AI_MODEL_CAPABILITIES,
+  isCloudProviderHost,
+  requiresPublicProviderHost,
   type AICredentialStatus,
   type AIModelCapability,
   type AIProviderMode,
@@ -220,6 +222,7 @@ export function validateProviderBaseUrl(raw: unknown, mode: AIProviderMode): str
   if (url.username || url.password) throw bad('API 地址中不能包含用户名或密码');
   if (url.search || url.hash) throw bad('API 地址中不能包含查询参数或锚点');
   const loopback = LOOPBACK_HOSTS.includes(url.hostname);
+  if (mode === 'CLOUD' && !isCloudProviderHost(url.hostname)) throw bad('云端服务需要公网地址');
   if (mode === 'LOCAL' && !loopback) {
     throw bad('本地模型的地址必须指向本机（localhost 或 127.0.0.1）');
   }
@@ -245,6 +248,9 @@ const PROMPT_ENDPOINT_SUFFIX = /\/(?:chat\/completions|messages|models)$/i;
 export function normalizePromptApiBaseUrl(raw: unknown, mode: AIProviderMode): string {
   const base = validateProviderBaseUrl(raw, mode);
   const url = new URL(base);
+  if (requiresPublicProviderHost(mode) && !isCloudProviderHost(url.hostname)) {
+    throw new HairuiboError(AI_ERROR_CODES.AI_PROVIDER_BASE_URL_INVALID, '内网提示词服务需要私有部署模式', { field: 'baseUrl' });
+  }
   url.pathname = url.pathname.replace(PROMPT_ENDPOINT_SUFFIX, '');
   return url.toString().replace(/\/$/, '');
 }
@@ -344,7 +350,7 @@ export class AiProviderSettingsService {
     const baseUrl = normalizePromptApiBaseUrl(input.baseUrl, mode);
     const modelName = validateText(input.modelName, 'modelName', '模型名称', MAX_MODEL_ID);
 
-    return this.transaction(() => {
+    return this.changeCredentialReferences((detach) => {
       const existing = this.allProviders().find((p) => this.purposeOf(p) === 'PROMPT');
       const keepConnection =
         existing !== undefined &&
@@ -363,6 +369,7 @@ export class AiProviderSettingsService {
           metadata: JSON.stringify({ purpose: 'PROMPT' } satisfies ProviderMeta),
         });
       } else {
+        if (this.credentialDestinationChanged(existing, baseUrl, mode)) detach(existing.id);
         provider = this.providers.update(existing.id, {
           providerType,
           baseUrl,
@@ -407,7 +414,7 @@ export class AiProviderSettingsService {
     }
     const baseUrl = input.baseUrl === null ? null : validateProviderBaseUrl(input.baseUrl, mode);
 
-    return this.transaction(() => {
+    return this.changeCredentialReferences((detach) => {
       if (input.providerId === undefined) {
         const created = this.providers.create({
           providerType: input.providerType,
@@ -430,6 +437,7 @@ export class AiProviderSettingsService {
           '语言模型配置请通过“语言模型”设置修改',
         );
       }
+      if (this.credentialDestinationChanged(existing, baseUrl, mode)) detach(existing.id);
       const changedEndpoint = existing.baseUrl !== baseUrl || existing.providerMode !== mode;
       this.providers.update(existing.id, {
         providerType: input.providerType,
@@ -590,11 +598,8 @@ export class AiProviderSettingsService {
     // Store first; only after the bytes are safe is the reference switched over.
     const handle = this.vault.store(secret);
     try {
-      this.transaction(() => {
-        for (const old of this.credentials.findByProviderId(provider.id)) {
-          this.credentials.softDelete(old.id);
-          this.vault.remove(old.credentialRef);
-        }
+      this.changeCredentialReferences((detach) => {
+        detach(provider.id);
         this.credentials.create({
           providerId: provider.id,
           credentialType: 'API_KEY',
@@ -612,11 +617,8 @@ export class AiProviderSettingsService {
 
   clearCredential(providerId: string): CredentialStatusView {
     const provider = this.requireProvider(providerId);
-    this.transaction(() => {
-      for (const old of this.credentials.findByProviderId(provider.id)) {
-        this.credentials.softDelete(old.id);
-        this.vault.remove(old.credentialRef);
-      }
+    this.changeCredentialReferences((detach) => {
+      detach(provider.id);
       this.resetConnection(provider.id);
     });
     return this.credentialView(provider.id);
@@ -705,6 +707,31 @@ export class AiProviderSettingsService {
     return `${prefix}-${randomUUID().slice(0, 8)}`;
   }
 
+  private credentialDestinationChanged(existing: ProviderRow, baseUrl: string | null, mode: AIProviderMode): boolean {
+    if (existing.providerMode !== mode) return true;
+    if (existing.baseUrl === baseUrl) return false;
+    if (!existing.baseUrl || !baseUrl || !URL.canParse(existing.baseUrl)) return true;
+    return new URL(existing.baseUrl).origin !== new URL(baseUrl).origin;
+  }
+
+  private changeCredentialReferences<T>(operation: (detach: (providerId: string) => void) => T): T {
+    const retired: string[] = [];
+    const result = this.transaction(() => operation((providerId) => {
+      for (const old of this.credentials.findByProviderId(providerId)) {
+        this.credentials.softDelete(old.id);
+        retired.push(old.credentialRef);
+      }
+    }));
+    for (const handle of retired) {
+      try {
+        this.vault.remove(handle);
+      } catch {
+        console.warn('Unable to remove a retired provider credential from secure storage.');
+      }
+    }
+    return result;
+  }
+
   private transaction<T>(run: () => T): T {
     return this.db.transaction(run)();
   }
@@ -733,11 +760,8 @@ export class AiProviderSettingsService {
   }
 
   private removeProviderInternal(providerId: string): void {
-    this.transaction(() => {
-      for (const credential of this.credentials.findByProviderId(providerId)) {
-        this.credentials.softDelete(credential.id);
-        this.vault.remove(credential.credentialRef);
-      }
+    this.changeCredentialReferences((detach) => {
+      detach(providerId);
       for (const model of this.models.findByProviderId(providerId))
         this.models.softDelete(model.id);
       this.providers.softDelete(providerId);

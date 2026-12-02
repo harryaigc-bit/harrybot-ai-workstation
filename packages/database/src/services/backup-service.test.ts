@@ -204,8 +204,7 @@ describe('BackupService', () => {
         verifyHash: false, // skip hash since we modified the file
       });
 
-      // Should have pre-restore backup in the same directory as target
-      const backups = service.listBackups(join(dbPath, '..'));
+      const backups = service.listBackups(join(tempDir, '.pre-restore-backups'));
       const preRestoreBackups = backups.filter((b) => b.metadata?.type === 'pre-restore');
       expect(preRestoreBackups.length).toBeGreaterThan(0);
     });
@@ -244,6 +243,19 @@ describe('BackupService', () => {
       expect(existsSync(`${dbPath}-shm`)).toBe(false);
       // Verify db content is restored
       expect(readFileSync(dbPath, 'utf-8')).toBe('backup db content');
+    });
+
+    it('preserves the target when a backup WAL differs from its recorded hash', async () => {
+      const source = join(tempDir, 'source.db');
+      const target = join(tempDir, 'target.db');
+      writeFileSync(source, 'offline source');
+      writeFileSync(source + '-wal', 'original journal');
+      writeFileSync(target, 'current database');
+      const service = new BackupService();
+      const backup = await service.createBackup(source, backupDir);
+      writeFileSync(backup.filePath + '-wal', 'different journal');
+      await expect(service.restoreBackup(backup.filePath, target)).rejects.toThrow('checksum');
+      expect(readFileSync(target, 'utf8')).toBe('current database');
     });
 
     it('should restore offline backup WAL auxiliary files', async () => {

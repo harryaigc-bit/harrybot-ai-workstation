@@ -288,6 +288,7 @@ export function WorldMapProvider({
       });
       if (auto) next.markAutoOpened();
       next.onSaved = () => void reload();
+      editorRef.current?.dispose();
       editorRef.current = next;
       setOpenError(null);
       setEditor(next);
@@ -296,12 +297,14 @@ export function WorldMapProvider({
     [host, projectId, readOnly, reload],
   );
 
+  const createInFlight = useRef(false);
   const openMap = useCallback(
     function openMap(worldMapId: string): void {
-      if (!projectId || opening || editorRef.current) return;
+      if (!projectId || createInFlight.current || opening || editorRef.current) return;
       const targetWork = workRef.current;
       const card = maps?.find((m) => m.worldMapId === worldMapId);
       if (!card || !targetWork) return;
+      createInFlight.current = true;
       setOpenError(null);
       setOpening(worldMapId);
       void openSavedWorld(host, { projectId, worldMapId, documentId: card.documentId })
@@ -310,19 +313,20 @@ export function WorldMapProvider({
           if (workRef.current !== targetWork) return;
           return openingFailed(error, '打开地图失败', () => openMap(worldMapId));
         })
-        .finally(() => setOpening(null));
+        .finally(() => { createInFlight.current = false; setOpening(null); });
     },
     [host, maps, opening, projectId, startEditor, openingFailed],
   );
 
   const openMapForWork = useCallback(
     async function openMapForWork(worldMapId: string, requestedWorkId?: string): Promise<boolean> {
-      if (!projectId || opening) return false;
+      if (!projectId || createInFlight.current || opening) return false;
       const current = editorRef.current;
       if (current?.info.worldMapId === worldMapId) return true;
       if (needsSave(current)) return false;
       const targetWorkId = requestedWorkId ?? workRef.current;
       if (!targetWorkId) return false;
+      createInFlight.current = true;
       if (current) disposeActiveEditor();
       if (targetWorkId !== workRef.current) {
         workRef.current = targetWorkId;
@@ -355,6 +359,7 @@ export function WorldMapProvider({
         );
         return false;
       } finally {
+        createInFlight.current = false;
         setOpening(null);
         setCreating(false);
       }
@@ -365,7 +370,7 @@ export function WorldMapProvider({
   const createMap = useCallback(
     async function createMap(request: CreateRequest): Promise<boolean> {
       const wid = request.workId ?? workRef.current;
-      if (!projectId || !wid) return false;
+      if (!projectId || !wid || createInFlight.current || (editorRef.current && needsSave(editorRef.current))) return false;
       if (request.workId && request.workId !== workRef.current) {
         workRef.current = wid;
         setWorkId(wid);
@@ -375,6 +380,7 @@ export function WorldMapProvider({
         disposeActiveEditor();
       }
       setOpenError(null);
+      createInFlight.current = true;
       setCreating(true);
       try {
         const created = await getWorldMapV2Api().catalogCreate({
@@ -413,6 +419,7 @@ export function WorldMapProvider({
         });
         return false;
       } finally {
+        createInFlight.current = false;
         setCreating(false);
       }
     },

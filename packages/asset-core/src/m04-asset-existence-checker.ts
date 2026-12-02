@@ -50,7 +50,7 @@ export class M04AssetExistenceChecker implements AssetExistenceChecker {
    *   - 'UNRESOLVABLE' — Asset exists but not in ACTIVE lifecycle state
    */
   verifyAssetRef(assetRef: string, projectId: string): string | null {
-    const asset = this.assetRepo.findByIdAndProject(assetRef, projectId);
+    const asset = this.assetRepo.findByIdAndProject(assetRef, projectId, true);
 
     if (asset === null) {
       return 'NOT_FOUND';

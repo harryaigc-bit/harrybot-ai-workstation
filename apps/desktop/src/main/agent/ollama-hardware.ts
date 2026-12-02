@@ -7,7 +7,15 @@ import type { OllamaHardware } from '../../shared/ollama-model-presets';
 const execFileAsync = promisify(execFile);
 const hardwareProbeOptions = { timeout: 1800, windowsHide: true, encoding: 'utf8' } as const;
 
-export async function detectOllamaHardware(): Promise<OllamaHardware | undefined> {
+let recent: { expires: number; result: Promise<OllamaHardware | undefined> } | undefined;
+
+export function detectOllamaHardware(): Promise<OllamaHardware | undefined> {
+  const now = Date.now();
+  if (!recent || now >= recent.expires) recent = { expires: now + 30_000, result: probeHardware() };
+  return recent.result;
+}
+
+async function probeHardware(): Promise<OllamaHardware | undefined> {
   const systemRamMiB = Math.floor(totalmem() / 1024 ** 2);
   try {
     if (process.platform === 'darwin') {

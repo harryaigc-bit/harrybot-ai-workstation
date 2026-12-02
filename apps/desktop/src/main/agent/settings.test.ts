@@ -159,5 +159,9 @@ describe('agent encrypted settings', () => {
       model: 'qwen2.5',
       secret: null,
     });
+    const restored = new AgentSettings(f.storage, f.vault);
+    restored.saveAssistantApi({ provider: 'openai', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4.1' });
+    expect(restored.assistantApiConnection().secret).toBe('assistant-secret');
+    expect(f.raw()).not.toContain('assistant-secret');
   });
 });

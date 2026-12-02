@@ -9,7 +9,7 @@ import type { ChildProcess } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { homedir, userInfo } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, posix, win32 } from 'node:path';
 import { COMFYUI_ERROR_CODES, HairuiboError } from '@hairuibo/error-codes';
 import {
   COLAB_GPU_TYPES,
@@ -79,6 +79,7 @@ export interface CliInvocation {
 
 export interface ColabCliServiceDeps {
   readonly userDataDir: string;
+  readonly confirmCustomConfig?: (kind: 'cli' | 'script', value: string) => Promise<boolean>;
   readonly connectMirror: (url: string) => void;
   readonly onStateChanged: (state: ColabStateView) => void;
   readonly openExternal?: (url: string) => Promise<void>;
@@ -252,6 +253,8 @@ export class ColabCliService {
     submitting: boolean;
   } | null = null;
   private activeOperation: ActiveOperation | null = null;
+  private approvedCli = '';
+  private approvedScript = '';
   private disposed = false;
 
   constructor(private readonly deps: ColabCliServiceDeps) {
@@ -456,12 +459,20 @@ export class ColabCliService {
     };
   }
 
-  private saveConfig(patch: Partial<ColabConfig>): ColabStateView {
+  private async saveConfig(patch: Partial<ColabConfig>): Promise<ColabStateView> {
     if (this.busy) throw colabError('正在准备云端，请完成或取消后再修改配置。');
     const previousConfig = this.config;
     const prevAuth = this.config.authMode;
     const prevCustomPath = this.config.customCliPath;
-    this.config = this.mergeConfig(patch);
+    const next = this.mergeConfig(patch);
+    if (next.customCliPath && next.customCliPath !== prevCustomPath) await this.authorizeCli(next.customCliPath);
+    if (next.preStartScript && next.preStartScript !== previousConfig.preStartScript &&
+        !(await this.deps.confirmCustomConfig?.('script', next.preStartScript))) {
+      throw colabError('未确认自定义云端启动脚本。');
+    }
+    if (this.busy || this.config !== previousConfig) throw colabError('云端配置已更改，请重新保存。');
+    if (next.preStartScript !== previousConfig.preStartScript) this.approvedScript = next.preStartScript;
+    this.config = next;
     const modelConfigKeys = [
       'sessionName',
       'remoteComfyDir',
@@ -720,6 +731,27 @@ export class ColabCliService {
     return null;
   }
 
+  private async checkedPreStartScript(): Promise<string> {
+    const script = this.config.preStartScript;
+    if (script && script !== this.approvedScript) {
+      if (!(await this.deps.confirmCustomConfig?.('script', script))) throw colabError('未确认自定义云端启动脚本。');
+      this.approvedScript = script;
+    }
+    return script;
+  }
+
+  private async authorizeCli(file: string): Promise<void> {
+    const windows = this.platform === 'win32';
+    const valid = windows
+      ? /^[a-z]:[\\/]/iu.test(file) && win32.basename(file).toLowerCase() === 'colab.exe'
+      : posix.isAbsolute(file) && posix.basename(file) === 'colab';
+    if (!valid) throw colabError('请选择本机已安装的 Colab CLI 可执行文件。');
+    if (this.approvedCli !== file) {
+      if (!(await this.deps.confirmCustomConfig?.('cli', file))) throw colabError('未确认自定义 Colab CLI。');
+      this.approvedCli = file;
+    }
+  }
+
   private async findColabInvocation(
     pythonPath: string | null,
   ): Promise<{ invocation: CliInvocation | null; version: string | null }> {
@@ -732,7 +764,9 @@ export class ColabCliService {
     };
 
     if (this.config.customCliPath) {
-      pushCandidate(this.config.customCliPath, [], this.config.customCliPath);
+      const file = this.config.customCliPath;
+      await this.authorizeCli(file);
+      pushCandidate(file, [], file);
     }
     for (const item of await this.locateCommand(['colab'])) {
       if (this.platform === 'win32' && /\.(bat|cmd)$/iu.test(item)) continue;
@@ -790,8 +824,8 @@ export class ColabCliService {
         'OpenSSH',
         'ssh-keygen.exe',
       );
-      if (this.pathExists(sysSsh) && !sshHits.includes(sysSsh)) sshHits.push(sysSsh);
-      if (this.pathExists(sysKeygen) && !keygenHits.includes(sysKeygen)) keygenHits.push(sysKeygen);
+      if (this.pathExists(sysSsh)) sshHits.unshift(sysSsh);
+      if (this.pathExists(sysKeygen)) keygenHits.unshift(sysKeygen);
     }
     return {
       sshPath: sshHits[0] ?? null,
@@ -1499,7 +1533,7 @@ export class ColabCliService {
         localModelsDir: this.config.localModelsDir,
         mountDrive: this.config.mountDrive,
         extraLaunchArgs: this.config.extraLaunchArgs,
-        preStartScript: this.config.preStartScript,
+        preStartScript: await this.checkedPreStartScript(),
         starterWorkflows: buildColabStarterWorkflows(),
       });
 
@@ -2116,7 +2150,7 @@ export class ColabCliService {
           localModelsDir: this.config.localModelsDir,
           mountDrive: this.config.mountDrive,
           extraLaunchArgs: this.config.extraLaunchArgs,
-          preStartScript: this.config.preStartScript,
+          preStartScript: await this.checkedPreStartScript(),
           forceRestart: true,
           starterWorkflows: buildColabStarterWorkflows(),
         });

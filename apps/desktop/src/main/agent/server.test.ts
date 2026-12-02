@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { startAgentHttp } from './server';
+import { agentHosts, startAgentHttp } from './server';
 import { AgentSettings } from './settings';
 import { randomUUID } from 'node:crypto';
 import { request } from 'node:http';
@@ -32,6 +32,14 @@ export function testSettings() {
   return { settings, stored: () => stored };
 }
 describe('Agent MCP HTTP boundary', () => {
+  it('offers a macOS Tailscale tunnel and filters unrelated VPN addresses', () => {
+    const interfaces = {
+      utun3: [{ family: 'IPv4', address: '100.65.0.3' }],
+      utun5: [{ family: 'IPv4', address: '100.65.0.5' }, { family: 'IPv6', address: 'fd7a:115c:a1e0::5' }],
+    } as const;
+    expect(agentHosts(interfaces, 'darwin')).toEqual(['127.0.0.1', '100.65.0.5']);
+    expect(agentHosts(interfaces, 'linux')).toEqual(['127.0.0.1']);
+  });
   const cleanup: (() => Promise<void>)[] = [];
   afterEach(async () => {
     for (const close of cleanup.splice(0).reverse()) await close();

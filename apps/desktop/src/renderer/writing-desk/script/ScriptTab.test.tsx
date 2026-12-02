@@ -126,6 +126,24 @@ describe('剧本 · opening', () => {
 });
 
 describe('剧本 · writing and saving', () => {
+  it('flushes the outgoing work before a delayed edit can reach the next work', async () => {
+    vi.useFakeTimers();
+    await desk.mount((fake) => {
+      withStartedScene(fake);
+      const second = fake.seedWork('另一部电影', 'MOVIE');
+      fake.script.seedScript(second.storyId, [{type: 'ACTION', text: '第二部原稿'}]);
+    });
+    await typeIn(blockEls()[1] as HTMLElement, '第一部待保存的动作');
+    await press(desk.host.querySelectorAll('.nav-row.work')[1] ?? null);
+    await writeDelay();
+    expect(texts()).toContain('第二部原稿');
+    expect(texts()).not.toContain('第一部待保存的动作');
+    await press(desk.host.querySelectorAll('.nav-row.work')[0] ?? null);
+    await settle();
+    expect(texts()).toContain('第一部待保存的动作');
+    expect(desk.fake.script.docs).toHaveLength(2);
+  });
+
   it('creates a document by typing directly without a writing guide', async () => {
     vi.useFakeTimers();
     await desk.mount(withOutline);

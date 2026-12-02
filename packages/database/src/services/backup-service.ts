@@ -18,6 +18,7 @@
  * - Metadata tracking (timestamp, size, hash, type)
  */
 
+import { randomUUID } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, statSync, unlinkSync } from 'node:fs';
 import { join, basename, extname } from 'node:path';
 import type Database from 'better-sqlite3';
@@ -47,6 +48,7 @@ export interface BackupMetadata {
   readonly description: string;
   /** WAL backup mode used (online = db.backup(), offline = file copy) */
   readonly walBackupMode?: WALBackupMode;
+  readonly auxiliarySha256?: Partial<Record<'-wal' | '-shm', string>>;
 }
 
 /** Options for creating a backup */
@@ -147,7 +149,7 @@ export class BackupService {
 
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
     const originalName = basename(dbFilePath, extname(dbFilePath));
-    const backupFileName = `${originalName}_${timestamp}.db`;
+    const backupFileName = `${originalName}_${timestamp}_${randomUUID()}.db`;
     const backupFilePath = join(backupDir, backupFileName);
     const metadataFilePath = join(backupDir, `${backupFileName}.meta.json`);
 
@@ -185,6 +187,7 @@ export class BackupService {
         createdAt: new Date().toISOString(),
         size: fileSize,
         sha256: hashResult.hex,
+        auxiliarySha256: await this.hashAuxiliaryFiles(backupFilePath),
         description,
         walBackupMode,
       };
@@ -261,7 +264,12 @@ export class BackupService {
     // Read and verify metadata
     const metadata = this.readMetadata(backupFilePath);
     if (metadata === null) {
-      log?.warn('Backup metadata not found, skipping hash verification', { backupFilePath });
+      if (verifyHash)
+        throw new HairuiboError(
+          DB_ERROR_CODES.BACKUP_CORRUPTED,
+          'Backup metadata is required to verify the checksum.',
+          { backupFilePath },
+        );
     } else if (verifyHash) {
       const hashResult = await this.sha256.hashFile(backupFilePath);
       if (hashResult.hex !== metadata.sha256) {
@@ -277,11 +285,25 @@ export class BackupService {
       }
     }
 
+    if (verifyHash && metadata) {
+      const actual = await this.hashAuxiliaryFiles(backupFilePath);
+      if (
+        actual['-wal'] !== metadata.auxiliarySha256?.['-wal'] ||
+        actual['-shm'] !== metadata.auxiliarySha256?.['-shm']
+      ) {
+        throw new HairuiboError(
+          DB_ERROR_CODES.BACKUP_CORRUPTED,
+          'Backup WAL or SHM checksum missing or mismatched.',
+          { backupFilePath },
+        );
+      }
+    }
+
     // Create pre-restore backup if target exists
     if (createPreRestoreBackup && existsSync(targetDbPath)) {
       const targetDir = join(targetDbPath, '..');
       log?.debug('Creating pre-restore backup', { targetDbPath });
-      await this.createBackup(targetDbPath, targetDir, {
+      await this.createBackup(targetDbPath, join(targetDir, '.pre-restore-backups'), {
         type: 'pre-restore',
         description: 'Pre-restore backup',
         logger: log,
@@ -453,6 +475,17 @@ export class BackupService {
   }
 
   /** Read metadata for a backup file */
+  private async hashAuxiliaryFiles(
+    path: string,
+  ): Promise<NonNullable<BackupMetadata['auxiliarySha256']>> {
+    const hashes: NonNullable<BackupMetadata['auxiliarySha256']> = {};
+    for (const suffix of ['-wal', '-shm'] as const) {
+      if (existsSync(path + suffix))
+        hashes[suffix] = (await this.sha256.hashFile(path + suffix)).hex;
+    }
+    return hashes;
+  }
+
   private readMetadata(backupFilePath: string): BackupMetadata | null {
     const metadataPath = `${backupFilePath}.meta.json`;
     if (!existsSync(metadataPath)) {

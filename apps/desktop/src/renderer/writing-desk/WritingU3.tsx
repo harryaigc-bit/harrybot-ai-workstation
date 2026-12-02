@@ -38,7 +38,7 @@ export function SaveIndicator({ status }: { readonly status: SaveStatus }): Reac
 }
 
 export function WritingU3(): React.ReactElement {
-  const { work, tab, setTab, saveStatus, phase, workspace, patchWorkspace } = useWritingDesk();
+  const { projectId, work, tab, setTab, saveStatus, phase, workspace, patchWorkspace } = useWritingDesk();
   const split = useRef<HTMLDivElement>(null);
   useScrollMemory(split, tab, work?.storyId ?? null);
   const focusMode = workspace.focusMode === true;
@@ -93,7 +93,7 @@ export function WritingU3(): React.ReactElement {
         ) : tab === 'outline' ? (
           <OutlineTab work={work} />
         ) : tab === 'script' ? (
-          <ScriptTab work={work} />
+          <ScriptTab key={JSON.stringify([projectId, work.storyId])} work={work} />
         ) : tab === 'cast' ? (
           <CastTab work={work} />
         ) : tab === 'world' ? (

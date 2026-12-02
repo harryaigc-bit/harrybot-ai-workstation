@@ -63,10 +63,10 @@ export class AssetRepository {
     return row ? this.mapRow(row) : null;
   }
 
-  findByIdAndProject(id: string, projectId: string): Asset | null {
+  findByIdAndProject(id: string, projectId: string, includeDeleted = false): Asset | null {
     const row = this.db
-      .prepare(`SELECT * FROM ${this.tableName} WHERE id = ? AND project_id = ?`)
-      .get(id, projectId) as Record<string, unknown> | undefined;
+      .prepare(`SELECT * FROM ${this.tableName} WHERE id = ? AND project_id = ? AND (? OR deleted_at IS NULL)`)
+      .get(id, projectId, includeDeleted ? 1 : 0) as Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
 
@@ -85,7 +85,7 @@ export class AssetRepository {
     limit = 100,
     offset = 0,
   ): AssetQueryResult<Asset> {
-    const conditions: string[] = ['project_id = ?'];
+    const conditions: string[] = ['project_id = ?', 'deleted_at IS NULL'];
     const params: unknown[] = [projectId];
 
     if (filter?.type) {

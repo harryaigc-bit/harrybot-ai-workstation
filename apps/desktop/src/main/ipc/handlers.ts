@@ -7,7 +7,7 @@
  */
 
 import { ipcMain, app, BrowserWindow } from 'electron';
-import { CHARACTER_WRITE_CHANNELS, IPC_CHANNELS, isAllowedChannel } from '@hairuibo/ipc-contracts';
+import { ASSET_CHANNELS, STORY_CHANNELS, LOCATION_CHANNELS, DATABASE_ENTRY_CHANNELS, CHARACTER_WRITE_CHANNELS, IPC_CHANNELS, isAllowedChannel } from '@hairuibo/ipc-contracts';
 import type { IpcChannel } from '@hairuibo/ipc-contracts';
 import type { AppVersionInfo } from '@hairuibo/shared-types';
 import { registerProjectHandlers } from './project-handlers';
@@ -40,6 +40,19 @@ import { getActiveProjectRef, getSharedProjectSession } from './project-session-
 import { registerFacsKnowledgeHandlers } from './facs-knowledge-handlers';
 import { registerExpressionAuthoringHandlers } from './expression-authoring-handlers';
 
+// The channel constants are the source of truth for legacy CRUD actions.
+const projectWrites = new Set<string>(CHARACTER_WRITE_CHANNELS);
+for (const channels of [ASSET_CHANNELS, STORY_CHANNELS, LOCATION_CHANNELS, DATABASE_ENTRY_CHANNELS]) {
+  for (const [key, channel] of Object.entries(channels)) {
+    if (/(?:^|_)(CREATE|UPDATE|DELETE|ADD|REMOVE|SET|BIND|UNBIND|ATTACH|DETACH|REPLACE|RESTORE|RECYCLE|PURGE|IMPORT|FORK|COMMIT|APPLY|CHECKPOINT|REORDER|SAVE|CONFIGURE|REJECT|RELINK|PROMOTE|COPY)(?:_|$)/u.test(key) && !key.endsWith('_GUARD')) projectWrites.add(channel);
+  }
+}
+
+projectWrites.add(ASSET_CHANNELS.CLEANUP_EXPIRED);
+projectWrites.add(ASSET_CHANNELS.DISCONNECT_LINK);
+projectWrites.delete(LOCATION_CHANNELS.LOCATION_GLOBAL_COPY_TO_GLOBAL);
+projectWrites.delete(DATABASE_ENTRY_CHANNELS.DB_ENTRY_SAVE_AS_GLOBAL);
+
 /**
  * Register all IPC handlers.
  * Called once during app initialization.
@@ -53,7 +66,7 @@ export function registerIpcHandlers(): void {
       ),
     getActiveProjectId: () => getActiveProjectRef()?.projectId ?? null,
     isActiveProjectReadOnly: () => getActiveProjectRef()?.readOnly ?? false,
-    isWriteChannel: (channel) => CHARACTER_WRITE_CHANNELS.includes(channel),
+    isWriteChannel: (channel) => projectWrites.has(channel),
   });
 
   // ---- Pre-M14 G-02: the application refuses raw destination paths and unregistered roots ----

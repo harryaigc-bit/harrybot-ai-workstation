@@ -17,7 +17,7 @@ vi.mock('electron', () => ({
     isPackaged: true,
     on: vi.fn(),
   },
-  BrowserWindow: { fromWebContents: () => ({ isDestroyed: () => false }) },
+  BrowserWindow: { fromWebContents: (sender: unknown) => ({ isDestroyed: () => false, webContents: sender }) },
   ipcMain: { handle: vi.fn() },
 }));
 

@@ -57,6 +57,25 @@ describe('AiProviderSettingsService (G-03)', () => {
     service = new AiProviderSettingsService(db, vault);
   });
 
+  it('keeps the prompt key on the same origin and detaches it before switching to Ollama', () => {
+    const config = {baseUrl: 'https://api.example.com/v1', modelName: 'example'};
+    const provider = service.savePromptApi(config);
+    service.setCredential(provider.providerId, SECRET);
+    service.savePromptApi({...config, modelName: 'second'});
+    expect(service.getTestContext(provider.providerId).secret).toBe(SECRET);
+    service.savePromptApi({...config, baseUrl: 'http://localhost:11434/v1', local: true});
+    expect(service.getTestContext(provider.providerId).secret).toBeNull();
+    expect(vault.files.size).toBe(0);
+  });
+
+  it('detaches the video credential on a change of origin', () => {
+    const config = { displayName: 'Video', providerType: 'CUSTOM', baseUrl: 'https://one.example/video' };
+    const provider = service.saveVideoProvider(config);
+    service.setCredential(provider.providerId, SECRET);
+    service.saveVideoProvider({...config, providerId: provider.providerId, baseUrl: 'https://two.example/video'});
+    expect(service.getTestContext(provider.providerId).secret).toBeNull();
+  });
+
   describe('base URL rules', () => {
     it('accepts https, and http only for a LOCAL loopback provider', () => {
       expect(validateProviderBaseUrl('https://api.example.com/v1/', 'CLOUD')).toBe(
@@ -73,6 +92,9 @@ describe('AiProviderSettingsService (G-03)', () => {
     it.each([
       ['', 'CLOUD'],
       ['not a url', 'CLOUD'],
+      ['https://localhost', 'CLOUD'],
+      ['https://192.168.1.5', 'CLOUD'],
+      ['https://[::1]', 'CLOUD'],
       ['http://api.example.com/v1', 'CLOUD'],
       ['http://127.0.0.1:1/v1', 'CLOUD'],
       ['http://192.168.1.5:1234/v1', 'LOCAL'],
@@ -91,6 +113,14 @@ describe('AiProviderSettingsService (G-03)', () => {
   });
 
   describe('Prompt API base URL', () => {
+    it('allows an intranet endpoint when configured as a private deployment', () => {
+      const base = 'https://192.168.1.5/v1';
+      expect(normalizePromptApiBaseUrl(base, 'PRIVATE')).toBe(base);
+      for (const mode of ['PARTNER', 'CUSTOM'] as const) {
+        expect(() => normalizePromptApiBaseUrl(base, mode)).toThrow();
+      }
+    });
+
     it.each([
       ['https://modelservice.jdcloud.com/v1', 'https://modelservice.jdcloud.com/v1'],
       ['https://modelservice.jdcloud.com/v1/', 'https://modelservice.jdcloud.com/v1'],
@@ -300,6 +330,15 @@ describe('AiProviderSettingsService (G-03)', () => {
         expect(vault.files.size).toBe(0);
       },
     );
+
+    it('keeps the previous usable key if replacing it fails during the database transaction', () => {
+      const prompt = service.savePromptApi({baseUrl: 'https://llm.example.com/v1', modelName: 'm'});
+      service.setCredential(prompt.providerId, SECRET);
+      db.exec("CREATE TRIGGER reject_new_key BEFORE INSERT ON t_credential_reference BEGIN SELECT RAISE(ABORT, 'fixture'); END");
+      expect(() => service.setCredential(prompt.providerId, 'new-test-key')).toThrow();
+      expect(service.getTestContext(prompt.providerId).secret).toBe(SECRET);
+      expect(vault.files.size).toBe(1);
+    });
 
     it('rolls the stored bytes back when the reference cannot be recorded', () => {
       const prompt = service.savePromptApi({

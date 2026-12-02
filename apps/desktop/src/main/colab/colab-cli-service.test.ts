@@ -612,7 +612,7 @@ describe('ColabCliService', () => {
           proc.emit('close', 0);
           return;
         }
-        if (command === 'C:\\OpenSSH\\ssh.exe') return; // stays running
+        if (/(?:^|[\\/])ssh\.exe$/i.test(command)) return; // the selected mock tunnel stays running
         proc.emit('close', 0);
       });
       return proc as unknown as ChildProcess;

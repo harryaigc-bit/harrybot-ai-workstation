@@ -1,3 +1,7 @@
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   analyzeColabCliError,
@@ -145,6 +149,24 @@ describe('colab-parsers', () => {
     ).toBe(
       '"C:\\Program Files\\Python\\python.exe" -m colab_cli.cli --auth oauth2 ssh --proxy-mode -s hairuibo-comfy',
     );
+  });
+
+  it.runIf(process.platform === 'win32')('preserves proxy bytes for a Windows user path with punctuation', () => {
+    const dir = mkdtempSync(join(tmpdir(), "studio & team's! "));
+    try {
+      const proxy = join(dir, 'proxy.cjs');
+      writeFileSync(proxy, "process.stdin.pipe(process.stdout); process.exitCode = process.argv[2] === 'A&B!' ? 17 : 1;");
+      const line = buildWindowsProxyCommand(process.execPath, [proxy], ['A&B!']);
+      const input = Buffer.from([0, 128, 255, 13, 10]);
+      const child = spawnSync(process.env['ComSpec'] || 'cmd.exe', ['/d', '/s', '/c', '"' + line + '"'], {
+        input, windowsVerbatimArguments: true, windowsHide: true, timeout: 10000,
+      });
+      expect(child.error).toBeUndefined();
+      expect(child.status).toBe(17);
+      expect(child.stdout).toEqual(input);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('quotes POSIX ProxyCommand arguments safely', () => {

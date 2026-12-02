@@ -169,8 +169,8 @@ describe('Antigravity Nano CLI image refiner', () => {
     const args = buildNanoCliArgs('test prompt');
     expect(args).toContain('--model=gemini-3.8-flash');
     expect(args).toContain(`--settings=${NANO_REFINER_SETTINGS}`);
-    expect(NANO_REFINER_SETTINGS).toBe('{"useG1Credits":false}');
-    expect(args).toContain('--dangerously-skip-permissions');
+    expect(JSON.parse(NANO_REFINER_SETTINGS)).toMatchObject({ useG1Credits: false, toolPermission: 'strict' });
+    expect(args).not.toContain('--dangerously-skip-permissions');
     expect(args).toContain('--output-format=json');
     expect(args).toContain('--print=test prompt');
 

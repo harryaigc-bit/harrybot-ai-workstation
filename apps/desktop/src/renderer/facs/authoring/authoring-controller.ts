@@ -361,6 +361,7 @@ export class AuthoringController {
    * failure is in the snapshot).
    */
   async save(): Promise<string | null> {
+    const token = this.loadToken;
     const state = this.snapshot.workspace;
     if (isReadOnly(state) || state.status === 'SAVING') return null;
     const checked = validateExpressionDraftContent(toSaveContent(state.draft));
@@ -375,6 +376,7 @@ export class AuthoringController {
     const expressionId = state.origin.kind === 'user' ? state.origin.id : null;
     try {
       const response = await this.api.save(expressionId, checked.value);
+      if (token !== this.loadToken) return null;
       if (response.ok) {
         this.dispatch({ type: 'saveSucceeded', record: response.data });
         return response.data.id;
@@ -387,6 +389,7 @@ export class AuthoringController {
         },
       });
     } catch {
+      if (token !== this.loadToken) return null;
       this.dispatch({
         type: 'saveFailed',
         failure: { message: '无法保存这个表情。', issues: [] },

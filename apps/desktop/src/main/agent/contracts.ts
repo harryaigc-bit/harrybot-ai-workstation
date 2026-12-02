@@ -1,3 +1,4 @@
+import { isCloudProviderHost } from '@hairuibo/shared-types';
 import { z } from 'zod';
 import { AGENT_TOOLS } from '../../shared/agent';
 export const identifier = z.string().uuid();
@@ -45,10 +46,10 @@ function isAllowedEndpointUrl(value: string, allowLoopbackHttp: boolean): boolea
   try {
     const u = new URL(value);
     if (u.username || u.password || u.search || u.hash) return false;
-    if (u.protocol === 'https:') return true;
+    if (u.protocol === 'https:' && isCloudProviderHost(u.hostname)) return true;
     return (
       allowLoopbackHttp &&
-      u.protocol === 'http:' &&
+      (u.protocol === 'http:' || u.protocol === 'https:') &&
       (u.hostname === '127.0.0.1' || u.hostname === 'localhost' || u.hostname === '[::1]')
     );
   } catch {

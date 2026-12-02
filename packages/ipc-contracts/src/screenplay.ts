@@ -368,7 +368,7 @@ export interface ScriptSearchRequest extends Scoped {
   readonly text: string;
   readonly caseSensitive?: boolean;
   readonly wholeWord?: boolean;
-  readonly scope: 'CURRENT_SCENE' | 'CURRENT_SCRIPT';
+  readonly scope: 'CURRENT_SCENE' | 'CURRENT_SCRIPT' | 'ALL_SCRIPTS';
   readonly sceneId?: string;
 }
 export type ScriptReplaceTarget =
@@ -379,13 +379,14 @@ export type ScriptReplaceTarget =
       readonly matchEnd: number;
       /** The text the caller saw at that range; a stale range is refused. */
       readonly expectedText: string;
+      readonly scope?: 'ALL_SCRIPTS';
     }
   | {
       readonly kind: 'ALL';
       readonly text: string;
       readonly caseSensitive?: boolean;
       readonly wholeWord?: boolean;
-      readonly scope: 'CURRENT_SCENE' | 'CURRENT_SCRIPT';
+      readonly scope: 'CURRENT_SCENE' | 'CURRENT_SCRIPT' | 'ALL_SCRIPTS';
       readonly sceneId?: string;
     };
 export interface ScriptReplaceRequest extends Scoped {

@@ -92,6 +92,14 @@ export function AgentSection({
   const [busy, setBusy] = useState(false);
   const [voiceInstalling, setVoiceInstalling] = useState(false);
 
+  useEffect(() => api?.onSettingsChanged?.((change) => {
+    setStatus((previous) => previous ? { ...previous, ...change } : previous);
+    if (change.nanoRefine) {
+      setAutoNano(change.nanoRefine.autoAfterSheet);
+      setNanoMode(change.nanoRefine.mode);
+    }
+  }), [api]);
+
   const reload = useCallback(async () => {
     if (!api) return;
     setProblem('');

@@ -253,7 +253,7 @@ export class ProjectDuplicateService {
     }
 
     // 5. Create staging directory
-    const stagingRoot = `${targetRoot}.staging`;
+    const stagingRoot = `${targetRoot}.staging-${randomUUID()}`;
     try {
       this.pathResolver.ensureProjectDirectories(stagingRoot);
     } catch (error: unknown) {
@@ -463,15 +463,6 @@ export class ProjectDuplicateService {
       } catch {
         /* best-effort */
       }
-      // Clean up target if somehow created
-      try {
-        if (existsSync(targetRoot)) {
-          rmSync(targetRoot, { recursive: true, force: true });
-        }
-      } catch {
-        /* best-effort */
-      }
-
       if (error instanceof HairuiboError) {
         throw error;
       }

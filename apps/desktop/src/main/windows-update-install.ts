@@ -42,8 +42,13 @@ try {
 $exitCode = -1
 try {
   # NSIS reads /D= as the last argument, including spaces in the path.
-  $setup = Start-Process -FilePath $installer -ArgumentList @('/S', ('/D=' + $directory)) -Wait -PassThru -WindowStyle Hidden
-  $exitCode = $setup.ExitCode
+  $stream = [IO.File]::Open($installer, 'Open', 'Read', 'Read')
+  try {
+    $hash = (Get-FileHash -InputStream $stream -Algorithm SHA256).Hash
+    if ($hash -ne $config.sha256) { throw 'Update installer checksum mismatch' }
+    $setup = Start-Process -FilePath $installer -ArgumentList @('/S', ('/D=' + $directory)) -Wait -PassThru -WindowStyle Hidden
+    $exitCode = $setup.ExitCode
+  } finally { $stream.Dispose() }
 } finally {
   try {
     @{ version = $version; exitCode = $exitCode } | ConvertTo-Json -Compress | Set-Content -LiteralPath $receipt -Encoding UTF8
@@ -80,6 +85,7 @@ export async function prepareWindowsUpdate(options: {
   receipt: string;
   version: string;
   parentPid: number;
+  sha256: string;
 }): Promise<WindowsUpdateHandoff> {
   const marker = join(dirname(options.installer), randomUUID());
   const ready = marker + '.ready';
