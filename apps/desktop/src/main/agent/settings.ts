@@ -23,6 +23,7 @@ const savedSchema = z
         handle: handle.nullable(),
       })
       .optional(),
+    assistantPromptRoute: z.enum(['assistant', 'prompt_config']).optional(),
     clients: z
       .array(
         z.object({
@@ -41,7 +42,8 @@ const savedSchema = z
       })
       .optional(),
   })
-  .strict();
+  .strict()
+  .transform(({ assistantPromptRoute: _retiredPromptRoute, ...settings }) => settings);
 type Saved = z.infer<typeof savedSchema>;
 export type AgentPrincipal = Pick<Saved['clients'][number], 'id' | 'tools' | 'projectId'>;
 export class AgentSettings {

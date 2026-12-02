@@ -68,6 +68,24 @@ describe('agent encrypted settings', () => {
     const restored = new AgentSettings(f.storage, f.vault);
     expect(restored.nanoRefine()).toEqual({ autoAfterSheet: false, mode: 'all_views' });
   });
+  it.each(['assistant', 'prompt_config'])('loads the retired %s prompt route from older installations', (route) => {
+    const f = fixture();
+    f.settings.saveAssistantApi({
+      provider: 'custom',
+      baseUrl: 'http://127.0.0.1:11434/v1',
+      model: 'qwen3:8b',
+    });
+    f.storage.write(JSON.stringify({ ...JSON.parse(f.raw()!), assistantPromptRoute: route }));
+
+    const restored = new AgentSettings(f.storage, f.vault);
+    expect(restored.assistantApiConnection()).toMatchObject({
+      baseUrl: 'http://127.0.0.1:11434/v1',
+      model: 'qwen3:8b',
+    });
+    expect(f.raw()).toContain('assistantPromptRoute');
+    restored.setPort(43128);
+    expect(f.raw()).not.toContain('assistantPromptRoute');
+  });
   it('validates installCli and assistantApi agent commands strictly', () => {
     for (const provider of ['codex', 'antigravity', 'claude', 'qwen'] as const) {
       expect(commandSchema.parse({ action: 'installCli', provider })).toEqual({
