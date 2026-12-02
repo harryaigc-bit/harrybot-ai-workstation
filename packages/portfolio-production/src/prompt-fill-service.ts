@@ -14,6 +14,7 @@ import {
   resolveSceneFillTargets,
   type PromptFillMode,
 } from './prompt-fill-coordination';
+import { portfolioSegmentIsEmpty } from './prompt-fill-layout';
 import { conflict } from './production-mutations';
 import type { PersistedPortfolioProduction } from './production-repository';
 import { applyPlannedEntitiesToSegment } from './scene-duration-plan';
@@ -467,6 +468,87 @@ export class PortfolioPromptFillService {
       return { ...group, characterSpecs, segmentAssetIds };
     });
 
+    const inPlaceSceneSegments = state.segments
+      .filter(
+        (segment) =>
+          segment.workId === workId &&
+          segment.actOrEpisodeId === actOrEpisodeId &&
+          segment.state === 'ACTIVE',
+      )
+      .sort((a, b) => a.order - b.order);
+    const placementGroups = enrichedGroups.map((group, groupIndex) => {
+      const preferredTarget = group.preferredSegmentId
+        ? state.segments.find(
+            (segment) =>
+              segment.id === group.preferredSegmentId && segment.state === 'ACTIVE',
+          )
+        : undefined;
+      const layoutTarget =
+        !preferredTarget &&
+        inPlaceSceneSegments.length === enrichedGroups.length &&
+        Math.abs(inPlaceSceneSegments[groupIndex]!.durationSeconds - group.durationSeconds) <= 0.15
+          ? inPlaceSceneSegments[groupIndex]
+          : undefined;
+      const target = preferredTarget ?? layoutTarget;
+      if (!target || portfolioSegmentIsEmpty(state, target.id)) return group;
+
+      const expectedCoreShotIds = new Set(group.items.map((item) => item.shot.id));
+      const activeShots = state.shots.filter(
+        (shot) => shot.segmentId === target.id && shot.state === 'ACTIVE',
+      );
+      const shotsMatch =
+        activeShots.length > 0 &&
+        activeShots.length === expectedCoreShotIds.size &&
+        activeShots.every(
+          (shot) =>
+            !shot.manualConfirmed &&
+            Boolean(shot.coreShotId) &&
+            expectedCoreShotIds.has(shot.coreShotId!),
+        );
+      const sameResultShots =
+        shotsMatch && activeShots.every((shot) => shot.provenance.sourceRevision === resultId);
+      const explicitSameShots = mode === 'update-existing' && shotsMatch;
+      const promptOnlyUpdate =
+        mode === 'update-existing' &&
+        activeShots.length === 0 &&
+        !state.characterBindings.some(
+          (binding) => binding.segmentId === target.id && binding.state !== 'ARCHIVED',
+        ) &&
+        !target.linkedAssetIds?.length &&
+        ![
+          ...state.generationSegments,
+          ...state.packageBindings,
+          ...state.results,
+        ].some((item) => item.segmentId === target.id);
+      const expectedCharacterIds = new Set(
+        group.characterSpecs.map((spec) => spec.character.id),
+      );
+      const hasExtraSceneCharacter = state.characterBindings.some(
+        (binding) =>
+          binding.segmentId === target.id &&
+          binding.state !== 'ARCHIVED' &&
+          binding.usage === '本场出场' &&
+          !expectedCharacterIds.has(binding.characterId),
+      );
+      const scriptAssetsWillChange =
+        isScriptMode &&
+        (group.segmentAssetIds.length > 0 ||
+          group.plannedCharacters !== undefined ||
+          group.plannedScenes !== undefined ||
+          group.plannedProps !== undefined);
+      const scriptAssetsMatch =
+        !scriptAssetsWillChange ||
+        JSON.stringify(target.linkedAssetIds ?? []) === JSON.stringify(group.segmentAssetIds);
+
+      return {
+        ...group,
+        allowOccupiedPreferred:
+          (sameResultShots || explicitSameShots || promptOnlyUpdate) &&
+          !hasExtraSceneCharacter &&
+          scriptAssetsMatch,
+      };
+    });
+
     const groupSegmentsIfPlaced = enrichedGroups.map((group) => {
       if (!group.items.every((item) => item.oldShot)) return null;
       const distinctIds = [...new Set(group.items.map((item) => item.oldShot!.segmentId))];
@@ -576,7 +658,7 @@ export class PortfolioPromptFillService {
       state,
       workId,
       actOrEpisodeId,
-      groups: enrichedGroups,
+      groups: placementGroups,
       owned,
       alreadyPlaced,
       groupSegmentsIfPlaced,

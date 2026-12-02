@@ -17802,3 +17802,573 @@ index 5a370cb..c290dfe 100644
    assert.doesNotMatch(gemini!.rendered.text + flow!.rendered.text, /末班车已停运|低频弦乐|音频素材1/);
    assert.equal(gemini!.rendered.geminiVertexExport!.sourceVideo?.intent, "continuation");
    assert.equal(flow!.rendered.flowView!.continuation?.intent, "continuation");
+diff --git a/runtime/knowledge-entry.mjs b/runtime/knowledge-entry.mjs
+--- a/runtime/knowledge-entry.mjs
++++ b/runtime/knowledge-entry.mjs
+@@ -1,40 +1,224 @@
+-import {readFile,writeFile,mkdtemp} from 'node:fs/promises';import path from 'node:path';import os from 'node:os';import {fileURLToPath,pathToFileURL} from 'node:url';import {createHash} from 'node:crypto';import {execFile} from 'node:child_process';import {promisify} from 'node:util';
+-import {verifyRelease} from '../scripts/release-tools.mjs';
+-import {parserContract} from './semantic-parser-contract.mjs';
+-const root=fileURLToPath(new URL('../',import.meta.url)),exec=promisify(execFile);
++import { lstat, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
++import path from 'node:path';
++import os from 'node:os';
++import { createHash } from 'node:crypto';
++import { fileURLToPath, pathToFileURL } from 'node:url';
++import childProcess from 'node:child_process';
++import { promisify } from 'node:util';
++import { syncBuiltinESMExports } from 'node:module';
++import { verifyRelease } from '../scripts/release-tools.mjs';
++import { parserContract } from './semantic-parser-contract.mjs';
++import { extractVerifiedZip } from './verified-zip-extract.mjs';
++
++const root = fileURLToPath(new URL('../', import.meta.url));
+ let initialized;
+-async function extract(dependency){
+- const bytes=await readFile(path.join(root,dependency.relativePath));
+- if(createHash('sha256').update(bytes).digest('hex')!==dependency.sha256)throw Error('SEALED_DEPENDENCY_FAILURE: '+dependency.packageName);
+- const temp=await mkdtemp(path.join(os.tmpdir(),'h3-knowledge-'));const archive=path.join(temp,'sealed.zip');await writeFile(archive,bytes,{flag:'wx'});
+- const env={...process.env};delete env.PSModulePath;
+- await exec('powershell.exe',['-NoProfile','-NonInteractive','-File',path.join(root,'scripts/extract-verified-dependency.ps1'),'-ArchivePath',archive,'-Destination',path.join(temp,'extracted'),'-ExpectedSha256',dependency.sha256],{env,windowsHide:true,maxBuffer:16*1024*1024});
+- const extraction=path.join(temp,'extracted',dependency.packageName);
+- const identity=JSON.parse(await readFile(path.join(extraction,'package.json')));
+- if(identity.name!==dependency.packageName||identity.version!==dependency.version)throw Error('SEALED_DEPENDENCY_FAILURE: identity');
+- const release=await import(pathToFileURL(path.join(extraction,'scripts/release-tools.mjs')));await release.verifyRelease(extraction);
+- return {extraction,verify:()=>release.verifyRelease(extraction)};
+-}
+-export async function initializeKnowledgeRuntime(){
+- await verifyRelease(root);
+- if(!initialized)initialized=(async()=>{
+-  const manifest=JSON.parse(await readFile(path.join(root,'metadata/FINAL_DEPENDENCY_MANIFEST.json')));
+-  for(const dependency of manifest.dependencies.filter(d=>d.required)){
+-   const bytes=await readFile(path.join(root,dependency.relativePath));
+-   if(createHash('sha256').update(bytes).digest('hex')!==dependency.sha256)throw Error('SEALED_DEPENDENCY_FAILURE: '+dependency.packageName);
++
++function sha256(bytes) {
++  return createHash('sha256').update(bytes).digest('hex');
++}
++
++async function inventoryExtractedTree(rootDirectory) {
++  const inventory = [];
++  async function walk(directory, prefix = '') {
++    const directoryInfo = await lstat(directory);
++    if (!directoryInfo.isDirectory() || directoryInfo.isSymbolicLink())
++      throw new Error('SEALED_DEPENDENCY_FAILURE: unsafe extracted directory');
++
++    for (const entry of await readdir(directory, { withFileTypes: true })) {
++      const relativePath = prefix ? `${prefix}/${entry.name}` : entry.name;
++      const absolute = path.join(directory, entry.name);
++      const info = await lstat(absolute);
++      if (info.isSymbolicLink()) throw new Error('SEALED_DEPENDENCY_FAILURE: extracted link');
++      if (info.isDirectory()) {
++        await walk(absolute, relativePath);
++      } else if (info.isFile()) {
++        const bytes = await readFile(absolute);
++        inventory.push({ relativePath, sha256: sha256(bytes), bytes: bytes.length });
++      } else {
++        throw new Error('SEALED_DEPENDENCY_FAILURE: non-regular extracted entry');
++      }
++    }
+   }
+-  const integration=await extract(manifest.dependencies.find(d=>d.role==='cross_domain_integration'));
+-  const planning=await extract(manifest.dependencies.find(d=>d.role==='director_planning'));
+-  const intApi=await import(pathToFileURL(path.join(integration.extraction,'runtime/package-entry.mjs')));
+-  const intEnvelope=await import(pathToFileURL(path.join(integration.extraction,'src/envelope/planning-request-envelope.mjs')));
+-  const planner=await import(pathToFileURL(path.join(planning.extraction,'src/index.mjs')));
+-  const {runtime,sealed}=await intApi.initializeIntegration();
+-  const verifier=await import(pathToFileURL(path.join(integration.extraction,'src/dependencies/sealed-dependency-verifier.mjs')));
+-  const knowledgeRoots=['PK00','PK01','PK02','PK03'].map(id=>verifier.verifiedPackageRoot(sealed.verifiedDependencies,id));
+-  const parserSchema=parserContract(intEnvelope.PK03_ENUMS);
+-  return {runtime,parserSchema,normalizeEnvelope:intEnvelope.normalizePlanningRequestEnvelope,plan:planner.planIntegrationResult,
+-   verify:async()=>{await verifyRelease(root);await integration.verify();await planning.verify();},manifest,
+-   attestedRoots:[root,integration.extraction,planning.extraction,...knowledgeRoots]};
+- })().catch(error=>{initialized=undefined;throw error;});
+- const value=await initialized;await value.verify();return value;
+-}
++
++  await walk(rootDirectory);
++  return inventory;
++}
++
++function installNativeZipExtractionShim() {
++  const originalExecFile = childProcess.execFile;
++  const nativeExecFile = function (command, args, options, callback) {
++    const argv = Array.isArray(args) ? args : [];
++    const flagValue = (flag) => {
++      const index = argv.indexOf(flag);
++      return index < 0 || index + 1 >= argv.length ? undefined : argv[index + 1];
++    };
++    const script = flagValue('-File');
++    const isSealedZipExtraction =
++      process.platform !== 'win32' &&
++      typeof command === 'string' &&
++      command.toLowerCase() === 'powershell.exe' &&
++      typeof script === 'string' &&
++      path.basename(script).toLowerCase() === 'extract-verified-dependency.ps1' &&
++      argv.includes('-ArchivePath') &&
++      argv.includes('-Destination') &&
++      argv.includes('-ExpectedSha256');
++
++    if (!isSealedZipExtraction) {
++      if (typeof options === 'function')
++        return originalExecFile.call(childProcess, command, args, options);
++      return originalExecFile.call(childProcess, command, args, options, callback);
++    }
++
++    const done = typeof options === 'function' ? options : callback;
++    if (typeof done !== 'function')
++      return originalExecFile.call(childProcess, command, args, options, callback);
++
++    Promise.resolve()
++      .then(async () => {
++        const archivePath = flagValue('-ArchivePath');
++        const destination = flagValue('-Destination');
++        const expectedSha256 = flagValue('-ExpectedSha256');
++        if (
++          typeof archivePath !== 'string' ||
++          typeof destination !== 'string' ||
++          typeof expectedSha256 !== 'string' ||
++          !/^[a-f0-9]{64}$/iu.test(expectedSha256)
++        )
++          throw new Error('SEALED_DEPENDENCY_FAILURE: invalid extraction arguments');
++
++        const bytes = await readFile(archivePath);
++        if (sha256(bytes) !== expectedSha256.toLowerCase())
++          throw new Error('SEALED_DEPENDENCY_FAILURE: ZIP snapshot hash mismatch');
++        await extractVerifiedZip(bytes, destination);
++        const inventory = await inventoryExtractedTree(destination);
++        done(null, JSON.stringify(inventory), '');
++      })
++      .catch((error) => done(error, '', ''));
++    return undefined;
++  };
++
++  nativeExecFile[promisify.custom] = (...args) =>
++    new Promise((resolve, reject) => {
++      nativeExecFile(...args, (error, stdout, stderr) => {
++        if (error) reject(error);
++        else resolve({ stdout, stderr });
++      });
++    });
++
++  childProcess.execFile = nativeExecFile;
++  syncBuiltinESMExports();
++  return () => {
++    childProcess.execFile = originalExecFile;
++    syncBuiltinESMExports();
++  };
++}
++
++async function extract(dependency) {
++  const bytes = await readFile(path.join(root, dependency.relativePath));
++  if (sha256(bytes) !== dependency.sha256)
++    throw Error(`SEALED_DEPENDENCY_FAILURE: ${dependency.packageName}`);
++
++  const temp = await mkdtemp(path.join(os.tmpdir(), 'h3-knowledge-'));
++  let keep = false;
++  try {
++    const extractionRoot = path.join(temp, 'extracted');
++    await extractVerifiedZip(bytes, extractionRoot);
++    const extraction = path.join(extractionRoot, dependency.packageName);
++    const identity = JSON.parse(await readFile(path.join(extraction, 'package.json'), 'utf8'));
++    if (identity.name !== dependency.packageName || identity.version !== dependency.version)
++      throw Error('SEALED_DEPENDENCY_FAILURE: identity');
++
++    const release = await import(pathToFileURL(path.join(extraction, 'scripts/release-tools.mjs')));
++    await release.verifyRelease(extraction);
++    keep = true;
++    return {
++      extraction,
++      verify: () => release.verifyRelease(extraction),
++      cleanup: () => rm(temp, { recursive: true, force: true }),
++    };
++  } finally {
++    if (!keep) await rm(temp, { recursive: true, force: true }).catch(() => {});
++  }
++}
++
++export async function initializeKnowledgeRuntime() {
++  await verifyRelease(root);
++  if (!initialized)
++    initialized = (async () => {
++      const extractions = [];
++      try {
++        const manifest = JSON.parse(
++          await readFile(path.join(root, 'metadata/FINAL_DEPENDENCY_MANIFEST.json'), 'utf8'),
++        );
++        for (const dependency of manifest.dependencies.filter((item) => item.required)) {
++          const bytes = await readFile(path.join(root, dependency.relativePath));
++          if (sha256(bytes) !== dependency.sha256)
++            throw Error(`SEALED_DEPENDENCY_FAILURE: ${dependency.packageName}`);
++        }
++
++        const integration = await extract(
++          manifest.dependencies.find((item) => item.role === 'cross_domain_integration'),
++        );
++        extractions.push(integration);
++        const planning = await extract(
++          manifest.dependencies.find((item) => item.role === 'director_planning'),
++        );
++        extractions.push(planning);
++
++        let intEnvelope;
++        let planner;
++        let runtime;
++        let sealed;
++        let verifier;
++        const restoreZipShim =
++          process.platform === 'win32' ? () => {} : installNativeZipExtractionShim();
++        try {
++          const intApi = await import(
++            pathToFileURL(path.join(integration.extraction, 'runtime/package-entry.mjs')),
++          );
++          intEnvelope = await import(
++            pathToFileURL(
++              path.join(integration.extraction, 'src/envelope/planning-request-envelope.mjs'),
++            ),
++          );
++          planner = await import(pathToFileURL(path.join(planning.extraction, 'src/index.mjs')));
++          ({ runtime, sealed } = await intApi.initializeIntegration());
++          verifier = await import(
++            pathToFileURL(
++              path.join(integration.extraction, 'src/dependencies/sealed-dependency-verifier.mjs'),
++            ),
++          );
++        } finally {
++          restoreZipShim();
++        }
++
++        const knowledgeRoots = ['PK00', 'PK01', 'PK02', 'PK03'].map((id) =>
++          verifier.verifiedPackageRoot(sealed.verifiedDependencies, id),
++        );
++        const parserSchema = parserContract(intEnvelope.PK03_ENUMS);
++        return {
++          runtime,
++          parserSchema,
++          normalizeEnvelope: intEnvelope.normalizePlanningRequestEnvelope,
++          plan: planner.planIntegrationResult,
++          verify: async () => {
++            await verifyRelease(root);
++            await integration.verify();
++            await planning.verify();
++          },
++          manifest,
++          attestedRoots: [root, integration.extraction, planning.extraction, ...knowledgeRoots],
++        };
++      } catch (error) {
++        await Promise.all(extractions.map((item) => item.cleanup().catch(() => {})));
++        throw error;
++      }
++    })().catch((error) => {
++      initialized = undefined;
++      throw error;
++    });
++
++  const value = await initialized;
++  await value.verify();
++  return value;
++}
+
+diff --git a/metadata/PACKAGE_INVENTORY.json b/metadata/PACKAGE_INVENTORY.json
+--- a/metadata/PACKAGE_INVENTORY.json
++++ b/metadata/PACKAGE_INVENTORY.json
+@@ -6594,13 +6594,18 @@
+     },
+     {
+       "relativePath": "runtime/knowledge-entry.mjs",
+-      "sha256": "98e09efa6f1ede9e473fdcc7c83b42f6db45c31668f0791ca9a4cad3fe59d494",
+-      "bytes": 3601
++      "sha256": "961ba7acc0dba773dce3a08a4efe02fb0eaddabefe29155a277d6bf63a8cc7c7",
++      "bytes": 8610
+     },
+     {
+       "relativePath": "runtime/semantic-parser-contract.mjs",
+       "sha256": "142a4d315e35e7929dc165a9a4247303f6cbc9320c0ebc59af6e3c8ea775d6f7",
+       "bytes": 4179
++    },
++    {
++      "relativePath": "runtime/verified-zip-extract.mjs",
++      "sha256": "4cbb3923ceaaed92e3c1dc70271dfe23b54ed0236db2fe7bfaf8131a1f9b40c8",
++      "bytes": 9860
+     },
+     {
+       "relativePath": "scripts/check-knowledge-dependencies.ts",
+
+diff --git a/runtime/verified-zip-extract.mjs b/runtime/verified-zip-extract.mjs
+new file mode 100644
+--- /dev/null
++++ b/runtime/verified-zip-extract.mjs
+@@ -0,0 +1,273 @@
++import { lstat, mkdir, writeFile } from 'node:fs/promises';
++import path from 'node:path';
++import { inflateRawSync } from 'node:zlib';
++
++const LIMITS = Object.freeze({
++  archiveBytes: 32 * 1024 * 1024,
++  entryBytes: 32 * 1024 * 1024,
++  totalBytes: 64 * 1024 * 1024,
++  entries: 8192,
++});
++
++const CRC_TABLE = Uint32Array.from({ length: 256 }, (_, value) => {
++  let crc = value;
++  for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
++  return crc >>> 0;
++});
++
++function fail(reason) {
++  throw new Error(`SEALED_DEPENDENCY_FAILURE: ${reason}`);
++}
++
++function crc32(bytes) {
++  let crc = 0xffffffff;
++  for (const byte of bytes) crc = (crc >>> 8) ^ (CRC_TABLE[(crc ^ byte) & 0xff] ?? 0);
++  return (crc ^ 0xffffffff) >>> 0;
++}
++
++function decodeName(nameBytes, flags) {
++  if ((flags & 0x800) === 0 && nameBytes.some((byte) => byte > 0x7f)) fail('ZIP filename encoding');
++  try {
++    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(nameBytes);
++  } catch {
++    return fail('ZIP filename encoding');
++  }
++}
++
++function validateName(rawName) {
++  const isDirectory = rawName.endsWith('/');
++  const name = isDirectory ? rawName.slice(0, -1) : rawName;
++  if (
++    !name ||
++    name.startsWith('/') ||
++    name.includes('\\') ||
++    /[\x00-\x1f\x7f<>:"|?*]/u.test(name) ||
++    /(^|\/)\.{1,2}(\/|$)/u.test(name)
++  )
++    fail('unsafe ZIP path');
++
++  const segments = name.split('/');
++  for (const segment of segments) {
++    if (
++      !segment ||
++      /[. ]$/u.test(segment) ||
++      /^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/iu.test(segment)
++    )
++      fail('unsafe ZIP path segment');
++  }
++  return { name, segments, isDirectory, key: name.toLowerCase() };
++}
++
++function parseZip(input) {
++  if (!Buffer.isBuffer(input) || input.length < 22 || input.length > LIMITS.archiveBytes)
++    fail('ZIP archive budget');
++
++  const bytes = input;
++  const end = bytes.length - 22;
++  if (
++    bytes.readUInt32LE(end) !== 0x06054b50 ||
++    bytes.readUInt16LE(end + 4) !== 0 ||
++    bytes.readUInt16LE(end + 6) !== 0 ||
++    bytes.readUInt16LE(end + 8) !== bytes.readUInt16LE(end + 10) ||
++    bytes.readUInt16LE(end + 20) !== 0
++  )
++    fail('invalid ZIP end record');
++
++  const count = bytes.readUInt16LE(end + 10);
++  const centralSize = bytes.readUInt32LE(end + 12);
++  const centralStart = bytes.readUInt32LE(end + 16);
++  if (
++    count === 0 ||
++    count > LIMITS.entries ||
++    count === 0xffff ||
++    centralSize === 0xffffffff ||
++    centralStart === 0xffffffff ||
++    centralStart + centralSize !== end
++  )
++    fail('ZIP entry budget or directory');
++
++  const entries = [];
++  const byName = new Map();
++  let cursor = centralStart;
++  let totalBytes = 0;
++  for (let index = 0; index < count; index++) {
++    if (cursor + 46 > end || bytes.readUInt32LE(cursor) !== 0x02014b50)
++      fail('invalid ZIP central directory');
++
++    const versionMadeBy = bytes.readUInt16LE(cursor + 4);
++    const versionNeeded = bytes.readUInt16LE(cursor + 6);
++    const flags = bytes.readUInt16LE(cursor + 8);
++    const method = bytes.readUInt16LE(cursor + 10);
++    const checksum = bytes.readUInt32LE(cursor + 16);
++    const compressedSize = bytes.readUInt32LE(cursor + 20);
++    const uncompressedSize = bytes.readUInt32LE(cursor + 24);
++    const nameLength = bytes.readUInt16LE(cursor + 28);
++    const extraLength = bytes.readUInt16LE(cursor + 30);
++    const commentLength = bytes.readUInt16LE(cursor + 32);
++    const diskStart = bytes.readUInt16LE(cursor + 34);
++    const externalAttributes = bytes.readUInt32LE(cursor + 38);
++    const localStart = bytes.readUInt32LE(cursor + 42);
++
++    if (
++      cursor + 46 + nameLength + extraLength + commentLength > end ||
++      extraLength !== 0 ||
++      commentLength !== 0 ||
++      diskStart !== 0 ||
++      versionNeeded > 20 ||
++      (flags & ~0x800) !== 0 ||
++      (method !== 0 && method !== 8) ||
++      compressedSize === 0xffffffff ||
++      uncompressedSize === 0xffffffff ||
++      localStart === 0xffffffff
++    )
++      fail('unsupported ZIP feature');
++
++    const nameBytes = bytes.subarray(cursor + 46, cursor + 46 + nameLength);
++    const rawName = decodeName(nameBytes, flags);
++    const entryName = validateName(rawName);
++    const key = entryName.key;
++    if (byName.has(key)) fail('duplicate ZIP destination');
++
++    const unixMode = externalAttributes >>> 16;
++    const fileType = unixMode & 0xf000;
++    const dosAttributes = externalAttributes & 0xffff;
++    if (
++      (dosAttributes & 0x0400) !== 0 ||
++      (fileType !== 0 && fileType !== 0x8000 && fileType !== 0x4000) ||
++      (fileType === 0x4000 && !entryName.isDirectory) ||
++      (fileType === 0x8000 && entryName.isDirectory)
++    )
++      fail('non-regular ZIP entry');
++
++    if (entryName.isDirectory && (compressedSize !== 0 || uncompressedSize !== 0))
++      fail('invalid ZIP directory entry');
++    if (method === 0 && compressedSize !== uncompressedSize) fail('invalid stored ZIP entry');
++
++    const entryLimit = entryName.isDirectory ? 0 : LIMITS.entryBytes;
++    totalBytes += uncompressedSize;
++    if (uncompressedSize > entryLimit || totalBytes > LIMITS.totalBytes)
++      fail('ZIP uncompressed budget');
++
++    for (let parentLength = 1; parentLength < entryName.segments.length; parentLength++) {
++      const parentKey = entryName.segments.slice(0, parentLength).join('/').toLowerCase();
++      if (byName.get(parentKey)?.isDirectory === false) fail('ZIP file used as directory');
++    }
++    if (
++      !entryName.isDirectory &&
++      [...byName.keys()].some((existing) => existing.startsWith(`${key}/`))
++    )
++      fail('ZIP directory replaced by file');
++
++    if (localStart + 30 > centralStart || bytes.readUInt32LE(localStart) !== 0x04034b50)
++      fail('invalid ZIP local header');
++    const localFlags = bytes.readUInt16LE(localStart + 6);
++    const localMethod = bytes.readUInt16LE(localStart + 8);
++    const localChecksum = bytes.readUInt32LE(localStart + 14);
++    const localCompressed = bytes.readUInt32LE(localStart + 18);
++    const localUncompressed = bytes.readUInt32LE(localStart + 22);
++    const localNameLength = bytes.readUInt16LE(localStart + 26);
++    const localExtraLength = bytes.readUInt16LE(localStart + 28);
++    const dataStart = localStart + 30 + localNameLength + localExtraLength;
++    const dataEnd = dataStart + compressedSize;
++
++    if (
++      localExtraLength !== 0 ||
++      localNameLength !== nameLength ||
++      dataEnd > centralStart ||
++      bytes.readUInt16LE(localStart + 4) > 20 ||
++      localFlags !== flags ||
++      localMethod !== method ||
++      localChecksum !== checksum ||
++      localCompressed !== compressedSize ||
++      localUncompressed !== uncompressedSize ||
++      !bytes.subarray(localStart + 30, dataStart).equals(nameBytes)
++    )
++      fail('ZIP header mismatch');
++
++    const entry = {
++      ...entryName,
++      checksum,
++      compressedSize,
++      uncompressedSize,
++      method,
++      localStart,
++      dataStart,
++      dataEnd,
++    };
++    entries.push(entry);
++    byName.set(key, entry);
++    cursor += 46 + nameLength + extraLength + commentLength;
++  }
++
++  if (cursor !== end) fail('invalid ZIP directory length');
++  for (const entry of entries) {
++    for (let parentLength = 1; parentLength < entry.segments.length; parentLength++) {
++      const parentKey = entry.segments.slice(0, parentLength).join('/').toLowerCase();
++      if (byName.get(parentKey)?.isDirectory === false) fail('ZIP file used as directory');
++    }
++    if (
++      !entry.isDirectory &&
++      entries.some((other) => other.key.startsWith(`${entry.key}/`))
++    )
++      fail('ZIP directory replaced by file');
++  }
++
++  let position = 0;
++  for (const entry of [...entries].sort((left, right) => left.localStart - right.localStart)) {
++    if (entry.localStart !== position) fail('ZIP overlapping or hidden entries');
++    position = entry.dataEnd;
++  }
++  if (position !== centralStart) fail('ZIP hidden data');
++  return { bytes, entries, totalBytes };
++}
++
++function resolveContained(root, name) {
++  const target = path.resolve(root, ...name.split('/'));
++  const relative = path.relative(root, target);
++  if (relative === '' || relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative))
++    fail('ZIP destination escape');
++  return target;
++}
++
++async function ensureDirectoryTree(root, segments) {
++  let current = root;
++  for (const segment of segments) {
++    current = path.join(current, segment);
++    try {
++      await mkdir(current, { mode: 0o700 });
++    } catch (error) {
++      if (error?.code !== 'EEXIST') throw error;
++    }
++    const info = await lstat(current);
++    if (!info.isDirectory() || info.isSymbolicLink()) fail('ZIP destination link');
++  }
++}
++
++/** Extract the pinned ZIP32 subset only after preflighting every header and destination. */
++export async function extractVerifiedZip(input, destination) {
++  const archive = parseZip(input);
++  const root = path.resolve(destination);
++  await mkdir(root, { mode: 0o700 });
++  const rootInfo = await lstat(root);
++  if (!rootInfo.isDirectory() || rootInfo.isSymbolicLink()) fail('ZIP destination root');
++
++  for (const entry of archive.entries) {
++    const target = resolveContained(root, entry.name);
++    if (entry.isDirectory) {
++      await ensureDirectoryTree(root, entry.segments);
++      continue;
++    }
++
++    await ensureDirectoryTree(root, entry.segments.slice(0, -1));
++    const compressed = archive.bytes.subarray(entry.dataStart, entry.dataEnd);
++    const content =
++      entry.method === 0
++        ? Buffer.from(compressed)
++        : inflateRawSync(compressed, { maxOutputLength: Math.max(1, entry.uncompressedSize) });
++    if (content.length !== entry.uncompressedSize || crc32(content) !== entry.checksum)
++      fail('ZIP size or checksum mismatch');
++    await writeFile(target, content, { flag: 'wx', mode: 0o600 });
++  }
++
++  return { fileCount: archive.entries.filter((entry) => !entry.isDirectory).length, totalBytes: archive.totalBytes };
++}

@@ -167,7 +167,7 @@ it('falls back to generationPrompt / visualDescription in asset metadata when de
     fixture.readers,
   );
   const bridge = await resolve(facts, [
-    { owner: 'asset', id: media.assetId, type: 'image', role: { role: 'environment' } },
+    { owner: 'asset', id: media.assetId, type: 'image', role: { role: 'environment-reference' } },
   ]);
   expect(bridge.materials[0]?.description).toBe('暴雨夜霓虹渡轮站远景，冷青色月光与湿滑石板');
 });

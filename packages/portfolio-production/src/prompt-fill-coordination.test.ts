@@ -95,6 +95,7 @@ describe('multi-version prompt fill coordination', () => {
     const f = makeCoordinationFixture();
     const groupsV1 = f.durations.map((durationSeconds, i) => ({
       durationSeconds,
+      allowOccupiedPreferred: true,
       shotId: `segment-${i + 1}-shot-1`,
       versionId: f.v1Ids[i]!,
     }));
@@ -144,6 +145,7 @@ describe('multi-version prompt fill coordination', () => {
     // Generate V2 with matching [8, 12, 9, 11] layout and save into now-occupied segments.
     const groupsV2 = f.durations.map((durationSeconds, i) => ({
       durationSeconds,
+      allowOccupiedPreferred: true,
       shotId: `segment-${i + 1}-shot-1`,
       versionId: f.v2Ids[i]!,
     }));

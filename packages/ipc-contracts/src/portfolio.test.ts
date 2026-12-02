@@ -8,8 +8,8 @@ it.each([
   'workspace-save',
   'draft-load',
   'draft-save',
-  'preference-get',
-  'preference-set',
+  'source-version',
+  'preparation',
   'media',
 ])('public root whitelists the actual Portfolio %s transport channel', (action) => {
   expect(isAllowedChannel(`hairuibo:portfolio:${action}`)).toBe(true);

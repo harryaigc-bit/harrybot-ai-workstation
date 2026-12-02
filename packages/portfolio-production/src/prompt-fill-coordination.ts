@@ -14,6 +14,8 @@ export type PromptFillMode = 'auto' | 'update-existing' | 'append' | 'overwrite'
 
 export interface SceneFillGroupBase {
   preferredSegmentId?: string;
+  /** Set only when the caller has verified that this group's existing content is safe to reuse. */
+  allowOccupiedPreferred?: boolean;
   durationSeconds: number;
 }
 
@@ -26,6 +28,7 @@ function formatDurationsSummary(durations: readonly number[]): string {
 }
 
 function findMatchingInPlaceTargets(
+  state: PortfolioProductionState,
   activeSceneSegments: readonly PortfolioSegment[],
   groups: readonly SceneFillGroupBase[],
 ): PortfolioSegment[] | null {
@@ -37,16 +40,27 @@ function findMatchingInPlaceTargets(
       const target = activeSceneSegments.find(
         (seg) => seg.id === group.preferredSegmentId && !used.has(seg.id),
       );
-      if (!target) break;
+      if (
+        !target ||
+        (!portfolioSegmentIsEmpty(state, target.id) && !group.allowOccupiedPreferred)
+      )
+        return null;
       used.add(target.id);
       preferred.push(target);
     }
-    if (preferred.length === groups.length) return preferred;
+    return preferred;
   }
   if (
     activeSceneSegments.length === groups.length &&
     activeSceneSegments.every((seg, idx) => durationMatches(seg.durationSeconds, groups[idx]!.durationSeconds))
   ) {
+    if (
+      activeSceneSegments.some(
+        (segment, idx) =>
+          !portfolioSegmentIsEmpty(state, segment.id) && !groups[idx]!.allowOccupiedPreferred,
+      )
+    )
+      return null;
     return [...activeSceneSegments];
   }
   return null;
@@ -159,7 +173,7 @@ export function resolveSceneFillTargets<T extends SceneFillGroupBase>(input: {
     mode !== 'append' &&
     groups.every((group) => group.preferredSegmentId !== undefined)
   ) {
-    const preferredTargets = findMatchingInPlaceTargets(activeSceneSegments, groups);
+    const preferredTargets = findMatchingInPlaceTargets(state, activeSceneSegments, groups);
     if (preferredTargets) {
       return {
         inPlaceUpdate: true,
@@ -174,6 +188,10 @@ export function resolveSceneFillTargets<T extends SceneFillGroupBase>(input: {
       activeSceneSegments.every((segment, idx) =>
         durationMatches(segment.durationSeconds, groups[idx]!.durationSeconds),
       );
+    if (!planCoversAllClips && !plannedCoversAllClips) {
+      const matched = matchEmptyCandidates();
+      if (matched) return { inPlaceUpdate: false, placed: matched };
+    }
     const targets = exactMatch
       ? activeSceneSegments
       : ensureSceneSegmentsForFill(
@@ -190,7 +208,7 @@ export function resolveSceneFillTargets<T extends SceneFillGroupBase>(input: {
 
   if (owned.size === 0 && !allEmpty) {
     const inPlaceTargets =
-      mode !== 'append' ? findMatchingInPlaceTargets(activeSceneSegments, groups) : null;
+      mode !== 'append' ? findMatchingInPlaceTargets(state, activeSceneSegments, groups) : null;
     if (inPlaceTargets) {
       return {
         inPlaceUpdate: true,
@@ -201,7 +219,7 @@ export function resolveSceneFillTargets<T extends SceneFillGroupBase>(input: {
     if (mode === 'append' || (planCoversAllClips && mode === 'auto')) {
       const matched = matchEmptyCandidates();
       if (matched) return { inPlaceUpdate: false, placed: matched };
-      if (mode === 'append' || plannedCoversAllClips) {
+      if (mode === 'append') {
         const created = ensureSceneSegmentsForFill(
           state,
           workId,

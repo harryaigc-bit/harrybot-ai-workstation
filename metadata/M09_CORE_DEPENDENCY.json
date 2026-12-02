@@ -19,10 +19,10 @@
   "inventoryAssets": 1686,
   "workstationOverlay": {
     "path": "patches/@prompt-skills__h3-prompt-director@2.1.1.patch",
-    "sha256": "8d36148f010706905ba556dcdff7ff5b3d67e7f4829719021f89451868646919",
-    "purpose": "Director Core 2.1.1 prompt quality overhaul (5-model compiler skills, sanitizer, reference subtraction) and independent Gemini Omni 1.2 Flash family integration; preserves original archive, sealed knowledge and root exports",
-    "inventoryAssets": 1742,
-    "date": "2026-11-28"
+    "sha256": "b82c0650d035323663c615181dc5de752d285af1d9e059c04bf66eba038cdfb8",
+    "purpose": "Director Core 2.1.1 prompt quality overhaul (5-model compiler skills, sanitizer, reference subtraction) and independent Gemini Omni 1.2 Flash family integration; adds cross-platform Node-native verified ZIP32 extraction for Linux while preserving sealed archive SHA-256, package identity and inventory checks; original archive, sealed knowledge and root exports remain unchanged",
+    "inventoryAssets": 1743,
+    "date": "2026-12-03"
   },
   "sealedKnowledgeDependencies": 6,
   "skill": {
