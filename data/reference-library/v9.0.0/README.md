@@ -1,12 +1,10 @@
-# v9 参考资料库下载、来源与许可
+# v9.0 参考资料库历史来源与许可
 
-哈睿波特 AI 工作站的 v9 参考资料库是一个 SQLite 汇编，含开放授权素材的索引、研究资料、影视文本引用、编辑整理与 AI 生成示例。下列说明对应仓库的 v9 快照和表内记录。公开可下载、开放许可和有条件使用的资料分别遵循其原始条款。
+这份档案记录 v9.0 SQLite 参考库的来源。各项统计对应 v9.0 快照，后续公开版已替换或改写部分条目。资料的使用条件以其原始来源和条目许可为准。
 
-旧 v9.0 资料包已暂停公开下载。已有本地资料库可继续使用。[v9.1 公开净版](../v9.1.0/)
+v9.0 资料包已停止公开下载。当前下载请前往 [v9.2 公开净版](../v9.2.0/)。
 
-[数据包清单](manifest.json) · [安装说明](../../../docs/guides/installation.md#接入-v9-参考资料库)
-
-ZIP 包含 `database.db` 和 `manifest.json`。图片和声音等素材可用 SQLite 中记录的本地相对路径或原始 URL 定位，使用条件详见相应来源和许可字段。
+[历史数据包清单](manifest.json) · [安装说明](../../../docs/guides/installation.md#接入-v9-参考资料库)
 
 ## 明确标注开放许可的来源
 
@@ -18,7 +16,7 @@ ZIP 包含 `database.db` 和 `manifest.json`。图片和声音等素材可用 SQ
 | Cleveland Museum of Art | `props` 中 1 条链接到克利夫兰艺术博物馆。 | 开放数据及带 CC0 标记的可用图像按馆方政策使用。[CMA Open Access](https://www.clevelandart.org/open-access) |
 | Wikidata | 部分影片条目的结构化信息用于联查，影片在 `cases` 里保留来源或片目链接。 | Wikidata 结构化数据采用 CC0，关联的外部资料各有条款。[Wikidata 许可](https://www.wikidata.org/wiki/Wikidata:Licensing) |
 | Freesound | `sounds` 中 195 条指向 Freesound，其中 166 条在库内明确标记 CC0。其余 29 条的 `license` 字段记录项目声音规范。 | 下游使用按具体声音页确认上传者与许可。项目声音规范字段提供创作说明，授权取自来源页。[Freesound 许可说明](https://freesound.org/help/faq/#licenses) |
-| AI モデル顔データベース（あぎ） | `face_references` 的 1,499 条是站方提供的 AI 虚构人物参考，记录原图地址、许可和署名。 | 站方声明 CC0，同时请求避免二次分发或转载图片数据本身。当前 ZIP 仅保留记录与链接。[站方利用规则](https://ai-portrait-gallery.pages.dev/) |
+| AI モデル顔データベース（あぎ） | `face_references` 的 1,499 条是站方提供的 AI 虚构人物参考，记录原图地址、许可和署名。 | 站方声明 CC0，同时请求避免二次分发或转载图片数据本身。后续公开版保留来源链接、署名等元数据和路径。[站方利用规则](https://ai-portrait-gallery.pages.dev/) |
 
 ## 学术数据、行业资料与编辑整理
 

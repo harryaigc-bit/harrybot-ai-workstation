@@ -482,6 +482,7 @@ function main() {
           name: desktopPackage.name,
           version: desktopPackage.version,
           main: desktopPackage.main,
+          license: desktopPackage.license,
           private: true,
         },
         null,

@@ -8,7 +8,7 @@
 
 把作品简介、大纲、剧本、角色造型、场景道具和成片保存在同一个作品里。提示词和视频制作可以回到具体场次，核对原剧本、采用版本和所用参考素材。
 
-本项目自行编写的软件源码和配套软件文档采用 MIT 许可证。再发布软件副本时，须保留 `LICENSE` 中的版权署名 `harryaigc-bit`、原仓库地址和许可声明。参考资料库、素材和第三方组件沿用各自的授权。
+本项目原创软件源码和配套软件文档采用 MIT 许可证，允许商用、修改及再分发。分发软件副本或其中的实质性部分时，须保留 `LICENSE` 中含 `harryaigc-bit` 和原仓库地址的版权声明，以及 MIT 许可声明。资料库与第三方组件的授权见文末「软件许可」。
 
 ![示例作品《雾港来信》的写作台，左侧为场次导航，右侧为剧本正文](docs/images/writing-desk.png)
 
@@ -143,16 +143,16 @@ Colab 套餐定义（`packages/ipc-contracts/src/colab.ts`） · 远端模型与
 
 </details>
 
-## v9 参考资料库来源档案
+## 参考资料库来源与许可
 
-v9 是单独安装的 SQLite 参考库，含 8,537 行内容记录和 120 套场景母版。博物馆开放馆藏、Wikimedia Commons 等资料按原条目标注许可。IMDb 非商业数据与 Cornell 电影对白各有对应来源和使用条件。
+当前一键下载提供 v9.2 公开净版。ZIP 只包含 `database.db` 和 `manifest.json`，共 8,769 条内容记录，含 120 套场景母版。自 v9.1 起，早期的 500 条电影对白已改为原创双语示例，258 条 IMDb 来源片目已改写为场面调度案例，300 条镜头术语释义已重新撰写。公开包保留参考链接和署名字段，人物参考图原件和缩略图均未收录。
+
+资料库按条目标注来源和使用条件。下载包及其中的第三方资料适用各自的授权条款。条目含外部引用时，转载或商用相关素材前请查阅原来源。
 
 <details>
-<summary>展开来源、许可说明与 SHA-256 校验值</summary>
+<summary>展开 v9.0 历史来源档案</summary>
 
-哈睿波特 AI 工作站的 v9 参考资料库是一个 SQLite 汇编，含开放授权素材的索引、研究资料、影视文本引用、编辑整理与 AI 生成示例。下列说明记录 v9.0 的历史来源。当前公开下载提供 v9.2 净版。公开可下载、开放许可和有条件使用的资料分别遵循其原始条款。
-
-ZIP 包含 `database.db` 和 `manifest.json`。图片和声音等素材可用 SQLite 中记录的本地相对路径或原始 URL 定位，使用条件详见相应来源和许可字段。
+以下统计和来源说明对应已经停止公开下载的 v9.0 快照。该快照共有 8,537 行内容记录，部分记录在后续公开版中已替换或改写。
 
 ### 明确标注开放许可的来源
 
@@ -708,7 +708,7 @@ SELECT id, license, source_url FROM sounds WHERE source_url IS NOT NULL;
 
 参考库路径依次取环境变量 `HAIRUIBO_REFERENCE_LIBRARY_DIR`、已保存的目录和默认位置。升级数据包时先校验 SQLite 与清单，保留旧版备份和原有相对图片路径。v9 提供场景母版、鸟瞰空间锚点和礼仪资料。创作检索按电影或短剧筛选，两台共享通用资料。仓库的 v9 数据包包含完整 SQLite，图片从本机参考库的图片目录加载。
 
-资料库目录与打开方式（`apps/desktop/src/main/reference-library/host.ts`） · 参考库实现目录（`apps/desktop/src/main/reference-library`） · v9 来源和许可
+资料库目录与打开方式（`apps/desktop/src/main/reference-library/host.ts`） · 参考库实现目录（`apps/desktop/src/main/reference-library`） · 参考资料库来源与许可
 
 角色的 FACS 运行资源由桌面包单独查找和校验。角色素材、原图和精修结果仍归相应作品及资产版本。代码中的 FACS 对照图和验证输入可从历史记录与固定输入定位。FACS 运行资源定位（`apps/desktop/src/main/facs-knowledge/pack-location.ts`） · 随安装版发放的运行包（`apps/desktop/resources/facs-knowledge/runtime-bundle`）
 
@@ -829,4 +829,8 @@ node apps/desktop/scripts/package-desktop.cjs --out <独立的解包输出目录
 
 ## 软件许可
 
-应用源码仓库目前为私有，根包许可字段为 `UNLICENSED`。第三方组件及参考资料适用各自的许可或来源条款。
+软件源码托管在公开的 GitHub 仓库。根包和桌面包在 `package.json` 中均声明为 `MIT`。`private: true` 用于阻止将工作区包误发到 npm。
+
+原创软件源码和配套软件文档以根目录 `LICENSE` 为准。发布或分发软件副本或其中的实质性部分时，请随附完整的 `LICENSE`，保留署名 `harryaigc-bit`、版权声明中的仓库地址和 MIT 许可声明。
+
+参考资料库、第三方素材、依赖和随附的导演核心按各自的许可、署名和来源条款使用。资料库的条目可能含外部链接。仓库公开可访问和资料可下载本身均不授予第三方内容的商用或再分发权限。
