@@ -1,0 +1,118 @@
+{
+  "package": "harrybot-ai-workstation-db",
+  "version": "9.3.0",
+  "schema_version": "9.3.0",
+  "edition": "public-clean-release",
+  "released_at": "2026-12-03T07:48:10Z",
+  "modified_at": "2026-12-03T08:06:59.217395+00:00",
+  "database": {
+    "file": "database.db",
+    "bytes": 61841408,
+    "sha256": "235a1af830703ea531a590060e4dc3ebcc46e93febc312a67317f9e797db37a3",
+    "integrity_check": "ok"
+  },
+  "tables": {
+    "action_beats": 137,
+    "action_breakdowns": 665,
+    "action_links": 408,
+    "action_sequence_items": 340,
+    "action_sequences": 62,
+    "actions": 931,
+    "cases": 386,
+    "costumes": 875,
+    "dialogues": 570,
+    "director_character_archetypes": 52,
+    "director_facs_catalog": 297,
+    "director_sensory_recipes": 24,
+    "director_story_beats": 122,
+    "director_transition_grammars": 28,
+    "douyin_short_drama_rules": 38,
+    "expression_dynamics": 129,
+    "expression_instances": 168,
+    "expressions": 86,
+    "face_references": 1499,
+    "foolproof_scene_packs": 120,
+    "gold_prompt_exemplars": 52,
+    "library_taxonomy": 363,
+    "props": 465,
+    "scenes": 714,
+    "shot_techniques": 373,
+    "shots": 277,
+    "slang": 532,
+    "sounds": 257,
+    "visual_styles": 266
+  },
+  "total_rows": 9873,
+  "fts": {
+    "table": "search_index",
+    "total_rows": 8960,
+    "per_ref_table": {
+      "action_breakdowns": 665,
+      "action_sequences": 62,
+      "actions": 931,
+      "cases": 386,
+      "costumes": 875,
+      "dialogues": 570,
+      "director_character_archetypes": 52,
+      "director_facs_catalog": 297,
+      "director_sensory_recipes": 24,
+      "director_story_beats": 122,
+      "douyin_short_drama_rules": 38,
+      "expression_dynamics": 129,
+      "expression_instances": 168,
+      "expressions": 86,
+      "face_references": 1499,
+      "foolproof_scene_packs": 120,
+      "gold_prompt_exemplars": 52,
+      "props": 465,
+      "scenes": 714,
+      "shot_techniques": 373,
+      "shots": 277,
+      "slang": 532,
+      "sounds": 257,
+      "visual_styles": 266
+    }
+  },
+  "taxonomy": {
+    "columns": [
+      "lib_key",
+      "cat_primary",
+      "cat_secondary",
+      "cat_tertiary"
+    ],
+    "libraries": 10,
+    "entries": 7710,
+    "taxonomy_rows": 363,
+    "per_library": {
+      "ACTION": 993,
+      "COSTUME": 2374,
+      "DIALOGUE": 1076,
+      "EXPRESSION": 383,
+      "IDIOM": 532,
+      "LIGHTING": 346,
+      "PROP": 465,
+      "SCENE": 714,
+      "SHOT": 550,
+      "SOUND": 277
+    },
+    "table": "library_taxonomy",
+    "view": "library_entries"
+  },
+  "assets": {
+    "image_files": 0,
+    "image_bytes": 0,
+    "thumb_files": 0,
+    "thumb_bytes": 0,
+    "per_directory": {}
+  },
+  "public_distribution_review": {
+    "scope": [
+      "IMDb case #250",
+      "project branding",
+      "scene master category"
+    ],
+    "candidate_archive_sha256": "3f3be0125af7c5570f63755cec949032ef901471eb6f6effe8c07115f5ab3610",
+    "clean_reference_version": "9.2.0",
+    "changes": "Restored clean case and FTS text, retained citations, restored HarryBot branding in project-owned fields and the legacy scene-master path with nine subcategories."
+  }
+}
