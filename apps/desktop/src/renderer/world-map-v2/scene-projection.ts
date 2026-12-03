@@ -26,25 +26,42 @@ export class SceneProjection {
   selected: string | null = null;
   private generation = 0;
   private previews: IndependentModelPreview[] = [];
+  private threeView: Terrain3DView | null;
 
   constructor(
     readonly session: WorldMapDocumentSession,
     readonly two: Terrain2DView,
-    readonly three: Terrain3DView,
-  ) {}
+    three: Terrain3DView | null,
+  ) {
+    this.threeView = three;
+  }
+
+  get three(): Terrain3DView | null {
+    return this.threeView;
+  }
+
+  setThreeView(three: Terrain3DView | null): void {
+    if (this.threeView === three) return;
+    this.threeView = three;
+    this.generation++;
+  }
 
   async draw(): Promise<void> {
+    const three = this.threeView && !this.threeView.lost ? this.threeView : null;
     const generation = ++this.generation,
       token = this.session.state().token;
     for (const p of this.previews) p.dispose();
     this.previews = [];
     const scene = this.session.scene() ?? emptyScene();
     this.root && disposeSemanticRoot(this.root);
-    this.root = buildSemanticRoot(scene, this.session.terrain, this.cutaway, this.floor, this.selected);
-    this.three.scene.add(this.root);
+    this.root = three
+      ? buildSemanticRoot(scene, this.session.terrain, this.cutaway, this.floor, this.selected)
+      : null;
+    if (this.root) three?.scene.add(this.root);
     this.draw2D(scene);
-    this.three.markShadowsDirty();
-    this.three.render();
+    if (!three || !this.root) return;
+    three.markShadowsDirty();
+    three.render();
     for (const object of visibleSceneObjects(scene, this.cutaway, this.floor)) {
       const version = object.geometry.assetVersionId;
       if (object.geometry.type !== 'MODEL' || !version) continue;
@@ -96,7 +113,9 @@ export class SceneProjection {
       const boundsMap = this.root.userData['objectBounds'] as Map<string, Box3> | undefined;
       if (!bounds.isEmpty()) boundsMap?.set(object.id, bounds);
       if (this.selected === object.id) {
-        const staleBoxes = this.root.children.filter((c) => c.userData['selectionBoxFor'] === object.id);
+        const staleBoxes = this.root.children.filter(
+          (c) => c.userData['selectionBoxFor'] === object.id,
+        );
         for (const w of staleBoxes) {
           this.root.remove(w);
           disposeSemanticRoot(w);
@@ -108,8 +127,8 @@ export class SceneProjection {
       this.previews.push(preview);
     }
     if (generation === this.generation) {
-      this.three.markShadowsDirty();
-      this.three.render();
+      three.markShadowsDirty();
+      three.render();
     }
   }
 
@@ -132,19 +151,22 @@ export class SceneProjection {
       const bounds = boundsMap?.get(this.selected);
       let box = bounds ? attachSelectionBoxFromBounds(bounds, this.selected) : null;
       if (!box) {
-        const directChild = this.root.children.find((c) => c.userData['objectId'] === this.selected);
+        const directChild = this.root.children.find(
+          (c) => c.userData['objectId'] === this.selected,
+        );
         if (directChild) box = attachSelectionBox(directChild, this.selected);
       }
       if (box) this.root.add(box);
     }
-    this.three.render();
+    this.three?.render();
   }
 
   /** Raycasts directly against rendered 3D scene objects (roofs, walls, trees, props, rooms). */
   pick3D(clientX: number, clientY: number): string | null {
-    if (!this.root || this.three.lost) return null;
+    const three = this.three;
+    if (!this.root || !three || three.lost) return null;
     const scene = this.session.scene() ?? emptyScene();
-    const rect = this.three.canvas.getBoundingClientRect();
+    const rect = three.canvas.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return null;
     const raycaster = new Raycaster();
     raycaster.setFromCamera(
@@ -152,7 +174,7 @@ export class SceneProjection {
         ((clientX - rect.left) / rect.width) * 2 - 1,
         1 - ((clientY - rect.top) / rect.height) * 2,
       ),
-      this.three.camera,
+      three.camera,
     );
     const hits = raycaster.intersectObjects(this.root.children, true);
     for (const hit of hits) {

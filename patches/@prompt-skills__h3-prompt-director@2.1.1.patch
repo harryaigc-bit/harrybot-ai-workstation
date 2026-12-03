@@ -18068,7 +18068,6 @@ diff --git a/runtime/knowledge-entry.mjs b/runtime/knowledge-entry.mjs
 +  await value.verify();
 +  return value;
 +}
-
 diff --git a/metadata/PACKAGE_INVENTORY.json b/metadata/PACKAGE_INVENTORY.json
 --- a/metadata/PACKAGE_INVENTORY.json
 +++ b/metadata/PACKAGE_INVENTORY.json
@@ -18093,7 +18092,6 @@ diff --git a/metadata/PACKAGE_INVENTORY.json b/metadata/PACKAGE_INVENTORY.json
      },
      {
        "relativePath": "scripts/check-knowledge-dependencies.ts",
-
 diff --git a/runtime/verified-zip-extract.mjs b/runtime/verified-zip-extract.mjs
 new file mode 100644
 --- /dev/null

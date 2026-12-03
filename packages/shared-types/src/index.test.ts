@@ -26,11 +26,13 @@ describe('shared-types exports', () => {
       electronVersion: '33.2.0',
       chromeVersion: '120.0.0',
       nodeVersion: '20.0.0',
+      platform: 'linux',
     };
     expect(versionInfo.version).toBe('0.0.0');
     expect(versionInfo.electronVersion).toBe('33.2.0');
     expect(versionInfo.chromeVersion).toBe('120.0.0');
     expect(versionInfo.nodeVersion).toBe('20.0.0');
+    expect(versionInfo.platform).toBe('linux');
   });
 });
 

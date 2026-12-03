@@ -36,6 +36,7 @@ export class UnifiedViewport {
   private coverage: string[] = [];
   private target: ProjectionTag;
   private applied: ProjectionTag | null = null;
+  private threeAvailable: boolean;
   private readonly views: Record<'two' | 'three', ProjectionTag | null> = {
     two: null,
     three: null,
@@ -57,7 +58,9 @@ export class UnifiedViewport {
       tag: ProjectionTag,
     ) => void,
     private readonly token: () => TerrainSessionToken,
+    threeAvailable = true,
   ) {
+    this.threeAvailable = threeAvailable;
     this.target = projectionTag(token());
   }
   get tiles(): ReadonlyMap<string, TileProjection> {
@@ -229,6 +232,11 @@ export class UnifiedViewport {
     this.views[view] = { ...tag };
     return true;
   }
+  setThreeAvailable(available: boolean): void {
+    if (this.closed || this.threeAvailable === available) return;
+    this.threeAvailable = available;
+    this.views.three = null;
+  }
   state(): UnifiedViewportState {
     const loading = !this.closed && !this.error && this.publishedGeneration !== this.generation;
     const current =
@@ -237,9 +245,9 @@ export class UnifiedViewport {
       !this.error &&
       sameTag(this.target, projectionTag(this.token())) &&
       this.views.two !== null &&
-      this.views.three !== null &&
       sameTag(this.views.two, this.target) &&
-      sameTag(this.views.three, this.target);
+      (!this.threeAvailable ||
+        (this.views.three !== null && sameTag(this.views.three, this.target)));
     return {
       target: { ...this.target },
       two: this.views.two,

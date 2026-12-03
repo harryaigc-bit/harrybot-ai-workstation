@@ -93,6 +93,7 @@ const mockInvoke = vi.fn().mockImplementation((channel: string) =>
           electronVersion: '33.2.0',
           chromeVersion: '120.0.0',
           nodeVersion: '20.0.0',
+          platform: 'linux',
         },
   ),
 );
@@ -725,6 +726,7 @@ describe('Preload type safety', () => {
         electronVersion: string;
         chromeVersion: string;
         nodeVersion: string;
+        platform: string;
       }>;
     };
 
@@ -734,11 +736,13 @@ describe('Preload type safety', () => {
     expect(result).toHaveProperty('electronVersion');
     expect(result).toHaveProperty('chromeVersion');
     expect(result).toHaveProperty('nodeVersion');
+    expect(result).toHaveProperty('platform');
 
     expect(typeof result.version).toBe('string');
     expect(typeof result.electronVersion).toBe('string');
     expect(typeof result.chromeVersion).toBe('string');
     expect(typeof result.nodeVersion).toBe('string');
+    expect(typeof result.platform).toBe('string');
   });
 });
 

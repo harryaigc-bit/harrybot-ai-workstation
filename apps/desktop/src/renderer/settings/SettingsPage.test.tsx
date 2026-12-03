@@ -35,7 +35,13 @@ async function mount(
     hairuiboPreferences: preferences,
     hairuiboAPI: {
       ...fake.api,
-      getAppVersion: async () => ({ version: '0.0.0-test' }),
+      getAppVersion: async () => ({
+        version: '0.0.0-test',
+        electronVersion: '33.2.0',
+        chromeVersion: '120.0.0',
+        nodeVersion: '20.0.0',
+        platform: 'linux',
+      }),
     },
   });
   const slotProject = options.project === undefined ? project : options.project;
@@ -120,6 +126,7 @@ describe('总设置 page', () => {
     for (const id of ['s-acct', 's-sub']) {
       expect(host.querySelector(`#${id} .tag`)?.textContent).toBe('暂未开放');
     }
+    expect(host.querySelector('#s-about')?.textContent).toContain('20.0.0 · Linux');
     // No sample storage paths and no sample provider.
     expect(host.textContent).not.toContain('%USERPROFILE%');
     expect(host.textContent).not.toContain('原型示例');

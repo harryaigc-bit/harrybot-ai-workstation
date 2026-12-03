@@ -8,6 +8,7 @@ import {
 } from '../../../../../packages/world-map-core/src/v2/fixtures.test-support';
 import { createAsyncPageTestStore } from '../../../../../packages/world-map-core/src/v2/async-paged-terrain-test-support';
 import { unifiedWorldCoverage } from './unified-workbench-coverage';
+import { viewportVisibleTileIds } from './unified-viewport-coverage';
 import type { Terrain2DView, Terrain3DView } from './terrain-views';
 
 it('covers all nine visible tiles using verified elevation envelope, and reports a wider budget overflow honestly', async () => {
@@ -35,6 +36,10 @@ it('covers all nine visible tiles using verified elevation envelope, and reports
   expect(wide.ids).toHaveLength(16);
   expect(wide.requestedCoverageCount).toBe(24);
   expect(wide.displayBudgetLimited).toBe(true);
+  const twoOnly = unifiedWorldCoverage(doc, two, null);
+  expect(twoOnly.ids).toEqual(viewportVisibleTileIds(doc, bounds).slice(0, 16));
+  expect(twoOnly.requestedCoverageCount).toBe(24);
+  expect(twoOnly.displayBudgetLimited).toBe(true);
   camera.position.x += 512;
   camera.updateMatrixWorld(true);
   unifiedWorldCoverage(doc, two, three);

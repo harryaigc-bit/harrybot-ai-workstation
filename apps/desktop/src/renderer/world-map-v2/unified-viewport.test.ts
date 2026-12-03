@@ -49,6 +49,41 @@ async function fixture() {
 }
 
 describe('bounded world viewport projection', () => {
+  it('treats the 2D view as current when 3D is unavailable, including after context loss', async () => {
+    const { terrain, session } = await fixture();
+    const viewport = new UnifiedViewport(
+      terrain,
+      async (snapshot) => buildTile(snapshot),
+      (_tiles, tag) => viewport.markApplied('two', tag),
+      () => session.token(),
+      false,
+    );
+    viewport.setCoverage(['0,0']);
+    await viewport.waitForIdle();
+    expect(viewport.state()).toMatchObject({ current: true, two: expect.any(Object), three: null });
+    viewport.contextLost();
+    expect(viewport.state().current).toBe(true);
+    viewport.setThreeAvailable(true);
+    expect(viewport.state().current).toBe(false);
+    viewport.markApplied('three', viewport.state().target);
+    expect(viewport.state().current).toBe(true);
+    viewport.dispose();
+  });
+
+  it('keeps the 2D projection current after a live 3D context is lost', async () => {
+    const { viewport } = await fixture();
+    viewport.setCoverage(['0,0']);
+    await viewport.waitForIdle();
+    const tag = viewport.state().target;
+    expect(viewport.markApplied('three', tag)).toBe(true);
+    expect(viewport.state().current).toBe(true);
+
+    viewport.contextLost();
+    viewport.setThreeAvailable(false);
+    expect(viewport.state()).toMatchObject({ current: true, three: null });
+    viewport.dispose();
+  });
+
   it('covers negative coordinates, all four corners and multiple adjacent regions', async () => {
     const { terrain, viewport } = await fixture();
     expect(viewportTileIds(terrain, { minX: -512, minY: -512, maxX: -511, maxY: -511 })).toEqual([

@@ -343,6 +343,11 @@ describe('views and history state (what the toolbar shows)', () => {
 
   it('switching between 2D and 3D never touches the draft: same scene, same revision, same history', async () => {
     const { ed, saving } = await headless();
+    (ed as unknown as { three: unknown }).three = {
+      orbit: { controls: { removeEventListener: vi.fn() } },
+      dispose: vi.fn(),
+    };
+    ed.threeAvailable = true;
     await placeAt(ed, POINT);
     const before = {
       objects: objects(ed).map((o) => o.id),
@@ -438,6 +443,31 @@ describe('zoom stays inside its limits (2D stage)', () => {
     expect(ed.canZoom('in')).toBe(true);
     ed.zoomBy(0.001);
     expect(wide().maxX - wide().minX).toBeLessThanOrEqual(8192);
+    ed.dispose();
+  });
+
+  it('2D-only fallback keeps focus, zoom, editing and Save available without 3D camera calls', async () => {
+    const { ed, saving } = await headless();
+    let bounds = { minX: 0, maxX: 512, minY: 0, maxY: 320 };
+    (ed as unknown as { two: unknown }).two = {
+      bounds: () => bounds,
+      setBounds: (next: typeof bounds) => (bounds = next),
+    };
+    ed.threeAvailable = false;
+    ed.ui.view = '2d';
+
+    ed.setView('3d');
+    expect(ed.getState()).toMatchObject({ view: '2d', threeAvailable: false });
+    expect(() => ed.setCameraPreset('top')).not.toThrow();
+    expect(() => ed.setTilt(86)).not.toThrow();
+    ed.focusWorld(POINT, 60);
+    expect(bounds.maxX - bounds.minX).toBeLessThan(512);
+    ed.zoomBy(1.25);
+    expect(bounds.maxX - bounds.minX).toBeLessThan(512);
+
+    await placeAt(ed, POINT);
+    expect(await saveOp(ed)).toBe(true);
+    expect(saving.head()).toBe(1);
     ed.dispose();
   });
 });

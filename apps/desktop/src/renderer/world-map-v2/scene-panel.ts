@@ -5,6 +5,32 @@ import type { SceneEditor } from './scene-editor';
 import type { SceneProjection } from './scene-projection';
 import { parseModelImport } from './model-import';
 import { bindBuildingPanel } from './building-panel';
+
+export function focusSceneObject(
+  object: SceneObject,
+  projection: SceneProjection,
+  redraw: () => void,
+): void {
+  const three = projection.three;
+  if (three && !three.lost) {
+    three.focus(object.transform);
+    return;
+  }
+  const coordinates = projection.session.terrain.describe().coordinates,
+    bounds = projection.two.bounds(),
+    cx = (object.transform.east - coordinates.originEast) / coordinates.spacingEast,
+    cy = (object.transform.north - coordinates.originNorth) / coordinates.spacingNorth,
+    halfWidth = (bounds.maxX - bounds.minX) / 2,
+    halfHeight = (bounds.maxY - bounds.minY) / 2;
+  projection.two.setBounds({
+    minX: cx - halfWidth,
+    maxX: cx + halfWidth,
+    minY: cy - halfHeight,
+    maxY: cy + halfHeight,
+  });
+  redraw();
+}
+
 export function mountScenePanel(
   parent: HTMLElement,
   editor: SceneEditor,
@@ -158,7 +184,7 @@ export function mountScenePanel(
   });
   listen('focus', 'click', () => {
     const o = current();
-    if (o) projection.three.focus(o.transform);
+    if (o) focusSceneObject(o, projection, redraw);
   });
   listen('cutaway', 'click', () => {
     const o = current();

@@ -26,6 +26,9 @@ import { HairuiboError, DB_ERROR_CODES } from '@hairuibo/error-codes';
 import type { ILogger } from '@hairuibo/logger';
 import { Sha256Service } from './sha256-service';
 
+// Keep backups chronologically ordered across multiple service instances in this process.
+let lastBackupCreatedAtMs = 0;
+
 /** Backup type */
 export type BackupType = 'auto' | 'manual' | 'pre-restore';
 
@@ -105,7 +108,6 @@ export interface BackupInfo {
 export class BackupService {
   private readonly sha256: Sha256Service;
   private readonly logger?: ILogger;
-
   constructor(logger?: ILogger) {
     this.sha256 = new Sha256Service(logger);
     this.logger = logger;
@@ -147,7 +149,9 @@ export class BackupService {
       mkdirSync(backupDir, { recursive: true });
     }
 
-    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const createdAt = new Date(Math.max(Date.now(), lastBackupCreatedAtMs + 1));
+    lastBackupCreatedAtMs = createdAt.getTime();
+    const timestamp = createdAt.toISOString().replace(/[:.]/g, '-');
     const originalName = basename(dbFilePath, extname(dbFilePath));
     const backupFileName = `${originalName}_${timestamp}_${randomUUID()}.db`;
     const backupFilePath = join(backupDir, backupFileName);
@@ -184,7 +188,7 @@ export class BackupService {
       const metadata: BackupMetadata = {
         originalFileName: basename(dbFilePath),
         type,
-        createdAt: new Date().toISOString(),
+        createdAt: createdAt.toISOString(),
         size: fileSize,
         sha256: hashResult.hex,
         auxiliarySha256: await this.hashAuxiliaryFiles(backupFilePath),
@@ -367,7 +371,7 @@ export class BackupService {
         // Sort by creation time, newest first
         const timeA = a.metadata?.createdAt ?? '';
         const timeB = b.metadata?.createdAt ?? '';
-        return timeB.localeCompare(timeA);
+        return timeB.localeCompare(timeA) || b.filePath.localeCompare(a.filePath);
       });
   }
 

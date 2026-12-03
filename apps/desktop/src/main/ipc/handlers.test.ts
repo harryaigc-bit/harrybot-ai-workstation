@@ -68,6 +68,7 @@ vi.stubGlobal('process', {
     chrome: '120.0.0',
     node: '20.0.0',
   },
+  platform: 'linux',
 });
 
 // Mock @hairuibo/project-core (native module dependencies)
@@ -533,6 +534,7 @@ describe('IPC handlers registration', () => {
       electronVersion: string;
       chromeVersion: string;
       nodeVersion: string;
+      platform: string;
     };
     expect(handler).toBeDefined();
 
@@ -543,6 +545,7 @@ describe('IPC handlers registration', () => {
       electronVersion: '33.2.0',
       chromeVersion: '120.0.0',
       nodeVersion: '20.0.0',
+      platform: 'linux',
     });
 
     // Verify all required fields are strings
@@ -550,6 +553,7 @@ describe('IPC handlers registration', () => {
     expect(typeof result.electronVersion).toBe('string');
     expect(typeof result.chromeVersion).toBe('string');
     expect(typeof result.nodeVersion).toBe('string');
+    expect(typeof result.platform).toBe('string');
   });
 });
 

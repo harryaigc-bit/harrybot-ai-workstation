@@ -155,6 +155,7 @@ export class WorldEditor {
   readonly ops: ReturnType<typeof createUnifiedWorkbenchOperations>;
   readonly events = new AbortController();
   readonly ui: UiState;
+  threeAvailable = true;
 
   two: Terrain2DView | null = null;
   three: Terrain3DView | null = null;
@@ -331,6 +332,7 @@ export class WorldEditor {
       failure: this.ui.failure,
       info: { ...this.info },
       readOnly: this.readOnly,
+      threeAvailable: this.threeAvailable,
       view: this.ui.view,
       shade: this.ui.shade,
       atmosphere: this.ui.atmosphere,
@@ -629,24 +631,32 @@ export class WorldEditor {
     const two = new Terrain2DView(dom.two, this.session.terrain);
     two.mode = this.ui.shade === 'contour' ? 'contour' : 'hillshade';
     this.two = two;
-    const three = new Terrain3DView(
-      dom.three,
-      this.session.terrain,
-      () => {
-        this.cancelGestures();
-        this.planning.cancel();
-        this.viewport?.contextLost();
-        this.ui.sync = 'failed';
-        this.notify();
-      },
-      () => {
-        this.viewport?.invalidate();
-        this.configureOrbit();
-      },
-    );
-    this.three = three;
-    three.setAtmosphere(this.ui.atmosphere);
-    three.setGridVisible(this.ui.grid);
+    let three: Terrain3DView | null = null;
+    try {
+      three = new Terrain3DView(
+        dom.three,
+        this.session.terrain,
+        () => this.disable3D('WebGL 上下文丢失'),
+        () => {
+          this.viewport?.invalidate();
+          this.configureOrbit();
+        },
+      );
+      this.three = three;
+      three.setAtmosphere(this.ui.atmosphere);
+      three.setGridVisible(this.ui.grid);
+    } catch {
+      try {
+        three?.dispose();
+      } catch {
+        // Keep the 2D editor available if cleanup of a partial renderer also fails.
+      }
+      three = null;
+      this.three = null;
+      this.threeAvailable = false;
+      this.ui.view = '2d';
+      this.setStatus('ready', '当前环境无法启动三维显示，已切换到二维视图；地图仍可编辑。');
+    }
     this.transport = workerExecutor(
       new Worker(new URL('../../world-map-v2/terrain.worker.ts', import.meta.url), {
         type: 'module',
@@ -668,7 +678,7 @@ export class WorldEditor {
       this.transport.execute,
       (tiles, tag) => {
         two.draw(tiles);
-        const updated = three.update(tiles);
+        const updated = this.three?.update(tiles) ?? false;
         this.applyExaggeration();
         this.sceneLoading++;
         this.scenePending = this.scenePending
@@ -701,11 +711,12 @@ export class WorldEditor {
         this.notify();
       },
       () => this.session.token(),
+      Boolean(three),
     );
     this.overlay = new OverlayPainter(this, dom.overlay);
     this.fitWorld();
     this.applyContours();
-    three.orbit.controls.addEventListener('change', this.onOrbitChange);
+    three?.orbit.controls.addEventListener('change', this.onOrbitChange);
     this.configureOrbit();
     dom.stage.addEventListener('pointerdown', this.onPointerDown, { capture: true });
     dom.stage.addEventListener('pointermove', this.onPointerMove, { capture: true });
@@ -733,6 +744,32 @@ export class WorldEditor {
   } = {
     readSample: (x, y) => this.document.readSample(x, y),
   };
+
+  private disable3D(reason: string): void {
+    if (this.disposed || !this.threeAvailable) return;
+    const three = this.three;
+    this.cancelGestures();
+    this.planning.cancel();
+    this.three = null;
+    this.threeAvailable = false;
+    this.projection?.setThreeView(null);
+    this.ui.view = '2d';
+    this.ui.sync = 'applying';
+    this.viewport?.setThreeAvailable(false);
+    three?.orbit.controls.removeEventListener('change', this.onOrbitChange);
+    try {
+      three?.dispose();
+    } catch {
+      // The 2D canvas and document remain authoritative if GPU teardown fails.
+    }
+    void this.projection?.draw().catch(() => undefined);
+    this.updateCoverage();
+    this.redraw();
+    if (this.viewport?.state().current) this.ui.sync = 'synced';
+    this.setStatus('ready', `${reason}，已切换到二维视图；地图仍可编辑。`);
+    this.configureOrbit();
+    this.notify();
+  }
 
   private stageRect(stage: HTMLElement): { width: number; height: number } {
     const box = stage.getBoundingClientRect();
@@ -864,7 +901,7 @@ export class WorldEditor {
     const two = this.two,
       three = this.three,
       viewport = this.viewport;
-    if (!two || !three || !viewport || this.disposed) return;
+    if (!two || !viewport || this.disposed) return;
     const { ids, ...status } = unifiedWorldCoverage(this.document, two, three);
     this.coverageStatus = status;
     viewport.setCoverage(ids);
@@ -924,6 +961,7 @@ export class WorldEditor {
   // ---- view and camera ---------------------------------------------------------------------------
 
   setView(view: ViewMode): void {
+    if (view === '3d' && (!this.threeAvailable || !this.three)) return;
     if (this.ui.view === view) return;
     this.ui.view = view;
     this.resize();
@@ -977,6 +1015,7 @@ export class WorldEditor {
   }
 
   setCameraPreset(preset: 'aerial' | 'street' | 'top'): void {
+    if (!this.threeAvailable || !this.three) return;
     if (this.ui.view !== '3d') this.setView('3d');
     const three = this.three;
     if (preset === 'top') {
@@ -984,14 +1023,12 @@ export class WorldEditor {
       return;
     }
     if (preset === 'street') {
-      if (three) {
-        const target = three.orbit.controls.target;
-        const offset = three.camera.position.clone().sub(target);
-        if (offset.length() > 36) {
-          offset.setLength(30);
-          three.camera.position.copy(target).add(offset);
-          three.orbit.controls.update();
-        }
+      const target = three.orbit.controls.target;
+      const offset = three.camera.position.clone().sub(target);
+      if (offset.length() > 36) {
+        offset.setLength(30);
+        three.camera.position.copy(target).add(offset);
+        three.orbit.controls.update();
       }
       this.setTilt(14);
       return;
@@ -1029,7 +1066,7 @@ export class WorldEditor {
     const two = this.two;
     if (!two) return;
     const b = this.document.describe().bounds;
-    const tiles = (v: number) => Math.ceil(v / 256) + 1;
+    const tiles = (v: number): number => Math.ceil(v / 256) + 1;
     if (tiles(b.maxX - b.minX) * tiles(b.maxY - b.minY) <= 16) {
       two.setBounds(this.paddedBounds(b));
     } else {
@@ -1268,7 +1305,7 @@ export class WorldEditor {
   focusWorld(point: MapPoint, extent: number): void {
     const two = this.two,
       three = this.three;
-    if (!two || !three) return;
+    if (!two) return;
     const c = this.document.describe().coordinates;
     const span = Math.max(16, (extent * 2.4) / c.spacingEast);
     const aspect = this.cssWidth / this.cssHeight;
@@ -1278,19 +1315,21 @@ export class WorldEditor {
     const sw = Math.min(8192, Math.max(16, w * Math.max(1, aspect))),
       sh = sw / aspect;
     two.setBounds({ minX: cx - sw / 2, maxX: cx + sw / 2, minY: cy - sh / 2, maxY: cy + sh / 2 });
-    const height = sampleHeight(this.session.terrain, point.east, point.north);
-    const ve = this.ui.verticalExaggeration;
-    const origin = displayOrigin(this.session.terrain);
-    const target = new Vector3(
-      point.east - c.originEast - origin.east,
-      (height.status === 'VALID' ? height.elevation : 0) * ve,
-      -(point.north - c.originNorth - origin.north),
-    );
-    const offset = three.camera.position.clone().sub(three.orbit.controls.target);
-    offset.setLength(Math.max(7, extent * 1.65));
-    three.orbit.controls.target.copy(target);
-    three.camera.position.copy(target).add(offset);
-    three.orbit.controls.update();
+    if (three) {
+      const height = sampleHeight(this.session.terrain, point.east, point.north);
+      const ve = this.ui.verticalExaggeration;
+      const origin = displayOrigin(this.session.terrain);
+      const target = new Vector3(
+        point.east - c.originEast - origin.east,
+        (height.status === 'VALID' ? height.elevation : 0) * ve,
+        -(point.north - c.originNorth - origin.north),
+      );
+      const offset = three.camera.position.clone().sub(three.orbit.controls.target);
+      offset.setLength(Math.max(7, extent * 1.65));
+      three.orbit.controls.target.copy(target);
+      three.camera.position.copy(target).add(offset);
+      three.orbit.controls.update();
+    }
     this.requestCoverage();
     this.notify();
   }
@@ -1456,19 +1495,13 @@ export class WorldEditor {
 
   /** Authoritative terrain hit under the pointer, honouring the display-only vertical exaggeration. */
   async pointerHit3D(event: PointerEvent): Promise<MapPoint | null> {
+    const three = this.three;
+    if (!three || three.lost || !this.threeAvailable || !this.two) return null;
     const ve = this.ui.verticalExaggeration;
     if (ve === 1) {
-      return unifiedPointerHit(
-        this.document,
-        this.two as Terrain2DView,
-        this.three as Terrain3DView,
-        'three',
-        event,
-        this.events.signal,
-      );
+      return unifiedPointerHit(this.document, this.two, three, 'three', event, this.events.signal);
     }
     // Undo the exaggeration on the ray, then let the exact paged ray test run.
-    const three = this.three as Terrain3DView;
     const rect = three.canvas.getBoundingClientRect();
     const { Raycaster, Vector2 } = await import('three');
     const raycaster = new Raycaster();
@@ -1493,7 +1526,9 @@ export class WorldEditor {
     const dom = this.dom;
     if (!dom) return false;
     const target = event.target as Element | null;
-    return target === dom.two || target === dom.three || target === dom.overlay;
+    return (
+      target === dom.two || (this.threeAvailable && target === dom.three) || target === dom.overlay
+    );
   }
 
   private onPointerDown = (event: PointerEvent): void => {
@@ -1553,7 +1588,7 @@ export class WorldEditor {
       void this.finishDraft();
       return;
     }
-    if (this.ui.view === '3d') {
+    if (this.ui.view === '3d' && this.threeAvailable && this.three) {
       const hitId = this.projection?.pick3D(event.clientX, event.clientY) ?? null;
       if (hitId) {
         const obj = this.scene()?.objects.find((o) => o.id === hitId);
@@ -1564,9 +1599,7 @@ export class WorldEditor {
         selectObject(this, hitId, { focus: true });
         return;
       }
-      const dist = this.three
-        ? this.three.camera.position.distanceTo(this.three.orbit.controls.target)
-        : 120;
+      const dist = this.three.camera.position.distanceTo(this.three.orbit.controls.target);
       void this.pointerHit3D(event as unknown as PointerEvent).then((point) => {
         if (point && !this.disposed) {
           this.focusWorld(point, Math.min(70, Math.max(22, dist * 0.45)));

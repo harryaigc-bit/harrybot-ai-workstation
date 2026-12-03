@@ -71,6 +71,24 @@ describe('resolveAppUserDataPath', () => {
     expect(existsSync(res.userDataPath)).toBe(true);
   });
 
+  it('normalizes Windows-style separators in configured relative paths', () => {
+    const base = makeTempDir('hrb-loc-win-path-');
+    const softwareDir = join(base, 'Hairuibo');
+    mkdirSync(softwareDir, { recursive: true });
+    writeFileSync(
+      join(softwareDir, 'storage-location.json'),
+      JSON.stringify({ userDataDir: '..\\Hairuibo-Data' }),
+      'utf8',
+    );
+    const res = resolveAppUserDataPath({
+      isPackaged: true,
+      exePath: join(softwareDir, 'Hairuibo'),
+      defaultUserData: join(base, 'system-userdata'),
+    });
+    expect(res.mode).toBe('portable');
+    expect(res.userDataPath).toBe(resolve(base, 'Hairuibo-Data'));
+  });
+
   it('falls back to system default userData when not packaged', () => {
     const base = makeTempDir('hrb-loc-dev-');
     const softwareDir = join(base, 'dev-electron');

@@ -4,7 +4,7 @@
  * data stays co-located with the installed program, falling back to the system profile if needed.
  */
 import { accessSync, constants, mkdirSync, readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
 
 export const PORTABLE_USER_DATA_DIR_NAME = 'user-data';
 export const STORAGE_LOCATION_FILE = 'storage-location.json';
@@ -62,7 +62,7 @@ export function resolveAppUserDataPath(options: ResolveAppUserDataOptions): Reso
   if (options.isPackaged) {
     const configured = readConfiguredUserDataDir(softwareDir);
     const candidate = configured
-      ? resolve(softwareDir, configured)
+      ? resolve(softwareDir, configured.replaceAll('\\', sep))
       : join(softwareDir, PORTABLE_USER_DATA_DIR_NAME);
     if (isWritableDirectory(candidate)) {
       return {

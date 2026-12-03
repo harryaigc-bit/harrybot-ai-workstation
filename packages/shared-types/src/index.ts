@@ -45,6 +45,7 @@ export interface AppVersionInfo {
   readonly electronVersion: string;
   readonly chromeVersion: string;
   readonly nodeVersion: string;
+  readonly platform: string;
 }
 
 // ============================================================================

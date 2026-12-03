@@ -30,6 +30,7 @@
       { "target": "deb", "arch": ["x64"] }
     ],
     "icon": "resources/icons/linux",
+    "syncDesktopName": true,
     "category": "Utility",
     "maintainer": "Harrybot <352884052+harryaigc-bit@users.noreply.github.com>",
     "artifactName": "Harrybot-AI-Workstation-${version}-${arch}.${ext}"

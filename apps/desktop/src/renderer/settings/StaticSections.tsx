@@ -369,6 +369,19 @@ const HELP_WORKFLOW_STEPS: readonly { readonly title: string; readonly module: S
   { title: '工作流', module: 'workflow' },
 ];
 
+function platformLabel(platform: string): string {
+  switch (platform) {
+    case 'win32':
+      return 'Windows';
+    case 'darwin':
+      return 'macOS';
+    case 'linux':
+      return 'Linux';
+    default:
+      return '桌面端';
+  }
+}
+
 export function AboutSection({
   navigate,
 }: {
@@ -412,7 +425,9 @@ export function AboutSection({
         </div>
         <div className="set-kv-cell">
           <span>Node.js · 平台</span>
-          <strong>{info?.nodeVersion ? `${info.nodeVersion} · Win` : 'Windows 桌面端'}</strong>
+          <strong>
+            {info ? `${info.nodeVersion || '-'} · ${platformLabel(info.platform)}` : '桌面端'}
+          </strong>
         </div>
       </div>
 

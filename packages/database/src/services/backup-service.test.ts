@@ -5,7 +5,7 @@
  * Verifies WAL-safe backup using db.backup() API.
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mkdtempSync, rmSync, existsSync, writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -35,6 +35,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   rmSync(tempDir, { recursive: true, force: true });
 });
 
@@ -327,6 +328,22 @@ describe('BackupService', () => {
   });
 
   describe('listBackups', () => {
+    it('keeps same-millisecond backups uniquely named and newest-first', async () => {
+      const dbPath = join(tempDir, 'test.db');
+      writeFileSync(dbPath, 'content');
+      const fixedNow = Date.now();
+      vi.spyOn(Date, 'now').mockReturnValue(fixedNow);
+
+      const first = await new BackupService().createBackup(dbPath, backupDir, { type: 'auto' });
+      const second = await new BackupService().createBackup(dbPath, backupDir, { type: 'manual' });
+
+      expect(first.filePath).not.toBe(second.filePath);
+      expect(new Date(second.metadata!.createdAt).getTime()).toBeGreaterThan(
+        new Date(first.metadata!.createdAt).getTime(),
+      );
+      expect(new BackupService().getLatestBackup(backupDir)?.filePath).toBe(second.filePath);
+    });
+
     it('should list backups sorted by creation time', async () => {
       const dbPath = join(tempDir, 'test.db');
       writeFileSync(dbPath, 'content');

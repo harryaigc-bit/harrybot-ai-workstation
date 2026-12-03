@@ -197,6 +197,7 @@ export interface EditorState {
   readonly failure: string | null;
   readonly info: MapInfo;
   readonly readOnly: boolean;
+  readonly threeAvailable: boolean;
   /** Same document, two derived views. */
   readonly view: ViewMode;
   readonly shade: Shade2D;

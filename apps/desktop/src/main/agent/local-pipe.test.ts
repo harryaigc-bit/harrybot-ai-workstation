@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
-import { startLocalAgent, connectLocalAgent } from './local-pipe';
+import { existsSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { startLocalAgent, connectLocalAgent, agentPipePath } from './local-pipe';
 import { createInterface } from 'node:readline';
 
 it.runIf(process.platform === 'win32')(
@@ -55,3 +57,87 @@ it('authenticates local child then carries SDK JSON-RPC over the private pipe', 
     await stop();
   }
 });
+
+it.runIf(process.platform !== 'win32')(
+  'restarts after a child is force-killed with its stale Unix socket left behind',
+  async () => {
+    const profile = `crash-${randomUUID()}`;
+    const socketPath = agentPipePath(profile);
+    const child = spawn(
+      process.execPath,
+      [
+        '-e',
+        "require('node:net').createServer().listen(process.argv[1], () => console.log('READY'))",
+        socketPath,
+      ],
+      { stdio: ['ignore', 'pipe', 'pipe'] },
+    );
+    const output = createInterface({ input: child.stdout! });
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('Child socket did not start')), 5000);
+        output.once('line', (line) => {
+          clearTimeout(timer);
+          if (line === 'READY') resolve();
+          else reject(new Error(`Unexpected child output: ${line}`));
+        });
+        child.once('error', (error) => {
+          clearTimeout(timer);
+          reject(error);
+        });
+        child.once('exit', (code) => {
+          clearTimeout(timer);
+          reject(new Error(`Socket child exited before ready: ${code}`));
+        });
+      });
+      const exited = new Promise<void>((resolve) => child.once('exit', () => resolve()));
+      child.kill('SIGKILL');
+      await exited;
+      expect(existsSync(socketPath)).toBe(true);
+
+      const stop = await startLocalAgent(
+        profile,
+        () => null,
+        async () => ({}),
+      );
+      try {
+        expect(existsSync(socketPath)).toBe(true);
+      } finally {
+        await stop();
+      }
+      expect(existsSync(socketPath)).toBe(false);
+    } finally {
+      output.close();
+      if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+    }
+  },
+);
+
+it.runIf(process.platform !== 'win32')(
+  'does not unlink another live local Agent socket when a duplicate start is attempted',
+  async () => {
+    const profile = `active-${randomUUID()}`;
+    const token = 'active-agent-token';
+    const stop = await startLocalAgent(
+      profile,
+      (matches) =>
+        matches(token)
+          ? { id: 'active', projectId: randomUUID(), tools: ['agent_context'] }
+          : null,
+      async () => ({}),
+    );
+    try {
+      await expect(
+        startLocalAgent(
+          profile,
+          () => null,
+          async () => ({}),
+        ),
+      ).rejects.toThrow();
+      const socket = await connectLocalAgent(profile, token);
+      socket.destroy();
+    } finally {
+      await stop();
+    }
+  },
+);

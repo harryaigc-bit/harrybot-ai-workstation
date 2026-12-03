@@ -106,7 +106,7 @@ settings:
   excludeLinksFromLockfile: false
 
 patchedDependencies:
-  '@prompt-skills/h3-prompt-director@2.1.1': b82c0650d035323663c615181dc5de752d285af1d9e059c04bf66eba038cdfb8
+  '@prompt-skills/h3-prompt-director@2.1.1': c5043fcf3f02d3e1c3fc6ab9d7acec9906d8d0372447bac842f997795a53f79a
 
 importers:
 
@@ -228,7 +228,7 @@ importers:
         version: 1.32.2(supports-color@8.1.1)(zod@3.25.76)
       '@prompt-skills/h3-prompt-director':
         specifier: file:../../vendor/hairuibo-director-core-v2.1.1-m09-execution-final.tgz
-        version: file:vendor/hairuibo-director-core-v2.1.1-m09-execution-final.tgz(patch_hash=b82c0650d035323663c615181dc5de752d285af1d9e059c04bf66eba038cdfb8)
+        version: file:vendor/hairuibo-director-core-v2.1.1-m09-execution-final.tgz(patch_hash=c5043fcf3f02d3e1c3fc6ab9d7acec9906d8d0372447bac842f997795a53f79a)
       adm-zip:
         specifier: ^0.5.16
         version: 0.5.18
@@ -819,7 +819,7 @@ importers:
         version: link:../error-codes
       '@prompt-skills/h3-prompt-director':
         specifier: file:../../vendor/hairuibo-director-core-v2.1.1-m09-execution-final.tgz
-        version: file:vendor/hairuibo-director-core-v2.1.1-m09-execution-final.tgz(patch_hash=b82c0650d035323663c615181dc5de752d285af1d9e059c04bf66eba038cdfb8)
+        version: file:vendor/hairuibo-director-core-v2.1.1-m09-execution-final.tgz(patch_hash=c5043fcf3f02d3e1c3fc6ab9d7acec9906d8d0372447bac842f997795a53f79a)
     devDependencies:
       '@types/node':
         specifier: ^22.15.0
@@ -865,7 +865,7 @@ importers:
         version: link:../story-engine
       '@prompt-skills/h3-prompt-director':
         specifier: file:../../vendor/hairuibo-director-core-v2.1.1-m09-execution-final.tgz
-        version: file:vendor/hairuibo-director-core-v2.1.1-m09-execution-final.tgz(patch_hash=b82c0650d035323663c615181dc5de752d285af1d9e059c04bf66eba038cdfb8)
+        version: file:vendor/hairuibo-director-core-v2.1.1-m09-execution-final.tgz(patch_hash=c5043fcf3f02d3e1c3fc6ab9d7acec9906d8d0372447bac842f997795a53f79a)
     devDependencies:
       '@types/node':
         specifier: ^22.15.0
@@ -6235,7 +6235,7 @@ snapshots:
     dependencies:
       '@prisma/debug': 6.19.3
 
-  '@prompt-skills/h3-prompt-director@file:vendor/hairuibo-director-core-v2.1.1-m09-execution-final.tgz(patch_hash=b82c0650d035323663c615181dc5de752d285af1d9e059c04bf66eba038cdfb8)': {}
+  '@prompt-skills/h3-prompt-director@file:vendor/hairuibo-director-core-v2.1.1-m09-execution-final.tgz(patch_hash=c5043fcf3f02d3e1c3fc6ab9d7acec9906d8d0372447bac842f997795a53f79a)': {}
 
   '@remirror/core-constants@3.0.0': {}
 

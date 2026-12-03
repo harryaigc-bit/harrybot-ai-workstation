@@ -64,6 +64,11 @@ const ATMOSPHERE_CONFIG: Readonly<
   },
 };
 
+function disposeMaterials(materials: THREE.Material | THREE.Material[]): void {
+  const list = materials instanceof THREE.Material ? [materials] : materials;
+  for (const material of list) material.dispose();
+}
+
 export class Terrain3DView {
   readonly renderer: THREE.WebGLRenderer;
   readonly camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100000);
@@ -98,77 +103,104 @@ export class Terrain3DView {
     private readonly onLoss: () => void,
     private readonly onRestore: () => void,
   ) {
-    this.renderer = new THREE.WebGLRenderer({
-      canvas,
-      antialias: true,
-      preserveDrawingBuffer: true,
-    });
-    this.renderer.setSize(canvas.width, canvas.height, false);
-    this.renderer.setPixelRatio(1);
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.renderer.shadowMap.autoUpdate = false;
-    this.renderer.shadowMap.needsUpdate = true;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.04;
-
-    const d = reader.describe(),
-      b = d.bounds,
-      c = d.coordinates;
-    const origin = displayOrigin(reader);
-    this.origin = origin;
-    const cx = ((b.minX + b.maxX) / 2) * c.spacingEast - origin.east,
-      cz = (-(b.minY + b.maxY) / 2) * c.spacingNorth + origin.north,
-      size = Math.max((b.maxX - b.minX) * c.spacingEast, (b.maxY - b.minY) * c.spacingNorth, 60);
-    const centerSample = sampleHeight(
-      reader,
-      c.originEast + ((b.minX + b.maxX) / 2) * c.spacingEast,
-      c.originNorth + ((b.minY + b.maxY) / 2) * c.spacingNorth,
-    );
-    const baseY = centerSample.status === 'VALID' ? centerSample.elevation : 0;
-    this.center = { x: cx, z: cz, size };
-
-    this.hemiLight = new THREE.HemisphereLight(0xf4f8ff, 0x6f685c, 1.45);
-    this.scene.add(this.hemiLight);
-
-    this.sunLight = new THREE.DirectionalLight(0xfff5e4, 1.75);
-    this.sunLight.castShadow = true;
-    this.sunLight.shadow.mapSize.set(2048, 2048);
-    this.sunLight.shadow.bias = -0.0005;
-    this.sunLight.shadow.normalBias = 0.04;
-    this.scene.add(this.sunLight);
-    this.scene.add(this.sunLight.target);
-
-    this.fillLight = new THREE.DirectionalLight(0xbfd8f5, 0.45);
-    this.scene.add(this.fillLight);
-
-    this.updateLightRig();
-    this.createGrid();
-    this.applyAtmosphere('day');
-
-    this.orbit = createOwnedOrbitControls(this.camera, canvas);
-    this.orbit.controls.enableDamping = false;
-    this.orbit.controls.screenSpacePanning = false;
-    this.orbit.controls.zoomToCursor = true;
-    this.orbit.controls.panSpeed = 1.25;
-    this.orbit.controls.rotateSpeed = 0.85;
-    this.orbit.controls.zoomSpeed = 1.2;
-    this.orbit.controls.minDistance = 2.5;
-    this.orbit.controls.maxDistance = Math.max(2400, size * 2.4);
-    this.orbit.controls.maxPolarAngle = Math.PI * 0.495;
-
-    if (size > 600) {
-      this.camera.position.set(cx + size * 0.32, baseY + size * 0.24, cz + size * 0.38);
-    } else {
-      this.camera.position.set(cx + size * 0.72, baseY + size * 0.78, cz + size * 0.86);
+    try {
+      this.renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: true,
+        preserveDrawingBuffer: true,
+      });
+    } catch (error) {
+      this.material.dispose();
+      throw error;
     }
-    this.camera.aspect = canvas.width / canvas.height;
-    this.camera.updateProjectionMatrix();
-    this.orbit.controls.target.set(cx, baseY, cz);
-    this.orbit.controls.update();
-    this.orbit.controls.addEventListener('change', this.scheduleRender);
-    canvas.addEventListener('webglcontextlost', this.contextLost);
-    canvas.addEventListener('webglcontextrestored', this.contextRestored);
+    let controls: ReturnType<typeof createOwnedOrbitControls> | null = null;
+    try {
+      this.renderer.setSize(canvas.width, canvas.height, false);
+      this.renderer.setPixelRatio(1);
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      this.renderer.shadowMap.autoUpdate = false;
+      this.renderer.shadowMap.needsUpdate = true;
+      this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      this.renderer.toneMappingExposure = 1.04;
+
+      const d = reader.describe(),
+        b = d.bounds,
+        c = d.coordinates;
+      const origin = displayOrigin(reader);
+      this.origin = origin;
+      const cx = ((b.minX + b.maxX) / 2) * c.spacingEast - origin.east,
+        cz = (-(b.minY + b.maxY) / 2) * c.spacingNorth + origin.north,
+        size = Math.max((b.maxX - b.minX) * c.spacingEast, (b.maxY - b.minY) * c.spacingNorth, 60);
+      const centerSample = sampleHeight(
+        reader,
+        c.originEast + ((b.minX + b.maxX) / 2) * c.spacingEast,
+        c.originNorth + ((b.minY + b.maxY) / 2) * c.spacingNorth,
+      );
+      const baseY = centerSample.status === 'VALID' ? centerSample.elevation : 0;
+      this.center = { x: cx, z: cz, size };
+
+      this.hemiLight = new THREE.HemisphereLight(0xf4f8ff, 0x6f685c, 1.45);
+      this.scene.add(this.hemiLight);
+
+      this.sunLight = new THREE.DirectionalLight(0xfff5e4, 1.75);
+      this.sunLight.castShadow = true;
+      this.sunLight.shadow.mapSize.set(2048, 2048);
+      this.sunLight.shadow.bias = -0.0005;
+      this.sunLight.shadow.normalBias = 0.04;
+      this.scene.add(this.sunLight);
+      this.scene.add(this.sunLight.target);
+
+      this.fillLight = new THREE.DirectionalLight(0xbfd8f5, 0.45);
+      this.scene.add(this.fillLight);
+
+      this.updateLightRig();
+      this.createGrid();
+      this.applyAtmosphere('day');
+
+      controls = createOwnedOrbitControls(this.camera, canvas);
+      this.orbit = controls;
+      this.orbit.controls.enableDamping = false;
+      this.orbit.controls.screenSpacePanning = false;
+      this.orbit.controls.zoomToCursor = true;
+      this.orbit.controls.panSpeed = 1.25;
+      this.orbit.controls.rotateSpeed = 0.85;
+      this.orbit.controls.zoomSpeed = 1.2;
+      this.orbit.controls.minDistance = 2.5;
+      this.orbit.controls.maxDistance = Math.max(2400, size * 2.4);
+      this.orbit.controls.maxPolarAngle = Math.PI * 0.495;
+
+      if (size > 600) {
+        this.camera.position.set(cx + size * 0.32, baseY + size * 0.24, cz + size * 0.38);
+      } else {
+        this.camera.position.set(cx + size * 0.72, baseY + size * 0.78, cz + size * 0.86);
+      }
+      this.camera.aspect = canvas.width / canvas.height;
+      this.camera.updateProjectionMatrix();
+      this.orbit.controls.target.set(cx, baseY, cz);
+      this.orbit.controls.update();
+      this.orbit.controls.addEventListener('change', this.scheduleRender);
+      canvas.addEventListener('webglcontextlost', this.contextLost);
+      canvas.addEventListener('webglcontextrestored', this.contextRestored);
+    } catch (error) {
+      canvas.removeEventListener('webglcontextlost', this.contextLost);
+      canvas.removeEventListener('webglcontextrestored', this.contextRestored);
+      controls?.controls.removeEventListener('change', this.scheduleRender);
+      controls?.dispose();
+      if (this.gridHelper) {
+        this.gridHelper.geometry.dispose();
+        disposeMaterials(this.gridHelper.material);
+      }
+      this.material.dispose();
+      this.scene.clear();
+      try {
+        this.renderer.dispose();
+        this.renderer.forceContextLoss();
+      } catch {
+        // Preserve the original initialization failure while releasing whatever was allocated.
+      }
+      throw error;
+    }
   }
 
   private updateLightRig(): void {
@@ -189,24 +221,32 @@ export class Terrain3DView {
     this.sunLight.shadow.camera.near = 1;
     this.sunLight.shadow.camera.far = dist * 3;
     this.sunLight.shadow.camera.updateProjectionMatrix();
-    this.fillLight.position.set(x - cfg.sunOffset[0] * dist * 0.6, dist * 0.45, z - cfg.sunOffset[2] * dist * 0.6);
+    this.fillLight.position.set(
+      x - cfg.sunOffset[0] * dist * 0.6,
+      dist * 0.45,
+      z - cfg.sunOffset[2] * dist * 0.6,
+    );
   }
 
   private createGrid(): void {
     if (this.gridHelper) {
       this.gridHelper.geometry.dispose();
-      const mats = Array.isArray(this.gridHelper.material)
-        ? this.gridHelper.material
-        : [this.gridHelper.material];
-      mats.forEach((m) => m.dispose());
+      disposeMaterials(this.gridHelper.material);
       this.scene.remove(this.gridHelper);
       this.gridHelper = null;
     }
     const d = this.reader.describe(),
       b = d.bounds,
       c = d.coordinates;
-    const size = Math.max((b.maxX - b.minX) * c.spacingEast, (b.maxY - b.minY) * c.spacingNorth, 60);
-    const divisions = Math.max(10, Math.min(60, Math.round(size / (size <= 400 ? 10 : size <= 1500 ? 50 : 200))));
+    const size = Math.max(
+      (b.maxX - b.minX) * c.spacingEast,
+      (b.maxY - b.minY) * c.spacingNorth,
+      60,
+    );
+    const divisions = Math.max(
+      10,
+      Math.min(60, Math.round(size / (size <= 400 ? 10 : size <= 1500 ? 50 : 200))),
+    );
     const grid = new THREE.GridHelper(size, divisions, 0x64748b, 0x94a3b8);
     const mat = grid.material as THREE.Material;
     mat.transparent = true;
@@ -216,7 +256,11 @@ export class Terrain3DView {
       c.originEast + ((b.minX + b.maxX) / 2) * c.spacingEast,
       c.originNorth + ((b.minY + b.maxY) / 2) * c.spacingNorth,
     );
-    grid.position.set(this.center.x, (h.status === 'VALID' ? h.elevation : 0) + 0.04, this.center.z);
+    grid.position.set(
+      this.center.x,
+      (h.status === 'VALID' ? h.elevation : 0) + 0.04,
+      this.center.z,
+    );
     this.gridHelper = grid;
     this.scene.add(grid);
   }
@@ -244,7 +288,10 @@ export class Terrain3DView {
     this.atmosphere = preset;
     const cfg = ATMOSPHERE_CONFIG[preset];
     this.scene.background = new THREE.Color(cfg.sky);
-    this.scene.fog = new THREE.FogExp2(cfg.sky, cfg.fogDensity * (this.center.size < 600 ? 0.65 : 1));
+    this.scene.fog = new THREE.FogExp2(
+      cfg.sky,
+      cfg.fogDensity * (this.center.size < 600 ? 0.65 : 1),
+    );
     this.hemiLight.color.setHex(cfg.hemiSky);
     this.hemiLight.groundColor.setHex(cfg.hemiGround);
     this.hemiLight.intensity = cfg.hemiIntensity;
@@ -336,7 +383,11 @@ export class Terrain3DView {
       b = d.bounds,
       c = d.coordinates,
       origin = displayOrigin(this.reader);
-    const size = Math.max((b.maxX - b.minX) * c.spacingEast, (b.maxY - b.minY) * c.spacingNorth, 60);
+    const size = Math.max(
+      (b.maxX - b.minX) * c.spacingEast,
+      (b.maxY - b.minY) * c.spacingNorth,
+      60,
+    );
     const point = {
       east: c.originEast + ((b.minX + b.maxX) / 2) * c.spacingEast,
       north: c.originNorth + ((b.minY + b.maxY) / 2) * c.spacingNorth,
@@ -446,6 +497,7 @@ export class Terrain3DView {
   dispose(): void {
     if (this.closed) return;
     this.closed = true;
+    this.lost = true;
     if (this.pendingRender && typeof cancelAnimationFrame === 'function') {
       cancelAnimationFrame(this.pendingRender);
       this.pendingRender = 0;
@@ -457,10 +509,7 @@ export class Terrain3DView {
     this.clear();
     if (this.gridHelper) {
       this.gridHelper.geometry.dispose();
-      const mats = Array.isArray(this.gridHelper.material)
-        ? this.gridHelper.material
-        : [this.gridHelper.material];
-      mats.forEach((m) => m.dispose());
+      disposeMaterials(this.gridHelper.material);
       this.scene.remove(this.gridHelper);
       this.gridHelper = null;
     }

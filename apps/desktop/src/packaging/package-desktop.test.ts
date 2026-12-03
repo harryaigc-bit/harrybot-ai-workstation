@@ -468,6 +468,7 @@ describe('Linux release configuration', () => {
     linux: {
       target: Array<{ target: string; arch: string[] }>;
       icon: string;
+      syncDesktopName: boolean;
       maintainer: string;
       artifactName: string;
     };
@@ -479,6 +480,7 @@ describe('Linux release configuration', () => {
       { target: 'AppImage', arch: ['x64'] },
       { target: 'deb', arch: ['x64'] },
     ]);
+    expect(config.linux.syncDesktopName).toBe(true);
     expect(config.linux.maintainer).toBe(
       'Harrybot <352884052+harryaigc-bit@users.noreply.github.com>',
     );
@@ -490,9 +492,10 @@ describe('Linux release configuration', () => {
   it('provides the Linux PNG icon and builds locally without publishing', () => {
     const appPackage = JSON.parse(
       readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
-    ) as { author: { email: string }; homepage: string };
+    ) as { author: { email: string }; homepage: string; desktopName: string };
     expect(appPackage.author.email).toBe('352884052+harryaigc-bit@users.noreply.github.com');
     expect(appPackage.homepage).toBe('https://github.com/harryaigc-bit/harrybot-ai-workstation');
+    expect(appPackage.desktopName).toBe('Hairuibo');
     const icon = readFileSync(new URL('../../resources/icons/linux/256x256.png', import.meta.url));
     expect(icon.readUInt32BE(16)).toBe(256);
     expect(icon.readUInt32BE(20)).toBe(256);

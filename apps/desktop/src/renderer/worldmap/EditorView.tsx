@@ -115,14 +115,21 @@ function TopBar({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactElem
         >
           二维
         </button>
-        <button
-          aria-pressed={s.view === '3d'}
-          data-wm-ctl="VIEW-3D"
-          onClick={() => ed.setView('3d')}
-        >
-          三维
-        </button>
+        {s.threeAvailable && (
+          <button
+            aria-pressed={s.view === '3d'}
+            data-wm-ctl="VIEW-3D"
+            onClick={() => ed.setView('3d')}
+          >
+            三维
+          </button>
+        )}
       </div>
+      {!s.threeAvailable && (
+        <span role="status" data-wm-ctl="VIEW-3D-FALLBACK">
+          WebGL 不可用，已切换二维视图
+        </span>
+      )}
       {s.view === '2d' && (
         <div className="seg wm-seg" role="group" aria-label="二维显示方式">
           <button
@@ -141,7 +148,7 @@ function TopBar({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactElem
           </button>
         </div>
       )}
-      {s.view === '3d' && (
+      {s.view === '3d' && s.threeAvailable && (
         <div className="seg wm-seg wm-atmo" role="group" aria-label="光影氛围">
           {(
             [
@@ -576,7 +583,7 @@ function ViewOptions({ ed, s }: { ed: WorldEditor; s: EditorState }): React.Reac
         />
         网格与比例尺
       </label>
-      {s.view === '3d' && (
+      {s.view === '3d' && s.threeAvailable && (
         <label>
           高程夸张
           <input
@@ -634,7 +641,7 @@ function CameraCluster({ ed, s }: { ed: WorldEditor; s: EditorState }): React.Re
       >
         −
       </button>
-      {s.view === '3d' && (
+      {s.view === '3d' && s.threeAvailable && (
         <>
           <span className="wm-cam-presets">
             <button
@@ -1033,7 +1040,9 @@ function Stage({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactEleme
                 className="btn btn-secondary sm"
                 data-wm-ctl="SEL-QUICK-ROTL"
                 title="逆时针旋转 15° (Shift+R)"
-                onClick={() => void setObjectRotation(ed, selObj.id, selObj.transform.rotation - 15)}
+                onClick={() =>
+                  void setObjectRotation(ed, selObj.id, selObj.transform.rotation - 15)
+                }
               >
                 -15°
               </button>
@@ -1042,7 +1051,9 @@ function Stage({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactEleme
                 className="btn btn-secondary sm"
                 data-wm-ctl="SEL-QUICK-ROTR"
                 title="顺时针旋转 15° (R)"
-                onClick={() => void setObjectRotation(ed, selObj.id, selObj.transform.rotation + 15)}
+                onClick={() =>
+                  void setObjectRotation(ed, selObj.id, selObj.transform.rotation + 15)
+                }
               >
                 +15°
               </button>

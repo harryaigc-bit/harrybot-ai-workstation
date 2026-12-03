@@ -9,17 +9,17 @@ import {
 export function unifiedWorldCoverage(
   document: AsyncPagedTerrain,
   two: Terrain2DView,
-  three: Terrain3DView,
+  three: Terrain3DView | null = null,
 ): {
   ids: string[];
   requestedCoverageCount: number;
   displayBudgetLimited: boolean;
 } {
-  three.camera.updateMatrixWorld(true);
+  three?.camera.updateMatrixWorld(true);
   const ids = [
     ...new Set([
       ...viewportVisibleTileIds(document, two.bounds()),
-      ...cameraVisibleTileIds(document, three.camera, document.elevationRange()),
+      ...(three ? cameraVisibleTileIds(document, three.camera, document.elevationRange()) : []),
     ]),
   ];
   return {
