@@ -60,6 +60,7 @@ describe('Preload FACS Knowledge bridge', () => {
       'hairuiboAgent',
       'hairuiboCodex',
       'hairuiboGemini',
+      'hairuiboOllama',
       'hairuiboPreferences',
       'hairuiboWindow',
     ]);
@@ -114,6 +115,7 @@ describe('Preload FACS Knowledge bridge', () => {
       'hairuiboAgent',
       'hairuiboCodex',
       'hairuiboGemini',
+      'hairuiboOllama',
       'hairuiboPreferences',
       'hairuiboWindow',
     ]);

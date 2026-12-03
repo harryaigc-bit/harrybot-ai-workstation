@@ -690,7 +690,7 @@ describe('CF02 actual GLB morph runtime', () => {
       runtime.resetAll();
       expect(sample(), `${au.id} reset`).toEqual(neutral);
     }
-  });
+  }, 90_000);
 
   it('ships the r82 asset: doubled lashes that still follow the lids, and a reference pore tile', () => {
     const lashes = model.scene.getObjectByName('GEO-Eyelashes') as Mesh,

@@ -59,7 +59,7 @@ describe('application preferences (main process)', () => {
         softwareDir: directory,
         userDataDir: join(directory, 'user-data'),
         referenceLibraryDir: join(directory, 'ref'),
-        tempDir: tmpdir(),
+        tempDir: directory,
         clearSessionCache: vi.fn(async () => undefined),
       }),
     });

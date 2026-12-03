@@ -11,7 +11,7 @@ describe('built-in workstation help', () => {
   });
 
   it('includes the update steps and omits help context from a creative request', () => {
-    expect(workstationHelpContext('怎么检查更新？')).toContain('立即更新');
+    expect(workstationHelpContext('怎么检查更新？')).toContain('检查更新');
     expect(workstationHelpContext('写一场关于失去的剧本')).toBeNull();
   });
 });

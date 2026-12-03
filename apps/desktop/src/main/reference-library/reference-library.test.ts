@@ -200,13 +200,14 @@ describe('lists', () => {
       lib.list({ table: 'actions', filters: [{ column: 'detail_level', values: ['3'] }] }).total,
     ).toBe(1);
     const tier = lib.facets('costumes').find((facet) => facet.column === 'tier');
-    const sortedTier = [...(tier?.values ?? [])].sort((a, b) =>
-      String(a.value).localeCompare(String(b.value)),
+    const tierValues = tier?.values ?? [];
+    expect(tierValues).toHaveLength(2);
+    expect(tierValues).toEqual(
+      expect.arrayContaining([
+        { value: '高定', label: '高定', count: 1 },
+        { value: null, label: '（无）', count: 1 },
+      ]),
     );
-    expect(sortedTier).toEqual([
-      { value: '高定', label: '高定', count: 1 },
-      { value: null, label: '（无）', count: 1 },
-    ]);
     const level = lib.facets('actions').find((facet) => facet.column === 'detail_level');
     expect(level?.values.map((value) => value.label).sort()).toEqual([
       '完整五段＋节拍表',

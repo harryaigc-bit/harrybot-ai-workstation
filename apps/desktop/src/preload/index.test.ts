@@ -305,7 +305,7 @@ describe('Preload API surface security', () => {
     Object.keys(exposedAPIs).forEach((key) => delete exposedAPIs[key]);
   });
 
-  it('exposes only the six documented application, assistant, chrome and preference namespaces', async () => {
+  it('exposes only the seven documented application, assistant, chrome and preference namespaces', async () => {
     await import('./index');
 
     expect(exposedAPIs['hairuiboAPI']).toBeDefined();
@@ -314,6 +314,7 @@ describe('Preload API surface security', () => {
       'hairuiboAgent',
       'hairuiboCodex',
       'hairuiboGemini',
+      'hairuiboOllama',
       'hairuiboPreferences',
       'hairuiboWindow',
     ]);
@@ -381,6 +382,7 @@ describe('Preload API surface security', () => {
     const worldMapV2 = { ...(api['worldMapV2'] as Record<string, unknown>) };
     expect(Object.keys(worldMapV2).sort()).toEqual(
       [
+        'archiveDrafts',
         'status',
         'catalogList',
         'catalogCreate',

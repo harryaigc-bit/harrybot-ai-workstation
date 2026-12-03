@@ -58,7 +58,7 @@ describe('resolveAppUserDataPath', () => {
     mkdirSync(softwareDir, { recursive: true });
     writeFileSync(
       join(softwareDir, 'storage-location.json'),
-      JSON.stringify({ userDataDir: '..\\Hairuibo-Data' }),
+      JSON.stringify({ userDataDir: join('..', 'Hairuibo-Data') }),
       'utf8',
     );
     const res = resolveAppUserDataPath({

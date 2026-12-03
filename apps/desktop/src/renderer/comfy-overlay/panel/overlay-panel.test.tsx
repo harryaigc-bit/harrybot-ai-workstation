@@ -599,7 +599,7 @@ describe('unified ComfyUI panel (M14)', () => {
       const errCard = host.querySelector('[data-od-id="colab-error"]');
       expect(errCard).not.toBeNull();
       expect(errCard?.textContent).toContain('这次没有租到 L4 显卡');
-      expect(errCard?.textContent).toContain('本次不会扣费');
+      expect(errCard?.textContent).toContain('预计尚未开始计费');
       expect(errCard?.textContent).toContain('改用 T4 立即重试');
 
       const details = host.querySelector<HTMLDetailsElement>('details.tech');

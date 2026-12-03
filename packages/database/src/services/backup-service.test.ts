@@ -412,11 +412,22 @@ describe('BackupService', () => {
       writeFileSync(dbPath, 'content');
 
       const service = new BackupService();
-      await service.createBackup(dbPath, backupDir, { type: 'auto' });
-      await service.createBackup(dbPath, backupDir, { type: 'manual' });
+      const autoBackup = await service.createBackup(dbPath, backupDir, { type: 'auto' });
+      const manualBackup = await service.createBackup(dbPath, backupDir, { type: 'manual' });
+
+      // Explicitly order metadata timestamps; two backups can otherwise share the same millisecond.
+      writeFileSync(
+        autoBackup.metadataPath,
+        JSON.stringify({ ...autoBackup.metadata!, createdAt: '2024-01-01T00:00:00.000Z' }),
+      );
+      writeFileSync(
+        manualBackup.metadataPath,
+        JSON.stringify({ ...manualBackup.metadata!, createdAt: '2024-01-02T00:00:00.000Z' }),
+      );
 
       const latest = service.getLatestBackup(backupDir);
       expect(latest).not.toBeNull();
+      expect(latest?.filePath).toBe(manualBackup.filePath);
       expect(latest?.metadata?.type).toBe('manual'); // Most recent
     });
 
