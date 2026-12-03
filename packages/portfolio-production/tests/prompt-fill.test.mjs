@@ -134,7 +134,7 @@ test('each planned clip group occupies its targeted slot without node or duratio
   );
   assert.equal(again.revision, saved.revision);
 });
-test('an occupied slot is skipped, not overwritten', async () => {
+test('backfilling a planned slot preserves its manual shot', async () => {
   const s = await seed();
   s.saved = new PortfolioShotService(f.db).create(
     f.projectId,
@@ -150,10 +150,12 @@ test('an occupied slot is skipped, not overwritten', async () => {
     s.state.director.resultId,
     s.ids,
   );
-  assert(saved.state.promptBindings.every((x) => x.segmentId !== s.target.id));
-  assert.equal(saved.state.shots[0].label, '手工镜头');
+  assert(saved.state.shots.some((shot) =>
+    shot.segmentId === s.target.id && shot.label === '手工镜头' && shot.state === 'ACTIVE',
+  ));
+  assert(saved.state.promptBindings.length > 0);
 });
-test('insufficient slots, missing versions and foreign scene refuse atomically', async () => {
+test('missing versions and a foreign scene refuse atomically even if the timeline has manual shots', async () => {
   const s = await seed();
   for (const segment of s.saved.state.segments)
     s.saved = new PortfolioShotService(f.db).create(
@@ -164,7 +166,6 @@ test('insufficient slots, missing versions and foreign scene refuse atomically',
     );
   const before = JSON.stringify(s.saved);
   for (const [unit, ids] of [
-    [s.sceneId, s.ids],
     [s.sceneId, []],
     [randomUUID(), s.ids],
   ])
@@ -206,7 +207,8 @@ test('old results without generation-time segment bindings save without planning
     s.ids,
   );
   assert.equal(saved.state.promptBindings.length, s.ids.length);
-  assert.equal(saved.state.segments.length, s.saved.state.segments.length);
+  const preserved = new Set(saved.state.segments.map((segment) => segment.id));
+  assert(s.saved.state.segments.every((segment) => preserved.has(segment.id)));
 });
 
 async function savedWithoutCast() {

@@ -5,6 +5,7 @@ import { isAbsolute } from 'node:path';
 import { connectLocalAgent } from './local-pipe';
 /** No database access and no window in this child; stdout belongs exclusively to MCP. */
 async function runAgentStdio(): Promise<void> {
+  process.stdin.once('end', () => process.exit(0));
   const token = process.env['HAIRUIBO_AGENT_TOKEN'];
   const profile = process.env['HAIRUIBO_AGENT_USER_DATA'];
   const application = process.argv[2];
@@ -26,7 +27,7 @@ async function runAgentStdio(): Promise<void> {
       error && typeof error === 'object' && 'code' in error ? String(error.code) : 'HANDSHAKE';
     if (!['ENOENT', 'ECONNREFUSED'].includes(code)) throw new Error('auth', { cause: error });
   }
-  if (!socket) {
+  if (!socket && process.env['HAIRUIBO_AGENT_NO_AUTOSTART'] !== '1') {
     const env = { ...process.env };
     delete env['ELECTRON_RUN_AS_NODE'];
     delete env['NODE_OPTIONS'];
@@ -52,10 +53,7 @@ async function runAgentStdio(): Promise<void> {
   if (!socket) throw new Error('unavailable');
   socket.on('error', () => process.exit(1));
   socket.on('end', () => process.exit(0));
-  process.stdin.on('end', () => {
-    socket.end();
-    process.exit(0);
-  });
+  // The parent owns the lifetime of this bridge.
   process.stdin.pipe(socket);
   socket.pipe(process.stdout);
   socket.resume();

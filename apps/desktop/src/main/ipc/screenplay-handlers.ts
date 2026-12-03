@@ -202,8 +202,13 @@ export function registerScreenplayHandlers(
         .filter((reference) => reference.blockId !== null);
       const result = operation();
       const after = script.listBlocks(documentId);
+      const surviving = new Set(script.listReferences(documentId).map((reference) => reference.id));
       let kept = 0;
       for (const reference of anchored) {
+        if (surviving.has(reference.id)) {
+          kept += 1;
+          continue;
+        }
         const position = indexOfBlock.get(reference.blockId as string);
         const old = position === undefined ? undefined : before[position];
         const next = position === undefined ? undefined : after[position];

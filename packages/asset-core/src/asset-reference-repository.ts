@@ -49,12 +49,12 @@ export class AssetReferenceRepository {
     return { records: rows.map((r) => this.mapRow(r)), total: countRow.total };
   }
 
-  findByTarget(targetType: string, targetId: string): AssetQueryResult<AssetReference> {
-    const countSql = `SELECT COUNT(*) as total FROM ${this.tableName} WHERE target_type = ? AND target_id = ?`;
-    const dataSql = `SELECT * FROM ${this.tableName} WHERE target_type = ? AND target_id = ? ORDER BY created_at DESC`;
+  findByTarget(targetType: string, targetId: string, projectId: string): AssetQueryResult<AssetReference> {
+    const countSql = `SELECT COUNT(*) as total FROM ${this.tableName} WHERE target_type = ? AND target_id = ? AND project_id = ?`;
+    const dataSql = `SELECT * FROM ${this.tableName} WHERE target_type = ? AND target_id = ? AND project_id = ? ORDER BY created_at DESC`;
 
-    const countRow = this.db.prepare(countSql).get(targetType, targetId) as { total: number };
-    const rows = this.db.prepare(dataSql).all(targetType, targetId) as Record<string, unknown>[];
+    const countRow = this.db.prepare(countSql).get(targetType, targetId, projectId) as { total: number };
+    const rows = this.db.prepare(dataSql).all(targetType, targetId, projectId) as Record<string, unknown>[];
 
     return { records: rows.map((r) => this.mapRow(r)), total: countRow.total };
   }

@@ -355,12 +355,7 @@ export class ProjectPathResolver {
 
   /** Normalize a path to absolute, resolved form */
   private normalizePath(path: string): string {
-    let normalized = resolve(path);
-    // Remove trailing separator for consistency
-    if (normalized.length > 1 && (normalized.endsWith('/') || normalized.endsWith('\\'))) {
-      normalized = normalized.slice(0, -1);
-    }
-    return normalized;
+    return resolve(path);
   }
 
   /** Validate base directory */

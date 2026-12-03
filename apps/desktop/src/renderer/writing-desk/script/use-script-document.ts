@@ -5,6 +5,8 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ScriptBlockDto, WorkDto } from '@hairuibo/ipc-contracts';
+import { registerLeaveGuard } from '../../shell/leave-guards';
+import { createUnsavedSource } from '../../shell/exit-coordinator';
 import { describeIpcError } from '../../shell/ipc-error';
 import { useWritingDesk } from '../WritingDeskProvider';
 import type { ScriptEditorHandle } from './ScriptEditor';
@@ -36,6 +38,7 @@ export function useScriptDocument(
   const [documentId, setDocumentId] = useState<string | null>(null);
   const [externalRevision, setExternalRevision] = useState(0);
   const known = useRef(documentId);
+  const ready = useRef(false);
   const creating = useRef<Promise<string> | null>(null);
   const latestBlocks = useRef<SheetBlock[]>([]);
   const latestKnownScenes = useRef(knownScenes);
@@ -46,6 +49,7 @@ export function useScriptDocument(
   title.current = work.title;
 
   const ensureDocument = useCallback((): Promise<string> => {
+    if (!ready.current) return Promise.reject(new Error('请等剧本读取完成后再保存。'));
     if (known.current) return Promise.resolve(known.current);
     creating.current ??= trackSave(
       window.hairuiboAPI.createScriptDocument({
@@ -66,6 +70,7 @@ export function useScriptDocument(
     return creating.current;
   }, [projectId, work.storyId, trackSave]);
 
+  const unsaved = useMemo(() => createUnsavedSource(), [projectId, work.storyId]);
   const sync = useMemo(
     () =>
       new SheetSync({
@@ -76,10 +81,11 @@ export function useScriptDocument(
         knownScenes: () => latestKnownScenes.current(),
         track: trackSave,
         onState: (state, error) => {
+          unsaved.setDirty(state !== 'idle');
           if (state === 'failed') latestError.current(describeIpcError(error));
         },
       }),
-    [projectId, ensureDocument, trackSave],
+    [projectId, ensureDocument, trackSave, unsaved],
   );
   useEffect(() => registerWritingFlush(() => sync.flush()), [sync]);
   useEffect(() => {
@@ -104,6 +110,7 @@ export function useScriptDocument(
 
   useEffect(() => {
     const life = { alive: true };
+    ready.current = false;
     setPhase('loading');
     setMessage(null);
     setDocumentId(null);
@@ -130,6 +137,7 @@ export function useScriptDocument(
       if (!life.alive) return;
       editor.current?.load(blocks);
       latestBlocks.current = editor.current?.getBlocks() ?? blocks;
+      ready.current = true;
       setPhase('ready');
     })().catch((reason: unknown) => {
       if (!life.alive) return;
@@ -143,13 +151,16 @@ export function useScriptDocument(
 
   // Leaving the tab (or the Work) writes whatever is still pending.
   useEffect(
-    () => () => {
+    () => {
+      const off = registerLeaveGuard(() => sync.flush().then(() => true, () => false));
+      return () => {
       sync
         .flush()
         .catch((reason: unknown) => latestError.current(describeIpcError(reason)))
-        .finally(() => sync.dispose());
+        .finally(() => { off(); unsaved.release(); sync.dispose(); });
+      };
     },
-    [sync],
+    [sync, unsaved],
   );
 
   const adoptFromEngine = useCallback(

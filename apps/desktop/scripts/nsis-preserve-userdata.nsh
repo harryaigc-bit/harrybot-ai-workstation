@@ -4,7 +4,7 @@
   SetOutPath $TEMP
   Delete "$INSTDIR\Hairuibo.exe"
   Delete "$INSTDIR\Hairuibo.lnk"
-  Delete "$INSTDIR\Uninstall Hairuibo.exe"
+  Delete "$INSTDIR\${UNINSTALL_FILENAME}"
   Delete "$INSTDIR\uninstallerIcon.ico"
   Delete "$INSTDIR\*.dll"
   Delete "$INSTDIR\*.pak"

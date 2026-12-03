@@ -231,6 +231,36 @@ export class ScriptBlockRepository {
     }
   }
 
+  /** Restore stable block identities so references on surviving blocks stay attached. */
+  restoreDocumentBlocks<T>(
+    documentId: string,
+    blocks: readonly (CreateScriptBlockInput & { id?: string })[],
+    publish: () => T,
+    beforeApply?: () => void,
+  ): T {
+    return this.db.transaction(() => {
+      beforeApply?.();
+      const ids = new Set(blocks.flatMap(({ id }) => id ? [id] : []));
+      const remove = this.db.prepare('DELETE FROM t_script_block WHERE document_id = ? AND id = ?');
+      for (const block of this.listByDocument(documentId)) {
+        if (!ids.has(block.id)) remove.run(documentId, block.id);
+      }
+      const write = this.db.prepare(
+        'INSERT INTO t_script_block (id, document_id, scene_id, `index`, type, text, attrs_json, marks_json, metadata_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ' +
+        'ON CONFLICT(id) DO UPDATE SET scene_id=excluded.scene_id, `index`=excluded.`index`, type=excluded.type, text=excluded.text, attrs_json=excluded.attrs_json, marks_json=excluded.marks_json, metadata_json=excluded.metadata_json, updated_at=excluded.updated_at WHERE t_script_block.document_id=excluded.document_id',
+      );
+      const now = nowIso();
+      if (ids.size !== blocks.filter(({ id }) => id).length) throw new Error('Duplicate block in version snapshot.');
+      for (const [index, block] of blocks.entries()) {
+        const result = write.run(block.id ?? generateUuid(), documentId, block.sceneId ?? null,
+          index, block.type, block.text ?? '', block.attrsJson ?? null, block.marksJson ?? null,
+          block.metadataJson ?? null, now, now);
+        if (!result.changes) throw new Error('Snapshot block belongs to another document.');
+      }
+      return publish();
+    })();
+  }
+
   // ---- Utility ----
 
   /** Get the next index for blocks within a document */

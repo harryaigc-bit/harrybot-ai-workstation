@@ -87,7 +87,7 @@ export function assertWorkflowSelection(
     end.order !== start.order + 1 ||
     !Number.isFinite(segment.durationSeconds) ||
     segment.durationSeconds <= 0 ||
-    end.timeSeconds - start.timeSeconds !== segment.durationSeconds
+    Math.abs(end.timeSeconds - start.timeSeconds - segment.durationSeconds) > 1e-6
   )
     reject();
 }

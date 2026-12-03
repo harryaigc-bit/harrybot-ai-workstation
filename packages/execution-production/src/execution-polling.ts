@@ -107,9 +107,14 @@ export async function collectTaskOutputs(
   task: ExecutionTask,
 ): Promise<ExecutionTask> {
   const { recorder, runtime } = context;
+  const collectingSince = Date.parse(task.updatedAt);
+  const remaining = context.timeoutMs - (Date.parse(recorder.now()) - collectingSince);
+  if (remaining <= 0) {
+    throw new ExecutionFailureError('EXECUTION_TIMEOUT', '等待原执行端返回成片超时，请检查连接和输出文件。');
+  }
   const availability = runtime.availability();
   if (!availability.available || availability.endpoint !== task.runtime.endpoint) return task;
-  const signal = AbortSignal.timeout(15 * 60_000);
+  const signal = AbortSignal.timeout(Math.min(remaining, 15 * 60_000));
   let assetIds: string[];
   try {
     const outputs = await runtime.collectResult(task.runtime.executionId as string, signal);

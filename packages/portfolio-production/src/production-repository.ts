@@ -159,7 +159,9 @@ export class PortfolioProductionRepository {
         )
           throw error;
         // the act was removed in the 写作台: its production content stays and shows 来源已删除 (never blocks saving)
-        if (error instanceof HairuiboError && error.code === STORY_ERROR_CODES.STORY_ACT_NOT_FOUND)
+        if (error instanceof HairuiboError && (error.code === STORY_ERROR_CODES.STORY_ACT_NOT_FOUND ||
+          error.code === STORY_ERROR_CODES.STORY_SCENE_NOT_FOUND ||
+          error.code === STORY_ERROR_CODES.STORY_SEQUENCE_NOT_FOUND))
           continue;
         throw new HairuiboError(
           PORTFOLIO_ERROR_CODES.PORTFOLIO_OWNERSHIP_MISMATCH,

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
+import { inflateRawSync } from 'node:zlib';
 import { existsSync, realpathSync, statSync } from 'node:fs';
-import { mkdir, mkdtemp, rename, rm, symlink, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, mkdtemp, rename, rm, symlink, unlink, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import AdmZip from 'adm-zip';
 import type { ReferenceLibraryStatus } from '@hairuibo/ipc-contracts';
@@ -137,6 +138,11 @@ async function retainImages(from: string, to: string): Promise<void> {
   const previous = join(from, IMAGES_DIRECTORY);
   const next = join(to, IMAGES_DIRECTORY);
   if (existsSync(previous) && statSync(previous).isDirectory() && !existsSync(next)) {
+    const existing = await lstat(next).catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== 'ENOENT') throw error;
+      return null;
+    });
+    if (existing?.isSymbolicLink()) await unlink(next);
     await symlink(realpathSync(previous), next, 'junction');
   }
 }
@@ -177,7 +183,13 @@ export async function installReferenceLibrary(
         if (!entry || entry.isDirectory || entry.header.size <= 0 || entry.header.size > limit) {
           throw new ReferenceLibraryError('invalid', '资料库压缩包格式有误。');
         }
-        const data = entry.getData();
+        if (entry.header.method !== 0 && entry.header.method !== 8)
+          throw new ReferenceLibraryError('invalid', '资料库压缩格式不受支持。');
+        const compressed = entry.getCompressedData();
+        const data = entry.header.method === 0 ? compressed :
+          inflateRawSync(compressed, { maxOutputLength: entry.header.size });
+        if (data.byteLength !== entry.header.size || data.byteLength > limit)
+          throw new ReferenceLibraryError('invalid', '资料库解压长度不匹配。');
         await writeFile(join(staging, file), data, { flag: 'wx' });
       }
       await verifyDirectory(staging, snapshot.version);

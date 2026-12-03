@@ -249,10 +249,15 @@ export class ExecutionService {
           ? '用户取消，ComfyUI 已确认停止此任务'
           : '用户取消（ComfyUI 中已不再有此任务）';
     } else this.controllers.get(taskId)?.abort();
-    task = this.recorder.require(projectId, taskId);
-    if (!isCancellableExecutionStatus(task.status))
-      executionRequestError('EXECUTION_NOT_CANCELLABLE', '此任务当前不能取消。');
-    return this.recorder.transition(task, 'CANCELLED', { note });
+    for (;;) {
+      task = this.recorder.require(projectId, taskId);
+      if (!isCancellableExecutionStatus(task.status)) return task;
+      try {
+        return await this.recorder.transition(task, 'CANCELLED', { note });
+      } catch (error) {
+        if (!isStaleExecution(error)) throw error;
+      }
+    }
   }
 
   /** Re-execute a finished task as a NEW task; the old one stays unchanged as history. */

@@ -500,7 +500,6 @@ export async function synthesizeVoiceSampleWav(
 
   const useSystemTts =
     (options?.allowSystemTts ?? true) && process.platform === 'win32' && !process.env['VITEST'];
-  const errors: string[] = [];
 
   if (useSystemTts) {
     // Tier 2: Windows Speech_OneCore COM (has both Male Kangkang and Female Yaoyao/Huihui)
@@ -517,7 +516,6 @@ export async function synthesizeVoiceSampleWav(
       };
     } catch (error) {
       if (options?.signal?.aborted) throw error;
-      errors.push(error instanceof Error ? error.message : 'Speech_OneCore failed');
     }
 
     // Tier 3: Legacy SAPI5 strictly matching the character gender (NEVER wrong-gender fallback)
@@ -534,7 +532,6 @@ export async function synthesizeVoiceSampleWav(
       };
     } catch (error) {
       if (options?.signal?.aborted) throw error;
-      errors.push(error instanceof Error ? error.message : 'SAPI5 failed');
     }
   }
 
@@ -552,9 +549,8 @@ export async function synthesizeVoiceSampleWav(
   }
 
   const genderLabel = profile.gender === 'male' ? '中文男声' : '中文女声';
-  const detail = errors.length > 0 ? `（${errors.join('；')}）` : '';
   throw new Error(
-    `找不到可用的「${genderLabel}」真人语音引擎，已拒绝生成错误性别或机器杂音音频${detail}。请在「总设置 → Agent 入口」一键免费安装本地开源 Kokoro 语音包，或直接上传真实配音文件（.wav / .mp3）。`,
+    `找不到可用的「${genderLabel}」真人语音引擎，已拒绝生成错误性别或机器杂音音频。请在「总设置 → Agent 入口」一键免费安装本地开源 Kokoro 语音包，或直接上传真实配音文件（.wav / .mp3）。`,
   );
 }
 
@@ -615,7 +611,7 @@ export function estimateFundamentalFreqHz(
   return Math.round(estimates[Math.floor(estimates.length / 2)]!);
 }
 
-export function parseWavPcmSamples(wavBytes: Buffer): {
+export function parseWavPcmSamples(wavBytes: Buffer, analysisSeconds = Infinity): {
   readonly samples: Float32Array;
   readonly sampleRate: number;
 } {
@@ -655,9 +651,10 @@ export function parseWavPcmSamples(wavBytes: Buffer): {
     return { samples: new Float32Array(256), sampleRate };
   }
 
+  if (sampleRate > 192000 || channels > 32) throw new Error('不支持此 WAV 采样率或声道数。');
   const bytesPerSample = Math.max(1, bitsPerSample / 8);
   const frameSize = bytesPerSample * channels;
-  const frameCount = Math.floor(dataSize / frameSize);
+  const frameCount = Math.min(Math.floor(dataSize / frameSize), Math.round(sampleRate * analysisSeconds));
   const mono = new Float32Array(frameCount);
 
   for (let i = 0; i < frameCount; i += 1) {
@@ -845,6 +842,7 @@ export function renderVoiceprintPng(params: {
   readonly stateName: string;
   readonly profile: VoiceAcousticProfile;
   readonly wavBytes: Buffer;
+  readonly pcm?: ReturnType<typeof parseWavPcmSamples>;
 }): Buffer {
   const width = 1200;
   const height = 640;
@@ -874,7 +872,7 @@ export function renderVoiceprintPng(params: {
     rgba[idx + 3] = 255;
   };
 
-  const { samples, sampleRate } = parseWavPcmSamples(params.wavBytes);
+  const { samples, sampleRate } = params.pcm ?? parseWavPcmSamples(params.wavBytes, 20);
   const specX = 48;
   const specY = 64;
   const specW = 1104;
@@ -1045,7 +1043,7 @@ export function renderVoiceprintPngFromAudio(params: {
     params.audioBytes.toString('ascii', 8, 12) === 'WAVE';
 
   if (isWav) {
-    const { samples, sampleRate } = parseWavPcmSamples(params.audioBytes);
+    const { samples, sampleRate } = parseWavPcmSamples(params.audioBytes, 20);
     const measuredF0Hz = estimateFundamentalFreqHz(
       samples,
       sampleRate,
@@ -1061,6 +1059,7 @@ export function renderVoiceprintPngFromAudio(params: {
       stateName: params.stateName,
       profile: updatedProfile,
       wavBytes: params.audioBytes,
+      pcm: { samples, sampleRate },
     });
     return {
       pngBytes,

@@ -9,8 +9,8 @@
  */
 import type Database from 'better-sqlite3';
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, unlink, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { lstat, mkdir, realpath, unlink, writeFile } from 'node:fs/promises';
+import { basename, join } from 'node:path';
 import {
   AssetRepository,
   AssetVersionRepository,
@@ -117,16 +117,28 @@ export class ExecutionAssetCollector implements ExecutionResultCollector {
     if (!media || media.kind !== output.kind || media.mimeType !== output.mimeType)
       throw new ExecutionFailureError('OUTPUT_INVALID', `输出文件类型无效：${output.filename}`);
     const bytes = await runtime.readOutput(output, signal);
-    if (!bytes.byteLength || !matchesMediaSignature(bytes, media.extension))
+    if (!bytes.byteLength || bytes.byteLength > 1024 ** 3 || !matchesMediaSignature(bytes, media.extension))
       throw new ExecutionFailureError(
         'OUTPUT_INVALID',
         `输出文件内容与类型不符：${output.filename}`,
       );
     const resultId = this.newId();
     const storagePath = `assets/generated/${task.id}/${resultId}.${media.extension}`;
-    const absolute = join(this.options.projectRoot, ...storagePath.split('/'));
     this.options.guard?.();
-    await mkdir(dirname(absolute), { recursive: true });
+    let directory = await realpath(this.options.projectRoot);
+    for (const name of ['assets', 'generated', task.id]) {
+      if (basename(name) !== name || !name || name === '.' || name === '..') {
+        throw new ExecutionFailureError('OUTPUT_INVALID', '任务输出目录无效。');
+      }
+      directory = join(directory, name);
+      await mkdir(directory).catch((error: NodeJS.ErrnoException) => {
+        if (error.code !== 'EEXIST') throw error;
+      });
+      if (!(await lstat(directory)).isDirectory() || await realpath(directory) !== directory) {
+        throw new ExecutionFailureError('OUTPUT_INVALID', '任务输出目录必须位于项目内。');
+      }
+    }
+    const absolute = join(directory, basename(storagePath));
     try {
       await writeFile(absolute, bytes, { flag: 'wx' });
     } catch {

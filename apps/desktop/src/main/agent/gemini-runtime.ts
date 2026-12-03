@@ -123,6 +123,7 @@ export function registerGeminiAssistant(invoke: AgentInvoke): () => Promise<void
             env: [
               { name: 'ELECTRON_RUN_AS_NODE', value: '1' },
               { name: 'HAIRUIBO_AGENT_USER_DATA', value: bridgeProfile },
+              { name: 'HAIRUIBO_AGENT_NO_AUTOSTART', value: '1' },
               { name: 'HAIRUIBO_AGENT_TOKEN', value: token },
             ],
           },

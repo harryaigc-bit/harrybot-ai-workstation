@@ -91,6 +91,11 @@ export class ActionSequenceService {
   // Sequence Lifecycle
   // ================================================================
 
+  /** List ActionAssetReferences for an Action ID. */
+  listAssetReferences(actionId: string) {
+    return this.actionAssetRefRepo.findByActionId(actionId);
+  }
+
   /** Create an ActionSequence for a SEQUENCE Action. Validates mode and 1:0..1 constraint. */
   createSequence(input: CreateActionSequenceInput): ActionSequence {
     // Validate Action exists and is SEQUENCE mode

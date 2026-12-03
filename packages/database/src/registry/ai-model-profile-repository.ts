@@ -58,6 +58,7 @@ export interface CreateAIModelProfileInput {
 
 /** Input for updating an AI model profile */
 export interface UpdateAIModelProfileInput {
+  readonly modelId?: string;
   readonly displayName?: string;
   readonly modelFamily?: string | null;
   readonly enabled?: boolean;
@@ -185,6 +186,9 @@ export class AIModelProfileRepository extends RepositoryBase<
 
   protected mapUpdateInput(input: UpdateAIModelProfileInput, now: string): Record<string, unknown> {
     const values: Record<string, unknown> = { ['updated_at']: now };
+    if (input.modelId !== undefined) {
+      values['model_id'] = input.modelId;
+    }
     if (input.displayName !== undefined) {
       values['display_name'] = input.displayName;
     }

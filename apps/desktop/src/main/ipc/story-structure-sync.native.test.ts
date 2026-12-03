@@ -200,6 +200,7 @@ describe('shared acts / episodes: Story ↔ 作品集 ↔ 角色库 (native)', (
 
     it('without the user’s confirmation nothing is removed', async () => {
       const unit = (await actsOf(film.storyId))[0];
+      const before = await divisionsOf(film.storyId);
       expect(
         await fail(
           STORY_CHANNELS.ACT_DELETE,
@@ -207,7 +208,7 @@ describe('shared acts / episodes: Story ↔ 作品集 ↔ 角色库 (native)', (
         ),
       ).toMatchObject({ code: STORY_ERROR_CODES.ACT_IMPACT_UNCONFIRMED });
       expect(await actsOf(film.storyId)).toHaveLength(3);
-      expect(await divisionsOf(film.storyId)).toHaveLength(3);
+      expect(await divisionsOf(film.storyId)).toEqual(before);
     });
 
     it('confirmed: the unit and its scenes go, the character stays, an empty unit leaves the 作品集 too', async () => {

@@ -39,6 +39,7 @@ import {
   ProjectService,
   ProjectSessionService,
   ProjectRegistryService,
+  projectOperationLock,
   ProjectHealthService,
   ProjectRebindService,
   ProjectRelocateService,
@@ -261,6 +262,16 @@ class ProjectIpcContext {
 /** Singleton context for project IPC handlers */
 const ctx = new ProjectIpcContext();
 
+function requireWritableProject(projectId: string): void {
+  const active = ctx.sessionService.getCurrentContext();
+  if (active?.projectId !== projectId) {
+    throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_ID_MISMATCH, '请先打开要修改的项目。');
+  }
+  if (active.readOnly) {
+    throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_PATH_NOT_WRITABLE, '当前项目以只读方式打开。');
+  }
+}
+
 function canonicalProjectRoot(root: string): string {
   let path = resolve(root);
   try {
@@ -385,14 +396,13 @@ export function registerProjectHandlers(): void {
 
   ipcMain.handle(PROJECT_CHANNELS.SWITCH, async (_event, request: ProjectOpenRequest) => {
     try {
-      const result = await ctx.sessionService.switch({
-        projectId: request.projectId,
-        projectRoot: await resolveExistingRoot(
-          request.projectRoot,
-          request.projectId,
-          registryRoots,
-        ),
-        readOnly: request.readOnly,
+      const root = await resolveExistingRoot(request.projectRoot, request.projectId, registryRoots);
+      if (ctx.sessionService.getCurrentContext()) {
+        await ctx.sessionService.close();
+        notifyProjectClosed();
+      }
+      const result = await ctx.sessionService.open({
+        projectId: request.projectId, projectRoot: root, readOnly: request.readOnly,
       });
 
       // Update recent metadata in AppRegistry
@@ -418,6 +428,7 @@ export function registerProjectHandlers(): void {
     try {
       const db = ctx.sessionService.getDb();
       const root = await resolveExistingRoot(request.projectRoot, request.projectId, registryRoots);
+      requireWritableProject(request.projectId);
       const updated = ctx.projectService.rename(request.projectId, request.newName, db, root);
       return {
         projectId: request.projectId,
@@ -433,6 +444,7 @@ export function registerProjectHandlers(): void {
   ipcMain.handle(PROJECT_CHANNELS.ARCHIVE, async (_event, request: ProjectArchiveRequest) => {
     try {
       const db = ctx.sessionService.getDb();
+      requireWritableProject(request.projectId);
       const updated = ctx.projectService.archive(request.projectId, db);
       return {
         projectId: request.projectId,
@@ -448,6 +460,7 @@ export function registerProjectHandlers(): void {
   ipcMain.handle(PROJECT_CHANNELS.UNARCHIVE, async (_event, request: ProjectArchiveRequest) => {
     try {
       const db = ctx.sessionService.getDb();
+      requireWritableProject(request.projectId);
       const updated = ctx.projectService.unarchive(request.projectId, db);
       return {
         projectId: request.projectId,
@@ -462,16 +475,22 @@ export function registerProjectHandlers(): void {
 
   ipcMain.handle(PROJECT_CHANNELS.DELETE, async (_event, request: ProjectDeleteRequest) => {
     try {
-      const db = ctx.sessionService.getDb();
       const registryDb = await ctx.getRegistryDb();
       const root = await resolveExistingRoot(request.projectRoot, request.projectId, registryRoots);
-      ctx.projectService.deleteLocalProject(request.projectId, root, db, {
-        removeRegistry: true,
-        registryDb,
-      });
+      requireWritableProject(request.projectId);
+      const db = ctx.sessionService.getDb();
+      try {
+        projectOperationLock.withLockSync(request.projectId, 'DELETE', () => {
+          ctx.projectService.deleteLocalProject(request.projectId, root, db, {
+            removeRegistry: true,
+            registryDb,
+            beforeQuarantine: notifyProjectClosed,
+          });
+        });
+      } finally {
+        if (!db.open) await ctx.sessionService.close();
+      }
       new WorkspaceStateService(registryDb).deleteForProject(request.projectId);
-      await ctx.sessionService.close();
-      notifyProjectClosed();
       return { success: true };
     } catch (error) {
       throw toIpcRejection(error);
@@ -664,13 +683,13 @@ export function registerProjectHandlers(): void {
   ipcMain.handle(PROJECT_CHANNELS.RELOCATE, async (_event, request: ProjectRelocateRequest) => {
     try {
       const registryDb = await ctx.getRegistryDb();
+      const sourcePath = await resolveExistingRoot(request.sourceProjectRoot, request.projectId, registryRoots);
+      if (ctx.sessionService.getCurrentContext()?.projectId === request.projectId) {
+        throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_ALREADY_OPEN, '请关闭项目后再迁移。');
+      }
       const result = await ctx.relocateService.relocate({
         projectId: request.projectId,
-        sourcePath: await resolveExistingRoot(
-          request.sourceProjectRoot,
-          request.projectId,
-          registryRoots,
-        ),
+        sourcePath,
         targetPath: resolveSelectedPath(request.targetProjectRoot, 'RELOCATE_TARGET'),
         registryDb,
       });

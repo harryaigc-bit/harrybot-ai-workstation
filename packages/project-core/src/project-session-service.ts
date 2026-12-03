@@ -99,12 +99,13 @@ export class ProjectSessionService {
   private readonly healthService: ProjectHealthService;
   private readonly operationLock: ProjectOperationLock;
   private readonly logger?: ILogger;
+  private opening = false;
 
   constructor(logger?: ILogger) {
     this.sessionState = new ProjectSessionState();
     this.pathResolver = new ProjectPathResolver(logger);
     this.healthService = new ProjectHealthService(logger);
-    this.operationLock = new ProjectOperationLock(logger);
+    this.operationLock = new ProjectOperationLock(logger, true);
     this.logger = logger;
   }
 
@@ -118,9 +119,22 @@ export class ProjectSessionService {
    * @throws HairuiboError if project cannot be opened
    */
   async open(input: ProjectOpenInput): Promise<ProjectOpenResult> {
-    // 1. Validate input
     this.validateOpenInput(input);
+    if (this.opening) throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_OPERATION_LOCKED, '项目正在打开。');
+    const lock = this.operationLock.acquire(input.projectId, 'MIGRATION');
+    if (!lock.acquired || !lock.lockEntry) {
+      throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_OPERATION_LOCKED, '项目正在执行其他操作。');
+    }
+    this.opening = true;
+    try {
+      return await this.openLocked(input);
+    } finally {
+      this.opening = false;
+      this.operationLock.release(input.projectId, lock.lockEntry.operationId);
+    }
+  }
 
+  private async openLocked(input: ProjectOpenInput): Promise<ProjectOpenResult> {
     // 2. Check if already open
     if (this.sessionState.isOpen) {
       throw new HairuiboError(

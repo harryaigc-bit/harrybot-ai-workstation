@@ -109,7 +109,7 @@ export class ProjectBackupService {
   constructor(logger?: ILogger) {
     this.archiveService = new ArchiveService(logger);
     this.pathResolver = new ProjectPathResolver(logger);
-    this.operationLock = new ProjectOperationLock(logger);
+    this.operationLock = new ProjectOperationLock(logger, true);
     this.logger = logger;
   }
 

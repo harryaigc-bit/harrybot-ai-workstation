@@ -3,7 +3,7 @@
  * workspace databases, character/global libraries, credentials, or reference library assets.
  */
 import { existsSync, mkdirSync } from 'node:fs';
-import { lstat, readdir, readFile, rm, stat } from 'node:fs/promises';
+import { lstat, open, readdir, realpath, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import type {
@@ -453,26 +453,37 @@ export async function readLogTail(
   if (!existsSync(resolvedFile)) {
     throw new Error(`未找到日志文件：${fileName}`);
   }
-  const raw = await readFile(resolvedFile, 'utf8');
-  const sizeBytes = Buffer.byteLength(raw, 'utf8');
-  let truncated = false;
-  let sliced = raw;
-  if (sizeBytes > maxBytes) {
-    const buf = Buffer.from(raw, 'utf8');
-    sliced = buf.subarray(Math.max(0, buf.length - maxBytes)).toString('utf8');
-    truncated = true;
+  const info = await lstat(resolvedFile);
+  if (!info.isFile() || relative(await realpath(resolvedRoot), await realpath(resolvedFile)) !== fileName) {
+    throw new Error('不允许读取日志目录之外的文件。');
   }
-  const lines = sliced.split(/\r?\n/);
-  if (lines.length > maxLines) {
-    sliced = lines.slice(lines.length - maxLines).join('\n');
-    truncated = true;
+  const handle = await open(resolvedFile, 'r');
+  try {
+    const opened = await handle.stat();
+    if (!opened.isFile() || opened.dev !== info.dev || opened.ino !== info.ino) {
+      throw new Error('日志文件已发生变化，请重试。');
+    }
+    const sizeBytes = opened.size;
+    const length = Math.min(sizeBytes, maxBytes);
+    const buffer = Buffer.alloc(length);
+    let count = 0;
+    while (count < length) {
+      const { bytesRead } = await handle.read(buffer, count, length - count, sizeBytes - length + count);
+      if (!bytesRead) break;
+      count += bytesRead;
+    }
+    let first = 0;
+    while (sizeBytes > length && first < count && ((buffer[first] ?? 0) & 0xc0) === 0x80) first++;
+    const lines = buffer.toString('utf8', first, count).split(/\r?\n/);
+    return {
+      fileName,
+      content: lines.slice(-maxLines).join('\n'),
+      truncated: sizeBytes > length || lines.length > maxLines,
+      sizeBytes,
+    };
+  } finally {
+    await handle.close();
   }
-  return {
-    fileName,
-    content: sliced,
-    truncated,
-    sizeBytes,
-  };
 }
 
 /** Safely deletes log files inside `logsDir` while keeping the directory intact. */

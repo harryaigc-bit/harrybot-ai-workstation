@@ -9,6 +9,7 @@ import type Database from 'better-sqlite3';
 import { HairuiboError, ASSET_ERROR_CODES } from '@hairuibo/error-codes';
 import type { ILogger } from '@hairuibo/logger';
 import { AssetRepository } from './asset-repository';
+import { AssetVersionRepository } from './asset-version-repository';
 import { TemporaryAssetResultRepository } from './temporary-asset-result-repository';
 import { GenerationProvenanceRepository } from './generation-provenance-repository';
 
@@ -47,12 +48,14 @@ const DEFAULT_TEMP_EXPIRY_HOURS = 24;
 
 export class TemporaryAssetService {
   private readonly assetRepo: AssetRepository;
+  private readonly versionRepo: AssetVersionRepository;
   private readonly tempRepo: TemporaryAssetResultRepository;
   private readonly provenanceRepo: GenerationProvenanceRepository;
   private readonly logger?: ILogger;
 
   constructor(db: Database.Database, logger?: ILogger) {
     this.assetRepo = new AssetRepository(db);
+    this.versionRepo = new AssetVersionRepository(db);
     this.tempRepo = new TemporaryAssetResultRepository(db);
     this.provenanceRepo = new GenerationProvenanceRepository(db);
     this.logger = logger;
@@ -168,45 +171,52 @@ export class TemporaryAssetService {
       );
     }
 
-    // Create the formal asset
-    const asset = this.assetRepo.create({
-      projectId,
-      type: temp.type,
-      name,
-      description,
-      mimeType,
-      storagePath,
-      sizeBytes,
-      hashSha256,
-      width,
-      height,
-      durationMs,
-      lifecycleState: 'ACTIVE',
-      healthState: 'UNKNOWN',
-    });
-
-    // Create provenance if provided
-    if (provenance) {
-      this.provenanceRepo.create({
-        assetId: asset.id,
+    const asset = this.assetRepo.transaction(() => {
+      // Create the formal asset
+      const asset = this.assetRepo.create({
         projectId,
-        providerId: provenance.providerId,
-        modelProfileId: provenance.modelProfileId,
-        generationType: provenance.generationType,
-        prompt: provenance.prompt,
-        negativePrompt: provenance.negativePrompt,
-        seed: provenance.seed,
-        parameters: provenance.parameters ? JSON.stringify(provenance.parameters) : undefined,
-        sourceAssetIds: provenance.sourceAssetIds
-          ? JSON.stringify(provenance.sourceAssetIds)
-          : undefined,
+        type: temp.type,
+        name,
+        description,
+        mimeType,
+        storagePath,
+        sizeBytes,
+        hashSha256,
+        width,
+        height,
+        durationMs,
+        lifecycleState: 'ACTIVE',
+        healthState: 'UNKNOWN',
       });
-    }
 
-    // Mark temporary result as PROMOTED
-    this.tempRepo.update(tempResultId, {
-      status: 'PROMOTED',
-      promotedAssetId: asset.id,
+      const version = this.versionRepo.createInitial(asset, 'PROMOTE');
+      this.assetRepo.update(asset.id, { currentVersionId: version.id });
+
+      // Create provenance if provided
+      if (provenance) {
+        this.provenanceRepo.create({
+          assetId: asset.id,
+          projectId,
+          providerId: provenance.providerId,
+          modelProfileId: provenance.modelProfileId,
+          generationType: provenance.generationType,
+          prompt: provenance.prompt,
+          negativePrompt: provenance.negativePrompt,
+          seed: provenance.seed,
+          parameters: provenance.parameters ? JSON.stringify(provenance.parameters) : undefined,
+          sourceAssetIds: provenance.sourceAssetIds
+            ? JSON.stringify(provenance.sourceAssetIds)
+            : undefined,
+        });
+      }
+
+      // Mark temporary result as PROMOTED
+      this.tempRepo.update(tempResultId, {
+        status: 'PROMOTED',
+        promotedAssetId: asset.id,
+      });
+
+      return asset;
     });
 
     const elapsedMs = Date.now() - startTime;

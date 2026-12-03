@@ -335,7 +335,7 @@ describe('ScriptVersionService', () => {
       expect(docAfter.contentVersion).toBe(docBefore.contentVersion + 1);
     });
 
-    it('should remove stale references after restore', () => {
+    it('keeps references on blocks that survive a version restore', () => {
       // Add a reference to a block
       const refRepo = new ScriptReferenceRepository(
         db as unknown as import('better-sqlite3').Database,
@@ -350,13 +350,11 @@ describe('ScriptVersionService', () => {
 
       const v1 = versionService.createManualCheckpoint(DOC_ID, PROJECT_ID);
 
-      // Restore to v1 — blocks will be replaced, old block IDs no longer exist
       versionService.restoreVersion(v1.id, DOC_ID, PROJECT_ID);
 
-      // References for old blocks should be cleaned up
-      const refs = refRepo.listByDocument(DOC_ID);
-      // The reference was for blk-1 which no longer exists after replace
-      expect(refs.every((r) => r.blockId === null || r.blockId !== 'blk-1')).toBe(true);
+      expect(refRepo.listByDocument(DOC_ID)).toEqual([
+        expect.objectContaining({ blockId: 'blk-1', entityId: 'char-001' }),
+      ]);
     });
 
     it('should throw for non-existent version', () => {

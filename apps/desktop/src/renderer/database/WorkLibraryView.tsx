@@ -4,6 +4,7 @@
  * entry. The 作品 is the work the 写作台, 作品集 and 角色库 share; a folder made here with the name of an existing one
  * binds that work (never a duplicate).
  */
+import { DraftSave } from '../shell/draft-save';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   LibraryCategoryDto,
@@ -1187,56 +1188,50 @@ export function WorkEntryPage(): React.ReactElement {
     };
   }, [projectId, entryId]);
 
-  // every change is saved after a short pause
+  const queue = useMemo(() => new DraftSave(), []);
+  useEffect(() => queue.mount(), [queue]);
+  useEffect(() => db.registerNavigationGuard(queue.tryFlush), [db.registerNavigationGuard, queue]);
   const snapshot = JSON.stringify([name, description, fields, path]);
+  const confirmed = useRef<string | null>(null);
+  const latest = useRef(snapshot);
+  latest.current = snapshot;
   useEffect(() => {
-    if (entry === null || projectId === null || loaded.current !== entry.id) return;
-    const initial = JSON.stringify([
-      entry.name,
-      entry.description ?? '',
-      entry.fields,
-      entry.categoryPath,
-    ]);
-    if (snapshot === initial) return;
-    if (name.trim() === '') {
-      setError('名称不能为空。');
-      return;
-    }
+    if (!entry || !projectId || loaded.current !== entry.id) return;
+    confirmed.current ??= JSON.stringify([entry.name, entry.description ?? '', entry.fields, entry.categoryPath]);
+    if (snapshot === confirmed.current && status === 'saved') return;
     setStatus('saving');
-    const timer = window.setTimeout(() => {
-      window.hairuiboAPI
-        .updateWorkEntry({
+    queue.queue(async () => {
+      try {
+        if (!name.trim()) throw new Error('名称不能为空。');
+        const answer = await window.hairuiboAPI.updateWorkEntry({
           projectId,
           entryId: entry.id,
-          entry: {
-            name: name.trim(),
-            categoryPath: [...path],
-            description: description.trim() === '' ? null : description.trim(),
-            fields,
-          },
-        })
-        .then((answer) => {
+          entry: { name: name.trim(), categoryPath: [...path], description: description.trim() || null, fields },
+        });
+        confirmed.current = snapshot;
+        if (latest.current === snapshot) {
           setEntry(answer);
           setStatus('saved');
           setError(null);
-          void db.reloadWorks();
-        })
-        .catch((reason: unknown) => {
-          setStatus('error');
-          setError(describeIpcError(reason));
-        });
+        }
+        void db.reloadWorks();
+      } catch (reason) {
+        setStatus('error');
+        setError(describeIpcError(reason));
+        throw reason;
+      }
     }, 700);
-    return () => window.clearTimeout(timer);
-  }, [snapshot]);
+  }, [snapshot, entry?.id, projectId, queue]);
 
   const remove = useCallback(async (): Promise<void> => {
     if (projectId === null || entryId === null) return;
+    queue.reset();
     await window.hairuiboAPI.deleteWorkEntry({ projectId, entryId }).catch((reason: unknown) => {
       throw new Error(describeIpcError(reason), { cause: reason });
     });
     toast('已删除条目');
-    db.go({ ...nav, selected: null });
-  }, [projectId, entryId, db, nav, toast]);
+    db.go({ ...nav, selected: null }, true);
+  }, [projectId, entryId, db, nav, toast, queue]);
 
   if (library === undefined) return <p className="lead">正在读取条目……</p>;
   if (entry === null)
@@ -1722,6 +1717,7 @@ export function WorkEntryPage(): React.ReactElement {
               ...(globalRecordId ? { syncedGlobalRecordId: globalRecordId } : {}),
               syncedGlobalAt: new Date().toISOString(),
             };
+            await queue.flush();
             const saved = await window.hairuiboAPI.updateWorkEntry({
               projectId,
               entryId: entry.id,
@@ -1732,6 +1728,12 @@ export function WorkEntryPage(): React.ReactElement {
                 fields: nextFields,
               },
             });
+            confirmed.current = JSON.stringify([
+              saved.name,
+              saved.description ?? '',
+              saved.fields,
+              saved.categoryPath,
+            ]);
             setEntry(saved);
             setFields(saved.fields);
             setStatus('saved');

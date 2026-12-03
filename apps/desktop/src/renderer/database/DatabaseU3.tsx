@@ -478,7 +478,7 @@ export function DatabaseU3(): React.ReactElement {
     );
   else if (nav.selected === FACS_2D) page = <FacsReferencePage />;
   else if (nav.group === 'project' && (nav.workId ?? null) !== null && nav.selected !== null)
-    page = <WorkEntryPage />;
+    page = <WorkEntryPage key={JSON.stringify([db.projectId, nav.selected])} />;
   else if (nav.group === 'project' && (nav.workId ?? null) !== null) page = <WorkLibraryPage />;
   else if (nav.group === 'project' && nav.selected !== null) {
     page = fact ? (

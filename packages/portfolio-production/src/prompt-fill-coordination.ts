@@ -7,7 +7,7 @@ import { bindPortfolioPrompt } from './prompt-binding-mutations';
 import { portfolioSegmentIsEmpty } from './prompt-fill-layout';
 import { ensureSceneSegmentsForFill } from './scene-duration-plan';
 import { overwriteSceneSegmentsInState } from './scene-snapshots';
-import { appendPortfolioShot } from './shot-mutations';
+import { appendPortfolioShot, markPortfolioShotStale } from './shot-mutations';
 import { roundTimelineSeconds } from './timeline-precision';
 
 export type PromptFillMode = 'auto' | 'update-existing' | 'append' | 'overwrite';
@@ -246,7 +246,8 @@ export function bindPromptVersionToSegment(input: {
   itemIndex: number;
   globalShotCounter: number;
   inPlaceUpdate: boolean;
-}): void {
+  reservedShotIds?: ReadonlySet<string>;
+}): string {
   const {
     state,
     promptsState,
@@ -271,18 +272,31 @@ export function bindPromptVersionToSegment(input: {
   const activeShotsInSegment = state.shots
     .filter((item) => item.segmentId === target.id && item.state === 'ACTIVE')
     .sort((a, b) => a.order - b.order);
+  const available = activeShotsInSegment.filter((item) => !input.reservedShotIds?.has(item.shotId));
   const reusableShot = inPlaceUpdate
-    ? (activeShotsInSegment.find((item) => item.coreShotId === shot.id) ??
-      activeShotsInSegment[itemIndex])
+    ? (available.find((item) => item.coreShotId === shot.id) ??
+      available.find(
+        (item) =>
+          item.order === itemIndex &&
+          !item.manualConfirmed &&
+          !item.linkedAssetIds.length &&
+          !item.directorRevisionId &&
+          !state.generationSegments.some((generation) => generation.shotId === item.shotId),
+      ))
     : undefined;
 
   if (reusableShot) {
+    if (reusableShot.adoptedShotPromptBindingId !== undefined) {
+      const active = state.shotPromptBindings.find((link) => link.id === reusableShot.adoptedShotPromptBindingId);
+      if (active?.promptBindingId !== binding.id) markPortfolioShotStale(state, reusableShot.shotId);
+    }
+    reusableShot.coreShotId = shot.id;
     const existingLink = state.shotPromptBindings.find(
       (link) => link.shotId === reusableShot.shotId && link.promptBindingId === binding.id,
     );
     if (existingLink) {
       reusableShot.adoptedShotPromptBindingId = existingLink.id;
-      return;
+      return reusableShot.shotId;
     }
     const linkId = randomUUID();
     state.shotPromptBindings.push({
@@ -301,7 +315,7 @@ export function bindPromptVersionToSegment(input: {
       },
     });
     reusableShot.adoptedShotPromptBindingId = linkId;
-    return;
+    return reusableShot.shotId;
   }
 
   const shotRecord = appendPortfolioShot(state, target.id, `镜头${globalShotCounter}`, {
@@ -331,4 +345,5 @@ export function bindPromptVersionToSegment(input: {
     },
   });
   shotRecord.adoptedShotPromptBindingId = linkId;
+  return shotRecord.shotId;
 }

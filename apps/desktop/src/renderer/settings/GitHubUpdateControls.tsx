@@ -69,7 +69,7 @@ export function GitHubUpdateControls(): React.ReactElement {
           ? '立即更新'
           : '检查更新';
   const release = state?.release;
-  const percent = release ? Math.floor((state.downloadedBytes * 100) / release.bytes) : 0;
+  const percent = release && release.bytes > 0 ? Math.floor((state.downloadedBytes * 100) / release.bytes) : 0;
   const mirrorUnavailable =
     canUpdate && useMirror && phase === 'available' && !state?.mirrorAvailable;
   let message: string | null = null;

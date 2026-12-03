@@ -105,12 +105,12 @@ export class DatabaseEntryBindingRepository {
   /**
    * Find a binding by project ID and source entry ID.
    */
-  findByProjectAndSource(projectId: string, sourceEntryId: string): DatabaseEntryBinding | null {
+  findByProjectAndSource(projectId: string, sourceEntryId: string, activeOnly = false): DatabaseEntryBinding | null {
     const row = this.db
       .prepare(
-        `SELECT * FROM ${this.tableName} WHERE project_id = ? AND external_scope = ? AND external_entity_type = ? AND external_entity_id = ?`,
+        `SELECT * FROM ${this.tableName} WHERE project_id = ? AND external_scope = ? AND external_entity_type = ? AND external_entity_id = ? AND (? = 0 OR link_state NOT IN ('DISCONNECTED', 'FORKED')) ORDER BY CASE WHEN link_state IN ('DISCONNECTED', 'FORKED') THEN 1 ELSE 0 END, created_at DESC, rowid DESC LIMIT 1`,
       )
-      .get(projectId, BINDING_EXTERNAL_SCOPE, BINDING_EXTERNAL_ENTITY_TYPE, sourceEntryId) as
+      .get(projectId, BINDING_EXTERNAL_SCOPE, BINDING_EXTERNAL_ENTITY_TYPE, sourceEntryId, activeOnly ? 1 : 0) as
       Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }

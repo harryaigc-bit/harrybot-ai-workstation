@@ -233,6 +233,21 @@ describe('uploadAndVerifyInput', () => {
       ).rejects.toBeInstanceOf(ComfyUploadError);
     expect(fetcher).not.toHaveBeenCalled();
   });
+  it('stops reading when upload verification returns more bytes than were sent', async () => {
+    const subfolder = 'hairuibo/id/images';
+    const cancel = vi.fn();
+    const response = new Response(new ReadableStream<Uint8Array>({
+      start(stream) { stream.enqueue(new Uint8Array(bytes.length + 1)); },
+      cancel,
+    }));
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(Response.json({ name: 'a.png', subfolder }))
+      .mockResolvedValueOnce(response);
+    await expect(uploadAndVerifyInput(fetcher, ENDPOINT, {
+      subfolder, filename: 'a.png', bytes, hashSha256: hash,
+    }, new AbortController().signal)).rejects.toMatchObject({ reason: 'VERIFY' });
+    expect(cancel).toHaveBeenCalledOnce();
+  });
   it('rejects a response for another subfolder', async () => {
     const fetcher = vi.fn(() =>
       Promise.resolve(Response.json({ name: 'a.png', subfolder: 'other' })),

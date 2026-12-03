@@ -293,9 +293,15 @@ export class GeminiSession {
             'GEMINI_RESUME_UNSUPPORTED',
             '此 Antigravity CLI 无法恢复旧对话，请更新 CLI 或开启新对话。',
           );
-        result = object(
-          await rpc.call('session/load', { ...params, sessionId: this.view.threadId }),
-        );
+        try {
+          result = object(await rpc.call('session/load', { ...params, sessionId: this.view.threadId }));
+        } catch (error) {
+          if (epoch === this.epoch) {
+            this.view.threadId = null;
+            this.persist();
+          }
+          throw error;
+        }
       } else {
         result = object(await rpc.call('session/new', params));
         this.view.threadId = text(result['sessionId']);

@@ -26,7 +26,7 @@ function fakeApp() {
 function fakeWindow(id: number) {
   const emitter = new EventEmitter();
   const window = Object.assign(emitter, {
-    webContents: { id },
+    webContents: Object.assign(new EventEmitter(), { id }),
     close: vi.fn(() => {
       const event = {
         prevented: false,
@@ -129,5 +129,16 @@ describe('WorldMapV2ExitGuard', () => {
     const event = closeEvent();
     window.emit('close', event);
     expect(event.prevented).toBe(false);
+  });
+  it('clears a pending quit when the renderer is replaced', () => {
+    const app = fakeApp();
+    const guard = new WorldMapV2ExitGuard(app, vi.fn());
+    const window = fakeWindow(1);
+    guard.attach(window);
+    guard.setDirty(1, true);
+    expect(app.emitQuit()).toBe(true);
+    window.webContents.emit('render-process-gone');
+    expect(app.emitQuit()).toBe(false);
+    expect(guard.decide(1, true)).toBe(false);
   });
 });

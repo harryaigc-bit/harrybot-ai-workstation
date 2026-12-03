@@ -242,7 +242,7 @@ function boundString(value: string): string | undefined {
 
 const HAS_CJK = /[一-鿿]/;
 const PATH_IN_TEXT =
-  /[A-Za-z]:[\\/][^\s'"，。；：]*|\\\\[^\s'"，。；：]+|(?<![\w])\/(?:[\w.-]+\/)+[\w.-]*/g;
+  /(?:(?<![A-Za-z])[A-Za-z]:[\\/](?!\/)|\\\\)(?:[^\s/\\:"'<>|,，。；：）()[\]\r\n]+(?: [^\s/\\:"'<>|,，。；：）()[\]\r\n]+)*[\\/])*[^\s/\\"'<>|,，。；：）()[\]\r\n]*|(?<![:/\w.])\/(?:[^\s/\\:"'<>|,，。；：）()[\]\r\n]+(?: [^\s/\\:"'<>|,，。；：）()[\]\r\n]+)*\/)+[^\s/\\"'<>|,，。；：）()[\]\r\n]*/g;
 const READ_ONLY_TEXT = /readonly database|read-only|read only/i;
 const MAX_MESSAGE_LENGTH = 200;
 

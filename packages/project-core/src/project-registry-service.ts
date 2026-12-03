@@ -107,6 +107,10 @@ export class ProjectRegistryService {
       );
     }
 
+    if (repo.findByProjectId(projectId, true)) {
+      return repo.restoreRegistration(projectId, projectPath);
+    }
+
     // Create new registration
     const input: CreateRegisteredProjectInput = {
       projectId,

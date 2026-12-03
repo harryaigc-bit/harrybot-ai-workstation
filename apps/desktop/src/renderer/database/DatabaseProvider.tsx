@@ -84,7 +84,8 @@ export interface DatabaseValue {
   /** The 新增条目 dialog (generic libraries). */
   readonly newEntryOpen: boolean;
   readonly setNewEntryOpen: (open: boolean) => void;
-  readonly go: (next: DatabaseNav) => void;
+  readonly go: (next: DatabaseNav, leaveApproved?: boolean) => void;
+  readonly registerNavigationGuard: (guard: () => Promise<boolean>) => () => void;
   readonly goUp: () => void;
   readonly reload: () => Promise<void>;
   readonly reloadFacts: () => Promise<void>;
@@ -179,11 +180,25 @@ export function DatabaseProvider({
   const [newEntryOpen, setNewEntryOpen] = useState(false);
   const ticket = useRef(0);
 
-  // The routes `database/expr` and `database/action` (角色库 → 表情库 / 动作库) open the target library.
+  const navGuard = useRef<(() => Promise<boolean>) | null>(null);
+  const deciding = useRef(false);
+  const registerNavigationGuard = useCallback((guard: () => Promise<boolean>) => {
+    navGuard.current = guard;
+    return () => { if (navGuard.current === guard) navGuard.current = null; };
+  }, []);
+  const go = useCallback((next: DatabaseNav, leaveApproved = false): void => {
+    if (!navGuard.current || leaveApproved) { setNav(next); return; }
+    if (deciding.current) return;
+    deciding.current = true;
+    void navGuard.current().then((allow) => { if (allow) setNav(next); })
+      .catch((error: unknown) => setMessage(describeIpcError(error)))
+      .finally(() => { deciding.current = false; });
+  }, []);
+
   useEffect(() => {
-    if (subRoute === 'expr') setNav({ ...HOME, key: 'EXPRESSION' });
-    else if (subRoute === 'action') setNav({ ...HOME, key: 'ACTION' });
-  }, [subRoute]);
+    if (subRoute === 'expr') go({ ...HOME, key: 'EXPRESSION' });
+    else if (subRoute === 'action') go({ ...HOME, key: 'ACTION' });
+  }, [subRoute, go]);
 
   useEffect(() => writeNav(nav), [nav]);
 
@@ -192,13 +207,17 @@ export function DatabaseProvider({
     setMessage(describeIpcError(error));
   }, []);
 
+  const overviewRequest = useRef(0);
   const reloadOverview = useCallback(async (): Promise<void> => {
+    const request = ++overviewRequest.current;
     try {
       const answer = await window.hairuiboAPI.getLibraryOverview({});
+      if (request !== overviewRequest.current) return;
       setOverview(answer.libraries);
       setPhase('ready');
       setMessage(null);
     } catch (error) {
+      if (request !== overviewRequest.current) return;
       fail(error);
     }
   }, [fail]);
@@ -209,15 +228,19 @@ export function DatabaseProvider({
 
   // The category tree of the current library.
   const libraryKey = nav.key;
+  const treeRequest = useRef(0);
   const reloadTree = useCallback(async (): Promise<void> => {
+    const request = ++treeRequest.current;
     if (libraryKey === null) {
       setTree([]);
       return;
     }
     try {
       const answer = await window.hairuiboAPI.getLibraryCategoryTree({ libraryKey });
+      if (request !== treeRequest.current) return;
       setTree(answer.categories);
     } catch (error) {
+      if (request !== treeRequest.current) return;
       fail(error);
     }
   }, [libraryKey, fail]);
@@ -255,12 +278,12 @@ export function DatabaseProvider({
         LIBRARY_BY_KEY.get(libraryKey)?.projectPart === true
       ));
   const reloadEntries = useCallback(async (): Promise<void> => {
+    const mine = ++ticket.current;
     if (!showsGlobalEntries) {
       setEntries([]);
       setEntriesTotal(0);
       return;
     }
-    const mine = ++ticket.current;
     try {
       const answer = await window.hairuiboAPI.listLibraryEntries({
         libraryKey,
@@ -337,7 +360,9 @@ export function DatabaseProvider({
   );
   const projectPartLibrary =
     libraryKey !== null && LIBRARY_BY_KEY.get(libraryKey)?.projectPart === true ? libraryKey : null;
+  const countsRequest = useRef(0);
   const reloadWorkCounts = useCallback(async (): Promise<void> => {
+    const request = ++countsRequest.current;
     if (projectId === null || projectPartLibrary === null) {
       setWorkCounts({});
       return;
@@ -347,8 +372,10 @@ export function DatabaseProvider({
         projectId,
         libraryKey: projectPartLibrary,
       });
+      if (request !== countsRequest.current) return;
       setWorkCounts(answer.counts);
     } catch (error) {
+      if (request !== countsRequest.current) return;
       fail(error);
     }
   }, [projectId, projectPartLibrary, fail]);
@@ -433,14 +460,19 @@ export function DatabaseProvider({
   // The selected Global entry.
   const selected = nav.selected;
   const detailOfGlobal = nav.group !== 'project' && selected !== null && !isPseudoEntry(selected);
+  const detailRequest = useRef(0);
   const reloadDetail = useCallback(async (): Promise<void> => {
+    const request = ++detailRequest.current;
     if (!detailOfGlobal) {
       setDetail(null);
       return;
     }
     try {
-      setDetail(await window.hairuiboAPI.getLibraryEntry({ entryId: selected }));
+      const answer = await window.hairuiboAPI.getLibraryEntry({ entryId: selected });
+      if (request !== detailRequest.current) return;
+      setDetail(answer);
     } catch (error) {
+      if (request !== detailRequest.current) return;
       setDetail(null);
       fail(error);
     }
@@ -449,17 +481,12 @@ export function DatabaseProvider({
     void reloadDetail();
   }, [reloadDetail]);
 
-  const go = useCallback((next: DatabaseNav): void => setNav(next), []);
   const goUp = useCallback((): void => {
-    setNav((current) => {
-      if (current.selected !== null) return { ...current, selected: null };
-      if (current.categoryPath.length > 0) {
-        return { ...current, categoryPath: current.categoryPath.slice(0, -1) };
-      }
-      if (current.group !== null) return { ...current, group: null, workId: null };
-      return HOME;
-    });
-  }, []);
+    if (nav.selected !== null) go({ ...nav, selected: null });
+    else if (nav.categoryPath.length) go({ ...nav, categoryPath: nav.categoryPath.slice(0, -1) });
+    else if (nav.group !== null) go({ ...nav, group: null, workId: null });
+    else go(HOME);
+  }, [go, nav]);
 
   const reload = useCallback(async (): Promise<void> => {
     await Promise.all([
@@ -510,6 +537,7 @@ export function DatabaseProvider({
       setNewEntryOpen,
       go,
       goUp,
+      registerNavigationGuard,
       reload,
       reloadFacts,
       reloadDetail,
@@ -540,6 +568,7 @@ export function DatabaseProvider({
       newEntryOpen,
       go,
       goUp,
+      registerNavigationGuard,
       reload,
       reloadFacts,
       reloadDetail,

@@ -103,6 +103,9 @@ export async function validateWorkspaceState(
   validatePromptFactSelection(state.projectId, state.selection);
   if (state.originProjectId !== undefined)
     assertPromptSourceId(state.originProjectId, 'originProjectId');
+  if (state.previousProjectIds !== undefined && !Array.isArray(state.previousProjectIds)) invalid();
+  for (const id of state.previousProjectIds ?? []) assertPromptSourceId(id, 'previousProjectIds');
+  const owners = new Set([state.projectId, state.originProjectId, ...(state.previousProjectIds ?? [])]);
   const core = await loadDirectorCore();
   assertWorkspaceCredentialBoundary(state, core);
   if (!core.validatePromptVersionHistory(state.history.core).valid) invalid();
@@ -133,7 +136,7 @@ export async function validateWorkspaceState(
   for (const context of [state.context, state.director?.context]) {
     if (!context) continue;
     const owner = context.coreContext.project?.id;
-    if (owner !== state.projectId && owner !== state.originProjectId)
+    if (!owner || !owners.has(owner))
       throw new HairuiboError(
         PROMPT_ERROR_CODES.PROMPT_OWNERSHIP_MISMATCH,
         'Context belongs to another Project.',
@@ -144,7 +147,7 @@ export async function validateWorkspaceState(
   for (const pkg of state.executionPackages) {
     if (
       !core.validateGenerationExecutionPackage(pkg).valid ||
-      (pkg.projectId !== state.projectId && pkg.projectId !== state.originProjectId) ||
+      !owners.has(pkg.projectId) ||
       packageIds.has(pkg.id) ||
       !state.history.core.versions.some((version) => version.id === pkg.promptVersion.id)
     )

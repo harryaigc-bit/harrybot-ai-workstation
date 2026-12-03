@@ -265,7 +265,7 @@ describe('PromptWorkspaceService immediate Portfolio segment sync', () => {
       sessionId: active.sessionId,
       revision: 0,
       requestId,
-      draft: baseDraft,
+      draft: { ...baseDraft, controls: { ...baseDraft.controls, smartSegmentation: true } },
       planningModelProfileId: randomUUID(),
     });
 
@@ -771,7 +771,7 @@ describe('PromptWorkspaceService immediate Portfolio segment sync', () => {
       sessionId: active.sessionId,
       revision: 0,
       requestId: randomUUID(),
-      draft: baseDraft,
+      draft: { ...baseDraft, controls: { ...baseDraft.controls, smartSegmentation: true } },
       planningModelProfileId: randomUUID(),
     });
     expect(view.state.director).not.toBeNull();

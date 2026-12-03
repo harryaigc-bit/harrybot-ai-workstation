@@ -569,6 +569,33 @@ describe('AiProviderSettingsService (G-03)', () => {
       });
       expect(restored.modelProfileId).toBe(model.modelProfileId);
       expect(service.listModels(a.providerId)).toHaveLength(1);
+
+      // Editing modelId updates model_id and resets CONNECTED status
+      service.setCredential(a.providerId, SECRET);
+      expect(
+        service.recordConnectionResult(a.providerId, {
+          status: 'CONNECTED',
+          reportedModelCount: 1,
+        }).connection.status,
+      ).toBe('CONNECTED');
+      const renamed = service.saveModel({
+        providerId: a.providerId,
+        modelProfileId: restored.modelProfileId,
+        modelId: 'h3-pro',
+        displayName: 'H3 Pro',
+        capabilities: ['VIDEO_GENERATION'],
+      });
+      expect(renamed.modelId).toBe('h3-pro');
+      expect(service.getProvider(a.providerId).connection.status).toBe('UNTESTED');
+      expect(() =>
+        service.saveModel({
+          providerId: a.providerId,
+          modelProfileId: 'missing-profile-id',
+          modelId: 'h3-x',
+          displayName: 'X',
+          capabilities: ['VIDEO_GENERATION'],
+        }),
+      ).toThrow(expect.objectContaining({ code: AI_ERROR_CODES.AI_MODEL_NOT_FOUND }));
     });
 
     it('a model belongs to its provider only', () => {

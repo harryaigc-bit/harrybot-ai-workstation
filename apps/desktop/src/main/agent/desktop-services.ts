@@ -307,6 +307,7 @@ ${description}`,
     const importer = new AssetImportService(project.db, { projectRoot: project.projectRoot });
     const assets = new AssetService(project.db);
     return three.generate(input, {
+      suppliedSheet: Boolean(supplied),
       check,
       context: () => {
         if (supplied) return {};
@@ -1169,7 +1170,8 @@ ${description}`,
           existingAudio.type !== 'AUDIO' ||
           existingAudio.deletedAt ||
           existingAudio.lifecycleState !== 'ACTIVE' ||
-          !existingAudio.currentVersionId
+          !existingAudio.currentVersionId ||
+          (existingAudio.sizeBytes ?? 0) > 32 * 1024 * 1024
         ) {
           throw new AgentError('AUDIO_ASSET_INVALID', '指定的语音资产不存在或不是有效的音频文件。');
         }
@@ -1199,7 +1201,7 @@ ${description}`,
           if (signal.aborted) throw error;
           throw new AgentError(
             'VOICEPRINT_SYNTH_FAILED',
-            error instanceof Error ? error.message : '角色语音合成失败。',
+            '角色语音合成失败。请检查已安装的本地语音引擎或上传配音文件。',
           );
         }
         wavBytes = synthResult.wavBytes;

@@ -364,7 +364,9 @@ describe('AssetService', () => {
         'image/png',
       );
 
-      expect(result.previousVersionId).toBeNull(); // No previous version
+      const initial = db.prepare('SELECT storage_path FROM t_asset_version WHERE id = ?')
+        .get(result.previousVersionId);
+      expect(initial).toEqual({ storage_path: '/assets/old.png' });
       expect(result.name).toBe('test-asset.png');
 
       // Verify asset was updated

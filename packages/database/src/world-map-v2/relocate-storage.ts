@@ -69,15 +69,33 @@ export function verifyAndRebindOwner(options: RelocateStorageOptions): boolean {
     if (typeof token !== 'string' || !HEX_64.test(token)) return false;
 
     const blobsDir = path.join(resRoot, 'blobs');
+    // After an interrupted publication only a private staging name and its published
+    // blob may refer to the same inode. Validate the pair before removing that name.
+    const staging = path.join(resRoot, 'staging');
+    const stagingLinks = new Map<string, string>();
+    const recoveredLinks: string[] = [];
+    if (fs.existsSync(staging)) {
+      assertSafeDirectoryAncestors(staging);
+      for (const name of fs.readdirSync(staging)) {
+        if (!/^[a-f0-9-]{36}$/i.test(name)) return false;
+        const file = path.join(staging, name);
+        const stat = fs.lstatSync(file, { bigint: true });
+        if (!stat.isFile()) return false;
+        if (stat.nlink === 2n) stagingLinks.set(String(stat.dev) + '/' + stat.ino, file);
+      }
+    }
     const existingBlobs: string[] = [];
     if (fs.existsSync(blobsDir)) {
       const blobsStat = fs.lstatSync(blobsDir);
       if (blobsStat.isSymbolicLink() || !blobsStat.isDirectory()) return false;
       for (const entry of fs.readdirSync(blobsDir)) {
         if (!HEX_64.test(entry)) return false;
-        const entryStat = fs.lstatSync(path.join(blobsDir, entry));
-        if (entryStat.isSymbolicLink() || !entryStat.isFile() || entryStat.nlink !== 1) {
-          return false;
+        const entryStat = fs.lstatSync(path.join(blobsDir, entry), { bigint: true });
+        if (!entryStat.isFile()) return false;
+        if (entryStat.nlink !== 1n) {
+          const temp = stagingLinks.get(String(entryStat.dev) + '/' + entryStat.ino);
+          if (entryStat.nlink !== 2n || !temp) return false;
+          recoveredLinks.push(temp);
         }
         existingBlobs.push(entry);
       }
@@ -99,7 +117,7 @@ export function verifyAndRebindOwner(options: RelocateStorageOptions): boolean {
           const blobFile = path.join(blobsDir, ref.hash);
           if (!fs.existsSync(blobFile)) return false;
           const st = fs.lstatSync(blobFile);
-          if (st.isSymbolicLink() || !st.isFile() || st.nlink !== 1 || st.size !== ref.size) {
+          if (st.isSymbolicLink() || !st.isFile() || st.size !== ref.size) {
             return false;
           }
           referencedChunks++;
@@ -112,6 +130,7 @@ export function verifyAndRebindOwner(options: RelocateStorageOptions): boolean {
     const databasePath = process.platform === 'win32' ? realDbPath.toLowerCase() : realDbPath;
     const nextOwner = hashBytes(JSON.stringify([token, databasePath]));
 
+    for (const file of recoveredLinks) fs.unlinkSync(file);
     const tempOwner = path.join(resRoot, `.owner-${randomUUID()}.tmp`);
     const fd = fs.openSync(tempOwner, 'wx', 0o600);
     try {

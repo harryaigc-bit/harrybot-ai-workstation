@@ -18,6 +18,7 @@ interface ConversationState {
   threadId: string | null;
   messages: CodexMessage[];
   toolsetVersion?: number;
+  threadStartMessageId?: string;
 }
 export const TOOLSET_VERSION = 12;
 const MAX_ACTIVITY_MESSAGES = 200;
@@ -112,6 +113,7 @@ export class CodexSession {
     this.ports.changed(value);
     return value;
   }
+  private threadStartMessageId: string | undefined;
   private compactActivityMessages(): void {
     const activityCount = this.view.messages.reduce(
       (count, message) => (message.role === 'activity' && !message.imageId ? count + 1 : count),
@@ -129,11 +131,13 @@ export class CodexSession {
   }
   private persist(): void {
     this.compactActivityMessages();
+    if (this.view.messages.length > 4000) this.view.messages = this.view.messages.slice(-4000);
     if (this.view.projectId)
       this.ports.save(this.view.projectId, {
         threadId: this.view.threadId,
         messages: this.view.messages,
         toolsetVersion: TOOLSET_VERSION,
+        ...(this.threadStartMessageId ? { threadStartMessageId: this.threadStartMessageId } : {}),
       });
   }
   private activity(message: string): void {
@@ -188,6 +192,7 @@ export class CodexSession {
     const scope = this.ports.open(projectId);
     this.scope = scope;
     const saved = this.ports.read(projectId);
+    this.threadStartMessageId = saved?.threadStartMessageId;
     this.view = {
       revision: this.revision,
       projectId,
@@ -316,7 +321,8 @@ export class CodexSession {
       throw new AgentError('CODEX_NOT_READY', '请先连接 Codex，并等待当前任务结束。');
     if (model && !this.view.models.some((item) => item.id === model))
       throw new AgentError('CODEX_MODEL_INVALID', '请选择 Codex 返回的可用模型。');
-    if (this.view.messages.filter((message) => message.role !== 'activity').length > 400)
+    const start = this.view.messages.findIndex((message) => message.id === this.threadStartMessageId);
+    if (this.view.threadId && this.view.messages.slice(Math.max(0, start)).filter((message) => message.role !== 'activity').length > 400)
       throw new AgentError(
         'CODEX_CHAT_LIMIT',
         '这段对话较长，请开启新对话后继续；角色资料与资产仍保留。',
@@ -334,6 +340,7 @@ export class CodexSession {
     this.run = run;
     this.view.status = 'running';
     this.view.error = null;
+    if (!this.view.threadId) this.threadStartMessageId = requestId;
     this.view.messages.push({ id: requestId, role: 'user', text: input });
     this.persist();
     this.update();
@@ -581,6 +588,7 @@ export class CodexSession {
       throw new AgentError('CODEX_BUSY', '请先停止当前任务。');
     this.view.threadId = null;
     this.view.messages = [];
+    this.threadStartMessageId = undefined;
     this.view.error = null;
     if (this.view.status === 'error')
       this.view.status = this.rpc && this.scope && this.tools ? 'ready' : 'disconnected';

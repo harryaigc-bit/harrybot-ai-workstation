@@ -94,7 +94,7 @@ export class AppSettingRepository {
   /** Get a setting value by key */
   get(key: SettingKey): string | null {
     const row = this.db
-      .prepare('SELECT key, value, value_type, updated_at FROM t_app_setting WHERE key = ?')
+      .prepare('SELECT key, value, value_type AS valueType, updated_at AS updatedAt FROM t_app_setting WHERE key = ?')
       .get(key) as AppSettingRow | undefined;
     if (row === undefined) {
       return null;
@@ -105,7 +105,7 @@ export class AppSettingRepository {
   /** Get a setting with full metadata */
   getWithMetadata(key: SettingKey): AppSettingRow | null {
     const row = this.db
-      .prepare('SELECT key, value, value_type, updated_at FROM t_app_setting WHERE key = ?')
+      .prepare('SELECT key, value, value_type AS valueType, updated_at AS updatedAt FROM t_app_setting WHERE key = ?')
       .get(key) as AppSettingRow | undefined;
     return row ?? null;
   }
@@ -146,7 +146,7 @@ export class AppSettingRepository {
   /** Get all settings */
   getAll(): AppSettingRow[] {
     return this.db
-      .prepare('SELECT key, value, value_type, updated_at FROM t_app_setting ORDER BY key')
+      .prepare('SELECT key, value, value_type AS valueType, updated_at AS updatedAt FROM t_app_setting ORDER BY key')
       .all() as AppSettingRow[];
   }
 

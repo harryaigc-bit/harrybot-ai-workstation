@@ -193,7 +193,8 @@ export function launchCodex(runtime: string, cwd: string, planningOnly = false):
       'features.multi_agent=false',
       '-c',
       `features.image_generation=${!planningOnly}`,
-      ...(planningOnly ? ['-c', 'web_search="disabled"'] : []),
+      '-c', 'web_search="disabled"',
+      '-c', 'sandbox_mode="read-only"',
     ],
     {
       cwd,

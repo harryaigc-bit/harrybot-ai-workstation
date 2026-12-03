@@ -84,7 +84,7 @@ function collect(type, prefix = '') {
     const key = prefix ? `${prefix}.${name}` : name;
     if (
       excluded.test(key) ||
-      ['comfyui.COLAB', 'comfyui.CONNECT', 'comfyui.RECONNECT', 'workflow.OPEN_RECORD', 'execution.OPEN_RESULT', 'importFromArchive', 'importFromStaging', 'importSelectiveUpdate'].includes(key) ||
+      ['comfyui.COLAB', 'comfyui.CONNECT', 'comfyui.RECONNECT', 'workflow.OPEN_RECORD', 'workflow.IMPORT', 'listProjectWorks', 'copyLocationToGlobal', 'copyWorldMapPlaceToGlobal', 'execution.OPEN_RESULT', 'importFromArchive', 'importFromStaging', 'importSelectiveUpdate'].includes(key) ||
       blocked.test(name) ||
       /^on[A-Z]/.test(name)
     )
@@ -122,7 +122,30 @@ function collect(type, prefix = '') {
                 ? 'database'
                 : 'other');
     if (module === 'other') continue;
-    actions.push({ action: key, module, parameters: fields(arg), requestSchema: structure(arg) });
+    // Only direct calls to the typed preload channel can opt into the general library.
+    const body = signature.declaration?.body;
+    const call = body && ts.isBlock(body) && body.statements.length === 1 &&
+      ts.isReturnStatement(body.statements[0]) ? body.statements[0].expression : undefined;
+    const channel = call && ts.isCallExpression(call) && call.expression.getText() === 'invokeChannel'
+      ? checker.getTypeAtLocation(call.arguments[0]).value : undefined;
+    const hasProjectId = Boolean(checker.getPropertyOfType(arg, 'projectId'));
+    if (typeof channel === 'string') {
+      const shared = /^(?:hairuibo:dbentry:(?!workscope-)|hairuibo:library:)/.test(channel);
+      const isReadQuery = /^(?:get|list|find|search|count|has|is|query|check|compare|evaluate|validate|inspect|load|deleteGuard|dbEntryDeleteGuard|facsExtensionSetDeleteGuard|resolveExpressionActionContexts|facsKnowledge|expressionAuthoringLoad)/.test(name);
+      const isProjectBindingMutation = hasProjectId && [
+        'bindDbEntryToProject',
+        'unbindDbEntryFromProject',
+        'copyDbEntryToProject',
+        'copyGlobalSceneTemplateToProject',
+        'forkDbEntryBinding',
+        'updateDbEntryFromSource',
+        'refreshDbEntryBindingState',
+      ].includes(name);
+      if (shared && !isReadQuery && !isProjectBindingMutation) continue;
+    }
+    const generalChannel = typeof channel === 'string' && /^hairuibo:(?:asset|character):/.test(channel)
+      && hasProjectId ? channel : undefined;
+    actions.push({ action: key, module, ...(generalChannel ? {generalChannel} : {}), parameters: fields(arg), requestSchema: structure(arg) });
   }
 }
 collect(checker.getTypeAtLocation(declaration));

@@ -161,7 +161,34 @@ export class ArchiveService {
     log?.debug('Creating archive', { sourceDir, outputPath });
 
     const zip = new AdmZip();
-    zip.addLocalFolder(sourceDir);
+    let sourceBytes = 0;
+    let sourceEntries = 0;
+    const addDirectory = (directory: string, prefix: string): void => {
+      for (const entry of readdirSync(directory, { withFileTypes: true })) {
+        const name = prefix + entry.name;
+        const file = resolve(directory, entry.name);
+        if (!prefix && entry.name.toLowerCase() === 'manifest.json') continue;
+        if (++sourceEntries >= MAX_ENTRIES) {
+          throw new HairuiboError(DB_ERROR_CODES.ARCHIVE_DECOMPRESSION_BOMB, 'Too many archive entries');
+        }
+        const info = lstatSync(file);
+        if (info.isDirectory()) {
+          zip.addFile(name + '/', Buffer.alloc(0));
+          addDirectory(file, name + '/');
+        } else if (info.isFile()) {
+          sourceBytes += info.size;
+          if (sourceBytes > maxUncompressedSize) {
+            throw new HairuiboError(DB_ERROR_CODES.ARCHIVE_DECOMPRESSION_BOMB, 'Archive exceeds size limit');
+          }
+          zip.addLocalFile(file, prefix);
+        } else {
+          throw new HairuiboError(DB_ERROR_CODES.ARCHIVE_MANIFEST_INVALID, 'Archive source includes a link or special file.');
+        }
+      }
+    };
+    if (lstatSync(sourceDir).isSymbolicLink())
+      throw new HairuiboError(DB_ERROR_CODES.ARCHIVE_MANIFEST_INVALID, 'Archive source cannot be linked.');
+    addDirectory(sourceDir, '');
 
     // Get entries and build manifest
     const entries = zip.getEntries();
@@ -307,6 +334,7 @@ export class ArchiveService {
     }
     mkdirSync(targetDir, { recursive: true });
     for (const entry of entries) {
+      if (entry.entryName === 'manifest.json') continue;
       const file = resolve(targetDir, entry.entryName);
       if (entry.isDirectory) {
         mkdirSync(file, {recursive: true});

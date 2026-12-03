@@ -75,6 +75,9 @@ export class ExecutionStore {
   private timer: ReturnType<typeof setInterval> | null = null;
   /** How many pages the list shows (a refresh re-reads all of them). */
   private pages = 1;
+  private refreshVersion = 0;
+  private detailVersion = 0;
+  private pageVersion = 0;
 
   constructor(private readonly api: ExecutionPageApi) {}
 
@@ -96,6 +99,9 @@ export class ExecutionStore {
   }
 
   dispose(): void {
+    this.refreshVersion++;
+    this.detailVersion++;
+    this.pageVersion++;
     this.unsubscribe?.();
     this.unsubscribe = null;
     if (this.timer) clearInterval(this.timer);
@@ -104,12 +110,19 @@ export class ExecutionStore {
 
   /** Re-read tasks, sources and ComfyUI availability (the connection can change at any time). */
   async refresh(): Promise<void> {
+    const request = ++this.refreshVersion;
     try {
       const project = await this.api.getCurrentProjectContext();
+      if (request !== this.refreshVersion) return;
       if (!project) {
+        this.pageVersion++;
+        this.detailVersion++;
         this.pages = 1;
         this.update({
           project: null,
+          loadingMore: false,
+          moreError: null,
+          awaiting: {},
           sources: null,
           tasks: [],
           hasMore: false,
@@ -121,12 +134,18 @@ export class ExecutionStore {
         return;
       }
       const changed = project.sessionId !== this.state.project?.sessionId;
-      if (changed) this.pages = 1;
+      if (changed) {
+        this.pages = 1;
+        this.pageVersion++;
+        this.detailVersion++;
+      }
       // Known from here on, so a failed read below is not reported as "no project open".
       if (this.state.project?.projectId !== project.projectId || changed)
-        this.update({ project, ...(changed ? { sources: null, tasks: [], detail: null } : {}) });
+        this.update({ project, ...(changed ? { sources: null, tasks: [], detail: null, loadingMore: false, moreError: null, awaiting: {}, hasMore: false } : {}) });
       const scope = this.scope(project);
       const pages = this.pages;
+      const detailVersion = this.detailVersion;
+      const openId = this.state.detail?.task.id;
       const [first, sources] = await Promise.all([
         this.api.execution.LIST({ ...scope, offset: 0 }),
         this.api.execution.SOURCES(scope),
@@ -134,8 +153,10 @@ export class ExecutionStore {
       const read = [first];
       for (let page = 1; page < pages && read[read.length - 1]?.hasMore === true; page += 1)
         read.push(await this.api.execution.LIST({ ...scope, offset: page * PAGE_SIZE }));
-      const openId = changed ? null : (this.state.detail?.task.id ?? null);
-      const detail = openId ? await this.api.execution.DETAIL({ ...scope, taskId: openId }) : null;
+      if (request !== this.refreshVersion) return;
+      const detail = openId && detailVersion === this.detailVersion ? await this.api.execution.DETAIL({ ...scope, taskId: openId }) : null;
+      if (request !== this.refreshVersion) return;
+      if (pages !== this.pages) return this.refresh();
       const tasks = read.flatMap((page) => page.tasks);
       // A requested stop stays "awaiting" only while the task is still running.
       const awaiting: Record<string, true> = {};
@@ -147,13 +168,14 @@ export class ExecutionStore {
         sources,
         tasks,
         hasMore: read[read.length - 1]?.hasMore ?? false,
-        detail,
+        ...(detailVersion === this.detailVersion && openId === this.state.detail?.task.id ? { detail } : {}),
         awaiting,
         error: null,
         loaded: true,
         loadFailed: null,
       });
     } catch (error) {
+      if (request !== this.refreshVersion) return;
       const message = executionMessage(error);
       this.update({
         error: message,
@@ -168,12 +190,14 @@ export class ExecutionStore {
   async loadMore(): Promise<void> {
     const project = this.state.project;
     if (!project || this.state.loadingMore || !this.state.hasMore) return;
+    const request = ++this.pageVersion;
     this.update({ loadingMore: true, moreError: null });
     try {
       const page = await this.api.execution.LIST({
         ...this.scope(project),
         offset: this.pages * PAGE_SIZE,
       });
+      if (request !== this.pageVersion) return;
       this.pages += 1;
       this.update({
         tasks: [...this.state.tasks, ...page.tasks],
@@ -181,6 +205,7 @@ export class ExecutionStore {
         loadingMore: false,
       });
     } catch (error) {
+      if (request !== this.pageVersion) return;
       this.update({ loadingMore: false, moreError: executionMessage(error) });
     }
   }
@@ -228,12 +253,19 @@ export class ExecutionStore {
   }
 
   view(taskId: string): Promise<void> {
+    const request = ++this.detailVersion;
     return this.act(async (scope) => {
-      this.update({ detail: await this.api.execution.DETAIL({ ...scope, taskId }) });
+      try {
+        const detail = await this.api.execution.DETAIL({ ...scope, taskId });
+        if (request === this.detailVersion) this.update({ detail });
+      } catch (error) {
+        if (request === this.detailVersion) throw error;
+      }
     }, false);
   }
 
   closeDetail(): void {
+    this.detailVersion++;
     this.update({ detail: null });
   }
 

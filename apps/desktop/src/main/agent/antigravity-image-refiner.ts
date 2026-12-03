@@ -1,3 +1,4 @@
+import { rm } from 'node:fs/promises';
 import { nativeImage } from 'electron';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -7,12 +8,11 @@ import {
   readdirSync,
   readFileSync,
   realpathSync,
-  rmSync,
   statSync,
   writeFileSync,
 } from 'node:fs';
 import { homedir } from 'node:os';
-import { isAbsolute, join, relative, sep } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { pixelSheetRegions, type SheetRegions, type SheetView } from '../../shared/character-sheet';
 import type { NanoRefineMode } from '../../shared/agent';
 import type { SheetImage } from './character-sheet';
@@ -231,7 +231,11 @@ export async function refineImageWithAntigravity(
   const cli = options.cliPath ?? findGeminiCommand();
   const brainBaseDir =
     options.brainBaseDir ?? join(homedir(), '.gemini', 'antigravity-cli', 'brain');
-  const jobDir = join(options.workRoot, randomUUID());
+  const startedAt = Date.now();
+  const existingConversations = new Set(
+    existsSync(brainBaseDir) ? readdirSync(brainBaseDir) : [],
+  );
+  const jobDir = join(resolve(options.workRoot), randomUUID());
   mkdirSync(jobDir, { recursive: true });
   const inputPath = join(jobDir, 'input.png');
   writeFileSync(inputPath, bytes);
@@ -247,6 +251,7 @@ export async function refineImageWithAntigravity(
   const prompt = buildNanoRefinePrompt(inputPath, options.view, options.guidance, identityRefPath);
   const env = buildNanoCliEnv();
 
+  let processClosed: Promise<void> | undefined;
   try {
     const stdout = await new Promise<string>((resolve, reject) => {
       const child = spawn(cli, buildNanoCliArgs(prompt), {
@@ -255,6 +260,8 @@ export async function refineImageWithAntigravity(
         windowsHide: true,
         stdio: ['ignore', 'pipe', 'pipe'],
       });
+
+      processClosed = new Promise((done) => child.once('close', () => done()));
 
       let settled = false;
       let outBytes = 0;
@@ -336,9 +343,25 @@ export async function refineImageWithAntigravity(
     const decoded = nativeImage.createFromBuffer(readFileSync(outputPath));
     if (decoded.isEmpty())
       throw new AgentError('NANO_REFINE_INVALID_IMAGE', 'Nano 返回的精修图片无法解码。');
-    return decoded.toPNG();
+    const result = decoded.toPNG();
+    const emitted = isInsideRoot(brainBaseDir, outputPath);
+    const parsed = parseCliJson(stdout);
+    const conversation = parsed?.['conversation_id'];
+    if (emitted && typeof conversation === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(conversation) &&
+      !existingConversations.has(conversation) &&
+      isInsideRoot(join(brainBaseDir, conversation), emitted) === emitted) {
+      // Only the newly generated file consumed by this request belongs to the workstation.
+      // Preserve the CLI's session metadata and files from other conversations.
+      const stat = statSync(emitted, { throwIfNoEntry: false });
+      if (stat && stat.birthtimeMs >= startedAt) await rm(emitted, { force: true }).catch(() => undefined);
+    }
+    return result;
   } finally {
-    rmSync(jobDir, { recursive: true, force: true });
+    void Promise.resolve(processClosed).then(() => {
+      if (dirname(jobDir) === resolve(options.workRoot)) {
+        return rm(jobDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      }
+    }).catch(() => undefined);
   }
 }
 

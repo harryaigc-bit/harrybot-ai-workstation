@@ -206,6 +206,8 @@ export interface PromptWorkspaceState {
   history: WorkspacePromptHistory;
   executionPackages: GenerationExecutionPackage[];
   originProjectId?: string;
+  /** Intermediate owners of frozen work when a project is copied more than once. */
+  previousProjectIds?: string[];
   sourceFactsFingerprint?: string;
   assetSelections?: PromptAssetSelection[];
   materialPlacements?: PromptMaterialPlacement[];

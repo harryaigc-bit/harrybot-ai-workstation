@@ -106,7 +106,10 @@ export function registerWorldMapV2Host(deps: HostHandlerDeps): () => void {
     runtime = null;
     progressTargets.clear();
   };
-  const unsubscribeClose = registerProjectCloseHook(dropRuntime);
+  const unsubscribeClose = registerProjectCloseHook(() => {
+    deps.exitGuard?.reset();
+    dropRuntime();
+  });
 
   /** Maps that arrived with a backup, export, import or duplicate become real maps of this project. */
   const adoptPending = async (rt: ProjectRuntime): Promise<void> => {

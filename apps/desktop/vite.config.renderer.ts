@@ -7,6 +7,7 @@
  * In production, it builds to dist/renderer/.
  */
 
+import { createHash } from 'node:crypto';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'node:path';
@@ -15,8 +16,15 @@ export default defineConfig({
   plugins: [react(), {
     name: 'development-csp',
     apply: 'serve',
-    transformIndexHtml(html) {
-      return html.replace("connect-src 'self'", "connect-src 'self' ws://localhost:5173");
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        const hashes = Array.from(html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi))
+          .filter(([, attrs, body]) => body && !/\bsrc\s*=/i.test(attrs ?? ''))
+          .map(([, , body]) => "'sha256-" + createHash('sha256').update(body!).digest('base64') + "'");
+        return html.replace("script-src 'self'", ["script-src 'self'", ...hashes].join(' '))
+          .replace("connect-src 'self'", "connect-src 'self' ws://localhost:5173");
+      },
     },
   }],
   root: resolve(__dirname, 'src/renderer'),

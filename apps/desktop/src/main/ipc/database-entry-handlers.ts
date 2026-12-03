@@ -309,6 +309,7 @@ import type {
 } from '@hairuibo/ipc-contracts';
 import {
   DatabaseEntryService,
+  DatabaseEntryBindingRepository,
   DatabaseEntryAssetService,
   DatabaseBindingService,
   SceneTemplateCopyService,
@@ -479,6 +480,10 @@ export function registerDatabaseEntryHandlers(): void {
       try {
         const db = await ctx.getGlobalDb();
         const service = new DatabaseEntryService(db);
+        if (request.isBuiltIn || request.sourceIdentity === 'OFFICIAL') {
+          throw new HairuiboError(DATABASE_ENTRY_ERROR_CODES.DELETE_GUARD_BUILTIN_PROTECTED,
+            '普通编辑操作不能创建内置或官方条目。');
+        }
         return service.createEntry({
           category: request.category,
           name: request.name,
@@ -1821,6 +1826,13 @@ export function registerDatabaseEntryHandlers(): void {
     DATABASE_ENTRY_CHANNELS.EXPRESSION_ACTION_CREATE_WITH_ENTRY,
     async (_event, request: ExpressionActionCreateWithEntryRequest) => {
       try {
+        const entryMeta = request.entry as unknown as Record<string, unknown> | undefined;
+        if (entryMeta?.['isBuiltIn'] || entryMeta?.['sourceIdentity'] === 'OFFICIAL') {
+          throw new HairuiboError(
+            DATABASE_ENTRY_ERROR_CODES.DELETE_GUARD_BUILTIN_PROTECTED,
+            '普通编辑操作不能创建内置或官方条目。',
+          );
+        }
         const db = await ctx.getGlobalDb();
         const service = new ExpressionActionService(db);
         return service.createExpressionActionWithEntry({
@@ -2017,6 +2029,12 @@ export function registerDatabaseEntryHandlers(): void {
     DATABASE_ENTRY_CHANNELS.ACTION_CREATE,
     async (_event, request: ActionCreateRequest) => {
       try {
+        if (request.isBuiltIn) {
+          throw new HairuiboError(
+            DATABASE_ENTRY_ERROR_CODES.DELETE_GUARD_BUILTIN_PROTECTED,
+            '普通编辑操作不能创建内置或官方条目。',
+          );
+        }
         const db = await ctx.getGlobalDb();
         const service = new ActionService(db);
         return service.createAction({
@@ -2044,6 +2062,12 @@ export function registerDatabaseEntryHandlers(): void {
     DATABASE_ENTRY_CHANNELS.ACTION_UPDATE,
     async (_event, request: ActionUpdateRequest) => {
       try {
+        if (request.isBuiltIn) {
+          throw new HairuiboError(
+            DATABASE_ENTRY_ERROR_CODES.DELETE_GUARD_BUILTIN_PROTECTED,
+            '普通编辑操作不能修改内置保护标记。',
+          );
+        }
         const db = await ctx.getGlobalDb();
         const service = new ActionService(db);
         return service.updateAction(request.id, {
@@ -3573,30 +3597,14 @@ export function registerDatabaseEntryHandlers(): void {
   ipcMain.handle(
     LOCATION_CHANNELS.LOCATION_DELETE_GUARD,
     async (_event, request: LocationDeleteRequest) => {
-      // A33: Use DeleteGuardService for Location delete guard
-      // Location is a DatabaseEntry, so we use checkEntryDeleteGuard
       try {
-        const globalDb = await ctx.getGlobalDb();
-        const service = new DeleteGuardService(globalDb);
-        const result = service.checkEntryDeleteGuard(request.id);
+        const service = new LocationService(ctx.getProjectDb());
+        const references = service.getDeleteReferences(request.id, request.projectId);
         return {
-          canDelete: result.canDelete,
-          references: [
-            ...result.ownedChildren.map((c) => ({
-              sourceType: c.sourceType,
-              sourceId: c.sourceId,
-              description: c.description,
-              category: c.category,
-              canAutoCleanup: c.canAutoCleanup,
-            })),
-            ...result.externalConsumers.map((c) => ({
-              sourceType: c.sourceType,
-              sourceId: c.sourceId,
-              description: c.description,
-              category: c.category,
-              canAutoCleanup: c.canAutoCleanup,
-            })),
-          ],
+          canDelete: references.length === 0,
+          references: references.map((ref) => ({
+            ...ref, sourceType: 'STORY_SCENE', category: 'EXTERNAL_CONSUMER', canAutoCleanup: false,
+          })),
         };
       } catch (error) {
         throw toIpcRejection(error);
@@ -4851,7 +4859,9 @@ export function registerDatabaseEntryHandlers(): void {
     async (_event, request: DeleteGuardCheckEntryRequest) => {
       try {
         const globalDb = await ctx.getGlobalDb();
-        const service = new DeleteGuardService(globalDb);
+        const active = getSharedProjectSession().getCurrentContext();
+        const bindings = active ? new DatabaseEntryBindingRepository(ctx.getProjectDb()) : null;
+        const service = new DeleteGuardService(globalDb, bindings);
         const result = service.checkEntryDeleteGuard(request.entryId);
         return {
           targetId: result.targetId,

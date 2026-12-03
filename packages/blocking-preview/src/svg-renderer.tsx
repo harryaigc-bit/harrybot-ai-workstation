@@ -48,7 +48,7 @@ function LocationOutlineRect(props: {
 }
 
 /** Render an anchor marker */
-function AnchorMarker(props: { readonly anchor: PreviewAnchor }): React.ReactElement | null {
+function AnchorMarker(props: { readonly markerId: string; readonly anchor: PreviewAnchor }): React.ReactElement | null {
   const { anchor } = props;
   if (!anchor.screenPosition) {
     return null;
@@ -89,7 +89,7 @@ function AnchorMarker(props: { readonly anchor: PreviewAnchor }): React.ReactEle
           y2={y + Math.sin(((anchor.facingDeg - 90) * Math.PI) / 180) * 12}
           stroke="#8B4513"
           strokeWidth={1.5}
-          markerEnd="url(#arrowhead-anchor)"
+          markerEnd={`url(#${props.markerId})`}
         />
       )}
       {/* Label */}
@@ -154,7 +154,7 @@ function ActorMarkMarker(props: { readonly mark: PreviewActorMark }): React.Reac
 }
 
 /** Render a movement path as a polyline */
-function MovementPathLine(props: {
+function MovementPathLine(props: { readonly markerId: string;
   readonly path: PreviewMovementPath;
 }): React.ReactElement | null {
   const { path } = props;
@@ -172,7 +172,7 @@ function MovementPathLine(props: {
         stroke={path.color}
         strokeWidth={2}
         strokeDasharray="8 4"
-        markerEnd="url(#arrowhead-path)"
+        markerEnd={`url(#${props.markerId})`}
       />
       {/* Path label at midpoint */}
       {path.screenPoints.length >= 2 &&
@@ -190,7 +190,7 @@ function MovementPathLine(props: {
 }
 
 /** Render an action axis as a directed line */
-function ActionAxisLine(props: { readonly axis: PreviewActionAxis }): React.ReactElement {
+function ActionAxisLine(props: { readonly markerId: string; readonly axis: PreviewActionAxis }): React.ReactElement {
   const { axis } = props;
   return (
     <g data-role="action-axis" aria-label={axis.label}>
@@ -201,7 +201,7 @@ function ActionAxisLine(props: { readonly axis: PreviewActionAxis }): React.Reac
         y2={axis.screenEnd.y}
         stroke="#FF6600"
         strokeWidth={2}
-        markerEnd="url(#arrowhead-axis)"
+        markerEnd={`url(#${props.markerId})`}
       />
       {/* Label at midpoint */}
       <text
@@ -351,6 +351,7 @@ export interface BlockingPreviewSvgProps {
  * Read-only: no drag, edit, create, or delete operations.
  */
 export function BlockingPreviewSvg(props: BlockingPreviewSvgProps): React.ReactElement {
+  const prefix = React.useId();
   const { model, className, style } = props;
   const { transform } = model;
 
@@ -367,7 +368,7 @@ export function BlockingPreviewSvg(props: BlockingPreviewSvgProps): React.ReactE
       <defs>
         {/* Arrow markers */}
         <marker
-          id="arrowhead-anchor"
+          id={`${prefix}-arrowhead-anchor`}
           viewBox="0 0 10 10"
           refX="8"
           refY="5"
@@ -378,7 +379,7 @@ export function BlockingPreviewSvg(props: BlockingPreviewSvgProps): React.ReactE
           <path d="M 0 0 L 10 5 L 0 10 z" fill="#8B4513" />
         </marker>
         <marker
-          id="arrowhead-path"
+          id={`${prefix}-arrowhead-path`}
           viewBox="0 0 10 10"
           refX="8"
           refY="5"
@@ -389,7 +390,7 @@ export function BlockingPreviewSvg(props: BlockingPreviewSvgProps): React.ReactE
           <path d="M 0 0 L 10 5 L 0 10 z" fill="#666" />
         </marker>
         <marker
-          id="arrowhead-axis"
+          id={`${prefix}-arrowhead-axis`}
           viewBox="0 0 10 10"
           refX="8"
           refY="5"
@@ -415,17 +416,17 @@ export function BlockingPreviewSvg(props: BlockingPreviewSvgProps): React.ReactE
 
       {/* Anchors */}
       {model.anchors.map((anchor) => (
-        <AnchorMarker key={anchor.sourceId} anchor={anchor} />
+        <AnchorMarker markerId={`${prefix}-arrowhead-anchor`} key={anchor.sourceId} anchor={anchor} />
       ))}
 
       {/* Movement paths (rendered before actor marks so marks appear on top) */}
       {model.movementPaths.map((path) => (
-        <MovementPathLine key={path.sourceId} path={path} />
+        <MovementPathLine markerId={`${prefix}-arrowhead-path`} key={path.sourceId} path={path} />
       ))}
 
       {/* Action axes */}
       {model.actionAxes.map((axis) => (
-        <ActionAxisLine key={axis.sourceId} axis={axis} />
+        <ActionAxisLine markerId={`${prefix}-arrowhead-axis`} key={axis.sourceId} axis={axis} />
       ))}
 
       {/* Interaction points */}

@@ -55,6 +55,9 @@ export function rebindCopiedWorkspace(
   assertWorkspaceStateShape(value, remap.sourceProjectId);
   const state = globalThis.structuredClone(value);
   state.originProjectId ??= remap.sourceProjectId;
+  if (remap.sourceProjectId !== state.originProjectId) {
+    state.previousProjectIds = [...new Set([...(state.previousProjectIds ?? []), remap.sourceProjectId])];
+  }
   state.projectId = remap.targetProjectId;
   if (state.director) delete state.director.portfolioFill;
   state.selection = selectionForCopy(state.selection, remap);

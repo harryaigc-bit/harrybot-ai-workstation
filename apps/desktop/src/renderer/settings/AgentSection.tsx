@@ -177,13 +177,17 @@ export function AgentSection({
     }
   };
 
-  const copyText = (text: string, label: string): void => {
+  const copyText = async (text: string, label: string): Promise<boolean> => {
     setProblem('');
     setNotice('');
-    void navigator.clipboard
-      .writeText(text)
-      .then(() => setNotice(`已复制${label}到剪贴板。`))
-      .catch(() => setProblem(`复制${label}失败。`));
+    try {
+      await navigator.clipboard.writeText(text);
+      setNotice(`已复制${label}到剪贴板。`);
+      return true;
+    } catch {
+      setProblem(`复制${label}失败。`);
+      return false;
+    }
   };
 
   const applyPreset = (preset: McpPreset): void => {
@@ -542,9 +546,10 @@ export function AgentSection({
                       <button
                         type="button"
                         className="btn btn-primary sm"
-                        onClick={() => {
-                          copyText(token, '新令牌');
-                          setToken('');
+                        onClick={async () => {
+                          if (await copyText(token, '新令牌')) {
+                            setToken((current) => current === token ? '' : current);
+                          }
                         }}
                       >
                         复制并隐藏

@@ -1,7 +1,8 @@
 import { app, BrowserWindow } from 'electron';
-import { fileURLToPath } from 'node:url';
-import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { GENERAL_LIBRARY_PROJECT_ID, isGeneralLibraryChannel } from '@hairuibo/ipc-contracts';
 import catalog from '../../shared/creative-actions.json';
 import { AgentError } from './contracts';
 import { creativeDefinitions } from './creative-contracts';
@@ -18,7 +19,7 @@ function isRead(action: string): boolean {
     ) ||
     ['status', 'catalogList', 'templateList'].includes(method) ||
     action === 'mapEditor.sample' ||
-    /^(expressionAuthoringLoad|facsKnowledge)/.test(method)
+    /^(expressionAuthoringLoad|facsKnowledge|deleteGuard|dbEntryDeleteGuard|facsExtensionSetDeleteGuard)/.test(method)
   );
 }
 
@@ -30,7 +31,9 @@ export async function invokeCreative(
   openProject: typeof agentProject,
   allow: (action: string, module: string) => boolean = () => true,
 ): Promise<unknown> {
-  const available = catalog.filter((item) => allow(item.action, item.module));
+  const available = catalog.filter((item) => allow(item.action, item.module) &&
+    (projectId !== GENERAL_LIBRARY_PROJECT_ID || (typeof item.generalChannel === 'string' &&
+      isGeneralLibraryChannel(item.generalChannel) && item.parameters.flat().some((field) => field.name === 'projectId'))));
   if (tool === 'list_creative_actions') {
     const r = creativeDefinitions.list_creative_actions.schema.parse(input);
     if (!r.module && !r.query && !r.action)
@@ -72,11 +75,6 @@ export async function invokeCreative(
   signal.throwIfAborted();
   if (project.readOnly && !isRead(r.action))
     throw new AgentError('PROJECT_READ_ONLY', '当前项目只读，不能修改创作内容。');
-  if (
-    projectId === 'general-character-library' &&
-    !['characters', 'assets'].includes(action.module)
-  )
-    throw new AgentError('CREATIVE_REQUIRES_PROJECT', '此创作功能需要选择当前项目范围。');
   const parameters = structuredClone(r.parameters);
   const verifyScope = (value: unknown): void => {
     if (Array.isArray(value)) {
@@ -103,25 +101,35 @@ export async function invokeCreative(
   if (accepted.has('requestId')) parameters['requestId'] = randomUUID();
   if (accepted.has('revision') && parameters['revision'] === undefined && isRead(r.action))
     parameters['revision'] = 0;
-  const expected = resolve(join(app.getAppPath(), 'dist/renderer/index.html')).toLowerCase();
+  const devUrl = !app.isPackaged && process.env['HAIRUIBO_ELECTRON_DEV_SERVER_URL'];
+  const expected =
+    devUrl && URL.canParse(devUrl)
+      ? new URL(devUrl).href
+      : pathToFileURL(join(app.getAppPath(), 'dist/renderer/index.html')).href;
   const window = BrowserWindow.getAllWindows().find((w) => {
-    try {
-      return (
-        !w.isDestroyed() &&
-        resolve(fileURLToPath(w.webContents.getURL())).toLowerCase() === expected
-      );
-    } catch {
-      return false;
+    const address = w.isDestroyed() ? '' : w.webContents.getURL();
+    if (!URL.canParse(address)) return false;
+    const url = new URL(address);
+    url.hash = '';
+    if (process.platform === 'win32' && url.protocol === 'file:' && expected.startsWith('file:')) {
+      return url.href.toLowerCase() === expected.toLowerCase();
     }
+    return url.href === expected;
   });
   if (!window) throw new AgentError('CREATIVE_WINDOW_UNAVAILABLE', '请先打开软件主窗口。');
   // All model-provided data is JSON; the only executable path comes from the generated allowlist.
   const mapEditor = action.module === 'mapEditor';
   const path = JSON.stringify(mapEditor ? r.action.split('.').slice(1) : r.action.split('.'));
   const data = JSON.stringify(parameters);
-  const output: unknown = await window.webContents.executeJavaScript(
+  const deadline = AbortSignal.any([signal, AbortSignal.timeout(60_000)]);
+  deadline.throwIfAborted();
+  const output: unknown = await new Promise((resolve, reject) => {
+    const onAbort = () => reject(new AgentError('CREATIVE_ACTION_INTERRUPTED', '创作操作已停止等待，请在当前项目中确认结果。'));
+    deadline.addEventListener('abort', onAbort, { once: true });
+    window.webContents.executeJavaScript(
     `(async()=>{try{const keys=${path};let owner=${mapEditor ? 'window.hairuiboMapCreative' : 'window.hairuiboAPI'};for(const key of keys.slice(0,-1))owner=owner[key];const fn=owner[keys[keys.length-1]];if(typeof fn!=='function')return {error:{code:'CREATIVE_ACTION_UNAVAILABLE',message:'当前安装版没有此功能。'}};const pending=[];window.dispatchEvent(new CustomEvent('hairuibo:agent:prepare-creative',{detail:{module:${JSON.stringify(action.module)},action:${JSON.stringify(r.action)},waitUntil:p=>pending.push(p)}}));await Promise.all(pending);if(${JSON.stringify(projectId)}!=='general-character-library'){const active=await window.hairuiboAPI.getCurrentProjectContext();if(active?.projectId!==${JSON.stringify(projectId)}||active?.sessionId!==${JSON.stringify(project.sessionId)})return {error:{code:'PROJECT_CHANGED',message:'项目已切换，本次操作已停止。'}};}const payload=${data};if(typeof payload.revision!=='number'&&window.hairuiboAPI?.portfolio){if(${JSON.stringify(r.action)}==='portfolio.MUTATE'){const loaded=await window.hairuiboAPI.portfolio.LOAD({projectId:payload.projectId,sessionId:payload.sessionId,requestId:crypto.randomUUID(),revision:0});payload.revision=loaded?.production?.revision??0;}else if(${JSON.stringify(r.action)}==='portfolio.WORKSPACE_SAVE'){const ws=await window.hairuiboAPI.portfolio.WORKSPACE_LOAD({projectId:payload.projectId,sessionId:payload.sessionId,requestId:crypto.randomUUID(),revision:0,...(payload.state?.workId?{workId:payload.state.workId}:{}),...(payload.state?.actOrEpisodeId?{actOrEpisodeId:payload.state.actOrEpisodeId}:{})});payload.revision=ws?.revision??0;}else if(${JSON.stringify(r.action)}==='portfolio.DRAFT_SAVE'){const dr=await window.hairuiboAPI.portfolio.DRAFT_LOAD({projectId:payload.projectId,sessionId:payload.sessionId,requestId:crypto.randomUUID(),revision:0,workId:payload.workId,actOrEpisodeId:payload.actOrEpisodeId,segmentId:payload.segmentId});payload.revision=dr?.revision??0;}}const value=await fn(payload);return {value};}catch(error){return {error:{code:typeof error?.code==='string'?error.code:'CREATIVE_ACTION_FAILED',message:typeof error?.message==='string'?error.message:'创作操作未完成。'}};}})()`,
-  );
+    ).then(resolve, reject).finally(() => deadline.removeEventListener('abort', onAbort));
+  });
   signal.throwIfAborted();
   project.check();
   const result = output as { value?: unknown; error?: { code: string; message: string } };

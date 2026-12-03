@@ -1,75 +1,8 @@
 [
   {
-    "action": "addActionAssetRef",
-    "module": "writing",
-    "parameters": [
-      { "name": "actionId", "required": true, "type": "string" },
-      { "name": "assetId", "required": true, "type": "string" },
-      { "name": "role", "required": true, "type": "string" },
-      { "name": "notes", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "actionId": { "type": "string" },
-        "assetId": { "type": "string" },
-        "role": { "type": "string" },
-        "notes": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["actionId", "assetId", "role"]
-    }
-  },
-  {
-    "action": "addActionParticipant",
-    "module": "writing",
-    "parameters": [
-      { "name": "sequenceId", "required": true, "type": "string" },
-      { "name": "slotId", "required": true, "type": "string" },
-      { "name": "label", "required": true, "type": "string" },
-      { "name": "role", "required": true, "type": "string" },
-      { "name": "description", "required": false, "type": "string | undefined" },
-      { "name": "orderIndex", "required": false, "type": "number | undefined" },
-      { "name": "metadata", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "sequenceId": { "type": "string" },
-        "slotId": { "type": "string" },
-        "label": { "type": "string" },
-        "role": { "type": "string" },
-        "description": { "anyOf": [{ "type": "string" }] },
-        "orderIndex": { "anyOf": [{ "type": "number" }] },
-        "metadata": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["sequenceId", "slotId", "label", "role"]
-    }
-  },
-  {
-    "action": "addActionPhaseVideoRange",
-    "module": "writing",
-    "parameters": [
-      { "name": "phaseId", "required": true, "type": "string" },
-      { "name": "assetReferenceId", "required": true, "type": "string" },
-      { "name": "sourceStartTime", "required": true, "type": "number" },
-      { "name": "sourceEndTime", "required": true, "type": "number" },
-      { "name": "notes", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "phaseId": { "type": "string" },
-        "assetReferenceId": { "type": "string" },
-        "sourceStartTime": { "type": "number" },
-        "sourceEndTime": { "type": "number" },
-        "notes": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["phaseId", "assetReferenceId", "sourceStartTime", "sourceEndTime"]
-    }
-  },
-  {
     "action": "addAssetTag",
     "module": "assets",
+    "generalChannel": "hairuibo:asset:add-tag",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "assetId", "required": true, "type": "string" },
@@ -107,142 +40,6 @@
         "note": { "anyOf": [{ "type": "string" }] }
       },
       "required": ["projectId", "sceneId", "characterId"]
-    }
-  },
-  {
-    "action": "addDbEntryTag",
-    "module": "assets",
-    "parameters": [
-      { "name": "entryId", "required": true, "type": "string" },
-      { "name": "tag", "required": true, "type": "string" },
-      { "name": "namespace", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "entryId": { "type": "string" },
-        "tag": { "type": "string" },
-        "namespace": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["entryId", "tag"]
-    }
-  },
-  {
-    "action": "addDialogueParticipantSlot",
-    "module": "database",
-    "parameters": [
-      { "name": "dialogueCaseId", "required": true, "type": "string" },
-      { "name": "slotId", "required": true, "type": "string" },
-      { "name": "label", "required": true, "type": "string" },
-      { "name": "role", "required": true, "type": "string" },
-      { "name": "description", "required": false, "type": "string | undefined" },
-      { "name": "metadata", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "dialogueCaseId": { "type": "string" },
-        "slotId": { "type": "string" },
-        "label": { "type": "string" },
-        "role": { "type": "string" },
-        "description": { "anyOf": [{ "type": "string" }] },
-        "metadata": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["dialogueCaseId", "slotId", "label", "role"]
-    }
-  },
-  {
-    "action": "addExpressionAssetRef",
-    "module": "assets",
-    "parameters": [
-      { "name": "expressionId", "required": true, "type": "string" },
-      { "name": "assetId", "required": true, "type": "string" },
-      { "name": "role", "required": true, "type": "string" },
-      { "name": "notes", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "expressionId": { "type": "string" },
-        "assetId": { "type": "string" },
-        "role": { "type": "string" },
-        "notes": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["expressionId", "assetId", "role"]
-    }
-  },
-  {
-    "action": "addExpressionAu",
-    "module": "database",
-    "parameters": [
-      { "name": "expressionId", "required": true, "type": "string" },
-      { "name": "auNumber", "required": true, "type": "string" },
-      { "name": "intensity", "required": true, "type": "number" },
-      { "name": "lateralityOverride", "required": false, "type": "string | undefined" },
-      { "name": "weight", "required": false, "type": "number | undefined" },
-      { "name": "notes", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "expressionId": { "type": "string" },
-        "auNumber": { "type": "string" },
-        "intensity": { "type": "number" },
-        "lateralityOverride": { "anyOf": [{ "type": "string" }] },
-        "weight": { "anyOf": [{ "type": "number" }] },
-        "notes": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["expressionId", "auNumber", "intensity"]
-    }
-  },
-  {
-    "action": "addExpressionPhase",
-    "module": "database",
-    "parameters": [
-      { "name": "expressionId", "required": true, "type": "string" },
-      { "name": "phaseType", "required": true, "type": "string" },
-      { "name": "orderIndex", "required": true, "type": "number" },
-      { "name": "duration", "required": false, "type": "number | undefined" },
-      { "name": "gazeDirectionOverride", "required": false, "type": "string | undefined" },
-      { "name": "description", "required": false, "type": "string | undefined" },
-      { "name": "metadata", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "expressionId": { "type": "string" },
-        "phaseType": { "type": "string" },
-        "orderIndex": { "type": "number" },
-        "duration": { "anyOf": [{ "type": "number" }] },
-        "gazeDirectionOverride": { "anyOf": [{ "type": "string" }] },
-        "description": { "anyOf": [{ "type": "string" }] },
-        "metadata": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["expressionId", "phaseType", "orderIndex"]
-    }
-  },
-  {
-    "action": "addExpressionPhaseAu",
-    "module": "database",
-    "parameters": [
-      { "name": "phaseId", "required": true, "type": "string" },
-      { "name": "auNumber", "required": true, "type": "string" },
-      { "name": "intensity", "required": true, "type": "number" },
-      { "name": "lateralityOverride", "required": false, "type": "string | undefined" },
-      { "name": "weight", "required": false, "type": "number | undefined" },
-      { "name": "notes", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "phaseId": { "type": "string" },
-        "auNumber": { "type": "string" },
-        "intensity": { "type": "number" },
-        "lateralityOverride": { "anyOf": [{ "type": "string" }] },
-        "weight": { "anyOf": [{ "type": "number" }] },
-        "notes": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["phaseId", "auNumber", "intensity"]
     }
   },
   {
@@ -419,6 +216,7 @@
   {
     "action": "applyCharacterAIProposal",
     "module": "characters",
+    "generalChannel": "hairuibo:character:ai-proposal-apply",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "proposalId", "required": true, "type": "string" }
@@ -896,18 +694,9 @@
     }
   },
   {
-    "action": "archiveAction",
-    "module": "writing",
-    "parameters": [{ "name": "id", "required": true, "type": "string" }],
-    "requestSchema": {
-      "type": "object",
-      "properties": { "id": { "type": "string" } },
-      "required": ["id"]
-    }
-  },
-  {
     "action": "archiveCharacter",
     "module": "characters",
+    "generalChannel": "hairuibo:character:archive",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "characterId", "required": true, "type": "string" }
@@ -919,18 +708,9 @@
     }
   },
   {
-    "action": "archiveFacsExtensionSet",
-    "module": "database",
-    "parameters": [{ "name": "id", "required": true, "type": "string" }],
-    "requestSchema": {
-      "type": "object",
-      "properties": { "id": { "type": "string" } },
-      "required": ["id"]
-    }
-  },
-  {
     "action": "attachAssetReference",
     "module": "assets",
+    "generalChannel": "hairuibo:asset:attach-reference",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "assetId", "required": true, "type": "string" },
@@ -996,30 +776,6 @@
         "context": { "anyOf": [{ "type": "string" }] }
       },
       "required": ["projectId", "sceneId", "assetId", "role"]
-    }
-  },
-  {
-    "action": "bindCharacterExpression",
-    "module": "characters",
-    "parameters": [
-      { "name": "characterId", "required": true, "type": "string" },
-      { "name": "expressionId", "required": true, "type": "string" },
-      { "name": "referenceRole", "required": true, "type": "string" },
-      { "name": "isDefault", "required": false, "type": "number | undefined" },
-      { "name": "priority", "required": false, "type": "number | undefined" },
-      { "name": "notes", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "characterId": { "type": "string" },
-        "expressionId": { "type": "string" },
-        "referenceRole": { "type": "string" },
-        "isDefault": { "anyOf": [{ "type": "number" }] },
-        "priority": { "anyOf": [{ "type": "number" }] },
-        "notes": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["characterId", "expressionId", "referenceRole"]
     }
   },
   {
@@ -1165,6 +921,7 @@
   {
     "action": "checkCharacterDeleteGuard",
     "module": "characters",
+    "generalChannel": "hairuibo:character:delete-guard",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "characterId", "required": true, "type": "string" }
@@ -1178,6 +935,7 @@
   {
     "action": "checkCharacterStateDeleteGuard",
     "module": "characters",
+    "generalChannel": "hairuibo:character:state-delete-guard",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "stateId", "required": true, "type": "string" }
@@ -1596,6 +1354,7 @@
   {
     "action": "copyCharacter",
     "module": "characters",
+    "generalChannel": "hairuibo:character:copy",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "sourceCharacterId", "required": true, "type": "string" },
@@ -1616,6 +1375,7 @@
   {
     "action": "copyCharacterState",
     "module": "characters",
+    "generalChannel": "hairuibo:character:state-copy",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "sourceStateId", "required": true, "type": "string" },
@@ -1736,26 +1496,6 @@
     }
   },
   {
-    "action": "copyLocationToGlobal",
-    "module": "map",
-    "parameters": [
-      { "name": "projectId", "required": true, "type": "string" },
-      { "name": "locationId", "required": true, "type": "string" },
-      { "name": "name", "required": true, "type": "string" },
-      { "name": "category", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "projectId": { "type": "string" },
-        "locationId": { "type": "string" },
-        "name": { "type": "string" },
-        "category": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["projectId", "locationId", "name"]
-    }
-  },
-  {
     "action": "copyLocationToProject",
     "module": "map",
     "parameters": [
@@ -1766,26 +1506,6 @@
       "type": "object",
       "properties": { "templateId": { "type": "string" }, "projectId": { "type": "string" } },
       "required": ["templateId", "projectId"]
-    }
-  },
-  {
-    "action": "copyWorldMapPlaceToGlobal",
-    "module": "map",
-    "parameters": [
-      { "name": "projectId", "required": true, "type": "string" },
-      { "name": "placeId", "required": true, "type": "string" },
-      { "name": "name", "required": false, "type": "string | undefined" },
-      { "name": "category", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "projectId": { "type": "string" },
-        "placeId": { "type": "string" },
-        "name": { "anyOf": [{ "type": "string" }] },
-        "category": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["projectId", "placeId"]
     }
   },
   {
@@ -1886,128 +1606,9 @@
     }
   },
   {
-    "action": "createAction",
-    "module": "writing",
-    "parameters": [
-      { "name": "name", "required": true, "type": "string" },
-      { "name": "description", "required": false, "type": "string | undefined" },
-      { "name": "category", "required": false, "type": "string | undefined" },
-      { "name": "bodyRegion", "required": false, "type": "string | undefined" },
-      { "name": "contentJson", "required": false, "type": "string | undefined" },
-      { "name": "isBuiltIn", "required": false, "type": "number | undefined" },
-      { "name": "sortOrder", "required": false, "type": "number | undefined" },
-      { "name": "metadata", "required": false, "type": "string | undefined" },
-      { "name": "entryId", "required": false, "type": "string | undefined" },
-      { "name": "mode", "required": false, "type": "string | undefined" },
-      { "name": "bodyParts", "required": false, "type": "readonly string[] | undefined" },
-      { "name": "emotionContext", "required": false, "type": "string | undefined" },
-      { "name": "promptDescription", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "name": { "type": "string" },
-        "description": { "anyOf": [{ "type": "string" }] },
-        "category": { "anyOf": [{ "type": "string" }] },
-        "bodyRegion": { "anyOf": [{ "type": "string" }] },
-        "contentJson": { "anyOf": [{ "type": "string" }] },
-        "isBuiltIn": { "anyOf": [{ "type": "number" }] },
-        "sortOrder": { "anyOf": [{ "type": "number" }] },
-        "metadata": { "anyOf": [{ "type": "string" }] },
-        "entryId": { "anyOf": [{ "type": "string" }] },
-        "mode": { "anyOf": [{ "type": "string" }] },
-        "bodyParts": { "anyOf": [{ "type": "array", "items": { "type": "string" } }] },
-        "emotionContext": { "anyOf": [{ "type": "string" }] },
-        "promptDescription": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["name"]
-    }
-  },
-  {
-    "action": "createActionInteraction",
-    "module": "writing",
-    "parameters": [
-      { "name": "sequenceId", "required": true, "type": "string" },
-      { "name": "sourceSlotId", "required": true, "type": "string" },
-      { "name": "targetSlotId", "required": true, "type": "string" },
-      { "name": "interactionType", "required": true, "type": "string" },
-      { "name": "time", "required": true, "type": "number" },
-      { "name": "targetBodyPart", "required": false, "type": "string | undefined" },
-      { "name": "distance", "required": false, "type": "number | undefined" },
-      { "name": "facing", "required": false, "type": "string | undefined" },
-      { "name": "relativePosition", "required": false, "type": "string | undefined" },
-      { "name": "notes", "required": false, "type": "string | undefined" },
-      { "name": "metadata", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "sequenceId": { "type": "string" },
-        "sourceSlotId": { "type": "string" },
-        "targetSlotId": { "type": "string" },
-        "interactionType": { "type": "string" },
-        "time": { "type": "number" },
-        "targetBodyPart": { "anyOf": [{ "type": "string" }] },
-        "distance": { "anyOf": [{ "type": "number" }] },
-        "facing": { "anyOf": [{ "type": "string" }] },
-        "relativePosition": { "anyOf": [{ "type": "string" }] },
-        "notes": { "anyOf": [{ "type": "string" }] },
-        "metadata": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["sequenceId", "sourceSlotId", "targetSlotId", "interactionType", "time"]
-    }
-  },
-  {
-    "action": "createActionPhase",
-    "module": "writing",
-    "parameters": [
-      { "name": "sequenceId", "required": true, "type": "string" },
-      { "name": "name", "required": true, "type": "string" },
-      { "name": "description", "required": false, "type": "string | undefined" },
-      { "name": "orderIndex", "required": true, "type": "number" },
-      { "name": "startTime", "required": true, "type": "number" },
-      { "name": "endTime", "required": true, "type": "number" },
-      { "name": "phaseType", "required": false, "type": "string | undefined" },
-      { "name": "metadata", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "sequenceId": { "type": "string" },
-        "name": { "type": "string" },
-        "description": { "anyOf": [{ "type": "string" }] },
-        "orderIndex": { "type": "number" },
-        "startTime": { "type": "number" },
-        "endTime": { "type": "number" },
-        "phaseType": { "anyOf": [{ "type": "string" }] },
-        "metadata": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["sequenceId", "name", "orderIndex", "startTime", "endTime"]
-    }
-  },
-  {
-    "action": "createActionSequence",
-    "module": "writing",
-    "parameters": [
-      { "name": "actionId", "required": true, "type": "string" },
-      { "name": "duration", "required": false, "type": "number | undefined" },
-      { "name": "description", "required": false, "type": "string | undefined" },
-      { "name": "metadata", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "actionId": { "type": "string" },
-        "duration": { "anyOf": [{ "type": "number" }] },
-        "description": { "anyOf": [{ "type": "string" }] },
-        "metadata": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["actionId"]
-    }
-  },
-  {
     "action": "createAssetLink",
     "module": "assets",
+    "generalChannel": "hairuibo:asset:create-link",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "localAssetId", "required": true, "type": "string" },
@@ -2039,6 +1640,7 @@
   {
     "action": "createAssetTemporary",
     "module": "assets",
+    "generalChannel": "hairuibo:asset:create-temporary",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "tempPath", "required": true, "type": "string" },
@@ -2093,6 +1695,7 @@
   {
     "action": "createCharacter",
     "module": "characters",
+    "generalChannel": "hairuibo:character:create",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "collectionId", "required": true, "type": "string" },
@@ -2115,6 +1718,7 @@
   {
     "action": "createCharacterCollection",
     "module": "characters",
+    "generalChannel": "hairuibo:character:collection-create",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "name", "required": true, "type": "string" },
@@ -2135,6 +1739,7 @@
   {
     "action": "createCharacterRelation",
     "module": "characters",
+    "generalChannel": "hairuibo:character:relation-create",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "fromCharacterId", "required": true, "type": "string" },
@@ -2167,6 +1772,7 @@
   {
     "action": "createCharacterState",
     "module": "characters",
+    "generalChannel": "hairuibo:character:state-create",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "characterId", "required": true, "type": "string" },
@@ -2201,510 +1807,6 @@
         "metadata": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
       },
       "required": ["projectId", "characterId", "name"]
-    }
-  },
-  {
-    "action": "createDbEntry",
-    "module": "database",
-    "parameters": [
-      { "name": "category", "required": true, "type": "string" },
-      { "name": "name", "required": true, "type": "string" },
-      { "name": "description", "required": false, "type": "string | undefined" },
-      { "name": "contentJson", "required": false, "type": "string | undefined" },
-      { "name": "sourceIdentity", "required": false, "type": "string | undefined" },
-      { "name": "sourceType", "required": false, "type": "string | undefined" },
-      { "name": "sourceVersion", "required": false, "type": "string | undefined" },
-      { "name": "sourceFingerprint", "required": false, "type": "string | undefined" },
-      { "name": "isBuiltIn", "required": false, "type": "number | undefined" },
-      { "name": "sortOrder", "required": false, "type": "number | undefined" },
-      { "name": "metadata", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "category": { "type": "string" },
-        "name": { "type": "string" },
-        "description": { "anyOf": [{ "type": "string" }] },
-        "contentJson": { "anyOf": [{ "type": "string" }] },
-        "sourceIdentity": { "anyOf": [{ "type": "string" }] },
-        "sourceType": { "anyOf": [{ "type": "string" }] },
-        "sourceVersion": { "anyOf": [{ "type": "string" }] },
-        "sourceFingerprint": { "anyOf": [{ "type": "string" }] },
-        "isBuiltIn": { "anyOf": [{ "type": "number" }] },
-        "sortOrder": { "anyOf": [{ "type": "number" }] },
-        "metadata": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["category", "name"]
-    }
-  },
-  {
-    "action": "createDbEntryVersionSnapshot",
-    "module": "database",
-    "parameters": [
-      { "name": "entryId", "required": true, "type": "string" },
-      { "name": "source", "required": false, "type": "string | undefined" },
-      { "name": "metadata", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "entryId": { "type": "string" },
-        "source": { "anyOf": [{ "type": "string" }] },
-        "metadata": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["entryId"]
-    }
-  },
-  {
-    "action": "createDialogueCase",
-    "module": "database",
-    "parameters": [
-      { "name": "entryId", "required": true, "type": "string" },
-      { "name": "sourceType", "required": false, "type": "string | undefined" },
-      { "name": "sceneContext", "required": false, "type": "string | undefined" },
-      { "name": "dramaticGoal", "required": false, "type": "string | undefined" },
-      { "name": "conflict", "required": false, "type": "string | undefined" },
-      { "name": "overallRhythm", "required": false, "type": "string | undefined" },
-      { "name": "emotionalArc", "required": false, "type": "string | undefined" },
-      { "name": "dialogueStrategy", "required": false, "type": "string | undefined" },
-      { "name": "performanceAnalysis", "required": false, "type": "string | undefined" },
-      { "name": "promptAnalysis", "required": false, "type": "string | undefined" },
-      { "name": "metadata", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "entryId": { "type": "string" },
-        "sourceType": { "anyOf": [{ "type": "string" }] },
-        "sceneContext": { "anyOf": [{ "type": "string" }] },
-        "dramaticGoal": { "anyOf": [{ "type": "string" }] },
-        "conflict": { "anyOf": [{ "type": "string" }] },
-        "overallRhythm": { "anyOf": [{ "type": "string" }] },
-        "emotionalArc": { "anyOf": [{ "type": "string" }] },
-        "dialogueStrategy": { "anyOf": [{ "type": "string" }] },
-        "performanceAnalysis": { "anyOf": [{ "type": "string" }] },
-        "promptAnalysis": { "anyOf": [{ "type": "string" }] },
-        "metadata": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["entryId"]
-    }
-  },
-  {
-    "action": "createDialogueTurn",
-    "module": "database",
-    "parameters": [
-      { "name": "dialogueCaseId", "required": true, "type": "string" },
-      { "name": "index", "required": true, "type": "number" },
-      { "name": "speakerSlotId", "required": true, "type": "string" },
-      { "name": "text", "required": true, "type": "string" },
-      { "name": "speechSpeed", "required": false, "type": "number | undefined" },
-      { "name": "pause", "required": false, "type": "number | undefined" },
-      { "name": "emphasis", "required": false, "type": "string | undefined" },
-      { "name": "tone", "required": false, "type": "string | undefined" },
-      { "name": "subtext", "required": false, "type": "string | undefined" },
-      { "name": "intention", "required": false, "type": "string | undefined" },
-      { "name": "responseToTurnId", "required": false, "type": "string | undefined" },
-      { "name": "actionRef", "required": false, "type": "string | undefined" },
-      { "name": "expressionRef", "required": false, "type": "string | undefined" },
-      { "name": "gaze", "required": false, "type": "string | undefined" },
-      { "name": "breath", "required": false, "type": "string | undefined" },
-      { "name": "performanceNote", "required": false, "type": "string | undefined" },
-      { "name": "metadata", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "dialogueCaseId": { "type": "string" },
-        "index": { "type": "number" },
-        "speakerSlotId": { "type": "string" },
-        "text": { "type": "string" },
-        "speechSpeed": { "anyOf": [{ "type": "number" }] },
-        "pause": { "anyOf": [{ "type": "number" }] },
-        "emphasis": { "anyOf": [{ "type": "string" }] },
-        "tone": { "anyOf": [{ "type": "string" }] },
-        "subtext": { "anyOf": [{ "type": "string" }] },
-        "intention": { "anyOf": [{ "type": "string" }] },
-        "responseToTurnId": { "anyOf": [{ "type": "string" }] },
-        "actionRef": { "anyOf": [{ "type": "string" }] },
-        "expressionRef": { "anyOf": [{ "type": "string" }] },
-        "gaze": { "anyOf": [{ "type": "string" }] },
-        "breath": { "anyOf": [{ "type": "string" }] },
-        "performanceNote": { "anyOf": [{ "type": "string" }] },
-        "metadata": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["dialogueCaseId", "index", "speakerSlotId", "text"]
-    }
-  },
-  {
-    "action": "createExpression",
-    "module": "database",
-    "parameters": [
-      { "name": "name", "required": true, "type": "string" },
-      { "name": "description", "required": false, "type": "string | undefined" },
-      { "name": "category", "required": false, "type": "string | undefined" },
-      { "name": "facsCompositionJson", "required": false, "type": "string | undefined" },
-      { "name": "contentJson", "required": false, "type": "string | undefined" },
-      { "name": "isBuiltIn", "required": false, "type": "number | undefined" },
-      { "name": "sortOrder", "required": false, "type": "number | undefined" },
-      { "name": "metadata", "required": false, "type": "string | undefined" },
-      { "name": "entryId", "required": false, "type": "string | undefined" },
-      { "name": "mode", "required": false, "type": "\"STATIC\" | \"DYNAMIC\" | undefined" },
-      { "name": "facialRegion", "required": false, "type": "string | undefined" },
-      { "name": "emotionContext", "required": false, "type": "string | undefined" },
-      { "name": "narrativeContext", "required": false, "type": "string | undefined" },
-      { "name": "performanceDescription", "required": false, "type": "string | undefined" },
-      { "name": "promptDescription", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "name": { "type": "string" },
-        "description": { "anyOf": [{ "type": "string" }] },
-        "category": { "anyOf": [{ "type": "string" }] },
-        "facsCompositionJson": { "anyOf": [{ "type": "string" }] },
-        "contentJson": { "anyOf": [{ "type": "string" }] },
-        "isBuiltIn": { "anyOf": [{ "type": "number" }] },
-        "sortOrder": { "anyOf": [{ "type": "number" }] },
-        "metadata": { "anyOf": [{ "type": "string" }] },
-        "entryId": { "anyOf": [{ "type": "string" }] },
-        "mode": { "anyOf": [{ "const": "STATIC" }, { "const": "DYNAMIC" }] },
-        "facialRegion": { "anyOf": [{ "type": "string" }] },
-        "emotionContext": { "anyOf": [{ "type": "string" }] },
-        "narrativeContext": { "anyOf": [{ "type": "string" }] },
-        "performanceDescription": { "anyOf": [{ "type": "string" }] },
-        "promptDescription": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["name"]
-    }
-  },
-  {
-    "action": "createExpressionAction",
-    "module": "writing",
-    "parameters": [
-      { "name": "entryId", "required": true, "type": "string" },
-      { "name": "expressionId", "required": true, "type": "string" },
-      { "name": "actionId", "required": true, "type": "string" },
-      { "name": "relationType", "required": true, "type": "string" },
-      { "name": "intensity", "required": false, "type": "number | undefined" },
-      { "name": "phaseAlignment", "required": false, "type": "string | undefined" },
-      { "name": "phaseOffsetMs", "required": false, "type": "number | undefined" },
-      { "name": "emotionContext", "required": false, "type": "string | undefined" },
-      { "name": "notes", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "entryId": { "type": "string" },
-        "expressionId": { "type": "string" },
-        "actionId": { "type": "string" },
-        "relationType": { "type": "string" },
-        "intensity": { "anyOf": [{ "type": "number" }] },
-        "phaseAlignment": { "anyOf": [{ "type": "string" }] },
-        "phaseOffsetMs": { "anyOf": [{ "type": "number" }] },
-        "emotionContext": { "anyOf": [{ "type": "string" }] },
-        "notes": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["entryId", "expressionId", "actionId", "relationType"]
-    }
-  },
-  {
-    "action": "createExpressionActionWithEntry",
-    "module": "writing",
-    "parameters": [
-      {
-        "name": "entry",
-        "required": true,
-        "type": "{ readonly name: string; readonly description?: string; readonly category?: string; readonly tags?: readonly { readonly tag: string; readonly namespace?: string; }[]; readonly metadata?: string; readonly sortOrder?: number; }"
-      },
-      {
-        "name": "expressionAction",
-        "required": true,
-        "type": "{ readonly expressionId: string; readonly actionId: string; readonly relationType: string; readonly intensity?: number; readonly phaseAlignment?: string; readonly phaseOffsetMs?: number; readonly emotionContext?: string; readonly notes?: string; }"
-      }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "entry": {
-          "type": "object",
-          "properties": {
-            "name": { "type": "string" },
-            "description": { "anyOf": [{ "type": "string" }] },
-            "category": { "anyOf": [{ "type": "string" }] },
-            "tags": {
-              "anyOf": [
-                {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "tag": { "type": "string" },
-                      "namespace": { "anyOf": [{ "description": "string" }] }
-                    },
-                    "required": ["tag"]
-                  }
-                }
-              ]
-            },
-            "metadata": { "anyOf": [{ "type": "string" }] },
-            "sortOrder": { "anyOf": [{ "type": "number" }] }
-          },
-          "required": ["name"]
-        },
-        "expressionAction": {
-          "type": "object",
-          "properties": {
-            "expressionId": { "type": "string" },
-            "actionId": { "type": "string" },
-            "relationType": { "type": "string" },
-            "intensity": { "anyOf": [{ "type": "number" }] },
-            "phaseAlignment": { "anyOf": [{ "type": "string" }] },
-            "phaseOffsetMs": { "anyOf": [{ "type": "number" }] },
-            "emotionContext": { "anyOf": [{ "type": "string" }] },
-            "notes": { "anyOf": [{ "type": "string" }] }
-          },
-          "required": ["expressionId", "actionId", "relationType"]
-        }
-      },
-      "required": ["entry", "expressionAction"]
-    }
-  },
-  {
-    "action": "createFacsExtension",
-    "module": "database",
-    "parameters": [
-      { "name": "baseAuNumber", "required": true, "type": "string" },
-      { "name": "name", "required": true, "type": "string" },
-      { "name": "description", "required": false, "type": "string | undefined" },
-      { "name": "contentJson", "required": false, "type": "string | undefined" },
-      { "name": "isBuiltIn", "required": false, "type": "number | undefined" },
-      { "name": "sortOrder", "required": false, "type": "number | undefined" },
-      { "name": "metadata", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "baseAuNumber": { "type": "string" },
-        "name": { "type": "string" },
-        "description": { "anyOf": [{ "type": "string" }] },
-        "contentJson": { "anyOf": [{ "type": "string" }] },
-        "isBuiltIn": { "anyOf": [{ "type": "number" }] },
-        "sortOrder": { "anyOf": [{ "type": "number" }] },
-        "metadata": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["baseAuNumber", "name"]
-    }
-  },
-  {
-    "action": "createFacsExtensionItem",
-    "module": "database",
-    "parameters": [
-      { "name": "extensionSetId", "required": true, "type": "string" },
-      { "name": "mode", "required": true, "type": "string" },
-      { "name": "baseAuNumber", "required": false, "type": "string | undefined" },
-      { "name": "customAuNumber", "required": false, "type": "string | undefined" },
-      { "name": "name", "required": false, "type": "string | undefined" },
-      { "name": "laterality", "required": false, "type": "string | undefined" },
-      { "name": "facialRegion", "required": false, "type": "string | undefined" },
-      { "name": "intensity", "required": false, "type": "number | undefined" },
-      { "name": "description", "required": false, "type": "string | undefined" },
-      { "name": "contentJson", "required": false, "type": "string | undefined" },
-      { "name": "sortOrder", "required": false, "type": "number | undefined" },
-      { "name": "metadata", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "extensionSetId": { "type": "string" },
-        "mode": { "type": "string" },
-        "baseAuNumber": { "anyOf": [{ "type": "string" }] },
-        "customAuNumber": { "anyOf": [{ "type": "string" }] },
-        "name": { "anyOf": [{ "type": "string" }] },
-        "laterality": { "anyOf": [{ "type": "string" }] },
-        "facialRegion": { "anyOf": [{ "type": "string" }] },
-        "intensity": { "anyOf": [{ "type": "number" }] },
-        "description": { "anyOf": [{ "type": "string" }] },
-        "contentJson": { "anyOf": [{ "type": "string" }] },
-        "sortOrder": { "anyOf": [{ "type": "number" }] },
-        "metadata": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["extensionSetId", "mode"]
-    }
-  },
-  {
-    "action": "createFacsExtensionSet",
-    "module": "database",
-    "parameters": [
-      { "name": "name", "required": true, "type": "string" },
-      { "name": "description", "required": false, "type": "string | undefined" },
-      { "name": "isDefault", "required": false, "type": "number | undefined" },
-      { "name": "metadata", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "name": { "type": "string" },
-        "description": { "anyOf": [{ "type": "string" }] },
-        "isDefault": { "anyOf": [{ "type": "number" }] },
-        "metadata": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["name"]
-    }
-  },
-  {
-    "action": "createFacsUnit",
-    "module": "database",
-    "parameters": [
-      { "name": "auNumber", "required": true, "type": "string" },
-      { "name": "name", "required": true, "type": "string" },
-      { "name": "description", "required": false, "type": "string | undefined" },
-      { "name": "muscleGroup", "required": false, "type": "string | undefined" },
-      { "name": "contentJson", "required": false, "type": "string | undefined" },
-      { "name": "isBuiltIn", "required": false, "type": "number | undefined" },
-      { "name": "sortOrder", "required": false, "type": "number | undefined" },
-      { "name": "metadata", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "auNumber": { "type": "string" },
-        "name": { "type": "string" },
-        "description": { "anyOf": [{ "type": "string" }] },
-        "muscleGroup": { "anyOf": [{ "type": "string" }] },
-        "contentJson": { "anyOf": [{ "type": "string" }] },
-        "isBuiltIn": { "anyOf": [{ "type": "number" }] },
-        "sortOrder": { "anyOf": [{ "type": "number" }] },
-        "metadata": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["auNumber", "name"]
-    }
-  },
-  {
-    "action": "createGlobalSceneTemplate",
-    "module": "writing",
-    "parameters": [
-      { "name": "name", "required": true, "type": "string" },
-      { "name": "description", "required": false, "type": "string | undefined" },
-      { "name": "locationHint", "required": false, "type": "string | undefined" },
-      { "name": "timeOfDay", "required": false, "type": "string | undefined" },
-      { "name": "sceneStructureJson", "required": false, "type": "string | undefined" },
-      { "name": "isBuiltIn", "required": false, "type": "number | undefined" },
-      { "name": "sortOrder", "required": false, "type": "number | undefined" },
-      { "name": "metadata", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "name": { "type": "string" },
-        "description": { "anyOf": [{ "type": "string" }] },
-        "locationHint": { "anyOf": [{ "type": "string" }] },
-        "timeOfDay": { "anyOf": [{ "type": "string" }] },
-        "sceneStructureJson": { "anyOf": [{ "type": "string" }] },
-        "isBuiltIn": { "anyOf": [{ "type": "number" }] },
-        "sortOrder": { "anyOf": [{ "type": "number" }] },
-        "metadata": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["name"]
-    }
-  },
-  {
-    "action": "createLibraryCategory",
-    "module": "database",
-    "parameters": [
-      {
-        "name": "libraryKey",
-        "required": true,
-        "type": "\"SCENE\" | \"SHOT\" | \"ACTION\" | \"DIALOGUE\" | \"PROP\" | \"EXPRESSION\" | \"LIGHTING\" | \"COSTUME\" | \"SOUND\" | \"IDIOM\""
-      },
-      { "name": "parentId", "required": false, "type": "string | null | undefined" },
-      { "name": "name", "required": true, "type": "string" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "libraryKey": {
-          "anyOf": [
-            { "const": "SCENE" },
-            { "const": "SHOT" },
-            { "const": "ACTION" },
-            { "const": "DIALOGUE" },
-            { "const": "PROP" },
-            { "const": "EXPRESSION" },
-            { "const": "LIGHTING" },
-            { "const": "COSTUME" },
-            { "const": "SOUND" },
-            { "const": "IDIOM" }
-          ]
-        },
-        "parentId": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "name": { "type": "string" }
-      },
-      "required": ["libraryKey", "name"]
-    }
-  },
-  {
-    "action": "createLibraryEntry",
-    "module": "database",
-    "parameters": [
-      {
-        "name": "libraryKey",
-        "required": true,
-        "type": "\"SCENE\" | \"SHOT\" | \"ACTION\" | \"DIALOGUE\" | \"PROP\" | \"EXPRESSION\" | \"LIGHTING\" | \"COSTUME\" | \"SOUND\" | \"IDIOM\""
-      },
-      { "name": "categoryId", "required": false, "type": "string | null | undefined" },
-      { "name": "name", "required": true, "type": "string" },
-      { "name": "description", "required": false, "type": "string | null | undefined" },
-      {
-        "name": "fields",
-        "required": false,
-        "type": "Readonly<Record<string, unknown>> | undefined"
-      },
-      {
-        "name": "tags",
-        "required": false,
-        "type": "readonly { readonly namespace?: string; readonly tag: string; }[] | undefined"
-      }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "libraryKey": {
-          "anyOf": [
-            { "const": "SCENE" },
-            { "const": "SHOT" },
-            { "const": "ACTION" },
-            { "const": "DIALOGUE" },
-            { "const": "PROP" },
-            { "const": "EXPRESSION" },
-            { "const": "LIGHTING" },
-            { "const": "COSTUME" },
-            { "const": "SOUND" },
-            { "const": "IDIOM" }
-          ]
-        },
-        "categoryId": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "name": { "type": "string" },
-        "description": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "fields": {
-          "anyOf": [{ "type": "object", "additionalProperties": { "description": "unknown" } }]
-        },
-        "tags": {
-          "anyOf": [
-            {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "namespace": { "anyOf": [{ "type": "string" }] },
-                  "tag": { "type": "string" }
-                },
-                "required": ["tag"]
-              }
-            }
-          ]
-        }
-      },
-      "required": ["libraryKey", "name"]
     }
   },
   {
@@ -2880,6 +1982,7 @@
   {
     "action": "createTimelineEvent",
     "module": "writing",
+    "generalChannel": "hairuibo:character:timeline-create",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "characterId", "required": false, "type": "string | undefined" },
@@ -3266,36 +2369,6 @@
     }
   },
   {
-    "action": "deleteAction",
-    "module": "writing",
-    "parameters": [{ "name": "id", "required": true, "type": "string" }],
-    "requestSchema": {
-      "type": "object",
-      "properties": { "id": { "type": "string" } },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "deleteActionInteraction",
-    "module": "writing",
-    "parameters": [{ "name": "id", "required": true, "type": "string" }],
-    "requestSchema": {
-      "type": "object",
-      "properties": { "id": { "type": "string" } },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "deleteActionSequence",
-    "module": "writing",
-    "parameters": [{ "name": "id", "required": true, "type": "string" }],
-    "requestSchema": {
-      "type": "object",
-      "properties": { "id": { "type": "string" } },
-      "required": ["id"]
-    }
-  },
-  {
     "action": "deleteBeat",
     "module": "writing",
     "parameters": [
@@ -3311,6 +2384,7 @@
   {
     "action": "deleteCharacter",
     "module": "characters",
+    "generalChannel": "hairuibo:character:delete",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "characterId", "required": true, "type": "string" },
@@ -3334,6 +2408,7 @@
   {
     "action": "deleteCharacterCollection",
     "module": "characters",
+    "generalChannel": "hairuibo:character:collection-delete",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "collectionId", "required": true, "type": "string" },
@@ -3357,6 +2432,7 @@
   {
     "action": "deleteCharacterRelation",
     "module": "characters",
+    "generalChannel": "hairuibo:character:relation-delete",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "relationId", "required": true, "type": "string" }
@@ -3370,6 +2446,7 @@
   {
     "action": "deleteCharacterState",
     "module": "characters",
+    "generalChannel": "hairuibo:character:state-delete",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "stateId", "required": true, "type": "string" }
@@ -3378,117 +2455,6 @@
       "type": "object",
       "properties": { "projectId": { "type": "string" }, "stateId": { "type": "string" } },
       "required": ["projectId", "stateId"]
-    }
-  },
-  {
-    "action": "deleteDbEntry",
-    "module": "database",
-    "parameters": [
-      { "name": "id", "required": true, "type": "string" },
-      { "name": "hard", "required": false, "type": "boolean | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "hard": {
-          "anyOf": [
-            { "type": "boolean", "const": false },
-            { "type": "boolean", "const": true }
-          ]
-        }
-      },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "deleteDialogueCase",
-    "module": "database",
-    "parameters": [{ "name": "id", "required": true, "type": "string" }],
-    "requestSchema": {
-      "type": "object",
-      "properties": { "id": { "type": "string" } },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "deleteDialogueTurn",
-    "module": "database",
-    "parameters": [{ "name": "id", "required": true, "type": "string" }],
-    "requestSchema": {
-      "type": "object",
-      "properties": { "id": { "type": "string" } },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "deleteExpression",
-    "module": "database",
-    "parameters": [{ "name": "id", "required": true, "type": "string" }],
-    "requestSchema": {
-      "type": "object",
-      "properties": { "id": { "type": "string" } },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "deleteExpressionAction",
-    "module": "writing",
-    "parameters": [{ "name": "id", "required": true, "type": "string" }],
-    "requestSchema": {
-      "type": "object",
-      "properties": { "id": { "type": "string" } },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "deleteFacsExtension",
-    "module": "database",
-    "parameters": [{ "name": "id", "required": true, "type": "string" }],
-    "requestSchema": {
-      "type": "object",
-      "properties": { "id": { "type": "string" } },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "deleteFacsExtensionItem",
-    "module": "database",
-    "parameters": [{ "name": "id", "required": true, "type": "string" }],
-    "requestSchema": {
-      "type": "object",
-      "properties": { "id": { "type": "string" } },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "deleteFacsExtensionSet",
-    "module": "database",
-    "parameters": [{ "name": "id", "required": true, "type": "string" }],
-    "requestSchema": {
-      "type": "object",
-      "properties": { "id": { "type": "string" } },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "deleteFacsUnit",
-    "module": "database",
-    "parameters": [{ "name": "id", "required": true, "type": "string" }],
-    "requestSchema": {
-      "type": "object",
-      "properties": { "id": { "type": "string" } },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "deleteGlobalSceneTemplate",
-    "module": "writing",
-    "parameters": [{ "name": "id", "required": true, "type": "string" }],
-    "requestSchema": {
-      "type": "object",
-      "properties": { "id": { "type": "string" } },
-      "required": ["id"]
     }
   },
   {
@@ -3559,37 +2525,6 @@
       "type": "object",
       "properties": { "targetType": { "type": "string" } },
       "required": ["targetType"]
-    }
-  },
-  {
-    "action": "deleteLibraryCategory",
-    "module": "database",
-    "parameters": [{ "name": "categoryId", "required": true, "type": "string" }],
-    "requestSchema": {
-      "type": "object",
-      "properties": { "categoryId": { "type": "string" } },
-      "required": ["categoryId"]
-    }
-  },
-  {
-    "action": "deleteLibraryEntry",
-    "module": "database",
-    "parameters": [
-      { "name": "entryId", "required": true, "type": "string" },
-      { "name": "confirm", "required": true, "type": "boolean" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "entryId": { "type": "string" },
-        "confirm": {
-          "anyOf": [
-            { "type": "boolean", "const": false },
-            { "type": "boolean", "const": true }
-          ]
-        }
-      },
-      "required": ["entryId", "confirm"]
     }
   },
   {
@@ -3670,6 +2605,7 @@
   {
     "action": "deleteTimelineEvent",
     "module": "writing",
+    "generalChannel": "hairuibo:character:timeline-delete",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "eventId", "required": true, "type": "string" }
@@ -3771,6 +2707,7 @@
   {
     "action": "detachAssetReference",
     "module": "assets",
+    "generalChannel": "hairuibo:asset:detach-reference",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "referenceId", "required": true, "type": "string" }
@@ -3972,173 +2909,6 @@
       "type": "object",
       "properties": { "expressionId": { "type": "string" } },
       "required": ["expressionId"]
-    }
-  },
-  {
-    "action": "expressionAuthoringSave",
-    "module": "database",
-    "parameters": [
-      { "name": "expressionId", "required": true, "type": "string | null" },
-      {
-        "name": "content",
-        "required": true,
-        "type": "import(\"@hairuibo/ipc-contracts\").ExpressionDraftContentDto"
-      }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "expressionId": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "content": {
-          "type": "object",
-          "properties": {
-            "name": { "type": "string" },
-            "description": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-            "category": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-            "mode": { "anyOf": [{ "const": "STATIC" }, { "const": "DYNAMIC" }] },
-            "emotionContext": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-            "narrativeContext": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-            "performanceDescription": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-            "promptDescription": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-            "metadata": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-            "performance": {
-              "type": "object",
-              "properties": {
-                "gazeDirection": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-                "gazeIntensity": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
-                "gazeNotes": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-                "blinkMode": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-                "blinkRate": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
-                "blinkNotes": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-                "lipsState": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-                "lipsIntensity": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
-                "lipsNotes": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-                "jawState": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-                "jawIntensity": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
-                "jawNotes": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
-              },
-              "required": [
-                "gazeDirection",
-                "gazeIntensity",
-                "gazeNotes",
-                "blinkMode",
-                "blinkRate",
-                "blinkNotes",
-                "lipsState",
-                "lipsIntensity",
-                "lipsNotes",
-                "jawState",
-                "jawIntensity",
-                "jawNotes"
-              ]
-            },
-            "aus": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "leftValue": { "anyOf": [{ "type": "number" }] },
-                  "rightValue": { "anyOf": [{ "type": "number" }] },
-                  "auNumber": { "type": "string" },
-                  "intensity": { "type": "number" },
-                  "laterality": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-                  "weight": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
-                  "notes": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
-                },
-                "required": ["auNumber", "intensity", "laterality", "weight", "notes"]
-              }
-            },
-            "phases": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "phaseType": {
-                    "anyOf": [
-                      { "const": "ONSET" },
-                      { "const": "PEAK" },
-                      { "const": "HOLD" },
-                      { "const": "RECOVERY" }
-                    ]
-                  },
-                  "duration": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
-                  "performanceNote": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-                  "aus": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "leftValue": { "description": "number | undefined" },
-                        "rightValue": { "description": "number | undefined" },
-                        "auNumber": { "description": "string" },
-                        "intensity": { "description": "number" },
-                        "laterality": { "description": "string | null" },
-                        "weight": { "description": "number | null" },
-                        "notes": { "description": "string | null" }
-                      },
-                      "required": ["auNumber", "intensity", "laterality", "weight", "notes"]
-                    }
-                  }
-                },
-                "required": ["phaseType", "duration", "performanceNote", "aus"]
-              }
-            },
-            "facialRegion": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-            "tags": {
-              "anyOf": [
-                {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "tag": { "type": "string" },
-                      "namespace": { "type": "string" }
-                    },
-                    "required": ["tag", "namespace"]
-                  }
-                }
-              ]
-            },
-            "references": {
-              "anyOf": [
-                {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "assetId": { "type": "string" },
-                      "role": {
-                        "anyOf": [
-                          { "description": "\"OTHER\"" },
-                          { "description": "\"FACE_REFERENCE\"" },
-                          { "description": "\"PERFORMANCE_VIDEO\"" }
-                        ]
-                      },
-                      "notes": { "anyOf": [{ "description": "null" }, { "description": "string" }] }
-                    },
-                    "required": ["assetId", "role", "notes"]
-                  }
-                }
-              ]
-            }
-          },
-          "required": [
-            "name",
-            "description",
-            "category",
-            "mode",
-            "emotionContext",
-            "narrativeContext",
-            "performanceDescription",
-            "promptDescription",
-            "metadata",
-            "performance",
-            "aus",
-            "phases"
-          ]
-        }
-      },
-      "required": ["expressionId", "content"]
     }
   },
   {
@@ -4440,6 +3210,7 @@
   {
     "action": "forkAsset",
     "module": "assets",
+    "generalChannel": "hairuibo:asset:fork",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "sourceAssetId", "required": true, "type": "string" },
@@ -4455,24 +3226,6 @@
         "newName": { "anyOf": [{ "type": "string" }] }
       },
       "required": ["projectId", "sourceAssetId", "referenceIdsToMove"]
-    }
-  },
-  {
-    "action": "forkDbEntry",
-    "module": "database",
-    "parameters": [
-      { "name": "entryId", "required": true, "type": "string" },
-      { "name": "name", "required": false, "type": "string | undefined" },
-      { "name": "description", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "entryId": { "type": "string" },
-        "name": { "anyOf": [{ "type": "string" }] },
-        "description": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["entryId"]
     }
   },
   {
@@ -4595,6 +3348,7 @@
   {
     "action": "getAsset",
     "module": "assets",
+    "generalChannel": "hairuibo:asset:get",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "assetId", "required": true, "type": "string" }
@@ -4608,6 +3362,7 @@
   {
     "action": "getAssetHealth",
     "module": "assets",
+    "generalChannel": "hairuibo:asset:get-health",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "assetId", "required": true, "type": "string" },
@@ -4631,6 +3386,7 @@
   {
     "action": "getAssetProvenance",
     "module": "assets",
+    "generalChannel": "hairuibo:asset:get-provenance",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "assetId", "required": true, "type": "string" }
@@ -4657,6 +3413,7 @@
   {
     "action": "getCharacter",
     "module": "characters",
+    "generalChannel": "hairuibo:character:get",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "characterId", "required": true, "type": "string" }
@@ -4670,6 +3427,7 @@
   {
     "action": "getCharacterCollection",
     "module": "characters",
+    "generalChannel": "hairuibo:character:collection-get",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "collectionId", "required": true, "type": "string" }
@@ -4723,6 +3481,7 @@
   {
     "action": "getCharacterState",
     "module": "characters",
+    "generalChannel": "hairuibo:character:state-get",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "stateId", "required": true, "type": "string" }
@@ -4736,6 +3495,7 @@
   {
     "action": "getCharacterWithStates",
     "module": "characters",
+    "generalChannel": "hairuibo:character:get-with-states",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "characterId", "required": true, "type": "string" }
@@ -5279,6 +4039,7 @@
   {
     "action": "getTimelineEvent",
     "module": "writing",
+    "generalChannel": "hairuibo:character:timeline-get",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "eventId", "required": true, "type": "string" }
@@ -5463,6 +4224,7 @@
   {
     "action": "importAsset",
     "module": "assets",
+    "generalChannel": "hairuibo:asset:import",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "name", "required": false, "type": "string | undefined" },
@@ -5684,6 +4446,7 @@
   {
     "action": "listArchivedCharacters",
     "module": "characters",
+    "generalChannel": "hairuibo:character:list-archived",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "collectionId", "required": false, "type": "string | undefined" },
@@ -5710,6 +4473,7 @@
   {
     "action": "listAssetLinks",
     "module": "assets",
+    "generalChannel": "hairuibo:asset:list-links",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "localAssetId", "required": false, "type": "string | undefined" },
@@ -5728,6 +4492,7 @@
   {
     "action": "listAssetReferences",
     "module": "assets",
+    "generalChannel": "hairuibo:asset:list-references",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "assetId", "required": false, "type": "string | undefined" },
@@ -5750,6 +4515,7 @@
   {
     "action": "listAssets",
     "module": "assets",
+    "generalChannel": "hairuibo:asset:list",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       {
@@ -5788,6 +4554,7 @@
   {
     "action": "listAssetTags",
     "module": "assets",
+    "generalChannel": "hairuibo:asset:list-tags",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "assetId", "required": true, "type": "string" }
@@ -5827,6 +4594,7 @@
   {
     "action": "listCharacterCollections",
     "module": "characters",
+    "generalChannel": "hairuibo:character:collection-list",
     "parameters": [{ "name": "projectId", "required": true, "type": "string" }],
     "requestSchema": {
       "type": "object",
@@ -5860,6 +4628,7 @@
   {
     "action": "listCharacterRelations",
     "module": "characters",
+    "generalChannel": "hairuibo:character:relation-list",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "characterId", "required": false, "type": "string | undefined" }
@@ -5876,6 +4645,7 @@
   {
     "action": "listCharacters",
     "module": "characters",
+    "generalChannel": "hairuibo:character:list",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "collectionId", "required": false, "type": "string | undefined" },
@@ -5902,6 +4672,7 @@
   {
     "action": "listCharactersByProject",
     "module": "characters",
+    "generalChannel": "hairuibo:character:list-by-project",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "collectionId", "required": false, "type": "string | undefined" },
@@ -5938,6 +4709,7 @@
   {
     "action": "listCharacterStates",
     "module": "characters",
+    "generalChannel": "hairuibo:character:state-list",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "characterId", "required": true, "type": "string" }
@@ -6209,12 +4981,6 @@
     }
   },
   {
-    "action": "listProjectWorks",
-    "module": "writing",
-    "parameters": [],
-    "requestSchema": { "type": "object", "additionalProperties": { "description": "never" } }
-  },
-  {
     "action": "listSceneAssets",
     "module": "writing",
     "parameters": [
@@ -6316,6 +5082,7 @@
   {
     "action": "listTimelineEvents",
     "module": "writing",
+    "generalChannel": "hairuibo:character:timeline-list",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "characterId", "required": false, "type": "string | undefined" },
@@ -7564,6 +6331,7 @@
   {
     "action": "moveCharacter",
     "module": "characters",
+    "generalChannel": "hairuibo:character:move",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "characterId", "required": true, "type": "string" },
@@ -7577,22 +6345,6 @@
         "targetCollectionId": { "type": "string" }
       },
       "required": ["projectId", "characterId", "targetCollectionId"]
-    }
-  },
-  {
-    "action": "moveLibraryCategory",
-    "module": "database",
-    "parameters": [
-      { "name": "categoryId", "required": true, "type": "string" },
-      { "name": "newParentId", "required": true, "type": "string | null" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "categoryId": { "type": "string" },
-        "newParentId": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
-      },
-      "required": ["categoryId", "newParentId"]
     }
   },
   {
@@ -8787,6 +7539,7 @@
   {
     "action": "promoteAssetTemporary",
     "module": "assets",
+    "generalChannel": "hairuibo:asset:promote-temporary",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "tempResultId", "required": true, "type": "string" },
@@ -10185,6 +8938,7 @@
   {
     "action": "queryCharacterReferences",
     "module": "characters",
+    "generalChannel": "hairuibo:character:query-character-references",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "characterId", "required": true, "type": "string" }
@@ -10198,6 +8952,7 @@
   {
     "action": "queryCharacterStateReferences",
     "module": "characters",
+    "generalChannel": "hairuibo:character:query-state-references",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "stateId", "required": true, "type": "string" }
@@ -10211,6 +8966,7 @@
   {
     "action": "recycleAsset",
     "module": "assets",
+    "generalChannel": "hairuibo:asset:recycle",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "assetId", "required": true, "type": "string" }
@@ -10235,16 +8991,6 @@
     }
   },
   {
-    "action": "refreshCharacterExpressionSync",
-    "module": "characters",
-    "parameters": [{ "name": "referenceId", "required": true, "type": "string" }],
-    "requestSchema": {
-      "type": "object",
-      "properties": { "referenceId": { "type": "string" } },
-      "required": ["referenceId"]
-    }
-  },
-  {
     "action": "refreshDbEntryBindingState",
     "module": "characters",
     "parameters": [
@@ -10260,6 +9006,7 @@
   {
     "action": "rejectCharacterAIProposal",
     "module": "characters",
+    "generalChannel": "hairuibo:character:ai-proposal-reject",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "proposalId", "required": true, "type": "string" },
@@ -10278,6 +9025,7 @@
   {
     "action": "relinkAsset",
     "module": "assets",
+    "generalChannel": "hairuibo:asset:relink",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "assetId", "required": true, "type": "string" }
@@ -10289,51 +9037,9 @@
     }
   },
   {
-    "action": "removeActionAssetRef",
-    "module": "writing",
-    "parameters": [{ "name": "referenceId", "required": true, "type": "string" }],
-    "requestSchema": {
-      "type": "object",
-      "properties": { "referenceId": { "type": "string" } },
-      "required": ["referenceId"]
-    }
-  },
-  {
-    "action": "removeActionParticipant",
-    "module": "writing",
-    "parameters": [
-      { "name": "sequenceId", "required": true, "type": "string" },
-      { "name": "slotId", "required": true, "type": "string" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": { "sequenceId": { "type": "string" }, "slotId": { "type": "string" } },
-      "required": ["sequenceId", "slotId"]
-    }
-  },
-  {
-    "action": "removeActionPhase",
-    "module": "writing",
-    "parameters": [{ "name": "id", "required": true, "type": "string" }],
-    "requestSchema": {
-      "type": "object",
-      "properties": { "id": { "type": "string" } },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "removeActionPhaseVideoRange",
-    "module": "writing",
-    "parameters": [{ "name": "id", "required": true, "type": "string" }],
-    "requestSchema": {
-      "type": "object",
-      "properties": { "id": { "type": "string" } },
-      "required": ["id"]
-    }
-  },
-  {
     "action": "removeAssetTag",
     "module": "assets",
+    "generalChannel": "hairuibo:asset:remove-tag",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "tagId", "required": true, "type": "string" }
@@ -10355,74 +9061,6 @@
       "type": "object",
       "properties": { "projectId": { "type": "string" }, "refId": { "type": "string" } },
       "required": ["projectId", "refId"]
-    }
-  },
-  {
-    "action": "removeDbEntryTag",
-    "module": "assets",
-    "parameters": [
-      { "name": "entryId", "required": true, "type": "string" },
-      { "name": "tag", "required": true, "type": "string" },
-      { "name": "namespace", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "entryId": { "type": "string" },
-        "tag": { "type": "string" },
-        "namespace": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["entryId", "tag"]
-    }
-  },
-  {
-    "action": "removeDialogueParticipantSlot",
-    "module": "database",
-    "parameters": [{ "name": "id", "required": true, "type": "string" }],
-    "requestSchema": {
-      "type": "object",
-      "properties": { "id": { "type": "string" } },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "removeExpressionAssetRef",
-    "module": "assets",
-    "parameters": [{ "name": "id", "required": true, "type": "string" }],
-    "requestSchema": {
-      "type": "object",
-      "properties": { "id": { "type": "string" } },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "removeExpressionAu",
-    "module": "database",
-    "parameters": [{ "name": "id", "required": true, "type": "string" }],
-    "requestSchema": {
-      "type": "object",
-      "properties": { "id": { "type": "string" } },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "removeExpressionPhase",
-    "module": "database",
-    "parameters": [{ "name": "id", "required": true, "type": "string" }],
-    "requestSchema": {
-      "type": "object",
-      "properties": { "id": { "type": "string" } },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "removeExpressionPhaseAu",
-    "module": "database",
-    "parameters": [{ "name": "id", "required": true, "type": "string" }],
-    "requestSchema": {
-      "type": "object",
-      "properties": { "id": { "type": "string" } },
-      "required": ["id"]
     }
   },
   {
@@ -10506,6 +9144,7 @@
   {
     "action": "renameCharacter",
     "module": "characters",
+    "generalChannel": "hairuibo:character:rename",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "characterId", "required": true, "type": "string" },
@@ -10519,32 +9158,6 @@
         "newName": { "type": "string" }
       },
       "required": ["projectId", "characterId", "newName"]
-    }
-  },
-  {
-    "action": "renameFacsExtensionSet",
-    "module": "database",
-    "parameters": [
-      { "name": "id", "required": true, "type": "string" },
-      { "name": "name", "required": true, "type": "string" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": { "id": { "type": "string" }, "name": { "type": "string" } },
-      "required": ["id", "name"]
-    }
-  },
-  {
-    "action": "renameLibraryCategory",
-    "module": "database",
-    "parameters": [
-      { "name": "categoryId", "required": true, "type": "string" },
-      { "name": "name", "required": true, "type": "string" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": { "categoryId": { "type": "string" }, "name": { "type": "string" } },
-      "required": ["categoryId", "name"]
     }
   },
   {
@@ -10563,22 +9176,6 @@
         "title": { "type": "string" }
       },
       "required": ["projectId", "storyId", "title"]
-    }
-  },
-  {
-    "action": "reorderDialogueTurns",
-    "module": "database",
-    "parameters": [
-      { "name": "dialogueCaseId", "required": true, "type": "string" },
-      { "name": "turnIds", "required": true, "type": "readonly string[]" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "dialogueCaseId": { "type": "string" },
-        "turnIds": { "type": "array", "items": { "type": "string" } }
-      },
-      "required": ["dialogueCaseId", "turnIds"]
     }
   },
   {
@@ -10602,6 +9199,7 @@
   {
     "action": "reorderTimelineEvent",
     "module": "writing",
+    "generalChannel": "hairuibo:character:timeline-reorder",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "eventId", "required": true, "type": "string" },
@@ -10620,6 +9218,7 @@
   {
     "action": "replaceAsset",
     "module": "assets",
+    "generalChannel": "hairuibo:asset:replace",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "assetId", "required": true, "type": "string" }
@@ -10628,36 +9227,6 @@
       "type": "object",
       "properties": { "projectId": { "type": "string" }, "assetId": { "type": "string" } },
       "required": ["projectId", "assetId"]
-    }
-  },
-  {
-    "action": "replaceDbEntryTags",
-    "module": "assets",
-    "parameters": [
-      { "name": "entryId", "required": true, "type": "string" },
-      {
-        "name": "tags",
-        "required": true,
-        "type": "readonly { readonly tag: string; readonly namespace?: string; }[]"
-      }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "entryId": { "type": "string" },
-        "tags": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "tag": { "type": "string" },
-              "namespace": { "anyOf": [{ "type": "string" }] }
-            },
-            "required": ["tag"]
-          }
-        }
-      },
-      "required": ["entryId", "tags"]
     }
   },
   {
@@ -10730,6 +9299,7 @@
   {
     "action": "requestCharacterAIProposal",
     "module": "characters",
+    "generalChannel": "hairuibo:character:ai-proposal-request",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "characterId", "required": false, "type": "string | undefined" },
@@ -10795,6 +9365,7 @@
   {
     "action": "resolveCharacterFaceCloseup",
     "module": "characters",
+    "generalChannel": "hairuibo:character:resolve-face-closeup",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "characterId", "required": true, "type": "string" },
@@ -10813,6 +9384,7 @@
   {
     "action": "resolveCharacterPortrait",
     "module": "characters",
+    "generalChannel": "hairuibo:character:resolve-portrait",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "characterId", "required": true, "type": "string" },
@@ -10831,6 +9403,7 @@
   {
     "action": "resolveCharacterVoice",
     "module": "characters",
+    "generalChannel": "hairuibo:character:resolve-voice",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "characterId", "required": true, "type": "string" },
@@ -10882,6 +9455,7 @@
   {
     "action": "restoreAssetFromRecycle",
     "module": "assets",
+    "generalChannel": "hairuibo:asset:restore-from-recycle",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "assetId", "required": true, "type": "string" }
@@ -10895,6 +9469,7 @@
   {
     "action": "restoreAssetVersion",
     "module": "assets",
+    "generalChannel": "hairuibo:asset:restore-version",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "assetId", "required": true, "type": "string" }
@@ -10908,6 +9483,7 @@
   {
     "action": "restoreCharacter",
     "module": "characters",
+    "generalChannel": "hairuibo:character:restore",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "characterId", "required": true, "type": "string" }
@@ -10934,26 +9510,6 @@
         "projectId": { "type": "string" }
       },
       "required": ["documentId", "versionId", "projectId"]
-    }
-  },
-  {
-    "action": "saveDbEntryAsGlobal",
-    "module": "database",
-    "parameters": [
-      { "name": "entryId", "required": true, "type": "string" },
-      { "name": "projectId", "required": true, "type": "string" },
-      { "name": "name", "required": false, "type": "string | undefined" },
-      { "name": "category", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "entryId": { "type": "string" },
-        "projectId": { "type": "string" },
-        "name": { "anyOf": [{ "type": "string" }] },
-        "category": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["entryId", "projectId"]
     }
   },
   {
@@ -11119,6 +9675,7 @@
   {
     "action": "searchCharacters",
     "module": "characters",
+    "generalChannel": "hairuibo:character:search",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "query", "required": true, "type": "string" },
@@ -11289,34 +9846,6 @@
     }
   },
   {
-    "action": "setActionTrackPhase",
-    "module": "writing",
-    "parameters": [
-      { "name": "trackId", "required": true, "type": "string" },
-      { "name": "phaseId", "required": true, "type": "string" },
-      { "name": "actionDescription", "required": false, "type": "string | undefined" },
-      { "name": "pose", "required": false, "type": "string | undefined" },
-      { "name": "movement", "required": false, "type": "string | undefined" },
-      { "name": "intensity", "required": false, "type": "number | undefined" },
-      { "name": "notes", "required": false, "type": "string | undefined" },
-      { "name": "metadata", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "trackId": { "type": "string" },
-        "phaseId": { "type": "string" },
-        "actionDescription": { "anyOf": [{ "type": "string" }] },
-        "pose": { "anyOf": [{ "type": "string" }] },
-        "movement": { "anyOf": [{ "type": "string" }] },
-        "intensity": { "anyOf": [{ "type": "number" }] },
-        "notes": { "anyOf": [{ "type": "string" }] },
-        "metadata": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["trackId", "phaseId"]
-    }
-  },
-  {
     "action": "setBeatTitle",
     "module": "writing",
     "parameters": [
@@ -11335,21 +9864,9 @@
     }
   },
   {
-    "action": "setCharacterDefaultExpression",
-    "module": "characters",
-    "parameters": [
-      { "name": "characterId", "required": true, "type": "string" },
-      { "name": "referenceId", "required": true, "type": "string" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": { "characterId": { "type": "string" }, "referenceId": { "type": "string" } },
-      "required": ["characterId", "referenceId"]
-    }
-  },
-  {
     "action": "setDefaultCharacterState",
     "module": "characters",
+    "generalChannel": "hairuibo:character:state-set-default",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "characterId", "required": true, "type": "string" },
@@ -11363,132 +9880,6 @@
         "stateId": { "type": "string" }
       },
       "required": ["projectId", "characterId", "stateId"]
-    }
-  },
-  {
-    "action": "setDefaultFacsExtensionSet",
-    "module": "database",
-    "parameters": [{ "name": "id", "required": true, "type": "string" }],
-    "requestSchema": {
-      "type": "object",
-      "properties": { "id": { "type": "string" } },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "setExpressionAuComposition",
-    "module": "database",
-    "parameters": [
-      { "name": "expressionId", "required": true, "type": "string" },
-      {
-        "name": "aus",
-        "required": true,
-        "type": "readonly { readonly auNumber: string; readonly intensity: number; readonly lateralityOverride?: string; readonly weight?: number; readonly notes?: string; }[]"
-      }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "expressionId": { "type": "string" },
-        "aus": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "auNumber": { "type": "string" },
-              "intensity": { "type": "number" },
-              "lateralityOverride": { "anyOf": [{ "type": "string" }] },
-              "weight": { "anyOf": [{ "type": "number" }] },
-              "notes": { "anyOf": [{ "type": "string" }] }
-            },
-            "required": ["auNumber", "intensity"]
-          }
-        }
-      },
-      "required": ["expressionId", "aus"]
-    }
-  },
-  {
-    "action": "setExpressionPhaseAu",
-    "module": "database",
-    "parameters": [
-      { "name": "phaseId", "required": true, "type": "string" },
-      {
-        "name": "aus",
-        "required": true,
-        "type": "readonly { readonly auNumber: string; readonly intensity: number; readonly lateralityOverride?: string; readonly weight?: number; readonly notes?: string; }[]"
-      }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "phaseId": { "type": "string" },
-        "aus": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "auNumber": { "type": "string" },
-              "intensity": { "type": "number" },
-              "lateralityOverride": { "anyOf": [{ "type": "string" }] },
-              "weight": { "anyOf": [{ "type": "number" }] },
-              "notes": { "anyOf": [{ "type": "string" }] }
-            },
-            "required": ["auNumber", "intensity"]
-          }
-        }
-      },
-      "required": ["phaseId", "aus"]
-    }
-  },
-  {
-    "action": "setExpressionPhases",
-    "module": "database",
-    "parameters": [
-      { "name": "expressionId", "required": true, "type": "string" },
-      {
-        "name": "phases",
-        "required": true,
-        "type": "readonly { readonly phaseType: string; readonly orderIndex: number; readonly duration?: number; readonly gazeDirectionOverride?: string; readonly description?: string; readonly metadata?: string; }[]"
-      }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "expressionId": { "type": "string" },
-        "phases": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "phaseType": { "type": "string" },
-              "orderIndex": { "type": "number" },
-              "duration": { "anyOf": [{ "type": "number" }] },
-              "gazeDirectionOverride": { "anyOf": [{ "type": "string" }] },
-              "description": { "anyOf": [{ "type": "string" }] },
-              "metadata": { "anyOf": [{ "type": "string" }] }
-            },
-            "required": ["phaseType", "orderIndex"]
-          }
-        }
-      },
-      "required": ["expressionId", "phases"]
-    }
-  },
-  {
-    "action": "setLibraryEntryCategory",
-    "module": "database",
-    "parameters": [
-      { "name": "entryId", "required": true, "type": "string" },
-      { "name": "categoryId", "required": true, "type": "string | null" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "entryId": { "type": "string" },
-        "categoryId": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
-      },
-      "required": ["entryId", "categoryId"]
     }
   },
   {
@@ -11810,16 +10201,6 @@
     }
   },
   {
-    "action": "unbindCharacterExpression",
-    "module": "characters",
-    "parameters": [{ "name": "referenceId", "required": true, "type": "string" }],
-    "requestSchema": {
-      "type": "object",
-      "properties": { "referenceId": { "type": "string" } },
-      "required": ["referenceId"]
-    }
-  },
-  {
     "action": "unbindDbEntryFromProject",
     "module": "database",
     "parameters": [
@@ -11945,190 +10326,9 @@
     }
   },
   {
-    "action": "updateAction",
-    "module": "writing",
-    "parameters": [
-      { "name": "id", "required": true, "type": "string" },
-      { "name": "name", "required": false, "type": "string | undefined" },
-      { "name": "description", "required": false, "type": "string | null | undefined" },
-      { "name": "category", "required": false, "type": "string | null | undefined" },
-      { "name": "bodyRegion", "required": false, "type": "string | null | undefined" },
-      { "name": "contentJson", "required": false, "type": "string | null | undefined" },
-      { "name": "isBuiltIn", "required": false, "type": "number | undefined" },
-      { "name": "sortOrder", "required": false, "type": "number | undefined" },
-      { "name": "metadata", "required": false, "type": "string | null | undefined" },
-      { "name": "mode", "required": false, "type": "string | undefined" },
-      { "name": "bodyParts", "required": false, "type": "readonly string[] | undefined" },
-      { "name": "emotionContext", "required": false, "type": "string | null | undefined" },
-      { "name": "promptDescription", "required": false, "type": "string | null | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "name": { "anyOf": [{ "type": "string" }] },
-        "description": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "category": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "bodyRegion": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "contentJson": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "isBuiltIn": { "anyOf": [{ "type": "number" }] },
-        "sortOrder": { "anyOf": [{ "type": "number" }] },
-        "metadata": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "mode": { "anyOf": [{ "type": "string" }] },
-        "bodyParts": { "anyOf": [{ "type": "array", "items": { "type": "string" } }] },
-        "emotionContext": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "promptDescription": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
-      },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "updateActionInteraction",
-    "module": "writing",
-    "parameters": [
-      { "name": "id", "required": true, "type": "string" },
-      { "name": "interactionType", "required": false, "type": "string | undefined" },
-      { "name": "time", "required": false, "type": "number | undefined" },
-      { "name": "targetBodyPart", "required": false, "type": "string | null | undefined" },
-      { "name": "distance", "required": false, "type": "number | null | undefined" },
-      { "name": "facing", "required": false, "type": "string | null | undefined" },
-      { "name": "relativePosition", "required": false, "type": "string | null | undefined" },
-      { "name": "notes", "required": false, "type": "string | null | undefined" },
-      { "name": "metadata", "required": false, "type": "string | null | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "interactionType": { "anyOf": [{ "type": "string" }] },
-        "time": { "anyOf": [{ "type": "number" }] },
-        "targetBodyPart": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "distance": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
-        "facing": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "relativePosition": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "notes": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "metadata": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
-      },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "updateActionParticipant",
-    "module": "writing",
-    "parameters": [
-      { "name": "id", "required": true, "type": "string" },
-      { "name": "label", "required": false, "type": "string | undefined" },
-      { "name": "role", "required": false, "type": "string | undefined" },
-      { "name": "description", "required": false, "type": "string | null | undefined" },
-      { "name": "orderIndex", "required": false, "type": "number | undefined" },
-      { "name": "metadata", "required": false, "type": "string | null | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "label": { "anyOf": [{ "type": "string" }] },
-        "role": { "anyOf": [{ "type": "string" }] },
-        "description": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "orderIndex": { "anyOf": [{ "type": "number" }] },
-        "metadata": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
-      },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "updateActionParticipantTrack",
-    "module": "writing",
-    "parameters": [
-      { "name": "id", "required": true, "type": "string" },
-      { "name": "name", "required": false, "type": "string | null | undefined" },
-      { "name": "description", "required": false, "type": "string | null | undefined" },
-      { "name": "orderIndex", "required": false, "type": "number | undefined" },
-      { "name": "metadata", "required": false, "type": "string | null | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "name": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "description": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "orderIndex": { "anyOf": [{ "type": "number" }] },
-        "metadata": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
-      },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "updateActionPhase",
-    "module": "writing",
-    "parameters": [
-      { "name": "id", "required": true, "type": "string" },
-      { "name": "name", "required": false, "type": "string | undefined" },
-      { "name": "description", "required": false, "type": "string | null | undefined" },
-      { "name": "orderIndex", "required": false, "type": "number | undefined" },
-      { "name": "startTime", "required": false, "type": "number | undefined" },
-      { "name": "endTime", "required": false, "type": "number | undefined" },
-      { "name": "phaseType", "required": false, "type": "string | null | undefined" },
-      { "name": "metadata", "required": false, "type": "string | null | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "name": { "anyOf": [{ "type": "string" }] },
-        "description": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "orderIndex": { "anyOf": [{ "type": "number" }] },
-        "startTime": { "anyOf": [{ "type": "number" }] },
-        "endTime": { "anyOf": [{ "type": "number" }] },
-        "phaseType": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "metadata": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
-      },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "updateActionPhaseVideoRange",
-    "module": "writing",
-    "parameters": [
-      { "name": "id", "required": true, "type": "string" },
-      { "name": "sourceStartTime", "required": false, "type": "number | undefined" },
-      { "name": "sourceEndTime", "required": false, "type": "number | undefined" },
-      { "name": "notes", "required": false, "type": "string | null | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "sourceStartTime": { "anyOf": [{ "type": "number" }] },
-        "sourceEndTime": { "anyOf": [{ "type": "number" }] },
-        "notes": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
-      },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "updateActionSequence",
-    "module": "writing",
-    "parameters": [
-      { "name": "id", "required": true, "type": "string" },
-      { "name": "duration", "required": false, "type": "number | undefined" },
-      { "name": "description", "required": false, "type": "string | null | undefined" },
-      { "name": "metadata", "required": false, "type": "string | null | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "duration": { "anyOf": [{ "type": "number" }] },
-        "description": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "metadata": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
-      },
-      "required": ["id"]
-    }
-  },
-  {
     "action": "updateAsset",
     "module": "assets",
+    "generalChannel": "hairuibo:asset:update",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "assetId", "required": true, "type": "string" },
@@ -12153,6 +10353,7 @@
   {
     "action": "updateAssetLink",
     "module": "assets",
+    "generalChannel": "hairuibo:asset:update-link",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "linkId", "required": true, "type": "string" },
@@ -12199,6 +10400,7 @@
   {
     "action": "updateCharacter",
     "module": "characters",
+    "generalChannel": "hairuibo:character:update",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "characterId", "required": true, "type": "string" },
@@ -12221,6 +10423,7 @@
   {
     "action": "updateCharacterCollection",
     "module": "characters",
+    "generalChannel": "hairuibo:character:collection-update",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "collectionId", "required": true, "type": "string" },
@@ -12239,30 +10442,9 @@
     }
   },
   {
-    "action": "updateCharacterExpressionReference",
-    "module": "characters",
-    "parameters": [
-      { "name": "id", "required": true, "type": "string" },
-      { "name": "referenceRole", "required": false, "type": "string | undefined" },
-      { "name": "isDefault", "required": false, "type": "number | undefined" },
-      { "name": "priority", "required": false, "type": "number | undefined" },
-      { "name": "notes", "required": false, "type": "string | null | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "referenceRole": { "anyOf": [{ "type": "string" }] },
-        "isDefault": { "anyOf": [{ "type": "number" }] },
-        "priority": { "anyOf": [{ "type": "number" }] },
-        "notes": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
-      },
-      "required": ["id"]
-    }
-  },
-  {
     "action": "updateCharacterRelation",
     "module": "characters",
+    "generalChannel": "hairuibo:character:relation-update",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "relationId", "required": true, "type": "string" },
@@ -12291,6 +10473,7 @@
   {
     "action": "updateCharacterState",
     "module": "characters",
+    "generalChannel": "hairuibo:character:state-update",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "stateId", "required": true, "type": "string" },
@@ -12394,42 +10577,6 @@
     }
   },
   {
-    "action": "updateDbEntry",
-    "module": "database",
-    "parameters": [
-      { "name": "id", "required": true, "type": "string" },
-      { "name": "category", "required": false, "type": "string | undefined" },
-      { "name": "name", "required": false, "type": "string | undefined" },
-      { "name": "description", "required": false, "type": "string | null | undefined" },
-      { "name": "contentJson", "required": false, "type": "string | null | undefined" },
-      { "name": "sourceIdentity", "required": false, "type": "string | null | undefined" },
-      { "name": "sourceType", "required": false, "type": "string | null | undefined" },
-      { "name": "sourceVersion", "required": false, "type": "string | null | undefined" },
-      { "name": "sourceFingerprint", "required": false, "type": "string | null | undefined" },
-      { "name": "isBuiltIn", "required": false, "type": "number | undefined" },
-      { "name": "sortOrder", "required": false, "type": "number | undefined" },
-      { "name": "metadata", "required": false, "type": "string | null | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "category": { "anyOf": [{ "type": "string" }] },
-        "name": { "anyOf": [{ "type": "string" }] },
-        "description": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "contentJson": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "sourceIdentity": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "sourceType": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "sourceVersion": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "sourceFingerprint": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "isBuiltIn": { "anyOf": [{ "type": "number" }] },
-        "sortOrder": { "anyOf": [{ "type": "number" }] },
-        "metadata": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
-      },
-      "required": ["id"]
-    }
-  },
-  {
     "action": "updateDbEntryFromSource",
     "module": "database",
     "parameters": [
@@ -12440,454 +10587,6 @@
       "type": "object",
       "properties": { "sourceEntryId": { "type": "string" }, "projectId": { "type": "string" } },
       "required": ["sourceEntryId", "projectId"]
-    }
-  },
-  {
-    "action": "updateDialogueCase",
-    "module": "database",
-    "parameters": [
-      { "name": "id", "required": true, "type": "string" },
-      { "name": "sourceType", "required": false, "type": "string | null | undefined" },
-      { "name": "sceneContext", "required": false, "type": "string | null | undefined" },
-      { "name": "dramaticGoal", "required": false, "type": "string | null | undefined" },
-      { "name": "conflict", "required": false, "type": "string | null | undefined" },
-      { "name": "overallRhythm", "required": false, "type": "string | null | undefined" },
-      { "name": "emotionalArc", "required": false, "type": "string | null | undefined" },
-      { "name": "dialogueStrategy", "required": false, "type": "string | null | undefined" },
-      { "name": "performanceAnalysis", "required": false, "type": "string | null | undefined" },
-      { "name": "promptAnalysis", "required": false, "type": "string | null | undefined" },
-      { "name": "metadata", "required": false, "type": "string | null | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "sourceType": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "sceneContext": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "dramaticGoal": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "conflict": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "overallRhythm": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "emotionalArc": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "dialogueStrategy": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "performanceAnalysis": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "promptAnalysis": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "metadata": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
-      },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "updateDialogueParticipantSlot",
-    "module": "database",
-    "parameters": [
-      { "name": "id", "required": true, "type": "string" },
-      { "name": "label", "required": false, "type": "string | undefined" },
-      { "name": "role", "required": false, "type": "string | undefined" },
-      { "name": "description", "required": false, "type": "string | null | undefined" },
-      { "name": "metadata", "required": false, "type": "string | null | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "label": { "anyOf": [{ "type": "string" }] },
-        "role": { "anyOf": [{ "type": "string" }] },
-        "description": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "metadata": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
-      },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "updateDialogueTurn",
-    "module": "database",
-    "parameters": [
-      { "name": "id", "required": true, "type": "string" },
-      { "name": "index", "required": false, "type": "number | undefined" },
-      { "name": "speakerSlotId", "required": false, "type": "string | undefined" },
-      { "name": "text", "required": false, "type": "string | undefined" },
-      { "name": "speechSpeed", "required": false, "type": "number | null | undefined" },
-      { "name": "pause", "required": false, "type": "number | null | undefined" },
-      { "name": "emphasis", "required": false, "type": "string | null | undefined" },
-      { "name": "tone", "required": false, "type": "string | null | undefined" },
-      { "name": "subtext", "required": false, "type": "string | null | undefined" },
-      { "name": "intention", "required": false, "type": "string | null | undefined" },
-      { "name": "responseToTurnId", "required": false, "type": "string | null | undefined" },
-      { "name": "actionRef", "required": false, "type": "string | null | undefined" },
-      { "name": "expressionRef", "required": false, "type": "string | null | undefined" },
-      { "name": "gaze", "required": false, "type": "string | null | undefined" },
-      { "name": "breath", "required": false, "type": "string | null | undefined" },
-      { "name": "performanceNote", "required": false, "type": "string | null | undefined" },
-      { "name": "metadata", "required": false, "type": "string | null | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "index": { "anyOf": [{ "type": "number" }] },
-        "speakerSlotId": { "anyOf": [{ "type": "string" }] },
-        "text": { "anyOf": [{ "type": "string" }] },
-        "speechSpeed": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
-        "pause": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
-        "emphasis": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "tone": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "subtext": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "intention": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "responseToTurnId": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "actionRef": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "expressionRef": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "gaze": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "breath": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "performanceNote": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "metadata": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
-      },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "updateExpression",
-    "module": "database",
-    "parameters": [
-      { "name": "id", "required": true, "type": "string" },
-      { "name": "name", "required": false, "type": "string | undefined" },
-      { "name": "description", "required": false, "type": "string | null | undefined" },
-      { "name": "category", "required": false, "type": "string | null | undefined" },
-      { "name": "facsCompositionJson", "required": false, "type": "string | null | undefined" },
-      { "name": "contentJson", "required": false, "type": "string | null | undefined" },
-      { "name": "isBuiltIn", "required": false, "type": "number | undefined" },
-      { "name": "sortOrder", "required": false, "type": "number | undefined" },
-      { "name": "metadata", "required": false, "type": "string | null | undefined" },
-      { "name": "mode", "required": false, "type": "\"STATIC\" | \"DYNAMIC\" | undefined" },
-      { "name": "facialRegion", "required": false, "type": "string | null | undefined" },
-      { "name": "emotionContext", "required": false, "type": "string | null | undefined" },
-      { "name": "narrativeContext", "required": false, "type": "string | null | undefined" },
-      { "name": "performanceDescription", "required": false, "type": "string | null | undefined" },
-      { "name": "promptDescription", "required": false, "type": "string | null | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "name": { "anyOf": [{ "type": "string" }] },
-        "description": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "category": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "facsCompositionJson": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "contentJson": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "isBuiltIn": { "anyOf": [{ "type": "number" }] },
-        "sortOrder": { "anyOf": [{ "type": "number" }] },
-        "metadata": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "mode": { "anyOf": [{ "const": "STATIC" }, { "const": "DYNAMIC" }] },
-        "facialRegion": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "emotionContext": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "narrativeContext": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "performanceDescription": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "promptDescription": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
-      },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "updateExpressionAction",
-    "module": "writing",
-    "parameters": [
-      { "name": "id", "required": true, "type": "string" },
-      { "name": "relationType", "required": false, "type": "string | undefined" },
-      { "name": "intensity", "required": false, "type": "number | undefined" },
-      { "name": "phaseAlignment", "required": false, "type": "string | undefined" },
-      { "name": "phaseOffsetMs", "required": false, "type": "number | null | undefined" },
-      { "name": "emotionContext", "required": false, "type": "string | null | undefined" },
-      { "name": "notes", "required": false, "type": "string | null | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "relationType": { "anyOf": [{ "type": "string" }] },
-        "intensity": { "anyOf": [{ "type": "number" }] },
-        "phaseAlignment": { "anyOf": [{ "type": "string" }] },
-        "phaseOffsetMs": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
-        "emotionContext": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "notes": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
-      },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "updateExpressionAssetRef",
-    "module": "assets",
-    "parameters": [
-      { "name": "id", "required": true, "type": "string" },
-      { "name": "role", "required": false, "type": "string | undefined" },
-      { "name": "notes", "required": false, "type": "string | null | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "role": { "anyOf": [{ "type": "string" }] },
-        "notes": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
-      },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "updateExpressionAu",
-    "module": "database",
-    "parameters": [
-      { "name": "id", "required": true, "type": "string" },
-      { "name": "intensity", "required": false, "type": "number | undefined" },
-      { "name": "lateralityOverride", "required": false, "type": "string | null | undefined" },
-      { "name": "weight", "required": false, "type": "number | undefined" },
-      { "name": "notes", "required": false, "type": "string | null | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "intensity": { "anyOf": [{ "type": "number" }] },
-        "lateralityOverride": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "weight": { "anyOf": [{ "type": "number" }] },
-        "notes": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
-      },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "updateExpressionPhase",
-    "module": "database",
-    "parameters": [
-      { "name": "id", "required": true, "type": "string" },
-      { "name": "duration", "required": false, "type": "number | null | undefined" },
-      { "name": "gazeDirectionOverride", "required": false, "type": "string | null | undefined" },
-      { "name": "description", "required": false, "type": "string | null | undefined" },
-      { "name": "metadata", "required": false, "type": "string | null | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "duration": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
-        "gazeDirectionOverride": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "description": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "metadata": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
-      },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "updateExpressionPhaseAu",
-    "module": "database",
-    "parameters": [
-      { "name": "id", "required": true, "type": "string" },
-      { "name": "intensity", "required": false, "type": "number | undefined" },
-      { "name": "lateralityOverride", "required": false, "type": "string | null | undefined" },
-      { "name": "weight", "required": false, "type": "number | undefined" },
-      { "name": "notes", "required": false, "type": "string | null | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "intensity": { "anyOf": [{ "type": "number" }] },
-        "lateralityOverride": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "weight": { "anyOf": [{ "type": "number" }] },
-        "notes": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
-      },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "updateFacsExtension",
-    "module": "database",
-    "parameters": [
-      { "name": "id", "required": true, "type": "string" },
-      { "name": "baseAuNumber", "required": false, "type": "string | undefined" },
-      { "name": "name", "required": false, "type": "string | undefined" },
-      { "name": "description", "required": false, "type": "string | null | undefined" },
-      { "name": "contentJson", "required": false, "type": "string | null | undefined" },
-      { "name": "isBuiltIn", "required": false, "type": "number | undefined" },
-      { "name": "sortOrder", "required": false, "type": "number | undefined" },
-      { "name": "metadata", "required": false, "type": "string | null | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "baseAuNumber": { "anyOf": [{ "type": "string" }] },
-        "name": { "anyOf": [{ "type": "string" }] },
-        "description": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "contentJson": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "isBuiltIn": { "anyOf": [{ "type": "number" }] },
-        "sortOrder": { "anyOf": [{ "type": "number" }] },
-        "metadata": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
-      },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "updateFacsExtensionItem",
-    "module": "database",
-    "parameters": [
-      { "name": "id", "required": true, "type": "string" },
-      { "name": "mode", "required": false, "type": "string | undefined" },
-      { "name": "baseAuNumber", "required": false, "type": "string | null | undefined" },
-      { "name": "customAuNumber", "required": false, "type": "string | null | undefined" },
-      { "name": "name", "required": false, "type": "string | null | undefined" },
-      { "name": "laterality", "required": false, "type": "string | null | undefined" },
-      { "name": "facialRegion", "required": false, "type": "string | null | undefined" },
-      { "name": "intensity", "required": false, "type": "number | undefined" },
-      { "name": "description", "required": false, "type": "string | null | undefined" },
-      { "name": "contentJson", "required": false, "type": "string | null | undefined" },
-      { "name": "sortOrder", "required": false, "type": "number | undefined" },
-      { "name": "metadata", "required": false, "type": "string | null | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "mode": { "anyOf": [{ "type": "string" }] },
-        "baseAuNumber": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "customAuNumber": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "name": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "laterality": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "facialRegion": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "intensity": { "anyOf": [{ "type": "number" }] },
-        "description": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "contentJson": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "sortOrder": { "anyOf": [{ "type": "number" }] },
-        "metadata": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
-      },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "updateFacsExtensionSet",
-    "module": "database",
-    "parameters": [
-      { "name": "id", "required": true, "type": "string" },
-      { "name": "name", "required": false, "type": "string | undefined" },
-      { "name": "description", "required": false, "type": "string | null | undefined" },
-      { "name": "isDefault", "required": false, "type": "number | undefined" },
-      { "name": "metadata", "required": false, "type": "string | null | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "name": { "anyOf": [{ "type": "string" }] },
-        "description": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "isDefault": { "anyOf": [{ "type": "number" }] },
-        "metadata": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
-      },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "updateFacsUnit",
-    "module": "database",
-    "parameters": [
-      { "name": "id", "required": true, "type": "string" },
-      { "name": "auNumber", "required": false, "type": "string | undefined" },
-      { "name": "name", "required": false, "type": "string | undefined" },
-      { "name": "description", "required": false, "type": "string | null | undefined" },
-      { "name": "muscleGroup", "required": false, "type": "string | null | undefined" },
-      { "name": "contentJson", "required": false, "type": "string | null | undefined" },
-      { "name": "isBuiltIn", "required": false, "type": "number | undefined" },
-      { "name": "sortOrder", "required": false, "type": "number | undefined" },
-      { "name": "metadata", "required": false, "type": "string | null | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "auNumber": { "anyOf": [{ "type": "string" }] },
-        "name": { "anyOf": [{ "type": "string" }] },
-        "description": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "muscleGroup": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "contentJson": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "isBuiltIn": { "anyOf": [{ "type": "number" }] },
-        "sortOrder": { "anyOf": [{ "type": "number" }] },
-        "metadata": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
-      },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "updateGlobalSceneTemplate",
-    "module": "writing",
-    "parameters": [
-      { "name": "id", "required": true, "type": "string" },
-      { "name": "name", "required": false, "type": "string | undefined" },
-      { "name": "description", "required": false, "type": "string | null | undefined" },
-      { "name": "locationHint", "required": false, "type": "string | null | undefined" },
-      { "name": "timeOfDay", "required": false, "type": "string | null | undefined" },
-      { "name": "sceneStructureJson", "required": false, "type": "string | null | undefined" },
-      { "name": "isBuiltIn", "required": false, "type": "number | undefined" },
-      { "name": "sortOrder", "required": false, "type": "number | undefined" },
-      { "name": "metadata", "required": false, "type": "string | null | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "name": { "anyOf": [{ "type": "string" }] },
-        "description": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "locationHint": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "timeOfDay": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "sceneStructureJson": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "isBuiltIn": { "anyOf": [{ "type": "number" }] },
-        "sortOrder": { "anyOf": [{ "type": "number" }] },
-        "metadata": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
-      },
-      "required": ["id"]
-    }
-  },
-  {
-    "action": "updateLibraryEntry",
-    "module": "database",
-    "parameters": [
-      { "name": "entryId", "required": true, "type": "string" },
-      { "name": "name", "required": false, "type": "string | undefined" },
-      { "name": "description", "required": false, "type": "string | null | undefined" },
-      {
-        "name": "fields",
-        "required": false,
-        "type": "Readonly<Record<string, unknown>> | undefined"
-      },
-      {
-        "name": "tags",
-        "required": false,
-        "type": "readonly { readonly namespace?: string; readonly tag: string; }[] | undefined"
-      },
-      { "name": "categoryId", "required": false, "type": "string | null | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "entryId": { "type": "string" },
-        "name": { "anyOf": [{ "type": "string" }] },
-        "description": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "fields": {
-          "anyOf": [{ "type": "object", "additionalProperties": { "description": "unknown" } }]
-        },
-        "tags": {
-          "anyOf": [
-            {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "namespace": { "anyOf": [{ "type": "string" }] },
-                  "tag": { "type": "string" }
-                },
-                "required": ["tag"]
-              }
-            }
-          ]
-        },
-        "categoryId": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
-      },
-      "required": ["entryId"]
     }
   },
   {
@@ -13164,6 +10863,7 @@
   {
     "action": "updateTimelineEvent",
     "module": "writing",
+    "generalChannel": "hairuibo:character:timeline-update",
     "parameters": [
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "eventId", "required": true, "type": "string" },
@@ -13524,26 +11224,6 @@
         "planToken": { "type": "string" }
       },
       "required": ["projectId", "sessionId", "requestId", "planToken"]
-    }
-  },
-  {
-    "action": "workflow.IMPORT",
-    "module": "workflow",
-    "parameters": [
-      { "name": "projectId", "required": true, "type": "string" },
-      { "name": "sessionId", "required": true, "type": "string" },
-      { "name": "requestId", "required": true, "type": "string" },
-      { "name": "templateId", "required": false, "type": "string | undefined" }
-    ],
-    "requestSchema": {
-      "type": "object",
-      "properties": {
-        "projectId": { "type": "string" },
-        "sessionId": { "type": "string" },
-        "requestId": { "type": "string" },
-        "templateId": { "anyOf": [{ "type": "string" }] }
-      },
-      "required": ["projectId", "sessionId", "requestId"]
     }
   },
   {

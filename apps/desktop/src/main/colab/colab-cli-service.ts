@@ -1028,7 +1028,18 @@ export class ColabCliService {
   }
 
   async startLogin(): Promise<ColabStateView> {
+    if (this.pendingLogin) return this.view();
     if (this.busy) throw colabError('当前有其他 Colab 操作正在进行，请先等待完成。');
+    this.busy = true;
+    try {
+      return await this.beginLogin();
+    } finally {
+      this.busy = false;
+      this.emit();
+    }
+  }
+
+  private async beginLogin(): Promise<ColabStateView> {
     if (!this.environment.checked) await this.detectEnvironment();
     if (!this.cliInvocation) throw colabError('尚未安装 google-colab-cli，请先点击安装。');
 
@@ -2246,6 +2257,7 @@ export class ColabCliService {
     readonly repoId: string;
     readonly remoteFile: string;
     readonly category: ColabModelCategory;
+    readonly syncToLocal?: boolean;
   }): Promise<ColabStateView> {
     return this.runRemoteModelOperation({
       requestedSessionName: request.sessionName,
@@ -2262,7 +2274,7 @@ export class ColabCliService {
           driveModelsDir: this.config.driveModelsDir,
           localModelsDir: this.config.localModelsDir,
           comfyDir: this.config.remoteComfyDir,
-          syncToLocal: this.config.syncModelsToLocalSsd,
+          syncToLocal: request.syncToLocal ?? this.config.syncModelsToLocalSsd,
           preset: this.config.videoModelPreset,
         }),
     });

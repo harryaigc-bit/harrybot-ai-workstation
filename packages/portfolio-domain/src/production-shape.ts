@@ -227,11 +227,13 @@ function inspectSceneSnapshot(value: unknown): void {
         'order',
         'state',
         'adoptedShotPromptBindingId',
+        'coreShotId',
       ]);
       uuid(sh['shotId']);
       uuid(sh['segmentId']);
       order(sh['order']);
       if (sh['state'] !== 'ACTIVE' && sh['state'] !== 'ARCHIVED') invalid();
+      if (sh['coreShotId'] !== undefined) archiveId(sh['coreShotId']);
       if (sh['adoptedShotPromptBindingId'] !== undefined) uuid(sh['adoptedShotPromptBindingId']);
     }
   }

@@ -123,7 +123,7 @@ export class ProjectRestoreService {
     this.backupService = new BackupService(logger);
     this.manifestService = new ProjectManifestService(logger);
     this.pathResolver = new ProjectPathResolver(logger);
-    this.operationLock = new ProjectOperationLock(logger);
+    this.operationLock = new ProjectOperationLock(logger, true);
     this.logger = logger;
   }
 
@@ -216,6 +216,7 @@ export class ProjectRestoreService {
 
     let preRestoreBackupPath: string | undefined;
     let restoredProjectId: string | undefined;
+    let projectLockId: string | undefined;
 
     try {
       mkdirSync(stagingDir, { recursive: true });
@@ -238,6 +239,20 @@ export class ProjectRestoreService {
       }
 
       restoredProjectId = manifest.projectId;
+      if (restoredProjectId && restoredProjectId !== lockKey) {
+        const projectLock = this.operationLock.acquire(restoredProjectId, 'RESTORE');
+        if (!projectLock.acquired) {
+          throw new HairuiboError(
+            PROJECT_ERROR_CODES.PROJECT_OPERATION_LOCKED,
+            `Cannot restore: project is locked: ${projectLock.conflictingLock?.operationType ?? 'unknown'}`,
+            { projectId: restoredProjectId, targetProjectRoot },
+          );
+        }
+        projectLockId = assertDefined(
+          projectLock.lockEntry,
+          'Expected defined value (projectLock.lockEntry) in project-restore-service.ts',
+        ).operationId;
+      }
 
       // 5. Verify project UUID if specified
       if (expectedProjectId !== undefined && manifest.projectId !== expectedProjectId) {
@@ -453,6 +468,9 @@ export class ProjectRestoreService {
         { archivePath, targetProjectRoot },
       );
     } finally {
+      if (restoredProjectId && projectLockId) {
+        this.operationLock.release(restoredProjectId, projectLockId);
+      }
       this.operationLock.release(
         lockKey,
         assertDefined(

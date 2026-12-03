@@ -85,46 +85,33 @@ export function getActiveProjectRef(): {
       };
 }
 
-/** Lazily create (once) and return the native DB handle for an app-level scope. */
-async function getAppScopedDatabase(
-  scope: (typeof DATABASE_SCOPES)['GLOBAL'] | (typeof DATABASE_SCOPES)['APP_REGISTRY'],
-): Promise<ReturnType<DatabaseClient['getDb']>> {
-  if (globalFactory === null) {
-    globalFactory = new DatabaseClientFactory({ userDataPath: app.getPath('userData') });
-  }
-  // DatabaseClientFactory.getClient() THROWS DB_E_0003 when the scope is not connected
-  // (it never returns undefined), so the create-on-first-use path must be driven by
-  // hasClient(); an `if (!client)` check after getClient is unreachable.
-  if (globalFactory.hasClient(scope)) {
-    return globalFactory.getClient(scope).getDb();
-  }
-  const client = await globalFactory.createClient(scope);
-  const db = client.getDb();
+type AppScope = (typeof DATABASE_SCOPES)['GLOBAL' | 'APP_REGISTRY'];
+const databases = new Map<AppScope, Promise<ReturnType<DatabaseClient['getDb']>>>();
 
-  // DatabaseClient.connect() only opens the file and sets pragmas; the schema is applied
-  // by the MigrationRunner. PROJECT databases are migrated by project-core on
-  // create/open, but the two app-level databases (registry, global) are owned here, so
-  // their migrations must run at creation — otherwise the real Electron app boots with
-  // empty files (e.g. "no such table: t_registered_project"). The runner is idempotent.
-  const result = new MigrationRunner().run(db, getMigrationsForScope(scope));
-  if (result.errors.length > 0) {
-    throw new HairuiboError(
-      DB_ERROR_CODES.MIGRATION_FAILED,
-      `Failed to migrate ${scope} database: ${result.errors[0]?.message ?? 'unknown error'}`,
-      { scope, errors: result.errors },
-    );
-  }
-  if (scope === DATABASE_SCOPES.GLOBAL && globalInitializer !== null) {
-    // Never serve a half-initialised database.db: on failure the client is dropped so the next call
-    // starts clean and the error surfaces.
-    try {
-      globalInitializer(db);
-    } catch (error) {
-      await globalFactory.removeClient(scope);
-      throw error;
+function getAppScopedDatabase(scope: AppScope): Promise<ReturnType<DatabaseClient['getDb']>> {
+  const existing = databases.get(scope);
+  if (existing) return existing;
+  const factory = globalFactory ??= new DatabaseClientFactory({ userDataPath: app.getPath('userData') });
+  const ready = factory.createClient(scope).then((client) => {
+    const db = client.getDb();
+    const result = new MigrationRunner().run(db, getMigrationsForScope(scope));
+    if (result.errors.length > 0) {
+      throw new HairuiboError(DB_ERROR_CODES.MIGRATION_FAILED,
+        `Failed to migrate ${scope} database: ${result.errors[0]?.message ?? 'unknown error'}`,
+        { scope, errors: result.errors });
     }
-  }
-  return db;
+    if (scope === DATABASE_SCOPES.GLOBAL) globalInitializer?.(db);
+    return db;
+  }).catch(async (error: unknown) => {
+    try {
+      await factory.removeClient(scope);
+    } finally {
+      databases.delete(scope);
+    }
+    throw error;
+  });
+  databases.set(scope, ready);
+  return ready;
 }
 
 /** The Global database (database.db), created on first use. */

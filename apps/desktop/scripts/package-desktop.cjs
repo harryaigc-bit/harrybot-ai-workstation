@@ -269,19 +269,44 @@ function checkPackagedLayout(
 
 // ---------------------------------------------------------------- build steps
 
-function quote(arg) {
-  return /\s/.test(arg) ? `"${arg}"` : arg;
-}
-
 function run(command, args, options = {}) {
-  const result = spawnSync(command, args.map(quote), {
+  let program = command;
+  let argv = args;
+  if (command === 'pnpm' && process.platform === 'win32') {
+    const search = spawnSync('where.exe', ['pnpm.cmd'], { encoding: 'utf8', windowsHide: true });
+    const launcher = search.stdout?.trim().split(/\r?\n/)[0];
+    const configured = process.env.npm_execpath;
+    const candidates = [
+      configured &&
+      /\.(?:c|m)?js$/i.test(configured) &&
+      path.isAbsolute(configured) &&
+      /pnpm/i.test(path.basename(configured))
+        ? configured
+        : null,
+      launcher && path.join(path.dirname(launcher), 'node_modules', 'pnpm', 'bin', 'pnpm.cjs'),
+      launcher && path.join(path.dirname(launcher), 'node_modules', 'pnpm', 'bin', 'pnpm.mjs'),
+      launcher && path.join(path.dirname(launcher), 'node_modules', 'corepack', 'dist', 'pnpm.js'),
+    ];
+    const binary = launcher && path.join(path.dirname(launcher), 'node_modules', 'pnpm', 'pnpm.exe');
+    const script = candidates.find((candidate) => candidate && fs.existsSync(candidate));
+    if (binary && fs.existsSync(binary)) {
+      program = binary;
+    } else if (script) {
+      program = process.execPath;
+      argv = [script, ...args];
+    } else {
+      program = 'pnpm.exe';
+    }
+  }
+  const result = spawnSync(program, argv, {
     stdio: 'inherit',
-    shell: true,
+    windowsHide: true,
     cwd: options.cwd ?? DESKTOP_DIR,
     env: { ...process.env, ...(options.env ?? {}) },
   });
   if (result.status !== 0) {
-    throw new PackagingError(`${options.label ?? command} failed (exit ${result.status})`);
+    const reason = result.error?.message ?? ('exit ' + result.status);
+    throw new PackagingError((options.label ?? command) + ' failed (' + reason + ')');
   }
 }
 
@@ -562,16 +587,11 @@ function main() {
     fs.rmSync(stagingDir, { recursive: true, force: true });
     if (nativeSwitched) {
       console.log('[package] restoring the Node ABI for better-sqlite3');
-      const restore = spawnSync(
-        'pnpm',
-        ['--filter', '@hairuibo/desktop', 'rebuild', 'better-sqlite3'],
-        {
-          stdio: 'inherit',
-          shell: true,
-          cwd: DESKTOP_DIR,
-        },
-      );
-      if (restore.status !== 0) console.error('[package] WARNING: could not restore the Node ABI');
+      try {
+        run('pnpm', ['--filter', '@hairuibo/desktop', 'rebuild', 'better-sqlite3']);
+      } catch {
+        console.error('[package] WARNING: could not restore the Node ABI');
+      }
     }
   }
 }

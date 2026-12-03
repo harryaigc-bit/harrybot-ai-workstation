@@ -89,35 +89,34 @@ function inspectAscii(bytes: Uint8Array): Map3DInspection {
   if (!looksLikeText(bytes, bytes.length)) {
     invalidSource('STL', 'content is neither a size-consistent binary STL nor ASCII STL');
   }
-  const tokens = decodeUtf8(bytes, 'STL')
-    .split(/\s+/)
-    .filter((t) => t.length > 0);
-  let i = 0;
-  const peek = (): string | undefined => tokens[i]?.toLowerCase();
+  const tokens = decodeUtf8(bytes, 'STL').matchAll(/\S+/g);
+  const advance = (): string | undefined => tokens.next().value?.[0];
+  let current = advance();
+  const peek = (): string | undefined => current?.toLowerCase();
   const expect = (word: string): void => {
     if (peek() !== word) {
       invalidSource(
         'STL',
-        `expected "${word}" but found "${(tokens[i] ?? 'end of file').slice(0, 32)}"`,
+        `expected "${word}" but found "${(current ?? 'end of file').slice(0, 32)}"`,
       );
     }
-    i++;
+    current = advance();
   };
   const readFloat = (): number => {
-    const value = Number(tokens[i]);
-    if (tokens[i] === undefined || !Number.isFinite(value)) {
+    const value = Number(current);
+    if (current === undefined || !Number.isFinite(value)) {
       invalidSource(
         'STL',
-        `expected a finite number but found "${(tokens[i] ?? 'end of file').slice(0, 32)}"`,
+        `expected a finite number but found "${(current ?? 'end of file').slice(0, 32)}"`,
       );
     }
-    i++;
+    current = advance();
     return value;
   };
 
   expect('solid');
   // Optional solid name: skip tokens until the first facet / endsolid
-  while (i < tokens.length && peek() !== 'facet' && peek() !== 'endsolid') i++;
+  while (current !== undefined && peek() !== 'facet' && peek() !== 'endsolid') current = advance();
 
   const bounds = new BoundsAccumulator();
   let triangleCount = 0;

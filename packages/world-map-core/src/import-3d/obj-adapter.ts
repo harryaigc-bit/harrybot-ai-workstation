@@ -62,8 +62,6 @@ export class ObjMap3DImportAdapter extends BaseMap3DImportAdapter {
       invalidSource('OBJ', 'content is not a text file');
     }
     const text = decodeUtf8(input.bytes, 'OBJ');
-    const lines = text.split(/\r?\n/);
-
     const bounds = new BoundsAccumulator();
     const materials = new Set<string>();
     let vertexCount = 0;
@@ -73,12 +71,17 @@ export class ObjMap3DImportAdapter extends BaseMap3DImportAdapter {
     let groupCount = 0;
     let unknownStatements = 0;
     let externalResourceCount = 0;
-    /** Face vertex references to check after all vertices are known */
-    const pendingPositiveRefs: Array<{ index: number; line: number }> = [];
-
-    for (let i = 0; i < lines.length; i++) {
-      const lineNo = i + 1;
-      const line = (lines[i] as string).trim();
+    let largestIndex = 0;
+    let indexLine = 0;
+    let offset = 0;
+    let lineNo = 0;
+    while (offset < text.length) {
+      lineNo++;
+      const next = text.indexOf('\n', offset);
+      const end = next === -1 ? text.length : next;
+      if (end - offset > 1024 * 1024) invalidSource('OBJ', 'statement exceeds 1 MiB');
+      const line = text.slice(offset, end).trim();
+      offset = end + 1;
       if (line.length === 0 || line.startsWith('#')) continue;
 
       const tokens = line.split(/\s+/);
@@ -115,8 +118,9 @@ export class ObjMap3DImportAdapter extends BaseMap3DImportAdapter {
               if (-index > vertexCount) {
                 invalidSource('OBJ', `line ${lineNo}: relative vertex index ${index} out of range`);
               }
-            } else {
-              pendingPositiveRefs.push({ index, line: lineNo });
+            } else if (index > largestIndex) {
+              largestIndex = index;
+              indexLine = lineNo;
             }
           }
           faceCount++;
@@ -146,13 +150,8 @@ export class ObjMap3DImportAdapter extends BaseMap3DImportAdapter {
       }
     }
 
-    for (const ref of pendingPositiveRefs) {
-      if (ref.index > vertexCount) {
-        invalidSource(
-          'OBJ',
-          `line ${ref.line}: vertex index ${ref.index} exceeds vertex count ${vertexCount}`,
-        );
-      }
+    if (largestIndex > vertexCount) {
+      invalidSource('OBJ', 'line ' + indexLine + ': vertex index ' + largestIndex + ' exceeds vertex count ' + vertexCount);
     }
     if (vertexCount < 3) invalidSource('OBJ', 'fewer than 3 vertices');
     if (faceCount === 0) invalidSource('OBJ', 'no faces');

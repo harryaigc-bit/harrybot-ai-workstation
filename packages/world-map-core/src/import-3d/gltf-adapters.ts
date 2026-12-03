@@ -56,11 +56,11 @@ function isObject(value: unknown): value is JsonObject {
 }
 
 function isIndex(value: unknown, length: number): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < length;
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value < length;
 }
 
 function isNonNegativeInt(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 }
 
 // ---- Shared glTF JSON validation ----
@@ -132,7 +132,7 @@ export function inspectGltfDocument(
   for (const [i, accessor] of accessors.entries()) {
     if (!isObject(accessor)) invalidSource(format, `accessors[${i}] must be an object`);
     const count = accessor['count'];
-    if (typeof count !== 'number' || !Number.isInteger(count) || count < 1) {
+    if (typeof count !== 'number' || !Number.isSafeInteger(count) || count < 1) {
       invalidSource(format, `accessors[${i}].count must be an integer >= 1`);
     }
     if (typeof accessor['type'] !== 'string') {
@@ -150,7 +150,7 @@ export function inspectGltfDocument(
   for (const [i, buffer] of buffers.entries()) {
     if (!isObject(buffer)) invalidSource(format, `buffers[${i}] must be an object`);
     const byteLength = buffer['byteLength'];
-    if (typeof byteLength !== 'number' || !Number.isInteger(byteLength) || byteLength < 1) {
+    if (typeof byteLength !== 'number' || !Number.isSafeInteger(byteLength) || byteLength < 1) {
       invalidSource(format, `buffers[${i}].byteLength must be an integer >= 1`);
     }
     const uri = buffer['uri'];
@@ -233,7 +233,7 @@ export function inspectGltfDocument(
         invalidSource(format, `${where}.indices is out of range`);
       }
       const mode = primitive['mode'] ?? 4;
-      if (typeof mode !== 'number' || !Number.isInteger(mode) || mode < 0 || mode > 6) {
+      if (typeof mode !== 'number' || !Number.isSafeInteger(mode) || mode < 0 || mode > 6) {
         invalidSource(format, `${where}.mode must be an integer 0..6`);
       }
 

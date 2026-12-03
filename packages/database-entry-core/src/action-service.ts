@@ -121,6 +121,12 @@ export class ActionService {
         `Action not found: ${id}`,
       );
     }
+    if (existing.isBuiltIn) {
+      throw new HairuiboError(
+        DATABASE_ENTRY_ERROR_CODES.DELETE_GUARD_BUILTIN_PROTECTED,
+        '内置动作受保护，不能修改或删除。',
+      );
+    }
 
     // Validate mode if changing
     if (input.mode !== undefined) {
@@ -153,6 +159,12 @@ export class ActionService {
         `Action not found: ${id}`,
       );
     }
+    if (existing.isBuiltIn) {
+      throw new HairuiboError(
+        DATABASE_ENTRY_ERROR_CODES.DELETE_GUARD_BUILTIN_PROTECTED,
+        '内置动作受保护，不能修改或删除。',
+      );
+    }
 
     this.actionRepo.softDelete(id);
     return assertDefined(
@@ -178,6 +190,12 @@ export class ActionService {
       throw new HairuiboError(
         DATABASE_ENTRY_ERROR_CODES.ACTION_NOT_FOUND,
         `Action not found: ${id}`,
+      );
+    }
+    if (existing.isBuiltIn) {
+      throw new HairuiboError(
+        DATABASE_ENTRY_ERROR_CODES.DELETE_GUARD_BUILTIN_PROTECTED,
+        '内置动作受保护，不能修改或删除。',
       );
     }
 

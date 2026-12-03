@@ -233,6 +233,7 @@ export class AssetVersionContentService {
         );
       } catch (error) {
         if (options.signal?.aborted) throw sessionExpired();
+        this.authorize(request);
         throw error;
       }
       if (options.signal?.aborted) throw sessionExpired();

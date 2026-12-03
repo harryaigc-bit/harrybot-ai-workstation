@@ -741,6 +741,92 @@ describe('DatabaseImportService (M08-A32)', () => {
       }
     });
 
+    it('should export and import an ACTION sequence with assetReferences and videoRanges', async () => {
+      const { ActionService } = await import('../action-service');
+      const { ActionSequenceService } = await import('../action-sequence-service');
+      const { ActionDomainPayloadContributor } = await import('../action-domain-payload-contributor');
+      const { ActionRepository } = await import('../action-repository');
+
+      const srcEntry = entryService.createEntry({ category: 'ACTION', entryType: 'ACTION', name: 'Seq Action' });
+      const actSvc = new ActionService(globalDb);
+      const seqSvc = new ActionSequenceService(globalDb);
+      const act = actSvc.createAction({ entryId: srcEntry.id, name: 'Seq Action', mode: 'SEQUENCE' });
+      const seq = seqSvc.createSequence({ actionId: act.id, duration: 5000 });
+      const { slot } = seqSvc.addParticipant({
+        sequenceId: seq.id,
+        slotId: 'A',
+        label: 'Lead',
+        role: 'LEAD',
+        orderIndex: 0,
+      });
+      const phase = seqSvc.createPhase({
+        sequenceId: seq.id,
+        name: 'Windup',
+        orderIndex: 0,
+        startTime: 0,
+        endTime: 2500,
+        phaseType: 'HOLD',
+      });
+      const assetRef = actSvc.addReferenceAsset({
+        actionId: act.id,
+        assetId: 'asset-1',
+        role: 'ACTION_REFERENCE',
+      });
+      seqSvc.addPhaseVideoRange({
+        phaseId: phase.id,
+        assetReferenceId: assetRef.id,
+        sourceStartTime: 0,
+        sourceEndTime: 200,
+      });
+      void slot;
+
+      const contributor = new ActionDomainPayloadContributor(new ActionRepository(globalDb), seqSvc);
+      const canonical = contributor.getCanonicalPayload(srcEntry);
+      expect(canonical).not.toBeNull();
+      const seqData = canonical!.payload as Record<string, unknown>;
+      expect(Array.isArray(seqData['assetReferences'])).toBe(true);
+      expect(seqData['assetReferences']).toHaveLength(1);
+
+      const pkgEntry = createPackageEntry({
+        id: srcEntry.id,
+        entryType: 'ACTION',
+        name: 'Seq Action Imported',
+        versionChecksum: 'different-checksum',
+        domainPayload: JSON.stringify(canonical),
+      });
+      const manifest = createManifest([pkgEntry]);
+      const stagingDir = createStagingDir();
+      try {
+        const result = await importService.importFromStaging(stagingDir, manifest, {
+          ...SKIP_ALL,
+          conflictResolutions: new Map([[srcEntry.id, 'FORK_IMPORT_AS_NEW']]),
+        });
+        expect(result.success).toBe(true);
+        const actions = globalDb
+          .prepare('SELECT id, entry_id FROM t_action ORDER BY created_at')
+          .all() as Array<{ id: string; entry_id: string }>;
+        expect(actions).toHaveLength(2);
+        const importedAct = actions.find((row) => row.id !== act.id);
+        expect(importedAct).toBeDefined();
+        const refs = globalDb
+          .prepare('SELECT id FROM t_action_asset_reference WHERE action_id = ?')
+          .all(importedAct!.id);
+        expect(refs).toHaveLength(1);
+        const importedSeq = globalDb
+          .prepare('SELECT id FROM t_action_sequence WHERE action_id = ?')
+          .get(importedAct!.id) as { id: string } | undefined;
+        expect(importedSeq).toBeDefined();
+        const importedRanges = globalDb
+          .prepare(
+            'SELECT r.id FROM t_action_phase_asset_range r JOIN t_action_phase p ON p.id = r.phase_id WHERE p.sequence_id = ?',
+          )
+          .all(importedSeq!.id);
+        expect(importedRanges).toHaveLength(1);
+      } finally {
+        cleanupStagingDir(stagingDir);
+      }
+    });
+
     it('should install a new DIALOGUE entry with domain child', async () => {
       const entryId = crypto.randomUUID();
       const pkgEntry = createPackageEntry({
@@ -1365,7 +1451,7 @@ describe('DatabaseImportService (M08-A32)', () => {
       try {
         // importFromStaging doesn't create its own staging dir — it uses the one provided
         // importFromArchive uses tmpdir() — verified by source code audit
-        expect(stagingDir.startsWith(os.tmpdir())).toBe(true);
+        expect(fs.realpathSync(path.dirname(stagingDir))).toBe(fs.realpathSync(os.tmpdir()));
         await importService.importFromStaging(stagingDir, manifest, SKIP_ALL);
       } finally {
         cleanupStagingDir(stagingDir);
@@ -1638,7 +1724,7 @@ describe('DatabaseImportService (M08-A32)', () => {
     it('should delete old domain child before inserting new on REPLACE', async () => {
       // Install an EXPRESSION entry first (as a new addition)
       const entryId = crypto.randomUUID();
-      const oldPayload = createExpressionPayload(entryId);
+      const oldPayload = JSON.stringify({ ...JSON.parse(createExpressionPayload(entryId)), aus: [{ auNumber: 'AU01', intensity: 0.4 }] });
       const pkgEntry1 = createPackageEntry({
         id: entryId,
         entryType: 'EXPRESSION',
@@ -1654,7 +1740,7 @@ describe('DatabaseImportService (M08-A32)', () => {
 
       // Now REPLACE with new data — the entry already exists with a version from the first import
       // Use a different versionChecksum to trigger a conflict
-      const newPayload = createExpressionPayload(entryId);
+      const newPayload = JSON.stringify({ ...JSON.parse(createExpressionPayload(entryId)), aus: [{ auNumber: 'AU02', intensity: 0.7 }] });
       const newEntryData = JSON.stringify({
         id: entryId,
         category: 'EXPRESSION',
@@ -1687,6 +1773,8 @@ describe('DatabaseImportService (M08-A32)', () => {
           .prepare('SELECT id FROM t_expression WHERE entry_id = ?')
           .all(entryId) as { id: string }[];
         expect(exprRows.length).toBe(1);
+        expect(globalDb.prepare('SELECT au_number, intensity FROM t_expression_au WHERE expression_id = ?')
+          .all(exprRows[0]!.id)).toEqual([{ au_number: 'AU02', intensity: 0.7 }]);
         // Entry name should be updated
         const entryRow = globalDb
           .prepare('SELECT name FROM t_database_entry WHERE id = ?')
@@ -1697,10 +1785,7 @@ describe('DatabaseImportService (M08-A32)', () => {
       }
     });
 
-    it('should use INSERT OR REPLACE for idempotent domain writes', async () => {
-      // Domain materialization uses INSERT OR REPLACE — verified by source code
-      // (materializeExpression, materializeAction, etc. all use INSERT OR REPLACE)
-      // This means re-importing the same entry is idempotent
+    it('skips an unchanged entry without rewriting domain rows', async () => {
       const entryId = crypto.randomUUID();
       const payload = createExpressionPayload(entryId);
       const pkgEntry = createPackageEntry({

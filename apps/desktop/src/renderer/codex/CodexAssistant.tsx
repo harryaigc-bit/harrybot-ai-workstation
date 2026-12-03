@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ShellProject } from '../shell/shell-types';
-import type { AssistantProvider, CodexView } from '../../shared/codex';
+import type { AssistantProvider, CodexView, HairuiboCodexApi } from '../../shared/codex';
 import './codex-assistant.css';
 import { readAssistantPage, flushAssistantWriting } from './page-context';
 import { emitStructureChanged } from '../shell/structure-events';
@@ -320,13 +320,12 @@ const MODULE_STARTERS: Readonly<Record<string, readonly StarterCard[]>> = {
   ],
 };
 
-function GeneratedImage({ id }: { id: string }): React.ReactElement {
+function GeneratedImage({ id, api, label }: { id: string; api: HairuiboCodexApi; label: string }): React.ReactElement {
   const [source, setSource] = useState('');
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let live = true;
-    void window.hairuiboCodex
-      ?.image(id)
+    void api.image(id)
       .then((value) => {
         if (live) setSource(value);
       })
@@ -336,7 +335,7 @@ function GeneratedImage({ id }: { id: string }): React.ReactElement {
     return () => {
       live = false;
     };
-  }, [id]);
+  }, [id, api]);
   if (failed) return <p>图片暂时无法读取。</p>;
   if (!source) return <p>正在载入图片…</p>;
   const extension = source.startsWith('data:image/jpeg')
@@ -346,7 +345,7 @@ function GeneratedImage({ id }: { id: string }): React.ReactElement {
       : 'png';
   return (
     <figure className="hrb-codex-image">
-      <img src={source} alt="Codex 生成的图片" />
+      <img src={source} alt={`${label} 生成的图片`} />
       <a href={source} download={`hairuibo-${id}.${extension}`}>
         下载图片
       </a>
@@ -468,6 +467,9 @@ type ComposedRequest = {
 export function CodexAssistant(props: AssistantProps): React.ReactElement | null {
   const [composed, setComposed] = useState<ComposedRequest | null>(null);
   const composeIdRef = useRef(0);
+  const consume = useCallback((id: number) => {
+    setComposed((current) => current?.id === id ? null : current);
+  }, []);
   useEffect(() => {
     const prepare = (event: Event): void => {
       const detail = (event as CustomEvent<{ waitUntil(promise: Promise<void>): void }>).detail;
@@ -539,6 +541,7 @@ export function CodexAssistant(props: AssistantProps): React.ReactElement | null
       changeProvider={changeProvider}
       scope={scope}
       composed={composed}
+      onConsumed={consume}
     />
   );
 }
@@ -553,6 +556,7 @@ function AssistantPanel({
   changeProvider,
   scope,
   composed,
+  onConsumed,
 }: {
   project: ShellProject | null;
   activeModule?: string;
@@ -563,6 +567,7 @@ function AssistantPanel({
   changeProvider(next: Provider): void;
   scope: string;
   composed: ComposedRequest | null;
+  onConsumed(id: number): void;
 }): React.ReactElement | null {
   const api = provider === 'ollama' ? window.hairuiboOllama
     : provider === 'gemini' ? window.hairuiboGemini : window.hairuiboCodex;
@@ -602,9 +607,10 @@ function AssistantPanel({
     if (composed && composed.projectId === scope && composedAppliedIdRef.current !== composed.id) {
       composedAppliedIdRef.current = composed.id;
       setInput(composed.text);
+      if (!composed.autoSend) onConsumed(composed.id);
       if (!docked) setOpen(true);
     }
-  }, [composed, scope, docked]);
+  }, [composed, scope, docked, onConsumed, setOpen]);
 
   const [problem, setProblem] = useState('');
   const [pending, setPending] = useState(false);
@@ -772,6 +778,7 @@ function AssistantPanel({
       if (
         !api ||
         !value ||
+        otherTask !== null ||
         submission.current ||
         pending ||
         viewRef.current.status !== 'ready' ||
@@ -810,13 +817,14 @@ function AssistantPanel({
           setPending(false);
         });
     },
-    [accept, activeModule, api, model, pending, projectSessionId, provider, scope],
+    [accept, activeModule, api, model, pending, otherTask, projectSessionId, provider, scope],
   );
 
   useEffect(() => {
     if (
       !api ||
       !panelVisible ||
+      otherTask !== null ||
       !composed?.autoSend ||
       composed.projectId !== scope ||
       handledAutoSendIdRef.current === composed.id ||
@@ -827,8 +835,9 @@ function AssistantPanel({
       return;
     }
     handledAutoSendIdRef.current = composed.id;
+    onConsumed(composed.id);
     submit(composed.text);
-  }, [api, panelVisible, composed, scope, pending, view.status, view.projectId, submit]);
+  }, [api, panelVisible, composed, scope, pending, otherTask, view.status, view.projectId, submit, onConsumed]);
 
   useEffect(() => {
     const resize = (): void => {
@@ -854,7 +863,7 @@ function AssistantPanel({
 
   if (!api) return null;
 
-  const busy =
+  const busy = otherTask !== null ||
     view.status === 'running' || view.status === 'stopping' || view.status === 'connecting';
   const connected =
     view.status === 'ready' || view.status === 'running' || view.status === 'stopping';
@@ -872,7 +881,7 @@ function AssistantPanel({
     }
   };
 
-  const canSend = !pending && view.status === 'ready' && view.projectId === scope;
+  const canSend = !otherTask && !pending && view.status === 'ready' && view.projectId === scope;
   const canUseBrief = Boolean(project && project.projectId === scope);
   const send = (): void => {
     const value = input.trim();
@@ -1010,7 +1019,7 @@ function AssistantPanel({
                 ) : (
                   <AssistantMessageBody role={message.role} text={message.text} />
                 )}
-                {message.imageId && <GeneratedImage id={message.imageId} />}
+                {message.imageId && <GeneratedImage key={message.imageId} id={message.imageId} api={api} label={label} />}
               </div>
             ))
           ),

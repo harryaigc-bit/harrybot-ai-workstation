@@ -8,7 +8,7 @@
 import type Database from 'better-sqlite3';
 import { HairuiboError, ASSET_ERROR_CODES } from '@hairuibo/error-codes';
 import { generateUuid, nowIso } from '@hairuibo/database';
-import type { AssetVersion, CreateAssetVersionInput } from './types';
+import type { Asset, AssetVersion, CreateAssetVersionInput } from './types';
 
 export class AssetVersionRepository {
   private readonly db: Database.Database;
@@ -57,6 +57,22 @@ export class AssetVersionRepository {
   findPreviousByAssetId(_assetId: string, previousVersionId: string | null): AssetVersion | null {
     if (!previousVersionId) return null;
     return this.findById(previousVersionId);
+  }
+
+  createInitial(asset: Asset, createdByOperation: 'IMPORT' | 'PROMOTE' | 'FORK'): AssetVersion {
+    return this.create({
+      assetId: asset.id,
+      versionNumber: this.getNextVersionNumber(asset.id),
+      storagePath: asset.storagePath,
+      hashSha256: asset.hashSha256,
+      sizeBytes: asset.sizeBytes,
+      mimeType: asset.mimeType,
+      width: asset.width ?? undefined,
+      height: asset.height ?? undefined,
+      durationMs: asset.durationMs ?? undefined,
+      metadataSnapshot: asset.metadata ?? undefined,
+      createdByOperation,
+    });
   }
 
   create(input: CreateAssetVersionInput): AssetVersion {

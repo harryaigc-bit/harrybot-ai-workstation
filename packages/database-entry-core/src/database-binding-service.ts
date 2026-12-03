@@ -192,7 +192,7 @@ export class DatabaseBindingService {
     }
 
     // Check if binding already exists
-    const existing = this.bindingRepo.findByProjectAndSource(projectId, sourceEntryId);
+    const existing = this.bindingRepo.findByProjectAndSource(projectId, sourceEntryId, true);
     if (existing) {
       throw new HairuiboError(
         DATABASE_ENTRY_ERROR_CODES.DB_ENTRY_BINDING_ALREADY_EXISTS,
@@ -316,7 +316,7 @@ export class DatabaseBindingService {
     }
 
     // Check if binding already exists
-    const existing = this.bindingRepo.findByProjectAndSource(projectId, sourceEntryId);
+    const existing = this.bindingRepo.findByProjectAndSource(projectId, sourceEntryId, true);
     if (existing) {
       throw new HairuiboError(
         DATABASE_ENTRY_ERROR_CODES.DB_ENTRY_BINDING_ALREADY_EXISTS,

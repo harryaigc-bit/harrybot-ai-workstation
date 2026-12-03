@@ -66,8 +66,9 @@ export async function uploadAndVerifyInput(
   fetcher: ComfyFetch,
   endpoint: ComfyEndpoint,
   input: { subfolder: string; filename: string; bytes: Buffer; hashSha256: string },
-  signal: AbortSignal,
+  parentSignal: AbortSignal,
 ): Promise<StagedInput> {
+  const signal = AbortSignal.any([parentSignal, AbortSignal.timeout(120_000)]);
   const segments = input.subfolder.split('/');
   if (
     !segments.every((segment) => SAFE_SEGMENT.test(segment) && segment !== '.' && segment !== '..')
@@ -107,8 +108,23 @@ export async function uploadAndVerifyInput(
   }).toString();
   const check = await fetcher(view.toString(), { method: 'GET', redirect: 'error', signal });
   if (!check.ok) throw new ComfyUploadError('VERIFY');
-  const staged = Buffer.from(await check.arrayBuffer());
-  if (createHash('sha256').update(staged).digest('hex') !== input.hashSha256)
+  if (!check.body) throw new ComfyUploadError('VERIFY');
+  const reader = check.body.getReader();
+  const hash = createHash('sha256');
+  let length = 0;
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      length += value.byteLength;
+      if (length > input.bytes.length) throw new ComfyUploadError('VERIFY');
+      hash.update(value);
+    }
+  } finally {
+    void reader.cancel().catch(() => undefined);
+    reader.releaseLock();
+  }
+  if (length !== input.bytes.length || hash.digest('hex') !== input.hashSha256)
     throw new ComfyUploadError('VERIFY');
   return { name, subfolder: input.subfolder, reference: `${input.subfolder}/${name}` };
 }

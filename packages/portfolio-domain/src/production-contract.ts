@@ -98,6 +98,7 @@ export interface PortfolioSceneSnapshotShot {
   order: number;
   state: 'ACTIVE' | 'ARCHIVED';
   adoptedShotPromptBindingId?: string;
+  coreShotId?: string;
 }
 export interface PortfolioSceneSnapshot {
   id: string;

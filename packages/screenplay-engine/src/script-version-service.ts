@@ -69,7 +69,6 @@ export class ScriptVersionService {
   private readonly versionRepo: ScriptVersionRepository;
   private readonly docRepo: ScriptDocumentRepository;
   private readonly blockRepo: ScriptBlockRepository;
-  private readonly refRepo: ScriptReferenceRepository;
   private readonly codec: VersionCodec;
   private readonly logger: ILogger | undefined;
 
@@ -77,14 +76,13 @@ export class ScriptVersionService {
     versionRepo: ScriptVersionRepository,
     docRepo: ScriptDocumentRepository,
     blockRepo: ScriptBlockRepository,
-    refRepo: ScriptReferenceRepository,
+    _refRepo: ScriptReferenceRepository,
     codec: VersionCodec,
     logger?: ILogger,
   ) {
     this.versionRepo = versionRepo;
     this.docRepo = docRepo;
     this.blockRepo = blockRepo;
-    this.refRepo = refRepo;
     this.codec = codec;
     this.logger = logger;
   }
@@ -270,34 +268,26 @@ export class ScriptVersionService {
       );
     }
 
-    // Step 2: Create BEFORE_RESTORE checkpoint
-    const beforeRestoreVersion = this.createBeforeRestoreCheckpoint(documentId, projectId);
-
-    // Step 3: Deserialize target snapshot
-    let blocks: CreateScriptBlockInput[];
+    let blocks: (CreateScriptBlockInput & { id?: string })[];
     try {
-      blocks = JSON.parse(targetVersion.snapshot) as CreateScriptBlockInput[];
+      const parsed: unknown = JSON.parse(targetVersion.snapshot);
+      if (!Array.isArray(parsed) || parsed.some((item) => !item || typeof item.type !== 'string' ||
+          (item.id !== undefined && typeof item.id !== 'string'))) throw new Error('Invalid block snapshot');
+      blocks = parsed;
     } catch {
       throw new HairuiboError(
         SCRIPT_ERROR_CODES.SCRIPT_VERSION_CHECKSUM_MISMATCH,
-        `Failed to deserialize snapshot for version ${versionId}`,
+        'Failed to deserialize script version.',
         { versionId },
       );
     }
 
-    // Step 4: Transaction replace blocks (atomic)
-    this.blockRepo.replaceDocumentBlocks(documentId, blocks);
-
-    // Step 5: Rebuild/validate references
-    // Remove stale references for blocks that no longer exist
-    this.rebuildReferences(documentId);
-
-    // Step 6: Update contentVersion
-    const newContentVersion = doc.contentVersion + 1;
-    this.docRepo.updateContentVersion(documentId, projectId, newContentVersion);
-
-    // Step 7: Persist — update current_version_id
-    this.docRepo.saveSnapshotMetadata(documentId, projectId, versionId);
+    let beforeRestore: ScriptVersion | undefined;
+    this.blockRepo.restoreDocumentBlocks(documentId, blocks, () => {
+      this.docRepo.updateContentVersion(documentId, projectId, doc.contentVersion + 1);
+      this.docRepo.saveSnapshotMetadata(documentId, projectId, versionId);
+    }, () => { beforeRestore = this.createBeforeRestoreCheckpoint(documentId, projectId); });
+    const beforeRestoreVersion = assertDefined(beforeRestore, 'Script restore checkpoint missing');
 
     // Fetch the updated document and blocks
     const updatedDoc = this.docRepo.findById(documentId, projectId);
@@ -307,7 +297,7 @@ export class ScriptVersionService {
       documentId,
       versionId,
       beforeRestoreVersionId: beforeRestoreVersion.id,
-      newContentVersion,
+      newContentVersion: doc.contentVersion + 1,
     });
 
     return {
@@ -350,20 +340,4 @@ export class ScriptVersionService {
     return { snapshot, checksum };
   }
 
-  /**
-   * Rebuild references after a restore.
-   * Removes references for blocks that no longer exist.
-   * Does NOT create new references — that is the responsibility of the reference engine.
-   */
-  private rebuildReferences(documentId: string): void {
-    const blocks = this.blockRepo.listByDocument(documentId);
-    const blockIds = new Set(blocks.map((b) => b.id));
-
-    const refs = this.refRepo.listByDocument(documentId);
-    for (const ref of refs) {
-      if (ref.blockId && !blockIds.has(ref.blockId)) {
-        this.refRepo.delete(ref.id);
-      }
-    }
-  }
 }

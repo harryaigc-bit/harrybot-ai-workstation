@@ -84,6 +84,13 @@ import {
   assertNoBuiltInEscalation,
 } from './expression-builtin-guard';
 
+function assertUserEditable(value: { isBuiltIn?: number; sourceIdentity?: string | null }): void {
+  if (value.isBuiltIn || value.sourceIdentity === 'OFFICIAL') {
+    throw new HairuiboError(DATABASE_ENTRY_ERROR_CODES.DELETE_GUARD_BUILTIN_PROTECTED,
+      '内置和官方条目由系统维护，无法通过普通编辑操作修改。');
+  }
+}
+
 export class DatabaseEntryService {
   private readonly entryRepo: DatabaseEntryRepository;
   private readonly tagRepo: DatabaseEntryTagRepository;
@@ -166,16 +173,21 @@ export class DatabaseEntryService {
   }
 
   updateEntry(id: string, input: UpdateDatabaseEntryInput): DatabaseEntry {
+    assertUserEditable(this.getEntry(id));
+    assertUserEditable(input);
     this.logger?.info(`[DatabaseEntryService] Updating entry: ${id}`);
     return this.entryRepo.update(id, input);
   }
 
   softDeleteEntry(id: string): void {
+    assertUserEditable(this.getEntry(id));
     this.logger?.info(`[DatabaseEntryService] Soft-deleting entry: ${id}`);
     this.entryRepo.softDelete(id);
   }
 
   hardDeleteEntry(id: string): void {
+    const entry = this.entryRepo.findById(id, true);
+    if (entry) assertUserEditable(entry);
     this.logger?.info(`[DatabaseEntryService] Hard-deleting entry: ${id}`);
     this.entryRepo.hardDelete(id);
   }
@@ -301,6 +313,7 @@ export class DatabaseEntryService {
   }
 
   createFACSExtension(input: CreateFACSExtensionInput): FACSExtension {
+    assertUserEditable(input);
     this.logger?.info(
       `[DatabaseEntryService] Creating FACS Extension: ${input.name} (base AU: ${input.baseAuNumber})`,
     );
@@ -308,11 +321,14 @@ export class DatabaseEntryService {
   }
 
   updateFACSExtension(id: string, input: UpdateFACSExtensionInput): FACSExtension {
+    assertUserEditable(this.getFACSExtension(id));
+    assertUserEditable(input);
     this.logger?.info(`[DatabaseEntryService] Updating FACS Extension: ${id}`);
     return this.facsExtRepo.update(id, input);
   }
 
   softDeleteFACSExtension(id: string): void {
+    assertUserEditable(this.getFACSExtension(id));
     this.logger?.info(`[DatabaseEntryService] Soft-deleting FACS Extension: ${id}`);
     this.facsExtRepo.softDelete(id);
   }
@@ -389,16 +405,20 @@ export class DatabaseEntryService {
   }
 
   createAction(input: CreateActionInput): Action {
+    assertUserEditable(input);
     this.logger?.info(`[DatabaseEntryService] Creating Action: ${input.name}`);
     return this.actionRepo.create(input);
   }
 
   updateAction(id: string, input: UpdateActionInput): Action {
+    assertUserEditable(this.getAction(id));
+    assertUserEditable(input);
     this.logger?.info(`[DatabaseEntryService] Updating Action: ${id}`);
     return this.actionRepo.update(id, input);
   }
 
   softDeleteAction(id: string): void {
+    assertUserEditable(this.getAction(id));
     this.logger?.info(`[DatabaseEntryService] Soft-deleting Action: ${id}`);
     this.actionRepo.softDelete(id);
   }
@@ -563,12 +583,13 @@ export class DatabaseEntryService {
   }
 
   getSceneTemplateDetail(id: string): SceneTemplateDetail {
-    const tmpl = this.getSceneTemplate(id);
+    const templateId = this.sceneTemplateRepo.findById(id)?.id ?? this.sceneTemplateRepo.findByEntryId(id)?.id ?? id;
+    const tmpl = this.getSceneTemplate(templateId);
     const anchors = this.templateAnchorRepo
-      .findByTemplateId(id)
+      .findByTemplateId(templateId)
       .sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id));
     const blockingPresets = this.templateBlockingPresetRepo
-      .findByTemplateId(id)
+      .findByTemplateId(templateId)
       .sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id));
     // Collect all child collections across all presets (flat, sorted)
     const allParticipantSlots: TemplateParticipantSlot[] = [];
@@ -613,12 +634,13 @@ export class DatabaseEntryService {
         (a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id),
       ),
       // A31: Stable lightweight asset references from t_database_entry_asset_ref (Global DB)
-      assetRefs: this.assetRefRepo.findByEntryId(id),
+      assetRefs: tmpl.entryId ? this.assetRefRepo.findByEntryId(tmpl.entryId) : [],
     };
   }
 
   // S4: Aggregate Root atomic creation (Entry + Template + Children in one transaction)
   createSceneTemplateWithEntry(input: CreateSceneTemplateWithEntryInput): SceneTemplateDetail {
+    assertUserEditable(input.entry);
     this.logger?.info(
       `[DatabaseEntryService] Creating Scene Template with entry: ${input.entry.name}`,
     );

@@ -19,8 +19,8 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, statSync, unlinkSync } from 'node:fs';
-import { join, basename, extname } from 'node:path';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, statSync, unlinkSync } from 'node:fs';
+import { dirname, join, basename, extname, resolve } from 'node:path';
 import type Database from 'better-sqlite3';
 import { HairuiboError, DB_ERROR_CODES } from '@hairuibo/error-codes';
 import type { ILogger } from '@hairuibo/logger';
@@ -317,19 +317,39 @@ export class BackupService {
         mkdirSync(targetDir, { recursive: true });
       }
 
-      // CRITICAL: Remove stale WAL auxiliary files at target before restore.
-      // Old .db-wal/.db-shm belong to the previous database and would corrupt
-      // the restored database if left in place (WAL replay references transactions
-      // that no longer exist in the restored .db file).
-      this.removeWalAuxFiles(targetDbPath);
-
-      // Copy backup to target
-      copyFileSync(backupFilePath, targetDbPath);
-
-      // Restore WAL auxiliary files if they exist alongside the backup.
-      // Offline backups include .db-wal/.db-shm that must be restored together
-      // with the .db file for data consistency.
-      this.copyWalAuxFiles(backupFilePath, targetDbPath);
+      const parent = resolve(targetDir);
+      const staging = mkdtempSync(join(parent, '.restore-'));
+      const incoming = join(staging, 'incoming.db');
+      const previous = join(staging, 'previous.db');
+      const suffixes = ['', '-wal', '-shm'] as const;
+      const moved: string[] = [];
+      const installed: string[] = [];
+      let retainStaging = false;
+      try {
+        copyFileSync(backupFilePath, incoming);
+        this.copyWalAuxFiles(backupFilePath, incoming);
+        for (const suffix of suffixes) {
+          if (!existsSync(targetDbPath + suffix)) continue;
+          renameSync(targetDbPath + suffix, previous + suffix);
+          moved.push(suffix);
+        }
+        for (const suffix of suffixes) {
+          if (!existsSync(incoming + suffix)) continue;
+          renameSync(incoming + suffix, targetDbPath + suffix);
+          installed.push(suffix);
+        }
+      } catch (error) {
+        retainStaging = true;
+        for (const suffix of installed.reverse()) unlinkSync(targetDbPath + suffix);
+        for (const suffix of moved.reverse()) renameSync(previous + suffix, targetDbPath + suffix);
+        retainStaging = false;
+        throw error;
+      } finally {
+        if (retainStaging) log?.error('Restore rollback interrupted', DB_ERROR_CODES.BACKUP_RESTORE_FAILED, { staging });
+        else if (dirname(staging) === parent && basename(staging).startsWith('.restore-')) {
+          rmSync(staging, { recursive: true, force: true });
+        }
+      }
 
       log?.info('Backup restored', { backupFilePath, targetDbPath });
     } catch (error: unknown) {

@@ -135,7 +135,7 @@ export class ProjectDuplicateService {
   constructor(logger?: ILogger) {
     this.manifestService = new ProjectManifestService(logger);
     this.pathResolver = new ProjectPathResolver(logger);
-    this.operationLock = new ProjectOperationLock(logger);
+    this.operationLock = new ProjectOperationLock(logger, true);
     this.logger = logger;
   }
 

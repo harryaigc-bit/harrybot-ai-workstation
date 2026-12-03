@@ -78,7 +78,7 @@ export class ProjectRebindService {
   constructor(logger?: ILogger) {
     this.manifestService = new ProjectManifestService(logger);
     this.healthService = new ProjectHealthService(logger);
-    this.operationLock = new ProjectOperationLock(logger);
+    this.operationLock = new ProjectOperationLock(logger, true);
     this.logger = logger;
   }
 

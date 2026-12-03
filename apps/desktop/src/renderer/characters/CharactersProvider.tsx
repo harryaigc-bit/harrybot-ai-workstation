@@ -47,6 +47,7 @@ import {
   statesFrom,
 } from './character-shapes';
 import { readSelection, writeSelection } from './selection-store';
+import { onCharacterAssetsChanged } from './asset-events';
 import type { CharacterSection } from './selection-store';
 import type { FieldDef } from './profile-sections';
 import { LABEL_MAX } from './profile-sections';
@@ -348,7 +349,20 @@ export function CharactersProvider({
     });
   }, [active, projectId, section, character, selectedStateId]);
   useEffect(() => {
-    setStates([]);
+    const watched = new Set([selectedStateId, defaultStateId]);
+    const stops = Array.from(watched, (id) =>
+      id ? onCharacterAssetsChanged(projectId, id, refreshStates) : undefined,
+    );
+    return () => stops.forEach((stop) => stop?.());
+  }, [projectId, selectedStateId, defaultStateId, refreshStates]);
+  const statesScopeRef = useRef('');
+  const stateScopeRef = useRef('');
+  useEffect(() => {
+    const scopeKey = `${projectId}:${characterId ?? ''}`;
+    if (!characterId || statesScopeRef.current !== scopeKey) {
+      statesScopeRef.current = scopeKey;
+      setStates([]);
+    }
     if (!characterId) return;
     let live = true;
     void window.hairuiboAPI
@@ -364,7 +378,11 @@ export function CharactersProvider({
     };
   }, [projectId, characterId, syncVersion]);
   useEffect(() => {
-    setState(null);
+    const scopeKey = `${projectId}:${selectedStateId ?? ''}`;
+    if (selectedStateId === null || stateScopeRef.current !== scopeKey) {
+      stateScopeRef.current = scopeKey;
+      setState(null);
+    }
     setStateError(null);
     if (selectedStateId === null) return;
     let live = true;

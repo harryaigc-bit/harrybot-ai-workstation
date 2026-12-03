@@ -29,6 +29,7 @@
  *   rewrites its live links using that shared map and retains frozen snapshots.
  */
 
+import { createHash } from 'node:crypto';
 import { existsSync, writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type Database from 'better-sqlite3';
@@ -76,13 +77,48 @@ const SCRIPT_REMAP_TABLES: readonly ProjectRemapTable[] = [
       entity_id: remap.id(scriptReferenceTable(row['entity_type']), row['entity_id']),
     }),
   },
-  // Membership follows the cloned document; snapshot/checksum stay immutable origin facts.
-  { table: 't_script_version', parent: { column: 'document_id', table: 't_script_document' } },
+  {
+    table: 't_script_version',
+    parent: { column: 'document_id', table: 't_script_document' },
+    rewrite: remapScriptSnapshot,
+  },
   {
     table: 't_script_recovery_snapshot',
     parent: { column: 'document_id', table: 't_script_document' },
+    rewrite: remapScriptSnapshot,
   },
 ];
+
+function remapScriptSnapshot(row: Record<string, unknown>, remap: ProjectLifecycleRemap): Record<string, unknown> {
+  const original = row['snapshot'];
+  if (typeof original !== 'string') return {};
+  const sha = createHash('sha256').update(original).digest('hex');
+  let legacy = 0;
+  for (let i = 0; i < original.length; i++) legacy = (legacy * 31 + original.charCodeAt(i)) | 0;
+  const legacyHash = Math.abs(legacy).toString(16).padStart(8, '0');
+  if (row['checksum'] !== sha && row['checksum'] !== legacyHash) return {};
+  let blocks: unknown;
+  try {
+    blocks = JSON.parse(original);
+  } catch {
+    return {};
+  }
+  if (!Array.isArray(blocks) || blocks.some((block) => !block || typeof block.type !== 'string')) return {};
+  const snapshot = JSON.stringify(blocks.map((block) => ({
+    ...block,
+    ...(block.id ? { id: remap.id('t_script_block', block.id) } : {}),
+    ...(block.documentId ? { documentId: remap.id('t_script_document', block.documentId) } : {}),
+    ...(block.sceneId ? { sceneId: remap.id('t_story_scene', block.sceneId) } : {}),
+    ...(block.attrsJson ? {
+      attrsJson: remapJsonReferenceFields(block.attrsJson, remap, {
+        blockId: 't_script_block', sceneId: 't_story_scene', characterId: 't_character',
+        locationId: 't_location', assetId: 't_asset',
+      }),
+    } : {}),
+  })));
+  return { snapshot, checksum: createHash('sha256').update(snapshot).digest('hex') };
+}
+
 function scriptReferenceTable(type: unknown): string {
   const tables: Record<string, string> = {
     CHARACTER: 't_character',

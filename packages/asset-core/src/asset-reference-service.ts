@@ -69,7 +69,7 @@ export class AssetReferenceService {
     }
 
     if (targetType && targetId) {
-      const result = this.refRepo.findByTarget(targetType, targetId);
+      const result = this.refRepo.findByTarget(targetType, targetId, projectId);
       let refs = result.records;
       if (role) refs = refs.filter((r) => r.role === role);
       return {

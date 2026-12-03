@@ -201,27 +201,16 @@ export class PathService {
     for (const existing of existingPaths) {
       const normalizedExisting = this.normalize(existing);
 
-      // Check if new path is inside existing (new is child)
-      if (
-        normalizedNew.startsWith(normalizedExisting + '/') ||
-        normalizedNew.startsWith(normalizedExisting + '\\')
-      ) {
+      const path = require('node:path') as typeof import('node:path');
+      const isWithin = (parent: string, child: string): boolean => {
+        const delta = path.relative(parent, child);
+        return delta !== '..' && !delta.startsWith('..' + path.sep) && !path.isAbsolute(delta);
+      };
+      if (isWithin(normalizedExisting, normalizedNew) || isWithin(normalizedNew, normalizedExisting)) {
         return {
           hasViolation: true,
           violatingPath: normalizedExisting,
-          reason: `Path "${normalizedNew}" is nested inside existing path "${normalizedExisting}"`,
-        };
-      }
-
-      // Check if existing is inside new path (new is parent)
-      if (
-        normalizedExisting.startsWith(normalizedNew + '/') ||
-        normalizedExisting.startsWith(normalizedNew + '\\')
-      ) {
-        return {
-          hasViolation: true,
-          violatingPath: normalizedExisting,
-          reason: `Existing path "${normalizedExisting}" would be nested inside "${normalizedNew}"`,
+          reason: `Database directories overlap: "${normalizedNew}" and "${normalizedExisting}"`,
         };
       }
     }
@@ -237,14 +226,7 @@ export class PathService {
    */
   normalize(path: string): string {
     const pathModule = require('node:path') as typeof import('node:path');
-    let normalized = pathModule.resolve(path);
-
-    // Remove trailing separator for consistency
-    if (normalized.length > 1 && (normalized.endsWith('/') || normalized.endsWith('\\'))) {
-      normalized = normalized.slice(0, -1);
-    }
-
-    return normalized;
+    return pathModule.resolve(path);
   }
 
   /**

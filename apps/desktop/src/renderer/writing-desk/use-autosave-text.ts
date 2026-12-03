@@ -3,7 +3,9 @@
  * when the field goes away with unsaved text. The caller's `save` does the real write; its outcome
  * is what the save indicator shows. IME composition is respected: nothing is saved mid-composition.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+import { DraftSave } from '../shell/draft-save';
 
 const DEFAULT_DELAY_MILLISECONDS = 600;
 
@@ -25,71 +27,69 @@ export function useAutosaveText(
   delay: number = DEFAULT_DELAY_MILLISECONDS,
 ): AutosaveText {
   const [value, setValue] = useState(initial);
+  const queue = useMemo(() => new DraftSave(), []);
   const latest = useRef(initial);
-  // `null` = the last write failed, so the next flush retries even when the text did not change.
-  const lastSaved = useRef<string | null>(initial);
-  const timer = useRef<number | null>(null);
+  const lastSaved = useRef(initial);
   const composing = useRef(false);
+  const epochRef = useRef(0);
   const saveRef = useRef(save);
   saveRef.current = save;
+  useEffect(() => queue.mount(), [queue]);
 
-  const clear = useCallback((): void => {
-    if (timer.current !== null) {
-      window.clearTimeout(timer.current);
-      timer.current = null;
-    }
-  }, []);
+  const stage = useCallback((next: string, wait: number | null): void => {
+    const epoch = epochRef.current;
+    queue.queue(async () => {
+      if (epochRef.current !== epoch) return;
+      if (next !== lastSaved.current) {
+        await saveRef.current(next);
+        if (epochRef.current === epoch) lastSaved.current = next;
+      }
+    }, wait);
+  }, [queue]);
 
   const flush = useCallback((): void => {
-    clear();
-    if (composing.current || latest.current === lastSaved.current) return;
-    const text = latest.current;
-    lastSaved.current = text;
-    saveRef.current(text).catch(() => {
-      // The failed write is reported by the save indicator; the text stays editable and unsaved.
-      lastSaved.current = '\u0000unsaved';
-    });
-  }, [clear]);
+    if (composing.current) return;
+    void queue.tryFlush();
+  }, [queue]);
 
-  const onChange = useCallback(
-    (next: string): void => {
-      latest.current = next;
-      setValue(next);
-      clear();
-      timer.current = window.setTimeout(flush, delay);
-    },
-    [clear, delay, flush],
-  );
+  const onChange = useCallback((next: string): void => {
+    latest.current = next;
+    setValue(next);
+    if (composing.current) {
+      queue.cancelTimer();
+      return;
+    }
+    stage(next, delay);
+  }, [delay, queue, stage]);
 
-  const reset = useCallback(
-    (next: string): void => {
-      clear();
-      latest.current = next;
-      lastSaved.current = next;
-      setValue(next);
-    },
-    [clear],
-  );
+  const onBlur = useCallback((): void => {
+    if (!composing.current) flush();
+  }, [flush]);
 
-  useEffect(
-    () => () => {
-      // Leaving with unsaved text (tab switch, work switch, module unmount): write it now.
-      flush();
-    },
-    [flush],
-  );
+  const onCompositionStart = useCallback((): void => {
+    composing.current = true;
+    queue.cancelTimer();
+  }, [queue]);
+
+  const onCompositionEnd = useCallback((): void => {
+    composing.current = false;
+    stage(latest.current, delay);
+  }, [delay, stage]);
+
+  const reset = useCallback((next: string): void => {
+    epochRef.current += 1;
+    queue.reset();
+    latest.current = next;
+    lastSaved.current = next;
+    setValue(next);
+  }, [queue]);
 
   return {
     value,
     onChange,
-    onBlur: flush,
-    onCompositionStart: () => {
-      composing.current = true;
-    },
-    onCompositionEnd: () => {
-      composing.current = false;
-      if (timer.current === null) timer.current = window.setTimeout(flush, delay);
-    },
+    onBlur,
+    onCompositionStart,
+    onCompositionEnd,
     flush,
     reset,
   };

@@ -353,7 +353,6 @@ export async function registerAgentEntry(): Promise<() => Promise<void>> {
     return next;
   };
   const stop = async (): Promise<void> => {
-    for (const controller of active.keys()) controller.abort();
     const old = http;
     http = null;
     await old?.close();
@@ -407,8 +406,13 @@ export async function registerAgentEntry(): Promise<() => Promise<void>> {
         }
         case 'stop':
           if (changing) throw new AgentError('AGENT_BUSY', '服务状态正在切换。');
-          await stop();
-          return status();
+          changing = true;
+          try {
+            await stop();
+            return status();
+          } finally {
+            changing = false;
+          }
         case 'issue':
           agentProject(command.projectId);
           return {
@@ -515,6 +519,7 @@ export async function registerAgentEntry(): Promise<() => Promise<void>> {
     }
   });
   return async () => {
+    for (const controller of active.keys()) controller.abort();
     unsubscribeImages();
     closeOllama();
     await closeGemini();

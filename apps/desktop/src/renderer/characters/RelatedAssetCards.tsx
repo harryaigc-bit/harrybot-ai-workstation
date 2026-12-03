@@ -379,6 +379,7 @@ export function RelatedAssetCards({
         }),
       );
       setData(saved);
+      emitCharacterAssetsChanged(projectId, stateId);
     });
   const run = async (action: () => Promise<void>): Promise<void> => {
     if (disabled || pending.current) return;

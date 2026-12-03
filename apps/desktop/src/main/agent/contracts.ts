@@ -1,4 +1,6 @@
 import { isCloudProviderHost } from '@hairuibo/shared-types';
+import { HairuiboError } from '@hairuibo/error-codes';
+import { localizeIpcErrorMessage } from '@hairuibo/ipc-contracts';
 import { z } from 'zod';
 import { AGENT_TOOLS } from '../../shared/agent';
 export const identifier = z.string().uuid();
@@ -45,7 +47,7 @@ export const productionRefineSchema = z.union([
 function isAllowedEndpointUrl(value: string, allowLoopbackHttp: boolean): boolean {
   try {
     const u = new URL(value);
-    if (u.username || u.password || u.search || u.hash) return false;
+    if (u.username || u.password || /[?#]/.test(u.href)) return false;
     if (u.protocol === 'https:' && isCloudProviderHost(u.hostname)) return true;
     return (
       allowLoopbackHttp &&
@@ -62,7 +64,8 @@ export const imageSettingsSchema = z
     baseUrl: z
       .string()
       .max(2048)
-      .refine((value) => isAllowedEndpointUrl(value, false)),
+      .refine((value) => isAllowedEndpointUrl(value, false))
+      .transform((value) => new URL(value).href.replace(/\/+$/, '')),
     model: z
       .string()
       .trim()
@@ -91,7 +94,8 @@ export const assistantApiSettingsSchema = z
     baseUrl: z
       .string()
       .max(2048)
-      .refine((value) => isAllowedEndpointUrl(value, true)),
+      .refine((value) => isAllowedEndpointUrl(value, true))
+      .transform((value) => new URL(value).href.replace(/\/+$/, '')),
     model: z
       .string()
       .trim()
@@ -176,6 +180,8 @@ export class AgentError extends Error {
   }
 }
 export function safeAgentError(error: unknown): { code: string; message: string } {
+  if (error instanceof HairuiboError)
+    return { code: error.code, message: localizeIpcErrorMessage(error.code, error.message) };
   return error instanceof AgentError
     ? { code: error.code, message: error.message }
     : { code: 'AGENT_OPERATION_FAILED', message: '操作未完成；请在应用内检查项目与接口配置。' };

@@ -230,7 +230,7 @@ export function ScriptTab({ work }: { readonly work: WorkDto }): React.ReactElem
             query={query}
             replacement={replacement}
             count={findCount}
-            readOnly={readOnly || replacing}
+            readOnly={readOnly || replacing || doc.phase !== 'ready'}
             allScripts={allScripts}
             allScriptsAvailable={Boolean(doc.documentId)}
             onScopeChange={setAllScripts}
@@ -246,10 +246,10 @@ export function ScriptTab({ work }: { readonly work: WorkDto }): React.ReactElem
             ref={editor}
             navigationScene={(uid) => sceneByHeading.get(uid) ?? null}
             sceneOrder={scenes.map((scene) => scene.id)}
-            readOnly={readOnly || replacing}
+            readOnly={readOnly || replacing || doc.phase !== 'ready'}
             onChange={(next) => {
               doc.latestBlocks.current = next;
-              if (!readOnly) doc.sync.markDirty();
+              if (!readOnly && doc.phase === 'ready') doc.sync.markDirty();
               publish();
             }}
             onCurrentKind={setKind}

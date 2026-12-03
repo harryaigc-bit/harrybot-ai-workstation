@@ -456,7 +456,7 @@ export class DeleteGuardService {
     if (this.bindingRepo) {
       const activeBindings = this.bindingRepo.findBySourceEntry(entryId);
       // Filter out DISCONNECTED bindings — they don't block
-      const activeRecords = activeBindings.records.filter((b) => b.bindingState !== 'DISCONNECTED');
+      const activeRecords = activeBindings.records.filter((b) => b.bindingState !== 'DISCONNECTED' && b.bindingState !== 'FORKED');
       if (activeRecords.length > 0) {
         for (const binding of activeRecords) {
           externalConsumers.push({

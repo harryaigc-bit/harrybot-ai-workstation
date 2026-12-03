@@ -110,6 +110,7 @@ export function Dialog({
             className="dialog-x"
             aria-label="关闭"
             data-od-id="dialog-close-x"
+            disabled={busy}
             onClick={onClose}
           >
             ×

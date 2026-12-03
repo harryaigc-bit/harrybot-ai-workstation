@@ -524,7 +524,7 @@ export class PortfolioPromptFillService {
         if (firstBindingId && target.adoptedPromptBindingId !== firstBindingId) return false;
         if (
           !group.items.every(
-            (item) => item.oldShot && item.oldLink && item.oldShot.adoptedShotPromptBindingId === item.oldLink.id,
+            (item) => item.oldShot && item.oldLink && item.oldShot.coreShotId === item.shot.id && item.oldShot.adoptedShotPromptBindingId === item.oldLink.id,
           )
         )
           return false;
@@ -603,6 +603,8 @@ export class PortfolioPromptFillService {
 
       for (const group of placed) {
         const { target, items, characterSpecs, segmentAssetIds } = group;
+        const placedShots: string[] = [];
+        const reservedShotIds = new Set(items.flatMap((item) => item.oldShot ? [item.oldShot.shotId] : []));
         for (const [itemIndex, item] of items.entries()) {
           globalShotCounter += 1;
           const { shot, version, oldShot, oldLink } = item;
@@ -614,11 +616,13 @@ export class PortfolioPromptFillService {
             binding.segmentId = target.id;
             oldLink.segmentId = target.id;
             oldShot.segmentId = target.id;
+            oldShot.coreShotId = shot.id;
+            placedShots.push(oldShot.shotId);
             oldShot.order = itemIndex;
             oldShot.adoptedShotPromptBindingId = oldLink.id;
             if (itemIndex === 0) target.adoptedPromptBindingId = binding.id;
           } else {
-            bindPromptVersionToSegment({
+            const placedId = bindPromptVersionToSegment({
               state,
               promptsState: prompts.state,
               projectId,
@@ -632,8 +636,29 @@ export class PortfolioPromptFillService {
               itemIndex,
               globalShotCounter,
               inPlaceUpdate,
+              reservedShotIds,
             });
+            placedShots.push(placedId);
+            reservedShotIds.add(placedId);
           }
+        }
+
+        if (inPlaceUpdate) {
+          const active = state.shots.filter((s) => s.segmentId === target.id && s.state === 'ACTIVE');
+          for (const existing of active.sort((a, b) => a.order - b.order)) {
+            if (!reservedShotIds.has(existing.shotId)) {
+              if (
+                existing.manualConfirmed ||
+                existing.linkedAssetIds.length ||
+                existing.directorRevisionId ||
+                state.generationSegments.some((generation) => generation.shotId === existing.shotId)
+              ) {
+                placedShots.push(existing.shotId);
+              } else existing.state = 'ARCHIVED';
+            }
+          }
+          const order = new Map(placedShots.map((id, index) => [id, index]));
+          for (const existing of active) existing.order = order.get(existing.shotId) ?? existing.order;
         }
 
         if (isScriptMode || group.plannedCharacters !== undefined || group.items.length > 0) {

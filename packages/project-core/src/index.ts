@@ -39,7 +39,7 @@ export { ProjectHealthService } from './project-health-service';
 export type { ProjectHealthCheckResult } from './project-health-service';
 
 // ---- Operation Lock ----
-export { ProjectOperationLock } from './project-operation-lock';
+export { ProjectOperationLock, projectOperationLock } from './project-operation-lock';
 export type { ProjectOperationLockEntry, AcquireLockResult } from './project-operation-lock';
 
 // ---- Project Service ----

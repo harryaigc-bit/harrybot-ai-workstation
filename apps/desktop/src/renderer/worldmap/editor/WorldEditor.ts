@@ -1346,7 +1346,7 @@ export class WorldEditor {
   };
 
   private onKeyDown = (event: KeyboardEvent): void => {
-    if (!this.dom || event.isComposing) return;
+    if (!this.dom?.stage.isConnected || this.dom.stage.closest('[hidden], [inert]') || event.isComposing) return;
     const target = event.target as HTMLElement | null;
     const tag = target?.tagName.toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable)

@@ -72,19 +72,22 @@ function enforceGuard(
       channel: channel.slice(0, 64),
     });
   }
-  if (channel.startsWith(PROJECT_LIFECYCLE_PREFIX) || !isPlainObject(request)) return;
+  if (channel.startsWith(PROJECT_LIFECYCLE_PREFIX)) return;
   // the 通用角色库 is addressed by its own id and answered from its own store; no open project is needed
   if (isGeneralRequest(channel, request)) return;
-  const named = (request as Record<string, unknown>)['projectId'];
-  if (typeof named !== 'string') return;
+  const named = (request as Record<string, unknown> | undefined)?.['projectId'];
+  const projectChannel = /^hairuibo:(?:asset:|character:|story:|location:|dbentry:workscope-)/.test(channel);
+  // Some legacy project requests address the active project implicitly.
+  if (named === undefined && !projectChannel) return;
   const open = active.getActiveProjectId();
   if (open === null) {
+    if (named === undefined && channel === 'hairuibo:asset:read-model') return;
     throw new HairuiboError(
       PROJECT_ERROR_CODES.PROJECT_NOT_OPEN,
       '当前没有打开的项目，请先打开项目',
     );
   }
-  if (named !== open) {
+  if (named !== undefined && named !== open) {
     throw new HairuiboError(
       PROJECT_ERROR_CODES.PROJECT_ID_MISMATCH,
       '请求的项目与当前打开的项目不一致',

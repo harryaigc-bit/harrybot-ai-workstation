@@ -429,13 +429,17 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
     }
   };
 
-  const copyText = (text: string, label: string): void => {
+  const copyText = async (text: string, label: string): Promise<boolean> => {
     setProblem('');
     setNotice('');
-    void navigator.clipboard
-      .writeText(text)
-      .then(() => setNotice(`已复制${label}到剪贴板。`))
-      .catch(() => setProblem(`复制${label}失败。`));
+    try {
+      await navigator.clipboard.writeText(text);
+      setNotice(`已复制${label}到剪贴板。`);
+      return true;
+    } catch {
+      setProblem(`复制${label}失败。`);
+      return false;
+    }
   };
 
   const applyPreset = (preset: McpPreset): void => {
@@ -912,8 +916,14 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                                 type="button"
                                 className="btn btn-primary sm"
                                 onClick={() => {
-                                  copyText(token, '项目钥匙');
-                                  setToken('');
+                                  const copiedToken = token;
+                                  void copyText(copiedToken, '项目钥匙').then((copied) => {
+                                    if (copied) {
+                                      setToken((current) =>
+                                        current === copiedToken ? '' : current,
+                                      );
+                                    }
+                                  });
                                 }}
                               >
                                 复制钥匙并隐藏

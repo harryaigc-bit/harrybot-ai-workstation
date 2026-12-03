@@ -113,6 +113,14 @@ export class RegisteredProjectRepository extends RepositoryBase<
     return this.mapRow(row);
   }
 
+  restoreRegistration(projectId: string, projectPath: string): RegisteredProject {
+    const timestamp = nowIso();
+    const row = this.db.prepare(
+      "UPDATE t_registered_project SET deleted_at = NULL, project_path = ?, last_known_status = 'active', last_seen_at = ?, updated_at = ? WHERE project_id = ? RETURNING *",
+    ).get(projectPath, timestamp, timestamp, projectId) as Record<string, unknown>;
+    return this.mapRow(row);
+  }
+
   /** Touch a project's lastSeenAt timestamp */
   touchLastSeen(projectId: string): void {
     const now = nowIso();

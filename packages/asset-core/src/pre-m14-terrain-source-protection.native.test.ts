@@ -28,7 +28,6 @@ import {
   TerrainNormalizationService,
   WorldMap3DImportService,
   WorldMapIntegrationService,
-  TERRAIN_SOURCE_PIN_OPERATION,
 } from '@hairuibo/database';
 import { ASSET_ERROR_CODES, HairuiboError, WORLD_MAP_ERROR_CODES } from '@hairuibo/error-codes';
 import { buildStlBinary } from '@hairuibo/world-map-core/src/test-helpers/map-3d-fixtures';
@@ -134,11 +133,12 @@ describe('Pre-M14 terrain source version protection (native, real files)', () =>
     const asset = row('SELECT * FROM t_asset WHERE id = ?', assetId);
     expect(asset['hash_sha256']).toBe(sha256(V1));
     expect(asset['size_bytes']).toBe(V1.length);
-    expect(asset['current_version_id']).toBeNull(); // M04 import records no version row
+    expect(asset['current_version_id']).toEqual(expect.any(String));
 
     const result = bindAndNormalize(assetId);
     expect(result.version?.versionNumber).toBe(1);
     const source = result.version!.sources[0]!;
+    expect(source.assetVersionId).toBe(asset['current_version_id']);
     const pinned = row('SELECT * FROM t_asset_version WHERE id = ?', source.assetVersionId);
     expect(pinned).toMatchObject({
       asset_id: assetId,
@@ -146,7 +146,7 @@ describe('Pre-M14 terrain source version protection (native, real files)', () =>
       storage_path: 'assets/terrain-v1.stl',
       hash_sha256: sha256(V1),
       size_bytes: V1.length,
-      created_by_operation: TERRAIN_SOURCE_PIN_OPERATION,
+      created_by_operation: 'IMPORT',
     });
     expect(row('SELECT current_version_id FROM t_asset WHERE id = ?', assetId)).toEqual({
       current_version_id: source.assetVersionId,

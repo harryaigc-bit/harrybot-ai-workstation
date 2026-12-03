@@ -62,6 +62,7 @@ export class ActionDomainPayloadContributor implements DomainPayloadContributor 
     return {
       key: 'sequencePayload',
       payload: {
+        assetReferences: this.actionSequenceService.listAssetReferences(action.id),
         sequence: timeline.sequence,
         participants: timeline.participants,
         tracks: timeline.tracks,

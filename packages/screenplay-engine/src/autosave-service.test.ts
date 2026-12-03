@@ -243,6 +243,32 @@ describe('AutosaveService', () => {
   // ========================================================================
 
   describe('flush', () => {
+    it('drains edits made during a write before switching document', async () => {
+      let finish!: () => void;
+      const writes = vi.spyOn(saveTarget, 'saveCurrent');
+      writes.mockImplementationOnce(() => new Promise<void>((resolve) => { finish = resolve; }));
+      service.markDirty();
+      const first = service.save();
+      service.markDirty();
+      const switching = service.setDocument('next', 'project', 7);
+      await vi.advanceTimersByTimeAsync(100);
+      expect(writes).toHaveBeenCalledTimes(1);
+      finish();
+      await Promise.all([first, switching]);
+      expect(writes.mock.calls).toEqual([['doc-1', 'proj-1', 2], ['doc-1', 'proj-1', 3]]);
+      expect(service.getSavedContentVersion()).toBe(7);
+    });
+
+    it('keeps the failing document available for retry', async () => {
+      saveTarget.shouldFail = true;
+      service.markDirty();
+      await expect(service.setDocument('next', 'project', 7)).rejects.toThrow();
+      expect(service.isDirty()).toBe(true);
+      saveTarget.shouldFail = false;
+      await service.dispose();
+      expect(saveTarget.saveCurrent).toHaveBeenLastCalledWith('doc-1', 'proj-1', 2);
+    });
+
     it('should immediately save pending changes', async () => {
       service.markDirty();
       // Don't advance debounce timer

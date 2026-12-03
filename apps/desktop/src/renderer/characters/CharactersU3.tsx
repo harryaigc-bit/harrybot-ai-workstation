@@ -352,7 +352,7 @@ export function CharactersU3(): React.ReactElement {
           </div>
         </div>
         <div className="u3-body" ref={body} data-od-id={`char-sec-${section}`}>
-          <SectionBody section={section} />
+          <SectionBody key={JSON.stringify([characters.projectId, character.id])} section={section} />
         </div>
       </>
     );

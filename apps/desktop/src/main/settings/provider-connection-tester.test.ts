@@ -22,13 +22,15 @@ const respond = (status: number, body: unknown): FetchLike =>
     body: new Response(typeof body === 'string' ? body : JSON.stringify(body)).body,
   }));
 
-it('keeps private HTTPS video connections consistent with saving while protecting Prompt API', async () => {
+it('keeps private HTTPS video connections consistent with saving and requires private mode for LAN addresses', async () => {
   const fetchImpl = vi.fn<FetchLike>().mockResolvedValue(Response.json({ data: [{ id: 'm' }] }));
   const internal = { baseUrl: 'https://video.internal/v1', providerMode: 'CUSTOM' as const };
   expect((await testProviderConnection(context(internal), { fetchImpl })).status).toBe('URL_INVALID');
   expect(fetchImpl).not.toHaveBeenCalled();
   const video = context({ ...internal, purpose: 'VIDEO', testedModelId: 'm' });
-  expect((await testProviderConnection(video, { fetchImpl })).status).toBe('CONNECTED');
+  expect((await testProviderConnection(video, { fetchImpl })).status).toBe('URL_INVALID');
+  expect(fetchImpl).not.toHaveBeenCalled();
+  expect((await testProviderConnection({ ...video, providerMode: 'PRIVATE' }, { fetchImpl })).status).toBe('CONNECTED');
   expect(fetchImpl).toHaveBeenCalledWith('https://video.internal/v1/models', expect.anything());
 });
 

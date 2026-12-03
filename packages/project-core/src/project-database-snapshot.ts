@@ -1,6 +1,7 @@
 import type Database from 'better-sqlite3';
-import { copyFileSync, realpathSync, rmSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { copyFileSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
 import { BackupService, DatabaseClient, DATABASE_SCOPES } from '@hairuibo/database';
 import type { ILogger } from '@hairuibo/logger';
 import { assertDefined } from '@hairuibo/shared-types';
@@ -33,16 +34,21 @@ export async function snapshotProjectDatabase(
     if (!main?.file || canonical(main.file) !== canonical(sourcePath)) {
       throw new Error('Snapshot connection does not match the source database file');
     }
-    const backup = await new BackupService(logger).createBackup(sourcePath, dirname(targetPath), {
-      type: 'manual',
-      db,
-      logger,
-    });
+    // SQLite on Windows cannot create a backup at every long project path
+    // that the filesystem can write. Stage it under a short private directory.
+    const temp = resolve(tmpdir());
+    const staging = mkdtempSync(join(temp, 'hrb-db-'));
     try {
+      const backup = await new BackupService(logger).createBackup(sourcePath, staging, {
+        type: 'manual',
+        db,
+        logger,
+      });
       copyFileSync(backup.filePath, targetPath);
     } finally {
-      rmSync(backup.filePath, { force: true });
-      rmSync(backup.metadataPath, { force: true });
+      if (dirname(staging) === temp && basename(staging).startsWith('hrb-db-')) {
+        rmSync(staging, { recursive: true, force: true });
+      }
     }
   } finally {
     client?.dispose();

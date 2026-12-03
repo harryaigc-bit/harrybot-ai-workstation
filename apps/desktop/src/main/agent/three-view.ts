@@ -8,6 +8,7 @@ export interface ThreeViewJob {
 }
 export interface ThreeViewPorts {
   context?(): { description?: string; referenceAssetId?: string };
+  suppliedSheet?: boolean;
   check(): void;
   reference(id: string): Promise<Buffer>;
   readJob(id: string): ThreeViewJob | null;
@@ -44,11 +45,12 @@ export class ThreeViewService {
     try {
       const references = referenceAssetId ? [await ports.reference(referenceAssetId)] : [];
       ports.check();
-      ports.writeJob(input.requestId, { fingerprint });
+      if (!ports.suppliedSheet) ports.writeJob(input.requestId, { fingerprint });
       const sheet = await ports.generate(description, references);
       ports.check();
       const prepared = await ports.prepare(sheet);
       ports.check();
+      if (ports.suppliedSheet) ports.writeJob(input.requestId, { fingerprint });
       const result = await ports.save(input, prepared);
       ports.writeJob(input.requestId, { fingerprint, result });
       return result;

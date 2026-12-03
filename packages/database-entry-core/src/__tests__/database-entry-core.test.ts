@@ -3409,13 +3409,14 @@ describe('DatabaseEntryAssetService', () => {
       expect(entry.sourceIdentity).toBe('IMPORTED');
     });
 
-    it('should update sourceIdentity on an entry', () => {
+    it('allows imported provenance without allowing an entry to impersonate an official one', () => {
       const entry = mainService.createEntry({
         category: 'EXPRESSION',
         name: 'Updatable Identity',
       });
-      const updated = mainService.updateEntry(entry.id, { sourceIdentity: 'OFFICIAL' });
-      expect(updated.sourceIdentity).toBe('OFFICIAL');
+      expect(() => mainService.updateEntry(entry.id, { sourceIdentity: 'OFFICIAL' })).toThrow();
+      const updated = mainService.updateEntry(entry.id, { sourceIdentity: 'IMPORTED' });
+      expect(updated.sourceIdentity).toBe('IMPORTED');
     });
   });
 

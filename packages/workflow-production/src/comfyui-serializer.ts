@@ -137,7 +137,7 @@ export function serializeComfyUIUnit(
     const slot = analysis.slots.find((item) => item.id === mapping.slotId);
     if (!slot || slot.linked) fail('MAPPING_INVALID', '输入映射无效。');
     if (mapping.role === 'positive_prompt') setPath(graph, slot.path, unit.prompt);
-    else if (mapping.role === 'first_frame') {
+    else if (mapping.role === 'first_frame' || mapping.role === 'input_image') {
       const asset = unit.assets[0];
       if (!asset) fail('MEDIA_REQUIRED', '缺少首帧素材。');
       setPath(graph, slot.path, `hairuibo/${exportId}/${workflowAssetPath(asset)}`);

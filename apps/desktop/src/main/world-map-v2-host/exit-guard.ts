@@ -15,7 +15,7 @@ export class WorldMapV2ExitGuard {
   private readonly dirty = new Set<number>();
   private permit = false;
   private quitting = false;
-  private pending = false;
+  private pendingSince: number | null = null;
   private window: BrowserWindow | null = null;
   constructor(
     private readonly app: ExitGuardApp,
@@ -38,9 +38,19 @@ export class WorldMapV2ExitGuard {
     else this.dirty.delete(senderId);
   }
 
+  reset(): void {
+    this.dirty.clear();
+    this.permit = false;
+    this.quitting = false;
+    this.pendingSince = null;
+  }
+
   attach(window: BrowserWindow): void {
     this.window = window;
     const id = window.webContents.id;
+    const reset = (): void => { if (this.window === window) this.reset(); };
+    window.webContents.on('render-process-gone', reset);
+    window.webContents.on('did-navigate', reset);
     window.on('close', (event) => {
       if (this.permit || !this.dirty.has(id)) return;
       event.preventDefault();
@@ -48,24 +58,25 @@ export class WorldMapV2ExitGuard {
     });
     window.on('closed', () => {
       this.dirty.delete(id);
-      this.permit = false;
-      this.pending = false;
+      reset();
       if (this.window === window) this.window = null;
     });
   }
 
   private request(reason: WorldMapV2ExitReason): void {
     const window = this.window;
-    if (this.pending || !window || window.isDestroyed()) return;
-    this.pending = true;
+    if (!window || window.isDestroyed()) return;
+    const now = Date.now();
+    if (this.pendingSince !== null && now - this.pendingSince < 30_000) return;
+    this.pendingSince = now;
     this.send(window.webContents, reason);
   }
 
   /** The renderer's answer: true lets the pending close / quit continue, false keeps the app open. */
   decide(senderId: number, allow: boolean): boolean {
     const window = this.window;
-    if (!this.pending || window === null || window.webContents.id !== senderId) return false;
-    this.pending = false;
+    if (this.pendingSince === null || window === null || window.webContents.id !== senderId) return false;
+    this.pendingSince = null;
     if (!allow) {
       this.quitting = false;
       return false;

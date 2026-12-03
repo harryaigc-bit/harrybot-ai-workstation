@@ -37,6 +37,10 @@ export function FacsEditorPage(): React.ReactElement {
   const [epoch, setEpoch] = useState(0);
   const [menu, setMenu] = useState(false);
   const leaveRef = useRef<(() => Promise<boolean>) | null>(null);
+  useEffect(
+    () => db.registerNavigationGuard(() => leaveRef.current?.() ?? Promise.resolve(true)),
+    [db.registerNavigationGuard],
+  );
   const menuRef = useRef<HTMLDivElement>(null);
   const { data, reload } = useLoaded<Library>(async () => {
     const api = window.hairuiboAPI;
@@ -77,7 +81,7 @@ export function FacsEditorPage(): React.ReactElement {
   );
 
   const goToLibrary = useCallback((): void => {
-    db.go({ key: db.nav.key, group: null, categoryPath: [], selected: null });
+    db.go({ key: db.nav.key, group: null, categoryPath: [], selected: null }, true);
   }, [db]);
 
   const custom = (data?.expressions ?? []).filter((expression) => !expression.isBuiltIn);

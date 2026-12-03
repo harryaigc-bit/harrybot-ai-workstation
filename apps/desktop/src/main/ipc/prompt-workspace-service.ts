@@ -87,7 +87,7 @@ export class PromptWorkspaceService {
     request: PromptPlanSegmentsRequest,
     planning = this.deps.planning,
   ): Promise<PromptPlanSegmentsResponse> {
-    const token = this.deps.guard.begin(request, false);
+    const token = this.deps.guard.begin(request, true);
     let adapter: Awaited<ReturnType<PromptWorkspaceDependencies['planning']>> | undefined;
     try {
       await this.ensure(token, false);

@@ -42,6 +42,7 @@ vi.mock('@hairuibo/database', async () => {
     h.constructorCount += 1;
     const clients = new Map<string, any>();
     return {
+      removeClient: async (scope: string) => clients.delete(scope),
       hasClient: (scope: string) => clients.has(scope),
       getClient: (scope: string) => {
         const client = clients.get(scope);
@@ -116,5 +117,16 @@ describe('App-level database accessors (F06 registry/global lazy init)', () => {
     expect(h.createClient).toHaveBeenCalledWith('app-registry');
     // One canonical factory owns BOTH app-level scopes (single ownership, F02/F07).
     expect(h.constructorCount).toBe(1);
+  });
+  it('shares a failed initialisation across concurrent readers and retries with a fresh client', async () => {
+    const access = await import('./project-session-access');
+    const seed = vi.fn().mockImplementationOnce(() => { throw new Error('seed failed'); });
+    access.setGlobalDatabaseInitializer(seed);
+    const results = await Promise.allSettled([access.getGlobalDatabase(), access.getGlobalDatabase()]);
+    expect(results.map((result) => result.status)).toEqual(['rejected', 'rejected']);
+    expect(seed).toHaveBeenCalledTimes(1);
+    expect(await access.getGlobalDatabase()).toEqual({ __db: 'global' });
+    expect(h.createClient).toHaveBeenCalledTimes(2);
+    expect(seed).toHaveBeenCalledTimes(2);
   });
 });

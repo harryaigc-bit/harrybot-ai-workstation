@@ -101,7 +101,8 @@ export class PromptWorkspaceRepository {
     const state: PromptWorkspaceState = globalThis.structuredClone(value);
     if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) invalid();
     const previous = await this.load(projectId);
-    if (state.originProjectId !== previous?.state.originProjectId)
+    if (state.originProjectId !== previous?.state.originProjectId ||
+        JSON.stringify(state.previousProjectIds ?? []) !== JSON.stringify(previous?.state.previousProjectIds ?? []))
       throw new HairuiboError(
         PROMPT_ERROR_CODES.PROMPT_OWNERSHIP_MISMATCH,
         'Clone provenance cannot be created or changed by workspace save.',

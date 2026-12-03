@@ -85,6 +85,7 @@ export function captureSceneSnapshotInState(
       segmentId: shot.segmentId,
       order: shot.order,
       state: shot.state,
+      ...(shot.coreShotId ? { coreShotId: shot.coreShotId } : {}),
       ...(shot.adoptedShotPromptBindingId
         ? { adoptedShotPromptBindingId: shot.adoptedShotPromptBindingId }
         : {}),
@@ -121,7 +122,7 @@ export function captureSceneSnapshotInState(
       ...(seg.plannedScenes !== undefined ? { plannedScenes: [...seg.plannedScenes] } : {}),
       ...(seg.plannedProps !== undefined ? { plannedProps: [...seg.plannedProps] } : {}),
     })),
-    ...(shots.length > 0 ? { shots } : {}),
+    shots,
   };
 
   const existing = state.sceneSnapshots ?? [];
@@ -293,6 +294,7 @@ export function restoreSceneSnapshotInState(
       segmentId: shot.segmentId,
       order: shot.order,
       state: shot.state,
+      ...(shot.coreShotId ? { coreShotId: shot.coreShotId } : {}),
       ...(shot.adoptedShotPromptBindingId
         ? { adoptedShotPromptBindingId: shot.adoptedShotPromptBindingId }
         : {}),
@@ -383,11 +385,18 @@ export function restoreSceneSnapshotInState(
     }
   }
 
+  if (snapshot.shots) {
+    const members = new Set(snapshot.shots.map((shot) => shot.shotId));
+    for (const shot of state.shots) {
+      if (restoredSegSet.has(shot.segmentId) && !members.has(shot.shotId)) shot.state = 'ARCHIVED';
+    }
+  }
   const shotMap = new Map(state.shots.map((shot) => [shot.shotId, shot]));
   for (const snapShot of snapshot.shots ?? []) {
     const shot = shotMap.get(snapShot.shotId);
     if (!shot) continue;
     shot.order = snapShot.order;
+    if (snapShot.coreShotId) shot.coreShotId = snapShot.coreShotId;
     shot.state = snapShot.state;
     if (snapShot.adoptedShotPromptBindingId !== undefined) {
       shot.adoptedShotPromptBindingId = snapShot.adoptedShotPromptBindingId;

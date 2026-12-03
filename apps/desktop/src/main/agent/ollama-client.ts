@@ -80,7 +80,7 @@ export function requestOllama(port = 11434): OllamaRequest {
           req.destroy();
         } else chunks.push(chunk);
       });
-      res.on('error', reject);
+      res.on('error', (error) => reject(signal.aborted ? signal.reason : error));
       res.on('end', () => {
         try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown); }
         catch { reject(new AgentError('OLLAMA_REPLY_INVALID', 'Ollama 返回了无效数据。')); }

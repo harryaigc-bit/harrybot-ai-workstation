@@ -1,3 +1,4 @@
+import { rm } from 'node:fs/promises';
 import { execFile, spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import {
@@ -12,7 +13,7 @@ import {
   statSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { delimiter, dirname, join } from 'node:path';
+import { basename, delimiter, dirname, join, resolve } from 'node:path';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { promisify } from 'node:util';
@@ -166,6 +167,42 @@ const REQUIRED_KOKORO_AUX_FILES = [
 ] as const;
 
 const MODEL_DOWNLOAD_FILES = ['model.int8.onnx', ...REQUIRED_KOKORO_AUX_FILES] as const;
+
+// Digests from the upstream GitHub release and the immutable Hugging Face revision.
+const KOKORO_REVISION = '1355334be009ccce397060ee639a874137a128fa';
+const KOKORO_ARCHIVE_HASH = '259c9c8bc906d6078e4e0570421885dabb68b539c2f970fcbb890a58eeaf3e9c';
+const KOKORO_FILES: Record<(typeof MODEL_DOWNLOAD_FILES)[number], string> = {
+  'model.int8.onnx': '05d793700b0b507f760c183c0e39bdd6a97b43d32fdc7bf7b54a5179f1b11222',
+  'voices.bin': 'e64a5a581d8c2a350d848f51c3121657cd83aa07ed6109172177345874a7244c',
+  'lexicon-us-en.txt': '7daaab53a181be9885b853a8582bf1838186317e5dadacbcef9c426d6fa0da14',
+  'lexicon-zh.txt': 'fea060803db3e59193987f1a3436f56917bda09f3b3595b6588e46ae60cebf93',
+  'tokens.txt': '931ab2df2400cd65d580a22402024c2347ced8ae9ea300e545144b1aacc48e14',
+  'date-zh.fst': 'eb8aa079ae3cb81d8f4404992f39d61a0cb990947512b5b8d1e54d1f6980e718',
+  'phone-zh.fst': '1ac2b6fa56b1442320c4de7db08353bab8963a2b57f365eebcdd3a2d3562f8d7',
+  'number-zh.fst': '743f402181fcfebf76cc2f0546b71fa26476e626fbe4e460fb7b4c3a7a8bd5bd',
+};
+
+const DOWNLOAD_HOSTS = new Set([
+  'github.com', 'release-assets.githubusercontent.com', 'objects.githubusercontent.com',
+  'registry.npmmirror.com', 'registry.npmjs.org', 'registry-cdn.npmmirror.com',
+  'huggingface.co', 'hf-mirror.com', 'cas-bridge.xethub.hf.co',
+  'cdn-lfs.huggingface.co', 'cdn-lfs-us-1.huggingface.co', 'cdn-lfs-eu-1.huggingface.co',
+]);
+
+async function fetchVoiceprintDownload(input: string, signal: AbortSignal): Promise<Response> {
+  let url = new URL(input);
+  for (let hop = 0; hop <= 5; hop++) {
+    if (url.protocol !== 'https:' || url.username || url.password || url.port ||
+        !DOWNLOAD_HOSTS.has(url.hostname)) throw new Error('语音包下载地址不受信任。');
+    const response = await fetch(url, { redirect: 'manual', signal });
+    if (![301, 302, 303, 307, 308].includes(response.status)) return response;
+    const location = response.headers.get('location');
+    void response.body?.cancel().catch(() => undefined);
+    if (!location) break;
+    url = new URL(location, url);
+  }
+  throw new Error('无法跟随语音包下载地址。');
+}
 
 interface InstallProgressState {
   installing: boolean;
@@ -340,9 +377,9 @@ export function getVoiceprintEngineStatus(ttsRoot: string | null): VoiceprintEng
 async function downloadFileWithMirrors(
   urls: readonly string[],
   destPath: string,
-  signal?: AbortSignal,
-  onBytes?: (received: number, total: number | null) => void,
-  runtimePackage?: string,
+  signal: AbortSignal | undefined,
+  onBytes: ((received: number, total: number | null) => void) | undefined,
+  integrity: { hash: string; algorithm: 'sha256' | 'sha512'; encoding: 'hex' | 'base64' },
 ): Promise<void> {
   mkdirSync(dirname(destPath), { recursive: true });
   let lastError: unknown = null;
@@ -352,12 +389,7 @@ async function downloadFileWithMirrors(
       const timeoutId = setTimeout(() => controller.abort(), 180_000);
       const combined = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
       try {
-        const response = await fetch(url, {
-          method: 'GET',
-          redirect: 'follow',
-          headers: { 'User-Agent': 'Hairuibo-Workstation/0.1.75' },
-          signal: combined,
-        });
+        const response = await fetchVoiceprintDownload(url, combined);
         if (!response.ok || !response.body) {
           throw new Error(`HTTP ${response.status} (${url})`);
         }
@@ -366,17 +398,17 @@ async function downloadFileWithMirrors(
         let received = 0;
         const body = response.body;
         const nodeStream = Readable.fromWeb(body as unknown as import('node:stream/web').ReadableStream);
-        const hash = createHash('sha512');
-        const limit = (runtimePackage ? 256 : 512) * 1024 * 1024;
+        const hash = createHash(integrity.algorithm);
+        const limit = 512 * 1024 * 1024;
         const check = new Transform({transform(chunk: Buffer, _encoding, callback) {
           received += chunk.length;
           if (received > limit) return callback(new Error('语音包超过大小上限。'));
-          if (runtimePackage) hash.update(chunk);
+          hash.update(chunk);
           onBytes?.(received, Number.isFinite(total) && (total ?? 0) > 0 ? total : null);
           callback(null, chunk);
         }});
         await pipeline(nodeStream, check, createWriteStream(destPath), { signal: combined });
-        if (runtimePackage && hash.digest('base64') !== runtimeHashes[runtimePackage]) throw new Error('语音引擎安装包校验失败。');
+        if (hash.digest(integrity.encoding) !== integrity.hash) throw new Error('语音引擎安装包校验失败。');
         if (!hasNonEmptyFile(destPath)) {
           throw new Error(`Downloaded empty file from ${url}`);
         }
@@ -480,6 +512,7 @@ async function runKokoroWorker(params: {
   ].join(',');
   const lengthScale = params.speechRate === 'slow' ? 1.14 : params.speechRate === 'fast' ? 0.9 : 1.0;
 
+  let processClosed: Promise<void> | undefined;
   try {
     const existingPath = process.env['PATH'] ?? process.env['Path'] ?? '';
     const nextPath = params.nativeAddonDir
@@ -512,6 +545,7 @@ async function runKokoroWorker(params: {
           PATH: nextPath,
         },
       });
+      processClosed = new Promise((done) => child.once('close', () => done()));
       child.stdout.resume();
       const stderrChunks: Buffer[] = [];
       child.stderr.on('data', (chunk: Buffer) => stderrChunks.push(chunk));
@@ -567,7 +601,11 @@ async function runKokoroWorker(params: {
     }
     return bytes;
   } finally {
-    rmSync(workDir, { recursive: true, force: true });
+    void Promise.resolve(processClosed).then(() => {
+      if (dirname(workDir) === resolve(tmpdir()) && basename(workDir).startsWith('hairuibo-kokoro-')) {
+        return rm(workDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      }
+    }).catch(() => undefined);
   }
 }
 
@@ -636,7 +674,7 @@ export async function installVoiceprintEngine(
         nodeTgz,
         signal,
         undefined,
-        'sherpa-onnx-node',
+        { hash: runtimeHashes['sherpa-onnx-node']!, algorithm: 'sha512', encoding: 'base64' },
       );
       await extractTarArchive(
         nodeTgz,
@@ -657,7 +695,7 @@ export async function installVoiceprintEngine(
         binTgz,
         signal,
         undefined,
-        binPkg,
+        { hash: runtimeHashes[binPkg]!, algorithm: 'sha512', encoding: 'base64' },
       );
       await extractTarArchive(binTgz, join(runtimeStaging, 'node_modules', binPkg), 1);
 
@@ -679,6 +717,7 @@ export async function installVoiceprintEngine(
             const frac = total ? Math.min(1, received / total) : 0.4;
             updateProgress(ttsRoot, { progressPct: Math.round(24 + frac * 56) });
           },
+          { hash: KOKORO_ARCHIVE_HASH, algorithm: 'sha256', encoding: 'hex' },
         );
         updateProgress(ttsRoot, {
           stage: '正在解压开源中文语音模型…',
@@ -701,11 +740,13 @@ export async function installVoiceprintEngine(
           const target = join(modelStaging, filename);
           await downloadFileWithMirrors(
             [
-              `https://hf-mirror.com/csukuangfj/kokoro-int8-multi-lang-v1_1/resolve/main/${filename}`,
-              `https://huggingface.co/csukuangfj/kokoro-int8-multi-lang-v1_1/resolve/main/${filename}`,
+              `https://hf-mirror.com/csukuangfj/kokoro-int8-multi-lang-v1_1/resolve/${KOKORO_REVISION}/${filename}`,
+              `https://huggingface.co/csukuangfj/kokoro-int8-multi-lang-v1_1/resolve/${KOKORO_REVISION}/${filename}`,
             ],
             target,
             signal,
+            undefined,
+            { hash: KOKORO_FILES[filename], algorithm: 'sha256', encoding: 'hex' },
           );
           updateProgress(ttsRoot, {
             progressPct: Math.round(35 + ((i + 1) / MODEL_DOWNLOAD_FILES.length) * 48),

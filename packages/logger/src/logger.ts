@@ -31,28 +31,44 @@ export interface ILogger {
   error(message: string, errorCode: HairuiboErrorCode, context?: Record<string, unknown>): void;
 }
 
+const SENSITIVE_KEY_PATTERN = /password|token|api[_-]?key|secret|authorization|cookie|session|credential/i;
+
 /** Sanitize context by removing sensitive keys */
 export function sanitizeContext(context: Record<string, unknown>): Record<string, unknown> {
-  const sensitiveKeys = new Set([
-    'password',
-    'token',
-    'apikey',
-    'api_key',
-    'secret',
-    'authorization',
-    'cookie',
-    'session',
-    'credential',
-  ]);
-  const sanitized: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(context)) {
-    if (sensitiveKeys.has(key.toLowerCase())) {
-      sanitized[key] = '[REDACTED]';
+  const seen = new WeakSet<object>();
+  function clean(value: unknown, depth: number): unknown {
+    if (typeof value === 'bigint') return value.toString();
+    if (!value || typeof value !== 'object') return value;
+    if (value instanceof Date) return Number.isNaN(value.getTime()) ? 'Invalid Date' : value.toISOString();
+    if (value instanceof RegExp) return String(value);
+    if (value instanceof Error) return { name: value.name, message: value.message };
+    if (ArrayBuffer.isView(value)) return `[Binary ${value.byteLength} bytes]`;
+    if (depth >= 16 || seen.has(value)) return '[REDACTED]';
+    seen.add(value);
+    let result: unknown;
+    if (Array.isArray(value)) {
+      result = value.map((item) => clean(item, depth + 1));
+    } else if (value instanceof Map) {
+      result = Object.fromEntries(
+        [...value.entries()].map(([key, item]) => {
+          const name = String(key);
+          return [name, SENSITIVE_KEY_PATTERN.test(name) ? '[REDACTED]' : clean(item, depth + 1)];
+        }),
+      );
+    } else if (value instanceof Set) {
+      result = [...value].map((item) => clean(item, depth + 1));
     } else {
-      sanitized[key] = value;
+      result = Object.fromEntries(
+        Object.entries(value).map(([key, item]) => [
+          key,
+          SENSITIVE_KEY_PATTERN.test(key) ? '[REDACTED]' : clean(item, depth + 1),
+        ]),
+      );
     }
+    seen.delete(value);
+    return result;
   }
-  return sanitized;
+  return clean(context, 0) as Record<string, unknown>;
 }
 
 /** Format a log entry as a string */
@@ -61,7 +77,14 @@ export function formatLogEntry(entry: LogEntry): string {
   const level = entry.level.toUpperCase().padEnd(5);
   const mod = entry.module;
   const code = entry.errorCode ? ` [${entry.errorCode}]` : '';
-  const ctx = entry.context ? ` ${JSON.stringify(entry.context)}` : '';
+  let ctx = '';
+  if (entry.context) {
+    try {
+      ctx = ` ${JSON.stringify(entry.context)}`;
+    } catch {
+      ctx = ' [Unserializable context]';
+    }
+  }
   return `[${ts}] [${level}] [${mod}]${code} ${entry.message}${ctx}`;
 }
 

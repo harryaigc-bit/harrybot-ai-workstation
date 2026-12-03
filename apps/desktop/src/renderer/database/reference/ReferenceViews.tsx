@@ -784,6 +784,11 @@ export function ReferenceLibraryPanel({
       cancelAnimationFrame(rafId);
       if (cleanTimer) window.clearTimeout(cleanTimer);
       if (exitTimer !== undefined) window.clearTimeout(exitTimer);
+      for (const { el } of moved) {
+        el.style.transition = '';
+        el.style.transform = '';
+        el.style.willChange = '';
+      }
     };
   }, [hasInspector, density, captureCardRects]);
 
@@ -793,6 +798,7 @@ export function ReferenceLibraryPanel({
   }, [listing?.page, listing?.entries, ref.query, ref.source, ref.filters, ref.nav.category, captureCardRects]);
 
   useEffect(() => {
+    if (!ref.active) return;
     // "/" jumps to the search box of the page, like most search-first apps
     const onKey = (event: KeyboardEvent): void => {
       const target = event.target as HTMLElement | null;
@@ -804,7 +810,7 @@ export function ReferenceLibraryPanel({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [ref.active]);
 
   if (library === null || view === null)
     return (
@@ -1317,7 +1323,7 @@ export function EntryDialog({
     closeEntry();
   }, [onBeforeClose, closeEntry]);
   useEffect(() => {
-    if (ref.selected === null) return undefined;
+    if (!ref.active || ref.selected === null) return undefined;
     const onKey = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -1331,7 +1337,7 @@ export function EntryDialog({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [ref.selected, previous, next, openEntry, handleClose]);
+  }, [ref.active, ref.selected, previous, next, openEntry, handleClose]);
 
   if (ref.selected === null) return null;
   const detail = ref.detail;

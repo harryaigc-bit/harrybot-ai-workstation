@@ -503,6 +503,7 @@ export class ProjectService {
     db: Database.Database,
     options?: {
       /** Whether to also remove Registry entry (default: true) */
+      readonly beforeQuarantine?: () => void;
       readonly removeRegistry?: boolean;
       /** Registry DB connection (required if removeRegistry is true) */
       readonly registryDb?: Database.Database;
@@ -581,6 +582,7 @@ export class ProjectService {
     try {
       // Windows cannot rename a directory containing an open SQLite file.
       // All identity and path checks above complete before releasing this handle.
+      options?.beforeQuarantine?.();
       if (db.open) db.close();
       renameSync(projectRoot, quarantinePath);
       this.logger?.info('project.delete.quarantined', {

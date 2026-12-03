@@ -58,6 +58,7 @@ export class RevisionStore {
       hashBytes(JSON.stringify([owner.token, databasePath])),
       options,
     );
+    if (!db.readonly) db.transaction(() => this.blobs.cleanStaging()).immediate();
     const historyBudget = options.maxHistoryBytes ?? MAX_HISTORY_BYTES;
     if (
       !Number.isSafeInteger(historyBudget) ||

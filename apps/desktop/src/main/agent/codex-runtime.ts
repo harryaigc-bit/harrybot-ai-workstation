@@ -56,6 +56,7 @@ export const commands = z.discriminatedUnion('action', [
 ]);
 export const savedConversation = z.object({
   toolsetVersion: z.number().int().optional(),
+  threadStartMessageId: z.string().max(200).optional(),
   threadId: z.string().min(1).max(200).nullable(),
   messages: z
     .array(
@@ -67,7 +68,7 @@ export const savedConversation = z.object({
         imagePrompt: z.string().max(12_000).optional(),
       }),
     )
-    .max(4000),
+    .transform((messages) => messages.slice(-4000)),
 });
 export function registerCodexAssistant(
   invoke: AgentInvoke,

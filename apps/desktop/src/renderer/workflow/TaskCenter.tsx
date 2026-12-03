@@ -432,6 +432,7 @@ function TaskDetails({
   const mediaId = task.media?.assetId;
   const versionId = task.media?.versionId;
   const imageId = task.imageId;
+  const imageApi = task.imageProvider === 'ollama' ? window.hairuiboOllama : window.hairuiboCodex;
   const executionId = task.executionId;
   useEffect(() => {
     let current = true;
@@ -446,8 +447,8 @@ function TaskDetails({
         else fail();
       }, fail);
     }
-    if (imageId && window.hairuiboCodex) {
-      void window.hairuiboCodex.image(imageId, projectId).then((url) => {
+    if (imageId && imageApi) {
+      void imageApi.image(imageId, projectId).then((url) => {
         if (!current) return;
         if (/^data:image\/(?:png|jpeg|webp|gif);base64,/iu.test(url)) setImage(url);
         else fail();
@@ -463,7 +464,7 @@ function TaskDetails({
     return () => {
       current = false;
     };
-  }, [projectId, sessionId, mediaId, versionId, imageId, executionId]);
+  }, [projectId, sessionId, mediaId, versionId, imageId, imageApi, executionId]);
   const availableVersion = task.media?.versionId ?? resolved?.versionId;
   return (
     <Dialog

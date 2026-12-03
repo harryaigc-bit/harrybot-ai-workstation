@@ -64,6 +64,8 @@ export class AutosaveService {
 
   private state: AutosaveState = 'CLEAN';
   private dirty = false;
+  private saving: Promise<void> | null = null;
+  private documentSwitchSeq = 0;
   private retryCount = 0;
   private debounceTimer: ReturnType<typeof setTimeout> | null = null;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -92,7 +94,10 @@ export class AutosaveService {
    * Set the current document context for autosave.
    * Called when the user switches documents.
    */
-  setDocument(documentId: string, projectId: string, contentVersion: number): void {
+  async setDocument(documentId: string, projectId: string, contentVersion: number): Promise<void> {
+    const switchSeq = ++this.documentSwitchSeq;
+    if (this.dirty || this.saving) await this.flush();
+    if (this.disposed || switchSeq !== this.documentSwitchSeq) return;
     this.documentId = documentId;
     this.projectId = projectId;
     this.contentVersion = contentVersion;
@@ -148,40 +153,23 @@ export class AutosaveService {
    * Failure does NOT clear the dirty flag.
    */
   async save(): Promise<void> {
-    if (this.disposed) {
-      return;
-    }
+    if (this.saving) return this.saving;
+    if (this.disposed || !this.dirty || !this.documentId || !this.projectId) return;
+    this.saving = this.drain(this.documentId, this.projectId);
+    return this.saving;
+  }
 
-    if (!this.dirty || this.state === 'SAVING') {
-      return;
-    }
-
-    if (!this.documentId || !this.projectId) {
-      this.logger?.warn('AutosaveService: no document set, skipping save', {});
-      return;
-    }
-
-    // Check contentVersion conflict
-    if (this.contentVersion <= this.savedContentVersion) {
-      this.logger?.debug('AutosaveService: contentVersion not changed, skipping save', {
-        contentVersion: this.contentVersion,
-        savedContentVersion: this.savedContentVersion,
-      });
-      return;
-    }
-
-    this.setState('SAVING');
-
+  private async drain(documentId: string, projectId: string): Promise<void> {
     try {
-      await this.saveTarget.saveCurrent(this.documentId, this.projectId, this.contentVersion);
-      this.savedContentVersion = this.contentVersion;
-      this.dirty = false;
-      this.retryCount = 0;
-      this.setState('CLEAN');
-      this.logger?.info('AutosaveService: save succeeded', {
-        documentId: this.documentId,
-        contentVersion: this.contentVersion,
-      });
+      while (this.dirty) {
+        const version = this.contentVersion;
+        this.setState('SAVING');
+        await this.saveTarget.saveCurrent(documentId, projectId, version);
+        this.savedContentVersion = version;
+        this.dirty = this.contentVersion !== version;
+        this.retryCount = 0;
+        if (!this.dirty) this.setState('CLEAN');
+      }
     } catch (error) {
       // Save failure does NOT clear dirty
       this.logger?.error(
@@ -214,6 +202,8 @@ export class AutosaveService {
         this.setState('SAVE_FAILED');
         // Stay in SAVE_FAILED — dirty flag remains set
       }
+    } finally {
+      this.saving = null;
     }
   }
 
@@ -229,10 +219,17 @@ export class AutosaveService {
     this.clearDebounceTimer();
     this.clearRetryTimer();
 
-    if (this.dirty) {
+    if (this.dirty || this.saving) {
       // Reset retry count for flush to ensure it goes through
       this.retryCount = 0;
       await this.save();
+      if (this.dirty) {
+        if (this.state === 'SAVE_FAILED') {
+          this.clearTimers();
+          throw new Error(SCRIPT_ERROR_CODES.SCRIPT_AUTOSAVE_FAILED);
+        }
+        if (this.documentId && this.projectId) await this.flush();
+      }
     }
   }
 
@@ -246,12 +243,14 @@ export class AutosaveService {
     }
 
     // Lifecycle flush contract: flush before disposal
-    await this.flush();
-
-    this.disposed = true;
-    this.clearTimers();
-    this.stateChangeCallbacks.length = 0;
-    this.logger?.debug('AutosaveService: disposed', {});
+    try {
+      await this.flush();
+    } finally {
+      this.disposed = true;
+      this.clearTimers();
+      this.stateChangeCallbacks.length = 0;
+      this.logger?.debug('AutosaveService: disposed', {});
+    }
   }
 
   /**

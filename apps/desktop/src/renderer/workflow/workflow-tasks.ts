@@ -22,6 +22,7 @@ export interface WorkflowTaskRow {
   readonly scene?: { divisionId: string; segmentId?: string };
   readonly media?: { assetId: string; versionId?: string; mimeType?: string };
   readonly imageId?: string;
+  readonly imageProvider?: 'codex' | 'ollama';
   readonly executionId?: string;
 }
 
@@ -145,7 +146,10 @@ export function imageRow(task: WorkflowImageTask): WorkflowTaskRow {
     status: task.status,
     detail: task.assetId ? '图片已入库' : taskStatusLabels[task.status],
     updatedAt: task.updatedAt,
-    ...(task.imageId ? { imageId: task.imageId } : {}),
+    ...(task.imageId ? {
+      imageId: task.imageId,
+      imageProvider: /ollama/i.test(task.provider) || task.provider === '本机 ComfyUI' ? 'ollama' : 'codex',
+    } : {}),
     ...(task.assetId ? { media: { assetId: task.assetId } } : {}),
   };
 }

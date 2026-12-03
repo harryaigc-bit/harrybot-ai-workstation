@@ -35,6 +35,30 @@ describe('logger', () => {
     it('handles empty context', () => {
       expect(sanitizeContext({})).toEqual({});
     });
+
+    it('preserves Date, RegExp, Error, BigInt, Map, Set and summarizes binary buffers', () => {
+      const when = new Date('2026-12-03T00:00:00.000Z');
+      const err = new Error('boom');
+      const result = sanitizeContext({
+        when,
+        pattern: /abc/i,
+        err,
+        big: 123n,
+        buf: Buffer.from([1, 2, 3]),
+        map: new Map<string, unknown>([
+          ['accessToken', 'secret-val'],
+          ['count', 2],
+        ]),
+        set: new Set(['a', 'b']),
+      });
+      expect(result['when']).toBe('2026-12-03T00:00:00.000Z');
+      expect(result['pattern']).toBe('/abc/i');
+      expect(result['err']).toEqual({ name: 'Error', message: 'boom' });
+      expect(result['big']).toBe('123');
+      expect(result['buf']).toBe('[Binary 3 bytes]');
+      expect(result['map']).toEqual({ accessToken: '[REDACTED]', count: 2 });
+      expect(result['set']).toEqual(['a', 'b']);
+    });
   });
 
   describe('formatLogEntry', () => {

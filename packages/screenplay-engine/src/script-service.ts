@@ -20,6 +20,7 @@
  */
 
 import type Database from 'better-sqlite3';
+import { createHash } from 'node:crypto';
 import type { ILogger } from '@hairuibo/logger';
 import { HairuiboError, SCRIPT_ERROR_CODES } from '@hairuibo/error-codes';
 import { ScriptDocumentRepository } from './script-document-repository';
@@ -433,16 +434,18 @@ export class ScriptService {
       );
     }
 
-    // Create a BEFORE_RESTORE checkpoint
-    this.createVersion(documentId, projectId, 'BEFORE_RESTORE', 'Auto-checkpoint before restore');
-
-    // Parse snapshot and replace blocks
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-    const blocks: CreateScriptBlockInput[] = JSON.parse(version.snapshot);
-    this.blockRepo.replaceDocumentBlocks(documentId, blocks);
-
-    // Update document's current_version_id
-    this.docRepo.saveSnapshotMetadata(documentId, projectId, versionId);
+    if (version.checksum !== this.computeChecksum(version.snapshot) &&
+        version.checksum !== createHash('sha256').update(version.snapshot).digest('hex')) {
+      throw new HairuiboError(SCRIPT_ERROR_CODES.SCRIPT_VERSION_CHECKSUM_MISMATCH, 'Script version checksum mismatch.');
+    }
+    const blocks = JSON.parse(version.snapshot) as (CreateScriptBlockInput & { id?: string })[];
+    const current = this.getDocument(documentId, projectId);
+    this.blockRepo.restoreDocumentBlocks(documentId, blocks, () => {
+      this.docRepo.updateContentVersion(documentId, projectId, current.contentVersion + 1);
+      this.docRepo.saveSnapshotMetadata(documentId, projectId, versionId);
+    }, () => {
+      this.createVersion(documentId, projectId, 'BEFORE_RESTORE', 'Auto-checkpoint before restore');
+    });
 
     return this.getDocumentWithBlocks(documentId, projectId);
   }

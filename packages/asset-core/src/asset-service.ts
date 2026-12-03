@@ -280,7 +280,8 @@ export class AssetService {
     }
 
     // Create new asset
-    const asset = this.assetRepo.create({
+    const asset = this.assetRepo.transaction(() => {
+      const imported = this.assetRepo.create({
       projectId,
       type,
       name,
@@ -295,6 +296,10 @@ export class AssetService {
       metadata: metadata ? JSON.stringify(metadata) : undefined,
       lifecycleState: 'ACTIVE',
       healthState: 'UNKNOWN',
+      });
+      if (!imported.hashSha256 || !imported.sizeBytes) return imported;
+      const version = this.versionRepo.createInitial(imported, 'IMPORT');
+      return this.assetRepo.update(imported.id, { currentVersionId: version.id });
     });
 
     // Add tags if provided
@@ -363,33 +368,39 @@ export class AssetService {
 
     this.assertPinnedTerrainSourceKept(assetId, storagePath);
 
-    // Create a new version record
-    const versionNumber = this.versionRepo.getNextVersionNumber(assetId);
-    const version = this.versionRepo.create({
-      assetId,
-      versionNumber,
-      storagePath,
-      hashSha256,
-      sizeBytes,
-      mimeType,
-      width,
-      height,
-      durationMs,
-      createdByOperation: 'REPLACE',
-    });
+    const { previousVersionId, updated, version } = this.assetRepo.transaction(() => {
+      // Create a new version record
+      const previousVersionId = asset.currentVersionId ??
+        (asset.storagePath !== storagePath && asset.hashSha256 && asset.sizeBytes
+          ? this.versionRepo.createInitial(asset, 'IMPORT').id : null);
+      const versionNumber = this.versionRepo.getNextVersionNumber(assetId);
+      const version = this.versionRepo.create({
+        assetId,
+        versionNumber,
+        storagePath,
+        hashSha256,
+        sizeBytes,
+        mimeType,
+        width,
+        height,
+        durationMs,
+        createdByOperation: 'REPLACE',
+      });
 
-    // Update asset version pointers: current → previous, new → current
-    const previousVersionId = asset.currentVersionId;
-    const updated = this.assetRepo.update(assetId, {
-      currentVersionId: version.id,
-      previousVersionId,
-      storagePath,
-      hashSha256,
-      sizeBytes,
-      mimeType,
-      width,
-      height,
-      durationMs,
+      // Update asset version pointers: current → previous, new → current
+      const updated = this.assetRepo.update(assetId, {
+        currentVersionId: version.id,
+        previousVersionId,
+        storagePath,
+        hashSha256,
+        sizeBytes,
+        mimeType,
+        width,
+        height,
+        durationMs,
+      });
+
+      return { previousVersionId, updated, version };
     });
 
     const durationMsResult = Date.now() - startTime;
@@ -510,29 +521,35 @@ export class AssetService {
         `Asset not found: ${assetId} in project ${projectId}`,
       );
     }
+    if (asset.lifecycleState !== 'ACTIVE') {
+      throw new HairuiboError(
+        ASSET_ERROR_CODES.ASSET_INVALID_STATE,
+        `Cannot relink asset in state: ${asset.lifecycleState}`,
+        { assetId, lifecycleState: asset.lifecycleState },
+      );
+    }
 
     const root = projectRoot ?? (this.db.name && this.db.name !== ':memory:' ? dirname(resolve(this.db.name)) : null);
     if (!root) throw new HairuiboError(ASSET_ERROR_CODES.ASSET_PATH_UNSAFE, '无法确定项目素材目录。');
     const file = projectAssetFile(root, newFilePath);
     const storagePath = relative(realpathSync(root), file).split(sep).join('/');
     const version = asset.currentVersionId ? this.versionRepo.findById(asset.currentVersionId) : null;
-    if (version) {
-      if (version.assetId !== assetId || version.hashSha256.toLowerCase() !== asset.hashSha256.toLowerCase()) {
-        throw new HairuiboError(ASSET_ERROR_CODES.ASSET_RELINK_FAILED, '当前素材版本与素材记录不一致。');
+    if (asset.currentVersionId && (!version || version.assetId !== assetId ||
+        version.hashSha256.toLowerCase() !== asset.hashSha256.toLowerCase())) {
+      throw new HairuiboError(ASSET_ERROR_CODES.ASSET_RELINK_FAILED, '当前素材版本与素材记录不一致。');
+    }
+    const hash = createHash('sha256');
+    const fd = openSync(file, 'r');
+    try {
+      const buffer = Buffer.alloc(64 * 1024);
+      for (let bytes = readSync(fd, buffer); bytes > 0; bytes = readSync(fd, buffer)) {
+        hash.update(buffer.subarray(0, bytes));
       }
-      const hash = createHash('sha256');
-      const fd = openSync(file, 'r');
-      try {
-        const buffer = Buffer.alloc(64 * 1024);
-        for (let bytes = readSync(fd, buffer); bytes > 0; bytes = readSync(fd, buffer)) {
-          hash.update(buffer.subarray(0, bytes));
-        }
-      } finally {
-        closeSync(fd);
-      }
-      if (hash.digest('hex') !== version.hashSha256.toLowerCase()) {
-        throw new HairuiboError(ASSET_ERROR_CODES.ASSET_RELINK_FAILED, '所选文件与当前素材版本的内容不一致。');
-      }
+    } finally {
+      closeSync(fd);
+    }
+    if (hash.digest('hex') !== asset.hashSha256.toLowerCase()) {
+      throw new HairuiboError(ASSET_ERROR_CODES.ASSET_RELINK_FAILED, '所选文件与原素材的内容不一致。');
     }
 
     const updated = this.db.transaction(() => {
@@ -764,6 +781,12 @@ export class AssetService {
         healthState: source.healthState,
       });
 
+      let versioned = forked;
+      if (forked.hashSha256 && forked.sizeBytes) {
+        const initial = this.versionRepo.createInitial(forked, 'FORK');
+        versioned = this.assetRepo.update(forked.id, { currentVersionId: initial.id });
+      }
+
       // Move specified references to the forked asset
       let movedCount = 0;
       for (const refId of referenceIdsToMove) {
@@ -793,7 +816,7 @@ export class AssetService {
       });
 
       return {
-        ...this.mapInfoResponse(forked),
+        ...this.mapInfoResponse(versioned),
         movedReferenceCount: movedCount,
         durationMs: durationMsResult,
       };

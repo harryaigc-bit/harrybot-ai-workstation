@@ -218,14 +218,14 @@ export class AgentSettings {
     if (!saved || !saved.model) {
       throw new AgentError('ASSISTANT_API_NOT_CONFIGURED', '请先填写并保存 AI 助手 API 地址和模型。');
     }
-    assistantApiSettingsSchema.parse({ provider: saved.provider, baseUrl: saved.baseUrl, model: saved.model });
+    const parsed = assistantApiSettingsSchema.parse({ provider: saved.provider, baseUrl: saved.baseUrl, model: saved.model });
     const secret = saved.handle ? this.vault.read(saved.handle) : null;
     if (!['127.0.0.1', '[::1]', 'localhost'].includes(new URL(saved.baseUrl).hostname) && !secret) {
       throw new AgentError('ASSISTANT_API_KEY_REQUIRED', '公网 AI 助手接口需要先填写 API Key。');
     }
     return {
       provider: saved.provider,
-      baseUrl: saved.baseUrl,
+      baseUrl: parsed.baseUrl,
       model: saved.model,
       secret,
     };
@@ -238,8 +238,8 @@ export class AgentSettings {
         'IMAGE_NOT_CONFIGURED',
         '请在总设置 → Agent 入口配置 GPT 生图地址、模型和 API Key。',
       );
-    imageSettingsSchema.parse({ baseUrl, model });
-    return { baseUrl, model, secret };
+    const parsed = imageSettingsSchema.parse({ baseUrl, model });
+    return { baseUrl: parsed.baseUrl, model, secret };
   }
   nanoRefine(): { autoAfterSheet: boolean; mode: 'sheet_and_closeup' | 'all_views' } {
     return this.saved.nanoRefine ?? { autoAfterSheet: true, mode: 'sheet_and_closeup' };

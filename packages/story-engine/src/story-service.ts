@@ -204,7 +204,14 @@ export class StoryService {
   updateStory(storyId: string, projectId: string, input: UpdateStoryInput): Story {
     // Validate existence
     void this.getStory(storyId, projectId);
-    this.storyRepo.update(storyId, input);
+    try {
+      this.storyRepo.update(storyId, input);
+    } catch (error) {
+      if (error instanceof Error && /UNIQUE constraint failed: t_character_collection\./.test(error.message)) {
+        throw new HairuiboError(STORY_ERROR_CODES.WORK_COLLECTION_NAME_TAKEN, '同名角色合集已存在。');
+      }
+      throw error;
+    }
     return this.getStory(storyId, projectId);
   }
 

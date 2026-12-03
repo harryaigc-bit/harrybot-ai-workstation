@@ -83,6 +83,7 @@ describe('Asset Workflow Integration', () => {
       expect(imported.duplicateDetected).toBe(false);
       expect(imported.lifecycleState).toBe('ACTIVE');
 
+      const original = assetService.get('proj-1', imported.assetId);
       // 2. Replace
       const replaced = assetService.replace(
         'proj-1',
@@ -92,7 +93,7 @@ describe('Asset Workflow Integration', () => {
         2048,
         'image/png',
       );
-      expect(replaced.previousVersionId).toBeNull(); // First replace
+      expect(replaced.previousVersionId).toBe(original.currentVersionId);
       expect(replaced.lifecycleState).toBe('ACTIVE');
 
       // 3. Replace again (creates version chain)

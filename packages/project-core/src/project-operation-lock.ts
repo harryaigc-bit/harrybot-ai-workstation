@@ -81,10 +81,12 @@ export interface AcquireLockResult {
  */
 export class ProjectOperationLock {
   /** Active locks indexed by projectId */
-  private readonly locks: Map<string, ProjectOperationLockEntry> = new Map();
+  private static readonly shared = new Map<string, ProjectOperationLockEntry>();
+  private readonly locks: Map<string, ProjectOperationLockEntry>;
   private readonly logger?: ILogger;
 
-  constructor(logger?: ILogger) {
+  constructor(logger?: ILogger, shared = false) {
+    this.locks = shared ? ProjectOperationLock.shared : new Map();
     this.logger = logger;
   }
 
@@ -321,3 +323,6 @@ function generateOperationId(): string {
   const random = Math.random().toString(36).substring(2, 8);
   return `op-${timestamp}-${random}`;
 }
+
+/** Process-wide lock used by project lifecycle services. */
+export const projectOperationLock = new ProjectOperationLock(undefined, true);

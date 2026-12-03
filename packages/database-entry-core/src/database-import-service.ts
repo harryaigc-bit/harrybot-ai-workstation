@@ -58,6 +58,7 @@ import { BackupService, ArchiveService, Sha256Service, SignatureService } from '
 import { HairuiboError, DATABASE_ENTRY_ERROR_CODES } from '@hairuibo/error-codes';
 import type { ILogger } from '@hairuibo/logger';
 import type { DatabaseEntry } from '@hairuibo/shared-types';
+import { installDomainPayload } from './install-domain-payload';
 import { DatabaseEntryRepository } from './database-entry-repository';
 import { DatabaseEntryVersionRepository } from './database-entry-version-repository';
 import type {
@@ -253,6 +254,10 @@ export class DatabaseImportService {
       manifest = { ...manifest, entries, totalEntries: entries.length };
     }
 
+    if (selectedIds?.size === 0) {
+      return { success: true, totalProcessed: 0, updated: 0, added: 0, skipped: 0, forked: 0, durationMs: Date.now() - startTime, backupPath: null };
+    }
+
     // Step 6: Generate conflict plan
     const conflictPlan = this.generateConflictPlan(manifest);
 
@@ -414,9 +419,6 @@ export class DatabaseImportService {
    */
   async selectiveUpdate(input: SelectiveUpdateInput): Promise<SelectiveUpdateResult> {
     const { source, entryIds, options = {} } = input;
-    if (entryIds?.length === 0) {
-      return { success: true, updated: [], skipped: [], failed: [], durationMs: 0 };
-    }
     const log = options.logger ?? this.logger;
     const startTime = Date.now();
 
@@ -530,7 +532,7 @@ export class DatabaseImportService {
   checkSchemaCompatibility(manifest: DatabasePackageManifest): SchemaCompatibilityResult {
     const globalSchemaVersion = this.getGlobalSchemaVersion();
 
-    if (manifest.schemaVersion === globalSchemaVersion) {
+    if (/^\d+$/u.test(manifest.schemaVersion) && Number(manifest.schemaVersion) <= Number(globalSchemaVersion)) {
       return {
         compatible: true,
         packageSchemaVersion: manifest.schemaVersion,
@@ -962,6 +964,13 @@ export class DatabaseImportService {
     }
   }
 
+  private assertImportable(entry: DatabaseEntry): void {
+    if (entry.isBuiltIn || entry.sourceIdentity === 'OFFICIAL') {
+      throw new HairuiboError(DATABASE_ENTRY_ERROR_CODES.DELETE_GUARD_BUILTIN_PROTECTED,
+        '普通数据库包不能创建或修改内置、官方条目。');
+    }
+  }
+
   /**
    * Install a new entry from the package using direct SQL.
    * Preserves the original entry ID from the package for cross-reference integrity.
@@ -969,6 +978,7 @@ export class DatabaseImportService {
    */
   private installEntryDirect(entry: DatabasePackageEntry): void {
     const entryData = JSON.parse(entry.entryData) as DatabaseEntry;
+    this.assertImportable(entryData);
     const now = new Date().toISOString();
 
     this.globalDb
@@ -1023,6 +1033,10 @@ export class DatabaseImportService {
     if (!packageEntry) return;
 
     const entryData = JSON.parse(packageEntry.entryData) as DatabaseEntry;
+    this.assertImportable(entryData);
+    const existing = this.entryRepo.findById(packageEntry.id);
+    if (!existing || existing.entryType !== packageEntry.entryType) throw new Error('Entry type changed.');
+    this.assertImportable(existing);
     const now = new Date().toISOString();
 
     this.globalDb
@@ -1085,6 +1099,7 @@ export class DatabaseImportService {
     if (!packageEntry) return '';
 
     const entryData = JSON.parse(packageEntry.entryData) as DatabaseEntry;
+    this.assertImportable(entryData);
     const newId = crypto.randomUUID();
     const now = new Date().toISOString();
 
@@ -1157,285 +1172,7 @@ export class DatabaseImportService {
       return;
     }
 
-    let domainData: Record<string, unknown>;
-    try {
-      domainData = JSON.parse(packageEntry.domainPayload) as Record<string, unknown>;
-    } catch {
-      this.logger?.warn('Failed to parse domainPayload for entry', {
-        entryId,
-        entryType: packageEntry.entryType,
-      });
-      return;
-    }
-
-    // Extract the payload — domainPayload may be wrapped in { key, payload } from DomainPayloadContributor
-    const payload = (domainData['payload'] as Record<string, unknown>) ?? domainData;
-
-    if (targetEntryId !== undefined) {
-      payload['id'] = crypto.randomUUID();
-      const dialogue = payload['dialogueCase'];
-      if (dialogue && typeof dialogue === 'object') {
-        (dialogue as Record<string, unknown>)['id'] = crypto.randomUUID();
-      }
-    }
-
-    switch (packageEntry.entryType) {
-      case 'EXPRESSION':
-        this.materializeExpression(entryId, packageEntry, payload);
-        break;
-      case 'ACTION':
-        this.materializeAction(entryId, packageEntry, payload);
-        break;
-      case 'DIALOGUE':
-        this.materializeDialogueCase(entryId, packageEntry, payload);
-        break;
-      case 'SCENE_TEMPLATE':
-        this.materializeSceneTemplate(entryId, packageEntry, payload);
-        break;
-      case 'EXPRESSION_ACTION':
-        if (targetEntryId && this.globalDb.prepare(
-          'SELECT 1 FROM t_expression_action WHERE expression_id=? AND action_id=?',
-        ).get(payload['expressionId'], payload['actionId'])) {
-          throw new HairuiboError(DATABASE_ENTRY_ERROR_CODES.PACKAGE_CONFLICT_UNRESOLVED,
-            '该表情与动作的关联已存在。请选择保留或替换，不能重复创建同一关联。');
-        }
-        this.materializeExpressionAction(entryId, payload);
-        break;
-      default:
-        this.logger?.debug('No domain materialization for entryType', {
-          entryType: packageEntry.entryType,
-          entryId,
-        });
-    }
-  }
-
-  /**
-   * Materialize t_expression row from domain payload.
-   */
-  private materializeExpression(
-    entryId: string,
-    packageEntry: DatabasePackageEntry,
-    payload: Record<string, unknown>,
-  ): void {
-    const now = new Date().toISOString();
-    const id = (payload['id'] as string) ?? crypto.randomUUID();
-    const entryData = JSON.parse(packageEntry.entryData) as DatabaseEntry;
-
-    this.globalDb
-      .prepare(
-        `INSERT OR REPLACE INTO t_expression (
-          id, name, description, category, facs_composition_json, content_json,
-          is_built_in, sort_order, metadata, created_at, updated_at,
-          entry_id, mode, extension_set_id, facial_region,
-          gaze_direction, gaze_intensity, gaze_notes,
-          blink_mode, blink_rate, blink_notes,
-          lips_state, lips_intensity, lips_notes,
-          jaw_state, jaw_intensity, jaw_notes,
-          emotion_context, narrative_context,
-          performance_description, prompt_description
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(
-        id,
-        packageEntry.name,
-        (payload['description'] as string | null) ?? null,
-        packageEntry.category,
-        (payload['facsCompositionJson'] as string | null) ?? null,
-        (payload['contentJson'] as string | null) ?? null,
-        entryData.isBuiltIn ?? 0,
-        entryData.sortOrder ?? 0,
-        (payload['metadata'] as string | null) ?? null,
-        now,
-        now,
-        entryId,
-        (payload['mode'] as string) ?? 'STATIC',
-        (payload['extensionSetId'] as string | null) ?? null,
-        (payload['facialRegion'] as string | null) ?? null,
-        (payload['gazeDirection'] as string | null) ?? null,
-        (payload['gazeIntensity'] as number | null) ?? null,
-        (payload['gazeNotes'] as string | null) ?? null,
-        (payload['blinkMode'] as string | null) ?? null,
-        (payload['blinkRate'] as number | null) ?? null,
-        (payload['blinkNotes'] as string | null) ?? null,
-        (payload['lipsState'] as string | null) ?? null,
-        (payload['lipsIntensity'] as number | null) ?? null,
-        (payload['lipsNotes'] as string | null) ?? null,
-        (payload['jawState'] as string | null) ?? null,
-        (payload['jawIntensity'] as number | null) ?? null,
-        (payload['jawNotes'] as string | null) ?? null,
-        (payload['emotionContext'] as string | null) ?? null,
-        (payload['narrativeContext'] as string | null) ?? null,
-        (payload['performanceDescription'] as string | null) ?? null,
-        (payload['promptDescription'] as string | null) ?? null,
-      );
-  }
-
-  /**
-   * Materialize t_action row from domain payload.
-   */
-  private materializeAction(
-    entryId: string,
-    packageEntry: DatabasePackageEntry,
-    payload: Record<string, unknown>,
-  ): void {
-    const now = new Date().toISOString();
-    const id = (payload['id'] as string) ?? crypto.randomUUID();
-    const entryData = JSON.parse(packageEntry.entryData) as DatabaseEntry;
-
-    this.globalDb
-      .prepare(
-        `INSERT OR REPLACE INTO t_action (
-          id, name, description, category, body_region, content_json,
-          is_built_in, sort_order, metadata, created_at, updated_at,
-          entry_id, mode, emotion_context, prompt_description
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(
-        id,
-        packageEntry.name,
-        entryData.description ?? null,
-        packageEntry.category,
-        (payload['bodyRegion'] as string | null) ?? null,
-        (payload['contentJson'] as string | null) ?? null,
-        entryData.isBuiltIn ?? 0,
-        entryData.sortOrder ?? 0,
-        entryData.metadata ?? null,
-        now,
-        now,
-        entryId,
-        (payload['mode'] as string) ?? 'SINGLE',
-        (payload['emotionContext'] as string | null) ?? null,
-        (payload['promptDescription'] as string | null) ?? null,
-      );
-
-    // Materialize body parts if present in payload
-    const bodyParts = payload['bodyParts'] as string[] | undefined;
-    if (bodyParts && Array.isArray(bodyParts)) {
-      for (const bodyPart of bodyParts) {
-        this.globalDb
-          .prepare(
-            `INSERT OR IGNORE INTO t_action_body_part (id, action_id, body_part) VALUES (?, ?, ?)`,
-          )
-          .run(crypto.randomUUID(), id, bodyPart);
-      }
-    }
-  }
-
-  /**
-   * Materialize t_dialogue_case row from domain payload.
-   */
-  private materializeDialogueCase(
-    entryId: string,
-    packageEntry: DatabasePackageEntry,
-    payload: Record<string, unknown>,
-  ): void {
-    const now = new Date().toISOString();
-    // DialogueCase payload may be nested under 'dialogueCase' key
-    const dc = (payload['dialogueCase'] as Record<string, unknown>) ?? payload;
-    const id = (dc['id'] as string) ?? crypto.randomUUID();
-
-    this.globalDb
-      .prepare(
-        `INSERT OR REPLACE INTO t_dialogue_case (
-          id, name, entry_id, source_type, scene_context, dramatic_goal, conflict,
-          overall_rhythm, emotional_arc, dialogue_strategy,
-          performance_analysis, prompt_analysis, metadata,
-          created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(
-        id,
-        packageEntry.name,
-        entryId,
-        (dc['sourceType'] as string | null) ?? null,
-        (dc['sceneContext'] as string | null) ?? null,
-        (dc['dramaticGoal'] as string | null) ?? null,
-        (dc['conflict'] as string | null) ?? null,
-        (dc['overallRhythm'] as string | null) ?? null,
-        (dc['emotionalArc'] as string | null) ?? null,
-        (dc['dialogueStrategy'] as string | null) ?? null,
-        (dc['performanceAnalysis'] as string | null) ?? null,
-        (dc['promptAnalysis'] as string | null) ?? null,
-        (dc['metadata'] as string | null) ?? null,
-        now,
-        now,
-      );
-  }
-
-  /**
-   * Materialize t_global_scene_template row from domain payload.
-   */
-  private materializeSceneTemplate(
-    entryId: string,
-    packageEntry: DatabasePackageEntry,
-    payload: Record<string, unknown>,
-  ): void {
-    const now = new Date().toISOString();
-    const id = (payload['id'] as string) ?? crypto.randomUUID();
-    const entryData = JSON.parse(packageEntry.entryData) as DatabaseEntry;
-
-    this.globalDb
-      .prepare(
-        `INSERT OR REPLACE INTO t_global_scene_template (
-          id, name, description, entry_id, architecture,
-          spatial_structure_json, base_environment_json, visual_traits_json,
-          location_hint, time_of_day, scene_structure_json,
-          is_built_in, sort_order, metadata, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(
-        id,
-        packageEntry.name,
-        entryData.description ?? null,
-        entryId,
-        (payload['architecture'] as string | null) ?? null,
-        (payload['spatialStructureJson'] as string | null) ?? null,
-        (payload['baseEnvironmentJson'] as string | null) ?? null,
-        (payload['visualTraitsJson'] as string | null) ?? null,
-        (payload['locationHint'] as string | null) ?? null,
-        (payload['timeOfDay'] as string | null) ?? null,
-        (payload['sceneStructureJson'] as string | null) ?? null,
-        entryData.isBuiltIn ?? 0,
-        entryData.sortOrder ?? 0,
-        entryData.metadata ?? null,
-        now,
-        now,
-      );
-  }
-
-  /**
-   * Materialize t_expression_action row from domain payload.
-   */
-  private materializeExpressionAction(entryId: string, payload: Record<string, unknown>): void {
-    const now = new Date().toISOString();
-    const id = (payload['id'] as string) ?? crypto.randomUUID();
-
-    this.globalDb
-      .prepare(
-        `INSERT INTO t_expression_action (
-          id, entry_id, expression_id, action_id, relation_type,
-          intensity, phase_alignment, phase_offset_ms,
-          emotion_context, performance_notes, prompt_description,
-          sort_order, metadata, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(
-        id,
-        entryId,
-        payload['expressionId'] as string,
-        payload['actionId'] as string,
-        (payload['relationType'] as string) ?? 'COEXIST',
-        (payload['intensity'] as number) ?? 1.0,
-        (payload['phaseAlignment'] as string) ?? 'NONE',
-        (payload['phaseOffsetMs'] as number | null) ?? null,
-        (payload['emotionContext'] as string | null) ?? null,
-        (payload['performanceNotes'] as string | null) ?? null,
-        (payload['promptDescription'] as string | null) ?? null,
-        (payload['sortOrder'] as number) ?? 0,
-        (payload['metadata'] as string | null) ?? null,
-        now,
-        now,
-      );
+    installDomainPayload(this.globalDb, packageEntry, entryId, targetEntryId !== undefined);
   }
 
   /**
@@ -1535,14 +1272,11 @@ export class DatabaseImportService {
    * Get the current Global DB schema version.
    */
   private getGlobalSchemaVersion(): string {
-    try {
-      const row = this.globalDb
-        .prepare("SELECT MAX(version) as version FROM _migrations WHERE scope = 'GLOBAL'")
-        .get() as { version: number } | undefined;
-      return row?.version?.toString() ?? '0';
-    } catch {
-      return '0';
-    }
+    const rows = this.globalDb.prepare('SELECT id FROM _migrations').all() as { id: string }[];
+    return String(rows.reduce((version, { id }) => {
+      const milestone = /^m?(\d+)/u.exec(id);
+      return Math.max(version, Number(milestone?.[1] ?? 0));
+    }, 0));
   }
 
   /**

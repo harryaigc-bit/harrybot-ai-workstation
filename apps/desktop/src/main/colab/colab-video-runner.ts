@@ -4,6 +4,7 @@
  * Kept inside `main/colab/` (rather than `main/comfyui/`) so M12 import-boundary tests continue
  * to enforce that only dedicated import/asset-staging modules touch `node:fs`.
  */
+import { videoHasAudio } from './video-audio-track';
 import type Database from 'better-sqlite3';
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
@@ -277,7 +278,7 @@ function addH3References(
       graph[id] = { class_type: 'LoadVideo', inputs: { file: ref.reference } };
       graph[components] = { class_type: 'GetVideoComponents', inputs: { video: [id, 0] } };
       inputs[`ref_videos.ref_video_${index}`] = [components, 0];
-      if (ref.hasAudio) inputs[`ref_video_audios.ref_video_audio_${index}`] = [components, 1];
+      if (hasAudioVae && ref.hasAudio) inputs[`ref_video_audios.ref_video_audio_${index}`] = [components, 1];
     }
   });
   if (captions.length)
@@ -760,7 +761,7 @@ export class ComfyVideoRunner {
     const job = this.jobs.get(jobId);
     if (!job) throw videoError('请连接原 ComfyUI 实例再取消此任务。');
     this.assertNotCancelled(job);
-    if (job.plan) {
+    if (job.plan && job.status !== 'COLLECTING') {
       const promptId = job.promptId;
       if (!promptId) throw videoError('正在确认提交是否成功，请稍后再取消。');
       const signal = AbortSignal.any([job.controller.signal, AbortSignal.timeout(5000)]);
@@ -939,7 +940,7 @@ export class ComfyVideoRunner {
     assetVersionId: string | undefined,
     kind: MediaKind = 'IMAGE',
     budget = new AssetVersionReadBudget(),
-  ): Promise<string | undefined> {
+  ): Promise<{ reference: string; hasAudio: boolean } | undefined> {
     if (!assetId) return undefined;
     const db = this.deps.getDb();
     let versionId = assetVersionId;
@@ -994,7 +995,7 @@ export class ComfyVideoRunner {
       },
       job.controller.signal,
     );
-    return staged.reference;
+    return { reference: staged.reference, hasAudio: kind === 'VIDEO' && videoHasAudio(payload.bytes, mimeType) };
   }
 
   private async runJob(job: InternalJobState, request: ComfyVideoGenerateRequest, localOnly: boolean): Promise<void> {
@@ -1080,7 +1081,7 @@ export class ComfyVideoRunner {
         );
         if (!reference) throw videoError(`未能上传参考素材「${ref.label}」。`);
         this.assertNotCancelled(job);
-        referenceInputs.push({ kind: ref.kind, reference, label: ref.label });
+        referenceInputs.push({ kind: ref.kind, ...reference, label: ref.label });
       }
     }
 
@@ -1111,7 +1112,7 @@ export class ComfyVideoRunner {
       ...baseSize,
       length,
       seed,
-      ...(firstFrameRef ? { firstFrameRef } : {}),
+      ...(firstFrameRef ? { firstFrameRef: firstFrameRef.reference } : {}),
     };
     const apiPrompt = wan
       ? buildWan22ApiPrompt({ ...common, outputSize: { width, height } })
@@ -1120,7 +1121,7 @@ export class ComfyVideoRunner {
           preferTurbo,
           turboSteps,
           ...(hdSizes ? { outputSize: { width, height } } : {}),
-          ...(lastFrameRef ? { lastFrameRef } : {}),
+          ...(lastFrameRef ? { lastFrameRef: lastFrameRef.reference } : {}),
           ...(multiReference ? { referenceInputs } : {}),
         });
 

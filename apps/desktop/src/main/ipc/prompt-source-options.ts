@@ -28,8 +28,9 @@ function readLibraryOptions(
       'SELECT id, name AS label FROM t_expression WHERE deleted_at IS NULL AND entry_id IS NOT NULL ORDER BY sort_order, name LIMIT ?',
     ),
     actionSequences: rows(
-      `SELECT s.id AS id, coalesce(e.name, s.description, '动作序列') AS label FROM t_action_sequence s
-         LEFT JOIN t_database_entry e ON e.id = s.action_id AND e.deleted_at IS NULL
+      `SELECT s.id AS id, coalesce(e.name, a.name, s.description, '动作序列') AS label FROM t_action_sequence s
+         JOIN t_action a ON a.id = s.action_id AND a.deleted_at IS NULL
+         LEFT JOIN t_database_entry e ON e.id = a.entry_id AND e.deleted_at IS NULL
         WHERE s.deleted_at IS NULL ORDER BY label LIMIT ?`,
     ),
     dialogueCases: rows(
@@ -109,7 +110,7 @@ export async function readPromptSourceOptions(
     .prepare(
       `SELECT id, name AS label, mime_type AS mimeType, type, current_version_id AS versionId
        FROM t_asset
-       WHERE project_id = ?
+       WHERE project_id = ? AND deleted_at IS NULL AND lifecycle_state = 'ACTIVE'
        ORDER BY updated_at DESC
        LIMIT ?`,
     )

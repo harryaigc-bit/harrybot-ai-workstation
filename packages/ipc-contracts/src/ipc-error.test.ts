@@ -36,23 +36,10 @@ describe('serializeIpcError (canonical IPC boundary serializer)', () => {
     expect(out.context).toBeUndefined();
   });
 
-  it('maps a plain Error to UNKNOWN_ERROR with its message', () => {
-    const out = serializeIpcError(new Error('something broke'));
-    expect(out).toEqual({ code: 'UNKNOWN_ERROR', message: 'something broke' });
-  });
-
-  it('does not treat a Node system error carrying a code as a HairuiboError', () => {
-    const fsError = Object.assign(new Error('no such file'), { code: 'ENOENT' });
-    const out = serializeIpcError(fsError);
-    expect(out.code).toBe('UNKNOWN_ERROR');
-    expect(out.message).toBe('no such file');
-  });
-
-  it('stringifies non-Error throws (string, number, plain object)', () => {
-    expect(serializeIpcError('nope')).toEqual({ code: 'UNKNOWN_ERROR', message: 'nope' });
-    expect(serializeIpcError(42)).toEqual({ code: 'UNKNOWN_ERROR', message: '42' });
-    expect(serializeIpcError(null)).toEqual({ code: 'UNKNOWN_ERROR', message: 'null' });
-    expect(serializeIpcError({ a: 1 }).message).toBe('[object Object]');
+  it('keeps unknown exception details private', () => {
+    for (const value of [new Error('internal details'), { code: 'ENOENT' }, 'internal details', 42, null]) {
+      expect(serializeIpcError(value)).toEqual({ code: 'UNKNOWN_ERROR', message: '操作失败，请稍后重试。' });
+    }
   });
 
   it('returns a JSON-serializable object with no stack on any input', () => {
@@ -80,5 +67,39 @@ describe('a wrong-runtime database addon', () => {
     expect(payload.message).toContain('pnpm native:electron');
     expect(payload.message).toContain('数据没有被改动');
     expect(payload.message).not.toContain('NODE_MODULE_VERSION');
+  });
+
+  it('redacts Windows and POSIX paths cleanly without corrupting URLs or trailing Chinese text', async () => {
+    const { HairuiboError: Err, ASSET_ERROR_CODES: Codes } = await import('@hairuibo/error-codes');
+    const { normalizeIpcError } = await import('./ipc-rejection');
+
+    expect(
+      normalizeIpcError(new Err(Codes.ASSET_NOT_FOUND, '无法打开 C:\\Users\\John Doe\\Secret\\project.db 请检查权限'))
+        .message,
+    ).toBe('无法打开 [路径] 请检查权限');
+
+    expect(
+      normalizeIpcError(new Err(Codes.ASSET_NOT_FOUND, '无法打开 C:\\a\\b 请检查权限')).message,
+    ).toBe('无法打开 [路径] 请检查权限');
+
+    expect(
+      normalizeIpcError(new Err(Codes.ASSET_NOT_FOUND, '读取 /Users/john/project/file.db 失败')).message,
+    ).toBe('读取 [路径] 失败');
+
+    expect(
+      normalizeIpcError(new Err(Codes.ASSET_NOT_FOUND, '无法连接 https://api.example.com/v1/chat 请重试')).message,
+    ).toBe('无法连接 https://api.example.com/v1/chat 请重试');
+
+    expect(
+      normalizeIpcError(
+        new Err(Codes.ASSET_NOT_FOUND, '无法复制 C:\\Users\\John Doe\\a.db 到 D:\\My Work\\b.db 失败'),
+      ).message,
+    ).toBe('无法复制 [路径] 到 [路径] 失败');
+
+    expect(
+      normalizeIpcError(
+        new Err(Codes.ASSET_NOT_FOUND, '无法复制 /Users/John Doe/a.db 到 /Users/Jane Roe/b.db 失败'),
+      ).message,
+    ).toBe('无法复制 [路径] 到 [路径] 失败');
   });
 });

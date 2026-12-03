@@ -67,6 +67,7 @@ type ReferenceUpdate =
   | { readonly state: 'available'; readonly version: string };
 
 export interface ReferenceLibraryValue {
+  readonly active: boolean;
   readonly status: ReferenceLibraryStatus | null;
   readonly libraries: readonly ReferenceLibraryDefinition[];
   /** One category tree per library: the package's categories and the user's own, merged. */
@@ -197,6 +198,7 @@ export function ReferenceLibraryProvider({
   const [detail, setDetail] = useState<ReferenceEntryDetail | null>(null);
   const [detailMissing, setDetailMissing] = useState(false);
   const [search, setSearch] = useState<ReferenceSearchResult | null>(null);
+  const searchTicketRef = useRef(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [verification, setVerification] = useState<ReferenceLibraryVerification | null>(null);
   const [epoch, setEpoch] = useState(0);
@@ -509,6 +511,7 @@ export function ReferenceLibraryProvider({
 
   const runSearch = useCallback(
     (next: string) => {
+      const ticket = ++searchTicketRef.current;
       const text = next.trim();
       setSearchQuery(next);
       if (text === '') {
@@ -517,8 +520,12 @@ export function ReferenceLibraryProvider({
       }
       window.hairuiboAPI.referenceLibrary
         .SEARCH({ query: text, pageSize: 60 })
-        .then(setSearch)
-        .catch(fail);
+        .then((result) => {
+          if (ticket === searchTicketRef.current) setSearch(result);
+        })
+        .catch((error: unknown) => {
+          if (ticket === searchTicketRef.current) fail(error);
+        });
     },
     [fail],
   );
@@ -595,6 +602,7 @@ export function ReferenceLibraryProvider({
 
   const value = useMemo<ReferenceLibraryValue>(
     () => ({
+      active,
       status,
       libraries,
       trees,
@@ -648,6 +656,7 @@ export function ReferenceLibraryProvider({
       verify,
     }),
     [
+      active,
       status,
       libraries,
       trees,

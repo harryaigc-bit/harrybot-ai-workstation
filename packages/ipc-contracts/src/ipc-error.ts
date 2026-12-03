@@ -41,14 +41,5 @@ export function serializeIpcError(error: unknown): SerializedIpcError {
       context: error.context,
     };
   }
-  if (error instanceof Error) {
-    return {
-      code: 'UNKNOWN_ERROR',
-      message: error.message,
-    };
-  }
-  return {
-    code: 'UNKNOWN_ERROR',
-    message: String(error),
-  };
+  return { code: 'UNKNOWN_ERROR', message: '操作失败，请稍后重试。' };
 }

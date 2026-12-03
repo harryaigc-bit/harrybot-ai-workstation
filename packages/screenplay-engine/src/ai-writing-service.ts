@@ -494,28 +494,15 @@ export class AIWritingService {
   private sanitizeProviderMetadata(metadata: string | null): string | null {
     if (!metadata) return null;
     try {
-      const parsed = JSON.parse(metadata) as Record<string, unknown>;
-      const sanitized: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(parsed)) {
-        // Remove any keys that look like secrets
-        const lowerKey = key.toLowerCase();
-        if (
-          lowerKey.includes('key') ||
-          lowerKey.includes('token') ||
-          lowerKey.includes('secret') ||
-          lowerKey.includes('password') ||
-          lowerKey.includes('credential') ||
-          lowerKey.includes('auth')
-        ) {
-          sanitized[key] = '[REDACTED]';
-        } else {
-          sanitized[key] = value;
-        }
-      }
-      return JSON.stringify(sanitized);
+      const parsed: unknown = JSON.parse(metadata);
+      if (!parsed || typeof parsed !== 'object') return null;
+      return JSON.stringify(parsed, (key, value: unknown) =>
+        key === 'tokens' && typeof value === 'number'
+          ? value
+          : /key|token|secret|password|credential|auth|cookie/i.test(key) ? '[REDACTED]' : value,
+      );
     } catch {
-      // If not valid JSON, return as-is (it's already a string)
-      return metadata;
+      return null;
     }
   }
 }

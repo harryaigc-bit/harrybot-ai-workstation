@@ -22,7 +22,7 @@ import {
   copyFileSync,
   statSync,
 } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { join, dirname, relative } from 'node:path';
 import { HairuiboError, DB_ERROR_CODES } from '@hairuibo/error-codes';
 import type { ILogger } from '@hairuibo/logger';
 import { BackupService } from './backup-service';
@@ -183,7 +183,7 @@ export class InstallRestoreService {
 
       let processed = 0;
       for (const filePath of files) {
-        const relativePath = filePath.substring(sourceDir.length + 1);
+        const relativePath = relative(sourceDir, filePath);
         const targetPath = join(stagingDir, relativePath);
         const targetFileDir = dirname(targetPath);
 
@@ -495,7 +495,7 @@ export class InstallRestoreService {
     sourceDir: string,
   ): Promise<boolean> {
     for (const filePath of files) {
-      const relativePath = filePath.substring(sourceDir.length + 1);
+      const relativePath = relative(sourceDir, filePath);
       const stagedPath = join(stagingDir, relativePath);
 
       if (!existsSync(stagedPath)) {

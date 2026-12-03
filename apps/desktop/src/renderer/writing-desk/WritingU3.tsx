@@ -79,7 +79,7 @@ export function WritingU3(): React.ReactElement {
           <SaveIndicator status={saveStatus} />
         </span>
       </div>
-      <div className="wsplit" ref={split}>
+      <div key={JSON.stringify([projectId, work?.storyId])} className="wsplit" ref={split}>
         {!work ? (
           <div className="u3-body" id="body">
             <div className="col">

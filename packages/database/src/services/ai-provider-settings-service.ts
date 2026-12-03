@@ -221,9 +221,11 @@ export function validateProviderBaseUrl(raw: unknown, mode: AIProviderMode): str
     throw bad('API 地址格式不正确');
   }
   if (url.username || url.password) throw bad('API 地址中不能包含用户名或密码');
-  if (url.search || url.hash) throw bad('API 地址中不能包含查询参数或锚点');
+  if (text.includes('?') || text.includes('#')) throw bad('API 地址中不能包含查询参数或锚点');
   const loopback = LOOPBACK_HOSTS.includes(url.hostname);
-  if (mode === 'CLOUD' && !isCloudProviderHost(url.hostname)) throw bad('云端服务需要公网地址');
+  if (requiresPublicProviderHost(mode) && !isCloudProviderHost(url.hostname)) {
+    throw bad('内网服务需要使用私有部署模式。');
+  }
   if (mode === 'LOCAL' && !loopback) {
     throw bad('本地模型的地址必须指向本机（localhost 或 127.0.0.1）');
   }
@@ -254,13 +256,10 @@ export function normalizePromptApiBaseUrl(raw: unknown, mode: AIProviderMode): s
 export function normalizeCompatibleApiBaseUrl(
   raw: unknown,
   mode: AIProviderMode,
-  purpose: AiSettingsPurpose,
+  _purpose: AiSettingsPurpose,
 ): string {
   const base = validateProviderBaseUrl(raw, mode);
   const url = new URL(base);
-  if (purpose === 'PROMPT' && requiresPublicProviderHost(mode) && !isCloudProviderHost(url.hostname)) {
-    throw new HairuiboError(AI_ERROR_CODES.AI_PROVIDER_BASE_URL_INVALID, '内网提示词服务需要私有部署模式', { field: 'baseUrl' });
-  }
   url.pathname = url.pathname.replace(PROMPT_ENDPOINT_SUFFIX, '');
   return url.toString().replace(/\/$/, '');
 }
@@ -364,6 +363,7 @@ export class AiProviderSettingsService {
       const existing = this.allProviders().find((p) => this.purposeOf(p) === 'PROMPT');
       const keepConnection =
         existing !== undefined &&
+        existing.providerType === providerType &&
         existing.baseUrl === baseUrl &&
         existing.providerMode === mode &&
         this.models.findByProviderId(existing.id).some((m) => m.modelId === modelName);
@@ -448,7 +448,10 @@ export class AiProviderSettingsService {
         );
       }
       if (this.credentialDestinationChanged(existing, baseUrl, mode)) detach(existing.id);
-      const changedEndpoint = existing.baseUrl !== baseUrl || existing.providerMode !== mode;
+      const changedEndpoint =
+        existing.providerType !== input.providerType ||
+        existing.baseUrl !== baseUrl ||
+        existing.providerMode !== mode;
       this.providers.update(existing.id, {
         providerType: input.providerType,
         displayName,
@@ -528,6 +531,11 @@ export class AiProviderSettingsService {
           ? this.models.findById(input.modelProfileId)
           : this.models.findByProviderAndModelId(provider.id, modelId, true);
       let saved;
+      if (input.modelProfileId !== undefined && existing === null) {
+        throw new HairuiboError(AI_ERROR_CODES.AI_MODEL_NOT_FOUND, '模型不存在', {
+          modelProfileId: input.modelProfileId,
+        });
+      }
       if (existing !== null && existing.providerId !== provider.id) {
         throw new HairuiboError(AI_ERROR_CODES.AI_MODEL_NOT_FOUND, '模型不存在', {
           modelProfileId: input.modelProfileId,
@@ -541,13 +549,26 @@ export class AiProviderSettingsService {
           capabilities,
           enabled: input.enabled !== false,
         });
+        this.resetConnection(provider.id);
       } else {
+        if (existing.modelId !== modelId) {
+          const conflict = this.models.findByProviderAndModelId(provider.id, modelId, true);
+          if (conflict !== null && conflict.id !== existing.id) {
+            throw invalid('该服务商下已存在同名模型', 'modelId');
+          }
+        }
+        const modelIdentityOrAvailabilityChanged =
+          existing.deletedAt !== null ||
+          existing.modelId !== modelId ||
+          (input.enabled !== undefined && input.enabled !== existing.enabled);
         if (existing.deletedAt !== null) this.models.restore(existing.id);
         saved = this.models.update(existing.id, {
+          modelId,
           displayName,
           capabilities,
           ...(input.enabled !== undefined ? { enabled: input.enabled } : {}),
         });
+        if (modelIdentityOrAvailabilityChanged) this.resetConnection(provider.id);
       }
       return this.toModelView(saved);
     });
@@ -556,6 +577,7 @@ export class AiProviderSettingsService {
   setModelEnabled(modelProfileId: string, enabled: boolean): ModelSettingsView {
     const model = this.requireModel(modelProfileId);
     this.models.setEnabled(model.id, enabled);
+    if (model.enabled !== enabled) this.resetConnection(model.providerId);
     return this.toModelView(this.requireModel(modelProfileId));
   }
 
@@ -573,6 +595,7 @@ export class AiProviderSettingsService {
     if (meta.defaultModelId === model.id) {
       this.writeMeta(provider, { ...meta, defaultModelId: undefined });
     }
+    this.resetConnection(provider.id);
     return { removed: true };
   }
 
@@ -818,10 +841,11 @@ export class AiProviderSettingsService {
     return createHash('sha256')
       .update(
         JSON.stringify([
+          provider.providerType,
           provider.baseUrl,
           provider.providerMode,
           credential?.id ?? null,
-          this.purposeOf(provider) === 'PROMPT' ? models : [],
+          models,
         ]),
       )
       .digest('hex');

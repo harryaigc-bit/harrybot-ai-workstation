@@ -132,8 +132,8 @@ export class AssetRepository {
   }
 
   listRecycled(projectId: string, limit = 100, offset = 0): AssetQueryResult<Asset> {
-    const countSql = `SELECT COUNT(*) as total FROM ${this.tableName} WHERE project_id = ? AND lifecycle_state = 'RECYCLED'`;
-    const dataSql = `SELECT * FROM ${this.tableName} WHERE project_id = ? AND lifecycle_state = 'RECYCLED' ORDER BY recycled_at DESC LIMIT ? OFFSET ?`;
+    const countSql = `SELECT COUNT(*) as total FROM ${this.tableName} WHERE project_id = ? AND deleted_at IS NULL AND lifecycle_state = 'RECYCLED'`;
+    const dataSql = `SELECT * FROM ${this.tableName} WHERE project_id = ? AND deleted_at IS NULL AND lifecycle_state = 'RECYCLED' ORDER BY recycled_at DESC LIMIT ? OFFSET ?`;
 
     const countRow = this.db.prepare(countSql).get(projectId) as { total: number };
     const rows = this.db.prepare(dataSql).all(projectId, limit, offset) as Record<

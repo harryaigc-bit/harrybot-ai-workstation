@@ -52,9 +52,9 @@ export class DatabaseEntryRepository {
 
   // ---- Find ----
 
-  findById(id: string): DatabaseEntry | null {
+  findById(id: string, includeDeleted = false): DatabaseEntry | null {
     const row = this.db
-      .prepare(`SELECT * FROM ${this.tableName} WHERE id = ? AND deleted_at IS NULL`)
+      .prepare(`SELECT * FROM ${this.tableName} WHERE id = ? ${includeDeleted ? '' : 'AND deleted_at IS NULL'}`)
       .get(id) as Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
