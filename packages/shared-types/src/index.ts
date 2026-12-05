@@ -5094,6 +5094,8 @@ export {
 export type { CharacterLookScene } from './character-looks';
 export {
   characterBehaviors,
+  characterBehaviorDisplayName,
+  readableCharacterBehavior,
   withCharacterBehaviors,
   composeBehaviorVideoPrompt,
   matchCharacterBehaviorsInText,
@@ -5122,6 +5124,7 @@ export type {
   OrderedCharacterStateEntry,
 } from './character-behaviors';
 export * from './character-tags';
+export * from './gemini-exchange';
 export {
   sanitizeCompiledPromptText,
   type SanitizeCompiledPromptTextOptions,

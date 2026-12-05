@@ -1,12 +1,21 @@
 import { networkInterfaces, type NetworkInterfaceInfo } from 'node:os';
-import { createServer, type Server } from 'node:http';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { promisify } from 'node:util';
+import { gzip } from 'node:zlib';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
+import { ListToolsRequestSchema, type Implementation } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
+import { zodToJsonSchema } from 'zod-to-json-schema';
 import type { AgentPrincipal } from './settings';
-import { identifier, safeAgentError, threeViewSchema, voiceprintSchema, workReferenceSchema, productionRefineSchema } from './contracts';
+import { identifier, safeAgentError, threeViewSchema, voiceprintSchema, workReferenceSchema } from './contracts';
 import { writingDefinitions } from './writing-tools';
 import { creativeDefinitions } from './creative-contracts';
+import { creativeWorkDefinitions } from './creative-work';
+import type { createGeminiOAuth } from './gemini-oauth';
+import { geminiProgressSchema } from './gemini-mcp-activity';
+import { geminiRunDefinition } from './gemini-creative-run';
 export function agentHosts(
   interfaces: Record<string, readonly Pick<NetworkInterfaceInfo, 'address' | 'family'>[] | undefined> = networkInterfaces(),
   platform: NodeJS.Platform = process.platform,
@@ -33,8 +42,15 @@ export type AgentInvoke = (
   signal: AbortSignal,
 ) => Promise<unknown>;
 
-export function createAgentServer(principal: AgentPrincipal, invoke: AgentInvoke): McpServer {
-  const server = new McpServer({ name: 'hairuibo-workstation', version: '0.1.0' });
+export function createAgentServer(
+  principal: AgentPrincipal,
+  invoke: AgentInvoke,
+  identity: Implementation = { name: 'hairuibo-workstation', version: '0.1.0' },
+  inlineInputSchemas = false,
+): McpServer {
+  const server = new McpServer(identity, principal.tools.includes('report_creative_progress') ? {
+    instructions: 'Use gemini_creative_run to create or continue a full draft. Generate only the step returned by start or submit, then submit it with its operation ID. At a checkpoint, report saved progress and wait for the user to ask to continue. Use list, then next, to reconnect to an interrupted run. Base progress on the saved or pending review receipts. For individual edits, report progress and read only the needed scenes.',
+  } : undefined);
   const definitions = {
     agent_context: {
       description:
@@ -50,10 +66,11 @@ export function createAgentServer(principal: AgentPrincipal, invoke: AgentInvoke
       readOnly: true,
     },
     query_reference_db: {
-      description: 'Search reference materials read-only. Supply storyId to use the work’s track, or creativeProfile for an unbound draft. Both include shared materials.',
+      description: 'Search reference materials. Provide query or up to six alternative keywords for one deduplicated result. Supply storyId for the work’s track, or creativeProfile for an unbound draft. Both include shared materials.',
       schema: z
         .object({
-          query: z.string().trim().min(1).max(500),
+          query: z.string().trim().min(1).max(500).optional(),
+          keywords: z.array(z.string().trim().min(1).max(80)).min(1).max(6).optional(),
           storyId: identifier.optional(),
           creativeProfile: z.enum(['MOVIE', 'SHORT_DRAMA']).optional(),
           page: z.number().int().min(0).max(1000).default(0),
@@ -94,25 +111,36 @@ export function createAgentServer(principal: AgentPrincipal, invoke: AgentInvoke
     },
     refine_production_image: {
       description: 'Remove noise with the configured Nano CLI from an existing character sheet or a scene/prop reference in the current project. Requires the state ID, or the work and work entry IDs. Preserves the source asset.',
-      schema: productionRefineSchema,
+      schema: z
+        .object({
+          projectId: identifier,
+          stateId: identifier.optional(),
+          workId: identifier.optional(),
+          workEntryId: identifier.optional(),
+        })
+        .strict(),
       readOnly: false,
     },
     ...writingDefinitions,
     ...creativeDefinitions,
+    ...creativeWorkDefinitions,
+    report_creative_progress: {
+      description: 'Before a multi-step writing task, and at meaningful milestones, report a short author-facing status, target scenes and next step in the workstation. Summarize observable progress and blockers. Do not include internal reasoning or imply that a draft has already been saved.',
+      schema: geminiProgressSchema,
+      readOnly: true,
+    },
+    gemini_creative_run: geminiRunDefinition,
   };
-  for (const name of principal.tools) {
-    const definition = definitions[name];
+  const tools = principal.tools.map((name) => {
+    const { description, readOnly, schema } = definitions[name];
+    const annotations = {
+      readOnlyHint: readOnly,
+      destructiveHint: name === 'execute_creative_action',
+      openWorldHint: !readOnly,
+    };
     server.registerTool(
       name,
-      {
-        description: definition.description,
-        inputSchema: definition.schema,
-        annotations: {
-          readOnlyHint: definition.readOnly,
-          destructiveHint: name === 'execute_creative_action',
-          openWorldHint: !definition.readOnly,
-        },
-      },
+      { description, inputSchema: schema, annotations },
       async (input: Record<string, unknown>, extra: { signal: AbortSignal }) => {
         try {
           const result = await invoke(principal, name, input, extra.signal);
@@ -125,8 +153,61 @@ export function createAgentServer(principal: AgentPrincipal, invoke: AgentInvoke
         }
       },
     );
+    return { name, description, annotations, schema };
+  });
+  if (inlineInputSchemas && tools.length > 0) {
+    // Gemini needs each field's schema inline. The SDK still validates calls with Zod.
+    server.server.setRequestHandler(ListToolsRequestSchema, () => ({
+      tools: tools.map(({ schema, ...tool }) => ({
+        ...tool,
+        inputSchema: {
+          ...zodToJsonSchema(schema, { $refStrategy: 'none', strictUnions: true, pipeStrategy: 'input' }),
+          type: 'object' as const,
+        },
+      })),
+    }));
   }
   return server;
+}
+
+function normalizeHostHeader(value: string | undefined, protocol: string): string {
+  const lower = (value ?? '').trim().toLowerCase();
+  if (protocol === 'https:') return lower.replace(/:443$/u, '');
+  if (protocol === 'http:') return lower.replace(/:80$/u, '');
+  return lower;
+}
+
+const gzipAsync = promisify(gzip);
+
+function acceptsGzip(header: string | undefined): boolean {
+  return header?.split(',').some((entry) => {
+    const [name, ...parameters] = entry.trim().toLowerCase().split(';');
+    return name?.trim() === 'gzip' && !parameters.some((value) => /^\s*q\s*=\s*0(?:\.0*)?\s*$/u.test(value));
+  }) ?? false;
+}
+
+async function handleCompressedMcp(
+  transport: WebStandardStreamableHTTPServerTransport,
+  req: IncomingMessage, res: ServerResponse, origin: URL, body: unknown,
+): Promise<void> {
+  const headers = new Headers();
+  for (const [name, value] of Object.entries(req.headers)) {
+    if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(', ') : value);
+  }
+  const response = await transport.handleRequest(new Request(new URL('/mcp', origin), {
+    method: 'POST', headers,
+  }), { parsedBody: body });
+  const bytes = Buffer.from(await response.arrayBuffer());
+  const shouldCompress = bytes.length >= 1024 &&
+    response.headers.get('content-type')?.startsWith('application/json');
+  const output = shouldCompress ? await gzipAsync(bytes) : bytes;
+  if (res.destroyed || res.writableEnded) return;
+  response.headers.forEach((value, name) => res.setHeader(name, value));
+  if (shouldCompress) {
+    res.setHeader('Content-Encoding', 'gzip');
+    res.setHeader('Content-Length', output.length);
+  }
+  res.writeHead(response.status).end(output);
 }
 
 export async function startAgentHttp(options: {
@@ -134,36 +215,58 @@ export async function startAgentHttp(options: {
   port: number;
   authenticate(token: string): AgentPrincipal | null;
   invoke: AgentInvoke;
+  gemini?: ReturnType<typeof createGeminiOAuth>;
 }): Promise<{ address: string; close(): Promise<void> }> {
+  const identity = options.gemini
+    ? { name: 'harrybot-workstation', title: 'Harrybot AI Workstation', version: '0.1.0' }
+    : undefined;
   const running = new Set<McpServer>();
-  // Stateless HTTP requests still share cancellation routing within one client token.
+  // Generic MCP tokens identify a client for cancellation routing. Gemini OAuth
+  // identifies a project connection shared by chats, so it uses each HTTP request's signal.
   const operations = new Map<string, AbortController>();
+  const shutdownController = new AbortController();
   let address = '';
   const http: Server = createServer((req, res) => {
     void (async () => {
       res.setHeader('Cache-Control', 'no-store');
-      if (req.url !== '/mcp') {
-        res.writeHead(404).end();
-        return;
-      }
+      if (options.gemini) res.setHeader('Connection', 'close');
+      const local = new URL(address);
+      const publicOrigin = options.gemini ? new URL(options.gemini.origin) : local;
+      const incomingHost = normalizeHostHeader(req.headers.host, options.gemini ? 'https:' : local.protocol);
+      const localHost = normalizeHostHeader(local.host, local.protocol);
+      const publicHost = normalizeHostHeader(publicOrigin.host, publicOrigin.protocol);
+      const loopbackLocalhostHost =
+        local.hostname === '127.0.0.1' ? `localhost:${local.port}` : null;
+      const hostAllowed =
+        incomingHost === localHost ||
+        incomingHost === publicHost ||
+        (loopbackLocalhostHost !== null && incomingHost === loopbackLocalhostHost);
       if (
-        req.headers.host !== new URL(address).host ||
-        (req.headers.origin && req.headers.origin !== new URL(address).origin)
+        !hostAllowed ||
+        (req.headers.origin && req.headers.origin.toLowerCase() !== publicOrigin.origin.toLowerCase())
       ) {
         res.writeHead(403).end();
         return;
       }
-      const match = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(req.headers.authorization ?? '');
+      if (req.url !== '/mcp') {
+        if (options.gemini && req.url?.startsWith('/') && !req.url.startsWith('//') &&
+            await options.gemini.handle(req, res, new URL(req.url, publicOrigin))) return;
+        res.writeHead(404).end();
+        return;
+      }
+      const match = /^Bearer ([A-Za-z0-9_-]{43})$/i.exec(req.headers.authorization ?? '');
       const principal = match ? options.authenticate(match[1]!) : null;
       if (!principal) {
-        res.writeHead(401, { 'WWW-Authenticate': 'Bearer realm="Hairuibo"' }).end();
+        res.writeHead(401, { 'WWW-Authenticate': options.gemini?.challenge ?? 'Bearer realm="Hairuibo"' }).end();
         return;
       }
       if (req.method !== 'POST') {
         res.writeHead(405, { Allow: 'POST' }).end();
         return;
       }
-      if (!req.headers['content-type']?.startsWith('application/json')) {
+      if (options.gemini) res.setHeader('Vary', 'Accept-Encoding');
+      const mediaType = req.headers['content-type']?.split(';')[0]?.trim().toLowerCase();
+      if (mediaType !== 'application/json') {
         res.writeHead(415).end();
         return;
       }
@@ -172,8 +275,17 @@ export async function startAgentHttp(options: {
       for await (const value of req as AsyncIterable<Uint8Array>) {
         const chunk = Buffer.from(value);
         length += Buffer.byteLength(chunk);
-        if (length > 256 * 1024) {
-          res.writeHead(413, { Connection: 'close' }).end(() => req.destroy());
+        if (length > 4 * 1024 * 1024) {
+          res
+            .writeHead(413, { Connection: 'close', 'Content-Type': 'application/json; charset=utf-8' })
+            .end(
+              JSON.stringify({
+                jsonrpc: '2.0',
+                id: null,
+                error: { code: -32600, message: 'Request payload exceeds 4 MiB limit' },
+              }),
+              () => req.destroy(),
+            );
           return;
         }
         chunks.push(Buffer.from(chunk));
@@ -182,7 +294,27 @@ export async function startAgentHttp(options: {
       try {
         body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
       } catch {
-        res.writeHead(400).end();
+        res
+          .writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' })
+          .end(
+            JSON.stringify({
+              jsonrpc: '2.0',
+              id: null,
+              error: { code: -32700, message: 'Parse error' },
+            }),
+          );
+        return;
+      }
+      if (Array.isArray(body)) {
+        res
+          .writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' })
+          .end(
+            JSON.stringify({
+              jsonrpc: '2.0',
+              id: null,
+              error: { code: -32600, message: 'JSON-RPC batching is not supported' },
+            }),
+          );
         return;
       }
       const message = z
@@ -211,7 +343,7 @@ export async function startAgentHttp(options: {
         return;
       }
       const operationKey =
-        message.success && message.data.method === 'tools/call' && message.data.id !== undefined
+        !options.gemini && message.success && message.data.method === 'tools/call' && message.data.id !== undefined
           ? keyFor(message.data.id)
           : null;
       if (operationKey && operations.has(operationKey)) {
@@ -228,17 +360,39 @@ export async function startAgentHttp(options: {
         const current = options.authenticate(match![1]!);
         if (!current || current.id !== owner.id || !current.tools.includes(tool as never))
           throw new Error('Unauthorized');
-        return options.invoke(current, tool, input, AbortSignal.any([signal, cancellation.signal]));
-      });
-      const transport = new StreamableHTTPServerTransport({
-        sessionIdGenerator: undefined,
-        enableJsonResponse: true,
-      });
+        return options.invoke(
+          current,
+          tool,
+          input,
+          AbortSignal.any([signal, cancellation.signal, shutdownController.signal]),
+        );
+      }, identity, Boolean(options.gemini));
+      const transportOptions = { sessionIdGenerator: undefined, enableJsonResponse: true };
+      const transport = options.gemini && acceptsGzip(req.headers['accept-encoding'])
+        ? new WebStandardStreamableHTTPServerTransport(transportOptions)
+        : new StreamableHTTPServerTransport(transportOptions);
       running.add(server);
+      let finishShutdown!: () => void;
+      const shutdown = new Promise<void>((resolve) => {
+        finishShutdown = resolve;
+      });
+      const onShutdown = (): void => {
+        cancellation.abort();
+        if (!res.writableFinished) res.end();
+        finishShutdown();
+      };
+      if (shutdownController.signal.aborted) onShutdown();
+      else shutdownController.signal.addEventListener('abort', onShutdown, { once: true });
       try {
         await server.connect(transport);
-        await transport.handleRequest(req, res, body);
+        if (!shutdownController.signal.aborted) {
+          const handled = transport instanceof WebStandardStreamableHTTPServerTransport
+            ? handleCompressedMcp(transport, req, res, publicOrigin, body)
+            : transport.handleRequest(req, res, body);
+          await Promise.race([handled, shutdown]);
+        }
       } finally {
+        shutdownController.signal.removeEventListener('abort', onShutdown);
         res.off('close', disconnected);
         if (operationKey) operations.delete(operationKey);
         running.delete(server);
@@ -249,7 +403,7 @@ export async function startAgentHttp(options: {
       res.end();
     });
   });
-  http.requestTimeout = 30_000;
+  http.requestTimeout = 10 * 60_000;
   http.headersTimeout = 15_000;
   await new Promise<void>((resolve, reject) => {
     http.once('error', reject);
@@ -264,6 +418,7 @@ export async function startAgentHttp(options: {
   return {
     address,
     close: async () => {
+      shutdownController.abort();
       for (const operation of operations.values()) operation.abort();
       await Promise.allSettled([...running].map((s) => s.close()));
       http.closeAllConnections();

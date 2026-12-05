@@ -14,4 +14,12 @@ describe('built-in workstation help', () => {
     expect(workstationHelpContext('怎么检查更新？')).toContain('立即更新');
     expect(workstationHelpContext('写一场关于失去的剧本')).toBeNull();
   });
+
+  it('finds the Gemini MCP setup, public endpoint risks, and revocation in the manual and assistant help', () => {
+    expect(searchWorkstationHelp('Tailscale Funnel')[0]?.id).toBe('guide-settings');
+    expect(workstationHelpContext('新用户怎么配置 Gemini MCP？')).toContain('tailscale funnel --bg --https=443 43128');
+    expect(workstationHelpContext('MCP 的反向代理会被攻击或封号吗？')).toContain('公开可达的地址可能被扫描');
+    expect(workstationHelpContext('Gemini MCP 怎么撤销授权？')).toContain('停止并撤销授权');
+    expect(workstationHelpContext('写一场攻击 MCP 服务器导致停电的戏')).toBeNull();
+  });
 });

@@ -4,9 +4,14 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { AgentSection } from './AgentSection';
 import { ThreeViewControl } from '../characters/ThreeViewControl';
 import type { HairuiboAgentApi } from '../../shared/agent';
+import { READONLY_AGENT_TOOLS } from '../../shared/agent';
 import { FeedbackProvider } from '../shell/FeedbackProvider';
+import { WorkflowAssistantSettingsView } from '../workflow/WorkflowAssistantSettingsView';
 
 vi.mock('../characters/AssetMedia', () => ({ AssetMedia: () => null }));
+vi.mock('../workflow/WorkflowProvider', () => ({
+  useWorkflow: () => ({ setView: vi.fn(), navigate: vi.fn() }),
+}));
 describe('agent user controls', () => {
   afterEach(() => {
     cleanup();
@@ -40,7 +45,7 @@ describe('agent user controls', () => {
     window.hairuiboAgent = api;
     return api;
   }
-  it('uses explicit scopes, MCP presets, CLI 4-platform cards and masks the newly issued token', async () => {
+  it('binds the token to the active project without a scope selector and masks the new token', async () => {
     const api = setup();
     const base = await api.status();
     const installCli = vi.fn().mockResolvedValue({
@@ -52,6 +57,7 @@ describe('agent user controls', () => {
       ...api,
       status: vi.fn().mockResolvedValue({
         ...base,
+        projectId: 'open-project',
         cli: {
           codex: { installed: true, label: '已检测到本机 Codex CLI' },
           antigravity: { installed: true, label: '已检测到本机反重力 CLI' },
@@ -65,6 +71,7 @@ describe('agent user controls', () => {
     };
     render(<AgentSection />);
     await waitFor(() => expect(screen.getByText('已检测 2/4 个 CLI')).toBeTruthy());
+    expect(screen.queryByLabelText('授权项目')).toBeNull();
 
     // Test preset switching to readonly & issuing masked token
     fireEvent.click(screen.getByText('只读查看（安全模式）'));
@@ -73,8 +80,8 @@ describe('agent user controls', () => {
     await waitFor(() =>
       expect(api.issue).toHaveBeenCalledWith(
         'phone',
-        ['agent_context', 'query_reference_db', 'read_writing', 'list_creative_actions'],
-        'general-character-library',
+        [...READONLY_AGENT_TOOLS],
+        'open-project',
       ),
     );
     expect(screen.getByLabelText('新令牌（仅本次可复制）').getAttribute('type')).toBe('password');
@@ -83,6 +90,80 @@ describe('agent user controls', () => {
     // Trigger secondary CLI installation
     fireEvent.click(screen.getByText('一键安装 Claude Code'));
     await waitFor(() => expect(installCli).toHaveBeenCalledWith('claude'));
+  });
+  it('requires an open project before issuing an external token', async () => {
+    const api = setup();
+    render(<AgentSection />);
+    await waitFor(() => expect(api.status).toHaveBeenCalled());
+    fireEvent.change(screen.getByLabelText('客户端名称'), { target: { value: 'phone' } });
+    const button = screen.getByRole('button', { name: '创建客户端令牌' }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    fireEvent.click(button);
+    expect(api.issue).not.toHaveBeenCalled();
+  });
+  it('pairs Gemini only with the open project and requires opting into production engines', async () => {
+    const api = setup();
+    const base = { ...(await api.status()), projectId: 'open-project' };
+    const address = 'https://workstation.example.org/mcp';
+    const request = { id: 'A'.repeat(37) + 'XYZABC', expiresAt: Date.now() + 60_000 };
+    const geminiMcp = { address, projectId: 'open-project', running: true, production: false };
+    const startGeminiMcp = vi.fn().mockResolvedValue({ ...base, geminiMcp: { ...geminiMcp, approvals: [request] } });
+    const approveGeminiMcp = vi.fn().mockResolvedValue({ ...base, geminiMcp: { ...geminiMcp, waitingForToken: true } });
+    const stopGeminiMcp = vi.fn().mockResolvedValue(base);
+    api.status.mockResolvedValue(base);
+    window.hairuiboAgent = { ...api, startGeminiMcp, approveGeminiMcp, stopGeminiMcp };
+    render(<AgentSection />);
+    expect(screen.getByRole('checkbox', { name: '允许生成提示词、图片和声纹' })).toHaveProperty('checked', false);
+    fireEvent.change(screen.getByLabelText('Gemini HTTPS 地址'), { target: { value: address } });
+    const start = screen.getByRole('button', { name: '启用 Gemini MCP' });
+    await waitFor(() => expect(start).toHaveProperty('disabled', false));
+    fireEvent.click(start);
+    fireEvent.click(await screen.findByRole('button', { name: '确认请求 XYZABC' }));
+    expect(startGeminiMcp).toHaveBeenCalledWith(address, 'open-project', false);
+    expect(approveGeminiMcp).toHaveBeenCalledWith(request.id);
+    expect(await screen.findByText('已确认授权，等待 Gemini 完成连接。')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '停止并撤销授权' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: '停止并撤销授权' })).toBeNull());
+    expect(stopGeminiMcp).toHaveBeenCalledOnce();
+  });
+  it('issues a project-bound token from workflow settings without a scope selector', async () => {
+    const api = setup();
+    const status = { ...(await api.status()), projectId: 'workflow-project' };
+    api.status.mockResolvedValue(status);
+    api.issue.mockResolvedValue({ token: 'test-token', status });
+    window.hairuiboAgent = {
+      ...api,
+      startGeminiMcp: vi.fn().mockResolvedValue(status),
+      approveGeminiMcp: vi.fn().mockResolvedValue(status),
+      stopGeminiMcp: vi.fn().mockResolvedValue(status),
+    };
+    render(<WorkflowAssistantSettingsView />);
+    fireEvent.click(screen.getByRole('tab', { name: 'MCP 渠道（连接外部 AI）' }));
+    expect(screen.getByRole('region', { name: 'Gemini 桌面端' })).toBeTruthy();
+    expect(screen.queryByLabelText('MCP 授权项目')).toBeNull();
+    fireEvent.change(screen.getByLabelText('MCP 客户端名称'), { target: { value: 'Gemini' } });
+    const issue = screen.getByRole<HTMLButtonElement>('button', { name: '生成项目钥匙' });
+    await waitFor(() => expect(issue.disabled).toBe(false));
+    fireEvent.click(issue);
+    await waitFor(() =>
+      expect(api.issue).toHaveBeenCalledWith('Gemini', expect.any(Array), 'workflow-project'),
+    );
+  });
+  it('restarts the saved Gemini connection from settings without revoking it', async () => {
+    const api = setup();
+    const address = 'https://workstation.example.org/mcp';
+    const projectId = 'open-project';
+    const status = { ...(await api.status()), projectId,
+      geminiMcp: { address, projectId, running: true, linked: true, production: false } };
+    api.status.mockResolvedValue(status);
+    const startGeminiMcp = vi.fn().mockResolvedValue(status);
+    const stopGeminiMcp = vi.fn().mockResolvedValue(status);
+    window.hairuiboAgent = { ...api, startGeminiMcp, stopGeminiMcp };
+    render(<AgentSection />);
+    fireEvent.click(await screen.findByRole('button', { name: '重启连接' }));
+    await waitFor(() => expect(startGeminiMcp).toHaveBeenCalledWith(address, projectId, false));
+    expect(stopGeminiMcp).not.toHaveBeenCalled();
+    expect(await screen.findByText('Gemini MCP 已重启。')).toBeTruthy();
   });
   it('sends reference asset and description to one generation action', async () => {
     const api = setup();

@@ -17,7 +17,7 @@ export const creativeDefinitions = {
   },
   execute_creative_action: {
     description:
-      'Execute one existing app creative API action discovered via list_creative_actions. This operates the installed app through its existing preload/business handlers, not source files. Supply only documented business fields in parameters; projectId/sessionId/requestId are filled by the app. Read existing objects first, preserve unrelated fields, and perform only user-requested operations. Prefer dedicated screenplay tools for text edits. Native dialogs are handled by the user. Existing paid model calls retain the app’s current settings. Never change settings, billing or credentials. Returns actual API output; an error is not success.',
+      'Execute one existing app creative API action discovered via list_creative_actions. This operates the installed app through its existing preload/business handlers, not source files. Supply only documented business fields in parameters; projectId/sessionId/requestId are filled by the app. For character states, query the exact action first and use its profileFields keys and limits. If a field is rejected, correct that field on the same character/state and retry only the intended update. Read existing objects first, preserve unrelated fields, and perform only user-requested operations. Prefer dedicated screenplay tools for text edits. Native dialogs are handled by the user. Existing paid model calls retain the app’s current settings. Never change settings, billing or credentials. Returns actual API output; an error is not success.',
     schema: z
       .object({
         projectId: projectIdentifier,

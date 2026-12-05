@@ -11,9 +11,35 @@ import {
 } from './contracts';
 
 const handle = z.string().regex(/^hairuibo-safe-storage:[a-f0-9-]{36}$/i);
+export const GEMINI_REDIRECT_LIMIT = 12;
+export const GEMINI_GRANT_LIMIT = 16;
+export const GEMINI_ACCESS_TOKEN_LIMIT = 16;
+const geminiTokenHash = z.string().regex(/^[A-Za-z0-9_-]{43}$/u);
+const geminiTokenExpiry = z.number().int().nonnegative();
+const geminiGrantSchema = z.object({
+  clientId: geminiTokenHash,
+  redirects: z.array(z.string().url()).min(1).max(GEMINI_REDIRECT_LIMIT).optional(),
+  accessHash: geminiTokenHash,
+  accessExpires: geminiTokenExpiry,
+  earlierAccess: z.array(z.object({ hash: geminiTokenHash, expires: geminiTokenExpiry }).strict())
+    .max(GEMINI_ACCESS_TOKEN_LIMIT - 1).optional(),
+  refreshHash: geminiTokenHash,
+  refreshExpires: geminiTokenExpiry,
+}).strict();
+const geminiMcpSchema = z.object({
+  origin: z.string().url(),
+  projectId: projectIdentifier,
+  production: z.boolean(),
+  id: z.string().uuid(),
+  grant: geminiGrantSchema.optional(),
+  grants: z.array(geminiGrantSchema).max(GEMINI_GRANT_LIMIT).optional(),
+}).strict();
+export type GeminiGrant = z.infer<typeof geminiGrantSchema>;
+export type GeminiMcpSettings = z.infer<typeof geminiMcpSchema>;
 const savedSchema = z
   .object({
     port: z.number().int().min(1024).max(65535),
+    geminiMcp: geminiMcpSchema.optional(),
     image: z.object({ baseUrl: z.string(), model: z.string(), handle: handle.nullable() }),
     assistantApi: z
       .object({
@@ -46,7 +72,10 @@ const savedSchema = z
   .strict()
   .transform(({ assistantPromptRoute: _retiredPromptRoute, ...settings }) => settings);
 type Saved = z.infer<typeof savedSchema>;
-export type AgentPrincipal = Pick<Saved['clients'][number], 'id' | 'tools' | 'projectId'>;
+export type AgentPrincipal = Pick<Saved['clients'][number], 'id' | 'projectId'> & {
+  tools: (AgentTool | 'report_creative_progress' | 'gemini_creative_run')[];
+  creativeScope?: 'gemini';
+};
 export class AgentSettings {
   private saved: Saved;
   constructor(
@@ -90,6 +119,12 @@ export class AgentSettings {
   }
   setPort(port: number): void {
     this.persist({ ...this.saved, port });
+  }
+  geminiMcp(): GeminiMcpSettings | undefined {
+    return this.saved.geminiMcp;
+  }
+  setGeminiMcp(geminiMcp: GeminiMcpSettings | undefined): void {
+    this.persist({ ...this.saved, geminiMcp });
   }
   issue(name: string, tools: AgentTool[], projectId: string): string {
     if (this.saved.clients.length >= 32)

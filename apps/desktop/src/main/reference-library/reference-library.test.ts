@@ -386,6 +386,11 @@ describe('search', () => {
     expect(() => lib.search({ query: '"咏春 OR (*' })).not.toThrow();
     expect(lib.search({ query: '短发', library: 'ACTION' }).hits).toEqual([]);
     expect(lib.search({ query: '   ' }).hits).toEqual([]);
+    const combined = lib.search({ query: '', keywords: ['咏春拳', '短发', '咏春拳'] });
+    expect(combined.hits).toEqual(expect.arrayContaining([
+      ...lib.search({ query: '咏春拳' }).hits, ...lib.search({ query: '短发' }).hits,
+    ]));
+    expect(new Set(combined.hits.map(({table, id}) => table + ':' + id)).size).toBe(combined.total);
   });
 
   it('a keyword inside one list is ranked and filtered', () => {

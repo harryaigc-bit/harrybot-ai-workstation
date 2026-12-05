@@ -71,10 +71,12 @@ export function searchWorkstationHelp(query: string): readonly HelpChapter[] {
   return query.trim() ? rank(query).map((item) => item.chapter) : workstationHelpChapters;
 }
 
-const HELP_QUESTION = /(?:在哪|哪儿|在哪儿|哪里|怎么(?:用|设置|操作|找|打开|检查|更新|升级|导出|保存|备份|切换|复制|绑定|关联|同步)|怎样|如何|为什么|能不能|可以吗|教程|帮助|使用说明|快捷键|找不到|不能点击|没反应|灰显)/u;
+const HELP_QUESTION = /(?:在哪|哪儿|在哪儿|哪里|怎么(?:用|配置|设置|操作|找|打开|查看|检查|更新|升级|导出|保存|备份|切换|复制|绑定|关联|同步)|怎样|如何|为什么|能不能|可以吗|教程|帮助|使用说明|快捷键|找不到|不能点击|没反应|灰显)/u;
+const MCP_TOPIC = /(?:MCP|Tailscale|Funnel|反向代理|配对码)/iu;
+const MCP_QUESTION = /(?:注意事项|(?:攻击|风险|安全|封号|泄露|撤销|断开|关闭).{0,8}(?:吗|么|[？?]))/u;
 
 export function workstationHelpContext(input: string): string | null {
-  if (!HELP_QUESTION.test(input)) return null;
+  if (!HELP_QUESTION.test(input) && !(MCP_TOPIC.test(input) && MCP_QUESTION.test(input))) return null;
   const matches = rank(input.slice(0, 400));
   const excerpts = matches.slice(0, 3).map(({ chapter, matches: passages }) => {
     const relevant = passages.filter(({ score }) => score > 0).slice(0, 2);

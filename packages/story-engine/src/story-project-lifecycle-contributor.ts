@@ -191,6 +191,18 @@ export function verifyStoryForeignKeyIntegrity(db: Database.Database, context: s
  *    for all story entities to ensure independence
  * 3. validateClone: Verify story data integrity in the cloned project
  */
+function clearProjectExchangeStagingTables(db: Database.Database, projectId: string): void {
+  for (const table of ['t_creative_exchange_candidate', 't_gemini_exchange_reply']) {
+    const exists = db
+      .prepare(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?`)
+      .get(table);
+    if (!exists) continue;
+    db.prepare(`DELETE FROM ${table} WHERE story_id IN (SELECT id FROM t_story WHERE project_id = ?)`).run(
+      projectId,
+    );
+  }
+}
+
 export class StoryCloneContributor implements ProjectCloneContributor {
   readonly remapTables = STORY_REMAP_TABLES;
   readonly name = 'story-clone';
@@ -212,6 +224,8 @@ export class StoryCloneContributor implements ProjectCloneContributor {
     // 1. Delete soft-deleted stories and their cascaded data
     //    (we don't clone trash)
     this.deleteSoftDeletedStories(targetDb, sourceProjectId);
+    // 2. Drop source-project Gemini exchange receipts / candidates before story ID rekeying
+    clearProjectExchangeStagingTables(targetDb, sourceProjectId);
 
     this.logger?.debug('storyClone.contributeClone.done', { sourceProjectId });
   }
@@ -766,6 +780,14 @@ export class StoryImportContributor implements ProjectImportContributor {
 
   constructor(logger?: ILogger) {
     this.logger = logger;
+  }
+
+  async prepareImport(
+    originalProjectId: string,
+    _stagingDir: string,
+    db: Database.Database,
+  ): Promise<void> {
+    clearProjectExchangeStagingTables(db, originalProjectId);
   }
 
   async contributeImport(

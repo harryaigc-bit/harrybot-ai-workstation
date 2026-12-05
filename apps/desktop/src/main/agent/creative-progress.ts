@@ -16,6 +16,13 @@ export class CreativeProgress {
     output: unknown,
   ): { key: string; text: string } | null {
     const result = record(output);
+    if (tool === 'save_creative_work' && result['pendingReview'] === true)
+      return { key: 'creative-revision', text: '修订候选已保存，可在写作台预览并确认' };
+    if (tool === 'save_creative_work' && result['saved'] === true) {
+      const patches = record(input['patches']);
+      const count = Array.isArray(patches['screenplayPatches']) ? patches['screenplayPatches'].length : 0;
+      return { key: 'creative-work', text: count ? `已保存 ${count} 场绑定正文` : '已保存本批创作资料' };
+    }
     if (tool === 'write_screenplay' && result['saved'] === true)
       return {
         key: 'script',

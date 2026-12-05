@@ -1,0 +1,149 @@
+import { randomUUID } from 'node:crypto';
+import Database from 'better-sqlite3';
+import { WorkLinkService } from '@hairuibo/portfolio-production';
+import { describe, expect, it } from 'vitest';
+import { useWorkspaceFixture } from '../../../../../packages/prompt-workspace/src/testing/workspace-fixture';
+import { exchangeRevision } from '../exchange/exchange-review';
+import { readExchangeSnapshot } from '../exchange/export-creative-pack';
+import { invokeCreativeWork } from './creative-work';
+import { controlCreativeRun, invokeCreativeRun, listCreativeRuns } from './gemini-creative-run';
+
+const foundationPatches = {
+  briefPatch: { synopsis: '船夫在雨夜决定渡河。' },
+  worldBiblePatch: { spacetimeBackground: '民国雨夜', socialDailyLife: '靠摆渡来往',
+    powerOrder: '船主决定停航', specialMechanics: '无超自然机制', conflictPressure: '雨越下越大',
+    audiovisualTone: '湿冷低光', continuityHardRules: ['只有一盏信号灯'] },
+};
+const sceneA = { op: 'upsert', sceneId: null, tempSceneKey: 's1', parentContainerRef: 'a1', sceneCode: '1',
+  title: '渡口', location: '渡口', intExt: '外', timeOfDay: '夜', summary: '雨中举灯', purpose: '确认航道',
+  beats: ['走近岸边', '举灯', '看见航道'], spatialAnchor: { north: '河', south: '村', east: '小路', west: '船棚' } };
+const actA = { op: 'upsert', containerType: 'ACT', containerId: null, tempContainerKey: 'a1', index: 1, title: '第一幕' };
+const ledger = { storyTimeLabel: '雨夜', epistemicState: {}, propHolders: { 灯: '岸边' }, wardrobeAndInjury: {} };
+const sceneBody = { op: 'upsert', slugline: '渡口 夜外', rawFormattedText: '△雨点打灭岸边的灯。', continuityCheck: {
+  characterGoals: '看清航道', previousSceneCarryover: '首场', informationBoundary: '看不清对岸',
+} };
+
+describe('Gemini web creative run', () => {
+  const work = useWorkspaceFixture();
+  it('resumes a saved step, writes one scene at a time, and audits each completed act', () => {
+    const id = randomUUID();
+    const owner = randomUUID();
+    const guest = (input: object) => invokeCreativeRun(work.db, work.projectId, owner, false, { jobId: id, ...input });
+    const start = { action: 'start', title: '独立对照稿', platform: 'MOVIE', requirements: '写临时测试稿', characterCount: 1, sceneCount: 1 };
+    const first = guest(start);
+    expect(first.step).toMatchObject({ phase: 'foundation', operationId: expect.any(String) });
+    expect(guest(start)).toMatchObject({ reused: true, step: { operationId: first.step?.operationId } });
+    const reopened = new Database(work.db.name, {fileMustExist: true});
+    try {
+      expect(invokeCreativeRun(reopened, work.projectId, randomUUID(), false, { action: 'next', jobId: id })
+        .step?.operationId).toBe(first.step?.operationId);
+    } finally { reopened.close(); }
+    controlCreativeRun(work.db, work.projectId, { action: 'pause', jobId: id });
+    expect(() => guest({ action: 'submit', operationId: first.step?.operationId })).toThrow('已暂停');
+    controlCreativeRun(work.db, work.projectId, { action: 'note', jobId: id, text: '保留雨声' });
+    controlCreativeRun(work.db, work.projectId, { action: 'resume', jobId: id });
+    const foundation = { action: 'submit', operationId: first.step?.operationId, patches: foundationPatches };
+    const cast = guest(foundation);
+    expect(cast.step).toMatchObject({ phase: 'cast', directorNotes: ['保留雨声'] });
+    expect(guest(foundation)).toMatchObject({ reused: true, step: { operationId: cast.step?.operationId } });
+    expect(() => guest({ ...foundation, patches: { briefPatch: { synopsis: '已改变的重试稿' } } })).toThrow('已提交');
+    const outline = guest({ action: 'submit', operationId: cast.step?.operationId, patches: { characterPatches: [{
+      op: 'upsert', characterId: null, tempCharacterKey: 'ferryman', stage: 'formal_archive',
+      name: '摆渡人', identity: '船夫', coreGoal: '看清航道', personality: '谨慎', speechStyle: '短句',
+    }] } });
+    expect(outline.step?.phase).toBe('outline');
+    const outlineSubmission = { action: 'submit', operationId: outline.step?.operationId, patches: { outlinePatch: {
+      containers: [actA], scenes: [sceneA],
+    } }, sceneCast: [{ sceneRef: 's1', names: ['摆渡人'], dayIndex: 1 }] };
+    const batch = guest(outlineSubmission);
+    expect(batch.step).toBeUndefined();
+    expect(batch.checkpoint).toMatchObject({ committed: 3, instruction: expect.stringContaining('stop'),
+      continue: { action: 'continue', jobId: id, operationId: outline.step?.operationId } });
+    expect(guest(outlineSubmission)).toMatchObject({ reused: true, checkpoint: batch.checkpoint });
+    const afterCheckpoint = new Database(work.db.name, { fileMustExist: true });
+    try {
+      expect(invokeCreativeRun(afterCheckpoint, work.projectId, owner, false, { action: 'next', jobId: id }))
+        .toMatchObject({ checkpoint: batch.checkpoint });
+    } finally { afterCheckpoint.close(); }
+    expect(() => guest({ action: 'continue', operationId: randomUUID() })).toThrow('批次');
+    const scene = guest(batch.checkpoint!.continue);
+    expect(scene.step).toMatchObject({ phase: 'scene', sceneId: expect.any(String) });
+    expect(guest(batch.checkpoint!.continue)).toMatchObject({ reused: true, step: { operationId: scene.step?.operationId } });
+    const body = { ...sceneBody, sceneId: scene.step?.sceneId, castList: ['摆渡人'] };
+    expect(() => guest({ action: 'submit', operationId: scene.step?.operationId, patches: { screenplayPatches: [body, body] } })).toThrow();
+    const audit = guest({ action: 'submit', operationId: scene.step?.operationId, patches: { screenplayPatches: [body] }, ledger });
+    expect(audit.step?.phase).toBe('audit');
+    const redo = guest({ action: 'submit', operationId: audit.step?.operationId, audit: { summary: '灯的位置需要交代',
+      issues: [{ sceneId: scene.step!.sceneId, note: '说清灯留在岸边的原因' }],
+    } });
+    expect(redo.step).toMatchObject({ phase: 'scene', sceneId: scene.step?.sceneId, retake: true });
+    const redoBatch = guest({ action: 'submit', operationId: redo.step?.operationId, patches: {
+      screenplayPatches: [{ ...body, rawFormattedText: '△摆渡人把灯放在岸边，给归船做记号。' }],
+    }, ledger });
+    expect(redoBatch.step).toBeUndefined();
+    expect(redoBatch.checkpoint?.committed).toBe(3);
+    const finalAudit = guest(redoBatch.checkpoint!.continue);
+    expect(guest({ action: 'submit', operationId: finalAudit.step?.operationId, audit: { summary: '道具位置连续', issues: [] } }))
+      .toMatchObject({ job: { status: 'done', completedScenes: 1 } });
+    expect(guest({ action: 'next' }).job).toMatchObject({ status: 'done', completedScenes: 1 });
+    expect(listCreativeRuns(work.db, work.projectId)).toHaveLength(1);
+    expect(listCreativeRuns(work.db, work.otherId)).toEqual([]);
+    expect(controlCreativeRun(work.db, work.projectId, { action: 'discard', jobId: id }).status).toBe('discarded');
+    expect(new WorkLinkService(work.db).list(work.projectId)).toEqual([]);
+  });
+
+  it('uses a confirmed legacy outline receipt to resume from saved work without replacing its screenplay', () => {
+    const id = randomUUID();
+    const owner = randomUUID();
+    const guest = (input: object) => invokeCreativeRun(work.db, work.projectId, owner, false, { jobId: id, ...input });
+    guest({ action: 'start', title: '旧版网页稿', platform: 'MOVIE', requirements: '写测试稿', characterCount: 0, sceneCount: 2 });
+    const first = guest({ action: 'next' });
+    const created = guest({ action: 'submit', operationId: first.step?.operationId, patches: foundationPatches });
+    const storyId = created.job!.storyId!;
+    const snapshot = () => readExchangeSnapshot(work.db, work.projectId, storyId).snapshot;
+    const oldSave = (patches: object) => invokeCreativeWork(work.db, work.projectId, owner, false, 'save_creative_work', {
+      operationId: randomUUID(), target: { kind: 'existing', storyId, expectedRevision: exchangeRevision(snapshot()) }, patches,
+    }, null, { scheduledRun: true }) as { scenes: Record<string, string> };
+    const { scenes } = oldSave({ outlinePatch: { containers: [actA], scenes: [sceneA,
+      { ...sceneA, title: '小路', tempSceneKey: 's2', sceneCode: '2' },
+    ] } });
+    oldSave({ screenplayPatches: [{ ...sceneBody, sceneId: scenes['s1'], castList: [] }] });
+    const saved = snapshot();
+    const revision = exchangeRevision(saved);
+    expect(() => guest({ action: 'next' })).toThrow('草稿已在创作任务之外修改');
+    expect(listCreativeRuns(work.db, work.projectId)[0]).toMatchObject({
+      status: 'stopped', completedScenes: 1, recovery: { outlinedScenes: 2, writtenScenes: 1, revision },
+    });
+    expect(() => controlCreativeRun(work.db, work.projectId, { action: 'reconcile', jobId: id, expectedRevision: revision - 1 }))
+      .toThrow('版本');
+    const recovered = controlCreativeRun(work.db, work.projectId, { action: 'reconcile', jobId: id, expectedRevision: revision });
+    expect(recovered).toMatchObject({ status: 'paused', completedScenes: 1, scenes: [
+      { id: scenes['s1'], written: true }, { id: scenes['s2'], written: false },
+    ] });
+    expect(snapshot()).toEqual(saved);
+    controlCreativeRun(work.db, work.projectId, { action: 'resume', jobId: id });
+    const continuance = guest({ action: 'next' });
+    expect(continuance.step).toMatchObject({ phase: 'scene', sceneId: scenes['s1'], preserveScreenplay: true,
+      needsSceneCast: true, context: { savedScreenplay: expect.stringContaining('雨点打灭岸边的灯') } });
+    const submit = { action: 'submit', operationId: continuance.step?.operationId, ledger,
+      sceneCast: [{ sceneRef: scenes['s1'], names: [], dayIndex: 1 }] };
+    expect(() => guest({ ...submit, patches: { screenplayPatches: [{ ...sceneBody, sceneId: scenes['s1'], castList: [] }] } }))
+      .toThrow('已保存的正文');
+    expect(guest(submit).step).toMatchObject({ sceneId: scenes['s2'], needsSceneCast: true });
+    expect(snapshot()).toEqual(saved);
+  });
+
+  it('keeps revision protection for author changes without an authenticated outline receipt', () => {
+    const id = randomUUID();
+    const guest = (input: object) => invokeCreativeRun(work.db, work.projectId, randomUUID(), false, { jobId: id, ...input });
+    guest({ action: 'start', title: '作者修改稿', platform: 'MOVIE', requirements: '写测试稿', characterCount: 0, sceneCount: 1 });
+    const first = guest({ action: 'next' });
+    const storyId = guest({ action: 'submit', operationId: first.step?.operationId, patches: foundationPatches }).job!.storyId!;
+    work.db.prepare('UPDATE t_story SET synopsis = ? WHERE id = ?').run('作者新增文字', storyId);
+    const { snapshot } = readExchangeSnapshot(work.db, work.projectId, storyId);
+    expect(listCreativeRuns(work.db, work.projectId)[0]?.recovery).toEqual({ outlinedScenes: 0, writtenScenes: 0 });
+    expect(() => controlCreativeRun(work.db, work.projectId, { action: 'reconcile', jobId: id, expectedRevision: exchangeRevision(snapshot) }))
+      .toThrow('保存回执');
+    expect(() => guest({ action: 'next' })).toThrow('草稿已在创作任务之外修改');
+  });
+});

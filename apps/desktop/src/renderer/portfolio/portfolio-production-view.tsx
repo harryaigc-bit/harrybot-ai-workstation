@@ -8,6 +8,7 @@ import {
   timeLabel,
 } from './portfolio-view-props';
 import { PortfolioTimeline } from './portfolio-timeline';
+import { ExchangeSegmentDrafts } from './ExchangeSegmentDrafts';
 import { PortfolioPromptPanel } from './portfolio-prompt-panel';
 import { PortfolioCharacterPanel } from './portfolio-character-panel';
 import { PortfolioSegmentAssets } from './portfolio-segment-assets';
@@ -93,6 +94,11 @@ export function PortfolioProductionView({
         store={store}
         sceneMode={sceneMode}
         onOpenPrompt={onOpenPrompt}
+      />
+      <ExchangeSegmentDrafts
+        key={`${state.project?.sessionId ?? ''}:${state.navigation?.actOrEpisodeId ?? ''}`}
+        state={state}
+        store={store}
       />
       <div className={sceneMode ? 'pf-scene-workspace' : undefined}>
         {(!sceneMode || selected) && (

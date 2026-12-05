@@ -215,6 +215,16 @@ function normalizeLookBinding(raw: unknown): CharacterBehaviorLookBinding | unde
   throw new Error('特征行为形象绑定模式无效。');
 }
 
+export function characterBehaviorDisplayName(visualAction: string): string {
+  const firstAction = visualAction.trim().split(/[。！？；，、\n]/u, 1)[0] ?? '';
+  return /\p{Script=Han}/u.test(firstAction) ? Array.from(firstAction).slice(0, 24).join('') : '特征动作';
+}
+
+export function readableCharacterBehavior(behavior: CharacterBehavior): CharacterBehavior {
+  return behavior.name === behavior.id && /^[a-z0-9][\w-]*$/iu.test(behavior.id)
+    ? { ...behavior, name: characterBehaviorDisplayName(behavior.videoPrompt) } : behavior;
+}
+
 function normalizeBehavior(raw: unknown): CharacterBehavior {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw))
     throw new Error('特征行为条目格式无效。');

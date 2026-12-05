@@ -16,7 +16,7 @@ import { WORLD_BIBLE_GUIDE } from '../../shared/world-bible';
 import { writingTrackGuidance } from '../../shared/writing-track-guidance';
 import { safeSceneLooks } from './character-context';
 import { worldEntryWithRevision } from './world-revision';
-import { WorkLinkService } from '@hairuibo/portfolio-production';
+import { WorkLinkService, WORK_CATEGORIES } from '@hairuibo/portfolio-production';
 import {
   ScriptService,
   ScriptVersionService,
@@ -59,12 +59,13 @@ export const writingDefinitions = {
   },
   write_work: {
     description:
-      'Create a Writing Desk work (omit storyId; fields.title required) or update its introduction/profile. For updates, supply expectedRevision from read_writing.storyRevision. Keeps existing category and linked collection/portfolio names in sync. Does not delete works.',
+      'Create a work (omit storyId; fields.title required) or update its introduction/profile. On creation only, pass category MOVIE or SHORT_DRAMA when the user specified the format to link the portfolio and character collection. For a numbered series, use the same series name followed by ：第N部·副标题 in each fields.title. The app groups those works and sorts them by part number. For updates, supply expectedRevision from read_writing.storyRevision. Existing category and linked names remain in sync.',
     schema: z
       .object({
         projectId: identifier,
         storyId: identifier.optional(),
         expectedRevision: revision.optional(),
+        category: z.enum(WORK_CATEGORIES).optional(),
         fields,
         profile: profile.optional(),
       })
@@ -305,10 +306,15 @@ export function invokeWriting(
     return db.transaction(() => {
       let storyId = r.storyId;
       if (storyId) {
+        if (r.category)
+          throw new AgentError('WRITING_INPUT_INVALID', '编辑作品时不能更改作品类别。');
         if (r.expectedRevision !== readStory(storyId).storyRevision) conflict();
       } else {
         if (!r.fields.title) throw new AgentError('WORK_TITLE_REQUIRED', '新建作品需要名称。');
-        storyId = works.create(projectId, r.fields.title).storyId;
+        const created = r.category
+          ? works.createWithCategory(projectId, r.fields.title, r.category)
+          : works.create(projectId, r.fields.title);
+        storyId = created.storyId;
       }
       const { title: name, ...patch } = r.fields;
       if (name) works.rename(projectId, storyId, name);

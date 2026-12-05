@@ -1,0 +1,439 @@
+import { z } from 'zod';
+import { CHARACTER_GROUP_MAX, CHARACTER_TAG_PRESETS, CHARACTER_TRAIT_MAX, CHARACTER_TRAITS_MAX_COUNT } from './character-tags';
+
+export const EXCHANGE_PROTOCOL = 'harrybot-exchange/v1';
+export const EXCHANGE_SOP_VERSION = 'SOP-HB-SYNC-1.0';
+export const EXCHANGE_SOP_STAGES = [
+  'SOP-01', 'SOP-02', 'SOP-03', 'SOP-04', 'SOP-05',
+  'SOP-06', 'SOP-07', 'SOP-08', 'SOP-09', 'SOP-10',
+] as const;
+export const EXCHANGE_AUTOFILL_STAGES = [
+  'SOP-02', 'SOP-03', 'SOP-04', 'SOP-05', 'SOP-06', 'SOP-07', 'SOP-09',
+] as const;
+export const EXCHANGE_TASK_TYPES = [
+  'work_brief',
+  'outline_and_scenes',
+  'screenplay_scenes',
+  'characters_and_wardrobe',
+  'world_bible_and_map',
+  'segments_and_prompts',
+  'full_pipeline',
+] as const;
+
+const formatTrack = z.enum(['MOVIE', 'SHORT_DRAMA']);
+const taskType = z.enum(EXCHANGE_TASK_TYPES);
+const generationMode = z.enum(['t2v', 'i2v', 'fl2v', 'r2v', 'v2v', 'rv2v']);
+const targetVideoModel = z.enum([
+  'minimax_h3',
+  'seedance_2_0',
+  'seedance_2_5',
+  'kling_3_0',
+  'veo_3_1',
+  'google_omni_flash_1_2',
+]);
+const key = z.string().trim().min(1).max(256);
+const title = z.string().trim().min(1).max(200);
+const smallText = z.string().max(4_000);
+const longText = z.string().max(250_000);
+const requiredText = z.string().min(1).max(250_000).refine((value) => /\S/u.test(value));
+const smallList = z.array(smallText).max(512);
+const keys = z.array(key).max(1_000);
+const index = z.number().int().nonnegative().max(100_000);
+const positiveIndex = index.min(1);
+const id = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
+const revision = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
+const timestamp = z.string().datetime({ offset: true });
+const sopStage = z.enum(EXCHANGE_SOP_STAGES);
+const autofillStage = z.enum(EXCHANGE_AUTOFILL_STAGES);
+const slotText = z.string().trim().min(1).max(4_000);
+const scenePointer = z.object({
+  episodeIndex: positiveIndex.optional(),
+  actIndex: positiveIndex.optional(),
+  sceneCode: key,
+  sceneId: key,
+}).strict();
+
+export const breakpointCursorSchema = z.object({
+  sopVersion: z.literal(EXCHANGE_SOP_VERSION),
+  completedSopStages: z.array(sopStage).max(EXCHANGE_SOP_STAGES.length),
+  earliestIncompleteSopStage: sopStage.nullable(),
+  missingSlotsToFill: smallList,
+  lastCompletedPointer: scenePointer.nullable(),
+  nextUnwrittenPointer: scenePointer.optional(),
+  carryoverState: z.object({
+    storyDayIndex: index.nullable(),
+    weather: smallText.nullable(),
+    characterStates: z.array(z.object({
+      characterId: key,
+      name: title,
+      activeLookKey: key.nullable(),
+      location: smallText.nullable(),
+      damageAndInjury: smallText.nullable(),
+      emotionalCarryover: smallText.nullable(),
+    }).strict()).max(1_000),
+    knownFactsLedger: smallList,
+    unresolvedHooks: smallList,
+  }).strict(),
+}).strict();
+
+/** The plan is a description of local write steps. The importer owns every operation. */
+export const assistantAutofillPlanSchema = z.object({
+  sopVersion: z.literal(EXCHANGE_SOP_VERSION),
+  steps: z.array(z.object({
+    stage: autofillStage,
+    dependsOn: z.array(autofillStage).max(EXCHANGE_AUTOFILL_STAGES.length).optional(),
+    tempSceneKeys: keys.optional(),
+    readbackChecks: z.array(slotText).min(1).max(128),
+  }).strict()).min(1).max(EXCHANGE_AUTOFILL_STAGES.length),
+}).strict().superRefine(({ steps }, ctx) => {
+  const visited = new Set<z.infer<typeof autofillStage>>();
+  let previous = -1;
+  for (const [offset, step] of steps.entries()) {
+    const position = EXCHANGE_AUTOFILL_STAGES.indexOf(step.stage);
+    if (position <= previous) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['steps', offset, 'stage'], message: '回填阶段重复或顺序错误。' });
+    }
+    if (step.dependsOn?.some((dependency) => !visited.has(dependency))) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['steps', offset, 'dependsOn'], message: '回填阶段依赖尚未完成。' });
+    }
+    visited.add(step.stage);
+    previous = position;
+  }
+});
+
+export const exchangeTaskSchema = z.object({
+  taskType,
+  mode: z.enum(['continuation', 'new_work']).optional(),
+  targetScope: z.object({
+    actIds: keys,
+    episodeNumbers: z.array(positiveIndex).max(1_000),
+    sceneIds: keys,
+    characterIds: keys,
+  }).strict(),
+  strictBeatCheck: z.boolean(),
+  targetVideoModel,
+  generationMode,
+  directorDepth: key,
+  userPrompt: requiredText,
+}).strict();
+
+const project = z.object({ id: key, title, formatTrack }).strict();
+
+export const exchangeRequestManifestSchema = z.object({
+  protocol: z.literal(EXCHANGE_PROTOCOL),
+  sopVersion: z.literal(EXCHANGE_SOP_VERSION).optional(),
+  packageType: z.literal('creative_request'),
+  requestId: key,
+  exportedAt: timestamp,
+  workstationVersion: key,
+  referenceDbVersion: key,
+  project: project.extend({ baseRevision: revision }),
+  task: exchangeTaskSchema,
+}).strict();
+
+export const exchangeReplyManifestSchema = z.object({
+  protocol: z.literal(EXCHANGE_PROTOCOL),
+  sopVersion: z.literal(EXCHANGE_SOP_VERSION).optional(),
+  packageType: z.literal('creative_reply'),
+  replyId: key,
+  inReplyTo: key.nullish(),
+  generatedAt: timestamp,
+  project: project.extend({ expectedRevision: revision.nullable() }),
+  projectTarget: z.object({ createIfNew: z.boolean() }).strict().optional(),
+  nextBreakpoint: breakpointCursorSchema.nullish(),
+  summary: smallText,
+  downstreamImpacts: smallList,
+  validationReport: z.object({
+    passed: z.boolean(),
+    checkedAt: timestamp,
+    checksRun: keys,
+    warnings: smallList,
+  }).strict(),
+}).strict().superRefine((value, ctx) => {
+  const fresh = value.project.id === 'new_project';
+  if (!fresh && value.project.expectedRevision === null) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['project', 'expectedRevision'], message: '续写回执必须提供原请求的基线版本。' });
+  }
+  if (!fresh && !value.inReplyTo) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['inReplyTo'], message: '续写回执必须引用原请求。' });
+  }
+  if (!fresh && value.projectTarget?.createIfNew) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['projectTarget', 'createIfNew'], message: '只有新作回执可以新建作品。' });
+  }
+}).transform((value) => ({ ...value, inReplyTo: value.inReplyTo ?? 'new_project' }));
+
+const briefPatch = z.object({
+  title: title.optional(),
+  genre: z.string().max(200).optional(),
+  tone: z.string().max(200).optional(),
+  synopsis: longText.optional(),
+  logline: z.string().max(2_000).optional(),
+  theme: z.string().max(2_000).optional(),
+  coreTheme: z.string().max(2_000).optional(),
+  coreConflict: z.string().max(2_000).optional(),
+  targetEpisodeCount: z.number().int().min(1).max(10_000).optional(),
+  targetDurationMinutes: z.number().int().min(1).max(100_000).optional(),
+  targetAudience: z.string().max(200).optional(),
+  targetLength: smallText.optional(),
+  pendingFields: smallList.optional(),
+}).strict();
+
+const worldBiblePatch = z.object({
+  spacetimeBackground: longText.optional(),
+  socialDailyLife: longText.optional(),
+  powerOrder: longText.optional(),
+  specialMechanics: longText.optional(),
+  conflictPressure: longText.optional(),
+  audiovisualTone: longText.optional(),
+  continuityHardRules: smallList.optional(),
+  pendingItems: smallList.optional(),
+}).strict();
+
+const mapPatch = z.object({
+  nodes: z.array(z.object({
+    nodeKey: key,
+    name: title,
+    relativePosition: smallText,
+    elevationOrFloor: smallText.optional(),
+    connectedTo: keys,
+  }).strict()).max(1_000),
+  characterRoutes: z.array(z.object({
+    characterRef: key,
+    sceneRef: key,
+    pathNodeKeys: keys,
+    notes: smallText.optional(),
+  }).strict()).max(1_000).optional(),
+}).strict();
+
+const upsert = z.literal('upsert');
+
+const lookProfileFields = z.object({
+  face: slotText,
+  body: slotText,
+  hairstyle: slotText,
+  topWear: slotText,
+  bottomWear: slotText,
+  shoes: slotText,
+  accessories: slotText,
+  carriedItems: slotText,
+  appearanceNotes: slotText,
+}).strict();
+
+const characterTimelineEvent = z.object({
+  eventKey: key.optional(),
+  eventType: key,
+  title,
+  description: longText.optional(),
+  storyTimeLabel: smallText.optional(),
+  exactDate: smallText.optional(),
+  orderIndex: index.optional(),
+  resultingLookKey: key.optional(),
+  sceneRef: key.optional(),
+}).strict();
+
+const characterPatchItem = z.object({
+  op: upsert,
+  characterId: key.nullable(),
+  tempCharacterKey: key.nullish(),
+  stage: z.enum(['draft', 'formal_archive']),
+  name: title,
+  gender: smallText.optional(),
+  age: smallText.optional(),
+  identity: smallText.optional(),
+  roleLabel: z.enum([...new Set(Object.values(CHARACTER_TAG_PRESETS).flatMap((presets) =>
+    presets.map(({ label }) => label)))] as [string, ...string[]]).optional(),
+  group: z.string().trim().min(1).max(CHARACTER_GROUP_MAX).optional(),
+  traits: z.array(z.string().trim().min(1).max(CHARACTER_TRAIT_MAX)).max(CHARACTER_TRAITS_MAX_COUNT).optional(),
+  subtitleTag: smallText.optional(),
+  background: longText.optional(),
+  coreGoal: smallText.optional(),
+  relationships: z.array(z.object({
+    targetName: title,
+    relation: smallText,
+  }).strict()).max(1_000).optional(),
+  personality: smallText.optional(),
+  speechStyle: smallText.optional(),
+  voiceProfile: z.object({
+    timbre: smallText,
+    pace: smallText,
+    habitualTone: smallText,
+    catchphrase: smallText.optional(),
+  }).strict().optional(),
+  characterBehaviors: z.array(z.object({
+    behaviorKey: key,
+    displayName: z.string().trim().min(1).max(24).regex(/[\u3400-\u9FFF]/).optional(),
+    kind: z.enum(['SIGNATURE_SEQUENCE', 'HABIT_ACTION', 'MICRO_EXPRESSION']).optional(),
+    triggerContext: smallText,
+    visualAction: smallText,
+    applicableLookKeys: keys,
+  }).strict()).max(1_000).optional(),
+  timelineEvents: z.array(characterTimelineEvent).max(1_000).optional(),
+  sceneLooks: z.array(z.object({
+    lookKey: key,
+    label: title,
+    costumeDbId: id.nullish(),
+    visualPromptZh: longText,
+    profileFields: lookProfileFields.optional(),
+    continuityState: z.object({
+      dayIndex: index,
+      weatherState: smallText,
+      generalState: slotText.optional(),
+      damageState: smallText,
+      injuryState: smallText,
+    }).strict(),
+    boundSceneRefs: keys,
+  }).strict()).max(1_000).optional(),
+}).strict();
+
+const outlineScenePatchItem = z.object({
+  op: upsert,
+  sceneId: key.nullable(),
+  tempSceneKey: key.nullish(),
+  parentContainerRef: key,
+  sceneCode: key,
+  title,
+  location: smallText,
+  intExt: z.enum(['内', '外', '内外']),
+  timeOfDay: smallText,
+  summary: longText,
+  purpose: smallText,
+  spatialAnchor: z.object({
+    sceneDbId: id.nullish(),
+    north: smallText,
+    south: smallText,
+    east: smallText,
+    west: smallText,
+  }).strict().optional(),
+  beats: smallList,
+}).strict();
+
+const outlinePatch = z.object({
+  phaseSummaries: z.array(z.object({
+    rangeLabel: key,
+    summary: longText,
+    paywallHookEpisode: positiveIndex.nullish(),
+    paywallHookReason: smallText.nullish(),
+  }).strict()).max(1_000).optional(),
+  containers: z.array(z.object({
+    op: upsert,
+    containerType: z.enum(['ACT', 'EPISODE']),
+    containerId: key.nullable(),
+    tempContainerKey: key.nullish(),
+    index,
+    title,
+    summary: longText.optional(),
+  }).strict()).max(1_000).optional(),
+  scenes: z.array(outlineScenePatchItem).max(1_000).optional(),
+}).strict();
+
+const screenplayPatchItem = z.object({
+  op: upsert,
+  sceneId: key.nullable(),
+  tempSceneKey: key.nullish(),
+  episodeHeader: smallText.nullish(),
+  slugline: key,
+  castList: smallList,
+  continuityCheck: z.object({
+    characterGoals: smallText,
+    previousSceneCarryover: smallText,
+    informationBoundary: smallText,
+  }).strict().optional(),
+  sceneRequirements: smallList.optional(),
+  propRequirements: smallList.optional(),
+  wardrobeBindings: smallList.optional(),
+  workstationFormattedText: requiredText.optional(),
+  rawFormattedText: requiredText,
+  isEpisodeEnd: z.boolean().optional(),
+  cliffhangerType: z.enum(['动作将发生', '危险逼近', '信息揭示', '关系误判', '反击前置']).nullish(),
+}).strict();
+
+const segmentAndPromptPatchItem = z.object({
+  sceneRef: key,
+  segmentIndex: index,
+  durationSec: z.number().positive().finite(),
+  generationMode,
+  targetVideoModel,
+  referenceBindings: z.object({
+    sceneAndPropsFirst: keys,
+    charactersAndLooksSecond: keys,
+  }).strict(),
+  directorEightDimensions: z.object({
+    narrative: smallText,
+    space: smallText,
+    subject: smallText,
+    pacing: smallText,
+    cinematography: smallText,
+    lighting: smallText,
+    performance: smallText,
+    sound: smallText,
+  }).strict().optional(),
+  finalCompiledPromptZh: requiredText,
+}).strict();
+
+const referenceCitation = z.object({ table: key, id, reason: smallText }).strict();
+
+const assetPlanItem = z.object({
+  assetKey: key,
+  name: title,
+  status: z.enum(['reuse', 'new', 'supplement_image']),
+  existingAssetId: key.nullish().describe('ID of a usable image asset in this project. A scene, prop or design card ID is not an image ID. Omit if no image is available and use supplement_image.'),
+  boundSceneRefs: keys,
+}).strict();
+
+const assetPlanPatch = z.object({
+  scenes: z.array(assetPlanItem.extend({
+    sceneDbId: id.nullish(),
+    spatialDesign: z.object({
+      doorWindowOrientation: slotText,
+      keyLightPosition: slotText,
+      landmarkProps: z.union([slotText, z.array(slotText).min(1).max(512)]),
+      colorAndMaterial: slotText,
+    }).strict(),
+  })).max(1_000).optional(),
+  props: z.array(assetPlanItem.extend({
+    holderCharacterName: slotText,
+    styleAndEra: slotText,
+    material: slotText,
+    scaleProportion: slotText,
+    physicalState: slotText,
+  })).max(1_000).optional(),
+}).strict();
+
+export const creativeReplyPatchesSchema = z.object({
+  briefPatch: briefPatch.nullish(),
+  worldBiblePatch: worldBiblePatch.nullish(),
+  mapPatch: mapPatch.nullish(),
+  characterPatches: z.array(characterPatchItem).max(1_000).nullish().transform((items) => items ?? undefined),
+  outlinePatch: outlinePatch.nullish(),
+  screenplayPatches: z.array(screenplayPatchItem).max(1_000).nullish().transform((items) => items ?? undefined),
+  assetPlanPatches: assetPlanPatch.nullish(),
+  segmentAndPromptPatches: z.array(segmentAndPromptPatchItem).max(1_000).nullish().transform((items) => items ?? undefined),
+  referenceCitations: z.array(referenceCitation).max(1_000).nullish().transform((items) => items ?? undefined),
+}).strict();
+
+export const creativeMcpPatchesSchema = creativeReplyPatchesSchema.extend({
+  screenplayPatches: z.array(screenplayPatchItem.omit({ workstationFormattedText: true }))
+    .max(1).nullish().transform((items) => items ?? undefined),
+}).strict();
+
+export type ExchangeFormatTrack = z.infer<typeof formatTrack>;
+export type ExchangeTaskType = z.infer<typeof taskType>;
+export type BreakpointCursor = z.infer<typeof breakpointCursorSchema>;
+export type AssistantAutofillPlan = z.infer<typeof assistantAutofillPlanSchema>;
+export type ExchangeTask = z.infer<typeof exchangeTaskSchema>;
+export type ExchangeRequestManifest = z.infer<typeof exchangeRequestManifestSchema>;
+export type ExchangeReplyManifest = z.infer<typeof exchangeReplyManifestSchema>;
+export type CreativeRequestManifest = ExchangeRequestManifest;
+export type CreativeReplyManifest = ExchangeReplyManifest;
+export type BriefPatch = z.infer<typeof briefPatch>;
+export type WorldBiblePatch = z.infer<typeof worldBiblePatch>;
+export type MapPatch = z.infer<typeof mapPatch>;
+export type CharacterPatchItem = z.infer<typeof characterPatchItem>;
+export type CharacterLookProfileFields = z.infer<typeof lookProfileFields>;
+export type CharacterTimelineEventPatch = z.infer<typeof characterTimelineEvent>;
+export type OutlineScenePatchItem = z.infer<typeof outlineScenePatchItem>;
+export type OutlinePatch = z.infer<typeof outlinePatch>;
+export type ScreenplayPatchItem = z.infer<typeof screenplayPatchItem>;
+export type AssetPlanPatch = z.infer<typeof assetPlanPatch>;
+export type SegmentAndPromptPatchItem = z.infer<typeof segmentAndPromptPatchItem>;
+export type CreativeReplyPatches = z.infer<typeof creativeReplyPatchesSchema>;

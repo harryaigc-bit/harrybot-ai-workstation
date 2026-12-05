@@ -93,4 +93,10 @@ describe('character-tags helpers', () => {
     expect(tierSortWeight('SUPPORT')).toBeLessThan(tierSortWeight('MINOR'));
     expect(tierSortWeight('MINOR')).toBeLessThan(tierSortWeight(null));
   });
+
+  it('shows a duplicated long legacy identity only once as the identity', () => {
+    expect(resolveCharacterTags({ roleLabel: '前遗产清算师', identity: '前遗产清算师' }))
+      .toMatchObject({ roleLabel: null, identity: '前遗产清算师' });
+    expect(resolveCharacterTags({ roleLabel: '核心', identity: '核心' }).roleLabel).toBe('核心');
+  });
 });

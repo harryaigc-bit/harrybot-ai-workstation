@@ -20,6 +20,9 @@ import { PRE_M14_TERRAIN_VERSION_SNAPSHOT_MIGRATION } from './pre-m14-terrain-ve
 import { CR07_WORLD_MAP_SPATIAL_MIGRATION } from './cr07-world-map-spatial-migration';
 import { M14_CHARACTER_ACTION_LINK_MIGRATION } from './m14-character-action-link-migration';
 import { M14_WORK_LIBRARY_ENTRY_MIGRATION } from './m14-work-library-entry-migration';
+import { M15_GEMINI_EXCHANGE_MIGRATION } from './m15-gemini-exchange-migration';
+import { M16_CREATIVE_CANDIDATES_MIGRATION } from './m16-creative-candidates-migration';
+import { M17_GEMINI_CREATIVE_RUN_MIGRATION } from './m17-gemini-creative-run-migration';
 import { M14_CHARACTER_COLLECTION_SCOPE_MIGRATION } from './m14-character-collection-scope-migration';
 import { M14_CHARACTER_PROFILE_MIGRATION } from './m14-character-profile-migration';
 import { PRE_M14_CHARACTER_RELATION_MIGRATION } from './pre-m14-character-relation-migration';
@@ -3297,6 +3300,9 @@ export function getMigrationsForScope(scope: string): MigrationDefinition[] {
         M14_CHARACTER_COLLECTION_SCOPE_MIGRATION,
         M14_CHARACTER_ACTION_LINK_MIGRATION,
         M14_WORK_LIBRARY_ENTRY_MIGRATION,
+        M15_GEMINI_EXCHANGE_MIGRATION,
+        M16_CREATIVE_CANDIDATES_MIGRATION,
+        M17_GEMINI_CREATIVE_RUN_MIGRATION,
       ];
     default:
       return [];
@@ -3330,5 +3336,8 @@ export function getAllBuiltinMigrations(): MigrationDefinition[] {
     M14_CHARACTER_COLLECTION_SCOPE_MIGRATION,
     M14_CHARACTER_ACTION_LINK_MIGRATION,
     M14_WORK_LIBRARY_ENTRY_MIGRATION,
+    M15_GEMINI_EXCHANGE_MIGRATION,
+    M16_CREATIVE_CANDIDATES_MIGRATION,
+    M17_GEMINI_CREATIVE_RUN_MIGRATION,
   ];
 }

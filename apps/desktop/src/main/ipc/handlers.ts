@@ -39,6 +39,7 @@ import { configureProjectPathBoundary } from './project-path-boundary';
 import { getActiveProjectRef, getSharedProjectSession } from './project-session-access';
 import { registerFacsKnowledgeHandlers } from './facs-knowledge-handlers';
 import { registerExpressionAuthoringHandlers } from './expression-authoring-handlers';
+import { registerGeminiExchange } from '../exchange/exchange-ipc';
 
 // The channel constants are the source of truth for legacy CRUD actions.
 const projectWrites = new Set<string>(CHARACTER_WRITE_CHANNELS);
@@ -71,6 +72,7 @@ export function registerIpcHandlers(): void {
 
   // ---- Pre-M14 G-02: the application refuses raw destination paths and unregistered roots ----
   configureProjectPathBoundary({ strict: true });
+  registerGeminiExchange();
 
   // ---- app:get-version ----
   ipcMain.handle(IPC_CHANNELS.GET_VERSION, (): AppVersionInfo => {

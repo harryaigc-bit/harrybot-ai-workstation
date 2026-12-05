@@ -245,8 +245,10 @@ export function resolveCharacterTags(input: {
   readonly identity?: string | null;
   readonly tagMeta?: CharacterTagMeta | null;
 }): ResolvedCharacterTags {
-  const roleLabel = typeof input.roleLabel === 'string' ? input.roleLabel.trim() || null : null;
+  const storedRole = typeof input.roleLabel === 'string' ? input.roleLabel.trim() || null : null;
   const identity = typeof input.identity === 'string' ? input.identity.trim() || null : null;
+  const roleLabel = storedRole && storedRole === identity && Array.from(storedRole).length > CHARACTER_ROLE_RECOMMENDED_MAX
+    ? null : storedRole;
   const normalizedMeta = normalizeCharacterTagMeta(input.tagMeta);
   const tier = normalizedMeta?.tier ?? inferCharacterTagTier(roleLabel);
   const tierLabel = tier ? CHARACTER_TAG_TIER_LABELS[tier] : null;

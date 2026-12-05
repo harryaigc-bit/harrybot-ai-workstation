@@ -33,6 +33,7 @@ interface Window {
   hairuiboGemini?: import('../shared/codex').HairuiboCodexApi;
   hairuiboOllama?: import('../shared/codex').HairuiboCodexApi;
   hairuiboAgent?: import('../shared/agent').HairuiboAgentApi;
+  hairuiboExchange?: import('../shared/gemini-exchange').HairuiboExchangeApi;
   /** Application preferences shared by every project; absent outside the Electron preload. */
   hairuiboPreferences?: import('../shared/app-preferences').HairuiboPreferencesApi;
   /** Frameless-window controls; absent outside the Electron preload (plain browser, component tests). */

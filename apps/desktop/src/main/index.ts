@@ -109,7 +109,7 @@ void app.whenReady().then(() => {
   registerAppUpdates();
   void registerAgentEntry()
     .then((dispose) =>
-      app.on('before-quit', () => {
+      app.once('will-quit', () => {
         void dispose();
       }),
     )

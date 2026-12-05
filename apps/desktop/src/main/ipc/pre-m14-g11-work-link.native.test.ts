@@ -26,6 +26,8 @@ import { registerStoryHandlers } from './story-handlers';
 import { registerCharacterHandlers } from './character-handlers';
 import { registerPortfolioHandlers } from './portfolio-handlers';
 import { registerWorkHandlers } from './work-handlers';
+import { getSharedProjectSession } from './project-session-access';
+import { invokeWriting } from '../agent/writing-tools';
 import {
   call,
   callAs,
@@ -495,5 +497,28 @@ describe('Pre-M14 G-11 作品 link → real services (native)', () => {
     }
     await call(PROJECT_CHANNELS.OPEN_BY_ID, { projectId: P });
     expect((await call(W.LIST, { projectId: P })).records).toEqual(source);
+  });
+
+  it('creates a categorized series work from the assistant and exposes the same work in all three modules', async () => {
+    const db = getSharedProjectSession().getDb()!;
+    const title = '岁律二十五劫：第07部·立夏榫卯';
+    const input = { projectId: P, category: 'MOVIE', fields: { title } };
+    const { work } = invokeWriting(db, P, 'write_work', input, false) as {
+      work: { storyId: string; collectionId: string };
+    };
+    expect((await call(W.LIST, { projectId: P })).records).toContainEqual(
+      expect.objectContaining({ storyId: work.storyId, title, category: 'MOVIE' }),
+    );
+    expect(await collections(P)).toContainEqual(
+      expect.objectContaining({ id: work.collectionId, name: title }),
+    );
+    const current = await call(PROJECT_CHANNELS.GET_CURRENT_CONTEXT);
+    const loaded = await call(PORTFOLIO_CHANNELS.LOAD, {
+      projectId: P,
+      sessionId: current.sessionId,
+      requestId: randomUUID(),
+      revision: 0,
+    });
+    expect(loaded.production.state.works).toContainEqual({ id: work.storyId, projectId: P, kind: 'MOVIE' });
   });
 });

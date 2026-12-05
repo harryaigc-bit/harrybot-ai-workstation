@@ -611,6 +611,31 @@ export class ReferenceLibrary {
     return tracks.has(id) && inTrack(tracks.get(id), track);
   }
 
+  /** Exact text-only projections for the external creative exchange; calls use fixed column allowlists. */
+  exchangeTextRows(
+    table: ReferenceTable | 'action_breakdowns' | 'douyin_short_drama_rules',
+    columns: readonly string[],
+    ids?: readonly number[],
+    track?: ReferenceFormatTrack,
+  ): (Row & { id: number })[] {
+    if (!IDENTIFIER.test(table) || !this.tableExists(table) || ids?.length === 0) return [];
+    const selected = this.present(table, [...new Set(columns)]).filter((column) => column !== 'id');
+    const criteria: string[] = [];
+    const bindings: string[] = [];
+    if (ids) {
+      criteria.push('rowid IN (SELECT value FROM json_each(?))');
+      bindings.push(JSON.stringify(ids));
+    }
+    if (track && this.has(table, 'format_track')) {
+      criteria.push("(format_track IS NULL OR format_track IN ('universal', ?))");
+      bindings.push(track);
+    }
+    const where = criteria.length ? `WHERE ${criteria.join(' AND ')}` : '';
+    return this.db.prepare(
+      `SELECT ${['rowid AS id', ...selected].join(', ')} FROM ${table} ${where} ORDER BY rowid`,
+    ).all(...bindings) as (Row & { id: number })[];
+  }
+
   private titlePartCache: TitleParts[] | null = null;
   /**
    * Every entry's title parts (the values of its title columns), for finding the entries a creative brief names.
@@ -1236,6 +1261,7 @@ export class ReferenceLibrary {
 
   search(request: {
     query: string;
+    keywords?: readonly string[];
     library?: ReferenceLibraryId;
     page?: number;
     pageSize?: number;
@@ -1243,8 +1269,10 @@ export class ReferenceLibrary {
   }): ReferenceSearchResult {
     const pageSize = Math.min(Math.max(request.pageSize ?? DEFAULT_PAGE_SIZE, 1), MAX_PAGE_SIZE);
     const page = Math.max(request.page ?? 0, 0);
-    const query = request.query.trim();
-    const tokens = tokensOf(query);
+    const terms = [...new Set([request.query, ...(request.keywords ?? [])].map((term) => term.trim()))]
+      .map((value) => ({ value, tokens: tokensOf(value) }))
+      .filter(({ tokens }) => tokens.length > 0);
+    const query = request.keywords ? terms.map(({ value }) => value).join(' / ') : request.query.trim();
     const empty: ReferenceSearchResult = {
       query,
       mode: 'full-text',
@@ -1254,7 +1282,7 @@ export class ReferenceLibrary {
       hits: [],
       perTable: [],
     };
-    if (tokens.length === 0) return empty;
+    if (!terms.length) return empty;
     const inLibrary =
       request.library === undefined
         ? null
@@ -1272,16 +1300,17 @@ export class ReferenceLibrary {
     };
     // 1. the indexed tables, best first across all of them
     const refs = [...new Set(defs.flatMap((def) => def.ftsRefTables))];
-    const fullText = tokens.every((token) => length(token) >= 3);
+    const fullText = terms.every(({ tokens }) => tokens.every((token) => length(token) >= 3));
     if (this.searchAvailable && refs.length > 0)
-      for (const row of this.ftsRows(tokens, refs)) {
+      for (const row of terms.flatMap(({ tokens }) => this.ftsRows(tokens, refs))) {
         const table = FTS_REF_TO_TABLE.get(row.ref_table);
         if (table) push(table, row.ref_id);
       }
     // 2. the tables the index does not hold: a LIKE search of their own columns
     for (const def of defs)
       if (def.ftsRefTables.length === 0 || !this.searchAvailable)
-        for (const id of this.matchIds(def, query).ids) push(def.table, id);
+        for (const { value } of terms)
+          for (const id of this.matchIds(def, value).ids) push(def.table, id);
 
     // a table can hold rows of several libraries (镜头技法 → 镜头库 / 光影库 / 声音库): keep the rows of the asked library
     const libraries = new Map<string, ReferenceLibraryId>();

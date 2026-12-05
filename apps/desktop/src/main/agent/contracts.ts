@@ -122,6 +122,13 @@ export const refineSheetSchema = z
   .strict();
 export const commandSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('status') }).strict(),
+  z.object({ action: z.literal('geminiActivity'), projectId: identifier }).strict(),
+  z.object({ action: z.literal('controlGeminiRun'), projectId: identifier, command: z.union([
+    z.object({ action: z.enum(['pause', 'resume', 'discard']), jobId: z.string().uuid() }).strict(),
+    z.object({ action: z.literal('note'), jobId: z.string().uuid(), text: z.string().trim().min(1).max(500) }).strict(),
+    z.object({ action: z.literal('redo'), jobId: z.string().uuid(), sceneId: identifier }).strict(),
+    z.object({ action: z.literal('reconcile'), jobId: z.string().uuid(), expectedRevision: z.number().int().safe().nonnegative() }).strict(),
+  ]) }).strict(),
   z
     .object({
       action: z.literal('start'),
@@ -130,6 +137,10 @@ export const commandSchema = z.discriminatedUnion('action', [
     })
     .strict(),
   z.object({ action: z.literal('stop') }).strict(),
+  z.object({ action: z.literal('startGeminiMcp'), origin: z.string().trim().min(1).max(512),
+    production: z.boolean(), projectId: identifier }).strict(),
+  z.object({ action: z.literal('approveGeminiMcp'), requestId: z.string().regex(/^[A-Za-z0-9_-]{43}$/u) }).strict(),
+  z.object({ action: z.literal('stopGeminiMcp') }).strict(),
   z
     .object({
       action: z.literal('issue'),

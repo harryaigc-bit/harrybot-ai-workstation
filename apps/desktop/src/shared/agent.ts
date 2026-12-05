@@ -1,4 +1,5 @@
 import type { WorkflowImageTask } from './workflow-image-task';
+import type { GeminiRunControl, GeminiRunStatus } from './gemini-creative-run';
 
 /** The agent entry is additive; existing provider and workspace contracts stay unchanged. */
 export const AGENT_TOOLS = [
@@ -14,11 +15,48 @@ export const AGENT_TOOLS = [
   'write_screenplay',
   'list_creative_actions',
   'execute_creative_action',
+  'get_creative_work',
+  'save_creative_work',
+  'export_creative_script',
 ] as const;
 export type AgentTool = (typeof AGENT_TOOLS)[number];
+export const READONLY_AGENT_TOOLS = [
+  'agent_context',
+  'query_reference_db',
+  'read_writing',
+  'list_creative_actions',
+  'get_creative_work',
+  'export_creative_script',
+] as const satisfies readonly AgentTool[];
+export const AGENT_TOOL_LABELS: Readonly<Record<AgentTool, string>> = {
+  agent_context: '读取项目与角色',
+  query_reference_db: '查询参考库',
+  generate_prompt: '生成提示词',
+  generate_three_view: '生成四视图',
+  generate_character_voiceprint: '生成角色声纹图',
+  generate_work_reference: '生成场景或道具参考',
+  refine_production_image: 'Nano 制作图去噪',
+  read_writing: '读取作品与剧本',
+  write_work: '保存作品资料',
+  write_screenplay: '写入剧本',
+  list_creative_actions: '查询创作功能',
+  execute_creative_action: '执行创作操作',
+  get_creative_work: '读取创作内核作品',
+  save_creative_work: '保存剧本与制作资料',
+  export_creative_script: '读取已保存送审稿／剧本',
+};
+export const GEMINI_CREATIVE_TOOLS = [
+  'get_creative_work', 'save_creative_work', 'export_creative_script', 'query_reference_db',
+  'report_creative_progress', 'agent_context', 'list_creative_actions', 'execute_creative_action', 'gemini_creative_run',
+] as const satisfies readonly (AgentTool | 'report_creative_progress' | 'gemini_creative_run')[];
+export const GEMINI_PRODUCTION_TOOLS = [
+  'generate_prompt', 'generate_three_view', 'generate_character_voiceprint',
+  'generate_work_reference', 'refine_production_image',
+] as const satisfies readonly AgentTool[];
 export const AGENT_SETTINGS_CHANGED = 'hairuibo:agent:settings-changed';
-export type AgentSettingsChange = Partial<Pick<AgentStatus, 'assistantApi' | 'image' | 'nanoRefine'>>;
+export type AgentSettingsChange = Partial<Pick<AgentStatus, 'assistantApi' | 'image' | 'nanoRefine' | 'geminiMcp'>>;
 export const AGENT_CHANNEL = 'hairuibo:agent:control';
+export const GEMINI_MCP_LOCAL_PORT = 43128;
 export interface ThreeViewInput {
   projectId: string;
   stateId: string;
@@ -134,6 +172,11 @@ export interface VoiceprintResult {
   warning?: string;
 }
 export interface AgentStatus {
+  geminiSuggestedAddress?: string;
+  geminiMcp?: {
+    address: string; projectId: string; production: boolean; running: boolean; startupError?: string;
+    linked?: boolean; waitingForToken?: boolean; approvals?: { id: string; expiresAt: number }[];
+  };
   address: string | null;
   hosts: string[];
   port: number;
@@ -150,9 +193,14 @@ export interface AgentStatus {
 }
 export type AgentCommand =
   | { action: 'status' }
+  | { action: 'geminiActivity'; projectId: string }
+  | { action: 'controlGeminiRun'; projectId: string; command: GeminiRunControl }
   | { action: 'imageTasks'; projectId: string }
   | { action: 'start'; host: string; port: number }
   | { action: 'stop' }
+  | { action: 'startGeminiMcp'; origin: string; production: boolean; projectId: string }
+  | { action: 'approveGeminiMcp'; requestId: string }
+  | { action: 'stopGeminiMcp' }
   | { action: 'issue'; name: string; tools: AgentTool[]; projectId: string }
   | { action: 'revoke'; id: string }
   | { action: 'image'; baseUrl: string; model: string; apiKey?: string }
@@ -175,11 +223,17 @@ export type AgentCommand =
   | { action: 'installCli'; provider: CliProviderId };
 export interface HairuiboAgentApi {
   status(): Promise<AgentStatus>;
+  geminiActivity?(projectId: string): Promise<import('./gemini-mcp-activity').GeminiMcpActivity | null>;
+  controlGeminiRun?(projectId: string, command: GeminiRunControl): Promise<GeminiRunStatus>;
+  onGeminiActivityChanged?(listener: (projectId: string) => void): () => void;
   onSettingsChanged?(listener: (change: AgentSettingsChange) => void): () => void;
   imageTasks?(projectId: string): Promise<WorkflowImageTask[]>;
   onImageTasksChanged?(listener: (projectId: string) => void): () => void;
   start(host: string, port: number): Promise<AgentStatus>;
   stop(): Promise<AgentStatus>;
+  startGeminiMcp?(origin: string, projectId: string, production: boolean): Promise<AgentStatus>;
+  approveGeminiMcp?(requestId: string): Promise<AgentStatus>;
+  stopGeminiMcp?(): Promise<AgentStatus>;
   issue(
     name: string,
     tools: AgentTool[],

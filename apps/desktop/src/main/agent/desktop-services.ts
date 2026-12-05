@@ -69,6 +69,8 @@ import { offlineAction } from './ollama-offline-tools';
 import { localSheetUpscaler } from '../comfyui/local-comfy-image';
 import { invokeCreative } from './creative-tools';
 import { creativeDefinitions } from './creative-contracts';
+import { creativeWorkDefinitions, invokeCreativeWork } from './creative-work';
+import { geminiCreativeAction } from './creative-action-scope';
 import type { GeneratedImage } from './codex-images';
 
 export function agentProject(projectId: string): {
@@ -491,22 +493,77 @@ ${description}`,
     if (Object.hasOwn(creativeDefinitions, tool))
       return invokeCreative(
         tool, input, principal.projectId, signal, agentProject,
-        principal.id === 'embedded-ollama' ? offlineAction : undefined,
+        principal.id === 'embedded-ollama' ? offlineAction :
+          principal.id === 'embedded-antigravity' || principal.creativeScope === 'gemini' ? geminiCreativeAction : undefined,
       );
     if (tool === 'query_reference_db') {
       const library = getReferenceLibraryHost().library();
       if (!library) throw new AgentError('REFERENCE_DB_MISSING', '请先在应用内配置参考资料库。');
-      const query = input as unknown as ReferenceWorkScope & { query: string; page?: number; pageSize?: number };
+      const query = input as unknown as ReferenceWorkScope & {
+        query?: string; keywords?: string[]; page?: number; pageSize?: number;
+      };
+      if (!query.query && !query.keywords?.length)
+        throw new AgentError('REFERENCE_QUERY_REQUIRED', '请提供搜索词。');
       const project = query.storyId ? agentProject(principal.projectId) : null;
       project?.check();
       const track = project
         ? trackForWork(project.db, principal.projectId, query)
         : trackForProfile(query.creativeProfile);
-      return library.search({ ...query, ...(track ? { track } : {}) });
+      return library.search({ ...query, query: query.query ?? '', ...(track ? { track } : {}) });
     }
     const project = agentProject(principal.projectId);
     signal.throwIfAborted();
     project.check();
+    if (Object.hasOwn(creativeWorkDefinitions, tool)) {
+      if (principal.projectId === GENERAL_LIBRARY_PROJECT_ID)
+        throw new AgentError('WRITING_REQUIRES_PROJECT', '请先打开当前授权的作品项目。');
+      const result = invokeCreativeWork(
+        project.db,
+        principal.projectId,
+        principal.id,
+        project.readOnly,
+        tool,
+        input,
+        getReferenceLibraryHost().library(),
+      );
+      if (tool === 'save_creative_work') {
+        const written = result as {
+          saved: boolean;
+          reused: boolean;
+          pendingReview?: boolean;
+          storyId: string;
+          documentId?: string | null;
+        };
+        if (written.saved && !written.reused) {
+          for (const window of BrowserWindow.getAllWindows()) {
+            if (window.isDestroyed()) continue;
+            window.webContents.send('hairuibo:agent:writing-changed', {
+              projectId: principal.projectId,
+              storyId: written.storyId,
+              documentId: written.documentId ?? undefined,
+            });
+            window.webContents.send('hairuibo:agent:creative-changed', {
+              projectId: principal.projectId,
+              module: 'writing',
+              action: 'saveCreativeWork',
+              storyId: written.storyId,
+            });
+          }
+        }
+        if (written.pendingReview && !written.reused) {
+          for (const window of BrowserWindow.getAllWindows()) {
+            if (window.isDestroyed()) continue;
+            window.webContents.send('hairuibo:agent:creative-changed', {
+              projectId: principal.projectId,
+              module: 'writing',
+              action: 'saveCreativeCandidate',
+              storyId: written.storyId,
+            });
+          }
+        }
+      }
+      return result;
+    }
     if (Object.hasOwn(writingDefinitions, tool)) {
       if (principal.projectId === GENERAL_LIBRARY_PROJECT_ID)
         throw new AgentError(
@@ -708,6 +765,14 @@ ${description}`,
           validatePromptRequest(PROMPT_CHANNELS.COMPILE, compileRequest);
           compiled = await service.compile(compileRequest);
         }
+        for (const window of BrowserWindow.getAllWindows()) {
+          if (window.isDestroyed()) continue;
+          window.webContents.send('hairuibo:agent:creative-changed', {
+            projectId: request.projectId,
+            module: 'promptWorkspace',
+            action: 'generatePrompt',
+          });
+        }
         return compiled;
       } finally {
         signal.removeEventListener('abort', cancel);
@@ -773,6 +838,7 @@ ${description}`,
       return undefined;
     }
   };
+  const refiningStates = new Set<string>();
   const executeRefineSheet = async (
     input: RefineSheetInput,
     signal: AbortSignal,
@@ -782,6 +848,11 @@ ${description}`,
     const state = new CharacterStateRepository(project.db).findById(input.stateId);
     if (!state || state.projectId !== input.projectId)
       throw new AgentError('CHARACTER_STATE_MISSING', '角色状态不属于此项目。');
+    const refineKey = `${input.projectId}:${input.stateId}`;
+    if (refiningStates.has(refineKey))
+      throw new AgentError('SHEET_REFINE_RUNNING', '该角色造型正在执行 Nano 精修。');
+    refiningStates.add(refineKey);
+    try {
     const check = (): void => {
       signal.throwIfAborted();
       project.check();
@@ -896,6 +967,9 @@ ${description}`,
     } catch (error) {
       recycleImportedAssets(assets, input.projectId, imported);
       throw error;
+    }
+    } finally {
+      refiningStates.delete(refineKey);
     }
   };
   const executeRevertRefinedSheet = (

@@ -9,7 +9,7 @@ export interface StructureChange {
   /** The work (story) whose structure changed, when known. */
   readonly storyId?: string;
   /** Which module made the change, so it does not re-read its own write. */
-  readonly source?: 'writing' | 'portfolio' | 'characters' | 'database' | 'prompts';
+  readonly source?: 'writing' | 'portfolio' | 'characters' | 'database' | 'prompts' | 'creative-pack';
   /**
    * `work`: a work was created / renamed / completed (its identity: Story + 角色库 collection + 作品集 work);
    * every module re-reads its list of works. Default `unit`: the 幕 / 集 of one work changed.

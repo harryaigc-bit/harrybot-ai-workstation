@@ -2,10 +2,12 @@ import { app, BrowserWindow } from 'electron';
 import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { GENERAL_LIBRARY_PROJECT_ID, isGeneralLibraryChannel } from '@hairuibo/ipc-contracts';
+import { CHARACTER_ERROR_CODES } from '@hairuibo/error-codes';
+import { GENERAL_LIBRARY_PROJECT_ID, isGeneralLibraryChannel, localizeIpcErrorMessage } from '@hairuibo/ipc-contracts';
 import catalog from '../../shared/creative-actions.json';
 import { AgentError } from './contracts';
 import { creativeDefinitions } from './creative-contracts';
+import { creativeProfileFieldsSchema, isCharacterProfileAction, validateCreativeCharacterProfile } from './creative-character-profile';
 import type { agentProject } from './desktop-services';
 
 function isRead(action: string): boolean {
@@ -14,13 +16,39 @@ function isRead(action: string): boolean {
     /^(get|list|find|search|count|has|is|query|check|compare|evaluate|validate|resolve|inspect|load)/.test(
       method,
     ) ||
-    /^(STATE|LOAD|CONTEXT|SOURCE|SOURCES|DETAIL|LIST|RECORDS|CHECK|INSPECT_TEMPLATE|MODEL_OPTIONS|SOURCE_OPTIONS|CALL_LOG|EVALUATE_STALE|WORKSPACE_LOAD|DRAFT_LOAD|SEGMENT_VIEW|PREPARATION)$/.test(
+    /^(STATE|LOAD|CONTEXT|SOURCE|SOURCES|DETAIL|LIST|RECORDS|CHECK|INSPECT_TEMPLATE|MODEL_OPTIONS|SOURCE_OPTIONS|CALL_LOG|EVALUATE_STALE|WORKSPACE_LOAD|DRAFT_LOAD|SEGMENT_VIEW|PREPARATION|VIDEO_STATUS)$/.test(
       method,
     ) ||
     ['status', 'catalogList', 'templateList'].includes(method) ||
     action === 'mapEditor.sample' ||
-    /^(expressionAuthoringLoad|facsKnowledge|deleteGuard|dbEntryDeleteGuard|facsExtensionSetDeleteGuard)/.test(method)
+    /^(expressionAuthoringLoad|facsKnowledge|workScope(?:Count|Get)|deleteGuard|dbEntryDeleteGuard|facsExtensionSetDeleteGuard)/.test(method)
   );
+}
+
+function characterStateConflictHint(code: string, message: string): string | undefined {
+  const duplicate = /^State name (?:"(.+)" )?already exists for this character$/u.exec(message);
+  if (!duplicate && code !== CHARACTER_ERROR_CODES.CHARACTER_STATE_NAME_CONFLICT) return undefined;
+  const name = duplicate?.[1] ? '「' + duplicate[1].slice(0, 120) + '」' : '';
+  return `该角色已有同名造型${name}。请先用 listCharacterStates 回读已有状态，沿用其 stateId。` +
+    '需要修改已有状态时使用 updateCharacterState，只提交本次变更。';
+}
+
+export function cleanCreativeErrorMessage(code: string, raw: string): string {
+  const trimmed = raw.trim();
+  const match = /IpcRejectionError:\s*(\{[\s\S]*\})/.exec(trimmed);
+  if (match?.[1]) {
+    try {
+      const parsed = JSON.parse(match[1]) as { code?: unknown; message?: unknown };
+      const parsedCode = typeof parsed.code === 'string' ? parsed.code : code;
+      const parsedMessage = typeof parsed.message === 'string' ? parsed.message : undefined;
+      return characterStateConflictHint(parsedCode, parsedMessage ?? '') ??
+        localizeIpcErrorMessage(parsedCode, parsedMessage).slice(0, 1500);
+    } catch {
+      /* Fall back to prefix stripping below. */
+    }
+  }
+  const stripped = trimmed.replace(/^Error invoking remote method '[^']+':\s*/u, '').trim();
+  return characterStateConflictHint(code, stripped) ?? (stripped || '创作操作未完成。').slice(0, 1500);
 }
 
 export async function invokeCreative(
@@ -55,9 +83,14 @@ export async function invokeCreative(
       offset: r.offset,
       actions: actions
         .slice(r.offset, r.offset + 20)
-        .map((a) =>
-          r.action ? a : { action: a.action, module: a.module, parameters: a.parameters },
-        ),
+        .map((a) => {
+          if (!r.action) return { action: a.action, module: a.module, parameters: a.parameters };
+          if (!isCharacterProfileAction(a.action)) return a;
+          return {
+            ...a,
+            requestSchema: { ...a.requestSchema, properties: { ...a.requestSchema?.properties, profileFields: creativeProfileFieldsSchema } },
+          };
+        }),
       nextOffset: r.offset + 20 < actions.length ? r.offset + 20 : null,
     };
   }
@@ -91,6 +124,7 @@ export async function invokeCreative(
       }
   };
   verifyScope(parameters);
+  validateCreativeCharacterProfile(action.action, parameters, project);
   const branches = action.parameters as
     | { name: string; required: boolean; type: string }[]
     | { name: string; required: boolean; type: string }[][];
@@ -127,13 +161,13 @@ export async function invokeCreative(
     const onAbort = () => reject(new AgentError('CREATIVE_ACTION_INTERRUPTED', '创作操作已停止等待，请在当前项目中确认结果。'));
     deadline.addEventListener('abort', onAbort, { once: true });
     window.webContents.executeJavaScript(
-    `(async()=>{try{const keys=${path};let owner=${mapEditor ? 'window.hairuiboMapCreative' : 'window.hairuiboAPI'};for(const key of keys.slice(0,-1))owner=owner[key];const fn=owner[keys[keys.length-1]];if(typeof fn!=='function')return {error:{code:'CREATIVE_ACTION_UNAVAILABLE',message:'当前安装版没有此功能。'}};const pending=[];window.dispatchEvent(new CustomEvent('hairuibo:agent:prepare-creative',{detail:{module:${JSON.stringify(action.module)},action:${JSON.stringify(r.action)},waitUntil:p=>pending.push(p)}}));await Promise.all(pending);if(${JSON.stringify(projectId)}!=='general-character-library'){const active=await window.hairuiboAPI.getCurrentProjectContext();if(active?.projectId!==${JSON.stringify(projectId)}||active?.sessionId!==${JSON.stringify(project.sessionId)})return {error:{code:'PROJECT_CHANGED',message:'项目已切换，本次操作已停止。'}};}const payload=${data};if(typeof payload.revision!=='number'&&window.hairuiboAPI?.portfolio){if(${JSON.stringify(r.action)}==='portfolio.MUTATE'){const loaded=await window.hairuiboAPI.portfolio.LOAD({projectId:payload.projectId,sessionId:payload.sessionId,requestId:crypto.randomUUID(),revision:0});payload.revision=loaded?.production?.revision??0;}else if(${JSON.stringify(r.action)}==='portfolio.WORKSPACE_SAVE'){const ws=await window.hairuiboAPI.portfolio.WORKSPACE_LOAD({projectId:payload.projectId,sessionId:payload.sessionId,requestId:crypto.randomUUID(),revision:0,...(payload.state?.workId?{workId:payload.state.workId}:{}),...(payload.state?.actOrEpisodeId?{actOrEpisodeId:payload.state.actOrEpisodeId}:{})});payload.revision=ws?.revision??0;}else if(${JSON.stringify(r.action)}==='portfolio.DRAFT_SAVE'){const dr=await window.hairuiboAPI.portfolio.DRAFT_LOAD({projectId:payload.projectId,sessionId:payload.sessionId,requestId:crypto.randomUUID(),revision:0,workId:payload.workId,actOrEpisodeId:payload.actOrEpisodeId,segmentId:payload.segmentId});payload.revision=dr?.revision??0;}}const value=await fn(payload);return {value};}catch(error){return {error:{code:typeof error?.code==='string'?error.code:'CREATIVE_ACTION_FAILED',message:typeof error?.message==='string'?error.message:'创作操作未完成。'}};}})()`,
+    `(async()=>{try{const keys=${path};let owner=${mapEditor ? 'window.hairuiboMapCreative' : 'window.hairuiboAPI'};for(const key of keys.slice(0,-1))owner=owner[key];const fn=owner[keys[keys.length-1]];if(typeof fn!=='function')return {error:{code:'CREATIVE_ACTION_UNAVAILABLE',message:'当前安装版没有此功能。'}};const pending=[];window.dispatchEvent(new CustomEvent('hairuibo:agent:prepare-creative',{detail:{module:${JSON.stringify(action.module)},action:${JSON.stringify(r.action)},waitUntil:p=>pending.push(p)}}));await Promise.all(pending);if(${JSON.stringify(projectId)}!=='general-character-library'){const active=await window.hairuiboAPI.getCurrentProjectContext();if(active?.projectId!==${JSON.stringify(projectId)}||active?.sessionId!==${JSON.stringify(project.sessionId)})return {error:{code:'PROJECT_CHANGED',message:'项目已切换，本次操作已停止。'}};}const payload=JSON.parse(${JSON.stringify(data)});if(typeof payload.revision!=='number'&&window.hairuiboAPI?.portfolio){if(${JSON.stringify(r.action)}==='portfolio.MUTATE'){const loaded=await window.hairuiboAPI.portfolio.LOAD({projectId:payload.projectId,sessionId:payload.sessionId,requestId:crypto.randomUUID(),revision:0});payload.revision=loaded?.production?.revision??0;}else if(${JSON.stringify(r.action)}==='portfolio.WORKSPACE_SAVE'){const ws=await window.hairuiboAPI.portfolio.WORKSPACE_LOAD({projectId:payload.projectId,sessionId:payload.sessionId,requestId:crypto.randomUUID(),revision:0,...(payload.state?.workId?{workId:payload.state.workId}:{}),...(payload.state?.actOrEpisodeId?{actOrEpisodeId:payload.state.actOrEpisodeId}:{})});payload.revision=ws?.revision??0;}else if(${JSON.stringify(r.action)}==='portfolio.DRAFT_SAVE'){const dr=await window.hairuiboAPI.portfolio.DRAFT_LOAD({projectId:payload.projectId,sessionId:payload.sessionId,requestId:crypto.randomUUID(),revision:0,workId:payload.workId,actOrEpisodeId:payload.actOrEpisodeId,segmentId:payload.segmentId});payload.revision=dr?.revision??0;}}const value=await fn(payload);return {value};}catch(error){return {error:{code:typeof error?.code==='string'?error.code:'CREATIVE_ACTION_FAILED',message:typeof error?.message==='string'?error.message:'创作操作未完成。'}};}})()`,
     ).then(resolve, reject).finally(() => deadline.removeEventListener('abort', onAbort));
   });
   signal.throwIfAborted();
   project.check();
   const result = output as { value?: unknown; error?: { code: string; message: string } };
-  if (result.error) throw new AgentError(result.error.code, result.error.message.slice(0, 1500));
+  if (result.error) throw new AgentError(result.error.code, cleanCreativeErrorMessage(result.error.code, result.error.message));
   if (
     result.value &&
     typeof result.value === 'object' &&

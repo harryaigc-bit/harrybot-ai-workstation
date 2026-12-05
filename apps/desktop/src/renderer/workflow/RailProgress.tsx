@@ -32,6 +32,7 @@ import {
 import { useWorkflow } from './WorkflowProvider';
 import { useWorkflowTasks } from './use-workflow-tasks';
 import { taskStatusLabels } from './workflow-tasks';
+import { GeminiMcpProgress } from './GeminiMcpProgress';
 
 type ProgressRoute =
   | { readonly kind: 'writing' }
@@ -217,6 +218,7 @@ export function RailProgress({
             </p>
           </RailSection>
           {confirmationSection}
+          <GeminiMcpProgress />
         </RailView>
       </section>
     );
@@ -881,6 +883,7 @@ export function RailProgress({
         </RailSection>
 
         {confirmationSection}
+        <GeminiMcpProgress />
         {nextActions.length > 0 && (
           <RailSection title="待处理" count={nextActions.length} odId="wf-rail-next-actions">
             <div className="wf-insp-list">

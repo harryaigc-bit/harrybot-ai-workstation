@@ -161,7 +161,7 @@ export class PortfolioStore {
       });
     });
   }
-  async mutate(command: PortfolioCommand): Promise<boolean> {
+  async mutate(command: PortfolioCommand, { retryOnRevision = true } = {}): Promise<boolean> {
     let request = { ...this.scope(), command: structuredClone(command) };
     let acknowledged = false;
     return this.operation(async () => {
@@ -171,6 +171,7 @@ export class PortfolioStore {
           saved = await this.api.portfolio.MUTATE(request);
         } catch (error) {
           this.noteRefusal(error);
+          if (!retryOnRevision) throw error;
           // The stored structure moved on since this module last read it (a unit made elsewhere is stored
           // before this module hears of it): read it again and, only if the revision really changed, retry once.
           const fresh = await this.api.portfolio.LOAD(this.scope());

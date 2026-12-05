@@ -1126,6 +1126,118 @@
   background: #7c3aed;
 }
 
+.wf-cli-dot[data-provider='gemini'] {
+  background: #2563eb;
+}
+
+.gmcp-card {
+  gap: 12px;
+}
+
+.gmcp-head {
+  align-items: center !important;
+}
+
+.gmcp-head-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.gmcp-url-block {
+  display: grid;
+  gap: 6px;
+  padding: 11px 0;
+}
+
+.gmcp-url-label {
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--fg);
+  display: block !important;
+}
+
+.gmcp-url-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gmcp-url-row input {
+  flex: 1 1 280px;
+  min-width: 0;
+  width: 100%;
+}
+
+.gmcp-stop-btn {
+  margin-left: auto;
+}
+
+.gmcp-approvals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.gmcp-approval-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gmcp-approval-ttl {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.gmcp-guide {
+  padding: 10px 14px;
+  background: var(--set-card-subtle);
+  box-shadow: none;
+}
+
+.gmcp-guide-body {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--set-divider);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--fg-2);
+}
+
+.gmcp-guide-body p {
+  margin: 0;
+}
+
+.gmcp-cmd-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.wf-client-tools-fold {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.wf-client-tools-fold > summary {
+  cursor: pointer;
+  user-select: none;
+  color: var(--link);
+}
+
+.wf-client-tools-fold > p {
+  margin: 5px 0 0;
+  line-height: 1.5;
+  color: var(--fg-2);
+}
+
 .set-layout .wf-cli-card-head h2,
 .set-layout .wf-cli-card-head h3,
 .hrb-agent-section .wf-cli-card-head h2,

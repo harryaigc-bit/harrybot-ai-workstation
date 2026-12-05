@@ -164,6 +164,15 @@ const TEST_BUNDLED_SKILL_FILES = [
   'references/08-进度验收与恢复.md',
   'references/09-Google-Flow与Omni视频提示词规范.md',
   'references/10-电影台与抖音短剧台.md',
+  'references/core-workflow.md',
+  'references/core-model.md',
+  'references/core-story.md',
+  'references/core-space.md',
+  'references/core-visual.md',
+  'references/core-production.md',
+  'references/core-knowledge.md',
+  'knowledge/candidates-v0.1.json',
+  'knowledge/PROVENANCE.txt',
 ];
 
 /** A complete packaged layout on a synthetic tree. */
@@ -207,7 +216,8 @@ function fakePackage(options: { addonAbi?: number; platform?: string } = {}): st
   put(out, 'resources/app/resources/icons/Hairuibote_H_centered_icon.ico');
   put(out, 'resources/app/resources/icons/hairuibo-window-256.png');
   for (const rel of TEST_BUNDLED_SKILL_FILES) {
-    put(out, `resources/app/resources/skills/hairuibo-creative-production/${rel}`, '# skill');
+    if (options.platform === 'linux' || options.platform === 'darwin')
+      put(out, `resources/app/resources/skills/hairuibo-creative-production/${rel}`, '# skill');
     put(out, `resources/skills/hairuibo-creative-production/${rel}`, '# skill');
   }
   for (const dep of ['better-sqlite3', 'bindings', 'file-uri-to-path'])
@@ -422,8 +432,6 @@ describe('tree and layout verification', () => {
       join(
         out,
         'resources',
-        'app',
-        'resources',
         'skills',
         'hairuibo-creative-production',
         'SKILL.md',
@@ -431,7 +439,7 @@ describe('tree and layout verification', () => {
     );
     const problems = packaging.checkPackagedLayout(out, { platform: 'win32', nodeAbi: '137' });
     expect(problems).toContain(
-      'missing: resources/app/resources/skills/hairuibo-creative-production/SKILL.md',
+      'missing: resources/skills/hairuibo-creative-production/SKILL.md',
     );
     expect(problems).toContain(
       'missing: resources/skills/hairuibo-creative-production/references/09-Google-Flow与Omni视频提示词规范.md',
@@ -439,6 +447,15 @@ describe('tree and layout verification', () => {
     expect(problems).toContain(
       'missing: resources/skills/hairuibo-creative-production/references/10-电影台与抖音短剧台.md',
     );
+  });
+
+  it('rejects a second creative Skill entry in a Windows package', () => {
+    const out = fakePackage();
+    const duplicate = 'resources/app/resources/skills/hairuibo-creative-production/SKILL.md';
+    put(out, duplicate, '# Legacy entry');
+    expect(packaging.checkPackagedLayout(out, { platform: 'win32', nodeAbi: '137' })).toEqual([
+      `duplicate creative Skill: ${duplicate}`,
+    ]);
   });
 
   it('rejects a native addon built for Node instead of Electron', () => {

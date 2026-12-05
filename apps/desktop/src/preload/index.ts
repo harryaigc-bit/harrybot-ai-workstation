@@ -11,7 +11,8 @@
  * - Each exposed method must have a corresponding type in the contract
  */
 
-import { contextBridge, ipcRenderer } from 'electron';
+import { contextBridge, ipcRenderer, webUtils } from 'electron';
+import { EXCHANGE_CHANNELS, type HairuiboExchangeApi } from '../shared/gemini-exchange';
 import { createAgentApi } from './agent-api';
 import { createCodexApi } from './codex-api';
 import { GEMINI_CHANNEL, GEMINI_CHANGED, OLLAMA_CHANNEL, OLLAMA_CHANGED } from '../shared/codex';
@@ -19,6 +20,23 @@ contextBridge.exposeInMainWorld('hairuiboAgent', createAgentApi());
 contextBridge.exposeInMainWorld('hairuiboCodex', createCodexApi());
 contextBridge.exposeInMainWorld('hairuiboGemini', createCodexApi(GEMINI_CHANNEL, GEMINI_CHANGED));
 contextBridge.exposeInMainWorld('hairuiboOllama', createCodexApi(OLLAMA_CHANNEL, OLLAMA_CHANGED));
+contextBridge.exposeInMainWorld('hairuiboExchange', {
+  exportRequest: (input) => ipcRenderer.invoke(EXCHANGE_CHANNELS.exportRequest, input),
+  exportTemplate: (input) => ipcRenderer.invoke(EXCHANGE_CHANNELS.exportTemplate, input ?? {}),
+  resolveResume: (input) => ipcRenderer.invoke(EXCHANGE_CHANNELS.resolveResume, input),
+  previewReply: (input) => ipcRenderer.invoke(EXCHANGE_CHANNELS.previewReply, input),
+  applyReply: (input) => ipcRenderer.invoke(EXCHANGE_CHANNELS.applyReply, input),
+  showExport: (requestId) => ipcRenderer.invoke(EXCHANGE_CHANNELS.showExport, { requestId }),
+  flowStatus: (storyId) => ipcRenderer.invoke(EXCHANGE_CHANNELS.flowStatus, { storyId }),
+  runFlow: (storyId, stage) => ipcRenderer.invoke(EXCHANGE_CHANNELS.runFlow, { storyId, stage }),
+  cancelFlow: (storyId) => ipcRenderer.invoke(EXCHANGE_CHANNELS.cancelFlow, { storyId }),
+  probeCreativeCli: () => ipcRenderer.invoke(EXCHANGE_CHANNELS.probeCreativeCli, {}),
+  undoCandidate: (storyId, candidateId) => ipcRenderer.invoke(EXCHANGE_CHANNELS.undoCandidate, { storyId, candidateId }),
+  applyCandidate: (storyId, candidateId) => ipcRenderer.invoke(EXCHANGE_CHANNELS.applyCandidate, { storyId, candidateId }),
+  previewCandidate: (storyId, candidateId) => ipcRenderer.invoke(EXCHANGE_CHANNELS.previewCandidate, { storyId, candidateId }),
+  listCandidates: (storyId) => ipcRenderer.invoke(EXCHANGE_CHANNELS.listCandidates, { storyId }),
+  pathForFile: (file) => webUtils.getPathForFile(file),
+} satisfies HairuiboExchangeApi);
 import { createAppPreferencesApi } from './app-preferences';
 import { createWindowControlsApi } from './window-controls';
 import { createPromptWorkspaceApi } from './prompt-api';

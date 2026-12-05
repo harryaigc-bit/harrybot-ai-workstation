@@ -57,6 +57,15 @@ const BUNDLED_SKILL_FILES = [
   'references/08-进度验收与恢复.md',
   'references/09-Google-Flow与Omni视频提示词规范.md',
   'references/10-电影台与抖音短剧台.md',
+  'references/core-workflow.md',
+  'references/core-model.md',
+  'references/core-story.md',
+  'references/core-space.md',
+  'references/core-visual.md',
+  'references/core-production.md',
+  'references/core-knowledge.md',
+  'knowledge/candidates-v0.1.json',
+  'knowledge/PROVENANCE.txt',
 ];
 const NATIVE_DEPENDENCIES = ['better-sqlite3', 'bindings', 'file-uri-to-path'];
 /**
@@ -236,9 +245,12 @@ function checkPackagedLayout(
   need('resources/app/resources/icons/hairuibo-window-256.png');
   if (platform === 'darwin') need('resources/app/resources/icons/Hairuibote_H_centered_icon.icns');
   for (const rel of BUNDLED_SKILL_FILES) {
-    need(`resources/app/resources/skills/${BUNDLED_SKILL_NAME}/${rel}`);
+    if (platform !== 'win32') need(`resources/app/resources/skills/${BUNDLED_SKILL_NAME}/${rel}`);
     need(`resources/skills/${BUNDLED_SKILL_NAME}/${rel}`);
   }
+  const legacySkill = `resources/app/resources/skills/${BUNDLED_SKILL_NAME}/SKILL.md`;
+  if (platform === 'win32' && fs.existsSync(path.join(outDir, legacySkill)))
+    problems.push(`duplicate creative Skill: ${legacySkill}`);
   for (const dep of NATIVE_DEPENDENCIES) need(`resources/app/node_modules/${dep}/package.json`);
   need(`resources/app/node_modules/${DIRECTOR_CORE}/package.json`);
   need(`resources/app/node_modules/${DIRECTOR_CORE}/${DIRECTOR_CORE_INVENTORY}`);
@@ -524,9 +536,9 @@ function main() {
     copyProductionHead(headSource, headTarget);
     // The application icon (window, taskbar): the approved H emblem, read by the Main process from here.
     copyDir(path.join(DESKTOP_DIR, 'resources', 'icons'), path.join(appDir, 'resources', 'icons'));
-    // Outer production workflow Skill (SKILL.md + agents/ + references/01..09): ship under both appDir and process.resourcesPath.
+    // The creative core replaces the production Skill at its existing packaged entry point.
     const skillSource = path.join(DESKTOP_DIR, 'resources', 'skills');
-    copyDir(skillSource, path.join(appDir, 'resources', 'skills'));
+    if (process.platform !== 'win32') copyDir(skillSource, path.join(appDir, 'resources', 'skills'));
     copyDir(skillSource, path.join(outDir, 'resources', 'skills'));
     const sqliteDir = resolvePackageDir('better-sqlite3', DESKTOP_DIR);
     const bindingsDir = resolvePackageDir('bindings', sqliteDir);

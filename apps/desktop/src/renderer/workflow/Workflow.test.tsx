@@ -2,6 +2,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import type { AgentSettingsChange, AgentStatus } from '../../shared/agent';
+import type { GeminiMcpActivity } from '../../shared/gemini-mcp-activity';
+import type { GeminiRunControl, GeminiRunStatus } from '../../shared/gemini-creative-run';
 import { byText, press, selectOption, settle, typeInto } from '../testing/dom-helpers';
 import type { FakeTemplate } from './testing/fake-workflow-api';
 import { setupWorkflow } from './testing/workflow-harness';
@@ -50,6 +52,70 @@ async function pickSource(scope: 'DIVISION' | 'SEGMENT' = 'DIVISION', segment = 
 }
 
 describe('工作流 page', () => {
+  it('shows Gemini read and write evidence, and opens a pending revision without saving automatically', async () => {
+    let activity: GeminiMcpActivity = { state: 'linked', entries: [] };
+    let changed: ((projectId: string) => void) | undefined;
+    const read = vi.fn(async () => activity);
+    const previewCandidate = vi.fn().mockResolvedValue({
+      previewId: 'preview', title: '临时作品', status: 'ready', summary: '补第三场',
+      targetStoryId: 'work-film', candidateId: 'candidate', candidateOnly: true, citations: [],
+      downstreamImpacts: [], previewMarkdown: '修订说明',
+      items: [{ id: 'screenplay', label: '分场剧本', before: '原场', after: '续写场', conflict: false }],
+    });
+    const applyCandidate = vi.fn().mockResolvedValue({ saved: true, appliedPatchIds: ['screenplay'] });
+    vi.stubGlobal('hairuiboAgent', {
+      geminiActivity: read,
+      onGeminiActivityChanged: (listener: (projectId: string) => void) => { changed = listener; return () => {}; },
+    });
+    vi.stubGlobal('hairuiboExchange', { previewCandidate, applyCandidate });
+    await rig.mount(undefined, {}, 'assistant');
+    const progress = () => block('wf-rail-gemini-progress');
+    expect(progress()?.textContent).toContain('等待 Gemini 发来请求');
+    activity = { state: 'linked', entries: [
+      { id: 'read', status: 'running', title: '读取创作内核作品', updatedAt: '2026-12-04T10:00:00Z', details: [] },
+      { id: 'reported', status: 'reported', title: 'Gemini 进度上报', updatedAt: '2026-12-04T10:00:00Z',
+        details: ['已读作品大纲', '目标场次：桥边', '下一步：提交本场候选'] },
+      { id: 'saved', status: 'saved', title: '临时作品', storyId: 'work-film',
+        updatedAt: '2026-12-04T09:50:00Z', details: ['大纲与分场 · 人物草稿与角色建档', '人物 · 小许'] },
+      { id: 'review', status: 'review', title: '临时作品', storyId: 'work-film', candidateId: 'candidate',
+        updatedAt: '2026-12-04T09:59:00Z', details: ['分场剧本', '正文 1 场 · 桥边'] },
+    ] };
+    await act(async () => { changed?.('other-project'); });
+    expect(progress()?.textContent).not.toContain('待审修订');
+    await act(async () => { changed?.('p-1'); });
+    expect(progress()?.textContent).toContain('处理中 · 读取创作内核作品');
+    expect(progress()?.textContent).toContain('已读作品大纲');
+    expect(progress()?.textContent).toContain('目标场次：桥边');
+    expect(progress()?.textContent).toContain('下一步：提交本场候选');
+    expect(progress()?.textContent).toContain('已写入作品 · 临时作品');
+    expect(progress()?.textContent).toContain('人物 · 小许');
+    expect(progress()?.textContent).toContain('正文 1 场 · 桥边');
+    await press(progress()?.querySelector('button[title="查看《临时作品》的修订记录"]'));
+    expect(previewCandidate).toHaveBeenCalledWith('work-film', 'candidate');
+    expect(dialog()?.textContent).toContain('审阅 Gemini 修订');
+    expect(dialog()?.textContent).not.toContain('选择另一个回执');
+    expect(dialog()?.textContent).toContain('原场');
+    expect(dialog()?.textContent).toContain('续写场');
+    expect(applyCandidate).not.toHaveBeenCalled();
+    await dialogButton('确认写入作品');
+    expect(applyCandidate).toHaveBeenCalledWith('work-film', 'candidate');
+    previewCandidate.mockResolvedValue({
+      previewId: 'archive', title: '临时作品', status: 'ready', summary: '补第三场', archivedRevision: true,
+      targetStoryId: 'work-film', citations: [], downstreamImpacts: [], previewMarkdown: '',
+      items: [{ id: 'screenplay', label: '分场剧本', before: '原场', after: '续写场', conflict: false }],
+    });
+    activity = { state: 'linked', entries: [{
+      id: 'archive', status: 'saved', title: '临时作品', storyId: 'work-film', revisionId: 'archive',
+      updatedAt: '2026-12-04T10:01:00Z', details: ['分场剧本'],
+    }] };
+    await act(async () => { changed?.('p-1'); });
+    await press(progress()?.querySelector('button[title="查看《临时作品》的修订记录"]'));
+    expect(dialog()?.textContent).toContain('Gemini 修订记录');
+    expect(dialog()?.textContent).toContain('写入前');
+    expect(dialog()?.textContent).toContain('写入后');
+    expect(dialog()?.textContent).not.toContain('确认写入作品');
+    expect(dialog()?.textContent).not.toContain('撤销候选稿');
+  });
   it('counts a stale adopted prompt without making the segment ready', () => {
     const stats = counts([{
       id: 'scene', title: '夜渡', divisionId: 'scene', script: 'saved', cast: [], location: null,
@@ -61,6 +127,39 @@ describe('工作流 page', () => {
     }]);
     expect(adoptedPromptSummary(stats)).toBe('1/1 段已采用 · 1 段待更新');
     expect(stats.ready).toBe(0);
+  });
+  it('shows the saved scene count and queues a director note from the Gemini run controls', async () => {
+    let job: GeminiRunStatus = { id: 'job-1', title: '测试对照稿', storyId: 'work-film',
+      status: 'active', phase: 'scene', sceneCount: 3, completedScenes: 1, queuedNotes: 0,
+      scenes: [{ id: 'scene-1', title: '渡口', written: true }], stepLabel: '写作 · 岸边',
+    };
+    let changed: ((projectId: string) => void) | undefined;
+    const control = vi.fn(async (_projectId: string, command: GeminiRunControl) => {
+      if (command.action === 'pause') job = { ...job, status: 'paused' };
+      if (command.action === 'note') job = { ...job, queuedNotes: 1 };
+      changed?.('p-1');
+      return job;
+    });
+    vi.stubGlobal('hairuiboAgent', {
+      geminiActivity: async () => ({ state: 'linked', entries: [], runs: [job] }),
+      onGeminiActivityChanged: (listener: (projectId: string) => void) => { changed = listener; return () => {}; },
+      controlGeminiRun: control,
+    });
+    await rig.mount(undefined, {}, 'assistant');
+    const progress = block('wf-rail-gemini-progress')!;
+    expect(progress.textContent).toContain('已保存 1/3 场');
+    await press(byText(progress, 'button', '暂停'));
+    expect(control).toHaveBeenCalledWith('p-1', { action: 'pause', jobId: 'job-1' });
+    await typeInto(progress.querySelector('input'), '下一场保留雨声');
+    await press(byText(progress, 'button', '保存批注'));
+    expect(control).toHaveBeenCalledWith('p-1', { action: 'note', jobId: 'job-1', text: '下一场保留雨声' });
+    expect(progress.textContent).toContain('待发批注 1 条');
+    job = { ...job, status: 'stopped', recovery: { outlinedScenes: 3, writtenScenes: 2 } };
+    await act(async () => { changed?.('p-1'); });
+    expect(progress.textContent).toContain('已停止 · 草稿版本已变化');
+    expect(progress.textContent).toContain('3 场大纲、2 场正文');
+    expect(progress.textContent).not.toContain('写作 · 岸边');
+    expect(byText(progress, 'button', '暂停')).toBeNull();
   });
   it('shows saved preparation and publishes precisely the selected work to the assistant', async () => {
     const works = [{ id: 'work-film', title: '潮汐之下' }, { id: 'work-drama', title: '雾港纪事' }];

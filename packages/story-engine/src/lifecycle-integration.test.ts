@@ -239,6 +239,35 @@ describe('Lifecycle Integration Tests', () => {
         // Verify FK integrity (no orphans)
         expect(() => verifyStoryForeignKeyIntegrity(db as any, 'cloneRemap')).not.toThrow();
       });
+
+      it('clears m15/m16 exchange staging rows before remapping so cloning works cleanly', async () => {
+        buildFullHierarchy(db, SOURCE_PROJECT_ID);
+        const db2 = db as any;
+        const now = "datetime('now')";
+        db2.prepare(
+          `INSERT INTO t_gemini_exchange_reply
+            (story_id, request_id, reply_id, fingerprint, applied_items_json, applied_sections_json, scene_mapping_json, submission_markdown, updated_at)
+           VALUES ('story-1', 'req-1', 'rep-1', 'fp-1', '[]', '{}', '{}', NULL, ${now})`,
+        ).run();
+        db2.prepare(
+          `INSERT INTO t_creative_exchange_candidate
+            (id, story_id, request_id, reply_id, fingerprint, base_revision, payload_json, created_at)
+           VALUES ('cand-1', 'story-1', 'req-1', 'rep-2', 'fp-2', 1, '{}', ${now})`,
+        ).run();
+
+        await contributor.contributeClone(
+          SOURCE_PROJECT_ID,
+          '/src',
+          TARGET_PROJECT_ID,
+          '/tgt',
+          db as any,
+        );
+        await contributor.remapProjectReferences(SOURCE_PROJECT_ID, TARGET_PROJECT_ID, db as any);
+
+        expect((db2.prepare('SELECT COUNT(*) as c FROM t_gemini_exchange_reply').get() as { c: number }).c).toBe(0);
+        expect((db2.prepare('SELECT COUNT(*) as c FROM t_creative_exchange_candidate').get() as { c: number }).c).toBe(0);
+        expect(() => verifyStoryForeignKeyIntegrity(db as any, 'cloneWithExchange')).not.toThrow();
+      });
     });
 
     describe('validateClone', () => {
@@ -322,6 +351,29 @@ describe('Lifecycle Integration Tests', () => {
 
         // Verify FK integrity
         expect(() => verifyStoryForeignKeyIntegrity(db as any, 'importRemap')).not.toThrow();
+      });
+
+      it('clears m15/m16 exchange staging rows during prepareImport and contributeImport', async () => {
+        buildFullHierarchy(db, SOURCE_PROJECT_ID);
+        const db2 = db as any;
+        const now = "datetime('now')";
+        db2.prepare(
+          `INSERT INTO t_gemini_exchange_reply
+            (story_id, request_id, reply_id, fingerprint, applied_items_json, applied_sections_json, scene_mapping_json, submission_markdown, updated_at)
+           VALUES ('story-1', 'req-1', 'rep-1', 'fp-1', '[]', '{}', '{}', NULL, ${now})`,
+        ).run();
+        db2.prepare(
+          `INSERT INTO t_creative_exchange_candidate
+            (id, story_id, request_id, reply_id, fingerprint, base_revision, payload_json, created_at)
+           VALUES ('cand-1', 'story-1', 'req-1', 'rep-2', 'fp-2', 1, '{}', ${now})`,
+        ).run();
+
+        await contributor.prepareImport(SOURCE_PROJECT_ID, TARGET_PROJECT_ID, db as any);
+        await contributor.contributeImport(SOURCE_PROJECT_ID, TARGET_PROJECT_ID, '/root', db as any);
+
+        expect((db2.prepare('SELECT COUNT(*) as c FROM t_gemini_exchange_reply').get() as { c: number }).c).toBe(0);
+        expect((db2.prepare('SELECT COUNT(*) as c FROM t_creative_exchange_candidate').get() as { c: number }).c).toBe(0);
+        expect(() => verifyStoryForeignKeyIntegrity(db as any, 'importWithExchange')).not.toThrow();
       });
 
       it('should generate new UUIDs for all entities (no original IDs remain)', async () => {

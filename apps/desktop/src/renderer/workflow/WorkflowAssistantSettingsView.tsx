@@ -1,8 +1,10 @@
 import { sameApiOrigin } from '../api-settings/api-status';
 import { useCallback, useEffect, useState } from 'react';
-import { GENERAL_LIBRARY_PROJECT_ID, type ColabStateView } from '@hairuibo/ipc-contracts';
+import type { ColabStateView } from '@hairuibo/ipc-contracts';
 import {
   AGENT_TOOLS,
+  AGENT_TOOL_LABELS,
+  READONLY_AGENT_TOOLS,
   type AgentStatus,
   type AgentTool,
   type AssistantApiProvider,
@@ -11,6 +13,7 @@ import {
   type NanoRefineMode,
 } from '../../shared/agent';
 import type { CodexView } from '../../shared/codex';
+import { GeminiMcpSettingsCard } from '../settings/GeminiMcpSettingsCard';
 import { useApiSettings, useOptionalApiSettings } from '../api-settings/ApiSettingsProvider';
 import { ApiStatus, ApiStatusUnset } from '../api-settings/ApiStatus';
 import { PromptApiDialog } from '../api-settings/PromptApiDialog';
@@ -26,28 +29,6 @@ import '../settings/settings.css';
 type CapabilityDomain = 'assistant' | 'prompt' | 'video';
 type ChannelTab = 'cli' | 'mcp' | 'api';
 type McpPreset = 'readonly' | 'full' | 'custom';
-
-const TOOL_LABELS: Record<AgentTool, string> = {
-  agent_context: '读取项目与角色',
-  query_reference_db: '查询参考库',
-  generate_prompt: '生成提示词',
-  generate_three_view: '生成四视图',
-  generate_character_voiceprint: '生成角色声纹图',
-  generate_work_reference: '生成场景或道具参考',
-  refine_production_image: 'Nano 制作图去噪',
-  read_writing: '读取作品与剧本',
-  write_work: '保存作品资料',
-  write_screenplay: '写入剧本',
-  list_creative_actions: '查询创作功能',
-  execute_creative_action: '执行创作操作',
-};
-
-const READONLY_TOOLS: AgentTool[] = [
-  'agent_context',
-  'query_reference_db',
-  'read_writing',
-  'list_creative_actions',
-];
 
 const CODEX_STATUS_TEXT: Record<CodexView['status'], string> = {
   disconnected: '未连接',
@@ -287,34 +268,16 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
   const [nanoMode, setNanoMode] = useState<NanoRefineMode>('sheet_and_closeup');
 
   const [clientName, setClientName] = useState('');
-  const [projectId, setProjectId] = useState<string>(GENERAL_LIBRARY_PROJECT_ID);
+  const projectId = status?.projectId;
   const [mcpPreset, setMcpPreset] = useState<McpPreset>('full');
   const [tools, setTools] = useState<AgentTool[]>([...AGENT_TOOLS]);
   const [token, setToken] = useState('');
 
   const [busy, setBusy] = useState(false);
+  const [geminiBusy, setGeminiBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const [notice, setNotice] = useState('');
-
-  useEffect(() => api?.onSettingsChanged?.((change) => {
-    if (change.assistantApi) {
-      setAssistantProvider(change.assistantApi.provider);
-      setAssistantBaseUrl(change.assistantApi.baseUrl);
-      setAssistantModel(change.assistantApi.model);
-      setAssistantKey('');
-      setAssistantTest(null);
-    }
-    if (change.image) {
-      setBaseUrl(change.image.baseUrl);
-      setModel(change.image.model);
-      setImageKey('');
-    }
-    if (change.nanoRefine) {
-      setAutoNano(change.nanoRefine.autoAfterSheet);
-      setNanoMode(change.nanoRefine.mode);
-    }
-    setStatus((previous) => previous ? { ...previous, ...change } : previous);
-  }), [api]);
+  const anyBusy = busy || geminiBusy;
 
   const reloadAll = useCallback(async () => {
     setProblem('');
@@ -325,7 +288,6 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
         setPort(next.port);
         setBaseUrl(next.image.baseUrl);
         setModel(next.image.model);
-        setProjectId(next.projectId ?? GENERAL_LIBRARY_PROJECT_ID);
         if (next.assistantApi) {
           setAssistantProvider(next.assistantApi.provider);
           setAssistantBaseUrl(next.assistantApi.baseUrl);
@@ -350,12 +312,38 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
     }
   }, [api]);
 
+  useEffect(() => api?.onSettingsChanged?.((change) => {
+    if (change.assistantApi) {
+      setAssistantProvider(change.assistantApi.provider);
+      setAssistantBaseUrl(change.assistantApi.baseUrl);
+      setAssistantModel(change.assistantApi.model);
+      setAssistantKey('');
+      setAssistantTest(null);
+    }
+    if (change.image) {
+      setBaseUrl(change.image.baseUrl);
+      setModel(change.image.model);
+      setImageKey('');
+    }
+    if (change.nanoRefine) {
+      setAutoNano(change.nanoRefine.autoAfterSheet);
+      setNanoMode(change.nanoRefine.mode);
+    }
+    setStatus((previous) => {
+      if (!previous) {
+        void reloadAll();
+        return previous;
+      }
+      return { ...previous, ...change };
+    });
+  }), [api, reloadAll]);
+
   useEffect(() => {
     void reloadAll();
   }, [reloadAll]);
 
   const runAgent = async (work: () => Promise<AgentStatus>, feedback?: string): Promise<void> => {
-    if (busy) return;
+    if (anyBusy) return;
     setBusy(true);
     setProblem('');
     setNotice('');
@@ -370,7 +358,7 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
   };
 
   const installProviderCli = async (provider: CliProviderId): Promise<void> => {
-    if (!api?.installCli || busy) return;
+    if (!api?.installCli || anyBusy) return;
     setBusy(true);
     setProblem('');
     setNotice('');
@@ -386,7 +374,7 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
 
   const setupLogin = async (provider: 'codex' | 'gemini'): Promise<void> => {
     const target = provider === 'codex' ? window.hairuiboCodex : window.hairuiboGemini;
-    if (!target?.setup || busy) return;
+    if (!target?.setup || anyBusy) return;
     setBusy(true);
     setProblem('');
     setNotice('');
@@ -444,7 +432,7 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
 
   const applyPreset = (preset: McpPreset): void => {
     setMcpPreset(preset);
-    if (preset === 'readonly') setTools(READONLY_TOOLS);
+    if (preset === 'readonly') setTools([...READONLY_AGENT_TOOLS]);
     else if (preset === 'full') setTools([...AGENT_TOOLS]);
   };
 
@@ -498,7 +486,7 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
             type="button"
             className="btn btn-secondary sm"
             data-od-id="wf-settings-refresh"
-            disabled={busy}
+            disabled={anyBusy}
             onClick={() => void reloadAll()}
           >
             <Icon name="refresh" size={14} /> 重新检测环境
@@ -793,52 +781,50 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                   <div className="wf-mcp-intro">
                     <strong>什么是 MCP？</strong>
                     <span>
-                      只要按下方两步把「项目钥匙」贴进外部 AI 工具（Codex、反重力 Antigravity CLI、Claude Code、Qwen Code、Cursor），它们就能在你打开工作站时安全地读写剧本、角色和参考库。若只用内置对话窗口，这里无需配置。
+                      外部 AI 可通过 MCP 在你打开工作站时安全地读写当前项目。Gemini 桌面端走下方 HTTPS 远程授权；本机命令行工具（Codex、反重力 agy、Claude Code、Qwen Code、Cursor）可签发项目钥匙接入。若只用内置对话窗口，这里无需配置。
                     </span>
                   </div>
+
+                  {api?.startGeminiMcp && (
+                    <GeminiMcpSettingsCard
+                      api={api}
+                      status={status}
+                      disabled={busy}
+                      onBusyChange={setGeminiBusy}
+                      onStatus={setStatus}
+                    />
+                  )}
 
                   <div className="wf-mcp-flow">
                     <section className="wf-mcp-step" data-od-id="wf-mcp-step-1">
                       <div className="wf-mcp-step-head">
                         <span className="wf-step-num">第 1 步</span>
                         <div>
-                          <h2>给外部 AI 发一把「项目钥匙」（决定它能看还是能改）</h2>
-                          <small>不同软件可以发不同的钥匙，随时可一键吊销收回。</small>
+                          <h2>给本机 / 命令行外部 AI 发一把「项目钥匙」</h2>
+                          <small>不同软件可分开授权，决定它能看还是能改，随时可一键吊销。</small>
                         </div>
                       </div>
                       <fieldset
                         className="agent-fields hrb-agent-section"
-                        disabled={!api || busy}
+                        disabled={!api || anyBusy}
                         style={{ border: 0, padding: 0 }}
                       >
-                        <div className="group">
-                          <div className="item">
-                            <label>
-                              外部软件名称{' '}
+                        <div className="wf-mcp-step-body">
+                          <div className="wf-mcp-row">
+                            <label className="wf-mcp-field">
+                              <span>外部软件名称</span>
                               <input
                                 aria-label="MCP 客户端名称"
                                 value={clientName}
                                 onChange={(e) => setClientName(e.target.value)}
                                 maxLength={80}
                                 placeholder="例如 Claude Code / 我的 Cursor"
+                                style={{ width: 220 }}
                               />
                             </label>
-                            <label>
-                              允许访问{' '}
-                              <select
-                                aria-label="MCP 授权项目"
-                                value={projectId}
-                                onChange={(e) => setProjectId(e.target.value)}
-                              >
-                                <option value={GENERAL_LIBRARY_PROJECT_ID}>仅通用角色库</option>
-                                {status?.projectId && (
-                                  <option value={status.projectId}>当前打开的作品项目</option>
-                                )}
-                              </select>
-                            </label>
                           </div>
-                          <div className="item">
-                            <span>权限范围：</span>
+                          <div className="wf-mcp-row">
+                            <span className="wf-mcp-field">权限范围：</span>
                             <div className="wf-preset-group" role="group" aria-label="权限预设">
                               <button
                                 type="button"
@@ -864,9 +850,9 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                             </div>
                           </div>
                           {mcpPreset === 'custom' && (
-                            <div className="item" style={{ flexWrap: 'wrap' }}>
+                            <div className="wf-mcp-tools-grid">
                               {AGENT_TOOLS.map((tool) => (
-                                <label key={tool}>
+                                <label className="wf-mcp-tool-check" key={tool}>
                                   <input
                                     type="checkbox"
                                     checked={tools.includes(tool)}
@@ -878,39 +864,42 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                                       )
                                     }
                                   />
-                                  {TOOL_LABELS[tool]}
+                                  <span>{AGENT_TOOL_LABELS[tool]}</span>
                                 </label>
                               ))}
                             </div>
                           )}
-                          <div className="item">
+                          <div className="wf-mcp-row">
                             <button
                               type="button"
                               className="btn btn-primary sm"
                               data-od-id="wf-mcp-issue-token"
-                              disabled={!clientName.trim() || !tools.length}
-                              onClick={() =>
+                              disabled={!projectId || !clientName.trim() || !tools.length}
+                              onClick={() => {
+                                if (!projectId) return;
                                 void runAgent(async () => {
                                   const issued = await api!.issue(clientName, tools, projectId);
                                   setToken(issued.token);
                                   return issued.status;
-                                }, '项目钥匙已生成！请点击右侧「复制钥匙」，再按第 2 步粘贴即可。')
-                              }
+                                }, '项目钥匙已生成！请点击右侧「复制钥匙」，再按第 2 步粘贴即可。');
+                              }}
                             >
                               生成项目钥匙
                             </button>
-                            {!clientName.trim() && (
+                            {!projectId && <span className="wf-mcp-hint">打开项目后可签发令牌</span>}
+                            {projectId && !clientName.trim() && (
                               <span className="wf-mcp-hint">请先填写外部软件名称</span>
                             )}
                           </div>
                           {token && (
-                            <div className="item">
+                            <div className="wf-mcp-row">
                               <input
                                 aria-label="新 MCP 令牌（仅本次可复制）"
                                 type="password"
                                 readOnly
                                 value={token}
                                 autoComplete="off"
+                                style={{ minWidth: 220 }}
                               />
                               <button
                                 type="button"
@@ -954,7 +943,7 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                       <div className="wf-mcp-clients">
                         <div className="wf-mcp-client-card">
                           <b>OpenAI Codex CLI / App</b>
-                          <small>粘贴到用户目录 `.codex/config.toml`</small>
+                          <small>粘贴到用户目录 <code>.codex/config.toml</code></small>
                           <button
                             type="button"
                             className="btn btn-secondary sm"
@@ -967,7 +956,7 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                         </div>
                         <div className="wf-mcp-client-card">
                           <b>反重力 Antigravity（agy）</b>
-                          <small>粘贴到 `.gemini/antigravity-cli/settings.json`</small>
+                          <small>粘贴到 <code>.gemini/antigravity-cli/settings.json</code></small>
                           <button
                             type="button"
                             className="btn btn-secondary sm"
@@ -985,7 +974,7 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                         </div>
                         <div className="wf-mcp-client-card">
                           <b>Claude Code / Qwen Code / Cursor</b>
-                          <small>粘贴到对应工具的 `mcpServers` JSON 配置</small>
+                          <small>粘贴到对应工具的 <code>mcpServers</code> JSON 配置</small>
                           <button
                             type="button"
                             className="btn btn-secondary sm"
@@ -1014,51 +1003,75 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                         </div>
                       </div>
                       <div className="wf-video-provider-list">
-                        {status.clients.map((client) => (
-                          <div className="wf-video-provider-row" key={client.id}>
-                            <div className="wf-video-provider-info">
-                              <strong>{client.name}</strong>
-                              <small>{client.tools.map((t) => TOOL_LABELS[t]).join('、')}</small>
+                        {status.clients.map((client) => {
+                          const isFull = client.tools.length >= AGENT_TOOLS.length;
+                          const isReadonly =
+                            client.tools.length === READONLY_AGENT_TOOLS.length &&
+                            client.tools.every((t) => (READONLY_AGENT_TOOLS as readonly AgentTool[]).includes(t));
+                          const summaryLabel = isFull
+                            ? `完整权限（${client.tools.length} 项）`
+                            : isReadonly
+                              ? `只读安全模式（${client.tools.length} 项）`
+                              : `自定义权限（${client.tools.length} 项）`;
+                          return (
+                            <div className="wf-video-provider-row" key={client.id}>
+                              <div className="wf-video-provider-info">
+                                <strong>
+                                  {client.name}
+                                  <span className="wf-cli-badge on">{summaryLabel}</span>
+                                </strong>
+                                <details className="wf-client-tools-fold">
+                                  <summary>查看已授权工具详情</summary>
+                                  <p>{client.tools.map((t) => AGENT_TOOL_LABELS[t]).join('、')}</p>
+                                </details>
+                              </div>
+                              <button
+                                type="button"
+                                className="btn btn-secondary sm"
+                                disabled={anyBusy}
+                                onClick={() => void runAgent(() => api!.revoke(client.id))}
+                              >
+                                吊销钥匙
+                              </button>
                             </div>
-                            <button
-                              type="button"
-                              className="btn btn-secondary sm"
-                              disabled={busy}
-                              onClick={() => void runAgent(() => api!.revoke(client.id))}
-                            >
-                              吊销钥匙
-                            </button>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     </section>
                   )}
 
-                  <details className="wf-fallback-image-api" data-od-id="wf-mcp-advanced-http">
-                    <summary>高级：局域网 / Tailscale 远程访问（本机使用无需开启）</summary>
+                  <details className="set-disclosure wf-fallback-image-api" data-od-id="wf-mcp-advanced-http">
+                    <summary>
+                      <span className="set-disclosure-chev" aria-hidden="true">
+                        <Icon name="chevR" size={14} />
+                      </span>
+                      <span>高级：局域网 / Tailscale 远程访问（本机使用无需开启）</span>
+                    </summary>
                     <fieldset
                       className="agent-fields hrb-agent-section"
-                      disabled={!api || busy}
+                      disabled={!api || anyBusy}
                       style={{ border: 0, padding: 0, marginTop: 10 }}
                     >
-                      <div className="group">
-                        <div className="item">
-                          <label>
-                            监听地址{' '}
-                            <select
-                              aria-label="MCP 监听地址"
-                              value={host}
-                              onChange={(e) => setHost(e.target.value)}
-                            >
-                              {(status?.hosts ?? ['127.0.0.1']).map((h) => (
-                                <option key={h} value={h}>
-                                  {h === '127.0.0.1' ? '本机 127.0.0.1' : `Tailscale ${h}`}
-                                </option>
-                              ))}
-                            </select>
+                      <div className="wf-mcp-step-body">
+                        <div className="wf-mcp-row">
+                          <label className="wf-mcp-field">
+                            <span>监听地址</span>
+                            <span className="select-wrap" style={{ width: 170 }}>
+                              <select
+                                aria-label="MCP 监听地址"
+                                value={host}
+                                onChange={(e) => setHost(e.target.value)}
+                              >
+                                {(status?.hosts ?? ['127.0.0.1']).map((h) => (
+                                  <option key={h} value={h}>
+                                    {h === '127.0.0.1' ? '本机 127.0.0.1' : `Tailscale ${h}`}
+                                  </option>
+                                ))}
+                              </select>
+                            </span>
                           </label>
-                          <label>
-                            端口{' '}
+                          <label className="wf-mcp-field">
+                            <span>端口</span>
                             <input
                               aria-label="MCP 端口"
                               type="number"
@@ -1080,8 +1093,8 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                           </button>
                         </div>
                         {status?.address && (
-                          <div className="item">
-                            <code>{status.address}</code>
+                          <div className="wf-mcp-row">
+                            <code className="set-path-chip">{status.address}</code>
                           </div>
                         )}
                       </div>

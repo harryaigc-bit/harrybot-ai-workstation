@@ -1,40 +1,20 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   AGENT_TOOLS,
+  AGENT_TOOL_LABELS,
+  READONLY_AGENT_TOOLS,
   type AgentStatus,
   type AgentTool,
   type CliProviderId,
   type NanoRefineMode,
 } from '../../shared/agent';
 import type { CodexView } from '../../shared/codex';
-import { GENERAL_LIBRARY_PROJECT_ID } from '@hairuibo/ipc-contracts';
 import { Icon } from '../shell/Icon';
 import { SettingsSectionHeader } from './SettingsPrimitives';
+import { GeminiMcpSettingsCard } from './GeminiMcpSettingsCard';
 
 type AgentChannelTab = 'all' | 'cli' | 'mcp' | 'engines';
 type McpPreset = 'readonly' | 'full' | 'custom';
-
-const LABELS: Record<AgentTool, string> = {
-  agent_context: '读取项目与角色',
-  query_reference_db: '查询参考库',
-  generate_prompt: '生成提示词',
-  generate_three_view: '生成四视图',
-  generate_character_voiceprint: '生成角色声纹图',
-  generate_work_reference: '生成场景或道具参考',
-  refine_production_image: 'Nano 制作图去噪',
-  read_writing: '读取作品与剧本',
-  write_work: '保存作品资料',
-  write_screenplay: '写入剧本',
-  list_creative_actions: '查询创作功能',
-  execute_creative_action: '执行创作操作',
-};
-
-const READONLY_TOOLS: AgentTool[] = [
-  'agent_context',
-  'query_reference_db',
-  'read_writing',
-  'list_creative_actions',
-];
 
 const CODEX_STATUS_TEXT: Record<CodexView['status'], string> = {
   disconnected: '未连接',
@@ -83,22 +63,16 @@ export function AgentSection({
   const [autoNano, setAutoNano] = useState(true);
   const [nanoMode, setNanoMode] = useState<NanoRefineMode>('sheet_and_closeup');
   const [name, setName] = useState('');
-  const [projectId, setProjectId] = useState(GENERAL_LIBRARY_PROJECT_ID as string);
+  const projectId = status?.projectId;
   const [mcpPreset, setMcpPreset] = useState<McpPreset>('full');
   const [tools, setTools] = useState<AgentTool[]>([...AGENT_TOOLS]);
   const [token, setToken] = useState('');
   const [problem, setProblem] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [geminiBusy, setGeminiBusy] = useState(false);
   const [voiceInstalling, setVoiceInstalling] = useState(false);
-
-  useEffect(() => api?.onSettingsChanged?.((change) => {
-    setStatus((previous) => previous ? { ...previous, ...change } : previous);
-    if (change.nanoRefine) {
-      setAutoNano(change.nanoRefine.autoAfterSheet);
-      setNanoMode(change.nanoRefine.mode);
-    }
-  }), [api]);
+  const anyBusy = busy || geminiBusy;
 
   const reload = useCallback(async () => {
     if (!api) return;
@@ -107,7 +81,6 @@ export function AgentSection({
       const s = await api.status();
       setStatus(s);
       setPort(s.port);
-      setProjectId(s.projectId ?? GENERAL_LIBRARY_PROJECT_ID);
       if (s.nanoRefine) {
         setAutoNano(s.nanoRefine.autoAfterSheet);
         setNanoMode(s.nanoRefine.mode);
@@ -123,12 +96,26 @@ export function AgentSection({
     }
   }, [api]);
 
+  useEffect(() => api?.onSettingsChanged?.((change) => {
+    setStatus((previous) => {
+      if (!previous) {
+        void reload();
+        return previous;
+      }
+      return { ...previous, ...change };
+    });
+    if (change.nanoRefine) {
+      setAutoNano(change.nanoRefine.autoAfterSheet);
+      setNanoMode(change.nanoRefine.mode);
+    }
+  }), [api, reload]);
+
   useEffect(() => {
     void reload();
   }, [reload]);
 
   const run = async (work: () => Promise<AgentStatus>, feedback?: string): Promise<void> => {
-    if (busy || !api) return;
+    if (anyBusy || !api) return;
     setBusy(true);
     setProblem('');
     setNotice('');
@@ -143,7 +130,7 @@ export function AgentSection({
   };
 
   const installProviderCli = async (provider: CliProviderId): Promise<void> => {
-    if (!api?.installCli || busy) return;
+    if (!api?.installCli || anyBusy) return;
     setBusy(true);
     setProblem('');
     setNotice('');
@@ -159,7 +146,7 @@ export function AgentSection({
 
   const setupLogin = async (provider: 'codex' | 'gemini'): Promise<void> => {
     const target = provider === 'codex' ? window.hairuiboCodex : window.hairuiboGemini;
-    if (!target?.setup || busy) return;
+    if (!target?.setup || anyBusy) return;
     setBusy(true);
     setProblem('');
     setNotice('');
@@ -192,7 +179,7 @@ export function AgentSection({
 
   const applyPreset = (preset: McpPreset): void => {
     setMcpPreset(preset);
-    if (preset === 'readonly') setTools(READONLY_TOOLS);
+    if (preset === 'readonly') setTools([...READONLY_AGENT_TOOLS]);
     else if (preset === 'full') setTools([...AGENT_TOOLS]);
   };
 
@@ -238,7 +225,7 @@ export function AgentSection({
             <button
               type="button"
               className="btn btn-secondary sm"
-              disabled={!api || busy}
+              disabled={!api || anyBusy}
               onClick={() => void reload()}
             >
               <Icon name="refresh" size={14} /> 重新检测
@@ -293,7 +280,7 @@ export function AgentSection({
         </button>
       </div>
 
-      <fieldset className="agent-fields" disabled={!api || busy} style={{ border: 0, padding: 0 }}>
+      <fieldset className="agent-fields" disabled={!api || anyBusy} style={{ border: 0, padding: 0 }}>
         {showCli && (
           <div className="wf-channel-panel" style={{ marginBottom: 18 }}>
             <div className="wf-cli-grid">
@@ -430,9 +417,19 @@ export function AgentSection({
             <div className="wf-mcp-intro">
               <strong>什么是 MCP？</strong>
               <span>
-                按下方两步签发项目钥匙并复制配置到外部 AI 工具（Codex、反重力 agy、Claude Code、Qwen Code、Cursor），即可在打开工作站时安全读写当前项目。
+                外部 AI 可通过 MCP 在你打开工作站时安全地读写当前项目。桌面端（Gemini Desktop）走上方 HTTPS 远程授权；本机命令行工具（Codex、反重力 agy、Claude Code、Qwen Code、Cursor）按下方两步签发项目钥匙接入。
               </span>
             </div>
+
+            {api?.startGeminiMcp && (
+              <GeminiMcpSettingsCard
+                api={api}
+                status={status}
+                disabled={busy}
+                onBusyChange={setGeminiBusy}
+                onStatus={setStatus}
+              />
+            )}
 
             <div className="wf-mcp-flow">
               <section className="wf-mcp-step" data-od-id="set-mcp-step-1">
@@ -455,19 +452,6 @@ export function AgentSection({
                         placeholder="例如 Claude Code / Cursor"
                         style={{ width: 210 }}
                       />
-                    </label>
-                    <label className="wf-mcp-field">
-                      <span>授权范围</span>
-                      <span className="select-wrap" style={{ width: 170 }}>
-                        <select
-                          aria-label="授权项目"
-                          value={projectId}
-                          onChange={(e) => setProjectId(e.target.value)}
-                        >
-                          <option value={GENERAL_LIBRARY_PROJECT_ID}>通用角色库</option>
-                          {status?.projectId && <option value={status.projectId}>当前作品项目</option>}
-                        </select>
-                      </span>
                     </label>
                   </div>
                   <div className="wf-mcp-row">
@@ -511,7 +495,7 @@ export function AgentSection({
                               )
                             }
                           />
-                          <span>{LABELS[tool]}</span>
+                          <span>{AGENT_TOOL_LABELS[tool]}</span>
                         </label>
                       ))}
                     </div>
@@ -520,18 +504,20 @@ export function AgentSection({
                     <button
                       type="button"
                       className="btn btn-primary sm"
-                      disabled={!name.trim() || !tools.length}
-                      onClick={() =>
+                      disabled={!projectId || !name.trim() || !tools.length}
+                      onClick={() => {
+                        if (!projectId) return;
                         void run(async () => {
                           const issued = await api!.issue(name, tools, projectId);
                           setToken(issued.token);
                           return issued.status;
-                        }, '客户端令牌已生成！请立即复制并在第 2 步配置中填入。')
-                      }
+                        }, '客户端令牌已生成！请立即复制并在第 2 步配置中填入。');
+                      }}
                     >
                       创建客户端令牌
                     </button>
-                    {!name.trim() && <span className="wf-mcp-hint">请先填写客户端名称</span>}
+                    {!projectId && <span className="wf-mcp-hint">打开项目后可签发令牌</span>}
+                    {projectId && !name.trim() && <span className="wf-mcp-hint">请先填写客户端名称</span>}
                   </div>
                   {token && (
                     <div className="wf-mcp-row">
@@ -636,21 +622,38 @@ export function AgentSection({
                   </div>
                 </div>
                 <div className="wf-video-provider-list">
-                  {status.clients.map((client) => (
-                    <div className="wf-video-provider-row" key={client.id}>
-                      <div className="wf-video-provider-info">
-                        <strong>{client.name}</strong>
-                        <small>{client.tools.map((t) => LABELS[t]).join('、')}</small>
+                  {status.clients.map((client) => {
+                    const isFull = client.tools.length >= AGENT_TOOLS.length;
+                    const isReadonly =
+                      client.tools.length === READONLY_AGENT_TOOLS.length &&
+                      client.tools.every((t) => (READONLY_AGENT_TOOLS as readonly AgentTool[]).includes(t));
+                    const summaryLabel = isFull
+                      ? `完整创作权限（${client.tools.length} 项）`
+                      : isReadonly
+                        ? `只读安全模式（${client.tools.length} 项）`
+                        : `自定义权限（${client.tools.length} 项）`;
+                    return (
+                      <div className="wf-video-provider-row" key={client.id}>
+                        <div className="wf-video-provider-info">
+                          <strong>
+                            {client.name}
+                            <span className="wf-cli-badge on">{summaryLabel}</span>
+                          </strong>
+                          <details className="wf-client-tools-fold">
+                            <summary>查看已授权工具详情</summary>
+                            <p>{client.tools.map((t) => AGENT_TOOL_LABELS[t]).join('、')}</p>
+                          </details>
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-secondary sm"
+                          onClick={() => void run(() => api!.revoke(client.id), '已撤销客户端授权。')}
+                        >
+                          撤销
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        className="btn btn-secondary sm"
-                        onClick={() => void run(() => api!.revoke(client.id), '已撤销客户端授权。')}
-                      >
-                        撤销
-                      </button>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </section>
             )}

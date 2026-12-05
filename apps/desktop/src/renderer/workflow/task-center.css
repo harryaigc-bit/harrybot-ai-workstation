@@ -736,6 +736,11 @@
   text-overflow: ellipsis;
 }
 
+.wf-gemini-activity-row .wf-insp-row-sub {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .wf-insp-row-val {
   flex: none;
   max-width: 48%;

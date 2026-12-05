@@ -1,11 +1,21 @@
 import { ipcRenderer } from 'electron';
 import { AGENT_CHANNEL, AGENT_SETTINGS_CHANGED, type AgentSettingsChange, type AgentCommand, type HairuiboAgentApi } from '../shared/agent';
 import { IMAGE_TASKS_CHANGED } from '../shared/workflow-image-task';
+import { GEMINI_ACTIVITY_CHANGED } from '../shared/gemini-mcp-activity';
 export function createAgentApi(): HairuiboAgentApi {
   const invoke = <T>(command: AgentCommand): Promise<T> =>
     ipcRenderer.invoke(AGENT_CHANNEL, command) as Promise<T>;
   return {
     status: () => invoke({ action: 'status' }),
+    geminiActivity: (projectId) => invoke({ action: 'geminiActivity', projectId }),
+    controlGeminiRun: (projectId, command) => invoke({ action: 'controlGeminiRun', projectId, command }),
+    onGeminiActivityChanged: (listener) => {
+      const callback = (_event: unknown, projectId: unknown): void => {
+        if (typeof projectId === 'string') listener(projectId);
+      };
+      ipcRenderer.on(GEMINI_ACTIVITY_CHANGED, callback);
+      return () => ipcRenderer.removeListener(GEMINI_ACTIVITY_CHANGED, callback);
+    },
     onSettingsChanged: (listener) => {
       const changed = (_event: unknown, change: AgentSettingsChange): void => listener(change);
       ipcRenderer.on(AGENT_SETTINGS_CHANGED, changed);
@@ -21,6 +31,9 @@ export function createAgentApi(): HairuiboAgentApi {
     },
     start: (host, port) => invoke({ action: 'start', host, port }),
     stop: () => invoke({ action: 'stop' }),
+    startGeminiMcp: (origin, projectId, production) => invoke({ action: 'startGeminiMcp', origin, projectId, production }),
+    approveGeminiMcp: (requestId) => invoke({ action: 'approveGeminiMcp', requestId }),
+    stopGeminiMcp: () => invoke({ action: 'stopGeminiMcp' }),
     issue: (name, tools, projectId) => invoke({ action: 'issue', name, tools, projectId }),
     revoke: (id) => invoke({ action: 'revoke', id }),
     saveImage: (baseUrl, model, apiKey) =>
