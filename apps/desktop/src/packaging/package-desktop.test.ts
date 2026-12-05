@@ -41,6 +41,7 @@ interface PackagingModule {
   checkPackagedLayout(outDir: string, options?: { platform?: string; nodeAbi?: string }): string[];
   copyProductionHead(source: string, target: string): void;
   prepareElectronNative(addon: string, electron: string, rebuild: () => void): boolean;
+  resolveWindowsPnpm(configured?: string, launcher?: string): { program: string; prefix: string[] };
 }
 interface LinuxPackagingModule {
   buildBuilderArgs(prepackagedDir: string, artifactDir: string): string[];
@@ -144,6 +145,24 @@ function put(root: string, rel: string, content = 'x'): void {
   mkdirSync(join(target, '..'), { recursive: true });
   writeFileSync(target, content);
 }
+
+describe('Windows packaging pnpm resolution', () => {
+  it('accepts the native executable reported by the package manager', () => {
+    const root = tempDir();
+    put(root, 'bin/pnpm.exe');
+    const executable = join(root, 'bin', 'pnpm.exe');
+    expect(packaging.resolveWindowsPnpm(executable)).toEqual({ program: executable, prefix: [] });
+  });
+
+  it('finds the launcher installed next to the GitHub Actions .bin shim', () => {
+    const root = tempDir();
+    put(root, 'node_modules/.bin/pnpm.cmd');
+    put(root, 'node_modules/pnpm/bin/pnpm.cjs');
+    const shim = join(root, 'node_modules', '.bin', 'pnpm.cmd');
+    const script = join(root, 'node_modules', 'pnpm', 'bin', 'pnpm.cjs');
+    expect(packaging.resolveWindowsPnpm(undefined, shim)).toEqual({ program: process.execPath, prefix: [script] });
+  });
+});
 
 function fakeSealedPack(): string {
   const dir = tempDir();

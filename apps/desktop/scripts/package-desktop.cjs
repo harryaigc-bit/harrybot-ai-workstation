@@ -281,34 +281,35 @@ function checkPackagedLayout(
 
 // ---------------------------------------------------------------- build steps
 
+function resolveWindowsPnpm(configured, launcher) {
+  const execPath = configured && path.isAbsolute(configured) &&
+    /^pnpm\.(?:exe|(?:c|m)?js)$/i.test(path.basename(configured)) ? configured : null;
+  const launcherDir = launcher ? path.dirname(launcher) : null;
+  const packageDirs = launcherDir ? [path.join(launcherDir, 'node_modules', 'pnpm')] : [];
+  // pnpm/action-setup puts the Windows shim in node_modules/.bin.
+  if (launcherDir && path.basename(launcherDir).toLowerCase() === '.bin')
+    packageDirs.push(path.join(path.dirname(launcherDir), 'pnpm'));
+  const command = [
+    execPath,
+    ...packageDirs.flatMap((dir) => [
+      path.join(dir, 'pnpm.exe'), path.join(dir, 'bin', 'pnpm.cjs'), path.join(dir, 'bin', 'pnpm.mjs'),
+    ]),
+    launcherDir && path.join(launcherDir, 'node_modules', 'corepack', 'dist', 'pnpm.js'),
+  ].find((candidate) => candidate && fs.existsSync(candidate));
+  return command && /\.(?:c|m)?js$/i.test(command)
+    ? { program: process.execPath, prefix: [command] }
+    : { program: command || 'pnpm.exe', prefix: [] };
+}
+
 function run(command, args, options = {}) {
   let program = command;
   let argv = args;
   if (command === 'pnpm' && process.platform === 'win32') {
     const search = spawnSync('where.exe', ['pnpm.cmd'], { encoding: 'utf8', windowsHide: true });
     const launcher = search.stdout?.trim().split(/\r?\n/)[0];
-    const configured = process.env.npm_execpath;
-    const candidates = [
-      configured &&
-      /\.(?:c|m)?js$/i.test(configured) &&
-      path.isAbsolute(configured) &&
-      /pnpm/i.test(path.basename(configured))
-        ? configured
-        : null,
-      launcher && path.join(path.dirname(launcher), 'node_modules', 'pnpm', 'bin', 'pnpm.cjs'),
-      launcher && path.join(path.dirname(launcher), 'node_modules', 'pnpm', 'bin', 'pnpm.mjs'),
-      launcher && path.join(path.dirname(launcher), 'node_modules', 'corepack', 'dist', 'pnpm.js'),
-    ];
-    const binary = launcher && path.join(path.dirname(launcher), 'node_modules', 'pnpm', 'pnpm.exe');
-    const script = candidates.find((candidate) => candidate && fs.existsSync(candidate));
-    if (binary && fs.existsSync(binary)) {
-      program = binary;
-    } else if (script) {
-      program = process.execPath;
-      argv = [script, ...args];
-    } else {
-      program = 'pnpm.exe';
-    }
+    const resolved = resolveWindowsPnpm(process.env.npm_execpath, launcher);
+    program = resolved.program;
+    argv = [...resolved.prefix, ...args];
   }
   const result = spawnSync(program, argv, {
     stdio: 'inherit',
@@ -618,6 +619,7 @@ module.exports = {
   compareTrees,
   nativeAddonAbi,
   prepareElectronNative,
+  resolveWindowsPnpm,
   checkPackagedLayout,
   createShortcut,
   copyProductionHead,
