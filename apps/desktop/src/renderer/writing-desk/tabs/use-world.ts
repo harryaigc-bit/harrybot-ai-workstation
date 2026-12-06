@@ -57,6 +57,8 @@ export function useWorld(storyId: string): WorldApi {
             'deleteWritingWorldEntry',
             'addWritingWorldLink',
             'removeWritingWorldLink',
+            'saveCreativeWork',
+            'importGeminiReply',
           ].includes(change.action)
         )
           void reload();

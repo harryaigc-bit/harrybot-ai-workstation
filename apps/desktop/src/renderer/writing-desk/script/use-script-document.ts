@@ -88,13 +88,18 @@ export function useScriptDocument(
     [projectId, ensureDocument, trackSave, unsaved],
   );
   useEffect(() => registerWritingFlush(() => sync.flush()), [sync]);
+  const docRef = useRef<string | null>(null);
+  docRef.current = documentId;
   useEffect(() => {
     publishScriptDocument(projectId, work.storyId, documentId);
   }, [projectId, work.storyId, documentId]);
   useEffect(
     () =>
       window.hairuiboAgent?.onWritingChanged?.((change) => {
-        if (change.projectId !== projectId || change.storyId !== work.storyId || !change.documentId)
+        const matchesWork =
+          change.storyId === work.storyId ||
+          (!change.storyId && Boolean(change.documentId) && change.documentId === docRef.current);
+        if (change.projectId !== projectId || !matchesWork || !change.documentId)
           return;
         if (sync.hasPending()) {
           latestError.current(

@@ -8,6 +8,8 @@ export function createAgentApi(): HairuiboAgentApi {
   return {
     status: () => invoke({ action: 'status' }),
     geminiActivity: (projectId) => invoke({ action: 'geminiActivity', projectId }),
+    startAutoCreativeRun: (projectId, driver, brief) => invoke({ ...brief, action: 'startAutoCreativeRun', projectId, driver }),
+    resumeAutoCreativeRun: (projectId, jobId, driver) => invoke({ action: 'resumeAutoCreativeRun', projectId, jobId, driver }),
     controlGeminiRun: (projectId, command) => invoke({ action: 'controlGeminiRun', projectId, command }),
     onGeminiActivityChanged: (listener) => {
       const callback = (_event: unknown, projectId: unknown): void => {
@@ -34,6 +36,12 @@ export function createAgentApi(): HairuiboAgentApi {
     startGeminiMcp: (origin, projectId, production) => invoke({ action: 'startGeminiMcp', origin, projectId, production }),
     approveGeminiMcp: (requestId) => invoke({ action: 'approveGeminiMcp', requestId }),
     stopGeminiMcp: () => invoke({ action: 'stopGeminiMcp' }),
+    refreshTailscale: () => invoke({ action: 'refreshTailscale' }),
+    installTailscale: () => invoke({ action: 'installTailscale' }),
+    loginTailscale: () => invoke({ action: 'loginTailscale' }),
+    enableTailscaleFunnel: () => invoke({ action: 'enableTailscaleFunnel' }),
+    openTailscaleFunnelConsent: () => invoke({ action: 'openTailscaleFunnelConsent' }),
+    testGeminiMcp: () => invoke({ action: 'testGeminiMcp' }),
     issue: (name, tools, projectId) => invoke({ action: 'issue', name, tools, projectId }),
     revoke: (id) => invoke({ action: 'revoke', id }),
     saveImage: (baseUrl, model, apiKey) =>

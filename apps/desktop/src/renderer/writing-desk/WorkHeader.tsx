@@ -76,7 +76,7 @@ export function WorkHeader({ work }: { readonly work: WorkDto }): React.ReactEle
       event.preventDefault();
       const path = exchange.pathForFile(reply);
       if (!path) {
-        toast('无法读取拖入的回执文件，请点击「导入 Gemini 回执」手动选择。');
+        toast('无法读取拖入的回执文件，请从「创作包」菜单选择「导入回执」。');
         return;
       }
       setPackMenuOpen(false);
@@ -120,37 +120,26 @@ export function WorkHeader({ work }: { readonly work: WorkDto }): React.ReactEle
       </div>
       {exchange ? (
         <div className="work-exchange-actions" ref={menuWrapRef}>
-          <button
-            type="button"
-            className="btn btn-secondary sm"
-            data-od-id="exchange-export"
-            onClick={() => openPack('export')}
-            disabled={!work.category}
-            title={work.category ? '打包作品上下文导出给 Gemini' : '请先在右侧选择作品类别'}
-          >
-            导出创作包
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary sm"
-            data-od-id="exchange-import"
-            onClick={() => openPack('import')}
-          >
-            导入回执
-          </button>
           <div className="work-pack-menu-wrap">
             <button
               type="button"
               className="btn btn-ghost sm"
               aria-haspopup="menu"
               aria-expanded={packMenuOpen}
-              aria-label="更多创作包选项"
               onClick={() => setPackMenuOpen((open) => !open)}
             >
-              更多 ▾
+              创作包 ▾
             </button>
             {packMenuOpen && (
               <div className="work-pack-popover" role="menu">
+                <button type="button" role="menuitem" className="work-pack-menu-item"
+                  data-od-id="exchange-export" disabled={!work.category} onClick={() => openPack('export')}>
+                  导出创作包
+                </button>
+                <button type="button" role="menuitem" className="work-pack-menu-item"
+                  data-od-id="exchange-import" onClick={() => openPack('import')}>
+                  导入回执
+                </button>
                 <button
                   type="button"
                   role="menuitem"
@@ -161,19 +150,21 @@ export function WorkHeader({ work }: { readonly work: WorkDto }): React.ReactEle
                   <small>剪贴板 / Markdown 轻量导入导出</small>
                 </button>
                 {typeof exchange.flowStatus === 'function' && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="work-pack-menu-item"
-                    disabled={!work.category}
-                    onClick={() => {
-                      setPackMenuOpen(false);
-                      setFlowOpen(true);
-                    }}
-                  >
-                    <b>创作流程空跑检测</b>
-                    <small>校验 C01–C18 阶段依赖与知识挂载</small>
-                  </button>
+                  <>
+                    <hr role="separator" />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="work-pack-menu-item"
+                      disabled={!work.category}
+                      onClick={() => {
+                        setPackMenuOpen(false);
+                        setFlowOpen(true);
+                      }}
+                    >
+                      开发诊断：C01–C18 空跑检测
+                    </button>
+                  </>
                 )}
               </div>
             )}

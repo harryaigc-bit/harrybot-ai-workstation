@@ -11,6 +11,7 @@ import { Dialog } from '../shell/Dialog';
 import { Icon } from '../shell/Icon';
 import type { LocalTaskStatus } from '../shell/workflow-task-events';
 import { ProductionPreparation } from './ProductionPreparation';
+import { GeminiMcpPanel, useGeminiActivity } from './GeminiMcpProgress';
 import { useWorkflow } from './WorkflowProvider';
 import { useWorkflowTasks } from './use-workflow-tasks';
 import { taskStatusLabels, type TaskKind, type WorkflowTaskRow } from './workflow-tasks';
@@ -65,8 +66,12 @@ function EmbeddedExecutionPanel(): React.ReactElement {
 }
 
 export function TaskCenter(): React.ReactElement {
-  const { project, active, navigate, setView } = useWorkflow();
-  const [section, setSection] = useState<'overview' | 'activity' | 'execution'>('overview');
+  const { project, active, navigate, setView, taskSection: section, setTaskSection: setSection } = useWorkflow();
+  const mcp = useGeminiActivity(active);
+  const attention = mcp?.entries.some(({ status }) => status === 'review' || status === 'partial')
+    ? 'review' : mcp?.entries.some(({ status }) => status === 'running') ||
+      mcp?.runs?.some(({ status, autoRunning }) => status === 'active' && autoRunning) ? 'running' :
+        mcp?.runs?.some(({ status, driver }) => status === 'active' && (!driver || driver === 'gemini_mcp')) ? 'waiting' : undefined;
   const feed = useWorkflowTasks(project, active && section === 'activity');
   const [kind, setKind] = useState<TaskKind | 'all'>('all');
   const [status, setStatus] = useState<LocalTaskStatus | 'all'>('all');
@@ -178,6 +183,11 @@ export function TaskCenter(): React.ReactElement {
             >
               ComfyUI 生成任务
             </button>
+            <button type="button" role="tab" aria-selected={section === 'mcp'}
+              data-od-id="wf-task-tab-mcp" onClick={() => setSection('mcp')}>
+              MCP 协作 {attention && <span className="wf-mcp-tab-dot" data-status={attention}
+                aria-label={attention === 'review' ? '有待审修订' : attention === 'waiting' ? '等待 Gemini' : '运行中'} />}
+            </button>
           </div>
           {section === 'activity' && (
             <button
@@ -195,6 +205,7 @@ export function TaskCenter(): React.ReactElement {
         <div className="wf-tasks-content">
         {section === 'overview' && <ProductionPreparation />}
         {section === 'execution' && <EmbeddedExecutionPanel />}
+        {section === 'mcp' && <GeminiMcpPanel activity={mcp} />}
         {section === 'activity' && (
           <>
         <div className="wf-task-filter-strip" role="group" aria-label="按任务类型查看">

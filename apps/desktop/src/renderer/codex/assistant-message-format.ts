@@ -16,6 +16,9 @@ export type MessageBlock =
 
 const CODE_ERROR_PREFIX = /^(?:CODEX|GEMINI|HAIRUIBO)_[A-Z0-9_]+[：:]\s*/u;
 const UUID_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
+const SAVED_FLAG = /[`"]?\bsaved[`"]?\s*[:：=]\s*(true|false)\b[`"]?/giu;
+const REVIEW_FLAG = /[`"]?\bpendingReview[`"]?\s*[:：=]\s*true\b[`"]?/giu;
+const RECEIPT_SEPARATORS = /[\s,，、和与&]+/u;
 
 const TOKEN_REPLACEMENTS: ReadonlyArray<readonly [RegExp, string]> = [
   [/`?saved\s*[:=]\s*true`?/gi, '已保存'],
@@ -59,6 +62,31 @@ const RAW_LOCAL_PATH_RE = /`?(?:[a-zA-Z]:[\\/][^\s`'"()<>[\]]+|\/(?:Users|home)\
 export function formatFriendlyError(raw: string): string {
   const cleaned = raw.trim().replace(CODE_ERROR_PREFIX, '');
   return cleaned || '操作未完成，请稍后重试。';
+}
+
+const IPC_REJECTION_RE =
+  /(?:Error invoking remote method '[^']+':\s*)?IpcRejectionError:\s*(\{[\s\S]*\})/;
+
+/** Format runtime activity lines for creators without exposing raw Electron/IPC JSON blobs. */
+export function formatActivityText(raw: string): string {
+  let text = raw.trim();
+  const match = IPC_REJECTION_RE.exec(text);
+  if (match?.[1]) {
+    try {
+      const parsed = JSON.parse(match[1]) as { message?: unknown };
+      const replacement =
+        typeof parsed.message === 'string' && parsed.message.trim()
+          ? parsed.message.trim()
+          : '请求参数无效，请检查后重试';
+      text = text.replace(IPC_REJECTION_RE, replacement);
+    } catch {
+      text = text.replace(/Error invoking remote method '[^']+':\s*/gu, '');
+    }
+  } else {
+    text = text.replace(/Error invoking remote method '[^']+':\s*/gu, '');
+  }
+  const { clean } = humanizeTechnicalText(text);
+  return clean || raw.trim();
 }
 
 /**
@@ -122,6 +150,23 @@ export function humanizeTechnicalText(raw: string): {
       /\.(?:png|jpe?g|webp|gif|bmp)(?:`?)$/i.test(matched) ? '本地生成图片' : '本地文件',
     ),
   );
+
+  clean = mark(clean, clean.replace(/[^。；;！？\n{}]+/gu, (phrase) => {
+    const flags = [...phrase.matchAll(SAVED_FLAG)];
+    const reviews = [...phrase.matchAll(REVIEW_FLAG)];
+    if (flags.length !== 1 || reviews.length !== 1) return phrase;
+    const [saved] = flags;
+    const [review] = reviews;
+    if (!saved || !review) return phrase;
+    const [first, second] = saved.index < review.index ? [saved, review] : [review, saved];
+    const between = phrase.slice(first.index + first[0].length, second.index);
+    const partial = saved[1]?.toLowerCase() === 'true';
+    if (!between || between.replace(RECEIPT_SEPARATORS, '') === '') {
+      return phrase.slice(0, first.index) + (partial ? '部分已保存，部分待审核' : '待审核') +
+        phrase.slice(second.index + second[0].length);
+    }
+    return phrase.replace(SAVED_FLAG, partial ? '部分已保存' : '候选已保存').replace(REVIEW_FLAG, '待审核');
+  }));
 
   for (const [pattern, replacement] of TOKEN_REPLACEMENTS) {
     clean = mark(clean, clean.replace(pattern, replacement));

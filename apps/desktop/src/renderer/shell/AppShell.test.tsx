@@ -213,12 +213,12 @@ describe('M14 application shell', () => {
     await mountShell();
     const labels = [...host.querySelectorAll('#u1 a[data-mod]')].map((a) => a.textContent);
     expect(labels).toEqual([
-      '提示词',
+      '工作流',
       '写作台',
       '角色库',
+      '提示词',
       '作品集',
       '数据库',
-      '工作流',
       'ComfyUI',
       '总设置',
     ]);
@@ -230,6 +230,7 @@ describe('M14 application shell', () => {
   it('mounts a module once and keeps its state while other modules are shown', async () => {
     installApi(openProject);
     await mountShell();
+    await click(u1Button('prompts'));
     const input = host.querySelector<HTMLInputElement>('[data-input="prompts"]');
     expect(input).not.toBeNull();
     if (input) input.value = '切换后应保留';
@@ -246,10 +247,10 @@ describe('M14 application shell', () => {
   it('does not mount a module until it is first visited', async () => {
     installApi(openProject);
     await mountShell();
-    expect(host.querySelector('#view-workflow')).toBeNull();
-    await click(u1Button('workflow'));
-    expect(host.querySelector('#view-workflow')).not.toBeNull();
-    expect(probe.mounts['workflow']).toBe(1);
+    expect(host.querySelector('#view-prompts')).toBeNull();
+    await click(u1Button('prompts'));
+    expect(host.querySelector('#view-prompts')).not.toBeNull();
+    expect(probe.mounts['prompts']).toBe(1);
   });
 
   it('unmounts ComfyUI when it is hidden so its native view can detach, and gives it no U2', async () => {
@@ -278,6 +279,7 @@ describe('M14 application shell', () => {
   it('blocks project-owned modules with an honest recovery state when no workspace could be opened', async () => {
     installApi(null);
     await mountShell();
+    await click(u1Button('prompts'));
     expect(host.querySelector('[data-od-id="prompts-no-project"]')?.textContent).toContain(
       '暂时没有可用的数据',
     );
@@ -330,6 +332,7 @@ describe('M14 application shell', () => {
     const plain = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
     host.querySelector('.titlebar')?.dispatchEvent(plain);
     expect(plain.defaultPrevented).toBe(true);
+    await click(u1Button('prompts'));
     const editable = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
     host.querySelector('[data-input="prompts"]')?.dispatchEvent(editable);
     expect(editable.defaultPrevented).toBe(false);
@@ -348,19 +351,21 @@ describe('M14 application shell', () => {
       root.render(createElement(AppShell));
     });
     expect(host.querySelector('.shell-views')?.getAttribute('aria-busy')).toBe('true');
-    expect(probe.mounts['prompts']).toBeUndefined();
+    expect(probe.mounts['workflow']).toBeUndefined();
     await act(async () => {
       release(openProject);
       await Promise.resolve();
     });
-    expect(probe.mounts['prompts']).toBe(1);
+    expect(probe.mounts['workflow']).toBe(1);
   });
 
   it('skips re-rendering hidden mounted modules when switching between other U1 tabs', async () => {
     installApi(openProject);
     await mountShell();
+    await click(u1Button('prompts'));
     await click(u1Button('database'));
-    const rendersWhenHidden = probe.renders['prompts'] ?? 0;
+    const rendersWhenHidden = probe.renders['prompts'];
+    expect(rendersWhenHidden).toBeGreaterThan(0);
     await click(u1Button('workflow'));
     await click(u1Button('database'));
     await click(u1Button('workflow'));

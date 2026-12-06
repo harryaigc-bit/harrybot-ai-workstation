@@ -4,7 +4,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { CodexAssistant } from './CodexAssistant';
 import { registerAssistantDock } from './assistant-dock';
 import type { CodexView, HairuiboCodexApi } from '../../shared/codex';
-import { publishCharacterPage, publishWorkflowPage, registerWritingFlush } from './page-context';
+import type { HairuiboExchangeApi } from '../../shared/gemini-exchange';
+import { publishCharacterPage, publishWorkflowPage, publishWritingPage, registerWritingFlush } from './page-context';
 import type { ShellProject } from '../shell/shell-types';
 import { writeDefaultAssistantProvider } from '../shell/shell-preferences';
 const view: CodexView = {
@@ -24,6 +25,7 @@ describe('isolated floating Codex conversation', () => {
     delete window.hairuiboCodex;
     delete window.hairuiboGemini;
     delete window.hairuiboOllama;
+    delete window.hairuiboExchange;
     localStorage.clear();
   });
   function setup(
@@ -67,6 +69,64 @@ describe('isolated floating Codex conversation', () => {
       rerender: rendered.rerender,
     };
   }
+  it('exports a continuation package from chat through the local workspace without sending to the provider', async () => {
+    const project: ShellProject = {
+      projectId: 'exchange-project', sessionId: 'exchange-session', name: '剧本工作区', type: null, readOnly: false,
+    };
+    const task = {
+      taskType: 'screenplay_scenes',
+      targetScope: { actIds: [], episodeNumbers: [2], sceneIds: ['next-scene'], characterIds: [] },
+      strictBeatCheck: true, targetVideoModel: 'veo_3_1', generationMode: 'r2v',
+      directorDepth: 'director', userPrompt: '从当前断点续写',
+    } as const;
+    const resumeContext = { checkpointLabel: '第 1 集第 3 场', checkpointSceneId: 'previous-scene' };
+    const resolveResume = vi.fn(async () => ({ storyId: 'story-moon', title: '夜渡', task, resumeContext }));
+    const exportRequest = vi.fn(async () => ({
+      fileName: '夜渡-request.hbpack.zip', requestId: 'request-moon', baseRevision: 12,
+    }));
+    window.hairuiboExchange = { resolveResume, exportRequest } as unknown as HairuiboExchangeApi;
+    publishWritingPage({ projectId: project.projectId, module: 'writing', storyId: 'selected-story' });
+    const { api } = setup('writing', project);
+    fireEvent.click(screen.getByRole('button', { name: '打开 Codex 助手' }));
+    const request = '帮我把《夜渡》打包成 Gemini 续写包';
+    fireEvent.change(screen.getByLabelText('发送给 Codex 的指令'), { target: { value: request } });
+    fireEvent.click(screen.getByLabelText('发送 Codex 指令'));
+    await screen.findByText(/夜渡-request\.hbpack\.zip/u);
+    expect(resolveResume).toHaveBeenCalledWith({
+      projectId: project.projectId, request, currentStoryId: 'selected-story',
+    });
+    expect(exportRequest).toHaveBeenCalledWith({ storyId: 'story-moon', task, resumeContext, creativeProtocol: true });
+    expect(api.send).not.toHaveBeenCalled();
+  });
+
+  it('previews a dropped new-work ZIP without a selected story and writes only after confirmation', async () => {
+    const project: ShellProject = {
+      projectId: 'empty-project', sessionId: 'exchange-session', name: '空工作区', type: null, readOnly: false,
+    };
+    const file = new File([], '新稿.hbreply.zip');
+    const pathForFile = vi.fn(() => 'C:/temp/新稿.hbreply.zip');
+    const previewReply = vi.fn(async () => ({
+      previewId: 'preview-new', status: 'ready', title: '新作', summary: '检查新作回执',
+      targetKind: 'new-work', targetProjectTitle: project.name,
+      items: [{ id: 'brief', label: '作品简介', before: '', after: '创作简介', conflict: false }],
+      downstreamImpacts: [], previewMarkdown: '创作简介', citations: [],
+    }));
+    const applyReply = vi.fn(async () => ({ saved: true, appliedPatchIds: ['brief'], storyId: 'new-story' }));
+    window.hairuiboExchange = { pathForFile, previewReply, applyReply } as unknown as HairuiboExchangeApi;
+    const { api } = setup('writing', project);
+    fireEvent.click(screen.getByRole('button', { name: '打开 Codex 助手' }));
+    fireEvent.drop(screen.getByRole('dialog', { name: 'Codex 助手' }), { dataTransfer: { files: [file] } });
+    await screen.findByText('检查新作回执');
+    expect(pathForFile).toHaveBeenCalledWith(file);
+    expect(previewReply).toHaveBeenCalledWith({ storyId: undefined, path: 'C:/temp/新稿.hbreply.zip' });
+    expect(applyReply).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: '确认新建并写入' }));
+    await waitFor(() => expect(applyReply).toHaveBeenCalledWith({
+      previewId: 'preview-new', selectedPatchIds: ['brief'], conflictStrategy: 'non-conflicting',
+    }));
+    expect(api.send).not.toHaveBeenCalled();
+  });
+
   it('opens from the orb, sends once and keeps the task alive when collapsed', async () => {
     const { api } = setup();
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -729,5 +789,115 @@ describe('isolated floating Codex conversation', () => {
     expect(screen.getByText('ComfyUI · 本地与云端')).toBeDefined();
     expect(screen.getByText('排查连接与 Colab 算力')).toBeDefined();
     expect(screen.getByText('检查导出工作流与槽位')).toBeDefined();
+  });
+
+  it('supports switching, creating, renaming, deleting, and exporting conversations while cleaning IpcRejectionError activity', async () => {
+    const project: ShellProject = {
+      projectId: 'project-conv',
+      name: '对话切换项目',
+      type: null,
+      readOnly: false,
+      sessionId: 'sess-conv',
+    };
+    const convA = '11111111-1111-4111-8111-111111111111';
+    const convB = '22222222-2222-4222-8222-222222222222';
+    const convs = [
+      { id: convA, title: '世界观讨论', updatedAt: '2026-12-03T10:00:00Z', messageCount: 2, threadId: 't1' },
+      { id: convB, title: '剧本细化', updatedAt: '2026-12-03T11:00:00Z', messageCount: 4, threadId: 't2' },
+    ];
+    const ready: CodexView = {
+      ...view,
+      revision: 2,
+      projectId: project.projectId,
+      status: 'ready',
+      conversationId: convA,
+      conversations: convs,
+      messages: [
+        { id: 'u1', role: 'user', text: '帮我拆大纲' },
+        {
+          id: 'progress:req:error:execute_creative_action:1',
+          role: 'activity',
+          text: "执行创作操作未完成：Error invoking remote method 'hairuibo:writing:world-create': IpcRejectionError: {\"code\":\"ERR\",\"message\":\"请求参数无效：status 不符合要求\"}",
+        },
+        { id: 'a1', role: 'assistant', text: '大纲已保存。' },
+      ],
+    };
+    const selectConversation = vi.fn(async (conversationId: string) => ({
+      ...ready,
+      revision: 3,
+      conversationId,
+      messages: [{ id: 'u2', role: 'user' as const, text: '第二段对话内容' }],
+    }));
+    const newConversation = vi.fn(async () => ({
+      ...ready,
+      revision: 4,
+      conversationId: '33333333-3333-4333-8333-333333333333',
+      conversations: [
+        {
+          id: '33333333-3333-4333-8333-333333333333',
+          title: '新对话',
+          updatedAt: '2026-12-03T12:00:00Z',
+          messageCount: 0,
+          threadId: null,
+        },
+        ...convs,
+      ],
+      messages: [],
+    }));
+    const renameConversation = vi.fn(async (id: string, title: string) => ({
+      ...ready,
+      revision: 5,
+      conversationId: id,
+      conversations: convs.map((c) => (c.id === id ? { ...c, title } : c)),
+    }));
+    const deleteConversation = vi.fn(async () => ({
+      ...ready,
+      revision: 6,
+      conversationId: convB,
+      conversations: [convs[1]!],
+      messages: [],
+    }));
+    const { api } = setup('prompts', project, {
+      connect: vi.fn(async () => ready),
+      selectConversation,
+      newConversation,
+      renameConversation,
+      deleteConversation,
+    });
+
+    fireEvent.click(screen.getByLabelText('打开 Codex 助手'));
+    await waitFor(() => expect(api.connect).toHaveBeenCalledWith(project.projectId));
+
+    // Activity text strips raw IPC JSON error code
+    expect(screen.getByText('执行创作操作未完成：请求参数无效：status 不符合要求')).toBeDefined();
+    expect(screen.queryByText(/IpcRejectionError/)).toBeNull();
+    fireEvent.click(screen.getByLabelText('更多操作'));
+    expect(screen.queryByRole('menuitem', { name: /开启新对话/ })).toBeNull();
+    fireEvent.click(screen.getByLabelText('更多操作'));
+
+    // Switch conversation via dropdown
+    const select = screen.getByLabelText('切换对话') as HTMLSelectElement;
+    expect(select.value).toBe(convA);
+    fireEvent.change(select, { target: { value: convB } });
+    await waitFor(() => expect(selectConversation).toHaveBeenCalledWith(convB, project.projectId));
+
+    // Rename active conversation inline
+    fireEvent.click(screen.getByLabelText('重命名对话'));
+    fireEvent.change(screen.getByLabelText('新对话名称'), { target: { value: '世界观终版' } });
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    await waitFor(() => expect(renameConversation).toHaveBeenCalledWith(convB, '世界观终版', project.projectId));
+
+    // Delete requires second click confirmation
+    fireEvent.click(screen.getByLabelText('删除当前对话'));
+    expect(deleteConversation).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByLabelText('删除当前对话'));
+    await waitFor(() => expect(deleteConversation).toHaveBeenCalledWith(convB, project.projectId));
+
+    // Create new conversation
+    fireEvent.change(screen.getByLabelText('发送给 Codex 的指令'), { target: { value: '未发送的旧草稿' } });
+    fireEvent.click(screen.getByLabelText('新建对话'));
+    await waitFor(() => expect(newConversation).toHaveBeenCalledWith(project.projectId));
+    await waitFor(() => expect((screen.getByLabelText('发送给 Codex 的指令') as HTMLTextAreaElement).value).toBe(''));
+    expect(screen.queryByText('第二段对话内容')).toBeNull();
   });
 });

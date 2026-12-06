@@ -596,7 +596,7 @@ SELECT id, license, source_url FROM sounds WHERE source_url IS NOT NULL;
 | --- | --- | --- |
 | **工作站与外观** | `基础` / `外观` | 设置 `启动默认进入页面`、`AI 助手默认引擎`（Codex / Antigravity）、开关/复位悬浮球位置、复位 U1 导航排序或全部展开侧栏；`浅色 / 深色` 主题即时切换。 |
 | **AI 模型与 CLI / MCP** | `API 管理` | • **`Prompt API`**：配提示词语言模型地址/Key/模型，支持一键测试；<br/>• **`Video API`**：新增并管理多套自定义云端/本地视频服务（可设为默认、启用/禁用、两步删除）；<br/>• **`AI 助手直连 API`**：支持 OpenAI / DeepSeek / Gemini / Claude / 本地 Ollama 供 AI 助手使用；<br/>• **折叠备选**：独立生图 HTTP API（四视图底图直连）。 |
-| | `CLI 与 MCP` | • **`CLI 渠道`**：一键检测、安装/更新与登录 `OpenAI Codex CLI`、`反重力 CLI（agy）`、`Claude Code`、`Qwen Code`；<br/>• **`MCP 渠道`**：2 步向外部 AI 工具发钥匙——① 填名称、选作用范围（通用库/当前项目）及 12 项细粒度权限后点 `创建客户端令牌`（一次性复制保存，支持随时 `撤销`）；② 一键复制 Codex `.codex/config.toml`、反重力 JSON 或通用 `mcpServers` 配置；高级可开本机/Tailscale HTTP 服务；<br/>• **`本地引擎`**：配四视图后自动 `Nano 真人精修`，以及一键下载开源真人语音包 **`Kokoro v1.1-zh`（约 155 MB）** 供角色声纹生成使用。 |
+| | `CLI 与 MCP` | • **`CLI 渠道`**：一键检测、安装/更新与登录 `OpenAI Codex CLI`、`反重力 CLI（agy）`、`Claude Code`、`Qwen Code`；<br/>• **`MCP 渠道`**：2 步向外部 AI 工具发钥匙——① 打开项目，填写客户端名称并选择工具权限后点 `创建客户端令牌`（绑定到打开的项目，一次性复制保存，支持随时 `撤销`）；② 一键复制 Codex `.codex/config.toml`、反重力 JSON 或通用 `mcpServers` 配置；高级可开本机/Tailscale HTTP 服务；<br/>• **`本地引擎`**：配四视图后自动 `Nano 真人精修`，以及一键下载开源真人语音包 **`Kokoro v1.1-zh`（约 155 MB）** 供角色声纹生成使用。 |
 | **创作流程与算力** | `Prompt / Token` / `视频模型` / `ComfyUI` / `角色库` | 配全局默认 Token 策略、自动分段模式、5–30s 单段上限、已有分段覆盖规则与 agy 默认规划模型；总览 Colab 与已启用视频模型、检查/重连 ComfyUI 会话；设置角色库默认分组（番位/阵营/平铺）、双行/单行样式与标签默认预设。 |
 | **存储、缓存与快捷键** | `存储路径` / `缓存` / `快捷键` | • **`存储路径`**：查看便携模式/数据目录分布，一键 `复制路径` 或 `打开目录`；<br/>• **`缓存`**：分类展示可清理缓存并逐项确认清理；<br/>• **`快捷键`**：点击修改 **`8 项剧本元素切换快捷键`**（须带 `Ctrl` 或 `Alt`，自动防冲突，可单项或全部恢复默认），并可折叠查看 `10` 项固定剧本编辑键。 |
 | **系统、诊断与支持** | `版本与本地升级` / `日志与诊断` / `关于 / 帮助` | 复制版本号与系统信息、`打开数据目录备份`；检查原生数据库 `better-sqlite3` 状态、在线查看末尾 `150` 行日志、一键 `复制诊断摘要` 或 `清理历史日志`；查看当前帮助页与快速上手卡片。（注：`账号` 与 `订阅` 标注 `暂未开放`）。 |
@@ -789,6 +789,24 @@ pnpm --filter @hairuibo/desktop dev
 pnpm --filter @hairuibo/desktop typecheck
 pnpm exec vitest run <测试文件路径>
 ```
+
+### Gemini 网页创作回执
+
+从零创作时，在 AI 助手输入「导出短剧新作模板」。把 `.hbpack.zip` 交给 Gemini，再告诉它你的创作诉求。包内的 README、JSON 规则和示例足以说明回执格式。
+
+续写时可以说「为《作品全名》导出续写包，从第一集末尾续写第二集」。包里会带上已经保存的剧本、作品资料、断点和这次的创作要求。也可以在写作台手动选择导出范围。
+
+把 Gemini 返回的 `.hbreply.zip` 拖进 AI 助手，查看目标、变更和缺项，然后点击「确认写入」。新作回执会在当前项目创建作品，续写回执根据原请求定位作品。短剧回执附带的送审稿可从预览下载。
+
+从源码运行回执命令时，先构建桌面主进程，再用原工作站数据目录预审。确认预审输出后，把其中的 `approval` 值传给第二条命令。
+
+```powershell
+pnpm --filter @hairuibo/desktop build:main
+pnpm --filter @hairuibo/desktop exchange:import "<reply.hbreply.zip>" --user-data "<工作站数据目录>" --dry-run
+pnpm --filter @hairuibo/desktop exchange:import "<reply.hbreply.zip>" --user-data "<工作站数据目录>" --approve "<approval>"
+```
+
+审批时可用 `--patches outline,screenplay` 限定补丁。命令默认写入无冲突部分。若确实要覆盖预审中已确认的本地冲突，再加 `--overwrite`。
 
 - 修改页面时，从对应 Renderer 入口和相邻测试开始。涉及请求字段时，同时核对 Preload、IPC 合同和 Main 校验。
 - 修改项目数据时，核对当前项目、修订、素材版本及事务失败路径。数据库迁移走现有数据库迁移机制，验证旧项目打开与读取。

@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { ScriptService } from '@hairuibo/screenplay-engine';
@@ -13,6 +13,7 @@ import { GeminiMcpActivityLog } from './gemini-mcp-activity';
 import { startAgentHttp } from './server';
 import type { GeminiGrant } from './settings';
 import { previewSavedCreativeCandidate } from '../exchange/exchange-review';
+import { creativeMcpCallRules } from '../exchange/creative-knowledge';
 
 describe('Gemini OAuth and creative writing through MCP', () => {
   const work = useWorkspaceFixture();
@@ -21,12 +22,27 @@ describe('Gemini OAuth and creative writing through MCP', () => {
     for (const close of cleanup.splice(0).reverse()) await close();
   });
 
+  it('includes personal IP and behavior profile guidance in the MCP rules excerpt', () => {
+    expect(creativeMcpCallRules).toContain('个人 IP');
+    expect(creativeMcpCallRules).toContain('每部作品独立建档');
+    expect(creativeMcpCallRules).toContain('`ipOrigin`');
+    expect(creativeMcpCallRules).toContain('`characterBehaviors`');
+    expect(creativeMcpCallRules).toContain('`behaviorHabits`');
+    expect(creativeMcpCallRules).toContain('`characterPatches[].profileFields`');
+    expect(creativeMcpCallRules).toContain('strengths/weaknesses/fears/desires/motives');
+    expect(creativeMcpCallRules).toContain('`-32602`');
+    expect(creativeMcpCallRules).toContain('`list_work_character_states`');
+    expect(creativeMcpCallRules).toContain('`breakpoint.missingSlotsToFill`');
+    expect(creativeMcpCallRules).toContain('下一批沿用回执的 `revision`');
+  });
+
   it('returns to the official callback and keeps refresh tokens usable across restarts and retries', async () => {
     const origin = 'https://test-harrybot.example.org';
     const redirect = 'https://oauth-redirect.googleusercontent.com/r/fixture';
     const principal = { id: randomUUID(), projectId: work.projectId, tools: [...GEMINI_CREATIVE_TOOLS] };
     let stored: GeminiGrant[] = [];
-    const storage = { get previous() { return stored; }, save: (grants: GeminiGrant[]) => { stored = grants; } };
+    const onApprovalRequested = vi.fn();
+    const storage = { get previous() { return stored; }, save: (grants: GeminiGrant[]) => { stored = grants; }, onApprovalRequested };
     const oauth = createGeminiOAuth(origin, principal, storage);
     const server = await startAgentHttp({ host: '127.0.0.1', port: 0, authenticate: oauth.authenticate, gemini: oauth,
       invoke: async () => ({ fixture: true }) });
@@ -59,11 +75,17 @@ describe('Gemini OAuth and creative writing through MCP', () => {
     }).toString();
     const page = await fetch(auth);
     expect(page.headers.get('referrer-policy')).toBe('no-referrer');
+    expect(page.headers.get('cache-control')).toBe('no-store');
+    expect(page.headers.get('content-security-policy')).toContain("script-src 'none'");
     const browser = await page.text();
     const path = /href="(\/authorize\/continue\?id=[A-Za-z0-9_-]+)"/u.exec(browser)?.[1];
     const approval = oauth.authorizationStatus().approvals[0]!;
     expect(path).toBe('/authorize/continue?id=' + approval.id);
     expect(browser).toContain(approval.id.slice(-6));
+    expect(browser).toContain('http-equiv="refresh" content="2;');
+    expect(onApprovalRequested).toHaveBeenCalledTimes(1);
+    expect(await (await fetch(auth)).text()).toContain(approval.id.slice(-6));
+    expect(onApprovalRequested).toHaveBeenCalledTimes(1);
     const follow = () => fetch(url(path!), { redirect: 'manual' });
     expect((await follow()).status).toBe(200);
     expect((await request('/authorize', new URLSearchParams({ id: approval.id }))).status).toBe(404);
@@ -199,6 +221,7 @@ describe('Gemini OAuth and creative writing through MCP', () => {
     const server = await startAgentHttp({ host: '127.0.0.1', port: 0,
       gemini: createGeminiOAuth('https://gemini-creative.example.org', principal),
       authenticate: (supplied) => supplied === token ? principal : null,
+      onToolValidationError: (owner, tool, error) => activity.reportToolFailure(tool, error, owner.projectId, owner.id),
       invoke: activity.track(async (owner, tool, input) => tool === 'gemini_creative_run'
         ? invokeCreativeRun(db, owner.projectId, owner.id, false, input)
         : invokeCreativeWork(db, owner.projectId, owner.id, false, tool, input)) });
@@ -218,24 +241,43 @@ describe('Gemini OAuth and creative writing through MCP', () => {
     const tools = (await client.listTools()).tools;
     const available = tools.map(({ name }) => name);
     expect(available).toEqual([
-      'get_creative_work', 'save_creative_work', 'export_creative_script', 'query_reference_db',
+      'get_creative_work', 'save_creative_work', 'export_creative_script', 'list_work_character_states', 'query_reference_db',
       'report_creative_progress', 'agent_context', 'list_creative_actions', 'execute_creative_action', 'gemini_creative_run',
       'generate_prompt', 'generate_three_view', 'generate_character_voiceprint',
       'generate_work_reference', 'refine_production_image',
     ]);
+    expect(tools.find(({ name }) => name === 'list_work_character_states')).toMatchObject({
+      annotations: { readOnlyHint: true, destructiveHint: false },
+      inputSchema: { properties: { characterIds: { type: 'array', minItems: 1, maxItems: 8 } } },
+    });
     expect((await invoke('gemini_creative_run', { action: 'list' })).data).toEqual({ jobs: [] });
     const writeSchema = JSON.stringify(tools.find(({name}) => name === 'save_creative_work')?.inputSchema);
     expect(tools.find(({ name }) => name === 'save_creative_work')?.inputSchema).toMatchObject({
       properties: {
+        target: {
+          anyOf: expect.arrayContaining([
+            expect.objectContaining({ properties: expect.objectContaining({ kind: expect.objectContaining({ const: 'new' }) }) }),
+            expect.objectContaining({ properties: expect.objectContaining({ kind: expect.objectContaining({ const: 'existing' }) }) }),
+          ]),
+        },
         characterLinks: { type: 'array', maxItems: 20 },
         patches: { properties: { screenplayPatches: { anyOf: expect.arrayContaining([
-          expect.objectContaining({ type: 'array', maxItems: 1 }),
+          expect.objectContaining({ type: 'array', maxItems: 3 }),
         ]) } } },
         reviewRevision: { properties: { summary: { maxLength: 200 } } },
       },
     });
+    expect(writeSchema).not.toContain('"$ref"');
     expect(writeSchema).not.toContain('workstationFormattedText');
     expect(writeSchema).not.toContain('previewMarkdown');
+    expect((await client.callTool({
+      name: 'save_creative_work',
+      arguments: { operationId: randomUUID(), target: { kind: 'bogus', storyId: randomUUID() }, patches: {} },
+    })).isError).toBe(true);
+    expect(activity.entries(db, projectId, principal.id)).toContainEqual(expect.objectContaining({
+      status: 'failed',
+      details: [expect.stringContaining('参数校验失败')],
+    }));
     const progress = { summary: '已阅读作品现状', targetScenes: ['1-1 渡口'], nextStep: '准备第一场' };
     expect((await invoke('report_creative_progress', progress)).data).toEqual({ reported: true });
     expect(activity.entries(db, projectId, principal.id)[0]).toMatchObject({
@@ -292,7 +334,10 @@ describe('Gemini OAuth and creative writing through MCP', () => {
     };
     const firstBatch = { ...short, patches: { ...short.patches, screenplayPatches: short.patches.screenplayPatches.slice(0, 1) } };
     const crossed = structuredClone(firstBatch);
-    const overBatch = { ...short, patches: { ...short.patches, screenplayPatches: short.patches.screenplayPatches.slice(0, 2) } };
+    const overBatch = {
+      ...short,
+      patches: { ...short.patches, screenplayPatches: [...short.patches.screenplayPatches, short.patches.screenplayPatches[0]!] },
+    };
     expect((await client.callTool({ name: 'save_creative_work', arguments: overBatch })).isError).toBe(true);
     crossed.patches.screenplayPatches[0]!.slugline = '2-1渡口夜外';
     expect((await invoke('save_creative_work', crossed)).data.code).toBe('CREATIVE_BINDING_INVALID');
@@ -304,13 +349,32 @@ describe('Gemini OAuth and creative writing through MCP', () => {
     expect(saved).toMatchObject({ saved: true, reused: false, scenes: {
       'scene-0': expect.any(String), 'scene-1': expect.any(String), 'scene-2': expect.any(String),
     } });
-    expect((await invoke('save_creative_work', firstBatch)).data).toMatchObject({ reused: true, storyId: saved.storyId });
+    const writingStatus = (await invoke('get_creative_work', { storyId: saved.storyId })).data;
+    expect(writingStatus.breakpoint.missingSlotsToFill.length).toBeGreaterThan(0);
+    expect(saved.sopEvidence).toMatchObject({
+      earliestIncompleteSopStage: writingStatus.breakpoint.earliestIncompleteSopStage,
+      missingSlotCount: writingStatus.breakpoint.missingSlotsToFill.length,
+      stages: expect.arrayContaining([expect.objectContaining({ id: 'SOP-01', missingSlotCount: expect.any(Number) })]),
+    });
+    expect(saved.sopEvidence.stages.reduce((count: number, stage: { missingSlotCount: number }) => count + stage.missingSlotCount, 0))
+      .toBe(saved.sopEvidence.missingSlotCount);
+    expect(JSON.stringify(saved.sopEvidence)).not.toMatch(/missingSlots|evidenceIds/);
+    expect((await invoke('save_creative_work', firstBatch)).data).toMatchObject({
+      reused: true, storyId: saved.storyId, revision: saved.revision, sopEvidence: saved.sopEvidence,
+    });
+    const characterId = writingStatus.work.characters.formal[0].characterId;
+    expect((await invoke('list_work_character_states', { storyId: saved.storyId, characterIds: [characterId] })).data)
+      .toMatchObject({ storyId: saved.storyId, characters: [{ characterId, name: '小许',
+        states: [{ stateId: expect.any(String), isDefault: true }] }] });
+    expect((await invoke('list_work_character_states', { storyId: other.storyId, characterIds: [characterId] })).isError)
+      .toBe(true);
     let writingRevision = saved.revision;
     for (const scene of short.patches.screenplayPatches.slice(1)) {
       const { tempSceneKey, ...body } = scene;
+      const kind = writingRevision === saved.revision ? 'existing_story' : 'existing';
       const next = (await invoke('save_creative_work', {
         operationId: randomUUID(),
-        target: { kind: 'existing', storyId: saved.storyId, expectedRevision: writingRevision },
+        target: { kind, storyId: saved.storyId, expectedRevision: writingRevision },
         patches: { screenplayPatches: [{ ...body, sceneId: saved.scenes[tempSceneKey] }] },
       })).data;
       expect(next.saved).toBe(true);

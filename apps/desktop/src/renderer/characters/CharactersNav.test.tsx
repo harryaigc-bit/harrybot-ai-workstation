@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
 import { describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
+import { GENERAL_LIBRARY_PROJECT_ID } from '@hairuibo/ipc-contracts';
 import { byText, press, settle, typeInto } from '../testing/dom-helpers';
 import { setupCharacters } from './testing/characters-harness';
 import { fakeAssets } from '../work-intro/testing/fake-poster-assets';
@@ -36,6 +37,65 @@ const fillAndSubmit = async (value: string, label: string): Promise<void> => {
 };
 
 describe('角色库 U2 navigation', () => {
+  it('imports multiple personal IPs as independent skeletons into the current work collection', async () => {
+    const transfer = vi.fn(async () => ({ copies: [{ characterId: 'new-role', name: '作品角色' }] }));
+    let selected = '';
+    let masters: string[] = [];
+    await rig.mount((fake) => {
+      const work = fake.seedCollection('雾港纪事', 'SHORT_DRAMA', '雾港纪事');
+      const general = fake.seedCollection('个人 IP', 'MOVIE');
+      const actors = [fake.seedCharacter(general.id, '林见月', '主角'), fake.seedCharacter(general.id, '陆沉舟', '男二')];
+      selected = work.id;
+      masters = actors.map(({ id }) => id);
+      Object.assign(fake.api, {
+        listCharactersByProject: vi.fn(async ({ projectId }: { projectId: string }) => ({
+          characters: projectId === GENERAL_LIBRARY_PROJECT_ID ? actors : [], total: projectId === GENERAL_LIBRARY_PROJECT_ID ? 2 : 0,
+        })),
+        transferCharacterBetweenProjects: transfer,
+      });
+      window.localStorage.setItem('hairuibo.characters.selection.p-1', JSON.stringify({
+        platform: 'SHORT_DRAMA', collectionId: selected, characterId: null, section: 'base',
+      }));
+    });
+    await press(u2().querySelector('[data-od-id="import-ip-from-library"]'));
+    const picker = document.querySelector('[data-od-id="import-ip-to-collection"]')!;
+    for (const checkbox of picker.querySelectorAll('input[type="checkbox"]')) await press(checkbox);
+    await press(picker.querySelectorAll('input[name="ip-mode"]')[1]);
+    await submit('引入所选角色');
+    expect(transfer.mock.calls).toEqual(masters.map((id) => [{
+      projectId: 'p-1', direction: 'to_work', characterId: id, mode: 'skeleton_link', targetCollectionIds: [selected],
+    }]));
+    expect(document.querySelector('[data-od-id="import-ip-to-collection"]')).toBeNull();
+    expect(u2().querySelector('.u2-title')?.textContent).toContain('雾港纪事');
+  });
+  it.each(['渡口三部曲：第02部·水门疑云', '水门疑云'])('opens the editable local role in %s without leaving the sequel collection', async (sequelTitle) => {
+    await rig.mount((fake) => {
+      const first = fake.seedCollection('渡口三部曲：第01部·渡口初遇', 'MOVIE', '渡口三部曲：第01部·渡口初遇');
+      const second = fake.seedCollection(sequelTitle, 'MOVIE', sequelTitle);
+      fake.seedCharacter(first.id, '纪朔', '男主');
+      fake.seedCharacter(second.id, '纪朔', '男主');
+      fake.seedCharacter(second.id, '无妄', '配角');
+      window.localStorage.setItem('hairuibo.characters.selection.p-1', JSON.stringify({
+        platform: 'MOVIE', collectionId: second.id, characterId: null, section: 'base',
+      }));
+    });
+    expect(u2().textContent).toContain('无妄');
+    expect(u2().querySelector('[aria-label="复用角色"]')).toBeNull();
+    await press(byText(u2(), '.nav-row', '纪朔'));
+    expect(u2().querySelector('.u2-title')?.textContent).toContain('水门疑云');
+    expect(u3().querySelector('.chead h1')?.textContent).toBe('纪朔');
+    expect(u3().querySelector('[data-profile-section="base"]')?.getAttribute('aria-label')).toContain('编辑');
+  });
+  it('opens the exact work character instead of the remembered collection', async () => {
+    await rig.mount((fake) => {
+      seed(fake);
+      window.localStorage.setItem('hairuibo.characters.selection.p-1', JSON.stringify({
+        platform: 'SHORT_DRAMA', collectionId: fake.works.at(-1)?.collectionId, characterId: null, section: 'base',
+      }));
+    }, { subRoute: (fake) => `work/${fake.works[0]!.storyId}/character/${fake.characters.find(({ name }) => name === '顾远')!.id}` });
+    expect(u2().querySelector('[aria-selected="true"]')?.textContent).toContain('顾远');
+    expect(u3().textContent).toContain('顾远');
+  });
   it('starts at 功能 with 通用角色库 pinned first, then 电影台 and 短剧台, and no 创意广告', async () => {
     await rig.mount(seed);
     expect(u2().querySelector('.u2-title')?.textContent).toBe('角色库');
@@ -137,6 +197,25 @@ describe('角色库 U2 navigation', () => {
       expect(u2().textContent).not.toContain('在作品里管理');
     },
   );
+
+  it('opens the series package and returns to it from a bound character collection', async () => {
+    await rig.mount((fake) => {
+      const later = fake.seedCollection('四时巡记：第07部·立夏修桥', 'MOVIE', '四时巡记：第07部·立夏修桥');
+      fake.seedCollection('四时巡记: 第二部·雨水', 'MOVIE', '四时巡记: 第二部·雨水');
+      fake.seedCollection('四时巡记：第三部·惊蛰', 'SHORT_DRAMA', '四时巡记：第三部·惊蛰');
+      fake.seedCharacter(later.id, '沈昭', '女主');
+    });
+    await press(u2().querySelector('[data-od-id="plat-film"]'));
+    await press(u2().querySelector('[data-od-id="work-package"]'));
+    expect([...u2().querySelectorAll('.nav-row.work .grow')].map((el) => el.textContent))
+      .toEqual(['第二部·雨水', '第七部·立夏修桥']);
+    await press(byText(u2(), '.nav-row', '第七部·立夏修桥'));
+    expect(rows().join('|')).toContain('沈昭');
+    await press(u2().querySelector('.u2-back'));
+    expect(u2().querySelector('.u2-title')?.textContent).toBe('四时巡记');
+    await press(u2().querySelector('.u2-back'));
+    expect(u2().querySelector('.u2-title')?.textContent).toBe('电影台');
+  });
 
   it('keeps the binding as information on the U3 side only', async () => {
     await rig.mount(seed);

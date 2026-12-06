@@ -5,7 +5,9 @@
  */
 import { formatCharacterTagSummary, resolveCharacterTags } from '@hairuibo/shared-types';
 import type { CastMemberDto } from '@hairuibo/ipc-contracts';
+import { characterWorkRoute } from '../../characters/selection-store';
 import { Icon } from '../../shell/Icon';
+import { formatShellRoute } from '../../shell/shell-route';
 import { AutosaveField } from '../AutosaveField';
 import { useAutosaveText } from '../use-autosave-text';
 import { stripNumber } from '../outline/outline-model';
@@ -59,7 +61,7 @@ export function CastDetail({
             ))}
           </div>
         </div>
-        <a href="#characters" className="btn btn-secondary">
+        <a href={formatShellRoute({ module: 'characters', subRoute: characterWorkRoute(member.storyId, member.characterId) })} className="btn btn-secondary">
           在角色库打开
         </a>
       </div>

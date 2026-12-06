@@ -1,5 +1,5 @@
 /**
- * Module registry of the approved U1 order: 提示词 | 写作台 | 角色库 | 作品集 | 数据库 | 工作流 |
+ * Module registry of the approved U1 order: 工作流 | 写作台 | 角色库 | 提示词 | 作品集 | 数据库 |
  * ComfyUI, with 总设置 pinned at the bottom. Modules without an approved production UI yet use the
  * honest PendingModule.
  */
@@ -27,15 +27,15 @@ import type { ShellModuleDefinition } from './shell-types';
 
 export const SHELL_MODULES: readonly ShellModuleDefinition[] = [
   {
-    id: 'prompts',
-    label: '提示词',
-    icon: 'prompt',
+    id: 'workflow',
+    label: '工作流',
+    icon: 'workflow',
     placement: 'upper',
     keepMounted: true,
     requiresProject: true,
-    Provider: PromptProvider,
-    U2: PromptU2,
-    U3: PromptU3,
+    Provider: WorkflowProvider,
+    U2: WorkflowU2,
+    U3: WorkflowU3,
   },
   {
     id: 'writing',
@@ -60,6 +60,17 @@ export const SHELL_MODULES: readonly ShellModuleDefinition[] = [
     U3: CharactersU3,
   },
   {
+    id: 'prompts',
+    label: '提示词',
+    icon: 'prompt',
+    placement: 'upper',
+    keepMounted: true,
+    requiresProject: true,
+    Provider: PromptProvider,
+    U2: PromptU2,
+    U3: PromptU3,
+  },
+  {
     id: 'portfolio',
     label: '作品集',
     icon: 'film',
@@ -80,17 +91,6 @@ export const SHELL_MODULES: readonly ShellModuleDefinition[] = [
     Provider: DatabaseModuleProvider,
     U2: DatabaseU2,
     U3: DatabaseU3,
-  },
-  {
-    id: 'workflow',
-    label: '工作流',
-    icon: 'workflow',
-    placement: 'upper',
-    keepMounted: true,
-    requiresProject: true,
-    Provider: WorkflowProvider,
-    U2: WorkflowU2,
-    U3: WorkflowU3,
   },
   {
     id: 'comfyui',

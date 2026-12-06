@@ -1,12 +1,16 @@
 import { app, BrowserWindow, ipcMain } from 'electron';
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { OLLAMA_CHANNEL, OLLAMA_CHANGED, OLLAMA_HARDWARE_CHANNEL, OLLAMA_IMAGE_CHANNEL } from '../../shared/codex';
 import { z } from 'zod';
 import type { AgentTool } from '../../shared/agent';
 import { registerProjectCloseHook } from '../ipc/project-close-hooks';
 import { AgentError, safeAgentError, identifier, projectIdentifier } from './contracts';
-import { savedConversation, commands } from './codex-runtime';
+import { commands } from './codex-runtime';
+import {
+  ConversationStore,
+  enrichConversationView,
+  handleConversationCommand,
+} from './conversation-store';
 import { createCodexTools } from './codex-tools';
 import { agentProject } from './desktop-services';
 import { OllamaClient } from './ollama-client';
@@ -26,6 +30,7 @@ const tools: AgentTool[] = [
 export function registerOllamaAssistant(invoke: AgentInvoke, services: OllamaAssetServices): () => void {
   const directory = join(app.getPath('userData'), 'ollama-assistant');
   const file = (projectId: string): string => join(directory, projectId + '.json');
+  const store = new ConversationStore(directory, file);
   const client = new OllamaClient();
   const writeScreenplay = async (projectId: string, page: CodexPageContext | undefined, model: string,
     request: string, signal: AbortSignal, progress: (message: string) => void, workId?: string) => {
@@ -77,22 +82,14 @@ export function registerOllamaAssistant(invoke: AgentInvoke, services: OllamaAss
         registerOllamaPlanningTools(server, projectId, check, client, model, signal);
       },
     ),
-    read: (projectId) => {
-      const target = file(projectId);
-      if (!existsSync(target)) return null;
-      if (statSync(target).size > 32 * 1024 * 1024)
-        throw new AgentError('OLLAMA_HISTORY_TOO_LARGE', '本机助手的对话历史过大。');
-      return savedConversation.parse(JSON.parse(readFileSync(target, 'utf8')));
-    },
+    read: (projectId) => store.readActive(projectId).data,
     save: (projectId, history) => {
-      mkdirSync(directory, { recursive: true });
-      const target = file(projectId);
-      writeFileSync(target + '.tmp', JSON.stringify(history));
-      renameSync(target + '.tmp', target);
+      store.saveActive(projectId, history);
     },
     changed: (view) => {
+      const enriched = enrichConversationView(store, view);
       for (const window of BrowserWindow.getAllWindows())
-        if (!window.isDestroyed()) window.webContents.send(OLLAMA_CHANGED, view);
+        if (!window.isDestroyed()) window.webContents.send(OLLAMA_CHANGED, enriched);
     },
   });
   const unregister = registerProjectCloseHook(() => { session.disconnect(); });
@@ -126,12 +123,17 @@ export function registerOllamaAssistant(invoke: AgentInvoke, services: OllamaAss
       requireSender(event);
       const command = commands.parse(input);
       switch (command.action) {
-        case 'read': return session.snapshot();
-        case 'connect': return await session.connect(command.projectId);
-        case 'send': return await session.send(command.requestId, command.text, command.model, command.page);
-        case 'cancel': return session.cancel();
-        case 'reset': return session.reset();
-        case 'disconnect': return session.disconnect();
+        case 'read': return enrichConversationView(store, session.snapshot());
+        case 'connect': return enrichConversationView(store, await session.connect(command.projectId));
+        case 'send': return enrichConversationView(store, await session.send(command.requestId, command.text, command.model, command.page));
+        case 'cancel': return enrichConversationView(store, session.cancel());
+        case 'reset': return enrichConversationView(store, session.reset());
+        case 'disconnect': return enrichConversationView(store, session.disconnect());
+        case 'newConversation':
+        case 'selectConversation':
+        case 'renameConversation':
+        case 'deleteConversation':
+          return await handleConversationCommand(store, 'OLLAMA_BUSY', command, session);
       }
     } catch (error) {
       const safe = safeAgentError(error);

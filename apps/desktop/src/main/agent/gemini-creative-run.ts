@@ -3,7 +3,7 @@ import type Database from 'better-sqlite3';
 import { z } from 'zod';
 import { creativeMcpPatchesSchema, resolveEffectiveBehaviorsForState, type CreativeReplyPatches } from '@hairuibo/shared-types';
 import { WorkLinkService } from '@hairuibo/portfolio-production';
-import type { GeminiRunControl, GeminiRunPhase, GeminiRunStatus } from '../../shared/gemini-creative-run';
+import type { CreativeAutoDriver, CreativeRunDriver, GeminiRunControl, GeminiRunPhase, GeminiRunStatus } from '../../shared/gemini-creative-run';
 import { writingTrackGuidance } from '../../shared/writing-track-guidance';
 import { worldPatchFields } from '../exchange/apply-patches';
 import { creativeKnowledge } from '../exchange/creative-knowledge';
@@ -12,7 +12,7 @@ import { creativePatchIds, exchangeRevision } from '../exchange/exchange-review'
 import { readExchangeSnapshot, type ExchangeSnapshot } from '../exchange/export-creative-pack';
 import { scriptScenes } from '../exchange/sop-evidence';
 import type { ReferenceLibrary } from '../reference-library/reference-library';
-import { AgentError } from './contracts';
+import { AgentError, creativeRunBriefSchema as begin } from './contracts';
 import { invokeCreativeWork } from './creative-work';
 
 const jobId = z.string().uuid();
@@ -28,14 +28,10 @@ const auditSchema = z.object({
 const sceneCastSchema = z.object({
   sceneRef: text(256), names: z.array(text(120)).max(18), dayIndex: z.number().int().min(0).max(10_000),
 }).strict();
-const begin = z.object({
-  title: text(180), platform: z.enum(['MOVIE', 'SHORT_DRAMA']), requirements: text(4_000),
-  characterCount: z.number().int().min(0).max(150), sceneCount: z.number().int().min(1).max(1_000),
-});
-const batchSize = 3;
+const batchTimeLimit = 130_000;
 
 export const geminiRunDefinition = {
-  description: 'Drive a separate creative draft using Gemini web quota. Call start once with a new title, format, brief and planned counts. Generate only the returned step and submit it with its operationId. Use the next step returned by submit directly. At a checkpoint stop and report the saved progress. Call its continue action only after the user asks to continue. After interruption call list, then next with the original jobId to retrieve its saved step or checkpoint. Outline submits up to six scenes plus sceneCast for each; scene submits one bound screenplay patch and the continuity ledger. With preserveScreenplay, submit only the ledger and any requested sceneCast. With needsSceneCast, send one entry using the real scene ID. Audit submits only an audit report. Correct failed validation up to three times, then report the blocker. Stop on pause or a stale draft revision, and report the workstation reconciliation status if returned by list.',
+  description: 'Use this one tool throughout full-draft creation. Do not call report_creative_progress or agent_context between steps. Call start once with a new title, format, brief and planned counts. Generate only the returned step and submit it with its operationId. Use the next step returned by submit directly. At a checkpoint stop and report the saved progress in chat. Call its continue action only after the user asks to continue. After interruption call list, then next with the original jobId to retrieve its saved step or checkpoint. Outline submits up to six scenes plus sceneCast for each; scene submits one bound screenplay patch and the continuity ledger. With preserveScreenplay, submit only the ledger and any requested sceneCast. With needsSceneCast, send one entry using the real scene ID. Audit submits only an audit report. Correct failed validation up to three times, then report the blocker. Stop on pause or a stale draft revision, and report the workstation reconciliation status if returned by list.',
   schema: z.object({
     action: z.enum(['list', 'start', 'next', 'submit', 'continue']),
     jobId: jobId.optional(),
@@ -59,8 +55,9 @@ type Step = {
   sceneId?: string; actId?: string; limit?: number; directorNotes: string[]; retake?: boolean;
   preserveScreenplay?: boolean; needsSceneCast?: boolean;
 };
-type RunResult = {
-  job?: GeminiRunStatus; jobs?: GeminiRunStatus[]; step?: Step & { context: unknown }; reused?: boolean;
+export type CreativeRunStep = Step & { context: unknown };
+export type CreativeRunResult = {
+  job?: GeminiRunStatus; jobs?: GeminiRunStatus[]; step?: CreativeRunStep; reused?: boolean;
   checkpoint?: { committed: number; instruction: string; continue: { action: 'continue'; jobId: string; operationId: string } };
 };
 type Run = z.infer<typeof begin> & {
@@ -71,6 +68,10 @@ type Run = z.infer<typeof begin> & {
   auditRound: Record<string, number>; retakes: Issue[]; notes: string[]; auditNote?: string;
   last?: { operationId: string; fingerprint: string };
   batchCommitted?: number; checkpointId?: string; lastContinuationId?: string;
+  batchStartedAt?: number;
+  stepIssuedAt?: number;
+  driver?: CreativeRunDriver;
+  lastError?: string;
   protectedScenes?: string[];
 };
 
@@ -103,11 +104,16 @@ function nextPhase(run: Run): GeminiRunPhase {
   return 'audit';
 }
 
-function status(run: Run): GeminiRunStatus {
+function status(run: Run, updatedAt?: string): GeminiRunStatus {
+  const waitingSince = run.status === 'active' && (!run.driver || run.driver === 'gemini_mcp') &&
+    run.step && !run.checkpointId ? run.stepIssuedAt ?? Date.parse(updatedAt ?? '') : NaN;
   return {
     id: run.id, title: run.title, storyId: run.storyId, status: run.status, phase: run.step?.phase ?? nextPhase(run),
     sceneCount: run.sceneCount, completedScenes: run.completed.length, stepLabel: run.step?.label,
     auditNote: run.auditNote, queuedNotes: run.notes.length,
+    driver: run.driver ?? 'gemini_mcp',
+    ...(Number.isFinite(waitingSince) ? { waitingSince } : {}),
+    ...(run.lastError ? { lastError: run.lastError } : {}),
     ...(run.checkpointId ? { batchPaused: true } : {}),
     scenes: run.scenes.map(({ id, title }) => ({ id, title, written: run.completed.includes(id) })),
   };
@@ -115,13 +121,16 @@ function status(run: Run): GeminiRunStatus {
 
 function prepareStep(run: Run, snapshot: ExchangeSnapshot | null): void {
   if (run.status !== 'active' || run.checkpointId) return;
-  run.step ??= assign(run, snapshot);
+  if (!run.step) {
+    run.step = assign(run, snapshot);
+    run.stepIssuedAt = run.step ? Date.now() : undefined;
+  }
   if (!run.step) run.status = 'done';
 }
 
-function presentRun(run: Run, snapshot: ExchangeSnapshot | null, library?: ReferenceLibrary | null): RunResult {
+function presentRun(run: Run, snapshot: ExchangeSnapshot | null, library?: ReferenceLibrary | null): CreativeRunResult {
   const job = status(run);
-  if (run.checkpointId) return { job, checkpoint: { committed: batchSize,
+  if (run.checkpointId) return { job, checkpoint: { committed: run.batchCommitted ?? 3,
     instruction: 'Report the saved progress in job and stop this turn. Wait for the user to request continuation before calling continue. If paused, first ask the user to resume in the workstation.',
     continue: { action: 'continue', jobId: run.id, operationId: run.checkpointId },
   } };
@@ -129,19 +138,22 @@ function presentRun(run: Run, snapshot: ExchangeSnapshot | null, library?: Refer
   return { job };
 }
 
-export function listCreativeRuns(db: Database.Database, projectId: string): GeminiRunStatus[] {
-  const rows = db.prepare('SELECT state_json FROM t_gemini_creative_run WHERE project_id = ? ORDER BY updated_at DESC LIMIT 20')
-    .all(projectId) as { state_json: string }[];
-  return rows.map(({ state_json }) => {
+export function listCreativeRuns(db: Database.Database, projectId: string, includePendingNotes = false, onlyGemini = false): GeminiRunStatus[] {
+  const rows = db.prepare(`SELECT state_json, updated_at FROM t_gemini_creative_run
+    WHERE project_id = ? AND json_extract(state_json, '$.status') <> 'discarded'
+      AND (NOT ? OR coalesce(json_extract(state_json, '$.driver'), 'gemini_mcp') = 'gemini_mcp')
+    ORDER BY updated_at DESC LIMIT 20`)
+    .all(projectId, Number(onlyGemini)) as { state_json: string; updated_at: string }[];
+  return rows.map(({ state_json, updated_at }) => {
     const run = JSON.parse(state_json) as Run;
-    const job = status(run);
+    const job = { ...status(run, updated_at), ...(includePendingNotes ? { pendingNotes: run.notes } : {}) };
     if (!run.storyId || (run.status !== 'active' && run.status !== 'paused')) return job;
     const work = db.prepare('SELECT id FROM t_story WHERE id = ? AND project_id = ? AND deleted_at IS NULL').get(run.storyId, projectId);
     if (!work) return job;
     const { snapshot } = readExchangeSnapshot(db, projectId, run.storyId);
     const recovery = recoveryFor(db, run, snapshot);
     return recovery ? {
-      ...job, status: 'stopped', stepLabel: undefined, batchPaused: undefined,
+      ...job, status: 'stopped', stepLabel: undefined, batchPaused: undefined, waitingSince: undefined,
       completedScenes: recovery.preview.writtenScenes, recovery: recovery.preview,
     } : job;
   });
@@ -151,7 +163,7 @@ function currentSnapshot(db: Database.Database, projectId: string, run: Run): Ex
   if (!run.storyId) return null;
   const { snapshot } = readExchangeSnapshot(db, projectId, run.storyId);
   if (exchangeRevision(snapshot) !== run.revision)
-    stop('草稿已在创作任务之外修改。请在工作站查看当前稿件与可用的进度同步选项。');
+    throw new AgentError('GEMINI_RUN_STALE', '草稿已在创作任务之外修改。请在工作站查看当前稿件与可用的进度同步选项。');
   return snapshot;
 }
 
@@ -217,9 +229,13 @@ const excerpt = (value: string | null | undefined, limit: number) => value?.slic
 const tail = (lines: readonly string[] | undefined, limit: number) => lines?.join('\n').slice(-limit) ?? '';
 const deliverables: Record<Step['phase'], string> = {
   foundation: 'Provide a synopsis and all seven world sections. Include technology and special mechanics and explicit continuity rules.',
-  cast: 'Create formal profiles with goals, personality, speech, default behaviors and wardrobe states by story day. Use a preset roleLabel for billing, identity for the short occupation or identity, group for a faction or plotline, and traits for short personal characteristics. Give each behavior a Chinese displayName and a kind; behaviorKey is an internal reference. Reserve scene bindings until the outline has scene IDs.',
-  outline: 'Create up to the assigned number of chronological scene cards. Include time, place, purpose, three to five beats, four directional anchors and sceneCast with names and day index for each temporary key.',
-  scene: 'Write exactly the selected scene. Carry forward the stated knowledge, wardrobe damage and prop holders, and end in a state that can lead into the next scene. Submit its text, continuity ledger and only its new scene or prop designs. Put wardrobe IDs in wardrobeBindings and keep identifiers out of the screenplay text.',
+  cast: [
+    'For every formal character, fill characterPatches[].profileFields: appearance (height, bodyType, skinTone, hairStyle, hairColor, face, features, bodyTraits), default clothing (topWear, bottomWear, shoes, accessories, props), personality (strengths, weaknesses, fears, desires, motives), speech (speechPace, catchphrase, voiceTimbre), and behavior (emotionActions, signatureActions). Fill behaviorHabits on the character patch alongside characterBehaviors.',
+    'Fill sceneLooks[].profileFields with the specific appearance and clothing changes in each look. Read the current work’s looks before adding states. Carry over outfits that match this work’s season, action and continuity, and use local state IDs. Add a local look when clothing or injuries change. Reserve scene bindings until the outline has scene IDs.',
+    'Use a preset roleLabel for billing, identity for the short occupation or identity, group for a faction or plotline, and traits for short personal characteristics. Give each behavior a Chinese displayName and a kind. behaviorKey is an internal reference.',
+  ].join(' '),
+  outline: 'Append up to the assigned number of chronological scene cards. Use the existing act or episode ID as parentContainerRef when appropriate; create a container only for a new act or episode. Continue the scene numbers. Include time, place, purpose, three to five beats, four directional anchors and sceneCast with names and day index for each temporary key.',
+  scene: 'Write exactly the selected scene. Carry forward the stated knowledge, wardrobe damage and prop holders, and end in a state that can lead into the next scene. Submit its text, continuity ledger and only its new scene or prop designs. Use characterName:stateId in wardrobeBindings when a look is supplied. Keep identifiers out of the screenplay text.',
   audit: 'Check story time, character knowledge and prop handoffs in this act or episode. Report concrete issues against affected scene IDs and leave issues empty when they pass.',
 };
 function summarizeLedger(ledger: Ledger | undefined, limit: number) {
@@ -244,7 +260,8 @@ function contextFor(run: Run, step: Step, snapshot: ExchangeSnapshot | null, lib
     id: act.actId, title: act.title, summary: excerpt(act.summary, 120),
   }));
   if (step.phase === 'audit') return {
-    platform: run.platform, brief, world, deliverable: deliverables.audit, act: acts.find(({ id }) => id === step.actId),
+    platform: run.platform, writingRules: foundation.writingRules, brief, world, deliverable: deliverables.audit,
+    act: acts.find(({ id }) => id === step.actId),
     scenes: run.scenes.filter((scene) => scene.actId === step.actId).map((scene) => ({
       id: scene.id, title: scene.title, ending: tail(authored.get(scene.id)?.narrative, 320),
       ledger: summarizeLedger(run.ledger[scene.id], 140),
@@ -253,7 +270,10 @@ function contextFor(run: Run, step: Step, snapshot: ExchangeSnapshot | null, lib
   };
   if (step.phase !== 'scene') return {
     ...foundation, brief, world, acts, existingCast: cast.map(({ name, role }) => ({ name, role })),
-    plannedOutlineTail: scenes.slice(-6).map(({ sceneId, title, summary }) => ({ sceneId, title, summary: excerpt(summary, 200) })),
+    outlinedSceneCount: scenes.length,
+    plannedOutlineTail: scenes.slice(-6).map(({ sceneId, actIndex, sceneOrder, title, summary }) => ({
+      sceneId, actIndex, sceneOrder, title, summary: excerpt(summary, 200),
+    })),
   };
   const index = scenes.findIndex(({ sceneId }) => sceneId === step.sceneId);
   const current = scenes[index]!;
@@ -276,7 +296,7 @@ function contextFor(run: Run, step: Step, snapshot: ExchangeSnapshot | null, lib
       behaviors: behaviors.slice(0, 3).map(({ name, triggerContext, videoPrompt }) => ({
         name, trigger: excerpt(triggerContext, castLimit), action: excerpt(videoPrompt, castLimit),
       })),
-      look: look ? { label: look.label, state: look.wardrobe?.continuityState,
+      look: look ? { stateId: look.stateId, label: look.label, state: look.wardrobe?.continuityState,
         design: excerpt(look.wardrobe?.visualPromptZh, castLimit) } : null,
     };
   });
@@ -284,11 +304,12 @@ function contextFor(run: Run, step: Step, snapshot: ExchangeSnapshot | null, lib
   const reference = library?.search({ query: current.title ?? '', keywords: [current.location ?? ''], track, pageSize: 4 }).hits
     .map(({ table, id, title }) => ({ table, id, title })) ?? [];
   return {
-    platform: run.platform, brief, world, acts, cast: focus,
+    platform: run.platform, writingRules: foundation.writingRules, brief, world, acts, cast: focus,
     deliverable: step.preserveScreenplay ? 'Summarize continuity from the saved screenplay in the ledger.' : deliverables.scene,
     ...(target.names === null ? { availableCast: cast.map(({ name, role }) => ({ name, role })) } : {}),
     ...(step.preserveScreenplay ? { savedScreenplay: authored.get(current.sceneId)?.narrative.join('\n').slice(0, 10_000) ?? '' } : {}),
-    scene: { id: current.sceneId, title: current.title, location: current.location, timeOfDay: current.timeOfDay,
+    scene: { id: current.sceneId, actIndex: current.actIndex, sceneOrder: current.sceneOrder,
+      title: current.title, location: current.location, timeOfDay: current.timeOfDay,
       purpose: excerpt(current.purpose, 250), summary: excerpt(current.summary, 650),
       beats: current.beats.map(({ content }) => excerpt(content, 240)),
       anchors: snapshot.sopContext.scenes.find(({ sceneId }) => sceneId === target.id)?.spatialAnchor, day: target.dayIndex },
@@ -358,10 +379,10 @@ function fillRecoveredCast(run: Run, step: Step, input: Input, snapshot: Exchang
 
 export function invokeCreativeRun(
   db: Database.Database, projectId: string, ownerId: string, readOnly: boolean, raw: Record<string, unknown>,
-  library?: ReferenceLibrary | null,
-): RunResult {
+  library?: ReferenceLibrary | null, localDriver?: CreativeAutoDriver,
+): CreativeRunResult {
   const input = geminiRunDefinition.schema.parse(raw);
-  if (input.action === 'list') return { jobs: listCreativeRuns(db, projectId) };
+  if (input.action === 'list') return { jobs: listCreativeRuns(db, projectId, false, !localDriver) };
   if (readOnly) stop('当前项目是只读的。');
   const id = input.jobId ?? stop('请提供创作任务 ID。');
   return db.transaction(() => {
@@ -373,6 +394,7 @@ export function invokeCreativeRun(
       if (existing) {
         if (existing.project_id !== projectId) stop('创作任务不在当前项目中。');
         const run = JSON.parse(existing.state_json) as Run;
+        checkDriver(run, localDriver);
         if (Object.keys(spec).some((key) => spec[key as keyof typeof spec] !== run[key as keyof typeof spec]))
           stop('任务编号已用于另一份创作需求。');
         const snapshot = run.status === 'active' ? currentSnapshot(db, projectId, run) : null;
@@ -382,13 +404,15 @@ export function invokeCreativeRun(
         }
         return { ...presentRun(run, snapshot, library), reused: true };
       }
-      const run: Run = { ...spec, id, ownerId, storyId: null, revision: null, status: 'active', step: null,
+      const run: Run = { ...spec, id, ownerId, driver: localDriver ?? 'gemini_mcp', batchStartedAt: Date.now(),
+        storyId: null, revision: null, status: 'active', step: null,
         completedCharacters: 0, scenes: [], completed: [], ledger: {}, audits: {}, auditRound: {}, retakes: [], notes: [] };
       prepareStep(run, null);
       writeRun(db, projectId, run);
       return presentRun(run, null, library);
     }
     const run = readRun(db, projectId, id);
+    checkDriver(run, localDriver);
     const fingerprint = creativeSha(JSON.stringify(input));
     if (input.action === 'submit' && run.last && run.last.operationId === input.operationId) {
       if (run.last.fingerprint !== fingerprint) stop('这一步已提交，请使用原参数重试。');
@@ -403,12 +427,14 @@ export function invokeCreativeRun(
         run.lastContinuationId = run.checkpointId;
         run.checkpointId = undefined;
         run.batchCommitted = 0;
+        run.batchStartedAt = Date.now();
       } else if (input.operationId && input.operationId === run.lastContinuationId) {
         return { ...presentRun(run, snapshot, library), reused: true };
       } else stop('请使用当前批次检查点返回的续跑参数。');
     }
     if (input.action === 'next' || input.action === 'continue') {
-      if (input.action === 'next' && (run.step || run.checkpointId)) return presentRun(run, snapshot, library);
+      if (input.action === 'next' && (run.checkpointId || (localDriver && run.step))) return presentRun(run, snapshot, library);
+      if (input.action === 'next' && run.step) run.stepIssuedAt = Date.now();
       prepareStep(run, snapshot);
       writeRun(db, projectId, run);
       return presentRun(run, snapshot, library);
@@ -416,6 +442,7 @@ export function invokeCreativeRun(
     if (run.checkpointId) stop('本批已保存。请先报告进度，并在作者确认继续后使用检查点续跑。');
     const step = run.step;
     if (!step || input.operationId !== step.operationId) stop('步骤已变化，请重新领取任务。');
+    run.batchStartedAt ??= Date.now();
     if (step.needsSceneCast && snapshot) fillRecoveredCast(run, step, input, snapshot);
     let updated = snapshot;
     if (step.phase === 'audit') {
@@ -474,19 +501,82 @@ export function invokeCreativeRun(
     }
     run.last = { operationId: step.operationId, fingerprint };
     run.step = null;
+    run.stepIssuedAt = undefined;
     run.batchCommitted = (run.batchCommitted ?? 0) + 1;
     if (nextPhase(run) === 'complete') run.status = 'done';
-    else if (run.batchCommitted >= batchSize) run.checkpointId = step.operationId;
+    else if (run.status === 'active' && (
+      run.batchCommitted >= (step.phase === 'scene' || step.phase === 'audit' ? 3 : 5) ||
+      Date.now() - run.batchStartedAt >= batchTimeLimit
+    )) run.checkpointId = step.operationId;
     prepareStep(run, updated);
     writeRun(db, projectId, run);
     return presentRun(run, updated, library);
   }).immediate();
 }
 
+function checkDriver(run: Run, driver: CreativeAutoDriver | undefined): void {
+  if ((run.driver ?? 'gemini_mcp') !== (driver ?? 'gemini_mcp'))
+    stop('此任务已由另一创作途径接管，请在任务中心查看。');
+}
+
+export function resumeLocalCreativeRun(
+  db: Database.Database, projectId: string, id: string, driver?: CreativeAutoDriver,
+): GeminiRunStatus {
+  return db.transaction(() => {
+    const run = readRun(db, projectId, id);
+    const prior = run.driver === 'gemini_mcp' ? undefined : run.driver;
+    if (run.status !== 'paused' && !(run.status === 'active' && prior))
+      stop('请先暂停任务，再改由工作站继续。');
+    const selected = driver ?? prior ?? stop('请选择工作站创作引擎。');
+    currentSnapshot(db, projectId, run);
+    run.driver = selected;
+    run.status = 'active';
+    run.lastError = undefined;
+    writeRun(db, projectId, run);
+    return status(run);
+  }).immediate();
+}
+
+export function pauseLocalCreativeRun(db: Database.Database, projectId: string, id: string, lastError?: string): void {
+  const run = readRun(db, projectId, id);
+  if (run.status !== 'active' || !run.driver || run.driver === 'gemini_mcp') return;
+  run.status = 'paused';
+  run.lastError = lastError;
+  writeRun(db, projectId, run);
+}
+
+export function creativeRunResponseSchema(step: CreativeRunStep): z.ZodTypeAny {
+  if (step.phase === 'foundation') return z.object({
+    patches: creativeMcpPatchesSchema.pick({ briefPatch: true, worldBiblePatch: true }).required(),
+  }).strict();
+  if (step.phase === 'cast') return z.object({
+    patches: creativeMcpPatchesSchema.pick({ characterPatches: true }).required(),
+  }).strict();
+  if (step.phase === 'outline') return z.object({
+    patches: creativeMcpPatchesSchema.pick({ outlinePatch: true }).required(),
+    sceneCast: z.array(sceneCastSchema).min(1).max(step.limit ?? 6),
+  }).strict();
+  if (step.phase === 'audit') return z.object({ audit: auditSchema }).strict();
+  const bindings: z.ZodRawShape = step.needsSceneCast ? { sceneCast: z.array(sceneCastSchema).length(1) } : {};
+  if (step.preserveScreenplay) return z.object({ ledger: ledgerSchema, ...bindings }).strict();
+  return z.object({
+    patches: creativeMcpPatchesSchema.pick({ screenplayPatches: true, assetPlanPatches: true, referenceCitations: true })
+      .required({ screenplayPatches: true }),
+    ledger: ledgerSchema, ...bindings,
+  }).strict();
+}
+
 export function controlCreativeRun(db: Database.Database, projectId: string, command: GeminiRunControl): GeminiRunStatus {
   return db.transaction(() => {
     const run = readRun(db, projectId, command.jobId);
     if (run.status === 'discarded') return status(run);
+    if (command.action === 'dismiss') {
+      run.status = 'discarded';
+      run.step = null;
+      run.checkpointId = undefined;
+      writeRun(db, projectId, run);
+      return status(run);
+    }
     if (command.action === 'reconcile') {
       if (!run.storyId || (run.status !== 'active' && run.status !== 'paused')) stop('当前任务无法同步草稿进度。');
       const { snapshot } = readExchangeSnapshot(db, projectId, run.storyId);
@@ -502,7 +592,10 @@ export function controlCreativeRun(db: Database.Database, projectId: string, com
       run.status = 'paused';
     }
     if (command.action === 'pause' && run.status === 'active') run.status = 'paused';
-    if (command.action === 'resume' && run.status === 'paused') run.status = 'active';
+    if (command.action === 'resume' && run.status === 'paused') {
+      if (run.driver && run.driver !== 'gemini_mcp') stop('请从任务中心继续全自动创作。');
+      run.status = 'active';
+    }
     if (command.action === 'note') {
       if (run.status === 'done' || run.notes.length >= 12) stop('当前任务不能再接收批注。');
       run.notes.push(text(500).parse(command.text));

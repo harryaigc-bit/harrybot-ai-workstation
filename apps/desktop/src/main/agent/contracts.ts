@@ -3,6 +3,7 @@ import { HairuiboError } from '@hairuibo/error-codes';
 import { localizeIpcErrorMessage } from '@hairuibo/ipc-contracts';
 import { z } from 'zod';
 import { AGENT_TOOLS } from '../../shared/agent';
+import { CREATIVE_AUTO_DRIVERS } from '../../shared/gemini-creative-run';
 export const identifier = z.string().uuid();
 export const projectIdentifier = z.union([identifier, z.literal('general-character-library')]);
 export const threeViewSchema = z
@@ -120,11 +121,21 @@ export const refineSheetSchema = z
     guidance: z.string().trim().max(2000).optional(),
   })
   .strict();
+export const creativeRunBriefSchema = z.object({
+  title: z.string().trim().min(1).max(180),
+  platform: z.enum(['MOVIE', 'SHORT_DRAMA']),
+  requirements: z.string().trim().min(1).max(4_000),
+  characterCount: z.number().int().min(0).max(150),
+  sceneCount: z.number().int().min(1).max(1_000),
+});
+const creativeAutoDriverSchema = z.enum(CREATIVE_AUTO_DRIVERS);
 export const commandSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('status') }).strict(),
   z.object({ action: z.literal('geminiActivity'), projectId: identifier }).strict(),
+  creativeRunBriefSchema.extend({ action: z.literal('startAutoCreativeRun'), projectId: identifier, driver: creativeAutoDriverSchema }).strict(),
+  z.object({ action: z.literal('resumeAutoCreativeRun'), projectId: identifier, jobId: identifier, driver: creativeAutoDriverSchema.optional() }).strict(),
   z.object({ action: z.literal('controlGeminiRun'), projectId: identifier, command: z.union([
-    z.object({ action: z.enum(['pause', 'resume', 'discard']), jobId: z.string().uuid() }).strict(),
+    z.object({ action: z.enum(['pause', 'resume', 'discard', 'dismiss']), jobId: z.string().uuid() }).strict(),
     z.object({ action: z.literal('note'), jobId: z.string().uuid(), text: z.string().trim().min(1).max(500) }).strict(),
     z.object({ action: z.literal('redo'), jobId: z.string().uuid(), sceneId: identifier }).strict(),
     z.object({ action: z.literal('reconcile'), jobId: z.string().uuid(), expectedRevision: z.number().int().safe().nonnegative() }).strict(),
@@ -141,6 +152,12 @@ export const commandSchema = z.discriminatedUnion('action', [
     production: z.boolean(), projectId: identifier }).strict(),
   z.object({ action: z.literal('approveGeminiMcp'), requestId: z.string().regex(/^[A-Za-z0-9_-]{43}$/u) }).strict(),
   z.object({ action: z.literal('stopGeminiMcp') }).strict(),
+  z.object({ action: z.literal('refreshTailscale') }).strict(),
+  z.object({ action: z.literal('installTailscale') }).strict(),
+  z.object({ action: z.literal('loginTailscale') }).strict(),
+  z.object({ action: z.literal('enableTailscaleFunnel') }).strict(),
+  z.object({ action: z.literal('openTailscaleFunnelConsent') }).strict(),
+  z.object({ action: z.literal('testGeminiMcp') }).strict(),
   z
     .object({
       action: z.literal('issue'),

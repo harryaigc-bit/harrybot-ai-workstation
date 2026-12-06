@@ -195,6 +195,7 @@ export function WorkflowWorkbenchRail(): React.ReactElement {
           onRefreshAgentStatus={refreshAgentStatus}
           onSwitchToColab={() => selectTab('colab')}
           onOpenFullSettings={() => setView('assistant-settings')}
+          onOpenMcpSettings={() => navigate('settings', 's-agent-mcp')}
         />
       )}
     </div>

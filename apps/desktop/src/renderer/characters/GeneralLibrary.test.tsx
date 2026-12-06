@@ -2,7 +2,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { GENERAL_LIBRARY_PROJECT_ID as G } from '@hairuibo/ipc-contracts';
-import { byText, press, settle } from '../testing/dom-helpers';
+import { upsertCharacterIpAppearance } from '@hairuibo/shared-types';
+import { byText, press, settle, typeInto } from '../testing/dom-helpers';
 import { freeName, transferCharacter } from './general-transfer';
 import { setupCharacters } from './testing/characters-harness';
 import type { CharactersSeed } from './testing/characters-harness';
@@ -62,6 +63,60 @@ describe('通用角色库 entrance and page', () => {
     expect(u3().querySelector('[data-act="copy"]')?.textContent).toContain('复制为独立副本');
     expect(u3().querySelector('[data-act="sync"]')?.textContent).toContain('一键同步');
     expect(u3().querySelector('[data-act="import"]')?.textContent).toContain('导入到作品');
+  });
+
+  it('searches actor cards, selects an entire series for casting and opens the local appearance from the master', async () => {
+    const transfer = vi.fn(async () => ({ copies: [{ characterId: 'created-copy', name: '顾远' }] }));
+    let firstId = '';
+    let secondId = '';
+    let masterId = '';
+    await rig.mount((fake) => {
+      const library = fake.seedCollection('演员库', 'MOVIE');
+      const first = fake.seedCollection('潮汐：第01部·启程', 'MOVIE', '潮汐：第01部·启程');
+      const second = fake.seedCollection('潮汐：第02部·回响', 'MOVIE', '潮汐：第02部·回响');
+      const master = fake.seedCharacter(library.id, '顾远', '男主');
+      fake.seedCharacter(library.id, '林见月', '女主');
+      const cast = fake.seedCharacter(second.id, '顾远（回响）', '男主');
+      firstId = first.id;
+      secondId = second.id;
+      masterId = master.id;
+      const state = fake.states.get(master.defaultStateId)!;
+      const current = upsertCharacterIpAppearance(null, {
+        projectId: 'p-1', storyId: fake.works[1]!.storyId, collectionId: second.id, workTitle: '潮汐：第02部·回响',
+        characterId: cast.id, characterName: cast.name, linkedAt: '2026-12-06T00:00:00.000Z',
+      });
+      fake.states.set(state.id, { ...state, metadata: upsertCharacterIpAppearance(current, {
+        projectId: 'other', projectName: '未打开的项目', collectionId: 'other-collection', workTitle: '城南',
+        characterId: 'other-role', characterName: '顾远', linkedAt: '2026-12-06T00:00:00.000Z',
+      }) });
+      Object.assign(fake.api, {
+        listCharacterCollections: vi.fn(async ({ projectId }: { projectId: string }) => ({
+          collections: projectId === G ? [library] : [first, second],
+        })),
+        transferCharacterBetweenProjects: transfer,
+      });
+    });
+    await openGeneral();
+    expect(u3().textContent).toContain('新建个人 IP');
+    await typeInto(u3().querySelector('[aria-label="搜索个人 IP"]'), '顾远');
+    expect(u3().querySelectorAll('.character-ip-card')).toHaveLength(1);
+    expect(u3().textContent).toContain('参演 2 部');
+    await press(byText(u3(), 'button', '派演到作品…'));
+    const dialog = document.querySelector('[data-od-id="import-to-work-dialog"]')!;
+    expect(dialog.textContent).toContain('潮汐');
+    await press(dialog.querySelector('input[aria-label="全选本系列 潮汐"]'));
+    expect(dialog.querySelectorAll('input[name="import-target"]:checked')).toHaveLength(2);
+    await press(byText(dialog, '.foot button', '导入'));
+    expect(transfer).toHaveBeenCalledWith({
+      projectId: 'p-1', direction: 'to_work', characterId: masterId, mode: 'full_copy', targetCollectionIds: [firstId, secondId],
+    });
+    await press(byText(u3(), 'button', '编辑母版'));
+    const history = u3().querySelector('[data-od-id="character-ip-appearances"]')!;
+    expect(history.textContent).toContain('未打开的项目');
+    expect(history.querySelectorAll('button')).toHaveLength(1);
+    await press(history.querySelector('button'));
+    expect(u2().querySelector('.u2-title')?.textContent).toContain('回响');
+    expect(u3().querySelector('.chead h1')?.textContent).toBe('顾远（回响）');
   });
 
   it('a 作品’s character page has no 导入到作品 (it is only for general characters)', async () => {

@@ -84,7 +84,7 @@ export class OllamaSession {
     this.assertIdle();
     const scope = this.ports.open(projectId);
     const sameProject = this.view.projectId === projectId;
-    const saved = sameProject ? this.view : this.ports.read(projectId);
+    const saved = sameProject && this.view.status === 'ready' ? this.view : this.ports.read(projectId);
     const previouslySelected = sameProject ? this.view.model : null;
     const controller = new AbortController();
     this.active = controller;
@@ -287,6 +287,22 @@ export class OllamaSession {
     this.update({ threadId: randomUUID(), messages: [], error: null });
     this.persist();
     return this.snapshot();
+  }
+
+  syncHistory(projectId: string, saved: Conversation | null): CodexView {
+    if (this.active || ['running', 'stopping', 'connecting'].includes(this.view.status))
+      return this.snapshot();
+    return this.update({
+      projectId,
+      status: 'disconnected',
+      threadId: saved?.threadId ?? null,
+      messages: saved?.messages ?? [],
+      error: null,
+    });
+  }
+
+  refreshView(): CodexView {
+    return this.update();
   }
 
   disconnect(): CodexView {

@@ -29,6 +29,20 @@ const EMPTY: CharacterSelection = {
 
 const keyOf = (projectId: string): string => `hairuibo.characters.selection.${projectId}`;
 
+export function characterWorkRoute(storyId: string, characterId: string): string {
+  return `work/${encodeURIComponent(storyId)}/character/${encodeURIComponent(characterId)}`;
+}
+
+export function characterWorkRouteTarget(subRoute: string | null): { storyId: string; characterId: string } | null {
+  const match = /^work\/([^/]+)\/character\/([^/]+)$/u.exec(subRoute ?? '');
+  if (!match) return null;
+  try {
+    return { storyId: decodeURIComponent(match[1]!), characterId: decodeURIComponent(match[2]!) };
+  } catch {
+    return null;
+  }
+}
+
 const normalizeSection = (value: unknown): CharacterSection => {
   if (value === 'expr' || value === 'move') return 'behavior';
   return CHARACTER_SECTIONS.some((section) => section === value)

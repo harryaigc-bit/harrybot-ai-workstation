@@ -391,16 +391,16 @@ describe('module restoration across starts (internal state)', () => {
 
   beforeEach(() => window.history.replaceState(null, '', '#'));
 
-  it('opens 提示词 for a project that has no saved navigation state', async () => {
+  it('opens 工作流 for a project that has no saved navigation state', async () => {
     installApi({ projectId: 'p-fog', readOnly: false, sessionId: 's-1' });
     await mountShell();
-    expect(active()).toBe('prompts');
+    expect(active()).toBe('workflow');
   });
 
-  it('starts on 提示词 on a first launch, then restores the last module after a restart', async () => {
+  it('starts on 工作流 on a first launch, then restores the last module after a restart', async () => {
     installApi(null);
     await mountShell();
-    expect(active()).toBe('prompts');
+    expect(active()).toBe('workflow');
     await goTo('database');
     expect(window.localStorage.getItem('hairuibo.shell.projectModule.p-fog')).toBe('database');
     // restart: the main process has no project open, the registry still lists the same project
@@ -423,9 +423,9 @@ describe('module restoration across starts (internal state)', () => {
     window.history.replaceState(null, '', '#');
     installApi({ projectId: 'p-tide', readOnly: false, sessionId: 's-2' });
     await mountShell();
-    expect(active()).toBe('prompts');
-    await goTo('workflow');
-    expect(window.localStorage.getItem('hairuibo.shell.projectModule.p-tide')).toBe('workflow');
+    expect(active()).toBe('workflow');
+    await goTo('prompts');
+    expect(window.localStorage.getItem('hairuibo.shell.projectModule.p-tide')).toBe('prompts');
     expect(window.localStorage.getItem('hairuibo.shell.projectModule.p-fog')).toBe('database');
   });
 
@@ -441,7 +441,7 @@ describe('module restoration across starts (internal state)', () => {
     window.localStorage.setItem('hairuibo.shell.projectModule.p-fog', 'gone');
     installApi({ projectId: 'p-fog', readOnly: false, sessionId: 's-1' });
     await mountShell();
-    expect(active()).toBe('prompts');
+    expect(active()).toBe('workflow');
   });
 
   it('an explicit address (deep link) still wins on start', async () => {

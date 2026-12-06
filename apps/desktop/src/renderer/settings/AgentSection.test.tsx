@@ -114,7 +114,8 @@ describe('agent user controls', () => {
     window.hairuiboAgent = { ...api, startGeminiMcp, approveGeminiMcp, stopGeminiMcp };
     render(<AgentSection />);
     expect(screen.getByRole('checkbox', { name: '允许生成提示词、图片和声纹' })).toHaveProperty('checked', false);
-    fireEvent.change(screen.getByLabelText('Gemini HTTPS 地址'), { target: { value: address } });
+    fireEvent.click(screen.getByText('高级：自定义 HTTPS 域名 / 手动命令行'));
+    fireEvent.change(screen.getByLabelText('自定义 HTTPS 地址'), { target: { value: address } });
     const start = screen.getByRole('button', { name: '启用 Gemini MCP' });
     await waitFor(() => expect(start).toHaveProperty('disabled', false));
     fireEvent.click(start);
@@ -126,6 +127,37 @@ describe('agent user controls', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: '停止并撤销授权' })).toBeNull());
     expect(stopGeminiMcp).toHaveBeenCalledOnce();
   });
+  it('guides Funnel consent and enables Gemini with the detected HTTPS address', async () => {
+    const api = setup();
+    const dnsName = 'fixture.account.ts.net';
+    const address = 'https://' + dnsName + '/mcp';
+    const tailscale = { installed: true, loggedIn: true, dnsName, funnelReady: false };
+    const base = { ...(await api.status()), projectId: 'open-project', tailscale };
+    const ready = { ...base, tailscale: { ...tailscale, funnelReady: true, funnelUrl: address } };
+    const enableTailscaleFunnel = vi.fn().mockResolvedValueOnce({
+      ok: false, needsFunnelConsent: true, message: '请先开启 Funnel 权限。',
+      status: { ...base, tailscale: { ...tailscale, funnelEnableUrl: 'https://login.tailscale.com/f/funnel' } },
+    }).mockResolvedValueOnce({ ok: true, funnelUrl: address, message: 'HTTPS 通道已就绪。', status: ready });
+    const openTailscaleFunnelConsent = vi.fn().mockResolvedValue(undefined);
+    const startGeminiMcp = vi.fn().mockResolvedValue({
+      ...ready, geminiMcp: { address, projectId: 'open-project', running: true, production: false },
+    });
+    api.status.mockResolvedValue(base);
+    window.hairuiboAgent = { ...api, enableTailscaleFunnel, openTailscaleFunnelConsent, startGeminiMcp };
+    render(<AgentSection focusMcp />);
+    fireEvent.click(await screen.findByRole('button', { name: '一键开启 HTTPS 通道' }));
+    fireEvent.click(await screen.findByRole('button', { name: '前往 Tailscale 开启 Funnel 权限（仅需一次）' }));
+    await waitFor(() => expect(openTailscaleFunnelConsent).toHaveBeenCalledOnce());
+    const retry = await screen.findByRole('button', { name: '已开启，重新检测' });
+    await waitFor(() => expect(retry).toHaveProperty('disabled', false));
+    fireEvent.click(retry);
+    expect(await screen.findByText(address)).toBeTruthy();
+    const start = screen.getByRole('button', { name: '启用 Gemini MCP' });
+    await waitFor(() => expect(start).toHaveProperty('disabled', false));
+    fireEvent.click(start);
+    await waitFor(() => expect(startGeminiMcp).toHaveBeenCalledWith(address, 'open-project', false));
+  });
+
   it('issues a project-bound token from workflow settings without a scope selector', async () => {
     const api = setup();
     const status = { ...(await api.status()), projectId: 'workflow-project' };

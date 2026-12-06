@@ -18,6 +18,8 @@ import type {
   CharacterActionLinkPatch,
   CharacterCollection,
   CharacterDeleteGuardResult,
+  CharacterIpAppearance,
+  CharacterIpMode,
   CharacterPlatform,
   CharacterState,
   CharacterTagMeta,
@@ -33,6 +35,7 @@ import {
   GENERAL_LIBRARY_PROJECT_ID,
 } from '@hairuibo/ipc-contracts';
 import { describeIpcError } from '../shell/ipc-error';
+import { readWorkPackPart } from '../../shared/work-pack';
 import { emitStructureChanged, onStructureChanged } from '../shell/structure-events';
 import type { ModuleProviderProps } from '../shell/shell-types';
 import {
@@ -46,7 +49,7 @@ import {
   stateFrom,
   statesFrom,
 } from './character-shapes';
-import { readSelection, writeSelection } from './selection-store';
+import { characterWorkRouteTarget, readSelection, writeSelection } from './selection-store';
 import { onCharacterAssetsChanged } from './asset-events';
 import type { CharacterSection } from './selection-store';
 import type { FieldDef } from './profile-sections';
@@ -56,6 +59,7 @@ import { transferCharacter } from './general-transfer';
 import { publishCharacterPage } from '../codex/page-context';
 
 export type SaveStatus = 'saved' | 'saving' | 'failed';
+export type CharacterWorkTarget = CharacterCollection & { readonly packName: string | null; readonly displayName: string };
 
 export const PLATFORM_LABELS: Readonly<Record<CharacterPlatform, string>> = {
   MOVIE: '电影台',
@@ -71,6 +75,7 @@ export type CharacterDialogRequest =
   | { readonly kind: 'rename-character'; readonly id: string }
   | { readonly kind: 'delete-character'; readonly id: string }
   | { readonly kind: 'import-character'; readonly id: string }
+  | { readonly kind: 'import-ip-to-collection'; readonly id: string }
   | { readonly kind: 'avatar'; readonly id: string }
   | { readonly kind: 'label'; readonly id: string };
 
@@ -86,9 +91,12 @@ export interface CharactersValue {
   readonly openGeneral: () => void;
   readonly closeGeneral: () => void;
   /** The 合集 of the open 作品 a general character can be imported into. */
-  readonly workCollections: () => Promise<readonly CharacterCollection[]>;
+  readonly workCollections: () => Promise<readonly CharacterWorkTarget[]>;
+  readonly openIpAppearance: (entry: CharacterIpAppearance) => void;
+  readonly showGeneralOverview: () => void;
   /** Imports a general character into a 作品 合集 as an independent copy; resolves with the name it got. */
-  readonly importCharacter: (characterId: string, targetCollectionId: string) => Promise<string>;
+  readonly importCharacter: (characterId: string, targetCollectionId: string | readonly string[],
+    mode?: CharacterIpMode) => Promise<string>;
   readonly phase: 'loading' | 'ready' | 'failed';
   readonly message: string | null;
   readonly collections: readonly CharacterCollection[];
@@ -181,6 +189,7 @@ async function ensureGeneralCollection(): Promise<CharacterCollection> {
 export function CharactersProvider({
   project,
   active,
+  subRoute,
   readOnly: workReadOnly,
   navigate,
   children,
@@ -198,6 +207,7 @@ export function CharactersProvider({
   const [platform, setPlatform] = useState<CharacterPlatform | null>(null);
   const [collectionId, setCollectionId] = useState<string | null>(null);
   const [characterId, setCharacterId] = useState<string | null>(null);
+  const [appearanceTarget, setAppearanceTarget] = useState<CharacterIpAppearance | null>(null);
   const [section, setSectionState] = useState<CharacterSection>('base');
   const [state, setState] = useState<CharacterState | null>(null);
   const [states, setStates] = useState<readonly CharacterState[]>([]);
@@ -278,6 +288,35 @@ export function CharactersProvider({
     setPhase('loading');
     void reload();
   }, [projectId, project?.sessionId, reload]);
+
+  useEffect(() => {
+    const target = active ? characterWorkRouteTarget(subRoute) : null;
+    if (!target || !workProjectId) return;
+    if (general) {
+      setGeneral(false);
+      return;
+    }
+    if (phase !== 'ready' || !works.some(({ storyId }) => storyId === target.storyId)) return;
+    const found = characters.find(({ id }) => id === target.characterId);
+    const owner = found && collections.find(({ id }) => id === found.collectionId);
+    if (!found || !owner) return;
+    setPlatform(owner.platform ?? 'MOVIE');
+    setCollectionId(owner.id);
+    setCharacterId(found.id);
+    setSectionState('base');
+    navigate('characters', null);
+  }, [active, characters, collections, general, navigate, phase, subRoute, workProjectId, works]);
+
+  useEffect(() => {
+    if (!appearanceTarget || appearanceTarget.projectId !== workProjectId || general || phase !== 'ready') return;
+    const owner = collections.find(({ id }) => id === appearanceTarget.collectionId);
+    if (!owner) return;
+    setPlatform(owner.platform ?? 'MOVIE');
+    setCollectionId(owner.id);
+    setCharacterId(characters.some(({ id }) => id === appearanceTarget.characterId) ? appearanceTarget.characterId : null);
+    setSectionState('base');
+    setAppearanceTarget(null);
+  }, [appearanceTarget, characters, collections, general, phase, workProjectId]);
 
   // A work made, renamed or completed in the 写作台 or the 作品集 is listed here at once (nothing is recreated).
   useEffect(
@@ -589,21 +628,52 @@ export function CharactersProvider({
           takenNames: taken,
         }),
       );
+      if (window.hairuiboAPI.transferCharacterBetweenProjects) {
+        void window.hairuiboAPI.getCharacterWithStates({ projectId, characterId: id }).then((response) => {
+          const updated = statesFrom(response);
+          setStates((current) => current.map((item) => updated.find((next) => next.id === item.id) ?? item));
+          setState((current) => updated.find((next) => next.id === current?.id) ?? current);
+        }).catch(() => undefined);
+      }
       return made.name;
     },
     [general, projectId, characters, trackSave],
   );
 
   const workCollections = useCallback(
-    async (): Promise<readonly CharacterCollection[]> =>
-      collectionsFrom(
-        await window.hairuiboAPI.listCharacterCollections({ projectId: workProjectId }),
-      ),
+    async (): Promise<readonly CharacterWorkTarget[]> => {
+      const api = window.hairuiboAPI;
+      const [answer, workAnswer] = await Promise.all([
+        api.listCharacterCollections({ projectId: workProjectId }),
+        api.listWorks({ projectId: workProjectId }),
+      ]);
+      const titles = new Map(workAnswer.records.map(({ collectionId, title }) => [collectionId, title]));
+      return collectionsFrom(answer).map((item) => {
+        const title = titles.get(item.id) ?? item.name;
+        const part = readWorkPackPart(title);
+        return {
+          ...item,
+          packName: part?.name ?? null,
+          displayName: part ? `第${String(part.ordinal).padStart(2, '0')}部${part.subtitle ? '·' + part.subtitle : ''}` : title,
+        };
+      }).sort((left, right) => left.displayName.localeCompare(right.displayName, 'zh-CN', { numeric: true }));
+    },
     [workProjectId],
   );
 
   const importCharacter = useCallback(
-    async (id: string, targetCollectionId: string): Promise<string> => {
+    async (id: string, target: string | readonly string[], mode: CharacterIpMode = 'full_copy'): Promise<string> => {
+      const targetCollectionIds = typeof target === 'string' ? [target] : target;
+      const ipc = window.hairuiboAPI.transferCharacterBetweenProjects;
+      if (ipc) {
+        const made = await trackSave(ipc({ projectId: workProjectId, direction: 'to_work', characterId: id, targetCollectionIds, mode }));
+        emitStructureChanged({ projectId: workProjectId, scope: 'work', source: 'characters' });
+        if (general) refreshStates();
+        else await reload();
+        return made.copies[0]?.name ?? '';
+      }
+      const targetCollectionId = targetCollectionIds[0];
+      if (!targetCollectionId) throw new Error('请选择目标合集。');
       const taken = charactersFrom(
         await window.hairuiboAPI.listCharactersByProject({ projectId: workProjectId }),
       )
@@ -622,11 +692,20 @@ export function CharactersProvider({
       emitStructureChanged({ projectId: workProjectId, scope: 'work', source: 'characters' });
       return made.name;
     },
-    [workProjectId, trackSave],
+    [workProjectId, trackSave, general, refreshStates, reload],
   );
 
-  const openGeneral = useCallback((): void => setGeneral(true), []);
+  const openGeneral = useCallback((): void => {
+    setAppearanceTarget(null);
+    setGeneral(true);
+  }, []);
   const closeGeneral = useCallback((): void => setGeneral(false), []);
+  const showGeneralOverview = useCallback((): void => setCharacterId(null), []);
+  const openIpAppearance = useCallback((entry: CharacterIpAppearance): void => {
+    if (entry.projectId !== workProjectId) return;
+    setAppearanceTarget(entry);
+    setGeneral(false);
+  }, [workProjectId]);
 
   const checkDelete = useCallback(
     async (id: string): Promise<CharacterDeleteGuardResult> =>
@@ -857,6 +936,8 @@ export function CharactersProvider({
       workReadOnly,
       openGeneral,
       closeGeneral,
+      openIpAppearance,
+      showGeneralOverview,
       workCollections,
       importCharacter,
       phase,
@@ -914,6 +995,8 @@ export function CharactersProvider({
       workReadOnly,
       openGeneral,
       closeGeneral,
+      openIpAppearance,
+      showGeneralOverview,
       workCollections,
       importCharacter,
       phase,

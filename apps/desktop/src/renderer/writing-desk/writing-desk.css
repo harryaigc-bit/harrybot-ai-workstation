@@ -367,6 +367,10 @@ button.chip:active {
   color: var(--script-shot, #0f766e);
   font-weight: 600;
 }
+.sheet .blk[hidden] {
+  display: none;
+}
+
 .blk[data-t='note']::before {
   content: '备注';
   color: var(--script-note, #4d7c0f);

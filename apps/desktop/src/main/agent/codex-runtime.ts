@@ -1,7 +1,7 @@
 import { app, BrowserWindow, ipcMain, nativeImage, shell } from 'electron';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { z } from 'zod';
@@ -16,6 +16,12 @@ import { CodexImages } from './codex-images';
 import { getActiveProjectRef } from '../ipc/project-session-access';
 import { registerProjectCloseHook } from '../ipc/project-close-hooks';
 import { AgentError, projectIdentifier, safeAgentError } from './contracts';
+import {
+  ConversationStore,
+  enrichConversationView,
+  handleConversationCommand,
+  savedConversationSchema,
+} from './conversation-store';
 import { agentProject, type createDesktopAgentServices } from './desktop-services';
 import { CodexSession } from './codex-session';
 import { findCodexCommand, launchCodex } from './codex-rpc';
@@ -53,23 +59,37 @@ export const commands = z.discriminatedUnion('action', [
   z.object({ action: z.literal('cancel') }).strict(),
   z.object({ action: z.literal('reset') }).strict(),
   z.object({ action: z.literal('disconnect') }).strict(),
+  z
+    .object({
+      action: z.literal('newConversation'),
+      projectId: projectIdentifier.optional(),
+      title: z.string().trim().min(1).max(80).optional(),
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal('selectConversation'),
+      projectId: projectIdentifier.optional(),
+      conversationId: z.string().uuid(),
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal('renameConversation'),
+      projectId: projectIdentifier.optional(),
+      conversationId: z.string().uuid(),
+      title: z.string().trim().min(1).max(80),
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal('deleteConversation'),
+      projectId: projectIdentifier.optional(),
+      conversationId: z.string().uuid(),
+    })
+    .strict(),
 ]);
-export const savedConversation = z.object({
-  toolsetVersion: z.number().int().optional(),
-  threadStartMessageId: z.string().max(200).optional(),
-  threadId: z.string().min(1).max(200).nullable(),
-  messages: z
-    .array(
-      z.object({
-        id: z.string().max(200),
-        role: z.enum(['user', 'assistant', 'activity']),
-        text: z.string().max(250_000),
-        imageId: z.string().uuid().optional(),
-        imagePrompt: z.string().max(12_000).optional(),
-      }),
-    )
-    .transform((messages) => messages.slice(-4000)),
-});
+export const savedConversation = savedConversationSchema;
 export function registerCodexAssistant(
   invoke: AgentInvoke,
   services: Pick<
@@ -98,6 +118,7 @@ export function registerCodexAssistant(
   );
   const fileFor = (projectId: string): string =>
     join(directory, `${projectIdentifier.parse(projectId)}.json`);
+  const store = new ConversationStore(directory, fileFor);
   const session: CodexSession = new CodexSession({
     open: (projectId) => {
       const project = agentProject(projectId);
@@ -437,23 +458,14 @@ export function registerCodexAssistant(
           );
         },
       ),
-    read: (projectId) => {
-      const file = fileFor(projectId);
-      if (!existsSync(file)) return null;
-      const raw = readFileSync(file, 'utf8');
-      if (raw.length > 32 * 1024 * 1024)
-        throw new AgentError('CODEX_HISTORY_TOO_LARGE', '对话记录过大，请检查本机记录。');
-      return savedConversation.parse(JSON.parse(raw));
-    },
+    read: (projectId) => store.readActive(projectId).data,
     save: (projectId, state) => {
-      mkdirSync(directory, { recursive: true });
-      const file = fileFor(projectId);
-      writeFileSync(`${file}.tmp`, JSON.stringify(state));
-      renameSync(`${file}.tmp`, file);
+      store.saveActive(projectId, state);
     },
     changed: (view) => {
+      const enriched = enrichConversationView(store, view);
       for (const window of BrowserWindow.getAllWindows())
-        if (!window.isDestroyed()) window.webContents.send(CODEX_CHANGED, view);
+        if (!window.isDestroyed()) window.webContents.send(CODEX_CHANGED, enriched);
     },
   });
   const unregisterModel = registerCodexModelPreference(() => session.snapshot().model);
@@ -552,14 +564,14 @@ export function registerCodexAssistant(
           }
         }
         case 'read':
-          return session.snapshot();
+          return enrichConversationView(store, session.snapshot());
         case 'connect': {
           if (
             command.projectId !== 'general-character-library' &&
             getActiveProjectRef()?.projectId !== command.projectId
           )
             throw new AgentError('PROJECT_NOT_OPEN', '请先打开该作品项目。');
-          return await session.connect(command.projectId);
+          return enrichConversationView(store, await session.connect(command.projectId));
         }
         case 'send': {
           if (session.snapshot().status === 'ready') {
@@ -567,16 +579,21 @@ export function registerCodexAssistant(
               throw new AgentError('PROJECT_FORBIDDEN', '当前页面与助手范围不一致，请重新连接。');
             page = command.page ?? null;
           }
-          return await session.send(command.requestId, command.text, command.model);
+          return enrichConversationView(store, await session.send(command.requestId, command.text, command.model));
         }
         case 'cancel':
-          return await session.cancel();
+          return enrichConversationView(store, await session.cancel());
         case 'reset':
-          return session.reset();
+          return enrichConversationView(store, session.reset());
         case 'newThread':
-          return session.newThread();
+          return enrichConversationView(store, session.newThread());
         case 'disconnect':
-          return await session.disconnect();
+          return enrichConversationView(store, await session.disconnect());
+        case 'newConversation':
+        case 'selectConversation':
+        case 'renameConversation':
+        case 'deleteConversation':
+          return await handleConversationCommand(store, 'CODEX_BUSY', command, session);
       }
     } catch (error) {
       const safe = safeAgentError(error);

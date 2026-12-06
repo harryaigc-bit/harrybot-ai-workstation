@@ -28,6 +28,13 @@ export interface CodexMessage {
   imageId?: string;
   imagePrompt?: string;
 }
+export interface CodexConversationSummary {
+  id: string;
+  title: string;
+  updatedAt: string;
+  messageCount: number;
+  threadId: string | null;
+}
 export interface CodexView {
   revision: number;
   projectId: string | null;
@@ -38,6 +45,8 @@ export interface CodexView {
   models: { id: string; label: string }[];
   messages: CodexMessage[];
   error: string | null;
+  conversationId?: string | null;
+  conversations?: CodexConversationSummary[];
 }
 export type CodexCommand =
   | { action: 'setup' }
@@ -47,12 +56,20 @@ export type CodexCommand =
   | { action: 'send'; requestId: string; text: string; model?: string; page?: CodexPageContext }
   | { action: 'cancel' }
   | { action: 'reset' }
-  | { action: 'disconnect' };
+  | { action: 'disconnect' }
+  | { action: 'newConversation'; projectId?: string; title?: string }
+  | { action: 'selectConversation'; projectId?: string; conversationId: string }
+  | { action: 'renameConversation'; projectId?: string; conversationId: string; title: string }
+  | { action: 'deleteConversation'; projectId?: string; conversationId: string };
 export const CODEX_IMAGE_CHANNEL = 'hairuibo:codex:image';
 export interface HairuiboCodexApi {
   getOllamaHardware?(): Promise<OllamaHardware | undefined>;
   setup?(): Promise<CodexView>;
   newThread?(): Promise<CodexView>;
+  newConversation?(projectId?: string, title?: string): Promise<CodexView>;
+  selectConversation?(conversationId: string, projectId?: string): Promise<CodexView>;
+  renameConversation?(conversationId: string, title: string, projectId?: string): Promise<CodexView>;
+  deleteConversation?(conversationId: string, projectId?: string): Promise<CodexView>;
   read(): Promise<CodexView>;
   connect(projectId: string): Promise<CodexView>;
   send(

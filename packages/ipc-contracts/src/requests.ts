@@ -462,6 +462,25 @@ export interface CharacterArchiveRequest {
   readonly characterId: string;
 }
 
+export interface CharacterIpTransferRequest {
+  readonly projectId: string;
+  readonly direction: 'to_work' | 'to_general';
+  readonly characterId: string;
+  readonly targetCollectionIds: readonly string[];
+  readonly mode?: import('@hairuibo/shared-types').CharacterIpMode;
+}
+
+export interface CharacterLookReuseTargetRequest {
+  readonly projectId: string;
+  readonly target: 'work' | 'ip';
+  readonly characterId: string;
+}
+
+export interface CharacterLookReuseRequest extends CharacterLookReuseTargetRequest {
+  readonly source: 'work' | 'ip';
+  readonly sourceStateId: string;
+}
+
 /** Request payload for character:copy */
 export interface CharacterCopyRequest {
   readonly projectId: string;
@@ -2866,6 +2885,9 @@ export interface IpcRequestMap
   'hairuibo:character:archive': CharacterArchiveRequest;
   'hairuibo:character:restore': CharacterArchiveRequest;
   'hairuibo:character:copy': CharacterCopyRequest;
+  'hairuibo:character:ip-transfer': CharacterIpTransferRequest;
+  'hairuibo:character:look-reuse-options': CharacterLookReuseTargetRequest;
+  'hairuibo:character:look-reuse': CharacterLookReuseRequest;
   'hairuibo:character:delete-guard': CharacterDeleteGuardRequest;
   'hairuibo:character:delete': CharacterDeleteRequest;
   'hairuibo:character:search': CharacterSearchRequest;

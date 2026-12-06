@@ -4,7 +4,7 @@
  * remembers where the author was (workspace state). The video area's position is the application-wide
  * setting, so it is read again whenever the module becomes visible.
  */
-import { createContext, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { publishPortfolioPage } from '../codex/page-context';
 import {
   PORTFOLIO_PROMPT_IMPORTED_EVENT,
@@ -23,6 +23,8 @@ import type { PortfolioUiState } from './portfolio-ui-state';
 interface PortfolioValue {
   readonly store: PortfolioStore;
   readonly state: PortfolioUiState;
+  readonly activePackName: string | null;
+  setActivePackName(name: string | null): void;
 }
 
 const PortfolioContext = createContext<PortfolioValue | null>(null);
@@ -68,6 +70,15 @@ export function PortfolioProvider({
   // A new session (another project, or the same one opened again) starts from a fresh store.
   const store = useMemo(() => new PortfolioStore(window.hairuiboAPI, host), [sessionId, host]);
   const state = useSyncExternalStore(store.subscribe, store.getState, store.getState);
+  const listScope = `${sessionId ?? ''}:${state.navigation?.platform ?? ''}`;
+  const [pack, setPack] = useState<{ scope: string; name: string } | null>(null);
+  const setActivePackName = useCallback((name: string | null) =>
+    setPack(name ? { scope: listScope, name } : null), [listScope]);
+  const activePackName = pack?.scope === listScope && state.navigation?.route !== 'PLATFORM' ? pack.name : null;
+  useEffect(() => {
+    if (state.navigation?.route === 'PLATFORM') setPack(null);
+    else setPack((current) => current?.scope === listScope ? current : null);
+  }, [state.navigation?.route, listScope]);
   const activeRef = useRef(active);
   activeRef.current = active;
   const wasActiveRef = useRef(active);
@@ -167,7 +178,8 @@ export function PortfolioProvider({
     window.addEventListener('hairuibo:agent:prepare-creative', prepare);
     return () => window.removeEventListener('hairuibo:agent:prepare-creative', prepare);
   }, [store]);
-  const value = useMemo(() => ({ store, state }), [store, state]);
+  const value = useMemo(() => ({ store, state, activePackName, setActivePackName }),
+    [store, state, activePackName, setActivePackName]);
   return <PortfolioContext.Provider value={value}>{children}</PortfolioContext.Provider>;
 }
 

@@ -3,6 +3,7 @@ import { PortfolioNavigation } from './portfolio-navigation-view';
 import { usePortfolio } from './PortfolioProvider';
 
 export function PortfolioU2(): React.ReactElement {
-  const { store, state } = usePortfolio();
-  return <PortfolioNavigation state={state} store={store} />;
+  const { store, state, activePackName, setActivePackName } = usePortfolio();
+  return <PortfolioNavigation state={state} store={store}
+    packSelection={{ name: activePackName, setName: setActivePackName }} />;
 }

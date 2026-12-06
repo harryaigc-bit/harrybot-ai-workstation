@@ -111,6 +111,34 @@ describe('写作台 work list, header and tabs', () => {
     ]);
   });
 
+  it('opens a 25-work package in ordinal order and keeps full saved work titles', async () => {
+    const prefix = '四时巡记';
+    const order = Array.from({ length: 25 }, (_, index) => 1 + ((index + 6) * 7) % 25);
+    await mount({
+      seed: (f) => {
+        f.seedWork('独立作品：手记', 'MOVIE');
+        for (const part of order) {
+          const ordinal = part === 10 ? '十' : String(part).padStart(2, '0');
+          f.seedWork(`${prefix}：第${ordinal}部·${part === 7 ? '立夏修桥' : `样稿 ${part}`}`, 'MOVIE');
+        }
+      },
+    });
+    const pack = host.querySelector('[data-od-id="work-package"]');
+    expect(pack?.textContent).toContain(prefix);
+    expect(pack?.textContent).toContain('25');
+    const labels = () => [...host.querySelectorAll('.u2 .nav-row.work .grow')].map((row) => row.textContent);
+    expect(labels()).toEqual(['独立作品：手记']);
+    await press(pack);
+    expect(labels()).toHaveLength(25);
+    expect(labels()[6]).toBe('第七部·立夏修桥');
+    expect(labels()[9]).toBe('第十部·样稿 10');
+    expect(labels()[24]).toBe('第二十五部·样稿 25');
+    await press(byText(host, '.nav-row.work', '第七部·立夏修桥'));
+    expect(host.querySelector('.whead h1')?.textContent).toBe(`${prefix}：第07部·立夏修桥`);
+    await press(host.querySelector('.u2-back'));
+    expect(labels()).toEqual(['独立作品：手记']);
+  });
+
   it('asks the user to create a work when there are none', async () => {
     await mount();
     expect(host.querySelector('.u2')?.textContent).toContain('还没有作品。');

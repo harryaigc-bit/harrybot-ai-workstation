@@ -8,6 +8,7 @@ import { WorkLinkService } from '@hairuibo/portfolio-production';
 import { ScriptService } from '@hairuibo/screenplay-engine';
 import {
   collectCharacterBehaviors,
+  readCharacterIpOrigin,
   EXCHANGE_PROTOCOL,
   EXCHANGE_SOP_VERSION,
   type BreakpointCursor,
@@ -77,7 +78,7 @@ function sceneDetails(metadata: string | null) {
   }
 }
 
-function lookDetails(metadata: string | null) {
+export function readExchangeLookDetails(metadata: string | null) {
   try {
     const { geminiExchangeLook: look } = JSON.parse(metadata ?? '{}') as {
       geminiExchangeLook?: {
@@ -121,6 +122,7 @@ function readCast(db: Database.Database, projectId: string, storyId: string, col
     const character = service.getCharacter(projectId, characterId);
     const profile = service.getEffectiveProfile(projectId, characterId);
     const states = service.listStates(projectId, characterId);
+    const ipOrigin = readCharacterIpOrigin(states.find(({ id }) => id === character.defaultStateId)?.metadata);
     let behaviors: ReturnType<typeof collectCharacterBehaviors> = [];
     try {
       behaviors = collectCharacterBehaviors(states, character.defaultStateId);
@@ -132,6 +134,7 @@ function readCast(db: Database.Database, projectId: string, storyId: string, col
       defaultStateId: character.defaultStateId,
       stage: 'formal_archive' as const,
       name: character.name,
+      ...(ipOrigin ? { ipOrigin } : {}),
       aliases: profile.aliases,
       identity: profile.profileFields?.['identity'] ?? character.identity ?? null,
       role: character.roleLabel,
@@ -153,7 +156,7 @@ function readCast(db: Database.Database, projectId: string, storyId: string, col
         age: state.ageLabel,
         profileFields: state.profileFields,
         boundScriptScenes: safeSceneLooks(state.metadata),
-        wardrobe: lookDetails(state.metadata),
+        wardrobe: readExchangeLookDetails(state.metadata),
         updatedAt: state.updatedAt,
       })),
       relationships: relations.filter((relation) => relation.fromCharacterId === characterId)

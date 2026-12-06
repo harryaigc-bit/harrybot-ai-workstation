@@ -1,5 +1,5 @@
 import { app, BrowserWindow, ipcMain, safeStorage, shell } from 'electron';
-import { execFile, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -15,7 +15,11 @@ import { agentProject, createDesktopAgentServices } from './desktop-services';
 import { agentHosts, startAgentHttp, type AgentInvoke } from './server';
 import { createGeminiOAuth, geminiHttpsOrigin } from './gemini-oauth';
 import { GeminiMcpActivityLog } from './gemini-mcp-activity';
+import { probeGeminiMcp } from './gemini-mcp-connectivity';
+import { detectTailscale, enableTailscaleFunnel, installTailscale, loginTailscale } from './tailscale-funnel';
 import { controlCreativeRun, invokeCreativeRun, listCreativeRuns } from './gemini-creative-run';
+import { CreativeAutoRunner } from './creative-auto-runner';
+import { createCreativeAutoInference } from './creative-auto-drivers';
 import { getReferenceLibraryHost } from '../ipc/reference-library-handlers';
 export { agentHosts } from './server';
 import { startLocalAgent } from './local-pipe';
@@ -32,6 +36,7 @@ import {
   type AssistantApiTestResult,
   type CliProviderId,
   type InstallCliResult,
+  type TailscaleEnvStatus,
 } from '../../shared/agent';
 import { isNanoCliAvailable } from './antigravity-image-refiner';
 import { findCodexCommand } from './codex-rpc';
@@ -47,32 +52,6 @@ import {
 import { configureImageTaskHistory, listImageTaskFeed, onImageTasksChanged } from './workflow-image-tasks';
 import { IMAGE_TASKS_CHANGED } from '../../shared/workflow-image-task';
 import { GEMINI_ACTIVITY_CHANGED, type GeminiMcpActivity } from '../../shared/gemini-mcp-activity';
-
-function discoverGeminiFunnel(): Promise<string | undefined> {
-  const windows = process.platform === 'win32';
-  const binary = windows
-    ? join(process.env['ProgramFiles'] ?? 'C:/Program Files', 'Tailscale', 'tailscale.exe')
-    : 'tailscale';
-  return new Promise((resolve) => {
-    execFile(binary, ['funnel', 'status', '--json'], { windowsHide: true, timeout: 2_000, maxBuffer: 64 * 1024 },
-      (error, stdout) => {
-        if (error) { resolve(undefined); return; }
-        try {
-          const config = JSON.parse(stdout) as {
-            AllowFunnel?: Record<string, boolean>;
-            Web?: Record<string, { Handlers?: Record<string, { Proxy?: string }> }>;
-          };
-          const proxy = `http://127.0.0.1:${GEMINI_MCP_LOCAL_PORT}`;
-          const host = Object.keys(config.AllowFunnel ?? {}).find((key) =>
-            /^[a-z0-9-]+\.[a-z0-9-]+\.ts\.net:443$/iu.test(key) && config.AllowFunnel?.[key] === true &&
-            config.Web?.[key]?.Handlers?.['/']?.Proxy === proxy);
-          resolve(host ? `https://${host.slice(0, -4)}/mcp` : undefined);
-        } catch {
-          resolve(undefined);
-        }
-      });
-  });
-}
 
 function hasBinary(names: readonly string[], extraDirs: readonly string[] = []): boolean {
   const dirs = [
@@ -325,7 +304,8 @@ export async function registerAgentEntry(): Promise<() => Promise<void>> {
   let http: Awaited<ReturnType<typeof startAgentHttp>> | null = null;
   let gemini: Awaited<ReturnType<typeof launchGeminiMcp>> | null = null;
   let geminiStartupError: string | undefined;
-  let suggestedAddress: string | undefined;
+  let tailscale: TailscaleEnvStatus | undefined;
+  let changingFunnel = false;
   let announceGemini = (): void => {};
   let changing = false;
   function notifyGeminiActivity(projectId: string): void {
@@ -337,6 +317,30 @@ export async function registerAgentEntry(): Promise<() => Promise<void>> {
       }
     }
   }
+  function notifyCreativeRun(projectId: string, storyId?: string): void {
+    notifyGeminiActivity(projectId);
+    if (!storyId || getActiveProjectRef()?.projectId !== projectId) return;
+    for (const window of BrowserWindow.getAllWindows()) {
+      if (window.isDestroyed()) continue;
+      try {
+        window.webContents.send('hairuibo:agent:writing-changed', { projectId, storyId });
+        window.webContents.send('hairuibo:agent:creative-changed', {
+          projectId, storyId, module: 'writing', action: 'saveCreativeWork',
+        });
+      } catch { /* A closing renderer does not affect the committed draft. */ }
+    }
+  }
+  const creativeAuto = new CreativeAutoRunner({
+    infer: createCreativeAutoInference(settings, app.getPath('userData')),
+    library: () => getReferenceLibraryHost().library(),
+    changed: notifyCreativeRun,
+  });
+  const creativeRunViews = (db: ReturnType<typeof agentProject>['db'], projectId: string) =>
+    listCreativeRuns(db, projectId, true).map((job) => {
+      if (!job.driver || job.driver === 'gemini_mcp') return job;
+      const autoRunning = creativeAuto.isRunning(projectId, job.id);
+      return { ...job, autoRunning, status: job.status === 'active' && !autoRunning ? 'paused' as const : job.status };
+    });
   const geminiAuditDirectory = join(app.getPath('userData'), 'gemini-assistant', 'activity');
   const offlineActivity = new GeminiMcpActivityLog(() => {}, geminiAuditDirectory);
   async function launchGeminiMcp(config: GeminiMcpSettings) {
@@ -347,6 +351,13 @@ export async function registerAgentEntry(): Promise<() => Promise<void>> {
     }, {
       previous: config.grants ?? (config.grant ? [config.grant] : []),
       onChanged: () => announceGemini(),
+      onApprovalRequested: () => {
+        for (const window of BrowserWindow.getAllWindows()) {
+          if (!window.isDestroyed() && (!window.isFocused() || window.isMinimized())) {
+            try { window.flashFrame(true); } catch { /* Window may be closing. */ }
+          }
+        }
+      },
       save: (grants) => {
         const current = settings.geminiMcp();
         if (!current || current.id !== config.id) throw new Error('Gemini configuration changed');
@@ -356,9 +367,17 @@ export async function registerAgentEntry(): Promise<() => Promise<void>> {
     const invokeWithActivity = activity.track(invoke);
     const listener = await startAgentHttp({
       host: '127.0.0.1', port: GEMINI_MCP_LOCAL_PORT, gemini: oauth, authenticate: oauth.authenticate,
+      onToolValidationError: (principal, tool, error) =>
+        activity.reportToolFailure(tool, error, principal.projectId, principal.id),
       invoke: async (principal, tool, input, signal) => {
-        const project = agentProject(principal.projectId);
-        project.check();
+        let project: ReturnType<typeof agentProject>;
+        try {
+          project = agentProject(principal.projectId);
+          project.check();
+        } catch (error) {
+          activity.reportToolFailure(tool, error, principal.projectId, principal.id);
+          throw error;
+        }
         if (tool === 'gemini_creative_run') {
           signal.throwIfAborted();
           let result: ReturnType<typeof invokeCreativeRun>;
@@ -369,18 +388,7 @@ export async function registerAgentEntry(): Promise<() => Promise<void>> {
             activity.reportRunFailure(error, principal.projectId, principal.id);
             throw error;
           }
-          notifyGeminiActivity(principal.projectId);
-          if (input['action'] === 'submit' && !result.reused && result.job?.storyId) {
-            for (const window of BrowserWindow.getAllWindows()) {
-              if (window.isDestroyed()) continue;
-              window.webContents.send('hairuibo:agent:writing-changed', {
-                projectId: principal.projectId, storyId: result.job.storyId,
-              });
-              window.webContents.send('hairuibo:agent:creative-changed', {
-                projectId: principal.projectId, storyId: result.job.storyId, module: 'writing', action: 'saveCreativeWork',
-              });
-            }
-          }
+          notifyCreativeRun(principal.projectId, input['action'] === 'submit' && !result.reused ? result.job?.storyId ?? undefined : undefined);
           return result;
         }
         return invokeWithActivity(principal, tool, input, signal);
@@ -405,7 +413,7 @@ export async function registerAgentEntry(): Promise<() => Promise<void>> {
     cli: detectCliStatus(),
     hosts: agentHosts(),
     address: http?.address ?? null,
-    ...(suggestedAddress ? { geminiSuggestedAddress: suggestedAddress } : {}),
+    ...(tailscale ? { tailscale, geminiSuggestedAddress: tailscale.funnelUrl } : {}),
     geminiMcp: (() => {
       const config = settings.geminiMcp();
       return config ? { address: config.origin + '/mcp', projectId: config.projectId,
@@ -489,12 +497,13 @@ export async function registerAgentEntry(): Promise<() => Promise<void>> {
     }
   });
   const unhookClose = registerProjectCloseHook(() => {
+    creativeAuto.stopAll();
     for (const [controller, meta] of active) {
       if (meta.projectId) controller.abort();
     }
   });
   const startupReady = (async () => {
-    const funnel = discoverGeminiFunnel();
+    const funnel = detectTailscale();
     const savedGemini = settings.geminiMcp();
     if (savedGemini) {
       for (const wait of [0, 250, 750, 1_500]) {
@@ -513,8 +522,8 @@ export async function registerAgentEntry(): Promise<() => Promise<void>> {
       }
       publishSettings('geminiMcp');
     }
-    suggestedAddress = await funnel;
-    if (suggestedAddress) publishSettings('geminiMcp');
+    tailscale = await funnel;
+    publishSettings('tailscale');
   })();
   ipcMain.handle(AGENT_CHANNEL, async (event, raw: unknown) => {
     try {
@@ -531,22 +540,32 @@ export async function registerAgentEntry(): Promise<() => Promise<void>> {
         case 'geminiActivity': {
           await startupReady;
           const config = settings.geminiMcp();
-          if (!config || command.projectId !== config.projectId ||
-              getActiveProjectRef()?.projectId !== config.projectId) return null;
-          const { db } = agentProject(config.projectId);
+          if (getActiveProjectRef()?.projectId !== command.projectId) return null;
+          const { db } = agentProject(command.projectId);
+          if (!config || config.projectId !== command.projectId) return {
+            state: 'offline', entries: [], runs: creativeRunViews(db, command.projectId),
+          } satisfies GeminiMcpActivity;
           const state: GeminiMcpActivity['state'] = !gemini ? 'offline' :
             gemini.authorizationStatus().linked ? 'linked' : 'waiting-for-link';
           return {
             state,
             entries: (gemini?.activity ?? offlineActivity).entries(db, config.projectId, config.id),
-            runs: listCreativeRuns(db, config.projectId),
+            runs: creativeRunViews(db, config.projectId),
           } satisfies GeminiMcpActivity;
         }
+        case 'startAutoCreativeRun': {
+          const { action: _action, projectId, driver, ...brief } = command;
+          return creativeAuto.start(agentProject(projectId), driver, brief);
+        }
+        case 'resumeAutoCreativeRun':
+          return creativeAuto.resume(agentProject(command.projectId), command.jobId, command.driver);
         case 'controlGeminiRun': {
           const project = agentProject(command.projectId);
           project.check();
           if (project.readOnly) throw new AgentError('PROJECT_READ_ONLY', '当前项目只读。');
           const result = controlCreativeRun(project.db, command.projectId, command.command);
+          if (command.command.action === 'pause' || command.command.action === 'dismiss' || command.command.action === 'discard')
+            creativeAuto.abort(command.projectId, command.command.jobId);
           notifyGeminiActivity(command.projectId);
           if (command.command.action === 'discard') {
             for (const window of BrowserWindow.getAllWindows()) {
@@ -560,7 +579,6 @@ export async function registerAgentEntry(): Promise<() => Promise<void>> {
         }
         case 'status': {
           await startupReady;
-          if (!settings.geminiMcp()) suggestedAddress = await discoverGeminiFunnel();
           return status();
         }
         case 'start': {
@@ -591,6 +609,37 @@ export async function registerAgentEntry(): Promise<() => Promise<void>> {
           } finally {
             changing = false;
           }
+        case 'refreshTailscale': {
+          await startupReady;
+          const next = await detectTailscale();
+          tailscale = { ...next, ...(!next.funnelReady && tailscale?.funnelEnableUrl
+            ? { funnelEnableUrl: tailscale.funnelEnableUrl } : {}) };
+          return publishSettings('tailscale');
+        }
+        case 'installTailscale':
+          return installTailscale();
+        case 'loginTailscale':
+          return loginTailscale();
+        case 'enableTailscaleFunnel': {
+          await startupReady;
+          if (changingFunnel) throw new AgentError('AGENT_BUSY', '正在配置 HTTPS 通道。');
+          changingFunnel = true;
+          try {
+            const { environment, ...result } = await enableTailscaleFunnel();
+            tailscale = { ...environment, ...(result.enableUrl ? { funnelEnableUrl: result.enableUrl } : {}) };
+            return { ...result, status: publishSettings('tailscale') };
+          } finally { changingFunnel = false; }
+        }
+        case 'openTailscaleFunnelConsent':
+          if (tailscale?.funnelEnableUrl) await shell.openExternal(tailscale.funnelEnableUrl);
+          return;
+        case 'testGeminiMcp': {
+          await startupReady;
+          const config = settings.geminiMcp();
+          if (!config || !gemini || config.projectId !== getActiveProjectRef()?.projectId)
+            return { ok: false, message: '请先为当前项目启用 Gemini MCP。' };
+          return probeGeminiMcp(config.origin);
+        }
         case 'startGeminiMcp': {
           await startupReady;
           if (changing) throw new AgentError('AGENT_BUSY', '服务状态正在切换。');
@@ -740,6 +789,7 @@ export async function registerAgentEntry(): Promise<() => Promise<void>> {
   });
   return async () => {
     unhookClose();
+    creativeAuto.stopAll();
     for (const controller of active.keys()) controller.abort();
     unsubscribeImages();
     closeOllama();

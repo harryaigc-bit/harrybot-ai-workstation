@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { z } from 'zod';
-import { creativeMcpPatchesSchema } from '@hairuibo/shared-types';
+import { characterLookNotes, creativeMcpBatchPatchesSchema } from '@hairuibo/shared-types';
 import { WorkLinkService } from '@hairuibo/portfolio-production';
 import { PlainTextExportAdapter, ScriptService } from '@hairuibo/screenplay-engine';
-import { CharacterRepository } from '@hairuibo/character-core';
-import { OutlineService, SceneCharacterReferenceRepository, StoryService } from '@hairuibo/story-engine';
+import { CharacterRepository, CharacterService } from '@hairuibo/character-core';
+import { OutlineService, SceneCharacterReferenceRepository, StoryCastService, StoryService } from '@hairuibo/story-engine';
 import { CREATIVE_CORE_VERSION, CREATIVE_KNOWLEDGE_VERSION, CREATIVE_STAGES } from '../../shared/creative-flow';
 import { writingTrackGuidance } from '../../shared/writing-track-guidance';
 import { applyExchangePatches, UnboundScreenplayCastError } from '../exchange/apply-patches';
@@ -13,11 +13,12 @@ import { validateExchangeAssetImages } from '../exchange/apply-asset-plan';
 import { validateCreativeBindings } from '../exchange/creative-candidates';
 import { creativeEntityRevisions, creativeSha } from '../exchange/creative-pack-contract';
 import { creativePatchIds, creativeRevisionItems, exchangeRevision } from '../exchange/exchange-review';
-import { readExchangeSnapshot, type ExchangeSnapshot } from '../exchange/export-creative-pack';
+import { readExchangeLookDetails, readExchangeSnapshot, type ExchangeSnapshot } from '../exchange/export-creative-pack';
 import { readBreakpointCursor, readSopEvidence } from '../exchange/sop-evidence';
 import { creativeMcpCallRules, portableCreativeSkill } from '../exchange/creative-knowledge';
 import { renderDouyinSubmission } from '../ipc/douyin-screenplay-export';
 import type { ReferenceLibrary } from '../reference-library/reference-library';
+import { safeSceneLooks } from './character-context';
 import { AgentError, identifier } from './contracts';
 import { hasNarrative, mainScreenplayScenes, planCreativeWorkChanges } from './creative-work-changes';
 import { earlierSeriesWorks, linkSeriesCharacters, seriesCharacterLinks } from './creative-series-characters';
@@ -25,28 +26,52 @@ import { earlierSeriesWorks, linkSeriesCharacters, seriesCharacterLinks } from '
 const track = z.enum(['MOVIE', 'SHORT_DRAMA']);
 const selectScene = z.array(identifier).min(1).max(3);
 const revision = z.number().int().safe().nonnegative();
-const target = z.discriminatedUnion('kind', [
+const existingTargetAliases = new Set(['update', 'edit', 'current', 'existing_work', 'existing_story']);
+const newTargetAliases = new Set(['create', 'new_work']);
+const targetUnion = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('new'), title: z.string().trim().min(1).max(200), platform: track }).strict(),
   z.object({ kind: z.literal('existing'), storyId: identifier, expectedRevision: revision }).strict(),
 ]);
+const target = z.preprocess((raw) => {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
+  const obj = raw as Record<string, unknown>;
+  const kind = obj['kind'];
+  const hasStoryId = typeof obj['storyId'] === 'string' && obj['storyId'].trim().length > 0;
+  const hasTitle = typeof obj['title'] === 'string' && obj['title'].trim().length > 0;
+  if ((kind === undefined || (typeof kind === 'string' && existingTargetAliases.has(kind))) && hasStoryId && !hasTitle) {
+    return { ...obj, kind: 'existing' };
+  }
+  if ((kind === undefined || (typeof kind === 'string' && newTargetAliases.has(kind))) && hasTitle && !hasStoryId) {
+    return { ...obj, kind: 'new' };
+  }
+  return raw;
+}, targetUnion);
 
 export const creativeWorkDefinitions = {
   get_creative_work: {
-    description: 'List authorized works, or get a work’s revision, formal cast IDs, earlier works in the same series, outline summary, scene IDs and completion status. Read a source work by storyId to obtain reusable cast IDs. Pass one to three sceneIds for the corresponding screenplay blocks and creative context. The response always includes MCP call rules. Use includeSkill for the full creative skill.',
+    description: 'List authorized works, or get a work’s revision, formal cast IDs, earlier works in the same series, outline summary, scene IDs and completion status. For an imported personal IP role, ipOrigin identifies its source and characterId identifies the editable copy in this work. Read a source work by storyId to obtain reusable cast IDs. Pass one to three sceneIds for the corresponding screenplay blocks and creative context. The response always includes MCP call rules. Use includeSkill for the full creative skill.',
     schema: z.object({
       storyId: identifier.optional(), platform: track.optional(), sceneIds: selectScene.optional(), includeSkill: z.boolean().optional(),
     }).strict(),
     readOnly: true,
   },
   save_creative_work: {
-    description: 'Save work details or one screenplay scene per call, only when the user requests changes. Use rawFormattedText for the scene and only saved cast names. For a new person use patches.characterPatches with characterId: null and a unique tempCharacterKey. To reuse a character from an earlier work in the same series, use characterLinks with sourceStoryId and characterId from the source work. This links the original profile; use patches: {} for a link-only call. After each save use the returned revision. If a revision conflicts, reread the affected work and use a new operationId for corrected input. If delivery is uncertain, retry the same operationId with identical input. Saves archive the before/after view; reviewRevision.summary is optional.',
+    description: 'Save work details and up to three screenplay scenes per call, only when the user requests changes. For an existing work pass target: { kind: "existing", storyId, expectedRevision }; for a new work pass target: { kind: "new", title, platform }. Group related updates to the same work in one call. For large character edits, send small batches of changed fields in patches.characterPatches and wait for each receipt before submitting the next batch. Send up to three scenes in patches.screenplayPatches. Use rawFormattedText for each scene and only saved cast names. For a new person use patches.characterPatches with characterId: null and a unique tempCharacterKey. To reuse a character from an earlier work in the same series, use characterLinks with sourceStoryId and characterId from the source work and patches: {} for a copy-only call. Read the sequel cast after the copy and use its local character ID for profile or look changes. After each save use the returned revision. If a revision conflicts, reread the affected work and use a new operationId for corrected input. If delivery is uncertain, retry the same operationId with identical input. The receipt summarizes SOP stages by status and missing-slot counts. Read get_creative_work for the detailed missing slots. Saves archive the before/after view; reviewRevision.summary is optional.',
     schema: z.object({
-      operationId: z.string().uuid(), target, patches: creativeMcpPatchesSchema,
+      operationId: z.string().uuid(), target, patches: creativeMcpBatchPatchesSchema,
       characterLinks: seriesCharacterLinks.optional(),
       applyRevision: z.literal(true).optional(),
       reviewRevision: z.object({ summary: z.string().trim().min(1).max(200) }).optional(),
     }).strict(),
     readOnly: false,
+  },
+  list_work_character_states: {
+    description: 'Read the looks of one to eight specified characters in one work. Pass its storyId and local characterIds from get_creative_work. The default response contains state IDs, names, continuity day, look keys and update times. Set includeDetails only to inspect appearance fields, continuity or scene bindings. Read-only.',
+    schema: z.object({
+      storyId: identifier, characterIds: z.array(identifier).min(1).max(8),
+      includeDetails: z.boolean().optional(),
+    }).strict(),
+    readOnly: true,
   },
   export_creative_script: {
     description: 'Read the saved screenplay in export format when it has at most three scenes. For longer works, read one to three scenes with get_creative_work or use the workstation to export the whole script. Short dramas use the Douyin submission format and movies use plain text.',
@@ -137,7 +162,9 @@ function workDirectory(snapshot: ExchangeSnapshot) {
   return {
     storyId, formatTrack,
     brief: { title: brief.title, logline: excerpt(brief.logline, 500), synopsis: excerpt(brief.synopsis, 1_500) },
-    characters: { formal: snapshot.characters.formal.map(({ characterId, name, role }) => ({ characterId, name, role })) },
+    characters: { formal: snapshot.characters.formal.map(({ characterId, name, role, ipOrigin }) => ({
+      characterId, name, role, ...(ipOrigin ? { ipOrigin } : {}),
+    })) },
     outline: { acts: outline.acts.map(({ sequences, summary, updatedAt: _updatedAt, ...act }) => ({
       ...act, summary: excerpt(summary, 400),
       sequences: sequences.map(({ sequenceId, title, summary: intro, scenes }) => ({
@@ -161,6 +188,16 @@ function readWritingEvidence(db: Database.Database, projectId: string, storyId: 
   };
 }
 
+function readWritingSummary(db: Database.Database, projectId: string, storyId: string) {
+  const { completedSopStages, earliestIncompleteSopStage, stages, missingSlotsToFill } =
+    readWritingEvidence(db, projectId, storyId);
+  return {
+    completedSopStages, earliestIncompleteSopStage,
+    missingSlotCount: missingSlotsToFill.length,
+    stages: stages.map(({ id, status, missingSlots }) => ({ id, status, missingSlotCount: missingSlots.length })),
+  };
+}
+
 function readCreativeResult(
   db: Database.Database, projectId: string, storyId: string, ownerId?: string,
   { snapshot } = readExchangeSnapshot(db, projectId, storyId),
@@ -171,7 +208,6 @@ function readCreativeResult(
     storyId,
     revision,
     documentId: snapshot.screenplay.documents.find((item) => item.type === 'MAIN')?.documentId ?? null,
-    sopEvidence: readWritingEvidence(db, projectId, storyId),
   };
 }
 
@@ -237,6 +273,42 @@ export function invokeCreativeWork(
       };
     })());
   }
+  if (tool === 'list_work_character_states') {
+    const { storyId, characterIds, includeDetails } = creativeWorkDefinitions.list_work_character_states.schema.parse(input);
+    return wrapValidation(() => db.transaction(() => {
+      const work = new WorkLinkService(db).get(projectId, storyId);
+      const castIds = new Set(new StoryCastService(db).list(projectId, storyId).map(({ characterId }) => characterId));
+      const repository = new CharacterRepository(db);
+      const service = new CharacterService(db);
+      const characters = [...new Set(characterIds)].map((characterId) => {
+        const character = repository.findByIdAndProject(characterId, projectId);
+        const inCollection = work.collectionId !== null && character?.collectionId === work.collectionId;
+        if (!character || (!inCollection && !castIds.has(characterId)))
+          fail('CREATIVE_CHARACTER_SCOPE', '指定角色不属于当前作品，请使用本部角色 ID。');
+        const states = service.listStates(projectId, characterId).map((state) => {
+          const look = readExchangeLookDetails(state.metadata);
+          const summary = {
+            stateId: state.id, name: state.name, isDefault: state.id === character.defaultStateId,
+            dayIndex: look?.continuityState?.dayIndex ?? null, lookKey: look?.lookKey ?? null, updatedAt: state.updatedAt,
+          };
+          if (!includeDetails) return summary;
+          let appearanceNotes: string | null = null;
+          try {
+            appearanceNotes = characterLookNotes(state.metadata);
+          } catch {
+            // Malformed notes in historical states should not hide the other look details.
+          }
+          return {
+            ...summary, appearanceNotes, profileFields: state.profileFields ?? null,
+            continuityState: look?.continuityState ?? null, visualPromptZh: look?.visualPromptZh ?? null,
+            boundSceneRefs: look?.boundSceneRefs ?? [], boundScriptScenes: safeSceneLooks(state.metadata),
+          };
+        });
+        return { characterId, name: character.name, states };
+      });
+      return { storyId, characters };
+    })());
+  }
   if (tool === 'export_creative_script') {
     const { storyId } = creativeWorkDefinitions.export_creative_script.schema.parse(input);
     const { snapshot } = wrapValidation(() => readExchangeSnapshot(db, projectId, storyId));
@@ -259,7 +331,8 @@ export function invokeCreativeWork(
       content = new PlainTextExportAdapter().render(blocks);
     }
     if (!content.trim()) fail('CREATIVE_SCRIPT_MISSING', '此作品还没有可导出的正文。');
-    return { ...status, platform: snapshot.formatTrack, format: snapshot.formatTrack === 'SHORT_DRAMA' ? 'douyin_submission' : 'plain_text', content };
+    return { ...status, sopEvidence: readWritingEvidence(db, projectId, storyId),
+      platform: snapshot.formatTrack, format: snapshot.formatTrack === 'SHORT_DRAMA' ? 'douyin_submission' : 'plain_text', content };
   }
   if (readOnly) fail('PROJECT_READ_ONLY', '当前项目以只读方式打开，不能保存创作内容。');
   const request = creativeWorkDefinitions.save_creative_work.schema.parse(input);
@@ -291,7 +364,8 @@ export function invokeCreativeWork(
       const applied = receipt ? JSON.parse(receipt.applied_items_json) as string[] : [];
       const meta = receipt ? JSON.parse(receipt.applied_sections_json) as Record<string, string> : {};
       return {
-        ...readCreativeResult(db, projectId, id, screenplayBaselineOwner), saved: applied.length > 0, reused: true,
+        ...readCreativeResult(db, projectId, id, screenplayBaselineOwner),
+        sopEvidence: readWritingSummary(db, projectId, id), saved: applied.length > 0, reused: true,
         scenes: receipt ? JSON.parse(receipt.scene_mapping_json) : {}, savedPatchIds: applied,
         ...(meta['mcpRevisionId'] ? { revisionId: meta['mcpRevisionId'] } : {}),
         ...(candidate ? { pendingReview: true, candidateId: candidate.id, reviewPatchIds: JSON.parse(candidate.patchIds) } : {}),
@@ -322,8 +396,9 @@ export function invokeCreativeWork(
     const { snapshot } = current;
     const currentRevision = exchangeRevision(snapshot);
     if (destination.kind === 'existing' && destination.expectedRevision !== currentRevision) {
-      const scene = request.patches.screenplayPatches?.[0];
-      const screenplayOnly = patchIds.length === 1 && patchIds[0] === 'screenplay' && Boolean(scene?.sceneId);
+      const scenes = request.patches.screenplayPatches;
+      const screenplayOnly = patchIds.length === 1 && patchIds[0] === 'screenplay'
+        && Boolean(scenes?.length) && scenes!.every((scene) => Boolean(scene.sceneId));
       // An added, unbound look cannot replace a saved scene or its existing bindings.
       if (!screenplayBaselineOwner || !screenplayOnly || request.characterLinks ||
         !onlyAddedUnboundLooks(db, screenplayBaselineOwner, snapshot, destination.expectedRevision)) {
@@ -332,14 +407,16 @@ export function invokeCreativeWork(
       }
     }
     const activeRun = !options.scheduledRun && destination.kind === 'existing'
-      ? db.prepare(`SELECT id FROM t_gemini_creative_run WHERE project_id = ?
+      ? db.prepare(`SELECT id, json_extract(state_json, '$.driver') AS driver FROM t_gemini_creative_run WHERE project_id = ?
           AND json_extract(state_json, '$.storyId') = ?
           AND json_extract(state_json, '$.status') IN ('active', 'paused')
           AND json_extract(state_json, '$.revision') = ? LIMIT 1`)
-        .get(projectId, storyId, currentRevision) as { id: string } | undefined
+        .get(projectId, storyId, currentRevision) as { id: string; driver: string | null } | undefined
       : undefined;
     if (activeRun)
-      fail('CREATIVE_RUN_ACTIVE', `这部作品正在按网页创作任务续写。请通过 gemini_creative_run 继续任务 ${activeRun.id}。`);
+      fail('CREATIVE_RUN_ACTIVE', activeRun.driver && activeRun.driver !== 'gemini_mcp'
+        ? '这部作品由工作站全自动创作任务管理。请在任务中心继续创作，或结束追踪后再直接写入。'
+        : `这部作品正在按网页创作任务续写。请通过 gemini_creative_run 继续任务 ${activeRun.id}。`);
 
     const linked = request.characterLinks
       ? linkSeriesCharacters(db, projectId, works.get(projectId, storyId), works.list(projectId), request.characterLinks) : [];
@@ -395,7 +472,8 @@ export function invokeCreativeWork(
       .run(storyId, namespace, request.operationId, fingerprint, JSON.stringify(applied),
         JSON.stringify(receiptMeta), JSON.stringify(scenes), new Date().toISOString());
     return {
-      ...readCreativeResult(db, projectId, storyId, screenplayBaselineOwner, saved), saved: changed, reused: false, scenes, savedPatchIds: applied,
+      ...readCreativeResult(db, projectId, storyId, screenplayBaselineOwner, saved),
+      sopEvidence: readWritingSummary(db, projectId, storyId), saved: changed, reused: false, scenes, savedPatchIds: applied,
       ...(revisionId ? { revisionId } : {}),
       ...(!changed ? { noChanges: true } : {}),
       ...(committed?.unboundCast?.length ? { unboundCast: committed.unboundCast } : {}),

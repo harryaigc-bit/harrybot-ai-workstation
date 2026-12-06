@@ -1,15 +1,5 @@
-/**
- * Moves a character between a 作品 and the 通用角色库 as an INDEPENDENT COPY: the new character is made in the target
- * with the same name, role, aliases and every state's 基础资料 and 动作联动, through the same character channels in
- * both directions (the main process answers the general library's id from its own store). Nothing links the copy
- * to its source: editing either never changes the other.
- *
- * Same scope as 复制为独立副本 has always had: the character and its states. Pictures (角色资产), the 角色时间线
- * and 表情联动 stay with the original — they belong to the 作品 or library the character was made in.
- *
- * A copy that cannot be finished is removed again, so a failure never leaves a half-made character behind.
- */
-import type { Character, CharacterActionLinkInput, CharacterState } from '@hairuibo/shared-types';
+import { GENERAL_LIBRARY_PROJECT_ID } from '@hairuibo/ipc-contracts';
+import type { Character, CharacterActionLinkInput, CharacterIpMode, CharacterState } from '@hairuibo/shared-types';
 import { characterFrom, statesFrom } from './character-shapes';
 import { isRecord } from '../writing-desk/legacy-story-shapes';
 
@@ -18,6 +8,7 @@ export interface TransferInput {
   readonly toProjectId: string;
   readonly characterId: string;
   readonly toCollectionId: string;
+  readonly mode?: CharacterIpMode;
   /** Names already used in the target 合集: the copy takes the next free "名称 副本" when its own name is taken. */
   readonly takenNames: readonly string[];
 }
@@ -80,6 +71,18 @@ function stateWrite(state: CharacterState): Record<string, unknown> {
 
 export async function transferCharacter(input: TransferInput): Promise<TransferResult> {
   const api = window.hairuiboAPI;
+  if (api.transferCharacterBetweenProjects) {
+    const toWork = input.fromProjectId === GENERAL_LIBRARY_PROJECT_ID;
+    const result = await api.transferCharacterBetweenProjects({
+      projectId: toWork ? input.toProjectId : input.fromProjectId,
+      direction: toWork ? 'to_work' : 'to_general', characterId: input.characterId,
+      targetCollectionIds: [input.toCollectionId], mode: input.mode,
+    });
+    const copy = result.copies[0];
+    if (!copy) throw new Error('角色传输没有返回目标档案。');
+    return copy;
+  }
+  // Older preload hosts can still complete the original text-only transfer.
   const source = await api.getCharacterWithStates({
     projectId: input.fromProjectId,
     characterId: input.characterId,

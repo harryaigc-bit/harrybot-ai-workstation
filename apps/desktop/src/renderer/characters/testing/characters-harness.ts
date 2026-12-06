@@ -29,6 +29,7 @@ export interface MountOptions {
   readonly readOnly?: boolean;
   readonly projectId?: string;
   readonly sessionId?: string;
+  readonly subRoute?: string | ((fake: CharactersFake) => string);
 }
 
 export interface CharactersRig {
@@ -46,7 +47,7 @@ export function setupCharacters(): CharactersRig {
   let host: HTMLDivElement | null = null;
   let root: Root | null = null;
   let fake: CharactersFake | null = null;
-  let current: { project: ShellProject; readOnly: boolean } | null = null;
+  let current: { project: ShellProject; readOnly: boolean; subRoute?: string } | null = null;
 
   beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -85,7 +86,7 @@ export function setupCharacters(): CharactersRig {
             project: state.project,
             readOnly: state.readOnly,
             active: true,
-            subRoute: null,
+            subRoute: state.subRoute ?? null,
             navigate: vi.fn(),
             children: createElement('div', { className: 'module-frame' }, [
               createElement('aside', { className: 'u2', key: 'u2' }, createElement(CharactersU2)),
@@ -115,6 +116,7 @@ export function setupCharacters(): CharactersRig {
       current = {
         project: { ...PROJECT, projectId, readOnly, sessionId: options.sessionId ?? 's-1' },
         readOnly,
+        subRoute: typeof options.subRoute === 'function' ? options.subRoute(created) : options.subRoute,
       };
       await act(async () => need(root, 'root').render(null));
       await render();

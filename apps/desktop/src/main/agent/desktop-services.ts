@@ -495,6 +495,7 @@ ${description}`,
         tool, input, principal.projectId, signal, agentProject,
         principal.id === 'embedded-ollama' ? offlineAction :
           principal.id === 'embedded-antigravity' || principal.creativeScope === 'gemini' ? geminiCreativeAction : undefined,
+        principal.creativeScope === 'gemini',
       );
     if (tool === 'query_reference_db') {
       const library = getReferenceLibraryHost().library();

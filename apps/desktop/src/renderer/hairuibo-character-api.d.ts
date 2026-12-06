@@ -11,6 +11,9 @@ interface HairuiboCharacterApi {
   updateCharacter: HairuiboCall<'hairuibo:character:update'>;
   renameCharacter: HairuiboCall<'hairuibo:character:rename'>;
   copyCharacter: HairuiboCall<'hairuibo:character:copy'>;
+  transferCharacterBetweenProjects?: HairuiboCall<'hairuibo:character:ip-transfer'>;
+  listCharacterLookReuseOptions?: HairuiboCall<'hairuibo:character:look-reuse-options'>;
+  reuseCharacterLook?: HairuiboCall<'hairuibo:character:look-reuse'>;
   checkCharacterDeleteGuard: HairuiboCall<'hairuibo:character:delete-guard'>;
   deleteCharacter: HairuiboCall<'hairuibo:character:delete'>;
   getCharacterWithStates: HairuiboCall<'hairuibo:character:get-with-states'>;

@@ -2,10 +2,10 @@
 import { useState } from 'react';
 import {
   collectCharacterBehaviors,
+  characterBehaviorProfileFields,
   characterLookNotes,
   resolveEffectiveBehaviorsForState,
   type Character,
-  type CharacterBehavior,
   type CharacterState,
 } from '@hairuibo/shared-types';
 import { Dialog } from '../../shell/Dialog';
@@ -205,37 +205,6 @@ function buildSectionExtras(
   return list.filter((entry): entry is ExtraFieldEntry => entry !== null);
 }
 
-interface BehaviorStat {
-  readonly tone: 'sig' | 'habit' | 'expr';
-  readonly label: string;
-  readonly count: number;
-  readonly sample: string;
-}
-
-function summarizeBehaviors(behaviors: readonly CharacterBehavior[]): readonly BehaviorStat[] {
-  const specs: readonly {
-    readonly kind: CharacterBehavior['kind'];
-    readonly tone: BehaviorStat['tone'];
-    readonly label: string;
-  }[] = [
-    { kind: 'SIGNATURE_SEQUENCE', tone: 'sig', label: '招牌序列' },
-    { kind: 'HABIT_ACTION', tone: 'habit', label: '习惯动作' },
-    { kind: 'MICRO_EXPRESSION', tone: 'expr', label: '微表情' },
-  ];
-  return specs
-    .map((spec) => {
-      const matched = behaviors.filter((item) => item.kind === spec.kind);
-      if (matched.length === 0) return null;
-      return {
-        tone: spec.tone,
-        label: spec.label,
-        count: matched.length,
-        sample: matched.map((item) => item.name).join('、'),
-      };
-    })
-    .filter((item): item is BehaviorStat => item !== null);
-}
-
 interface ProfileProps {
   readonly character: Character;
   readonly state: CharacterState;
@@ -244,6 +213,7 @@ interface ProfileProps {
   readonly isDefaultLook: boolean;
   readonly readOnly: boolean;
   readonly save: (field: FieldDef, value: string) => Promise<void>;
+  readonly openBehaviors: () => void;
 }
 
 function ProfileEditor({
@@ -255,13 +225,18 @@ function ProfileEditor({
   readOnly,
   save,
   onClose,
+  behaviorValues,
+  hasBehaviors,
+  openBehaviors,
 }: ProfileProps & {
   readonly section: SectionDef;
   readonly onClose: () => void;
+  readonly behaviorValues: Readonly<Record<string, string | undefined>>;
+  readonly hasBehaviors: boolean;
 }): React.ReactElement {
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(
-      section.fields.map((field) => [field.id, readField(field, character, state)]),
+      section.fields.map((field) => [field.id, behaviorValues[field.id] ?? readField(field, character, state)]),
     ),
   );
   const [saving, setSaving] = useState(false);
@@ -367,6 +342,14 @@ function ProfileEditor({
             );
           })}
         </div>
+        {section.id === 'act' && hasBehaviors && (
+          <div className="character-behavior-preview">
+            <button type="button" className="btn btn-ghost sm" disabled={saving} onClick={() => {
+              onClose();
+              openBehaviors();
+            }}>{readOnly ? '前往特征行为页查看 →' : '前往特征行为页编辑 →'}</button>
+          </div>
+        )}
         {problem && (
           <p className="character-profile-error" role="alert">
             {problem}
@@ -381,12 +364,17 @@ function ProfileCards(props: ProfileProps): React.ReactElement {
   const { character, state, states, defaultState, isDefaultLook, readOnly } = props;
   const [editing, setEditing] = useState<SectionDef | null>(null);
   const allBehaviors = collectCharacterBehaviors(states, character.defaultStateId);
-  const behaviors = resolveEffectiveBehaviorsForState(
+  const behaviors = isDefaultLook ? allBehaviors : resolveEffectiveBehaviorsForState(
     allBehaviors,
     { defaultStateId: character.defaultStateId, states },
     { stateId: state.id },
   );
-  const behaviorStats = summarizeBehaviors(behaviors);
+  const summaries: Readonly<Record<string, string | undefined>> = characterBehaviorProfileFields(behaviors);
+  const behaviorValues = Object.fromEntries(SECTIONS.find(({ id }) => id === 'act')!.fields.map((field) => {
+    const saved = readField(field, character, state);
+    return [field.id, saved.trim() ? saved : summaries[field.id] ??
+      (!isDefaultLook && defaultState ? readField(field, character, defaultState) : saved)];
+  }));
   return (
     <div className="col character-profile">
       {!isDefaultLook && (
@@ -410,7 +398,7 @@ function ProfileCards(props: ProfileProps): React.ReactElement {
               (field.store.kind === 'state' || field.store.kind === 'profile')
                 ? readField(field, character, defaultState).trim()
                 : '';
-            const effective = own || inherited;
+            const effective = section.id === 'act' ? behaviorValues[field.id] ?? '' : own || inherited;
             return { field, own, inherited, effective };
           });
           const filled = entries.filter((entry) => entry.effective !== '');
@@ -423,17 +411,14 @@ function ProfileCards(props: ProfileProps): React.ReactElement {
             isDefaultLook,
             filledIds,
           );
-          const hasBehaviors = section.id === 'act' && behaviorStats.length > 0;
-          const isEmpty = filled.length === 0 && extras.length === 0 && !hasBehaviors;
+          const isEmpty = filled.length === 0 && extras.length === 0;
           const isFull = filled.length === section.fields.length;
           const progressText =
             filled.length > 0
               ? `${filled.length}/${section.fields.length}`
               : extras.length > 0
                 ? '已补充'
-                : hasBehaviors
-                  ? '已沉淀'
-                  : '待填写';
+                : '待填写';
           return (
             <button
               key={section.id}
@@ -463,7 +448,7 @@ function ProfileCards(props: ProfileProps): React.ReactElement {
                 <>
                   <span className="character-profile-values">
                     {filled.map(({ field, own, inherited, effective }) => {
-                      const isInherited = !own && inherited !== '';
+                      const isInherited = !own && inherited !== '' && (section.id !== 'act' || summaries[field.id] === undefined);
                       return (
                         <span
                           className={`character-profile-value${field.multiline || field.maxLength >= 1000 ? ' is-long' : ''}${isInherited ? ' is-inherited' : ''}`}
@@ -505,20 +490,6 @@ function ProfileCards(props: ProfileProps): React.ReactElement {
                   ))}
                 </span>
               )}
-              {hasBehaviors && (
-                <span className="character-base-beh-row">
-                  <span className="character-base-beh-caption">已沉淀特征行为</span>
-                  {behaviorStats.map((item) => (
-                    <span
-                      key={item.tone}
-                      className={`character-base-beh-pill is-${item.tone}`}
-                      title={item.sample}
-                    >
-                      {item.label} {item.count}
-                    </span>
-                  ))}
-                </span>
-              )}
             </button>
           );
         })}
@@ -531,6 +502,8 @@ function ProfileCards(props: ProfileProps): React.ReactElement {
           key={editing.id}
           {...props}
           section={editing}
+          behaviorValues={editing.id === 'act' ? behaviorValues : {}}
+          hasBehaviors={allBehaviors.length > 0}
           onClose={() => setEditing(null)}
         />
       )}
@@ -539,7 +512,7 @@ function ProfileCards(props: ProfileProps): React.ReactElement {
 }
 
 export function BaseTab(): React.ReactElement | null {
-  const { character, state, states, stateError, readOnly, saveField } = useCharacters();
+  const { character, state, states, stateError, readOnly, saveField, setSection } = useCharacters();
   if (character === null) return null;
   if (stateError !== null) {
     return (
@@ -572,6 +545,7 @@ export function BaseTab(): React.ReactElement | null {
       isDefaultLook={isDefaultLook}
       readOnly={readOnly}
       save={saveField}
+      openBehaviors={() => setSection('behavior')}
     />
   );
 }

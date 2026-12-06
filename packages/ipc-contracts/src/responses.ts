@@ -581,6 +581,15 @@ export interface CharacterStateCopyResponse {
   readonly state: CharacterState;
 }
 
+export interface CharacterLookReuseOption {
+  readonly source: 'work' | 'ip';
+  readonly stateId: string;
+  readonly stateName: string;
+  readonly characterName: string;
+  readonly workTitle: string;
+  readonly preview: string;
+}
+
 /** Response from character:state-set-default */
 export interface CharacterStateSetDefaultResponse {
   readonly character: Character;
@@ -1587,6 +1596,9 @@ export interface IpcResponseMap
   'hairuibo:character:archive': CharacterArchiveResponse;
   'hairuibo:character:restore': CharacterArchiveResponse;
   'hairuibo:character:copy': CharacterCopyResponse;
+  'hairuibo:character:ip-transfer': { copies: readonly { characterId: string; name: string; collectionId: string }[] };
+  'hairuibo:character:look-reuse-options': { options: readonly CharacterLookReuseOption[] };
+  'hairuibo:character:look-reuse': CharacterStateCopyResponse;
   'hairuibo:character:delete-guard': CharacterDeleteGuardResponse;
   'hairuibo:character:delete': CharacterDeleteResponse;
   'hairuibo:character:search': CharacterListResponse;

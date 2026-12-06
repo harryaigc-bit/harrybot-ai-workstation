@@ -4626,6 +4626,24 @@
     }
   },
   {
+    "action": "listCharacterLookReuseOptions",
+    "module": "characters",
+    "parameters": [
+      { "name": "projectId", "required": true, "type": "string" },
+      { "name": "target", "required": true, "type": "\"work\" | \"ip\"" },
+      { "name": "characterId", "required": true, "type": "string" }
+    ],
+    "requestSchema": {
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string" },
+        "target": { "anyOf": [{ "const": "work" }, { "const": "ip" }] },
+        "characterId": { "type": "string" }
+      },
+      "required": ["projectId", "target", "characterId"]
+    }
+  },
+  {
     "action": "listCharacterRelations",
     "module": "characters",
     "generalChannel": "hairuibo:character:relation-list",
@@ -6174,8 +6192,8 @@
                               "description": "(searchElement: number, fromIndex?: number) => boolean"
                             },
                             "at": { "description": "(index: number) => number | undefined" },
-                            "__@iterator@975": { "description": "() => ArrayIterator<number>" },
-                            "__@toStringTag@906": { "description": "\"Uint8Array\"" }
+                            "__@iterator@978": { "description": "() => ArrayIterator<number>" },
+                            "__@toStringTag@909": { "description": "\"Uint8Array\"" }
                           },
                           "required": [
                             "BYTES_PER_ELEMENT",
@@ -6210,8 +6228,8 @@
                             "values",
                             "includes",
                             "at",
-                            "__@iterator@975",
-                            "__@toStringTag@906"
+                            "__@iterator@978",
+                            "__@toStringTag@909"
                           ]
                         }
                       },
@@ -9513,6 +9531,28 @@
     }
   },
   {
+    "action": "reuseCharacterLook",
+    "module": "characters",
+    "parameters": [
+      { "name": "source", "required": true, "type": "\"work\" | \"ip\"" },
+      { "name": "sourceStateId", "required": true, "type": "string" },
+      { "name": "projectId", "required": true, "type": "string" },
+      { "name": "target", "required": true, "type": "\"work\" | \"ip\"" },
+      { "name": "characterId", "required": true, "type": "string" }
+    ],
+    "requestSchema": {
+      "type": "object",
+      "properties": {
+        "source": { "anyOf": [{ "const": "work" }, { "const": "ip" }] },
+        "sourceStateId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "target": { "anyOf": [{ "const": "work" }, { "const": "ip" }] },
+        "characterId": { "type": "string" }
+      },
+      "required": ["source", "sourceStateId", "projectId", "target", "characterId"]
+    }
+  },
+  {
     "action": "saveWorldMapBackup",
     "module": "map",
     "parameters": [
@@ -10185,6 +10225,32 @@
       "type": "object",
       "properties": { "packageJson": { "type": "string" }, "projectId": { "type": "string" } },
       "required": ["packageJson", "projectId"]
+    }
+  },
+  {
+    "action": "transferCharacterBetweenProjects",
+    "module": "characters",
+    "parameters": [
+      { "name": "projectId", "required": true, "type": "string" },
+      { "name": "direction", "required": true, "type": "\"to_work\" | \"to_general\"" },
+      { "name": "characterId", "required": true, "type": "string" },
+      { "name": "targetCollectionIds", "required": true, "type": "readonly string[]" },
+      {
+        "name": "mode",
+        "required": false,
+        "type": "import(\"@hairuibo/shared-types\").CharacterIpMode | undefined"
+      }
+    ],
+    "requestSchema": {
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string" },
+        "direction": { "anyOf": [{ "const": "to_work" }, { "const": "to_general" }] },
+        "characterId": { "type": "string" },
+        "targetCollectionIds": { "type": "array", "items": { "type": "string" } },
+        "mode": { "anyOf": [{ "const": "full_copy" }, { "const": "skeleton_link" }] }
+      },
+      "required": ["projectId", "direction", "characterId", "targetCollectionIds"]
     }
   },
   {
@@ -11483,9 +11549,9 @@
                       "properties": {
                         "byteLength": { "type": "number" },
                         "slice": { "description": "(begin?: number, end?: number) => ArrayBuffer" },
-                        "__@toStringTag@906": { "const": "ArrayBuffer" }
+                        "__@toStringTag@909": { "const": "ArrayBuffer" }
                       },
-                      "required": ["byteLength", "slice", "__@toStringTag@906"]
+                      "required": ["byteLength", "slice", "__@toStringTag@909"]
                     },
                     {
                       "type": "object",
@@ -11494,9 +11560,9 @@
                         "slice": {
                           "description": "(begin?: number, end?: number) => SharedArrayBuffer"
                         },
-                        "__@toStringTag@906": { "const": "SharedArrayBuffer" }
+                        "__@toStringTag@909": { "const": "SharedArrayBuffer" }
                       },
-                      "required": ["byteLength", "slice", "__@toStringTag@906"]
+                      "required": ["byteLength", "slice", "__@toStringTag@909"]
                     }
                   ]
                 },
@@ -11566,8 +11632,8 @@
                   "description": "(searchElement: number, fromIndex?: number) => boolean"
                 },
                 "at": { "description": "(index: number) => number | undefined" },
-                "__@iterator@975": { "description": "() => ArrayIterator<number>" },
-                "__@toStringTag@906": { "const": "Uint8Array" }
+                "__@iterator@978": { "description": "() => ArrayIterator<number>" },
+                "__@toStringTag@909": { "const": "Uint8Array" }
               },
               "required": [
                 "BYTES_PER_ELEMENT",
@@ -11602,8 +11668,8 @@
                 "values",
                 "includes",
                 "at",
-                "__@iterator@975",
-                "__@toStringTag@906"
+                "__@iterator@978",
+                "__@toStringTag@909"
               ]
             }
           ]
@@ -11656,9 +11722,9 @@
                   "properties": {
                     "byteLength": { "type": "number" },
                     "slice": { "description": "(begin?: number, end?: number) => ArrayBuffer" },
-                    "__@toStringTag@906": { "const": "ArrayBuffer" }
+                    "__@toStringTag@909": { "const": "ArrayBuffer" }
                   },
-                  "required": ["byteLength", "slice", "__@toStringTag@906"]
+                  "required": ["byteLength", "slice", "__@toStringTag@909"]
                 },
                 {
                   "type": "object",
@@ -11667,9 +11733,9 @@
                     "slice": {
                       "description": "(begin?: number, end?: number) => SharedArrayBuffer"
                     },
-                    "__@toStringTag@906": { "const": "SharedArrayBuffer" }
+                    "__@toStringTag@909": { "const": "SharedArrayBuffer" }
                   },
-                  "required": ["byteLength", "slice", "__@toStringTag@906"]
+                  "required": ["byteLength", "slice", "__@toStringTag@909"]
                 }
               ]
             },
@@ -11733,8 +11799,8 @@
             "values": { "description": "() => ArrayIterator<number>" },
             "includes": { "description": "(searchElement: number, fromIndex?: number) => boolean" },
             "at": { "description": "(index: number) => number | undefined" },
-            "__@iterator@975": { "description": "() => ArrayIterator<number>" },
-            "__@toStringTag@906": { "const": "Uint8Array" }
+            "__@iterator@978": { "description": "() => ArrayIterator<number>" },
+            "__@toStringTag@909": { "const": "Uint8Array" }
           },
           "required": [
             "BYTES_PER_ELEMENT",
@@ -11769,8 +11835,8 @@
             "values",
             "includes",
             "at",
-            "__@iterator@975",
-            "__@toStringTag@906"
+            "__@iterator@978",
+            "__@toStringTag@909"
           ]
         }
       },

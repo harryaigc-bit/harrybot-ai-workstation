@@ -8,10 +8,12 @@ import {
 import type { CharacterLookScene, CharacterState } from '@hairuibo/shared-types';
 import { useCharacters } from './CharactersProvider';
 import { isNanoRefinedAssetName, stateFrom } from './character-shapes';
+import { parseJsonRecord } from './character-visual-meta';
 import { useStateAssets } from './use-state-assets';
 import { useScriptScenes } from './use-script-scenes';
 import type { ScriptScene } from './use-script-scenes';
 import { AssetMedia } from './AssetMedia';
+import { CharacterLookReuseDialog } from './CharacterLookReuseDialog';
 import {
   composeCharacterWardrobePrompt,
   composeEnsembleWardrobePrompt,
@@ -96,6 +98,7 @@ export function CharacterLooks({
 } = {}): React.ReactElement {
   const c = useCharacters(),
     [editing, setEditing] = useState<DialogEditing | null>(null),
+    [reusing, setReusing] = useState(false),
     fetched = useScriptScenes(passedScenes === undefined),
     scenes = passedScenes ?? fetched.scenes,
     error = passedError ?? fetched.error;
@@ -148,6 +151,10 @@ export function CharacterLooks({
           >
             助手规划换装
           </button>
+          {c.character && c.workProjectId && window.hairuiboAPI.listCharacterLookReuseOptions && window.hairuiboAPI.reuseCharacterLook && (
+            <button type="button" className="btn btn-secondary sm" disabled={c.readOnly}
+              onClick={() => setReusing(true)}>复用形象</button>
+          )}
           <button
             type="button"
             className="btn btn-primary sm"
@@ -203,6 +210,8 @@ export function CharacterLooks({
           onClose={() => setEditing(null)}
         />
       )}
+      {reusing && c.character && <CharacterLookReuseDialog key={c.projectId + ':' + c.character.id}
+        characterId={c.character.id} onClose={() => setReusing(false)} />}
     </section>
   );
 }
@@ -238,6 +247,9 @@ function LookCard({
     isDefault ? '' : (base?.profileFields?.[key]?.trim() ?? '');
   const ownNotes = characterLookNotes(item.metadata) ?? '';
   const baseNotes = isDefault ? '' : (characterLookNotes(base?.metadata ?? null) ?? '');
+  const reused = parseJsonRecord(item.metadata)?.['lookReuseOrigin'];
+  const sourceTitle = reused && typeof reused === 'object' && 'workTitle' in reused && typeof reused.workTitle === 'string'
+    ? reused.workTitle : null;
   const costume =
     [own('topWear') || inherited('topWear'), own('bottomWear') || inherited('bottomWear')]
       .filter(Boolean)
@@ -309,6 +321,7 @@ function LookCard({
             </button>
           </div>
           <div className="look-info">
+            {sourceTitle && <p className="muted">来源 · {sourceTitle}</p>}
             <div className="look-group">
               <h4>外貌</h4>
               <div className="look-detail-grid">

@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiSettingsProvider } from '../api-settings/ApiSettingsProvider';
 import { useExitCoordinator } from './exit-coordinator';
 import { FeedbackProvider } from './FeedbackProvider';
+import { GeminiMcpApprovalDialog } from './GeminiMcpApprovalDialog';
 import { ModuleHost } from './ModuleHost';
 import { ProjectProvider, useShellProject } from './ProjectProvider';
 import { ThemeProvider } from './ThemeProvider';
@@ -30,7 +31,7 @@ import './shell.css';
 import { CodexAssistant } from '../codex/CodexAssistant';
 
 const MODULE_IDS: readonly ShellModuleId[] = SHELL_MODULES.map((module) => module.id);
-const DEFAULT_MODULE: ShellModuleId = MODULE_IDS[0] ?? 'prompts';
+const DEFAULT_MODULE: ShellModuleId = 'workflow';
 const NO_PROJECT_KEY = 'no-project';
 
 interface ShellState {
@@ -166,6 +167,7 @@ function ReadyShell({ project }: { readonly project: ShellProject | null }): Rea
           />
         </ShellLayout>
       </WorldMapProvider>
+      <GeminiMcpApprovalDialog project={project} onOpenSettings={() => navigate('settings', 's-agent-mcp')} />
       <CodexAssistant
         project={project}
         activeModule={state.active}

@@ -14,11 +14,20 @@ import { join } from 'node:path';
 import {
   ASSET_CHANNELS,
   CHARACTER_CHANNELS as C,
+  CHARACTER_WRITE_CHANNELS,
   GENERAL_LIBRARY_PROJECT_ID as G,
   PROJECT_CHANNELS,
   STORY_CHANNELS,
 } from '@hairuibo/ipc-contracts';
 import { PROJECT_ERROR_CODES } from '@hairuibo/error-codes';
+import { AssetImportService, AssetReferenceService } from '@hairuibo/asset-core';
+import { CharacterAssetService, CharacterService } from '@hairuibo/character-core';
+import { WorkLinkService } from '@hairuibo/portfolio-production';
+import { StoryCastService, StoryService } from '@hairuibo/story-engine';
+import { ScriptService } from '@hairuibo/screenplay-engine';
+import { readCharacterIpAppearances, readCharacterIpOrigin, characterBehaviors, withCharacterBehaviors,
+  characterLookNotes, characterLookScenes, withCharacterLookScenes } from '@hairuibo/shared-types';
+import { readExchangeSnapshot } from '../exchange/export-creative-pack';
 import { configureLegacyIpcGuard } from './legacy-ipc-boundary';
 import { getSharedProjectSession } from './project-session-access';
 import { registerProjectHandlers } from './project-handlers';
@@ -62,6 +71,8 @@ describe('通用角色库 (native)', () => {
     configureLegacyIpcGuard({
       isTrustedSender: (sender) => sender === harness.sender,
       getActiveProjectId: () => getSharedProjectSession().getCurrentProjectId(),
+      isWriteChannel: (channel) => CHARACTER_WRITE_CHANNELS.includes(channel),
+      isActiveProjectReadOnly: () => getSharedProjectSession().getCurrentContext()?.readOnly === true,
     });
     registerProjectHandlers();
     registerStoryHandlers();
@@ -212,5 +223,320 @@ describe('通用角色库 (native)', () => {
       '路人甲',
     ]);
     expect(harness.messages.join('\n')).not.toContain(base);
+  });
+
+  it('hydrates legacy sequel characters into editable local roles through the normal character list', async () => {
+    const db = getSharedProjectSession().getDb();
+    const works = new WorkLinkService(db);
+    const characters = new CharacterService(db);
+    const cast = new StoryCastService(db);
+    const first = works.createWithCategory(P, '旧系列：第01部·灯', 'MOVIE');
+    const second = works.createWithCategory(P, '续作改名', 'MOVIE');
+    const third = works.createWithCategory(P, '另一部', 'MOVIE');
+    const source = characters.createCharacter({ projectId: P, collectionId: first.collectionId!, name: '旧版顾远' }).character;
+    const look = characters.createState({ projectId: P, characterId: source.id, name: '雨衣' });
+    const firstOnlyLook = characters.createState({ projectId: P, characterId: source.id, name: '前作专属外套' });
+    characters.updateState(P, look.id, { profileFields: { topWear: '藏青雨衣' } });
+    characters.updateState(P, firstOnlyLook.id, { profileFields: { topWear: '第一部旧大衣' } });
+    const local = characters.createCharacter({ projectId: P, collectionId: third.collectionId!, name: source.name }).character;
+    characters.updateState(P, local.defaultStateId, { backgroundStoryOverride: '此部独立档案' });
+    cast.add(P, second.storyId, source.id, { positioning: '新任巡夜人', goal: '找回失踪账册' });
+    cast.add(P, third.storyId, source.id, { goal: '找齐线索' });
+    const stories = new StoryService(db);
+    const act = stories.createAct({ projectId: P, storyId: second.storyId });
+    const sequence = stories.createSequence({ projectId: P, actId: act.id });
+    const scene = stories.createScene({ projectId: P, sequenceId: sequence.id, title: '夜渡' });
+    stories.addCharacterToScene({ projectId: P, sceneId: scene.id, characterId: source.id, note: '原有场次批注' }, characters);
+    const scripts = new ScriptService(db);
+    const script = scripts.createDocument({ projectId: P, title: '续作改名', storyId: second.storyId, documentType: 'MAIN' });
+    const heading = scripts.addBlock(P, { documentId: script.id, index: 0, type: 'SCENE_HEADING', sceneId: scene.id, text: '外景 渡口 夜' });
+    const binding = { scriptId: script.id, headingBlockId: heading.id };
+    characters.updateState(P, look.id, { metadata: withCharacterLookScenes(null, [binding]) });
+    const list = await call(C.CHARACTER_LIST_BY_PROJECT, { projectId: P });
+    const actors = list.characters as { id: string; name: string; collectionId: string }[];
+    const promoted = actors.find((actor) => actor.collectionId === second.collectionId && actor.name === source.name)!;
+    expect(promoted.id).not.toBe(source.id);
+    expect(cast.list(P, second.storyId)).toMatchObject([{ characterId: promoted.id, goal: '找回失踪账册', positioning: '新任巡夜人' }]);
+    expect(cast.list(P, third.storyId)).toMatchObject([{ characterId: local.id, goal: '找齐线索' }]);
+    expect(characters.getState(P, local.defaultStateId).backgroundStoryOverride).toBe('此部独立档案');
+    const copiedLook = characters.listStates(P, promoted.id).find(({ name }) => name === '雨衣')!;
+    expect(characters.listStates(P, promoted.id).map(({ name }) => name)).not.toContain('前作专属外套');
+    expect(copiedLook.id).not.toBe(look.id);
+    expect(copiedLook.profileFields?.['topWear']).toBe('藏青雨衣');
+    expect(characterLookScenes(copiedLook.metadata)).toEqual([binding]);
+    expect(stories.listSceneCharacterReferences({ projectId: P, sceneId: scene.id }).records)
+      .toMatchObject([{ characterId: promoted.id, note: '原有场次批注' }]);
+    characters.updateState(P, copiedLook.id, { profileFields: { topWear: '赤色雨衣' } });
+    characters.createState({ projectId: P, characterId: promoted.id, name: '续作便服' });
+    expect(characters.getState(P, look.id).profileFields?.['topWear']).toBe('藏青雨衣');
+    expect(characters.listStates(P, source.id).map(({ name }) => name)).not.toContain('续作便服');
+    expect((await call(C.CHARACTER_LIST_BY_PROJECT, { projectId: P })).characters
+      .filter(({ name }: { name: string }) => name === source.name)).toHaveLength(3);
+  });
+
+  it('prunes previously cloned unbound series looks once without touching bound, asset-backed, reused, or local looks', async () => {
+    const db = getSharedProjectSession().getDb();
+    const works = new WorkLinkService(db);
+    const characters = new CharacterService(db);
+    const stories = new StoryService(db);
+    const scripts = new ScriptService(db);
+    const first = works.createWithCategory(P, '裁剪验证：第01部', 'MOVIE');
+    const second = works.createWithCategory(P, '裁剪验证：第02部', 'MOVIE');
+    const source = characters.createCharacter({ projectId: P, collectionId: first.collectionId!, name: '沈清' }).character;
+    for (const label of ['前作旧衣', '前作有图旧衣', '复用老衣', '本部场次装']) {
+      characters.createState({ projectId: P, characterId: source.id, name: label });
+    }
+    const sequel = characters.createCharacter({ projectId: P, collectionId: second.collectionId!, name: '沈清' }).character;
+    const redundant = characters.createState({ projectId: P, characterId: sequel.id, name: '前作旧衣' });
+    const withImage = characters.createState({ projectId: P, characterId: sequel.id, name: '前作有图旧衣' });
+    const explicitlyReused = characters.createState({ projectId: P, characterId: sequel.id, name: '复用老衣' });
+    const boundLook = characters.createState({ projectId: P, characterId: sequel.id, name: '本部场次装' });
+    characters.createState({ projectId: P, characterId: sequel.id, name: '本部草稿装' });
+
+    const external = join(base, 'prune-asset');
+    mkdirSync(external, { recursive: true });
+    const imgFile = join(external, 'look.png');
+    writeFileSync(imgFile, png(42));
+    chooseFile(imgFile);
+    const imported = await call(ASSET_CHANNELS.IMPORT, { projectId: P, accept: 'IMAGE' });
+    expect(imported).toMatchObject({ status: 'IMPORTED', type: 'IMAGE' });
+    new CharacterAssetService(db, new AssetReferenceService(db))
+      .bindAssetToState(P, imported.assetId, withImage.id, 'PORTRAIT');
+
+    characters.updateState(P, explicitlyReused.id, {
+      metadata: JSON.stringify({ lookReuseOrigin: { source: 'work', stateId: 'dummy', stateName: '复用老衣', characterName: '沈清', workTitle: first.title, importedAt: new Date().toISOString() } }),
+    });
+    const act = stories.createAct({ projectId: P, storyId: second.storyId });
+    const seq = stories.createSequence({ projectId: P, actId: act.id });
+    const scene = stories.createScene({ projectId: P, sequenceId: seq.id, title: '雨港' });
+    const script = scripts.createDocument({ projectId: P, title: '裁剪验证：第02部', storyId: second.storyId, documentType: 'MAIN' });
+    const heading = scripts.addBlock(P, { documentId: script.id, index: 0, type: 'SCENE_HEADING', sceneId: scene.id, text: '外景 港' });
+    characters.updateState(P, boundLook.id, { metadata: withCharacterLookScenes(null, [{ scriptId: script.id, headingBlockId: heading.id }]) });
+
+    const tl = characters.createTimelineEvent({ projectId: P, title: '夜港节点', eventType: 'PLOT_EVENT' });
+    const participant = characters.addTimelineParticipant({
+      projectId: P, eventId: tl.id, characterId: sequel.id, resultingStateId: redundant.id,
+    });
+    characters.updateState(P, sequel.defaultStateId, {
+      metadata: withCharacterBehaviors(JSON.stringify({ seriesSourceCharacterIds: [source.id] }), [{
+        id: 'beh-1', kind: 'HABIT_ACTION', name: '拢袖', triggers: ['冷风'], videoPrompt: '轻拢袖口',
+        targetStateId: redundant.id, lookBinding: { mode: 'SPECIFIC', stateIds: [redundant.id] },
+      }]),
+    });
+
+    await call(C.CHARACTER_LIST_BY_PROJECT, { projectId: P });
+
+    const remainingNames = characters.listStates(P, sequel.id).map(({ name }) => name);
+    expect(remainingNames).not.toContain('前作旧衣');
+    expect(remainingNames).toEqual(expect.arrayContaining(['前作有图旧衣', '复用老衣', '本部场次装', '本部草稿装']));
+    expect(characters.listStates(P, source.id).map(({ name }) => name)).toContain('前作旧衣');
+    expect(characters.getTimelineParticipantRepository().findById(participant.id)?.resultingStateId).toBeNull();
+    const updatedDefault = characters.getState(P, sequel.defaultStateId);
+    expect(JSON.parse(updatedDefault.metadata!).seriesUnboundLooksPruned).toBe(true);
+    expect(characterBehaviors(updatedDefault.metadata)[0]).toMatchObject({
+      targetStateId: null, lookBinding: { mode: 'SPECIFIC', stateIds: [sequel.defaultStateId] },
+    });
+
+    const beforeSecondRead = db.prepare('SELECT total_changes() AS total').get();
+    await call(C.CHARACTER_LIST_BY_PROJECT, { projectId: P });
+    expect(db.prepare('SELECT total_changes() AS total').get()).toEqual(beforeSecondRead);
+  });
+
+  it('fills legacy character basics on writable reads only and does no work on repeated reads', async () => {
+    const db = getSharedProjectSession().getDb();
+    const characters = new CharacterService(db);
+    const work = new WorkLinkService(db).createWithCategory(P, '老档案回填验证', 'MOVIE');
+    const actor = characters.createCharacter({ projectId: P, collectionId: work.collectionId!, name: '记录员' }).character;
+    const first = characters.createState({ projectId: P, characterId: actor.id, name: '后排列的旧造型' });
+    const second = characters.createState({ projectId: P, characterId: actor.id, name: '先排列的新造型' });
+    characters.updateState(P, first.id, {
+      profileFields: { face: '旧造型瘦脸', topWear: '旧西服' },
+      metadata: withCharacterBehaviors(JSON.stringify({ geminiExchangeLook: { visualPromptZh: '雨夜左颊沾泥' } }), [{
+        id: 'legacy-habit', kind: 'HABIT_ACTION', name: '抖伞', triggers: ['进门前'], videoPrompt: '甩落伞沿的水。',
+      }, { id: 'legacy-expression', kind: 'MICRO_EXPRESSION', name: '皱眉', triggers: ['闻到烟味'], videoPrompt: '眉峰向下。' }]),
+    });
+    characters.updateState(P, second.id, { profileFields: { topWear: '后做夹克', shoes: '布鞋' } });
+    characters.updateState(P, actor.defaultStateId, {
+      baseBehaviorHabitsOverride: '手写习惯',
+      profileFields: { face: '手写面部', signatureActions: '手写招牌动作' },
+    });
+    db.prepare('UPDATE t_character_state SET created_at=? WHERE id=?').run('2025-01-01T00:00:00.000Z', first.id);
+    db.prepare('UPDATE t_character_state SET created_at=? WHERE id=?').run('2025-01-02T00:00:00.000Z', second.id);
+    await call(PROJECT_CHANNELS.OPEN_BY_ID, { projectId: P, readOnly: true });
+    const query = { projectId: P, stateId: actor.defaultStateId };
+    try {
+      const readonlyState = (await call(C.STATE_GET, query)).state;
+      expect(readonlyState.profileFields.topWear ?? null).toBeNull();
+      expect(readonlyState.profileFields.emotionActions ?? null).toBeNull();
+    } finally {
+      await call(PROJECT_CHANNELS.OPEN_BY_ID, { projectId: P, readOnly: false });
+    }
+    const state = (await call(C.STATE_GET, query)).state;
+    expect(state).toMatchObject({ baseBehaviorHabitsOverride: '手写习惯', profileFields: {
+      face: '手写面部', topWear: '旧西服', shoes: '布鞋', emotionActions: '皱眉：闻到烟味，眉峰向下。',
+      signatureActions: '手写招牌动作',
+    } });
+    expect(characterLookNotes(state.metadata)).toBe('雨夜左颊沾泥');
+    const readDb = getSharedProjectSession().getDb();
+    const before = readDb.prepare('SELECT total_changes() AS total').get();
+    await call(C.CHARACTER_GET_WITH_STATES, { projectId: P, characterId: actor.id });
+    await call(C.CHARACTER_LIST_BY_PROJECT, { projectId: P });
+    expect((await call(C.STATE_GET, query)).state).toEqual(state);
+    expect(readDb.prepare('SELECT total_changes() AS total').get()).toEqual(before);
+  });
+
+  it('casts an IP with independent files, looks, voice samples and behavior in each work', async () => {
+    const { db: generalDb, root: generalRoot } = getGeneralLibrary();
+    const general = new CharacterService(generalDb);
+    const workDb = getSharedProjectSession().getDb();
+    const workActors = new CharacterService(workDb);
+    const works = new WorkLinkService(workDb);
+    const [collection] = await collectionsOf(G);
+    const { character } = general.createCharacter({ projectId: G, collectionId: collection!.id, name: '演员林宁' });
+    const look = general.createState({ projectId: G, characterId: character.id, name: '便装' });
+    const event = general.createTimelineEvent({ projectId: G, title: '离乡', eventType: 'LIFE_EVENT' });
+    general.addTimelineParticipant({ projectId: G, eventId: event.id, characterId: character.id, resultingStateId: look.id });
+    const external = join(base, 'ip-source');
+    mkdirSync(external, { recursive: true });
+    const wav = Buffer.alloc(46);
+    wav.write('RIFF', 0); wav.writeUInt32LE(38, 4); wav.write('WAVEfmt ', 8);
+    wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+    wav.writeUInt32LE(8_000, 24); wav.writeUInt32LE(16_000, 28); wav.writeUInt16LE(2, 32);
+    wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(2, 40);
+    const sources = new CharacterAssetService(generalDb, new AssetReferenceService(generalDb));
+    let voiceCard: string | undefined;
+    for (const [index, role] of ['PORTRAIT', 'FULL_BODY', 'BACK_VIEW', 'SIDE_VIEW', 'VOICEPRINT', 'VOICE_SAMPLE'].entries()) {
+      const voice = role === 'VOICE_SAMPLE';
+      const filename = join(external, 'fixture-' + index + (voice ? '.wav' : '.png'));
+      writeFileSync(filename, voice ? wav : png(index + 20));
+      const asset = await new AssetImportService(generalDb, { projectRoot: generalRoot }).importFile(G, filename);
+      expect(asset.status).toBe('IMPORTED');
+      if (asset.status !== 'IMPORTED') throw new Error('Test fixture failed to import');
+      if (voice) generalDb.prepare('UPDATE t_asset SET duration_ms=120 WHERE id=?').run(asset.assetId);
+      const ref = sources.bindAssetToState(G, asset.assetId, character.defaultStateId, role);
+      if (role === 'VOICEPRINT') voiceCard = ref.referenceId;
+    }
+    general.updateState(G, character.defaultStateId, {
+      backgroundStoryOverride: '母版原故事',
+      profileFields: { face: '窄脸', identity: '原作记者' },
+      metadata: withCharacterBehaviors(JSON.stringify({
+        relatedAssetCards: [{ id: 'voice', role: 'VOICEPRINT', referenceId: voiceCard }],
+      }), [{
+        id: 'habit-1', kind: 'HABIT_ACTION', name: '收起袖口', triggers: ['紧张'], videoPrompt: '轻拉袖口',
+        targetStateId: look.id, lookBinding: { mode: 'SPECIFIC', stateIds: [look.id] },
+      }]),
+    });
+    const first = works.createWithCategory(P, '河岸：第一部·归来', 'MOVIE');
+    const second = works.createWithCategory(P, '河岸：第二部·风起', 'MOVIE');
+    const third = works.createWithCategory(P, '独立骨架', 'SHORT_DRAMA');
+    const request = {
+      projectId: P, direction: 'to_work', characterId: character.id, targetCollectionIds: [first.collectionId, second.collectionId],
+    };
+    const { copies } = await call(C.CHARACTER_IP_TRANSFER, request);
+    expect(copies).toHaveLength(2);
+    expect((await call(C.CHARACTER_IP_TRANSFER, request)).copies).toEqual(copies);
+    const targets = copies.map((copy: { characterId: string }) => workActors.getCharacter(P, copy.characterId));
+    const defaults = targets.map((target: { defaultStateId: string }) => workActors.getState(P, target.defaultStateId));
+    function assets(stateId: string) {
+      return workDb.prepare(
+        'SELECT a.id,a.storage_path,a.duration_ms,r.id AS reference_id,r.role FROM t_asset_reference r JOIN t_asset a ON a.id=r.asset_id WHERE r.target_id=? ORDER BY r.role',
+      ).all(stateId) as { id: string; storage_path: string; role: string; reference_id: string; duration_ms: number | null }[];
+    }
+    const media = defaults.map((state: { id: string }) => assets(state.id));
+    expect(media[0].map(({ role }: { role: string }) => role))
+      .toEqual(['BACK_VIEW', 'FULL_BODY', 'PORTRAIT', 'SIDE_VIEW', 'VOICEPRINT', 'VOICE_SAMPLE']);
+    expect(media[0].at(-1)?.duration_ms).toBe(120);
+    expect(new Set(media.flatMap((rows: ReturnType<typeof assets>) => rows.map(({ storage_path }) => storage_path))).size).toBe(12);
+    expect(JSON.parse(defaults[0].metadata).relatedAssetCards[0].referenceId)
+      .toBe(media[0].find(({ role }: { role: string }) => role === 'VOICEPRINT').reference_id);
+    const copiedLook = workActors.listStates(P, targets[0].id).find((state) => state.name === '便装')!;
+    expect(characterBehaviors(defaults[0].metadata)[0]).toMatchObject({
+      targetStateId: copiedLook.id, lookBinding: { mode: 'SPECIFIC', stateIds: [copiedLook.id] },
+    });
+    expect(readExchangeSnapshot(workDb, P, first.storyId).snapshot.characters.formal[0]).toMatchObject({
+      characterId: targets[0].id, ipOrigin: { generalCharacterId: character.id, mode: 'full_copy' },
+    });
+    workActors.updateState(P, defaults[0].id, { backgroundStoryOverride: '仅第一部改稿' });
+    expect(workActors.getState(P, defaults[1].id).backgroundStoryOverride).toBe('母版原故事');
+    expect(general.getState(G, character.defaultStateId).backgroundStoryOverride).toBe('母版原故事');
+    workActors.updateState(P, copiedLook.id, { profileFields: { topWear: '第一部墨色长衫' } });
+    const options = await call(C.LOOK_REUSE_OPTIONS, { projectId: P, target: 'work', characterId: targets[1].id });
+    expect(options.options).toEqual(expect.arrayContaining([
+      expect.objectContaining({ source: 'ip', stateId: character.defaultStateId }),
+      expect.objectContaining({ source: 'work', stateId: copiedLook.id, workTitle: first.title }),
+    ]));
+    const fromWork = (await call(C.LOOK_REUSE, {
+      projectId: P, target: 'work', characterId: targets[1].id, source: 'work', sourceStateId: copiedLook.id,
+    })).state;
+    expect(fromWork.name).toBe('便装（复用）');
+    expect(fromWork.characterId).toBe(targets[1].id);
+    expect(fromWork.profileFields.topWear).toBe('第一部墨色长衫');
+    expect(characterLookScenes(fromWork.metadata)).toEqual([]);
+    workActors.updateState(P, fromWork.id, { profileFields: { topWear: '第二部银纹长衫' } });
+    expect(workActors.getState(P, copiedLook.id).profileFields?.['topWear']).toBe('第一部墨色长衫');
+    const archivedLook = (await call(C.LOOK_REUSE, {
+      projectId: P, target: 'ip', characterId: character.id, source: 'work', sourceStateId: fromWork.id,
+    })).state;
+    expect(archivedLook.characterId).toBe(character.id);
+    expect(archivedLook.profileFields.topWear).toBe('第二部银纹长衫');
+    const fromIp = (await call(C.LOOK_REUSE, {
+      projectId: P, target: 'work', characterId: targets[0].id, source: 'ip', sourceStateId: archivedLook.id,
+    })).state;
+    expect(fromIp.characterId).toBe(targets[0].id);
+    expect(fromIp.profileFields.topWear).toBe('第二部银纹长衫');
+    expect(assets(fromIp.id).some(({ role }) => role === 'PORTRAIT')).toBe(true);
+    expect(assets(fromIp.id).some(({ role }) => role === 'VOICE_SAMPLE' || role === 'VOICEPRINT')).toBe(false);
+
+    const skeleton = (await call(C.CHARACTER_IP_TRANSFER, {
+      ...request, mode: 'skeleton_link', targetCollectionIds: [third.collectionId],
+    })).copies[0];
+    const skeletonActor = workActors.getCharacter(P, skeleton.characterId);
+    const skeletonState = workActors.getState(P, skeletonActor.defaultStateId);
+    expect(skeletonState.profileFields?.['face']).toBe('窄脸');
+    expect(skeletonState.profileFields?.['identity']).toBeUndefined();
+    expect(skeletonState.backgroundStoryOverride).toBeNull();
+    expect(characterBehaviors(skeletonState.metadata)).toEqual([]);
+    expect(readCharacterIpOrigin(skeletonState.metadata)?.mode).toBe('skeleton_link');
+    expect(assets(skeletonState.id).map(({ role }) => role)).toEqual(['BACK_VIEW', 'FULL_BODY', 'PORTRAIT', 'SIDE_VIEW']);
+    expect(readCharacterIpAppearances(general.getState(G, character.defaultStateId).metadata).map(({ storyId }) => storyId))
+      .toEqual([first.storyId, second.storyId, third.storyId]);
+    await call(C.CHARACTER_DELETE, { projectId: P, characterId: skeletonActor.id, force: true });
+    expect(readCharacterIpAppearances(general.getState(G, character.defaultStateId).metadata)).toHaveLength(2);
+
+    const promoted = workActors.createCharacter({ projectId: P, collectionId: third.collectionId!, name: '新演员' }).character;
+    const save = { projectId: P, direction: 'to_general', characterId: promoted.id, targetCollectionIds: [collection!.id] };
+    const masterCopy = (await call(C.CHARACTER_IP_TRANSFER, save)).copies[0];
+    expect((await call(C.CHARACTER_IP_TRANSFER, save)).copies).toEqual([masterCopy]);
+    expect(readCharacterIpOrigin(workActors.getState(P, promoted.defaultStateId).metadata)?.generalCharacterId).toBe(masterCopy.characterId);
+    const promotedMaster = general.getCharacter(G, masterCopy.characterId);
+    expect(readCharacterIpAppearances(general.getState(G, promotedMaster.defaultStateId).metadata))
+      .toMatchObject([{ storyId: third.storyId, characterId: promoted.id }]);
+
+    const independent = await call(C.CHARACTER_COPY, { projectId: G, sourceCharacterId: character.id });
+    expect(readCharacterIpAppearances(general.getState(G, independent.defaultStateId).metadata)).toEqual([]);
+
+    const { projectId: anotherId } = await createProject(parent, '系列外作品');
+    await call(PROJECT_CHANNELS.OPEN_BY_ID, { projectId: anotherId });
+    const otherWork = new WorkLinkService(getSharedProjectSession().getDb())
+      .createWithCategory(anotherId, '远行', 'MOVIE');
+    const another = (await call(C.CHARACTER_IP_TRANSFER, {
+      ...request, projectId: anotherId, targetCollectionIds: [otherWork.collectionId],
+    })).copies[0];
+    expect(another.characterId).not.toBe(targets[0].id);
+    expect(readCharacterIpAppearances(general.getState(G, character.defaultStateId).metadata))
+      .toContainEqual(expect.objectContaining({ projectId: anotherId, storyId: otherWork.storyId, characterId: another.characterId }));
+
+    const otherService = new CharacterService(getSharedProjectSession().getDb());
+    const otherLook = otherService.createState({ projectId: anotherId, characterId: another.characterId, name: '远行礼服' });
+    otherService.updateState(anotherId, otherLook.id, { profileFields: { topWear: '旅途礼服' } });
+    await call(PROJECT_CHANNELS.OPEN_BY_ID, { projectId: anotherId, readOnly: true });
+    expect(getSharedProjectSession().getCurrentContext()?.readOnly).toBe(true);
+    await expect(call(C.LOOK_REUSE, {
+      projectId: anotherId, target: 'work', characterId: another.characterId, source: 'ip', sourceStateId: archivedLook.id,
+    })).rejects.toThrow('只读');
+    const collected = await call(C.LOOK_REUSE, {
+      projectId: anotherId, target: 'ip', characterId: character.id, source: 'work', sourceStateId: otherLook.id,
+    });
+    expect(collected.state).toMatchObject({ name: '远行礼服', characterId: character.id, profileFields: { topWear: '旅途礼服' } });
   });
 });

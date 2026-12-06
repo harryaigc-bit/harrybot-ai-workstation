@@ -19,7 +19,7 @@
  */
 
 import { ipcMain, type IpcMainInvokeEvent } from 'electron';
-import { invalidIpcRequest, toIpcRejection } from '@hairuibo/ipc-contracts';
+import { CHARACTER_CHANNELS, invalidIpcRequest, toIpcRejection } from '@hairuibo/ipc-contracts';
 import { HairuiboError, PROJECT_ERROR_CODES } from '@hairuibo/error-codes';
 import { isGeneralRequest, runInGeneralScope } from './general-library';
 
@@ -94,7 +94,9 @@ function enforceGuard(
       { channel: channel.slice(0, 64) },
     );
   }
-  if (active.isWriteChannel?.(channel) === true && active.isActiveProjectReadOnly?.() === true) {
+  const writesToGeneralIp = channel === CHARACTER_CHANNELS.LOOK_REUSE &&
+    (request as Record<string, unknown> | undefined)?.['target'] === 'ip';
+  if (!writesToGeneralIp && active.isWriteChannel?.(channel) === true && active.isActiveProjectReadOnly?.() === true) {
     throw new HairuiboError(
       PROJECT_ERROR_CODES.PROJECT_PATH_NOT_WRITABLE,
       '当前项目以只读方式打开，不能修改',

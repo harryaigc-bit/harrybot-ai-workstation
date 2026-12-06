@@ -11,13 +11,16 @@ import { portfolioDisabled } from './portfolio-view-props';
 import { usePortfolioUnitOps } from './portfolio-unit-ops';
 import { usePortfolioWorkOps } from './portfolio-work-ops';
 import { WorkCover } from '../work-intro/WorkCover';
+import { useWorkPackNavigation, WorkPackRows } from '../work-intro/work-pack-navigation';
 
 import { compactActTitle, compactSceneTitle } from './portfolio-unit-title';
 
 const PLATFORM_NAMES = { MOVIE: '电影台', SHORT_DRAMA: '短剧台' } as const;
 const READ_ONLY_HINT = '当前项目以只读方式打开，不能修改。';
 
-export function PortfolioNavigation({ state, store }: PortfolioViewProps): React.ReactElement {
+export function PortfolioNavigation({ state, store, packSelection }: PortfolioViewProps & {
+  packSelection?: { name: string | null; setName(name: string | null): void };
+}): React.ReactElement {
   const nav = state.navigation,
     business = state.production?.state;
   const [adding, setAdding] = useState(false);
@@ -43,6 +46,9 @@ export function PortfolioNavigation({ state, store }: PortfolioViewProps): React
   // 删除作品 (right-click a work row): the Story, the 作品集 entry and the 角色库合集 go together, after a warning
   const workOps = usePortfolioWorkOps({ state, store, disabled, titleOf: titleOfWork });
   const projectId = state.project?.projectId ?? '';
+  const packs = useWorkPackNavigation(`${projectId}:${kind}`, works, (item) => titleOfWork(item.id),
+    packSelection);
+  const packMember = packs.pack?.members.find(({ item }) => item.id === work?.id);
   const unitsOf = business?.divisions.filter((item) => item.workId === work?.id) ?? [];
   const [toggledActs, setToggledActs] = useState<Record<string, boolean>>({});
   const selected = unitsOf.find((item) => item.id === nav?.actOrEpisodeId);
@@ -195,12 +201,14 @@ export function PortfolioNavigation({ state, store }: PortfolioViewProps): React
     body = (
       <>
         <div className="u2-head">
-          {back('作品集', () => void store.navigate({ ...reset, route: 'PLATFORM' }))}
-          <div className="u2-title">{PLATFORM_NAMES[kind]}</div>
+          {packs.pack
+            ? back(PLATFORM_NAMES[kind], packs.close)
+            : back('作品集', () => void store.navigate({ ...reset, route: 'PLATFORM' }))}
+          <div className="u2-title">{packs.pack?.name ?? PLATFORM_NAMES[kind]}</div>
         </div>
         <div className="u2-scroll" aria-label="作品">
-          {addRow('添加作品', 'add-work')}
-          {works.map((item) => (
+          {!packs.pack && addRow('添加作品', 'add-work')}
+          <WorkPackRows rows={packs.rows} open={packs.open} renderWork={(item, label) => (
             <button
               key={item.id}
               type="button"
@@ -212,15 +220,15 @@ export function PortfolioNavigation({ state, store }: PortfolioViewProps): React
               onContextMenu={(event) => workOps.menuFor(event, item.id)}
             >
               <WorkCover projectId={projectId} storyId={item.id} title={titleOfWork(item.id)} />
-              <span className="grow">{titleOfWork(item.id)}</span>
+              <span className="grow">{label}</span>
             </button>
-          ))}
+          )} />
           {!works.length && (
             <div className="muted" style={{ padding: 10, fontSize: 13 }}>
               尚无作品
             </div>
           )}
-          {(others.length > 0 || state.otherUnreadable > 0) && (
+          {!packs.pack && (others.length > 0 || state.otherUnreadable > 0) && (
             <details key={kind} data-od-id="other-works">
               <summary className="u2-label">其他项目作品</summary>
               {others.map((item) => (
@@ -258,9 +266,11 @@ export function PortfolioNavigation({ state, store }: PortfolioViewProps): React
     body = (
       <>
         <div className="u2-head">
-          {back(PLATFORM_NAMES[kind], () => void store.navigate({ ...reset, route: 'WORK_LIST' }))}
+          {back(packs.pack?.name ?? PLATFORM_NAMES[kind], () =>
+            void store.navigate({ ...reset, route: 'WORK_LIST' }),
+          )}
           <div className="u2-title" style={{ fontSize: 15 }}>
-            {workTitle}
+            {packMember?.label ?? workTitle}
           </div>
         </div>
         <div className="u2-scroll pf-u2-scroll" aria-label={`${workTitle}的${unit}`}>

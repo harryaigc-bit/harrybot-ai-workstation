@@ -50,11 +50,14 @@ const SECONDARY_CLIS: readonly {
 
 export function AgentSection({
   sectionId = 's-agent',
+  focusMcp = false,
 }: {
   readonly sectionId?: string;
+  readonly focusMcp?: boolean;
 } = {}): React.ReactElement {
   const api = window.hairuiboAgent;
-  const [tab, setTab] = useState<AgentChannelTab>('all');
+  const [tab, setTab] = useState<AgentChannelTab>(focusMcp ? 'mcp' : 'all');
+  useEffect(() => { if (focusMcp) setTab('mcp'); }, [focusMcp]);
   const [status, setStatus] = useState<AgentStatus | null>(null);
   const [codexView, setCodexView] = useState<CodexView | null>(null);
   const [geminiView, setGeminiView] = useState<CodexView | null>(null);

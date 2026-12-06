@@ -732,6 +732,25 @@ export function collectCharacterBehaviors(
   return collected;
 }
 
+export function summarizeBehaviorProfile(behaviors: readonly CharacterBehavior[], maxLength: number): string | undefined {
+  if (!behaviors.length) return undefined;
+  const text = behaviors.map((item) => {
+    const name = readableCharacterBehavior(item).name;
+    const context = (item.triggerContext || item.triggers.join('、')).trim().replace(/[。；！？]+$/u, '');
+    const action = item.videoPrompt.trim().replace(/[。；！？]+$/u, '');
+    return name + (context || action ? '：' + [context, action].filter(Boolean).join('，') : '');
+  }).join('；');
+  return text.length < maxLength ? text + '。' : text.slice(0, maxLength - 1).replace(/[\uD800-\uDBFF]$/u, '') + '…';
+}
+
+export function characterBehaviorProfileFields(behaviors: readonly CharacterBehavior[]) {
+  return {
+    habits: summarizeBehaviorProfile(behaviors, 600),
+    emotionActions: summarizeBehaviorProfile(behaviors.filter(({ kind }) => kind === 'MICRO_EXPRESSION'), 500),
+    signatureActions: summarizeBehaviorProfile(behaviors.filter(({ kind }) => kind === 'SIGNATURE_SEQUENCE' || kind === 'HABIT_ACTION'), 500),
+  };
+}
+
 interface TimelineAnchorResolution {
   readonly stateIds: readonly string[];
   readonly anchorSceneIndex: number | null;

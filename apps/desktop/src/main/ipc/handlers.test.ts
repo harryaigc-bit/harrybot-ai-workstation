@@ -43,6 +43,7 @@ import {
   LIBRARY_CHANNELS,
   isAllowedChannel,
 } from '@hairuibo/ipc-contracts';
+import { EXCHANGE_CHANNELS } from '../../shared/gemini-exchange';
 
 // Mock electron module
 const mockHandle = vi.fn();
@@ -277,6 +278,8 @@ const CHARACTER_CHANNEL_NAMES = [
   'hairuibo:character:state-create',
   'hairuibo:character:state-update',
   'hairuibo:character:state-copy',
+  'hairuibo:character:look-reuse-options',
+  'hairuibo:character:look-reuse',
   'hairuibo:character:state-set-default',
   'hairuibo:character:state-delete-guard',
   'hairuibo:character:state-delete',
@@ -358,6 +361,7 @@ const STORY_CHANNEL_NAMES = [
  * intentionally unhandled, and are explicitly asserted unregistered below.
  */
 const HANDLED_CHANNEL_GROUPS = [
+  EXCHANGE_CHANNELS,
   WORKFLOW_CHANNELS,
   PORTFOLIO_CHANNELS,
   PROMPT_CHANNELS,
@@ -426,9 +430,10 @@ describe('IPC handlers registration', () => {
     expect(registered).toHaveLength(registeredSet.size);
     // Exact parity: every served channel has exactly one handler; no undeclared handler.
     expect(registeredSet).toEqual(expected);
-    // Every registration is on the global whitelist.
+    // The creative-pack bridge validates its own explicit channel contract.
+    const exchangeChannels = new Set<string>(Object.values(EXCHANGE_CHANNELS));
     for (const channel of registered) {
-      expect(isAllowedChannel(channel)).toBe(true);
+      expect(isAllowedChannel(channel) || exchangeChannels.has(channel)).toBe(true);
     }
     // Renderer-internal / arbitrary channels are never registered.
     for (const forbidden of [
@@ -554,14 +559,10 @@ describe('IPC handlers registration', () => {
 });
 
 describe('IPC channel whitelist enforcement', () => {
-  it('should only register channels from @hairuibo/ipc-contracts', async () => {
+  it('should only register channels declared by the desktop IPC contracts', async () => {
     const { IPC_CHANNELS } = await import('@hairuibo/ipc-contracts');
-
-    // Verify all registered channels are from the contract
-    const registeredChannels = mockHandle.mock.calls.map((call: unknown[]) => call[0] as string);
-
-    const contractChannels = Object.values(IPC_CHANNELS);
-    registeredChannels.forEach((channel) => {
+    const contractChannels = [...Object.values(IPC_CHANNELS), ...Object.values(EXCHANGE_CHANNELS)];
+    parityChannels.forEach((channel) => {
       expect(contractChannels).toContain(channel);
     });
   });

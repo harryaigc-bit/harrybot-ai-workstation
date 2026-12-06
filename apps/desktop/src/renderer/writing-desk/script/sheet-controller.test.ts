@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SheetController } from './sheet-controller';
 import type { SheetCallbacks } from './sheet-controller';
-import { placeCaret, readSelection } from './sheet-dom';
+import { placeCaret, readSelection, readSheet } from './sheet-dom';
 import { planAux } from './sheet-layout';
 import type { OutlineScene } from './sheet-layout';
 import { newBlock } from './sheet-model';
@@ -34,6 +34,16 @@ const scenes: OutlineScene[] = [
     unitTitle: '第1集',
   },
 ];
+
+it('hides an imported wardrobe identifier in the editor without removing the saved block', () => {
+  const technical = newBlock('note', '服装绑定：船夫:12345678-1234-1234-1234-123456789012');
+  const ordinary = newBlock('note', '服装绑定：船夫的雨衣袖口湿透');
+  controller.load([newBlock('heading', '1 渡口 夜外', 's1'), technical, ordinary, newBlock('action', '船夫举灯。')]);
+  const rendered = sheet.querySelector<HTMLElement>(`[data-uid="${technical.uid}"]`);
+  expect(rendered?.hidden).toBe(true);
+  expect(sheet.querySelector<HTMLElement>(`[data-uid="${ordinary.uid}"]`)?.hidden).toBe(false);
+  expect(readSheet(sheet, controller.getBlocks()).find(({ uid }) => uid === technical.uid)?.text).toBe(technical.text);
+});
 
 beforeEach(() => {
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {

@@ -18,6 +18,7 @@ import {
   composeBehaviorVideoPrompt,
   describeBehaviorLookBinding,
   orderCharacterStatesChronologically,
+  readableCharacterBehavior,
   resolveEffectiveBehaviorsForState,
   withCharacterBehaviors,
 } from '@hairuibo/shared-types';
@@ -341,7 +342,7 @@ export function BehaviorTab(): React.ReactElement | null {
   }
 
   const defaultState = states.find((item) => item.id === character.defaultStateId) ?? state;
-  const allBehaviors = collectCharacterBehaviors(states, character.defaultStateId);
+  const allBehaviors = collectCharacterBehaviors(states, character.defaultStateId).map(readableCharacterBehavior);
   const orderedStates = orderCharacterStatesChronologically(timelineContext);
 
   const visibleBehaviors =

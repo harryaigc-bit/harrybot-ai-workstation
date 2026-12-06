@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
+import { withCharacterBehaviors } from '@hairuibo/shared-types';
 import { blur, byText, press, settle, typeInto } from '../testing/dom-helpers';
 import { ALL_FIELDS, SECTIONS } from './profile-sections';
 import { setupCharacters } from './testing/characters-harness';
@@ -85,6 +86,40 @@ afterEach(() => {
 });
 
 describe('角色库 基础资料', () => {
+  it('shows legacy behaviors in all three editable fields with only a shortcut inside the editor', async () => {
+    await rig.mount((fake) => {
+      seed(fake);
+      const actor = fake.characters.find(({ name }) => name === '林见月')!;
+      const state = fake.states.get(actor.defaultStateId)!;
+      fake.states.set(state.id, { ...state, metadata: withCharacterBehaviors(null, [{
+        id: 'legacy-behavior', kind: 'HABIT_ACTION', name: '捏紧证件',
+        triggers: ['被追问时'], videoPrompt: '右手拇指压紧证件边缘。',
+      }, {
+        id: 'legacy-expression', kind: 'MICRO_EXPRESSION', name: '敛起眉峰',
+        triggers: ['看见证人时'], videoPrompt: '两眉收紧。',
+      }]) });
+    });
+    await openCharacter('林见月');
+    expect(u3().textContent).not.toContain('查看特征行为');
+    const card = u3().querySelector('[data-profile-section="act"]');
+    expect(card?.textContent).toContain('捏紧证件');
+    expect(card?.textContent).toContain('敛起眉峰');
+    expect(card?.querySelector('.character-profile-empty-chips')).toBeNull();
+    await openSection('act');
+    expect(field('habits').value).toContain('捏紧证件：被追问时');
+    expect(field('emotionActions').value).toContain('敛起眉峰');
+    expect(field('signatureActions').value).toContain('捏紧证件');
+    await typeInto(field('habits'), '主动松开证件');
+    await saveSection();
+    const state = rig.fake.states.get(rig.fake.characters[0]!.defaultStateId)!;
+    expect(state.baseBehaviorHabitsOverride).toBe('主动松开证件');
+    expect(state.profileFields?.['emotionActions']).toContain('敛起眉峰');
+    expect(state.profileFields?.['signatureActions']).toContain('捏紧证件');
+    await openSection('act');
+    await press(byText(editor(), 'button', '前往特征行为页编辑 →'));
+    expect(document.querySelector('[data-od-id="character-profile-editor"]')).toBeNull();
+    expect(u3().querySelector('[role="tab"][data-v="behavior"]')?.getAttribute('aria-selected')).toBe('true');
+  });
   it('shows seven summary cards and opens all 33 fields in their section dialogs', async () => {
     await rig.mount(seed);
     await openCharacter('林见月');

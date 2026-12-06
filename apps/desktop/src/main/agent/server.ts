@@ -42,15 +42,7 @@ export type AgentInvoke = (
   signal: AbortSignal,
 ) => Promise<unknown>;
 
-export function createAgentServer(
-  principal: AgentPrincipal,
-  invoke: AgentInvoke,
-  identity: Implementation = { name: 'hairuibo-workstation', version: '0.1.0' },
-  inlineInputSchemas = false,
-): McpServer {
-  const server = new McpServer(identity, principal.tools.includes('report_creative_progress') ? {
-    instructions: 'Use gemini_creative_run to create or continue a full draft. Generate only the step returned by start or submit, then submit it with its operation ID. At a checkpoint, report saved progress and wait for the user to ask to continue. Use list, then next, to reconnect to an interrupted run. Base progress on the saved or pending review receipts. For individual edits, report progress and read only the needed scenes.',
-  } : undefined);
+function buildAgentTools(principal: AgentPrincipal) {
   const definitions = {
     agent_context: {
       description:
@@ -131,13 +123,29 @@ export function createAgentServer(
     },
     gemini_creative_run: geminiRunDefinition,
   };
-  const tools = principal.tools.map((name) => {
+  return principal.tools.map((name) => {
     const { description, readOnly, schema } = definitions[name];
     const annotations = {
       readOnlyHint: readOnly,
       destructiveHint: name === 'execute_creative_action',
-      openWorldHint: !readOnly,
+      idempotentHint: readOnly || name === 'save_creative_work' || name === 'gemini_creative_run' || name === 'report_creative_progress',
+      openWorldHint: false,
     };
+    return { name, description, annotations, schema };
+  });
+}
+
+export function createAgentServer(
+  principal: AgentPrincipal,
+  invoke: AgentInvoke,
+  identity: Implementation = { name: 'hairuibo-workstation', version: '0.1.0' },
+  inlineInputSchemas = false,
+): McpServer {
+  const server = new McpServer(identity, principal.tools.includes('report_creative_progress') ? {
+    instructions: 'Use only gemini_creative_run to create or continue a full draft. Do not call report_creative_progress or agent_context between steps. Generate only the step returned by start or submit, then submit it with its operation ID. At a checkpoint, report saved progress in chat and wait for the user to ask to continue. Use list, then next, to reconnect to an interrupted run. Base progress on the saved or pending review receipts. For individual edits, report progress and read only the needed scenes.',
+  } : undefined);
+  const tools = buildAgentTools(principal);
+  for (const { name, description, annotations, schema } of tools) {
     server.registerTool(
       name,
       { description, inputSchema: schema, annotations },
@@ -153,8 +161,7 @@ export function createAgentServer(
         }
       },
     );
-    return { name, description, annotations, schema };
-  });
+  }
   if (inlineInputSchemas && tools.length > 0) {
     // Gemini needs each field's schema inline. The SDK still validates calls with Zod.
     server.server.setRequestHandler(ListToolsRequestSchema, () => ({
@@ -216,6 +223,7 @@ export async function startAgentHttp(options: {
   authenticate(token: string): AgentPrincipal | null;
   invoke: AgentInvoke;
   gemini?: ReturnType<typeof createGeminiOAuth>;
+  onToolValidationError?: (principal: AgentPrincipal, tool: string, error: z.ZodError) => void;
 }): Promise<{ address: string; close(): Promise<void> }> {
   const identity = options.gemini
     ? { name: 'harrybot-workstation', title: 'Harrybot AI Workstation', version: '0.1.0' }
@@ -349,6 +357,18 @@ export async function startAgentHttp(options: {
       if (operationKey && operations.has(operationKey)) {
         res.writeHead(409).end();
         return;
+      }
+      if (options.onToolValidationError && message.success && message.data.method === 'tools/call') {
+        const toolParams = message.data.params && typeof message.data.params === 'object' && !Array.isArray(message.data.params)
+          ? message.data.params as Record<string, unknown>
+          : null;
+        if (toolParams && typeof toolParams['name'] === 'string') {
+          const entry = buildAgentTools(principal).find(({ name }) => name === toolParams['name']);
+          if (entry) {
+            const parsed = entry.schema.safeParse(toolParams['arguments'] ?? {});
+            if (!parsed.success) options.onToolValidationError(principal, entry.name, parsed.error);
+          }
+        }
       }
       const cancellation = new AbortController();
       if (operationKey) operations.set(operationKey, cancellation);

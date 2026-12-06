@@ -21,6 +21,31 @@ export function createCodexApi(channel = CODEX_CHANNEL, changed = CODEX_CHANGED)
     ...(channel === CODEX_CHANNEL
       ? { newThread: () => ipcRenderer.invoke(channel, { action: 'newThread' }) as Promise<CodexView> }
       : {}),
+    newConversation: (projectId, title) =>
+      invoke({
+        action: 'newConversation',
+        ...(projectId ? { projectId } : {}),
+        ...(title ? { title } : {}),
+      }),
+    selectConversation: (conversationId, projectId) =>
+      invoke({
+        action: 'selectConversation',
+        conversationId,
+        ...(projectId ? { projectId } : {}),
+      }),
+    renameConversation: (conversationId, title, projectId) =>
+      invoke({
+        action: 'renameConversation',
+        conversationId,
+        title,
+        ...(projectId ? { projectId } : {}),
+      }),
+    deleteConversation: (conversationId, projectId) =>
+      invoke({
+        action: 'deleteConversation',
+        conversationId,
+        ...(projectId ? { projectId } : {}),
+      }),
     read: () => invoke({ action: 'read' }),
     connect: (projectId) => invoke({ action: 'connect', projectId }),
     send: (requestId, text, model, page) =>

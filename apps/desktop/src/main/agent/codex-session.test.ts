@@ -1,12 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { CodexSession, TOOLSET_VERSION, type CodexSessionPorts } from './codex-session';
 import type { CodexRpc } from './codex-rpc';
 import type { CodexView } from '../../shared/codex';
 import { AgentError } from './contracts';
+import { ConversationStore, handleConversationCommand } from './conversation-store';
 import { listImageTasks } from './workflow-image-tasks';
 
-function fixture(initialSaved: ReturnType<CodexSessionPorts['read']> = null) {
+function fixture(initialSaved: ReturnType<CodexSessionPorts['read']> = null, store?: ConversationStore) {
   const rpc: CodexRpc = {
     call: vi.fn(async (method: string) => {
       if (method === 'account/read') return { account: { type: 'chatgpt' } };
@@ -49,9 +53,10 @@ function fixture(initialSaved: ReturnType<CodexSessionPorts['read']> = null) {
       call: toolCall,
       close: vi.fn(async () => undefined),
     }),
-    read: () => saved,
-    save: (_id, value) => {
-      saved = structuredClone(value);
+    read: (projectId) => store ? store.readActive(projectId).data : saved,
+    save: (projectId, value) => {
+      if (store) store.saveActive(projectId, value);
+      else saved = structuredClone(value);
     },
     changed: (value) => events.push(value),
   };
@@ -59,6 +64,37 @@ function fixture(initialSaved: ReturnType<CodexSessionPorts['read']> = null) {
   return { session, rpc, toolCall, events, check, saved: () => saved };
 }
 describe('embedded Codex task lifecycle', () => {
+  it('reopens the selected history, never overwriting an empty or different conversation during reconnect', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'hairuibo-conversations-'));
+    const store = new ConversationStore(dir, (id) => join(dir, id + '.legacy.json'));
+    const projectId = randomUUID();
+    const previous = [{ id: 'old-message', role: 'user' as const, text: '旧对话正文' }];
+    const first = store.saveActive(projectId, { messages: previous, threadId: null });
+    const { session } = fixture(null, store);
+    try {
+      await session.connect(projectId);
+      const fresh = await handleConversationCommand(
+        store, 'CODEX_BUSY', { action: 'newConversation', projectId }, session,
+      );
+      expect(fresh.status).toBe('ready');
+      expect(fresh.messages).toEqual([]);
+      const secondId = fresh.conversationId!;
+      expect(secondId).not.toBe(first.id);
+
+      const restored = await handleConversationCommand(
+        store, 'CODEX_BUSY', { action: 'selectConversation', projectId, conversationId: first.id }, session,
+      );
+      expect(restored.messages).toEqual(previous);
+      const afterDelete = await handleConversationCommand(
+        store, 'CODEX_BUSY', { action: 'deleteConversation', projectId, conversationId: first.id }, session,
+      );
+      expect(afterDelete.conversationId).toBe(secondId);
+      expect(afterDelete.messages).toEqual([]);
+    } finally {
+      await session.disconnect();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
   it('retries only stop when App Server acknowledges a turn before registering its active handle', async () => {
     const f = fixture();
     await f.session.connect('project');

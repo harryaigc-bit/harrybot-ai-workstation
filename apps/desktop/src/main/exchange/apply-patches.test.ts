@@ -4,7 +4,7 @@ import { AssetReferenceService, AssetRepository, AssetVersionRepository } from '
 import { CharacterRelationService, CharacterService } from '@hairuibo/character-core';
 import { WorkEntryService, WorkLinkService } from '@hairuibo/portfolio-production';
 import { ScriptService } from '@hairuibo/screenplay-engine';
-import { characterBehaviors, characterLookScenes, creativeMcpPatchesSchema, type CreativeReplyPatches } from '@hairuibo/shared-types';
+import { characterBehaviors, characterLookNotes, characterLookScenes, creativeMcpPatchesSchema, type CreativeReplyPatches } from '@hairuibo/shared-types';
 import { OutlineService, StoryProfileService, StoryService, WritingNoteService, WritingWorldService } from '@hairuibo/story-engine';
 import { useWorkspaceFixture } from '../../../../../packages/prompt-workspace/src/testing/workspace-fixture';
 import { renderDouyinSubmission } from '../ipc/douyin-screenplay-export';
@@ -48,6 +48,66 @@ describe('transactional Gemini reply application', () => {
     ]);
   });
 
+  it('persists all the basic profile form fields and preserves unspecified fields on updates', () => {
+    const profileFields = {
+      gender: '女', identity: '译员', height: '168 cm', bodyType: '匀称', skinTone: '暖肤', hairStyle: '短发',
+      hairColor: '墨黑', face: '长脸', features: '窄眉', bodyTraits: '左腕旧疤', topWear: '工作外套',
+      bottomWear: '工装裤', shoes: '跑鞋', accessories: '银戒', props: '译稿', strengths: '沉着',
+      weaknesses: '犹豫', fears: '被出卖', desires: '归家', motives: '照顾妹妹', speechPace: '平缓',
+      catchphrase: '给我一分钟', voiceTimbre: '清亮', emotionActions: '抿嘴', signatureActions: '敲门框',
+    };
+    const patch = { op: 'upsert', characterId: null, stage: 'formal_archive', name: '译员',
+      roleLabel: '核心', age: '28', personality: '镇定', speechStyle: '简练', biography: '年轻的译员。',
+      background: '学成后回到港口。', behaviorHabits: '先听完一整句。', profileFields };
+    const save = (value: object) =>
+      applyExchangePatches(fixture.db, projectId, workId, creativeMcpPatchesSchema.parse({ characterPatches: [value] }));
+    save(patch);
+    const service = new CharacterService(fixture.db);
+    const actor = service.listCharacters(projectId).find(({ name }) => name === '译员')!;
+    expect(actor.roleLabel).toBe('核心');
+    const read = () => service.getState(projectId, actor.defaultStateId);
+    expect(read()).toMatchObject({
+      ageLabel: '28', corePersonalityOverride: '镇定', baseSpeechStyleOverride: '简练',
+      coreBiographyOverride: '年轻的译员。', backgroundStoryOverride: '学成后回到港口。',
+      baseBehaviorHabitsOverride: '先听完一整句。', profileFields,
+    });
+    save({ op: 'upsert', characterId: actor.id, stage: 'formal_archive', name: actor.name,
+      profileFields: { face: '清瘦', identity: '译者' }, gender: '女', identity: '联络人', background: '改派到市区。',
+      voiceProfile: { timbre: '低沉', pace: '轻缓', habitualTone: '冷静' } });
+    expect(read().profileFields).toMatchObject({
+      ...profileFields, face: '清瘦', identity: '联络人', voiceTimbre: '低沉', speechPace: '轻缓',
+    });
+    expect(read().coreBiographyOverride).toBe('年轻的译员。');
+    expect(creativeMcpPatchesSchema.safeParse({ characterPatches: [{ ...patch, profileFields: { eyeCode: 'x' } }] }).success).toBe(false);
+  });
+
+  it('backfills the default look using partial modern and legacy look fields without overwriting saved fields', () => {
+    const person = { op: 'upsert', characterId: null, stage: 'formal_archive', name: '邮差' };
+    const save = (value: object) =>
+      applyExchangePatches(fixture.db, projectId, workId, creativeMcpPatchesSchema.parse({ characterPatches: [value] }));
+    const look = {
+      lookKey: 'fall-look', label: '晚秋巡街', visualPromptZh: '袖口微湿，戴旧毛帽',
+      continuityState: { dayIndex: 1, weatherState: '雨', damageState: '无', injuryState: '无' },
+      boundSceneRefs: [],
+    };
+    save({ ...person, sceneLooks: [{ ...look, profileFields: {
+      height: '170 cm', bodyType: '清瘦', body: '旧值', hairstyle: '旧式卷发', props: '油灯', carriedItems: '旧值',
+      topWear: '毛呢风衣', features: '剑眉', skinTone: '冷白', hairColor: '黑', bodyTraits: '手背疤',
+    } }] });
+    const service = new CharacterService(fixture.db);
+    const actor = service.listCharacters(projectId).find(({ name }) => name === person.name)!;
+    const read = () => service.getState(projectId, actor.defaultStateId);
+    expect(read().profileFields).toMatchObject({ height: '170 cm', bodyType: '清瘦', hairStyle: '旧式卷发',
+      props: '油灯', topWear: '毛呢风衣', features: '剑眉', skinTone: '冷白', hairColor: '黑', bodyTraits: '手背疤' });
+    expect(characterLookNotes(read().metadata)).toContain('袖口微湿，戴旧毛帽');
+    service.updateState(projectId, actor.defaultStateId, { profileFields: { topWear: '作者选定的上衣' } });
+    const originalNote = characterLookNotes(read().metadata);
+    save({ ...person, characterId: actor.id, sceneLooks: [{ ...look, visualPromptZh: '换了帽子',
+      profileFields: { topWear: '新衣', shoes: '布鞋' } }] });
+    expect(read().profileFields).toMatchObject({ topWear: '作者选定的上衣', shoes: '布鞋', props: '油灯' });
+    expect(characterLookNotes(read().metadata)).toBe(originalNote);
+  });
+
   it('reads old subtitle and behavior fields without exposing them as the role label or machine name', () => {
     applyExchangePatches(fixture.db, projectId, workId, { characterPatches: [{
       op: 'upsert', characterId: null, stage: 'formal_archive', name: '船夫',
@@ -63,6 +123,47 @@ describe('transactional Gemini reply application', () => {
     expect(characterBehaviors(characters.getState(projectId, character.defaultStateId).metadata)).toMatchObject([
       { id: 'ferryman-expr-listening', name: '微偏头屏息听声', kind: 'MICRO_EXPRESSION' },
     ]);
+  });
+
+  it('fills empty basic behavior fields from formal behaviors and preserves explicit or existing text', () => {
+    const patch = {
+      op: 'upsert', characterId: null, stage: 'formal_archive', name: '抄表员',
+      characterBehaviors: [
+        { behaviorKey: 'expr-1', displayName: '皱眉', kind: 'MICRO_EXPRESSION',
+          triggerContext: '听到报警', visualAction: '两眉靠拢。', applicableLookKeys: [] },
+        { behaviorKey: 'habit-1', displayName: '敲门框', kind: 'HABIT_ACTION',
+          triggerContext: '进屋前', visualAction: '用指节轻敲门框。', applicableLookKeys: [] },
+        { behaviorKey: 'seq-1', displayName: '放下怀表', kind: 'SIGNATURE_SEQUENCE',
+          triggerContext: '准备核对时', visualAction: '把怀表摊在桌面。', applicableLookKeys: [] },
+      ],
+    };
+    const save = (input: object) => applyExchangePatches(fixture.db, projectId, workId,
+      creativeMcpPatchesSchema.parse({ characterPatches: [input] }));
+    save(patch);
+    const service = new CharacterService(fixture.db);
+    const actor = service.listCharacters(projectId).find(({ name }) => name === '抄表员')!;
+    const read = () => service.getState(projectId, actor.defaultStateId);
+    expect(read().baseBehaviorHabitsOverride).toBe('皱眉：听到报警，两眉靠拢；敲门框：进屋前，用指节轻敲门框；放下怀表：准备核对时，把怀表摊在桌面。');
+    expect(read().profileFields).toMatchObject({
+      emotionActions: '皱眉：听到报警，两眉靠拢。',
+      signatureActions: '敲门框：进屋前，用指节轻敲门框；放下怀表：准备核对时，把怀表摊在桌面。',
+    });
+    service.updateState(projectId, actor.defaultStateId, {
+      baseBehaviorHabitsOverride: '作者手写习惯', profileFields: { emotionActions: '作者手写情绪', signatureActions: null },
+    });
+    save({ ...patch, characterId: actor.id, profileFields: { signatureActions: '回执明确给出' } });
+    expect(read().baseBehaviorHabitsOverride).toBe('作者手写习惯');
+    expect(read().profileFields).toMatchObject({ emotionActions: '作者手写情绪', signatureActions: '回执明确给出' });
+    save({ ...patch, characterId: actor.id, behaviorHabits: '回执明确给出的习惯' });
+    expect(read().baseBehaviorHabitsOverride).toBe('回执明确给出的习惯');
+    service.updateState(projectId, actor.defaultStateId, {
+      baseBehaviorHabitsOverride: null, profileFields: { emotionActions: null },
+    });
+    save({ ...patch, characterId: actor.id, characterBehaviors: [{
+      ...patch.characterBehaviors[0], visualAction: '反复核对'.repeat(200),
+    }] });
+    expect(read().baseBehaviorHabitsOverride).toHaveLength(600);
+    expect(read().profileFields?.['emotionActions']).toHaveLength(500);
   });
 
   it('applies a legacy wardrobe UUID to the actual scene without putting it into the screenplay', () => {

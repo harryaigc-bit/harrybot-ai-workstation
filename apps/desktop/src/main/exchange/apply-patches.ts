@@ -10,6 +10,7 @@ import {
   type ScriptBlockType,
 } from '@hairuibo/screenplay-engine';
 import {
+  CHARACTER_LOOK_PROFILE_KEYS,
   CHARACTER_TAG_PRESETS,
   characterBehaviorDisplayName,
   characterBehaviors,
@@ -41,6 +42,7 @@ import {
   bindExchangeWardrobe, exchangeCharacterNames, savedExchangeWardrobe,
 } from './apply-character-details';
 import { episodeNumber } from '../ipc/douyin-screenplay-export';
+import { backfillCharacterBaseFields } from '../ipc/character-base-backfill';
 
 type CharacterPatch = NonNullable<CreativeReplyPatches['characterPatches']>[number];
 type ScreenplayPatch = NonNullable<CreativeReplyPatches['screenplayPatches']>[number];
@@ -486,9 +488,11 @@ function stageCharacter(
     ['性别', input.gender],
     ['年龄', input.age],
     ['背景', input.background],
+    ['简介', input.biography],
     ['核心目标', input.coreGoal],
     ['性格', input.personality],
     ['语言风格', input.speechStyle],
+    ['动作习惯', input.baseBehaviorHabitsOverride ?? input.behaviorHabits],
     ['人物关系', input.relationships?.map((item) => item.targetName + '：' + item.relation).join('；')],
     ['声音', input.voiceProfile && Object.values(input.voiceProfile).join('；')],
     ['特征行为', input.characterBehaviors?.map((item) => item.triggerContext + '：' + item.visualAction).join('；')],
@@ -516,14 +520,14 @@ function applyCharacter(
     ? characters.getCharacter(projectId, input.characterId)
     : matches[0];
   if (existing && existing.collectionId !== collectionId)
-    invalid(field + '.characterId（' + existing.name + '）：该角色是复用的前作档案。请用 characterLinks 更新本部定位或目标，在来源作品编辑原档案。');
+    invalid(field + '.characterId（' + existing.name + '）：这是前作角色 ID。请用 characterLinks 导入本部，读回本部角色 ID 后再修改。');
   if (!existing && cast.list(projectId, storyId).some(({ name }) => normalizeWorkName(name) === normalizeWorkName(input.name)))
     invalid(field + '.tempCharacterKey（' + input.name + '）：本部已有同名关联角色，请沿用原角色档案。');
   const subtitle = input.subtitleTag?.trim();
   const legacy = splitLegacyRoleLabel(subtitle);
   const role = Object.values(CHARACTER_TAG_PRESETS).flat().find(({ label }) =>
     label === (input.roleLabel ?? legacy?.roleText ?? subtitle));
-  const identity = input.identity ?? legacy?.identity ?? (role?.label === subtitle ? undefined : subtitle);
+  const identity = input.identity ?? input.profileFields?.identity ?? legacy?.identity ?? (role?.label === subtitle ? undefined : subtitle);
   const character = existing
     ? characters.updateCharacter(projectId, existing.id, {
       name: input.name,
@@ -536,6 +540,7 @@ function applyCharacter(
   const stateId = character.defaultStateId;
   const state = characters.getState(projectId, stateId);
   const fields = {
+    ...input.profileFields,
     ...(input.gender === undefined ? {} : { gender: input.gender }),
     ...(identity === undefined ? {} : { identity }),
     ...(input.voiceProfile ? {
@@ -553,8 +558,10 @@ function applyCharacter(
     traits: input.traits ?? existing?.tagMeta?.traits ?? [],
   }) : withVoice;
   characters.updateState(projectId, stateId, {
+    baseBehaviorHabitsOverride: input.baseBehaviorHabitsOverride ?? input.behaviorHabits,
     ...(input.age === undefined ? {} : { ageLabel: input.age }),
-    ...(input.background === undefined ? {} : { backgroundStoryOverride: input.background, coreBiographyOverride: input.background }),
+    ...(input.background === undefined ? {} : { backgroundStoryOverride: input.background }),
+    coreBiographyOverride: input.biography ?? (state.coreBiographyOverride?.trim() ? undefined : input.background),
     ...(input.personality === undefined ? {} : { corePersonalityOverride: input.personality }),
     ...(input.speechStyle === undefined ? {} : { baseSpeechStyleOverride: input.speechStyle }),
     ...(input.relationships === undefined ? {} : {
@@ -690,19 +697,20 @@ function applyLooksAndBehaviors(
       ['污损', look.continuityState.damageState],
       ['伤病', look.continuityState.injuryState],
     ].map((entry) => typeof entry === 'string' ? entry : entry[1] ? entry.join('：') : '').filter(Boolean).join('；');
-    const appearance = withCharacterLookNotes(JSON.stringify(existing), appearanceNotes);
+    const appearance = withCharacterLookNotes(JSON.stringify(existing), Array.from(appearanceNotes).slice(0, 4000).join(''));
+    const normalizedLook = lookFields && {
+      ...lookFields,
+      bodyType: lookFields.bodyType ?? lookFields.body,
+      hairStyle: lookFields.hairStyle ?? lookFields.hairstyle,
+      props: lookFields.props ?? lookFields.carriedItems,
+    };
+    const profileFields = normalizedLook && Object.fromEntries(CHARACTER_LOOK_PROFILE_KEYS.flatMap((key) => {
+      const value = normalizedLook[key];
+      return value === undefined ? [] : [[key, value] as const];
+    }));
     characters.updateState(projectId, state.id, {
       name: look.label, metadata: withCharacterLookScenes(appearance, sceneLooks),
-      ...(lookFields ? { profileFields: {
-        face: lookFields.face,
-        bodyType: lookFields.body,
-        hairStyle: lookFields.hairstyle,
-        topWear: lookFields.topWear,
-        bottomWear: lookFields.bottomWear,
-        shoes: lookFields.shoes,
-        accessories: lookFields.accessories,
-        props: lookFields.carriedItems,
-      } } : {}),
+      profileFields,
     });
     lookStates.set(look.lookKey, state.id);
   }
@@ -866,6 +874,9 @@ export function applyExchangePatches(
     for (const [id, input] of formal) {
       if (!(input.sceneLooks?.length || input.characterBehaviors?.length || input.timelineEvents?.length)) continue;
       const lookStates = applyLooksAndBehaviors(characters, scripts, projectId, storyId, id, input, tempScenes, validScenes, library);
+      const explicit = new Set<string>(Object.keys(input.profileFields ?? {}));
+      if (input.baseBehaviorHabitsOverride !== undefined || input.behaviorHabits !== undefined) explicit.add('habits');
+      backfillCharacterBaseFields(db, projectId, id, explicit);
       if (input.timelineEvents?.length)
         applyExchangeCharacterTimeline(db, characters, projectId, id, input.timelineEvents, lookStates, resolveScene);
     }

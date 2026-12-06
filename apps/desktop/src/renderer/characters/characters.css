@@ -733,38 +733,6 @@
 .character-profile-value.is-long > span:last-child {
   -webkit-line-clamp: 4;
 }
-.character-base-beh-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  padding-top: 2px;
-}
-.character-base-beh-caption {
-  font-size: 11.5px;
-  color: var(--muted);
-}
-.character-base-beh-pill {
-  display: inline-flex;
-  align-items: center;
-  height: 20px;
-  padding: 0 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-}
-.character-base-beh-pill.is-sig {
-  background: color-mix(in oklab, var(--accent), transparent 86%);
-  color: var(--accent);
-}
-.character-base-beh-pill.is-habit {
-  background: color-mix(in oklab, #059669, transparent 86%);
-  color: #059669;
-}
-.character-base-beh-pill.is-expr {
-  background: color-mix(in oklab, #b45309, transparent 86%);
-  color: #b45309;
-}
 .character-profile-label {
   display: inline-flex;
   align-items: center;
@@ -1254,3 +1222,42 @@
     grid-column: 1;
   }
 }
+.character-ip-summary { margin: 12px 20px 0; }
+.character-ip-summary details.item { display: block; }
+.character-ip-summary summary { cursor: pointer; }
+.character-ip-summary li { margin: 6px 0; }
+.character-ip-summary li small { margin-left: 8px; color: var(--fg-2); }
+
+.character-ip-overview { padding: 20px; }
+.character-ip-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.character-ip-toolbar input { flex: 1 1 220px; }
+.character-ip-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+.character-ip-card {
+  display: grid;
+  gap: 14px;
+  align-content: space-between;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.character-ip-card-info, .character-ip-card footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.character-ip-card h2 { margin: 0 0 4px; font-size: 15px; overflow-wrap: anywhere; }
+.character-ip-card p { margin: 0 0 6px; color: var(--fg-2); }
+.character-ip-overview-back { flex: none; }
+.character-ip-fieldset { min-width: 0; margin: 0 0 10px; padding: 6px; border: 1px solid var(--border); border-radius: 8px; }
+.character-ip-targets { max-height: min(42vh, 390px); overflow: auto; margin-bottom: 12px; }
+.character-behavior-preview { margin-top: 16px; }
+.character-linked-fields { display: grid; gap: 10px; }
+.character-linked-fields dt { color: var(--fg-2); }
+.character-linked-fields dd { margin: 3px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }

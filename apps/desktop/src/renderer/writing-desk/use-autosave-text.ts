@@ -36,6 +36,14 @@ export function useAutosaveText(
   saveRef.current = save;
   useEffect(() => queue.mount(), [queue]);
 
+  useEffect(() => {
+    if (!composing.current && latest.current === lastSaved.current && initial !== lastSaved.current) {
+      latest.current = initial;
+      lastSaved.current = initial;
+      setValue(initial);
+    }
+  }, [initial]);
+
   const stage = useCallback((next: string, wait: number | null): void => {
     const epoch = epochRef.current;
     queue.queue(async () => {

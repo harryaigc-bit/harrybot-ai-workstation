@@ -9,6 +9,15 @@ import type { Position, Selection } from './sheet-ops';
 import type { AuxItem } from './sheet-layout';
 import { newBlock } from './sheet-model';
 import type { SheetBlock } from './sheet-model';
+import { readExchangeWardrobeBinding } from '../../../shared/gemini-exchange';
+
+function paintLegacyWardrobeNote(element: HTMLElement, block: SheetBlock): void {
+  const values = block.kind === 'note' ? /^服装绑定[：:]\s*(.+)$/u.exec(block.text.trim())?.[1] : undefined;
+  const hidden = Boolean(values?.split(/[；;]/u).every((value) => readExchangeWardrobeBinding(value)));
+  element.hidden = hidden;
+  if (hidden) element.setAttribute('contenteditable', 'false');
+  else element.removeAttribute('contenteditable');
+}
 
 export function blockElement(block: SheetBlock, isSceneBreak = false): HTMLElement {
   const element = document.createElement('div');
@@ -19,6 +28,7 @@ export function blockElement(block: SheetBlock, isSceneBreak = false): HTMLEleme
   if (block.kind === 'heading' && isSceneBreak) element.dataset['sceneBreak'] = 'true';
   if (block.text === '') element.appendChild(document.createElement('br'));
   else element.textContent = block.text;
+  paintLegacyWardrobeNote(element, block);
   return element;
 }
 
@@ -66,6 +76,7 @@ export function readSheet(sheet: HTMLElement, previous: readonly SheetBlock[]): 
 /** Brings the element of a block up to date without touching its text (the browser owns that). */
 export function paintBlock(element: HTMLElement, block: SheetBlock): void {
   element.dataset['t'] = block.kind;
+  paintLegacyWardrobeNote(element, block);
   if (block.kind === 'heading' && block.sceneId) element.dataset['sceneId'] = block.sceneId;
   else delete element.dataset['sceneId'];
 }

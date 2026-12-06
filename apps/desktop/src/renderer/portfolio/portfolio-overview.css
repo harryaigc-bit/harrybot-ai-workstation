@@ -30,3 +30,20 @@
 .ol-row:focus-within .go {
   opacity: 1;
 }
+.pf-series-wall { padding: 24px; min-width: 0; }
+.pf-wall-header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 20px; }
+.pf-wall-header h1 { font-size: 22px; margin: 0 0 6px; }
+.pf-wall-header .tag + .tag { margin-left: 6px; }
+.pf-wall-search { flex: 1 1 220px; }
+.pf-wall-search input { width: 100%; }
+.pf-wall-filters, .pf-wall-card footer div { display: flex; flex-wrap: wrap; gap: 6px; }
+.pf-wall-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 16px; }
+.pf-wall-card { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); }
+.pf-wall-card[data-pack] { box-shadow: 0 4px 0 -2px var(--border), 0 8px 0 -4px var(--border); }
+.pf-wall-card-open { display: grid; gap: 10px; text-align: left; color: inherit; background: none; border: 0; padding: 10px; cursor: pointer; }
+.pf-wall-art { position: relative; display: block; aspect-ratio: 16 / 10; }
+.pf-wall-art .cover { width: 100%; height: 100%; font-size: 42px; border-radius: 8px; background-image: linear-gradient(135deg, transparent, rgb(0 0 0 / 16%)); }
+.pf-wall-part { position: absolute; top: 8px; left: 8px; padding: 3px 7px; border-radius: 5px; background: rgb(0 0 0 / 72%); color: white; font-size: 11px; }
+.pf-wall-synopsis { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--fg-2); min-height: 2.6em; }
+.pf-wall-card footer { display: grid; gap: 8px; margin-top: auto; padding: 0 10px 10px; font-size: 12px; }
+.pf-wall-card:focus-within { border-color: var(--fg-2); }

@@ -181,6 +181,34 @@ describe('作品集 in the shell', () => {
     ).toBe('outline');
   });
 
+  it('opens the series package in ordinal order and returns to it from work production', async () => {
+    const fake = createFakePortfolioApi({ route: 'WORK_LIST' });
+    const loaded = await fake.portfolio.LOAD();
+    const other = { ...fake.work, id: 'bbbbbbbb-1000-4000-8000-000000000000' };
+    fake.portfolio.LOAD.mockResolvedValue({
+      ...loaded,
+      production: { ...loaded.production, state: { ...fake.business, works: [fake.work, other] } },
+      sources: { ...loaded.sources, works: [
+        { id: fake.work.id, title: '四时巡记：第07部·立夏修桥', sourceGap: false },
+        { id: other.id, title: '四时巡记：第二部·雨水', sourceGap: false },
+      ] },
+    });
+    install(fake);
+    await mount(fake);
+    expect(u3().querySelector('[data-od-id="pf-wall-pack"]')?.textContent).toContain('共 2 部');
+    await press(u2().querySelector('[data-od-id="work-package"]'));
+    expect([...u2().querySelectorAll('.nav-row.work .grow')].map((el) => el.textContent))
+      .toEqual(['第二部·雨水', '第七部·立夏修桥']);
+    expect([...u3().querySelectorAll('.pf-wall-card strong')].map((el) => el.textContent))
+      .toEqual(['第02部·雨水', '第07部·立夏修桥']);
+    await typeInto(u3().querySelector('input[aria-label="搜索作品"]'), '修桥');
+    expect(u3().querySelectorAll('.pf-wall-card')).toHaveLength(1);
+    await press(byText(u3(), 'button', '进入作品'));
+    expect(u2().querySelector('[data-od-id="work-overview"]')).not.toBeNull();
+    await press(u2().querySelector('.u2-back'));
+    expect(u2().querySelector('.u2-title')?.textContent).toBe('四时巡记');
+  });
+
   it('adds a work through the design’s name dialog', async () => {
     const fake = createFakePortfolioApi({ route: 'WORK_LIST' });
     install(fake);

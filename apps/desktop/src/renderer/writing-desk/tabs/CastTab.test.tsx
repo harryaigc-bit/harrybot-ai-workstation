@@ -4,6 +4,7 @@ import { act } from 'react';
 import { byText, press, selectOption, settle, typeInto } from '../../testing/dom-helpers';
 import { setupDesk } from '../testing/desk-harness';
 import type { DeskSeed } from '../testing/desk-harness';
+import { writeCharacterPrefs } from '../../settings/settings-preferences';
 
 const desk = setupDesk('cast');
 
@@ -29,6 +30,19 @@ const saveAfterTyping = async (): Promise<void> => {
 };
 
 describe('人物', () => {
+  it('follows the shared character-library order and identifies the selected character in its link', async () => {
+    await desk.mount((fake) => {
+      withLibrary(fake);
+      const storyId = fake.works[0]!.storyId;
+      fake.seedCast(storyId, 'c-2');
+      fake.seedCast(storyId, 'c-1');
+    });
+    expect(navNames()).toEqual(['林见月', '阿岚']);
+    const link = desk.host.querySelector<HTMLAnchorElement>('[data-od-id="cast-detail"] a');
+    expect(link?.getAttribute('href')).toBe(`#characters/work/${storyIdOf()}/character/c-1`);
+    await act(async () => { writeCharacterPrefs({ listGroupMode: 'flat' }); });
+    expect(navNames()).toEqual(['阿岚', '林见月']);
+  });
   it('starts empty with the approved wording and a note that the library owns the people', async () => {
     await desk.mount(withLibrary);
     expect(desk.host.querySelector('.pnav .u2-title')?.textContent).toBe('人物');

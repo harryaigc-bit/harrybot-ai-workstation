@@ -59,6 +59,7 @@ export function WorkflowRailSettings({
   onRefreshAgentStatus,
   onSwitchToColab,
   onOpenFullSettings,
+  onOpenMcpSettings,
 }: {
   readonly resetSignal?: number;
   readonly agentStatus: AgentStatus | null;
@@ -66,6 +67,7 @@ export function WorkflowRailSettings({
   readonly onRefreshAgentStatus: () => void;
   readonly onSwitchToColab: () => void;
   readonly onOpenFullSettings: () => void;
+  readonly onOpenMcpSettings: () => void;
 }): React.ReactElement {
   const apiSettings = useOptionalApiSettings();
   const stack = useRailStack<SettingsRoute>(resetSignal);
@@ -446,6 +448,14 @@ export function WorkflowRailSettings({
           {feedbackBanner}
           <RailSection first title="一键复制客户端配置">
             <div className="wf-insp-list">
+              <RailRow
+                title="Gemini 远程 MCP"
+                value={agentStatus?.geminiMcp?.running ?
+                  agentStatus.geminiMcp.projectId !== agentStatus.projectId ? '属于其他项目' :
+                    agentStatus.geminiMcp.linked ? '已连接' : '等待连接' : '未启用'}
+                chevron="expand"
+                onClick={onOpenMcpSettings}
+              />
               <RailRow
                 leading={<Icon name="copy" size={14} />}
                 title="复制 Codex MCP 配置"

@@ -10,7 +10,7 @@ const f = vi.hoisted(() => ({
   compile: vi.fn(),
   prepare: vi.fn(),
 }));
-vi.mock('electron', () => ({ BrowserWindow: {}, nativeImage: {}, net: {} }));
+vi.mock('electron', () => ({ BrowserWindow: { getAllWindows: () => [] }, nativeImage: {}, net: {} }));
 vi.mock('../ipc/project-session-access', () => ({
   getActiveProjectRef: () => ({
     projectId: f.projectId,

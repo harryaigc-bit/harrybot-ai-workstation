@@ -12,6 +12,7 @@ import {
 } from '@hairuibo/story-engine';
 import { STORY_PROFILE_CHANNELS as C, STORY_PROFILE_WRITE_CHANNELS } from '@hairuibo/ipc-contracts';
 import { id, int, nullable, text } from './request-schema';
+import { castWorkLocalCharacter, localCastCollection } from './work-local-cast';
 import {
   createProjectScopedRegistrar,
   defaultProjectScopedDeps,
@@ -130,10 +131,15 @@ export function registerStoryProfileHandlers(
         positioning?: string | null;
         goal?: string | null;
       };
-      return new StoryCastService(db).add(r.projectId, r.storyId, r.characterId, {
+      const fields = {
         ...(r.positioning !== undefined ? { positioning: r.positioning } : {}),
         ...(r.goal !== undefined ? { goal: r.goal } : {}),
-      });
+      };
+      const cast = new StoryCastService(db);
+      const collection = localCastCollection(db, r.projectId, r.storyId, r.characterId);
+      if (!collection) return cast.add(r.projectId, r.storyId, r.characterId, fields);
+      const local = castWorkLocalCharacter(db, r.projectId, r.storyId, collection, r.characterId, fields);
+      return cast.list(r.projectId, r.storyId).find(({ characterId }) => characterId === local.characterId)!;
     },
   );
 

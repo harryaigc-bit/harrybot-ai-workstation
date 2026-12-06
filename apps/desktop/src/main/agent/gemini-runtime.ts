@@ -1,6 +1,6 @@
 import { app, BrowserWindow, ipcMain, shell } from 'electron';
 import { spawn } from 'node:child_process';
-import { mkdirSync, existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { createHash, randomBytes } from 'node:crypto';
@@ -13,7 +13,12 @@ import { startLocalAgent } from './local-pipe';
 import { registerProjectCloseHook } from '../ipc/project-close-hooks';
 import { getActiveProjectRef } from '../ipc/project-session-access';
 import { AgentError, safeAgentError } from './contracts';
-import { commands, savedConversation } from './codex-runtime';
+import { commands } from './codex-runtime';
+import {
+  ConversationStore,
+  enrichConversationView,
+  handleConversationCommand,
+} from './conversation-store';
 import { GeminiSession } from './gemini-session';
 import { findGeminiCommand, launchGemini } from './gemini-rpc';
 
@@ -23,6 +28,7 @@ export function registerGeminiAssistant(invoke: AgentInvoke): () => Promise<void
   const historyFile = join(directory, 'chat.json');
   const fileFor = (projectId: string): string =>
     projectId === 'general-character-library' ? historyFile : join(directory, `${projectId}.json`);
+  const store = new ConversationStore(directory, fileFor);
   // The CLI uses a relative subdirectory under ~/.gemini. Isolate policy and CLI
   // conversations per app profile while leaving Google's shared login in its keyring.
   const cliDirectory = `hairuibo-chat-${createHash('sha256').update(directory).digest('hex').slice(0, 12)}`;
@@ -132,26 +138,14 @@ export function registerGeminiAssistant(invoke: AgentInvoke): () => Promise<void
       };
     },
     launch: (cwd) => launchGemini(cwd, cliDirectory),
-    read: (projectId) => {
-      const file = fileFor(projectId);
-      if (!existsSync(file)) return null;
-      const data = readFileSync(file, 'utf8');
-      if (data.length > 32 * 1024 * 1024)
-        throw new AgentError(
-          'GEMINI_HISTORY_TOO_LARGE',
-          'Antigravity 对话记录过大，请检查本机记录。',
-        );
-      return savedConversation.parse(JSON.parse(data));
-    },
+    read: (projectId) => store.readActive(projectId).data,
     save: (id, history) => {
-      mkdirSync(directory, { recursive: true });
-      const file = fileFor(id);
-      writeFileSync(`${file}.tmp`, JSON.stringify(history));
-      renameSync(`${file}.tmp`, file);
+      store.saveActive(id, history);
     },
     changed: (view) => {
+      const enriched = enrichConversationView(store, view);
       for (const window of BrowserWindow.getAllWindows())
-        if (!window.isDestroyed()) window.webContents.send(GEMINI_CHANGED, view);
+        if (!window.isDestroyed()) window.webContents.send(GEMINI_CHANGED, enriched);
     },
   });
   ipcMain.handle(GEMINI_CHANNEL, async (event, raw: unknown) => {
@@ -209,27 +203,32 @@ export function registerGeminiAssistant(invoke: AgentInvoke): () => Promise<void
           }
         }
         case 'read':
-          return session.snapshot();
+          return enrichConversationView(store, session.snapshot());
         case 'connect':
           if (
             command.projectId !== 'general-character-library' &&
             getActiveProjectRef()?.projectId !== command.projectId
           )
             throw new AgentError('PROJECT_NOT_OPEN', '请先打开该作品项目。');
-          return await session.connect(command.projectId);
+          return enrichConversationView(store, await session.connect(command.projectId));
         case 'send':
           if (session.snapshot().status === 'ready') {
             if (command.page && command.page.projectId !== session.snapshot().projectId)
               throw new AgentError('PROJECT_FORBIDDEN', '当前页面与助手范围不一致，请重新连接。');
             page = command.page ?? null;
           }
-          return await session.send(command.requestId, command.text, command.model);
+          return enrichConversationView(store, await session.send(command.requestId, command.text, command.model));
         case 'cancel':
-          return await session.cancel();
+          return enrichConversationView(store, await session.cancel());
         case 'disconnect':
-          return await session.disconnect();
+          return enrichConversationView(store, await session.disconnect());
         case 'reset':
-          return await session.reset();
+          return enrichConversationView(store, await session.reset());
+        case 'newConversation':
+        case 'selectConversation':
+        case 'renameConversation':
+        case 'deleteConversation':
+          return await handleConversationCommand(store, 'GEMINI_BUSY', command, session);
       }
     } catch (error) {
       const safe = safeAgentError(error);

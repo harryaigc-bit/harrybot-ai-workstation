@@ -4,7 +4,6 @@
  * them. Removing a person from the Work never touches the library character or the scenes.
  */
 import { useState } from 'react';
-import { resolveCharacterTags } from '@hairuibo/shared-types';
 import type { CastMemberDto, WorkDto } from '@hairuibo/ipc-contracts';
 import { ConfirmDialog } from '../../shell/DialogKit';
 import { useFeedback } from '../../shell/FeedbackProvider';
@@ -17,6 +16,7 @@ import { AddRow, TabNav } from './TabNav';
 import { loadLibraryCharacters } from './library-characters';
 import type { LibraryCharacter } from './library-characters';
 import { useCast } from './use-cast';
+import { buildCharacterSections, useCharacterListPreferences } from '../../characters/character-list-order';
 import { Icon } from '../../shell/Icon';
 
 type CastDialog =
@@ -27,12 +27,14 @@ export function CastTab({ work }: { readonly work: WorkDto }): React.ReactElemen
   const { projectId, readOnly, patchWorkspace, setTab } = useWritingDesk();
   const { toast, showMenu } = useFeedback();
   const cast = useCast(work.storyId);
+  const { listGroupMode } = useCharacterListPreferences();
+  const members = buildCharacterSections(cast.members, listGroupMode).flatMap(({ rows }) => rows);
   const [chosen, setChosen] = useState<string | null>(null);
   const [dialog, setDialog] = useState<CastDialog | null>(null);
 
   const fail = (error: unknown): void =>
     toast(error instanceof Error ? error.message : describeIpcError(error));
-  const selected = cast.members.find((member) => member.id === chosen) ?? cast.members[0] ?? null;
+  const selected = members.find(({ item }) => item.id === chosen)?.item ?? members[0]?.item ?? null;
 
   const openAddDialog = (): void => {
     loadLibraryCharacters(projectId, work.category)
@@ -58,8 +60,7 @@ export function CastTab({ work }: { readonly work: WorkDto }): React.ReactElemen
         {cast.loaded && cast.members.length > 0 && (
           <div className="u2-label">共 {cast.members.length} 位人物</div>
         )}
-        {cast.members.map((member) => {
-          const resolved = resolveCharacterTags(member);
+        {members.map(({ item: member, resolved }) => {
           const subtitle =
             [resolved.identity, resolved.group].filter(Boolean).join(' · ') ||
             resolved.traits[0] ||

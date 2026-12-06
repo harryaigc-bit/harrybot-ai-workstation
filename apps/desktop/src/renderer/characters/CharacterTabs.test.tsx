@@ -1251,6 +1251,47 @@ describe('角色库 特征行为', () => {
 });
 
 describe('角色库 角色时间线', () => {
+  it('copies checked looks in order and retries only the looks that failed', async () => {
+    const reuse = vi.fn();
+    let retry = false;
+    await rig.mount((fake) => {
+      seed(fake);
+      const actor = fake.characters[0]!;
+      const state = fake.states.get(actor.defaultStateId)!;
+      reuse.mockImplementation(async ({ sourceStateId }: { sourceStateId: string }) => {
+        if (sourceStateId === 'ip-look' && !retry) throw new Error('素材暂不可用');
+        const made = { ...state, id: 'reused-' + sourceStateId, name: sourceStateId === 'ip-look' ? '通用礼服' : '港口雨衣' };
+        fake.states.set(made.id, made);
+        return { state: made };
+      });
+      Object.assign(fake.api, {
+        reuseCharacterLook: reuse,
+        listCharacterLookReuseOptions: vi.fn(async () => ({ options: [
+          { source: 'work', stateId: 'earlier-look', workTitle: '前作港湾', stateName: '港口雨衣', characterName: actor.name, preview: '青色油布' },
+          { source: 'ip', stateId: 'ip-look', workTitle: '个人 IP', stateName: '通用礼服', characterName: actor.name, preview: '' },
+        ] })),
+      });
+    });
+    await open('角色时间线');
+    const labels = [...u3().querySelectorAll('.look-heading button')].map((button) => button.textContent?.trim());
+    expect(labels.slice(-3)).toEqual(['助手规划换装', '复用形象', '＋ 新增形象']);
+    await press(byText(u3(), 'button', '复用形象'));
+    const picker = document.querySelector('[data-od-id="character-look-reuse-dialog"]');
+    expect(picker?.textContent).toContain('前作港湾');
+    for (const checkbox of picker?.querySelectorAll('input[type="checkbox"]') ?? []) await press(checkbox);
+    await dialogButton('复制形象');
+    expect(reuse).toHaveBeenCalledWith({
+      projectId: 'p-1', target: 'work', characterId: rig.fake.characters[0]!.id, source: 'work', sourceStateId: 'earlier-look',
+    });
+    expect(picker?.querySelector('[role="alert"]')?.textContent).toContain('通用礼服');
+    expect(picker?.querySelectorAll('input[type="checkbox"]:disabled')).toHaveLength(1);
+    retry = true;
+    await dialogButton('复制形象');
+    expect(reuse.mock.calls.map(([request]) => request.sourceStateId)).toEqual(['earlier-look', 'ip-look', 'ip-look']);
+    expect(document.querySelector('[data-od-id="character-look-reuse-dialog"]')).toBeNull();
+    expect(u3().textContent).toContain('港口雨衣');
+    expect(u3().textContent).toContain('通用礼服');
+  });
   it('shows the nodes in the engine’s order, or the empty state', async () => {
     await rig.mount(seed);
     const characterId = rig.fake.characters[0]?.id;
@@ -1338,7 +1379,7 @@ describe('角色库 角色时间线', () => {
         fake.works.push({
           storyId: 'story-1',
           projectId: 'p-1',
-          title: '长街灯火',
+          title: '雾巷旧事',
           category: 'MOVIE',
           locked: true,
           collectionId: col.id,

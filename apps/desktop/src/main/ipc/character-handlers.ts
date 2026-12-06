@@ -11,7 +11,10 @@
  */
 
 import { legacyIpcMain as ipcMain } from './legacy-ipc-boundary';
-import { CHARACTER_CHANNELS, toIpcRejection } from '@hairuibo/ipc-contracts';
+import { CHARACTER_CHANNELS, GENERAL_LIBRARY_PROJECT_ID, toIpcRejection } from '@hairuibo/ipc-contracts';
+import { HairuiboError, PROJECT_ERROR_CODES } from '@hairuibo/error-codes';
+import { readCharacterIpOrigin, removeCharacterIpAppearance } from '@hairuibo/shared-types';
+import { z } from 'zod';
 import type {
   CharacterCollectionListRequest,
   CharacterCollectionGetRequest,
@@ -58,7 +61,36 @@ import { StoryCastService } from '@hairuibo/story-engine';
 import { AssetReferenceService } from '@hairuibo/asset-core';
 import { CharacterAssetService } from '@hairuibo/character-core';
 import { ProjectSessionService } from '@hairuibo/project-core';
-import { getSharedProjectSession } from './project-session-access';
+import { getActiveProjectRef, getSharedProjectSession } from './project-session-access';
+import { getGeneralLibrary } from './general-library';
+import { transferCharacterIp } from './character-ip-transfer';
+import { localizeLegacyWorkCast } from './work-local-cast';
+import { characterLookReuseOptions, reuseCharacterLook } from './character-look-reuse';
+import { backfillCharacterBaseFields } from './character-base-backfill';
+import { validateCharacterStateWorkScope } from './character-state-work-scope';
+
+const ipTransferRequest = z.discriminatedUnion('direction', [
+  z.object({
+    projectId: z.string().uuid(), direction: z.literal('to_work'), characterId: z.string().uuid(),
+    targetCollectionIds: z.array(z.string().uuid()).min(1).max(50),
+    mode: z.enum(['full_copy', 'skeleton_link']).optional(),
+  }).strict(),
+  z.object({
+    projectId: z.string().uuid(), direction: z.literal('to_general'), characterId: z.string().uuid(),
+    targetCollectionIds: z.array(z.string().uuid()).length(1),
+    mode: z.literal('full_copy').optional(),
+  }).strict(),
+]);
+
+const lookReuseScope = z.object({
+  projectId: z.string().uuid(),
+  target: z.enum(['work', 'ip']),
+  characterId: z.string().uuid(),
+}).strict();
+const lookReuseRequest = lookReuseScope.extend({
+  source: z.enum(['work', 'ip']),
+  sourceStateId: z.string().uuid(),
+});
 
 // ---- Context ----
 
@@ -88,6 +120,52 @@ const ctx = new CharacterIpcContext();
  * Called once during app initialization by registerIpcHandlers().
  */
 export function registerCharacterHandlers(): void {
+  ipcMain.handle(CHARACTER_CHANNELS.LOOK_REUSE_OPTIONS, async (_event, input: unknown) => {
+    try {
+      const request = lookReuseScope.parse(input);
+      const active = getActiveProjectRef();
+      if (!active || active.projectId !== request.projectId)
+        throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_ID_MISMATCH, '请先打开作品所在项目。');
+      const general = getGeneralLibrary();
+      return { options: characterLookReuseOptions({ ...active, db: ctx.getProjectDb() }, { ...general.context, db: general.db }, request) };
+    } catch (error) { throw toIpcRejection(error); }
+  });
+  ipcMain.handle(CHARACTER_CHANNELS.LOOK_REUSE, async (_event, input: unknown) => {
+    try {
+      const request = lookReuseRequest.parse(input);
+      const active = getActiveProjectRef();
+      if (!active || active.projectId !== request.projectId)
+        throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_ID_MISMATCH, '请先打开作品所在项目。');
+      if (request.target === 'work' && active.readOnly)
+        throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_PATH_NOT_WRITABLE, '当前项目以只读方式打开。');
+      const general = getGeneralLibrary();
+      const state = await reuseCharacterLook({ ...active, db: ctx.getProjectDb() }, { ...general.context, db: general.db }, request, () => {
+        if (getActiveProjectRef()?.sessionId !== active.sessionId)
+          throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_ID_MISMATCH, '项目已切换，请重新选择形象。');
+      });
+      return { state };
+    } catch (error) { throw toIpcRejection(error); }
+  });
+  ipcMain.handle(CHARACTER_CHANNELS.CHARACTER_IP_TRANSFER, async (_event, input: unknown) => {
+    try {
+      const parsed = ipTransferRequest.parse(input);
+      const active = getActiveProjectRef();
+      if (!active || active.projectId !== parsed.projectId)
+        throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_ID_MISMATCH, '请先打开要传输角色的项目。');
+      if (active.readOnly)
+        throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_PATH_NOT_WRITABLE, '当前项目以只读方式打开。');
+      const general = getGeneralLibrary();
+      return await transferCharacterIp(
+        { ...active, db: ctx.getProjectDb() },
+        { ...general.context, db: general.db },
+        { ...parsed, targetCollectionIds: [...new Set(parsed.targetCollectionIds)] },
+        () => {
+          if (getActiveProjectRef()?.sessionId !== active.sessionId)
+            throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_ID_MISMATCH, '项目已切换，角色传输已停止。');
+        },
+      );
+    } catch (error) { throw toIpcRejection(error); }
+  });
   // ---- Collection CRUD ----
 
   ipcMain.handle(
@@ -179,6 +257,9 @@ export function registerCharacterHandlers(): void {
     async (_event, request: CharacterListRequest) => {
       try {
         const db = ctx.getProjectDb();
+        if (request.projectId !== GENERAL_LIBRARY_PROJECT_ID && !ctx.sessionService.getCurrentContext()?.readOnly)
+          localizeLegacyWorkCast(db, request.projectId, request.collectionId);
+        if (!ctx.sessionService.getCurrentContext()?.readOnly) backfillCharacterBaseFields(db, request.projectId);
         const service = new CharacterService(db);
         const characters = service.listCharacters(request.projectId, {
           collectionId: request.collectionId,
@@ -200,6 +281,9 @@ export function registerCharacterHandlers(): void {
     async (_event, request: CharacterListRequest) => {
       try {
         const db = ctx.getProjectDb();
+        if (request.projectId !== GENERAL_LIBRARY_PROJECT_ID && !ctx.sessionService.getCurrentContext()?.readOnly)
+          localizeLegacyWorkCast(db, request.projectId, request.collectionId);
+        if (!ctx.sessionService.getCurrentContext()?.readOnly) backfillCharacterBaseFields(db, request.projectId);
         const service = new CharacterService(db);
         const characters = service.listCharacters(request.projectId, {
           collectionId: request.collectionId,
@@ -219,6 +303,7 @@ export function registerCharacterHandlers(): void {
   ipcMain.handle(CHARACTER_CHANNELS.CHARACTER_GET, async (_event, request: CharacterGetRequest) => {
     try {
       const db = ctx.getProjectDb();
+      if (!ctx.sessionService.getCurrentContext()?.readOnly) backfillCharacterBaseFields(db, request.projectId, request.characterId);
       const service = new CharacterService(db);
       const character = service.getCharacter(request.projectId, request.characterId);
       return { character };
@@ -232,6 +317,7 @@ export function registerCharacterHandlers(): void {
     async (_event, request: CharacterGetRequest) => {
       try {
         const db = ctx.getProjectDb();
+        if (!ctx.sessionService.getCurrentContext()?.readOnly) backfillCharacterBaseFields(db, request.projectId, request.characterId);
         const service = new CharacterService(db);
         const result = service.getCharacterWithStates(request.projectId, request.characterId);
         return result;
@@ -412,11 +498,24 @@ export function registerCharacterHandlers(): void {
       try {
         const db = ctx.getProjectDb();
         const service = new CharacterService(db);
+        const actor = request.projectId !== GENERAL_LIBRARY_PROJECT_ID
+          ? service.getCharacterWithStates(request.projectId, request.characterId) : null;
+        const origin = readCharacterIpOrigin(actor?.states.find(({ id }) => id === actor.character.defaultStateId)?.metadata);
         const deleted = service.deleteCharacter(
           request.projectId,
           request.characterId,
           request.force,
         );
+        if (deleted && origin) {
+          try {
+            const library = new CharacterService(getGeneralLibrary().db);
+            const master = library.getCharacter(GENERAL_LIBRARY_PROJECT_ID, origin.generalCharacterId);
+            const state = library.getState(GENERAL_LIBRARY_PROJECT_ID, master.defaultStateId);
+            library.updateState(GENERAL_LIBRARY_PROJECT_ID, state.id, {
+              metadata: removeCharacterIpAppearance(state.metadata, request.projectId, request.characterId),
+            });
+          } catch { /* The master may have been removed separately. */ }
+        }
         return { deleted };
       } catch (error) {
         throw toIpcRejection(error);
@@ -464,6 +563,7 @@ export function registerCharacterHandlers(): void {
     async (_event, request: CharacterStateListRequest) => {
       try {
         const db = ctx.getProjectDb();
+        if (!ctx.sessionService.getCurrentContext()?.readOnly) backfillCharacterBaseFields(db, request.projectId, request.characterId);
         const service = new CharacterService(db);
         const states = service.listStates(request.projectId, request.characterId);
         return { states };
@@ -479,7 +579,11 @@ export function registerCharacterHandlers(): void {
       try {
         const db = ctx.getProjectDb();
         const service = new CharacterService(db);
-        const state = service.getState(request.projectId, request.stateId);
+        let state = service.getState(request.projectId, request.stateId);
+        if (!ctx.sessionService.getCurrentContext()?.readOnly) {
+          backfillCharacterBaseFields(db, request.projectId, state.characterId);
+          state = service.getState(request.projectId, request.stateId);
+        }
         return { state };
       } catch (error) {
         throw toIpcRejection(error);
@@ -489,9 +593,10 @@ export function registerCharacterHandlers(): void {
 
   ipcMain.handle(
     CHARACTER_CHANNELS.STATE_CREATE,
-    async (_event, request: CharacterStateCreateRequest) => {
+    async (_event, request: CharacterStateCreateRequest & { storyId?: string }) => {
       try {
         const db = ctx.getProjectDb();
+        validateCharacterStateWorkScope(db, request.projectId, 'createCharacterState', request);
         const service = new CharacterService(db);
         const state = db.transaction(() => {
           const created = service.createState({
@@ -516,9 +621,10 @@ export function registerCharacterHandlers(): void {
 
   ipcMain.handle(
     CHARACTER_CHANNELS.STATE_UPDATE,
-    async (_event, request: CharacterStateUpdateRequest) => {
+    async (_event, request: CharacterStateUpdateRequest & { storyId?: string }) => {
       try {
         const db = ctx.getProjectDb();
+        validateCharacterStateWorkScope(db, request.projectId, 'updateCharacterState', request);
         const service = new CharacterService(db);
         const state = service.updateState(request.projectId, request.stateId, {
           name: request.name,
@@ -548,9 +654,10 @@ export function registerCharacterHandlers(): void {
 
   ipcMain.handle(
     CHARACTER_CHANNELS.STATE_COPY,
-    async (_event, request: CharacterStateCopyRequest) => {
+    async (_event, request: CharacterStateCopyRequest & { storyId?: string }) => {
       try {
         const db = ctx.getProjectDb();
+        validateCharacterStateWorkScope(db, request.projectId, 'copyCharacterState', request);
         const service = new CharacterService(db);
         const state = service.copyState(request.projectId, request.sourceStateId, request.newName);
         return { state };
@@ -562,9 +669,10 @@ export function registerCharacterHandlers(): void {
 
   ipcMain.handle(
     CHARACTER_CHANNELS.STATE_SET_DEFAULT,
-    async (_event, request: CharacterStateSetDefaultRequest) => {
+    async (_event, request: CharacterStateSetDefaultRequest & { storyId?: string }) => {
       try {
         const db = ctx.getProjectDb();
+        validateCharacterStateWorkScope(db, request.projectId, 'setDefaultCharacterState', request);
         const service = new CharacterService(db);
         const character = service.setDefaultState(
           request.projectId,
@@ -594,9 +702,10 @@ export function registerCharacterHandlers(): void {
 
   ipcMain.handle(
     CHARACTER_CHANNELS.STATE_DELETE,
-    async (_event, request: CharacterStateDeleteRequest) => {
+    async (_event, request: CharacterStateDeleteRequest & { storyId?: string }) => {
       try {
         const db = ctx.getProjectDb();
+        validateCharacterStateWorkScope(db, request.projectId, 'deleteCharacterState', request);
         const service = new CharacterService(db);
         const deleted = service.deleteState(request.projectId, request.stateId);
         return { deleted };
@@ -613,6 +722,7 @@ export function registerCharacterHandlers(): void {
     async (_event, request: CharacterEffectiveProfileRequest) => {
       try {
         const db = ctx.getProjectDb();
+        if (!ctx.sessionService.getCurrentContext()?.readOnly) backfillCharacterBaseFields(db, request.projectId, request.characterId);
         const service = new CharacterService(db);
         const profile = service.getEffectiveProfile(
           request.projectId,

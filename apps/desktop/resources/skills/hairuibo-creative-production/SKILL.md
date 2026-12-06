@@ -20,17 +20,20 @@ metadata:
 ## Gemini MCP 调用规则
 
 1. 确定作者指定的作品和意图。用 `get_creative_work` 读目标作品的当前版本、人物与断点，按需读 1–3 场。作者只要求先看方案时，先在对话里给方案。
-2. 新人物用 `patches.characterPatches`，填 `characterId: null` 和独立的 `tempCharacterKey`。本部原档用真实 `characterId`。复用前作人物时，从 `seriesSources` 读取来源作品和原角色 ID，用 `save_creative_work.characterLinks` 提交 `sourceStoryId`、`characterId` 和本部的 `positioning`、`goal`。只做关联时传 `patches: {}`。当 `profileEditableInWork` 为 false 时，原档、身份和已有造型沿用来源作品。只有作者明确要求修改来源作品时，才编辑原档。
-3. 写造型前先用 `agent_context` 或 `listCharacterStates` 读取该角色的状态。已有造型沿用 `stateId`，走回执时沿用已保存的 `lookKey`。出现同名状态时先回读已有状态，目标一致就复用，有明确差异且获准修改则用 `updateCharacterState`，同名也可代表不同状态时先核对。通用 MCP 资料更新以 `list_creative_actions` 返回的嵌套字段为准，例如 `profileFields.bodyType`、`hairStyle`、`props`。年龄、核心性格、背景分别填顶层 `ageLabel`、`corePersonalityOverride`、`backgroundStoryOverride`。字段报错时只修正对应字段，保留其他资料。
-4. 普通保存每次最多一场，正文只提交 `rawFormattedText`，人物、场景、道具和服装用结构字段。先确认本批涉及的人物、造型可用，再保存正文。拿到保存回执后使用返回的 `revision` 推进下一批。已保存正文的修订说明可用 `reviewRevision.summary`，最多 200 字。
-5. 断线或无回执时，用原 `operationId` 和完全相同的参数重试。收到明确的字段或版本冲突时，先回读目标作品或对应状态，保留人工改动，只修正失败的内容。重新提交改变后的参数时使用新 `operationId`。以成功回执和读回结果确认写入，未绑定人物须说明具体姓名。
+2. 新人物用 `patches.characterPatches`，填 `characterId: null` 和独立的 `tempCharacterKey`。本部角色用真实 `characterId`。复用前作人物时，从 `seriesSources` 读取来源作品和原角色 ID，用 `save_creative_work.characterLinks` 提交 `sourceStoryId`、`characterId` 和本部的 `positioning`、`goal`，可传 `patches: {}` 先完成导入。工作站在本部建立独立角色或沿用已有同名档案。提交后重新读取本部名单，使用本部角色与状态 ID 补充资料和造型。
+3. 需要核对造型时，用 `list_work_character_states` 传目标作品 `storyId` 和本批 `characterIds`（1–8 人）。默认读取造型编号、名称、连续性日次和更新时间，确需服装、伤损或绑定细节时传 `includeDetails: true`。已核对本部角色且确认目标造型尚不存在时，直接新增 `sceneLooks`，为每套造型提供独立且稳定的 `lookKey`，保留原有造型。旧工作站未暴露批量工具时，只按需用 `execute_creative_action` 的 `listCharacterStates`。避免反复用 `agent_context` 读取全项目。已有造型沿用本部 `stateId`，走回执时沿用已保存的 `lookKey`。通过 `execute_creative_action` 新建、复制、更新、设为默认或删除造型时，在调用顶层传当前作品的 `storyId`。每部作品使用本部角色 ID；不要把前作角色或个人 IP 母版当成通用写入对象。未绑定剧本不等于可删除，须确认没有默认、时间线、待绑定场次或资产引用。出现同名状态时先回读已有状态，目标一致就复用，有明确差异且获准修改则用 `updateCharacterState`，同名也可代表不同状态时先核对。通用 MCP 资料更新以 `list_creative_actions` 返回的嵌套字段为准，例如 `profileFields.bodyType`、`hairStyle`、`props`。年龄、核心性格、背景分别填顶层 `ageLabel`、`corePersonalityOverride`、`backgroundStoryOverride`。字段报错时只修正对应字段，保留其他资料。
+4. 普通保存时，已有作品传 `target: { kind: "existing", storyId, expectedRevision }`，新建作品传 `{ kind: "new", title, platform }`。每轮只发一笔 `save_creative_work`。同一作品的简短改动可合并。大量角色变更时拆成小批，`characterPatches` 只提交本批人物要改的字段。普通保存最多 3 场 `screenplayPatches`，整稿的 `gemini_creative_run` 仍每次提交 1 场。正文只提交 `rawFormattedText`，人物、场景、道具和服装用结构字段；先确认本批涉及的人物、造型可用。确认回执显示已保存后，下一批沿用回执的 `revision` 作为 `expectedRevision`，并使用新的 `operationId`。保存回执只给出 SOP 阶段状态和缺项计数。需要逐项核对时，再从 `get_creative_work` 的 `breakpoint.missingSlotsToFill` 读取。已保存正文的修订说明可用 `reviewRevision.summary`，最多 200 字。
+5. 收到 `-32602` 时，说明参数校验未通过。按错误路径和工具 Schema 纠正字段，再用新 `operationId` 提交。遇到版本冲突时，只回读目标作品，保留人工改动后再提交。断线或无回执时，先确认通道已恢复，使用原 `operationId` 和完全相同的参数重试。若通道仍未恢复，向作者说明最后一笔成功回执和待提交内容。授权确认只允许调用，写入进度以成功回执为准。未绑定人物须说明具体姓名。
+6. 复用个人 IP 前先列出角色与复制方式，请作者从通用角色库导入目标作品。完整复制带入形象、特征行为、图片和声纹。角色骨架保留姓名、核心外貌与视觉参考。每部作品独立建档，读到 `ipOrigin` 时，本部剧情、基础资料、行为和造型使用本部 `characterId` 与状态 ID。母版参演履历由工作站维护。
+7. 填写 `characterBehaviors` 时，同步在同一角色补充基础资料的 `behaviorHabits`。概括中文行为名、触发情境和可拍摄的动作，沿用已有的有效习惯资料。微表情可同步到 `profileFields.emotionActions`，招牌动作与习惯动作可同步到 `profileFields.signatureActions`。
+8. 每部作品按本部的出场时点、行动、季节、伤损和服装连续性规划 `sceneLooks`。先读回本部已有形象，适合当前场次就沿用本部状态。确需沿用前作形象时，把选定形象复制到本部并取得新状态 ID，再绑定本部场次。出现明显差异时另建本部状态，保留已确认的造型和场次绑定。
+9. 创建正式角色时，在 `characterPatches[].profileFields` 填齐外貌 `height/bodyType/skinTone/hairStyle/hairColor/face/features/bodyTraits`、默认服装 `topWear/bottomWear/shoes/accessories/props`、性格 `strengths/weaknesses/fears/desires/motives`、语言 `speechPace/catchphrase/voiceTimbre` 和行为 `emotionActions/signatureActions`，动作用角色补丁顶层的 `behaviorHabits` 汇总。更新时先读回，只补缺项和授权修改项。各套造型的外貌与服装变化填在 `sceneLooks[].profileFields`。
 
 ## 确认与交付
 
 - Gemini MCP 可通过 `list_creative_actions` 查询并用 `execute_creative_action` 执行当前项目的作品、人物、地图和资产操作。新作使用新作品 ID。复用图片时，`existingAssetId` 只填写当前项目真实可用的图片资产 ID；没有图片时将设计卡标为待补图。
 - 网页端整部创作用 `gemini_creative_run` 发起独立新稿。按开始回执和每次提交回执给出的步骤推进简介、世界观、角色、大纲、单场正文、幕或集审校。收到批次检查点就停止调用，向作者汇报实际保存进度。作者回复继续后，使用返回的续跑参数。中断后用 `list` 和 `next` 找原断点。整稿任务全程使用同一个任务 ID 和分步工具。
 - 新建正式角色时分别填写 `roleLabel`（角色库预设番位）、`identity`（身份短签）、`group`（阵营或故事线）、`traits`（简短特征）。行为用 `displayName` 填简洁中文动作名，用 `kind` 标明类型，`behaviorKey` 只作内部标识。人物出场和造型绑定使用实际存在的角色与状态，正文只保留可拍摄的文字。[角色字段与绑定](references/03-人物表演服装与声音.md)
-- 复用通用角色库之前列出对象与绑定方式。读写角色、地图和场的路径见下方工作站手册。
 - Gemini 通过 MCP 或创作包协作时，交付剧本、角色及场景道具设计等文字内容。角色的声音特征与图像需求写入设计字段。声纹、生图和图片精修由工作站的独立入口生成，可在完成文字写入后处理。
 - 生图、Nano 精修与视频入队需要对应用户授权。保留原件，实际图片、音频、几何和成片缺失时标为待验收。
 - 新场智能分段或手动分段由用户选择。分段采用前核对场景、道具、角色与造型参考。替换已有提示词和视频需显式确认。

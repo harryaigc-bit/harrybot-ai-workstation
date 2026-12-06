@@ -25,6 +25,8 @@ import { WorkflowStore } from './workflow-store';
 import type { WorkflowUiState } from './workflow-store';
 
 export type InspectionEntry = WorkflowTemplateInspection | 'failed';
+export type TaskSection = 'overview' | 'activity' | 'execution' | 'mcp';
+export type McpFilter = 'all' | 'changes' | 'failed';
 
 export interface WorkflowValue {
   readonly preparation: ReturnType<typeof useVideoPreparation>;
@@ -32,6 +34,10 @@ export interface WorkflowValue {
   readonly state: WorkflowUiState;
   readonly view: WorkflowViewId;
   readonly setView: (view: WorkflowViewId) => void;
+  readonly taskSection: TaskSection;
+  readonly setTaskSection: (section: TaskSection) => void;
+  readonly mcpFilter: McpFilter;
+  readonly setMcpFilter: (filter: McpFilter) => void;
   readonly readOnly: boolean;
   readonly project: ModuleProviderProps['project'];
   readonly active: boolean;
@@ -64,6 +70,8 @@ export function WorkflowProvider({
   const state = useSyncExternalStore(store.subscribe, store.getState, store.getState);
   const requestedView = VIEW_ROWS.find((row) => row.id === subRoute)?.id;
   const [view, setViewState] = useState<WorkflowViewId>(requestedView ?? 'assistant');
+  const [taskSection, setTaskSection] = useState<TaskSection>('overview');
+  const [mcpFilter, setMcpFilter] = useState<McpFilter>('changes');
   const [inspections, setInspections] = useState<Readonly<Record<string, InspectionEntry>>>({});
   const [cancelled, setCancelled] = useState(false);
   const asked = useRef(new Set<string>());
@@ -160,6 +168,10 @@ export function WorkflowProvider({
       state,
       view,
       setView,
+      taskSection,
+      setTaskSection,
+      mcpFilter,
+      setMcpFilter,
       readOnly,
       project,
       active,
@@ -175,6 +187,10 @@ export function WorkflowProvider({
       state,
       view,
       setView,
+      taskSection,
+      setTaskSection,
+      mcpFilter,
+      setMcpFilter,
       readOnly,
       project,
       active,

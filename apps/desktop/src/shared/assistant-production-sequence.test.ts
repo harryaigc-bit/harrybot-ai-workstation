@@ -21,6 +21,15 @@ const expectedSkillFiles = [
   'references/08-进度验收与恢复.md',
   'references/09-Google-Flow与Omni视频提示词规范.md',
   'references/10-电影台与抖音短剧台.md',
+  'references/core-workflow.md',
+  'references/core-model.md',
+  'references/core-story.md',
+  'references/core-space.md',
+  'references/core-visual.md',
+  'references/core-production.md',
+  'references/core-knowledge.md',
+  'knowledge/candidates-v0.1.json',
+  'knowledge/PROVENANCE.txt',
 ];
 
 describe('hairuibo-creative-production skill & ASSISTANT_PRODUCTION_SEQUENCE', () => {
@@ -31,9 +40,8 @@ describe('hairuibo-creative-production skill & ASSISTANT_PRODUCTION_SEQUENCE', (
     }
 
     const skillMd = readFileSync(join(skillRoot, 'SKILL.md'), 'utf8');
-    expect(skillMd).toContain('0.1.90');
-    expect(skillMd).toContain('t2v');
-    expect(skillMd).toContain('rv2v');
+    expect(skillMd).toContain('creative-core-1.0');
+    expect(skillMd).toContain('C01–C18');
     expect(skillMd).toContain('09-Google-Flow与Omni视频提示词规范.md');
     expect(skillMd).toContain('references/10-电影台与抖音短剧台.md');
 
@@ -71,6 +79,8 @@ describe('hairuibo-creative-production skill & ASSISTANT_PRODUCTION_SEQUENCE', (
   });
 
   it('aligns ASSISTANT_PRODUCTION_SEQUENCE with P0 rules, gates, MCP rules, and real modes', () => {
+    expect(ASSISTANT_PRODUCTION_SEQUENCE).toContain('创作内核 1.0');
+    expect(ASSISTANT_PRODUCTION_SEQUENCE).toContain('C18 制作验收');
     expect(ASSISTANT_PRODUCTION_SEQUENCE).toContain('P0-1');
     expect(ASSISTANT_PRODUCTION_SEQUENCE).toContain('P0-4');
     expect(ASSISTANT_PRODUCTION_SEQUENCE).toContain('门禁6');

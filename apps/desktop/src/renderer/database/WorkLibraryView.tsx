@@ -55,6 +55,21 @@ const EXTRA_FIELD_LABELS: Readonly<Record<string, string>> = {
   scenes: '出场场次提示',
   storyFunction: '剧情作用与状态变化',
   states: '状态演变说明',
+  planStatus: '素材规划状态',
+  doorWindowOrientation: '门窗朝向',
+  keyLightPosition: '主光位置',
+  landmarkProps: '地标与陈设',
+  colorAndMaterial: '颜色与材质',
+  sceneDbId: '参考库场景编号',
+  referenceTitle: '参考词条',
+  holderCharacterName: '持有人',
+  styleAndEra: '风格与年代',
+  scaleProportion: '比例与尺寸',
+  physicalState: '物理状态',
+  linkedSceneCount: '绑定场次数',
+  boundSceneRefs: '绑定场次标识',
+  existingAssetId: '复用素材标识',
+  geminiAssetKey: '导入设计标识',
   characterId: '关联角色 ID',
   stateId: '关联状态 ID',
   voiceprintAssetId: '声纹图资产 ID',
@@ -454,6 +469,25 @@ export function WorkLibraryPage(): React.ReactElement {
   useEffect(() => {
     void reload();
   }, [reload]);
+  useEffect(
+    () =>
+      window.hairuiboAgent?.onCreativeChanged?.((change) => {
+        if (
+          change.projectId === projectId &&
+          (change.module === 'database' ||
+            [
+              'saveCreativeWork',
+              'importGeminiReply',
+              'generateCharacterVoiceprint',
+              'generateWorkReference',
+              'refineProductionImage',
+            ].includes(change.action))
+        ) {
+          void reload();
+        }
+      }),
+    [projectId, reload],
+  );
 
   if (library === undefined || work === null)
     return (
@@ -1183,10 +1217,45 @@ export function WorkEntryPage(): React.ReactElement {
         setError(null);
       })
       .catch((reason: unknown) => current && setError(describeIpcError(reason)));
+    const offAssets = window.hairuiboAgent?.onAssetsChanged?.(() => {
+      if (visual) reloadEntryImages();
+      if (isSound) reloadEntryAudio();
+    });
+    const offCreative = window.hairuiboAgent?.onCreativeChanged?.((change) => {
+      if (
+        change.projectId === projectId &&
+        [
+          'saveCreativeWork',
+          'importGeminiReply',
+          'generateCharacterVoiceprint',
+          'generateWorkReference',
+          'refineProductionImage',
+        ].includes(change.action)
+      ) {
+        if (visual) reloadEntryImages();
+        if (isSound) reloadEntryAudio();
+        if (confirmed.current === null || latest.current === confirmed.current) {
+          void window.hairuiboAPI.getWorkEntry({ projectId, entryId }).then((answer) => {
+            if (!current) return;
+            confirmed.current = JSON.stringify([answer.name, answer.description ?? '', answer.fields, answer.categoryPath]);
+            latest.current = confirmed.current;
+            setEntry(answer);
+            setName(answer.name);
+            setDescription(answer.description ?? '');
+            setFields(answer.fields);
+            setPath(answer.categoryPath);
+            setStatus('saved');
+            setError(null);
+          }).catch(() => undefined);
+        }
+      }
+    });
     return () => {
       current = false;
+      offAssets?.();
+      offCreative?.();
     };
-  }, [projectId, entryId]);
+  }, [projectId, entryId, visual, isSound, reloadEntryImages, reloadEntryAudio]);
 
   const queue = useMemo(() => new DraftSave(), []);
   useEffect(() => queue.mount(), [queue]);

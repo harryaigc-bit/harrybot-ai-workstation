@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import Database from 'better-sqlite3';
 import { WorkLinkService } from '@hairuibo/portfolio-production';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { useWorkspaceFixture } from '../../../../../packages/prompt-workspace/src/testing/workspace-fixture';
 import { exchangeRevision } from '../exchange/exchange-review';
 import { readExchangeSnapshot } from '../exchange/export-creative-pack';
@@ -25,6 +25,31 @@ const sceneBody = { op: 'upsert', slugline: '渡口 夜外', rawFormattedText: '
 
 describe('Gemini web creative run', () => {
   const work = useWorkspaceFixture();
+  it('lists a legacy unfinished step using its saved time and reissues it without changing the operation', () => {
+    const id = randomUUID();
+    const owner = randomUUID();
+    const guest = (input: object) => invokeCreativeRun(work.db, work.projectId, owner, false, { jobId: id, ...input });
+    const start = guest({ action: 'start', title: '网页等待稿', platform: 'MOVIE',
+      requirements: '写临时测试稿', characterCount: 0, sceneCount: 1 });
+    expect(start.job?.waitingSince).toEqual(expect.any(Number));
+    const legacy = '2025-02-01T00:00:00.000Z';
+    work.db.prepare("UPDATE t_gemini_creative_run SET state_json = json_remove(state_json, '$.stepIssuedAt'), updated_at = ? WHERE id = ?")
+      .run(legacy, id);
+    const reopened = new Database(work.db.name, { fileMustExist: true, readonly: true });
+    try {
+      expect(listCreativeRuns(reopened, work.projectId, true)[0]).toMatchObject({
+        status: 'active', waitingSince: Date.parse(legacy), stepLabel: '作品简介与七区世界观',
+      });
+    } finally { reopened.close(); }
+    const continued = guest({ action: 'next' });
+    expect(continued.step?.operationId).toBe(start.step?.operationId);
+    expect(continued.job?.waitingSince).toBeGreaterThan(Date.parse(legacy));
+    const payload = { action: 'submit', operationId: continued.step?.operationId, patches: foundationPatches };
+    const saved = guest(payload);
+    expect(saved.step?.phase).toBe('outline');
+    expect(guest(payload)).toMatchObject({ reused: true, job: { storyId: saved.job?.storyId } });
+    expect(new WorkLinkService(work.db).list(work.projectId)).toHaveLength(1);
+  });
   it('resumes a saved step, writes one scene at a time, and audits each completed act', () => {
     const id = randomUUID();
     const owner = randomUUID();
@@ -55,7 +80,8 @@ describe('Gemini web creative run', () => {
     const outlineSubmission = { action: 'submit', operationId: outline.step?.operationId, patches: { outlinePatch: {
       containers: [actA], scenes: [sceneA],
     } }, sceneCast: [{ sceneRef: 's1', names: ['摆渡人'], dayIndex: 1 }] };
-    const batch = guest(outlineSubmission);
+    const future = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 130_001);
+    const batch = (() => { try { return guest(outlineSubmission); } finally { future.mockRestore(); } })();
     expect(batch.step).toBeUndefined();
     expect(batch.checkpoint).toMatchObject({ committed: 3, instruction: expect.stringContaining('stop'),
       continue: { action: 'continue', jobId: id, operationId: outline.step?.operationId } });
@@ -90,6 +116,23 @@ describe('Gemini web creative run', () => {
     expect(listCreativeRuns(work.db, work.otherId)).toEqual([]);
     expect(controlCreativeRun(work.db, work.projectId, { action: 'discard', jobId: id }).status).toBe('discarded');
     expect(new WorkLinkService(work.db).list(work.projectId)).toEqual([]);
+  });
+
+  it('allows five light steps and reports the actual checkpoint count', () => {
+    const id = randomUUID();
+    const guest = (input: object) => invokeCreativeRun(work.db, work.projectId, id, false, { jobId: id, ...input });
+    let result = guest({ action: 'start', title: '五步测试', platform: 'MOVIE', requirements: '逐步建立角色', characterCount: 5, sceneCount: 1 });
+    result = guest({ action: 'submit', operationId: result.step?.operationId, patches: foundationPatches });
+    for (const index of [1, 2, 3, 4]) {
+      expect(result.step?.phase).toBe('cast');
+      result = guest({ action: 'submit', operationId: result.step?.operationId, patches: { characterPatches: [{
+        op: 'upsert', characterId: null, stage: 'formal_archive', tempCharacterKey: 'actor-' + index, name: '摆渡人' + index,
+        identity: '船夫', coreGoal: '看清航道', personality: '谨慎', speechStyle: '短句',
+      }] } });
+    }
+    expect(result.step).toBeUndefined();
+    expect(result.checkpoint?.committed).toBe(5);
+    expect(guest(result.checkpoint!.continue).step?.phase).toBe('cast');
   });
 
   it('uses a confirmed legacy outline receipt to resume from saved work without replacing its screenplay', () => {
@@ -139,11 +182,19 @@ describe('Gemini web creative run', () => {
     guest({ action: 'start', title: '作者修改稿', platform: 'MOVIE', requirements: '写测试稿', characterCount: 0, sceneCount: 1 });
     const first = guest({ action: 'next' });
     const storyId = guest({ action: 'submit', operationId: first.step?.operationId, patches: foundationPatches }).job!.storyId!;
+    controlCreativeRun(work.db, work.projectId, { action: 'note', jobId: id, text: '下一场保留雨声' });
+    expect(listCreativeRuns(work.db, work.projectId, true)[0]?.pendingNotes).toEqual(['下一场保留雨声']);
+    expect(guest({ action: 'list' }).jobs?.[0]?.pendingNotes).toBeUndefined();
     work.db.prepare('UPDATE t_story SET synopsis = ? WHERE id = ?').run('作者新增文字', storyId);
     const { snapshot } = readExchangeSnapshot(work.db, work.projectId, storyId);
     expect(listCreativeRuns(work.db, work.projectId)[0]?.recovery).toEqual({ outlinedScenes: 0, writtenScenes: 0 });
     expect(() => controlCreativeRun(work.db, work.projectId, { action: 'reconcile', jobId: id, expectedRevision: exchangeRevision(snapshot) }))
       .toThrow('保存回执');
     expect(() => guest({ action: 'next' })).toThrow('草稿已在创作任务之外修改');
+    expect(listCreativeRuns(work.db, work.projectId)[0]?.status).toBe('stopped');
+    expect(controlCreativeRun(work.db, work.projectId, { action: 'dismiss', jobId: id }).status).toBe('discarded');
+    expect(listCreativeRuns(work.db, work.projectId)).toEqual([]);
+    expect(new WorkLinkService(work.db).list(work.projectId)).toHaveLength(1);
+    expect(readExchangeSnapshot(work.db, work.projectId, storyId).snapshot).toEqual(snapshot);
   });
 });

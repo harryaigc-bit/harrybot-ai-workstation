@@ -606,6 +606,26 @@ export class CodexSession {
     this.persist();
     return this.update();
   }
+  syncHistory(projectId: string, saved: ConversationState | null): CodexView {
+    if (this.run || this.connection || ['running', 'stopping', 'connecting'].includes(this.view.status))
+      return this.snapshot();
+    this.threadStartMessageId = saved?.threadStartMessageId;
+    this.view = {
+      revision: this.revision,
+      projectId,
+      status: 'disconnected',
+      account: this.view.account,
+      threadId: saved?.toolsetVersion === TOOLSET_VERSION ? saved.threadId : null,
+      model: this.view.model,
+      models: this.view.models,
+      messages: saved?.messages ?? [],
+      error: null,
+    };
+    return this.update();
+  }
+  refreshView(): CodexView {
+    return this.update();
+  }
   async disconnect(): Promise<CodexView> {
     ++this.epoch;
     if (this.run) {

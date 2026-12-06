@@ -12,6 +12,7 @@ import type { ModuleSlotProps } from '../shell/shell-types';
 import { WorldMapSurface } from '../worldmap/WorldMapSurface';
 import { usePortfolio } from './PortfolioProvider';
 import { PortfolioProductionView } from './portfolio-production-view';
+import { PortfolioSeriesWall } from './PortfolioSeriesWall';
 import { GraphPane } from './overview/GraphPane';
 import { IntroPane } from './overview/IntroPane';
 import type { IntroSaveStatus } from '../work-intro/use-save-tracker';
@@ -156,7 +157,7 @@ export function PortfolioU3({ subRoute, navigate, active }: ModuleSlotProps): Re
   };
 
   let body: React.ReactElement;
-  let top: React.ReactElement;
+  let top: React.ReactElement | null;
   if (!state.project) {
     top = (
       <div className="u3-top">
@@ -343,6 +344,9 @@ export function PortfolioU3({ subRoute, navigate, active }: ModuleSlotProps): Re
         {tab === 'map' && <WorldMapSurface workId={work.id} active={active} />}
       </div>
     );
+  } else if (nav?.route === 'WORK_LIST' && state.project) {
+    top = null;
+    body = <PortfolioSeriesWall navigate={navigate} />;
   } else {
     top = (
       <div className="u3-top">
@@ -354,7 +358,7 @@ export function PortfolioU3({ subRoute, navigate, active }: ModuleSlotProps): Re
         <div className="col">
           <div className="pending" style={{ marginTop: 40 }}>
             <b>
-              {nav?.route === 'WORK_LIST' ? '选择作品，或添加新作品' : '选择电影台或短剧台开始'}
+              选择电影台或短剧台开始
             </b>
           </div>
         </div>

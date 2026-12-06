@@ -6,6 +6,8 @@ import { useEffect, useRef } from 'react';
 import { useAvoidZoneRef } from '../codex/assistant-dock';
 import {
   characterTagMetaFromMetadata,
+  readCharacterIpOrigin,
+  readCharacterIpAppearances,
   resolveCharacterTags,
 } from '@hairuibo/shared-types';
 import { useFeedback } from '../shell/FeedbackProvider';
@@ -13,6 +15,7 @@ import { Icon } from '../shell/Icon';
 import { CharacterAvatar } from './CharacterAvatar';
 import { describeIpcError } from '../shell/ipc-error';
 import { CharacterDialogs } from './CharacterDialogs';
+import { GeneralLibraryOverview } from './GeneralLibraryOverview';
 import { SaveBadge } from './SaveBadge';
 import { PLATFORM_LABELS, useCharacters } from './CharactersProvider';
 import { AssetsTab } from './tabs/AssetsTab';
@@ -112,7 +115,9 @@ export function CharactersU3(): React.ReactElement {
   };
 
   let content: React.ReactElement;
-  if (platform === null) {
+  if (general && character === null) {
+    content = <GeneralLibraryOverview canImport={canImport} />;
+  } else if (platform === null) {
     content = (
       <Placeholder
         title="角色库"
@@ -144,28 +149,15 @@ export function CharactersU3(): React.ReactElement {
             <p className="lead">{characters.charactersOf(collection.id).length} 个角色</p>
             <div className="sect-head" />
             <div className="group">
-              {general ? (
-                <div className="item" data-od-id="general-library-note">
-                  <span className="t">
-                    <b>通用角色库</b>
-                    <small>
-                      你自己的角色
-                      IP，不属于任何作品。在作品里点“复制为独立副本”会把角色存到这里；在这里点“导入到作品”可把角色复制进某个作品。
-                    </small>
-                  </span>
-                  <span className="tag">全局</span>
-                </div>
-              ) : (
-                <div className="item">
-                  <span className="t">
-                    <b>作品绑定</b>
-                    <small>
-                      {work ? `已与作品「${work.title}」一对一绑定，改名会同步` : '尚未绑定作品'}
-                    </small>
-                  </span>
-                  <span className={work ? 'tag ok' : 'tag'}>{work ? '已绑定' : '未绑定'}</span>
-                </div>
-              )}
+              <div className="item">
+                <span className="t">
+                  <b>作品绑定</b>
+                  <small>
+                    {work ? `已与作品「${work.title}」一对一绑定，改名会同步` : '尚未绑定作品'}
+                  </small>
+                </span>
+                <span className={work ? 'tag ok' : 'tag'}>{work ? '已绑定' : '未绑定'}</span>
+              </div>
             </div>
             <p className="muted" style={{ marginTop: 16 }}>
               在左侧点击角色，在此处查看并编辑。
@@ -220,6 +212,8 @@ export function CharactersU3(): React.ReactElement {
     const defaultState =
       characters.states.find((item) => item.id === character.defaultStateId) ??
       (characters.state?.id === character.defaultStateId ? characters.state : null);
+    const origin = readCharacterIpOrigin(defaultState?.metadata);
+    const appearances = general ? readCharacterIpAppearances(defaultState?.metadata) : [];
     const resolvedTags = resolveCharacterTags({
       roleLabel: character.roleLabel,
       identity: defaultState?.profileFields?.['identity'] ?? character.identity ?? null,
@@ -230,6 +224,8 @@ export function CharactersU3(): React.ReactElement {
       <>
         <div className="chead">
           <div className="top">
+            {general && <button type="button" className="btn btn-secondary sm character-ip-overview-back"
+              onClick={characters.showGeneralOverview}>返回演员总览</button>}
             <button
               type="button"
               className="character-avatar-trigger"
@@ -300,7 +296,7 @@ export function CharactersU3(): React.ReactElement {
               onClick={() => copy(character.id, character.name)}
             >
               <Icon name="copy" size={15} />
-              复制为独立副本
+              {general ? '复制为独立副本' : '设为个人 IP'}
             </button>
             {general && (
               <button
@@ -352,6 +348,23 @@ export function CharactersU3(): React.ReactElement {
           </div>
         </div>
         <div className="u3-body" ref={body} data-od-id={`char-sec-${section}`}>
+          {section === 'base' && (general || origin) && <div className="group character-ip-summary">
+            {origin && <div className="item" data-od-id="character-ip-origin">
+              <span className="t"><b>个人 IP · {origin.generalCharacterName}</b>
+                <small>{origin.mode === 'full_copy' ? '独立副本 · 完整复制' : '独立副本 · 角色骨架'}</small></span>
+            </div>}
+            {general && <details className="item" data-od-id="character-ip-appearances">
+              <summary>参演履历（{appearances.length}）</summary>
+              {appearances.length > 0 ? <ul>{appearances.map((entry) =>
+                <li key={JSON.stringify([entry.projectId, entry.storyId, entry.characterId])}>
+                  {entry.projectId === characters.workProjectId
+                    ? <button type="button" className="btn btn-secondary sm" onClick={() => characters.openIpAppearance(entry)}>
+                      {entry.workTitle} · {entry.characterName}
+                    </button>
+                    : <><b>{entry.workTitle}</b><small>{entry.projectName || '其他项目'} · {entry.characterName}</small></>}
+                </li>)}</ul> : <p className="muted">暂无参演记录</p>}
+            </details>}
+          </div>}
           <SectionBody key={JSON.stringify([characters.projectId, character.id])} section={section} />
         </div>
       </>

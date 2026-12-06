@@ -1,5 +1,10 @@
+import { CREATIVE_CORE_VERSION, CREATIVE_STAGES } from './creative-flow';
+
 export const ASSISTANT_PRODUCTION_SEQUENCE = `
-整套创作任务按以下顺序执行（对应内置 Skill「hairuibo-creative-production」v0.1.90）。仅单独润色、查资料或生成指定资产时，按用户指明的范围做。始终优先遵循需求卡与用户最新要求。
+按内置 Skill「hairuibo-creative-production」创作内核 ${CREATIVE_CORE_VERSION} 执行。
+C01–C18 从目标逆查依赖，复用已确认产物，按需求卡和用户最新要求选择工作范围。阶段依赖：${CREATIVE_STAGES.map(([id, name, dependencies]) =>
+  id + ' ' + name + (dependencies.length ? '（' + dependencies.join('、') + '）' : '')).join('；')}。
+空跑只记录模拟步骤和缺项。需要实物的环节根据实际保存和读回判定完成。
 
 【四条 P0 铁律】
 - P0-1 范围与授权优先：部分需求即可开写；未获明确授权，不覆盖已有定稿、不重分已有段落、不擅自复制通用角色库、不提交视频生成队列。

@@ -24,10 +24,13 @@ import type { SheetBlock } from './sheet-model';
 import type { ConfirmSpec } from './sheet-controller';
 import type { BlockKind } from './script-kinds';
 import { ConfirmDialog } from '../../shell/DialogKit';
+import { CreativePackDialog } from '../creative-pack/CreativePackDialog';
 
 type ScriptDialog =
   | { readonly kind: 'keys' }
   | { readonly kind: 'versions' }
+  | { readonly kind: 'pack-import' }
+  | { readonly kind: 'pack-export' }
   | {
       readonly kind: 'confirm';
       readonly spec: ConfirmSpec;
@@ -219,6 +222,8 @@ export function ScriptTab({ work }: { readonly work: WorkDto }): React.ReactElem
           onFind={() => setFindOpen((open) => !open)}
           onComments={() => setCommentsOpen((open) => !open)}
           onVersions={() => setDialog({ kind: 'versions' })}
+          onImportScript={() => setDialog({ kind: 'pack-import' })}
+          onCreativePack={() => setDialog({ kind: 'pack-export' })}
           {...(work.category === 'SHORT_DRAMA' ? {
             onExportSubmission: () => void exportSubmission(),
             exportDisabled: exporting || doc.phase !== 'ready' || !doc.documentId ||
@@ -302,6 +307,24 @@ export function ScriptTab({ work }: { readonly work: WorkDto }): React.ReactElem
             dialog.answer(false);
             setDialog(null);
           }}
+        />
+      )}
+      {(dialog?.kind === 'pack-import' || dialog?.kind === 'pack-export') && (
+        <CreativePackDialog
+          projectId={projectId}
+          work={work}
+          readOnly={readOnly}
+          initialTab={dialog.kind === 'pack-import' ? 'import' : 'export'}
+          onBeforeImport={() => doc.sync.flush()}
+          onNotice={toast}
+          onImported={(summary) => {
+            if (summary.updatedScriptBlocks) {
+              doc.adoptFromEngine(summary.updatedScriptBlocks);
+              publish();
+            }
+            void outline.reload();
+          }}
+          onClose={() => setDialog(null)}
         />
       )}
     </>

@@ -139,6 +139,7 @@ import type {
   CharacterMoveRequest,
   CharacterArchiveRequest,
   CharacterCopyRequest,
+  CharacterIpTransferRequest,
   CharacterDeleteGuardRequest,
   CharacterDeleteRequest,
   CharacterSearchRequest,
@@ -1169,6 +1170,12 @@ const hairuiboAPI = {
   },
 
   /** Copy a character. Maps to: hairuibo:character:copy */
+  transferCharacterBetweenProjects: (request: CharacterIpTransferRequest) =>
+    invokeChannel(IPC_CHANNELS.CHARACTER_IP_TRANSFER, request),
+  listCharacterLookReuseOptions: (request: IpcRequestMap['hairuibo:character:look-reuse-options']) =>
+    invokeChannel(IPC_CHANNELS.CHARACTER_LOOK_REUSE_OPTIONS, request),
+  reuseCharacterLook: (request: IpcRequestMap['hairuibo:character:look-reuse']) =>
+    invokeChannel(IPC_CHANNELS.CHARACTER_LOOK_REUSE, request),
   copyCharacter: (
     request: CharacterCopyRequest,
   ): Promise<IpcResponseMap['hairuibo:character:copy']> => {

@@ -74,6 +74,7 @@ export function createGeminiOAuth(origin: string, principal: AgentPrincipal, sto
   previous?: GeminiGrant[];
   save(grants: GeminiGrant[]): void;
   onChanged?(): void;
+  onApprovalRequested?(): void;
 }) {
   const resource = origin + '/mcp';
   const clients = new Map<string, { redirects: string[]; expires: number }>();
@@ -136,9 +137,22 @@ export function createGeminiOAuth(origin: string, principal: AgentPrincipal, sto
     const url = '/authorize/continue?id=' + id;
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
-      'Content-Security-Policy': "default-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+      'Content-Security-Policy': "default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
+      'Cache-Control': 'no-store',
+      'Referrer-Policy': 'no-referrer',
       'X-Frame-Options': 'DENY',
-    }).end(`<!doctype html><meta charset=utf-8><meta http-equiv="refresh" content="2;url=${url}"><title>连接 Gemini</title><h1>在哈睿波特工作站确认连接</h1><p>打开工作站的 Gemini MCP 设置，确认编号 <strong>${id.slice(-6)}</strong> 的请求。请保留此标签页，确认后会自动返回 Gemini。</p><p><a href="${url}">已确认，返回 Gemini</a></p>`);
+    }).end(`<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="2;url=${url}">
+<title>哈睿波特 AI 工作站 · 连接 Gemini</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f2f4f7;color:#222b39;font:16px/1.65 system-ui,sans-serif}
+main{box-sizing:border-box;width:min(30rem,calc(100% - 2rem));padding:2rem;background:white;border:1px solid #d8dee8;border-radius:1rem}
+h1{font-size:1.25rem;margin:0}code{display:block;margin:1rem 0;padding:.6rem;background:#edf4ff;border-radius:.5rem;color:#173c80;text-align:center;font:bold 2rem monospace;letter-spacing:.18em}
+a{display:inline-block;padding:.5rem .9rem;background:#173c80;color:white;border-radius:.45rem;text-decoration:none}
+</style>
+<main><h1>哈睿波特 AI 工作站 · 连接 Gemini</h1><p>请核对工作站授权弹窗中的编号。</p>
+<code>${id.slice(-6)}</code><p>在工作站点击「确认允许连接」，保持此标签页打开即可自动返回 Gemini。</p>
+<a href="${url}">已确认，继续</a></main></html>`);
   }
 
   function authenticate(token: string): AgentPrincipal | null {
@@ -218,6 +232,7 @@ export function createGeminiOAuth(origin: string, principal: AgentPrincipal, sto
         scheduleExpiry();
         approvalPage(res, id);
         storage?.onChanged?.();
+        storage?.onApprovalRequested?.();
         return true;
       }
       if (req.method === 'GET' && path === '/authorize/continue') {

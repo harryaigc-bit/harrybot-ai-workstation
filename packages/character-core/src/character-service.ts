@@ -8,7 +8,7 @@
 import type Database from 'better-sqlite3';
 import { HairuiboError, CHARACTER_ERROR_CODES } from '@hairuibo/error-codes';
 import { generateUuid } from '@hairuibo/database';
-import { characterBehaviors, characterLookScenes, characterLookNotes } from '@hairuibo/shared-types';
+import { characterBehaviors, characterLookScenes, characterLookNotes, withoutCharacterIpMetadata } from '@hairuibo/shared-types';
 import type { ILogger } from '@hairuibo/logger';
 import type {
   CharacterCollection,
@@ -365,12 +365,16 @@ export class CharacterService {
       let newDefaultStateId = '';
 
       for (const state of sourceStates) {
-        const newState = this.stateRepo.copyFromState(
+        let newState = this.stateRepo.copyFromState(
           state.id,
           newCharacter.id,
           state.name,
           projectId,
         );
+        const metadata = withoutCharacterIpMetadata(newState.metadata);
+        if (metadata !== newState.metadata) {
+          newState = this.stateRepo.update(newState.id, projectId, { metadata });
+        }
         idRemap.set(state.id, newState.id);
         newStates.push(newState);
         if (state.id === source.defaultStateId) {

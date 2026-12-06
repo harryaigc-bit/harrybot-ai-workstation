@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { CHARACTER_ERROR_CODES } from '@hairuibo/error-codes';
 import { GENERAL_LIBRARY_PROJECT_ID, isGeneralLibraryChannel, localizeIpcErrorMessage } from '@hairuibo/ipc-contracts';
 import catalog from '../../shared/creative-actions.json';
+import { isWorkScopedCharacterStateAction, validateCharacterStateWorkScope } from '../ipc/character-state-work-scope';
 import { AgentError } from './contracts';
 import { creativeDefinitions } from './creative-contracts';
 import { creativeProfileFieldsSchema, isCharacterProfileAction, validateCreativeCharacterProfile } from './creative-character-profile';
@@ -58,6 +59,7 @@ export async function invokeCreative(
   signal: AbortSignal,
   openProject: typeof agentProject,
   allow: (action: string, module: string) => boolean = () => true,
+  requireStoryForCharacterStates = false,
 ): Promise<unknown> {
   const available = catalog.filter((item) => allow(item.action, item.module) &&
     (projectId !== GENERAL_LIBRARY_PROJECT_ID || (typeof item.generalChannel === 'string' &&
@@ -84,10 +86,11 @@ export async function invokeCreative(
       actions: actions
         .slice(r.offset, r.offset + 20)
         .map((a) => {
-          if (!r.action) return { action: a.action, module: a.module, parameters: a.parameters };
-          if (!isCharacterProfileAction(a.action)) return a;
+          const scope = requireStoryForCharacterStates && isWorkScopedCharacterStateAction(a.action) ? { requiresStoryId: true } : {};
+          if (!r.action) return { action: a.action, module: a.module, parameters: a.parameters, ...scope };
+          if (!isCharacterProfileAction(a.action)) return { ...a, ...scope };
           return {
-            ...a,
+            ...a, ...scope,
             requestSchema: { ...a.requestSchema, properties: { ...a.requestSchema?.properties, profileFields: creativeProfileFieldsSchema } },
           };
         }),
@@ -124,6 +127,12 @@ export async function invokeCreative(
       }
   };
   verifyScope(parameters);
+  if (requireStoryForCharacterStates && isWorkScopedCharacterStateAction(r.action)) {
+    if (!r.storyId) throw new AgentError('CREATIVE_WORK_SCOPE_REQUIRED', '请先用 get_creative_work 核对目标作品，并在调用顶层填写 storyId。');
+    const scoped = { ...parameters, storyId: r.storyId };
+    validateCharacterStateWorkScope(project.db, projectId, r.action, scoped);
+    parameters['storyId'] = r.storyId;
+  }
   validateCreativeCharacterProfile(action.action, parameters, project);
   const branches = action.parameters as
     | { name: string; required: boolean; type: string }[]

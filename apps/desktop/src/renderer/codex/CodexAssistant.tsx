@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ShellProject } from '../shell/shell-types';
 import type { AssistantProvider, CodexView, HairuiboCodexApi } from '../../shared/codex';
+import type { ExchangeApplyResult, ExchangeExportResult, ExchangeSopStageEvidence } from '../../shared/gemini-exchange';
 import './codex-assistant.css';
 import { readAssistantPage, flushAssistantWriting } from './page-context';
 import { emitStructureChanged } from '../shell/structure-events';
@@ -19,7 +20,10 @@ import { groupMessages } from './message-groups';
 import { CreativeBriefCard } from './CreativeBriefCard';
 import { bareCreativeRequest, followCreativeBrief, shouldOpenCreativeBrief, syncCreativeBrief } from './creative-brief-flow';
 import { AssistantMessageBody } from './AssistantMessageBody';
-import { formatFriendlyError } from './assistant-message-format';
+import { formatActivityText, formatFriendlyError } from './assistant-message-format';
+import { downloadTextFile, formatConversationMarkdown } from './conversation-export';
+import { ExchangeDialog } from '../writing-desk/creative-pack/ExchangeDialog';
+import { describeIpcError } from '../shell/ipc-error';
 import {
   ASSISTANT_PROVIDER_EVENT,
   readDefaultAssistantProvider,
@@ -464,6 +468,68 @@ type ComposedRequest = {
   autoSend: boolean;
 };
 
+type ExchangeIntent = 'resume' | 'template' | 'import';
+
+function exchangeIntent(value: string): ExchangeIntent | null {
+  const text = value.trim().normalize('NFKC');
+  if (/(?:不要|不用|别|无需).{0,8}(?:导出|打包|导入)|怎么(?:导出|导入|打包)|是什么|如何|^what is\b|(?:说明|介绍|宣传|文案|教程|解释)/iu.test(text)) {
+    return null;
+  }
+  if (/^(?:续写包|续写创作包)$/u.test(text)) return 'resume';
+  if (/^(?:空白创作包|新作模板|新作包)$/u.test(text)) return 'template';
+  if (/^(?:请|帮我)?(?:导入|打开|预览|审阅|import).{0,28}(?:回执|hbreply)/iu.test(text)) return 'import';
+  if (!/^(?:请|帮我|给我|麻烦|立刻|现在)?(?:(?:把|给|为)[^，。！？\n]{1,40})?(?:导出|打包|生成|下载|保存|创建|\bexport\b)/iu.test(text)) return null;
+  if (/(?:新作包|(?:新作|新作品|新立项|空白).{0,20}(?:模板|创作包|hbpack))|(?:new.work|blank).{0,20}template/iu.test(text)) {
+    return 'template';
+  }
+  if (/(?:续写包|续写创作包|创作包|\.hbpack(?:\.zip)?|Gemini.{0,18}续写)/iu.test(text)) {
+    return 'resume';
+  }
+  return null;
+}
+
+const exchangeStageLabels: Record<ExchangeSopStageEvidence['id'], string> = {
+  'SOP-01': '立项与断点',
+  'SOP-02': '作品简介',
+  'SOP-03': '世界观',
+  'SOP-04': '人物草稿与正式角色',
+  'SOP-05': '大纲与分场',
+  'SOP-06': '剧本正文',
+  'SOP-07': '场景与道具设计',
+  'SOP-08': '图片与声纹',
+  'SOP-09': '分段、绑定与提示词',
+  'SOP-10': '视频任务',
+};
+
+const exchangeStageStatus: Record<ExchangeSopStageEvidence['status'], string> = {
+  complete: '已验收', incomplete: '缺项', pending: '待处理', blocked: '待确认',
+};
+
+function ExchangeReadback({ result }: { result: ExchangeApplyResult }): React.ReactElement | null {
+  const report = result.sopEvidence;
+  if (!report) return null;
+  return (
+    <details className="exchange-readback">
+      <summary>十阶段验收 · {report.completedSopStages.length}/{report.stages.length} 已通过</summary>
+      <ul>
+        {report.stages.map((stage) => (
+          <li key={stage.id}>
+            {exchangeStageLabels[stage.id]} · {exchangeStageStatus[stage.status]}
+            {stage.missingSlots.length > 0 && <ul>
+              {stage.missingSlots.map((slot, index) => <li key={index}>{slot}</li>)}
+            </ul>}
+          </li>
+        ))}
+      </ul>
+      {result.scenes && Object.keys(result.scenes).length > 0 &&
+        <p>已核对 {Object.keys(result.scenes).length} 个场次绑定</p>}
+      {!!result.downstreamImpacts?.length && <ul aria-label="回执建议">
+        {result.downstreamImpacts.map((item, index) => <li key={index}>{item}</li>)}
+      </ul>}
+    </details>
+  );
+}
+
 export function CodexAssistant(props: AssistantProps): React.ReactElement | null {
   const [composed, setComposed] = useState<ComposedRequest | null>(null);
   const composeIdRef = useRef(0);
@@ -571,6 +637,7 @@ function AssistantPanel({
 }): React.ReactElement | null {
   const api = provider === 'ollama' ? window.hairuiboOllama
     : provider === 'gemini' ? window.hairuiboGemini : window.hairuiboCodex;
+  const exchange = window.hairuiboExchange;
   const label = provider === 'ollama' ? 'Ollama' : provider === 'gemini' ? 'Antigravity' : 'Codex';
   const mark = label[0];
   const dockTarget = useAssistantDockTarget();
@@ -614,6 +681,20 @@ function AssistantPanel({
 
   const [problem, setProblem] = useState('');
   const [pending, setPending] = useState(false);
+  const [renamingConv, setRenamingConv] = useState(false);
+  const [renameValue, setRenameValue] = useState('');
+  const [confirmDeleteConv, setConfirmDeleteConv] = useState(false);
+  const [exportNotice, setExportNotice] = useState('');
+  const [replyDrop, setReplyDrop] = useState<{ id: number; path?: string } | null>(null);
+  const replyDropId = useRef(0);
+  const [packResult, setPackResult] = useState<{
+    request: string;
+    conversationId?: CodexView['conversationId'];
+    title: string;
+    checkpoint?: string;
+    output?: ExchangeExportResult;
+    applied?: ExchangeApplyResult;
+  } | null>(null);
   const [orbVisible, setOrbVisible] = useState<boolean>(() => readFloatingOrbVisible());
   const [placement, setPlacement] = useState<OrbPlacement>(() => readOrbPlacement(activeModule));
   const [isDragging, setIsDragging] = useState(false);
@@ -849,7 +930,18 @@ function AssistantPanel({
 
   useEffect(() => {
     if (panelVisible && messages.current) messages.current.scrollTop = messages.current.scrollHeight;
-  }, [panelVisible, view.revision, briefScope]);
+  }, [panelVisible, view.revision, briefScope, packResult]);
+
+  useEffect(() => {
+    setRenamingConv(false);
+    setConfirmDeleteConv(false);
+  }, [view.conversationId]);
+
+  useEffect(() => {
+    if (!exportNotice) return undefined;
+    const timer = window.setTimeout(() => setExportNotice(''), 2000);
+    return () => window.clearTimeout(timer);
+  }, [exportNotice]);
 
   const starters = useMemo(
     () => (docked ? WORKFLOW_STARTERS : (MODULE_STARTERS[activeModule] ?? WORKFLOW_STARTERS)),
@@ -883,14 +975,108 @@ function AssistantPanel({
 
   const canSend = !otherTask && !pending && view.status === 'ready' && view.projectId === scope;
   const canUseBrief = Boolean(project && project.projectId === scope);
+  const canOpenCreativePack = exchange !== undefined && project !== null;
+  const draftIntent = canOpenCreativePack ? exchangeIntent(input) : null;
+  const shownPack = packResult?.conversationId === view.conversationId ? packResult : null;
+  const activePageStoryId = readAssistantPage(activeModule, scope).storyId;
+  const openReply = (path?: string): void => {
+    setMoreOpen(false);
+    setReplyDrop({ id: ++replyDropId.current, path });
+  };
+  const runExchange = (intent: ExchangeIntent, request: string, useInput: boolean): void => {
+    if (!exchange || !project || pending || submission.current) return;
+    if (intent === 'import') {
+      if (useInput) setInput('');
+      openReply();
+      return;
+    }
+    const conversationId = view.conversationId;
+    const expectedScope = scope;
+    const expectedSession = projectSessionId;
+    const storyId = readAssistantPage(activeModule, scope).storyId;
+    if (useInput) setInput('');
+    setMoreOpen(false);
+    submission.current = true;
+    setPending(true);
+    setProblem('');
+    const stillActive = () =>
+      currentScope.current.projectId === expectedScope &&
+      currentScope.current.sessionId === expectedSession;
+    void (async () => {
+      try {
+        await flushAssistantWriting();
+        if (!stillActive()) throw new Error('当前项目已切换，本次导出已取消。');
+        if (intent === 'template') {
+          const title = /《([^《》]+)》/u.exec(request)?.[1]?.trim() || undefined;
+          const formatTrack = /电影|\bfilm\b|\bmovie\b/iu.test(request) ? 'MOVIE' : 'SHORT_DRAMA';
+          const output = await exchange.exportTemplate({ title, formatTrack, ...(request ? { taskBrief: request } : {}) });
+          if (!stillActive()) return;
+          if (output) setPackResult({ request, conversationId, title: title || '新作模板', output });
+          else if (useInput) setInput((current) => current || request);
+          return;
+        }
+        const resolved = await exchange.resolveResume({
+          projectId: expectedScope, request, currentStoryId: storyId,
+        });
+        if (!stillActive()) throw new Error('当前项目已切换，本次导出已取消。');
+        const output = await exchange.exportRequest({
+          storyId: resolved.storyId, task: resolved.task, resumeContext: resolved.resumeContext,
+          creativeProtocol: true,
+        });
+        if (!stillActive()) return;
+        if (output) {
+          setPackResult({
+            request, conversationId, title: resolved.title,
+            checkpoint: resolved.resumeContext.checkpointLabel, output,
+          });
+        } else if (useInput) setInput((current) => current || request);
+      } catch (error) {
+        if (stillActive()) {
+          setProblem(describeIpcError(error));
+          if (useInput) setInput((current) => current || request);
+        }
+      } finally {
+        submission.current = false;
+        if (stillActive()) setPending(false);
+      }
+    })();
+  };
   const send = (): void => {
     const value = input.trim();
+    if (draftIntent && !pending) {
+      runExchange(draftIntent, value, true);
+      return;
+    }
     if (!value || !canSend) return;
     if (canUseBrief && shouldOpenCreativeBrief(value)) setBriefScope(scope);
     else submit(value);
   };
 
   const showingBrief = briefScope === scope && canUseBrief;
+  const activeConv = view.conversations?.find((c) => c.id === view.conversationId) ?? null;
+  const hasConvSwitcher = Boolean(
+    api.selectConversation && ((view.conversations?.length ?? 0) > 0 || view.projectId !== null),
+  );
+  const handleNewConversation = (): void => {
+    const createFn = api.newConversation;
+    if (!createFn) return;
+    void work(async () => {
+      const next = await createFn(scope);
+      setInput('');
+      setBriefScope(null);
+      setPackResult(null);
+      return next;
+    });
+  };
+  const handleExportConversation = (): void => {
+    const md = formatConversationMarkdown(view.messages, {
+      title: activeConv?.title,
+      providerLabel: label,
+      projectName: project?.name ?? undefined,
+    });
+    downloadTextFile(`${activeConv?.title || label}-对话记录.md`, md);
+    setExportNotice('已导出对话');
+  };
 
   const togglePinned = (): void => {
     const next = !pinned;
@@ -946,7 +1132,7 @@ function AssistantPanel({
         aria-label={`${label} 对话记录`}
         aria-live="polite"
       >
-        {view.messages.length === 0 && (
+        {view.messages.length === 0 && !shownPack && (
           <div className="hrb-codex-empty" data-od-id="assistant-starters">
             <div className="hrb-codex-empty-head">
               <span className="hrb-codex-empty-badge">{emptyMeta.badge}</span>
@@ -1002,7 +1188,7 @@ function AssistantPanel({
               <summary>操作记录（{group.messages.length}项）</summary>
               {group.messages.map((message) => (
                 <div className="hrb-codex-activity" key={message.id}>
-                  {message.text}
+                  {formatActivityText(message.text)}
                 </div>
               ))}
             </details>
@@ -1015,7 +1201,7 @@ function AssistantPanel({
                 {message.role === 'assistant' && message.imageId && message.text === 'GPT Image' ? (
                   <div className="hrb-codex-img-caption">已生成图片</div>
                 ) : message.role === 'activity' ? (
-                  <div className="hrb-msg-plain">{message.text}</div>
+                  <div className="hrb-msg-plain">{formatActivityText(message.text)}</div>
                 ) : (
                   <AssistantMessageBody role={message.role} text={message.text} />
                 )}
@@ -1023,6 +1209,39 @@ function AssistantPanel({
               </div>
             ))
           ),
+        )}
+        {shownPack && (
+          <>
+            <div className="hrb-codex-message hrb-codex-user">
+              <small>你</small>
+              <AssistantMessageBody role="user" text={shownPack.request} />
+            </div>
+            <div className="hrb-codex-message hrb-codex-assistant">
+              <small>创作包</small>
+              <AssistantMessageBody role="assistant" text={
+                shownPack.output
+                  ? ['已导出《' + shownPack.title + '》', shownPack.checkpoint, shownPack.output.fileName]
+                    .filter(Boolean).join('\n')
+                  : shownPack.title
+              } />
+              {shownPack.applied?.sopEvidence && <ExchangeReadback result={shownPack.applied} />}
+              {shownPack.output && (
+                <div className="exchange-export-result">
+                  <button type="button" className="hrb-conv-btn" onClick={() => {
+                    const requestId = shownPack.output?.requestId;
+                    if (requestId) void exchange?.showExport(requestId).catch((error) => setProblem(describeIpcError(error)));
+                  }}>打开所在文件夹</button>
+                  <button type="button" className="hrb-conv-btn"
+                    onClick={() => window.open('https://gemini.google.com/app', '_blank', 'noopener,noreferrer')}>
+                    打开 Gemini
+                  </button>
+                  {shownPack.output.breakpoint?.earliestIncompleteSopStage && (
+                    <small>最早缺项 · {exchangeStageLabels[shownPack.output.breakpoint.earliestIncompleteSopStage]}</small>
+                  )}
+                </div>
+              )}
+            </div>
+          </>
         )}
         {(problem || view.error) && (
           <div className="hrb-codex-error" role="alert">
@@ -1061,7 +1280,7 @@ function AssistantPanel({
           maxLength={12_000}
           value={input}
           onChange={(event) => setInput(event.target.value)}
-          disabled={busy || pending || !connected}
+          disabled={busy || pending || (!connected && !canOpenCreativePack)}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault();
@@ -1143,7 +1362,7 @@ function AssistantPanel({
               type="submit"
               className="hrb-codex-send"
               aria-label={`发送 ${label} ${provider === 'gemini' ? '消息' : '指令'}`}
-              disabled={!input.trim() || !canSend}
+              disabled={!input.trim() || (draftIntent ? pending : !canSend)}
             >
               ↑
             </button>
@@ -1162,6 +1381,22 @@ function AssistantPanel({
       aria-label={`${label} 助手`}
       aria-modal={docked ? undefined : 'false'}
       style={docked ? undefined : { width: Math.min(drawerWidth, window.innerWidth - 24) }}
+      onDragOver={(event) => {
+        if (canOpenCreativePack && event.dataTransfer.types.includes('Files')) event.preventDefault();
+      }}
+      onDrop={(event) => {
+        if (!exchange || !project) return;
+        const file = Array.from(event.dataTransfer.files).find((item) => /\.hbreply\.(?:zip|json)$/iu.test(item.name));
+        if (!file) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const path = exchange.pathForFile(file);
+        if (!path) {
+          setProblem('无法读取拖入的回执，请使用「导入回执」选择文件。');
+          return;
+        }
+        openReply(path);
+      }}
     >
       {!docked && (
         <div
@@ -1236,16 +1471,6 @@ function AssistantPanel({
                 {provider === 'codex' ? '登录／切换账号' : '安装／登录'}
               </button>
             )}
-            <button
-              type="button"
-              className="hrb-docked-icon"
-              title="开启新对话"
-              aria-label="开启新对话"
-              disabled={busy || pending}
-              onClick={() => void work(() => api.reset())}
-            >
-              ↻
-            </button>
             {connected ? (
               <button
                 type="button"
@@ -1352,14 +1577,29 @@ function AssistantPanel({
                 <button
                   type="button"
                   role="menuitem"
-                  disabled={busy || pending}
+                  disabled={pending || view.messages.length === 0}
                   onClick={() => {
                     setMoreOpen(false);
-                    void work(() => api.reset());
+                    handleExportConversation();
                   }}
                 >
-                  开启新对话 ↻
+                  导出当前对话 (.md)
                 </button>
+                {canOpenCreativePack && (
+                  <>
+                    <button type="button" role="menuitem" disabled={pending}
+                      onClick={() => runExchange('resume', '导出续写包', false)}>
+                      导出续写包
+                    </button>
+                    <button type="button" role="menuitem" disabled={pending}
+                      onClick={() => runExchange('template', '导出新作模板', false)}>
+                      导出新作模板
+                    </button>
+                    <button type="button" role="menuitem" disabled={pending} onClick={() => openReply()}>
+                      导入 Gemini 回执
+                    </button>
+                  </>
+                )}
                 {provider === 'codex' && api.newThread && view.threadId && (
                   <button
                     type="button"
@@ -1418,7 +1658,165 @@ function AssistantPanel({
           </div>
         </header>
       )}
+      {(api.newConversation || hasConvSwitcher || canOpenCreativePack) && (
+        <div className="hrb-conv-bar" data-od-id="assistant-conv-bar">
+          {renamingConv && activeConv && api.renameConversation ? (
+            <div className="hrb-conv-rename">
+              <input
+                type="text"
+                className="hrb-conv-input"
+                aria-label="新对话名称"
+                maxLength={80}
+                value={renameValue}
+                onChange={(e) => setRenameValue(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setRenamingConv(false);
+                  if (e.key === 'Enter' && renameValue.trim()) {
+                    const renameFn = api.renameConversation!;
+                    setRenamingConv(false);
+                    void work(() => renameFn(activeConv.id, renameValue.trim(), scope));
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className="hrb-conv-btn is-primary"
+                disabled={busy || pending || !renameValue.trim()}
+                onClick={() => {
+                  const renameFn = api.renameConversation!;
+                  setRenamingConv(false);
+                  void work(() => renameFn(activeConv.id, renameValue.trim(), scope));
+                }}
+              >
+                保存
+              </button>
+              <button
+                type="button"
+                className="hrb-conv-btn"
+                onClick={() => setRenamingConv(false)}
+              >
+                取消
+              </button>
+            </div>
+          ) : (
+            <>
+              {hasConvSwitcher && (
+                <select
+                  className="hrb-conv-select"
+                  aria-label="切换对话"
+                  disabled={busy || pending}
+                  value={view.conversationId ?? ''}
+                  onChange={(e) => {
+                    const targetId = e.target.value;
+                    if (!targetId || !api.selectConversation) return;
+                    const selectFn = api.selectConversation;
+                    void work(() => selectFn(targetId, scope));
+                  }}
+                >
+                  {(view.conversations ?? []).map((conv) => (
+                    <option key={conv.id} value={conv.id}>
+                      {conv.title}
+                      {conv.messageCount > 0 ? ` (${conv.messageCount})` : ''}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {api.newConversation && (
+                <button
+                  type="button"
+                  className="hrb-conv-btn"
+                  title="新建对话（保留当前对话）"
+                  aria-label="新建对话"
+                  disabled={busy || pending}
+                  onClick={handleNewConversation}
+                >
+                  + 新对话
+                </button>
+              )}
+              {activeConv && api.renameConversation && (
+                <button
+                  type="button"
+                  className="hrb-conv-btn"
+                  title="重命名当前对话"
+                  aria-label="重命名对话"
+                  disabled={busy || pending}
+                  onClick={() => {
+                    setRenameValue(activeConv.title);
+                    setRenamingConv(true);
+                  }}
+                >
+                  重命名
+                </button>
+              )}
+              {activeConv && api.deleteConversation && (
+                <button
+                  type="button"
+                  className={`hrb-conv-btn${confirmDeleteConv ? ' is-danger' : ''}`}
+                  title={confirmDeleteConv ? '再次点击确认删除当前对话' : '删除当前对话'}
+                  aria-label="删除当前对话"
+                  disabled={busy || pending}
+                  onClick={() => {
+                    if (!confirmDeleteConv) {
+                      setConfirmDeleteConv(true);
+                      return;
+                    }
+                    const delFn = api.deleteConversation!;
+                    setConfirmDeleteConv(false);
+                    void work(() => delFn(activeConv.id, scope));
+                  }}
+                >
+                  {confirmDeleteConv ? '确认删除' : '删除'}
+                </button>
+              )}
+              <button
+                type="button"
+                className="hrb-conv-btn"
+                title="导出当前对话为 Markdown"
+                aria-label="导出对话"
+                disabled={pending || view.messages.length === 0}
+                onClick={handleExportConversation}
+              >
+                {exportNotice || '导出'}
+              </button>
+              {canOpenCreativePack && (
+                <>
+                  {docked && (
+                    <>
+                      <button type="button" className="hrb-conv-btn" disabled={pending}
+                        onClick={() => runExchange('resume', '导出续写包', false)}>
+                        续写包
+                      </button>
+                      <button type="button" className="hrb-conv-btn" disabled={pending}
+                        onClick={() => runExchange('template', '导出空白创作包', false)}>
+                        新作模板
+                      </button>
+                    </>
+                  )}
+                  <button type="button" className="hrb-conv-btn is-accent" disabled={pending} onClick={() => openReply()}>
+                    导入回执
+                  </button>
+                </>
+              )}
+            </>
+          )}
+        </div>
+      )}
       {panelBody}
+      {replyDrop && project && (
+        <ExchangeDialog
+          key={replyDrop.id}
+          projectId={project.projectId}
+          work={activePageStoryId ? ({ storyId: activePageStoryId } as never) : undefined}
+          readOnly={project.readOnly}
+          mode="import"
+          droppedPath={replyDrop.path}
+          onSaved={(title, applied) => {
+            setReplyDrop(null);
+            setPackResult({ request: '导入 Gemini 回执', conversationId: view.conversationId, title, applied });
+          }}
+          onClose={() => setReplyDrop(null)}
+        />
+      )}
     </section>
   );
 

@@ -92,6 +92,19 @@ export class GeminiMcpActivityLog {
     }, projectId, ownerId);
   }
 
+  reportToolFailure(tool: string, reason: unknown, projectId?: string, ownerId?: string): void {
+    const title = AGENT_TOOL_LABELS[tool as keyof typeof AGENT_TOOL_LABELS] ?? '调用工作站';
+    const message = reason instanceof z.ZodError
+      ? '参数校验失败：' + reason.issues.slice(0, 2)
+          .map((issue) => `${issue.path.join('.') || 'root'}：${issue.message}`)
+          .join('；')
+      : safeAgentError(reason).message;
+    this.recordFailure({
+      id: randomUUID(), title, status: 'failed',
+      updatedAt: new Date().toISOString(), details: [message],
+    }, projectId, ownerId);
+  }
+
   private auditFile(projectId?: string, ownerId?: string): string | undefined {
     const identifier = /^[a-z0-9_-]{1,128}$/iu;
     return this.auditDirectory && projectId && ownerId && identifier.test(projectId) && identifier.test(ownerId)

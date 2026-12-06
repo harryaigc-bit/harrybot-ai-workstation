@@ -11,6 +11,7 @@ import { useFeedback } from '../shell/FeedbackProvider';
 import { useCharacters } from './CharactersProvider';
 import type { CharactersValue } from './CharactersProvider';
 import { ImportToWorkDialog } from './ImportToWorkDialog';
+import { ImportIpToCollectionDialog } from './ImportIpToCollectionDialog';
 import { CharacterAvatarDialog } from './CharacterAvatarDialog';
 import { CharacterTagDialog } from './CharacterTagDialog';
 
@@ -208,7 +209,7 @@ export function CharacterDialogs(): React.ReactElement | null {
     case 'add-character':
       return (
         <TextPromptDialog
-          title="添加角色"
+          title={characters.general ? '新建个人 IP' : '添加角色'}
           label="角色名称"
           okLabel="添加"
           maxLength={NAME_LIMIT}
@@ -236,5 +237,7 @@ export function CharacterDialogs(): React.ReactElement | null {
       return <DeleteCharacterDialog id={dialog.id} characters={characters} onClose={closeDialog} />;
     case 'import-character':
       return <ImportToWorkDialog characterId={dialog.id} onClose={closeDialog} />;
+    case 'import-ip-to-collection':
+      return <ImportIpToCollectionDialog collectionId={dialog.id} onClose={closeDialog} />;
   }
 }

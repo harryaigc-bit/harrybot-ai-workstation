@@ -186,6 +186,12 @@ describe('Agent MCP HTTP boundary', () => {
 
     const { tools } = await client.listTools();
     expect(tools.map(({ name }) => name)).toEqual([...GEMINI_CREATIVE_TOOLS]);
+    expect(tools.find(({ name }) => name === 'gemini_creative_run')?.annotations).toMatchObject({
+      readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false,
+    });
+    expect(tools.find(({ name }) => name === 'query_reference_db')?.annotations).toMatchObject({
+      readOnlyHint: true, idempotentHint: true, openWorldHint: false,
+    });
     const { inputSchema } = tools.find(({ name }) => name === 'gemini_creative_run')!;
     const shortTextList = { type: 'array', items: { type: 'string', maxLength: 4_000 }, maxItems: 512 };
     const upsert = { type: 'string', const: 'upsert' };

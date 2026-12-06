@@ -128,7 +128,8 @@ export function SettingsPage({ navigate, subRoute, active }: ModuleSlotProps): R
   }, []);
 
   useEffect(() => {
-    if (active && subRoute && SECTIONS.some(({ id }) => id === subRoute)) go(subRoute);
+    const target = subRoute === 's-agent-mcp' ? 's-agent' : subRoute;
+    if (active && target && SECTIONS.some(({ id }) => id === target)) go(target);
   }, [active, go, subRoute]);
 
   useEffect(() => {
@@ -258,7 +259,7 @@ export function SettingsPage({ navigate, subRoute, active }: ModuleSlotProps): R
             />
             <ApiManager />
           </section>
-          <AgentSection />
+          <AgentSection focusMcp={active && subRoute === 's-agent-mcp'} />
           <TokenSection />
           <VideoModelsSection navigate={navigate} onJumpSection={go} />
           <ComfySection navigate={(target) => navigate(target)} />

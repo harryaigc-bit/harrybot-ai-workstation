@@ -382,6 +382,25 @@ export function DatabaseProvider({
   useEffect(() => {
     void reloadWorkCounts();
   }, [reloadWorkCounts, nav.selected, nav.workId]);
+  useEffect(
+    () =>
+      window.hairuiboAgent?.onCreativeChanged?.((change) => {
+        if (change.projectId !== projectId) return;
+        if (
+          change.module === 'database' ||
+          [
+            'saveCreativeWork',
+            'importGeminiReply',
+            'generateCharacterVoiceprint',
+            'generateWorkReference',
+            'refineProductionImage',
+          ].includes(change.action)
+        ) {
+          if (activeRef.current) void reloadWorkCounts();
+        }
+      }),
+    [projectId, reloadWorkCounts],
+  );
   // a work that no longer exists (deleted here or in another module) is never left selected
   useEffect(() => {
     if (!worksRead || nav.workId === null || nav.workId === undefined) return;

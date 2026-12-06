@@ -501,7 +501,7 @@ describe('Pre-M14 G-11 作品 link → real services (native)', () => {
 
   it('creates a categorized series work from the assistant and exposes the same work in all three modules', async () => {
     const db = getSharedProjectSession().getDb()!;
-    const title = '岁律二十五劫：第07部·立夏榫卯';
+    const title = '四时巡记：第07部·立夏修桥';
     const input = { projectId: P, category: 'MOVIE', fields: { title } };
     const { work } = invokeWriting(db, P, 'write_work', input, false) as {
       work: { storyId: string; collectionId: string };

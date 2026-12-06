@@ -1,5 +1,5 @@
 import type { WorkflowImageTask } from './workflow-image-task';
-import type { GeminiRunControl, GeminiRunStatus } from './gemini-creative-run';
+import type { CreativeAutoDriver, CreativeRunBrief, GeminiRunControl, GeminiRunStatus } from './gemini-creative-run';
 
 /** The agent entry is additive; existing provider and workspace contracts stay unchanged. */
 export const AGENT_TOOLS = [
@@ -18,6 +18,7 @@ export const AGENT_TOOLS = [
   'get_creative_work',
   'save_creative_work',
   'export_creative_script',
+  'list_work_character_states',
 ] as const;
 export type AgentTool = (typeof AGENT_TOOLS)[number];
 export const READONLY_AGENT_TOOLS = [
@@ -27,6 +28,7 @@ export const READONLY_AGENT_TOOLS = [
   'list_creative_actions',
   'get_creative_work',
   'export_creative_script',
+  'list_work_character_states',
 ] as const satisfies readonly AgentTool[];
 export const AGENT_TOOL_LABELS: Readonly<Record<AgentTool, string>> = {
   agent_context: '读取项目与角色',
@@ -44,9 +46,10 @@ export const AGENT_TOOL_LABELS: Readonly<Record<AgentTool, string>> = {
   get_creative_work: '读取创作内核作品',
   save_creative_work: '保存剧本与制作资料',
   export_creative_script: '读取已保存送审稿／剧本',
+  list_work_character_states: '批量读取角色造型',
 };
 export const GEMINI_CREATIVE_TOOLS = [
-  'get_creative_work', 'save_creative_work', 'export_creative_script', 'query_reference_db',
+  'get_creative_work', 'save_creative_work', 'export_creative_script', 'list_work_character_states', 'query_reference_db',
   'report_creative_progress', 'agent_context', 'list_creative_actions', 'execute_creative_action', 'gemini_creative_run',
 ] as const satisfies readonly (AgentTool | 'report_creative_progress' | 'gemini_creative_run')[];
 export const GEMINI_PRODUCTION_TOOLS = [
@@ -54,7 +57,25 @@ export const GEMINI_PRODUCTION_TOOLS = [
   'generate_work_reference', 'refine_production_image',
 ] as const satisfies readonly AgentTool[];
 export const AGENT_SETTINGS_CHANGED = 'hairuibo:agent:settings-changed';
-export type AgentSettingsChange = Partial<Pick<AgentStatus, 'assistantApi' | 'image' | 'nanoRefine' | 'geminiMcp'>>;
+export interface TailscaleEnvStatus {
+  installed: boolean;
+  loggedIn: boolean;
+  dnsName?: string;
+  funnelReady: boolean;
+  funnelUrl?: string;
+  funnelEnableUrl?: string;
+  detail?: string;
+}
+
+export interface TailscaleFunnelResult {
+  ok: boolean;
+  needsFunnelConsent?: boolean;
+  enableUrl?: string;
+  funnelUrl?: string;
+  message: string;
+}
+
+export type AgentSettingsChange = Partial<Pick<AgentStatus, 'assistantApi' | 'image' | 'nanoRefine' | 'geminiMcp' | 'tailscale'>>;
 export const AGENT_CHANNEL = 'hairuibo:agent:control';
 export const GEMINI_MCP_LOCAL_PORT = 43128;
 export interface ThreeViewInput {
@@ -173,6 +194,7 @@ export interface VoiceprintResult {
 }
 export interface AgentStatus {
   geminiSuggestedAddress?: string;
+  tailscale?: TailscaleEnvStatus;
   geminiMcp?: {
     address: string; projectId: string; production: boolean; running: boolean; startupError?: string;
     linked?: boolean; waitingForToken?: boolean; approvals?: { id: string; expiresAt: number }[];
@@ -194,6 +216,8 @@ export interface AgentStatus {
 export type AgentCommand =
   | { action: 'status' }
   | { action: 'geminiActivity'; projectId: string }
+  | ({ action: 'startAutoCreativeRun'; projectId: string; driver: CreativeAutoDriver } & CreativeRunBrief)
+  | { action: 'resumeAutoCreativeRun'; projectId: string; jobId: string; driver?: CreativeAutoDriver }
   | { action: 'controlGeminiRun'; projectId: string; command: GeminiRunControl }
   | { action: 'imageTasks'; projectId: string }
   | { action: 'start'; host: string; port: number }
@@ -201,6 +225,7 @@ export type AgentCommand =
   | { action: 'startGeminiMcp'; origin: string; production: boolean; projectId: string }
   | { action: 'approveGeminiMcp'; requestId: string }
   | { action: 'stopGeminiMcp' }
+  | { action: 'refreshTailscale' | 'installTailscale' | 'loginTailscale' | 'enableTailscaleFunnel' | 'openTailscaleFunnelConsent' | 'testGeminiMcp' }
   | { action: 'issue'; name: string; tools: AgentTool[]; projectId: string }
   | { action: 'revoke'; id: string }
   | { action: 'image'; baseUrl: string; model: string; apiKey?: string }
@@ -224,6 +249,8 @@ export type AgentCommand =
 export interface HairuiboAgentApi {
   status(): Promise<AgentStatus>;
   geminiActivity?(projectId: string): Promise<import('./gemini-mcp-activity').GeminiMcpActivity | null>;
+  startAutoCreativeRun?(projectId: string, driver: CreativeAutoDriver, brief: CreativeRunBrief): Promise<GeminiRunStatus>;
+  resumeAutoCreativeRun?(projectId: string, jobId: string, driver?: CreativeAutoDriver): Promise<GeminiRunStatus>;
   controlGeminiRun?(projectId: string, command: GeminiRunControl): Promise<GeminiRunStatus>;
   onGeminiActivityChanged?(listener: (projectId: string) => void): () => void;
   onSettingsChanged?(listener: (change: AgentSettingsChange) => void): () => void;
@@ -234,6 +261,12 @@ export interface HairuiboAgentApi {
   startGeminiMcp?(origin: string, projectId: string, production: boolean): Promise<AgentStatus>;
   approveGeminiMcp?(requestId: string): Promise<AgentStatus>;
   stopGeminiMcp?(): Promise<AgentStatus>;
+  refreshTailscale?(): Promise<AgentStatus>;
+  installTailscale?(): Promise<{ launched: boolean; method: 'winget' | 'browser'; message: string }>;
+  loginTailscale?(): Promise<{ launched: boolean; message: string }>;
+  enableTailscaleFunnel?(): Promise<TailscaleFunnelResult & { status: AgentStatus }>;
+  openTailscaleFunnelConsent?(): Promise<void>;
+  testGeminiMcp?(): Promise<{ ok: boolean; message: string }>;
   issue(
     name: string,
     tools: AgentTool[],

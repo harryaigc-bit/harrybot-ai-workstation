@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CHARACTER_GROUP_MAX, CHARACTER_TAG_PRESETS, CHARACTER_TRAIT_MAX, CHARACTER_TRAITS_MAX_COUNT } from './character-tags';
+import { CHARACTER_LOOK_PROFILE_KEYS, CHARACTER_PROFILE_FIELDS, type CharacterProfileFieldKey } from './character-profile-fields';
 
 export const EXCHANGE_PROTOCOL = 'harrybot-exchange/v1';
 export const EXCHANGE_SOP_VERSION = 'SOP-HB-SYNC-1.0';
@@ -207,16 +208,17 @@ const mapPatch = z.object({
 
 const upsert = z.literal('upsert');
 
+type OptionalProfileField = z.ZodOptional<z.ZodString>;
+const profileFieldShape = Object.fromEntries(CHARACTER_PROFILE_FIELDS.map(({ key, maxLength }) =>
+  [key, z.string().trim().max(maxLength).optional()])) as Record<CharacterProfileFieldKey, OptionalProfileField>;
+const lookProfileShape = Object.fromEntries(CHARACTER_LOOK_PROFILE_KEYS.map((key) =>
+  [key, profileFieldShape[key]])) as Pick<typeof profileFieldShape, (typeof CHARACTER_LOOK_PROFILE_KEYS)[number]>;
 const lookProfileFields = z.object({
-  face: slotText,
-  body: slotText,
-  hairstyle: slotText,
-  topWear: slotText,
-  bottomWear: slotText,
-  shoes: slotText,
-  accessories: slotText,
-  carriedItems: slotText,
-  appearanceNotes: slotText,
+  ...lookProfileShape,
+  body: profileFieldShape.bodyType,
+  hairstyle: profileFieldShape.hairStyle,
+  carriedItems: profileFieldShape.props,
+  appearanceNotes: smallText.optional(),
 }).strict();
 
 const characterTimelineEvent = z.object({
@@ -253,6 +255,10 @@ const characterPatchItem = z.object({
   }).strict()).max(1_000).optional(),
   personality: smallText.optional(),
   speechStyle: smallText.optional(),
+  behaviorHabits: smallText.optional(),
+  baseBehaviorHabitsOverride: smallText.optional(),
+  profileFields: z.object(profileFieldShape).strict().optional(),
+  biography: smallText.optional(),
   voiceProfile: z.object({
     timbre: smallText,
     pace: smallText,
@@ -414,6 +420,11 @@ export const creativeReplyPatchesSchema = z.object({
 export const creativeMcpPatchesSchema = creativeReplyPatchesSchema.extend({
   screenplayPatches: z.array(screenplayPatchItem.omit({ workstationFormattedText: true }))
     .max(1).nullish().transform((items) => items ?? undefined),
+}).strict();
+
+export const creativeMcpBatchPatchesSchema = creativeReplyPatchesSchema.extend({
+  screenplayPatches: z.array(screenplayPatchItem.omit({ workstationFormattedText: true }))
+    .max(3).nullish().transform((items) => items ?? undefined),
 }).strict();
 
 export type ExchangeFormatTrack = z.infer<typeof formatTrack>;

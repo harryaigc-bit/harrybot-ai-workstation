@@ -11,7 +11,7 @@ describe('embedded tool bridge uses existing MCP validation', () => {
     try {
       expect(bridge.definitions.map((d) => d.name)).toEqual(['query_reference_db']);
       expect(
-        (await bridge.call('query_reference_db', {}, new AbortController().signal)).isError,
+        (await bridge.call('query_reference_db', { keywords: [] }, new AbortController().signal)).isError,
       ).toBe(true);
       expect(invoke).not.toHaveBeenCalled();
       expect(

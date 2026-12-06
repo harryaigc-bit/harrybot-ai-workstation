@@ -10,7 +10,7 @@
  * `renameWork` (which keeps the bound 角色库合集 and 作品集作品 in step); the other fields autosave and the host's
  * save indicator shows the real outcome.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { StoryProfileDto, WorkCategoryDto } from '@hairuibo/ipc-contracts';
 import type { Story } from '@hairuibo/shared-types';
 import { describeIpcError } from '../shell/ipc-error';
@@ -328,6 +328,7 @@ export function WorkIntroPage(props: WorkIntroProps): React.ReactElement {
   const [title, setTitle] = useState('');
   // bumps when the other entrance (or the 角色库) changed this work: the page then reads it again
   const [version, setVersion] = useState(0);
+  const loadedScope = useRef<string | null>(null);
 
   useEffect(() => {
     const again = (storyOfChange: string | undefined, source: unknown): void => {
@@ -352,8 +353,13 @@ export function WorkIntroPage(props: WorkIntroProps): React.ReactElement {
 
   useEffect(() => {
     let alive = true;
-    // never show (or initialise the fields from) another work's data while this one loads
-    setData(null);
+    const scopeKey = `${projectId}:${storyId}`;
+    // Clear previous work's data when switching works/projects, but preserve form across same-work live reloads
+    // so unmount autosave never overwrites incoming external edits.
+    if (loadedScope.current !== scopeKey) {
+      setData(null);
+      loadedScope.current = scopeKey;
+    }
     setProblem(null);
     const api = window.hairuiboAPI;
     Promise.all([api.getStory({ projectId, storyId }), api.getStoryProfile({ projectId, storyId })])
@@ -390,7 +396,7 @@ export function WorkIntroPage(props: WorkIntroProps): React.ReactElement {
   }
   return (
     <IntroForm
-      key={`${storyId}#${version}`}
+      key={storyId}
       props={props}
       data={data}
       title={title}

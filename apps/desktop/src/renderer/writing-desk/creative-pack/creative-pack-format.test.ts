@@ -101,7 +101,7 @@ describe('creative-pack-format', () => {
       work: {
         storyId: 's1',
         projectId: 'p1',
-        title: '渡口四季',
+        title: '四时巡记',
         category: 'MOVIE',
         locked: true,
         collectionId: 'c1',
@@ -112,7 +112,7 @@ describe('creative-pack-format', () => {
       story: {
         id: 's1',
         projectId: 'p1',
-        title: '渡口四季',
+        title: '四时巡记',
         logline: '二十五场节气劫。',
         synopsis: '测试梗概',
         genre: '悬疑',
@@ -153,7 +153,7 @@ describe('creative-pack-format', () => {
       customTask: '写第1场',
     });
 
-    expect(md).toContain('《渡口四季》');
+    expect(md).toContain('《四时巡记》');
     expect(md).toContain('不要照抄十日终焉世界观');
     expect(md).toContain('已调整为二十四节气体系');
     expect(md).not.toContain('IpcRejectionError');

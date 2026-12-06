@@ -1343,3 +1343,103 @@
 .hrb-codex-compose-actions .hrb-creative-brief-trigger:hover:not(:disabled) {
   background: color-mix(in oklab, var(--accent, #0071e3), transparent 84%);
 }
+.hrb-conv-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--hairline, var(--border-soft, #e5e5ea));
+  background: color-mix(in oklab, var(--u3, #fff), var(--fill, #f5f5f7) 40%);
+  flex-wrap: wrap;
+}
+.hrb-conv-select {
+  flex: 1 1 120px;
+  min-width: 100px;
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--border, #d2d2d7);
+  border-radius: 6px;
+  background: var(--u3, #fff);
+  font-size: 12px;
+  color: var(--fg, #1d1d1f);
+  text-overflow: ellipsis;
+}
+.hrb-conv-btn {
+  flex: 0 0 auto;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border, #d2d2d7) !important;
+  background: var(--u3, #fff) !important;
+  font-size: 11.5px;
+  color: var(--fg, #1d1d1f);
+  white-space: nowrap;
+}
+.hrb-conv-btn:hover:not(:disabled) {
+  background: var(--fill, #f5f5f7) !important;
+}
+.hrb-conv-btn.is-primary {
+  background: var(--accent, #0071e3) !important;
+  border-color: var(--accent, #0071e3) !important;
+  color: var(--accent-on, #fff) !important;
+}
+.hrb-conv-btn.is-accent {
+  border-color: color-mix(in oklab, var(--accent, #0071e3), transparent 55%) !important;
+  color: var(--accent, #0071e3);
+}
+.hrb-conv-btn.is-danger {
+  border-color: var(--danger, #dc2626) !important;
+  color: var(--danger, #dc2626);
+}
+.hrb-conv-rename {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+}
+.hrb-conv-input {
+  flex: 1 1 auto;
+  min-width: 80px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--accent, #0071e3);
+  border-radius: 6px;
+  background: var(--u3, #fff);
+  font-size: 12px;
+  color: var(--fg, #1d1d1f);
+}
+.exchange-readback {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md, 10px);
+  border: 1px solid var(--border-soft, #e5e5ea);
+  background: var(--surface, #f5f5f7);
+  font-size: 12px;
+  color: var(--fg-2);
+}
+.exchange-readback > strong {
+  font-size: 12.5px;
+  color: var(--fg);
+}
+.exchange-readback > p {
+  margin: 0;
+  color: var(--muted);
+}
+.exchange-readback > details {
+  border: 1px solid var(--border-soft, #e5e5ea);
+  border-radius: 8px;
+  padding: 6px 9px;
+  background: var(--u3, #fff);
+}
+.exchange-readback > details > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.exchange-readback ul {
+  margin: 6px 0 2px;
+  padding-left: 16px;
+  display: grid;
+  gap: 3px;
+}

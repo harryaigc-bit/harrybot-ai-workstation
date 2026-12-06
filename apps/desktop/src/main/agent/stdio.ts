@@ -2,7 +2,7 @@
  * this launcher; the regular application remains the sole database/vault owner. */
 import { spawn } from 'node:child_process';
 import { isAbsolute } from 'node:path';
-import { connectLocalAgent } from './local-pipe';
+import { connectLocalAgent } from './local-pipe-client';
 /** No database access and no window in this child; stdout belongs exclusively to MCP. */
 async function runAgentStdio(): Promise<void> {
   process.stdin.once('end', () => process.exit(0));
@@ -31,7 +31,7 @@ async function runAgentStdio(): Promise<void> {
     const env = { ...process.env };
     delete env['ELECTRON_RUN_AS_NODE'];
     delete env['NODE_OPTIONS'];
-    const packaged = /\.exe$/i.test(application);
+    const packaged = /\.exe$/i.test(application) || application === process.execPath;
     const child = spawn(packaged ? application : process.execPath, packaged ? [] : [application], {
       detached: true,
       stdio: 'ignore',

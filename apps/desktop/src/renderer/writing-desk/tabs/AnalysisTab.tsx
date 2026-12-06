@@ -1,4 +1,5 @@
 /** 分析 tab: the computed overview of the work (`getWritingOverview`), never stored. */
+import { useEffect } from 'react';
 import type { WorkDto, WritingOverviewDto } from '@hairuibo/ipc-contracts';
 import { Icon } from '../../shell/Icon';
 import { useWritingDesk } from '../WritingDeskProvider';
@@ -25,10 +26,28 @@ function statsOf(
 
 export function AnalysisTab({ work }: { readonly work: WorkDto }): React.ReactElement {
   const { projectId } = useWritingDesk();
-  const { data, error } = useLoaded(
+  const { data, error, reload } = useLoaded(
     () => window.hairuiboAPI.getWritingOverview({ projectId, storyId: work.storyId }),
     `${projectId}:${work.storyId}`,
   );
+  useEffect(() => {
+    const offWriting = window.hairuiboAgent?.onWritingChanged?.((change) => {
+      if (change.projectId === projectId && (!change.storyId || change.storyId === work.storyId))
+        void reload();
+    });
+    const offCreative = window.hairuiboAgent?.onCreativeChanged?.((change) => {
+      if (
+        change.projectId === projectId &&
+        ['saveCreativeWork', 'importGeminiReply'].includes(change.action) &&
+        (!change.storyId || change.storyId === work.storyId)
+      )
+        void reload();
+    });
+    return () => {
+      offWriting?.();
+      offCreative?.();
+    };
+  }, [projectId, work.storyId, reload]);
   const stats = data ? statsOf(data, unitAddLabel(work.category)) : [];
   return (
     <div className="col" data-od-id="analysis-tab">

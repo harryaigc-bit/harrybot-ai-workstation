@@ -5,17 +5,11 @@
  * bound and an unbound collection alike. A work's 幕 / 集 are managed in the work (写作台 / 作品集), never here;
  * the binding itself is shown as information on the U3 side (CharactersU3).
  */
-import { useEffect, useState } from 'react';
 import type { MouseEvent } from 'react';
 import {
-  CHARACTER_TAG_TIERS,
-  CHARACTER_TAG_TIER_LABELS,
   formatCharacterTagSummary,
-  resolveCharacterTags,
-  tierSortWeight,
   type Character,
   type CharacterPlatform,
-  type CharacterTagTier,
   type ResolvedCharacterTags,
 } from '@hairuibo/shared-types';
 import { useFeedback } from '../shell/FeedbackProvider';
@@ -24,118 +18,15 @@ import { Icon } from '../shell/Icon';
 import {
   CHARACTER_LIST_GROUP_LABELS,
   CHARACTER_LIST_GROUP_MODES,
-  readCharacterPrefs,
-  subscribeCharacterPrefs,
-  type CharacterListGroupMode,
-  type CharacterPrefs,
+  writeCharacterPrefs,
 } from '../settings/settings-preferences';
 import { WorkCover } from '../work-intro/WorkCover';
+import { useWorkPackNavigation, WorkPackRows } from '../work-intro/work-pack-navigation';
 import { useWorkMenu, WORK_MENU_LABELS } from '../work-menu/work-menu';
 import { CharacterAvatar } from './CharacterAvatar';
+import { buildCharacterSections, useCharacterListPreferences } from './character-list-order';
 import { PLATFORM_LABELS, useCharacters } from './CharactersProvider';
 import './characters.css';
-
-interface EnrichedCharacterRow {
-  readonly item: Character;
-  readonly resolved: ResolvedCharacterTags;
-}
-
-interface CharacterListSection {
-  readonly key: string;
-  readonly title: string | null;
-  readonly tier: CharacterTagTier | null;
-  readonly rows: readonly EnrichedCharacterRow[];
-}
-
-function sortByTier(rows: readonly EnrichedCharacterRow[]): EnrichedCharacterRow[] {
-  return [...rows].sort((a, b) => tierSortWeight(a.resolved.tier) - tierSortWeight(b.resolved.tier));
-}
-
-function buildCharacterSections(
-  list: readonly Character[],
-  mode: CharacterListGroupMode,
-): readonly CharacterListSection[] {
-  const enriched: EnrichedCharacterRow[] = list.map((item) => ({
-    item,
-    resolved: resolveCharacterTags(item),
-  }));
-  if (enriched.length === 0) return [];
-
-  if (mode === 'flat') {
-    return [{ key: 'flat', title: null, tier: null, rows: enriched }];
-  }
-
-  if (mode === 'group') {
-    const named = new Map<string, EnrichedCharacterRow[]>();
-    const unassigned: EnrichedCharacterRow[] = [];
-    for (const row of enriched) {
-      if (row.resolved.group) {
-        const bucket = named.get(row.resolved.group) ?? [];
-        bucket.push(row);
-        named.set(row.resolved.group, bucket);
-      } else {
-        unassigned.push(row);
-      }
-    }
-    if (named.size === 0) {
-      return [{ key: 'flat', title: null, tier: null, rows: sortByTier(enriched) }];
-    }
-    const sections: CharacterListSection[] = [...named.entries()]
-      .sort(([a], [b]) => a.localeCompare(b, 'zh-CN'))
-      .map(([groupName, rows]) => ({
-        key: `group:${groupName}`,
-        title: groupName,
-        tier: null,
-        rows: sortByTier(rows),
-      }));
-    if (unassigned.length > 0) {
-      sections.push({
-        key: 'group:unassigned',
-        title: '未分阵营',
-        tier: null,
-        rows: sortByTier(unassigned),
-      });
-    }
-    return sections;
-  }
-
-  // mode === 'tier'
-  const byTier = new Map<CharacterTagTier | 'UNSET', EnrichedCharacterRow[]>([
-    ['LEAD', []],
-    ['MAIN', []],
-    ['SUPPORT', []],
-    ['MINOR', []],
-    ['UNSET', []],
-  ]);
-  for (const row of enriched) {
-    const bucketKey = row.resolved.tier ?? 'UNSET';
-    byTier.get(bucketKey)?.push(row);
-  }
-  const unsetRows = byTier.get('UNSET') ?? [];
-  if (unsetRows.length === enriched.length) {
-    return [{ key: 'all', title: null, tier: null, rows: enriched }];
-  }
-  const sections: CharacterListSection[] = [];
-  for (const tierKey of CHARACTER_TAG_TIERS) {
-    const rows = byTier.get(tierKey) ?? [];
-    if (rows.length === 0) continue;
-    sections.push({
-      key: `tier:${tierKey}`,
-      title: CHARACTER_TAG_TIER_LABELS[tierKey],
-      tier: tierKey,
-      rows,
-    });
-  }
-  if (unsetRows.length > 0) {
-    sections.push({
-      key: 'tier:UNSET',
-      title: '未分级',
-      tier: null,
-      rows: unsetRows,
-    });
-  }
-  return sections;
-}
 
 const PLATFORMS: readonly CharacterPlatform[] = ['MOVIE', 'SHORT_DRAMA'];
 const READ_ONLY_HINT = '当前项目以只读方式打开，无法修改角色库。';
@@ -144,19 +35,24 @@ export function CharactersU2(): React.ReactElement {
   const characters = useCharacters();
   const { showMenu, toast } = useFeedback();
   const { platform, collection, readOnly } = characters;
-  const [prefs, setPrefs] = useState<CharacterPrefs>(readCharacterPrefs);
-  const [groupModeOverride, setGroupModeOverride] = useState<CharacterListGroupMode | null>(null);
-
-  useEffect(
-    () =>
-      subscribeCharacterPrefs((next) => {
-        setPrefs(next);
-        setGroupModeOverride(null);
-      }),
-    [],
+  const prefs = useCharacterListPreferences();
+  const collections = platform ? characters.collectionsOf(platform) : [];
+  const unboundWorks = platform ? characters.unboundWorksOf(platform) : [];
+  const entries = [
+    ...collections.map((item) => ({
+      kind: 'collection' as const,
+      item,
+      title: characters.workOf(item.id)?.title ?? item.name,
+    })),
+    ...unboundWorks.map((item) => ({ kind: 'unbound' as const, item, title: item.title })),
+  ];
+  const packs = useWorkPackNavigation(
+    `${characters.workProjectId}:${platform}`,
+    entries,
+    (entry) => entry.title,
   );
 
-  const effectiveGroupMode = groupModeOverride ?? prefs.listGroupMode;
+  const effectiveGroupMode = prefs.listGroupMode;
   // 右键 a work (a 合集 bound to one, or a work without a 合集 yet): the same menu and dialogs as the 写作台 and the
   // 作品集 — 打开 · 重命名 · 删除作品…; the Story, the 作品集 entry and this 合集 are deleted together, after a warning.
   const collectionOfWork = (storyId: string): string | undefined =>
@@ -178,12 +74,12 @@ export function CharactersU2(): React.ReactElement {
     onChanged: () => characters.reload(),
   });
 
-  const back = (label: string): React.ReactElement => (
+  const back = (label: string, onClick = characters.goUp): React.ReactElement => (
     <button
       type="button"
       className="u2-back"
       aria-label={`返回上一级：${label}`}
-      onClick={characters.goUp}
+      onClick={onClick}
     >
       <Icon name="chevL" size={15} />
       {label}
@@ -253,7 +149,7 @@ export function CharactersU2(): React.ReactElement {
   ): React.ReactElement => {
     const inCollection = characters.charactersOf(collectionId);
     const sections = buildCharacterSections(inCollection, effectiveGroupMode);
-    const renderCharacterRow = ({ item, resolved }: EnrichedCharacterRow): React.ReactElement => {
+    const renderCharacterRow = ({ item, resolved }: { item: Character; resolved: ResolvedCharacterTags }): React.ReactElement => {
       const subParts: string[] = [];
       if (resolved.identity) subParts.push(resolved.identity);
       if (effectiveGroupMode !== 'group' && resolved.group) subParts.push(resolved.group);
@@ -346,7 +242,7 @@ export function CharactersU2(): React.ReactElement {
                   className="u2-char-mode-btn"
                   data-group-mode={mode}
                   aria-pressed={effectiveGroupMode === mode}
-                  onClick={() => setGroupModeOverride(mode)}
+                  onClick={() => writeCharacterPrefs({ listGroupMode: mode })}
                 >
                   {CHARACTER_LIST_GROUP_LABELS[mode]}
                 </button>
@@ -366,6 +262,13 @@ export function CharactersU2(): React.ReactElement {
             <Icon name="plus" size={16} />
             <span className="grow">添加角色</span>
           </button>
+          {!characters.general && Boolean(window.hairuiboAPI.transferCharacterBetweenProjects) && (
+            <button type="button" className="nav-row add" data-od-id="import-ip-from-library" disabled={readOnly}
+              onClick={() => characters.openDialog({ kind: 'import-ip-to-collection', id: collectionId })}>
+              <Icon name="plus" size={16} />
+              <span className="grow">从通用角色库引入 IP</span>
+            </button>
+          )}
           {sections.map((section) => (
             <div key={section.key} className="u2-char-section">
               {section.title && (
@@ -463,14 +366,71 @@ export function CharactersU2(): React.ReactElement {
   }
 
   if (collection === null) {
+    const renderWork = (entry: (typeof entries)[number], label: string): React.ReactElement => {
+      if (entry.kind === 'collection') {
+        const item = entry.item;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            className="nav-row work"
+            data-od-id={`collection-${item.id}`}
+            onClick={() => characters.selectCollection(item.id)}
+            onContextMenu={(event) => collectionMenu(event, item.id)}
+          >
+            <WorkCover
+              projectId={characters.workProjectId}
+              storyId={characters.workOf(item.id)?.storyId ?? null}
+              tintId={item.id}
+              title={item.name}
+            />
+            <span className="grow">{packs.pack ? label : item.name}</span>
+          </button>
+        );
+      }
+      const item = entry.item;
+      return (
+        <div
+          key={item.storyId}
+          className="nav-row work"
+          role="group"
+          data-od-id={`unbound-${item.storyId}`}
+          onContextMenu={(event) => workMenu.menuFor(event, item.storyId, false)}
+          style={{ paddingRight: 4, gap: 8 }}
+        >
+          <WorkCover projectId={characters.workProjectId} storyId={item.storyId} title={item.title} />
+          <span className="grow">{label}</span>
+          <button
+            type="button"
+            className="btn btn-secondary sm"
+            data-od-id={`bind-${item.storyId}`}
+            disabled={readOnly}
+            title={readOnly ? READ_ONLY_HINT : '为这个作品创建同名角色合集，作品本身不变'}
+            onClick={() =>
+              void characters
+                .bindWork(item.storyId)
+                .then(() => toast(`已为《${item.title}》创建角色合集`))
+                .catch((error: unknown) =>
+                  toast(error instanceof Error ? error.message : '没有创建成功，请重试。'),
+                )
+            }
+          >
+            创建合集
+          </button>
+        </div>
+      );
+    };
+    const isLoose = (row: (typeof packs.rows)[number]): boolean =>
+      !packs.pack && row.kind === 'work' && row.item.kind === 'unbound';
+    const loose = packs.rows.filter(isLoose);
     return (
       <>
         <div className="u2-head">
-          {back('角色库')}
-          <div className="u2-title">{PLATFORM_LABELS[platform]}</div>
+          {packs.pack ? back(PLATFORM_LABELS[platform], packs.close) : back('角色库')}
+          <div className="u2-title">{packs.pack?.name ?? PLATFORM_LABELS[platform]}</div>
         </div>
         <div className="u2-scroll" aria-label="合集">
-          <button
+          {!packs.pack && <button
             type="button"
             className="nav-row add"
             data-od-id="add-collection"
@@ -480,75 +440,23 @@ export function CharactersU2(): React.ReactElement {
           >
             <Icon name="plus" size={16} />
             <span className="grow">添加合集</span>
-          </button>
+          </button>}
           {characters.phase === 'failed' && (
             <div className="muted" role="alert" style={{ padding: '10px', fontSize: 13 }}>
               {characters.message}
             </div>
           )}
-          {characters.collectionsOf(platform).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className="nav-row work"
-              data-od-id={`collection-${item.id}`}
-              onClick={() => characters.selectCollection(item.id)}
-              onContextMenu={(event) => collectionMenu(event, item.id)}
-            >
-              {/* the row form of the 写作台: the bound 作品's poster (else its letter) and the name */}
-              <WorkCover
-                projectId={characters.workProjectId}
-                storyId={characters.workOf(item.id)?.storyId ?? null}
-                tintId={item.id}
-                title={item.name}
-              />
-              <span className="grow">{item.name}</span>
-            </button>
-          ))}
-          {characters.unboundWorksOf(platform).length > 0 && (
+          <WorkPackRows rows={packs.rows.filter((row) => !isLoose(row))} open={packs.open} renderWork={renderWork} />
+          {loose.length > 0 && (
             <>
               <div className="u2-label" data-od-id="unbound-works">
                 尚无角色合集的作品
               </div>
-              {characters.unboundWorksOf(platform).map((item) => (
-                <div
-                  key={item.storyId}
-                  className="nav-row work"
-                  role="group"
-                  data-od-id={`unbound-${item.storyId}`}
-                  onContextMenu={(event) => workMenu.menuFor(event, item.storyId, false)}
-                  style={{ paddingRight: 4, gap: 8 }}
-                >
-                  <WorkCover
-                    projectId={characters.workProjectId}
-                    storyId={item.storyId}
-                    title={item.title}
-                  />
-                  <span className="grow">{item.title}</span>
-                  <button
-                    type="button"
-                    className="btn btn-secondary sm"
-                    data-od-id={`bind-${item.storyId}`}
-                    disabled={readOnly}
-                    title={readOnly ? READ_ONLY_HINT : '为这个作品创建同名角色合集，作品本身不变'}
-                    onClick={() =>
-                      void characters
-                        .bindWork(item.storyId)
-                        .then(() => toast(`已为《${item.title}》创建角色合集`))
-                        .catch((error: unknown) =>
-                          toast(error instanceof Error ? error.message : '没有创建成功，请重试。'),
-                        )
-                    }
-                  >
-                    创建合集
-                  </button>
-                </div>
-              ))}
+              <WorkPackRows rows={loose} open={packs.open} renderWork={renderWork} />
             </>
           )}
           {characters.phase === 'ready' &&
-            characters.collectionsOf(platform).length === 0 &&
-            characters.unboundWorksOf(platform).length === 0 && (
+            entries.length === 0 && (
               <div className="muted" style={{ padding: '14px 10px', fontSize: 13 }}>
                 还没有合集。
               </div>
@@ -559,5 +467,12 @@ export function CharactersU2(): React.ReactElement {
     );
   }
 
-  return characterPage(collection.id, back(PLATFORM_LABELS[platform]), collection.name);
+  const packMember = packs.pack?.members.find(
+    ({ item }) => item.kind === 'collection' && item.item.id === collection.id,
+  );
+  return characterPage(
+    collection.id,
+    back(packs.pack?.name ?? PLATFORM_LABELS[platform]),
+    packMember?.label ?? collection.name,
+  );
 }

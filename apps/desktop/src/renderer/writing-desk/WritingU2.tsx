@@ -4,6 +4,7 @@ import { TextPromptDialog } from '../shell/DialogKit';
 import { useFeedback } from '../shell/FeedbackProvider';
 import { Icon } from '../shell/Icon';
 import { WorkCover } from '../work-intro/WorkCover';
+import { useWorkPackNavigation, WorkPackRows } from '../work-intro/work-pack-navigation';
 import { useWorkMenu } from '../work-menu/work-menu';
 import { AiWritingDialog } from './AiWritingDialog';
 import { useWritingDesk } from './WritingDeskProvider';
@@ -18,6 +19,7 @@ export function WritingU2(): React.ReactElement {
   const { toast } = useFeedback();
   const [adding, setAdding] = useState(false);
   const [aiWritingOpen, setAiWritingOpen] = useState(false);
+  const packs = useWorkPackNavigation(projectId, works, (item) => item.title);
   // 右键 a work: the same menu and dialogs as the 角色库 and the 作品集 (打开 · 重命名 · 删除作品…)
   const workMenu = useWorkMenu({
     projectId,
@@ -32,9 +34,15 @@ export function WritingU2(): React.ReactElement {
   return (
     <>
       <div className="u2-head">
+        {packs.pack && (
+          <button type="button" className="u2-back" aria-label="返回上一级：作品" onClick={packs.close}>
+            <Icon name="chevL" size={15} />
+            作品
+          </button>
+        )}
         <div className="u2-title">
-          <span>写作台</span>
-          <button
+          <span>{packs.pack?.name ?? '写作台'}</span>
+          {!packs.pack && <button
             type="button"
             className="writing-ai-entry-btn"
             data-od-id="writing-ai-create"
@@ -48,11 +56,11 @@ export function WritingU2(): React.ReactElement {
           >
             <Icon name="prompt" size={13} />
             <span>AI 写作</span>
-          </button>
+          </button>}
         </div>
       </div>
       <div className="u2-scroll" aria-label="作品管理">
-        <button
+        {!packs.pack && <button
           type="button"
           className="nav-row add"
           data-od-id="add-work"
@@ -62,8 +70,8 @@ export function WritingU2(): React.ReactElement {
         >
           <Icon name="plus" size={16} />
           <span className="grow">新建作品</span>
-        </button>
-        <div className="u2-label">作品</div>
+        </button>}
+        {!packs.pack && <div className="u2-label">作品</div>}
         {phase === 'failed' && (
           <div className="muted" role="alert" style={{ padding: '10px', fontSize: 13 }}>
             {message}
@@ -74,7 +82,7 @@ export function WritingU2(): React.ReactElement {
             还没有作品。
           </div>
         )}
-        {works.map((item) => (
+        <WorkPackRows rows={packs.rows} open={packs.open} renderWork={(item, label) => (
           <button
             key={item.storyId}
             type="button"
@@ -85,7 +93,7 @@ export function WritingU2(): React.ReactElement {
             onContextMenu={(event) => workMenu.menuFor(event, item.storyId)}
           >
             <WorkCover projectId={projectId} storyId={item.storyId} title={item.title} />
-            <span className="grow">{item.title}</span>
+            <span className="grow">{label}</span>
             {item.category ? (
               <span className="sub">{CATEGORY_LABELS[item.category]}</span>
             ) : (
@@ -99,7 +107,7 @@ export function WritingU2(): React.ReactElement {
               </span>
             )}
           </button>
-        ))}
+        )} />
       </div>
       {workMenu.dialogs}
       {adding && (

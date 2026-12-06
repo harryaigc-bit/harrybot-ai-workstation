@@ -278,6 +278,7 @@ export class SheetSync {
       if (copy) copy.id = written.id;
     }
 
+    if (this.externalConflict) return;
     const ids = snapshot.map((block) => block.id);
     const inOrder = ids.every(
       (id, position) => id !== null && this.saved.get(id)?.index === position,
@@ -286,6 +287,7 @@ export class SheetSync {
       const reordered = await this.track(
         api.reorderScriptBlocks({ projectId, documentId, orderedBlockIds: ids }),
       );
+      if (this.externalConflict) return;
       for (const block of reordered.blocks) this.saved.set(block.id, savedOf(block));
     }
   }
