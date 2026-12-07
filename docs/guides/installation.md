@@ -10,13 +10,12 @@
 | --- | --- | --- |
 | Windows x64 | `Harrybot-AI-Workstation-Setup-<版本>.exe` | 运行安装程序。升级时先退出工作站，再选择原安装目录。 |
 | Linux x64 | `Harrybot-AI-Workstation-<版本>-x86_64.AppImage` 或 `-amd64.deb` | 给 AppImage 添加执行权限后运行。Debian / Ubuntu 可用 `sudo apt install ./文件名.deb`。 |
-| macOS Apple Silicon / Intel | `Harrybot-AI-Workstation-<版本>-arm64.dmg` 或 `-x64.dmg` | 打开 DMG，将应用拖入「应用程序」。当前 DMG 未经 Apple 公证。 |
 
 ## 在应用内更新
 
-在「总设置 → 版本与本地升级」点「检查更新」，应用只查本机系统和处理器架构能安装的最新版。Windows 点「立即更新」下载、校验并覆盖安装，可按需勾选国内镜像。Linux 和 macOS 点对应的下载入口，关闭工作站后安装新版。
+在「总设置 → 版本与本地升级」点「检查更新」，应用只查本机系统和处理器架构能安装的最新版。Windows 点「立即更新」下载、校验并覆盖安装，可按需勾选国内镜像。Linux 点下载入口，关闭工作站后安装新版。
 
-Windows 保留安装目录旁的 `user-data`；macOS 使用系统应用数据目录。Linux 的实际数据位置可在「总设置」查看。
+Windows 保留安装目录旁的 `user-data`。Linux 的实际数据位置可在「总设置」查看。
 
 ## 按需配置服务
 

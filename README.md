@@ -4,7 +4,7 @@
 
 <h1 align="center">哈睿波特 AI 工作站</h1>
 
-<p align="center"><b>Harrybot AI Workstation</b> · 面向电影与 AI 短剧／漫剧的跨平台桌面导演工作站（Windows、Linux、macOS）</p>
+<p align="center"><b>Harrybot AI Workstation</b> · 面向电影与 AI 短剧／漫剧的跨平台桌面导演工作站（Windows、Linux）</p>
 
 把作品简介、大纲、剧本、角色造型、场景道具和成片保存在同一个作品里。提示词和视频制作可以回到具体场次，核对原剧本、采用版本和所用参考素材。
 
@@ -45,13 +45,12 @@ Director Core 支持快速生成、导演增强、专业导演和精准控制四
 | --- | --- | --- |
 | Windows x64 | `Harrybot-AI-Workstation-Setup-<版本>.exe` | 运行安装程序。升级时先退出工作站，再选择原安装目录。 |
 | Linux x64 | `Harrybot-AI-Workstation-<版本>-x86_64.AppImage` 或 `-amd64.deb` | 给 AppImage 添加执行权限后运行。Debian / Ubuntu 可用 `sudo apt install ./文件名.deb`。 |
-| macOS Apple Silicon / Intel | `Harrybot-AI-Workstation-<版本>-arm64.dmg` 或 `-x64.dmg` | 打开 DMG，将应用拖入「应用程序」。当前 DMG 未经 Apple 公证。 |
 
 ### 在应用内更新
 
-在「总设置 → 版本与本地升级」点「检查更新」，应用只查本机系统和处理器架构能安装的最新版。Windows 点「立即更新」下载、校验并覆盖安装，可按需勾选国内镜像。Linux 和 macOS 点对应的下载入口，关闭工作站后安装新版。
+在「总设置 → 版本与本地升级」点「检查更新」，应用只查本机系统和处理器架构能安装的最新版。Windows 点「立即更新」下载、校验并覆盖安装，可按需勾选国内镜像。Linux 点下载入口，关闭工作站后安装新版。
 
-Windows 保留安装目录旁的 `user-data`；macOS 使用系统应用数据目录。Linux 的实际数据位置可在「总设置」查看。
+Windows 保留安装目录旁的 `user-data`。Linux 的实际数据位置可在「总设置」查看。
 
 ### 按需配置服务
 
@@ -669,7 +668,7 @@ SELECT id, license, source_url FROM sounds WHERE source_url IS NOT NULL;
     为保证真实透明，源码中以下 6 处目前属于预留/未开放项（不可点击属正常现象）：① 提示词 `短视频` / `创意广告`；② 作品集 `创意广告`；③ 提示词 `··· → 导出` 文件；④ 数据库顶部 `导入数据库` / `导出数据库` 与对话库 `查看分析结果`；⑤ 总设置 `账号` / `订阅`；⑥ 作品集 `一键合成` 的后台离线合片服务（当前可直接用 `顺序连播预览` 连续播放已生成片段）。
 
 13. **Q13：怎么检查软件更新？**
-    打开「总设置 → 版本与本地升级」，点「检查更新」。Windows 可在应用内下载校验并覆盖安装。Linux 和 macOS 的下载入口会选择本机系统和处理器架构对应的安装包。
+    打开「总设置 → 版本与本地升级」，点「检查更新」。Windows 可在应用内下载校验并覆盖安装。Linux 可下载安装格式对应的新版安装包。
 
 ### 12.2 数据安全与不可逆操作红线
 

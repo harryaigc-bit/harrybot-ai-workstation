@@ -18,8 +18,6 @@ jobs:
         include:
           - { runner: windows-2025, target: windows-x64, directory: windows-artifacts }
           - { runner: ubuntu-22.04, target: linux-x64, directory: linux-artifacts }
-          - { runner: macos-15, target: macos-arm64, directory: mac-artifacts-arm64 }
-          - { runner: macos-15-intel, target: macos-x64, directory: mac-artifacts-x64 }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 35
     env:
@@ -52,18 +50,6 @@ jobs:
         run: |
           pnpm --filter @hairuibo/desktop package:linux
           ELECTRON_RUN_AS_NODE=1 apps/desktop/release/linux-unpacked/Hairuibo -e 'const db = new (require(process.argv[1]))(":memory:"); db.prepare("SELECT 1").get(); db.close();' "$PWD/apps/desktop/release/linux-unpacked/resources/app/node_modules/better-sqlite3"
-      - name: Package macOS
-        if: runner.os == 'macOS'
-        shell: bash
-        env:
-          TARGET: ${{ matrix.target }}
-        run: |
-          arch="${TARGET#macos-}"
-          pnpm --filter @hairuibo/desktop package:mac --arch "$arch"
-          bundles=("apps/desktop/release/mac-$arch-app/"*.app)
-          test "${#bundles[@]}" -eq 1
-          app="${bundles[0]}"
-          ELECTRON_RUN_AS_NODE=1 "$app/Contents/MacOS/Hairuibo" -e 'const db = new (require(process.argv[1]))(":memory:"); db.prepare("SELECT 1").get(); db.close();' "$PWD/$app/Contents/Resources/app/node_modules/better-sqlite3"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: ${{ matrix.target }}
@@ -73,7 +59,6 @@ jobs:
             apps/desktop/release/${{ matrix.directory }}/*.exe
             apps/desktop/release/${{ matrix.directory }}/*.AppImage
             apps/desktop/release/${{ matrix.directory }}/*.deb
-            apps/desktop/release/${{ matrix.directory }}/*.dmg
 
   publish:
     if: github.ref == 'refs/heads/main'
@@ -105,7 +90,7 @@ jobs:
           linux_deb=("$prefix"-*.deb)
           test "${#linux_appimage[@]}" -eq 1
           test "${#linux_deb[@]}" -eq 1
-          files=("$windows" "${linux_appimage[0]}" "${linux_deb[0]}" "$prefix-arm64.dmg" "$prefix-x64.dmg")
+          files=("$windows" "${linux_appimage[0]}" "${linux_deb[0]}")
           for file in "${files[@]}"; do test -s "$file"; done
           legacy="Hairuibo-AI-Workstation-Setup-$version.exe"
           cp "$windows" "$legacy"
@@ -114,7 +99,7 @@ jobs:
           if gh release view "$tag" --json isDraft,targetCommitish > existing.json 2>/dev/null; then
             jq -e --arg sha "$GITHUB_SHA" '.isDraft and .targetCommitish == $sha' existing.json >/dev/null
           else
-            gh release create "$tag" --draft --target "$GITHUB_SHA" --title "哈睿波特 AI 工作站 $tag" --notes "Windows x64 (.exe), Linux x64 (AppImage / .deb), macOS Apple Silicon / Intel (.dmg). macOS builds are not notarized by Apple."
+            gh release create "$tag" --draft --target "$GITHUB_SHA" --title "哈睿波特 AI 工作站 $tag" --notes "Windows x64 (.exe), Linux x64 (AppImage / .deb)."
           fi
           gh release upload "$tag" "${files[@]}" --clobber
           gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq ".[] | select(.tag_name == \"$tag\") | .assets" > uploaded.json

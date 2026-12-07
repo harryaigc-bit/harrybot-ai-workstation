@@ -19,4 +19,4 @@ pnpm --filter @hairuibo/desktop package:mac
 
 当前 DMG 未使用 Apple Developer ID 签名与公证，首次启动可能出现 macOS 安全提示。
 
-应用内「检查更新」会选择与当前架构一致的 DMG。下载后退出应用，再将新版拖至「应用程序」替换。工作站数据保存在用户的系统应用数据目录。GitHub Actions 在 `main` 上构建和发布两个架构的 DMG。
+在本地构建对应架构的 DMG 后，退出工作站，将新版拖至「应用程序」替换。工作站数据保存在用户的系统应用数据目录。GitHub 正式发布提供 Windows 与 Linux 安装包。
