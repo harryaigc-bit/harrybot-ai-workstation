@@ -1,27 +1,29 @@
 /**
- * What the 角色库 shows on this device, per project: the chosen 功能, 合集, 角色 and tab. A convenience
- * only (device-local, never project data); anything unreadable falls back to the first level.
+ * What the 角色库 remembers on this device, per project: the active U2 platform tab and the last U3
+ * workspace view (空白引导 / 通用角色库 / 合集影片墙 / 影片角色墙 / 角色详情).
  */
 import type { CharacterPlatform } from '@hairuibo/shared-types';
 
 export type CharacterSection = 'base' | 'assets' | 'behavior' | 'tl';
+export type CharacterU3View = 'empty' | 'general' | 'pack' | 'collection';
 
-export const CHARACTER_SECTIONS: readonly CharacterSection[] = [
-  'base',
-  'assets',
-  'behavior',
-  'tl',
-];
+export const CHARACTER_SECTIONS: readonly CharacterSection[] = ['base', 'assets', 'behavior', 'tl'];
 
 export interface CharacterSelection {
+  readonly u2Platform: CharacterPlatform;
+  readonly view: CharacterU3View;
   readonly platform: CharacterPlatform | null;
+  readonly packName: string | null;
   readonly collectionId: string | null;
   readonly characterId: string | null;
   readonly section: CharacterSection;
 }
 
 const EMPTY: CharacterSelection = {
+  u2Platform: 'MOVIE',
+  view: 'empty',
   platform: null,
+  packName: null,
   collectionId: null,
   characterId: null,
   section: 'base',
@@ -33,7 +35,9 @@ export function characterWorkRoute(storyId: string, characterId: string): string
   return `work/${encodeURIComponent(storyId)}/character/${encodeURIComponent(characterId)}`;
 }
 
-export function characterWorkRouteTarget(subRoute: string | null): { storyId: string; characterId: string } | null {
+export function characterWorkRouteTarget(
+  subRoute: string | null,
+): { storyId: string; characterId: string } | null {
   const match = /^work\/([^/]+)\/character\/([^/]+)$/u.exec(subRoute ?? '');
   if (!match) return null;
   try {
@@ -49,6 +53,23 @@ const normalizeSection = (value: unknown): CharacterSection => {
     ? (value as CharacterSection)
     : 'base';
 };
+
+const normalizePlatform = (value: unknown): CharacterPlatform | null =>
+  value === 'MOVIE' || value === 'SHORT_DRAMA' ? value : null;
+
+const normalizeView = (
+  value: unknown,
+  collectionId: string | null,
+  packName: string | null,
+): CharacterU3View => {
+  if (value === 'empty' || value === 'general' || value === 'pack' || value === 'collection') {
+    return value;
+  }
+  if (collectionId !== null) return 'collection';
+  if (packName !== null) return 'pack';
+  return 'empty';
+};
+
 const text = (value: unknown): string | null =>
   typeof value === 'string' && value !== '' ? value : null;
 
@@ -59,10 +80,19 @@ export function readSelection(projectId: string): CharacterSelection {
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== 'object' || parsed === null) return EMPTY;
     const record = parsed as Record<string, unknown>;
-    const platform = record['platform'];
+    const legacyPlatform = normalizePlatform(record['platform']);
+    const u2Platform = normalizePlatform(record['u2Platform']) ?? legacyPlatform ?? 'MOVIE';
+    const packName = text(record['packName']);
+    const collectionId = text(record['collectionId']);
+    const view = normalizeView(record['view'], collectionId, packName);
+    const platform =
+      view === 'pack' || view === 'collection' ? (legacyPlatform ?? u2Platform) : null;
     return {
-      platform: platform === 'MOVIE' || platform === 'SHORT_DRAMA' ? platform : null,
-      collectionId: text(record['collectionId']),
+      u2Platform,
+      view,
+      platform,
+      packName,
+      collectionId,
       characterId: text(record['characterId']),
       section: normalizeSection(record['section']),
     };

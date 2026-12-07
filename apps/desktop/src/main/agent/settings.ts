@@ -1,13 +1,21 @@
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import type { CredentialVault } from '@hairuibo/database';
-import { AGENT_TOOLS, type AgentTool, type AssistantApiProvider } from '../../shared/agent';
+import {
+  AGENT_TOOLS,
+  type AgentTool,
+  type AssistantApiProvider,
+  type SaveVoiceEngineInput,
+  type VoiceEngineStatusView,
+} from '../../shared/agent';
+import type { VoiceEngineCredentials } from '../voice-engine/types';
 import {
   AgentError,
   assistantApiProviderSchema,
   assistantApiSettingsSchema,
   imageSettingsSchema,
   projectIdentifier,
+  voiceEngineSaveSchema,
 } from './contracts';
 
 const handle = z.string().regex(/^hairuibo-safe-storage:[a-f0-9-]{36}$/i);
@@ -66,6 +74,49 @@ const savedSchema = z
       .object({
         autoAfterSheet: z.boolean(),
         mode: z.enum(['sheet_and_closeup', 'all_views']),
+      })
+      .optional(),
+    voiceEngine: z
+      .object({
+        preferredProvider: z.enum([
+          'auto',
+          'minimax_voice_design',
+          'elevenlabs_voice_design',
+          'openai_audio_cloud',
+          'volcengine_seed_tts',
+          'cosyvoice2_local',
+          'indextts_local',
+          'kokoro_local',
+        ]),
+        cloudVoiceDesign: z
+          .object({
+            enabled: z.boolean(),
+            providerKind: z.enum([
+              'minimax_voice_design',
+              'elevenlabs_voice_design',
+              'openai_audio_cloud',
+            ]),
+            apiKeyHandle: handle.nullable(),
+            groupId: z.string().optional(),
+            endpoint: z.string(),
+            model: z.string().optional(),
+          })
+          .optional(),
+        volcengine: z.object({
+          enabled: z.boolean(),
+          appId: z.string(),
+          cluster: z.string(),
+          resourceId: z.string(),
+          endpoint: z.string(),
+          iclSpeakerId: z.string().optional(),
+          tokenHandle: handle.nullable(),
+        }),
+        openSource: z.object({
+          enabled: z.boolean(),
+          engine: z.enum(['cosyvoice2', 'indextts', 'f5tts']),
+          baseUrl: z.string(),
+          apiMode: z.enum(['cosyvoice', 'openai_audio', 'comfyui']),
+        }),
       })
       .optional(),
   })
@@ -284,5 +335,167 @@ export class AgentSettings {
       ...this.saved,
       nanoRefine: { autoAfterSheet: input.autoAfterSheet, mode: input.mode },
     });
+  }
+  voiceEngineView(): VoiceEngineStatusView {
+    const saved = this.saved.voiceEngine;
+    const cloudKeyConfigured =
+      saved?.cloudVoiceDesign?.apiKeyHandle !== null &&
+      saved?.cloudVoiceDesign?.apiKeyHandle !== undefined &&
+      this.vault.read(saved.cloudVoiceDesign.apiKeyHandle) !== null;
+    const tokenConfigured =
+      saved?.volcengine.tokenHandle !== null &&
+      saved?.volcengine.tokenHandle !== undefined &&
+      this.vault.read(saved.volcengine.tokenHandle) !== null;
+    return {
+      preferredProvider: saved?.preferredProvider ?? 'auto',
+      cloudVoiceDesign: {
+        enabled: saved?.cloudVoiceDesign?.enabled ?? false,
+        configured: cloudKeyConfigured,
+        providerKind: saved?.cloudVoiceDesign?.providerKind ?? 'minimax_voice_design',
+        ...(saved?.cloudVoiceDesign?.groupId ? { groupId: saved.cloudVoiceDesign.groupId } : {}),
+        endpoint: saved?.cloudVoiceDesign?.endpoint ?? 'https://api.minimaxi.com/v1/voice_design',
+        ...(saved?.cloudVoiceDesign?.model ? { model: saved.cloudVoiceDesign.model } : {}),
+      },
+      volcengine: {
+        enabled: saved?.volcengine.enabled ?? false,
+        configured: Boolean(saved?.volcengine.appId.trim() && tokenConfigured),
+        appId: saved?.volcengine.appId ?? '',
+        cluster: saved?.volcengine.cluster ?? 'volcano_tts',
+        resourceId: saved?.volcengine.resourceId ?? 'volc.service_type.10029',
+        endpoint: saved?.volcengine.endpoint ?? 'https://openspeech.bytedance.com/api/v1/tts',
+        ...(saved?.volcengine.iclSpeakerId ? { iclSpeakerId: saved.volcengine.iclSpeakerId } : {}),
+      },
+      openSource: {
+        enabled: saved?.openSource.enabled ?? false,
+        engine: saved?.openSource.engine ?? 'cosyvoice2',
+        baseUrl: saved?.openSource.baseUrl ?? 'http://127.0.0.1:9880',
+        apiMode: saved?.openSource.apiMode ?? 'cosyvoice',
+      },
+    };
+  }
+  voiceEngineCredentials(): VoiceEngineCredentials {
+    const view = this.voiceEngineView();
+    const cloudHandle = this.saved.voiceEngine?.cloudVoiceDesign?.apiKeyHandle ?? null;
+    const cloudApiKey = cloudHandle ? this.vault.read(cloudHandle) : null;
+    const tokenHandle = this.saved.voiceEngine?.volcengine.tokenHandle ?? null;
+    const accessToken = tokenHandle ? this.vault.read(tokenHandle) : null;
+    return {
+      preferredProvider: view.preferredProvider,
+      ...(view.cloudVoiceDesign
+        ? {
+            cloudVoiceDesign: {
+              ...view.cloudVoiceDesign,
+              apiKey: cloudApiKey,
+            },
+          }
+        : {}),
+      volcengine: {
+        ...view.volcengine,
+        accessToken,
+      },
+      openSource: view.openSource,
+    };
+  }
+  saveVoiceEngine(input: SaveVoiceEngineInput): void {
+    const parsed = voiceEngineSaveSchema.parse(input);
+    const prior = this.saved.voiceEngine ?? {
+      preferredProvider: 'auto' as const,
+      cloudVoiceDesign: {
+        enabled: false,
+        providerKind: 'minimax_voice_design' as const,
+        apiKeyHandle: null,
+        endpoint: 'https://api.minimaxi.com/v1/voice_design',
+      },
+      volcengine: {
+        enabled: false,
+        appId: '',
+        cluster: 'volcano_tts',
+        resourceId: 'volc.service_type.10029',
+        endpoint: 'https://openspeech.bytedance.com/api/v1/tts',
+        tokenHandle: null,
+      },
+      openSource: {
+        enabled: false,
+        engine: 'cosyvoice2' as const,
+        baseUrl: 'http://127.0.0.1:9880',
+        apiMode: 'cosyvoice' as const,
+      },
+    };
+    const priorCloud = prior.cloudVoiceDesign ?? {
+      enabled: false,
+      providerKind: 'minimax_voice_design' as const,
+      apiKeyHandle: null,
+      endpoint: 'https://api.minimaxi.com/v1/voice_design',
+    };
+    const nextCloudKeyHandle = parsed.cloudVoiceDesign?.apiKey
+      ? this.vault.store(parsed.cloudVoiceDesign.apiKey)
+      : priorCloud.apiKeyHandle;
+    const nextTokenHandle = parsed.volcengine?.accessToken
+      ? this.vault.store(parsed.volcengine.accessToken)
+      : prior.volcengine.tokenHandle;
+    const nextVoiceEngine = {
+      preferredProvider: parsed.preferredProvider ?? prior.preferredProvider,
+      cloudVoiceDesign: parsed.cloudVoiceDesign
+        ? {
+            enabled: parsed.cloudVoiceDesign.enabled,
+            providerKind: parsed.cloudVoiceDesign.providerKind,
+            apiKeyHandle: nextCloudKeyHandle,
+            ...(parsed.cloudVoiceDesign.groupId?.trim()
+              ? { groupId: parsed.cloudVoiceDesign.groupId.trim() }
+              : {}),
+            endpoint:
+              parsed.cloudVoiceDesign.endpoint?.trim().replace(/\/+$/, '') ||
+              priorCloud.endpoint ||
+              'https://api.minimaxi.com/v1/voice_design',
+            ...(parsed.cloudVoiceDesign.model?.trim()
+              ? { model: parsed.cloudVoiceDesign.model.trim() }
+              : {}),
+          }
+        : prior.cloudVoiceDesign,
+      volcengine: parsed.volcengine
+        ? {
+            enabled: parsed.volcengine.enabled,
+            appId: parsed.volcengine.appId.trim(),
+            cluster: parsed.volcengine.cluster?.trim() || prior.volcengine.cluster || 'volcano_tts',
+            resourceId:
+              parsed.volcengine.resourceId?.trim() ||
+              prior.volcengine.resourceId ||
+              'volc.service_type.10029',
+            endpoint:
+              parsed.volcengine.endpoint?.trim().replace(/\/+$/, '') ||
+              prior.volcengine.endpoint ||
+              'https://openspeech.bytedance.com/api/v1/tts',
+            ...(parsed.volcengine.iclSpeakerId?.trim()
+              ? { iclSpeakerId: parsed.volcengine.iclSpeakerId.trim() }
+              : {}),
+            tokenHandle: nextTokenHandle,
+          }
+        : prior.volcengine,
+      openSource: parsed.openSource
+        ? {
+            enabled: parsed.openSource.enabled,
+            engine: parsed.openSource.engine,
+            baseUrl: parsed.openSource.baseUrl.trim().replace(/\/+$/, '') || 'http://127.0.0.1:9880',
+            apiMode: parsed.openSource.apiMode ?? prior.openSource.apiMode ?? 'cosyvoice',
+          }
+        : prior.openSource,
+    };
+    try {
+      this.persist({ ...this.saved, voiceEngine: nextVoiceEngine });
+    } catch (error) {
+      if (nextTokenHandle && nextTokenHandle !== prior.volcengine.tokenHandle) {
+        this.vault.remove(nextTokenHandle);
+      }
+      if (nextCloudKeyHandle && nextCloudKeyHandle !== priorCloud.apiKeyHandle) {
+        this.vault.remove(nextCloudKeyHandle);
+      }
+      throw error;
+    }
+    if (prior.volcengine.tokenHandle && prior.volcengine.tokenHandle !== nextTokenHandle) {
+      this.vault.remove(prior.volcengine.tokenHandle);
+    }
+    if (priorCloud.apiKeyHandle && priorCloud.apiKeyHandle !== nextCloudKeyHandle) {
+      this.vault.remove(priorCloud.apiKeyHandle);
+    }
   }
 }

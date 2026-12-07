@@ -63,7 +63,12 @@ import { CharacterAssetService } from '@hairuibo/character-core';
 import { ProjectSessionService } from '@hairuibo/project-core';
 import { getActiveProjectRef, getSharedProjectSession } from './project-session-access';
 import { getGeneralLibrary } from './general-library';
-import { transferCharacterIp } from './character-ip-transfer';
+import {
+  copyCharacterLookAcrossWorks,
+  syncCharacterIpAppearance,
+  transferCharacterIp,
+} from './character-ip-transfer';
+import { listCharacterIpCrossProjectAppearances } from './character-ip-cross-project';
 import { localizeLegacyWorkCast } from './work-local-cast';
 import { characterLookReuseOptions, reuseCharacterLook } from './character-look-reuse';
 import { backfillCharacterBaseFields } from './character-base-backfill';
@@ -74,6 +79,10 @@ const ipTransferRequest = z.discriminatedUnion('direction', [
     projectId: z.string().uuid(), direction: z.literal('to_work'), characterId: z.string().uuid(),
     targetCollectionIds: z.array(z.string().uuid()).min(1).max(50),
     mode: z.enum(['full_copy', 'skeleton_link']).optional(),
+    sourceGeneralStateId: z.string().uuid().optional(),
+    inWorkName: z.string().max(120).optional(),
+    inWorkRoleLabel: z.string().max(64).optional(),
+    onExistingSameName: z.enum(['LINK_AND_SYNC', 'CREATE_COPY', 'SKIP']).optional(),
   }).strict(),
   z.object({
     projectId: z.string().uuid(), direction: z.literal('to_general'), characterId: z.string().uuid(),
@@ -81,6 +90,29 @@ const ipTransferRequest = z.discriminatedUnion('direction', [
     mode: z.enum(['full_copy', 'skeleton_link']).optional(),
   }).strict(),
 ]);
+
+const ipSyncAppearanceRequest = z.object({
+  projectId: z.string().uuid(),
+  generalCharacterId: z.string().uuid(),
+  generalStateId: z.string().uuid().optional(),
+  workCharacterId: z.string().uuid(),
+  direction: z.enum(['master_to_work', 'work_to_master']),
+  includeStyling: z.boolean().optional(),
+  includeAssets: z.boolean().optional(),
+}).strict();
+
+const ipCopyLookAcrossWorksRequest = z.object({
+  projectId: z.string().uuid(),
+  sourceWorkCharacterId: z.string().uuid(),
+  sourceStateId: z.string().uuid(),
+  targetWorkCharacterIds: z.array(z.string().uuid()).min(1).max(50),
+  newStateName: z.string().max(100).optional(),
+}).strict();
+
+const ipCrossProjectAppearancesRequest = z.object({
+  projectId: z.string().min(1),
+  generalCharacterId: z.string().uuid(),
+}).strict();
 
 const lookReuseScope = z.object({
   projectId: z.string().uuid(),
@@ -164,6 +196,66 @@ export function registerCharacterHandlers(): void {
             throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_ID_MISMATCH, '项目已切换，角色传输已停止。');
         },
       );
+    } catch (error) { throw toIpcRejection(error); }
+  });
+  ipcMain.handle(CHARACTER_CHANNELS.CHARACTER_IP_SYNC_APPEARANCE, async (_event, input: unknown) => {
+    try {
+      const parsed = ipSyncAppearanceRequest.parse(input);
+      const active = getActiveProjectRef();
+      if (!active || active.projectId !== parsed.projectId)
+        throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_ID_MISMATCH, '请先打开要同步外貌的项目。');
+      if (parsed.direction === 'master_to_work' && active.readOnly)
+        throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_PATH_NOT_WRITABLE, '当前项目以只读方式打开。');
+      const general = getGeneralLibrary();
+      return await syncCharacterIpAppearance(
+        { ...active, db: ctx.getProjectDb() },
+        { ...general.context, db: general.db },
+        parsed,
+        () => {
+          if (getActiveProjectRef()?.sessionId !== active.sessionId)
+            throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_ID_MISMATCH, '项目已切换，外貌同步已停止。');
+        },
+      );
+    } catch (error) { throw toIpcRejection(error); }
+  });
+  ipcMain.handle(CHARACTER_CHANNELS.CHARACTER_IP_COPY_LOOK_ACROSS_WORKS, async (_event, input: unknown) => {
+    try {
+      const parsed = ipCopyLookAcrossWorksRequest.parse(input);
+      const active = getActiveProjectRef();
+      if (!active || active.projectId !== parsed.projectId)
+        throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_ID_MISMATCH, '请先打开作品所在项目。');
+      if (active.readOnly)
+        throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_PATH_NOT_WRITABLE, '当前项目以只读方式打开。');
+      return copyCharacterLookAcrossWorks(
+        { ...active, db: ctx.getProjectDb() },
+        parsed,
+        () => {
+          if (getActiveProjectRef()?.sessionId !== active.sessionId)
+            throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_ID_MISMATCH, '项目已切换，跨作品复用造型已停止。');
+        },
+      );
+    } catch (error) { throw toIpcRejection(error); }
+  });
+  ipcMain.handle(CHARACTER_CHANNELS.CHARACTER_IP_CROSS_PROJECT_APPEARANCES, async (_event, input: unknown) => {
+    try {
+      const parsed = ipCrossProjectAppearancesRequest.parse(input);
+      const general = getGeneralLibrary();
+      const active = getActiveProjectRef();
+      let activeDb: ReturnType<ProjectSessionService['getDb']> | null = null;
+      if (active) {
+        try {
+          activeDb = ctx.sessionService.isOpen() ? ctx.sessionService.getDb() : null;
+        } catch {
+          activeDb = null;
+        }
+      }
+      const appearances = await listCharacterIpCrossProjectAppearances(
+        { ...general.context, db: general.db },
+        active,
+        activeDb,
+        parsed.generalCharacterId,
+      );
+      return { appearances };
     } catch (error) { throw toIpcRejection(error); }
   });
   // ---- Collection CRUD ----
@@ -338,7 +430,7 @@ export function registerCharacterHandlers(): void {
           collectionId: request.collectionId,
           name: request.name,
           aliases: request.aliases,
-          roleLabel: request.roleLabel,
+          ...(request.projectId === GENERAL_LIBRARY_PROJECT_ID ? {} : { roleLabel: request.roleLabel }),
         });
         try {
           new StoryCastService(db).syncCharacterToBoundWork(
@@ -365,7 +457,7 @@ export function registerCharacterHandlers(): void {
         const character = service.updateCharacter(request.projectId, request.characterId, {
           name: request.name,
           aliases: request.aliases,
-          roleLabel: request.roleLabel,
+          roleLabel: request.projectId === GENERAL_LIBRARY_PROJECT_ID ? null : request.roleLabel,
         });
         return { character };
       } catch (error) {

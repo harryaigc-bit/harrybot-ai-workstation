@@ -11,9 +11,16 @@ import './dailies.css';
 export interface DailiesRoomProps {
   readonly state: PortfolioViewProps['state'];
   readonly initialShotId?: string | null;
+  readonly shootingMode?: 'single' | 'multi';
+  readonly onNextStep?: () => void;
 }
 
-export function DailiesRoom({ state, initialShotId = null }: DailiesRoomProps): React.ReactElement {
+export function DailiesRoom({
+  state,
+  initialShotId = null,
+  shootingMode = 'multi',
+  onNextStep,
+}: DailiesRoomProps): React.ReactElement {
   const projectId = state.project?.projectId ?? '';
   const workId = state.navigation?.workId ?? '';
   const divisionId = state.navigation?.actOrEpisodeId ?? '';
@@ -96,8 +103,10 @@ export function DailiesRoom({ state, initialShotId = null }: DailiesRoomProps): 
         <div>
           <h3>场记选片室（Dailies）</h3>
           <span className="dailies-room-sub">
-            共 {takes.length} 条样片 · {takes.filter((t) => t.isCircleTake).length} 条已标保底（快捷键
-            M 打穿帮标 / C 定保底条）
+            共 {takes.length} 条样片 · {takes.filter((t) => t.isCircleTake).length} 条已标保底
+            {shootingMode === 'single'
+              ? '（单机位模式下首条视频已自动设为保底条，确认无误即可直接合片）'
+              : '（快捷键 M 打穿帮标 / C 定保底条）'}
           </span>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -112,6 +121,16 @@ export function DailiesRoom({ state, initialShotId = null }: DailiesRoomProps): 
           >
             {loading ? '刷新中…' : '刷新样片'}
           </button>
+          {onNextStep && (
+            <button
+              type="button"
+              className="btn btn-primary sm"
+              data-testid="dailies-goto-assembly-btn"
+              onClick={onNextStep}
+            >
+              下一步：去剪辑合片 →
+            </button>
+          )}
         </div>
       </header>
 

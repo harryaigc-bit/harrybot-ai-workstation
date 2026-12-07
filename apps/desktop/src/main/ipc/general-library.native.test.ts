@@ -9,8 +9,9 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 vi.mock('electron', async () => (await import('./native-harness')).electronMock);
 
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import Database from 'better-sqlite3';
 import {
   ASSET_CHANNELS,
   CHARACTER_CHANNELS as C,
@@ -25,8 +26,17 @@ import { CharacterAssetService, CharacterService } from '@hairuibo/character-cor
 import { WorkLinkService } from '@hairuibo/portfolio-production';
 import { StoryCastService, StoryService } from '@hairuibo/story-engine';
 import { ScriptService } from '@hairuibo/screenplay-engine';
-import { readCharacterIpAppearances, readCharacterIpOrigin, characterBehaviors, withCharacterBehaviors,
-  characterLookNotes, characterLookScenes, withCharacterLookScenes } from '@hairuibo/shared-types';
+import {
+  readArchivedLegacyLook,
+  readCharacterIpAppearances,
+  readCharacterIpOrigin,
+  characterBehaviors,
+  withCharacterBehaviors,
+  characterLookNotes,
+  characterLookScenes,
+  withCharacterLookScenes,
+} from '@hairuibo/shared-types';
+import { cleanLegacyGeneralLibraryIfNeeded } from './general-library-clean';
 import { readExchangeSnapshot } from '../exchange/export-creative-pack';
 import { configureLegacyIpcGuard } from './legacy-ipc-boundary';
 import { getSharedProjectSession } from './project-session-access';
@@ -497,7 +507,14 @@ describe('通用角色库 (native)', () => {
     expect(skeletonState.backgroundStoryOverride).toBeNull();
     expect(characterBehaviors(skeletonState.metadata)).toEqual([]);
     expect(readCharacterIpOrigin(skeletonState.metadata)?.mode).toBe('skeleton_link');
-    expect(assets(skeletonState.id).map(({ role }) => role)).toEqual(['BACK_VIEW', 'FULL_BODY', 'PORTRAIT', 'SIDE_VIEW']);
+    expect(assets(skeletonState.id).map(({ role }) => role)).toEqual([
+      'BACK_VIEW',
+      'FULL_BODY',
+      'PORTRAIT',
+      'SIDE_VIEW',
+      'VOICEPRINT',
+      'VOICE_SAMPLE',
+    ]);
     expect(readCharacterIpAppearances(general.getState(G, character.defaultStateId).metadata).map(({ storyId }) => storyId))
       .toEqual([first.storyId, second.storyId, third.storyId]);
     await call(C.CHARACTER_DELETE, { projectId: P, characterId: skeletonActor.id, force: true });
@@ -516,10 +533,12 @@ describe('通用角色库 (native)', () => {
       profileFields: {
         face: '鹅蛋脸，眉梢微挑',
         voiceTimbre: '清冷女中音',
+        features: '左食指佩戴银戒',
         identity: '卧底探员',
         weaknesses: '容易冲动',
         motives: '追查真相',
       },
+      metadata: JSON.stringify({ appearanceNotes: '第1天·雨夜潜伏' }),
     });
     workActors.createState({
       projectId: P,
@@ -544,6 +563,8 @@ describe('通用角色库 (native)', () => {
     expect(Boolean(masterState.corePersonalityOverride)).toBe(false);
     expect(Boolean(masterState.backgroundStoryOverride)).toBe(false);
     expect(masterState.profileFields).toMatchObject({ face: '鹅蛋脸，眉梢微挑', voiceTimbre: '清冷女中音' });
+    expect(masterState.profileFields?.['features']).toBeUndefined();
+    expect(characterLookNotes(masterState.metadata)).toBeNull();
     expect(masterState.profileFields?.['identity']).toBeUndefined();
     expect(masterState.profileFields?.['weaknesses']).toBeUndefined();
     expect(masterState.profileFields?.['motives']).toBeUndefined();
@@ -592,5 +613,198 @@ describe('通用角色库 (native)', () => {
       projectId: anotherId, target: 'ip', characterId: character.id, source: 'work', sourceStateId: otherLook.id,
     });
     expect(collected.state).toMatchObject({ name: '远行礼服', characterId: character.id, profileFields: { topWear: '旅途礼服' } });
+  });
+
+  it('strips roleLabel on general library writes and supports stage casting, same-name linking, innate-only sync, cross-work look copy, and lossless legacy cleanup', async () => {
+    await call(PROJECT_CHANNELS.OPEN_BY_ID, { projectId: P, readOnly: false });
+    const { db: generalDb, root: generalRoot } = getGeneralLibrary();
+    const general = new CharacterService(generalDb);
+    const workDb = getSharedProjectSession().getDb();
+    const workActors = new CharacterService(workDb);
+    const works = new WorkLinkService(workDb);
+    const [collection] = await collectionsOf(G);
+
+    const createdMaster = await call(C.CHARACTER_CREATE, {
+      projectId: G,
+      collectionId: collection!.id,
+      name: '沈渡',
+      roleLabel: '男主',
+    });
+    const masterId = createdMaster.character.id as string;
+    expect(createdMaster.character.roleLabel).toBeNull();
+
+    const updatedMaster = await call(C.CHARACTER_UPDATE, {
+      projectId: G,
+      characterId: masterId,
+      roleLabel: '反派',
+    });
+    expect(updatedMaster.character.roleLabel).toBeNull();
+
+    const teenStage = general.createState({ projectId: G, characterId: masterId, name: '少年期' });
+    general.updateState(G, createdMaster.character.defaultStateId, {
+      ageLabel: '28岁',
+      profileFields: { face: '冷峻轮廓', height: '183cm', voiceTimbre: '低沉男声', topWear: '常服风衣' },
+    });
+    general.updateState(G, teenStage.id, {
+      ageLabel: '16岁',
+      profileFields: { face: '清瘦少年眉眼', height: '172cm', hairStyle: '碎发' },
+    });
+
+    const stageExternal = join(base, 'v2-stage-assets');
+    mkdirSync(stageExternal, { recursive: true });
+    const teenImg = join(stageExternal, 'teen.png');
+    writeFileSync(teenImg, png(55));
+    const importedTeenImg = await new AssetImportService(generalDb, { projectRoot: generalRoot }).importFile(G, teenImg);
+    if (importedTeenImg.status !== 'IMPORTED') throw new Error('Failed to import test image');
+    new CharacterAssetService(generalDb, new AssetReferenceService(generalDb)).bindAssetToState(
+      G,
+      importedTeenImg.assetId,
+      teenStage.id,
+      'PORTRAIT',
+    );
+
+    const workOne = works.createWithCategory(P, '雾港：第01部', 'MOVIE');
+    const workTwo = works.createWithCategory(P, '雾港：第02部', 'MOVIE');
+
+    const preExisting = workActors.createCharacter({
+      projectId: P,
+      collectionId: workOne.collectionId!,
+      name: '沈渡',
+      roleLabel: '领衔主演',
+    }).character;
+    workActors.updateState(P, preExisting.defaultStateId, {
+      coreBiographyOverride: '原有独立剧情小传',
+      profileFields: { topWear: '黑色雨衣', identity: '电讯科长' },
+    });
+
+    const castRes = await call(C.CHARACTER_IP_TRANSFER, {
+      projectId: P,
+      direction: 'to_work',
+      characterId: masterId,
+      targetCollectionIds: [workOne.collectionId!, workTwo.collectionId!],
+      mode: 'skeleton_link',
+      sourceGeneralStateId: teenStage.id,
+      inWorkRoleLabel: '特邀出演',
+      onExistingSameName: 'LINK_AND_SYNC',
+    });
+    expect(castRes.copies).toHaveLength(2);
+    expect(castRes.copies[0].characterId).toBe(preExisting.id);
+    expect(workActors.listCharacters(P, { collectionId: workOne.collectionId! }).filter((c) => c.name === '沈渡')).toHaveLength(1);
+    const linkedFirst = workActors.getCharacter(P, preExisting.id);
+    expect(linkedFirst.roleLabel).toBe('领衔主演');
+    const linkedFirstState = workActors.getState(P, linkedFirst.defaultStateId);
+    expect(linkedFirstState.coreBiographyOverride).toBe('原有独立剧情小传');
+    expect(linkedFirstState.profileFields).toMatchObject({
+      face: '清瘦少年眉眼',
+      height: '172cm',
+      voiceTimbre: '低沉男声',
+      topWear: '黑色雨衣',
+      identity: '电讯科长',
+    });
+    expect(readCharacterIpOrigin(linkedFirstState.metadata)?.sourceGeneralStateId).toBe(teenStage.id);
+
+    const castSecond = workActors.getCharacter(P, castRes.copies[1].characterId);
+    expect(castSecond.roleLabel).toBe('特邀出演');
+
+    general.updateState(G, teenStage.id, {
+      profileFields: { face: '锐利剑眉', hairStyle: '母版短发' },
+    });
+    const syncRes = await call(C.CHARACTER_IP_SYNC_APPEARANCE, {
+      projectId: P,
+      generalCharacterId: masterId,
+      generalStateId: teenStage.id,
+      workCharacterId: preExisting.id,
+      direction: 'master_to_work',
+      includeStyling: false,
+      includeAssets: true,
+    });
+    expect(syncRes.updatedFields).toContain('face');
+    const afterInnateSync = workActors.getState(P, linkedFirst.defaultStateId);
+    expect(afterInnateSync.profileFields?.['face']).toBe('锐利剑眉');
+    expect(afterInnateSync.profileFields?.['topWear']).toBe('黑色雨衣');
+
+    const syncStylingRes = await call(C.CHARACTER_IP_SYNC_APPEARANCE, {
+      projectId: P,
+      generalCharacterId: masterId,
+      generalStateId: teenStage.id,
+      workCharacterId: preExisting.id,
+      direction: 'master_to_work',
+      includeStyling: true,
+      includeAssets: false,
+    });
+    expect(syncStylingRes.updatedFields).toContain('hairStyle');
+    expect(workActors.getState(P, linkedFirst.defaultStateId).profileFields?.['hairStyle']).toBe('母版短发');
+
+    const lookOnFirst = workActors.createState({
+      projectId: P,
+      characterId: preExisting.id,
+      name: '雨夜潜伏装',
+    });
+    workActors.updateState(P, lookOnFirst.id, { profileFields: { topWear: '深灰风衣' } });
+    const workImg = join(stageExternal, 'work-look.png');
+    writeFileSync(workImg, png(64));
+    const importedWorkImg = await new AssetImportService(workDb, {
+      projectRoot: getSharedProjectSession().getCurrentContext()!.projectRoot,
+    }).importFile(P, workImg);
+    if (importedWorkImg.status !== 'IMPORTED') throw new Error('Failed to import work look image');
+    new CharacterAssetService(workDb, new AssetReferenceService(workDb)).bindAssetToState(
+      P,
+      importedWorkImg.assetId,
+      lookOnFirst.id,
+      'PORTRAIT',
+    );
+
+    const copiedAcross = await call(C.CHARACTER_IP_COPY_LOOK_ACROSS_WORKS, {
+      projectId: P,
+      sourceWorkCharacterId: preExisting.id,
+      sourceStateId: lookOnFirst.id,
+      targetWorkCharacterIds: [castSecond.id],
+    });
+    expect(copiedAcross.createdStates).toHaveLength(1);
+    const copiedStateOnSecond = workActors.getState(P, copiedAcross.createdStates[0].stateId);
+    expect(copiedStateOnSecond.profileFields?.['topWear']).toBe('深灰风衣');
+
+    const crossList = await call(C.CHARACTER_IP_CROSS_PROJECT_APPEARANCES, {
+      projectId: G,
+      generalCharacterId: masterId,
+    });
+    expect(
+      crossList.appearances.some(
+        (item: { characterId: string; isCurrentProject: boolean }) =>
+          item.characterId === preExisting.id && item.isCurrentProject,
+      ),
+    ).toBe(true);
+
+    // Verify one-time lossless cleanup on legacy general library data
+    const legacyCleanDir = join(base, 'legacy-clean-root');
+    mkdirSync(legacyCleanDir, { recursive: true });
+    const cleanMarker = join(legacyCleanDir, '.general-v2-clean.json');
+    const cleanDbPath = join(legacyCleanDir, 'project.db');
+    const legacyTestDb = new Database(cleanDbPath);
+    try {
+      legacyTestDb.exec(`
+        CREATE TABLE t_character (id TEXT PRIMARY KEY, project_id TEXT, role_label TEXT, default_state_id TEXT, updated_at TEXT);
+        CREATE TABLE t_character_state (id TEXT PRIMARY KEY, character_id TEXT, name TEXT, age_label TEXT, metadata TEXT, updated_at TEXT);
+      `);
+      legacyTestDb.prepare('INSERT INTO t_character VALUES (?, ?, ?, ?, ?)').run('mc1', G, '男主', 'ms1', '2026-01-01');
+      legacyTestDb.prepare('INSERT INTO t_character_state VALUES (?, ?, ?, ?, ?, ?)').run('ms1', 'mc1', '默认形象', '25岁', '{}', '2026-01-01');
+      legacyTestDb.prepare('INSERT INTO t_character_state VALUES (?, ?, ?, ?, ?, ?)').run('ms2', 'mc1', '第1夜·雨中风衣态', null, '{}', '2026-01-01');
+      legacyTestDb.prepare('INSERT INTO t_character_state VALUES (?, ?, ?, ?, ?, ?)').run('ms3', 'mc1', '少年16岁', '16岁', '{}', '2026-01-01');
+
+      const cleanResult = cleanLegacyGeneralLibraryIfNeeded(legacyTestDb, legacyCleanDir);
+      expect(cleanResult.cleanedRoles).toBe(1);
+      expect(cleanResult.archivedLegacyStates).toBe(1);
+      expect(existsSync(join(legacyCleanDir, 'project.pre-v2-clean.db'))).toBe(true);
+      expect(existsSync(cleanMarker)).toBe(true);
+
+      const cleanedRole = legacyTestDb.prepare('SELECT role_label FROM t_character WHERE id = ?').get('mc1') as { role_label: string | null };
+      expect(cleanedRole.role_label).toBeNull();
+      const s2Row = legacyTestDb.prepare('SELECT metadata FROM t_character_state WHERE id = ?').get('ms2') as { metadata: string };
+      const s3Row = legacyTestDb.prepare('SELECT metadata FROM t_character_state WHERE id = ?').get('ms3') as { metadata: string };
+      expect(readArchivedLegacyLook(s2Row.metadata)).toBe(true);
+      expect(readArchivedLegacyLook(s3Row.metadata)).toBe(false);
+    } finally {
+      legacyTestDb.close();
+    }
   });
 });

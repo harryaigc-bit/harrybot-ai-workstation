@@ -1,6 +1,8 @@
-import { mkdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import type Database from 'better-sqlite3';
+import { AssetRepository } from '@hairuibo/asset-core';
 import {
   AssemblyCutRepository,
   type AssemblyClipRow,
@@ -190,17 +192,25 @@ export function buildDiFilterGraph(spec: DiFilterGraphSpec): BuiltFfmpegRenderPl
   // [FIX-8] Audio bus: gather unmuted V1 clips with actual audio + A1/A2 unmuted clips
   interface AudioSegmentSpec {
     readonly inputIndex: number;
+    readonly trackId: 'V1' | 'A1' | 'A2';
     readonly inMs: number;
     readonly outMs: number;
     readonly timelineStartMs: number;
     readonly fadeInMs: number;
     readonly fadeOutMs: number;
     readonly volumeDb: number;
+    readonly volumeRatio?: number;
   }
 
   const audioSpecs: AudioSegmentSpec[] = [];
+  const muteV1 = diPreset.muteSourceVideoAudio === true;
+  const v1VolumeRatio =
+    typeof diPreset.sourceVideoVolumeRatio === 'number' && Number.isFinite(diPreset.sourceVideoVolumeRatio)
+      ? Math.max(0, Math.min(1, diPreset.sourceVideoVolumeRatio))
+      : 1;
   for (const item of v1) {
     const { clip } = item;
+    if (muteV1 || v1VolumeRatio <= 0.001) continue;
     if (clip.muted || (!clip.hasAudio && !item.hasAudioStream)) continue;
     const aIn = clip.audioUnlinked && clip.audioInMs !== null ? clip.audioInMs : clip.sourceInMs;
     const aOut = clip.audioUnlinked && clip.audioOutMs !== null ? clip.audioOutMs : clip.sourceOutMs;
@@ -209,12 +219,14 @@ export function buildDiFilterGraph(spec: DiFilterGraphSpec): BuiltFfmpegRenderPl
     const audioStart = Math.max(0, clip.timelineStartMs + jCutLeadMs);
     audioSpecs.push({
       inputIndex: registerInput(item.absPath),
+      trackId: 'V1',
       inMs: aIn,
       outMs: aOut,
       timelineStartMs: audioStart,
       fadeInMs: clip.fadeInMs,
       fadeOutMs: clip.fadeOutMs,
       volumeDb: clip.volumeDb,
+      ...(v1VolumeRatio < 0.999 ? { volumeRatio: v1VolumeRatio } : {}),
     });
     cursorMs = Math.max(cursorMs, audioStart + (aOut - aIn));
   }
@@ -227,6 +239,7 @@ export function buildDiFilterGraph(spec: DiFilterGraphSpec): BuiltFfmpegRenderPl
     if (aOut <= aIn) continue;
     audioSpecs.push({
       inputIndex: registerInput(item.absPath),
+      trackId: clip.trackId === 'A2' ? 'A2' : 'A1',
       inMs: aIn,
       outMs: aOut,
       timelineStartMs: clip.timelineStartMs,
@@ -247,6 +260,9 @@ export function buildDiFilterGraph(spec: DiFilterGraphSpec): BuiltFfmpegRenderPl
     );
   } else {
     const aLabels: string[] = [];
+    const v1AudioLabels: string[] = [];
+    const a1AudioLabels: string[] = [];
+    const a2AudioLabels: string[] = [];
     audioSpecs.forEach((a, idx) => {
       const aDurMs = Math.max(50, a.outMs - a.inMs);
       const chain: string[] = [
@@ -264,6 +280,9 @@ export function buildDiFilterGraph(spec: DiFilterGraphSpec): BuiltFfmpegRenderPl
       if (Math.abs(a.volumeDb) > 0.05) {
         chain.push(`volume=${a.volumeDb.toFixed(1)}dB`);
       }
+      if (a.volumeRatio !== undefined && a.volumeRatio < 0.999) {
+        chain.push(`volume=${a.volumeRatio.toFixed(2)}`);
+      }
       if (a.timelineStartMs > 0) {
         const delayMs = Math.round(a.timelineStartMs);
         chain.push(`adelay=${delayMs}|${delayMs}`);
@@ -271,9 +290,37 @@ export function buildDiFilterGraph(spec: DiFilterGraphSpec): BuiltFfmpegRenderPl
       const label = `[a_${idx}]`;
       filters.push(`[${a.inputIndex}:a]${chain.join(',')}${label}`);
       aLabels.push(label);
+      if (a.trackId === 'A1') a1AudioLabels.push(label);
+      else if (a.trackId === 'A2') a2AudioLabels.push(label);
+      else v1AudioLabels.push(label);
     });
 
-    if (aLabels.length === 1) {
+    if (diPreset.bgmDucking && a1AudioLabels.length > 0 && a2AudioLabels.length > 0) {
+      let a1Group = a1AudioLabels[0]!;
+      if (a1AudioLabels.length > 1) {
+        a1Group = '[a1_group]';
+        filters.push(
+          `${a1AudioLabels.join('')}amix=inputs=${a1AudioLabels.length}:duration=longest:dropout_transition=0:normalize=0${a1Group}`,
+        );
+      }
+      let a2Group = a2AudioLabels[0]!;
+      if (a2AudioLabels.length > 1) {
+        a2Group = '[a2_group]';
+        filters.push(
+          `${a2AudioLabels.join('')}amix=inputs=${a2AudioLabels.length}:duration=longest:dropout_transition=0:normalize=0${a2Group}`,
+        );
+      }
+      filters.push(`${a1Group}asplit=2[a1_main][a1_sc]`);
+      const threshold = diPreset.bgmDuckingDb !== undefined && diPreset.bgmDuckingDb <= -12 ? '0.03' : '0.05';
+      const ratio = diPreset.bgmDuckingDb !== undefined && diPreset.bgmDuckingDb <= -12 ? '8' : '6';
+      filters.push(
+        `${a2Group}[a1_sc]sidechaincompress=threshold=${threshold}:ratio=${ratio}:attack=20:release=250:makeup=1[a2_ducked]`,
+      );
+      const mixLabels = [...v1AudioLabels, '[a1_main]', '[a2_ducked]'];
+      filters.push(
+        `${mixLabels.join('')}amix=inputs=${mixLabels.length}:duration=longest:dropout_transition=0:normalize=0,loudnorm=I=${targetLufs}:TP=-1.5:LRA=11,aresample=48000[a_out]`,
+      );
+    } else if (aLabels.length === 1) {
       filters.push(
         `${aLabels[0]}loudnorm=I=${targetLufs}:TP=-1.5:LRA=11,aresample=48000[a_out]`,
       );
@@ -560,4 +607,260 @@ export async function composeSceneClipsToMp4(
     deps,
   );
   return { cutId: cut.id, ...rendered };
+}
+
+export interface SceneConcatEntryStatus {
+  readonly sceneId: string;
+  readonly title: string;
+  readonly orderIndex: number;
+  readonly ready: boolean;
+  readonly assetId: string | null;
+  readonly assetVersionId: string | null;
+  readonly durationMs: number | null;
+}
+
+export interface ConcatScenesPreviewResult {
+  readonly workId: string;
+  readonly totalScenes: number;
+  readonly readyScenes: number;
+  readonly missingSceneIds: readonly string[];
+  readonly totalDurationMs: number;
+  readonly scenes: readonly SceneConcatEntryStatus[];
+}
+
+export function previewConcatSceneVideos(
+  db: Database.Database,
+  projectId: string,
+  workId: string,
+): ConcatScenesPreviewResult {
+  const scenes = db
+    .prepare(
+      `SELECT id, title, order_index AS orderIndex
+       FROM t_story_scene
+       WHERE project_id = ? AND story_id = ? AND deleted_at IS NULL
+       ORDER BY order_index ASC`,
+    )
+    .all(projectId, workId) as Array<{ id: string; title: string | null; orderIndex: number }>;
+
+  const entries: SceneConcatEntryStatus[] = [];
+  const missingSceneIds: string[] = [];
+  let readyScenes = 0;
+  let totalDurationMs = 0;
+
+  for (const scene of scenes) {
+    const composedTake = db
+      .prepare(
+        `SELECT d.asset_id AS assetId, d.asset_version_id AS assetVersionId,
+                COALESCE(d.duration_ms, a.duration_ms) AS durationMs
+         FROM t_dailies_take d
+         JOIN t_asset a ON a.id = d.asset_id AND a.deleted_at IS NULL
+         WHERE d.project_id = ? AND d.work_id = ? AND d.division_id = ?
+           AND d.scope_kind = 'SCENE' AND d.source = 'COMPOSED'
+         ORDER BY d.is_circled DESC, d.created_at DESC
+         LIMIT 1`,
+      )
+      .get(projectId, workId, scene.id) as
+      | { assetId: string; assetVersionId: string | null; durationMs: number | null }
+      | undefined;
+
+    const fallbackAsset = composedTake
+      ? undefined
+      : (db
+          .prepare(
+            `SELECT id AS assetId, current_version_id AS assetVersionId, duration_ms AS durationMs
+             FROM t_asset
+             WHERE project_id = ? AND type = 'VIDEO' AND deleted_at IS NULL
+               AND json_valid(metadata) AND json_extract(metadata, '$.divisionId') = ?
+             ORDER BY created_at DESC
+             LIMIT 1`,
+          )
+          .get(projectId, scene.id) as
+          | { assetId: string; assetVersionId: string | null; durationMs: number | null }
+          | undefined);
+
+    const chosen = composedTake ?? fallbackAsset;
+    const ready = Boolean(chosen?.assetId);
+    if (ready) {
+      readyScenes += 1;
+      totalDurationMs += Math.max(0, chosen?.durationMs ?? 0);
+    } else {
+      missingSceneIds.push(scene.id);
+    }
+    entries.push({
+      sceneId: scene.id,
+      title: scene.title?.trim() || `第 ${scene.orderIndex + 1} 场`,
+      orderIndex: scene.orderIndex,
+      ready,
+      assetId: chosen?.assetId ?? null,
+      assetVersionId: chosen?.assetVersionId ?? null,
+      durationMs: chosen?.durationMs ?? null,
+    });
+  }
+
+  return {
+    workId,
+    totalScenes: scenes.length,
+    readyScenes,
+    missingSceneIds,
+    totalDurationMs,
+    scenes: entries,
+  };
+}
+
+export interface ConcatScenesExportResult {
+  readonly assetId: string;
+  readonly storagePath: string;
+  readonly durationMs: number;
+  readonly sceneCount: number;
+}
+
+export async function concatSceneVideosToFilmMp4(
+  db: Database.Database,
+  projectId: string,
+  projectRoot: string,
+  workId: string,
+  options: {
+    readonly title?: string;
+    readonly sceneIds?: readonly string[];
+  } = {},
+  deps: RenderCutDeps = {},
+): Promise<ConcatScenesExportResult> {
+  const runtime = resolveFfmpegRuntime({
+    ...(deps.customFfmpegPath !== undefined ? { customPath: deps.customFfmpegPath } : {}),
+    ...(deps.userDataPath !== undefined ? { userDataPath: deps.userDataPath } : {}),
+  });
+  if (!runtime.found || !runtime.path) {
+    throw new HairuiboError(
+      DB_ERROR_CODES.RECORD_NOT_FOUND,
+      '未检测到可用 FFmpeg 运行时，请先点击“一键安装 FFmpeg”或到设置页指定路径。',
+    );
+  }
+
+  const preview = previewConcatSceneVideos(db, projectId, workId);
+  const selected = options.sceneIds?.length
+    ? preview.scenes.filter((s) => options.sceneIds!.includes(s.sceneId) && s.ready && s.assetId)
+    : preview.scenes.filter((s) => s.ready && s.assetId);
+
+  if (selected.length === 0) {
+    throw new HairuiboError(
+      DB_ERROR_CODES.RECORD_NOT_FOUND,
+      '尚未检测到已成片的场次视频，请先完成至少一场“剪辑合片”渲染后再拼接全片。',
+    );
+  }
+
+  const inputPaths = selected.map((s) =>
+    resolveProjectAssetFile(db, projectId, projectRoot, s.assetId!, s.assetVersionId),
+  );
+  const exportsDir = join(projectRoot, 'assets', 'exports');
+  mkdirSync(exportsDir, { recursive: true });
+  const stamp = Date.now();
+  const listPath = join(exportsDir, `film_concat_${stamp}.txt`);
+  const listContent = inputPaths
+    .map((p) => `file '${p.replace(/'/g, "'\\''")}'`)
+    .join('\n');
+  writeFileSync(listPath, listContent, 'utf8');
+
+  const safeTitle = (options.title?.trim() || '全片成片')
+    .replace(/[\\/:*?"<>|]/g, '_')
+    .slice(0, 48);
+  const outputRel = `assets/exports/${safeTitle}_${stamp}.mp4`;
+  const outputAbs = join(projectRoot, outputRel);
+  const totalDurationMs = Math.max(
+    1000,
+    selected.reduce((sum, s) => sum + (s.durationMs ?? 5000), 0),
+  );
+
+  try {
+    await runFfmpegWithProgress({
+      binPath: runtime.path,
+      args: [
+        '-y',
+        '-progress',
+        'pipe:1',
+        '-f',
+        'concat',
+        '-safe',
+        '0',
+        '-i',
+        listPath,
+        '-c',
+        'copy',
+        '-movflags',
+        '+faststart',
+        outputAbs,
+      ],
+      totalDurationMs,
+      ...(deps.signal ? { signal: deps.signal } : {}),
+      ...(deps.onProgress ? { onProgress: deps.onProgress } : {}),
+      ...(deps.spawnFn ? { spawnFn: deps.spawnFn } : {}),
+    });
+  } catch (err) {
+    if (deps.signal?.aborted) throw err;
+    await runFfmpegWithProgress({
+      binPath: runtime.path,
+      args: [
+        '-y',
+        '-progress',
+        'pipe:1',
+        '-f',
+        'concat',
+        '-safe',
+        '0',
+        '-i',
+        listPath,
+        '-c:v',
+        'libx264',
+        '-preset',
+        'veryfast',
+        '-crf',
+        '18',
+        '-c:a',
+        'aac',
+        '-b:a',
+        '192k',
+        '-movflags',
+        '+faststart',
+        outputAbs,
+      ],
+      totalDurationMs,
+      ...(deps.signal ? { signal: deps.signal } : {}),
+      ...(deps.onProgress ? { onProgress: deps.onProgress } : {}),
+      ...(deps.spawnFn ? { spawnFn: deps.spawnFn } : {}),
+    });
+  }
+
+  let sizeBytes = 0;
+  let sha256 = createHash('sha256').update(outputAbs).digest('hex');
+  try {
+    sizeBytes = statSync(outputAbs).size;
+    if (sizeBytes > 0 && sizeBytes <= 256 * 1024 * 1024) {
+      sha256 = createHash('sha256').update(readFileSync(outputAbs)).digest('hex');
+    }
+  } catch {
+    /* ignore stat/hash fallback */
+  }
+
+  const assetRepo = new AssetRepository(db);
+  const created = assetRepo.create({
+    projectId,
+    type: 'VIDEO',
+    name: `${safeTitle}.mp4`,
+    mimeType: 'video/mp4',
+    storagePath: outputRel,
+    sizeBytes,
+    hashSha256: sha256,
+    durationMs: totalDurationMs,
+    metadata: JSON.stringify({
+      role: 'FILM_CONCAT_MASTER',
+      workId,
+      sceneIds: selected.map((s) => s.sceneId),
+    }),
+  });
+
+  return {
+    assetId: created.id,
+    storagePath: outputRel,
+    durationMs: totalDurationMs,
+    sceneCount: selected.length,
+  };
 }

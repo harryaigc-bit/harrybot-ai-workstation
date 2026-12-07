@@ -52,10 +52,7 @@ const GENERAL_PROFILE_KEYS = new Set([
   'height',
   'bodyType',
   'skinTone',
-  'hairStyle',
-  'hairColor',
   'face',
-  'features',
   'bodyTraits',
   'voiceTimbre',
 ]);

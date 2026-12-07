@@ -9,13 +9,13 @@ import {
   readCharacterIpOrigin,
   resolveCharacterTags,
 } from '@hairuibo/shared-types';
-import { readIpCastingFit, summarizeIpAppearance } from './general-profile-meta';
 import { useFeedback } from '../shell/FeedbackProvider';
 import { Icon } from '../shell/Icon';
 import { CharacterAvatar } from './CharacterAvatar';
 import { describeIpcError } from '../shell/ipc-error';
 import { CharacterCollectionWall } from './CharacterCollectionWall';
 import { CharacterDialogs } from './CharacterDialogs';
+import { CharacterPackWall } from './CharacterPackWall';
 import { GeneralLibraryOverview } from './GeneralLibraryOverview';
 import { GeneralPersonalInfoTab } from './GeneralPersonalInfoTab';
 import { GeneralWorksInfoTab } from './GeneralWorksInfoTab';
@@ -89,7 +89,7 @@ export function CharactersU3(): React.ReactElement {
   const { toast, showMenu } = useFeedback();
   const body = useRef<HTMLDivElement>(null);
   const syncAvoidRef = useAvoidZoneRef('characters-top-actions');
-  const { platform, collection, character, section, readOnly, general } = characters;
+  const { view, platform, collection, character, section, readOnly, general } = characters;
   const canImport = general && characters.workProjectId !== '' && !characters.workReadOnly;
   const importHint = !general
     ? undefined
@@ -124,28 +124,40 @@ export function CharactersU3(): React.ReactElement {
   };
 
   let content: React.ReactElement;
-  if (general && character === null) {
-    content = <GeneralLibraryOverview canImport={canImport} />;
-  } else if (platform === null) {
+  if (view === 'general' && character === null) {
+    content = <GeneralLibraryOverview />;
+  } else if (view === 'empty') {
     content = (
       <Placeholder
         title="角色库"
         icon="user"
         heading="选择一个功能"
-        text="在左侧选择电影台或短剧台，逐级进入合集与角色。"
+        text="在左侧选择通用角色库，或在电影台 / 短剧台中点击作品或合集开始管理角色。"
       />
     );
-  } else if (collection === null) {
-    content = (
-      <Placeholder
-        title={PLATFORM_LABELS[platform]}
-        icon="folder"
-        heading="选择一个合集"
-        text="合集与作品合集一对一绑定，进入合集后管理其中的角色。"
-      />
-    );
+  } else if (view === 'pack') {
+    content =
+      characters.activePackName && platform ? (
+        <CharacterPackWall packName={characters.activePackName} platform={platform} />
+      ) : (
+        <Placeholder
+          title={platform ? PLATFORM_LABELS[platform] : '角色库'}
+          icon="folder"
+          heading="选择一个合集"
+          text="点击左侧合集查看其中所有影片卡片，或查看系列关系图。"
+        />
+      );
   } else if (character === null) {
-    content = <CharacterCollectionWall collection={collection} />;
+    content = collection ? (
+      <CharacterCollectionWall collection={collection} />
+    ) : (
+      <Placeholder
+        title={platform ? PLATFORM_LABELS[platform] : '角色库'}
+        icon="folder"
+        heading="选择一个作品或合集"
+        text="在左侧选择作品或合集，即可查看并管理其中的角色。"
+      />
+    );
   } else {
     const openMore = (event: React.MouseEvent<HTMLButtonElement>): void => {
       const rect = event.currentTarget.getBoundingClientRect();
@@ -196,8 +208,6 @@ export function CharactersU3(): React.ReactElement {
       characters.states.find((item) => item.id === character.defaultStateId) ??
       (characters.state?.id === character.defaultStateId ? characters.state : null);
     const origin = readCharacterIpOrigin(defaultState?.metadata);
-    const castingFit = general ? readIpCastingFit(defaultState?.metadata) : '';
-    const ipAppearanceLine = general ? summarizeIpAppearance(defaultState) : '';
     const resolvedTags = !general
       ? resolveCharacterTags({
           roleLabel: character.roleLabel,
@@ -206,7 +216,9 @@ export function CharactersU3(): React.ReactElement {
             character.tagMeta ?? characterTagMetaFromMetadata(defaultState?.metadata ?? null),
         })
       : null;
-    const visibleTabs: readonly CharacterSection[] = general ? ['base', 'assets'] : CHARACTER_SECTIONS;
+    const visibleTabs: readonly CharacterSection[] = general
+      ? ['base', 'assets']
+      : CHARACTER_SECTIONS;
     const activeSection: CharacterSection =
       general && section !== 'base' && section !== 'assets' ? 'base' : section;
     content = (
@@ -223,13 +235,38 @@ export function CharactersU3(): React.ReactElement {
                 ← 返回通用角色库
               </button>
             )}
-            <button
-              type="button"
-              className="btn btn-secondary sm character-ip-overview-back"
-              onClick={characters.showGeneralOverview}
-            >
-              {general ? '返回总览' : '返回角色卡片'}
-            </button>
+            {general ? (
+              <button
+                type="button"
+                className="general-back-chevron"
+                data-od-id="general-back-overview"
+                aria-label="返回总览"
+                title="返回总览"
+                onClick={characters.showGeneralOverview}
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="15 4 7 12 15 20" />
+                </svg>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-secondary sm character-ip-overview-back"
+                onClick={characters.showGeneralOverview}
+              >
+                返回角色卡片
+              </button>
+            )}
             <button
               type="button"
               className="character-avatar-trigger"
@@ -252,12 +289,7 @@ export function CharactersU3(): React.ReactElement {
             </button>
             <div className="grow">
               <h1 style={{ fontSize: 28, lineHeight: 1.14 }}>{character.name}</h1>
-              {general ? (
-                <div className="chead-meta">
-                  {ipAppearanceLine && <span className="muted" style={{ fontSize: 12.5 }}>{ipAppearanceLine}</span>}
-                  {castingFit && <span className="tag general-casting-fit-pill">戏路：{castingFit}</span>}
-                </div>
-              ) : resolvedTags ? (
+              {!general && resolvedTags ? (
                 <div className="chead-meta">
                   <button
                     type="button"
@@ -355,11 +387,7 @@ export function CharactersU3(): React.ReactElement {
                 aria-selected={activeSection === id}
                 onClick={() => characters.setSection(id)}
               >
-                {general
-                  ? id === 'base'
-                    ? '个人信息'
-                    : '作品信息'
-                  : SECTION_LABELS[id]}
+                {general ? (id === 'base' ? '个人信息' : '作品信息') : SECTION_LABELS[id]}
               </button>
             ))}
           </div>
@@ -370,12 +398,20 @@ export function CharactersU3(): React.ReactElement {
               <div className="item" data-od-id="character-ip-origin">
                 <span className="t">
                   <b>个人 IP · {origin.generalCharacterName}</b>
-                  <small>{origin.mode === 'full_copy' ? '独立副本 · 完整复制' : '独立副本 · 外貌骨架复用'}</small>
+                  <small>
+                    {origin.mode === 'full_copy'
+                      ? '独立副本 · 完整复制'
+                      : '独立副本 · 外貌骨架复用'}
+                  </small>
                 </span>
               </div>
             </div>
           )}
-          <SectionBody key={JSON.stringify([characters.projectId, character.id])} section={activeSection} general={general} />
+          <SectionBody
+            key={JSON.stringify([characters.projectId, character.id])}
+            section={activeSection}
+            general={general}
+          />
         </div>
       </>
     );

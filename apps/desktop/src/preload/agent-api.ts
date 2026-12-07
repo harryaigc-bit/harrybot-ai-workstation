@@ -50,6 +50,11 @@ export function createAgentApi(): HairuiboAgentApi {
     testAssistantApi: () => invoke({ action: 'testAssistantApi' }),
     generate: (input) => invoke({ action: 'generate', input }),
     generateVoiceprint: (input) => invoke({ action: 'generateVoiceprint', input }),
+    voiceDesignPreview: (input) => invoke({ action: 'voiceDesignPreview', input }),
+    voiceLockCharacterSeed: (input) => invoke({ action: 'voiceLockCharacterSeed', input }),
+    exportVoiceSample: (input) => invoke({ action: 'exportVoiceSample', input }),
+    saveVoiceEngine: (input) => invoke({ ...input, action: 'saveVoiceEngine' }),
+    testVoiceEngine: (target) => invoke({ action: 'testVoiceEngine', target }),
     voiceprintEngineStatus: () => invoke({ action: 'voiceprintEngineStatus' }),
     installVoiceprintEngine: () => invoke({ action: 'installVoiceprintEngine' }),
     saveNanoRefine: (autoAfterSheet, mode) =>

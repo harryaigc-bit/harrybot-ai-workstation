@@ -469,6 +469,33 @@ export interface CharacterIpTransferRequest {
   readonly characterId: string;
   readonly targetCollectionIds: readonly string[];
   readonly mode?: import('@hairuibo/shared-types').CharacterIpMode;
+  readonly sourceGeneralStateId?: string;
+  readonly inWorkName?: string;
+  readonly inWorkRoleLabel?: string;
+  readonly onExistingSameName?: import('@hairuibo/shared-types').CharacterIpSameNameStrategy;
+}
+
+export interface CharacterIpSyncAppearanceRequest {
+  readonly projectId: string;
+  readonly generalCharacterId: string;
+  readonly generalStateId?: string;
+  readonly workCharacterId: string;
+  readonly direction: 'master_to_work' | 'work_to_master';
+  readonly includeStyling?: boolean;
+  readonly includeAssets?: boolean;
+}
+
+export interface CharacterIpCopyLookAcrossWorksRequest {
+  readonly projectId: string;
+  readonly sourceWorkCharacterId: string;
+  readonly sourceStateId: string;
+  readonly targetWorkCharacterIds: readonly string[];
+  readonly newStateName?: string;
+}
+
+export interface CharacterIpCrossProjectAppearancesRequest {
+  readonly projectId: string;
+  readonly generalCharacterId: string;
 }
 
 export interface CharacterLookReuseTargetRequest {
@@ -2888,6 +2915,9 @@ export interface IpcRequestMap
   'hairuibo:character:restore': CharacterArchiveRequest;
   'hairuibo:character:copy': CharacterCopyRequest;
   'hairuibo:character:ip-transfer': CharacterIpTransferRequest;
+  'hairuibo:character:ip-sync-appearance': CharacterIpSyncAppearanceRequest;
+  'hairuibo:character:ip-copy-look-across-works': CharacterIpCopyLookAcrossWorksRequest;
+  'hairuibo:character:ip-cross-project-appearances': CharacterIpCrossProjectAppearancesRequest;
   'hairuibo:character:look-reuse-options': CharacterLookReuseTargetRequest;
   'hairuibo:character:look-reuse': CharacterLookReuseRequest;
   'hairuibo:character:delete-guard': CharacterDeleteGuardRequest;

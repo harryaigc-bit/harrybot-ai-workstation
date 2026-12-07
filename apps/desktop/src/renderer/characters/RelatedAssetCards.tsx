@@ -8,10 +8,16 @@ import { describeIpcError } from '../shell/ipc-error';
 import { useLoaded } from '../writing-desk/tabs/use-loaded';
 import { ASSET_SLOTS } from './asset-slots';
 import type { AssetSlot } from './asset-slots';
-import { AssetMedia } from './AssetMedia';
+import { AssetMedia, readMedia } from './AssetMedia';
 import { emitCharacterAssetsChanged } from './asset-events';
 import { stateFrom } from './character-shapes';
 import { RelatedAssetsManageDialog } from './RelatedAssetsManageDialog';
+import { VoiceDesignDialog } from './VoiceDesignDialog';
+import type {
+  CharacterVoiceIdentity,
+  VoiceAgeGroup,
+  VoiceLockCharacterSeedResult,
+} from '../../shared/agent';
 import {
   useWorkRelatedAssetMatches,
   type MatchedRelatedAsset,
@@ -71,6 +77,70 @@ function serializeSave(key: string, write: () => Promise<void>): Promise<void> {
     if (saves.get(key) === next) saves.delete(key);
   });
 }
+function readVoiceIdentityFromMetadata(raw: string | null): CharacterVoiceIdentity | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as { readonly voiceIdentity?: unknown };
+    const candidate = parsed?.voiceIdentity;
+    if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) return null;
+    const obj = candidate as Record<string, unknown>;
+    if (typeof obj['provider'] !== 'string' || typeof obj['seedAudioAssetId'] !== 'string') return null;
+    return candidate as CharacterVoiceIdentity;
+  } catch {
+    return null;
+  }
+}
+
+function readVoiceProfileHint(
+  raw: Readonly<Record<string, string>> | string | null | undefined,
+): {
+  readonly prompt: string;
+  readonly gender?: 'male' | 'female';
+  readonly ageGroup?: VoiceAgeGroup;
+  readonly sampleLine?: string;
+} {
+  if (!raw) return { prompt: '' };
+  try {
+    const parsed: Record<string, unknown> =
+      typeof raw === 'string'
+        ? (JSON.parse(raw) as Record<string, unknown>)
+        : (raw as Record<string, unknown>);
+    const rawGender = typeof parsed['gender'] === 'string' ? parsed['gender'].trim() : '';
+    const gender: 'male' | 'female' | undefined = /女|female/i.test(rawGender)
+      ? 'female'
+      : /男|male/i.test(rawGender)
+        ? 'male'
+        : undefined;
+    const timbre = typeof parsed['voiceTimbre'] === 'string' ? parsed['voiceTimbre'].trim() : '';
+    const personality = typeof parsed['personality'] === 'string' ? parsed['personality'].trim() : '';
+    const age = typeof parsed['age'] === 'string' ? parsed['age'].trim() : '';
+    const catchphrase = typeof parsed['catchphrase'] === 'string' ? parsed['catchphrase'].trim() : '';
+    const speechStyle = typeof parsed['speechStyle'] === 'string' ? parsed['speechStyle'].trim() : '';
+    let ageGroup: VoiceAgeGroup | undefined;
+    const ageNum = /(\d{1,3})/.exec(age)?.[1];
+    if (ageNum) {
+      const n = Number(ageNum);
+      if (n <= 11) ageGroup = 'child';
+      else if (n <= 18) ageGroup = 'teen';
+      else if (n <= 34) ageGroup = 'young';
+      else if (n <= 54) ageGroup = 'middle';
+      else ageGroup = 'elder';
+    } else if (/幼|童|娃/.test(age)) ageGroup = 'child';
+    else if (/少|高中|初中/.test(age)) ageGroup = 'teen';
+    else if (/老|爷爷|奶奶|暮/.test(age)) ageGroup = 'elder';
+    else if (/中|大叔|妇/.test(age)) ageGroup = 'middle';
+    const parts = [timbre, age, personality, speechStyle].filter(Boolean);
+    return {
+      prompt: parts.join('，'),
+      ...(gender ? { gender } : {}),
+      ...(ageGroup ? { ageGroup } : {}),
+      ...(catchphrase ? { sampleLine: catchphrase } : {}),
+    };
+  } catch {
+    return { prompt: '' };
+  }
+}
+
 function metadataFrom(raw: string | null): Record<string, unknown> {
   if (!raw) return {};
   let value: unknown;
@@ -336,8 +406,23 @@ export function RelatedAssetCards({
   decideDuplicate: (question: DuplicateQuestion) => Promise<DuplicateChoice | null>;
 }): React.ReactElement {
   const { toast } = useFeedback();
+  const [voiceIdentity, setVoiceIdentity] = useState<CharacterVoiceIdentity | null>(null);
+  const [voiceProfileHint, setVoiceProfileHint] = useState<{
+    readonly prompt: string;
+    readonly gender?: 'male' | 'female';
+    readonly ageGroup?: VoiceAgeGroup;
+    readonly sampleLine?: string;
+  }>({ prompt: '' });
+  const [workshopOpen, setWorkshopOpen] = useState(false);
+  const [voiceAudioUrl, setVoiceAudioUrl] = useState<string | null>(null);
+  const [voiceAudioPlaying, setVoiceAudioPlaying] = useState(false);
+  const [voiceAudioDurationSec, setVoiceAudioDurationSec] = useState<number | null>(null);
+  const voiceAudioRef = useRef<HTMLAudioElement | null>(null);
+
   const { data, error, setData } = useLoaded(async () => {
     const state = stateFrom(await window.hairuiboAPI.getCharacterState({ projectId, stateId }));
+    setVoiceIdentity(readVoiceIdentityFromMetadata(state.metadata));
+    setVoiceProfileHint(readVoiceProfileHint(state.profileFields));
     return savedCards(metadataFrom(state.metadata));
   }, `${projectId}:${stateId}:related-cards`);
   const cards = reconcileCards(data ?? DEFAULT_CARDS, items);
@@ -664,6 +749,7 @@ export function RelatedAssetCards({
         await window.hairuiboAPI.getCharacterState({ projectId, stateId }),
       );
       setData(savedCards(metadataFrom(latestState.metadata)));
+      setVoiceIdentity(readVoiceIdentityFromMetadata(latestState.metadata));
       emitCharacterAssetsChanged(projectId, stateId);
       const warnSuffix = result.warning ? `（${result.warning}）` : '';
       toast(
@@ -671,6 +757,108 @@ export function RelatedAssetCards({
           ? `已使用「${result.speakerLabel}」生成声纹并同步到声音库「${result.soundEntryName}」${warnSuffix}`
           : `已使用「${result.speakerLabel}」生成声纹并绑定到当前角色资产${warnSuffix}`,
       );
+    } catch (failure) {
+      toast(failure instanceof Error ? failure.message : describeIpcError(failure));
+    } finally {
+      setVoiceBusy(false);
+    }
+  };
+
+  const handleWorkshopLocked = async (result: VoiceLockCharacterSeedResult): Promise<void> => {
+    setVoiceIdentity(result.voiceIdentity);
+    try {
+      const latestState = stateFrom(
+        await window.hairuiboAPI.getCharacterState({ projectId, stateId }),
+      );
+      setData(savedCards(metadataFrom(latestState.metadata)));
+      setVoiceIdentity(readVoiceIdentityFromMetadata(latestState.metadata) ?? result.voiceIdentity);
+    } catch {
+      // keep optimistic voiceIdentity
+    }
+    emitCharacterAssetsChanged(projectId, stateId);
+  };
+
+  const hasVoiceWorkshop = typeof window.hairuiboAgent?.voiceDesignPreview === 'function';
+
+  const voiceprintHeld = items.find((item) => item.role === 'VOICEPRINT') ?? null;
+  const effectiveVoiceAsset = voiceSampleAsset ?? items.find((item) => item.role === 'VOICE_SAMPLE') ?? null;
+  const canExportVoiceSample = Boolean(
+    effectiveVoiceAsset && typeof window.hairuiboAgent?.exportVoiceSample === 'function',
+  );
+
+  useEffect(() => {
+    setVoiceAudioPlaying(false);
+    setVoiceAudioDurationSec(null);
+    setVoiceAudioUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
+    if (voiceAudioRef.current) {
+      voiceAudioRef.current.pause();
+      voiceAudioRef.current = null;
+    }
+  }, [effectiveVoiceAsset?.assetId, effectiveVoiceAsset?.versionId]);
+
+  useEffect(
+    () => () => {
+      if (voiceAudioRef.current) {
+        voiceAudioRef.current.pause();
+        voiceAudioRef.current = null;
+      }
+    },
+    [],
+  );
+
+  const togglePlayVoiceSample = async (): Promise<void> => {
+    if (!effectiveVoiceAsset) return;
+    if (voiceAudioPlaying && voiceAudioRef.current) {
+      voiceAudioRef.current.pause();
+      setVoiceAudioPlaying(false);
+      return;
+    }
+    try {
+      let url = voiceAudioUrl;
+      if (!url) {
+        const blob = await readMedia(
+          projectId,
+          effectiveVoiceAsset.assetId,
+          effectiveVoiceAsset.versionId ?? null,
+        );
+        url = URL.createObjectURL(blob);
+        setVoiceAudioUrl(url);
+      }
+      if (!voiceAudioRef.current || voiceAudioRef.current.src !== url) {
+        const audio = new Audio(url);
+        audio.onloadedmetadata = () => {
+          if (Number.isFinite(audio.duration) && audio.duration > 0) {
+            setVoiceAudioDurationSec(audio.duration);
+          }
+        };
+        audio.onended = () => setVoiceAudioPlaying(false);
+        audio.onerror = () => setVoiceAudioPlaying(false);
+        voiceAudioRef.current = audio;
+      }
+      setVoiceAudioPlaying(true);
+      await voiceAudioRef.current.play();
+    } catch {
+      setVoiceAudioPlaying(false);
+      toast('音色参考样本加载失败');
+    }
+  };
+
+  const handleExportVoiceSample = async (): Promise<void> => {
+    const exporter = window.hairuiboAgent?.exportVoiceSample;
+    if (!exporter || !effectiveVoiceAsset || voiceBusy) return;
+    setVoiceBusy(true);
+    try {
+      const res = await exporter({
+        projectId,
+        assetId: effectiveVoiceAsset.assetId,
+        suggestedFileName: `${characterContext?.ownNames?.[0] || 'character'}-voice-sample.wav`,
+      });
+      if (!res.cancelled) {
+        toast(`已导出音色参考音频：${res.fileName ?? '.wav'}`);
+      }
     } catch (failure) {
       toast(failure instanceof Error ? failure.message : describeIpcError(failure));
     } finally {
@@ -701,18 +889,6 @@ export function RelatedAssetCards({
           关联资产<span className="character-assets-count">{cards.length}</span>
         </h3>
         <div className="character-assets-actions">
-          {characterId && window.hairuiboAgent?.generateVoiceprint && (
-            <button
-              type="button"
-              className="btn btn-secondary sm"
-              data-od-id="character-generate-voiceprint"
-              disabled={readOnly || voiceBusy || !assets.loaded}
-              onClick={() => void generateVoiceprint()}
-            >
-              <Icon name="audio" size={15} />
-              {voiceBusy ? '声纹生成中…' : '生成声纹'}
-            </button>
-          )}
           <button
             type="button"
             className="btn btn-secondary sm"
@@ -743,6 +919,126 @@ export function RelatedAssetCards({
       {error && (
         <div className="pstate bad" role="alert">
           {error}
+        </div>
+      )}
+      {characterId && (
+        <div
+          className="character-voice-dual-card"
+          data-od-id="character-voice-reference-card"
+          aria-label="角色音色参考与声纹卡"
+        >
+          <div className="character-voice-visual">
+            <button
+              type="button"
+              className="character-voice-spec-thumb"
+              onClick={() => {
+                const vpCard = cards.find((c) => c.role === 'VOICEPRINT');
+                if (vpCard) setDetailCardId(vpCard.id);
+                else if (hasVoiceWorkshop) setWorkshopOpen(true);
+              }}
+              aria-label="查看声纹频谱图"
+            >
+              {voiceprintHeld ? (
+                <AssetMedia projectId={projectId} asset={voiceprintHeld} label="声纹频谱图" />
+              ) : (
+                <span className="muted" style={{ fontSize: 12 }}>
+                  尚未生成声纹图
+                </span>
+              )}
+            </button>
+            <div className="character-voice-f0-tag" title={voiceIdentity?.designPrompt ?? ''}>
+              {voiceIdentity
+                ? `F0 ${Math.round(voiceIdentity.baseFreqHz)}Hz · ${voiceIdentity.speakerLabel || voiceIdentity.provider}`
+                : '音色参考待锁定'}
+            </div>
+            {voiceIdentity?.isPlaceholder && (
+              <span
+                style={{
+                  fontSize: 11,
+                  padding: '2px 7px',
+                  borderRadius: 999,
+                  background: '#fffbeb',
+                  border: '1px solid #fde68a',
+                  color: '#92400e',
+                  alignSelf: 'flex-start',
+                }}
+              >
+                基础朗读占位 · 建议捏声
+              </span>
+            )}
+          </div>
+
+          <div className="character-voice-audio-pane">
+            <div className="character-voice-audio-top">
+              <strong style={{ fontSize: 13 }}>
+                专属音色参考样本
+                {voiceIdentity && (
+                  <span
+                    className="character-voice-locked-badge"
+                    data-od-id="character-voice-locked-badge"
+                    style={{
+                      marginLeft: 8,
+                      fontSize: 11,
+                      fontWeight: 500,
+                      padding: '2px 7px',
+                      borderRadius: 999,
+                      background: 'rgba(16, 185, 129, 0.12)',
+                      color: '#047857',
+                      border: '1px solid rgba(16, 185, 129, 0.35)',
+                    }}
+                  >
+                    已锁定
+                  </span>
+                )}
+              </strong>
+              <div className="character-voice-actions">
+                {(hasVoiceWorkshop || window.hairuiboAgent?.generateVoiceprint) && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary sm"
+                    data-od-id="character-generate-voiceprint"
+                    disabled={readOnly || voiceBusy || !assets.loaded}
+                    onClick={() => {
+                      if (hasVoiceWorkshop) setWorkshopOpen(true);
+                      else void generateVoiceprint();
+                    }}
+                  >
+                    <Icon name="audio" size={14} />
+                    {voiceBusy ? '生成中…' : voiceIdentity ? '重新设计音色' : '设计专属音色'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-secondary sm"
+                  data-od-id="character-export-voice-sample"
+                  disabled={!canExportVoiceSample || voiceBusy}
+                  onClick={() => void handleExportVoiceSample()}
+                >
+                  导出参考音频 (.wav)
+                </button>
+              </div>
+            </div>
+
+            <div className="character-voice-sample-row">
+              <button
+                type="button"
+                className="voice-audition-btn"
+                disabled={!effectiveVoiceAsset}
+                onClick={() => void togglePlayVoiceSample()}
+              >
+                {voiceAudioPlaying
+                  ? '❚❚ 暂停播放'
+                  : `▶ 播放音色参考样本${voiceAudioDurationSec ? ` (${voiceAudioDurationSec.toFixed(1)}s)` : ''}`}
+              </button>
+              <span className="muted" style={{ fontSize: 12 }}>
+                {effectiveVoiceAsset ? '已同步至声音库' : '锁定后将自动同步声音库与参考卡'}
+              </span>
+            </div>
+
+            <p className="character-voice-quote">
+              {voiceIdentity?.sampleLine || voiceProfileHint.sampleLine || '暂未录入试音台词'}
+            </p>
+          </div>
         </div>
       )}
       <div className="character-related-grid">
@@ -1010,6 +1306,24 @@ export function RelatedAssetCards({
           danger
           onClose={() => setRemove(null)}
           onConfirm={() => run(() => removeCard(remove))}
+        />
+      )}
+
+      {workshopOpen && characterId && (
+        <VoiceDesignDialog
+          projectId={projectId}
+          characterId={characterId}
+          characterName={characterContext?.ownNames?.[0]}
+          stateId={stateId}
+          workId={workId ?? undefined}
+          initialVoiceIdentity={voiceIdentity}
+          initialProfilePrompt={voiceProfileHint.prompt}
+          initialGender={voiceProfileHint.gender}
+          initialAgeGroup={voiceProfileHint.ageGroup}
+          initialSampleLine={voiceProfileHint.sampleLine}
+          initialAudioAssetId={voiceSampleAsset?.assetId ?? null}
+          onLocked={(result) => void handleWorkshopLocked(result)}
+          onClose={() => setWorkshopOpen(false)}
         />
       )}
     </section>

@@ -46,6 +46,10 @@ export function applyPortfolioVideoStatus(
           label: task.label,
           sourceKind: 'GENERATED',
           mimeType: job.result.mimeType,
+          autoCircleIfFirst: true,
+        })
+        .then(() => {
+          portfolioVideoResultsChanged.dispatchEvent(new Event('change'));
         })
         .catch(() => undefined);
     }

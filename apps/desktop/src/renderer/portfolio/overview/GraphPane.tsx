@@ -4,6 +4,7 @@ import { ConfirmDialog } from '../../shell/DialogKit';
 import { Icon } from '../../shell/Icon';
 import { charactersFromResponse } from '../../writing-desk/legacy-story-shapes';
 import { useLoaded } from '../../writing-desk/tabs/use-loaded';
+import type { Graph2DExportHandle } from '../../characters/relation-graph-2d';
 import {
   GraphCanvas,
   RELATION_TONES,
@@ -529,6 +530,7 @@ function RelationshipGraph({
 
   const paneRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const exportApiRef = useRef<Graph2DExportHandle | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const popoverAreaRef = useRef<HTMLDivElement>(null);
 
@@ -1068,6 +1070,32 @@ function RelationshipGraph({
         </div>
 
         <div className="rg-toolbar-actions" ref={popoverAreaRef}>
+          <div className="seg rg-layout-seg" role="group" aria-label="布局算法">
+            {LAYOUT_OPTIONS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={layoutMode === item.id}
+                onClick={() => setLayoutMode(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="seg rg-mode" role="group" aria-label="关系图视图">
+            {(['2D', '3D'] as const).map((item) => (
+              <button
+                key={item}
+                type="button"
+                aria-pressed={mode === item}
+                onClick={() => setMode(item)}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+
           <div className="rg-pop-wrap">
             <button
               type="button"
@@ -1077,41 +1105,11 @@ function RelationshipGraph({
               onClick={() => setOpenPopover((cur) => (cur === 'view' ? null : 'view'))}
             >
               <Icon name="sliders" size={13} />
-              视图
+              更多
               <Icon name="chevD" size={12} />
             </button>
             {openPopover === 'view' && (
               <div className="rg-popover" role="group" aria-label="视图设置">
-                <div className="rg-pop-section">
-                  <span className="rg-pop-label">布局方式</span>
-                  <div className="seg rg-layout-seg" role="group" aria-label="布局算法">
-                    {LAYOUT_OPTIONS.map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        aria-pressed={layoutMode === item.id}
-                        onClick={() => setLayoutMode(item.id)}
-                      >
-                        {item.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div className="rg-pop-section">
-                  <span className="rg-pop-label">画面透视</span>
-                  <div className="seg rg-mode" role="group" aria-label="关系图视图">
-                    {(['2D', '3D'] as const).map((item) => (
-                      <button
-                        key={item}
-                        type="button"
-                        aria-pressed={mode === item}
-                        onClick={() => setMode(item)}
-                      >
-                        {item}
-                      </button>
-                    ))}
-                  </div>
-                </div>
                 <label className="rg-pop-check">
                   <input
                     type="checkbox"
@@ -1251,7 +1249,8 @@ function RelationshipGraph({
                   type="button"
                   role="menuitem"
                   onClick={() => {
-                    if (svgRef.current) void exportGraphSvg(svgRef.current);
+                    if (exportApiRef.current) exportApiRef.current.exportSvg();
+                    else if (svgRef.current) void exportGraphSvg(svgRef.current);
                     setOpenPopover(null);
                   }}
                 >
@@ -1261,7 +1260,8 @@ function RelationshipGraph({
                   type="button"
                   role="menuitem"
                   onClick={() => {
-                    if (svgRef.current) void exportGraphPng(svgRef.current);
+                    if (exportApiRef.current) exportApiRef.current.exportPng();
+                    else if (svgRef.current) void exportGraphPng(svgRef.current);
                     setOpenPopover(null);
                   }}
                 >
@@ -1356,6 +1356,7 @@ function RelationshipGraph({
               centerRequest={centerRequest}
               fitRequestNonce={fitRequestNonce}
               svgRefOut={svgRef}
+              exportApiRef={exportApiRef}
               breadcrumb={breadcrumbNode}
               onViewportAspect={setCanvasAspect}
               onSelect={handleSelectNode}

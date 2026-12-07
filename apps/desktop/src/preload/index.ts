@@ -1172,6 +1172,18 @@ const hairuiboAPI = {
   /** Copy a character. Maps to: hairuibo:character:copy */
   transferCharacterBetweenProjects: (request: CharacterIpTransferRequest) =>
     invokeChannel(IPC_CHANNELS.CHARACTER_IP_TRANSFER, request),
+  syncCharacterIpAppearance: (
+    request: IpcRequestMap['hairuibo:character:ip-sync-appearance'],
+  ): Promise<IpcResponseMap['hairuibo:character:ip-sync-appearance']> =>
+    invokeChannel(IPC_CHANNELS.CHARACTER_IP_SYNC_APPEARANCE, request),
+  copyCharacterLookAcrossWorks: (
+    request: IpcRequestMap['hairuibo:character:ip-copy-look-across-works'],
+  ): Promise<IpcResponseMap['hairuibo:character:ip-copy-look-across-works']> =>
+    invokeChannel(IPC_CHANNELS.CHARACTER_IP_COPY_LOOK_ACROSS_WORKS, request),
+  listCharacterIpCrossProjectAppearances: (
+    request: IpcRequestMap['hairuibo:character:ip-cross-project-appearances'],
+  ): Promise<IpcResponseMap['hairuibo:character:ip-cross-project-appearances']> =>
+    invokeChannel(IPC_CHANNELS.CHARACTER_IP_CROSS_PROJECT_APPEARANCES, request),
   listCharacterLookReuseOptions: (request: IpcRequestMap['hairuibo:character:look-reuse-options']) =>
     invokeChannel(IPC_CHANNELS.CHARACTER_LOOK_REUSE_OPTIONS, request),
   reuseCharacterLook: (request: IpcRequestMap['hairuibo:character:look-reuse']) =>

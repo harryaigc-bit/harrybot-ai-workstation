@@ -64,11 +64,11 @@ const saveSection = (): Promise<void> => press(byText(editor(), '.foot button', 
 const cancelSection = (): Promise<void> => press(byText(editor(), '.foot button', '取消'));
 
 async function openCharacter(name: string): Promise<void> {
-  if (!u2().textContent?.includes(name)) {
+  if (!u3().querySelector('.char-wall-card-open')) {
     await press(u2().querySelector('[data-od-id="plat-drama"]'));
     await press(byText(u2(), '.nav-row', '雾港纪事'));
   }
-  await press(byText(u2(), '.nav-row', name));
+  await press(byText(u3(), '.char-wall-card-open', name));
 }
 
 const afterSave = async (): Promise<void> => {
@@ -195,8 +195,9 @@ describe('角色库 基础资料', () => {
       newName: '林见月（青年）',
     });
     expect(u3().querySelector('.chead h1')?.textContent).toBe('林见月（青年）');
-    expect(u2().textContent).toContain('林见月（青年）');
     expect(u3().querySelector('.save-state')?.textContent).toBe('已自动保存');
+    await press(u3().querySelector('.character-ip-overview-back'));
+    expect(u3().textContent).toContain('林见月（青年）');
   });
 
   it('clearing a field saves null so the value is really removed', async () => {
@@ -256,7 +257,8 @@ describe('角色库 基础资料', () => {
     await openSection('base');
     expect(field('gender').value).toBe('女');
     await typeInto(field('gender'), '旧角色草稿');
-    await press(byText(u2(), '.nav-row', '陆沉舟'));
+    await press(u3().querySelector('.character-ip-overview-back'));
+    await press(byText(u3(), '.char-wall-card-open', '陆沉舟'));
     expect(document.querySelector('[data-od-id="character-profile-editor"]')).toBeNull();
     await openSection('base');
     expect(field('name').value).toBe('陆沉舟');
@@ -448,7 +450,14 @@ describe('角色库 character actions', () => {
     await rig.mount(seed);
     await openCharacter('林见月');
     rig.fake.guard(rig.fake.characters[0]?.id ?? '', ['剧本 3 场', '作品关系图 1 处']);
-    await press(u2().querySelector('[aria-label="删除角色 林见月"]'));
+    await press(u3().querySelector('.character-ip-overview-back'));
+    await act(async () => {
+      u3()
+        .querySelector(`[data-od-id="char-wall-card-${rig.fake.characters[0]?.id}"]`)
+        ?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    });
+    await settle();
+    await press(byText(document, '.menu button', '删除角色'));
     await settle();
     const dialog = document.querySelector('.dialog');
     expect(dialog?.textContent).toContain('剧本 3 场');
@@ -465,13 +474,15 @@ describe('角色库 character actions', () => {
       characterId: expect.any(String),
       force: true,
     });
-    expect(u2().textContent).not.toContain('林见月');
+    expect(u3().textContent).not.toContain('林见月');
   });
 
   it('deletes an unreferenced character without force', async () => {
     await rig.mount(seed);
     await openCharacter('陆沉舟');
-    await press(u2().querySelector('[aria-label="删除角色 陆沉舟"]'));
+    await press(u3().querySelector('[aria-label="更多操作"]'));
+    await settle();
+    await press(byText(document, '.menu button', '删除角色'));
     await settle();
     const box = document.querySelector<HTMLInputElement>('.dialog input[type="checkbox"]');
     await act(async () => box?.click());

@@ -1,4 +1,10 @@
-import { characterLookNotes, type CharacterState } from '@hairuibo/shared-types';
+import {
+  INNATE_PHYSIQUE_PROFILE_KEYS,
+  OPTIONAL_STYLING_PROFILE_KEYS,
+  characterLookNotes,
+  readArchivedLegacyLook,
+  type CharacterState,
+} from '@hairuibo/shared-types';
 import { parseJsonRecord } from './character-visual-meta';
 
 export const IP_CASTING_FIT_PRESETS = [
@@ -24,6 +30,13 @@ export const IP_APPEARANCE_PROFILE_KEYS = [
   'bodyTraits',
   'voiceTimbre',
 ] as const;
+
+export const IP_INNATE_PHYSIQUE_KEYS = INNATE_PHYSIQUE_PROFILE_KEYS;
+export const IP_OPTIONAL_STYLING_KEYS = OPTIONAL_STYLING_PROFILE_KEYS;
+
+export function isArchivedLegacyLook(state: CharacterState | null | undefined): boolean {
+  return state ? readArchivedLegacyLook(state.metadata) : false;
+}
 
 export const IP_CASTING_FIT_MAX = 400;
 
@@ -54,7 +67,6 @@ export function summarizeIpAppearance(state: CharacterState | null | undefined):
     profile['height'],
     profile['bodyType'],
     profile['face'],
-    profile['hairStyle'],
     profile['voiceTimbre'],
   ]
     .map((item) => item?.trim())

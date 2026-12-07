@@ -264,3 +264,130 @@ export async function runFfmpegWithProgress(
     });
   });
 }
+
+function extractFfmpegFromZipBuffer(zipBuf: Buffer, binaryFilename: string): Buffer | null {
+  let eocdOffset = -1;
+  for (let i = zipBuf.length - 22; i >= Math.max(0, zipBuf.length - 65558); i -= 1) {
+    if (zipBuf.readUInt32LE(i) === 0x06054b50) {
+      eocdOffset = i;
+      break;
+    }
+  }
+  if (eocdOffset < 0) return null;
+  const cdSize = zipBuf.readUInt32LE(eocdOffset + 12);
+  const cdOffset = zipBuf.readUInt32LE(eocdOffset + 16);
+  const cdEnd = Math.min(zipBuf.length, cdOffset + cdSize);
+  let pos = cdOffset;
+  const { inflateRawSync } = require('node:zlib') as typeof import('node:zlib');
+
+  while (pos + 46 <= cdEnd) {
+    if (zipBuf.readUInt32LE(pos) !== 0x02014b50) break;
+    const method = zipBuf.readUInt16LE(pos + 10);
+    const compSize = zipBuf.readUInt32LE(pos + 20);
+    const nameLen = zipBuf.readUInt16LE(pos + 28);
+    const extraLen = zipBuf.readUInt16LE(pos + 30);
+    const commentLen = zipBuf.readUInt16LE(pos + 32);
+    const localHeaderOffset = zipBuf.readUInt32LE(pos + 42);
+    const entryName = zipBuf.toString('utf8', pos + 46, pos + 46 + nameLen);
+    pos += 46 + nameLen + extraLen + commentLen;
+
+    const base = entryName.split(/[\\/]/).pop()?.toLowerCase();
+    if (base !== binaryFilename.toLowerCase()) continue;
+    if (zipBuf.readUInt32LE(localHeaderOffset) !== 0x04034b50) continue;
+    const lNameLen = zipBuf.readUInt16LE(localHeaderOffset + 26);
+    const lExtraLen = zipBuf.readUInt16LE(localHeaderOffset + 28);
+    const dataStart = localHeaderOffset + 30 + lNameLen + lExtraLen;
+    const slice = zipBuf.subarray(dataStart, dataStart + compSize);
+    if (method === 0) return Buffer.from(slice);
+    if (method === 8) return inflateRawSync(slice);
+  }
+  return null;
+}
+
+export interface InstallPortableFfmpegResult {
+  readonly found: boolean;
+  readonly path: string | null;
+  readonly source: ResolvedMediaBinary['source'];
+  readonly installedNow: boolean;
+  readonly message: string;
+}
+
+/**
+ * Ensures FFmpeg is available by inspecting existing runtimes and, when missing,
+ * downloading a portable FFmpeg build (ZIP archive or raw binary) into `userData/tools/ffmpeg/bin/`.
+ */
+export async function installPortableFfmpeg(options: {
+  readonly userDataPath: string;
+  readonly downloadUrl?: string;
+  readonly platform?: string;
+  readonly arch?: string;
+  readonly signal?: AbortSignal;
+  readonly fetchImpl?: typeof fetch;
+}): Promise<InstallPortableFfmpegResult> {
+  const targetPlatform =
+    options.platform ??
+    (typeof process !== 'undefined' ? (process as unknown as { platform?: string }).platform : 'win32') ??
+    'win32';
+  const existing = resolveFfmpegRuntime({
+    userDataPath: options.userDataPath,
+    platform: targetPlatform,
+  });
+  if (existing.found && existing.path) {
+    return {
+      found: true,
+      path: existing.path,
+      source: existing.source,
+      installedNow: false,
+      message: `已就绪（${existing.source}）：${existing.path}`,
+    };
+  }
+
+  const defaultUrl =
+    process.env['HAIRUIBO_FFMPEG_DOWNLOAD_URL']?.trim() ||
+    (targetPlatform === 'win32'
+      ? 'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip'
+      : targetPlatform === 'darwin'
+        ? 'https://evermeet.cx/ffmpeg/getrelease/zip'
+        : '');
+  const url = options.downloadUrl?.trim() || defaultUrl;
+  if (!url) {
+    throw new Error('当前系统暂无内置便携 FFmpeg 下载源，请手动安装 FFmpeg 并加入系统 PATH。');
+  }
+
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const response = await fetchImpl(url, {
+    redirect: 'follow',
+    ...(options.signal ? { signal: options.signal } : {}),
+  });
+  if (!response.ok) {
+    throw new Error(`下载便携版 FFmpeg 失败（HTTP ${response.status}）`);
+  }
+  const bytes = Buffer.from(await response.arrayBuffer());
+  const destPath = managedFfmpegBinaryPath(options.userDataPath, targetPlatform);
+  const binName = targetPlatform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg';
+  mkdirSync(dirname(destPath), { recursive: true });
+
+  const { writeFileSync } = await import('node:fs');
+  const isZip = bytes.length >= 4 && bytes.readUInt32LE(0) === 0x04034b50;
+  if (isZip) {
+    const extracted = extractFfmpegFromZipBuffer(bytes, binName);
+    if (!extracted || extracted.length < 1024) {
+      throw new Error(`下载压缩包中未找到有效 ${binName} 可执行文件`);
+    }
+    writeFileSync(destPath, extracted);
+  } else {
+    writeFileSync(destPath, bytes);
+  }
+
+  if (targetPlatform !== 'win32') {
+    chmodSync(destPath, 0o755);
+  }
+
+  return {
+    found: true,
+    path: destPath,
+    source: 'bundled',
+    installedNow: true,
+    message: `便携版 FFmpeg 已自动安装到：${destPath}`,
+  };
+}

@@ -217,4 +217,43 @@ describe('M20 FFmpeg Runtime, Built-in LUTs & DI Render Pipeline', () => {
     await expect(runPromise).rejects.toThrow(/取消/);
     expect(killed).toBe(true);
   });
+
+  it('mutes V1 audio and applies sidechaincompress BGM ducking when configured', () => {
+    const plan = buildDiFilterGraph({
+      width: 1920,
+      height: 1080,
+      fps: 24,
+      diPreset: { targetLufs: -16, muteSourceVideoAudio: true, bgmDucking: true },
+      lutAbsPath: null,
+      v1Clips: [
+        makeFakeClip('c1', 'V1', '/tmp/v1.mp4', {
+          sourceOutMs: 5000,
+          hasAudio: true,
+          hasAudioStream: true,
+        }),
+      ],
+      v2Clips: [],
+      audioClips: [
+        makeFakeClip('a1', 'A1', '/tmp/voice.wav', {
+          hasAudio: true,
+          hasAudioStream: true,
+          timelineStartMs: 200,
+          sourceOutMs: 2200,
+        }),
+        makeFakeClip('a2', 'A2', '/tmp/bgm.mp3', {
+          hasAudio: true,
+          hasAudioStream: true,
+          timelineStartMs: 0,
+          sourceOutMs: 5000,
+        }),
+      ],
+      outputMp4Path: '/tmp/ducked.mp4',
+    });
+
+    // V1 audio was muted so only A1 + A2 remain (2 active audio streams)
+    expect(plan.activeAudioStreamCount).toBe(2);
+    expect(plan.filterComplex).toContain('asplit=2[a1_main][a1_sc]');
+    expect(plan.filterComplex).toContain('sidechaincompress=');
+    expect(plan.filterComplex).toContain('[a1_main][a2_ducked]amix=');
+  });
 });

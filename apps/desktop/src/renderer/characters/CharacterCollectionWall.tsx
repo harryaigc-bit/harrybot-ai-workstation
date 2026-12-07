@@ -1,8 +1,12 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { formatCharacterTagSummary, type CharacterCollection } from '@hairuibo/shared-types';
+import { readWorkPackPart } from '../../shared/work-pack';
 import {
-  formatCharacterTagSummary,
-  type CharacterCollection,
-} from '@hairuibo/shared-types';
+  CHARACTER_LIST_GROUP_LABELS,
+  CHARACTER_LIST_GROUP_MODES,
+  writeCharacterPrefs,
+} from '../settings/settings-preferences';
+import { useFeedback, type ContextMenuEntry } from '../shell/FeedbackProvider';
 import { Icon } from '../shell/Icon';
 import { useCharacterListPreferences, buildCharacterSections } from './character-list-order';
 import { statesFrom } from './character-shapes';
@@ -36,7 +40,9 @@ function useCharacterWallSummaries(
   useEffect(() => {
     const api = window.hairuiboAPI;
     const currentTargets = targetsRef.current;
-    if (!projectId || !currentTargets.length || !api.getCharacterWithStates) return;
+    if (!projectId || !currentTargets.length || typeof api.getCharacterWithStates !== 'function') {
+      return;
+    }
     let active = true;
     const queue = currentTargets.values();
     const worker = async (): Promise<void> => {
@@ -77,11 +83,51 @@ export function CharacterCollectionWall({
   readonly collection: CharacterCollection;
 }): React.ReactElement {
   const characters = useCharacters();
-  const { projectId, platform, readOnly, syncVersion } = characters;
+  const { showMenu } = useFeedback();
+  const { projectId, platform, readOnly, syncVersion, activePackName } = characters;
   const prefs = useCharacterListPreferences();
   const [search, setSearch] = useState('');
   const wallRef = useRef<HTMLDivElement>(null);
   const scopeKey = `${projectId}:${collection.id}`;
+
+  const workTitle = characters.workOf(collection.id)?.title ?? collection.name;
+  const packPart = readWorkPackPart(workTitle);
+  const effectivePackName =
+    activePackName && packPart?.name === activePackName ? activePackName : null;
+
+  const openCardContextMenu = (event: MouseEvent, characterId: string): void => {
+    event.preventDefault();
+    const entries: ContextMenuEntry[] = [
+      {
+        label: '设置头像',
+        disabled: readOnly,
+        run: () => characters.openDialog({ kind: 'avatar', id: characterId }),
+      },
+      {
+        label: '编辑标签',
+        disabled: readOnly,
+        run: () => characters.openDialog({ kind: 'label', id: characterId }),
+      },
+      {
+        label: '重命名',
+        disabled: readOnly,
+        run: () => characters.openDialog({ kind: 'rename-character', id: characterId }),
+      },
+      {
+        label: '复制为独立副本',
+        disabled: readOnly,
+        run: () => void characters.copyCharacter(characterId),
+      },
+      { separator: true },
+      {
+        label: '删除角色',
+        danger: true,
+        disabled: readOnly,
+        run: () => characters.openDialog({ kind: 'delete-character', id: characterId }),
+      },
+    ];
+    showMenu(event.clientX, event.clientY, entries);
+  };
 
   const inCollection = useMemo(
     () => characters.characters.filter((item) => item.collectionId === collection.id),
@@ -146,6 +192,17 @@ export function CharacterCollectionWall({
     <>
       <div className="u3-top char-wall-topbar">
         <div className="char-wall-top-title">
+          {effectivePackName && platform && (
+            <button
+              type="button"
+              className="btn btn-secondary sm"
+              data-od-id="char-wall-back-pack"
+              onClick={() => characters.selectPack(platform, effectivePackName)}
+            >
+              <Icon name="chevL" size={14} />
+              <span>{effectivePackName}</span>
+            </button>
+          )}
           <h1 style={{ fontSize: 17 }}>{collection.name}</h1>
           <span className="tag">共 {inCollection.length} 个角色</span>
           {platform && <span className="tag">{PLATFORM_LABELS[platform]}</span>}
@@ -173,6 +230,26 @@ export function CharacterCollectionWall({
               onChange={(event) => setSearch(event.target.value)}
             />
           </label>
+          {inCollection.length > 0 && (
+            <div
+              className="u2-char-toolbar char-wall-group-seg"
+              role="group"
+              aria-label="角色分组方式"
+            >
+              {CHARACTER_LIST_GROUP_MODES.map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  className="u2-char-mode-btn"
+                  data-group-mode={mode}
+                  aria-pressed={prefs.listGroupMode === mode}
+                  onClick={() => writeCharacterPrefs({ listGroupMode: mode })}
+                >
+                  {CHARACTER_LIST_GROUP_LABELS[mode]}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {visibleRows.length > 0 ? (
@@ -181,17 +258,20 @@ export function CharacterCollectionWall({
               const summary = summaries?.get(item.id);
               const effectiveIdentity = resolved.identity ?? (summary?.identity || null);
               const tagSummary = formatCharacterTagSummary(resolved);
-              const bioText =
+              const compactSubline =
+                [effectiveIdentity, resolved.group].filter(Boolean).slice(0, 2).join(' · ') ||
+                summary?.ageLabel ||
                 summary?.biography ||
                 summary?.personality ||
                 tagSummary ||
-                '点击查看并编辑角色档案';
+                '查看档案';
 
               return (
                 <article
                   key={item.id}
                   className="char-wall-card"
                   data-od-id={`char-wall-card-${item.id}`}
+                  onContextMenu={(event) => openCardContextMenu(event, item.id)}
                 >
                   <button
                     type="button"
@@ -211,10 +291,7 @@ export function CharacterCollectionWall({
                         size="lg"
                       />
                       {resolved.roleLabel && (
-                        <span
-                          className="char-wall-badge"
-                          data-tier={resolved.tier ?? undefined}
-                        >
+                        <span className="char-wall-badge" data-tier={resolved.tier ?? undefined}>
                           {resolved.roleLabel}
                         </span>
                       )}
@@ -222,26 +299,7 @@ export function CharacterCollectionWall({
 
                     <span className="char-wall-overlay">
                       <strong className="char-wall-title">{item.name}</strong>
-                      {(effectiveIdentity ||
-                        resolved.group ||
-                        summary?.gender ||
-                        summary?.ageLabel) && (
-                        <span className="char-wall-meta">
-                          {effectiveIdentity && (
-                            <span className="char-wall-meta-pill">{effectiveIdentity}</span>
-                          )}
-                          {resolved.group && (
-                            <span className="char-wall-meta-pill">{resolved.group}</span>
-                          )}
-                          {summary?.gender && (
-                            <span className="char-wall-meta-pill">{summary.gender}</span>
-                          )}
-                          {summary?.ageLabel && (
-                            <span className="char-wall-meta-pill">{summary.ageLabel}</span>
-                          )}
-                        </span>
-                      )}
-                      <span className="char-wall-bio">{bioText}</span>
+                      <span className="char-wall-bio">{compactSubline}</span>
                     </span>
                   </button>
                 </article>

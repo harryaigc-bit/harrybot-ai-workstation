@@ -75,7 +75,7 @@ export interface TailscaleFunnelResult {
   message: string;
 }
 
-export type AgentSettingsChange = Partial<Pick<AgentStatus, 'assistantApi' | 'image' | 'nanoRefine' | 'geminiMcp' | 'tailscale'>>;
+export type AgentSettingsChange = Partial<Pick<AgentStatus, 'assistantApi' | 'image' | 'nanoRefine' | 'voiceEngine' | 'geminiMcp' | 'tailscale'>>;
 export const AGENT_CHANNEL = 'hairuibo:agent:control';
 export const GEMINI_MCP_LOCAL_PORT = 43128;
 export interface ThreeViewInput {
@@ -156,11 +156,202 @@ export interface InstallCliResult {
 }
 export type VoiceAgeGroup = 'child' | 'teen' | 'young' | 'middle' | 'elder';
 export type VoiceprintAudioSource =
+  | 'minimax-voice-design'
+  | 'elevenlabs-voice-design'
+  | 'openai-audio-cloud'
+  | 'volcengine-seed-tts'
+  | 'cosyvoice2-local'
+  | 'indextts-local'
+  | 'f5tts-local'
   | 'kokoro-onnx'
   | 'windows-onecore'
   | 'windows-sapi'
   | 'uploaded-audio'
   | 'formant-synth';
+
+export type CharacterVoiceProvider =
+  | 'minimax_voice_design'
+  | 'elevenlabs_voice_design'
+  | 'openai_audio_cloud'
+  | 'volcengine_seed_tts'
+  | 'cosyvoice2_local'
+  | 'indextts_local'
+  | 'kokoro_local'
+  | 'uploaded_seed';
+
+export type PreferredVoiceEngineMode =
+  | 'auto'
+  | 'minimax_voice_design'
+  | 'elevenlabs_voice_design'
+  | 'openai_audio_cloud'
+  | 'volcengine_seed_tts'
+  | 'cosyvoice2_local'
+  | 'indextts_local'
+  | 'kokoro_local';
+
+export type CloudVoiceDesignKind =
+  | 'minimax_voice_design'
+  | 'elevenlabs_voice_design'
+  | 'openai_audio_cloud';
+
+export type OpenSourceVoiceEngineKind = 'cosyvoice2' | 'indextts' | 'f5tts';
+export type OpenSourceVoiceApiMode = 'cosyvoice' | 'openai_audio' | 'comfyui';
+
+export interface CharacterVoiceIdentity {
+  readonly provider: CharacterVoiceProvider;
+  readonly designPrompt: string;
+  readonly seedAudioAssetId: string;
+  readonly voiceprintImageAssetId: string;
+  readonly externalVoiceId?: string;
+  readonly defaultEmotion?: string;
+  readonly speedRatio: number;
+  readonly pitchShiftSemitones: number;
+  readonly sampleLine: string;
+  readonly baseFreqHz: number;
+  readonly speakerLabel?: string;
+  readonly voiceGender?: 'male' | 'female';
+  readonly ageGroup?: string;
+  readonly designSeed?: number;
+  readonly isPlaceholder?: boolean;
+  readonly lockedAt?: string;
+}
+
+export interface VoiceEngineStatusView {
+  readonly preferredProvider: PreferredVoiceEngineMode;
+  readonly cloudVoiceDesign?: {
+    readonly enabled: boolean;
+    readonly configured: boolean;
+    readonly providerKind: CloudVoiceDesignKind;
+    readonly groupId?: string;
+    readonly endpoint: string;
+    readonly model?: string;
+  };
+  readonly volcengine: {
+    readonly enabled: boolean;
+    readonly configured: boolean;
+    readonly appId: string;
+    readonly cluster: string;
+    readonly resourceId: string;
+    readonly endpoint: string;
+    readonly iclSpeakerId?: string;
+  };
+  readonly openSource: {
+    readonly enabled: boolean;
+    readonly engine: OpenSourceVoiceEngineKind;
+    readonly baseUrl: string;
+    readonly apiMode: OpenSourceVoiceApiMode;
+  };
+}
+
+export interface SaveVoiceEngineInput {
+  readonly preferredProvider?: PreferredVoiceEngineMode;
+  readonly cloudVoiceDesign?: {
+    readonly enabled: boolean;
+    readonly providerKind: CloudVoiceDesignKind;
+    readonly apiKey?: string;
+    readonly groupId?: string;
+    readonly endpoint?: string;
+    readonly model?: string;
+  };
+  readonly volcengine?: {
+    readonly enabled: boolean;
+    readonly appId: string;
+    readonly accessToken?: string;
+    readonly cluster?: string;
+    readonly resourceId?: string;
+    readonly endpoint?: string;
+    readonly iclSpeakerId?: string;
+  };
+  readonly openSource?: {
+    readonly enabled: boolean;
+    readonly engine: OpenSourceVoiceEngineKind;
+    readonly baseUrl: string;
+    readonly apiMode?: OpenSourceVoiceApiMode;
+  };
+}
+
+export interface VoiceEngineTestResult {
+  readonly ok: boolean;
+  readonly target: 'cloud_design' | 'volcengine' | 'opensource';
+  readonly message: string;
+}
+
+export interface VoiceDesignPreviewInput {
+  readonly projectId: string;
+  readonly characterId: string;
+  readonly stateId?: string;
+  readonly gender?: 'male' | 'female';
+  readonly ageGroup?: VoiceAgeGroup;
+  readonly designPrompt: string;
+  readonly sampleLine: string;
+  readonly defaultEmotion?: string;
+  readonly speedRatio?: number;
+  readonly pitchShiftSemitones?: number;
+  readonly providerOverride?: PreferredVoiceEngineMode;
+  readonly externalVoiceId?: string;
+}
+
+export interface VoiceDesignPreviewCandidateDto {
+  readonly candidateId: string;
+  readonly label: string;
+  readonly directionHint: string;
+  readonly provider: CharacterVoiceProvider;
+  readonly audioSource: VoiceprintAudioSource;
+  readonly audioBase64: string;
+  readonly mimeType: 'audio/wav';
+  readonly durationMs: number;
+  readonly baseFreqHz: number;
+  readonly speakerId?: string;
+  readonly speakerLabel: string;
+  readonly externalVoiceId?: string;
+  readonly designSeed?: number;
+  readonly isPlaceholder?: boolean;
+  readonly speedRatio: number;
+  readonly pitchShiftSemitones: number;
+  readonly voiceGender: 'male' | 'female';
+  readonly warning?: string;
+}
+
+export interface VoiceDesignPreviewResult {
+  readonly previewToken: string;
+  readonly designPrompt: string;
+  readonly sampleLine: string;
+  readonly voiceGender: 'male' | 'female';
+  readonly candidates: readonly VoiceDesignPreviewCandidateDto[];
+}
+
+export interface VoiceLockCharacterSeedInput {
+  readonly projectId: string;
+  readonly characterId: string;
+  readonly stateId?: string;
+  readonly workId?: string;
+  readonly previewToken?: string;
+  readonly candidateId?: string;
+  readonly uploadedAudioAssetId?: string;
+  readonly designPrompt?: string;
+  readonly sampleLine?: string;
+  readonly defaultEmotion?: string;
+  readonly externalVoiceId?: string;
+  readonly speedRatio?: number;
+  readonly pitchShiftSemitones?: number;
+  readonly gender?: 'male' | 'female';
+  readonly ageGroup?: VoiceAgeGroup;
+}
+
+export interface ExportVoiceSampleInput {
+  readonly projectId: string;
+  readonly assetId: string;
+  readonly suggestedFileName?: string;
+}
+
+export interface ExportVoiceSampleResult {
+  readonly cancelled: boolean;
+  readonly fileName?: string;
+}
+
+export interface VoiceLockCharacterSeedResult extends VoiceprintResult {
+  readonly voiceIdentity: CharacterVoiceIdentity;
+}
 export interface VoiceprintEngineStatus {
   readonly installed: boolean;
   readonly installing: boolean;
@@ -178,6 +369,7 @@ export interface VoiceprintInput {
   characterId: string;
   stateId?: string;
   sampleText?: string;
+  voiceDesignPrompt?: string;
   workId?: string;
   gender?: 'male' | 'female';
   ageGroup?: VoiceAgeGroup;
@@ -217,6 +409,7 @@ export interface AgentStatus {
   assistantApi?: AssistantApiStatusView;
   nanoRefine?: { available: boolean; autoAfterSheet: boolean; mode: NanoRefineMode };
   voiceprintEngine?: VoiceprintEngineStatus;
+  voiceEngine?: VoiceEngineStatusView;
   cli?: AgentCliStatus;
   projectId: string | null;
   codexStdioConfig: string;
@@ -253,6 +446,11 @@ export type AgentCommand =
   | { action: 'cancelRefineSheet' }
   | { action: 'revertRefinedSheet'; projectId: string; stateId: string }
   | { action: 'generateVoiceprint'; input: VoiceprintInput }
+  | { action: 'voiceDesignPreview'; input: VoiceDesignPreviewInput }
+  | { action: 'voiceLockCharacterSeed'; input: VoiceLockCharacterSeedInput }
+  | { action: 'exportVoiceSample'; input: ExportVoiceSampleInput }
+  | ({ action: 'saveVoiceEngine' } & SaveVoiceEngineInput)
+  | { action: 'testVoiceEngine'; target: 'cloud_design' | 'volcengine' | 'opensource' }
   | { action: 'voiceprintEngineStatus' }
   | { action: 'installVoiceprintEngine' }
   | { action: 'installCli'; provider: CliProviderId };
@@ -293,6 +491,11 @@ export interface HairuiboAgentApi {
   testAssistantApi?(): Promise<AssistantApiTestResult>;
   generate(input: ThreeViewInput): Promise<ThreeViewResult>;
   generateVoiceprint?(input: VoiceprintInput): Promise<VoiceprintResult>;
+  voiceDesignPreview?(input: VoiceDesignPreviewInput): Promise<VoiceDesignPreviewResult>;
+  voiceLockCharacterSeed?(input: VoiceLockCharacterSeedInput): Promise<VoiceLockCharacterSeedResult>;
+  exportVoiceSample?(input: ExportVoiceSampleInput): Promise<ExportVoiceSampleResult>;
+  saveVoiceEngine?(input: SaveVoiceEngineInput): Promise<AgentStatus>;
+  testVoiceEngine?(target: 'cloud_design' | 'volcengine' | 'opensource'): Promise<VoiceEngineTestResult>;
   voiceprintEngineStatus?(): Promise<VoiceprintEngineStatus>;
   installVoiceprintEngine?(): Promise<AgentStatus>;
   saveNanoRefine?(autoAfterSheet: boolean, mode: NanoRefineMode): Promise<AgentStatus>;

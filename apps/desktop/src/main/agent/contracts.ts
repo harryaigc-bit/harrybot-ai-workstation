@@ -26,12 +26,140 @@ export const workReferenceSchema = z
   .strict();
 
 export const voiceAgeGroupSchema = z.enum(['child', 'teen', 'young', 'middle', 'elder']);
+export const cloudVoiceDesignKindSchema = z.enum([
+  'minimax_voice_design',
+  'elevenlabs_voice_design',
+  'openai_audio_cloud',
+]);
+export const preferredVoiceEngineModeSchema = z.enum([
+  'auto',
+  'minimax_voice_design',
+  'elevenlabs_voice_design',
+  'openai_audio_cloud',
+  'volcengine_seed_tts',
+  'cosyvoice2_local',
+  'indextts_local',
+  'kokoro_local',
+]);
+export const openSourceVoiceEngineSchema = z.enum(['cosyvoice2', 'indextts', 'f5tts']);
+export const openSourceVoiceApiModeSchema = z.enum(['cosyvoice', 'openai_audio', 'comfyui']);
+
+export const voiceEngineSaveSchema = z
+  .object({
+    preferredProvider: preferredVoiceEngineModeSchema.optional(),
+    cloudVoiceDesign: z
+      .object({
+        enabled: z.boolean(),
+        providerKind: cloudVoiceDesignKindSchema,
+        apiKey: z
+          .string()
+          .trim()
+          .min(1)
+          .max(4096)
+          .regex(/^[^\r\n]+$/)
+          .optional(),
+        groupId: z.string().trim().max(120).optional(),
+        endpoint: z
+          .string()
+          .trim()
+          .max(2048)
+          .refine((value) => !value || isAllowedEndpointUrl(value, true))
+          .optional(),
+        model: z.string().trim().max(120).optional(),
+      })
+      .strict()
+      .optional(),
+    volcengine: z
+      .object({
+        enabled: z.boolean(),
+        appId: z.string().trim().max(120),
+        accessToken: z
+          .string()
+          .trim()
+          .min(1)
+          .max(4096)
+          .regex(/^[^\r\n]+$/)
+          .optional(),
+        cluster: z.string().trim().max(120).optional(),
+        resourceId: z.string().trim().max(120).optional(),
+        endpoint: z
+          .string()
+          .trim()
+          .max(2048)
+          .refine((value) => !value || isAllowedEndpointUrl(value, true))
+          .optional(),
+        iclSpeakerId: z.string().trim().max(120).optional(),
+      })
+      .strict()
+      .optional(),
+    openSource: z
+      .object({
+        enabled: z.boolean(),
+        engine: openSourceVoiceEngineSchema,
+        baseUrl: z
+          .string()
+          .trim()
+          .max(2048)
+          .refine((value) => isAllowedEndpointUrl(value, true)),
+        apiMode: openSourceVoiceApiModeSchema.optional(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
+
+export const voiceDesignPreviewSchema = z
+  .object({
+    projectId: projectIdentifier,
+    characterId: identifier,
+    stateId: identifier.optional(),
+    gender: z.enum(['male', 'female']).optional(),
+    ageGroup: voiceAgeGroupSchema.optional(),
+    designPrompt: z.string().trim().min(1).max(1000),
+    sampleLine: z.string().trim().min(1).max(500),
+    defaultEmotion: z.string().trim().max(120).optional(),
+    speedRatio: z.number().min(0.7).max(1.4).optional(),
+    pitchShiftSemitones: z.number().min(-4).max(4).optional(),
+    providerOverride: preferredVoiceEngineModeSchema.optional(),
+    externalVoiceId: z.string().trim().max(120).optional(),
+  })
+  .strict();
+
+export const voiceLockCharacterSeedSchema = z
+  .object({
+    projectId: projectIdentifier,
+    characterId: identifier,
+    stateId: identifier.optional(),
+    workId: identifier.optional(),
+    previewToken: z.string().trim().min(1).max(120).optional(),
+    candidateId: z.string().trim().min(1).max(40).optional(),
+    uploadedAudioAssetId: identifier.optional(),
+    designPrompt: z.string().trim().max(1000).optional(),
+    sampleLine: z.string().trim().max(500).optional(),
+    defaultEmotion: z.string().trim().max(120).optional(),
+    externalVoiceId: z.string().trim().max(120).optional(),
+    speedRatio: z.number().min(0.7).max(1.4).optional(),
+    pitchShiftSemitones: z.number().min(-4).max(4).optional(),
+    gender: z.enum(['male', 'female']).optional(),
+    ageGroup: voiceAgeGroupSchema.optional(),
+  })
+  .strict();
+
+export const exportVoiceSampleSchema = z
+  .object({
+    projectId: projectIdentifier,
+    assetId: identifier,
+    suggestedFileName: z.string().trim().min(1).max(160).optional(),
+  })
+  .strict();
+
 export const voiceprintSchema = z
   .object({
     projectId: projectIdentifier,
     characterId: identifier,
     stateId: identifier.optional(),
     sampleText: z.string().trim().min(1).max(500).optional(),
+    voiceDesignPrompt: z.string().trim().min(1).max(1000).optional(),
     workId: identifier.optional(),
     gender: z.enum(['male', 'female']).optional(),
     ageGroup: voiceAgeGroupSchema.optional(),
@@ -189,6 +317,16 @@ export const commandSchema = z.discriminatedUnion('action', [
     })
     .strict(),
   z.object({ action: z.literal('generateVoiceprint'), input: voiceprintSchema }).strict(),
+  z.object({ action: z.literal('voiceDesignPreview'), input: voiceDesignPreviewSchema }).strict(),
+  z.object({ action: z.literal('voiceLockCharacterSeed'), input: voiceLockCharacterSeedSchema }).strict(),
+  z.object({ action: z.literal('exportVoiceSample'), input: exportVoiceSampleSchema }).strict(),
+  voiceEngineSaveSchema.extend({ action: z.literal('saveVoiceEngine') }).strict(),
+  z
+    .object({
+      action: z.literal('testVoiceEngine'),
+      target: z.enum(['cloud_design', 'volcengine', 'opensource']),
+    })
+    .strict(),
   z.object({ action: z.literal('voiceprintEngineStatus') }).strict(),
   z.object({ action: z.literal('installVoiceprintEngine') }).strict(),
   z

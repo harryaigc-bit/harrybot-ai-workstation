@@ -2,7 +2,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { byText, press, settle, typeInto } from '../testing/dom-helpers';
-import { writeCharacterPrefs } from '../settings/settings-preferences';
 import { setupCharacters } from './testing/characters-harness';
 import type { CharactersSeed } from './testing/characters-harness';
 
@@ -26,7 +25,7 @@ const dialogButton = (name: string): Promise<void> =>
 async function open(): Promise<void> {
   await press(u2().querySelector('[data-od-id="plat-drama"]'));
   await press(byText(u2(), '.nav-row', '雾港'));
-  await press(byText(u2(), '.nav-row', '林见月'));
+  await press(byText(u3(), '.char-wall-card-open', '林见月'));
   await settle(10);
 }
   beforeEach(() => {
@@ -39,7 +38,9 @@ it('shows the existing face image in both thumbnails and uploads a separate avat
   await rig.mount(seed);
   await open();
   expect(u3().querySelector('.chead img')?.getAttribute('src')).toBe('blob:avatar');
-  expect(u2().querySelector('.nav-row.char img')).not.toBeNull();
+  await press(u3().querySelector('.character-ip-overview-back'));
+  expect(u3().querySelector('.char-wall-card img')).not.toBeNull();
+  await press(byText(u3(), '.char-wall-card-open', '林见月'));
   await press(u3().querySelector('[data-od-id="character-avatar"]'));
   rig.fake.pickFile('avatar.png');
   await press(byText(document, '.dialog button', '上传图片'));
@@ -60,8 +61,15 @@ it('edits and clears a custom role label directly from the header and list', asy
   expect(u3().querySelector('[data-od-id="character-label"]')?.textContent).toContain(
     '反派 · 医生',
   );
-  expect(u2().textContent).toContain('反派 · 医生');
-  await press(u2().querySelector('[aria-label="编辑林见月的标签"]'));
+  await press(u3().querySelector('.character-ip-overview-back'));
+  expect(u3().querySelector('.char-wall-badge')?.textContent).toBe('反派 · 医生');
+  await act(async () => {
+    u3()
+      .querySelector('[data-od-id^="char-wall-card-"]')
+      ?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+  });
+  await settle();
+  await press(byText(document, '.menu button', '编辑标签'));
   await typeInto(document.querySelector('.dialog input'), '');
   await dialogButton('保存');
   expect(rig.fake.characters[0]?.roleLabel).toBeNull();
@@ -209,23 +217,21 @@ it('edits structured ensemble tags (role, identity, group, traits), switches U2 
   expect(u3().querySelector('.chead-identity')?.textContent).toBe('退伍修表匠');
   expect(u3().querySelector('.chead-group')?.textContent).toBe('栖霞里19号');
   expect(u3().querySelector('.chead-trait')?.textContent).toBe('守护者');
-  expect(u2().querySelector('.character-list-sub')?.textContent).toBe('退伍修表匠 · 栖霞里19号');
-  expect(u2().querySelectorAll('.u2-char-group-hdr').length).toBeGreaterThanOrEqual(1);
+  await press(u3().querySelector('.character-ip-overview-back'));
+  expect(u3().querySelector('.char-wall-bio')?.textContent).toBe('退伍修表匠 · 栖霞里19号');
 
-  await press(u2().querySelector('.u2-char-mode-btn[data-group-mode="group"]'));
-  expect(u2().textContent).toContain('未分阵营');
-  await press(u2().querySelector('.u2-char-mode-btn[data-group-mode="flat"]'));
-  expect(u2().querySelectorAll('.u2-char-group-hdr')).toHaveLength(0);
+  await press(u3().querySelector('.u2-char-mode-btn[data-group-mode="group"]'));
+  expect(u3().querySelector('.u2-char-mode-btn[data-group-mode="group"]')?.getAttribute('aria-pressed')).toBe('true');
+  await press(u3().querySelector('.u2-char-mode-btn[data-group-mode="flat"]'));
+  expect(u3().querySelector('.u2-char-mode-btn[data-group-mode="flat"]')?.getAttribute('aria-pressed')).toBe('true');
 
+  // One-click split of a legacy compound label on the second character via card context menu
+  const secondCard = u3().querySelectorAll('[data-od-id^="char-wall-card-"]')[1];
   await act(async () => {
-    writeCharacterPrefs({ listDensity: 'compact', listGroupMode: 'tier' });
+    secondCard?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
   });
   await settle();
-  expect(u2().querySelector('.nav-row.char.is-compact')).not.toBeNull();
-  expect(u2().querySelector('.character-list-sub')).toBeNull();
-
-  // One-click split of a legacy compound label on the second character
-  await press(u2().querySelector('[aria-label="编辑陆沉舟的标签"]'));
+  await press(byText(document, '.menu button', '编辑标签'));
   await typeInto(document.querySelector('#character-tag-role'), '核心群像 / 落魄编剧');
   await press(document.querySelector('.char-tag-split-btn'));
   expect((document.querySelector('#character-tag-role') as HTMLInputElement).value).toBe('核心');

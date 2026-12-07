@@ -93,6 +93,10 @@ export interface PortfolioSources {
   }[];
   characters: PromptSourceOptions['characters'];
   characterSnapshotNames?: Record<string, string>;
+  characterVoiceSeeds?: Record<
+    string,
+    { assetId: string; label: string; provider: string; speakerLabel?: string }
+  >;
   assets: (PromptSourceOptions['assets'][number] & { versionIds: string[] })[];
   assetMeta?: Record<string, PortfolioAssetMeta>;
   promptHistory: PromptWorkspaceState['history'] | null;

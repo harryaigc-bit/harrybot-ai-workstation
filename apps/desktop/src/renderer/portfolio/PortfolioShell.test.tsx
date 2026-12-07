@@ -279,15 +279,15 @@ describe('作品集 in the shell', () => {
   });
 });
 
-describe('作品集 production page fixed video area', () => {
-  it('has no position selector of its own and keeps 视频区域 fixed below 时间线', async () => {
+describe('作品集电影制作页', () => {
+  it('shows video generation and the scene shot strip without a video position selector', async () => {
     const fake = createFakePortfolioApi({ route: 'PRODUCTION' });
     install(fake);
     await mount(fake);
     const text = u3().textContent ?? '';
-    expect(text).toContain('视频区域');
+    expect(text).toContain('生成视频');
+    expect(text).toContain('本场镜头带');
     expect(u3().querySelector('select[aria-label="视频位置"]')).toBeNull();
-    expect(text.indexOf('时间线')).toBeLessThan(text.indexOf('视频区域'));
   });
 });
 
@@ -473,3 +473,20 @@ it.each([true, false])(
     expect(labels.some((label) => /删除|移除/.test(label ?? ''))).toBe(false);
   },
 );
+
+it('adds a work via U2 + button using CreateWorkDialog', async () => {
+  const fake = createFakePortfolioApi({ route: 'WORK_LIST' });
+  install(fake);
+  await mount(fake);
+  await press(u2().querySelector('[data-od-id="pf-u2-add-work"]'));
+  await settle();
+  await typeInto(document.querySelector('#work-create-title'), '侧面新剧');
+  await press(document.querySelector('[data-od-id="manual-create-submit"]'));
+  await settle();
+  expect(fake.api.createWork).toHaveBeenCalledWith(
+    expect.objectContaining({
+      title: '侧面新剧',
+      category: expect.stringMatching(/MOVIE|SHORT_DRAMA/),
+    }),
+  );
+});

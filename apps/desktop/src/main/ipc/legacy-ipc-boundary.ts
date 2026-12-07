@@ -19,7 +19,7 @@
  */
 
 import { ipcMain, type IpcMainInvokeEvent } from 'electron';
-import { CHARACTER_CHANNELS, invalidIpcRequest, toIpcRejection } from '@hairuibo/ipc-contracts';
+import { CHARACTER_CHANNELS, GENERAL_LIBRARY_PROJECT_ID, invalidIpcRequest, toIpcRejection } from '@hairuibo/ipc-contracts';
 import { HairuiboError, PROJECT_ERROR_CODES } from '@hairuibo/error-codes';
 import { isGeneralRequest, runInGeneralScope } from './general-library';
 
@@ -73,6 +73,12 @@ function enforceGuard(
     });
   }
   if (channel.startsWith(PROJECT_LIFECYCLE_PREFIX)) return;
+  if (
+    channel === CHARACTER_CHANNELS.CHARACTER_IP_CROSS_PROJECT_APPEARANCES &&
+    (request as Record<string, unknown> | undefined)?.['projectId'] === GENERAL_LIBRARY_PROJECT_ID
+  ) {
+    return;
+  }
   // the 通用角色库 is addressed by its own id and answered from its own store; no open project is needed
   if (isGeneralRequest(channel, request)) return;
   const named = (request as Record<string, unknown> | undefined)?.['projectId'];
@@ -94,8 +100,11 @@ function enforceGuard(
       { channel: channel.slice(0, 64) },
     );
   }
-  const writesToGeneralIp = channel === CHARACTER_CHANNELS.LOOK_REUSE &&
-    (request as Record<string, unknown> | undefined)?.['target'] === 'ip';
+  const writesToGeneralIp =
+    (channel === CHARACTER_CHANNELS.LOOK_REUSE &&
+      (request as Record<string, unknown> | undefined)?.['target'] === 'ip') ||
+    (channel === CHARACTER_CHANNELS.CHARACTER_IP_SYNC_APPEARANCE &&
+      (request as Record<string, unknown> | undefined)?.['direction'] === 'work_to_master');
   if (!writesToGeneralIp && active.isWriteChannel?.(channel) === true && active.isActiveProjectReadOnly?.() === true) {
     throw new HairuiboError(
       PROJECT_ERROR_CODES.PROJECT_PATH_NOT_WRITABLE,

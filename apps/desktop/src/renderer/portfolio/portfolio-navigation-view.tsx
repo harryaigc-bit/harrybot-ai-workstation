@@ -4,8 +4,11 @@
  * production store (the project's works and divisions and their source titles); nothing is invented.
  */
 import { useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import type { WorkCategoryDto, WorkDto } from '@hairuibo/ipc-contracts';
 import { TextPromptDialog } from '../shell/DialogKit';
 import { Icon } from '../shell/Icon';
+import { useU2ArcActionsSlot } from '../shell/u2-arc-slot';
 import type { PortfolioListMemoryStore } from './PortfolioProvider';
 import type { PortfolioViewProps } from './portfolio-view-props';
 import { portfolioDisabled } from './portfolio-view-props';
@@ -13,6 +16,7 @@ import { usePortfolioUnitOps } from './portfolio-unit-ops';
 import { usePortfolioWorkOps } from './portfolio-work-ops';
 import { WorkCover } from '../work-intro/WorkCover';
 import { useWorkPackNavigation, WorkPackRows } from '../work-intro/work-pack-navigation';
+import { CreateWorkDialog, type ActiveWorkPackContext } from '../writing-desk/CreateWorkDialog';
 
 import { compactActTitle, compactSceneTitle } from './portfolio-unit-title';
 
@@ -31,8 +35,10 @@ export function PortfolioNavigation({
   const nav = state.navigation,
     business = state.production?.state;
   const [adding, setAdding] = useState(false);
+  const [createWorkOpen, setCreateWorkOpen] = useState(false);
+  const arcActionsSlot = useU2ArcActionsSlot();
   const disabled = portfolioDisabled(state);
-  const kind = nav?.platform === 'SHORT_DRAMA' ? 'SHORT_DRAMA' : 'MOVIE';
+  const kind: WorkCategoryDto = nav?.platform === 'SHORT_DRAMA' ? 'SHORT_DRAMA' : 'MOVIE';
   const works = business?.works.filter((item) => item.kind === kind) ?? [];
   const work = business?.works.find((item) => item.id === nav?.workId);
   const workTitle = state.sources?.works.find((item) => item.id === work?.id)?.title ?? '来源缺失';
@@ -188,12 +194,62 @@ export function PortfolioNavigation({
     </button>
   );
 
+  const showAddWorkEntry = !nav || nav.route === 'PLATFORM' || isList;
+  const activePack: ActiveWorkPackContext | undefined =
+    isList && packs.pack
+      ? {
+          name: packs.pack.name,
+          nextOrdinal: (packs.pack.members.at(-1)?.ordinal ?? 0) + 1,
+          category: kind,
+        }
+      : undefined;
+  const addWorkButton = showAddWorkEntry ? (
+    <button
+      type="button"
+      className={arcActionsSlot ? 'u2-arc-chip is-icon writing-arc-add-btn' : 'writing-add-entry-btn'}
+      data-od-id="pf-u2-add-work"
+      disabled={disabled || !state.project || state.busy}
+      aria-label={activePack ? `向合集「${activePack.name}」添加作品` : '新建作品或 AI 创作'}
+      title={
+        state.project?.readOnly
+          ? READ_ONLY_HINT
+          : activePack
+            ? `向「${activePack.name}」添加第 ${activePack.nextOrdinal} 部`
+            : '新建作品 / AI 创作'
+      }
+      onClick={() => setCreateWorkOpen(true)}
+    >
+      <Icon name="plus" size={14} />
+    </button>
+  ) : null;
+
+  const createWorkForDialog = async (
+    title: string,
+    selectedCategory?: WorkCategoryDto,
+  ): Promise<WorkDto> => {
+    const targetKind = selectedCategory ?? kind;
+    const made = await store.createWorkWithResult(targetKind, title);
+    if (!made) throw new Error(store.getState().error ?? '作品创建失败。');
+    await store.navigate({
+      workId: made.storyId,
+      actOrEpisodeId: null,
+      selectedSegmentId: null,
+      selectedNodeId: null,
+      route: 'WORK_CONTENT',
+      platform: targetKind,
+    });
+    return made;
+  };
+
   let body: React.ReactElement;
   if (!nav || nav.route === 'PLATFORM') {
     body = (
       <>
         <div className="u2-head">
-          <div className="u2-title">作品集</div>
+          <div className="u2-title">
+            <span>作品集</span>
+            {!arcActionsSlot && addWorkButton}
+          </div>
         </div>
         <div className="u2-scroll" key="platform" aria-label="功能">
           <div className="u2-label">功能</div>
@@ -227,7 +283,10 @@ export function PortfolioNavigation({
           {packs.pack
             ? back(PLATFORM_NAMES[kind], packs.close)
             : back('作品集', () => void store.navigate({ ...reset, route: 'PLATFORM' }))}
-          <div className="u2-title">{packs.pack?.name ?? PLATFORM_NAMES[kind]}</div>
+          <div className="u2-title">
+            <span>{packs.pack?.name ?? PLATFORM_NAMES[kind]}</span>
+            {!arcActionsSlot && addWorkButton}
+          </div>
         </div>
         <div
           className="u2-scroll"
@@ -408,6 +467,7 @@ export function PortfolioNavigation({
 
   return (
     <>
+      {arcActionsSlot && addWorkButton && createPortal(addWorkButton, arcActionsSlot)}
       {body}
       {unitOps.dialogs}
       {workOps.dialogs}
@@ -420,6 +480,16 @@ export function PortfolioNavigation({
           validate={(value) => (value === '' ? `请填写${unit}名称。` : null)}
           onSubmit={create}
           onClose={() => setAdding(false)}
+        />
+      )}
+      {createWorkOpen && (
+        <CreateWorkDialog
+          key={activePack ? `pack:${activePack.name}:${activePack.nextOrdinal}` : `u2:${isList ? kind : 'root'}`}
+          projectId={projectId}
+          defaultCategory={isList ? kind : undefined}
+          activePack={activePack}
+          createWork={createWorkForDialog}
+          onClose={() => setCreateWorkOpen(false)}
         />
       )}
     </>

@@ -40,6 +40,7 @@ export function buildVideoPreview(
   frames: SceneSegmentFramesMap,
   aspectRatio: VideoAspectRatio,
   preset: VideoPreset,
+  options?: { readonly includeCharacterVoiceSeeds?: boolean },
 ) {
   const production = state.production?.state;
   const segmentById = new Map(production?.segments.map((segment) => [segment.id, segment]));
@@ -49,11 +50,15 @@ export function buildVideoPreview(
   const assets = new Map(state.sources?.assets.map((asset) => [asset.id, asset]));
   const issues: string[] = [];
   const references = new Map<string, PreviewMedia>();
+  const castCharacterIds = new Set<string>();
   const parts = input.segmentIds.map((id) => {
     const segment = segmentById.get(id);
     const label = segment ? `第 ${segment.order + 1} 段` : '所选分段';
     const selectedView = state.segmentView?.prompt.segmentId === id ? state.segmentView : null;
     const cast = production?.characterBindings.filter((item) => item.segmentId === id && item.state !== 'ARCHIVED') ?? [];
+    for (const item of cast) {
+      if (item.characterId) castCharacterIds.add(item.characterId);
+    }
     const boundNames = (selectedView
       ? selectedView.characters.map(({ snapshot }) => snapshot?.name)
       : cast.map((item) => state.sources?.characterSnapshotNames?.[item.workCharacterSnapshotId ?? ''])
@@ -135,6 +140,27 @@ export function buildVideoPreview(
   };
   const first = resolveFrame(frames[input.segmentIds[0] ?? '']?.first, '首帧');
   const last = resolveFrame(frames[input.segmentIds.at(-1) ?? '']?.last, '尾帧');
+  if (preset === 'minimax_h3_reference_hd' && options?.includeCharacterVoiceSeeds !== false) {
+    const voiceSeeds = state.sources?.characterVoiceSeeds;
+    if (voiceSeeds) {
+      let audioCount = [...references.values()].filter((ref) => ref.type === 'AUDIO').length;
+      for (const characterId of castCharacterIds) {
+        if (audioCount >= 3) break;
+        const seed = voiceSeeds[characterId];
+        if (!seed?.assetId || references.has(seed.assetId)) continue;
+        const asset = assets.get(seed.assetId);
+        if (!asset || asset.type !== 'AUDIO') continue;
+        references.set(seed.assetId, {
+          assetId: seed.assetId,
+          label: `${seed.label}（专属声纹）`.slice(0, 160),
+          type: 'AUDIO',
+          mimeType: asset.mimeType ?? 'audio/wav',
+          ...(asset.versionId ? { assetVersionId: asset.versionId } : {}),
+        });
+        audioCount += 1;
+      }
+    }
+  }
   const referenceList = [...references.values()];
   if (preset === 'wan22_5b_hd') {
     const uniqueImages = new Set([first?.assetId, ...references.keys()].filter(Boolean));

@@ -51,6 +51,7 @@ export function useWorkPackNavigation<T>(
   const pack = selectedName ? byName.get(selectedName) : undefined;
   return {
     pack,
+    rootRows,
     rows: pack?.members ?? rootRows,
     open: (name: string) => controlled ? controlled.setName(name) : setSelection({ scope, name }),
     close: () => controlled ? controlled.setName(null) : setSelection(null),
@@ -61,10 +62,14 @@ export function WorkPackRows<T>({
   rows,
   open,
   renderWork,
+  selectedPackName,
+  hideChevron = false,
 }: {
   readonly rows: readonly WorkPackRow<T>[];
   readonly open: (name: string) => void;
   readonly renderWork: (item: T, label: string) => React.ReactElement;
+  readonly selectedPackName?: string | null;
+  readonly hideChevron?: boolean;
 }): React.ReactElement {
   return (
     <>
@@ -75,12 +80,13 @@ export function WorkPackRows<T>({
             type="button"
             className="nav-row"
             data-od-id="work-package"
+            aria-selected={selectedPackName === row.name ? true : undefined}
             onClick={() => open(row.name)}
           >
             <Icon name="folder" size={16} />
             <span className="grow">{row.name}</span>
             <span className="sub">{row.members.length} 部</span>
-            <Icon name="chevR" size={14} />
+            {!hideChevron && <Icon name="chevR" size={14} />}
           </button>
         ),
       )}

@@ -34,7 +34,15 @@ import { getReferenceLibraryHost } from '../ipc/reference-library-handlers';
 import { getPromptWorkspaceService } from '../ipc/prompt-service-factory';
 import { validatePromptRequest } from '../ipc/prompt-request-guard';
 import { readPromptSourceOptions } from '../ipc/prompt-source-options';
-import { AgentError, workReferenceSchema, productionRefineSchema, voiceprintSchema } from './contracts';
+import {
+  AgentError,
+  exportVoiceSampleSchema,
+  workReferenceSchema,
+  productionRefineSchema,
+  voiceDesignPreviewSchema,
+  voiceLockCharacterSeedSchema,
+  voiceprintSchema,
+} from './contracts';
 import { generateImageView, generateProductionReference } from './image-provider';
 import { ThreeViewService, type ThreeViewJob } from './three-view';
 import { trackImageWork } from './workflow-image-tasks';
@@ -44,14 +52,28 @@ import {
   synthesizeVoiceSampleWav,
 } from './voiceprint-generator';
 import { resolveVoiceprintTtsRoot } from './voiceprint-tts-manager';
+import { convertAudioBufferToWavIfNeeded } from './voice-design-provider';
+import { VoiceProviderRegistry, sharedVoicePreviewCache } from '../voice-engine/registry';
+import type { CharacterVoiceIdentity, VoiceEngineCredentials } from '../voice-engine/types';
+import {
+  applySpeedAndPitchWav,
+  isValidRiffWave,
+  trimSilenceAndNormalizeWav,
+} from '../voice-engine/wav-dsp';
 import type { AgentSettings } from './settings';
 import type { AgentInvoke } from './server';
 import type {
+  ExportVoiceSampleInput,
+  ExportVoiceSampleResult,
   RefineSheetInput,
   RefineSheetResult,
   RevertSheetResult,
   ThreeViewInput,
   ThreeViewResult,
+  VoiceDesignPreviewInput,
+  VoiceDesignPreviewResult,
+  VoiceLockCharacterSeedInput,
+  VoiceLockCharacterSeedResult,
   VoiceprintAudioSource,
   VoiceprintInput,
   VoiceprintResult,
@@ -162,7 +184,12 @@ function recycleImportedAssets(assets: AssetService, projectId: string, imported
 
 export function createDesktopAgentServices(
   settings: AgentSettings,
-  options?: { nanoWorkRoot?: () => string; voiceprintTtsRoot?: () => string | null },
+  options?: {
+    nanoWorkRoot?: () => string;
+    voiceprintTtsRoot?: () => string | null;
+    userDataPath?: () => string | null;
+    chooseSaveAudioFile?: (suggestedName: string) => Promise<string | null>;
+  },
 ): {
   invoke: AgentInvoke;
   readProjectImage(projectId: string, assetId: string, signal: AbortSignal): Promise<Buffer>;
@@ -173,6 +200,18 @@ export function createDesktopAgentServices(
     signal: AbortSignal,
   ): Promise<{ saved: true; assetId: string; storyId?: string; workEntryId?: string }>;
   generate(input: ThreeViewInput, signal: AbortSignal): Promise<ThreeViewResult>;
+  voiceDesignPreview(
+    input: VoiceDesignPreviewInput,
+    signal: AbortSignal,
+  ): Promise<VoiceDesignPreviewResult>;
+  voiceLockCharacterSeed(
+    input: VoiceLockCharacterSeedInput,
+    signal: AbortSignal,
+  ): Promise<VoiceLockCharacterSeedResult>;
+  exportVoiceSample(
+    input: ExportVoiceSampleInput,
+    signal: AbortSignal,
+  ): Promise<ExportVoiceSampleResult>;
   generateVoiceprint(input: VoiceprintInput, signal: AbortSignal): Promise<VoiceprintResult>;
   saveGeneratedSheet(
     input: ThreeViewInput,
@@ -1218,6 +1257,662 @@ ${description}`,
     }
   }
 
+  const readVoiceCredentials = (): VoiceEngineCredentials =>
+    typeof (settings as Partial<AgentSettings>).voiceEngineCredentials === 'function'
+      ? settings.voiceEngineCredentials()
+      : {
+          preferredProvider: 'auto',
+          volcengine: {
+            enabled: false,
+            appId: '',
+            accessToken: null,
+            cluster: 'volcano_tts',
+            resourceId: 'volc.service_type.10029',
+            endpoint: 'https://openspeech.bytedance.com/api/v1/tts',
+          },
+          openSource: {
+            enabled: false,
+            engine: 'cosyvoice2',
+            baseUrl: 'http://127.0.0.1:9880',
+            apiMode: 'cosyvoice',
+          },
+        };
+
+  async function persistCharacterVoiceAssets(params: {
+    readonly projectId: string;
+    readonly characterId: string;
+    readonly stateId: string;
+    readonly workId?: string;
+    readonly wavBytes: Buffer;
+    readonly uploadedAudioAssetId?: string;
+    readonly uploadedMimeType?: string | null;
+    readonly audioSource: VoiceprintAudioSource;
+    readonly voiceGender: 'male' | 'female';
+    readonly speakerId?: string;
+    readonly speakerLabel: string;
+    readonly warning?: string;
+    readonly designPrompt: string;
+    readonly sampleLine: string;
+    readonly provider: CharacterVoiceIdentity['provider'];
+    readonly externalVoiceId?: string;
+    readonly defaultEmotion?: string;
+    readonly ageGroup?: string;
+    readonly designSeed?: number;
+    readonly isPlaceholder?: boolean;
+    readonly speedRatio: number;
+    readonly pitchShiftSemitones: number;
+    readonly profile: ReturnType<typeof deriveVoiceAcousticProfile>;
+    readonly signal: AbortSignal;
+  }): Promise<VoiceLockCharacterSeedResult> {
+    const project = agentProject(params.projectId);
+    const charService = new CharacterService(project.db);
+    const stateRepo = new CharacterStateRepository(project.db);
+    const character = charService.getCharacter(params.projectId, params.characterId);
+    const state = stateRepo.findById(params.stateId);
+    if (!state || state.characterId !== character.id) {
+      throw new AgentError('CHARACTER_STATE_NOT_FOUND', '找不到目标角色或角色状态。');
+    }
+
+    params.signal.throwIfAborted();
+    const rendered = renderVoiceprintPngFromAudio({
+      characterName: character.name,
+      stateName: state.name,
+      profile: params.profile,
+      audioBytes: params.wavBytes,
+      mimeType: params.uploadedMimeType ?? null,
+    });
+    const pngBytes = rendered.pngBytes;
+    const measuredBaseFreqHz = rendered.measuredF0Hz;
+    const effectiveTimbreLabel = params.designPrompt
+      ? `${params.voiceGender === 'male' ? '男声' : '女声'} · ${params.designPrompt.slice(0, 48)}`
+      : params.profile.timbreLabel.replace(/F0 \d+Hz/, `F0 ${measuredBaseFreqHz}Hz`);
+
+    project.check();
+    const importer = new AssetImportService(project.db, { projectRoot: project.projectRoot });
+    const importBinary = async (
+      bytes: Buffer,
+      filename: string,
+      assetName: string,
+      tags: string[],
+    ): Promise<string> => {
+      const staged = await importer.stageBytes(bytes, filename, {
+        sizeBytes: bytes.length,
+        sha256: createHash('sha256').update(bytes).digest('hex'),
+      });
+      try {
+        project.check();
+        params.signal.throwIfAborted();
+        const imported = await importer.importStaged(params.projectId, staged, {
+          name: assetName,
+          duplicateDecision: 'SKIP',
+          tags,
+        });
+        if (imported.status !== 'IMPORTED' && imported.status !== 'SKIPPED_DUPLICATE') {
+          throw new AgentError('VOICEPRINT_IMPORT_FAILED', '声纹或语音资产入库失败。');
+        }
+        return imported.assetId;
+      } finally {
+        await importer.discardStaged(staged);
+      }
+    };
+
+    const charTag = [...`character:${character.name}`].slice(0, 24).join('');
+    const charSlug = character.id.slice(0, 8);
+    const voiceprintAssetId = await importBinary(
+      pngBytes,
+      `voiceprint-${charSlug}.png`,
+      `${character.name}·${state.name}声纹图`,
+      ['kind:voiceprint', charTag],
+    );
+    const audioAssetId = params.uploadedAudioAssetId
+      ? params.uploadedAudioAssetId
+      : await importBinary(
+          params.wavBytes,
+          `voice-sample-${charSlug}.wav`,
+          `${character.name}·${state.name}黄金声纹种子`,
+          ['kind:voice-sample', charTag],
+        );
+
+    project.check();
+    params.signal.throwIfAborted();
+
+    const charAssets = new CharacterAssetService(project.db, new AssetReferenceService(project.db));
+    const refs = new AssetReferenceService(project.db);
+    let voiceprintReferenceId = '';
+    let audioReferenceId = '';
+    let soundWorkEntryId: string | null = null;
+    let soundEntryName: string | null = null;
+
+    const voiceIdentity: CharacterVoiceIdentity = {
+      provider: params.provider,
+      designPrompt: params.designPrompt,
+      seedAudioAssetId: audioAssetId,
+      voiceprintImageAssetId: voiceprintAssetId,
+      ...(params.externalVoiceId ? { externalVoiceId: params.externalVoiceId } : {}),
+      ...(params.defaultEmotion ? { defaultEmotion: params.defaultEmotion } : {}),
+      speedRatio: Math.max(0.7, Math.min(1.4, params.speedRatio)),
+      pitchShiftSemitones: Math.max(-4, Math.min(4, params.pitchShiftSemitones)),
+      sampleLine: params.sampleLine,
+      baseFreqHz: measuredBaseFreqHz,
+      speakerLabel: params.speakerLabel,
+      voiceGender: params.voiceGender,
+      ...(params.ageGroup ? { ageGroup: params.ageGroup } : {}),
+      ...(params.designSeed !== undefined ? { designSeed: params.designSeed } : {}),
+      ...(params.isPlaceholder !== undefined ? { isPlaceholder: params.isPlaceholder } : {}),
+      lockedAt: new Date().toISOString(),
+    };
+
+    project.db.transaction(() => {
+      const replaceStateRole = (
+        role: 'VOICEPRINT' | 'VOICE_SAMPLE',
+        assetId: string,
+      ): string => {
+        const existing = charAssets.listStateReferences(params.projectId, state.id, role).references;
+        for (const item of existing) {
+          if (item.assetId !== assetId) {
+            charAssets.unbindAssetFromState(params.projectId, item.referenceId);
+          }
+        }
+        const kept = existing.find((item) => item.assetId === assetId);
+        if (kept) return kept.referenceId;
+        return charAssets.bindAssetToState(params.projectId, assetId, state.id, role, {
+          source: 'voiceprint-generator',
+          characterId: character.id,
+          stateId: state.id,
+          baseFreqHz: measuredBaseFreqHz,
+          timbreLabel: effectiveTimbreLabel,
+          audioSource: params.audioSource,
+          voiceGender: params.voiceGender,
+          ...(params.speakerId ? { speakerId: params.speakerId } : {}),
+          speakerLabel: params.speakerLabel,
+          provider: params.provider,
+        }).referenceId;
+      };
+
+      voiceprintReferenceId = replaceStateRole('VOICEPRINT', voiceprintAssetId);
+      audioReferenceId = replaceStateRole('VOICE_SAMPLE', audioAssetId);
+
+      let metaObj: Record<string, unknown> = {};
+      if (state.metadata) {
+        try {
+          const decoded = JSON.parse(state.metadata);
+          if (decoded && typeof decoded === 'object' && !Array.isArray(decoded)) {
+            metaObj = decoded as Record<string, unknown>;
+          }
+        } catch {
+          metaObj = {};
+        }
+      }
+      const existingCards = Array.isArray(metaObj['relatedAssetCards'])
+        ? [...(metaObj['relatedAssetCards'] as Record<string, unknown>[])]
+        : [
+            { id: 'clothing', role: 'OUTFIT_DETAIL', referenceId: null },
+            { id: 'item', role: 'PROP', referenceId: null },
+          ];
+      const upsertCard = (card: {
+        id: string;
+        role: string;
+        referenceId: string;
+        label: string;
+        notes: string;
+      }): void => {
+        const idx = existingCards.findIndex(
+          (item) =>
+            item['id'] === card.id ||
+            item['referenceId'] === card.referenceId ||
+            item['role'] === card.role,
+        );
+        if (idx >= 0) existingCards[idx] = { ...existingCards[idx], ...card };
+        else existingCards.push(card);
+      };
+      upsertCard({
+        id: 'voiceprint',
+        role: 'VOICEPRINT',
+        referenceId: voiceprintReferenceId,
+        label: `${character.name}声纹图`,
+        notes: `${params.speakerLabel} · ${effectiveTimbreLabel} · 示例台词：「${params.sampleLine}」`,
+      });
+      upsertCard({
+        id: 'voice-sample',
+        role: 'VOICE_SAMPLE',
+        referenceId: audioReferenceId,
+        label: `${character.name}黄金声纹种子`,
+        notes: `${params.speakerLabel} · 基频 ${measuredBaseFreqHz}Hz`,
+      });
+      charService.updateState(params.projectId, state.id, {
+        metadata: JSON.stringify({
+          ...metaObj,
+          voiceIdentity,
+          relatedAssetCards: existingCards,
+        }),
+      });
+
+      if (params.projectId !== GENERAL_LIBRARY_PROJECT_ID) {
+        const resolvedWorkId =
+          params.workId ??
+          (
+            project.db
+              .prepare(
+                `SELECT story_id AS workId FROM t_work_link
+                 WHERE project_id = ? AND collection_id = ? LIMIT 1`,
+              )
+              .get(params.projectId, character.collectionId) as { workId?: string } | undefined
+          )?.workId ??
+          (
+            project.db
+              .prepare(
+                `SELECT id AS workId FROM t_story
+                 WHERE project_id = ? ORDER BY updated_at DESC LIMIT 1`,
+              )
+              .get(params.projectId) as { workId?: string } | undefined
+          )?.workId ??
+          null;
+
+        if (resolvedWorkId) {
+          const entries = new WorkEntryService(project.db);
+          const list = entries.list({
+            projectId: params.projectId,
+            workId: resolvedWorkId,
+            libraryKey: 'SOUND',
+            limit: 100,
+          });
+          const candidates =
+            list.total > list.entries.length
+              ? entries.list({
+                  projectId: params.projectId,
+                  workId: resolvedWorkId,
+                  libraryKey: 'SOUND',
+                  query: character.name,
+                  limit: 100,
+                }).entries
+              : list.entries;
+          const targetName = `${character.name}（声纹）`;
+          const existingEntry =
+            candidates.find((item) => item.fields['characterId'] === character.id) ??
+            candidates.find(
+              (item) => item.name === targetName || item.name === `${character.name}声纹`,
+            );
+          const nextFields: Record<string, string> = {
+            ...(existingEntry?.fields ?? {}),
+            usageNotes: `使用声线：${params.speakerLabel}；基频 F0 ${measuredBaseFreqHz}Hz（参考音域 ${params.profile.pitchRangeHz[0]}-${params.profile.pitchRangeHz[1]}Hz），音色特征：${effectiveTimbreLabel}。`,
+            promptDescription: `音色特征：${effectiveTimbreLabel}；声线来源：${params.speakerLabel}；示例台词：「${params.sampleLine}」`,
+            characterId: character.id,
+            stateId: state.id,
+            voiceprintAssetId,
+            audioAssetId,
+            baseFreqHz: String(measuredBaseFreqHz),
+            timbreLabel: effectiveTimbreLabel,
+            audioSource: params.audioSource,
+            voiceGender: params.voiceGender,
+            speakerLabel: params.speakerLabel,
+            voiceProvider: params.provider,
+            designPrompt: params.designPrompt,
+            ...(params.externalVoiceId ? { externalVoiceId: params.externalVoiceId } : {}),
+            ...(params.speakerId ? { speakerId: params.speakerId } : {}),
+          };
+          const payload = {
+            categoryPath:
+              existingEntry?.categoryPath.length ? existingEntry.categoryPath : ['角色声纹'],
+            name: targetName,
+            description: `角色「${character.name}」专属声纹种子与频谱卡（${params.speakerLabel} · ${effectiveTimbreLabel}）。`,
+            fields: nextFields,
+            tags: ['voiceprint', [...`character:${character.name}`].slice(0, 24).join('')],
+          };
+          const savedEntry = existingEntry
+            ? entries.update(params.projectId, existingEntry.id, payload)
+            : entries.create(params.projectId, resolvedWorkId, 'SOUND', payload);
+          soundWorkEntryId = savedEntry.id;
+          soundEntryName = savedEntry.name;
+
+          const existingRefs = refs.list(
+            params.projectId,
+            undefined,
+            'WORK_ENTRY',
+            savedEntry.id,
+          ).references;
+          for (const ref of existingRefs) {
+            if (ref.assetId !== voiceprintAssetId && ref.assetId !== audioAssetId) {
+              refs.detach(params.projectId, ref.referenceId);
+            }
+          }
+          if (
+            !existingRefs.some(
+              (ref) => ref.assetId === voiceprintAssetId && ref.role === 'COVER',
+            )
+          ) {
+            refs.attach(
+              params.projectId,
+              voiceprintAssetId,
+              'DATABASE',
+              'WORK_ENTRY',
+              savedEntry.id,
+              'COVER',
+              {
+                source: 'voiceprint-generator',
+                stateLabel: `${state.name}声纹图`,
+                note: `${params.speakerLabel} · ${effectiveTimbreLabel}`,
+              },
+            );
+          }
+          if (
+            !existingRefs.some(
+              (ref) => ref.assetId === audioAssetId && ref.role === 'REFERENCE',
+            )
+          ) {
+            refs.attach(
+              params.projectId,
+              audioAssetId,
+              'DATABASE',
+              'WORK_ENTRY',
+              savedEntry.id,
+              'REFERENCE',
+              {
+                source: 'voiceprint-generator',
+                stateLabel: `${state.name}黄金声纹种子`,
+                note: `${params.speakerLabel} · 「${params.sampleLine}」`,
+              },
+            );
+          }
+        }
+      }
+    })();
+
+    for (const window of BrowserWindow.getAllWindows()) {
+      if (!window.isDestroyed()) {
+        window.webContents.send('hairuibo:agent:assets-changed', {
+          projectId: params.projectId,
+        });
+        window.webContents.send('hairuibo:agent:creative-changed', {
+          projectId: params.projectId,
+          module: 'characters',
+          action: 'generateCharacterVoiceprint',
+        });
+      }
+    }
+
+    return {
+      saved: true,
+      characterId: character.id,
+      stateId: state.id,
+      voiceprintAssetId,
+      voiceprintReferenceId,
+      audioAssetId,
+      audioReferenceId,
+      soundWorkEntryId,
+      soundEntryName,
+      timbreLabel: effectiveTimbreLabel,
+      baseFreqHz: measuredBaseFreqHz,
+      audioSource: params.audioSource,
+      voiceGender: params.voiceGender,
+      ...(params.speakerId ? { speakerId: params.speakerId } : {}),
+      speakerLabel: params.speakerLabel,
+      ...(params.warning ? { warning: params.warning } : {}),
+      voiceIdentity,
+    };
+  }
+
+  async function voiceDesignPreview(
+    rawInput: VoiceDesignPreviewInput,
+    signal: AbortSignal,
+  ): Promise<VoiceDesignPreviewResult> {
+    try {
+      const parsed = voiceDesignPreviewSchema.parse(rawInput);
+      const project = agentProject(parsed.projectId);
+      const charService = new CharacterService(project.db);
+      const stateRepo = new CharacterStateRepository(project.db);
+      const character = charService.getCharacter(parsed.projectId, parsed.characterId);
+      const targetStateId = parsed.stateId ?? character.defaultStateId;
+      const state = targetStateId ? stateRepo.findById(targetStateId) : null;
+      if (!state || state.characterId !== character.id) {
+        throw new AgentError('CHARACTER_STATE_NOT_FOUND', '找不到目标角色或角色状态。');
+      }
+      const effectiveProfile = charService.getEffectiveProfile(parsed.projectId, character.id, state.id);
+      const acoustic = deriveVoiceAcousticProfile({
+        name: character.name,
+        roleLabel: character.roleLabel,
+        gender: parsed.gender ?? effectiveProfile.profileFields?.['gender'] ?? null,
+        ageLabel: effectiveProfile.ageLabel ?? state.ageLabel ?? null,
+        ...(parsed.ageGroup ? { ageGroup: parsed.ageGroup } : {}),
+        voiceTimbre: parsed.designPrompt,
+        customPrompt: parsed.sampleLine,
+      });
+
+      const registry = new VoiceProviderRegistry(readVoiceCredentials(), {
+        ttsRoot: options?.voiceprintTtsRoot?.() ?? resolveVoiceprintTtsRoot(),
+        userDataPath: options?.userDataPath?.() ?? null,
+      });
+      const candidates = await registry.designVoiceCandidates({
+        projectId: parsed.projectId,
+        characterId: character.id,
+        stateId: state.id,
+        name: character.name,
+        gender: acoustic.gender,
+        ageGroup: parsed.ageGroup ?? acoustic.ageGroup,
+        designPrompt: parsed.designPrompt,
+        sampleLine: parsed.sampleLine,
+        ...(parsed.defaultEmotion ? { defaultEmotion: parsed.defaultEmotion } : {}),
+        ...(parsed.speedRatio !== undefined ? { speedRatio: parsed.speedRatio } : {}),
+        ...(parsed.pitchShiftSemitones !== undefined
+          ? { pitchShiftSemitones: parsed.pitchShiftSemitones }
+          : {}),
+        ...(parsed.providerOverride ? { providerOverride: parsed.providerOverride } : {}),
+        ...(parsed.externalVoiceId ? { externalVoiceId: parsed.externalVoiceId } : {}),
+        signal,
+      });
+
+      const previewToken = randomUUID();
+      sharedVoicePreviewCache.put({
+        previewToken,
+        projectId: parsed.projectId,
+        characterId: character.id,
+        stateId: state.id,
+        designPrompt: parsed.designPrompt,
+        sampleLine: parsed.sampleLine,
+        ...(parsed.defaultEmotion ? { defaultEmotion: parsed.defaultEmotion } : {}),
+        gender: acoustic.gender,
+        candidates,
+      });
+
+      return {
+        previewToken,
+        designPrompt: parsed.designPrompt,
+        sampleLine: parsed.sampleLine,
+        voiceGender: acoustic.gender,
+        candidates: candidates.map((c) => ({
+          candidateId: c.candidateId,
+          label: c.label,
+          directionHint: c.directionHint,
+          provider: c.provider,
+          audioSource: c.audioSource,
+          audioBase64: c.wavBytes.toString('base64'),
+          mimeType: 'audio/wav',
+          durationMs: c.durationMs,
+          baseFreqHz: c.baseFreqHz,
+          ...(c.speakerId ? { speakerId: c.speakerId } : {}),
+          speakerLabel: c.speakerLabel,
+          ...(c.externalVoiceId ? { externalVoiceId: c.externalVoiceId } : {}),
+          ...(c.designSeed !== undefined ? { designSeed: c.designSeed } : {}),
+          ...(c.isPlaceholder !== undefined ? { isPlaceholder: c.isPlaceholder } : {}),
+          speedRatio: c.speedRatio,
+          pitchShiftSemitones: c.pitchShiftSemitones,
+          voiceGender: c.voiceGender,
+          ...(c.warning ? { warning: c.warning } : {}),
+        })),
+      };
+    } catch (error) {
+      if (error instanceof HairuiboError) {
+        throw new AgentError(error.code, error.message);
+      }
+      throw error;
+    }
+  }
+
+  async function voiceLockCharacterSeed(
+    rawInput: VoiceLockCharacterSeedInput,
+    signal: AbortSignal,
+  ): Promise<VoiceLockCharacterSeedResult> {
+    try {
+      const parsed = voiceLockCharacterSeedSchema.parse(rawInput);
+      const project = agentProject(parsed.projectId);
+      if (project.readOnly) {
+        throw new AgentError('PROJECT_READ_ONLY', '当前项目处于只读模式，不能锁定角色声纹。');
+      }
+      const charService = new CharacterService(project.db);
+      const stateRepo = new CharacterStateRepository(project.db);
+      const character = charService.getCharacter(parsed.projectId, parsed.characterId);
+      const targetStateId = parsed.stateId ?? character.defaultStateId;
+      const state = targetStateId ? stateRepo.findById(targetStateId) : null;
+      if (!state || state.characterId !== character.id) {
+        throw new AgentError('CHARACTER_STATE_NOT_FOUND', '找不到目标角色或角色状态。');
+      }
+      const effectiveProfile = charService.getEffectiveProfile(parsed.projectId, character.id, state.id);
+
+      if (parsed.uploadedAudioAssetId) {
+        signal.throwIfAborted();
+        const existingAudio = new AssetService(project.db).get(
+          parsed.projectId,
+          parsed.uploadedAudioAssetId,
+        );
+        if (
+          existingAudio.type !== 'AUDIO' ||
+          existingAudio.deletedAt ||
+          existingAudio.lifecycleState !== 'ACTIVE' ||
+          !existingAudio.currentVersionId ||
+          (existingAudio.sizeBytes ?? 0) > 32 * 1024 * 1024
+        ) {
+          throw new AgentError('AUDIO_ASSET_INVALID', '指定的语音资产不存在或不是有效的音频文件。');
+        }
+        const audioContent = await new AssetVersionContentService(project.db, {
+          projectRoot: project.projectRoot,
+        }).readExactVersion(
+          {
+            projectId: parsed.projectId,
+            assetId: existingAudio.assetId,
+            assetVersionId: existingAudio.currentVersionId,
+          },
+          { signal },
+        );
+        const rawAudioBytes = Buffer.from(audioContent.bytes);
+        const convertedWav = await convertAudioBufferToWavIfNeeded(rawAudioBytes, {
+          mimeType: existingAudio.mimeType ?? null,
+          userDataPath: options?.userDataPath?.() ?? null,
+          signal,
+        });
+        const processedWav = trimSilenceAndNormalizeWav(convertedWav);
+        const reencodedWav = isValidRiffWave(processedWav) && !processedWav.equals(rawAudioBytes);
+        const wavBytes = processedWav;
+        const designPrompt =
+          parsed.designPrompt?.trim() ||
+          effectiveProfile.profileFields?.['voiceTimbre']?.trim() ||
+          '参考干音零样本声纹克隆';
+        const sampleLine =
+          parsed.sampleLine?.trim() ||
+          effectiveProfile.profileFields?.['catchphrase']?.trim() ||
+          `我是${character.name}。`;
+        const profile = deriveVoiceAcousticProfile({
+          name: character.name,
+          roleLabel: character.roleLabel,
+          gender: parsed.gender ?? effectiveProfile.profileFields?.['gender'] ?? null,
+          ageLabel: effectiveProfile.ageLabel ?? state.ageLabel ?? null,
+          ...(parsed.ageGroup ? { ageGroup: parsed.ageGroup } : {}),
+          voiceTimbre: designPrompt,
+          customPrompt: sampleLine,
+        });
+        return persistCharacterVoiceAssets({
+          projectId: parsed.projectId,
+          characterId: character.id,
+          stateId: state.id,
+          ...(parsed.workId ? { workId: parsed.workId } : {}),
+          wavBytes,
+          ...(reencodedWav ? {} : { uploadedAudioAssetId: existingAudio.assetId }),
+          uploadedMimeType: reencodedWav ? 'audio/wav' : (existingAudio.mimeType ?? null),
+          audioSource: 'uploaded-audio',
+          voiceGender: parsed.gender ?? profile.gender,
+          speakerLabel: `参考干声 (${existingAudio.name})`,
+          designPrompt,
+          sampleLine,
+          provider: parsed.externalVoiceId?.trim() ? 'volcengine_seed_tts' : 'uploaded_seed',
+          ...(parsed.externalVoiceId?.trim() ? { externalVoiceId: parsed.externalVoiceId.trim() } : {}),
+          ...(parsed.defaultEmotion?.trim() ? { defaultEmotion: parsed.defaultEmotion.trim() } : {}),
+          ...(parsed.ageGroup ? { ageGroup: parsed.ageGroup } : {}),
+          isPlaceholder: false,
+          speedRatio: parsed.speedRatio ?? 1.0,
+          pitchShiftSemitones: parsed.pitchShiftSemitones ?? 0,
+          profile,
+          signal,
+        });
+      }
+
+      if (!parsed.previewToken || !parsed.candidateId) {
+        throw new AgentError('VOICE_CANDIDATE_REQUIRED', '请先试听并选择候选音色，或上传参考干音。');
+      }
+      const hit = sharedVoicePreviewCache.getCandidate(
+        parsed.previewToken,
+        parsed.candidateId,
+        parsed.projectId,
+        character.id,
+      );
+      if (!hit) {
+        throw new AgentError('VOICE_PREVIEW_EXPIRED', '试听候选已过期，请重新点击生成 3 款候选音色。');
+      }
+      const finalSpeed = parsed.speedRatio ?? hit.candidate.speedRatio;
+      const finalPitch = parsed.pitchShiftSemitones ?? hit.candidate.pitchShiftSemitones;
+      const tunedBytes =
+        (parsed.speedRatio !== undefined && Math.abs(parsed.speedRatio - hit.candidate.speedRatio) > 0.01) ||
+        (parsed.pitchShiftSemitones !== undefined &&
+          Math.abs(parsed.pitchShiftSemitones - hit.candidate.pitchShiftSemitones) > 0.05)
+          ? applySpeedAndPitchWav(hit.candidate.wavBytes, {
+              speedRatio: finalSpeed / Math.max(0.7, hit.candidate.speedRatio),
+              pitchShiftSemitones: finalPitch - hit.candidate.pitchShiftSemitones,
+            })
+          : hit.candidate.wavBytes;
+      const designPrompt = parsed.designPrompt?.trim() || hit.entry.designPrompt;
+      const sampleLine = parsed.sampleLine?.trim() || hit.entry.sampleLine;
+      const profile = deriveVoiceAcousticProfile({
+        name: character.name,
+        roleLabel: character.roleLabel,
+        gender: parsed.gender ?? hit.candidate.voiceGender,
+        ageLabel: effectiveProfile.ageLabel ?? state.ageLabel ?? null,
+        voiceTimbre: designPrompt,
+        customPrompt: sampleLine,
+      });
+
+      return persistCharacterVoiceAssets({
+        projectId: parsed.projectId,
+        characterId: character.id,
+        stateId: state.id,
+        ...(parsed.workId ? { workId: parsed.workId } : {}),
+        wavBytes: isValidRiffWave(tunedBytes) ? tunedBytes : hit.candidate.wavBytes,
+        audioSource: hit.candidate.audioSource,
+        voiceGender: hit.candidate.voiceGender,
+        ...(hit.candidate.speakerId ? { speakerId: hit.candidate.speakerId } : {}),
+        speakerLabel: hit.candidate.speakerLabel,
+        ...(hit.candidate.warning ? { warning: hit.candidate.warning } : {}),
+        designPrompt,
+        sampleLine,
+        provider: hit.candidate.provider,
+        ...(hit.candidate.externalVoiceId ? { externalVoiceId: hit.candidate.externalVoiceId } : {}),
+        ...(parsed.defaultEmotion?.trim() || hit.entry.defaultEmotion
+          ? { defaultEmotion: parsed.defaultEmotion?.trim() || hit.entry.defaultEmotion }
+          : {}),
+        ...(parsed.ageGroup ? { ageGroup: parsed.ageGroup } : {}),
+        ...(hit.candidate.designSeed !== undefined ? { designSeed: hit.candidate.designSeed } : {}),
+        ...(hit.candidate.isPlaceholder !== undefined
+          ? { isPlaceholder: hit.candidate.isPlaceholder }
+          : {}),
+        speedRatio: finalSpeed,
+        pitchShiftSemitones: finalPitch,
+        profile,
+        signal,
+      });
+    } catch (error) {
+      if (error instanceof HairuiboError) {
+        throw new AgentError(error.code, error.message);
+      }
+      throw error;
+    }
+  }
+
   async function generateCharacterVoiceprint(
     rawInput: VoiceprintInput,
     signal: AbortSignal,
@@ -1237,6 +1932,19 @@ ${description}`,
         throw new AgentError('CHARACTER_STATE_NOT_FOUND', '找不到目标角色或角色状态。');
       }
       const effectiveProfile = charService.getEffectiveProfile(parsed.projectId, character.id, state.id);
+      const designPrompt =
+        parsed.voiceDesignPrompt?.trim() ||
+        [
+          effectiveProfile.profileFields?.['voiceTimbre'] ??
+            effectiveProfile.baseVoiceReference ??
+            '',
+          effectiveProfile.corePersonality ?? '',
+          effectiveProfile.baseSpeechStyle ?? '',
+        ]
+          .filter(Boolean)
+          .join('；') ||
+        `${character.name}角色声线`;
+
       const profile = deriveVoiceAcousticProfile({
         name: character.name,
         roleLabel: character.roleLabel,
@@ -1263,8 +1971,12 @@ ${description}`,
       let speakerId: string | undefined;
       let speakerLabel: string;
       let warning: string | undefined;
-      let audioAssetId = parsed.audioAssetId ?? '';
       let uploadedMimeType: string | null = null;
+      let provider: CharacterVoiceIdentity['provider'] = 'kokoro_local';
+
+      let externalVoiceId: string | undefined;
+      let designSeed: number | undefined;
+      let isPlaceholder: boolean | undefined;
 
       if (parsed.audioAssetId) {
         signal.throwIfAborted();
@@ -1294,342 +2006,170 @@ ${description}`,
         );
         wavBytes = Buffer.from(audioContent.bytes);
         audioSource = 'uploaded-audio';
+        provider = 'uploaded_seed';
+        isPlaceholder = false;
         speakerLabel = `用户上传真人音频 (${existingAudio.name})`;
       } else {
         signal.throwIfAborted();
-        let synthResult;
-        try {
-          synthResult = await synthesizeVoiceSampleWav(profile, {
+        const creds = readVoiceCredentials();
+        const hasDesignChannel = Boolean(
+          (creds.cloudVoiceDesign?.enabled && creds.cloudVoiceDesign.apiKey?.trim()) ||
+            (creds.volcengine.enabled && creds.volcengine.appId.trim() && creds.volcengine.accessToken?.trim()) ||
+            (creds.openSource.enabled && creds.openSource.baseUrl.trim()),
+        );
+        if (parsed.voiceDesignPrompt || hasDesignChannel) {
+          const registry = new VoiceProviderRegistry(creds, {
             ttsRoot: options?.voiceprintTtsRoot?.() ?? resolveVoiceprintTtsRoot(),
+            userDataPath: options?.userDataPath?.() ?? null,
+          });
+          const candidates = await registry.designVoiceCandidates({
+            projectId: parsed.projectId,
+            characterId: character.id,
+            stateId: state.id,
+            name: character.name,
+            gender: profile.gender,
+            ageGroup: parsed.ageGroup ?? profile.ageGroup,
+            designPrompt,
+            sampleLine: profile.sampleText,
+            speedRatio:
+              profile.speechRate === 'slow' ? 0.9 : profile.speechRate === 'fast' ? 1.12 : 1.0,
+            pitchShiftSemitones: 0,
+            seed: profile.seed,
             signal,
           });
-        } catch (error) {
-          if (signal.aborted) throw error;
-          throw new AgentError(
-            'VOICEPRINT_SYNTH_FAILED',
-            '角色语音合成失败。请检查已安装的本地语音引擎或上传配音文件。',
-          );
+          const picked = candidates[0];
+          if (!picked) {
+            throw new AgentError('VOICEPRINT_SYNTH_FAILED', '角色音色设计未返回可用候选音频。');
+          }
+          wavBytes = picked.wavBytes;
+          audioSource = picked.audioSource;
+          voiceGender = picked.voiceGender;
+          speakerId = picked.speakerId;
+          speakerLabel = picked.speakerLabel;
+          warning = picked.warning;
+          provider = picked.provider;
+          externalVoiceId = picked.externalVoiceId;
+          designSeed = picked.designSeed;
+          isPlaceholder = picked.isPlaceholder;
+        } else {
+          let synthResult;
+          try {
+            synthResult = await synthesizeVoiceSampleWav(profile, {
+              ttsRoot: options?.voiceprintTtsRoot?.() ?? resolveVoiceprintTtsRoot(),
+              allowFormantFallback: Boolean(process.env['VITEST']),
+              signal,
+            });
+          } catch (error) {
+            if (signal.aborted) throw error;
+            throw new AgentError(
+              'VOICEPRINT_SYNTH_FAILED',
+              '角色语音合成失败。请配置云端音色设计引擎（MiniMax / 火山 / CosyVoice 2）、安装本地 Kokoro 语音包或上传参考音频。',
+            );
+          }
+          wavBytes = synthResult.wavBytes;
+          audioSource = synthResult.source;
+          voiceGender = synthResult.voiceGender;
+          speakerId = synthResult.speakerId;
+          speakerLabel = synthResult.speakerLabel;
+          warning = synthResult.warning;
+          isPlaceholder = true;
         }
-        wavBytes = synthResult.wavBytes;
-        audioSource = synthResult.source;
-        voiceGender = synthResult.voiceGender;
-        speakerId = synthResult.speakerId;
-        speakerLabel = synthResult.speakerLabel;
-        warning = synthResult.warning;
         if (profile.genderSource === 'default') {
           const hint = `角色资料未填写性别，已按默认推演为${voiceGender === 'male' ? '男声' : '女声'}；若不符请在角色基础资料补充性别后重新生成。`;
           warning = warning ? `${warning} ${hint}` : hint;
         }
       }
 
-      signal.throwIfAborted();
-      const rendered = renderVoiceprintPngFromAudio({
-        characterName: character.name,
-        stateName: state.name,
-        profile,
-        audioBytes: wavBytes,
-        mimeType: uploadedMimeType,
-      });
-      const pngBytes = rendered.pngBytes;
-      const measuredBaseFreqHz = rendered.measuredF0Hz;
-      const effectiveTimbreLabel = effectiveProfile.profileFields?.['voiceTimbre']?.trim()
-        ? profile.timbreLabel
-        : profile.timbreLabel.replace(/F0 \d+Hz/, `F0 ${measuredBaseFreqHz}Hz`);
+      const speedRatio =
+        profile.speechRate === 'slow' ? 0.9 : profile.speechRate === 'fast' ? 1.12 : 1.0;
 
-      project.check();
-      const importer = new AssetImportService(project.db, { projectRoot: project.projectRoot });
-      const importBinary = async (
-        bytes: Buffer,
-        filename: string,
-        assetName: string,
-        tags: string[],
-      ): Promise<string> => {
-        const staged = await importer.stageBytes(bytes, filename, {
-          sizeBytes: bytes.length,
-          sha256: createHash('sha256').update(bytes).digest('hex'),
-        });
-        try {
-          project.check();
-          signal.throwIfAborted();
-          const imported = await importer.importStaged(parsed.projectId, staged, {
-            name: assetName,
-            duplicateDecision: 'SKIP',
-            tags,
-          });
-          if (imported.status !== 'IMPORTED' && imported.status !== 'SKIPPED_DUPLICATE') {
-            throw new AgentError('VOICEPRINT_IMPORT_FAILED', '声纹或语音资产入库失败。');
-          }
-          return imported.assetId;
-        } finally {
-          await importer.discardStaged(staged);
-        }
-      };
-
-      const charTag = [...`character:${character.name}`].slice(0, 24).join('');
-      const charSlug = character.id.slice(0, 8);
-      const voiceprintAssetId = await importBinary(
-        pngBytes,
-        `voiceprint-${charSlug}.png`,
-        `${character.name}·${state.name}声纹图`,
-        ['kind:voiceprint', charTag],
-      );
-      if (!parsed.audioAssetId) {
-        audioAssetId = await importBinary(
-          wavBytes,
-          `voice-sample-${charSlug}.wav`,
-          `${character.name}·${state.name}语音样本`,
-          ['kind:voice-sample', charTag],
-        );
-      }
-
-      project.check();
-      signal.throwIfAborted();
-
-      const charAssets = new CharacterAssetService(project.db, new AssetReferenceService(project.db));
-      const refs = new AssetReferenceService(project.db);
-      let voiceprintReferenceId = '';
-      let audioReferenceId = '';
-      let soundWorkEntryId: string | null = null;
-      let soundEntryName: string | null = null;
-
-      project.db.transaction(() => {
-        const replaceStateRole = (
-          role: 'VOICEPRINT' | 'VOICE_SAMPLE',
-          assetId: string,
-        ): string => {
-          const existing = charAssets.listStateReferences(parsed.projectId, state.id, role).references;
-          for (const item of existing) {
-            if (item.assetId !== assetId) {
-              charAssets.unbindAssetFromState(parsed.projectId, item.referenceId);
-            }
-          }
-          const kept = existing.find((item) => item.assetId === assetId);
-          if (kept) return kept.referenceId;
-          return charAssets.bindAssetToState(parsed.projectId, assetId, state.id, role, {
-            source: 'voiceprint-generator',
-            characterId: character.id,
-            stateId: state.id,
-            baseFreqHz: measuredBaseFreqHz,
-            timbreLabel: effectiveTimbreLabel,
-            audioSource,
-            voiceGender,
-            ...(speakerId ? { speakerId } : {}),
-            speakerLabel,
-          }).referenceId;
-        };
-
-        voiceprintReferenceId = replaceStateRole('VOICEPRINT', voiceprintAssetId);
-        audioReferenceId = replaceStateRole('VOICE_SAMPLE', audioAssetId);
-
-        // Keep relatedAssetCards synchronized so the voiceprint spectrogram card appears immediately.
-        let metaObj: Record<string, unknown> = {};
-        if (state.metadata) {
-          try {
-            const decoded = JSON.parse(state.metadata);
-            if (decoded && typeof decoded === 'object' && !Array.isArray(decoded)) {
-              metaObj = decoded as Record<string, unknown>;
-            }
-          } catch {
-            metaObj = {};
-          }
-        }
-        const existingCards = Array.isArray(metaObj['relatedAssetCards'])
-          ? [...(metaObj['relatedAssetCards'] as Record<string, unknown>[])]
-          : [
-              { id: 'clothing', role: 'OUTFIT_DETAIL', referenceId: null },
-              { id: 'item', role: 'PROP', referenceId: null },
-            ];
-        const upsertCard = (card: {
-          id: string;
-          role: string;
-          referenceId: string;
-          label: string;
-          notes: string;
-        }): void => {
-          const idx = existingCards.findIndex(
-            (item) =>
-              item['id'] === card.id ||
-              item['referenceId'] === card.referenceId ||
-              item['role'] === card.role,
-          );
-          if (idx >= 0) existingCards[idx] = { ...existingCards[idx], ...card };
-          else existingCards.push(card);
-        };
-        upsertCard({
-          id: 'voiceprint',
-          role: 'VOICEPRINT',
-          referenceId: voiceprintReferenceId,
-          label: `${character.name}声纹图`,
-          notes: `${speakerLabel} · ${effectiveTimbreLabel} · 示例台词：「${profile.sampleText}」`,
-        });
-        upsertCard({
-          id: 'voice-sample',
-          role: 'VOICE_SAMPLE',
-          referenceId: audioReferenceId,
-          label: `${character.name}语音样本`,
-          notes: `${speakerLabel} · 基频 ${measuredBaseFreqHz}Hz`,
-        });
-        charService.updateState(parsed.projectId, state.id, {
-          metadata: JSON.stringify({ ...metaObj, relatedAssetCards: existingCards }),
-        });
-
-        if (parsed.projectId !== GENERAL_LIBRARY_PROJECT_ID) {
-          const resolvedWorkId =
-            parsed.workId ??
-            (
-              project.db
-                .prepare(
-                  `SELECT story_id AS workId FROM t_work_link
-                   WHERE project_id = ? AND collection_id = ? LIMIT 1`,
-                )
-                .get(parsed.projectId, character.collectionId) as { workId?: string } | undefined
-            )?.workId ??
-            (
-              project.db
-                .prepare(
-                  `SELECT id AS workId FROM t_story
-                   WHERE project_id = ? ORDER BY updated_at DESC LIMIT 1`,
-                )
-                .get(parsed.projectId) as { workId?: string } | undefined
-            )?.workId ??
-            null;
-
-          if (resolvedWorkId) {
-            const entries = new WorkEntryService(project.db);
-            const list = entries.list({
-              projectId: parsed.projectId,
-              workId: resolvedWorkId,
-              libraryKey: 'SOUND',
-              limit: 100,
-            });
-            const candidates =
-              list.total > list.entries.length
-                ? entries.list({
-                    projectId: parsed.projectId,
-                    workId: resolvedWorkId,
-                    libraryKey: 'SOUND',
-                    query: character.name,
-                    limit: 100,
-                  }).entries
-                : list.entries;
-            const targetName = `${character.name}（声纹）`;
-            const existingEntry =
-              candidates.find((item) => item.fields['characterId'] === character.id) ??
-              candidates.find(
-                (item) => item.name === targetName || item.name === `${character.name}声纹`,
-              );
-            const nextFields: Record<string, string> = {
-              ...(existingEntry?.fields ?? {}),
-              usageNotes: `使用声线：${speakerLabel}；基频 F0 ${measuredBaseFreqHz}Hz（参考音域 ${profile.pitchRangeHz[0]}-${profile.pitchRangeHz[1]}Hz），音色特征：${effectiveTimbreLabel}。`,
-              promptDescription: `音色特征：${effectiveTimbreLabel}；声线来源：${speakerLabel}；示例台词：「${profile.sampleText}」`,
-              characterId: character.id,
-              stateId: state.id,
-              voiceprintAssetId,
-              audioAssetId,
-              baseFreqHz: String(measuredBaseFreqHz),
-              timbreLabel: effectiveTimbreLabel,
-              audioSource,
-              voiceGender,
-              speakerLabel,
-              ...(speakerId ? { speakerId } : {}),
-            };
-            const payload = {
-              categoryPath:
-                existingEntry?.categoryPath.length ? existingEntry.categoryPath : ['角色声纹'],
-              name: targetName,
-              description: `角色「${character.name}」声纹图与音色样本（${speakerLabel} · ${effectiveTimbreLabel}）。`,
-              fields: nextFields,
-              tags: ['voiceprint', [...`character:${character.name}`].slice(0, 24).join('')],
-            };
-            const savedEntry = existingEntry
-              ? entries.update(parsed.projectId, existingEntry.id, payload)
-              : entries.create(parsed.projectId, resolvedWorkId, 'SOUND', payload);
-            soundWorkEntryId = savedEntry.id;
-            soundEntryName = savedEntry.name;
-
-            const existingRefs = refs.list(
-              parsed.projectId,
-              undefined,
-              'WORK_ENTRY',
-              savedEntry.id,
-            ).references;
-            for (const ref of existingRefs) {
-              if (ref.assetId !== voiceprintAssetId && ref.assetId !== audioAssetId) {
-                refs.detach(parsed.projectId, ref.referenceId);
-              }
-            }
-            if (
-              !existingRefs.some(
-                (ref) => ref.assetId === voiceprintAssetId && ref.role === 'COVER',
-              )
-            ) {
-              refs.attach(
-                parsed.projectId,
-                voiceprintAssetId,
-                'DATABASE',
-                'WORK_ENTRY',
-                savedEntry.id,
-                'COVER',
-                {
-                  source: 'voiceprint-generator',
-                  stateLabel: `${state.name}声纹图`,
-                  note: `${speakerLabel} · ${effectiveTimbreLabel}`,
-                },
-              );
-            }
-            if (
-              !existingRefs.some(
-                (ref) => ref.assetId === audioAssetId && ref.role === 'REFERENCE',
-              )
-            ) {
-              refs.attach(
-                parsed.projectId,
-                audioAssetId,
-                'DATABASE',
-                'WORK_ENTRY',
-                savedEntry.id,
-                'REFERENCE',
-                {
-                  source: 'voiceprint-generator',
-                  stateLabel: `${state.name}语音样本`,
-                  note: `${speakerLabel} · 「${profile.sampleText}」`,
-                },
-              );
-            }
-          }
-        }
-      })();
-
-      for (const window of BrowserWindow.getAllWindows()) {
-        if (!window.isDestroyed()) {
-          window.webContents.send('hairuibo:agent:assets-changed', {
-            projectId: parsed.projectId,
-          });
-          window.webContents.send('hairuibo:agent:creative-changed', {
-            projectId: parsed.projectId,
-            module: 'characters',
-            action: 'generateCharacterVoiceprint',
-          });
-        }
-      }
-
-      return {
-        saved: true,
+      return await persistCharacterVoiceAssets({
+        projectId: parsed.projectId,
         characterId: character.id,
         stateId: state.id,
-        voiceprintAssetId,
-        voiceprintReferenceId,
-        audioAssetId,
-        audioReferenceId,
-        soundWorkEntryId,
-        soundEntryName,
-        timbreLabel: effectiveTimbreLabel,
-        baseFreqHz: measuredBaseFreqHz,
+        ...(parsed.workId ? { workId: parsed.workId } : {}),
+        wavBytes,
+        ...(parsed.audioAssetId ? { uploadedAudioAssetId: parsed.audioAssetId } : {}),
+        uploadedMimeType,
         audioSource,
         voiceGender,
         ...(speakerId ? { speakerId } : {}),
         speakerLabel,
         ...(warning ? { warning } : {}),
+        designPrompt,
+        sampleLine: profile.sampleText,
+        provider,
+        ...(externalVoiceId ? { externalVoiceId } : {}),
+        ...(parsed.ageGroup || profile.ageGroup
+          ? { ageGroup: parsed.ageGroup ?? profile.ageGroup }
+          : {}),
+        ...(designSeed !== undefined ? { designSeed } : {}),
+        ...(isPlaceholder !== undefined ? { isPlaceholder } : {}),
+        speedRatio,
+        pitchShiftSemitones: 0,
+        profile,
+        signal,
+      });
+    } catch (error) {
+      if (error instanceof HairuiboError) {
+        throw new AgentError(error.code, error.message);
+      }
+      throw error;
+    }
+  }
+
+  async function exportVoiceSample(
+    rawInput: ExportVoiceSampleInput,
+    signal: AbortSignal,
+  ): Promise<ExportVoiceSampleResult> {
+    try {
+      const parsed = exportVoiceSampleSchema.parse(rawInput);
+      const project = agentProject(parsed.projectId);
+      const asset = new AssetService(project.db).get(parsed.projectId, parsed.assetId);
+      if (asset.type !== 'AUDIO' || asset.deletedAt || !asset.currentVersionId) {
+        throw new AgentError('AUDIO_ASSET_INVALID', '目标角色音色参考音频不存在或已失效。');
+      }
+      const content = await new AssetVersionContentService(project.db, {
+        projectRoot: project.projectRoot,
+      }).readExactVersion(
+        {
+          projectId: parsed.projectId,
+          assetId: asset.assetId,
+          assetVersionId: asset.currentVersionId,
+        },
+        { signal },
+      );
+      const wavBytes = await convertAudioBufferToWavIfNeeded(Buffer.from(content.bytes), {
+        mimeType: asset.mimeType ?? null,
+        userDataPath: options?.userDataPath?.() ?? null,
+        signal,
+      });
+      const safeBase = (parsed.suggestedFileName || asset.name || 'voice-sample')
+        .replace(/[<>:"/\\|?*]+/g, '_')
+        .replace(/\.wav$/i, '')
+        .trim() || 'voice-sample';
+      const suggested = `${safeBase}.wav`;
+
+      const choosePath =
+        options?.chooseSaveAudioFile ??
+        (async (name: string) => {
+          const { app, dialog } = await import('electron');
+          const res = await dialog.showSaveDialog({
+            title: '导出角色音色参考音频 (.wav)',
+            defaultPath: join(app.getPath('documents'), name),
+            filters: [{ name: 'WAV 音频', extensions: ['wav'] }],
+          });
+          return res.canceled || !res.filePath ? null : res.filePath;
+        });
+
+      const targetPath = await choosePath(suggested);
+      if (!targetPath) {
+        return { cancelled: true };
+      }
+      writeFileSync(targetPath, wavBytes);
+      return {
+        cancelled: false,
+        fileName: targetPath.split(/[\\/]/).at(-1) ?? suggested,
       };
     } catch (error) {
       if (error instanceof HairuiboError) {
@@ -1641,6 +2181,18 @@ ${description}`,
 
   return {
     invoke,
+    voiceDesignPreview: (input, signal) =>
+      input.projectId === GENERAL_LIBRARY_PROJECT_ID
+        ? runInGeneralScope(() => voiceDesignPreview(input, signal))
+        : voiceDesignPreview(input, signal),
+    voiceLockCharacterSeed: (input, signal) =>
+      input.projectId === GENERAL_LIBRARY_PROJECT_ID
+        ? runInGeneralScope(() => voiceLockCharacterSeed(input, signal))
+        : voiceLockCharacterSeed(input, signal),
+    exportVoiceSample: (input, signal) =>
+      input.projectId === GENERAL_LIBRARY_PROJECT_ID
+        ? runInGeneralScope(() => exportVoiceSample(input, signal))
+        : exportVoiceSample(input, signal),
     generateVoiceprint: (input, signal) =>
       input.projectId === GENERAL_LIBRARY_PROJECT_ID
         ? runInGeneralScope(() => generateCharacterVoiceprint(input, signal))

@@ -15,6 +15,7 @@ import { PortfolioProductionView } from './portfolio-production-view';
 import { PortfolioSeriesWall } from './PortfolioSeriesWall';
 import { GraphPane } from './overview/GraphPane';
 import { IntroPane } from './overview/IntroPane';
+import { FilmDeliveryBar } from './film-pipeline/FilmDeliveryBar';
 import type { IntroSaveStatus } from '../work-intro/use-save-tracker';
 import { OutlinePane } from './overview/OutlinePane';
 import { openInWritingDesk } from './overview/jump-to-writing';
@@ -185,13 +186,17 @@ export function PortfolioU3({ subRoute, navigate, active }: ModuleSlotProps): Re
     const sceneFacts = [division?.scene?.location, division?.scene?.timeOfDay]
       .filter(Boolean)
       .join(' · ');
-    top = (
+    const isCleanMovieScene = work.kind === 'MOVIE' && isScene;
+    const resolvedSceneTitle = isScene
+      ? division?.title.trim() || compactSceneTitle(division?.title ?? '', sceneIndex + 1)
+      : (division?.title ?? workTitle);
+    const previousSceneId = sceneIndex > 0 ? (scenes[sceneIndex - 1]?.id ?? null) : null;
+
+    top = isCleanMovieScene ? null : (
       <div className={`u3-top${isScene ? ' pf-scene-top' : ''}`}>
         {isScene && parentActTitle && <span className="tag pf-act-badge">{parentActTitle}</span>}
         <h1 style={{ fontSize: 17 }} title={division?.title}>
-          {isScene
-            ? division?.title.trim() || compactSceneTitle(division?.title ?? '', sceneIndex + 1)
-            : (division?.title ?? workTitle)}
+          {resolvedSceneTitle}
         </h1>
         {!isScene && <span className="tag">{workTitle}</span>}
         <span className="grow" />
@@ -229,9 +234,13 @@ export function PortfolioU3({ subRoute, navigate, active }: ModuleSlotProps): Re
       </div>
     );
     body = (
-      <div className={`u3-body${isScene ? ' pf-scene-body' : ''}`} id="pbody" ref={scroll}>
+      <div
+        className={`u3-body${isCleanMovieScene ? ' pf-clean-movie-body' : isScene ? ' pf-scene-body' : ''}`}
+        id="pbody"
+        ref={scroll}
+      >
         <div className="col" style={{ maxWidth: isScene ? 'none' : 1180 }}>
-          {isScene && (
+          {isScene && !isCleanMovieScene && (
             <section
               className={`pf-scene-outline${outlineCollapsed ? ' is-collapsed' : ''}`}
               aria-label="本场大纲"
@@ -282,6 +291,20 @@ export function PortfolioU3({ subRoute, navigate, active }: ModuleSlotProps): Re
             sceneMode={isScene}
             state={state}
             store={store}
+            {...(isCleanMovieScene
+              ? {
+                  sceneHeader: {
+                    sceneIndex,
+                    totalScenes: scenes.length,
+                    sceneTitle: resolvedSceneTitle,
+                    sceneFacts,
+                    previousSceneId,
+                    saveStatusText: SAVE_TEXT[state.saveStatus],
+                    onStepScene: stepScene,
+                    onOpenWriting: () => goWriting(nav.actOrEpisodeId ?? undefined),
+                  },
+                }
+              : {})}
             initialViewMode={
               work.kind === 'MOVIE' &&
               dailiesHandoff?.openDailies &&
@@ -341,6 +364,14 @@ export function PortfolioU3({ subRoute, navigate, active }: ModuleSlotProps): Re
     );
     body = (
       <div className={`u3-body${tab === 'map' ? ' wm-embed' : ''}`} id="pbody" ref={scroll}>
+        {work.kind === 'MOVIE' && tab === 'intro' && (
+          <FilmDeliveryBar
+            projectId={projectId}
+            workId={work.id}
+            workTitle={workTitle}
+            readOnly={state.project.readOnly}
+          />
+        )}
         {tab === 'intro' && (
           <IntroPane
             projectId={projectId}

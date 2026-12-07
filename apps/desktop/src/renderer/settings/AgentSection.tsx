@@ -7,6 +7,9 @@ import {
   type AgentTool,
   type CliProviderId,
   type NanoRefineMode,
+  type OpenSourceVoiceApiMode,
+  type OpenSourceVoiceEngineKind,
+  type PreferredVoiceEngineMode,
 } from '../../shared/agent';
 import type { CodexView } from '../../shared/codex';
 import { ApiManager } from '../api-settings/ApiManager';
@@ -109,6 +112,12 @@ export function AgentSection({
   const [busy, setBusy] = useState(false);
   const [geminiBusy, setGeminiBusy] = useState(false);
   const [voiceInstalling, setVoiceInstalling] = useState(false);
+  const [voiceMode, setVoiceMode] = useState<PreferredVoiceEngineMode>('auto');
+  const [osVoiceEnabled, setOsVoiceEnabled] = useState(false);
+  const [osVoiceEngine, setOsVoiceEngine] = useState<OpenSourceVoiceEngineKind>('cosyvoice2');
+  const [osVoiceBaseUrl, setOsVoiceBaseUrl] = useState('http://127.0.0.1:9880');
+  const [osVoiceApiMode, setOsVoiceApiMode] = useState<OpenSourceVoiceApiMode>('cosyvoice');
+  const [testingOsVoice, setTestingOsVoice] = useState(false);
   const anyBusy = busy || geminiBusy;
 
   const reload = useCallback(async () => {
@@ -121,6 +130,13 @@ export function AgentSection({
       if (s.nanoRefine) {
         setAutoNano(s.nanoRefine.autoAfterSheet);
         setNanoMode(s.nanoRefine.mode);
+      }
+      if (s.voiceEngine) {
+        setVoiceMode(s.voiceEngine.preferredProvider);
+        setOsVoiceEnabled(s.voiceEngine.openSource.enabled);
+        setOsVoiceEngine(s.voiceEngine.openSource.engine);
+        setOsVoiceBaseUrl(s.voiceEngine.openSource.baseUrl);
+        setOsVoiceApiMode(s.voiceEngine.openSource.apiMode);
       }
       if (window.hairuiboCodex?.read) {
         setCodexView(await window.hairuiboCodex.read().catch(() => null));
@@ -809,6 +825,174 @@ export function AgentSection({
                   </span>
                 </div>
               </div>
+            </section>
+
+            <section className="wf-api-card" aria-label="开源零样本捏声与克隆引擎">
+              <div className="wf-api-card-head">
+                <div>
+                  <h3>角色专属声纹 · 捏声与零样本克隆引擎（CosyVoice 2 / IndexTTS / 豆包调度）</h3>
+                  <small>
+                    {osVoiceEnabled
+                      ? `已启用本地零样本服务：${osVoiceEngine}（${osVoiceBaseUrl}）`
+                      : status?.voiceEngine?.volcengine.configured
+                        ? '已配置云端豆包语音；也可接入本地 CosyVoice 2 实现免费断网捏声与零样本克隆'
+                        : '配置本地 CosyVoice 2 (http://127.0.0.1:9880) 或在「API」标签配置豆包语音'}
+                  </small>
+                </div>
+                <span className={`wf-cli-badge ${osVoiceEnabled ? 'on' : 'off'}`}>
+                  {osVoiceEnabled ? '已启用' : '未启用'}
+                </span>
+              </div>
+              <div className="set-card-rows">
+                <div className="set-card-row">
+                  <div className="set-card-row-text">
+                    <strong>全站默认语音调度策略</strong>
+                    <small>决定角色捏声与电影台词配音时优先使用的声音引擎</small>
+                  </div>
+                  <span className="select-wrap" style={{ width: 'min(260px, 100%)' }}>
+                    <select
+                      aria-label="全站默认语音调度策略"
+                      value={voiceMode}
+                      disabled={!api?.saveVoiceEngine}
+                      onChange={(e) => {
+                        const nextMode = e.target.value as PreferredVoiceEngineMode;
+                        setVoiceMode(nextMode);
+                        if (api?.saveVoiceEngine) {
+                          void run(
+                            () => api.saveVoiceEngine!({ preferredProvider: nextMode }),
+                            '已更新默认语音调度策略。',
+                          );
+                        }
+                      }}
+                    >
+                      <option value="auto">自动优先（云端捏声 → 火山 → CosyVoice 2 → Kokoro）</option>
+                      <option value="minimax_voice_design">优先 MiniMax Voice Design（云端捏声）</option>
+                      <option value="elevenlabs_voice_design">优先 ElevenLabs Voice Design</option>
+                      <option value="openai_audio_cloud">优先 OpenAI 兼容音频指令捏声</option>
+                      <option value="volcengine_seed_tts">仅字节火山豆包语音</option>
+                      <option value="cosyvoice2_local">优先本地 CosyVoice 2</option>
+                      <option value="indextts_local">优先本地 IndexTTS 1.5</option>
+                      <option value="kokoro_local">仅本地 Kokoro v1.1-zh</option>
+                    </select>
+                  </span>
+                </div>
+
+                <div className="set-card-row">
+                  <div className="set-card-row-text">
+                    <strong>启用本地开源零样本服务</strong>
+                    <small>支持 CosyVoice 2 (0.5B)、IndexTTS 1.5、F5-TTS HTTP 服务或 ComfyUI 节点</small>
+                  </div>
+                  <label className="switch" title="启用本地开源零样本服务">
+                    <input
+                      type="checkbox"
+                      aria-label="启用本地开源零样本服务"
+                      checked={osVoiceEnabled}
+                      onChange={(e) => setOsVoiceEnabled(e.target.checked)}
+                    />
+                    <i />
+                  </label>
+                </div>
+
+                <div className="set-card-row">
+                  <div className="set-card-row-text">
+                    <strong>本地模型与接口协议</strong>
+                    <small>CosyVoice 默认端口 127.0.0.1:9880</small>
+                  </div>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <select
+                      aria-label="开源声纹模型"
+                      className="input"
+                      style={{ width: 150 }}
+                      value={osVoiceEngine}
+                      onChange={(e) => setOsVoiceEngine(e.target.value as OpenSourceVoiceEngineKind)}
+                    >
+                      <option value="cosyvoice2">CosyVoice 2 (0.5B)</option>
+                      <option value="indextts">IndexTTS 1.5</option>
+                      <option value="f5tts">F5-TTS</option>
+                    </select>
+                    <select
+                      aria-label="开源声纹协议"
+                      className="input"
+                      style={{ width: 140 }}
+                      value={osVoiceApiMode}
+                      onChange={(e) => setOsVoiceApiMode(e.target.value as OpenSourceVoiceApiMode)}
+                    >
+                      <option value="cosyvoice">CosyVoice HTTP</option>
+                      <option value="openai_audio">OpenAI Audio 兼容</option>
+                      <option value="comfyui">ComfyUI 音频节点</option>
+                    </select>
+                    <input
+                      aria-label="开源声纹服务地址"
+                      className="input"
+                      style={{ width: 200 }}
+                      value={osVoiceBaseUrl}
+                      placeholder="http://127.0.0.1:9880"
+                      onChange={(e) => setOsVoiceBaseUrl(e.target.value)}
+                    />
+                  </div>
+                </div>
+              </div>
+              {api?.saveVoiceEngine && (
+                <div className="wf-cli-actions">
+                  <button
+                    type="button"
+                    className="btn btn-primary sm"
+                    onClick={() =>
+                      void run(
+                        () =>
+                          api.saveVoiceEngine!({
+                            preferredProvider: voiceMode,
+                            openSource: {
+                              enabled: osVoiceEnabled,
+                              engine: osVoiceEngine,
+                              baseUrl: osVoiceBaseUrl.trim() || 'http://127.0.0.1:9880',
+                              apiMode: osVoiceApiMode,
+                            },
+                          }),
+                        '已保存本地开源零样本语音引擎配置。',
+                      )
+                    }
+                  >
+                    保存声纹引擎设置
+                  </button>
+                  {api.testVoiceEngine && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary sm"
+                      disabled={testingOsVoice}
+                      onClick={() => {
+                        setTestingOsVoice(true);
+                        setProblem('');
+                        setNotice('');
+                        void api
+                          .saveVoiceEngine!({
+                            preferredProvider: voiceMode,
+                            openSource: {
+                              enabled: osVoiceEnabled,
+                              engine: osVoiceEngine,
+                              baseUrl: osVoiceBaseUrl.trim() || 'http://127.0.0.1:9880',
+                              apiMode: osVoiceApiMode,
+                            },
+                          })
+                          .then((next) => {
+                            setStatus(next);
+                            return api.testVoiceEngine!('opensource');
+                          })
+                          .then((res) => {
+                            if (res.ok) setNotice(res.message);
+                            else setProblem(res.message);
+                          })
+                          .catch((error: unknown) =>
+                            setProblem(error instanceof Error ? error.message : '连接测试失败。'),
+                          )
+                          .finally(() => setTestingOsVoice(false));
+                      }}
+                    >
+                      {testingOsVoice ? '测试中…' : '测试连接'}
+                    </button>
+                  )}
+                </div>
+              )}
             </section>
 
             <section className="wf-api-card" aria-label="角色声纹开源语音">

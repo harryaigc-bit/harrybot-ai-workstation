@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   characterLookNotes,
   readCharacterIpAppearances,
@@ -8,35 +8,53 @@ import {
   type CharacterIpAppearance,
   type CharacterState,
 } from '@hairuibo/shared-types';
-import type { WorkDto } from '@hairuibo/ipc-contracts';
+import {
+  GENERAL_LIBRARY_PROJECT_ID,
+  type CharacterIpCrossProjectAppearanceItem,
+  type WorkDto,
+} from '@hairuibo/ipc-contracts';
 import { readWorkPackPart } from '../../shared/work-pack';
+import { Dialog } from '../shell/Dialog';
 import { useFeedback } from '../shell/FeedbackProvider';
 import { describeIpcError } from '../shell/ipc-error';
+import { useWorkPackNavigation } from '../work-intro/work-pack-navigation';
+import { WorkCover } from '../work-intro/WorkCover';
 import { useLoaded } from '../writing-desk/tabs/use-loaded';
-import { CharacterLookReuseDialog } from './CharacterLookReuseDialog';
+import { AssetMedia } from './AssetMedia';
+import {
+  AppearanceSyncDiffDialog,
+  CopyLookAcrossWorksDialog,
+  MergeCandidatesDialog,
+  QuickEditWorkDialog,
+  type LinkedWorkCardSnapshot,
+} from './GeneralWorksDialogs';
+import { StateLookThumb } from './StateLookThumb';
 import { charactersFrom, statesFrom } from './character-shapes';
 import { useCharacters } from './CharactersProvider';
 import {
-  IP_APPEARANCE_PROFILE_KEYS,
+  IP_INNATE_PHYSIQUE_KEYS,
+  IP_OPTIONAL_STYLING_KEYS,
   readIpCastingFit,
-  summarizeIpAppearance,
-  summarizeWorkLook,
   withIpCastingFit,
 } from './general-profile-meta';
+import {
+  buildBoundWorkStateGroups,
+  findGroupForState,
+  type BoundWorkStateGroup,
+  type BoundWorkStateMember,
+} from './general-work-state-groups';
+import { useStateAssets } from './use-state-assets';
+import '../portfolio/portfolio-overview.css';
 
-interface LinkedWorkSnapshot {
-  readonly entry: CharacterIpAppearance;
-  readonly workCharacter: Character | null;
-  readonly workStates: readonly CharacterState[];
-  readonly defaultState: CharacterState | null;
-  readonly platform: string | null;
-  readonly seriesName: string | null;
-  readonly ordinal: number | null;
-}
+type LinkedWorkSnapshot = LinkedWorkCardSnapshot;
 
 interface WorkAppearanceBundle {
   readonly linked: readonly LinkedWorkSnapshot[];
-  readonly unlinkedSameName: readonly { readonly character: Character; readonly workTitle: string }[];
+  readonly unlinkedSameName: readonly {
+    readonly character: Character;
+    readonly workTitle: string;
+  }[];
+  readonly externalLive: readonly CharacterIpCrossProjectAppearanceItem[];
 }
 
 function normalizeName(value: string): string {
@@ -57,6 +75,59 @@ function mergeMetadata(
   return next;
 }
 
+function StateTurnaroundLightbox({
+  workProjectId,
+  group,
+  focusMember,
+  onClose,
+}: {
+  readonly workProjectId: string;
+  readonly group: BoundWorkStateGroup;
+  readonly focusMember: BoundWorkStateMember;
+  readonly onClose: () => void;
+}): React.ReactElement {
+  const { trackSave } = useCharacters();
+  const assets = useStateAssets(workProjectId, focusMember.look.id, trackSave);
+  const sheet = assets.bySlot('TURNAROUND');
+  return (
+    <Dialog
+      title={`${focusMember.look.name} · 四视图`}
+      boxClass="character-asset-viewer"
+      dataOdId="general-state-lightbox"
+      dismissible
+      onClose={onClose}
+      footer={
+        <button type="button" className="btn btn-secondary" onClick={onClose}>
+          关闭
+        </button>
+      }
+    >
+      <div className="general-face-lightbox">
+        {sheet ? (
+          <AssetMedia
+            projectId={workProjectId}
+            asset={sheet}
+            label={`${focusMember.look.name} · 四视图`}
+            controls
+          />
+        ) : (
+          <div className="pending" style={{ width: '100%', padding: '32px 18px' }}>
+            <b>暂无四视图</b>
+            <span>
+              {group.members.length > 1
+                ? `该状态已绑定《${group.members
+                    .map((m) => m.snapshot.entry.workTitle)
+                    .slice(0, 3)
+                    .join('》《')}》等 ${group.members.length} 部作品，暂未上传四视图。`
+                : `《${focusMember.snapshot.entry.workTitle}》该状态暂未上传四视图。`}
+            </span>
+          </div>
+        )}
+      </div>
+    </Dialog>
+  );
+}
+
 export function GeneralWorksInfoTab(): React.ReactElement | null {
   const characters = useCharacters();
   const { toast } = useFeedback();
@@ -64,12 +135,31 @@ export function GeneralWorksInfoTab(): React.ReactElement | null {
   const defaultState =
     (character ? states.find((item) => item.id === character.defaultStateId) : undefined) ?? state;
 
-  const [reusingLook, setReusingLook] = useState(false);
+  const [viewMode, setViewMode] = useState<'by-work' | 'all-states'>('by-work');
+  const [activePackName, setActivePackName] = useState<string | null>(null);
+  const [selectedWorkCharId, setSelectedWorkCharId] = useState<string | null>(null);
+  const [previewStateTarget, setPreviewStateTarget] = useState<{
+    readonly group: BoundWorkStateGroup;
+    readonly focusMember: BoundWorkStateMember;
+  } | null>(null);
   const [previewRevision, setPreviewRevision] = useState(0);
   const [syncingId, setSyncingId] = useState<string | null>(null);
-  const [lookFilter, setLookFilter] = useState<'all' | 'custom'>('all');
-  const [workScopeFilter, setWorkScopeFilter] = useState<string>('all');
-  const [collapsedSeries, setCollapsedSeries] = useState<ReadonlySet<string>>(new Set());
+  const [showMergeDialog, setShowMergeDialog] = useState(false);
+  const [quickEditTarget, setQuickEditTarget] = useState<LinkedWorkSnapshot | null>(null);
+  const [copyLookTarget, setCopyLookTarget] = useState<{
+    readonly snapshot: LinkedWorkSnapshot;
+    readonly look: CharacterState;
+  } | null>(null);
+  const [syncDiffTarget, setSyncDiffTarget] = useState<{
+    readonly direction: 'master_to_work' | 'work_to_master';
+    readonly snapshot: LinkedWorkSnapshot;
+  } | null>(null);
+
+  useEffect(() => {
+    setActivePackName(null);
+    setSelectedWorkCharId(null);
+    setPreviewStateTarget(null);
+  }, [character?.id]);
 
   const appearances = useMemo(
     () => readCharacterIpAppearances(defaultState?.metadata),
@@ -84,192 +174,241 @@ export function GeneralWorksInfoTab(): React.ReactElement | null {
     characters.syncVersion,
   ]);
 
-  const { data: bundle, error: bundleError } = useLoaded(async (): Promise<WorkAppearanceBundle> => {
-    if (!character) return { linked: [], unlinkedSameName: [] };
-    const api = window.hairuiboAPI;
-    const inCurrentProject = appearances.filter((item) => item.projectId === workProjectId);
-    if (!workProjectId || !api.listWorks || !api.listCharactersByProject) {
-      return { linked: [], unlinkedSameName: [] };
-    }
-    const [workAnswer, charAnswer] = await Promise.all([
-      api.listWorks({ projectId: workProjectId }),
-      api.listCharactersByProject({ projectId: workProjectId }),
-    ]);
-    const worksByCollection = new Map<string, WorkDto>(
-      workAnswer.records
-        .filter((work) => Boolean(work.collectionId))
-        .map((work) => [work.collectionId!, work]),
-    );
-    const activeWorkChars = charactersFrom(charAnswer).filter((item) => !item.archivedAt);
-    const workCharMap = new Map(activeWorkChars.map((item) => [item.id, item]));
+  const { data: bundle, error: bundleError } = useLoaded(
+    async (): Promise<WorkAppearanceBundle> => {
+      if (!character) return { linked: [], unlinkedSameName: [], externalLive: [] };
+      const api = window.hairuiboAPI;
+      const crossProjectPromise = api.listCharacterIpCrossProjectAppearances
+        ? api
+            .listCharacterIpCrossProjectAppearances({
+              projectId: GENERAL_LIBRARY_PROJECT_ID,
+              generalCharacterId: character.id,
+            })
+            .then((res) => res.appearances.filter((item) => !item.isCurrentProject))
+            .catch(() => [] as CharacterIpCrossProjectAppearanceItem[])
+        : Promise.resolve([] as CharacterIpCrossProjectAppearanceItem[]);
+      const inCurrentProject = appearances.filter((item) => item.projectId === workProjectId);
+      if (!workProjectId) {
+        return { linked: [], unlinkedSameName: [], externalLive: await crossProjectPromise };
+      }
+      const [workAnswer, charAnswer, externalLive] = await Promise.all([
+        api.listWorks({ projectId: workProjectId }),
+        api.listCharactersByProject({ projectId: workProjectId }),
+        crossProjectPromise,
+      ]);
+      const worksByCollection = new Map<string, WorkDto>(
+        workAnswer.records
+          .filter((work) => Boolean(work.collectionId))
+          .map((work) => [work.collectionId!, work]),
+      );
+      const activeWorkChars = charactersFrom(charAnswer).filter((item) => !item.archivedAt);
+      const workCharMap = new Map(activeWorkChars.map((item) => [item.id, item]));
 
-    const entryMap = new Map<string, CharacterIpAppearance>();
-    for (const item of inCurrentProject) {
-      entryMap.set(item.characterId, item);
-    }
+      const entryMap = new Map<string, CharacterIpAppearance>();
+      for (const item of inCurrentProject) {
+        entryMap.set(item.characterId, item);
+      }
 
-    const detailByCharId = new Map<string, { workCharacter: Character; workStates: readonly CharacterState[] }>();
-    const targetNameKey = normalizeName(character.name);
-    const idsToInspect = new Set<string>([
-      ...entryMap.keys(),
-      ...activeWorkChars
-        .filter((item) => normalizeName(item.name) === targetNameKey)
-        .map((item) => item.id),
-    ]);
+      const detailByCharId = new Map<
+        string,
+        { workCharacter: Character; workStates: readonly CharacterState[] }
+      >();
+      const targetNameKey = normalizeName(character.name);
+      const idsToInspect = new Set<string>([
+        ...entryMap.keys(),
+        ...activeWorkChars
+          .filter((item) => normalizeName(item.name) === targetNameKey)
+          .map((item) => item.id),
+      ]);
 
-    await Promise.all(
-      [...idsToInspect].map(async (id) => {
-        const meta = workCharMap.get(id);
-        if (!meta) return;
-        try {
-          const detail = await api.getCharacterWithStates({ projectId: workProjectId, characterId: id });
-          const ws = statesFrom(detail);
-          detailByCharId.set(id, { workCharacter: meta, workStates: ws });
-          const def = ws.find((s) => s.id === meta.defaultStateId);
-          const origin = readCharacterIpOrigin(def?.metadata);
-          if (origin?.generalCharacterId === character.id && !entryMap.has(id)) {
-            const w = worksByCollection.get(meta.collectionId);
-            entryMap.set(id, {
+      await Promise.all(
+        [...idsToInspect].map(async (id) => {
+          const meta = workCharMap.get(id);
+          if (!meta) return;
+          try {
+            const detail = await api.getCharacterWithStates({
               projectId: workProjectId,
-              storyId: w?.storyId ?? null,
-              workTitle: w?.title ?? '当前项目作品',
-              collectionId: meta.collectionId,
-              characterId: meta.id,
-              characterName: meta.name,
-              linkedAt: origin.importedAt,
+              characterId: id,
             });
+            const ws = statesFrom(detail);
+            detailByCharId.set(id, { workCharacter: meta, workStates: ws });
+            const def = ws.find((s) => s.id === meta.defaultStateId);
+            const origin = readCharacterIpOrigin(def?.metadata);
+            if (origin?.generalCharacterId === character.id && !entryMap.has(id)) {
+              const w = worksByCollection.get(meta.collectionId);
+              entryMap.set(id, {
+                projectId: workProjectId,
+                storyId: w?.storyId ?? null,
+                workTitle: w?.title ?? '当前项目作品',
+                collectionId: meta.collectionId,
+                characterId: meta.id,
+                characterName: meta.name,
+                linkedAt: origin.importedAt,
+              });
+            }
+          } catch {
+            // Leave unreadable entries cleanly degraded.
           }
-        } catch {
-          // Leave unreadable entries cleanly degraded.
-        }
-      }),
-    );
+        }),
+      );
 
-    const linked: LinkedWorkSnapshot[] = [...entryMap.values()]
-      .map((entry) => {
-        const detail = detailByCharId.get(entry.characterId);
-        const wc = detail?.workCharacter ?? workCharMap.get(entry.characterId) ?? null;
-        const ws = detail?.workStates ?? [];
-        const def = wc ? (ws.find((s) => s.id === wc.defaultStateId) ?? null) : null;
-        const w = worksByCollection.get(entry.collectionId);
-        const packPart = readWorkPackPart(entry.workTitle);
-        return {
-          entry,
-          workCharacter: wc,
-          workStates: ws,
-          defaultState: def,
-          platform: w?.category ?? null,
-          seriesName: packPart?.name ?? null,
-          ordinal: packPart?.ordinal ?? null,
-        };
-      })
-      .sort((a, b) => {
-        if (a.seriesName && b.seriesName && a.seriesName === b.seriesName) {
-          return (a.ordinal ?? 9999) - (b.ordinal ?? 9999);
-        }
-        return a.entry.workTitle.localeCompare(b.entry.workTitle, 'zh-CN', { numeric: true });
-      });
+      const linked: LinkedWorkSnapshot[] = [...entryMap.values()]
+        .map((entry) => {
+          const detail = detailByCharId.get(entry.characterId);
+          const wc = detail?.workCharacter ?? workCharMap.get(entry.characterId) ?? null;
+          const ws = detail?.workStates ?? [];
+          const def = wc ? (ws.find((s) => s.id === wc.defaultStateId) ?? null) : null;
+          const w = worksByCollection.get(entry.collectionId);
+          const packPart = readWorkPackPart(entry.workTitle);
+          return {
+            entry: w?.storyId && !entry.storyId ? { ...entry, storyId: w.storyId } : entry,
+            workCharacter: wc,
+            workStates: ws,
+            defaultState: def,
+            platform: w?.category ?? null,
+            seriesName: packPart?.name ?? null,
+            ordinal: packPart?.ordinal ?? null,
+          };
+        })
+        .sort((a, b) => {
+          if (a.seriesName && b.seriesName && a.seriesName === b.seriesName) {
+            return (a.ordinal ?? 9999) - (b.ordinal ?? 9999);
+          }
+          return a.entry.workTitle.localeCompare(b.entry.workTitle, 'zh-CN', { numeric: true });
+        });
 
-    const unlinkedSameName = activeWorkChars
-      .filter((item) => !entryMap.has(item.id) && normalizeName(item.name) === targetNameKey)
-      .map((item) => ({
-        character: item,
-        workTitle: worksByCollection.get(item.collectionId)?.title ?? '当前项目作品',
-      }))
-      .sort((a, b) => a.workTitle.localeCompare(b.workTitle, 'zh-CN', { numeric: true }));
+      const unlinkedSameName = activeWorkChars
+        .filter((item) => !entryMap.has(item.id) && normalizeName(item.name) === targetNameKey)
+        .map((item) => ({
+          character: item,
+          workTitle: worksByCollection.get(item.collectionId)?.title ?? '当前项目作品',
+        }))
+        .sort((a, b) => a.workTitle.localeCompare(b.workTitle, 'zh-CN', { numeric: true }));
 
-    return { linked, unlinkedSameName };
-  }, appearanceKey);
+      return { linked, unlinkedSameName, externalLive };
+    },
+    appearanceKey,
+  );
+
+  const linkedList = bundle?.linked ?? [];
+  const boundGroups = useMemo(() => buildBoundWorkStateGroups(linkedList), [linkedList]);
+  const packs = useWorkPackNavigation(
+    `${projectId}:${character?.id ?? ''}`,
+    linkedList,
+    (item) => item.entry.workTitle,
+    { name: activePackName, setName: setActivePackName },
+  );
 
   if (!character) return null;
 
-  const profile = defaultState?.profileFields ?? {};
   const castingFit = readIpCastingFit(defaultState?.metadata);
-  const appearanceNotes = characterLookNotes(defaultState?.metadata ?? null) ?? '';
-  const otherProjectAppearances = appearances.filter((entry) => entry.projectId !== workProjectId);
-  const canLookReuse = Boolean(
-    workProjectId &&
-    window.hairuiboAPI.listCharacterLookReuseOptions &&
-    window.hairuiboAPI.reuseCharacterLook,
-  );
+  const externalLive = bundle?.externalLive ?? [];
+  const otherProjectAppearances: readonly CharacterIpCrossProjectAppearanceItem[] =
+    externalLive.length > 0
+      ? externalLive
+      : appearances
+          .filter((entry) => entry.projectId !== workProjectId)
+          .map((entry) => ({
+            projectId: entry.projectId,
+            projectName: entry.projectName || '其他项目',
+            projectPath: '',
+            workTitle: entry.workTitle,
+            collectionId: entry.collectionId,
+            characterId: entry.characterId,
+            characterName: entry.characterName,
+            roleLabel: null,
+            stateCount: 0,
+            statesSummary: [],
+            isCurrentProject: false,
+          }));
 
-  const pushAppearanceToWork = async (target: LinkedWorkSnapshot): Promise<void> => {
-    if (!workProjectId || !defaultState || !target.defaultState || workReadOnly) return;
-    setSyncingId(target.entry.characterId);
+  const executeAppearanceSync = async (
+    direction: 'master_to_work' | 'work_to_master',
+    target: LinkedWorkSnapshot,
+    opts: {
+      readonly generalStateId: string;
+      readonly includeStyling: boolean;
+      readonly includeAssets: boolean;
+    },
+  ): Promise<void> => {
+    if (!defaultState || !target.defaultState) return;
+    if (direction === 'master_to_work' && (!workProjectId || workReadOnly)) return;
+    if (direction === 'work_to_master' && readOnly) return;
+
+    const syncTag =
+      direction === 'master_to_work'
+        ? target.entry.characterId
+        : `pull:${target.entry.characterId}`;
+    setSyncingId(syncTag);
     try {
-      const targetProfile: Record<string, string | null> = {
-        ...(target.defaultState.profileFields ?? {}),
-      };
-      for (const key of IP_APPEARANCE_PROFILE_KEYS) {
-        const val = profile[key];
-        if (val !== undefined) targetProfile[key] = val;
+      const syncIpc = window.hairuiboAPI.syncCharacterIpAppearance;
+      if (syncIpc && workProjectId) {
+        const res = await characters.trackSave(
+          syncIpc({
+            projectId: workProjectId,
+            generalCharacterId: character.id,
+            generalStateId: opts.generalStateId,
+            workCharacterId: target.entry.characterId,
+            direction,
+            includeStyling: opts.includeStyling,
+            includeAssets: opts.includeAssets,
+          }),
+        );
+        setPreviewRevision((n) => n + 1);
+        characters.refreshStates();
+        toast(
+          direction === 'master_to_work'
+            ? `已同步骨相到《${target.entry.workTitle}》（更新 ${res.updatedFields.length} 项、同步 ${res.copiedAssetCount} 份资产）`
+            : `已从《${target.entry.workTitle}》更新母版（更新 ${res.updatedFields.length} 项、同步 ${res.copiedAssetCount} 份资产）`,
+        );
+        return;
       }
-      const patchMeta = appearanceNotes.trim()
-        ? withCharacterLookNotes(target.defaultState.metadata ?? null, appearanceNotes.trim())
-        : undefined;
-      await characters.trackSave(
-        window.hairuiboAPI.updateCharacterState({
-          projectId: workProjectId,
-          stateId: target.defaultState.id,
-          ...(defaultState.ageLabel !== null ? { ageLabel: defaultState.ageLabel } : {}),
-          ...(defaultState.aliasesOverride !== null
-            ? { aliasesOverride: defaultState.aliasesOverride }
-            : {}),
-          ...(defaultState.baseVoiceReferenceOverride !== null
-            ? { baseVoiceReferenceOverride: defaultState.baseVoiceReferenceOverride }
-            : {}),
-          ...(defaultState.visualMetadata !== null
-            ? { visualMetadata: defaultState.visualMetadata }
-            : {}),
-          profileFields: targetProfile,
-          ...(patchMeta ? { metadata: patchMeta } : {}),
-        }),
-      );
-      setPreviewRevision((n) => n + 1);
-      toast(`已将母版外貌与声线同步至「${target.entry.workTitle}」`);
-    } catch (failure: unknown) {
-      toast(describeIpcError(failure));
-    } finally {
-      setSyncingId(null);
-    }
-  };
 
-  const pullAppearanceFromWork = async (target: LinkedWorkSnapshot): Promise<void> => {
-    if (!defaultState || !target.defaultState || readOnly) return;
-    setSyncingId(`pull:${target.entry.characterId}`);
-    try {
-      const sourceProfile = target.defaultState.profileFields ?? {};
-      const nextProfile: Record<string, string | null> = {
-        ...(defaultState.profileFields ?? {}),
-      };
-      for (const key of IP_APPEARANCE_PROFILE_KEYS) {
+      const sourceState =
+        direction === 'master_to_work'
+          ? (states.find((s) => s.id === opts.generalStateId) ?? defaultState)
+          : target.defaultState;
+      const destState =
+        direction === 'master_to_work'
+          ? target.defaultState
+          : (states.find((s) => s.id === opts.generalStateId) ?? defaultState);
+      const destProjectId = direction === 'master_to_work' ? workProjectId : projectId;
+      const keys: readonly string[] = opts.includeStyling
+        ? [...IP_INNATE_PHYSIQUE_KEYS, ...IP_OPTIONAL_STYLING_KEYS]
+        : [...IP_INNATE_PHYSIQUE_KEYS];
+      const sourceProfile = sourceState.profileFields ?? {};
+      const nextProfile: Record<string, string | null> = { ...(destState.profileFields ?? {}) };
+      for (const key of keys) {
         const val = sourceProfile[key];
         if (val?.trim()) nextProfile[key] = val.trim();
       }
-      const sourceNotes = characterLookNotes(target.defaultState.metadata ?? null)?.trim();
-      const nextMeta = mergeMetadata(defaultState.metadata ?? null, {
+      const sourceNotes = opts.includeStyling
+        ? characterLookNotes(sourceState.metadata ?? null)?.trim()
+        : undefined;
+      const nextMeta = mergeMetadata(destState.metadata ?? null, {
         ...(sourceNotes ? { appearanceNotes: sourceNotes } : {}),
-        ...(castingFit ? { ipCastingFit: castingFit } : {}),
+        ...(direction === 'work_to_master' && castingFit ? { ipCastingFit: castingFit } : {}),
       });
       await characters.trackSave(
         window.hairuiboAPI.updateCharacterState({
-          projectId,
-          stateId: defaultState.id,
-          ...(target.defaultState.ageLabel?.trim()
-            ? { ageLabel: target.defaultState.ageLabel.trim() }
+          projectId: destProjectId,
+          stateId: destState.id,
+          ...(sourceState.ageLabel?.trim() ? { ageLabel: sourceState.ageLabel.trim() } : {}),
+          ...(sourceState.baseVoiceReferenceOverride?.trim()
+            ? { baseVoiceReferenceOverride: sourceState.baseVoiceReferenceOverride.trim() }
             : {}),
-          ...(target.defaultState.baseVoiceReferenceOverride?.trim()
-            ? { baseVoiceReferenceOverride: target.defaultState.baseVoiceReferenceOverride.trim() }
-            : {}),
-          ...(target.defaultState.visualMetadata
-            ? { visualMetadata: target.defaultState.visualMetadata }
-            : {}),
+          ...(sourceState.visualMetadata ? { visualMetadata: sourceState.visualMetadata } : {}),
           profileFields: nextProfile,
           metadata: nextMeta,
         }),
       );
+      setPreviewRevision((n) => n + 1);
       characters.refreshStates();
-      toast(`已从「${target.entry.workTitle}」更新母版外貌`);
+      toast(
+        direction === 'master_to_work'
+          ? `已同步骨相到《${target.entry.workTitle}》`
+          : `已从《${target.entry.workTitle}》更新母版`,
+      );
     } catch (failure: unknown) {
       toast(describeIpcError(failure));
     } finally {
@@ -277,17 +416,15 @@ export function GeneralWorksInfoTab(): React.ReactElement | null {
     }
   };
 
-  const integrateAll = async (
-    items: readonly { readonly character: Character; readonly workTitle: string }[],
-  ): Promise<void> => {
-    if (!items.length || syncingId !== null) return;
+  const integrateSelected = async (characterIds: readonly string[]): Promise<void> => {
+    if (!characterIds.length || syncingId !== null) return;
     setSyncingId('collect-all');
     try {
-      for (const item of items) {
-        await characters.collectFromWork(item.character.id);
+      for (const charId of characterIds) {
+        await characters.collectFromWork(charId);
       }
       setPreviewRevision((n) => n + 1);
-      toast(`已一键整合全部 ${items.length} 部同名角色到当前 IP 母版`);
+      toast(`已整合所选 ${characterIds.length} 部同名角色`);
     } catch (failure: unknown) {
       toast(describeIpcError(failure));
     } finally {
@@ -295,157 +432,88 @@ export function GeneralWorksInfoTab(): React.ReactElement | null {
     }
   };
 
-  const linkedList = bundle?.linked ?? [];
-  const totalWorkCount = linkedList.length + otherProjectAppearances.length;
-  const totalLookCount = linkedList.reduce((sum, item) => sum + item.workStates.length, 0);
+  const selectedWork =
+    selectedWorkCharId !== null
+      ? (linkedList.find((item) => item.entry.characterId === selectedWorkCharId) ?? null)
+      : null;
 
-  const seriesMap = new Map<string, LinkedWorkSnapshot[]>();
-  const standaloneWorks: LinkedWorkSnapshot[] = [];
-  for (const item of linkedList) {
-    if (item.seriesName) {
-      const bucket = seriesMap.get(item.seriesName) ?? [];
-      bucket.push(item);
-      seriesMap.set(item.seriesName, bucket);
-    } else {
-      standaloneWorks.push(item);
-    }
-  }
-  const seriesGroups = [...seriesMap.entries()].map(([name, parts]) => ({ name, parts }));
-
-  const overviewLooks = linkedList.flatMap((snapshot) => {
-    if (workScopeFilter !== 'all') {
-      const matchesSeries = snapshot.seriesName && workScopeFilter === `series:${snapshot.seriesName}`;
-      const matchesWork = workScopeFilter === `work:${snapshot.entry.characterId}`;
-      if (!matchesSeries && !matchesWork) return [];
-    }
-    return snapshot.workStates
-      .filter((st) => (lookFilter === 'custom' ? st.id !== snapshot.workCharacter?.defaultStateId : true))
-      .map((st) => ({
-        snapshot,
-        look: st,
-        isDefault: st.id === snapshot.workCharacter?.defaultStateId,
-        summary: summarizeWorkLook(st),
-      }));
-  });
-
-  const toggleSeries = (name: string): void => {
-    setCollapsedSeries((current) => {
-      const next = new Set(current);
-      if (next.has(name)) next.delete(name);
-      else next.add(name);
-      return next;
-    });
-  };
-
-  const renderWorkCard = (item: LinkedWorkSnapshot): React.ReactElement => {
-    const workDef = item.defaultState;
-    const workProfile = workDef?.profileFields ?? {};
-    const workBio =
-      workDef?.coreBiographyOverride?.trim() ||
-      workDef?.backgroundStoryOverride?.trim() ||
-      '';
-    const workPersonality = workDef?.corePersonalityOverride?.trim() ?? '';
-    const workAppearance = summarizeIpAppearance(workDef);
-    const origin = readCharacterIpOrigin(workDef?.metadata);
-    const roleSummary = [item.workCharacter?.roleLabel, workProfile['identity']]
-      .filter(Boolean)
-      .join(' · ');
-
+  const renderStateCard = ({
+    group,
+    focusMember,
+    showWorkBadge,
+  }: {
+    readonly group: BoundWorkStateGroup;
+    readonly focusMember: BoundWorkStateMember;
+    readonly showWorkBadge: boolean;
+  }): React.ReactElement => {
+    const { snapshot, look, isDefault, summary } = focusMember;
+    const workSummaryLabel =
+      showWorkBadge && group.members.length > 1
+        ? `${snapshot.entry.workTitle} 等 ${group.members.length} 部作品`
+        : snapshot.entry.workTitle;
     return (
       <article
-        key={`${item.entry.collectionId}:${item.entry.characterId}`}
-        className="general-work-card"
-        data-od-id="general-work-card"
+        key={showWorkBadge ? group.groupKey : `${snapshot.entry.characterId}:${look.id}`}
+        className="general-state-card"
+        data-od-id="general-overview-look-item"
       >
-        <div className="general-work-card-head">
-          <div className="general-work-card-title">
-            <b>{item.entry.workTitle}</b>
-            {item.platform && (
-              <span className="tag">{item.platform === 'SHORT_DRAMA' ? '短剧' : '电影'}</span>
-            )}
-            {origin && (
-              <span className="tag">
-                {origin.mode === 'skeleton_link' ? '外貌骨架复用' : '完整副本'}
+        <button
+          type="button"
+          className="general-state-card-open"
+          aria-label={`查看「${look.name}」四视图大图`}
+          onClick={() => setPreviewStateTarget({ group, focusMember })}
+        >
+          <span className="general-state-art">
+            <StateLookThumb
+              projectId={workProjectId}
+              stateId={look.id}
+              roles={['TURNAROUND']}
+              emptyLabel="暂无四视图"
+              className="general-state-thumb"
+            />
+            {group.members.length > 1 ? (
+              <span className="pf-wall-part" data-od-id="state-bound-badge">
+                {showWorkBadge
+                  ? `已绑定 ${group.members.length} 部`
+                  : `同组 ${group.members.length} 部`}
               </span>
+            ) : (
+              isDefault && <span className="pf-wall-part">默认</span>
+            )}
+          </span>
+        </button>
+        <div className="general-state-overlay">
+          <div className="general-state-overlay-head">
+            <strong className="pf-wall-title" title={look.name}>
+              {look.name}
+            </strong>
+            {linkedList.length > 1 && Boolean(window.hairuiboAPI.copyCharacterLookAcrossWorks) && (
+              <button
+                type="button"
+                className="btn btn-primary sm general-state-reuse-btn"
+                disabled={workReadOnly}
+                data-od-id={`copy-look-across-works-${look.id}`}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setCopyLookTarget({ snapshot, look });
+                }}
+              >
+                复用
+              </button>
             )}
           </div>
-          <span className="muted" style={{ fontSize: 12 }}>
-            剧中角色：{item.workCharacter?.name ?? item.entry.characterName}
-            {roleSummary ? `（${roleSummary}）` : ''}
+          <span className="pf-wall-meta">
+            {isDefault && <span className="pf-wall-meta-pill">默认</span>}
+            {group.members.length > 1 && (
+              <span className="pf-wall-meta-pill">
+                {showWorkBadge
+                  ? `已绑定 ${group.members.length} 部`
+                  : `同组 ${group.members.length} 部`}
+              </span>
+            )}
+            {showWorkBadge && <span className="pf-wall-progress">{workSummaryLabel}</span>}
           </span>
-        </div>
-
-        <div className="general-work-card-body">
-          {workBio && (
-            <p className="general-work-snippet">
-              <b>作品简介/背景：</b>
-              {workBio}
-            </p>
-          )}
-          {workPersonality && (
-            <p className="general-work-snippet">
-              <b>剧中性格：</b>
-              {workPersonality}
-            </p>
-          )}
-          {workAppearance && (
-            <p className="general-work-snippet">
-              <b>外貌声线记录：</b>
-              {workAppearance}
-            </p>
-          )}
-          {item.workStates.length > 0 && (
-            <div className="general-part-looks" data-od-id="general-part-looks">
-              <div className="general-part-looks-title">
-                <span>分部形象状态（{item.workStates.length}）</span>
-              </div>
-              <div className="general-part-looks-list">
-                {item.workStates.map((st) => {
-                  const isDefault = st.id === item.workCharacter?.defaultStateId;
-                  const desc = summarizeWorkLook(st);
-                  return (
-                    <div key={st.id} className="general-part-look-row">
-                      <span className={`tag${isDefault ? ' ok' : ''}`}>
-                        {isDefault ? '默认状态' : '造型状态'}
-                      </span>
-                      <b>{st.name}</b>
-                      {desc && <span className="muted">{desc}</span>}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="general-work-actions">
-          <button
-            type="button"
-            className="btn btn-primary sm"
-            data-od-id={`open-work-appearance-${item.entry.characterId}`}
-            onClick={() => characters.openIpAppearance(item.entry)}
-          >
-            查看 / 完整编辑
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary sm"
-            data-od-id={`sync-master-to-work-${item.entry.characterId}`}
-            disabled={workReadOnly || !item.defaultState || syncingId !== null}
-            title={workReadOnly ? '当前项目只读，不能写回作品' : undefined}
-            onClick={() => void pushAppearanceToWork(item)}
-          >
-            {syncingId === item.entry.characterId ? '同步中…' : '同步母版外貌到此部'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary sm"
-            data-od-id={`pull-work-to-master-${item.entry.characterId}`}
-            disabled={readOnly || !item.defaultState || syncingId !== null}
-            onClick={() => void pullAppearanceFromWork(item)}
-          >
-            {syncingId === `pull:${item.entry.characterId}` ? '更新中…' : '从该部更新母版外貌'}
-          </button>
+          <span className="pf-wall-synopsis">{summary || '点击查看四视图大图'}</span>
         </div>
       </article>
     );
@@ -453,265 +521,372 @@ export function GeneralWorksInfoTab(): React.ReactElement | null {
 
   return (
     <div className="col general-profile-hub" data-od-id="general-works-info">
-      <section className="general-work-section">
-        <div className="general-work-section-head">
-          <div>
-            <h2>参演作品汇总与跨部关联</h2>
-            <p className="muted">
-              集中核对当前 IP 在各部/分部作品中的角色信息、分部形象状态及跨作品总览状态。
-            </p>
-          </div>
-          <div className="general-work-section-actions">
-            <span className="tag">共关联 {totalWorkCount} 部作品</span>
-            {seriesGroups.length > 0 && <span className="tag">{seriesGroups.length} 个系列</span>}
-            <span className="tag">作品形象状态 {totalLookCount} 项</span>
-            {canLookReuse && linkedList.length > 0 && (
-              <button
-                type="button"
-                className="btn btn-secondary sm"
-                data-od-id="general-reuse-look"
-                onClick={() => setReusingLook(true)}
-              >
-                复用各部状态到母版
-              </button>
-            )}
+      <div className="general-works-toolbar">
+        <div className="seg" role="tablist" aria-label="作品信息显示方式">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === 'by-work'}
+            className={viewMode === 'by-work' ? 'on' : undefined}
+            data-od-id="works-view-by-work"
+            onClick={() => {
+              setViewMode('by-work');
+              setPreviewStateTarget(null);
+            }}
+          >
+            按作品合集
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === 'all-states'}
+            className={viewMode === 'all-states' ? 'on' : undefined}
+            data-od-id="works-view-all-states"
+            onClick={() => {
+              setViewMode('all-states');
+              setSelectedWorkCharId(null);
+              setActivePackName(null);
+              setPreviewStateTarget(null);
+            }}
+          >
+            全部状态（{boundGroups.length}）
+          </button>
+        </div>
+        <div className="general-work-section-actions">
+          {(bundle?.unlinkedSameName.length ?? 0) > 0 && (
             <button
               type="button"
               className="btn btn-secondary sm"
-              disabled={!workProjectId}
-              onClick={() => characters.openDialog({ kind: 'collect-from-work' })}
+              data-od-id="integrate-all-work-chars"
+              disabled={syncingId !== null}
+              onClick={() => setShowMergeDialog(true)}
             >
-              从作品收录…
+              {syncingId === 'collect-all'
+                ? '整合中…'
+                : `整合同名（${bundle!.unlinkedSameName.length}）`}
             </button>
-            <button
-              type="button"
-              className="btn btn-primary sm"
-              disabled={!workProjectId || workReadOnly}
-              onClick={() => characters.openDialog({ kind: 'import-character', id: character.id })}
-            >
-              派演 / 导出到作品…
-            </button>
-          </div>
+          )}
+          <button
+            type="button"
+            className="btn btn-primary sm"
+            disabled={!workProjectId || workReadOnly}
+            onClick={() => characters.openDialog({ kind: 'import-character', id: character.id })}
+          >
+            派演到作品
+          </button>
         </div>
+      </div>
 
-        {(bundle?.unlinkedSameName.length ?? 0) > 0 && (
-          <div className="general-unlinked-banner" data-od-id="general-unlinked-candidates">
-            <span>
-              发现当前项目中有 {bundle!.unlinkedSameName.length} 部作品存在同名角色尚未关联此母版：
-            </span>
-            <div className="general-unlinked-list">
+      {bundleError ? (
+        <p role="alert" className="pstate bad">
+          {bundleError}
+        </p>
+      ) : linkedList.length === 0 && otherProjectAppearances.length === 0 ? (
+        <div className="pending" style={{ padding: '28px 18px' }}>
+          <b>暂无参演作品</b>
+          <span>点击右上角「派演到作品」，即可将这个角色放入作品合集。</span>
+        </div>
+      ) : viewMode === 'all-states' ? (
+        <section className="general-all-states-wall" data-od-id="general-all-states-wall">
+          <div className="general-state-grid" data-od-id="general-overview-looks">
+            {boundGroups.map((group) =>
+              renderStateCard({ group, focusMember: group.primary, showWorkBadge: true }),
+            )}
+          </div>
+          {boundGroups.length === 0 && (
+            <p className="muted" style={{ margin: 0, fontSize: 12.5 }}>
+              当前项目暂无作品状态。
+            </p>
+          )}
+        </section>
+      ) : selectedWork ? (
+        <section className="general-work-detail" data-od-id="general-work-detail">
+          <div className="general-work-detail-head">
+            <div className="general-work-detail-left">
+              <button
+                type="button"
+                className="general-back-chevron"
+                data-od-id="works-back-to-grid"
+                aria-label="返回作品合集"
+                title="返回作品合集"
+                onClick={() => setSelectedWorkCharId(null)}
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="15 4 7 12 15 20" />
+                </svg>
+              </button>
+              <div className="general-work-detail-title">
+                <b>{selectedWork.entry.workTitle}</b>
+                <span className="muted" style={{ fontSize: 12 }}>
+                  {selectedWork.workCharacter?.name ?? selectedWork.entry.characterName}
+                  {selectedWork.workCharacter?.roleLabel
+                    ? ` · ${selectedWork.workCharacter.roleLabel}`
+                    : ''}
+                  {` · ${selectedWork.workStates.length} 个状态`}
+                </span>
+              </div>
+            </div>
+            <div className="general-work-section-actions">
+              <button
+                type="button"
+                className="btn btn-secondary sm"
+                data-od-id={`quick-edit-work-${selectedWork.entry.characterId}`}
+                disabled={workReadOnly || !selectedWork.workCharacter || !selectedWork.defaultState}
+                onClick={() => setQuickEditTarget(selectedWork)}
+              >
+                快速改设定
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary sm"
+                data-od-id={`sync-master-to-work-${selectedWork.entry.characterId}`}
+                disabled={workReadOnly || !selectedWork.defaultState || syncingId !== null}
+                onClick={() =>
+                  setSyncDiffTarget({ direction: 'master_to_work', snapshot: selectedWork })
+                }
+              >
+                同步骨相
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary sm"
+                data-od-id={`pull-work-to-master-${selectedWork.entry.characterId}`}
+                disabled={readOnly || !selectedWork.defaultState || syncingId !== null}
+                onClick={() =>
+                  setSyncDiffTarget({ direction: 'work_to_master', snapshot: selectedWork })
+                }
+              >
+                更新母版
+              </button>
               <button
                 type="button"
                 className="btn btn-primary sm"
-                data-od-id="integrate-all-work-chars"
-                disabled={syncingId !== null}
-                onClick={() => void integrateAll(bundle!.unlinkedSameName)}
+                data-od-id={`open-work-appearance-${selectedWork.entry.characterId}`}
+                onClick={() => characters.openIpAppearance(selectedWork.entry)}
               >
-                {syncingId === 'collect-all'
-                  ? '整合中…'
-                  : `一键整合全部（${bundle!.unlinkedSameName.length} 部）`}
+                进入作品页
               </button>
-              {bundle!.unlinkedSameName.slice(0, 6).map((candidate) => (
-                <button
-                  key={candidate.character.id}
-                  type="button"
-                  className="btn btn-secondary sm"
-                  data-od-id={`integrate-work-char-${candidate.character.id}`}
-                  disabled={syncingId !== null}
-                  onClick={() => {
-                    setSyncingId(`collect:${candidate.character.id}`);
-                    void characters
-                      .collectFromWork(candidate.character.id)
-                      .then((name) => {
-                        setPreviewRevision((n) => n + 1);
-                        toast(`已将《${candidate.workTitle}》中的「${name}」整合到当前母版`);
-                      })
-                      .catch((failure: unknown) => toast(describeIpcError(failure)))
-                      .finally(() => setSyncingId(null));
-                  }}
-                >
-                  整合关联《{candidate.workTitle}》
-                </button>
-              ))}
-              {bundle!.unlinkedSameName.length > 6 && (
-                <span className="muted" style={{ fontSize: 12 }}>
-                  其余 {bundle!.unlinkedSameName.length - 6} 部可点击「一键整合全部」
-                </span>
-              )}
-            </div>
-          </div>
-        )}
-      </section>
-
-      {linkedList.length > 0 && (
-        <section className="general-work-section" data-od-id="general-overview-looks">
-          <div className="general-work-section-head">
-            <div>
-              <h2>总览的形象状态（{overviewLooks.length}）</h2>
-              <p className="muted">跨全部参演作品与系列分部聚合展示每一个形象造型。</p>
-            </div>
-            <div className="general-work-section-actions">
-              <div className="seg" role="group" aria-label="筛选状态类型">
-                <button
-                  type="button"
-                  className={lookFilter === 'all' ? 'on' : undefined}
-                  onClick={() => setLookFilter('all')}
-                >
-                  全部状态
-                </button>
-                <button
-                  type="button"
-                  className={lookFilter === 'custom' ? 'on' : undefined}
-                  onClick={() => setLookFilter('custom')}
-                >
-                  仅剧情造型
-                </button>
-              </div>
-              {(seriesGroups.length > 0 || linkedList.length > 1) && (
-                <select
-                  className="input"
-                  style={{ width: 'auto', minWidth: 160, height: 30, fontSize: 12.5 }}
-                  aria-label="按系列或作品筛选形象状态"
-                  value={workScopeFilter}
-                  onChange={(e) => setWorkScopeFilter(e.target.value)}
-                >
-                  <option value="all">全部参演作品</option>
-                  {seriesGroups.map((group) => (
-                    <option key={group.name} value={`series:${group.name}`}>
-                      系列 · {group.name}（{group.parts.length} 部）
-                    </option>
-                  ))}
-                  {standaloneWorks.map((item) => (
-                    <option key={item.entry.characterId} value={`work:${item.entry.characterId}`}>
-                      作品 · {item.entry.workTitle}
-                    </option>
-                  ))}
-                </select>
-              )}
             </div>
           </div>
 
-          <div className="general-overview-looks-grid">
-            {overviewLooks.map(({ snapshot, look, isDefault, summary }) => (
-              <div
-                key={`${snapshot.entry.characterId}:${look.id}`}
-                className="general-overview-look-card"
-                data-od-id="general-overview-look-item"
+          <div className="general-state-grid" data-od-id="general-part-looks">
+            {selectedWork.workStates.map((look) => {
+              const group = findGroupForState(boundGroups, look.id);
+              const member = group?.members.find((m) => m.look.id === look.id);
+              if (!group || !member) return null;
+              return renderStateCard({ group, focusMember: member, showWorkBadge: false });
+            })}
+          </div>
+        </section>
+      ) : (
+        <section className="general-work-appearances" data-od-id="general-work-appearances">
+          {packs.pack && (
+            <div className="general-work-pack-head">
+              <button
+                type="button"
+                className="general-back-chevron"
+                data-od-id="works-back-to-packs"
+                aria-label="返回全部作品合集"
+                title="返回全部作品合集"
+                onClick={() => packs.close()}
               >
-                <div className="general-work-card-head">
-                  <div className="general-work-card-title">
-                    <span className="tag">{snapshot.entry.workTitle}</span>
-                    <span className={`tag${isDefault ? ' ok' : ''}`}>
-                      {isDefault ? '默认状态' : '剧情造型'}
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="15 4 7 12 15 20" />
+                </svg>
+              </button>
+              <b>{packs.pack.name}</b>
+              <span className="tag">共 {packs.pack.members.length} 部</span>
+            </div>
+          )}
+
+          <div className="pf-wall-grid">
+            {packs.rows.map((row) => {
+              const packed = row.kind === 'pack';
+              const lead = packed ? row.members[0]!.item : row.item;
+              const coverStoryId = lead.entry.storyId ?? null;
+              const part =
+                !packed && packs.pack ? readWorkPackPart(row.item.entry.workTitle) : null;
+              const title = packed
+                ? row.name
+                : part
+                  ? `第${String(part.ordinal).padStart(2, '0')}部${part.subtitle ? `·${part.subtitle}` : ''}`
+                  : row.label;
+              const platformLabel =
+                lead.platform === 'SHORT_DRAMA'
+                  ? '短剧'
+                  : lead.platform === 'MOVIE'
+                    ? '电影'
+                    : '作品';
+              const totalStates = packed
+                ? row.members.reduce((sum, m) => sum + m.item.workStates.length, 0)
+                : row.item.workStates.length;
+              const openCard = (): void => {
+                if (packed) {
+                  packs.open(row.name);
+                } else {
+                  setSelectedWorkCharId(row.item.entry.characterId);
+                }
+              };
+              return (
+                <article
+                  key={packed ? `pack:${row.name}` : row.item.entry.characterId}
+                  className="pf-wall-card"
+                  data-pack={packed || undefined}
+                  data-od-id={packed ? 'general-work-pack' : 'general-work-card'}
+                >
+                  <button
+                    className="pf-wall-card-open"
+                    type="button"
+                    aria-label={title}
+                    onClick={openCard}
+                  >
+                    <span className="pf-wall-art">
+                      <WorkCover title={title} storyId={coverStoryId} projectId={workProjectId} />
+                      {packed ? (
+                        <span className="pf-wall-part">共 {row.members.length} 部</span>
+                      ) : (
+                        part && (
+                          <span className="pf-wall-part">
+                            第 {String(part.ordinal).padStart(2, '0')} 部
+                          </span>
+                        )
+                      )}
+                    </span>
+                    <span className="pf-wall-overlay">
+                      <strong className="pf-wall-title">{title}</strong>
+                      <span className="pf-wall-meta">
+                        <span className="pf-wall-meta-pill">{platformLabel}</span>
+                        {packed ? (
+                          <>
+                            <span className="pf-wall-meta-pill">共 {row.members.length} 部</span>
+                            <span className="pf-wall-progress">共 {totalStates} 个状态</span>
+                          </>
+                        ) : (
+                          <>
+                            {row.item.workCharacter?.roleLabel && (
+                              <span className="pf-wall-meta-pill">
+                                {row.item.workCharacter.roleLabel}
+                              </span>
+                            )}
+                            <span className="pf-wall-progress">
+                              {row.item.workStates.length} 个状态
+                            </span>
+                          </>
+                        )}
+                      </span>
+                      <span className="pf-wall-synopsis">
+                        {packed
+                          ? '点击查看系列参演作品'
+                          : row.item.workStates
+                              .map((s) => s.name)
+                              .slice(0, 4)
+                              .join(' · ') || '点击查看作品内状态'}
+                      </span>
+                    </span>
+                  </button>
+                </article>
+              );
+            })}
+
+            {!packs.pack &&
+              otherProjectAppearances.map((entry) => (
+                <article
+                  key={`${entry.projectId}:${entry.characterId}`}
+                  className="pf-wall-card general-pf-card-external"
+                  data-od-id="general-other-project-appearance"
+                >
+                  <div className="pf-wall-card-open">
+                    <span className="pf-wall-art">
+                      <WorkCover title={entry.workTitle} storyId={null} projectId="" />
+                      <span className="pf-wall-part">{entry.projectName || '其他项目'}</span>
+                    </span>
+                    <span className="pf-wall-overlay">
+                      <strong className="pf-wall-title">{entry.workTitle}</strong>
+                      <span className="pf-wall-meta">
+                        <span className="pf-wall-meta-pill">{entry.projectName || '其他项目'}</span>
+                        {entry.stateCount > 0 && (
+                          <span className="pf-wall-progress">{entry.stateCount} 个状态</span>
+                        )}
+                      </span>
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    className="btn btn-secondary sm"
-                    onClick={() => characters.openIpAppearance(snapshot.entry)}
-                  >
-                    前往编辑
-                  </button>
-                </div>
-                <div className="general-overview-look-name">
-                  <b>{look.name}</b>
-                  {look.ageLabel && <span className="muted"> · {look.ageLabel}</span>}
-                </div>
-                {summary && <p className="general-work-snippet">{summary}</p>}
-              </div>
-            ))}
-            {overviewLooks.length === 0 && (
-              <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>
-                当前筛选条件下暂无非默认造型状态。
-              </p>
-            )}
+                </article>
+              ))}
           </div>
         </section>
       )}
 
-      <section className="general-work-section" data-od-id="general-work-appearances">
-        <div className="general-work-section-head">
-          <div>
-            <h2>参演作品与分部形象状态</h2>
-            <p className="muted">按系列分部或单部作品查看详细角色信息、分部状态列表并进入作品页编辑。</p>
-          </div>
-        </div>
+      {previewStateTarget && workProjectId && (
+        <StateTurnaroundLightbox
+          workProjectId={workProjectId}
+          group={previewStateTarget.group}
+          focusMember={previewStateTarget.focusMember}
+          onClose={() => setPreviewStateTarget(null)}
+        />
+      )}
 
-        {bundleError ? (
-          <p role="alert" className="pstate bad">
-            {bundleError}
-          </p>
-        ) : linkedList.length === 0 && otherProjectAppearances.length === 0 ? (
-          <div className="pending" style={{ padding: '24px 18px' }}>
-            <b>暂未关联任何作品</b>
-            <span>点击「派演 / 导出到作品…」或「从作品收录…」，即可把该 IP 与多部作品绑定整合。</span>
-          </div>
-        ) : (
-          <div className="general-works-groups">
-            {seriesGroups.map((group) => {
-              const collapsed = collapsedSeries.has(group.name);
-              const groupLooks = group.parts.reduce((acc, part) => acc + part.workStates.length, 0);
-              return (
-                <div key={group.name} className="general-series-group" data-od-id="general-series-group">
-                  <div className="general-series-head">
-                    <div className="general-work-card-title">
-                      <b>系列 · {group.name}</b>
-                      <span className="tag">{group.parts.length} 个分部</span>
-                      <span className="tag">共 {groupLooks} 项分部状态</span>
-                    </div>
-                    <button
-                      type="button"
-                      className="btn btn-secondary sm"
-                      onClick={() => toggleSeries(group.name)}
-                    >
-                      {collapsed ? '展开全部分部' : '收起分部列表'}
-                    </button>
-                  </div>
-                  {!collapsed && (
-                    <div className="general-work-cards">
-                      {group.parts.map(renderWorkCard)}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+      {showMergeDialog && (bundle?.unlinkedSameName.length ?? 0) > 0 && (
+        <MergeCandidatesDialog
+          candidates={bundle!.unlinkedSameName}
+          onConfirm={integrateSelected}
+          onClose={() => setShowMergeDialog(false)}
+        />
+      )}
 
-            {standaloneWorks.length > 0 && (
-              <div className="general-work-cards">
-                {standaloneWorks.map(renderWorkCard)}
-              </div>
-            )}
+      {quickEditTarget && workProjectId && (
+        <QuickEditWorkDialog
+          workProjectId={workProjectId}
+          snapshot={quickEditTarget}
+          onSaved={() => setPreviewRevision((n) => n + 1)}
+          onClose={() => setQuickEditTarget(null)}
+        />
+      )}
 
-            {otherProjectAppearances.length > 0 && (
-              <div className="general-work-cards">
-                {otherProjectAppearances.map((entry) => (
-                  <article
-                    key={`${entry.projectId}:${entry.characterId}`}
-                    className="general-work-card is-external"
-                    data-od-id="general-other-project-appearance"
-                  >
-                    <div className="general-work-card-head">
-                      <div className="general-work-card-title">
-                        <b>{entry.workTitle}</b>
-                        <span className="tag">{entry.projectName || '其他项目'}</span>
-                      </div>
-                      <span className="muted" style={{ fontSize: 12 }}>
-                        剧中角色：{entry.characterName}
-                      </span>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-      </section>
+      {copyLookTarget && workProjectId && (
+        <CopyLookAcrossWorksDialog
+          workProjectId={workProjectId}
+          sourceSnapshot={copyLookTarget.snapshot}
+          sourceLook={copyLookTarget.look}
+          siblingSnapshots={linkedList}
+          onCopied={() => setPreviewRevision((n) => n + 1)}
+          onClose={() => setCopyLookTarget(null)}
+        />
+      )}
 
-      {reusingLook && canLookReuse && (
-        <CharacterLookReuseDialog
-          key={`${projectId}:${character.id}:reuse`}
-          characterId={character.id}
-          onClose={() => setReusingLook(false)}
+      {syncDiffTarget && defaultState && (
+        <AppearanceSyncDiffDialog
+          direction={syncDiffTarget.direction}
+          masterCharacter={character}
+          masterStates={states}
+          defaultStageId={
+            readCharacterIpOrigin(syncDiffTarget.snapshot.defaultState?.metadata)
+              ?.sourceGeneralStateId ?? defaultState.id
+          }
+          targetSnapshot={syncDiffTarget.snapshot}
+          onConfirm={(opts) =>
+            executeAppearanceSync(syncDiffTarget.direction, syncDiffTarget.snapshot, opts)
+          }
+          onClose={() => setSyncDiffTarget(null)}
         />
       )}
     </div>

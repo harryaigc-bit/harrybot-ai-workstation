@@ -12,7 +12,13 @@ import { PortfolioCoverageService, PortfolioStructureSync, WorkLinkService } fro
 import { ProjectManifestService, ProjectRepository } from '@hairuibo/project-core';
 import { ScriptService } from '@hairuibo/screenplay-engine';
 import { StoryService } from '@hairuibo/story-engine';
-import { generateAudioFirstDialogueTrack, parseWavDurationMs } from './audio-first-service';
+import {
+  extractSceneDialogueLines,
+  generateAudioFirstDialogueTrack,
+  inspectSceneDialogue,
+  parseWavDurationMs,
+  resynthesizeSingleDialogueLine,
+} from './audio-first-service';
 
 function make24kMonoWavBuffer(durationMs: number): Buffer {
   const sampleRate = 24000;
@@ -145,5 +151,72 @@ describe('M20 Audio-First Service (Kokoro dialogue synthesis + A1 track + Beat s
 
     const cutData = new AssemblyCutRepository(db).getCutWithClips(projectId, result.cutId)!;
     expect(cutData.clips.filter((c) => c.trackId === 'A1')).toHaveLength(2);
+  });
+
+  it('captures child CHARACTER/PARENTHETICAL/DIALOGUE blocks without child sceneId and supports single-line resynth', async () => {
+    const works = new WorkLinkService(db);
+    const stories = new StoryService(db);
+    const movie = works.createWithCategory(projectId, '无sceneId场次', 'MOVIE');
+    const act = stories.createAct({ projectId, storyId: movie.storyId, title: '第一幕' });
+    const seq = stories.createSequence({ projectId, actId: act.id, title: 'S1' });
+    const scene1 = stories.createScene({ projectId, sequenceId: seq.id, title: '第1场 巷口' });
+    const scene2 = stories.createScene({ projectId, sequenceId: seq.id, title: '第2场 屋顶' });
+
+    const scripts = new ScriptService(db);
+    const doc = scripts.createDocument({
+      projectId,
+      storyId: movie.storyId,
+      title: '主剧本',
+      documentType: 'MAIN',
+    });
+    scripts.replaceBlocks(doc.id, projectId, [
+      { documentId: doc.id, sceneId: scene1.id, index: 0, type: 'SCENE_HEADING', text: '1. EXT. 巷口 - 夜' },
+      { documentId: doc.id, index: 1, type: 'CHARACTER', text: '陈墨' },
+      { documentId: doc.id, index: 2, type: 'PARENTHETICAL', text: '（压低声音）' },
+      { documentId: doc.id, index: 3, type: 'DIALOGUE', text: '别回头，有人在巷尾看着我们。' },
+      { documentId: doc.id, index: 4, type: 'CHARACTER', text: '苏晴' },
+      { documentId: doc.id, index: 5, type: 'DIALOGUE', text: '去天台汇合。' },
+      { documentId: doc.id, sceneId: scene2.id, index: 6, type: 'SCENE_HEADING', text: '2. EXT. 屋顶 - 夜' },
+      { documentId: doc.id, index: 7, type: 'DIALOGUE', text: '风太大了。' },
+    ]);
+
+    const extracted = extractSceneDialogueLines(db, projectId, movie.storyId, scene1.id);
+    expect(extracted).toHaveLength(2);
+    expect(extracted[0]).toMatchObject({ speakerName: '陈墨', emotionInstruction: '压低声音' });
+    expect(extracted[1]).toMatchObject({ speakerName: '苏晴', emotionInstruction: null });
+
+    const inspected = inspectSceneDialogue(db, projectId, movie.storyId, scene1.id);
+    expect(inspected.lineCount).toBe(2);
+
+    const synth = await generateAudioFirstDialogueTrack(
+      db,
+      root,
+      { projectId, workId: movie.storyId, divisionId: scene1.id, pauseMs: 200 },
+      { synthesize: async () => make24kMonoWavBuffer(2000) },
+    );
+    const firstClipId = new AssemblyCutRepository(db)
+      .getCutWithClips(projectId, synth.cutId)!
+      .clips.find((c) => c.trackId === 'A1' && c.clipOrder === 0)!.id;
+
+    const resynth = await resynthesizeSingleDialogueLine(
+      db,
+      root,
+      {
+        projectId,
+        workId: movie.storyId,
+        divisionId: scene1.id,
+        cutId: synth.cutId,
+        clipId: firstClipId,
+        pauseMs: 200,
+      },
+      { synthesize: async () => make24kMonoWavBuffer(4200) },
+    );
+    expect(resynth.durationMs).toBe(4200);
+    const updatedA1 = new AssemblyCutRepository(db)
+      .getCutWithClips(projectId, synth.cutId)!
+      .clips.filter((c) => c.trackId === 'A1')
+      .sort((a, b) => a.clipOrder - b.clipOrder);
+    // Second line should shift cleanly to 4200 + 200 = 4400
+    expect(updatedA1[1]?.timelineStartMs).toBe(4400);
   });
 });

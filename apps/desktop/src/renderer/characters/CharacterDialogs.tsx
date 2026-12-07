@@ -152,7 +152,10 @@ export function CharacterDialogs(): React.ReactElement | null {
         />
       );
     case 'rename-collection': {
-      const target = characters.collections.find((item) => item.id === dialog.id);
+      const target = [
+        ...characters.collectionsOf('MOVIE'),
+        ...characters.collectionsOf('SHORT_DRAMA'),
+      ].find((item) => item.id === dialog.id);
       const bound = characters.workOf(dialog.id);
       return (
         <TextPromptDialog
@@ -171,8 +174,11 @@ export function CharacterDialogs(): React.ReactElement | null {
       );
     }
     case 'delete-collection': {
-      const target = characters.collections.find((item) => item.id === dialog.id);
-      const count = characters.charactersOf(dialog.id).length;
+      const target = [
+        ...characters.collectionsOf('MOVIE'),
+        ...characters.collectionsOf('SHORT_DRAMA'),
+      ].find((item) => item.id === dialog.id);
+      const count = characters.workCharactersOf(dialog.id).length;
       const bound = characters.workOf(dialog.id);
       // a collection can always be deleted: what is in it only makes the warning longer
       return (
@@ -227,7 +233,13 @@ export function CharacterDialogs(): React.ReactElement | null {
     case 'delete-character':
       return <DeleteCharacterDialog id={dialog.id} characters={characters} onClose={closeDialog} />;
     case 'import-character':
-      return <ImportToWorkDialog characterId={dialog.id} onClose={closeDialog} />;
+      return (
+        <ImportToWorkDialog
+          characterId={dialog.id}
+          initialSourceStateId={dialog.sourceStateId}
+          onClose={closeDialog}
+        />
+      );
     case 'import-ip-to-collection':
       return (
         <AddCharacterDialog collectionId={dialog.id} initialMode="import" onClose={closeDialog} />

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   splitClipAt,
   suggestArtifactCutaways,
@@ -23,12 +23,15 @@ import { useOptionalFeedback } from '../../shell/FeedbackProvider';
 import { describeIpcError } from '../../shell/ipc-error';
 import type { PortfolioViewProps } from '../portfolio-view-props';
 import { portfolioDisabled } from '../portfolio-view-props';
+import { AssemblyPreviewMonitor } from './AssemblyPreviewMonitor';
 import { DiLookDrawer } from './DiLookDrawer';
 import { SwitchSetupPopover } from './SwitchSetupPopover';
 import './assembly-cut.css';
 
 export interface AssemblyCutRoomProps {
   readonly state: PortfolioViewProps['state'];
+  readonly shootingMode?: 'single' | 'multi';
+  readonly onBackStep?: () => void;
 }
 
 function getOptionalFilmApi(): Partial<FilmProductionApi> | undefined {
@@ -101,7 +104,11 @@ const TRACKS: readonly { readonly id: AssemblyTrackId; readonly label: string }[
   { id: 'A2', label: 'A2 音效 / 配乐' },
 ];
 
-export function AssemblyCutRoom({ state }: AssemblyCutRoomProps): React.ReactElement {
+export function AssemblyCutRoom({
+  state,
+  shootingMode = 'multi',
+  onBackStep,
+}: AssemblyCutRoomProps): React.ReactElement {
   const feedback = useOptionalFeedback();
   const projectId = state.project?.projectId ?? '';
   const workId = state.navigation?.workId ?? '';
@@ -123,6 +130,8 @@ export function AssemblyCutRoom({ state }: AssemblyCutRoomProps): React.ReactEle
   const [busy, setBusy] = useState(false);
   const [renderProgress, setRenderProgress] = useState<FilmRenderProgressEvent | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const [playheadMs, setPlayheadMs] = useState(0);
+  const autoInitedCutsRef = useRef<Set<string>>(new Set());
 
   const loadCutDetails = useCallback(
     async (cutId: string): Promise<void> => {
@@ -182,6 +191,35 @@ export function AssemblyCutRoom({ state }: AssemblyCutRoomProps): React.ReactEle
   useEffect(() => {
     void refreshAll();
   }, [refreshAll]);
+
+  useEffect(() => {
+    const filmApi = getOptionalFilmApi();
+    if (
+      readOnly ||
+      busy ||
+      !projectId ||
+      !activeCut?.id ||
+      takes.length === 0 ||
+      clips.some((c) => c.trackId === 'V1') ||
+      autoInitedCutsRef.current.has(activeCut.id) ||
+      typeof filmApi?.initAssemblyCutFromDailies !== 'function'
+    ) {
+      return;
+    }
+    autoInitedCutsRef.current.add(activeCut.id);
+    void filmApi
+      .initAssemblyCutFromDailies({
+        projectId,
+        cutId: activeCut.id,
+        divisionId: divisionId || null,
+        fallbackToLatest: true,
+      })
+      .then((inited) => {
+        setActiveCut(inited.cut);
+        setClips(inited.clips.map(dtoToDomainClip));
+      })
+      .catch(() => undefined);
+  }, [activeCut, clips, takes.length, projectId, divisionId, readOnly, busy]);
 
   useEffect(() => {
     const filmApi = getOptionalFilmApi();
@@ -366,6 +404,128 @@ export function AssemblyCutRoom({ state }: AssemblyCutRoomProps): React.ReactEle
     }
   };
 
+  const handleInstallFfmpeg = async (): Promise<void> => {
+    const filmApi = getOptionalFilmApi();
+    if (!projectId || busy || typeof filmApi?.installFfmpeg !== 'function') return;
+    setBusy(true);
+    setStatusNotice('正在下载并配置便携版 FFmpeg，请稍候…');
+    try {
+      const res = await filmApi.installFfmpeg({ projectId });
+      setStatusNotice(res.message);
+      feedback?.toast(res.message);
+      if (typeof filmApi.getFfmpegStatus === 'function') {
+        const nextStatus = await filmApi.getFfmpegStatus({ projectId });
+        setFfmpegStatus(nextStatus);
+      }
+    } catch (err) {
+      const msg = describeIpcError(err);
+      setStatusNotice(msg);
+      feedback?.toast(msg);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleImportBgm = async (): Promise<void> => {
+    const api = window.hairuiboAPI;
+    if (!projectId || !activeCut || readOnly || busy || typeof api?.importAsset !== 'function') return;
+    setBusy(true);
+    try {
+      let imported = await api.importAsset({ projectId });
+      if (imported.status === 'DUPLICATE_DECISION_REQUIRED') {
+        imported = await api.importAsset({
+          projectId,
+          stagingId: imported.stagingId,
+          duplicateDecision: 'KEEP_BOTH',
+        });
+      }
+      if (imported.status === 'CANCELLED' || imported.status === 'DUPLICATE_DECISION_REQUIRED') {
+        return;
+      }
+      let durationMs = 20000;
+      let label = '背景配乐';
+      if (typeof api.getAsset === 'function') {
+        try {
+          const full = await api.getAsset({ projectId, assetId: imported.assetId });
+          if (full.name) label = full.name;
+          if (full.durationMs && full.durationMs > 0) durationMs = full.durationMs;
+        } catch {
+          /* fallback duration */
+        }
+      }
+      const existingA2 = clips.filter((c) => c.trackId === 'A2');
+      const startMs = existingA2.reduce(
+        (max, c) => Math.max(max, c.timelineStartMs + (c.sourceOutMs - c.sourceInMs)),
+        0,
+      );
+      const newBgmClip: AssemblyClip = {
+        id: crypto.randomUUID(),
+        trackId: 'A2',
+        clipOrder: existingA2.length,
+        sourceTakeId: null,
+        assetId: imported.assetId,
+        assetVersionId: null,
+        divisionId: divisionId || null,
+        segmentId: null,
+        shotId: null,
+        label,
+        timelineStartMs: startMs,
+        sourceInMs: 0,
+        sourceOutMs: durationMs,
+        audioInMs: null,
+        audioOutMs: null,
+        audioUnlinked: false,
+        muted: false,
+        volumeDb: -3,
+        fadeInMs: 400,
+        fadeOutMs: 800,
+        transitionIn: 'cut',
+        transitionMs: 0,
+        hasAudio: true,
+        metadata: { role: 'BGM_TRACK' },
+      };
+      await persistClips([...clips, newBgmClip]);
+      setStatusNotice(`已将配乐「${label}」铺入 A2 音轨。`);
+    } catch (err) {
+      feedback?.toast(describeIpcError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleResynthesizeSelectedLine = async (): Promise<void> => {
+    const filmApi = getOptionalFilmApi();
+    if (
+      !projectId ||
+      !workId ||
+      !divisionId ||
+      !activeCut ||
+      !selectedClip ||
+      selectedClip.trackId !== 'A1' ||
+      readOnly ||
+      busy ||
+      typeof filmApi?.resynthesizeDialogueLine !== 'function'
+    ) {
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await filmApi.resynthesizeDialogueLine({
+        projectId,
+        workId,
+        divisionId,
+        cutId: activeCut.id,
+        clipId: selectedClip.id,
+      });
+      await loadCutDetails(activeCut.id);
+      setStatusNotice(`已重配选中台词 (${res.speakerLabel} · ${(res.durationMs / 1000).toFixed(1)}s)。`);
+    } catch (err) {
+      feedback?.toast(describeIpcError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleRenderMp4 = async (): Promise<void> => {
     const filmApi = getOptionalFilmApi();
     if (!projectId || !activeCut || typeof filmApi?.renderAssemblyCut !== 'function') return;
@@ -428,9 +588,29 @@ export function AssemblyCutRoom({ state }: AssemblyCutRoomProps): React.ReactEle
               {ffmpegStatus.found ? `FFmpeg 就绪 (${ffmpegStatus.source})` : 'FFmpeg 未安装/未配置'}
             </span>
           )}
+          {ffmpegStatus && !ffmpegStatus.found && (
+            <button
+              type="button"
+              className="btn btn-secondary sm"
+              data-testid="ac-install-ffmpeg-btn"
+              disabled={busy}
+              onClick={() => void handleInstallFfmpeg()}
+            >
+              一键安装便携 FFmpeg
+            </button>
+          )}
         </div>
 
         <div className="ac-toolbar">
+          {onBackStep && (
+            <button
+              type="button"
+              className="btn btn-secondary sm"
+              onClick={onBackStep}
+            >
+              ← 返回挑好片
+            </button>
+          )}
           {cuts.length > 0 && (
             <select
               aria-label="选择粗剪序列"
@@ -518,7 +698,66 @@ export function AssemblyCutRoom({ state }: AssemblyCutRoomProps): React.ReactEle
       ) : (
         <div className="ac-body-grid">
           <div style={{ display: 'grid', gap: 10 }}>
+            <AssemblyPreviewMonitor
+              projectId={projectId}
+              clips={clips}
+              muteSourceVideoAudio={activeCut.diPreset.muteSourceVideoAudio === true}
+              sourceVideoVolumeRatio={activeCut.diPreset.sourceVideoVolumeRatio ?? 1}
+              bgmDucking={activeCut.diPreset.bgmDucking === true}
+              playheadMs={playheadMs}
+              onPlayheadChange={setPlayheadMs}
+            />
             <div className="ac-toolbar">
+              <button
+                type="button"
+                className={`btn sm ${activeCut.diPreset.muteSourceVideoAudio ? 'btn-primary' : 'btn-secondary'}`}
+                data-testid="ac-mute-v1-toggle"
+                aria-pressed={activeCut.diPreset.muteSourceVideoAudio === true}
+                disabled={readOnly}
+                onClick={() =>
+                  void handleDiPresetChange({
+                    ...activeCut.diPreset,
+                    muteSourceVideoAudio: !activeCut.diPreset.muteSourceVideoAudio,
+                  })
+                }
+              >
+                {activeCut.diPreset.muteSourceVideoAudio ? '已静音视频原声' : '静音视频原声'}
+              </button>
+              <button
+                type="button"
+                className={`btn sm ${activeCut.diPreset.bgmDucking ? 'btn-primary' : 'btn-secondary'}`}
+                data-testid="ac-bgm-ducking-toggle"
+                aria-pressed={activeCut.diPreset.bgmDucking === true}
+                disabled={readOnly}
+                onClick={() =>
+                  void handleDiPresetChange({
+                    ...activeCut.diPreset,
+                    bgmDucking: !activeCut.diPreset.bgmDucking,
+                  })
+                }
+              >
+                {activeCut.diPreset.bgmDucking ? '配乐闪避已开启' : '配乐自动闪避 (Ducking)'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary sm"
+                data-testid="ac-import-bgm-btn"
+                disabled={readOnly || busy || typeof window.hairuiboAPI?.importAsset !== 'function'}
+                onClick={() => void handleImportBgm()}
+              >
+                导入本地 BGM (A2)
+              </button>
+              {selectedClip?.trackId === 'A1' && (
+                <button
+                  type="button"
+                  className="btn btn-secondary sm"
+                  data-testid="ac-resynth-line-btn"
+                  disabled={readOnly || busy}
+                  onClick={() => void handleResynthesizeSelectedLine()}
+                >
+                  重配选中台词
+                </button>
+              )}
               <button
                 type="button"
                 className={`btn sm ${unlinkMode ? 'btn-primary' : 'btn-secondary'}`}
@@ -559,7 +798,14 @@ export function AssemblyCutRoom({ state }: AssemblyCutRoomProps): React.ReactEle
             </div>
 
             <div className="ac-tracks" data-testid="ac-four-tracks">
-              {TRACKS.map((track) => {
+              {TRACKS.filter(
+                (track) =>
+                  !(
+                    track.id === 'V2' &&
+                    shootingMode === 'single' &&
+                    !clips.some((c) => c.trackId === 'V2')
+                  ),
+              ).map((track) => {
                 const trackClips = clips
                   .filter((c) => c.trackId === track.id)
                   .slice()

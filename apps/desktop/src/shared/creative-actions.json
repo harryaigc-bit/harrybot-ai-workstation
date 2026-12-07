@@ -1373,6 +1373,28 @@
     }
   },
   {
+    "action": "copyCharacterLookAcrossWorks",
+    "module": "characters",
+    "parameters": [
+      { "name": "projectId", "required": true, "type": "string" },
+      { "name": "sourceWorkCharacterId", "required": true, "type": "string" },
+      { "name": "sourceStateId", "required": true, "type": "string" },
+      { "name": "targetWorkCharacterIds", "required": true, "type": "readonly string[]" },
+      { "name": "newStateName", "required": false, "type": "string | undefined" }
+    ],
+    "requestSchema": {
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string" },
+        "sourceWorkCharacterId": { "type": "string" },
+        "sourceStateId": { "type": "string" },
+        "targetWorkCharacterIds": { "type": "array", "items": { "type": "string" } },
+        "newStateName": { "anyOf": [{ "type": "string" }] }
+      },
+      "required": ["projectId", "sourceWorkCharacterId", "sourceStateId", "targetWorkCharacterIds"]
+    }
+  },
+  {
     "action": "copyCharacterState",
     "module": "characters",
     "generalChannel": "hairuibo:character:state-copy",
@@ -4626,6 +4648,22 @@
     }
   },
   {
+    "action": "listCharacterIpCrossProjectAppearances",
+    "module": "characters",
+    "parameters": [
+      { "name": "projectId", "required": true, "type": "string" },
+      { "name": "generalCharacterId", "required": true, "type": "string" }
+    ],
+    "requestSchema": {
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string" },
+        "generalCharacterId": { "type": "string" }
+      },
+      "required": ["projectId", "generalCharacterId"]
+    }
+  },
+  {
     "action": "listCharacterLookReuseOptions",
     "module": "characters",
     "parameters": [
@@ -6192,8 +6230,8 @@
                               "description": "(searchElement: number, fromIndex?: number) => boolean"
                             },
                             "at": { "description": "(index: number) => number | undefined" },
-                            "__@iterator@1010": { "description": "() => ArrayIterator<number>" },
-                            "__@toStringTag@939": { "description": "\"Uint8Array\"" }
+                            "__@iterator@1019": { "description": "() => ArrayIterator<number>" },
+                            "__@toStringTag@948": { "description": "\"Uint8Array\"" }
                           },
                           "required": [
                             "BYTES_PER_ELEMENT",
@@ -6228,8 +6266,8 @@
                             "values",
                             "includes",
                             "at",
-                            "__@iterator@1010",
-                            "__@toStringTag@939"
+                            "__@iterator@1019",
+                            "__@toStringTag@948"
                           ]
                         }
                       },
@@ -10690,6 +10728,42 @@
     }
   },
   {
+    "action": "syncCharacterIpAppearance",
+    "module": "characters",
+    "parameters": [
+      { "name": "projectId", "required": true, "type": "string" },
+      { "name": "generalCharacterId", "required": true, "type": "string" },
+      { "name": "generalStateId", "required": false, "type": "string | undefined" },
+      { "name": "workCharacterId", "required": true, "type": "string" },
+      { "name": "direction", "required": true, "type": "\"master_to_work\" | \"work_to_master\"" },
+      { "name": "includeStyling", "required": false, "type": "boolean | undefined" },
+      { "name": "includeAssets", "required": false, "type": "boolean | undefined" }
+    ],
+    "requestSchema": {
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string" },
+        "generalCharacterId": { "type": "string" },
+        "generalStateId": { "anyOf": [{ "type": "string" }] },
+        "workCharacterId": { "type": "string" },
+        "direction": { "anyOf": [{ "const": "master_to_work" }, { "const": "work_to_master" }] },
+        "includeStyling": {
+          "anyOf": [
+            { "type": "boolean", "const": false },
+            { "type": "boolean", "const": true }
+          ]
+        },
+        "includeAssets": {
+          "anyOf": [
+            { "type": "boolean", "const": false },
+            { "type": "boolean", "const": true }
+          ]
+        }
+      },
+      "required": ["projectId", "generalCharacterId", "workCharacterId", "direction"]
+    }
+  },
+  {
     "action": "transferCharacterBetweenProjects",
     "module": "characters",
     "parameters": [
@@ -10701,6 +10775,14 @@
         "name": "mode",
         "required": false,
         "type": "import(\"@hairuibo/shared-types\").CharacterIpMode | undefined"
+      },
+      { "name": "sourceGeneralStateId", "required": false, "type": "string | undefined" },
+      { "name": "inWorkName", "required": false, "type": "string | undefined" },
+      { "name": "inWorkRoleLabel", "required": false, "type": "string | undefined" },
+      {
+        "name": "onExistingSameName",
+        "required": false,
+        "type": "import(\"@hairuibo/shared-types\").CharacterIpSameNameStrategy | undefined"
       }
     ],
     "requestSchema": {
@@ -10710,7 +10792,13 @@
         "direction": { "anyOf": [{ "const": "to_work" }, { "const": "to_general" }] },
         "characterId": { "type": "string" },
         "targetCollectionIds": { "type": "array", "items": { "type": "string" } },
-        "mode": { "anyOf": [{ "const": "full_copy" }, { "const": "skeleton_link" }] }
+        "mode": { "anyOf": [{ "const": "full_copy" }, { "const": "skeleton_link" }] },
+        "sourceGeneralStateId": { "anyOf": [{ "type": "string" }] },
+        "inWorkName": { "anyOf": [{ "type": "string" }] },
+        "inWorkRoleLabel": { "anyOf": [{ "type": "string" }] },
+        "onExistingSameName": {
+          "anyOf": [{ "const": "SKIP" }, { "const": "LINK_AND_SYNC" }, { "const": "CREATE_COPY" }]
+        }
       },
       "required": ["projectId", "direction", "characterId", "targetCollectionIds"]
     }
@@ -12011,9 +12099,9 @@
                       "properties": {
                         "byteLength": { "type": "number" },
                         "slice": { "description": "(begin?: number, end?: number) => ArrayBuffer" },
-                        "__@toStringTag@939": { "const": "ArrayBuffer" }
+                        "__@toStringTag@948": { "const": "ArrayBuffer" }
                       },
-                      "required": ["byteLength", "slice", "__@toStringTag@939"]
+                      "required": ["byteLength", "slice", "__@toStringTag@948"]
                     },
                     {
                       "type": "object",
@@ -12022,9 +12110,9 @@
                         "slice": {
                           "description": "(begin?: number, end?: number) => SharedArrayBuffer"
                         },
-                        "__@toStringTag@939": { "const": "SharedArrayBuffer" }
+                        "__@toStringTag@948": { "const": "SharedArrayBuffer" }
                       },
-                      "required": ["byteLength", "slice", "__@toStringTag@939"]
+                      "required": ["byteLength", "slice", "__@toStringTag@948"]
                     }
                   ]
                 },
@@ -12094,8 +12182,8 @@
                   "description": "(searchElement: number, fromIndex?: number) => boolean"
                 },
                 "at": { "description": "(index: number) => number | undefined" },
-                "__@iterator@1010": { "description": "() => ArrayIterator<number>" },
-                "__@toStringTag@939": { "const": "Uint8Array" }
+                "__@iterator@1019": { "description": "() => ArrayIterator<number>" },
+                "__@toStringTag@948": { "const": "Uint8Array" }
               },
               "required": [
                 "BYTES_PER_ELEMENT",
@@ -12130,8 +12218,8 @@
                 "values",
                 "includes",
                 "at",
-                "__@iterator@1010",
-                "__@toStringTag@939"
+                "__@iterator@1019",
+                "__@toStringTag@948"
               ]
             }
           ]
@@ -12184,9 +12272,9 @@
                   "properties": {
                     "byteLength": { "type": "number" },
                     "slice": { "description": "(begin?: number, end?: number) => ArrayBuffer" },
-                    "__@toStringTag@939": { "const": "ArrayBuffer" }
+                    "__@toStringTag@948": { "const": "ArrayBuffer" }
                   },
-                  "required": ["byteLength", "slice", "__@toStringTag@939"]
+                  "required": ["byteLength", "slice", "__@toStringTag@948"]
                 },
                 {
                   "type": "object",
@@ -12195,9 +12283,9 @@
                     "slice": {
                       "description": "(begin?: number, end?: number) => SharedArrayBuffer"
                     },
-                    "__@toStringTag@939": { "const": "SharedArrayBuffer" }
+                    "__@toStringTag@948": { "const": "SharedArrayBuffer" }
                   },
-                  "required": ["byteLength", "slice", "__@toStringTag@939"]
+                  "required": ["byteLength", "slice", "__@toStringTag@948"]
                 }
               ]
             },
@@ -12261,8 +12349,8 @@
             "values": { "description": "() => ArrayIterator<number>" },
             "includes": { "description": "(searchElement: number, fromIndex?: number) => boolean" },
             "at": { "description": "(index: number) => number | undefined" },
-            "__@iterator@1010": { "description": "() => ArrayIterator<number>" },
-            "__@toStringTag@939": { "const": "Uint8Array" }
+            "__@iterator@1019": { "description": "() => ArrayIterator<number>" },
+            "__@toStringTag@948": { "const": "Uint8Array" }
           },
           "required": [
             "BYTES_PER_ELEMENT",
@@ -12297,8 +12385,8 @@
             "values",
             "includes",
             "at",
-            "__@iterator@1010",
-            "__@toStringTag@939"
+            "__@iterator@1019",
+            "__@toStringTag@948"
           ]
         }
       },

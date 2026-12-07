@@ -27,6 +27,8 @@ import {
   type AudioFirstSynthesizeIpcRequest,
   type CancelAssemblyRenderRequest,
   type ComposeSceneVideoIpcRequest,
+  type ConcatScenesExportRequest,
+  type ConcatScenesPreviewRequest,
   type CopySceneDpLockRequest,
   type CreateAssemblyCutRequest,
   type CreateDailiesTakeRequest,
@@ -35,6 +37,8 @@ import {
   type GetFfmpegStatusRequest,
   type GetSceneDpLockRequest,
   type InitAssemblyCutFromDailiesRequest,
+  type InspectSceneDialogueRequest,
+  type InstallFfmpegRequest,
   type ListAssemblyCutsRequest,
   type ListDailiesTakesRequest,
   type MigrateLegacyDailiesRequest,
@@ -42,6 +46,8 @@ import {
   type NleExportRunRequest,
   type RenderAssemblyCutRequest,
   type ReplaceAssemblyClipsRequest,
+  type ReplaceDialogueLineAssetIpcRequest,
+  type ResynthesizeDialogueLineIpcRequest,
   type SetCircleTakeRequest,
   type SyncSceneDpLockFromSceneRequest,
   type UpdateAssemblyCutRequest,
@@ -50,9 +56,21 @@ import {
 } from '@hairuibo/ipc-contracts';
 import { sanitizeExportSegmentName } from '@hairuibo/nle-export';
 import { PortfolioStructureSync } from '@hairuibo/portfolio-production';
-import { generateAudioFirstDialogueTrack } from '../post-production/audio-first-service';
-import { composeSceneClipsToMp4, renderAssemblyCutToMp4 } from '../post-production/di-render-pipeline';
-import { resolveFfmpegRuntime } from '../post-production/ffmpeg-runtime';
+import { getActiveVoiceEngineCredentials } from '../agent/runtime';
+import type { VoiceEngineCredentials } from '../voice-engine/types';
+import {
+  generateAudioFirstDialogueTrack,
+  inspectSceneDialogue,
+  replaceDialogueLineAsset,
+  resynthesizeSingleDialogueLine,
+} from '../post-production/audio-first-service';
+import {
+  composeSceneClipsToMp4,
+  concatSceneVideosToFilmMp4,
+  previewConcatSceneVideos,
+  renderAssemblyCutToMp4,
+} from '../post-production/di-render-pipeline';
+import { installPortableFfmpeg, resolveFfmpegRuntime } from '../post-production/ffmpeg-runtime';
 import { listBuiltinLuts } from '../post-production/lut-catalog';
 import { previewNleExport, runNleExport } from '../post-production/nle-export-service';
 import {
@@ -325,6 +343,7 @@ export interface FilmProductionHandlerOptions {
   readonly chooseSaveVideoFile?: (suggestedName: string) => Promise<string | null>;
   readonly chooseLutFile?: () => Promise<string | null>;
   readonly openPath?: (dirPath: string) => Promise<string>;
+  readonly getVoiceCredentials?: () => VoiceEngineCredentials | undefined;
 }
 
 function broadcastRenderProgress(payload: FilmRenderProgressEvent): void {
@@ -606,6 +625,7 @@ export function registerFilmProductionHandlers(
         height: nullable(int(1, 16384)),
         hasAudio: nullable(bool),
         isCircleTake: bool,
+        autoCircleIfFirst: bool,
         rating: int(0, 5),
         slateNote: text(2000),
         issueMarkers: listOf(obj, 256),
@@ -616,7 +636,15 @@ export function registerFilmProductionHandlers(
       const r = request as unknown as CreateDailiesTakeRequest;
       assertMovieWork(db, r.projectId, r.workId, '场记选片室（Dailies）');
       const markers = r.issueMarkers !== undefined ? validateIssueMarkers(r.issueMarkers) : undefined;
-      const take = new DailiesTakeRepository(db).create({
+      const dailiesRepo = new DailiesTakeRepository(db);
+      const shouldCircle =
+        r.isCircleTake === true ||
+        (r.autoCircleIfFirst === true &&
+          Boolean(r.segmentId) &&
+          !dailiesRepo
+            .listBySetup(r.projectId, r.segmentId!, r.shotId ?? null)
+            .some((item) => item.isCircleTake));
+      const take = dailiesRepo.create({
         projectId: r.projectId,
         workId: r.workId,
         divisionId: r.divisionId,
@@ -637,7 +665,7 @@ export function registerFilmProductionHandlers(
         ...(r.width !== undefined ? { width: r.width } : {}),
         ...(r.height !== undefined ? { height: r.height } : {}),
         ...(r.hasAudio !== undefined ? { hasAudio: r.hasAudio } : {}),
-        ...(r.isCircleTake !== undefined ? { isCircleTake: r.isCircleTake } : {}),
+        ...(shouldCircle ? { isCircleTake: true } : r.isCircleTake !== undefined ? { isCircleTake: r.isCircleTake } : {}),
         ...(r.rating !== undefined ? { rating: r.rating } : {}),
         ...(r.slateNote !== undefined ? { slateNote: r.slateNote } : {}),
         ...(markers !== undefined ? { issueMarkers: markers } : {}),
@@ -943,10 +971,39 @@ export function registerFilmProductionHandlers(
         ...(r.fallbackToLatest !== undefined ? { fallbackToLatest: r.fallbackToLatest } : {}),
       });
 
-      return repo.replaceClips(
-        r.projectId,
-        r.cutId,
-        v1Clips.map((c) => ({
+      const existingClips = repo.getCutWithClips(r.projectId, r.cutId)?.clips ?? [];
+      const preservedNonV1 = existingClips
+        .filter((c) => c.trackId !== 'V1')
+        .map((c) => ({
+          id: c.id,
+          trackId: c.trackId,
+          clipOrder: c.clipOrder,
+          sourceTakeId: c.sourceTakeId,
+          assetId: c.assetId,
+          assetVersionId: c.assetVersionId,
+          divisionId: c.divisionId,
+          segmentId: c.segmentId,
+          shotId: c.shotId,
+          label: c.label,
+          timelineStartMs: c.timelineStartMs,
+          sourceInMs: c.sourceInMs,
+          sourceOutMs: c.sourceOutMs,
+          audioInMs: c.audioInMs,
+          audioOutMs: c.audioOutMs,
+          audioUnlinked: c.audioUnlinked,
+          muted: c.muted,
+          volumeDb: c.volumeDb,
+          fadeInMs: c.fadeInMs,
+          fadeOutMs: c.fadeOutMs,
+          transitionIn: c.transitionIn,
+          transitionMs: c.transitionMs,
+          hasAudio: c.hasAudio,
+          metadata: c.metadata,
+        }));
+
+      return repo.replaceClips(r.projectId, r.cutId, [
+        ...preservedNonV1,
+        ...v1Clips.map((c) => ({
           id: c.id,
           trackId: c.trackId,
           clipOrder: c.clipOrder,
@@ -971,7 +1028,7 @@ export function registerFilmProductionHandlers(
           transitionMs: c.transitionMs,
           hasAudio: c.hasAudio,
         })),
-      );
+      ]);
     },
   );
 
@@ -1176,6 +1233,54 @@ export function registerFilmProductionHandlers(
             onProgress: (p) => broadcastRenderProgress({ ...p, renderKey }),
           },
         );
+        if (cut.divisionId && existsSync(outPath)) {
+          try {
+            const composedDir = join(project.projectRoot, 'assets', 'composed');
+            mkdirSync(composedDir, { recursive: true });
+            const copyName = `cut_${cut.divisionId.slice(0, 8)}_${randomUUID().slice(0, 8)}.mp4`;
+            const copyRel = `assets/composed/${copyName}`;
+            const copyAbs = join(project.projectRoot, copyRel);
+            copyFileSync(outPath, copyAbs);
+            const bytes = readFileSync(copyAbs);
+            const sha = createHash('sha256').update(bytes).digest('hex');
+            const asset = new AssetRepository(db).create({
+              projectId: r.projectId,
+              type: 'VIDEO',
+              name: `${cut.name}.mp4`,
+              mimeType: 'video/mp4',
+              storagePath: copyRel,
+              sizeBytes: statSync(copyAbs).size,
+              hashSha256: sha,
+              width: res.width,
+              height: res.height,
+              durationMs: res.durationMs,
+              metadata: JSON.stringify({
+                role: 'ASSEMBLY_CUT_RENDER',
+                cutId: cut.id,
+                divisionId: cut.divisionId,
+                workId: cut.workId,
+              }),
+            });
+            const dailiesRepo = new DailiesTakeRepository(db);
+            const created = dailiesRepo.create({
+              projectId: r.projectId,
+              workId: cut.workId,
+              divisionId: cut.divisionId,
+              scope: 'SCENE',
+              assetId: asset.id,
+              assetVersionId: asset.currentVersionId,
+              label: `${cut.name}（剪辑成片）`,
+              sourceKind: 'COMPOSED',
+              mimeType: 'video/mp4',
+              durationMs: res.durationMs,
+              width: res.width,
+              height: res.height,
+            });
+            dailiesRepo.setCircleTake(r.projectId, created.id);
+          } catch {
+            /* Do not fail export if scene take cataloging fails. */
+          }
+        }
         if (r.openFolderAfterRender !== false) {
           const openFolder = options.openPath ?? ((dir: string) => shell.openPath(dir));
           await openFolder(dirname(outPath)).catch(() => '');
@@ -1223,9 +1328,125 @@ export function registerFilmProductionHandlers(
     async ({ request, db, project }) => {
       const r = request as unknown as AudioFirstSynthesizeIpcRequest;
       assertMovieWork(db, r.projectId, r.workId, '声音先行配音轨道');
+      const voiceCredentials =
+        options.getVoiceCredentials?.() ?? getActiveVoiceEngineCredentials();
       return generateAudioFirstDialogueTrack(db, project.projectRoot, r, {
         ttsRoot: join(app.getPath('userData'), 'voiceprint-tts'),
+        ...(voiceCredentials ? { voiceCredentials } : {}),
       });
+    },
+  );
+
+  registrar.handle(
+    C.AUDIO_SCENE_INSPECT,
+    { required: { workId: refId, divisionId: refId } },
+    { write: write(C.AUDIO_SCENE_INSPECT) },
+    ({ request, db, project }) => {
+      const r = request as unknown as InspectSceneDialogueRequest;
+      assertMovieWork(db, r.projectId, r.workId, '声音先行配音轨道');
+      return inspectSceneDialogue(db, r.projectId, r.workId, r.divisionId, project.projectRoot);
+    },
+  );
+
+  registrar.handle(
+    C.AUDIO_RESYNTHESIZE_LINE,
+    {
+      required: { workId: refId, divisionId: refId, cutId: refId, clipId: refId },
+      optional: {
+        text: text(2000),
+        emotionInstruction: nullable(text(200)),
+        speedRatio: num(0.7, 1.4),
+        pitchShiftSemitones: num(-6, 6),
+        pauseMs: int(0, 5000),
+      },
+    },
+    { write: write(C.AUDIO_RESYNTHESIZE_LINE) },
+    async ({ request, db, project }) => {
+      const r = request as unknown as ResynthesizeDialogueLineIpcRequest;
+      assertMovieWork(db, r.projectId, r.workId, '声音先行配音轨道');
+      const voiceCredentials =
+        options.getVoiceCredentials?.() ?? getActiveVoiceEngineCredentials();
+      return resynthesizeSingleDialogueLine(db, project.projectRoot, r, {
+        ttsRoot: join(app.getPath('userData'), 'voiceprint-tts'),
+        ...(voiceCredentials ? { voiceCredentials } : {}),
+      });
+    },
+  );
+
+  registrar.handle(
+    C.AUDIO_REPLACE_LINE_ASSET,
+    {
+      required: {
+        workId: refId,
+        divisionId: refId,
+        cutId: refId,
+        clipId: refId,
+        audioAssetId: refId,
+      },
+      optional: { pauseMs: int(0, 5000) },
+    },
+    { write: write(C.AUDIO_REPLACE_LINE_ASSET) },
+    ({ request, db, project }) => {
+      const r = request as unknown as ReplaceDialogueLineAssetIpcRequest;
+      assertMovieWork(db, r.projectId, r.workId, '声音先行配音轨道');
+      return replaceDialogueLineAsset(db, project.projectRoot, r);
+    },
+  );
+
+  registrar.handle(
+    C.FFMPEG_INSTALL,
+    { optional: { downloadUrl: text(1000) } },
+    { write: write(C.FFMPEG_INSTALL) },
+    async ({ request }) => {
+      const r = request as unknown as InstallFfmpegRequest;
+      return installPortableFfmpeg({
+        userDataPath: app.getPath('userData'),
+        ...(r.downloadUrl ? { downloadUrl: r.downloadUrl } : {}),
+      });
+    },
+  );
+
+  registrar.handle(
+    C.CONCAT_SCENES_PREVIEW,
+    { required: { workId: refId } },
+    { write: write(C.CONCAT_SCENES_PREVIEW) },
+    ({ request, db }) => {
+      const r = request as unknown as ConcatScenesPreviewRequest;
+      assertMovieWork(db, r.projectId, r.workId, '全片场景无缝拼接');
+      return previewConcatSceneVideos(db, r.projectId, r.workId);
+    },
+  );
+
+  registrar.handle(
+    C.CONCAT_SCENES_EXPORT,
+    {
+      required: { workId: refId },
+      optional: {
+        title: str(200),
+        sceneIds: listOf(refId, 500),
+        openFolderAfterExport: bool,
+      },
+    },
+    { write: write(C.CONCAT_SCENES_EXPORT) },
+    async ({ request, db, project }) => {
+      const r = request as unknown as ConcatScenesExportRequest;
+      assertMovieWork(db, r.projectId, r.workId, '全片场景无缝拼接');
+      const result = await concatSceneVideosToFilmMp4(
+        db,
+        r.projectId,
+        project.projectRoot,
+        r.workId,
+        {
+          ...(r.title ? { title: r.title } : {}),
+          ...(r.sceneIds ? { sceneIds: r.sceneIds } : {}),
+        },
+        { userDataPath: app.getPath('userData') },
+      );
+      if (r.openFolderAfterExport !== false) {
+        const openFolder = options.openPath ?? ((dir: string) => shell.openPath(dir));
+        await openFolder(dirname(join(project.projectRoot, result.storagePath))).catch(() => '');
+      }
+      return result;
     },
   );
 

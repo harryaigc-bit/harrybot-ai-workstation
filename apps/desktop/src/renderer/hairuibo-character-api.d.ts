@@ -12,6 +12,9 @@ interface HairuiboCharacterApi {
   renameCharacter: HairuiboCall<'hairuibo:character:rename'>;
   copyCharacter: HairuiboCall<'hairuibo:character:copy'>;
   transferCharacterBetweenProjects?: HairuiboCall<'hairuibo:character:ip-transfer'>;
+  syncCharacterIpAppearance?: HairuiboCall<'hairuibo:character:ip-sync-appearance'>;
+  copyCharacterLookAcrossWorks?: HairuiboCall<'hairuibo:character:ip-copy-look-across-works'>;
+  listCharacterIpCrossProjectAppearances?: HairuiboCall<'hairuibo:character:ip-cross-project-appearances'>;
   listCharacterLookReuseOptions?: HairuiboCall<'hairuibo:character:look-reuse-options'>;
   reuseCharacterLook?: HairuiboCall<'hairuibo:character:look-reuse'>;
   checkCharacterDeleteGuard: HairuiboCall<'hairuibo:character:delete-guard'>;

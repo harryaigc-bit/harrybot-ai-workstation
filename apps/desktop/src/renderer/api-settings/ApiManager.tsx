@@ -11,6 +11,7 @@ import { ApiStatus, ApiStatusUnset } from './ApiStatus';
 import { PromptApiDialog } from './PromptApiDialog';
 import { UnifiedApiDialog } from './UnifiedApiDialog';
 import { VideoProviderDialog } from './VideoProviderDialog';
+import { VolcengineVoiceDialog } from './VolcengineVoiceDialog';
 import type { ApiPlatformPresetId, ApiTargetKind } from './api-model-classifier';
 import { defaultModelOf, hostOf } from './api-status';
 import './api-settings.css';
@@ -23,7 +24,8 @@ type OpenDialog =
       readonly lockInitialKind?: boolean;
     }
   | { readonly kind: 'prompt' }
-  | { readonly kind: 'video'; readonly providerId: string | null };
+  | { readonly kind: 'video'; readonly providerId: string | null }
+  | { readonly kind: 'volcengine_voice' };
 
 function PromptCard({ onConfigure }: { readonly onConfigure: () => void }): React.ReactElement {
   const { prompt } = useApiSettings();
@@ -180,6 +182,8 @@ export function ApiManager({
   const [ollamaView, setOllamaView] = useState<CodexView | null>(null);
   const [testResult, setTestResult] = useState<AssistantApiTestResult | null>(null);
   const [testingAssistant, setTestingAssistant] = useState(false);
+  const [testingVoice, setTestingVoice] = useState(false);
+  const [voiceTestNote, setVoiceTestNote] = useState<string | null>(null);
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
 
   useEffect(() => {
@@ -244,7 +248,36 @@ export function ApiManager({
   const video = apiSettings?.video ?? [];
   const assistantApi = agentStatus?.assistantApi;
   const imageApi = agentStatus?.image;
+  const voiceEngine = agentStatus?.voiceEngine;
+  const cloudVoice = voiceEngine?.cloudVoiceDesign;
+  const volcVoice = voiceEngine?.volcengine;
+  const osVoice = voiceEngine?.openSource;
+  const anyVoiceConfigured = Boolean(
+    (cloudVoice?.configured && cloudVoice.enabled) ||
+      (volcVoice?.configured && volcVoice.enabled) ||
+      osVoice?.enabled,
+  );
+  const voiceTestTarget: 'cloud_design' | 'volcengine' | 'opensource' =
+    cloudVoice?.configured && cloudVoice.enabled
+      ? 'cloud_design'
+      : volcVoice?.configured && volcVoice.enabled
+        ? 'volcengine'
+        : 'opensource';
   const ollamaModels = ollamaView?.models ?? [];
+
+  const testVolcengineQuick = async (): Promise<void> => {
+    if (!agent?.testVoiceEngine || testingVoice) return;
+    setTestingVoice(true);
+    try {
+      const res = await agent.testVoiceEngine(voiceTestTarget);
+      setVoiceTestNote(res.message);
+      toast(res.message);
+    } catch (error) {
+      toast(describeIpcError(error));
+    } finally {
+      setTestingVoice(false);
+    }
+  };
 
   const testAssistantQuick = async (): Promise<void> => {
     if (!agent?.saveAssistantApi || testingAssistant) return;
@@ -268,8 +301,8 @@ export function ApiManager({
     }
   };
 
-  // Base cards: Assistant + (Prompt if provider exists) + Image + Ollama + Video(at least 1 card)
-  const baseCardCount = 3 + (apiSettings ? 1 : 0) + Math.max(1, video.length);
+  // Base cards: Assistant + (Prompt if provider exists) + Image + Ollama + Volcengine Voice + Video(at least 1 card)
+  const baseCardCount = 3 + (apiSettings ? 1 : 0) + 1 + Math.max(1, video.length);
   const needsPlaceholder = baseCardCount % 2 === 1;
 
   return (
@@ -458,6 +491,56 @@ export function ApiManager({
           />
         ))}
 
+        <section className="wf-cli-card" data-od-id="api-area-volcengine-voice">
+          <div className="wf-cli-card-head">
+            <div>
+              <div className="wf-cli-title-row">
+                <span className="wf-cli-dot" data-provider="codex" aria-hidden="true" />
+                <h3>角色音色设计引擎（声纹捏声）</h3>
+              </div>
+              <small>云端 AI 捏声 · 火山豆包语音 · 本地 CosyVoice 2</small>
+            </div>
+            <span
+              className={`wf-cli-badge ${anyVoiceConfigured ? 'on' : 'off'}`}
+            >
+              {anyVoiceConfigured
+                ? '已启用'
+                : cloudVoice?.configured || volcVoice?.configured
+                  ? '已保存（未启用）'
+                  : '未配置'}
+            </span>
+          </div>
+          <p className="wf-cli-caps">
+            {cloudVoice?.configured && cloudVoice.enabled
+              ? `云端捏声 · ${cloudVoice.providerKind === 'minimax_voice_design' ? '云端音色设计' : cloudVoice.providerKind}${voiceTestNote ? ` · ${voiceTestNote}` : ''}`
+              : volcVoice?.configured && volcVoice.enabled
+                ? `火山豆包 · AppID ${volcVoice.appId}${voiceTestNote ? ` · ${voiceTestNote}` : ''}`
+                : osVoice?.enabled
+                  ? `本地开源 · ${osVoice.engine} (${osVoice.baseUrl})${voiceTestNote ? ` · ${voiceTestNote}` : ''}`
+                  : '配置云端音色设计接口、字节火山豆包或本地 CosyVoice 2，生成角色专属音色参考'}
+          </p>
+          <div className="wf-cli-actions">
+            <button
+              type="button"
+              className="btn btn-secondary sm"
+              data-od-id="api-volcengine-voice-config"
+              disabled={!agent?.saveVoiceEngine}
+              onClick={() => setDialog({ kind: 'volcengine_voice' })}
+            >
+              {anyVoiceConfigured ? '配置 / 编辑' : '配置'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary sm"
+              data-od-id="api-volcengine-voice-test"
+              disabled={testingVoice || !anyVoiceConfigured || !agent?.testVoiceEngine}
+              onClick={() => void testVolcengineQuick()}
+            >
+              {testingVoice ? '测试中…' : '测试连接'}
+            </button>
+          </div>
+        </section>
+
         {needsPlaceholder && (
           <section
             className="wf-cli-card wf-placeholder-card"
@@ -500,6 +583,13 @@ export function ApiManager({
       {dialog?.kind === 'prompt' && <PromptApiDialog onClose={() => setDialog(null)} />}
       {dialog?.kind === 'video' && (
         <VideoProviderDialog providerId={dialog.providerId} onClose={() => setDialog(null)} />
+      )}
+      {dialog?.kind === 'volcengine_voice' && (
+        <VolcengineVoiceDialog
+          agentStatus={agentStatus}
+          onAgentStatus={updateAgentStatus}
+          onClose={() => setDialog(null)}
+        />
       )}
     </div>
   );

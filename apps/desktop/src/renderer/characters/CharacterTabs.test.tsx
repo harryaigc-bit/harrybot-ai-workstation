@@ -24,7 +24,7 @@ const stateId = (): string => rig.fake.characters[0]?.defaultStateId ?? '';
 async function open(tab: string): Promise<void> {
   await press(u2().querySelector('[data-od-id="plat-drama"]'));
   await press(byText(u2(), '.nav-row', '雾港纪事'));
-  await press(byText(u2(), '.nav-row', '林见月'));
+  await press(byText(u3(), '.char-wall-card-open', '林见月'));
   await press(byText(u3(), '.tab', tab));
 }
 const dialogButton = (label: string): Promise<void> =>
@@ -168,10 +168,12 @@ describe('角色库 角色资产', () => {
     await press(byText(u3(), '.tab', '角色资产'));
     await settle();
     expect(u3().querySelectorAll('.character-related-card.empty')).toHaveLength(3);
-    await press(byText(u2(), '.nav-row', '陆沉舟'));
+    await press(u3().querySelector('.character-ip-overview-back'));
+    await press(byText(u3(), '.char-wall-card-open', '陆沉舟'));
     await settle();
     expect(u3().querySelectorAll('.character-related-card.empty')).toHaveLength(2);
-    await press(byText(u2(), '.nav-row', '林见月'));
+    await press(u3().querySelector('.character-ip-overview-back'));
+    await press(byText(u3(), '.char-wall-card-open', '林见月'));
     await settle();
     expect(u3().querySelectorAll('.character-related-card.empty')).toHaveLength(3);
     const last = u3().querySelectorAll('.character-related-card.empty')[2];

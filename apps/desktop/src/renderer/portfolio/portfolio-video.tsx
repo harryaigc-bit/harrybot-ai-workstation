@@ -931,6 +931,30 @@ export function PortfolioVideo({
             setClips(next);
             setPlaylistQueue(null);
             setSelectedTakeId(clip.id);
+            const workId = state.navigation?.workId;
+            const filmApi = (
+              window.hairuiboAPI as unknown as {
+                film?: { createDailiesTake?: (req: Record<string, unknown>) => Promise<unknown> };
+              }
+            )?.film;
+            if (isMovieWork && workId && typeof filmApi?.createDailiesTake === 'function') {
+              void filmApi
+                .createDailiesTake({
+                  projectId,
+                  workId,
+                  divisionId,
+                  segmentId: clip.segmentIds[0] ?? null,
+                  segmentIds: [...clip.segmentIds],
+                  scope: clip.scope,
+                  assetId: clip.assetId,
+                  ...(clip.assetVersionId ? { assetVersionId: clip.assetVersionId } : {}),
+                  label: clip.label,
+                  sourceKind: 'IMPORTED',
+                  mimeType: clip.mimeType,
+                  autoCircleIfFirst: true,
+                })
+                .catch(() => undefined);
+            }
             if (clip.scope === 'SCENE') {
               setViewMode('SCENE');
             } else {

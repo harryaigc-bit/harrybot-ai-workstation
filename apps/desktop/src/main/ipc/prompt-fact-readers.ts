@@ -33,6 +33,7 @@ import {
   CharacterExpressionReferenceRepository,
 } from '@hairuibo/database-entry-core';
 import { HairuiboError, PROMPT_ERROR_CODES } from '@hairuibo/error-codes';
+import { readCharacterVoiceIdentity } from '../voice-engine/types';
 import type { M08PromptFactReaders } from '@hairuibo/prompt-engine';
 import { createPromptPortableReaders } from './prompt-portable-readers';
 
@@ -156,6 +157,35 @@ export function createPromptFactReaders(
           },
         ];
       });
+    },
+    characterVoiceSeed: (owner, id, stateId) => {
+      try {
+        const charRecord = character.getCharacter(owner, id);
+        const candidateStateIds = [...new Set([stateId, charRecord.defaultStateId].filter(Boolean))] as string[];
+        for (const stId of candidateStateIds) {
+          const st = character.getState(owner, stId);
+          const locked = readCharacterVoiceIdentity(st.metadata);
+          if (locked?.seedAudioAssetId) {
+            return {
+              assetId: locked.seedAudioAssetId,
+              provider: locked.provider,
+              ...(locked.speakerLabel ? { speakerLabel: locked.speakerLabel } : {}),
+            };
+          }
+        }
+        const links = new CharacterAssetService(db, new AssetReferenceService(db));
+        for (const stId of candidateStateIds) {
+          const voiceRef = links
+            .listStateReferences(owner, stId)
+            .references.find((item) => item.role === 'VOICE_SAMPLE');
+          if (voiceRef) {
+            return { assetId: voiceRef.assetId, provider: 'uploaded_seed' };
+          }
+        }
+        return null;
+      } catch {
+        return null;
+      }
     },
     sceneCharacterIds: (owner, sceneId) =>
       new SceneCharacterReferenceRepository(db)

@@ -26,6 +26,14 @@ export interface AssemblyDiPreset {
    */
   readonly letterboxTo16x9?: boolean;
   readonly filmGrain?: number;
+  /** Mute V1 source video audio during final DI mixdown (for dubbed dialogue films). */
+  readonly muteSourceVideoAudio?: boolean;
+  /** V1 source video audio mix ratio in [0..1] when not muted. */
+  readonly sourceVideoVolumeRatio?: number;
+  /** Enable sidechain ducking of A2 music bed beneath A1 dialogue tracks. */
+  readonly bgmDucking?: boolean;
+  /** Target gain reduction (dB, negative) for A2 ducking, default -9. */
+  readonly bgmDuckingDb?: number;
 }
 
 export interface AssemblyCutRow {

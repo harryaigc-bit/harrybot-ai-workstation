@@ -3,6 +3,7 @@ import { ScriptService } from '@hairuibo/screenplay-engine';
 import { parseSceneOrdinal, promptScriptScenes } from '@hairuibo/prompt-domain';
 import { CharacterService } from '@hairuibo/character-core';
 import { AssetRepository } from '@hairuibo/asset-core';
+import { readCharacterVoiceIdentity } from '../voice-engine/types';
 import type { PortfolioProductionState } from '@hairuibo/portfolio-domain';
 import type {
   PortfolioAssetCategoryKind,
@@ -121,18 +122,29 @@ export async function readPortfolioSources(
 
   const characterList = characters.listCharacters(state.projectId).slice(0, 500);
   const statesByCharId = new Map<string, { id: string; label: string }[]>();
+  const characterVoiceSeeds: Record<
+    string,
+    { assetId: string; label: string; provider: string; speakerLabel?: string }
+  > = {};
   try {
     const charIdSet = new Set(characterList.map((char) => char.id));
     const stateRows = db
       .prepare(
-        `SELECT id, character_id AS characterId, name
+        `SELECT id, character_id AS characterId, name, metadata
          FROM t_character_state
          WHERE project_id = ?
          ORDER BY name ASC`,
       )
-      .all(state.projectId) as { id: string; characterId: string; name: string }[];
+      .all(state.projectId) as {
+      id: string;
+      characterId: string;
+      name: string;
+      metadata: string | null;
+    }[];
+    const stateById = new Map<string, (typeof stateRows)[number]>();
     for (const st of stateRows) {
       if (!charIdSet.has(st.characterId)) continue;
+      stateById.set(st.id, st);
       let list = statesByCharId.get(st.characterId);
       if (!list) {
         list = [];
@@ -141,7 +153,23 @@ export async function readPortfolioSources(
       list.push({ id: st.id, label: st.name });
     }
     for (const char of characterList) {
-      for (const st of statesByCharId.get(char.id) ?? []) {
+      const charStates = statesByCharId.get(char.id) ?? [];
+      const orderedStates = [
+        ...charStates.filter((s) => s.id === char.defaultStateId),
+        ...charStates.filter((s) => s.id !== char.defaultStateId),
+      ];
+      for (const st of orderedStates) {
+        const fullState = stateById.get(st.id);
+        const locked = readCharacterVoiceIdentity(fullState?.metadata ?? null);
+        if (locked?.seedAudioAssetId && !characterVoiceSeeds[char.id]) {
+          referencedAssetIds.add(locked.seedAudioAssetId);
+          characterVoiceSeeds[char.id] = {
+            assetId: locked.seedAudioAssetId,
+            label: `${char.name}${locked.speakerLabel ? ` · ${locked.speakerLabel}` : ''}`,
+            provider: locked.provider,
+            ...(locked.speakerLabel ? { speakerLabel: locked.speakerLabel } : {}),
+          };
+        }
         for (const ref of charStateRefsById.get(st.id) ?? []) {
           referencedAssetIds.add(ref.assetId);
           const kind: PortfolioAssetCategoryKind =
@@ -149,14 +177,28 @@ export async function readPortfolioSources(
               ? 'PROP'
               : ref.role === 'OUTFIT_DETAIL' || ref.role === 'ACCESSORY'
                 ? 'COSTUME'
-                : 'CHARACTER';
+                : ref.role === 'VOICE_SAMPLE'
+                  ? 'OTHER'
+                  : 'CHARACTER';
           setMeta(ref.assetId, {
             kind,
             ownerName: char.name,
             stateName: st.label,
-            roleLabel: CHAR_ROLE_LABELS[ref.role] ?? '角色参考图',
+            roleLabel:
+              ref.role === 'VOICE_SAMPLE'
+                ? '语音样本'
+                : ref.role === 'VOICEPRINT'
+                  ? '声纹频谱图'
+                  : (CHAR_ROLE_LABELS[ref.role] ?? '角色参考图'),
             isTurnaround: ref.role === 'TURNAROUND',
           });
+          if (ref.role === 'VOICE_SAMPLE' && !characterVoiceSeeds[char.id]) {
+            characterVoiceSeeds[char.id] = {
+              assetId: ref.assetId,
+              label: char.name,
+              provider: 'uploaded_seed',
+            };
+          }
         }
       }
     }
@@ -414,6 +456,7 @@ export async function readPortfolioSources(
       label: item.name,
       states: statesByCharId.get(item.id) ?? [],
     })),
+    ...(Object.keys(characterVoiceSeeds).length > 0 ? { characterVoiceSeeds } : {}),
     characterSnapshotNames: Object.fromEntries(
       (db.prepare(
         `SELECT id, json_extract(snapshot_json, '$.name') AS name

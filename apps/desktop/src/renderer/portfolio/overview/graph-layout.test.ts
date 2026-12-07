@@ -19,6 +19,11 @@ import {
   projectGraph,
   screenDeltaToWorldDelta,
 } from './graph-projection';
+import {
+  computeGalaxyOverviewCamera,
+  computeGalaxyLayout,
+  computePlanetFlyInCamera,
+} from './galaxy-layout';
 
 const relation = (
   id: string,
@@ -188,10 +193,16 @@ describe('graph enhancements (isolated nodes, multi-layout, neighborhood, hulls,
     expect(nodeRadiusForDegree(0)).toBe(20);
     expect(nodeRadiusForDegree(9)).toBe(26);
     const graph = layoutGraph([relation('1', A, B, '同盟')]);
-    const world = screenDeltaToWorldDelta(100, 50, graph.nodes, { width: 850, height: 500 }, {
-      ...DEFAULT_VIEW,
-      zoom: 2,
-    });
+    const world = screenDeltaToWorldDelta(
+      100,
+      50,
+      graph.nodes,
+      { width: 850, height: 500 },
+      {
+        ...DEFAULT_VIEW,
+        zoom: 2,
+      },
+    );
     expect(world.dx).toBeGreaterThan(0);
     expect(world.dy).toBeGreaterThan(0);
   });
@@ -224,8 +235,26 @@ describe('graph enhancements (isolated nodes, multi-layout, neighborhood, hulls,
     expect(radii.get('3')).toBe(18);
 
     const edges = [
-      { id: 'e1', from: '1', to: '2', label: '同伴', tone: 'POSITIVE' as const, note: null, lane: 0, lanes: 1 },
-      { id: 'e2', from: '1', to: '4', label: '对立', tone: 'NEGATIVE' as const, note: null, lane: 0, lanes: 1 },
+      {
+        id: 'e1',
+        from: '1',
+        to: '2',
+        label: '同伴',
+        tone: 'POSITIVE' as const,
+        note: null,
+        lane: 0,
+        lanes: 1,
+      },
+      {
+        id: 'e2',
+        from: '1',
+        to: '4',
+        label: '对立',
+        tone: 'NEGATIVE' as const,
+        note: null,
+        lane: 0,
+        lanes: 1,
+      },
     ];
     const laidOut = applyGraphLayout({ nodes, edges }, 'force', undefined, undefined, {
       aspect: 1.8,
@@ -254,5 +283,39 @@ describe('graph enhancements (isolated nodes, multi-layout, neighborhood, hulls,
     expect(hulls[0]?.shortName).toBe('青云宗');
     expect(hulls[0]?.memberCount).toBe(2);
     expect(hulls[0]?.path.startsWith('M ')).toBe(true);
+  });
+
+  it('computes 3D planetary galaxy layout with non-overlapping orbs, clustering, and fly-in camera', () => {
+    const graph = layoutGraph([
+      relation('1', A, B, '同盟'),
+      relation('2', A, C, '对立', 'NEGATIVE'),
+      relation('3', B, C, '调查'),
+    ]);
+    const radii = computeNodeRadii(graph.nodes);
+    const planets = computeGalaxyLayout(graph.nodes, radii, graph.edges);
+    expect(planets).toHaveLength(3);
+    expect(planets.some((p) => p.worldType === 'sun')).toBe(true);
+    for (let i = 0; i < planets.length; i += 1) {
+      const a = planets[i]!;
+      expect(Math.abs(a.axialTilt)).toBeGreaterThan(0);
+      for (let j = i + 1; j < planets.length; j += 1) {
+        const b = planets[j]!;
+        const dist = Math.hypot(a.pos.x - b.pos.x, a.pos.y - b.pos.y, a.pos.z - b.pos.z);
+        expect(dist).toBeGreaterThan(a.radius + b.radius + 10);
+      }
+    }
+
+    const overview = computeGalaxyOverviewCamera(planets.length, planets);
+    expect(overview.pos.z).toBeGreaterThan(100);
+
+    const target = planets[2]!;
+    const fly = computePlanetFlyInCamera(target, overview.pos);
+    expect(fly.target).toEqual(target.pos);
+    const flyDist = Math.hypot(
+      fly.pos.x - target.pos.x,
+      fly.pos.y - target.pos.y,
+      fly.pos.z - target.pos.z,
+    );
+    expect(flyDist).toBeLessThan(85);
   });
 });

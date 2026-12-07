@@ -137,6 +137,9 @@ it('renders linear timeline with long true duration, Chinese segment and midpoin
 });
 it('one U3 scroll orders real three panels with fixed video area below timeline', () => {
   const s = state();
+  s.production!.state.works[0]!.kind = 'SHORT_DRAMA';
+  s.production!.state.divisions[0]!.kind = 'EPISODE';
+  s.navigation!.platform = 'SHORT_DRAMA';
   const html = renderToStaticMarkup(
     <PortfolioProductionView state={s} store={store} onOpenPrompt={() => {}} />,
   );
@@ -249,7 +252,7 @@ it('deduplicates multiple bindings for the same characterId into strictly one ca
   expect(html).toContain('常服 → 战损');
   expect(html).toContain('✓ 四视图已就绪');
 });
-it('gates Dailies, Assembly Cut, and NLE Export UI strictly to MOVIE works while keeping SHORT_DRAMA original', () => {
+it('renders pure-visual CleanSceneStudio for MOVIE works while keeping SHORT_DRAMA original', () => {
   const movieState = state();
   const projectCtx = {
     projectId: movieState.production!.projectId,
@@ -264,10 +267,13 @@ it('gates Dailies, Assembly Cut, and NLE Export UI strictly to MOVIE works while
   const movieHtml = renderToStaticMarkup(
     <PortfolioProductionView state={movieState} store={store} onOpenPrompt={() => undefined} />,
   );
-  expect(movieHtml).toContain('pf-view-mode-bar');
-  expect(movieHtml).toContain('场记选片室（Dailies）');
-  expect(movieHtml).toContain('站内粗剪台');
-  expect(movieHtml).toContain('导出 NLE 工程');
+  expect(movieHtml).toContain('clean-scene-topbar');
+  expect(movieHtml).toContain('本场影调');
+  expect(movieHtml).toContain('导出本场影片');
+  expect(movieHtml).toContain('clean-scene-studio');
+  expect(movieHtml).not.toContain('pf-film-stepper');
+  expect(movieHtml).not.toContain('① 定调与配音定长');
+  expect(movieHtml).not.toContain('场记选片室');
 
   const dramaState = state();
   dramaState.project = projectCtx;
@@ -277,8 +283,8 @@ it('gates Dailies, Assembly Cut, and NLE Export UI strictly to MOVIE works while
   const dramaHtml = renderToStaticMarkup(
     <PortfolioProductionView state={dramaState} store={store} onOpenPrompt={() => undefined} />,
   );
-  expect(dramaHtml).not.toContain('pf-view-mode-bar');
-  expect(dramaHtml).not.toContain('场记选片室');
-  expect(dramaHtml).not.toContain('站内粗剪台');
-  expect(dramaHtml).not.toContain('导出 NLE 工程');
+  expect(dramaHtml).not.toContain('clean-scene-topbar');
+  expect(dramaHtml).not.toContain('clean-scene-studio');
+  expect(dramaHtml).not.toContain('pf-film-stepper');
+  expect(dramaHtml).toContain('pf-production');
 });

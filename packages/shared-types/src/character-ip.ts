@@ -1,10 +1,33 @@
 export type CharacterIpMode = 'full_copy' | 'skeleton_link';
+export type CharacterIpSameNameStrategy = 'LINK_AND_SYNC' | 'CREATE_COPY' | 'SKIP';
+
+export const INNATE_PHYSIQUE_PROFILE_KEYS = [
+  'gender',
+  'height',
+  'bodyType',
+  'skinTone',
+  'face',
+  'bodyTraits',
+  'voiceTimbre',
+] as const;
+
+export const OPTIONAL_STYLING_PROFILE_KEYS = [
+  'features',
+  'hairStyle',
+  'hairColor',
+  'topWear',
+  'bottomWear',
+  'shoes',
+  'accessories',
+  'props',
+] as const;
 
 export interface CharacterIpOrigin {
   readonly generalCharacterId: string;
   readonly generalCharacterName: string;
   readonly importedAt: string;
   readonly mode: CharacterIpMode;
+  readonly sourceGeneralStateId?: string;
 }
 
 export interface CharacterIpAppearance {
@@ -27,10 +50,16 @@ function fromMetadata(metadata: string | null | undefined): Record<string, unkno
 }
 
 export function readCharacterIpOrigin(metadata: string | null | undefined): CharacterIpOrigin | null {
-  const { generalCharacterId, generalCharacterName, importedAt, mode } = record(fromMetadata(metadata)['ipOrigin']);
+  const { generalCharacterId, generalCharacterName, importedAt, mode, sourceGeneralStateId } = record(fromMetadata(metadata)['ipOrigin']);
   return typeof generalCharacterId === 'string' && generalCharacterId && typeof generalCharacterName === 'string' &&
     typeof importedAt === 'string' && (mode === 'full_copy' || mode === 'skeleton_link')
-    ? { generalCharacterId, generalCharacterName, importedAt, mode } : null;
+    ? {
+      generalCharacterId,
+      generalCharacterName,
+      importedAt,
+      mode,
+      ...(typeof sourceGeneralStateId === 'string' && sourceGeneralStateId ? { sourceGeneralStateId } : {}),
+    } : null;
 }
 
 export function withCharacterIpOrigin(metadata: string | null | undefined, origin: CharacterIpOrigin): string {
@@ -52,7 +81,7 @@ export function readCharacterIpAppearances(metadata: string | null | undefined):
     return ['projectId', 'workTitle', 'collectionId', 'characterId', 'characterName', 'linkedAt']
       .every((key) => typeof row[key] === 'string') &&
       (row['projectName'] === undefined || typeof row['projectName'] === 'string') &&
-      (row['storyId'] == null || typeof row['storyId'] === 'string');
+      (row['storyId'] === null || row['storyId'] === undefined || typeof row['storyId'] === 'string');
   }) : [];
 }
 
@@ -73,4 +102,20 @@ export function removeCharacterIpAppearance(metadata: string | null | undefined,
     ipAppearances: readCharacterIpAppearances(metadata).filter((entry) =>
       entry.projectId !== projectId || entry.characterId !== characterId),
   });
+}
+
+export function readArchivedLegacyLook(metadata: string | null | undefined): boolean {
+  return Boolean(fromMetadata(metadata)['archivedLegacyLook']);
+}
+
+export function withArchivedLegacyLook(metadata: string | null | undefined, archived: boolean): string {
+  const fields = fromMetadata(metadata);
+  if (archived) {
+    return JSON.stringify({ ...fields, archivedLegacyLook: true });
+  }
+  if (!('archivedLegacyLook' in fields)) {
+    return metadata ?? JSON.stringify(fields);
+  }
+  delete fields['archivedLegacyLook'];
+  return JSON.stringify(fields);
 }

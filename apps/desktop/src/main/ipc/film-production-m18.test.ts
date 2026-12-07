@@ -182,7 +182,24 @@ describe('M18 Film Production IPC, VideoPreparation & MCP DP Lock', () => {
       [F.ASSEMBLY_CUT_ARCHIVE]: { projectId, cutId: 'cut-1' },
       [F.LUT_IMPORT_CUSTOM]: { projectId, label: 'Custom LUT' },
       [F.AUDIO_FIRST_SYNTHESIZE]: { projectId, workId: movie.storyId, divisionId: scene.id },
+      [F.AUDIO_RESYNTHESIZE_LINE]: {
+        projectId,
+        workId: movie.storyId,
+        divisionId: scene.id,
+        cutId: 'cut-1',
+        clipId: 'clip-1',
+      },
+      [F.AUDIO_REPLACE_LINE_ASSET]: {
+        projectId,
+        workId: movie.storyId,
+        divisionId: scene.id,
+        cutId: 'cut-1',
+        clipId: 'clip-1',
+        audioAssetId: asset.id,
+      },
+      [F.FFMPEG_INSTALL]: { projectId },
       [F.SCENE_COMPOSE_VIDEO]: { projectId, workId: movie.storyId, divisionId: scene.id },
+      [F.CONCAT_SCENES_EXPORT]: { projectId, workId: movie.storyId },
     };
 
     expect(Object.keys(writePayloads).sort()).toEqual([...FILM_PRODUCTION_WRITE_CHANNELS].sort());
@@ -589,5 +606,141 @@ describe('M18 Film Production IPC, VideoPreparation & MCP DP Lock', () => {
         clips: [{ assetId: asset.id, label: 'Seg 1' }],
       }),
     ).rejects.toThrow(/短剧台/);
+
+    await expect(
+      invoke(F.AUDIO_SCENE_INSPECT, {
+        projectId,
+        workId: drama.storyId,
+        divisionId: dAct.id,
+      }),
+    ).rejects.toThrow(/短剧台/);
+
+    await expect(
+      invoke(F.CONCAT_SCENES_PREVIEW, {
+        projectId,
+        workId: drama.storyId,
+      }),
+    ).rejects.toThrow(/短剧台/);
+  });
+
+  it('autoCircleIfFirst marks only the first take as circled and initFromDailies preserves A1/A2/V2 tracks', async () => {
+    const works = new WorkLinkService(db);
+    const stories = new StoryService(db);
+    const movie = works.createWithCategory(projectId, '保底与四轨保留测试', 'MOVIE');
+    const act = stories.createAct({ projectId, storyId: movie.storyId, title: '第一幕' });
+    const seq = stories.createSequence({ projectId, actId: act.id, title: 'S1' });
+    const scene = stories.createScene({ projectId, sequenceId: seq.id, title: '第1场' });
+    const beat = stories.createBeat({ projectId, sceneId: scene.id, beatType: 'ACTION', content: '测试镜头' });
+    const sync = new PortfolioStructureSync(db).reconcile(projectId)!;
+    const cov = new PortfolioCoverageService(db).applyCoverageSheet(
+      projectId,
+      sync.revision,
+      movie.storyId,
+      scene.id,
+      {
+        beats: [
+          {
+            sourceBeatId: beat.id,
+            durationSeconds: 5,
+            setups: [{ label: 'A机', coverageRole: 'MASTER', cameraSlot: 'A机', lensMm: 35 }],
+          },
+        ],
+      },
+    );
+    const segId = cov.state.segments.find((s) => s.actOrEpisodeId === scene.id)!.id;
+
+    mkdirSync(join(root, 'assets'), { recursive: true });
+    const vidBytes = Buffer.from('mp4-1');
+    writeFileSync(join(root, 'assets/v1.mp4'), vidBytes);
+    const vAsset = new AssetRepository(db).create({
+      projectId,
+      type: 'VIDEO',
+      name: 'v1.mp4',
+      mimeType: 'video/mp4',
+      storagePath: 'assets/v1.mp4',
+      sizeBytes: vidBytes.length,
+      hashSha256: createHash('sha256').update(vidBytes).digest('hex'),
+    });
+    const audBytes = Buffer.from('wav-1');
+    writeFileSync(join(root, 'assets/a1.wav'), audBytes);
+    const aAsset = new AssetRepository(db).create({
+      projectId,
+      type: 'AUDIO',
+      name: 'a1.wav',
+      mimeType: 'audio/wav',
+      storagePath: 'assets/a1.wav',
+      sizeBytes: audBytes.length,
+      hashSha256: createHash('sha256').update(audBytes).digest('hex'),
+    });
+
+    const first = (await invoke(F.DAILIES_CREATE, {
+      projectId,
+      workId: movie.storyId,
+      divisionId: scene.id,
+      segmentId: segId,
+      scope: 'SEGMENT',
+      assetId: vAsset.id,
+      label: 'Take 1',
+      sourceKind: 'GENERATED',
+      autoCircleIfFirst: true,
+    })) as { take: { isCircleTake: boolean } };
+    expect(first.take.isCircleTake).toBe(true);
+
+    const second = (await invoke(F.DAILIES_CREATE, {
+      projectId,
+      workId: movie.storyId,
+      divisionId: scene.id,
+      segmentId: segId,
+      scope: 'SEGMENT',
+      assetId: vAsset.id,
+      label: 'Take 2',
+      sourceKind: 'GENERATED',
+      autoCircleIfFirst: true,
+    })) as { take: { isCircleTake: boolean } };
+    expect(second.take.isCircleTake).toBe(false);
+
+    const createdCut = (await invoke(F.ASSEMBLY_CUT_CREATE, {
+      projectId,
+      workId: movie.storyId,
+      divisionId: scene.id,
+      name: '测试序列',
+    })) as { cut: { id: string } };
+
+    await invoke(F.ASSEMBLY_CUT_REPLACE_CLIPS, {
+      projectId,
+      cutId: createdCut.cut.id,
+      clips: [
+        {
+          trackId: 'A1',
+          clipOrder: 0,
+          assetId: aAsset.id,
+          label: '对白保留',
+          timelineStartMs: 0,
+          sourceInMs: 0,
+          sourceOutMs: 2500,
+          hasAudio: true,
+        },
+        {
+          trackId: 'A2',
+          clipOrder: 0,
+          assetId: aAsset.id,
+          label: 'BGM保留',
+          timelineStartMs: 0,
+          sourceInMs: 0,
+          sourceOutMs: 5000,
+          hasAudio: true,
+        },
+      ],
+    });
+
+    const resynced = (await invoke(F.ASSEMBLY_CUT_INIT_FROM_DAILIES, {
+      projectId,
+      cutId: createdCut.cut.id,
+      divisionId: scene.id,
+    })) as { clips: Array<{ trackId: string; label: string }> };
+
+    expect(resynced.clips.some((c) => c.trackId === 'V1')).toBe(true);
+    expect(resynced.clips.some((c) => c.trackId === 'A1' && c.label === '对白保留')).toBe(true);
+    expect(resynced.clips.some((c) => c.trackId === 'A2' && c.label === 'BGM保留')).toBe(true);
   });
 });

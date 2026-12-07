@@ -9,6 +9,7 @@ import { AppSettingRepository, SETTING_KEYS } from '@hairuibo/database';
 import { getRegistryDatabase, getActiveProjectRef } from '../ipc/project-session-access';
 import { registerProjectCloseHook } from '../ipc/project-close-hooks';
 import { createCredentialVault } from '../settings/credential-vault';
+import type { VoiceEngineCredentials } from '../voice-engine/types';
 import { AgentSettings, type GeminiMcpSettings } from './settings';
 import { AgentError, commandSchema, safeAgentError } from './contracts';
 import { agentProject, createDesktopAgentServices } from './desktop-services';
@@ -49,6 +50,9 @@ import {
   installVoiceprintEngine,
   resolveVoiceprintTtsRoot,
 } from './voiceprint-tts-manager';
+import { testVolcengineConnection } from '../voice-engine/volcengine-voice-provider';
+import { testOpenSourceVoiceConnection } from '../voice-engine/opensource-zeroshot-provider';
+import { testCloudVoiceDesignConnection } from './voice-design-provider';
 import { configureImageTaskHistory, listImageTaskFeed, onImageTasksChanged } from './workflow-image-tasks';
 import { IMAGE_TASKS_CHANGED } from '../../shared/workflow-image-task';
 import { GEMINI_ACTIVITY_CHANGED, type GeminiMcpActivity } from '../../shared/gemini-mcp-activity';
@@ -315,6 +319,12 @@ async function runAssistantApiTest(settings: AgentSettings): Promise<AssistantAp
   }
 }
 
+let activeAgentSettings: AgentSettings | null = null;
+
+export function getActiveVoiceEngineCredentials(): VoiceEngineCredentials | undefined {
+  return activeAgentSettings?.voiceEngineCredentials();
+}
+
 export async function registerAgentEntry(): Promise<() => Promise<void>> {
   configureImageTaskHistory(join(app.getPath('userData'), 'workflow-image-tasks'));
   const repository = new AppSettingRepository(await getRegistryDatabase());
@@ -325,10 +335,12 @@ export async function registerAgentEntry(): Promise<() => Promise<void>> {
     },
     createCredentialVault({ safeStorage, userDataPath: () => app.getPath('userData') }),
   );
+  activeAgentSettings = settings;
   const voiceprintTtsRoot = (): string => resolveVoiceprintTtsRoot(app.getPath('userData'))!;
   const services = createDesktopAgentServices(settings, {
     nanoWorkRoot: () => join(app.getPath('userData'), 'gemini-assistant', 'refine-jobs'),
     voiceprintTtsRoot,
+    userDataPath: () => app.getPath('userData'),
   });
   const active = new Map<AbortController, { owner: string; projectId?: string }>();
   const invoke: AgentInvoke = async (principal, tool, input, signal) => {
@@ -454,6 +466,7 @@ export async function registerAgentEntry(): Promise<() => Promise<void>> {
     ...settings.view(),
     nanoRefine: { available: isNanoCliAvailable(), ...settings.nanoRefine() },
     voiceprintEngine: getVoiceprintEngineStatus(voiceprintTtsRoot()),
+    voiceEngine: settings.voiceEngineView(),
     cli: detectCliStatus(),
     hosts: agentHosts(),
     address: http?.address ?? null,
@@ -803,6 +816,51 @@ export async function registerAgentEntry(): Promise<() => Promise<void>> {
             active.delete(controller);
           }
         }
+        case 'voiceDesignPreview': {
+          const controller = new AbortController();
+          active.set(controller, { owner: 'ui-voice-design', projectId: command.input.projectId });
+          try {
+            return await services.voiceDesignPreview(command.input, controller.signal);
+          } finally {
+            active.delete(controller);
+          }
+        }
+        case 'voiceLockCharacterSeed': {
+          const controller = new AbortController();
+          active.set(controller, { owner: 'ui-voice-lock', projectId: command.input.projectId });
+          try {
+            return await services.voiceLockCharacterSeed(command.input, controller.signal);
+          } finally {
+            active.delete(controller);
+          }
+        }
+        case 'exportVoiceSample': {
+          const controller = new AbortController();
+          active.set(controller, { owner: 'ui-voice-export', projectId: command.input.projectId });
+          try {
+            return await services.exportVoiceSample(command.input, controller.signal);
+          } finally {
+            active.delete(controller);
+          }
+        }
+        case 'saveVoiceEngine': {
+          const { action: _action, ...payload } = command;
+          settings.saveVoiceEngine(payload);
+          return publishSettings('voiceEngine');
+        }
+        case 'testVoiceEngine': {
+          const creds = settings.voiceEngineCredentials();
+          if (command.target === 'cloud_design') {
+            const res = await testCloudVoiceDesignConnection(creds.cloudVoiceDesign);
+            return { target: 'cloud_design', ...res };
+          }
+          if (command.target === 'volcengine') {
+            const res = await testVolcengineConnection(creds.volcengine);
+            return { target: 'volcengine', ...res };
+          }
+          const res = await testOpenSourceVoiceConnection(creds.openSource);
+          return { target: 'opensource', ...res };
+        }
         case 'voiceprintEngineStatus':
           return getVoiceprintEngineStatus(voiceprintTtsRoot());
         case 'installVoiceprintEngine': {
@@ -832,6 +890,7 @@ export async function registerAgentEntry(): Promise<() => Promise<void>> {
     }
   });
   return async () => {
+    activeAgentSettings = null;
     unhookClose();
     creativeAuto.stopAll();
     for (const controller of active.keys()) controller.abort();

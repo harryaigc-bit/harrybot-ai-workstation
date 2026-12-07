@@ -99,7 +99,7 @@ function buildAgentTools(principal: AgentPrincipal) {
     },
     generate_character_voiceprint: {
       description:
-        'Synthesize a character voice sample audio (.wav) and voiceprint spectrogram image (.png) using local open-source Kokoro v1.1-zh or Windows Speech_OneCore (never wrong-gender fallback or robotic synth noise), or analyze an uploaded audioAssetId. Always pass explicit gender ("male" | "female") and an in-character sampleText when calling. Attaches VOICEPRINT + VOICE_SAMPLE + relatedAssetCards and syncs the project Sound Library (SOUND) entry.',
+        'Design or synthesize a character voice sample audio (.wav) and voiceprint spectrogram image (.png) using the configured Cloud Voice Design engine (MiniMax / ElevenLabs / OpenAI), Volcengine Seed-TTS, local CosyVoice 2, local Kokoro v1.1-zh / Windows Speech_OneCore, or an uploaded audioAssetId. Accepts optional voiceDesignPrompt, explicit gender ("male" | "female"), ageGroup, and an in-character sampleText. Attaches VOICEPRINT + VOICE_SAMPLE + relatedAssetCards and syncs the Sound Library (SOUND) entry.',
       schema: voiceprintSchema,
       readOnly: false,
     },

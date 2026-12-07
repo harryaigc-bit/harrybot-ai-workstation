@@ -87,6 +87,11 @@ export interface M08PromptFactReaders {
     projectId: string,
     characterId: string,
   ): readonly { id: string; name: string; promptDescription: string | null; isDefault: boolean }[];
+  characterVoiceSeed?(
+    projectId: string,
+    characterId: string,
+    stateId?: string,
+  ): { assetId: string; speakerLabel?: string; provider?: string } | null;
   sceneCharacterIds?(projectId: string, sceneId: string): readonly string[];
   librarySource?(owner: string, id: string): PromptSourceProvenance | undefined;
   project(projectId: string): Project | null;

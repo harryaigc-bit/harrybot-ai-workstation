@@ -21,6 +21,7 @@ import {
 import { GENERAL_LIBRARY_PROJECT_ID, isGeneralLibraryChannel } from '@hairuibo/ipc-contracts';
 import { HairuiboError, DB_ERROR_CODES } from '@hairuibo/error-codes';
 import type { CurrentProjectContext } from '@hairuibo/project-core';
+import { cleanLegacyGeneralLibraryIfNeeded } from './general-library-clean';
 
 type Database = ReturnType<DatabaseClient['getDb']>;
 
@@ -62,6 +63,7 @@ function open(): GeneralLibrary {
     `INSERT OR IGNORE INTO t_project (id, name, type, storage_path)
      VALUES (?, '通用角色库', 'CUSTOM', ?)`,
   ).run(GENERAL_LIBRARY_PROJECT_ID, root);
+  cleanLegacyGeneralLibraryIfNeeded(db, root);
   const now = new Date().toISOString();
   return {
     client,
@@ -106,6 +108,7 @@ export function runInGeneralScope<T>(answer: () => T): T {
 
 /** True for a request that must be answered from the general library (its id, and a channel it serves). */
 export function isGeneralRequest(channel: string, request: unknown): boolean {
+  if (channel === 'hairuibo:character:ip-cross-project-appearances') return false;
   return (
     isGeneralLibraryChannel(channel) &&
     typeof request === 'object' &&

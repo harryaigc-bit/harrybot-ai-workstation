@@ -14,7 +14,7 @@ export function withCharacterReferenceAssets(
   projectId: string,
   draft: PromptWorkspaceDraft,
   readers: Pick<M08PromptFactReaders, 'character' | 'characterReferences'> &
-    Partial<Pick<M08PromptFactReaders, 'characterStates' | 'characterTimelineEvents'>>,
+    Partial<Pick<M08PromptFactReaders, 'characterStates' | 'characterTimelineEvents' | 'characterVoiceSeed'>>,
   searchText = '',
   sceneContext?: {
     readonly activeScene?: CharacterBehaviorSceneAnchor;
@@ -116,6 +116,47 @@ export function withCharacterReferenceAssets(
         }
       }
     }
+  if (
+    draft.input.kind === 'SCRIPT' &&
+    draft.configuration.generationMode === 'r2v' &&
+    /h3|minimax/i.test(draft.configuration.targetModel) &&
+    readers.characterVoiceSeed
+  ) {
+    let audioCount = selections.filter((item) => item.type === 'audio').length;
+    for (const choice of draft.selection.characters) {
+      if (audioCount >= 3) break;
+      const seed = readers.characterVoiceSeed(projectId, choice.characterId, choice.stateId);
+      if (!seed?.assetId) continue;
+      if (!assets.includes(seed.assetId)) assets.push(seed.assetId);
+      const existingAudio = selections.find(
+        (item) => item.owner === 'asset' && item.id === seed.assetId,
+      );
+      if (existingAudio) {
+        existingAudio.subjectBindings = [
+          ...new Set([...(existingAudio.subjectBindings ?? []), choice.characterId]),
+        ];
+      } else {
+        const stateTag = choice.stateId ?? choice.characterId;
+        selections.push({
+          owner: 'asset',
+          id: seed.assetId,
+          type: 'audio',
+          role: {
+            role: 'character-reference',
+            purpose: `${MARKER}${stateTag}；角色专属声纹参考音频`,
+          },
+          subjectBindings: [choice.characterId],
+        });
+        audioCount += 1;
+      }
+      if (!placements.some((item) => item.materialId === seed.assetId)) {
+        placements.push({
+          materialId: seed.assetId,
+          slot: 'referenceAudios',
+        });
+      }
+    }
+  }
   return {
     ...draft,
     selection: { ...draft.selection, assets },

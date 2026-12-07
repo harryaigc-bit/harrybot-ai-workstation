@@ -63,8 +63,20 @@ export function createFilmProductionApi(
       invoke(FILM_PRODUCTION_CHANNELS.ASSEMBLY_CUT_CANCEL_RENDER, request),
     synthesizeAudioFirst: (request) =>
       invoke(FILM_PRODUCTION_CHANNELS.AUDIO_FIRST_SYNTHESIZE, request),
+    inspectSceneDialogue: (request) =>
+      invoke(FILM_PRODUCTION_CHANNELS.AUDIO_SCENE_INSPECT, request),
+    resynthesizeDialogueLine: (request) =>
+      invoke(FILM_PRODUCTION_CHANNELS.AUDIO_RESYNTHESIZE_LINE, request),
+    replaceDialogueLineAsset: (request) =>
+      invoke(FILM_PRODUCTION_CHANNELS.AUDIO_REPLACE_LINE_ASSET, request),
+    installFfmpeg: (request) =>
+      invoke(FILM_PRODUCTION_CHANNELS.FFMPEG_INSTALL, request),
     composeSceneVideo: (request) =>
       invoke(FILM_PRODUCTION_CHANNELS.SCENE_COMPOSE_VIDEO, request),
+    previewConcatScenes: (request) =>
+      invoke(FILM_PRODUCTION_CHANNELS.CONCAT_SCENES_PREVIEW, request),
+    exportConcatScenes: (request) =>
+      invoke(FILM_PRODUCTION_CHANNELS.CONCAT_SCENES_EXPORT, request),
     onRenderProgress: (listener) =>
       subscribe(FILM_PRODUCTION_EVENTS.RENDER_PROGRESS, (payload) =>
         listener(payload as FilmRenderProgressEvent),

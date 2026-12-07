@@ -249,6 +249,17 @@ describe('AssemblyCutRoom', () => {
       activeAudioStreamCount: 1,
     });
 
+    const updateAssemblyCut = vi.fn().mockImplementation(async (req: { diPreset?: Record<string, unknown> }) => ({
+      cut: { ...cutDto, diPreset: req.diPreset ?? cutDto.diPreset },
+    }));
+    const installFfmpeg = vi.fn().mockResolvedValue({
+      found: true,
+      path: 'C:/UserData/tools/ffmpeg/bin/ffmpeg.exe',
+      source: 'bundled',
+      installedNow: true,
+      message: '已安装 FFmpeg',
+    });
+
     vi.stubGlobal('hairuiboAPI', {
       film: {
         listAssemblyCuts: vi.fn().mockResolvedValue({ cuts: [cutDto] }),
@@ -257,8 +268,10 @@ describe('AssemblyCutRoom', () => {
         listLuts: vi.fn().mockResolvedValue({
           luts: [{ id: 'cinema-teal-orange', name: '电影青橙调色', description: '', isBuiltin: true }],
         }),
-        getFfmpegStatus: vi.fn().mockResolvedValue({ found: true, source: 'bundled' }),
+        getFfmpegStatus: vi.fn().mockResolvedValue({ found: false, source: 'missing' }),
         replaceAssemblyClips,
+        updateAssemblyCut,
+        installFfmpeg,
         renderAssemblyCut,
         onRenderProgress: vi.fn().mockReturnValue(() => {}),
       },
@@ -268,6 +281,29 @@ describe('AssemblyCutRoom', () => {
       root?.render(<AssemblyCutRoom state={makeFixtureState()} />);
     });
     await settle();
+
+    // Preview monitor, V1 mute toggle, BGM ducking toggle & FFmpeg install button
+    expect(host.querySelector('[data-testid="ac-preview-monitor"]')).not.toBeNull();
+    const muteV1 = host.querySelector<HTMLButtonElement>('[data-testid="ac-mute-v1-toggle"]')!;
+    const duckBtn = host.querySelector<HTMLButtonElement>('[data-testid="ac-bgm-ducking-toggle"]')!;
+    await act(async () => {
+      muteV1.click();
+    });
+    await settle();
+    expect(updateAssemblyCut).toHaveBeenCalledWith(
+      expect.objectContaining({
+        diPreset: expect.objectContaining({ muteSourceVideoAudio: true }),
+      }),
+    );
+    await act(async () => {
+      duckBtn.click();
+    });
+    await settle();
+    expect(updateAssemblyCut).toHaveBeenCalledWith(
+      expect.objectContaining({
+        diPreset: expect.objectContaining({ bgmDucking: true }),
+      }),
+    );
 
     // [FIX-5] Native 21:9 badge and letterbox unchecked by default
     expect(host.querySelector('[data-testid="ac-canvas-badge"]')?.textContent).toContain('21:9 · 1920×822');
