@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import type { ComfyUiApi, ComfyVideoJobView } from '@hairuibo/ipc-contracts';
+import type { ComfyUiApi, ComfyVideoJobView, FilmProductionApi } from '@hairuibo/ipc-contracts';
 import { addSceneVideoClip, loadSceneVideoClips } from './portfolio-video-clips';
 import {
   listProjectVideoTasks, loadSceneVideoTasks, markSceneVideoTaskStatus, updateSceneVideoTaskStage,
@@ -18,10 +18,37 @@ export function applyPortfolioVideoStatus(
     const clipId = `video-${task.jobId}`;
     const { assetId, assetVersionId } = job.result;
     addSceneVideoClip(projectId, divisionId, {
-      id: clipId, scope: task.scope, segmentIds: [...task.segmentIds], label: task.label,
-      assetId, assetVersionId,
-      mimeType: job.result.mimeType, source: 'GENERATED', createdAt: new Date().toISOString(),
+      id: clipId,
+      scope: task.scope === 'SETUP' ? 'SEGMENT' : task.scope,
+      segmentIds: [...task.segmentIds],
+      label: task.label,
+      assetId,
+      assetVersionId,
+      mimeType: job.result.mimeType,
+      source: 'GENERATED',
+      createdAt: new Date().toISOString(),
     });
+    const filmApi = (
+      globalThis as unknown as { hairuiboAPI?: { film?: Partial<FilmProductionApi> } }
+    ).hairuiboAPI?.film;
+    if (task.workId && typeof filmApi?.createDailiesTake === 'function') {
+      void filmApi
+        .createDailiesTake({
+          projectId,
+          workId: task.workId,
+          divisionId,
+          segmentId: task.segmentIds[0] ?? null,
+          segmentIds: [...task.segmentIds],
+          shotId: task.shotId ?? null,
+          scope: task.scope,
+          assetId,
+          assetVersionId,
+          label: task.label,
+          sourceKind: 'GENERATED',
+          mimeType: job.result.mimeType,
+        })
+        .catch(() => undefined);
+    }
     const saved = loadSceneVideoClips(projectId, divisionId).some(
       (clip) =>
         clip.id === clipId && clip.assetId === assetId && clip.assetVersionId === assetVersionId,
@@ -67,8 +94,10 @@ export function pollPortfolioVideoTask(
 /** Resume every active scene in the open project even when the portfolio is closed. */
 export function usePortfolioVideoRecovery(projectId?: string, sessionId?: string): void {
   useEffect(() => {
-    const api = window.hairuiboAPI?.comfyui;
-    if (!projectId || !sessionId || !api?.VIDEO_STATUS) return;
+    const api = (
+      globalThis as unknown as { hairuiboAPI?: { comfyui?: ComfyUiApi } }
+    ).hairuiboAPI?.comfyui;
+    if (!projectId || !sessionId || typeof api?.VIDEO_STATUS !== 'function') return;
     const poll = () => {
       for (const { task, divisionId } of listProjectVideoTasks(projectId)) {
         if (task.status === 'running' && task.jobId) void pollPortfolioVideoTask(api, projectId, divisionId, task);

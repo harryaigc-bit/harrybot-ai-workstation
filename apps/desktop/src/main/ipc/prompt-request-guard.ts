@@ -60,6 +60,13 @@ export function validatePromptRequest<TChannel extends keyof PromptWorkspaceIpcR
       'maxSegmentSeconds',
       'syncToPortfolio',
     ],
+    'plan-coverage': [
+      'draft',
+      'planningModelProfileId',
+      'antigravityModelId',
+      'maxSegmentSeconds',
+      'applyToPortfolio',
+    ],
     compile: ['configuration', 'targetModelProfileId', 'shotId'],
     'set-active': ['versionId'],
     edit: ['versionId', 'text'],
@@ -118,6 +125,8 @@ export function validatePromptRequest<TChannel extends keyof PromptWorkspaceIpcR
     invalid();
   if (value['syncToPortfolio'] !== undefined && typeof value['syncToPortfolio'] !== 'boolean')
     invalid();
+  if (value['applyToPortfolio'] !== undefined && typeof value['applyToPortfolio'] !== 'boolean')
+    invalid();
   if (value['targetModelProfileId'] !== undefined) id(value['targetModelProfileId']);
   if (
     value['antigravityModelId'] !== undefined &&
@@ -125,7 +134,13 @@ export function validatePromptRequest<TChannel extends keyof PromptWorkspaceIpcR
       !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value['antigravityModelId']))
   )
     invalid();
-  if (action !== 'generate' && action !== 'build-context' && action !== 'plan-segments') return;
+  if (
+    action !== 'generate' &&
+    action !== 'build-context' &&
+    action !== 'plan-segments' &&
+    action !== 'plan-coverage'
+  )
+    return;
   const draft = value['draft'];
   if (!record(draft)) invalid();
   keys(draft, [

@@ -10,6 +10,7 @@ import type { ScriptDocumentFull } from '@hairuibo/screenplay-engine';
 import type { AssetGetResult, AssetVersion } from '@hairuibo/asset-core';
 import type {
   LocationRow,
+  SceneDpLockRow,
   SceneEnvironmentStateRow,
   SpatialAnchorRow,
   BlockingPresetService,
@@ -50,6 +51,21 @@ export type BlockingFacts = ReturnType<BlockingPresetService['getBlockingPresetD
 export type PlaceFacts = ReturnType<PlaceService['getPlace']>;
 export type RouteFacts = ReturnType<RouteService['getRoute']>;
 
+export interface CoverageSetupPromptFact {
+  readonly shotId: string;
+  readonly segmentId: string;
+  readonly label: string;
+  readonly coverageRole?: string;
+  readonly cameraSlot?: string;
+  readonly blockingCameraSetupId?: string;
+  readonly lensMm?: number;
+  readonly axisSide?: string;
+  readonly targetCharacterIds?: readonly string[];
+  readonly coverageStartOffsetSec?: number;
+  readonly coverageDurationSec?: number;
+  readonly notes?: string;
+}
+
 /** Ports bind directly to scoped M08 public service methods in Main. */
 export interface M08PromptFactReaders {
   characterStates?(projectId: string, characterId: string): readonly CharacterState[];
@@ -80,6 +96,8 @@ export interface M08PromptFactReaders {
   character(projectId: string, id: string, stateId?: string): SelectedCharacterFacts;
   location(id: string, projectId: string): LocationRow;
   environment(sceneId: string, projectId: string): SceneEnvironmentStateRow | null;
+  sceneDpLock?(sceneId: string, projectId: string): SceneDpLockRow | null;
+  portfolioSetup?(projectId: string, shotId: string): CoverageSetupPromptFact | null;
   anchor(id: string, projectId: string): SpatialAnchorRow;
   blocking(id: string, projectId: string): BlockingFacts;
   place(id: string, projectId: string): PlaceFacts;
@@ -98,6 +116,8 @@ export interface PromptSourceFacts {
   script?: PromptSourceSnapshot<ScriptDocumentFull>;
   location?: PromptSourceSnapshot<LocationRow>;
   environment?: PromptSourceSnapshot<SceneEnvironmentStateRow>;
+  dpLock?: PromptSourceSnapshot<SceneDpLockRow>;
+  setupSpec?: PromptSourceSnapshot<CoverageSetupPromptFact>;
   characters: PromptSourceSnapshot<SelectedCharacterFacts>[];
   assets: PromptSourceSnapshot<SelectedAssetFacts>[];
   expressions: PromptSourceSnapshot<SelectedExpressionFacts>[];

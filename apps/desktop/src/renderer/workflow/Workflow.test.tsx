@@ -788,7 +788,7 @@ describe('工作流 page', () => {
     await press(block('wf-settings-tab-api'));
     expect(block('wf-channel-api')).not.toBeNull();
     expect(block('wf-api-section-assistant')).not.toBeNull();
-    expect(block('wf-fallback-image-api')).not.toBeNull();
+    expect(block('wf-api-section-image')).not.toBeNull();
     await press(block('wf-api-assistant-test'));
     expect(saveAssistantApi).toHaveBeenCalled();
     expect(testAssistantApi).toHaveBeenCalled();

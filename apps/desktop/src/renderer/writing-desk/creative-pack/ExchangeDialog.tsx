@@ -82,7 +82,7 @@ function CitationCard({ citation, loadImage }: { citation: Citation; loadImage: 
   );
 }
 
-export function ExchangeDialog({ projectId, work, mode, readOnly, droppedPath, initialCandidate, onBusyChange, onClose, onLegacy, onSaved }: {
+export function ExchangeDialog({ projectId, work, mode, readOnly, droppedPath, initialCandidate, onBusyChange, onClose, onSaved }: {
   readonly projectId: string;
   readonly work?: WorkDto;
   readonly mode: 'export' | 'import';
@@ -91,7 +91,6 @@ export function ExchangeDialog({ projectId, work, mode, readOnly, droppedPath, i
   readonly initialCandidate?: { readonly storyId: string; readonly id: string; readonly archived?: boolean };
   readonly onBusyChange?: (busy: boolean) => void;
   readonly onClose: () => void;
-  readonly onLegacy?: () => void;
   readonly onSaved: (message: string, result: ExchangeApplyResult) => void;
 }): React.ReactElement {
   const api = window.hairuiboExchange;
@@ -302,7 +301,6 @@ export function ExchangeDialog({ projectId, work, mode, readOnly, droppedPath, i
       boxClass="exchange-dialog"
       footer={
         <>
-          {onLegacy && <button type="button" className="btn btn-ghost" onClick={onLegacy} disabled={busy}>文字创作包</button>}
           <button type="button" className="btn btn-secondary" onClick={onClose} disabled={busy}>关闭</button>
           {!exporting && !archived && api && preview?.candidateId && preview.targetStoryId && !readOnly && (
             <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void run(async () => {

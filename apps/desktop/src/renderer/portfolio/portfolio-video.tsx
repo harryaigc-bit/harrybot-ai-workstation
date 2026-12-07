@@ -136,6 +136,9 @@ export function PortfolioVideo({
   const projectId = state.project?.projectId ?? '';
   const divisionId = state.navigation?.actOrEpisodeId ?? '';
   const selectedSegmentId = state.navigation?.selectedSegmentId ?? null;
+  const isMovieWork =
+    state.production?.state.works.find((item) => item.id === state.navigation?.workId)?.kind ===
+    'MOVIE';
   const disabled = portfolioDisabled(state);
   const feedback = useOptionalFeedback();
   const toast = (message: string): void => {
@@ -945,6 +948,9 @@ export function PortfolioVideo({
 
       {composeOpen && (
         <PortfolioVideoComposeModal
+          projectId={isMovieWork ? projectId : undefined}
+          workId={isMovieWork ? (state.navigation?.workId ?? undefined) : undefined}
+          divisionId={isMovieWork ? divisionId : undefined}
           segments={segments}
           readySegmentIds={coverage.readySegmentIds}
           playlist={coverage.playlist}
@@ -954,6 +960,17 @@ export function PortfolioVideo({
             setPlaylistQueue(scopedPlaylist);
             setPlaylistIndex(0);
           }}
+          onComposed={
+            isMovieWork
+              ? (clip) => {
+                  const next = addSceneVideoClip(projectId, divisionId, clip);
+                  setClips(next);
+                  setPlaylistQueue(null);
+                  setSelectedTakeId(clip.id);
+                  setViewMode('SCENE');
+                }
+              : undefined
+          }
           onClose={() => setComposeOpen(false)}
         />
       )}

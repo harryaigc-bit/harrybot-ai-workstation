@@ -26,10 +26,13 @@ export function resolvePromptOutputLanguages(value?: PromptOutputLanguages): Pro
     emotion: value?.emotion ?? 'zh',
   };
 }
+export type PromptPlanningMode = 'LINEAR' | 'COVERAGE';
+
 export interface PromptConfiguration {
   /** Generation-time languages; changing them never translates an existing Version. */
   outputLanguages?: PromptOutputLanguages;
   creativeProfile?: 'MOVIE' | 'SHORT_DRAMA';
+  planningMode?: PromptPlanningMode;
   professionalLevel: 'quick' | 'director' | 'professional' | 'precision';
   tokenMode: 'quality' | 'balanced' | 'economy';
   generationMode: 't2v' | 'i2v' | 'fl2v' | 'r2v' | 'v2v' | 'rv2v';
@@ -54,5 +57,6 @@ export function updatePromptConfiguration(
   const merged = { ...current, ...patch };
   assertPromptConfiguration(merged);
   if (merged.creativeProfile === undefined) delete merged.creativeProfile;
+  if (merged.planningMode === undefined) delete merged.planningMode;
   return globalThis.structuredClone(merged);
 }

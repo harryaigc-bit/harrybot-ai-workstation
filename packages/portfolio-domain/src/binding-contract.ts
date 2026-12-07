@@ -1,5 +1,7 @@
 import type { PromptConfiguration, PromptWorkspaceState } from '@hairuibo/prompt-domain';
 import type {
+  CoverageAxisSide,
+  CoverageSetupRole,
   PortfolioBindingProvenance,
   PortfolioSegmentScope,
   PortfolioShotScope,
@@ -43,11 +45,33 @@ export interface SegmentShotBinding extends PortfolioSegmentScope {
   coreShotId?: string;
   directorRevisionId?: string;
   adoptedShotPromptBindingId?: string;
+  coverageRole?: CoverageSetupRole;
+  cameraSlot?: string;
+  blockingCameraSetupId?: string;
+  lensMm?: number;
+  axisSide?: CoverageAxisSide;
+  targetCharacterIds?: string[];
+  coverageStartOffsetSec?: number;
+  coverageDurationSec?: number;
 }
 export interface ShotPromptBinding extends PortfolioShotScope {
   id: string;
   promptBindingId: string;
+  setupSpecHash?: string;
   provenance: PortfolioBindingProvenance;
+}
+
+export function coverageSetupSpecKey(shot: Partial<SegmentShotBinding>): string {
+  return JSON.stringify({
+    coverageRole: shot.coverageRole ?? null,
+    cameraSlot: shot.cameraSlot ?? null,
+    blockingCameraSetupId: shot.blockingCameraSetupId ?? null,
+    lensMm: shot.lensMm ?? null,
+    axisSide: shot.axisSide ?? null,
+    targetCharacterIds: [...(shot.targetCharacterIds ?? [])].sort(),
+    coverageStartOffsetSec: shot.coverageStartOffsetSec ?? null,
+    coverageDurationSec: shot.coverageDurationSec ?? null,
+  });
 }
 export interface GenerationSegmentBinding extends PortfolioShotScope {
   generationPlanId?: string;

@@ -78,7 +78,7 @@ const ipTransferRequest = z.discriminatedUnion('direction', [
   z.object({
     projectId: z.string().uuid(), direction: z.literal('to_general'), characterId: z.string().uuid(),
     targetCollectionIds: z.array(z.string().uuid()).length(1),
-    mode: z.literal('full_copy').optional(),
+    mode: z.enum(['full_copy', 'skeleton_link']).optional(),
   }).strict(),
 ]);
 

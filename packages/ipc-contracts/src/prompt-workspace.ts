@@ -1,3 +1,4 @@
+import type { CoverageAxisSide, CoverageSetupRole } from '@hairuibo/portfolio-domain';
 import type {
   PromptConfiguration,
   PromptFactSelection,
@@ -16,6 +17,7 @@ export const PROMPT_CHANNELS = {
   BUILD_CONTEXT: 'hairuibo:prompt:build-context',
   GENERATE: 'hairuibo:prompt:generate',
   PLAN_SEGMENTS: 'hairuibo:prompt:plan-segments',
+  PLAN_COVERAGE: 'hairuibo:prompt:plan-coverage',
   COMPILE: 'hairuibo:prompt:compile',
   SAVE: 'hairuibo:prompt:save',
   SET_ACTIVE: 'hairuibo:prompt:set-active',
@@ -51,6 +53,41 @@ export interface PromptGenerateRequest extends PromptBuildContextRequest {
   planningModelProfileId: string;
   targetModelProfileId?: string;
   antigravityModelId?: string;
+}
+export interface PromptPlanCoverageRequest extends PromptGenerateRequest {
+  maxSegmentSeconds?: number;
+  applyToPortfolio?: boolean;
+}
+export interface PromptCoveragePlanSetup {
+  readonly label: string;
+  readonly coverageRole: CoverageSetupRole;
+  readonly cameraSlot?: string;
+  readonly blockingCameraSetupId?: string;
+  readonly lensMm?: number;
+  readonly axisSide?: CoverageAxisSide;
+  readonly targetCharacterNames?: readonly string[];
+  readonly coverageStartOffsetSec: number;
+  readonly coverageDurationSec: number;
+  readonly notes?: string;
+}
+export interface PromptCoveragePlanBeat {
+  readonly sourceBeatId?: string;
+  readonly durationSeconds: number;
+  readonly reason: string;
+  readonly characters?: readonly string[];
+  readonly scenes?: readonly string[];
+  readonly props?: readonly string[];
+  readonly setups: readonly PromptCoveragePlanSetup[];
+}
+export interface PromptPlanCoverageResponse {
+  readonly totalSeconds: number;
+  readonly maxSetupSeconds: number;
+  readonly beats: readonly PromptCoveragePlanBeat[];
+  readonly appliedPortfolio?: {
+    readonly segmentCount: number;
+    readonly setupCount: number;
+    readonly totalSeconds: number;
+  };
 }
 export interface PromptPlanSegmentsRequest extends PromptGenerateRequest {
   maxSegmentSeconds?: number;
@@ -173,6 +210,7 @@ export interface PromptWorkspaceIpcRequestMap {
   'hairuibo:prompt:build-context': PromptBuildContextRequest;
   'hairuibo:prompt:generate': PromptGenerateRequest;
   'hairuibo:prompt:plan-segments': PromptPlanSegmentsRequest;
+  'hairuibo:prompt:plan-coverage': PromptPlanCoverageRequest;
   'hairuibo:prompt:compile': PromptCompileRequest;
   'hairuibo:prompt:save': PromptRequestScope;
   'hairuibo:prompt:set-active': PromptVersionRequest;
@@ -191,6 +229,7 @@ export interface PromptWorkspaceIpcResponseMap {
   'hairuibo:prompt:build-context': PromptWorkspaceView;
   'hairuibo:prompt:generate': PromptWorkspaceView;
   'hairuibo:prompt:plan-segments': PromptPlanSegmentsResponse;
+  'hairuibo:prompt:plan-coverage': PromptPlanCoverageResponse;
   'hairuibo:prompt:compile': PromptWorkspaceView;
   'hairuibo:prompt:save': PromptWorkspaceView;
   'hairuibo:prompt:set-active': PromptWorkspaceView;

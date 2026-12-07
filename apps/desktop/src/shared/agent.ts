@@ -113,7 +113,14 @@ export interface RevertSheetResult {
   reverted: boolean;
   sheetAssetId?: string;
 }
-export type CliProviderId = 'codex' | 'antigravity' | 'claude' | 'qwen';
+export type CliProviderId =
+  | 'codex'
+  | 'antigravity'
+  | 'claude'
+  | 'qwen'
+  | 'opencode'
+  | 'cursor'
+  | 'kimi';
 export type AssistantApiProvider = 'openai' | 'deepseek' | 'gemini' | 'anthropic' | 'custom';
 export interface AgentCliEntry {
   installed: boolean;
@@ -125,6 +132,9 @@ export interface AgentCliStatus {
   antigravity: AgentCliEntry;
   claude: AgentCliEntry;
   qwen: AgentCliEntry;
+  opencode?: AgentCliEntry;
+  cursor?: AgentCliEntry;
+  kimi?: AgentCliEntry;
   npmAvailable: boolean;
   wingetAvailable: boolean;
 }

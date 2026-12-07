@@ -122,7 +122,11 @@ function SceneChecklist({
   openSmart,
 }: {
   readonly scene: VideoPreparationScene;
-  readonly open: (divisionId?: string, segmentId?: string) => void;
+  readonly open: (
+    divisionId?: string,
+    segmentId?: string,
+    options?: { shotId?: string; openDailies?: boolean },
+  ) => void;
   readonly openSmart?: (scene: VideoPreparationScene) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -133,6 +137,7 @@ function SceneChecklist({
       : ready === scene.segments.length && scene.script === 'saved'
         ? 'ok'
         : 'progress';
+  const showMovieCoverage = scene.dpLock !== undefined || scene.coverageSummary !== undefined;
   return (
     <details
       className={`wf-prep-scene tone-${tone}`}
@@ -147,6 +152,24 @@ function SceneChecklist({
         <span className={`wf-prep-pill ${tone}`}>
           {scene.segments.length ? `${ready}/${scene.segments.length} 段就绪` : '待制作分段'}
         </span>
+        {showMovieCoverage && (
+          <span
+            className={`wf-prep-pill ${scene.dpLock?.enabled ? 'ok' : 'neutral'}`}
+            data-testid="prep-dp-lock-pill"
+          >
+            {scene.dpLock?.enabled
+              ? `DP Lock · ${scene.dpLock.aspectRatio}${
+                  scene.dpLock.colorTempKelvin ? ` · ${scene.dpLock.colorTempKelvin}K` : ''
+                }`
+              : 'DP Lock 未启用'}
+          </span>
+        )}
+        {showMovieCoverage && scene.coverageSummary && scene.coverageSummary.totalSetups > 0 && (
+          <span className="wf-prep-pill neutral" data-testid="prep-coverage-pill">
+            机位 {scene.coverageSummary.circledSetups}/{scene.coverageSummary.totalSetups} 保底 · 提示词{' '}
+            {scene.coverageSummary.readyPrompts}/{scene.coverageSummary.totalSetups}
+          </span>
+        )}
       </summary>
       {expanded && (
         <div className="wf-prep-scene-content">
@@ -184,6 +207,32 @@ function SceneChecklist({
                     </button>
                   </div>
                   <SegmentChecklist part={part} />
+                  {part.setups && part.setups.length > 0 && (
+                    <ul className="wf-prep-setups" data-testid="prep-setup-list">
+                      {part.setups.map((setup) => (
+                        <li key={setup.shotId} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                          <span>
+                            {setup.label} · {setup.coverageRole}
+                            {setup.lensMm !== undefined ? ` · ${setup.lensMm}mm` : ''} ·{' '}
+                            {PROMPT[setup.prompt]} ·{' '}
+                            {setup.circleTakeId ? '★ 已定保底' : `待定保底 (${setup.takeCount}条)`}
+                          </span>
+                          <button
+                            type="button"
+                            className="btn btn-secondary sm"
+                            onClick={() =>
+                              open(part.divisionId, part.id, {
+                                shotId: setup.shotId,
+                                openDailies: true,
+                              })
+                            }
+                          >
+                            选片室定位
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </li>
               ))}
             </ol>
@@ -687,7 +736,11 @@ export function ProductionPreparation({ compact = false }: { readonly compact?: 
         },
       ]
     : [];
-  const open = (divisionId?: string, segmentId?: string): void => {
+  const open = (
+    divisionId?: string,
+    segmentId?: string,
+    options?: { shotId?: string; openDailies?: boolean },
+  ): void => {
     if (!work || !project) return;
     navigate(
       'portfolio',
@@ -696,6 +749,8 @@ export function ProductionPreparation({ compact = false }: { readonly compact?: 
         workId: work.id,
         divisionId,
         segmentId,
+        ...(options?.shotId ? { shotId: options.shotId } : {}),
+        ...(options?.openDailies ? { openDailies: options.openDailies } : {}),
       }),
     );
   };
@@ -871,8 +926,16 @@ export function ProductionPreparation({ compact = false }: { readonly compact?: 
                             );
                           } else if (item.target === 'portfolio') {
                             open(item.divisionId, item.segmentId);
-                          } else if (item.target === 'writing' && project && item.writingTab &&
-                              typeof window.hairuiboAPI?.setWritingWorkspaceState === 'function') {
+                          } else if (
+                            item.target === 'writing' &&
+                            project &&
+                            item.writingTab &&
+                            typeof (
+                              globalThis as unknown as {
+                                hairuiboAPI?: Partial<Window['hairuiboAPI']>;
+                              }
+                            ).hairuiboAPI?.setWritingWorkspaceState === 'function'
+                          ) {
                             void openInWritingDesk(project.projectId, work.id, item.writingNodeId, item.writingTab)
                               .then((route) => navigate('writing', route), () => navigate('writing'));
                           } else {

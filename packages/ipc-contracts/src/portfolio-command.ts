@@ -1,8 +1,11 @@
 import type { PromptConfiguration } from '@hairuibo/prompt-domain';
 import type {
+  CoverageAxisSide,
+  CoverageSetupRole,
   PortfolioCharacterOptions,
   PortfolioCharacterPatch,
   PortfolioShotPatch,
+  SegmentProductionMode,
   PortfolioVideoInput,
 } from '@hairuibo/portfolio-domain';
 export interface PortfolioDivisionScope {
@@ -96,4 +99,40 @@ export type PortfolioCommand =
   | (Generation & { action: 'create-package'; modelProfileId: string })
   | (Generation & { action: 'adopt-package'; packageBindingId: string; confirmReplace?: boolean })
   | (Generation & { action: 'attach-result'; packageBindingId: string; input: PortfolioVideoInput })
-  | (Generation & { action: 'adopt-result'; resultId: string; confirmReplace?: boolean });
+  | (Generation & { action: 'adopt-result'; resultId: string; confirmReplace?: boolean })
+  | (Segment & { action: 'set-segment-production-mode'; productionMode: SegmentProductionMode })
+  | (Division & {
+      action: 'apply-coverage-sheet';
+      reason?: string;
+      maxSegmentSeconds?: number;
+      beats: readonly {
+        readonly sourceBeatId?: string;
+        readonly durationSeconds: number;
+        readonly plannedCharacters?: readonly string[];
+        readonly plannedScenes?: readonly string[];
+        readonly plannedProps?: readonly string[];
+        readonly setups: readonly {
+          readonly label: string;
+          readonly notes?: string;
+          readonly linkedAssetIds?: readonly string[];
+          readonly manualConfirmed?: boolean;
+          readonly coverageRole: CoverageSetupRole;
+          readonly cameraSlot?: string;
+          readonly blockingCameraSetupId?: string;
+          readonly lensMm?: number;
+          readonly axisSide?: CoverageAxisSide;
+          readonly targetCharacterIds?: readonly string[];
+          readonly coverageStartOffsetSec?: number;
+          readonly coverageDurationSec?: number;
+        }[];
+      }[];
+    })
+  | (Division & {
+      action: 'adopt-shot-prompts-batch';
+      bindings: readonly {
+        readonly segmentId: string;
+        readonly shotId: string;
+        readonly promptVersionId: string;
+      }[];
+      confirmReplace?: boolean;
+    });

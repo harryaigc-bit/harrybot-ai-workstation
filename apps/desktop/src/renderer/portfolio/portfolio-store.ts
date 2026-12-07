@@ -3,11 +3,11 @@ import type {
   PortfolioCommand,
   PortfolioRequestScope,
   ProjectWorkEntry,
+  WorkDto,
 } from '@hairuibo/ipc-contracts';
 import { emptyPortfolioUi, selectedPortfolioScope } from './portfolio-ui-state';
 import type { PortfolioPageApi, PortfolioUiState } from './portfolio-ui-state';
 import { navigatePortfolio, initializePortfolio } from './portfolio-navigation';
-import { cancelWorkOpen, requestWorkOpen } from './portfolio-other-works';
 import { STORY_ERROR_CODES } from '@hairuibo/error-codes';
 import { decodeIpcError } from '@hairuibo/ipc-contracts';
 import { emitStructureChanged } from '../shell/structure-events';
@@ -28,7 +28,7 @@ export class PortfolioStore {
   private refusal: string | null = null;
   constructor(
     readonly api: PortfolioPageApi,
-    private readonly host: PortfolioHost | null = null,
+    _host: PortfolioHost | null = null,
   ) {}
   getState = (): PortfolioUiState => this.state;
   subscribe = (listener: () => void): (() => void) => {
@@ -72,27 +72,10 @@ export class PortfolioStore {
     });
   }
   /**
-   * Opens a work that belongs to another internal project. The shell switches the project (unsaved work is
-   * asked about first, the read-only choice is kept); on any refusal nothing changes and the reason is shown.
+   * Single-workspace mode: cross-project work switching is disabled.
    */
-  async openOtherWork(entry: ProjectWorkEntry): Promise<void> {
-    if (!this.host || this.state.busy) return;
-    this.update({ busy: true, error: null });
-    requestWorkOpen(entry);
-    try {
-      // the open project's own position is saved while its session is still the current one
-      await this.flushNavigation(true);
-      const refusal = await this.host.switchToProject(entry.projectId);
-      if (refusal !== null) {
-        cancelWorkOpen();
-        this.update({ error: refusal });
-      }
-    } catch (error) {
-      cancelWorkOpen();
-      this.update({ error: error instanceof Error ? error.message : '没有打开这个作品，请重试。' });
-    } finally {
-      this.update({ busy: false });
-    }
+  async openOtherWork(_entry: ProjectWorkEntry): Promise<void> {
+    return;
   }
   async operation(action: () => Promise<unknown>, blocking = true): Promise<boolean> {
     const epoch = this.epoch;
@@ -138,18 +121,23 @@ export class PortfolioStore {
    * 角色库 collection and 作品集 work are made together, then this module re-reads the production and the
    * other modules are told. The 作品集 has no creation command of its own.
    */
-  async createWork(kind: 'MOVIE' | 'SHORT_DRAMA', title: string): Promise<boolean> {
+  async createWorkWithResult(
+    kind: 'MOVIE' | 'SHORT_DRAMA',
+    title: string,
+  ): Promise<WorkDto | null> {
     const project = this.state.project;
     const create = this.api.createWork;
-    if (!project || !create) return false;
-    return this.operation(async () => {
-      let made;
+    if (!project || !create) return null;
+    let created: WorkDto | null = null;
+    const ok = await this.operation(async () => {
+      let made: WorkDto;
       try {
         made = await create({ projectId: project.projectId, title, category: kind });
       } catch (error) {
         this.noteRefusal(error);
         throw error;
       }
+      created = made;
       const loaded = await this.api.portfolio.LOAD(this.scope());
       if (this.getState().project?.sessionId !== project.sessionId) return;
       this.update({ production: loaded.production, sources: loaded.sources });
@@ -160,6 +148,11 @@ export class PortfolioStore {
         source: 'portfolio',
       });
     });
+    return ok ? created : null;
+  }
+
+  async createWork(kind: 'MOVIE' | 'SHORT_DRAMA', title: string): Promise<boolean> {
+    return (await this.createWorkWithResult(kind, title)) !== null;
   }
   async mutate(command: PortfolioCommand, { retryOnRevision = true } = {}): Promise<boolean> {
     let request = { ...this.scope(), command: structuredClone(command) };

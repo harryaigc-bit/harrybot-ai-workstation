@@ -595,6 +595,21 @@ describe('isolated floating Codex conversation', () => {
     fireEvent.click(pinBtn!);
     expect(document.documentElement.style.getPropertyValue('--assistant-inset')).not.toBe('');
 
+    // Narrow viewport (< 1000px) drops --assistant-inset (overlay fallback) and restores on widen
+    const originalWidth = window.innerWidth;
+    try {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 800 });
+      fireEvent(window, new Event('resize'));
+      expect(document.documentElement.style.getPropertyValue('--assistant-inset')).toBe('');
+
+      Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 1200 });
+      fireEvent(window, new Event('resize'));
+      expect(document.documentElement.style.getPropertyValue('--assistant-inset')).not.toBe('');
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: originalWidth });
+      fireEvent(window, new Event('resize'));
+    }
+
     // Opening 创作需求 switches inside the drawer (no competing .backdrop modal!)
     fireEvent.click(screen.getByText('✦ 创作需求'));
     const brief = document.querySelector('[data-od-id="assistant-creative-brief"]');

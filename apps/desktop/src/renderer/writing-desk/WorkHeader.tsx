@@ -8,39 +8,33 @@ import type { WorkCategoryDto, WorkDto } from '@hairuibo/ipc-contracts';
 import { ConfirmDialog } from '../shell/DialogKit';
 import { useFeedback } from '../shell/FeedbackProvider';
 import { Icon } from '../shell/Icon';
-import { flushAssistantWriting } from '../codex/page-context';
 import { useWritingDesk } from './WritingDeskProvider';
 import { WorkCover } from '../work-intro/WorkCover';
 import { CATEGORY_LABELS } from './writing-tabs';
-import { CreativePackDialog } from './creative-pack/CreativePackDialog';
 import { ExchangeDialog } from './creative-pack/ExchangeDialog';
-import { CreativeFlowDialog } from './creative-pack/CreativeFlowDialog';
 
 export function WorkHeader({ work }: { readonly work: WorkDto }): React.ReactElement {
   const { projectId, readOnly, lockCategory, selectWork, reload } = useWritingDesk();
   const { toast } = useFeedback();
   const [choosing, setChoosing] = useState<WorkCategoryDto | null>(null);
-  const [flowOpen, setFlowOpen] = useState(false);
   const [packMenuOpen, setPackMenuOpen] = useState(false);
   const [pack, setPack] = useState<{
     mode: 'export' | 'import';
     storyId: string;
     path?: string;
     dropId?: number;
-    legacy?: boolean;
   } | null>(null);
   const packBusy = useRef(false);
   const menuWrapRef = useRef<HTMLDivElement>(null);
   const header = useRef<HTMLDivElement>(null);
   const exchange = window.hairuiboExchange;
-  const openPack = (mode: 'export' | 'import', legacy = false): void => {
+  const openPack = (mode: 'export' | 'import'): void => {
     setPackMenuOpen(false);
-    setPack({ mode, storyId: work.storyId, legacy });
+    setPack({ mode, storyId: work.storyId });
   };
   const locked = work.locked;
 
   useEffect(() => {
-    setFlowOpen(false);
     setPackMenuOpen(false);
   }, [work.storyId]);
 
@@ -106,19 +100,8 @@ export function WorkHeader({ work }: { readonly work: WorkDto }): React.ReactEle
       <WorkCover projectId={projectId} storyId={work.storyId} title={work.title} large />
       <div className="grow">
         <h1>{work.title}</h1>
-        <div className="binds">
-          {locked ? (
-            <>
-              <span className="tag">角色库合集 · {work.title}</span>
-              <span className="tag">作品集 · {work.title}</span>
-              <span>三者名称保持同步</span>
-            </>
-          ) : (
-            <span>选择类别后，将自动创建并绑定同名的角色库合集与作品集作品</span>
-          )}
-        </div>
       </div>
-      {exchange ? (
+      {exchange && (
         <div className="work-exchange-actions" ref={menuWrapRef}>
           <div className="work-pack-menu-wrap">
             <button
@@ -132,52 +115,31 @@ export function WorkHeader({ work }: { readonly work: WorkDto }): React.ReactEle
             </button>
             {packMenuOpen && (
               <div className="work-pack-popover" role="menu">
-                <button type="button" role="menuitem" className="work-pack-menu-item"
-                  data-od-id="exchange-export" disabled={!work.category} onClick={() => openPack('export')}>
-                  导出创作包
-                </button>
-                <button type="button" role="menuitem" className="work-pack-menu-item"
-                  data-od-id="exchange-import" onClick={() => openPack('import')}>
-                  导入回执
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="work-pack-menu-item"
+                  data-od-id="exchange-export"
+                  disabled={!work.category}
+                  onClick={() => openPack('export')}
+                >
+                  <b>导出断点续写包</b>
+                  <small>导出当前作品信息，提交给 Gemini 续写</small>
                 </button>
                 <button
                   type="button"
                   role="menuitem"
                   className="work-pack-menu-item"
-                  onClick={() => openPack('export', true)}
+                  data-od-id="exchange-import"
+                  onClick={() => openPack('import')}
                 >
-                  <b>纯文本创作包（网页版 Gemini）</b>
-                  <small>剪贴板 / Markdown 轻量导入导出</small>
+                  <b>导入回执</b>
+                  <small>导入 Gemini 续写完成的回执，预览差异后写入</small>
                 </button>
-                {typeof exchange.flowStatus === 'function' && (
-                  <>
-                    <hr role="separator" />
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="work-pack-menu-item"
-                      disabled={!work.category}
-                      onClick={() => {
-                        setPackMenuOpen(false);
-                        setFlowOpen(true);
-                      }}
-                    >
-                      开发诊断：C01–C18 空跑检测
-                    </button>
-                  </>
-                )}
               </div>
             )}
           </div>
         </div>
-      ) : (
-        <button type="button" className="btn btn-secondary sm" data-od-id="work-creative-pack"
-          onClick={() => openPack('export', true)}>
-          网页 AI 创作包
-        </button>
-      )}
-      {flowOpen && exchange && (
-        <CreativeFlowDialog key={work.storyId} api={exchange} storyId={work.storyId} onClose={() => setFlowOpen(false)} />
       )}
       <div className="catbox" data-od-id="work-category">
         <span className="lbl">作品类别</span>
@@ -211,29 +173,18 @@ export function WorkHeader({ work }: { readonly work: WorkDto }): React.ReactEle
           title={`将《${work.title}》设为「${CATEGORY_LABELS[choosing]}」？`}
           body={
             <>
-              类别属于作品自身，<b>首次确认后将锁定，不能再修改</b>
-              。确认后会自动创建并绑定同名的角色库合集和作品集作品，三者名称保持同步。
+              类别属于作品自身，<b>首次确认后将锁定，不能再修改</b>。
             </>
           }
           okLabel="确认并锁定"
           onConfirm={async () => {
             await lockCategory(work.storyId, choosing);
-            toast(`已锁定为「${CATEGORY_LABELS[choosing]}」，并绑定角色库合集与作品集作品`);
+            toast(`已锁定为「${CATEGORY_LABELS[choosing]}」`);
           }}
           onClose={() => setChoosing(null)}
         />
       )}
-      {pack?.storyId === work.storyId && (pack.legacy ? (
-        <CreativePackDialog
-          projectId={projectId}
-          work={work}
-          readOnly={readOnly}
-          initialTab={pack.mode}
-          onBeforeImport={flushAssistantWriting}
-          onNotice={toast}
-          onClose={() => setPack(null)}
-        />
-      ) : (
+      {pack?.storyId === work.storyId && (
         <ExchangeDialog
           key={work.storyId + ':' + pack.mode + ':' + (pack.dropId ?? 0)}
           projectId={projectId}
@@ -243,7 +194,6 @@ export function WorkHeader({ work }: { readonly work: WorkDto }): React.ReactEle
           readOnly={readOnly}
           onBusyChange={(nextBusy) => { packBusy.current = nextBusy; }}
           onClose={() => setPack(null)}
-          onLegacy={() => openPack(pack.mode, true)}
           onSaved={(message, result) => {
             setPack(null);
             toast(message);
@@ -252,7 +202,7 @@ export function WorkHeader({ work }: { readonly work: WorkDto }): React.ReactEle
             }
           }}
         />
-      ))}
+      )}
     </div>
   );
 }

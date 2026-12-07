@@ -1197,39 +1197,38 @@ button.chip:active {
   color: var(--fg-2);
 }
 
-/* Writing Desk U2 header AI 写作 button & direction dialog */
-.writing-ai-entry-btn {
+/* Writing Desk U2 header + create-work button & unified creation dialog */
+.writing-add-entry-btn {
   flex: none;
+  width: 24px;
   height: 24px;
-  padding: 0 9px;
-  border-radius: var(--radius-pill);
-  border: 1px solid color-mix(in oklab, var(--accent), transparent 62%);
-  background: color-mix(in oklab, var(--accent), transparent 90%);
-  color: var(--accent);
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+  padding: 0;
+  border-radius: 7px;
+  border: 1px solid var(--border-soft);
+  background: var(--fill-2);
+  color: var(--fg);
+  display: inline-grid;
+  place-items: center;
   cursor: pointer;
   transition:
     background var(--motion-fast) var(--ease-standard),
     border-color var(--motion-fast) var(--ease-standard),
+    color var(--motion-fast) var(--ease-standard),
     transform var(--motion-lift) var(--ease-lift),
     box-shadow var(--motion-fast) var(--ease-standard);
 }
-.writing-ai-entry-btn:hover:not(:disabled) {
-  background: color-mix(in oklab, var(--accent), transparent 82%);
-  border-color: color-mix(in oklab, var(--accent), transparent 40%);
+.writing-add-entry-btn:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--accent), transparent 84%);
+  border-color: color-mix(in oklab, var(--accent), transparent 45%);
+  color: var(--accent);
   transform: translateY(var(--lift-y-chip));
   box-shadow: var(--elev-lift-sm);
 }
-.writing-ai-entry-btn:active:not(:disabled) {
-  transform: translateY(0) scale(0.97);
+.writing-add-entry-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.96);
   box-shadow: none;
 }
-.writing-ai-entry-btn:disabled {
+.writing-add-entry-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
@@ -1239,6 +1238,12 @@ button.chip:active {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+.dialog.work-create-dialog {
+  width: min(580px, calc(100vw - 48px));
+  height: min(calc(100vh - 92px), 530px);
+  max-height: calc(100vh - 64px);
+  padding: 18px 20px 16px;
 }
 .dialog.ai-writing-dialog > h3,
 .dialog.ai-writing-dialog > .lead,
@@ -1251,6 +1256,248 @@ button.chip:active {
   overflow-y: auto;
   margin: 14px 0 18px;
   padding-right: 4px;
+}
+.dialog.work-create-dialog > .body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+  margin: 10px 0 12px;
+  padding-right: 0;
+}
+.dialog.work-create-dialog .ai-writing-form {
+  gap: 11px;
+}
+.dialog.work-create-dialog .ai-writing-row-2 {
+  gap: 10px 12px;
+}
+.dialog.work-create-dialog .ai-writing-premise {
+  min-height: 68px;
+}
+.dialog.work-create-dialog .ai-writing-notes {
+  min-height: 48px;
+}
+.work-create-mode-seg {
+  flex: none;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.work-create-scope-grid {
+  align-items: end;
+}
+.work-create-scope-seg {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.work-pack-count-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.work-pack-count-head .ai-writing-chips {
+  margin-top: 0;
+  gap: 4px;
+}
+.work-pack-count-head .ai-writing-chip {
+  height: 20px;
+  padding: 0 7px;
+  font-size: 11px;
+}
+.work-create-scope-grid input:disabled {
+  opacity: 0.56;
+  cursor: not-allowed;
+}
+.ai-writing-chip:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.work-create-mode-seg,
+.work-create-scope-seg,
+.ai-writing-cat-seg {
+  padding: 3px;
+  background: color-mix(in oklab, var(--fg), transparent 91%);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  gap: 3px;
+}
+.work-create-mode-seg button,
+.work-create-scope-seg button,
+.ai-writing-cat-seg button {
+  height: 31px;
+  color: var(--muted);
+  font-weight: 500;
+  border-radius: 7px;
+  border: 1px solid transparent;
+}
+.work-create-mode-seg button:hover:not(:disabled),
+.work-create-scope-seg button:hover:not(:disabled),
+.ai-writing-cat-seg button:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--fg), transparent 94%);
+  color: var(--fg);
+}
+.work-create-mode-seg button[aria-pressed='true'],
+.work-create-mode-seg button[aria-selected='true'],
+.work-create-scope-seg button[aria-pressed='true'],
+.ai-writing-cat-seg button[aria-pressed='true'] {
+  background: #222328;
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+}
+[data-theme='dark'] .work-create-mode-seg,
+[data-theme='dark'] .work-create-scope-seg,
+[data-theme='dark'] .ai-writing-cat-seg {
+  background: #2b2c32;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+[data-theme='dark'] .work-create-mode-seg button[aria-pressed='true'],
+[data-theme='dark'] .work-create-mode-seg button[aria-selected='true'],
+[data-theme='dark'] .work-create-scope-seg button[aria-pressed='true'],
+[data-theme='dark'] .ai-writing-cat-seg button[aria-pressed='true'] {
+  background: #0e0f13;
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+}
+.work-pack-context-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--fill);
+  border: 1px solid var(--border-soft);
+  font-size: 12.5px;
+  color: var(--fg-2);
+}
+.work-pack-ordinal-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.work-pack-ordinal-input {
+  width: 66px;
+  height: 26px;
+  padding: 0 7px;
+  text-align: center;
+}
+.work-pack-preview {
+  margin-top: 4px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.u2-scroll.writing-u2-scroll.is-flush {
+  padding-top: 6px;
+}
+.u2-head.writing-pack-head {
+  padding: 6px 10px 4px;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid var(--hairline);
+}
+.writing-pack-head-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.work-create-panel-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.work-create-req {
+  margin-left: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--danger);
+}
+.work-create-lbl-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.work-create-help {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  margin-left: 2px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--fill);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: help;
+  user-select: none;
+}
+.work-create-help:hover,
+.work-create-help:focus-visible {
+  border-color: var(--fg-2);
+  color: var(--fg);
+  outline: none;
+}
+.work-create-help-tip {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  width: max-content;
+  max-width: 240px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: rgb(18 19 23 / 94%);
+  color: #f8fafc;
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.45;
+  white-space: normal;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 26%);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-2px);
+  transition: opacity 110ms ease, transform 110ms ease;
+}
+.work-create-help:hover .work-create-help-tip,
+.work-create-help:focus-visible .work-create-help-tip {
+  opacity: 1;
+  transform: translateY(0);
+}
+.ai-writing-cat-seg.is-invalid {
+  box-shadow: 0 0 0 1.5px var(--danger);
+  border-radius: var(--radius-md);
+}
+.work-create-format-pill {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-soft);
+  background: var(--fill);
+  color: var(--muted);
+  font-size: 12.5px;
+  display: flex;
+  align-items: center;
+}
+@media (max-width: 640px) {
+  .ai-writing-row-2,
+  .ai-writing-provider-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .ai-writing-form {
   display: flex;

@@ -5,11 +5,37 @@ export interface VideoPreparationCharacter {
   readonly nanoRefined?: boolean;
 }
 
+import type {
+  CoverageAxisSide,
+  CoverageSetupRole,
+  SegmentProductionMode,
+} from '@hairuibo/portfolio-domain';
+import type { SceneDpLockDto } from './film-production';
+
+export interface VideoPreparationSetup {
+  readonly shotId: string;
+  readonly order: number;
+  readonly label: string;
+  readonly coverageRole: CoverageSetupRole;
+  readonly cameraSlot?: string;
+  readonly blockingCameraSetupId?: string;
+  readonly lensMm?: number;
+  readonly axisSide?: CoverageAxisSide;
+  readonly targetCharacterIds?: readonly string[];
+  readonly coverageStartOffsetSec?: number;
+  readonly coverageDurationSec?: number;
+  readonly manualConfirmed: boolean;
+  readonly prompt: 'missing' | 'unadopted' | 'stale' | 'ready';
+  readonly circleTakeId?: string | null;
+  readonly takeCount: number;
+}
+
 export interface VideoPreparationSegment {
   readonly id: string;
   readonly divisionId: string;
   readonly order: number;
   readonly durationSeconds: number;
+  readonly productionMode?: SegmentProductionMode;
   readonly prompt: 'missing' | 'unadopted' | 'stale' | 'ready';
   readonly characters: readonly (VideoPreparationCharacter & { readonly linked: boolean })[];
   readonly castReview: boolean;
@@ -17,6 +43,7 @@ export interface VideoPreparationSegment {
   readonly materialGaps: readonly string[];
   readonly materialReview: boolean;
   readonly preparedWorkflow: boolean;
+  readonly setups?: readonly VideoPreparationSetup[];
 }
 
 export interface VideoPreparationScene {
@@ -28,6 +55,13 @@ export interface VideoPreparationScene {
   readonly cast: readonly VideoPreparationCharacter[];
   readonly location: { readonly name: string; readonly assetSaved: boolean } | null;
   readonly segments: readonly VideoPreparationSegment[];
+  readonly dpLock?: SceneDpLockDto | null;
+  readonly coverageSummary?: {
+    readonly totalSetups: number;
+    readonly circledSetups: number;
+    readonly readyPrompts: number;
+    readonly coverageBeats: number;
+  };
 }
 
 export interface VideoPreparationProfile {

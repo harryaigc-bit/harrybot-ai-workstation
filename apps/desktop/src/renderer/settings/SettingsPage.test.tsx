@@ -7,6 +7,7 @@ import type { AgentSettingsChange } from '../../shared/agent';
 import { ApiSettingsProvider } from '../api-settings/ApiSettingsProvider';
 import { createFakeSettingsApi, rejection } from '../api-settings/testing/fake-settings-api';
 import { FeedbackProvider } from '../shell/FeedbackProvider';
+import { CODEX_PLANNING_MODEL_ID } from '../../shared/prompt-planning';
 import { ThemeProvider } from '../shell/ThemeProvider';
 import type { ShellProject } from '../shell/shell-types';
 import { byText, press, selectOption, settle, typeInto } from '../testing/dom-helpers';
@@ -102,8 +103,11 @@ describe('总设置 page', () => {
     expect(pills).toEqual([
       '基础',
       '外观',
-      'API 管理',
-      'CLI 与 MCP',
+      'AI 助手',
+      '提示词',
+      '视频生成',
+      '图片生成',
+      'API / CLI / MCP',
       'Prompt / Token',
       '视频模型',
       'ComfyUI',
@@ -125,15 +129,14 @@ describe('总设置 page', () => {
     expect(host.textContent).not.toContain('原型示例');
     expect(host.textContent).not.toContain('MiniMax');
 
-    // Wired Base section controls: startup module, default assistant engine, floating orb visibility
+    // Wired Base section controls: startup module, floating orb visibility (no duplicate AI engine switcher)
     await selectOption(
       host.querySelector<HTMLSelectElement>('[data-od-id="set-base-startup-module"]'),
       'workflow',
     );
     expect(window.localStorage.getItem('hairuibo.shell.startupModule')).toBe('workflow');
 
-    await press(host.querySelector('[data-assistant-provider="gemini"]'));
-    expect(window.localStorage.getItem('hairuibo.assistant.provider')).toBe('gemini');
+    expect(host.querySelector('#s-base [data-od-id="set-base-assistant-provider"]')).toBeNull();
 
     await press(host.querySelector('[data-od-id="set-base-floating-orb"]'));
     expect(window.localStorage.getItem('hairuibo.assistant.floatingOrbVisible')).toBe('false');
@@ -141,9 +144,9 @@ describe('总设置 page', () => {
     // Search filters nav pills cleanly
     await typeInto(host.querySelector<HTMLInputElement>('[data-od-id="settings-search"]'), 'MCP');
     const filteredPills = [...host.querySelectorAll('.pill')].map((pill) => pill.textContent);
-    expect(filteredPills).toEqual(['CLI 与 MCP']);
+    expect(filteredPills).toEqual(['API / CLI / MCP']);
     await press(host.querySelector('[aria-label="清除筛选"]'));
-    expect(host.querySelectorAll('.pill')).toHaveLength(16);
+    expect(host.querySelectorAll('.pill')).toHaveLength(19);
 
     // About quick-start workflow step jumps directly to that module
     await press(host.querySelector('[data-od-id="set-help-step-writing"]'));
@@ -796,7 +799,10 @@ describe('日志与诊断、助手直连 API 与 ComfyUI 实时状态', () => {
       projectId: null,
       codexStdioConfig: 'cfg',
     };
-    let notifyChange: (change: AgentSettingsChange) => void = () => {};
+    const listeners = new Set<(change: AgentSettingsChange) => void>();
+    const notifyChange = (change: AgentSettingsChange): void => {
+      for (const listener of listeners) listener(change);
+    };
     const saveAssistantApi = vi.fn(async () => baseAgentStatus);
     const testAssistantApi = vi.fn(async () => ({
       ok: true,
@@ -825,9 +831,9 @@ describe('日志与诊断、助手直连 API 与 ComfyUI 实时状态', () => {
     Object.assign(window, {
       hairuiboAgent: {
         status: vi.fn(async () => baseAgentStatus),
-        onSettingsChanged: (listener: typeof notifyChange) => {
-          notifyChange = listener;
-          return () => { notifyChange = () => {}; };
+        onSettingsChanged: (listener: (change: AgentSettingsChange) => void) => {
+          listeners.add(listener);
+          return () => { listeners.delete(listener); };
         },
         start: vi.fn(),
         stop: vi.fn(),
@@ -870,6 +876,8 @@ describe('日志与诊断、助手直连 API 与 ComfyUI 实时状态', () => {
     await settle();
 
     expect(host.querySelector('[data-od-id="set-api-assistant"]')).not.toBeNull();
+    expect(host.querySelector('[data-od-id="api-area-image"]')).not.toBeNull();
+    expect(host.querySelector('.wf-fallback-image-api')).toBeNull();
     const updated = { provider: 'custom' as const, baseUrl: 'http://127.0.0.1:11434/v1', model: 'local-model', configured: false };
     await act(async () => notifyChange({ assistantApi: updated }));
     await press(host.querySelector('[data-od-id="set-api-assistant-test"]'));
@@ -877,6 +885,147 @@ describe('日志与诊断、助手直连 API 与 ComfyUI 实时状态', () => {
     expect(saveAssistantApi).toHaveBeenCalledWith({ provider: updated.provider, baseUrl: updated.baseUrl, model: updated.model });
     expect(testAssistantApi).toHaveBeenCalled();
     expect(host.querySelector('[data-od-id="set-comfyui-status"]')?.textContent).toBe('已连接');
+
+    // Unified API modal: selecting OpenAI + typing gpt-image-1.5 auto-classifies as 生图 API and syncs to 图片生成
+    const saveImageSpy = vi.fn(async (baseUrl: string, model: string) => {
+      const next = {
+        ...baseAgentStatus,
+        image: { baseUrl, model, configured: true },
+      };
+      notifyChange({ image: next.image });
+      return next;
+    });
+    Object.assign(window.hairuiboAgent!, { saveImage: saveImageSpy });
+    await press(host.querySelector('[data-od-id="api-add-unified"]'));
+    await settle();
+    await press(document.querySelector('[data-od-id="ua-preset-openai"]'));
+    await typeInto(document.querySelector('#ua-model'), 'gpt-image-1.5');
+    expect(document.querySelector('[data-od-id="ua-kind-badge"]')?.textContent).toContain(
+      '自动识别：生图 API',
+    );
+    await press(document.querySelector('[data-od-id="ua-save"]'));
+    await settle();
+    expect(saveImageSpy).toHaveBeenCalledWith('https://api.openai.com/v1', 'gpt-image-1.5', undefined);
+    const imageOptionText =
+      host.querySelector('#s-cap-image select option[value="api:image"]')?.textContent ?? '';
+    expect(imageOptionText).toContain('gpt-image-1.5');
+
     delete (window as { hairuiboAgent?: unknown }).hairuiboAgent;
+  });
+});
+
+describe('能力渠道配置（AI 助手 / 提示词 / 视频生成 / 图片生成）', () => {
+  it('separates the 4 domains cleanly with CLI/API/MCP dropdowns, syncs selections, and leaves CLI/API/MCP cards untouched', async () => {
+    await mount();
+
+    // Only the 4 capability sections exist under 能力渠道 (no "全部" pill or section)
+    expect(host.querySelector('#s-cap-assistant')).not.toBeNull();
+    expect(host.querySelector('#s-cap-prompt')).not.toBeNull();
+    expect(host.querySelector('#s-cap-video')).not.toBeNull();
+    expect(host.querySelector('#s-cap-image')).not.toBeNull();
+    const capPills = [...host.querySelectorAll('.set-nav-group')]
+      .find((g) => g.querySelector('.set-nav-group-title')?.textContent === '能力渠道')
+      ?.querySelectorAll('.pill');
+    expect([...(capPills ?? [])].map((el) => el.textContent)).toEqual([
+      'AI 助手',
+      '提示词',
+      '视频生成',
+      '图片生成',
+    ]);
+
+    // Merged API / CLI / MCP section replaces "全部" tab with "API" and defaults to API view
+    const agentSection = host.querySelector('[data-od-id="set-agent"]');
+    expect(agentSection).not.toBeNull();
+    expect(host.querySelector('[data-od-id="set-api-management"]')).not.toBeNull();
+    const agentTabs = [...(agentSection?.querySelectorAll('[role="tab"]') ?? [])];
+    expect(agentTabs.map((el) => el.textContent)).toEqual([
+      'API',
+      'CLI 渠道',
+      'MCP 渠道（外部 AI）',
+      '本地引擎（Nano · 声纹）',
+    ]);
+    expect(agentTabs[0]?.getAttribute('aria-selected')).toBe('true');
+
+    // Quick jump buttons in capability sections switch tabs inside #s-agent
+    await press(byText(host, '#s-cap-assistant button', '配置 CLI / MCP'));
+    expect(agentTabs[1]?.getAttribute('aria-selected')).toBe('true');
+    expect(host.textContent).toContain('OpenCode CLI');
+    expect(host.textContent).toContain('Cursor CLI');
+    expect(host.textContent).toContain('Kimi CLI');
+    expect(host.textContent).not.toContain('Gemini CLI');
+    expect(host.querySelector('[data-od-id="cli-placeholder-custom"]')).not.toBeNull();
+    await press(byText(host, '#s-cap-assistant button', '配置 API'));
+    expect(agentTabs[0]?.getAttribute('aria-selected')).toBe('true');
+
+    // Clicking Ollama card opens unified API modal prefilled with loopback Ollama URL
+    await press(host.querySelector('[data-od-id="api-ollama-config"]'));
+    await settle();
+    expect(document.querySelector('[data-od-id="api-dialog-unified"]')).not.toBeNull();
+    expect(document.querySelector<HTMLInputElement>('#ua-base')?.value).toBe(
+      'http://127.0.0.1:11434/v1',
+    );
+    await press(byText(document.querySelector('[data-od-id="api-dialog-unified"]') ?? document, '.foot button', '取消'));
+    await settle();
+
+    // AI 助手 -> Antigravity CLI syncs default assistant provider & persists route
+    const assistantSelect = host.querySelector<HTMLSelectElement>('#s-cap-assistant select');
+    expect([...(assistantSelect?.querySelectorAll('optgroup') ?? [])].map((g) => g.label)).toEqual([
+      'CLI',
+      'API',
+      'MCP',
+    ]);
+    await selectOption(assistantSelect, 'cli:antigravity');
+    expect(window.localStorage.getItem('hairuibo.assistant.provider')).toBe('gemini');
+    await selectOption(assistantSelect, 'api:ollama');
+    expect(window.localStorage.getItem('hairuibo.assistant.provider')).toBe('ollama');
+    await selectOption(assistantSelect, 'mcp:gemini');
+
+    // 提示词 -> Codex CLI syncs prompt source preference
+    const promptSelect = host.querySelector<HTMLSelectElement>('#s-cap-prompt select');
+    await selectOption(promptSelect, 'cli:codex');
+    expect(window.localStorage.getItem('hairuibo.prompt.source.p-1')).toBe(
+      CODEX_PLANNING_MODEL_ID,
+    );
+
+    // Nav corner preference defaults to top-left and persists bottom-left choice
+    const cornerBottom = host.querySelector<HTMLButtonElement>('[data-od-id="set-base-nav-corner-bottom-left"]');
+    const cornerTop = host.querySelector<HTMLButtonElement>('[data-od-id="set-base-nav-corner-top-left"]');
+    expect(cornerTop?.getAttribute('aria-pressed')).toBe('true');
+    expect(cornerBottom?.getAttribute('aria-pressed')).toBe('false');
+    await press(cornerBottom);
+    expect(cornerBottom?.getAttribute('aria-pressed')).toBe('true');
+    expect(window.localStorage.getItem('hairuibo.shell.navCorner')).toBe('bottom-left');
+
+    // Add 2 Video APIs then switch default via #s-cap-video select
+    for (const [name, base] of [
+      ['视频网关甲', 'https://va.example.com'],
+      ['视频网关乙', 'https://vb.example.com'],
+    ] as const) {
+      await press(host.querySelector('[data-od-id="api-add-video"]'));
+      await typeInto(document.querySelector('#ap-name'), name);
+      await typeInto(document.querySelector('#ap-base'), base);
+      await press(
+        byText(
+          document.querySelector('[data-od-id="api-dialog-video"]') ?? document,
+          '.foot button',
+          '保存',
+        ),
+      );
+      await settle();
+    }
+    const videoSelect = host.querySelector<HTMLSelectElement>('#s-cap-video select');
+    await selectOption(videoSelect, 'api:video:video-2');
+    expect(fake.api.setAiDefaultVideoProvider).toHaveBeenCalledWith({ providerId: 'video-2' });
+
+    // 图片生成 -> Independent Image API selection persists
+    const imageSelect = host.querySelector<HTMLSelectElement>('#s-cap-image select');
+    await selectOption(imageSelect, 'api:image');
+    const savedRaw = window.localStorage.getItem('hairuibo.settings.capabilityRouting') ?? '';
+    expect(JSON.parse(savedRaw)).toMatchObject({
+      assistant: { channel: 'mcp', targetId: 'gemini' },
+      prompt: { channel: 'cli', targetId: 'codex' },
+      video: { channel: 'api', targetId: 'video:video-2' },
+      image: { channel: 'api', targetId: 'image' },
+    });
   });
 });

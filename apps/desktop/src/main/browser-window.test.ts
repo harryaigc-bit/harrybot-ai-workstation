@@ -37,7 +37,14 @@ describe('main window shell', () => {
   it('is frameless with no native menu: the M14 shell is the only visible top chrome', () => {
     createMainWindow();
     const [options] = created.options;
-    expect(options).toMatchObject({ frame: false, show: false, minWidth: 800, minHeight: 600 });
+    expect(options).toMatchObject({
+      width: 1120,
+      height: 760,
+      frame: false,
+      show: false,
+      minWidth: 800,
+      minHeight: 600,
+    });
     expect(options).not.toHaveProperty('titleBarStyle');
     expect(created.windows[0]?.removeMenu).toHaveBeenCalledTimes(1);
   });

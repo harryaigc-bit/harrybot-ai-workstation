@@ -8,6 +8,8 @@ const SHOT_LINE_RE = /^(\[Shot\s+\d+\]\s+At\s+\d{2}:\d{2}\.\d{3},\s*)(.+)$/;
 const FACS_AU_LEAK_RE = /\bAU\s*0*\d{1,2}\b/gi;
 const STRUCTURED_BLOCKING_RE = /（\s*结构化站位\s*\{[^}]*\}\s*）|\(\s*structured blocking\s*\{[^}]*\}\s*\)/gi;
 const INTERNAL_CAPABILITY_RE = /〔(?:目标不支持|能力未验证)[^〕]*〕|\[(?:capability unverified|unsupported by target[^\]]*)\]/gi;
+const HOST_DP_LOCK_TAG_RE = /\[HOST(?:\s+SCENE\s+DP\s+LOCK)?[^\]]*\]/gi;
+const INTERNAL_DP_FIELD_RE = /\b(?:axisSide|xMeters|yMeters|zMeters|blockingCameraSetupId|dpLock)\s*[:：]\s*[^\s,;，；。\n]+/gi;
 
 function splitSubjectHead(head: string): string[] {
   return head
@@ -116,6 +118,8 @@ export function sanitizeCompiledPromptText(
     .replace(FACS_AU_LEAK_RE, '')
     .replace(STRUCTURED_BLOCKING_RE, '')
     .replace(INTERNAL_CAPABILITY_RE, '')
+    .replace(HOST_DP_LOCK_TAG_RE, '')
+    .replace(INTERNAL_DP_FIELD_RE, '')
     .replace(/[ \t]{2,}/g, ' ')
     .replace(/[ \t]+\n/g, '\n');
 

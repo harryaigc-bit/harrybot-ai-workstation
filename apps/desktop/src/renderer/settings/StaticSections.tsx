@@ -331,7 +331,7 @@ export function LogSection(): React.ReactElement {
                 <div className="set-log-toolbar">
                   <label className="set-log-file-label">
                     <span>日志文件</span>
-                    <span className="select-wrap" style={{ width: 240 }}>
+                    <span className="select-wrap" style={{ width: 'min(240px, 100%)' }}>
                       <select
                         className="select"
                         aria-label="选择日志文件"

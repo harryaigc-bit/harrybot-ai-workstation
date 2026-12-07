@@ -446,3 +446,45 @@ export type {
   ConnectionTestContext,
   ConnectionTestResult,
 } from './services/ai-provider-settings-service';
+
+// M18: Film Coverage, Scene DP Lock & Dailies Take Log
+export {
+  SceneDpLockRepository,
+  SCENE_DP_LOCK_ASPECT_RATIOS,
+  resolveAspectRatioDimensions,
+} from './repositories/scene-dp-lock-repository';
+export type {
+  SceneDpLockDofStyle,
+  SceneDpLockAspectRatio,
+  SceneDpLockRow,
+  UpsertSceneDpLockInput,
+  CopySceneDpLockOptions,
+} from './repositories/scene-dp-lock-repository';
+export { DailiesTakeRepository } from './repositories/dailies-take-repository';
+export type {
+  DailiesTakeScope,
+  DailiesTakeSourceKind,
+  DailiesIssueMarkerSeverity,
+  DailiesIssueMarkerCategory,
+  DailiesIssueMarker,
+  DailiesTakeRow,
+  CreateDailiesTakeInput,
+  UpdateDailiesReviewInput,
+  LegacyVideoClipInput,
+  ImportLegacyClipsResult,
+} from './repositories/dailies-take-repository';
+
+// M20: Four-Track Assembly Cut & DI Preset Repository
+export { AssemblyCutRepository } from './repositories/assembly-cut-repository';
+export type {
+  AssemblyTrackId,
+  AssemblyTransitionKind,
+  AssemblyFrameRate,
+  AssemblyDiPreset,
+  AssemblyCutRow,
+  AssemblyClipRow,
+  AssemblyCutWithClips,
+  CreateAssemblyCutInput,
+  UpdateAssemblyCutInput,
+  ReplaceAssemblyClipInput,
+} from './repositories/assembly-cut-repository';

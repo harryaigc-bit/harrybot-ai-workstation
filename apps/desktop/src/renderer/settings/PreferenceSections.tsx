@@ -14,19 +14,21 @@ import { Icon } from '../shell/Icon';
 import { useFeedback } from '../shell/FeedbackProvider';
 import { describeIpcError } from '../shell/ipc-error';
 import {
-  ASSISTANT_PROVIDER_EVENT,
   FLOATING_ORB_EVENT,
+  NAV_CORNER_EVENT,
+  NAV_CORNER_LABELS,
+  NAV_CORNER_OPTIONS,
   STARTUP_MODULE_LABELS,
   STARTUP_MODULE_MODES,
-  readDefaultAssistantProvider,
   readFloatingOrbVisible,
+  readNavCorner,
   readStartupModuleMode,
   resetFloatingOrbPosition,
   resetU1Order,
-  writeDefaultAssistantProvider,
   writeFloatingOrbVisible,
+  writeNavCorner,
   writeStartupModuleMode,
-  type AssistantEngineProvider,
+  type NavCornerPosition,
   type StartupModuleMode,
 } from '../shell/shell-preferences';
 import { useTheme } from '../shell/ThemeProvider';
@@ -67,19 +69,17 @@ import type {
 export function BaseSection(): React.ReactElement {
   const { toast } = useFeedback();
   const [startupMode, setStartupMode] = useState<StartupModuleMode>(readStartupModuleMode);
-  const [assistantProvider, setAssistantProvider] = useState<AssistantEngineProvider>(
-    readDefaultAssistantProvider,
-  );
   const [orbVisible, setOrbVisible] = useState<boolean>(readFloatingOrbVisible);
+  const [navCorner, setNavCorner] = useState<NavCornerPosition>(readNavCorner);
 
   useEffect(() => {
-    const syncAssistant = (): void => setAssistantProvider(readDefaultAssistantProvider());
     const syncOrb = (): void => setOrbVisible(readFloatingOrbVisible());
-    window.addEventListener(ASSISTANT_PROVIDER_EVENT, syncAssistant);
+    const syncCorner = (): void => setNavCorner(readNavCorner());
     window.addEventListener(FLOATING_ORB_EVENT, syncOrb);
+    window.addEventListener(NAV_CORNER_EVENT, syncCorner);
     return () => {
-      window.removeEventListener(ASSISTANT_PROVIDER_EVENT, syncAssistant);
       window.removeEventListener(FLOATING_ORB_EVENT, syncOrb);
+      window.removeEventListener(NAV_CORNER_EVENT, syncCorner);
     };
   }, []);
 
@@ -96,7 +96,7 @@ export function BaseSection(): React.ReactElement {
             <b>启动默认进入页面</b>
             <small>打开工作站且未指定特定路由时，优先打开该模块（默认恢复上次离开位置）。</small>
           </span>
-          <span className="select-wrap" style={{ width: 224 }}>
+          <span className="select-wrap" style={{ width: 'min(224px, 100%)' }}>
             <select
               className="select"
               aria-label="启动默认进入页面"
@@ -124,52 +124,30 @@ export function BaseSection(): React.ReactElement {
 
         <div className="item">
           <span className="t">
-            <b>AI 助手默认引擎</b>
-            <small>工作流主对话与悬浮助手球优先使用的本机智能助手内核。</small>
+            <b>主导航 1/4 圆位置</b>
+            <small>切换左侧主导航 1/4 圆扇形入口位置（默认左上角），展开时全部功能区块与总设置依次弹出。</small>
           </span>
-          <div
-            className="seg"
-            style={{ width: 'auto', flex: 'none' }}
-            role="group"
-            aria-label="AI 助手默认引擎"
-            data-od-id="set-base-assistant-provider"
-          >
-            <button
-              type="button"
-              data-assistant-provider="codex"
-              aria-pressed={assistantProvider === 'codex'}
-              onClick={() => {
-                setAssistantProvider('codex');
-                writeDefaultAssistantProvider('codex');
-                toast('已切换默认 AI 助手引擎为 OpenAI Codex');
-              }}
-            >
-              OpenAI Codex
-            </button>
-            <button
-              type="button"
-              data-assistant-provider="gemini"
-              aria-pressed={assistantProvider === 'gemini'}
-              onClick={() => {
-                setAssistantProvider('gemini');
-                writeDefaultAssistantProvider('gemini');
-                toast('已切换默认 AI 助手引擎为反重力 Antigravity');
-              }}
-            >
-              反重力 Antigravity
-            </button>
-            <button
-              type="button"
-              data-assistant-provider="ollama"
-              aria-pressed={assistantProvider === 'ollama'}
-              onClick={() => {
-                setAssistantProvider('ollama');
-                writeDefaultAssistantProvider('ollama');
-                toast('已切换为 Ollama 本机助手');
-              }}
-            >
-              Ollama 本机
-            </button>
+          <div className="seg" role="group" aria-label="主导航 1/4 圆位置">
+            {NAV_CORNER_OPTIONS.map((option) => (
+              <button
+                key={option}
+                type="button"
+                className={navCorner === option ? 'on' : undefined}
+                aria-pressed={navCorner === option}
+                data-od-id={`set-base-nav-corner-${option}`}
+                onClick={() => {
+                  setNavCorner(option);
+                  const ok = writeNavCorner(option);
+                  toast(
+                    ok
+                      ? `已将主导航 1/4 圆切换至${NAV_CORNER_LABELS[option]}`
+                      : '无法在本机保存，本次有效',
+                  );
+                }}
+              >
+                {NAV_CORNER_LABELS[option]}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -323,7 +301,7 @@ export function TokenSection(): React.ReactElement {
           <span className="t">
             <b>Prompt 默认 Token 策略</b>
           </span>
-          <span className="select-wrap" style={{ width: 150 }}>
+          <span className="select-wrap" style={{ width: 'min(150px, 100%)' }}>
             <select
               className="select"
               aria-label="Prompt 默认 Token 策略"
@@ -343,12 +321,13 @@ export function TokenSection(): React.ReactElement {
             </select>
           </span>
         </div>
+
         <div className="item">
           <span className="t">
             <b>剧本自动分段模式</b>
             <small>选定场点击生成后，自动按该模式返回分段并同步创建作品集制作段。</small>
           </span>
-          <span className="select-wrap" style={{ width: 204 }}>
+          <span className="select-wrap" style={{ width: 'min(204px, 100%)' }}>
             <select
               className="select"
               aria-label="剧本自动分段模式"
@@ -370,13 +349,14 @@ export function TokenSection(): React.ReactElement {
             </select>
           </span>
         </div>
+
         <div className="item">
           <span className="t">
             <b>单段时长上限（5–30 秒）</b>
             <small>默认跟随所选视频模型能力上限，也可手动固定为自定义秒数。</small>
           </span>
-          <div className="row-flex" style={{ gap: 8 }}>
-            <div className="seg" style={{ width: 'auto', flex: 'none' }} role="group" aria-label="单段时长上限模式">
+          <div className="row-flex" style={{ gap: 8, flexWrap: 'wrap', maxWidth: '100%' }}>
+            <div className="seg" style={{ width: 'auto', maxWidth: '100%', flexWrap: 'wrap', flex: 'none' }} role="group" aria-label="单段时长上限模式">
               <button
                 type="button"
                 data-seg-cap-mode="model"
@@ -419,7 +399,7 @@ export function TokenSection(): React.ReactElement {
             <b>作品集已有分段时</b>
             <small>选择“覆盖重分”或“可选覆盖”时，系统会在覆盖前自动保存快照，支持作品集一键回退。</small>
           </span>
-          <span className="select-wrap" style={{ width: 210 }}>
+          <span className="select-wrap" style={{ width: 'min(210px, 100%)' }}>
             <select
               className="select"
               aria-label="作品集已有分段处理方式"
@@ -441,17 +421,18 @@ export function TokenSection(): React.ReactElement {
             </select>
           </span>
         </div>
+
         <div className="item">
           <span className="t">
             <b>反重力规划模型 ID（agy 通道）</b>
             <small>通过反重力 CLI 生成提示词与大纲规划时使用的默认模型标识。</small>
           </span>
-          <div className="set-inline-actions">
+          <div className="set-inline-actions" style={{ flexWrap: 'wrap', maxWidth: '100%' }}>
             <input
               className="input mono"
               aria-label="反重力规划模型 ID"
               data-od-id="set-antigravity-model"
-              style={{ width: 210 }}
+              style={{ width: 'min(210px, 100%)' }}
               value={agyModel}
               onChange={(event) => setAgyModel(event.target.value)}
               onBlur={() => {
@@ -557,7 +538,7 @@ export function VideoModelsSection({
           <SettingsEmptyState
             icon="video"
             title="尚未接入视频模型"
-            description="尚未接入视频模型。请在上方“API 管理”中配置 Video API。"
+            description="尚未接入视频模型。请在上方「API / CLI / MCP → API」中配置 Video API。"
             action={
               onJumpSection && (
                 <button
@@ -565,7 +546,7 @@ export function VideoModelsSection({
                   className="btn btn-secondary sm"
                   onClick={() => onJumpSection('s-api')}
                 >
-                  前往 API 管理
+                  前往 API 配置
                 </button>
               )
             }
@@ -751,7 +732,7 @@ export function CharactersSection(): React.ReactElement {
             <b>左侧列表默认分组</b>
             <small>进入角色列表时的默认组织方式，仍可在列表顶部随时切换。</small>
           </span>
-          <div className="seg" style={{ width: 'auto', flex: 'none' }} role="group" aria-label="左侧列表默认分组">
+          <div className="seg" style={{ width: 'auto', maxWidth: '100%', flexWrap: 'wrap', flex: 'none' }} role="group" aria-label="左侧列表默认分组">
             {CHARACTER_LIST_GROUP_MODES.map((mode) => (
               <button
                 key={mode}
@@ -770,7 +751,7 @@ export function CharactersSection(): React.ReactElement {
             <b>左侧列表行样式</b>
             <small>双行详显第二行展示身份与阵营；单行紧凑同屏容纳更多角色。</small>
           </span>
-          <div className="seg" style={{ width: 'auto', flex: 'none' }} role="group" aria-label="左侧列表行样式">
+          <div className="seg" style={{ width: 'auto', maxWidth: '100%', flexWrap: 'wrap', flex: 'none' }} role="group" aria-label="左侧列表行样式">
             {CHARACTER_LIST_DENSITIES.map((density) => (
               <button
                 key={density}
@@ -789,7 +770,7 @@ export function CharactersSection(): React.ReactElement {
             <b>标签编辑默认预设</b>
             <small>打开“编辑角色标签”弹窗时默认展开的常用词组，弹窗内也可随时切换。</small>
           </span>
-          <div className="seg" style={{ width: 'auto', flex: 'none' }} role="group" aria-label="标签编辑默认预设">
+          <div className="seg" style={{ width: 'auto', maxWidth: '100%', flexWrap: 'wrap', flex: 'none' }} role="group" aria-label="标签编辑默认预设">
             {CHARACTER_TAG_PRESET_MODES.map((mode) => (
               <button
                 key={mode}

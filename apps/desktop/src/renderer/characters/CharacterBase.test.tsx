@@ -405,10 +405,11 @@ describe('角色库 基础资料', () => {
 describe('角色库 character actions', () => {
   it('adds a character to the open collection and opens it on 基础资料', async () => {
     await rig.mount(seed);
-    await openCharacter('林见月');
-    await press(u2().querySelector('[data-od-id="add-character"]'));
+    await press(u2().querySelector('[data-od-id="plat-drama"]'));
+    await press(byText(u2(), '.nav-row', '雾港纪事'));
+    await press(u3().querySelector('[data-od-id="char-wall-add"]'));
     await typeInto(document.querySelector('.dialog input'), '阿岚');
-    await press(byText(document, '.dialog .foot button', '添加'));
+    await press(document.querySelector('[data-od-id="char-create-submit"]'));
     await settle();
     expect(rig.fake.api.createCharacter).toHaveBeenCalledWith({
       projectId: 'p-1',

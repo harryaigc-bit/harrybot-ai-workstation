@@ -163,24 +163,6 @@ describe('Gemini request and reply through desktop IPC', () => {
     expect(works.list(projectId)).toHaveLength(before + 1);
   });
 
-  it('dry-runs all phases using the active work and reads the checkpoint on the next request', async () => {
-    const db = getSharedProjectSession().getDb();
-    const work = new WorkLinkService(db).createWithCategory(projectId, '空跑样本', 'SHORT_DRAMA');
-    const started = await call(C.flowStatus, { storyId: work.storyId });
-    expect(started.stages.every((stage: { status: string }) => stage.status === 'PENDING')).toBe(true);
-    const partial = await call(C.runFlow, { storyId: work.storyId, stage: 'C08' });
-    expect(partial.stages.slice(0, 8).every((stage: { status: string }) => stage.status === 'SIMULATED')).toBe(true);
-    expect(partial.stages.at(-1).status).toBe('PENDING');
-    const completed = await call(C.runFlow, { storyId: work.storyId, stage: 'C18' });
-    expect(completed.platform).toBe('SHORT_DRAMA');
-    expect(completed.stages).toHaveLength(18);
-    expect(completed.stages.every((stage: { status: string; knowledgeIds: string[] }) =>
-      stage.status === 'SIMULATED' && stage.knowledgeIds.length)).toBe(true);
-    expect(completed.stages.at(-1).gaps.join('')).toContain('缺成片');
-    expect(await call(C.flowStatus, { storyId: work.storyId })).toEqual(completed);
-    expect(new StoryService(db).getStory(work.storyId, projectId).synopsis).toBeNull();
-  });
-
   it('validates a frozen scoped request and stores, deduplicates and undoes a candidate without overwriting canon', async () => {
     const db = getSharedProjectSession().getDb();
     const works = new WorkLinkService(db);

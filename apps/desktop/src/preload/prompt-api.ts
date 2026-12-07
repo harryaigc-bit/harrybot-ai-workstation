@@ -24,6 +24,7 @@ export function createPromptWorkspaceApi(
     BUILD_CONTEXT: (request) => invoke(PROMPT_CHANNELS.BUILD_CONTEXT, request),
     GENERATE: (request) => invoke(PROMPT_CHANNELS.GENERATE, request),
     PLAN_SEGMENTS: (request) => invoke(PROMPT_CHANNELS.PLAN_SEGMENTS, request),
+    PLAN_COVERAGE: (request) => invoke(PROMPT_CHANNELS.PLAN_COVERAGE, request),
     COMPILE: (request) => invoke(PROMPT_CHANNELS.COMPILE, request),
     SAVE: (request) => invoke(PROMPT_CHANNELS.SAVE, request),
     SET_ACTIVE: (request) => invoke(PROMPT_CHANNELS.SET_ACTIVE, request),

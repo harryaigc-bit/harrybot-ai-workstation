@@ -66,7 +66,7 @@ export async function restoreWorkspace(
       kind: 'recovery',
       recovery: {
         name: null,
-        message: '没有找到可用的工作区。首次启动时默认工作区未能创建，请重新启动应用。',
+        message: '没有找到可用的本地数据。首次启动时本地数据库未能初始化，请重新启动应用。',
         empty: true,
       },
     };
@@ -78,7 +78,7 @@ export async function restoreWorkspace(
     if (entry.availability !== 'AVAILABLE') {
       skipped.push({
         name: entry.name,
-        message: entry.availabilityMessage ?? '无法读取这个工作区的数据。',
+        message: entry.availabilityMessage ?? '无法读取本地数据。',
       });
       continue;
     }
@@ -98,7 +98,7 @@ export async function restoreWorkspace(
     kind: 'recovery',
     recovery: {
       name: last.name,
-      message: first?.message ?? '无法读取这个工作区的数据。',
+      message: first?.message ?? '无法读取本地数据。',
       empty: false,
     },
   };

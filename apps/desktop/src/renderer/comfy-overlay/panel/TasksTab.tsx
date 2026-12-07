@@ -216,7 +216,7 @@ export function TasksTab({ store }: { readonly store: ExecutionStore }): React.R
           {task.historical && (
             <>
               <dt>来源</dt>
-              <dd>来自其他项目的历史记录，只能查看</dd>
+              <dd>历史任务记录（仅查看）</dd>
             </>
           )}
         </dl>
@@ -366,7 +366,7 @@ export function TasksTab({ store }: { readonly store: ExecutionStore }): React.R
                     {task.failure && <p className="warn">{task.failure.message}</p>}
                     <p className="meta">
                       创建于 {timeText(task.createdAt)} · 第 {task.attempt} 次
-                      {task.historical ? ' · 来自其他项目的历史记录' : ''}
+                      {task.historical ? ' · 历史记录' : ''}
                     </p>
                     <div className="tk-acts">{actions(task, false)}</div>
                   </li>

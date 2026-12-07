@@ -183,13 +183,13 @@ export async function buildStorageOverview(deps: StorageMaintenanceDeps): Promis
     {
       key: 'userData',
       label: '应用数据根目录',
-      description: '全部项目工作区、数据库、助手记录与运行缓存的统一存放目录',
+      description: '全部本地创作数据、数据库、助手记录与运行缓存的统一存放目录',
       path: userDataDir,
       ...userDataStats,
     },
     {
       key: 'workspaces',
-      label: '项目与资产工作区',
+      label: '本地作品与资产数据',
       description: '所有作品的剧本、角色、提示词、作品集与图片/视频资产',
       path: workspacesPath,
       ...workspacesStats,

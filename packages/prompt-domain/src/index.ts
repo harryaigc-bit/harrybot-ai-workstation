@@ -11,6 +11,7 @@ export type {
 } from './source-provenance';
 export type {
   PromptConfiguration,
+  PromptPlanningMode,
   PromptOutputLanguage,
   PromptOutputLanguages,
 } from './prompt-configuration';
@@ -35,6 +36,8 @@ export { updatePromptConfiguration } from './prompt-configuration';
 export { assertPromptConfiguration } from './configuration-validation';
 export type {
   PromptCharacterBehaviorCue,
+  PromptSceneDpLockSummary,
+  PromptCoverageSetupSummary,
   PromptGoldExemplarAnchor,
   PromptSensoryRecipeAnchor,
   PromptStoryBeatAnchor,

@@ -31,6 +31,7 @@
   },
   "dependencies": {
     "@hairuibo/asset-core": "workspace:*",
+    "@hairuibo/assembly-domain": "workspace:*",
     "@hairuibo/character-core": "workspace:*",
     "@hairuibo/database": "workspace:*",
     "@hairuibo/database-entry-core": "workspace:*",
@@ -41,6 +42,7 @@
     "@hairuibo/ipc-contracts": "workspace:*",
     "@hairuibo/location-core": "workspace:*",
     "@hairuibo/logger": "workspace:*",
+    "@hairuibo/nle-export": "workspace:*",
     "@hairuibo/portfolio-domain": "workspace:*",
     "@hairuibo/portfolio-production": "workspace:*",
     "@hairuibo/project-core": "workspace:*",

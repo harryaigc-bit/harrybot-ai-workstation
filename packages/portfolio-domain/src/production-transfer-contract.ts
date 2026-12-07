@@ -74,7 +74,21 @@ export interface PortfolioCharacterView {
   updateAvailable: boolean;
 }
 export type PortfolioShotPatch = Partial<
-  Pick<SegmentShotBinding, 'label' | 'notes' | 'linkedAssetIds' | 'manualConfirmed'>
+  Pick<
+    SegmentShotBinding,
+    | 'label'
+    | 'notes'
+    | 'linkedAssetIds'
+    | 'manualConfirmed'
+    | 'coverageRole'
+    | 'cameraSlot'
+    | 'blockingCameraSetupId'
+    | 'lensMm'
+    | 'axisSide'
+    | 'targetCharacterIds'
+    | 'coverageStartOffsetSec'
+    | 'coverageDurationSec'
+  >
 >;
 export interface PortfolioShotView {
   shot: SegmentShotBinding;

@@ -1,14 +1,19 @@
 import { CharacterService } from '@hairuibo/character-core';
-import type { DatabaseClient } from '@hairuibo/database';
+import {
+  DailiesTakeRepository,
+  SceneDpLockRepository,
+  type DatabaseClient,
+} from '@hairuibo/database';
 import type {
   VideoPreparationCharacter,
   VideoPreparationProfile,
   VideoPreparationScene,
   VideoPreparationSegment,
+  VideoPreparationSetup,
   VideoPreparationView,
 } from '@hairuibo/ipc-contracts';
 import type { PortfolioSegment } from '@hairuibo/portfolio-domain';
-import { PortfolioStructureSync } from '@hairuibo/portfolio-production';
+import { PortfolioStructureSync, hashCoverageSetupSpec } from '@hairuibo/portfolio-production';
 import { parseSceneOrdinal, promptScriptScenes } from '@hairuibo/prompt-domain';
 import { ScriptService } from '@hairuibo/screenplay-engine';
 import { characterLookScenes } from '@hairuibo/shared-types';
@@ -151,6 +156,41 @@ export function readVideoPreparation(
   const activeShots = group(
     (state?.shots ?? []).filter((item) => item.workId === work.id && item.state === 'ACTIVE'),
     (item) => item.segmentId,
+  );
+  const workLink = db
+    .prepare('SELECT category FROM t_work_link WHERE project_id = ? AND story_id = ?')
+    .get(projectId, work.id) as { category: 'MOVIE' | 'SHORT_DRAMA' } | undefined;
+  const workKind =
+    workLink?.category ?? state?.works.find((item) => item.id === work.id)?.kind ?? 'MOVIE';
+  const isMovieWork = workKind === 'MOVIE';
+  const dpLockBySceneId = isMovieWork
+    ? new Map(
+        new SceneDpLockRepository(db)
+          .listByWorkId(projectId, work.id)
+          .map((row) => [row.sceneId, row] as const),
+      )
+    : new Map<string, ReturnType<SceneDpLockRepository['listByWorkId']>[number]>();
+  const dailiesByShotId = isMovieWork
+    ? group(
+        new DailiesTakeRepository(db)
+          .listByWorkId(projectId, work.id)
+          .filter((take) => take.shotId !== null),
+        (take) => take.shotId!,
+      )
+    : new Map<string, ReturnType<DailiesTakeRepository['listByWorkId']>[number][]>();
+  const promptBindingsById = new Map(
+    (state?.promptBindings ?? [])
+      .filter((item) => item.workId === work.id && item.state !== 'ARCHIVED')
+      .map((item) => [item.id, item] as const),
+  );
+  const shotPromptBindingsById = new Map(
+    (state?.shotPromptBindings ?? [])
+      .filter((item) => item.workId === work.id)
+      .map((item) => [item.id, item] as const),
+  );
+  const shotPromptBindingsByShotId = group(
+    (state?.shotPromptBindings ?? []).filter((item) => item.workId === work.id),
+    (item) => item.shotId,
   );
   const prepared = new Set(
     (state?.packageBindings ?? [])
@@ -345,11 +385,76 @@ export function readVideoPreparation(
       }
     }
     if ([...selected].some((id) => !assets.has(id))) materialGaps.push('已关联素材含失效版本');
+    let setups: VideoPreparationSetup[] | undefined;
+    if (isMovieWork) {
+      const segmentShots = (activeShots.get(segment.id) ?? [])
+        .slice()
+        .sort((a, b) => a.order - b.order);
+      if (
+        segment.productionMode === 'COVERAGE' ||
+        segmentShots.some((item) => item.coverageRole !== undefined)
+      ) {
+        setups = segmentShots.map((shot) => {
+          const adoptedShotBinding = shot.adoptedShotPromptBindingId
+            ? shotPromptBindingsById.get(shot.adoptedShotPromptBindingId)
+            : undefined;
+          const promptBinding = adoptedShotBinding
+            ? promptBindingsById.get(adoptedShotBinding.promptBindingId)
+            : undefined;
+          const hasAnyCandidate = (shotPromptBindingsByShotId.get(shot.shotId) ?? []).some(
+            (row) => promptBindingsById.has(row.promptBindingId),
+          );
+          const setupPrompt: VideoPreparationSetup['prompt'] = adoptedShotBinding
+            ? !promptBinding || !versions.has(promptBinding.promptVersionId)
+              ? 'missing'
+              : promptBinding.stale ||
+                  promptBinding.needsRegeneration ||
+                  versions.get(promptBinding.promptVersionId) ||
+                  promptBinding.provenance.sourceRevision !== String(segment.sourceRevision) ||
+                  (adoptedShotBinding.setupSpecHash !== undefined &&
+                    adoptedShotBinding.setupSpecHash !== hashCoverageSetupSpec(shot))
+                ? 'stale'
+                : 'ready'
+            : hasAnyCandidate
+              ? 'unadopted'
+              : 'missing';
+          const takesForShot = (dailiesByShotId.get(shot.shotId) ?? []).filter(
+            (item) => item.scope === 'SETUP',
+          );
+          return {
+            shotId: shot.shotId,
+            order: shot.order,
+            label: shot.label,
+            coverageRole: shot.coverageRole ?? 'CUSTOM',
+            ...(shot.cameraSlot !== undefined ? { cameraSlot: shot.cameraSlot } : {}),
+            ...(shot.blockingCameraSetupId !== undefined
+              ? { blockingCameraSetupId: shot.blockingCameraSetupId }
+              : {}),
+            ...(shot.lensMm !== undefined ? { lensMm: shot.lensMm } : {}),
+            ...(shot.axisSide !== undefined ? { axisSide: shot.axisSide } : {}),
+            ...(shot.targetCharacterIds !== undefined
+              ? { targetCharacterIds: shot.targetCharacterIds }
+              : {}),
+            ...(shot.coverageStartOffsetSec !== undefined
+              ? { coverageStartOffsetSec: shot.coverageStartOffsetSec }
+              : {}),
+            ...(shot.coverageDurationSec !== undefined
+              ? { coverageDurationSec: shot.coverageDurationSec }
+              : {}),
+            manualConfirmed: shot.manualConfirmed,
+            prompt: setupPrompt,
+            circleTakeId: takesForShot.find((item) => item.isCircleTake)?.id ?? null,
+            takeCount: takesForShot.length,
+          };
+        });
+      }
+    }
     return {
       id: segment.id,
       divisionId: segment.actOrEpisodeId,
       order: segment.order,
       durationSeconds: segment.durationSeconds,
+      ...(isMovieWork ? { productionMode: segment.productionMode ?? 'LINEAR' } : {}),
       prompt,
       characters,
       references,
@@ -357,6 +462,7 @@ export function readVideoPreparation(
       castReview: !characters.length && segment.plannedCharacters === undefined,
       materialReview: segment.plannedScenes === undefined || segment.plannedProps === undefined,
       preparedWorkflow: prompt === 'ready' && Boolean(adopted && prepared.has(adopted.id)),
+      ...(setups ? { setups } : {}),
     };
   }
 
@@ -366,6 +472,10 @@ export function readVideoPreparation(
     const sceneCharacters = (sceneCast.get(scene.id) ?? []).map(
       ({ characterId }) => describeLook(characterId, scene.id).description,
     );
+    const mappedSegments = (partsByScene.get(scene.id) ?? [])
+      .sort((a, b) => a.order - b.order)
+      .map((part) => segmentView(part, scene.id));
+    const allSetups = isMovieWork ? mappedSegments.flatMap((seg) => seg.setups ?? []) : [];
     return {
       id: scene.id,
       title: scene.title,
@@ -376,9 +486,19 @@ export function readVideoPreparation(
       location: location
         ? { name: location, assetSaved: matchingMaterial('SCENE', location).length > 0 }
         : null,
-      segments: (partsByScene.get(scene.id) ?? [])
-        .sort((a, b) => a.order - b.order)
-        .map((part) => segmentView(part, scene.id)),
+      segments: mappedSegments,
+      ...(isMovieWork
+        ? {
+            dpLock: dpLockBySceneId.get(scene.id) ?? null,
+            coverageSummary: {
+              totalSetups: allSetups.length,
+              circledSetups: allSetups.filter((item) => Boolean(item.circleTakeId)).length,
+              readyPrompts: allSetups.filter((item) => item.prompt === 'ready').length,
+              coverageBeats: mappedSegments.filter((seg) => seg.productionMode === 'COVERAGE')
+                .length,
+            },
+          }
+        : {}),
     };
   });
   for (const unit of units) {

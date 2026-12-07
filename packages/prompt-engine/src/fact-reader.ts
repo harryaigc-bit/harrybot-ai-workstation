@@ -13,8 +13,9 @@ export async function readPromptFacts(
   projectId: string,
   input: PromptFactSelection,
   readers: M08PromptFactReaders,
+  options?: { readonly portfolioShotId?: string },
 ): Promise<PromptSourceFacts> {
-  return readPromptFactsSync(projectId, input, readers);
+  return readPromptFactsSync(projectId, input, readers, options);
 }
 
 /** The same scoped read, also available inside a synchronous commit guard. */
@@ -22,6 +23,7 @@ export function readPromptFactsSync(
   projectId: string,
   input: PromptFactSelection,
   readers: M08PromptFactReaders,
+  options?: { readonly portfolioShotId?: string },
 ): PromptSourceFacts {
   const selected = validatePromptFactSelection(projectId, input);
   const library = <T>(
@@ -87,6 +89,12 @@ export function readPromptFactsSync(
         environment.updatedAt,
         environment,
       );
+    }
+    const dpLock = readers.sceneDpLock?.(scene.id, projectId) ?? null;
+    // [FIX-3a] Omit `dpLock` key entirely when absent or disabled so legacy project hashes never drift.
+    if (dpLock && dpLock.enabled) {
+      assertPromptOwnership(dpLock.sceneId, dpLock.projectId, scene.id, projectId);
+      facts.dpLock = promptSnapshot('SceneDpLock', dpLock.id, projectId, dpLock.updatedAt, dpLock);
     }
   }
   if (selected.scriptId) {
@@ -235,6 +243,12 @@ export function readPromptFactsSync(
     const value = readers.idiom(id);
     if (value.id !== id) missingPromptSource('DatabaseEntry');
     facts.idioms.push(library('DatabaseEntry', id, value.updatedAt, value));
+  }
+  if (options?.portfolioShotId && readers.portfolioSetup) {
+    const setup = readers.portfolioSetup(projectId, options.portfolioShotId);
+    if (setup) {
+      facts.setupSpec = promptSnapshot('PortfolioSetup', setup.shotId, projectId, null, setup);
+    }
   }
   const requiredGaps = projectPromptFacts(facts).gaps.filter((gap) => gap.required);
   if (requiredGaps.length)

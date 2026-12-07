@@ -11,6 +11,7 @@ import {
   readPromptSegmentationPrefs,
   resolveEffectiveMaxSegmentSeconds,
 } from '../settings/settings-preferences';
+import { resolvePromptPlanningModelFromRoute } from '../settings/capability-routing';
 import { emitStructureChanged } from '../shell/structure-events';
 import { PROMPT_WORKSPACE_EXTERNAL_EVENT } from './prompt-handoff';
 import { defaultMaxSegmentSecondsForModel } from './prompt-model';
@@ -38,6 +39,8 @@ export function restorePromptPlanningModelId(
     const cli = models.planning.find((item) => item.id === saved && item.available);
     if (cli) return cli.id;
   }
+  const routed = resolvePromptPlanningModelFromRoute(models);
+  if (routed) return routed;
   return (
     models.planning.find((item) => !isCliPlanning(item.id) && item.available)?.id ??
     models.planning.find((item) => item.available)?.id ??

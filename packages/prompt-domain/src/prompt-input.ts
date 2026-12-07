@@ -11,6 +11,8 @@ export type PromptInput =
       portfolioSegmentId?: string;
       /** Target a contiguous range/subset of segments inside the chosen Portfolio scene/episode. */
       portfolioSegmentIds?: string[];
+      /** Target a specific coverage Setup shot inside `portfolioSegmentId`. */
+      portfolioShotId?: string;
     };
 
 export interface PromptSegmentPlanItem {

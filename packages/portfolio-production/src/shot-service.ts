@@ -17,6 +17,11 @@ import {
   markPortfolioShotStale,
 } from './shot-mutations';
 import { assertPortfolioAssets } from './character-source';
+import {
+  assertProjectBlockingCameraSetup,
+  assertProjectCharacterIds,
+  hashCoverageSetupSpec,
+} from './coverage-service';
 
 export class PortfolioShotService {
   private readonly production: PortfolioProductionService;
@@ -124,19 +129,52 @@ export class PortfolioShotService {
     shotId: string,
     patch: PortfolioShotPatch,
   ): PersistedPortfolioProduction {
+    const allowedKeys = new Set([
+      'label',
+      'notes',
+      'linkedAssetIds',
+      'manualConfirmed',
+      'coverageRole',
+      'cameraSlot',
+      'blockingCameraSetupId',
+      'lensMm',
+      'axisSide',
+      'targetCharacterIds',
+      'coverageStartOffsetSec',
+      'coverageDurationSec',
+    ]);
     const supplied: unknown = patch;
     if (
       !supplied ||
       typeof supplied !== 'object' ||
       Array.isArray(supplied) ||
-      Object.keys(patch).some(
-        (key) => !['label', 'notes', 'linkedAssetIds', 'manualConfirmed'].includes(key),
-      )
+      Object.keys(patch).some((key) => !allowedKeys.has(key))
     )
       conflict('Unsupported Shot edit field.');
     return this.production.mutate(projectId, revision, (state) => {
+      const segment = activePortfolioSegment(state, segmentId);
       const shot = scopedPortfolioShot(state, segmentId, shotId);
       if (patch.linkedAssetIds) assertPortfolioAssets(this.db, projectId, patch.linkedAssetIds);
+      if (patch.targetCharacterIds) {
+        assertProjectCharacterIds(this.db, projectId, patch.targetCharacterIds);
+      }
+      if (patch.blockingCameraSetupId) {
+        assertProjectBlockingCameraSetup(this.db, projectId, patch.blockingCameraSetupId);
+      }
+      if (patch.lensMm !== undefined && (patch.lensMm < 12 || patch.lensMm > 300)) {
+        conflict('机位焦段必须在 12mm 至 300mm 之间。');
+      }
+      const nextOffset = patch.coverageStartOffsetSec ?? shot.coverageStartOffsetSec ?? 0;
+      const nextDuration = patch.coverageDurationSec ?? shot.coverageDurationSec;
+      if (nextOffset < 0 || nextOffset > segment.durationSeconds + 1e-6) {
+        conflict('机位起始偏移超出所属 Beat 时长范围。');
+      }
+      if (
+        nextDuration !== undefined &&
+        (nextDuration <= 0 || nextOffset + nextDuration > segment.durationSeconds + 1e-6)
+      ) {
+        conflict('机位覆盖区间超出所属 Beat 时长范围。');
+      }
       Object.assign(shot, patch);
       markPortfolioShotStale(state, shotId);
     });
@@ -230,6 +268,7 @@ export class PortfolioShotService {
         !confirmReplace
       )
         conflict('Shot already adopts another Prompt. Confirm replacement.');
+      const setupSpecHash = hashCoverageSetupSpec(shot);
       if (!existing) {
         existing = {
           id: randomUUID(),
@@ -239,6 +278,7 @@ export class PortfolioShotService {
           segmentId,
           shotId,
           promptBindingId,
+          setupSpecHash,
           provenance: {
             sourceId: binding.id,
             sourceRevision: binding.provenance.sourceRevision,
@@ -247,6 +287,8 @@ export class PortfolioShotService {
           },
         };
         state.shotPromptBindings.push(existing);
+      } else {
+        existing.setupSpecHash = setupSpecHash;
       }
       shot.adoptedShotPromptBindingId = existing.id;
     });

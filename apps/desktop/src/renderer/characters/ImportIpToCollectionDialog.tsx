@@ -20,7 +20,7 @@ export function ImportIpToCollectionDialog({ collectionId, onClose }: {
     charactersFrom(await window.hairuiboAPI.listCharactersByProject({ projectId: GENERAL_LIBRARY_PROJECT_ID }))
       .filter(({ archivedAt }) => !archivedAt), GENERAL_LIBRARY_PROJECT_ID);
   const [chosen, setChosen] = useState<string[]>([]);
-  const [mode, setMode] = useState<CharacterIpMode>('full_copy');
+  const [mode, setMode] = useState<CharacterIpMode>('skeleton_link');
   const [busy, setBusy] = useState(false);
   const [failures, setFailures] = useState<string[]>([]);
   const [imported, setImported] = useState<string[]>([]);
@@ -64,7 +64,7 @@ export function ImportIpToCollectionDialog({ collectionId, onClose }: {
               setChosen((current) => checked ? [...current, actor.id] : current.filter((id) => id !== actor.id));
             }} />
           <CharacterAvatar projectId={GENERAL_LIBRARY_PROJECT_ID} id={actor.id} stateId={actor.defaultStateId} name={actor.name} />
-          <span className="t"><b>{actor.name}</b>{actor.roleLabel && <small>{actor.roleLabel}</small>}</span>
+          <span className="t"><b>{actor.name}</b></span>
           {imported.includes(actor.id) && <span className="tag ok">已引入</span>}
         </label>)}
       </div>}

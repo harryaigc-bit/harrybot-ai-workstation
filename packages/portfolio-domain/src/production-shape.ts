@@ -61,15 +61,21 @@ const shapes: Record<string, RowShape> = {
       'startNodeId',
       'endNodeId',
       'sourceSceneId',
+      'sourceBeatId',
       'adoptedPromptBindingId',
     ],
     numbers: ['durationSeconds'],
     orders: ['order', 'sourceRevision'],
     ids: ['previousSegmentIds', 'linkedAssetIds'],
     stringLists: ['plannedCharacters', 'plannedScenes', 'plannedProps'],
-    enums: { state: states },
+    enums: {
+      state: states,
+      productionMode: ['LINEAR', 'COVERAGE'],
+    },
     optional: [
       'sourceSceneId',
+      'sourceBeatId',
+      'productionMode',
       'adoptedPromptBindingId',
       'previousSegmentIds',
       'linkedAssetIds',
@@ -102,17 +108,44 @@ const shapes: Record<string, RowShape> = {
     provenance: true,
   },
   shots: {
-    uuids: [...shot, 'directorRevisionId', 'adoptedShotPromptBindingId'],
+    uuids: [
+      ...shot,
+      'directorRevisionId',
+      'adoptedShotPromptBindingId',
+      'blockingCameraSetupId',
+    ],
     archives: ['coreShotId'],
     orders: ['order'],
-    text: ['label', 'notes'],
-    ids: ['linkedAssetIds'],
+    text: ['label', 'notes', 'cameraSlot'],
+    numbers: ['lensMm', 'coverageStartOffsetSec', 'coverageDurationSec'],
+    ids: ['linkedAssetIds', 'targetCharacterIds'],
     flags: ['manualConfirmed'],
-    enums: { state: states },
-    optional: ['coreShotId', 'directorRevisionId', 'adoptedShotPromptBindingId'],
+    enums: {
+      state: states,
+      coverageRole: ['MASTER', 'OTS', 'CU', 'MCU', 'WIDE', 'INSERT', 'REACTION', 'CUSTOM'],
+      axisSide: ['LEFT', 'RIGHT', 'NEUTRAL'],
+    },
+    optional: [
+      'coreShotId',
+      'directorRevisionId',
+      'adoptedShotPromptBindingId',
+      'coverageRole',
+      'cameraSlot',
+      'blockingCameraSetupId',
+      'lensMm',
+      'axisSide',
+      'targetCharacterIds',
+      'coverageStartOffsetSec',
+      'coverageDurationSec',
+    ],
     provenance: true,
   },
-  shotPromptBindings: { uuids: ['id', ...shot, 'promptBindingId'], provenance: true },
+  shotPromptBindings: {
+    uuids: ['id', ...shot, 'promptBindingId'],
+    text: ['setupSpecHash'],
+    optional: ['setupSpecHash'],
+    provenance: true,
+  },
   generationSegments: {
     uuids: [
       ...generation,
@@ -294,7 +327,11 @@ function inspectRow(value: unknown, shape: RowShape): void {
     if (present(key))
       finite(
         row[key],
-        key === 'timeSeconds' || key === 'totalDurationSeconds' ? 0 : Number.MIN_VALUE,
+        key === 'timeSeconds' ||
+          key === 'totalDurationSeconds' ||
+          key === 'coverageStartOffsetSec'
+          ? 0
+          : Number.MIN_VALUE,
       );
   for (const key of shape.orders ?? []) if (present(key)) order(row[key]);
   for (const key of shape.dates ?? []) if (present(key)) iso(row[key]);

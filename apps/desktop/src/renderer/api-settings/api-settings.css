@@ -225,3 +225,10 @@
 .api-mgr .linkbtn:hover {
   text-decoration: underline;
 }
+
+@media (max-width: 640px) {
+  .api-dlg .adv,
+  .dialog .wf-api-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

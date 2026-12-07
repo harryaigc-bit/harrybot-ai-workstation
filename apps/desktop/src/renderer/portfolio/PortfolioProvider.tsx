@@ -5,26 +5,46 @@
  * setting, so it is read again whenever the module becomes visible.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { readWorkPackPart } from '../../shared/work-pack';
 import { publishPortfolioPage } from '../codex/page-context';
 import {
   PORTFOLIO_PROMPT_IMPORTED_EVENT,
   PROMPT_WORKSPACE_EXTERNAL_EVENT,
 } from '../prompt-workspace/prompt-handoff';
-import { describeIpcError } from '../shell/ipc-error';
-import { confirmLeaveProject } from '../shell/leave-guards';
-import { useOptionalShellProject } from '../shell/ProjectProvider';
-import { writeProjectModule } from '../shell/shell-preferences';
 import { onStructureChanged } from '../shell/structure-events';
 import type { ModuleProviderProps } from '../shell/shell-types';
-import type { PortfolioHost } from './portfolio-other-works';
 import { PortfolioStore } from './portfolio-store';
 import type { PortfolioUiState } from './portfolio-ui-state';
+
+export type PortfolioWallFilter = 'all' | 'started' | 'pending';
+
+export interface PortfolioListMemory {
+  readonly wallScrollTop: number;
+  readonly u2ScrollTop: number;
+  readonly search: string;
+  readonly filter: PortfolioWallFilter;
+  readonly lastWorkId: string | null;
+}
+
+export interface PortfolioListMemoryStore {
+  get(scopeKey: string): PortfolioListMemory;
+  patch(scopeKey: string, patch: Partial<PortfolioListMemory>): void;
+}
+
+const EMPTY_LIST_MEMORY: PortfolioListMemory = {
+  wallScrollTop: 0,
+  u2ScrollTop: 0,
+  search: '',
+  filter: 'all',
+  lastWorkId: null,
+};
 
 interface PortfolioValue {
   readonly store: PortfolioStore;
   readonly state: PortfolioUiState;
   readonly activePackName: string | null;
   setActivePackName(name: string | null): void;
+  readonly listMemory: PortfolioListMemoryStore;
 }
 
 const PortfolioContext = createContext<PortfolioValue | null>(null);
@@ -36,39 +56,8 @@ export function PortfolioProvider({
   children,
 }: ModuleProviderProps): React.ReactElement {
   const sessionId = project?.sessionId ?? null;
-  const refresh = useOptionalShellProject()?.refresh ?? null;
-  const shell = useRef({ project, refresh });
-  shell.current = { project, refresh };
-  // Opening a work of another internal project is a project switch: the shell's leave guards decide first
-  // (unsaved work is saved or the switch is cancelled), the read-only choice of the open session is kept.
-  const hosted = refresh !== null;
-  const host = useMemo<PortfolioHost | null>(
-    () =>
-      !hosted
-        ? null
-        : {
-            async switchToProject(projectId) {
-              if (!(await confirmLeaveProject('PROJECT_SWITCH')))
-                return '还有未保存的内容，已留在当前位置。保存后再打开其他作品。';
-              try {
-                await window.hairuiboAPI.openProjectById({
-                  projectId,
-                  readOnly: shell.current.project?.readOnly ?? false,
-                });
-              } catch (error) {
-                // the refusal may come after the main process closed the open project: show what is really open
-                await shell.current.refresh?.();
-                return `没有打开这个作品：${describeIpcError(error)}`;
-              }
-              writeProjectModule(projectId, 'portfolio');
-              await shell.current.refresh?.();
-              return null;
-            },
-          },
-    [hosted],
-  );
-  // A new session (another project, or the same one opened again) starts from a fresh store.
-  const store = useMemo(() => new PortfolioStore(window.hairuiboAPI, host), [sessionId, host]);
+  // Single-workspace mode: cross-project switching is disabled.
+  const store = useMemo(() => new PortfolioStore(window.hairuiboAPI, null), [sessionId]);
   const state = useSyncExternalStore(store.subscribe, store.getState, store.getState);
   const listScope = `${sessionId ?? ''}:${state.navigation?.platform ?? ''}`;
   const [pack, setPack] = useState<{ scope: string; name: string } | null>(null);
@@ -79,6 +68,54 @@ export function PortfolioProvider({
     if (state.navigation?.route === 'PLATFORM') setPack(null);
     else setPack((current) => current?.scope === listScope ? current : null);
   }, [state.navigation?.route, listScope]);
+  const memoryMapRef = useRef<Map<string, PortfolioListMemory>>(new Map());
+  useEffect(() => {
+    memoryMapRef.current.clear();
+  }, [sessionId]);
+  const listMemory = useMemo<PortfolioListMemoryStore>(
+    () => ({
+      get(scopeKey) {
+        return memoryMapRef.current.get(scopeKey) ?? EMPTY_LIST_MEMORY;
+      },
+      patch(scopeKey, patch) {
+        const current = memoryMapRef.current.get(scopeKey) ?? EMPTY_LIST_MEMORY;
+        memoryMapRef.current.set(scopeKey, { ...current, ...patch });
+      },
+    }),
+    [],
+  );
+  const currentWorkId = state.navigation?.workId ?? null;
+  const currentWorkTitle = currentWorkId
+    ? state.sources?.works.find((item) => item.id === currentWorkId)?.title
+    : undefined;
+  const currentWorkPackName = currentWorkTitle
+    ? (readWorkPackPart(currentWorkTitle)?.name ?? null)
+    : null;
+  const currentPlatform =
+    state.navigation?.platform === 'SHORT_DRAMA' ? 'SHORT_DRAMA' : 'MOVIE';
+  useEffect(() => {
+    const projectId = project?.projectId;
+    const route = state.navigation?.route;
+    if (!projectId || !currentWorkId || (route !== 'WORK_CONTENT' && route !== 'PRODUCTION')) return;
+    if (currentWorkPackName) {
+      setPack((current) =>
+        current?.scope === listScope && current.name === currentWorkPackName
+          ? current
+          : { scope: listScope, name: currentWorkPackName },
+      );
+    }
+    listMemory.patch(`${projectId}:${currentPlatform}:${currentWorkPackName ?? ''}`, {
+      lastWorkId: currentWorkId,
+    });
+  }, [
+    project?.projectId,
+    state.navigation?.route,
+    currentWorkId,
+    currentPlatform,
+    currentWorkPackName,
+    listScope,
+    listMemory,
+  ]);
   const activeRef = useRef(active);
   activeRef.current = active;
   const wasActiveRef = useRef(active);
@@ -178,8 +215,10 @@ export function PortfolioProvider({
     window.addEventListener('hairuibo:agent:prepare-creative', prepare);
     return () => window.removeEventListener('hairuibo:agent:prepare-creative', prepare);
   }, [store]);
-  const value = useMemo(() => ({ store, state, activePackName, setActivePackName }),
-    [store, state, activePackName, setActivePackName]);
+  const value = useMemo(
+    () => ({ store, state, activePackName, setActivePackName, listMemory }),
+    [store, state, activePackName, setActivePackName, listMemory],
+  );
   return <PortfolioContext.Provider value={value}>{children}</PortfolioContext.Provider>;
 }
 

@@ -1,5 +1,4 @@
 import type { BreakpointCursor, ExchangeFormatTrack, ExchangeTask } from '@hairuibo/shared-types';
-import type { CreativeCliProbe, CreativeFlowStatus, CreativeStageId } from './creative-flow';
 
 export const EXCHANGE_SEGMENT_NOTE_PREFIX = '待确认分段与导演提示词草稿：';
 
@@ -15,10 +14,6 @@ export const EXCHANGE_CHANNELS = {
   previewReply: 'exchange:preview-reply-pack',
   applyReply: 'exchange:apply-reply-pack',
   showExport: 'exchange:show-request-pack',
-  flowStatus: 'exchange:creative-flow-status',
-  runFlow: 'exchange:creative-flow-run',
-  cancelFlow: 'exchange:creative-flow-cancel',
-  probeCreativeCli: 'exchange:creative-cli-probe',
   undoCandidate: 'exchange:undo-creative-candidate',
   applyCandidate: 'exchange:apply-creative-candidate',
   previewCandidate: 'exchange:preview-creative-candidate',
@@ -144,10 +139,6 @@ export interface HairuiboExchangeApi {
   previewReply(request: { storyId?: string; path?: string }): Promise<ExchangePreview | null>;
   applyReply(request: ExchangeApplyRequest): Promise<ExchangeApplyResult>;
   showExport(requestId: string): Promise<void>;
-  flowStatus(storyId: string): Promise<CreativeFlowStatus>;
-  runFlow(storyId: string, stage: CreativeStageId): Promise<CreativeFlowStatus>;
-  cancelFlow(storyId: string): Promise<void>;
-  probeCreativeCli(): Promise<CreativeCliProbe>;
   undoCandidate(storyId: string, candidateId: string): Promise<boolean>;
   applyCandidate(storyId: string, candidateId: string): Promise<ExchangeApplyResult>;
   previewCandidate(storyId: string, candidateId: string): Promise<ExchangePreview>;

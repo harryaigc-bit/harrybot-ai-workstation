@@ -1,7 +1,15 @@
 import type Database from 'better-sqlite3';
 import { CharacterService } from '@hairuibo/character-core';
 import { PortfolioStructureSync } from '@hairuibo/portfolio-production';
-import { characterLookScenes, EXCHANGE_SOP_STAGES, EXCHANGE_SOP_VERSION, type BreakpointCursor } from '@hairuibo/shared-types';
+import {
+  characterLookScenes,
+  characterProfileTierFromMetadata,
+  EXCHANGE_SOP_STAGES,
+  EXCHANGE_SOP_VERSION,
+  inferCharacterProfileTier,
+  type BreakpointCursor,
+  type CharacterProfileTier,
+} from '@hairuibo/shared-types';
 import { WritingNoteService } from '@hairuibo/story-engine';
 import type { ExchangeResumeContext } from '../../shared/gemini-exchange';
 import { readVideoPreparation } from '../ipc/video-preparation';
@@ -144,6 +152,49 @@ export function scriptScenes(snapshot: ExchangeSnapshot) {
   return { scenes, authored, main: main?.documentId ?? null, unlinked };
 }
 
+const CORE_PROFILE_DETAIL_KEYS = [
+  'height',
+  'bodyType',
+  'skinTone',
+  'hairStyle',
+  'hairColor',
+  'face',
+  'features',
+  'bodyTraits',
+  'topWear',
+  'bottomWear',
+  'shoes',
+  'accessories',
+  'props',
+  'strengths',
+  'weaknesses',
+  'fears',
+  'desires',
+  'motives',
+  'speechPace',
+  'catchphrase',
+  'voiceTimbre',
+  'emotionActions',
+  'signatureActions',
+] as const;
+
+const SUPPORT_VISUAL_KEYS = ['face', 'hairStyle', 'topWear'] as const;
+
+export function missingCharacterProfileFieldKeys(
+  profileFields: Readonly<Record<string, string | undefined>> | null | undefined,
+  tier: CharacterProfileTier,
+  appearanceNotes?: string | null,
+): string[] {
+  const fields = profileFields ?? {};
+  if (tier === 'EXTRAS') {
+    const hasVisual =
+      SUPPORT_VISUAL_KEYS.some((key) => meaningful(fields[key])) || meaningful(appearanceNotes);
+    return hasVisual ? [] : ['visualAnchor(face/hairStyle/topWear)'];
+  }
+  const keys = tier === 'SUPPORT' ? SUPPORT_VISUAL_KEYS : CORE_PROFILE_DETAIL_KEYS;
+  return keys.filter((key) => !meaningful(fields[key]));
+}
+
 function characterEvidence(db: Database.Database, snapshot: ExchangeSnapshot) {
   const { projectId } = snapshot;
   const service = new CharacterService(db);
@@ -160,11 +211,35 @@ function characterEvidence(db: Database.Database, snapshot: ExchangeSnapshot) {
     const states = service.listStates(projectId, entry.characterId);
     const base = service.getEffectiveProfile(projectId, entry.characterId);
     const fields = base.profileFields ?? {};
-    const voice = record(record(states.find((state) => state.id === entry.defaultStateId)?.metadata)['geminiVoiceProfile']);
+    const defaultState = states.find((state) => state.id === entry.defaultStateId);
+    const voice = record(record(defaultState?.metadata)['geminiVoiceProfile']);
+    const storedTier = characterProfileTierFromMetadata(defaultState?.metadata);
+    const effectiveTier: CharacterProfileTier =
+      storedTier ?? (entry.role ? inferCharacterProfileTier({ roleLabel: entry.role }) : 'CORE');
     const prefix = `characterPatches·${entry.name}`;
     evidence.push(entry.characterId, ...states.map((state) => state.id),
       ...events.filter((event) => event.id === entry.characterId).map((event) => event.evidenceId));
     looks.set(entry.characterId, states);
+    if (effectiveTier === 'EXTRAS') {
+      missing.push(...missingFields({
+        name: entry.name,
+        identity: entry.identity ?? entry.positioning,
+      }, prefix));
+      if (missingCharacterProfileFieldKeys(fields, 'EXTRAS', entry.appearanceNotes).length > 0) {
+        missing.push(`${prefix}·coreVisualAnchor`);
+      }
+      continue;
+    }
+    if (effectiveTier === 'SUPPORT') {
+      missing.push(...missingFields({
+        name: entry.name,
+        identity: entry.identity ?? entry.positioning,
+        face: fields['face'],
+        hairStyle: fields['hairStyle'],
+        topWear: fields['topWear'],
+      }, prefix));
+      continue;
+    }
     missing.push(...missingFields({
       name: entry.name, gender: fields['gender'], age: entry.age, identity: entry.identity,
       subtitleTag: entry.role, background: entry.background ?? entry.biography, coreGoal: entry.goal,

@@ -5,6 +5,7 @@
  */
 import { useState } from 'react';
 import { Icon } from '../shell/Icon';
+import { NleExportDialog } from '../shared/NleExportDialog';
 import { Block, Ci, PendingBlock, Skeleton, Tag } from './parts';
 import { WorkflowComfyImportStrip } from './WorkflowComfyImportStrip';
 import { useWorkflow, inspectionKey } from './WorkflowProvider';
@@ -32,8 +33,26 @@ interface Props {
 const READ_ONLY_TEXT = '项目为只读模式，不能导出工作流包。';
 
 export function ExportView({ open, onImport }: Props): React.ReactElement {
-  const { state, store, readOnly, navigate } = useWorkflow();
+  const { state, store, readOnly, project, preparation, navigate } = useWorkflow();
+  const [showNleExport, setShowNleExport] = useState(false);
   const source = state.source;
+  const nleWorkId = source?.selection.workId ?? preparation.work?.id ?? null;
+  const nleWorkTitle = preparation.work?.id === nleWorkId ? preparation.work.title : undefined;
+  const nleDivisionId = source?.selection.actOrEpisodeId;
+  const catalogWork =
+    nleWorkId !== null
+      ? (state.context?.catalog.works.find((item) => item.id === nleWorkId) ?? null)
+      : null;
+  const isMovieNleWork =
+    source !== null
+      ? source.workKind === 'MOVIE'
+      : catalogWork !== null
+        ? catalogWork.kind === 'MOVIE'
+        : Boolean(
+            preparation.work?.scenes.some(
+              (sc) => sc.divisionKind === 'SCENE' || sc.dpLock !== undefined,
+            ),
+          );
   const busy = store.busy;
   const connected = state.context !== null;
   const reading = state.status === 'READING' && source === null;
@@ -120,14 +139,14 @@ export function ExportView({ open, onImport }: Props): React.ReactElement {
                   {
                     no: '01',
                     title: '导出内容',
-                    done: source !== null,
-                    active: source !== null && state.templateIds.length === 0,
+                    done: true,
+                    active: state.templateIds.length === 0,
                   },
                   {
                     no: '02',
                     title: '模型与模板',
                     done: state.templateIds.length > 0,
-                    active: source !== null && state.templateIds.length > 0 && state.check === null,
+                    active: state.templateIds.length > 0 && state.check === null,
                   },
                   {
                     no: '03',
@@ -171,6 +190,34 @@ export function ExportView({ open, onImport }: Props): React.ReactElement {
             </div>
             <WorkflowComfyImportStrip onOpenComfyApp={() => navigate('comfyui')} />
           </section>
+          {project && nleWorkId && isMovieNleWork && (
+            <section className="blk" data-od-id="wf-nle-export">
+              <div className="blk-h">
+                <h2>专业非编工程导出（FCPXML 1.10 / OTIO）</h2>
+              </div>
+              <p className="dlg-note" style={{ marginBottom: 10 }}>
+                将场记选片室已选定成片（含同拍多机位叠轨、审片穿帮 Marker 与媒体档案）一键导出为
+                DaVinci Resolve / Final Cut Pro / Premiere 兼容工程包。
+              </p>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                data-testid="wf-open-nle-export"
+                onClick={() => setShowNleExport(true)}
+              >
+                导出 NLE 工程
+              </button>
+            </section>
+          )}
+          {showNleExport && project && nleWorkId && isMovieNleWork && (
+            <NleExportDialog
+              projectId={project.projectId}
+              workId={nleWorkId}
+              workTitle={nleWorkTitle}
+              divisionId={nleDivisionId}
+              onClose={() => setShowNleExport(false)}
+            />
+          )}
         </div>
       </div>
     </>

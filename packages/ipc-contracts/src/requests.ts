@@ -15,6 +15,7 @@ import type {
 } from './project-entry';
 import type { WorldMapIpcRequestMap } from './world-map';
 import type { WorldMapV2IpcRequestMap } from './world-map-v2';
+import type { FilmProductionIpcRequestMap } from './film-production';
 import type { PromptWorkspaceIpcRequestMap } from './prompt-workspace';
 import type { ReferenceLibraryIpcRequestMap } from './reference-library';
 import type { PortfolioIpcRequestMap } from './portfolio';
@@ -2740,6 +2741,7 @@ export interface IpcRequestMap
   extends
     WorldMapIpcRequestMap,
     WorldMapV2IpcRequestMap,
+    FilmProductionIpcRequestMap,
     PromptWorkspaceIpcRequestMap,
     ReferenceLibraryIpcRequestMap,
     PortfolioIpcRequestMap,

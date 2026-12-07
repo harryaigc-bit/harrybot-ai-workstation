@@ -57,15 +57,16 @@ describe('角色库 U2 navigation', () => {
         platform: 'SHORT_DRAMA', collectionId: selected, characterId: null, section: 'base',
       }));
     });
-    await press(u2().querySelector('[data-od-id="import-ip-from-library"]'));
+    await press(u3().querySelector('[data-od-id="char-wall-add"]'));
+    await press(document.querySelector('[data-od-id="char-create-mode-import"]'));
     const picker = document.querySelector('[data-od-id="import-ip-to-collection"]')!;
     for (const checkbox of picker.querySelectorAll('input[type="checkbox"]')) await press(checkbox);
-    await press(picker.querySelectorAll('input[name="ip-mode"]')[1]);
-    await submit('引入所选角色');
+    await press(picker.querySelectorAll('input[name="ip-mode"]')[0]);
+    await press(document.querySelector('[data-od-id="char-import-submit"]'));
     expect(transfer.mock.calls).toEqual(masters.map((id) => [{
       projectId: 'p-1', direction: 'to_work', characterId: id, mode: 'skeleton_link', targetCollectionIds: [selected],
     }]));
-    expect(document.querySelector('[data-od-id="import-ip-to-collection"]')).toBeNull();
+    expect(document.querySelector('[data-od-id="add-character-dialog"]')).toBeNull();
     expect(u2().querySelector('.u2-title')?.textContent).toContain('雾港纪事');
   });
   it.each(['渡口三部曲：第02部·水门疑云', '水门疑云'])('opens the editable local role in %s without leaving the sequel collection', async (sequelTitle) => {
@@ -160,8 +161,9 @@ describe('角色库 U2 navigation', () => {
     expect(rows().join('|')).toContain('沈昭');
     expect(rows().join('|')).toContain('顾远');
     expect(rows().join('|')).not.toContain('林见月');
-    expect(u3().textContent).toContain('已与作品「潮汐之下」一对一绑定');
-    expect(u3().textContent).toContain('2 个角色');
+    expect(u3().querySelector('[data-od-id="character-collection-wall"]')).not.toBeNull();
+    expect(u3().querySelector('[data-od-id="char-wall-add"]')?.textContent).toContain('添加角色');
+    expect(u3().textContent).toContain('共 2 个角色');
 
     await press(byText(u2(), '.nav-row', '沈昭'));
     expect(u3().querySelector('.chead h1')?.textContent).toBe('沈昭');
@@ -182,10 +184,11 @@ describe('角色库 U2 navigation', () => {
       await rig.mount(seed);
       await press(u2().querySelector('[data-od-id="plat-film"]'));
       await press(byText(u2(), '.nav-row', name));
-      // the character page is the whole content: the add action first, then the characters
-      const [first, ...rest] = rows();
-      expect(first).toContain('添加角色');
-      expect(rest.filter((row) => !row.includes('合集内还没有角色'))).toHaveLength(names.length);
+      // U3 hosts the top-right 添加角色 entry and character cards; U2 lists only the characters
+      expect(u3().querySelector('[data-od-id="char-wall-add"]')?.textContent).toContain('添加角色');
+      expect(u2().querySelector('[data-od-id="add-character"]')).toBeNull();
+      const charRows = rows().filter((row) => !row.includes('合集内还没有角色'));
+      expect(charRows).toHaveLength(names.length);
       for (const character of names) expect(rows().join('|')).toContain(character);
       // no act / episode section and no affordance to create, rename, move or remove one
       expect(u2().querySelector('[data-od-id="add-unit"]')).toBeNull();
@@ -217,14 +220,16 @@ describe('角色库 U2 navigation', () => {
     expect(u2().querySelector('.u2-title')?.textContent).toBe('电影台');
   });
 
-  it('keeps the binding as information on the U3 side only', async () => {
+  it('renders U3 collection cards on opening a bound or unbound collection', async () => {
     await rig.mount(seed);
     await press(u2().querySelector('[data-od-id="plat-film"]'));
     await press(byText(u2(), '.nav-row', '潮汐之下'));
-    expect(u3().textContent).toContain('已与作品「潮汐之下」一对一绑定，改名会同步');
+    expect(u3().querySelector('[data-od-id="character-collection-wall"]')).not.toBeNull();
+    expect(u3().querySelectorAll('.char-wall-card')).toHaveLength(2);
     await press(u2().querySelector('.u2-back'));
     await press(byText(u2(), '.nav-row', '预备合集'));
-    expect(u3().textContent).toContain('尚未绑定作品');
+    expect(u3().querySelector('[data-od-id="character-collection-wall"]')).not.toBeNull();
+    expect(u3().textContent).toContain('合集内还没有角色');
   });
 
   it('remembers the last position per project and shows the first level for a project with none', async () => {
@@ -378,7 +383,7 @@ describe('角色库 collections', () => {
     await settle();
     expect(labels()).toEqual(['打开', '重命名', '删除作品…']);
     await press(byText(document, '.menu button', '打开'));
-    expect(u2().querySelector('[data-od-id="add-character"]')).not.toBeNull();
+    expect(u3().querySelector('[data-od-id="char-wall-add"]')).not.toBeNull();
     await press(u2().querySelector('.u2-back'));
     await contextMenu(byText(u2(), '.nav-row', '预备合集'));
     await settle();
@@ -423,7 +428,7 @@ describe('角色库 read-only project', () => {
     expect(add?.disabled).toBe(true);
     expect(add?.title).toContain('只读');
     await press(byText(u2(), '.nav-row', '潮汐之下'));
-    expect(u2().querySelector<HTMLButtonElement>('[data-od-id="add-character"]')?.disabled).toBe(
+    expect(u3().querySelector<HTMLButtonElement>('[data-od-id="char-wall-add"]')?.disabled).toBe(
       true,
     );
     expect(u2().querySelector<HTMLButtonElement>('.row-act.danger')?.disabled).toBe(true);

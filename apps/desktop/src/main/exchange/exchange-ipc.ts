@@ -1,18 +1,16 @@
 import { app, BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent, type WebContents } from 'electron';
 import { randomUUID } from 'node:crypto';
-import { dirname, isAbsolute, join, resolve } from 'node:path';
-import { closeSync, fstatSync, mkdtempSync, openSync, readSync, rmSync } from 'node:fs';
+import { isAbsolute } from 'node:path';
+import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
 import { z } from 'zod';
 import { HairuiboError, PROJECT_ERROR_CODES } from '@hairuibo/error-codes';
 import { toIpcRejection } from '@hairuibo/ipc-contracts';
 import { EXCHANGE_PROTOCOL, EXCHANGE_SOP_VERSION, exchangeTaskSchema, type ExchangeRequestManifest } from '@hairuibo/shared-types';
 import { ScriptService } from '@hairuibo/screenplay-engine';
 import { EXCHANGE_CHANNELS } from '../../shared/gemini-exchange';
-import { CREATIVE_STAGES, type CreativeStageId } from '../../shared/creative-flow';
 import { checkWorkspaceSender } from '../ipc/legacy-ipc-boundary';
 import { getReferenceLibraryHost } from '../ipc/reference-library-handlers';
 import { getSharedProjectSession } from '../ipc/project-session-access';
-import { registerProjectCloseHook } from '../ipc/project-close-hooks';
 import {
   exchangeReferenceSlice,
   readExchangeSnapshot,
@@ -33,8 +31,6 @@ import {
 import { readReplyArchive } from './reply-archive';
 import { allowsNewResumeCharacters, allowsResumeOverwrite, resolveExchangeResume } from './exchange-resume';
 import { readBreakpointCursor } from './sop-evidence';
-import { CreativeFlowService } from './creative-flow-service';
-import { createAgyRunner } from './creative-runner';
 import { creativeEntityRevisions } from './creative-pack-contract';
 import { listCreativeCandidates, undoCreativeCandidate } from './creative-candidates';
 
@@ -74,10 +70,7 @@ const applyInput = z.object({
   applyCreativeResult: z.boolean().optional(),
 }).strict();
 const showInput = z.object({ requestId: z.string().min(1).max(100) }).strict();
-const flowInput = z.object({ storyId }).strict();
-const runFlowInput = flowInput.extend({
-  stage: z.custom<CreativeStageId>((value) => CREATIVE_STAGES.some(([id]) => id === value)),
-}).strict();
+const storyInput = z.object({ storyId }).strict();
 
 function session() {
   const owner = getSharedProjectSession();
@@ -153,46 +146,6 @@ export function registerGeminiExchange(): void {
   const exports = new WeakMap<WebContents, { requestId: string; file: string }>();
   const reviews = new WeakMap<WebContents, { sessionId: string; value: ExchangeReview }>();
   const userData = () => app.getPath('userData');
-  let flow: CreativeFlowService | undefined;
-  const flowService = () => flow ??= new CreativeFlowService(join(userData(), 'creative-flow'));
-  registerProjectCloseHook(() => {
-    flow?.cancelAll();
-  });
-  function flowSource(id: string) {
-    const { db, context } = session();
-    return { context, snapshot: readExchangeSnapshot(db, context.projectId, id).snapshot };
-  }
-  on(EXCHANGE_CHANNELS.flowStatus, flowInput, (_event, input) => {
-    const { context, snapshot } = flowSource(input.storyId);
-    return flowService().status(context.projectRoot, snapshot);
-  });
-  on(EXCHANGE_CHANNELS.runFlow, runFlowInput, async (event, input) => {
-    const { context, snapshot } = flowSource(input.storyId);
-    const cancel = () => flowService().cancel(context.projectRoot, snapshot);
-    event.sender.once('destroyed', cancel);
-    try {
-      return await flowService().run(context.projectRoot, snapshot, input.stage);
-    } finally {
-      event.sender.removeListener('destroyed', cancel);
-    }
-  });
-  on(EXCHANGE_CHANNELS.cancelFlow, flowInput, (_event, input) => {
-    const { context } = session();
-    flowService().cancelByIds(context.projectRoot, context.projectId, input.storyId);
-  });
-  on(EXCHANGE_CHANNELS.probeCreativeCli, z.object({}).strict(), async (event) => {
-    const controller = new AbortController();
-    const parent = resolve(app.getPath('temp'));
-    const cwd = mkdtempSync(join(parent, 'harrybot-agy-probe-'));
-    const cancel = () => controller.abort();
-    event.sender.once('destroyed', cancel);
-    try {
-      return await createAgyRunner().probe!(cwd, controller.signal);
-    } finally {
-      event.sender.removeListener('destroyed', cancel);
-      if (dirname(cwd) === parent) rmSync(cwd, { recursive: true, force: true });
-    }
-  });
   on(EXCHANGE_CHANNELS.undoCandidate, undoInput, (_event, input) => {
     const { context, db } = session();
     if (context.readOnly) throw new Error('当前作品以只读方式打开，无法撤销候选。');
@@ -205,7 +158,7 @@ export function registerGeminiExchange(): void {
     }
     return removed;
   });
-  on(EXCHANGE_CHANNELS.listCandidates, flowInput, (_event, input) => {
+  on(EXCHANGE_CHANNELS.listCandidates, storyInput, (_event, input) => {
     const { context, db } = session();
     return listCreativeCandidates(db, context.projectId, input.storyId);
   });

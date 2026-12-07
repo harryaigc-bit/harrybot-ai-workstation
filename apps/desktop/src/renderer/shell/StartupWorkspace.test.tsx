@@ -363,7 +363,7 @@ describe('a work that cannot be opened never locks the user out', () => {
     // the same answer twice in a row: stop trying, it is not a problem of one work
     expect(api.openProjectById).toHaveBeenCalledTimes(2);
     const state = host.querySelector('[data-od-id="prompts-no-project"]');
-    expect(state?.textContent).toContain('上次使用的《雾港纪事》无法打开');
+    expect(state?.textContent).toContain('本地数据暂时无法打开');
     expect(state?.textContent).toContain('数据库组件与当前运行环境不匹配');
     expect(state?.textContent).toContain('你的数据没有被改动');
     // no selector is offered: the failure is reported, the shell and the project-free modules stay usable
@@ -377,7 +377,7 @@ describe('a work that cannot be opened never locks the user out', () => {
     api.listProjects.mockImplementation(async () => ({ projects: [] }));
     await mountShell();
     expect(host.querySelector('[data-od-id="prompts-no-project"]')?.textContent).toContain(
-      '默认工作区未能创建',
+      '本地数据库未能初始化',
     );
     expect(api.openProjectById).not.toHaveBeenCalled();
     expect(api.createProjectWithDialog).not.toHaveBeenCalled();

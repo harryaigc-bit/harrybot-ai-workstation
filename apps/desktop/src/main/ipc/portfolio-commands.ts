@@ -4,6 +4,7 @@ import {
   PortfolioProductionService,
   PortfolioPromptBindingService,
   PortfolioCharacterBindingService,
+  PortfolioCoverageService,
   PortfolioShotService,
   PortfolioDirectorService,
   PortfolioExecutionService,
@@ -28,6 +29,7 @@ export async function runPortfolioCommand(
   const prompt = new PortfolioPromptBindingService(db, guard);
   const character = new PortfolioCharacterBindingService(db, guard);
   const shot = new PortfolioShotService(db, guard);
+  const coverage = new PortfolioCoverageService(db, guard);
   switch (command.action) {
     case 'fill-prompts': {
       const promptService = await getPromptWorkspaceService(scope);
@@ -315,5 +317,30 @@ export async function runPortfolioCommand(
         command.resultId,
         command.confirmReplace,
       );
+    case 'set-segment-production-mode':
+      return coverage.setSegmentProductionMode(
+        projectId,
+        revision,
+        command.segmentId,
+        command.productionMode,
+      );
+    case 'apply-coverage-sheet':
+      return coverage.applyCoverageSheet(
+        projectId,
+        revision,
+        command.workId,
+        command.actOrEpisodeId,
+        {
+          ...(command.reason !== undefined ? { reason: command.reason } : {}),
+          ...(command.maxSegmentSeconds !== undefined
+            ? { maxSegmentSeconds: command.maxSegmentSeconds }
+            : {}),
+          beats: command.beats,
+        },
+      );
+    case 'adopt-shot-prompts-batch':
+      return coverage.adoptShotPromptsBatch(projectId, revision, command.bindings, {
+        confirmReplace: command.confirmReplace,
+      });
   }
 }

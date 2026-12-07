@@ -7,7 +7,11 @@ import {
   type PortfolioVideoClipEntry,
   type PortfolioVideoClipScope,
 } from './portfolio-video-clips';
-import type { PortfolioVideoTask, PortfolioVideoTaskStatus } from './portfolio-video-tasks';
+import type {
+  PortfolioVideoTask,
+  PortfolioVideoTaskScope,
+  PortfolioVideoTaskStatus,
+} from './portfolio-video-tasks';
 
 export type VideoQueueTab = 'pending' | 'done';
 
@@ -74,9 +78,10 @@ function taskStatusMeta(status: PortfolioVideoTaskStatus): {
   }
 }
 
-function scopeBadgeLabel(scope: PortfolioVideoClipScope, segmentCount: number): string {
+function scopeBadgeLabel(scope: PortfolioVideoTaskScope, segmentCount: number): string {
   if (scope === 'SCENE') return `整场 ${segmentCount} 段`;
   if (scope === 'RANGE') return `合并 ${segmentCount} 段`;
+  if (scope === 'SETUP') return '单机位';
   return '单段';
 }
 
@@ -185,7 +190,7 @@ export function PortfolioVideoTaskPanel({
         id: `task:${task.id}`,
         label: task.label,
         statusLabel: '已完成',
-        scope: task.scope,
+        scope: task.scope === 'SETUP' ? 'SEGMENT' : task.scope,
         segmentIds: task.segmentIds,
         metaText: `${scopeBadgeLabel(task.scope, task.totalSegmentCount)} · ${task.durationSeconds}s`,
         taskId: task.id,
@@ -364,7 +369,12 @@ export function PortfolioVideoTaskPanel({
                     <button
                       type="button"
                       className="pf-vt-lk"
-                      onClick={() => onLocateScope(task.scope, task.segmentIds)}
+                      onClick={() =>
+                        onLocateScope(
+                          task.scope === 'SETUP' ? 'SEGMENT' : task.scope,
+                          task.segmentIds,
+                        )
+                      }
                     >
                       定位段次
                     </button>

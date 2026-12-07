@@ -86,7 +86,7 @@ export function WritingU3(): React.ReactElement {
               <div className="pending" style={{ marginTop: 40 }}>
                 <Icon name="book" size={30} />
                 <b>{phase === 'loading' ? '正在读取作品…' : '请选择或新建一个作品'}</b>
-                <span>在左侧作品列表中选择一部作品，或点击“新建作品”。</span>
+                <span>在左侧作品列表中选择一部作品，或点击左上角“+”新建作品。</span>
               </div>
             </div>
           </div>

@@ -286,7 +286,7 @@
 }
 /* the compact line at the top of the 数据库 home: package status, its settings, and the cross-library search */
 .ref-bar {
-  margin: 10px 0 4px;
+  margin: 0 0 14px;
 }
 .ref-bar-row {
   display: flex;

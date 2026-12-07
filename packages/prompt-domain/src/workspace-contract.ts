@@ -99,6 +99,35 @@ export interface PromptTransitionGrammarAnchor {
   promptInstructionEn: string;
 }
 
+/** Scene-level DP Lock cinematography constraints passed to Director bridge. */
+export interface PromptSceneDpLockSummary {
+  readonly enabled: boolean;
+  readonly keyLightDirection: string | null;
+  readonly contrastRatio: string | null;
+  readonly colorTempKelvin: number | null;
+  readonly lutPresetId: string | null;
+  readonly colorPaletteNotes: string | null;
+  readonly defaultFocalMm: number | null;
+  readonly dofStyle: 'SHALLOW' | 'MEDIUM' | 'DEEP' | null;
+  readonly aspectRatio: '21:9' | '2.39:1' | '1.85:1' | '16:9' | '9:16';
+  readonly axisRuleNote: string | null;
+}
+
+/** Single multi-cam Setup specification for coverage-aware directing. */
+export interface PromptCoverageSetupSummary {
+  readonly shotId: string;
+  readonly segmentId: string;
+  readonly label: string;
+  readonly coverageRole?: string;
+  readonly cameraSlot?: string;
+  readonly lensMm?: number;
+  readonly axisSide?: string;
+  readonly targetCharacterIds?: readonly string[];
+  readonly coverageStartOffsetSec?: number;
+  readonly coverageDurationSec?: number;
+  readonly notes?: string;
+}
+
 /** Cross-process host envelopes refer to the one public Core contract. No runtime dependency. */
 export interface WorkspacePromptContext {
   schemaVersion: 'hairuibo-workstation-prompt-context/1';
@@ -111,6 +140,8 @@ export interface WorkspacePromptContext {
   gaps: PromptFactGap[];
   assetContext?: AssetContext;
   characterBehaviors?: PromptCharacterBehaviorCue[];
+  sceneDpLock?: PromptSceneDpLockSummary;
+  setupSpec?: PromptCoverageSetupSummary;
   styleAnchors?: {
     goldExemplars?: PromptGoldExemplarAnchor[];
     sensoryRecipes?: PromptSensoryRecipeAnchor[];

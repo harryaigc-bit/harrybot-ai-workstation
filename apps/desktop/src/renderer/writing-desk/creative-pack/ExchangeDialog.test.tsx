@@ -30,7 +30,7 @@ it('requires preview and excludes conflicting changes unless explicitly selected
     applyReply,
   });
   render(<ExchangeDialog projectId="project" work={{ storyId: 'work', title: '临时作品' } as WorkDto}
-    mode="import" readOnly={false} onClose={() => undefined} onLegacy={() => undefined} onSaved={() => undefined} />);
+    mode="import" readOnly={false} onClose={() => undefined} onSaved={() => undefined} />);
   const confirm = (): HTMLButtonElement => screen.getByRole('button', { name: /^确认写入/ });
   expect(confirm().disabled).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: '选择回执文件' }));
@@ -72,7 +72,7 @@ it('keeps diff selection checkboxes accessible while collapsed and supports sele
   });
   const { baseElement } = render(
     <ExchangeDialog projectId="project" work={{ storyId: 'work', title: '临时作品' } as WorkDto}
-      mode="import" readOnly={false} onClose={() => undefined} onLegacy={() => undefined} onSaved={() => undefined} />,
+      mode="import" readOnly={false} onClose={() => undefined} onSaved={() => undefined} />,
   );
   fireEvent.click(screen.getByRole('button', { name: '选择回执文件' }));
   await screen.findByText('回执摘要');

@@ -6,7 +6,17 @@ export type {
   PromptSourceFacts,
   PromptFactProjection,
   M08PromptFactReaders,
+  CoverageSetupPromptFact,
 } from './fact-contract.js';
+export { withSceneDpLockGuidance, buildSceneDpLockGuidanceText } from './scene-dp-lock-guidance.js';
+export { planCoverageSheet } from './coverage-planner.js';
+export type {
+  CoveragePlanSetup,
+  CoveragePlanBeat,
+  CoverageSheetPlan,
+  BlockingCameraHint,
+  PlanCoverageInput,
+} from './coverage-planner.js';
 export { projectPromptControls } from './control-projection.js';
 export { buildPromptContext } from './context-adapter.js';
 export { validatePromptContextInput } from './context-validation.js';

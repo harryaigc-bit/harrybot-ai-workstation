@@ -145,32 +145,42 @@ describe('写作台 work list, header and tabs', () => {
     expect(host.querySelector('.u3-body')?.textContent).toContain('请选择或新建一个作品');
   });
 
-  it('creates a work through the real service and selects it (category 未选择)', async () => {
+  it('creates a work with mandatory category through the unified dialog and selects it', async () => {
     await mount();
-    await press(host.querySelector('[data-od-id="add-work"]'));
-    await typeInto(document.querySelector('#text-prompt-input'), '  潮汐之下  ');
-    await press(byText(document, '.dialog .foot button', '添加'));
+    await press(host.querySelector('[data-od-id="writing-create-work"]'));
     await settle();
-    expect(fake.api.createWork).toHaveBeenCalledWith({ projectId: 'p-1', title: '潮汐之下' });
+    await typeInto(document.querySelector('#work-create-title'), '  潮汐之下  ');
+    // Mandatory category enforcement before submit
+    await press(document.querySelector('[data-od-id="manual-create-submit"]'));
+    expect(document.querySelector('.dialog')?.textContent).toContain('短剧或电影');
+    expect(fake.api.createWork).not.toHaveBeenCalled();
+
+    await press(document.querySelector('[data-od-id="create-cat-short-drama"]'));
+    await press(document.querySelector('[data-od-id="manual-create-submit"]'));
+    await settle();
+    expect(fake.api.createWork).toHaveBeenCalledWith({
+      projectId: 'p-1',
+      title: '潮汐之下',
+      category: 'SHORT_DRAMA',
+    });
     expect(host.querySelector('.nav-row.work[aria-selected="true"] .grow')?.textContent).toBe(
       '潮汐之下',
     );
-    expect(host.querySelector('.whead')?.textContent).toContain(
-      '选择类别后，将自动创建并绑定同名的角色库合集与作品集作品',
-    );
-    expect(host.querySelector('.catbox')?.textContent).toContain('首次选择后锁定');
-    expect(document.body.textContent).toContain('已新建作品，可在上方“作品类别”中选择电影或短剧');
+    expect(host.querySelector('.nav-row.work[aria-selected="true"] .sub')?.textContent).toBe('短剧');
+    expect(host.querySelector('.catbox')?.textContent).toContain('已锁定');
+    expect(document.body.textContent).toContain('已创建短剧《潮汐之下》');
   });
 
   it('keeps the dialog open and explains a refused work name', async () => {
     await mount();
-    await press(host.querySelector('[data-od-id="add-work"]'));
-    await press(byText(document, '.dialog .foot button', '添加'));
+    await press(host.querySelector('[data-od-id="writing-create-work"]'));
+    await settle();
+    await press(document.querySelector('[data-od-id="manual-create-submit"]'));
     expect(document.querySelector('.dialog')?.textContent).toContain('请填写作品名称。');
     expect(fake.api.createWork).not.toHaveBeenCalled();
   });
 
-  it('locks the category once after confirmation, creating the bindings', async () => {
+  it('locks the category once after confirmation without verbose binding tags', async () => {
     await mount({ seed: (f) => void f.seedWork('潮汐之下') });
     expect(host.querySelector<HTMLButtonElement>('[data-cat="MOVIE"]')?.disabled).toBe(false);
     await press(host.querySelector('[data-cat="MOVIE"]'));
@@ -184,8 +194,8 @@ describe('写作台 work list, header and tabs', () => {
       storyId: 'story-1',
       category: 'MOVIE',
     });
-    expect(host.querySelector('.whead')?.textContent).toContain('角色库合集 · 潮汐之下');
-    expect(host.querySelector('.whead')?.textContent).toContain('作品集 · 潮汐之下');
+    expect(host.querySelector('.whead')?.textContent).not.toContain('角色库合集 ·');
+    expect(host.querySelector('.whead')?.textContent).not.toContain('三者名称保持同步');
     expect(host.querySelector('.catbox')?.textContent).toContain('已锁定');
     expect(
       [...host.querySelectorAll('.catbox button')].every(
@@ -447,7 +457,7 @@ describe('作品简介 tab (the unified page, 写作台 entrance)', () => {
     for (const name of ['story|title', 'genre', 'synopsis', 'theme', 'minutes', 'audience']) {
       expect(field(name).readOnly).toBe(true);
     }
-    expect(host.querySelector<HTMLButtonElement>('[data-od-id="add-work"]')?.disabled).toBe(true);
+    expect(host.querySelector<HTMLButtonElement>('[data-od-id="writing-create-work"]')?.disabled).toBe(true);
     expect(host.querySelector<HTMLButtonElement>('[data-cat="MOVIE"]')?.disabled).toBe(true);
     await press(host.querySelector('.tab[data-v="cast"]'));
     expect(fake.api.setWritingWorkspaceState).toHaveBeenCalled();

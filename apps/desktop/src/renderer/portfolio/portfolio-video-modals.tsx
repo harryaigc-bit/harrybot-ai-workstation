@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import type { FilmProductionApi } from '@hairuibo/ipc-contracts';
 import type { PortfolioSegment } from '@hairuibo/portfolio-domain';
 import type { DuplicateChoice, DuplicateQuestion } from '../characters/use-state-assets';
 import { Icon } from '../shell/Icon';
@@ -163,10 +164,11 @@ export function PortfolioVideoImportModal({
   };
 
   const handleImportFromDisk = async (): Promise<void> => {
-    if (!projectId || typeof window.hairuiboAPI?.importAsset !== 'function') return;
+    const api = (window as Partial<Pick<Window, 'hairuiboAPI'>>).hairuiboAPI;
+    if (!projectId || typeof api?.importAsset !== 'function') return;
     setBusyImport(true);
     try {
-      let result = await window.hairuiboAPI.importAsset({ projectId });
+      let result = await api.importAsset({ projectId });
       if (result.status === 'DUPLICATE_DECISION_REQUIRED') {
         const choice = await askDuplicate({
           originalName: result.originalName,
@@ -344,7 +346,8 @@ export function PortfolioVideoImportModal({
               disabled ||
               scopeMissingTarget ||
               !projectId ||
-              typeof window.hairuiboAPI?.importAsset !== 'function'
+              typeof (window as Partial<Pick<Window, 'hairuiboAPI'>>).hairuiboAPI?.importAsset !==
+                'function'
             }
             onClick={() => void handleImportFromDisk()}
           >
@@ -367,16 +370,24 @@ export function PortfolioVideoImportModal({
 }
 
 export function PortfolioVideoComposeModal({
+  projectId,
+  workId,
+  divisionId,
   segments,
   readySegmentIds,
   playlist,
   onStartPlaylistPreview,
+  onComposed,
   onClose,
 }: {
+  projectId?: string;
+  workId?: string;
+  divisionId?: string;
   segments: readonly PortfolioSegment[];
   readySegmentIds: ReadonlySet<string>;
   playlist: readonly SceneVideoPlaylistItem[];
   onStartPlaylistPreview: (scopedPlaylist: readonly SceneVideoPlaylistItem[]) => void;
+  onComposed?: (clip: PortfolioVideoClipEntry) => void;
   onClose: () => void;
 }): React.ReactElement {
   const [rangeMode, setRangeMode] = useState<'ALL' | 'CUSTOM'>('ALL');
@@ -385,6 +396,20 @@ export function PortfolioVideoComposeModal({
   const [transition, setTransition] = useState<'cut' | 'fade' | 'black'>('cut');
   const [quality, setQuality] = useState<'source' | '1080p'>('source');
   const [composeNotice, setComposeNotice] = useState<string | null>(null);
+  const [composing, setComposing] = useState(false);
+  const [progressPct, setProgressPct] = useState<number | null>(null);
+
+  useEffect(() => {
+    const filmApi = (
+      globalThis as unknown as { hairuiboAPI?: { film?: Partial<FilmProductionApi> } }
+    ).hairuiboAPI?.film;
+    if (!divisionId || typeof filmApi?.onRenderProgress !== 'function') return;
+    return filmApi.onRenderProgress((evt) => {
+      if (evt.renderKey === `compose:${divisionId}`) {
+        setProgressPct(evt.pct);
+      }
+    });
+  }, [divisionId]);
 
   const scopedSegments = useMemo(() => {
     if (rangeMode === 'ALL' || segments.length === 0) return segments;
@@ -531,15 +556,71 @@ export function PortfolioVideoComposeModal({
             type="button"
             className="btn btn-primary"
             data-od-id="pf-video-compose-run"
-            onClick={() =>
+            disabled={composing}
+            onClick={() => {
+              const filmApi = (
+                globalThis as unknown as { hairuiboAPI?: { film?: Partial<FilmProductionApi> } }
+              ).hairuiboAPI?.film;
+              if (
+                projectId &&
+                workId &&
+                divisionId &&
+                scopedPlaylist.length > 0 &&
+                typeof filmApi?.composeSceneVideo === 'function'
+              ) {
+                setComposing(true);
+                setProgressPct(0);
+                setComposeNotice('正在启动本地 FFmpeg DI 一键合成…');
+                void filmApi
+                  .composeSceneVideo({
+                    projectId,
+                    workId,
+                    divisionId,
+                    renderKey: `compose:${divisionId}`,
+                    transition,
+                    quality,
+                    clips: scopedPlaylist.map((item) => ({
+                      assetId: item.assetId,
+                      ...(item.assetVersionId ? { assetVersionId: item.assetVersionId } : {}),
+                      label: item.label,
+                    })),
+                  })
+                  .then((res) => {
+                    const composedClip: PortfolioVideoClipEntry = {
+                      id: `composed-${res.takeId}`,
+                      scope: 'SCENE',
+                      segmentIds: scopedSegments.map((s) => s.id),
+                      label: `整场合成成片 (${scopedPlaylist.length}段)`,
+                      assetId: res.assetId,
+                      ...(res.assetVersionId ? { assetVersionId: res.assetVersionId } : {}),
+                      mimeType: 'video/mp4',
+                      source: 'COMPOSED',
+                      createdAt: new Date().toISOString(),
+                    };
+                    onComposed?.(composedClip);
+                    setComposeNotice(
+                      `整场一键合成完成（${res.width}×${res.height} · ${(res.durationMs / 1000).toFixed(1)}s），已写入选片室与成片库。`,
+                    );
+                  })
+                  .catch((err) => {
+                    setComposeNotice(describeIpcError(err));
+                  })
+                  .finally(() => {
+                    setComposing(false);
+                    setProgressPct(null);
+                  });
+                return;
+              }
               setComposeNotice(
                 readyInScopeCount === 0
                   ? '合成配置已就绪。请先生成或导入至少 1 段视频，待后台合成服务（FFmpeg）接入后即可在此一键合并成片。'
-                  : `合成配置已保存（${readyInScopeCount}/${scopedSegments.length} 段已就绪，${transition === 'cut' ? '硬切' : transition === 'fade' ? '淡入淡出' : '黑场过渡'}）。后台自动合片服务仍在接入配置中，你可先点击左侧「顺序连播预览」连续观看已就绪片段。`,
-              )
-            }
+                  : `合成配置已保存（${readyInScopeCount}/${scopedSegments.length} 段已就绪，${transition === 'cut' ? '硬切' : transition === 'fade' ? '淡入淡出' : '黑场过渡'}）。若当前环境未检测到 FFmpeg 可执行文件，可先点击左侧「顺序连播预览」连续观看已就绪片段。`,
+              );
+            }}
           >
-            开始一键合成
+            {composing
+              ? `合成中${progressPct !== null ? ` (${progressPct}%)` : '…'}`
+              : '开始一键合成'}
           </button>
         </div>
       </div>
@@ -934,7 +1015,7 @@ export function PortfolioVideoCustomTaskModal({
               const hasPrompt = Boolean(seg.adoptedPromptBindingId);
               const pair = framesMap[seg.id];
               const frameText =
-                pair?.first && pair?.last
+                pair?.first && pair.last
                   ? '首尾帧齐'
                   : pair?.first || pair?.last
                     ? '部分首尾帧'

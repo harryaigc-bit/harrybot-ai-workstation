@@ -7,7 +7,16 @@
  */
 
 import { ipcMain, app, BrowserWindow } from 'electron';
-import { ASSET_CHANNELS, STORY_CHANNELS, LOCATION_CHANNELS, DATABASE_ENTRY_CHANNELS, CHARACTER_WRITE_CHANNELS, IPC_CHANNELS, isAllowedChannel } from '@hairuibo/ipc-contracts';
+import {
+  ASSET_CHANNELS,
+  STORY_CHANNELS,
+  LOCATION_CHANNELS,
+  DATABASE_ENTRY_CHANNELS,
+  CHARACTER_WRITE_CHANNELS,
+  FILM_PRODUCTION_WRITE_CHANNELS,
+  IPC_CHANNELS,
+  isAllowedChannel,
+} from '@hairuibo/ipc-contracts';
 import type { IpcChannel } from '@hairuibo/ipc-contracts';
 import type { AppVersionInfo } from '@hairuibo/shared-types';
 import { registerProjectHandlers } from './project-handlers';
@@ -22,6 +31,7 @@ import { join } from 'node:path';
 import { defaultHostDeps, registerWorldMapV2Host } from '../world-map-v2-host/handlers';
 import { registerPromptHandlers } from './prompt-handlers';
 import { registerPortfolioHandlers } from './portfolio-handlers';
+import { registerFilmProductionHandlers } from './film-production-handlers';
 import { registerWorkflowHandlers } from './workflow-handlers';
 import { registerSettingsHandlers } from './settings-handlers';
 import { registerScreenplayHandlers } from './screenplay-handlers';
@@ -51,6 +61,7 @@ for (const channels of [ASSET_CHANNELS, STORY_CHANNELS, LOCATION_CHANNELS, DATAB
 
 projectWrites.add(ASSET_CHANNELS.CLEANUP_EXPIRED);
 projectWrites.add(ASSET_CHANNELS.DISCONNECT_LINK);
+for (const channel of FILM_PRODUCTION_WRITE_CHANNELS) projectWrites.add(channel);
 projectWrites.delete(LOCATION_CHANNELS.LOCATION_GLOBAL_COPY_TO_GLOBAL);
 projectWrites.delete(DATABASE_ENTRY_CHANNELS.DB_ENTRY_SAVE_AS_GLOBAL);
 
@@ -120,6 +131,7 @@ export function registerIpcHandlers(): void {
   );
   app.on('before-quit', registerPromptHandlers());
   app.on('before-quit', registerPortfolioHandlers());
+  app.on('before-quit', registerFilmProductionHandlers());
   app.on('before-quit', registerWorkflowHandlers());
 
   // ---- Pre-M14 G-03: AI provider / model / credential settings ----

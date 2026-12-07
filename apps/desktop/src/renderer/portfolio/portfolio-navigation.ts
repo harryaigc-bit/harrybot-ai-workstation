@@ -1,7 +1,6 @@
 import { createPortfolioWorkspace } from '@hairuibo/portfolio-domain';
 import type { PortfolioWorkspaceState } from '@hairuibo/portfolio-domain';
 import type { PortfolioStore } from './portfolio-store';
-import { takeWorkOpen } from './portfolio-other-works';
 
 export async function initializePortfolio(
   store: PortfolioStore,
@@ -30,28 +29,6 @@ export async function initializePortfolio(
     saveStatus: loaded.production ? 'saved' : 'idle',
   });
   await store.readSegment();
-  // The other projects' works are a convenience: failing or being slow never blocks entering Portfolio.
-  if (typeof store.api.listProjectWorks === 'function') {
-    void store.api
-      .listProjectWorks({})
-      .then((catalog) => {
-        if (current()) {
-          store.update({ otherWorks: catalog.works, otherUnreadable: catalog.unreadable });
-        }
-      })
-      .catch(() => null);
-  }
-  // The user chose a work of another project: land on that work's overview in its own project.
-  const wanted = takeWorkOpen(project.projectId);
-  if (wanted && loaded.production?.state.works.some((item) => item.id === wanted.workId))
-    await navigatePortfolio(store, {
-      workId: wanted.workId,
-      actOrEpisodeId: null,
-      selectedSegmentId: null,
-      selectedNodeId: null,
-      route: 'WORK_CONTENT',
-      platform: wanted.kind,
-    });
 }
 export async function navigatePortfolio(
   store: PortfolioStore,

@@ -46,6 +46,7 @@ export function mainScreenplayScenes(snapshot: ExchangeSnapshot): Map<string, Bl
 
 export function planCreativeWorkChanges(
   snapshot: ExchangeSnapshot, patches: CreativeReplyPatches, actOrder: ReadonlyMap<string, number>, rewriteRunScene: boolean,
+  deepenRunCharacterId?: string,
 ) {
   const changes: Change[] = [];
   const add = (
@@ -154,7 +155,8 @@ export function planCreativeWorkChanges(
       characterId === item.characterId || normalizeWorkName(name) === normalizeWorkName(item.name));
     const draftExists = item.stage === 'draft' && snapshot.characters.drafts.some(({ title }) =>
       title && normalizeWorkName(title.replace(/^人物设定[：:]/u, '')) === normalizeWorkName(item.name));
-    add(prior || draftExists ? 'review' : 'add', (out) => { (out.characterPatches ??= []).push(item); }, [
+    const isDeepenTarget = Boolean(deepenRunCharacterId && item.characterId === deepenRunCharacterId);
+    add(!isDeepenTarget && (prior || draftExists) ? 'review' : 'add', (out) => { (out.characterPatches ??= []).push(item); }, [
       ...ref('character', item.characterId ?? item.tempCharacterKey), ...castName(item.name),
       ...(prior ? castName(prior.name) : []),
       ...(item.sceneLooks ?? []).flatMap(({ lookKey }) => ref('character', lookKey)),
@@ -191,6 +193,9 @@ export function planCreativeWorkChanges(
     const citations = patches.referenceCitations;
     const prior = snapshot.sopContext.referenceCitations.find(({ title }) => title === '资料引用：Gemini');
     add(fieldChange(prior?.body, JSON.stringify(citations, null, 2)), (out) => { out.referenceCitations = citations; });
+  }
+  for (const item of patches.sceneDpLockPatches ?? []) {
+    add('add', (out) => { (out.sceneDpLockPatches ??= []).push(item); }, [], sceneRef(item.sceneId));
   }
 
   // Keep both sides of any submitted entity relationship together. Unchanged

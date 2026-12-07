@@ -1,6 +1,93 @@
 import { z } from 'zod';
-import { CHARACTER_GROUP_MAX, CHARACTER_TAG_PRESETS, CHARACTER_TRAIT_MAX, CHARACTER_TRAITS_MAX_COUNT } from './character-tags';
+import {
+  CHARACTER_GROUP_MAX,
+  CHARACTER_TAG_PRESETS,
+  CHARACTER_TRAIT_MAX,
+  CHARACTER_TRAITS_MAX_COUNT,
+  inferCharacterTagTier,
+  splitLegacyRoleLabel,
+} from './character-tags';
 import { CHARACTER_LOOK_PROFILE_KEYS, CHARACTER_PROFILE_FIELDS, type CharacterProfileFieldKey } from './character-profile-fields';
+
+export const CHARACTER_PROFILE_TIERS = ['CORE', 'SUPPORT', 'EXTRAS'] as const;
+export type CharacterProfileTier = (typeof CHARACTER_PROFILE_TIERS)[number];
+
+const CORE_PROFILE_ROLE_LABELS = new Set([
+  '核心',
+  '领衔',
+  '主线',
+  '主力',
+  '要角',
+  '对手',
+  '主角',
+  '男主',
+  '女主',
+  '双男主',
+  '双女主',
+  '男二',
+  '女二',
+  '反派',
+]);
+const EXTRAS_PROFILE_ROLE_LABELS = new Set(['客串', '背景', '群演', '龙套', '路人']);
+
+export function isCharacterProfileTier(value: unknown): value is CharacterProfileTier {
+  return value === 'CORE' || value === 'SUPPORT' || value === 'EXTRAS';
+}
+
+export function inferCharacterProfileTier(input: {
+  readonly profileTier?: CharacterProfileTier | null;
+  readonly roleLabel?: string | null;
+  readonly subtitleTag?: string | null;
+}): CharacterProfileTier {
+  if (isCharacterProfileTier(input.profileTier)) return input.profileTier;
+  const candidate =
+    input.roleLabel?.trim() ||
+    splitLegacyRoleLabel(input.subtitleTag)?.roleText ||
+    input.subtitleTag?.trim() ||
+    '';
+  if (!candidate) return 'SUPPORT';
+  if (CORE_PROFILE_ROLE_LABELS.has(candidate)) return 'CORE';
+  if (EXTRAS_PROFILE_ROLE_LABELS.has(candidate)) return 'EXTRAS';
+  const tagTier = inferCharacterTagTier(candidate);
+  if (tagTier === 'LEAD' || tagTier === 'MAIN') return 'CORE';
+  if (tagTier === 'MINOR') return 'EXTRAS';
+  return 'SUPPORT';
+}
+
+export function characterProfileTierFromMetadata(
+  metadata: string | null | undefined,
+): CharacterProfileTier | null {
+  if (!metadata) return null;
+  try {
+    const parsed: unknown = JSON.parse(metadata);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    const raw = (parsed as Record<string, unknown>)['geminiProfileTier'];
+    return isCharacterProfileTier(raw) ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+export function withCharacterProfileTier(
+  metadata: string | null | undefined,
+  tier: CharacterProfileTier,
+): string {
+  let base: Record<string, unknown> = {};
+  if (metadata) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(metadata);
+    } catch {
+      throw new Error('角色状态元数据必须是有效的 JSON 对象。');
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('角色状态元数据必须是对象。');
+    }
+    base = { ...(parsed as Record<string, unknown>) };
+  }
+  base['geminiProfileTier'] = tier;
+  return JSON.stringify(base);
+}
 
 export const EXCHANGE_PROTOCOL = 'harrybot-exchange/v1';
 export const EXCHANGE_SOP_VERSION = 'SOP-HB-SYNC-1.0';
@@ -239,6 +326,7 @@ const characterPatchItem = z.object({
   tempCharacterKey: key.nullish(),
   stage: z.enum(['draft', 'formal_archive']),
   name: title,
+  profileTier: z.enum(CHARACTER_PROFILE_TIERS).optional(),
   gender: smallText.optional(),
   age: smallText.optional(),
   identity: smallText.optional(),
@@ -247,6 +335,8 @@ const characterPatchItem = z.object({
   group: z.string().trim().min(1).max(CHARACTER_GROUP_MAX).optional(),
   traits: z.array(z.string().trim().min(1).max(CHARACTER_TRAIT_MAX)).max(CHARACTER_TRAITS_MAX_COUNT).optional(),
   subtitleTag: smallText.optional(),
+  positioning: smallText.optional(),
+  goal: smallText.optional(),
   background: longText.optional(),
   coreGoal: smallText.optional(),
   relationships: z.array(z.object({
@@ -267,7 +357,13 @@ const characterPatchItem = z.object({
   }).strict().optional(),
   characterBehaviors: z.array(z.object({
     behaviorKey: key,
-    displayName: z.string().trim().min(1).max(24).regex(/[\u3400-\u9FFF]/).optional(),
+    displayName: z
+      .string()
+      .trim()
+      .min(1, '不能为空')
+      .max(24, '超过 24 字上限')
+      .regex(/[\u3400-\u9FFF]/, '必须包含中文')
+      .optional(),
     kind: z.enum(['SIGNATURE_SEQUENCE', 'HABIT_ACTION', 'MICRO_EXPRESSION']).optional(),
     triggerContext: smallText,
     visualAction: smallText,
@@ -275,18 +371,19 @@ const characterPatchItem = z.object({
   }).strict()).max(1_000).optional(),
   timelineEvents: z.array(characterTimelineEvent).max(1_000).optional(),
   sceneLooks: z.array(z.object({
+    stateId: key.optional(),
     lookKey: key,
     label: title,
     costumeDbId: id.nullish(),
-    visualPromptZh: longText,
+    visualPromptZh: longText.optional(),
     profileFields: lookProfileFields.optional(),
     continuityState: z.object({
-      dayIndex: index,
-      weatherState: smallText,
+      dayIndex: index.optional(),
+      weatherState: smallText.optional(),
       generalState: slotText.optional(),
-      damageState: smallText,
-      injuryState: smallText,
-    }).strict(),
+      damageState: smallText.optional(),
+      injuryState: smallText.optional(),
+    }).strict().optional(),
     boundSceneRefs: keys,
   }).strict()).max(1_000).optional(),
 }).strict();
@@ -405,6 +502,20 @@ const assetPlanPatch = z.object({
   })).max(1_000).optional(),
 }).strict();
 
+export const sceneDpLockPatchItem = z.object({
+  sceneId: z.string().trim().min(1),
+  enabled: z.boolean().optional(),
+  keyLightDirection: z.string().trim().max(200).optional(),
+  contrastRatio: z.string().trim().max(120).optional(),
+  colorTempKelvin: z.number().int().min(1500).max(15_000).optional(),
+  lutPresetId: z.string().trim().max(120).optional(),
+  colorPaletteNotes: z.string().trim().max(1_000).optional(),
+  defaultFocalMm: z.number().int().min(12).max(300).optional(),
+  dofStyle: z.enum(['SHALLOW', 'MEDIUM', 'DEEP']).optional(),
+  aspectRatio: z.enum(['21:9', '2.39:1', '1.85:1', '16:9', '9:16']).optional(),
+  axisRuleNote: z.string().trim().max(500).optional(),
+}).strict();
+
 export const creativeReplyPatchesSchema = z.object({
   briefPatch: briefPatch.nullish(),
   worldBiblePatch: worldBiblePatch.nullish(),
@@ -415,6 +526,7 @@ export const creativeReplyPatchesSchema = z.object({
   assetPlanPatches: assetPlanPatch.nullish(),
   segmentAndPromptPatches: z.array(segmentAndPromptPatchItem).max(1_000).nullish().transform((items) => items ?? undefined),
   referenceCitations: z.array(referenceCitation).max(1_000).nullish().transform((items) => items ?? undefined),
+  sceneDpLockPatches: z.array(sceneDpLockPatchItem).max(60).nullish().transform((items) => items ?? undefined),
 }).strict();
 
 export const creativeMcpPatchesSchema = creativeReplyPatchesSchema.extend({
@@ -447,4 +559,5 @@ export type OutlinePatch = z.infer<typeof outlinePatch>;
 export type ScreenplayPatchItem = z.infer<typeof screenplayPatchItem>;
 export type AssetPlanPatch = z.infer<typeof assetPlanPatch>;
 export type SegmentAndPromptPatchItem = z.infer<typeof segmentAndPromptPatchItem>;
+export type SceneDpLockPatchItem = z.infer<typeof sceneDpLockPatchItem>;
 export type CreativeReplyPatches = z.infer<typeof creativeReplyPatchesSchema>;

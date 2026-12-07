@@ -668,7 +668,7 @@
                           "properties": {
                             "metersPerUnit": { "description": "number" },
                             "unit": {
-                              "description": "\"METER\" | \"KILOMETER\" | \"FOOT\" | \"YARD\" | \"MILE\" | \"CUSTOM\""
+                              "description": "\"CUSTOM\" | \"METER\" | \"KILOMETER\" | \"FOOT\" | \"YARD\" | \"MILE\""
                             },
                             "label": { "description": "string | null" }
                           },
@@ -1761,7 +1761,7 @@
         "toCharacterId": { "type": "string" },
         "label": { "type": "string" },
         "tone": {
-          "anyOf": [{ "const": "POSITIVE" }, { "const": "NEGATIVE" }, { "const": "NEUTRAL" }]
+          "anyOf": [{ "const": "NEUTRAL" }, { "const": "POSITIVE" }, { "const": "NEGATIVE" }]
         },
         "note": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
         "reverseLabel": { "anyOf": [{ "type": "string" }] }
@@ -2146,12 +2146,12 @@
                 "metersPerUnit": { "type": "number" },
                 "unit": {
                   "anyOf": [
+                    { "const": "CUSTOM" },
                     { "const": "METER" },
                     { "const": "KILOMETER" },
                     { "const": "FOOT" },
                     { "const": "YARD" },
-                    { "const": "MILE" },
-                    { "const": "CUSTOM" }
+                    { "const": "MILE" }
                   ]
                 },
                 "label": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
@@ -6192,8 +6192,8 @@
                               "description": "(searchElement: number, fromIndex?: number) => boolean"
                             },
                             "at": { "description": "(index: number) => number | undefined" },
-                            "__@iterator@978": { "description": "() => ArrayIterator<number>" },
-                            "__@toStringTag@909": { "description": "\"Uint8Array\"" }
+                            "__@iterator@1010": { "description": "() => ArrayIterator<number>" },
+                            "__@toStringTag@939": { "description": "\"Uint8Array\"" }
                           },
                           "required": [
                             "BYTES_PER_ELEMENT",
@@ -6228,8 +6228,8 @@
                             "values",
                             "includes",
                             "at",
-                            "__@iterator@978",
-                            "__@toStringTag@909"
+                            "__@iterator@1010",
+                            "__@toStringTag@939"
                           ]
                         }
                       },
@@ -6602,7 +6602,7 @@
       {
         "name": "command",
         "required": true,
-        "type": "(import(\"@hairuibo/ipc-contracts\").PortfolioDivisionScope & { action: \"fill-prompts\"; resultId: string; versionIds: string[]; mode?: \"auto\" | \"update-existing\" | \"append\" | \"overwrite\"; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioDivisionScope & { action: \"restore-scene-snapshot\"; snapshotId: string; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioDivisionScope & { action: \"delete-scene-snapshot\"; snapshotId: string; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioDivisionScope & { action: \"align-scene-duration\"; targetDurationSeconds: number; maxSegmentSeconds?: number; replaceEmptySegments?: boolean; segmentDurations?: number[]; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioDivisionScope & { action: \"sync-scene-assets\"; segmentId?: string; }) | { action: \"create-division\"; workId: string; title: string; } | (import(\"@hairuibo/ipc-contracts\").PortfolioDivisionScope & { action: \"create-segment\"; durationSeconds: number; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"resize-segment\"; durationSeconds: number; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"set-segment-assets\"; assetIds: string[]; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"delete-segment\"; confirmArchive?: boolean; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"remove-segment\"; confirmArchive?: boolean; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioDivisionScope & { action: \"clear-scene-segments\"; confirmArchive?: boolean; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"add-node\"; timeSeconds: number; label: string; confirmArchive?: boolean; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioDivisionScope & { action: \"edit-node\"; nodeId: string; patch: { label?: string; timeSeconds?: number; }; consumeDraft?: { segmentId: string; revision: number; }; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioDivisionScope & { action: \"delete-node\"; nodeId: string; confirmArchive?: boolean; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioDivisionScope & { action: \"timeline-settings\"; timelineId: string; patch: { totalDurationSeconds?: number; displayScale?: 0.6 | 1 | 1.6; }; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"bind-prompt\"; versionId: string; adopt?: boolean; confirmReplace?: boolean; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"adopt-prompt\"; bindingId: string; confirmReplace?: boolean; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"archive-prompt\"; bindingId: string; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"edit-prompt\"; bindingId: string; text: string; confirmReplace?: boolean; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"compile-prompt\"; configuration: import(\"@hairuibo/prompt-domain\").PromptConfiguration; modelProfileId: string; shotId?: string; adopt?: boolean; confirmReplace?: boolean; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"add-character\"; characterId: string; options: import(\"@hairuibo/portfolio-domain\").PortfolioCharacterOptions; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"remove-character\"; bindingId: string; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"edit-character\"; bindingId: string; patch: import(\"@hairuibo/portfolio-domain\").PortfolioCharacterPatch; }) | { action: \"sync-character\"; workId: string; characterId: string; } | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"import-director\"; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"create-shot\"; label: string; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioShotSelection & { action: \"edit-shot\"; patch: import(\"@hairuibo/portfolio-domain\").PortfolioShotPatch; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"reorder-shots\"; shotIds: string[]; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioShotSelection & { action: \"archive-shot\"; confirmArchive?: boolean; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioShotSelection & { action: \"restore-shot\"; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioShotSelection & { action: \"bind-shot-prompt\"; promptBindingId: string; confirmReplace?: boolean; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioShotSelection & { action: \"create-generation\"; promptBindingId: string; modelProfileId: string; assetIds: string[]; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioGenerationSelection & { action: \"create-package\"; modelProfileId: string; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioGenerationSelection & { action: \"adopt-package\"; packageBindingId: string; confirmReplace?: boolean; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioGenerationSelection & { action: \"attach-result\"; packageBindingId: string; input: import(\"@hairuibo/portfolio-domain\").PortfolioVideoInput; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioGenerationSelection & { action: \"adopt-result\"; resultId: string; confirmReplace?: boolean; })"
+        "type": "(import(\"@hairuibo/ipc-contracts\").PortfolioDivisionScope & { action: \"fill-prompts\"; resultId: string; versionIds: string[]; mode?: \"auto\" | \"update-existing\" | \"append\" | \"overwrite\"; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioDivisionScope & { action: \"restore-scene-snapshot\"; snapshotId: string; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioDivisionScope & { action: \"delete-scene-snapshot\"; snapshotId: string; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioDivisionScope & { action: \"align-scene-duration\"; targetDurationSeconds: number; maxSegmentSeconds?: number; replaceEmptySegments?: boolean; segmentDurations?: number[]; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioDivisionScope & { action: \"sync-scene-assets\"; segmentId?: string; }) | { action: \"create-division\"; workId: string; title: string; } | (import(\"@hairuibo/ipc-contracts\").PortfolioDivisionScope & { action: \"create-segment\"; durationSeconds: number; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"resize-segment\"; durationSeconds: number; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"set-segment-assets\"; assetIds: string[]; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"delete-segment\"; confirmArchive?: boolean; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"remove-segment\"; confirmArchive?: boolean; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioDivisionScope & { action: \"clear-scene-segments\"; confirmArchive?: boolean; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"add-node\"; timeSeconds: number; label: string; confirmArchive?: boolean; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioDivisionScope & { action: \"edit-node\"; nodeId: string; patch: { label?: string; timeSeconds?: number; }; consumeDraft?: { segmentId: string; revision: number; }; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioDivisionScope & { action: \"delete-node\"; nodeId: string; confirmArchive?: boolean; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioDivisionScope & { action: \"timeline-settings\"; timelineId: string; patch: { totalDurationSeconds?: number; displayScale?: 0.6 | 1 | 1.6; }; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"bind-prompt\"; versionId: string; adopt?: boolean; confirmReplace?: boolean; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"adopt-prompt\"; bindingId: string; confirmReplace?: boolean; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"archive-prompt\"; bindingId: string; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"edit-prompt\"; bindingId: string; text: string; confirmReplace?: boolean; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"compile-prompt\"; configuration: import(\"@hairuibo/prompt-domain\").PromptConfiguration; modelProfileId: string; shotId?: string; adopt?: boolean; confirmReplace?: boolean; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"add-character\"; characterId: string; options: import(\"@hairuibo/portfolio-domain\").PortfolioCharacterOptions; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"remove-character\"; bindingId: string; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"edit-character\"; bindingId: string; patch: import(\"@hairuibo/portfolio-domain\").PortfolioCharacterPatch; }) | { action: \"sync-character\"; workId: string; characterId: string; } | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"import-director\"; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"create-shot\"; label: string; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioShotSelection & { action: \"edit-shot\"; patch: import(\"@hairuibo/portfolio-domain\").PortfolioShotPatch; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"reorder-shots\"; shotIds: string[]; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioShotSelection & { action: \"archive-shot\"; confirmArchive?: boolean; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioShotSelection & { action: \"restore-shot\"; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioShotSelection & { action: \"bind-shot-prompt\"; promptBindingId: string; confirmReplace?: boolean; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioShotSelection & { action: \"create-generation\"; promptBindingId: string; modelProfileId: string; assetIds: string[]; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioGenerationSelection & { action: \"create-package\"; modelProfileId: string; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioGenerationSelection & { action: \"adopt-package\"; packageBindingId: string; confirmReplace?: boolean; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioGenerationSelection & { action: \"attach-result\"; packageBindingId: string; input: import(\"@hairuibo/portfolio-domain\").PortfolioVideoInput; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioGenerationSelection & { action: \"adopt-result\"; resultId: string; confirmReplace?: boolean; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioSegmentSelection & { action: \"set-segment-production-mode\"; productionMode: import(\"@hairuibo/portfolio-domain\").SegmentProductionMode; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioDivisionScope & { action: \"apply-coverage-sheet\"; reason?: string; maxSegmentSeconds?: number; beats: readonly { readonly sourceBeatId?: string; readonly durationSeconds: number; readonly plannedCharacters?: readonly string[]; readonly plannedScenes?: readonly string[]; readonly plannedProps?: readonly string[]; readonly setups: readonly { readonly label: string; readonly notes?: string; readonly linkedAssetIds?: readonly string[]; readonly manualConfirmed?: boolean; readonly coverageRole: import(\"@hairuibo/portfolio-domain\").CoverageSetupRole; readonly cameraSlot?: string; readonly blockingCameraSetupId?: string; readonly lensMm?: number; readonly axisSide?: import(\"@hairuibo/portfolio-domain\").CoverageAxisSide; readonly targetCharacterIds?: readonly string[]; readonly coverageStartOffsetSec?: number; readonly coverageDurationSec?: number; }[]; }[]; }) | (import(\"@hairuibo/ipc-contracts\").PortfolioDivisionScope & { action: \"adopt-shot-prompts-batch\"; bindings: readonly { readonly segmentId: string; readonly shotId: string; readonly promptVersionId: string; }[]; confirmReplace?: boolean; })"
       },
       { "name": "projectId", "required": true, "type": "string" },
       { "name": "sessionId", "required": true, "type": "string" },
@@ -6957,6 +6957,7 @@
                     "creativeProfile": {
                       "anyOf": [{ "const": "MOVIE" }, { "const": "SHORT_DRAMA" }]
                     },
+                    "planningMode": { "anyOf": [{ "const": "LINEAR" }, { "const": "COVERAGE" }] },
                     "professionalLevel": {
                       "anyOf": [
                         { "const": "quick" },
@@ -7145,7 +7146,30 @@
                         { "type": "boolean", "const": false },
                         { "type": "boolean", "const": true }
                       ]
-                    }
+                    },
+                    "coverageRole": {
+                      "anyOf": [
+                        { "const": "MASTER" },
+                        { "const": "OTS" },
+                        { "const": "CU" },
+                        { "const": "MCU" },
+                        { "const": "WIDE" },
+                        { "const": "INSERT" },
+                        { "const": "REACTION" },
+                        { "const": "CUSTOM" }
+                      ]
+                    },
+                    "cameraSlot": { "anyOf": [{ "type": "string" }] },
+                    "blockingCameraSetupId": { "anyOf": [{ "type": "string" }] },
+                    "lensMm": { "anyOf": [{ "type": "number" }] },
+                    "axisSide": {
+                      "anyOf": [{ "const": "LEFT" }, { "const": "RIGHT" }, { "const": "NEUTRAL" }]
+                    },
+                    "targetCharacterIds": {
+                      "anyOf": [{ "type": "array", "items": { "description": "string" } }]
+                    },
+                    "coverageStartOffsetSec": { "anyOf": [{ "type": "number" }] },
+                    "coverageDurationSec": { "anyOf": [{ "type": "number" }] }
                   },
                   "required": []
                 }
@@ -7356,6 +7380,75 @@
                 "action",
                 "resultId"
               ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "segmentId": { "type": "string" },
+                "workId": { "type": "string" },
+                "actOrEpisodeId": { "type": "string" },
+                "action": { "const": "set-segment-production-mode" },
+                "productionMode": { "anyOf": [{ "const": "LINEAR" }, { "const": "COVERAGE" }] }
+              },
+              "required": ["segmentId", "workId", "actOrEpisodeId", "action", "productionMode"]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "workId": { "type": "string" },
+                "actOrEpisodeId": { "type": "string" },
+                "action": { "const": "apply-coverage-sheet" },
+                "reason": { "anyOf": [{ "type": "string" }] },
+                "maxSegmentSeconds": { "anyOf": [{ "type": "number" }] },
+                "beats": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "sourceBeatId": { "anyOf": [{ "description": "string" }] },
+                      "durationSeconds": { "type": "number" },
+                      "plannedCharacters": { "anyOf": [{ "description": "readonly string[]" }] },
+                      "plannedScenes": { "anyOf": [{ "description": "readonly string[]" }] },
+                      "plannedProps": { "anyOf": [{ "description": "readonly string[]" }] },
+                      "setups": {
+                        "type": "array",
+                        "items": {
+                          "description": "{ readonly label: string; readonly notes?: string; readonly linkedAssetIds?: readonly string[]; readonly manualConfirmed?: boolean; readonly coverageRole: import(\"@hairuibo/portfolio-domain\").CoverageSetupRole; readonly cameraSlot?: string; readonly blockingCameraSetupId?: string; readonly lensMm?: number; readonly axisSide?: import(\"@hairuibo/portfolio-domain\").CoverageAxisSide; readonly targetCharacterIds?: readonly string[]; readonly coverageStartOffsetSec?: number; readonly coverageDurationSec?: number; }"
+                        }
+                      }
+                    },
+                    "required": ["durationSeconds", "setups"]
+                  }
+                }
+              },
+              "required": ["workId", "actOrEpisodeId", "action", "beats"]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "workId": { "type": "string" },
+                "actOrEpisodeId": { "type": "string" },
+                "action": { "const": "adopt-shot-prompts-batch" },
+                "bindings": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "segmentId": { "type": "string" },
+                      "shotId": { "type": "string" },
+                      "promptVersionId": { "type": "string" }
+                    },
+                    "required": ["segmentId", "shotId", "promptVersionId"]
+                  }
+                },
+                "confirmReplace": {
+                  "anyOf": [
+                    { "type": "boolean", "const": false },
+                    { "type": "boolean", "const": true }
+                  ]
+                }
+              },
+              "required": ["workId", "actOrEpisodeId", "action", "bindings"]
             }
           ]
         },
@@ -7620,6 +7713,7 @@
                   ]
                 },
                 "creativeProfile": { "anyOf": [{ "const": "MOVIE" }, { "const": "SHORT_DRAMA" }] },
+                "planningMode": { "anyOf": [{ "const": "LINEAR" }, { "const": "COVERAGE" }] },
                 "professionalLevel": {
                   "anyOf": [
                     { "const": "quick" },
@@ -7737,7 +7831,8 @@
                     "portfolioSegmentId": { "anyOf": [{ "type": "string" }] },
                     "portfolioSegmentIds": {
                       "anyOf": [{ "type": "array", "items": { "description": "string" } }]
-                    }
+                    },
+                    "portfolioShotId": { "anyOf": [{ "type": "string" }] }
                   },
                   "required": ["kind"]
                 }
@@ -8043,6 +8138,7 @@
               ]
             },
             "creativeProfile": { "anyOf": [{ "const": "MOVIE" }, { "const": "SHORT_DRAMA" }] },
+            "planningMode": { "anyOf": [{ "const": "LINEAR" }, { "const": "COVERAGE" }] },
             "professionalLevel": {
               "anyOf": [
                 { "const": "quick" },
@@ -8180,6 +8276,7 @@
                   ]
                 },
                 "creativeProfile": { "anyOf": [{ "const": "MOVIE" }, { "const": "SHORT_DRAMA" }] },
+                "planningMode": { "anyOf": [{ "const": "LINEAR" }, { "const": "COVERAGE" }] },
                 "professionalLevel": {
                   "anyOf": [
                     { "const": "quick" },
@@ -8297,7 +8394,8 @@
                     "portfolioSegmentId": { "anyOf": [{ "type": "string" }] },
                     "portfolioSegmentIds": {
                       "anyOf": [{ "type": "array", "items": { "description": "string" } }]
-                    }
+                    },
+                    "portfolioShotId": { "anyOf": [{ "type": "string" }] }
                   },
                   "required": ["kind"]
                 }
@@ -8530,11 +8628,11 @@
     }
   },
   {
-    "action": "promptWorkspace.PLAN_SEGMENTS",
+    "action": "promptWorkspace.PLAN_COVERAGE",
     "module": "promptWorkspace",
     "parameters": [
       { "name": "maxSegmentSeconds", "required": false, "type": "number | undefined" },
-      { "name": "syncToPortfolio", "required": false, "type": "boolean | undefined" },
+      { "name": "applyToPortfolio", "required": false, "type": "boolean | undefined" },
       { "name": "planningModelProfileId", "required": true, "type": "string" },
       { "name": "targetModelProfileId", "required": false, "type": "string | undefined" },
       { "name": "antigravityModelId", "required": false, "type": "string | undefined" },
@@ -8552,7 +8650,7 @@
       "type": "object",
       "properties": {
         "maxSegmentSeconds": { "anyOf": [{ "type": "number" }] },
-        "syncToPortfolio": {
+        "applyToPortfolio": {
           "anyOf": [
             { "type": "boolean", "const": false },
             { "type": "boolean", "const": true }
@@ -8587,6 +8685,7 @@
                   ]
                 },
                 "creativeProfile": { "anyOf": [{ "const": "MOVIE" }, { "const": "SHORT_DRAMA" }] },
+                "planningMode": { "anyOf": [{ "const": "LINEAR" }, { "const": "COVERAGE" }] },
                 "professionalLevel": {
                   "anyOf": [
                     { "const": "quick" },
@@ -8704,7 +8803,370 @@
                     "portfolioSegmentId": { "anyOf": [{ "type": "string" }] },
                     "portfolioSegmentIds": {
                       "anyOf": [{ "type": "array", "items": { "description": "string" } }]
+                    },
+                    "portfolioShotId": { "anyOf": [{ "type": "string" }] }
+                  },
+                  "required": ["kind"]
+                }
+              ]
+            },
+            "controls": {
+              "type": "object",
+              "properties": {
+                "targetDuration": { "anyOf": [{ "type": "number" }] },
+                "required": { "anyOf": [{ "type": "array", "items": { "type": "string" } }] },
+                "forbidden": { "anyOf": [{ "type": "array", "items": { "type": "string" } }] },
+                "smartSegmentation": {
+                  "anyOf": [
+                    { "type": "boolean", "const": false },
+                    { "type": "boolean", "const": true }
+                  ]
+                },
+                "maxSegmentSeconds": { "anyOf": [{ "type": "number" }] },
+                "segmentPlan": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "seconds": { "description": "number" },
+                          "reason": { "description": "string | undefined" },
+                          "characters": { "description": "string[] | undefined" },
+                          "scenes": { "description": "string[] | undefined" },
+                          "props": { "description": "string[] | undefined" }
+                        },
+                        "required": ["seconds"]
+                      }
                     }
+                  ]
+                },
+                "segmentationMode": {
+                  "anyOf": [{ "const": "story_beat" }, { "const": "fixed_duration" }]
+                },
+                "overwriteExistingSegments": {
+                  "anyOf": [
+                    { "type": "boolean", "const": false },
+                    { "type": "boolean", "const": true }
+                  ]
+                },
+                "autoImportPortfolio": {
+                  "anyOf": [
+                    { "type": "boolean", "const": false },
+                    { "type": "boolean", "const": true }
+                  ]
+                },
+                "resumeFromBreakpoint": {
+                  "anyOf": [
+                    { "type": "boolean", "const": false },
+                    { "type": "boolean", "const": true }
+                  ]
+                }
+              },
+              "required": []
+            },
+            "assetSelections": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "owner": {
+                    "anyOf": [
+                      { "const": "asset" },
+                      { "const": "character" },
+                      { "const": "scene" },
+                      { "const": "location" },
+                      { "const": "action" },
+                      { "const": "expression" }
+                    ]
+                  },
+                  "id": { "type": "string" },
+                  "type": {
+                    "anyOf": [
+                      { "const": "object" },
+                      { "const": "character" },
+                      { "const": "scene" },
+                      { "const": "action" },
+                      { "const": "expression" },
+                      { "const": "image" },
+                      { "const": "video" },
+                      { "const": "audio" },
+                      { "const": "costume" }
+                    ]
+                  },
+                  "role": {
+                    "type": "object",
+                    "properties": {
+                      "role": {
+                        "anyOf": [
+                          { "description": "\"subject\"" },
+                          { "description": "\"character-reference\"" },
+                          { "description": "\"scene-reference\"" },
+                          { "description": "\"style-reference\"" },
+                          { "description": "\"motion-reference\"" },
+                          { "description": "\"audio-reference\"" },
+                          { "description": "\"environment-reference\"" }
+                        ]
+                      },
+                      "purpose": { "anyOf": [{ "description": "string" }] }
+                    },
+                    "required": ["role"]
+                  },
+                  "subjectBindings": {
+                    "anyOf": [{ "type": "array", "items": { "description": "string" } }]
+                  }
+                },
+                "required": ["owner", "id", "type", "role"]
+              }
+            },
+            "materialPlacements": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "materialId": { "type": "string" },
+                  "slot": {
+                    "anyOf": [
+                      { "const": "inputImage" },
+                      { "const": "firstFrame" },
+                      { "const": "lastFrame" },
+                      { "const": "referenceImages" },
+                      { "const": "referenceVideos" },
+                      { "const": "referenceAudios" },
+                      { "const": "sourceVideo" }
+                    ]
+                  },
+                  "referencePurpose": {
+                    "anyOf": [
+                      { "const": "identity" },
+                      { "const": "appearance" },
+                      { "const": "environment" },
+                      { "const": "motion" },
+                      { "const": "camera" },
+                      { "const": "style" },
+                      { "const": "first_frame" },
+                      { "const": "last_frame" },
+                      { "const": "source_video" },
+                      { "const": "voice" },
+                      { "const": "ambience" },
+                      { "const": "music" },
+                      { "const": "other" }
+                    ]
+                  },
+                  "sourceVideoUsage": {
+                    "anyOf": [
+                      { "const": "editing" },
+                      { "const": "continuation" },
+                      { "const": "auto" }
+                    ]
+                  }
+                },
+                "required": ["materialId", "slot"]
+              }
+            }
+          },
+          "required": [
+            "configuration",
+            "selection",
+            "input",
+            "controls",
+            "assetSelections",
+            "materialPlacements"
+          ]
+        },
+        "projectId": { "type": "string" },
+        "sessionId": { "type": "string" },
+        "requestId": { "type": "string" },
+        "revision": { "type": "number" }
+      },
+      "required": [
+        "planningModelProfileId",
+        "draft",
+        "projectId",
+        "sessionId",
+        "requestId",
+        "revision"
+      ]
+    }
+  },
+  {
+    "action": "promptWorkspace.PLAN_SEGMENTS",
+    "module": "promptWorkspace",
+    "parameters": [
+      { "name": "maxSegmentSeconds", "required": false, "type": "number | undefined" },
+      { "name": "syncToPortfolio", "required": false, "type": "boolean | undefined" },
+      { "name": "planningModelProfileId", "required": true, "type": "string" },
+      { "name": "targetModelProfileId", "required": false, "type": "string | undefined" },
+      { "name": "antigravityModelId", "required": false, "type": "string | undefined" },
+      {
+        "name": "draft",
+        "required": true,
+        "type": "import(\"@hairuibo/ipc-contracts\").PromptWorkspaceDraft"
+      },
+      { "name": "projectId", "required": true, "type": "string" },
+      { "name": "sessionId", "required": true, "type": "string" },
+      { "name": "requestId", "required": true, "type": "string" },
+      { "name": "revision", "required": true, "type": "number" }
+    ],
+    "requestSchema": {
+      "type": "object",
+      "properties": {
+        "maxSegmentSeconds": { "anyOf": [{ "type": "number" }] },
+        "syncToPortfolio": {
+          "anyOf": [
+            { "type": "boolean", "const": false },
+            { "type": "boolean", "const": true }
+          ]
+        },
+        "planningModelProfileId": { "type": "string" },
+        "targetModelProfileId": { "anyOf": [{ "type": "string" }] },
+        "antigravityModelId": { "anyOf": [{ "type": "string" }] },
+        "draft": {
+          "type": "object",
+          "properties": {
+            "configuration": {
+              "type": "object",
+              "properties": {
+                "outputLanguages": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "final": {
+                          "anyOf": [{ "description": "\"zh\"" }, { "description": "\"en\"" }]
+                        },
+                        "dimensions": {
+                          "anyOf": [{ "description": "\"zh\"" }, { "description": "\"en\"" }]
+                        },
+                        "emotion": {
+                          "anyOf": [{ "description": "\"zh\"" }, { "description": "\"en\"" }]
+                        }
+                      },
+                      "required": ["final", "dimensions", "emotion"]
+                    }
+                  ]
+                },
+                "creativeProfile": { "anyOf": [{ "const": "MOVIE" }, { "const": "SHORT_DRAMA" }] },
+                "planningMode": { "anyOf": [{ "const": "LINEAR" }, { "const": "COVERAGE" }] },
+                "professionalLevel": {
+                  "anyOf": [
+                    { "const": "quick" },
+                    { "const": "director" },
+                    { "const": "professional" },
+                    { "const": "precision" }
+                  ]
+                },
+                "tokenMode": {
+                  "anyOf": [{ "const": "quality" }, { "const": "balanced" }, { "const": "economy" }]
+                },
+                "generationMode": {
+                  "anyOf": [
+                    { "const": "t2v" },
+                    { "const": "i2v" },
+                    { "const": "fl2v" },
+                    { "const": "r2v" },
+                    { "const": "v2v" },
+                    { "const": "rv2v" }
+                  ]
+                },
+                "targetModel": { "type": "string" },
+                "modelVersion": { "type": "string" },
+                "outputMode": { "type": "string" }
+              },
+              "required": [
+                "professionalLevel",
+                "tokenMode",
+                "generationMode",
+                "targetModel",
+                "modelVersion",
+                "outputMode"
+              ]
+            },
+            "selection": {
+              "type": "object",
+              "properties": {
+                "storyId": { "anyOf": [{ "type": "string" }] },
+                "sceneId": { "anyOf": [{ "type": "string" }] },
+                "scriptId": { "anyOf": [{ "type": "string" }] },
+                "locationId": { "anyOf": [{ "type": "string" }] },
+                "characters": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "characterId": { "type": "string" },
+                      "stateId": { "anyOf": [{ "description": "string" }] }
+                    },
+                    "required": ["characterId"]
+                  }
+                },
+                "assets": { "type": "array", "items": { "type": "string" } },
+                "expressionIds": { "anyOf": [{ "type": "array", "items": { "type": "string" } }] },
+                "actionSequenceIds": {
+                  "anyOf": [{ "type": "array", "items": { "type": "string" } }]
+                },
+                "dialogueCaseIds": {
+                  "anyOf": [{ "type": "array", "items": { "type": "string" } }]
+                },
+                "idiomEntryIds": { "anyOf": [{ "type": "array", "items": { "type": "string" } }] },
+                "anchorIds": { "anyOf": [{ "type": "array", "items": { "type": "string" } }] },
+                "blockingPresetIds": {
+                  "anyOf": [{ "type": "array", "items": { "type": "string" } }]
+                },
+                "placeIds": { "anyOf": [{ "type": "array", "items": { "type": "string" } }] },
+                "routeIds": { "anyOf": [{ "type": "array", "items": { "type": "string" } }] },
+                "libraryRefs": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "table": { "description": "string" },
+                          "id": { "description": "number" }
+                        },
+                        "required": ["table", "id"]
+                      }
+                    }
+                  ]
+                },
+                "requiredFacts": { "anyOf": [{ "type": "array", "items": { "type": "string" } }] }
+              },
+              "required": ["characters", "assets"]
+            },
+            "input": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": { "const": "NATURAL_LANGUAGE" },
+                    "text": { "type": "string" }
+                  },
+                  "required": ["kind", "text"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": { "const": "SCRIPT" },
+                    "direction": { "anyOf": [{ "type": "string" }] },
+                    "sceneHeadingBlockId": { "anyOf": [{ "type": "string" }] },
+                    "portfolioUnit": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": { "description": "string" },
+                            "kind": { "description": "\"SCENE\" | \"EPISODE\"" }
+                          },
+                          "required": ["id", "kind"]
+                        }
+                      ]
+                    },
+                    "portfolioSegmentId": { "anyOf": [{ "type": "string" }] },
+                    "portfolioSegmentIds": {
+                      "anyOf": [{ "type": "array", "items": { "description": "string" } }]
+                    },
+                    "portfolioShotId": { "anyOf": [{ "type": "string" }] }
                   },
                   "required": ["kind"]
                 }
@@ -10529,7 +10991,7 @@
         "relationId": { "type": "string" },
         "label": { "anyOf": [{ "type": "string" }] },
         "tone": {
-          "anyOf": [{ "const": "POSITIVE" }, { "const": "NEGATIVE" }, { "const": "NEUTRAL" }]
+          "anyOf": [{ "const": "NEUTRAL" }, { "const": "POSITIVE" }, { "const": "NEGATIVE" }]
         },
         "note": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
       },
@@ -11549,9 +12011,9 @@
                       "properties": {
                         "byteLength": { "type": "number" },
                         "slice": { "description": "(begin?: number, end?: number) => ArrayBuffer" },
-                        "__@toStringTag@909": { "const": "ArrayBuffer" }
+                        "__@toStringTag@939": { "const": "ArrayBuffer" }
                       },
-                      "required": ["byteLength", "slice", "__@toStringTag@909"]
+                      "required": ["byteLength", "slice", "__@toStringTag@939"]
                     },
                     {
                       "type": "object",
@@ -11560,9 +12022,9 @@
                         "slice": {
                           "description": "(begin?: number, end?: number) => SharedArrayBuffer"
                         },
-                        "__@toStringTag@909": { "const": "SharedArrayBuffer" }
+                        "__@toStringTag@939": { "const": "SharedArrayBuffer" }
                       },
-                      "required": ["byteLength", "slice", "__@toStringTag@909"]
+                      "required": ["byteLength", "slice", "__@toStringTag@939"]
                     }
                   ]
                 },
@@ -11632,8 +12094,8 @@
                   "description": "(searchElement: number, fromIndex?: number) => boolean"
                 },
                 "at": { "description": "(index: number) => number | undefined" },
-                "__@iterator@978": { "description": "() => ArrayIterator<number>" },
-                "__@toStringTag@909": { "const": "Uint8Array" }
+                "__@iterator@1010": { "description": "() => ArrayIterator<number>" },
+                "__@toStringTag@939": { "const": "Uint8Array" }
               },
               "required": [
                 "BYTES_PER_ELEMENT",
@@ -11668,8 +12130,8 @@
                 "values",
                 "includes",
                 "at",
-                "__@iterator@978",
-                "__@toStringTag@909"
+                "__@iterator@1010",
+                "__@toStringTag@939"
               ]
             }
           ]
@@ -11722,9 +12184,9 @@
                   "properties": {
                     "byteLength": { "type": "number" },
                     "slice": { "description": "(begin?: number, end?: number) => ArrayBuffer" },
-                    "__@toStringTag@909": { "const": "ArrayBuffer" }
+                    "__@toStringTag@939": { "const": "ArrayBuffer" }
                   },
-                  "required": ["byteLength", "slice", "__@toStringTag@909"]
+                  "required": ["byteLength", "slice", "__@toStringTag@939"]
                 },
                 {
                   "type": "object",
@@ -11733,9 +12195,9 @@
                     "slice": {
                       "description": "(begin?: number, end?: number) => SharedArrayBuffer"
                     },
-                    "__@toStringTag@909": { "const": "SharedArrayBuffer" }
+                    "__@toStringTag@939": { "const": "SharedArrayBuffer" }
                   },
-                  "required": ["byteLength", "slice", "__@toStringTag@909"]
+                  "required": ["byteLength", "slice", "__@toStringTag@939"]
                 }
               ]
             },
@@ -11799,8 +12261,8 @@
             "values": { "description": "() => ArrayIterator<number>" },
             "includes": { "description": "(searchElement: number, fromIndex?: number) => boolean" },
             "at": { "description": "(index: number) => number | undefined" },
-            "__@iterator@978": { "description": "() => ArrayIterator<number>" },
-            "__@toStringTag@909": { "const": "Uint8Array" }
+            "__@iterator@1010": { "description": "() => ArrayIterator<number>" },
+            "__@toStringTag@939": { "const": "Uint8Array" }
           },
           "required": [
             "BYTES_PER_ELEMENT",
@@ -11835,8 +12297,8 @@
             "values",
             "includes",
             "at",
-            "__@iterator@978",
-            "__@toStringTag@909"
+            "__@iterator@1010",
+            "__@toStringTag@939"
           ]
         }
       },

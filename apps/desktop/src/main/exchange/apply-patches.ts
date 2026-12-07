@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
+import { SceneDpLockRepository } from '@hairuibo/database';
 import { CharacterService } from '@hairuibo/character-core';
 import { normalizeWorkName, WorkLinkService } from '@hairuibo/portfolio-production';
 import {
@@ -14,15 +15,20 @@ import {
   CHARACTER_TAG_PRESETS,
   characterBehaviorDisplayName,
   characterBehaviors,
+  characterLookNotes,
   characterLookScenes,
+  characterProfileTierFromMetadata,
+  inferCharacterProfileTier,
   readableCharacterBehavior,
   splitLegacyRoleLabel,
   withCharacterBehaviors,
   withCharacterLookNotes,
   withCharacterLookScenes,
+  withCharacterProfileTier,
   withCharacterTagMeta,
   type CharacterBehavior,
   type CharacterLookScene,
+  type CharacterProfileTier,
   type CreativeReplyPatches,
 } from '@hairuibo/shared-types';
 import {
@@ -37,6 +43,7 @@ import { EXCHANGE_SEGMENT_NOTE_PREFIX, readExchangeWardrobeBinding } from '../..
 import { isChineseScreenplayHeading, parseChineseScreenplay } from '../../renderer/writing-desk/creative-pack/creative-pack-format';
 import type { ReferenceLibrary } from '../reference-library/reference-library';
 import { applyExchangeAssetPlan } from './apply-asset-plan';
+import { normalizeAndDeriveCharacterBehaviors } from './character-behavior-derive';
 import {
   applyExchangeCastRelations, applyExchangeCharacterTimeline, bindDeferredWardrobe, bindExchangeSceneCast,
   bindExchangeWardrobe, exchangeCharacterNames, savedExchangeWardrobe,
@@ -504,6 +511,29 @@ function stageCharacter(
   putNote(notes, projectId, storyId, '人物设定：' + input.name, body);
 }
 
+function stripUndefinedFields(
+  record: Readonly<Record<string, unknown>> | undefined,
+): Record<string, string> {
+  if (!record) return {};
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(record)) {
+    if (typeof v === 'string') out[k] = v;
+  }
+  return out;
+}
+
+function wrapCharacterPatchError(
+  index: number,
+  input: CharacterPatch,
+  error: unknown,
+): never {
+  const message = error instanceof Error ? error.message : String(error);
+  const prefix = `characterPatches[${index}]`;
+  if (message.startsWith(prefix)) throw error instanceof Error ? error : new Error(message);
+  const idLabel = input.characterId ?? input.tempCharacterKey ?? '未指定ID';
+  throw new Error(`${prefix}（${input.name} / ${idLabel}）：${message}`);
+}
+
 function applyCharacter(
   characters: CharacterService,
   cast: StoryCastService,
@@ -528,6 +558,8 @@ function applyCharacter(
   const role = Object.values(CHARACTER_TAG_PRESETS).flat().find(({ label }) =>
     label === (input.roleLabel ?? legacy?.roleText ?? subtitle));
   const identity = input.identity ?? input.profileFields?.identity ?? legacy?.identity ?? (role?.label === subtitle ? undefined : subtitle);
+  const positioning = input.positioning ?? identity;
+  const goal = input.coreGoal ?? input.goal;
   const character = existing
     ? characters.updateCharacter(projectId, existing.id, {
       name: input.name,
@@ -539,8 +571,8 @@ function applyCharacter(
     }).character;
   const stateId = character.defaultStateId;
   const state = characters.getState(projectId, stateId);
-  const fields = {
-    ...input.profileFields,
+  const fields: Record<string, string> = {
+    ...stripUndefinedFields(input.profileFields),
     ...(input.gender === undefined ? {} : { gender: input.gender }),
     ...(identity === undefined ? {} : { identity }),
     ...(input.voiceProfile ? {
@@ -557,6 +589,24 @@ function applyCharacter(
     group: input.group ?? existing?.tagMeta?.group ?? null,
     traits: input.traits ?? existing?.tagMeta?.traits ?? [],
   }) : withVoice;
+  const existingTier = characterProfileTierFromMetadata(state.metadata);
+  const shouldSetTier =
+    input.profileTier !== undefined ||
+    !existing ||
+    input.roleLabel !== undefined ||
+    input.subtitleTag !== undefined ||
+    existingTier === null;
+  const resolvedTier: CharacterProfileTier | null = shouldSetTier
+    ? inferCharacterProfileTier({
+        profileTier: input.profileTier,
+        roleLabel: role?.label ?? existing?.roleLabel ?? input.roleLabel,
+        subtitleTag: input.subtitleTag,
+      })
+    : existingTier;
+  const finalMetadata =
+    resolvedTier !== existingTier || tagMetadata !== state.metadata
+      ? withCharacterProfileTier(tagMetadata, resolvedTier)
+      : tagMetadata;
   characters.updateState(projectId, stateId, {
     baseBehaviorHabitsOverride: input.baseBehaviorHabitsOverride ?? input.behaviorHabits,
     ...(input.age === undefined ? {} : { ageLabel: input.age }),
@@ -569,12 +619,12 @@ function applyCharacter(
     }),
     ...(input.voiceProfile ? { baseVoiceReferenceOverride: input.voiceProfile.habitualTone } : {}),
     ...(Object.keys(fields).length === 0 ? {} : { profileFields: fields }),
-    ...(tagMetadata === state.metadata ? {} : { metadata: tagMetadata }),
+    ...(finalMetadata === state.metadata ? {} : { metadata: finalMetadata }),
   });
   const member = cast.list(projectId, storyId).find((row) => row.characterId === character.id);
   const castFields = {
-    ...(identity === undefined ? {} : { positioning: identity }),
-    ...(input.coreGoal === undefined ? {} : { goal: input.coreGoal }),
+    ...(positioning === undefined ? {} : { positioning }),
+    ...(goal === undefined ? {} : { goal }),
   };
   if (!member) cast.add(projectId, storyId, character.id, castFields);
   else if (Object.keys(castFields).length) cast.update(projectId, member.id, castFields);
@@ -609,6 +659,7 @@ function applyLooksAndBehaviors(
   }
 
   const lookStates = new Map<string, string>();
+  const statesById = new Map(states.map((state) => [state.id, state]));
   const statesByName = new Map<string, { id: string; lookKey?: string }>();
   for (const state of states) {
     const custom = metadata(state.metadata)['geminiExchangeLook'];
@@ -623,16 +674,22 @@ function applyLooksAndBehaviors(
   const lookLabels = new Set<string>();
   const updatedStates = new Set<string>();
   const assignedScenes = new Set<string>();
-  for (const look of input.sceneLooks ?? []) {
-    if (lookKeys.has(look.lookKey)) invalid('同一角色的造型标识重复。');
-    if (lookLabels.has(look.label)) invalid('同一角色的造型名称重复。');
+  for (const [lookIndex, look] of (input.sceneLooks ?? []).entries()) {
+    if (lookKeys.has(look.lookKey)) invalid(`sceneLooks[${lookIndex}].lookKey：同一角色的造型标识重复。`);
+    if (lookLabels.has(look.label)) invalid(`sceneLooks[${lookIndex}].label：同一角色的造型名称重复。`);
     lookKeys.add(look.lookKey);
     lookLabels.add(look.label);
     const byKey = lookStates.get(look.lookKey);
     const byName = statesByName.get(look.label);
-    if (byKey && byName && byKey !== byName.id)
+    if (look.stateId && !statesById.has(look.stateId)) {
+      invalid(`sceneLooks[${lookIndex}].stateId：所选造型不属于该角色。`);
+    }
+    if (look.stateId && byKey && byKey !== look.stateId) {
+      invalid(`sceneLooks[${lookIndex}]：角色造型「${look.label}」的 stateId 与 lookKey 指向两个已有造型。`);
+    }
+    if (!look.stateId && byKey && byName && byKey !== byName.id)
       invalid('角色造型「' + look.label + '」的名称和标识指向两个已有造型。');
-    const stateIdForLook = byKey ?? byName?.id;
+    const stateIdForLook = look.stateId ?? byKey ?? byName?.id;
     const state = stateIdForLook
       ? characters.getState(projectId, stateIdForLook)
       : characters.createState({ projectId, characterId, name: look.label });
@@ -675,42 +732,128 @@ function applyLooksAndBehaviors(
         characters.updateState(projectId, other.id, { metadata: JSON.stringify(parsedMeta) });
       }
     }
-    const costume = look.costumeDbId == null ? null : library?.get('costumes', look.costumeDbId);
+    const priorMeta = metadata(state.metadata);
+    const priorCustom =
+      priorMeta['geminiExchangeLook'] &&
+      typeof priorMeta['geminiExchangeLook'] === 'object' &&
+      !Array.isArray(priorMeta['geminiExchangeLook'])
+        ? (priorMeta['geminiExchangeLook'] as Record<string, unknown>)
+        : null;
+    const priorContinuity =
+      priorCustom?.['continuityState'] &&
+      typeof priorCustom['continuityState'] === 'object' &&
+      !Array.isArray(priorCustom['continuityState'])
+        ? (priorCustom['continuityState'] as Record<string, unknown>)
+        : {};
+    const mergedContinuity: {
+      dayIndex?: number;
+      weatherState?: string;
+      generalState?: string;
+      damageState?: string;
+      injuryState?: string;
+    } = {
+      dayIndex: 0,
+      weatherState: '',
+      damageState: '',
+      injuryState: '',
+      ...priorContinuity,
+      ...Object.fromEntries(
+        Object.entries((look.continuityState ?? {}) as Record<string, unknown>).filter(([, value]) => value !== undefined),
+      ),
+    };
+    const mergedVisualPromptZh =
+      look.visualPromptZh ??
+      (typeof priorCustom?.['visualPromptZh'] === 'string' ? priorCustom['visualPromptZh'] : '');
+    const priorLookProfileFields =
+      priorCustom?.['profileFields'] &&
+      typeof priorCustom['profileFields'] === 'object' &&
+      !Array.isArray(priorCustom['profileFields'])
+        ? stripUndefinedFields(priorCustom['profileFields'] as Record<string, unknown>)
+        : {};
+    const lookFields = look.profileFields;
+    const incomingLookFields = lookFields
+      ? stripUndefinedFields({
+          ...lookFields,
+          ...(lookFields.bodyType !== undefined || lookFields.body !== undefined
+            ? { bodyType: lookFields.bodyType ?? lookFields.body }
+            : {}),
+          ...(lookFields.hairStyle !== undefined || lookFields.hairstyle !== undefined
+            ? { hairStyle: lookFields.hairStyle ?? lookFields.hairstyle }
+            : {}),
+          ...(lookFields.props !== undefined || lookFields.carriedItems !== undefined
+            ? { props: lookFields.props ?? lookFields.carriedItems }
+            : {}),
+        })
+      : undefined;
+    const mergedLookFields =
+      incomingLookFields !== undefined || Object.keys(priorLookProfileFields).length > 0
+        ? { ...priorLookProfileFields, ...(incomingLookFields ?? {}) }
+        : undefined;
+    const costume =
+      look.costumeDbId === null || look.costumeDbId === undefined
+        ? null
+        : library?.get('costumes', look.costumeDbId);
     const existing = {
-      ...metadata(state.metadata),
+      ...priorMeta,
       geminiExchangeLook: {
+        ...(priorCustom ?? {}),
         ...look,
-        // The client may regenerate a key when renaming the character. Keep
-        // the saved identity; the incoming key still resolves within this patch.
-        lookKey: byName?.lookKey ?? look.lookKey,
+        lookKey: (typeof priorCustom?.['lookKey'] === 'string' ? priorCustom['lookKey'] : undefined) ?? byName?.lookKey ?? look.lookKey,
+        visualPromptZh: mergedVisualPromptZh,
+        continuityState: mergedContinuity,
+        ...(mergedLookFields ? { profileFields: mergedLookFields } : {}),
         boundSceneRefs: mappedSceneIds,
         pendingSceneRefs,
-        costume: costume ? { table: costume.table, id: costume.id, title: costume.title, images: costume.images } : null,
+        costume: costume
+          ? { table: costume.table, id: costume.id, title: costume.title, images: costume.images }
+          : (look.costumeDbId === null ? null : (priorCustom?.['costume'] ?? null)),
       },
     };
-    const lookFields = look.profileFields;
-    const appearanceNotes = [
-      lookFields?.appearanceNotes ?? look.visualPromptZh,
-      ['时间', look.continuityState.dayIndex == null ? '' : '第' + look.continuityState.dayIndex + '天'],
-      ['天气', look.continuityState.weatherState],
-      ['整体状态', look.continuityState.generalState],
-      ['污损', look.continuityState.damageState],
-      ['伤病', look.continuityState.injuryState],
-    ].map((entry) => typeof entry === 'string' ? entry : entry[1] ? entry.join('：') : '').filter(Boolean).join('；');
-    const appearance = withCharacterLookNotes(JSON.stringify(existing), Array.from(appearanceNotes).slice(0, 4000).join(''));
-    const normalizedLook = lookFields && {
-      ...lookFields,
-      bodyType: lookFields.bodyType ?? lookFields.body,
-      hairStyle: lookFields.hairStyle ?? lookFields.hairstyle,
-      props: lookFields.props ?? lookFields.carriedItems,
-    };
-    const profileFields = normalizedLook && Object.fromEntries(CHARACTER_LOOK_PROFILE_KEYS.flatMap((key) => {
-      const value = normalizedLook[key];
-      return value === undefined ? [] : [[key, value] as const];
-    }));
+    let existingNote: string;
+    try {
+      existingNote = characterLookNotes(state.metadata) ?? '';
+    } catch {
+      existingNote = '';
+    }
+    const shouldKeepExistingNote =
+      Boolean(stateIdForLook) &&
+      Boolean(existingNote) &&
+      look.profileFields?.appearanceNotes === undefined &&
+      look.visualPromptZh === undefined &&
+      look.continuityState === undefined;
+    const appearanceNotes = shouldKeepExistingNote
+      ? existingNote
+      : [
+          mergedLookFields?.['appearanceNotes'] ?? mergedVisualPromptZh,
+          ['时间', mergedContinuity.dayIndex === undefined ? '' : '第' + String(mergedContinuity.dayIndex) + '天'],
+          ['天气', mergedContinuity.weatherState],
+          ['整体状态', mergedContinuity.generalState],
+          ['污损', mergedContinuity.damageState],
+          ['伤病', mergedContinuity.injuryState],
+        ]
+          .map((entry) => (typeof entry === 'string' ? entry : entry[1] ? entry.join('：') : ''))
+          .filter(Boolean)
+          .join('；');
+    const appearance = withCharacterLookNotes(
+      JSON.stringify(existing),
+      Array.from(appearanceNotes).slice(0, 4000).join(''),
+    );
+    const profileFields = incomingLookFields
+      ? Object.fromEntries(
+          CHARACTER_LOOK_PROFILE_KEYS.flatMap((key) => {
+            const value = incomingLookFields[key];
+            return value === undefined ? [] : [[key, value] as const];
+          }),
+        )
+      : undefined;
+    const mergedSceneLooks =
+      stateIdForLook && look.boundSceneRefs.length === 0 && characterLookScenes(state.metadata).length > 0
+        ? characterLookScenes(state.metadata)
+        : sceneLooks;
     characters.updateState(projectId, state.id, {
-      name: look.label, metadata: withCharacterLookScenes(appearance, sceneLooks),
-      profileFields,
+      name: look.label,
+      metadata: withCharacterLookScenes(appearance, mergedSceneLooks),
+      ...(profileFields && Object.keys(profileFields).length > 0 ? { profileFields } : {}),
     });
     lookStates.set(look.lookKey, state.id);
   }
@@ -820,15 +963,19 @@ export function applyExchangePatches(
       putNote(notes, projectId, storyId, '空间地图草案：Gemini', JSON.stringify(patches.mapPatch, null, 2));
     }
 
-    const formal = new Map<string, CharacterPatch>();
+    const formal = new Map<string, { index: number; input: CharacterPatch }>();
     for (const [index, input] of (patches.characterPatches ?? []).entries()) {
       if (input.stage === 'draft') {
-        stageCharacter(notes, projectId, storyId, input);
+        stageCharacter(notes, projectId, storyId, normalizeAndDeriveCharacterBehaviors(input));
       } else {
         if (!current.collectionId) invalid('当前作品尚未绑定角色合集，不能导入正式角色。');
-        const id = applyCharacter(characters, cast, projectId, storyId, current.collectionId, input, `characterPatches[${index}]`);
-        if (formal.has(id)) invalid('同一正式角色被重复修改。');
-        formal.set(id, input);
+        try {
+          const id = applyCharacter(characters, cast, projectId, storyId, current.collectionId, input, `characterPatches[${index}]`);
+          if (formal.has(id)) invalid(`characterPatches[${index}]（${input.name} / ${id}）：同一正式角色被重复修改。`);
+          formal.set(id, { index, input });
+        } catch (error) {
+          wrapCharacterPatchError(index, input, error);
+        }
       }
     }
 
@@ -853,7 +1000,14 @@ export function applyExchangePatches(
     const validScenes = new Set(orderedScenes);
     const resolveScene = (ref: string) => sceneReference(ref, tempScenes, validScenes);
     const names = exchangeCharacterNames(characters, cast, projectId, storyId, current.collectionId);
-    if (formal.size) applyExchangeCastRelations(db, projectId, names, formal);
+    if (formal.size) {
+      applyExchangeCastRelations(
+        db,
+        projectId,
+        names,
+        new Map([...formal.entries()].map(([id, entry]) => [id, entry.input])),
+      );
+    }
     const screenplay = patches.screenplayPatches ?? [];
     const headings = screenplay.length ? applyScreenplays(
       scripts, projectId, storyId, works.get(projectId, storyId).title,
@@ -871,14 +1025,18 @@ export function applyExchangePatches(
           isEpisodeEnd: item.isEpisodeEnd, cliffhangerType: item.cliffhangerType,
         }, null, 2), sceneId);
     }
-    for (const [id, input] of formal) {
+    for (const [id, { index, input }] of formal) {
       if (!(input.sceneLooks?.length || input.characterBehaviors?.length || input.timelineEvents?.length)) continue;
-      const lookStates = applyLooksAndBehaviors(characters, scripts, projectId, storyId, id, input, tempScenes, validScenes, library);
-      const explicit = new Set<string>(Object.keys(input.profileFields ?? {}));
-      if (input.baseBehaviorHabitsOverride !== undefined || input.behaviorHabits !== undefined) explicit.add('habits');
-      backfillCharacterBaseFields(db, projectId, id, explicit);
-      if (input.timelineEvents?.length)
-        applyExchangeCharacterTimeline(db, characters, projectId, id, input.timelineEvents, lookStates, resolveScene);
+      try {
+        const lookStates = applyLooksAndBehaviors(characters, scripts, projectId, storyId, id, input, tempScenes, validScenes, library);
+        const explicit = new Set<string>(Object.keys(input.profileFields ?? {}));
+        if (input.baseBehaviorHabitsOverride !== undefined || input.behaviorHabits !== undefined) explicit.add('habits');
+        backfillCharacterBaseFields(db, projectId, id, explicit);
+        if (input.timelineEvents?.length)
+          applyExchangeCharacterTimeline(db, characters, projectId, id, input.timelineEvents, lookStates, resolveScene);
+      } catch (error) {
+        wrapCharacterPatchError(index, input, error);
+      }
     }
     for (const item of screenplay) {
       const sceneId = resolveScene((item.sceneId ?? item.tempSceneKey)!);
@@ -917,6 +1075,33 @@ export function applyExchangePatches(
     }
     if (patches.referenceCitations?.length)
       putNote(notes, projectId, storyId, '资料引用：Gemini', JSON.stringify(patches.referenceCitations, null, 2));
+    if (patches.sceneDpLockPatches?.length) {
+      if (current.category === 'SHORT_DRAMA') {
+        invalid('短剧台作品不支持分场摄影锁（sceneDpLockPatches），请仅在电影台作品中配置。');
+      }
+      const dpLocks = new SceneDpLockRepository(db);
+      for (const item of patches.sceneDpLockPatches) {
+        const sceneId = sceneReference(item.sceneId, tempScenes, validScenes);
+        dpLocks.upsert({
+          projectId,
+          sceneId,
+          ...(item.enabled !== undefined ? { enabled: item.enabled } : {}),
+          ...(item.keyLightDirection !== undefined
+            ? { keyLightDirection: item.keyLightDirection }
+            : {}),
+          ...(item.contrastRatio !== undefined ? { contrastRatio: item.contrastRatio } : {}),
+          ...(item.colorTempKelvin !== undefined ? { colorTempKelvin: item.colorTempKelvin } : {}),
+          ...(item.lutPresetId !== undefined ? { lutPresetId: item.lutPresetId } : {}),
+          ...(item.colorPaletteNotes !== undefined
+            ? { colorPaletteNotes: item.colorPaletteNotes }
+            : {}),
+          ...(item.defaultFocalMm !== undefined ? { defaultFocalMm: item.defaultFocalMm } : {}),
+          ...(item.dofStyle !== undefined ? { dofStyle: item.dofStyle } : {}),
+          ...(item.aspectRatio !== undefined ? { aspectRatio: item.aspectRatio } : {}),
+          ...(item.axisRuleNote !== undefined ? { axisRuleNote: item.axisRuleNote } : {}),
+        });
+      }
+    }
     return { saved: true as const, scenes: Object.fromEntries(tempScenes), pendingSegments: segments.size,
       ...(unboundCast.length ? { unboundCast } : {}) };
   })();

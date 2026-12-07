@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import type { CharacterIpMode } from '@hairuibo/shared-types';
+import { readCharacterIpAppearances, type CharacterIpMode } from '@hairuibo/shared-types';
 import { Dialog } from '../shell/Dialog';
 import { describeIpcError } from '../shell/ipc-error';
 import { useFeedback } from '../shell/FeedbackProvider';
 import { PLATFORM_LABELS, useCharacters, type CharacterWorkTarget } from './CharactersProvider';
+import { statesFrom } from './character-shapes';
 
 export function IpImportModeFields({ mode, onChange, disabled }: {
   readonly mode: CharacterIpMode;
@@ -11,11 +12,11 @@ export function IpImportModeFields({ mode, onChange, disabled }: {
   readonly disabled: boolean;
 }): React.ReactElement {
   return <fieldset className="group character-ip-fieldset" disabled={disabled}>
-    <legend>复制方式</legend>
-    <label className="item"><input type="radio" name="ip-mode" checked={mode === 'full_copy'}
-      onChange={() => onChange('full_copy')} /><span className="t"><b>完整复制</b><small>档案、形象、行为、图片和声纹</small></span></label>
+    <legend>导入方式</legend>
     <label className="item"><input type="radio" name="ip-mode" checked={mode === 'skeleton_link'}
-      onChange={() => onChange('skeleton_link')} /><span className="t"><b>仅复用骨架</b><small>姓名、外貌和视觉参考</small></span></label>
+      onChange={() => onChange('skeleton_link')} /><span className="t"><b>外貌与视觉参考复用（推荐）</b><small>姓名、脸型外貌描述与视觉参考图（不带入其他作品标签与剧情）</small></span></label>
+    <label className="item"><input type="radio" name="ip-mode" checked={mode === 'full_copy'}
+      onChange={() => onChange('full_copy')} /><span className="t"><b>完整复制</b><small>同步复制全部形象状态、视觉资产与声纹</small></span></label>
   </fieldset>;
 }
 
@@ -30,7 +31,8 @@ export function ImportToWorkDialog({
   const { toast } = useFeedback();
   const [options, setOptions] = useState<readonly CharacterWorkTarget[] | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
-  const [mode, setMode] = useState<CharacterIpMode>('full_copy');
+  const [mode, setMode] = useState<CharacterIpMode>('skeleton_link');
+  const [linkedCollectionIds, setLinkedCollectionIds] = useState<ReadonlySet<string>>(new Set());
   const supportsIp = Boolean(window.hairuiboAPI.transferCharacterBetweenProjects);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -58,6 +60,21 @@ export function ImportToWorkDialog({
       .catch((error: unknown) => {
         if (alive) setProblem(describeIpcError(error));
       });
+    if (source && window.hairuiboAPI.getCharacterWithStates) {
+      void window.hairuiboAPI
+        .getCharacterWithStates({ projectId: characters.projectId, characterId: source.id })
+        .then((res) => {
+          if (!alive) return;
+          const def = statesFrom(res).find((s) => s.id === source.defaultStateId);
+          const ids = new Set(
+            readCharacterIpAppearances(def?.metadata)
+              .filter((entry) => entry.projectId === characters.workProjectId)
+              .map((entry) => entry.collectionId),
+          );
+          setLinkedCollectionIds(ids);
+        })
+        .catch(() => undefined);
+    }
     return () => {
       alive = false;
     };
@@ -137,6 +154,7 @@ export function ImportToWorkDialog({
                     <b>{item.displayName}</b>
                     <small>{item.platform === undefined ? '' : PLATFORM_LABELS[item.platform]}</small>
                   </span>
+                  {linkedCollectionIds.has(item.id) && <span className="tag ok">已关联</span>}
                 </label>
               ))}
             </fieldset>

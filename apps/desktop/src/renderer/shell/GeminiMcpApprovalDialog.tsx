@@ -68,7 +68,7 @@ export function GeminiMcpApprovalDialog({ project, onOpenSettings }: {
       <p>请核对浏览器页面上的 6 位编号，确认是本人操作后再允许连接。</p>
       <code className="gmcp-approval-code">{request.id.slice(-6)}</code>
       <small>剩余 {Math.ceil((request.expiresAt - now) / 1000)}s</small>
-      <p>{matchesProject ? '授权项目 · ' + (project?.name ?? '当前项目') : '此请求绑定在另一个项目，请先切换到已授权的项目。'}</p>
+      <p>{matchesProject ? '本地创作库已授权' : '此请求与当前会话不匹配，请在设置中重新配对。'}</p>
       <p>{config.production ? '授权范围包含文字创作、提示词、图片和声纹生成。' : '授权范围为文字创作。'}</p>
       {problem && <p role="alert">{problem}</p>}
     </Dialog>

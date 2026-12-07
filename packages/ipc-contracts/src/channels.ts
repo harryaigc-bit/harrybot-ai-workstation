@@ -25,6 +25,7 @@ import { WORKSPACE_CHANNELS } from './workspace';
 import { ASSET_VERSION_BYTES_CHANNELS } from './asset-version-bytes';
 import { LIBRARY_CHANNELS } from './library';
 import { WORLD_MAP_V2_CHANNELS } from './world-map-v2';
+import { FILM_PRODUCTION_CHANNELS } from './film-production';
 
 export const APP_CHANNELS = {
   GET_VERSION: 'hairuibo:app:get-version',
@@ -1654,6 +1655,9 @@ export const IPC_CHANNELS = {
 
   // World Map V2 production host
   ...WORLD_MAP_V2_CHANNELS,
+
+  // M18 Film Production (DP Lock & Dailies)
+  ...FILM_PRODUCTION_CHANNELS,
 } as const;
 
 /** Union type of all allowed IPC channel names */

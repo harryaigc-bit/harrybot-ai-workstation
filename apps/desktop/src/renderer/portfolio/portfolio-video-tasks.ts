@@ -2,7 +2,7 @@ import type { PortfolioSegment } from '@hairuibo/portfolio-domain';
 import { notifyWorkflowTasks, taskStorageScopes } from '../shell/workflow-task-events';
 import type { VideoAspectRatio } from './portfolio-video-preview';
 
-export type PortfolioVideoTaskScope = 'SEGMENT' | 'RANGE' | 'SCENE';
+export type PortfolioVideoTaskScope = 'SEGMENT' | 'RANGE' | 'SCENE' | 'SETUP';
 
 export type PortfolioVideoTaskStatus = 'pending' | 'running' | 'done' | 'failed' | 'cancelled';
 
@@ -24,6 +24,8 @@ export interface PortfolioVideoTask {
   readonly resultClipId?: string;
   readonly aspectRatio?: VideoAspectRatio;
   readonly jobId?: string;
+  readonly shotId?: string;
+  readonly workId?: string;
 }
 
 export interface PortfolioVideoTaskDraftInput {
@@ -37,6 +39,8 @@ export interface PortfolioVideoTaskDraftInput {
   readonly hasEndFrame: boolean;
   readonly note?: string;
   readonly aspectRatio?: VideoAspectRatio;
+  readonly shotId?: string;
+  readonly workId?: string;
 }
 
 export interface EnqueueVideoTasksResult {
@@ -91,7 +95,7 @@ function isValidTask(value: unknown): value is PortfolioVideoTask {
   const status = rec['status'];
   return (
     typeof rec['id'] === 'string' &&
-    (scope === 'SEGMENT' || scope === 'RANGE' || scope === 'SCENE') &&
+    (scope === 'SEGMENT' || scope === 'RANGE' || scope === 'SCENE' || scope === 'SETUP') &&
     Array.isArray(rec['segmentIds']) &&
     rec['segmentIds'].every((id) => typeof id === 'string') &&
     typeof rec['label'] === 'string' &&
@@ -115,8 +119,10 @@ function isValidTask(value: unknown): value is PortfolioVideoTask {
 export function videoTaskDedupeKey(
   scope: PortfolioVideoTaskScope,
   segmentIds: readonly string[],
+  shotId?: string,
 ): string {
   if (scope === 'SCENE') return 'SCENE';
+  if (scope === 'SETUP') return `SETUP:${segmentIds[0] ?? ''}:${shotId ?? ''}`;
   const normalized = [...segmentIds].sort().join(',');
   return `${scope}:${normalized}`;
 }
@@ -136,6 +142,10 @@ export function buildVideoTaskLabel(
     .map((id) => segById.get(id))
     .filter((item): item is PortfolioSegment => Boolean(item))
     .sort((a, b) => a.order - b.order);
+  if (scope === 'SETUP') {
+    const seg = picked[0];
+    return seg ? `第${seg.order + 1}段 · 机位视频` : '机位实拍视频';
+  }
   if (scope === 'SEGMENT') {
     const seg = picked[0];
     return seg ? `第${seg.order + 1}段视频` : '单段视频';
@@ -185,7 +195,7 @@ export function enqueueSceneVideoTasks(
   const activeKeys = new Set(
     existing
       .filter((item) => item.status === 'pending' || item.status === 'running')
-      .map((item) => videoTaskDedupeKey(item.scope, item.segmentIds)),
+      .map((item) => videoTaskDedupeKey(item.scope, item.segmentIds, item.shotId)),
   );
   const now = new Date().toISOString();
   const next = [...existing];
@@ -193,7 +203,7 @@ export function enqueueSceneVideoTasks(
   let skippedCount = 0;
 
   for (const input of inputs) {
-    const key = videoTaskDedupeKey(input.scope, input.segmentIds);
+    const key = videoTaskDedupeKey(input.scope, input.segmentIds, input.shotId);
     if (activeKeys.has(key)) {
       skippedCount += 1;
       continue;
@@ -204,13 +214,17 @@ export function enqueueSceneVideoTasks(
       id: createTaskId(),
       scope: input.scope,
       segmentIds: [...input.segmentIds],
+      ...(input.shotId ? { shotId: input.shotId } : {}),
+      ...(input.workId ? { workId: input.workId } : {}),
       label:
         input.label?.trim() ||
         (input.scope === 'SCENE'
           ? '本场整场视频'
-          : input.segmentIds.length > 1
-            ? `合并 ${input.segmentIds.length} 段视频`
-            : '单段视频'),
+          : input.scope === 'SETUP'
+            ? '机位实拍视频'
+            : input.segmentIds.length > 1
+              ? `合并 ${input.segmentIds.length} 段视频`
+              : '单段视频'),
       durationSeconds: Math.max(0, Math.round(input.durationSeconds * 10) / 10),
       promptReadyCount: Math.max(0, input.promptReadyCount),
       totalSegmentCount: Math.max(0, input.totalSegmentCount),

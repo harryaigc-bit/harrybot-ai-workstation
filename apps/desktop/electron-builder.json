@@ -8,6 +8,10 @@
     {
       "from": "resources/facs-knowledge/runtime-bundle",
       "to": "facs-knowledge/runtime-bundle"
+    },
+    {
+      "from": "resources/luts",
+      "to": "luts"
     }
   ],
   "files": [
@@ -15,6 +19,7 @@
     "dist/**/*",
     "resources/facs-head/**/*",
     "resources/icons/**/*",
+    "resources/luts/**/*",
     "resources/skills/**/*",
     "!dist/**/*.map"
   ],

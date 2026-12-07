@@ -199,7 +199,7 @@ svg.ic {
 /* ── 窗口 / 标题栏 ── */
 .win {
   height: 100vh;
-  min-width: 1180px;
+  min-width: 0;
   display: grid;
   grid-template-rows: 36px minmax(0, 1fr);
   position: relative;
@@ -208,6 +208,8 @@ svg.ic {
   grid-template-rows: minmax(0, 1fr);
 }
 .titlebar {
+  position: relative;
+  z-index: calc(var(--z-dialog, 1300) + 50);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -223,6 +225,10 @@ svg.ic {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-weight: 500;
   color: var(--fg-2);
 }
@@ -238,6 +244,7 @@ svg.ic {
 }
 .ctl {
   display: flex;
+  flex-shrink: 0;
 }
 .ctl button {
   width: 46px;
@@ -1283,7 +1290,8 @@ kbd {
 .group .item {
   display: flex;
   align-items: center;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 10px 14px;
   padding: 13px 18px;
   min-height: 52px;
 }
@@ -1292,7 +1300,7 @@ kbd {
 }
 .group .item .t {
   flex: 1;
-  min-width: 0;
+  min-width: min(200px, 100%);
 }
 .group .item .t small {
   display: block;
@@ -1303,7 +1311,7 @@ kbd {
 /* ── 弹窗 / 菜单 / 提示 ── */
 .backdrop {
   position: fixed;
-  inset: 0;
+  inset: 36px 0 0 0;
   background: var(--scrim);
   display: none;
   align-items: center;
@@ -1317,14 +1325,16 @@ kbd {
 }
 .dialog {
   position: relative;
+  display: flex;
+  flex-direction: column;
   width: 480px;
-  max-width: calc(100vw - 48px);
-  max-height: calc(100vh - 64px);
-  overflow: auto;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 76px);
+  overflow: hidden;
   background: var(--raised);
   border-radius: 22px;
   box-shadow: var(--elev-raised), var(--elev-ring);
-  padding: 26px 28px 22px;
+  padding: 22px 24px 18px;
   animation: pop var(--motion-base) var(--ease-standard);
 }
 .dialog.wide {
@@ -1355,16 +1365,25 @@ kbd {
   color: var(--fg);
 }
 .dialog h3 {
+  flex-shrink: 0;
   font-size: 21px;
   margin-bottom: 6px;
+}
+.dialog .lead {
+  flex-shrink: 0;
 }
 .dialog .body {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
   gap: 16px;
-  margin: 18px 0 24px;
+  margin: 14px 0 18px;
+  padding-right: 2px;
 }
 .dialog .foot {
+  flex-shrink: 0;
   display: flex;
   justify-content: flex-end;
   flex-wrap: wrap;

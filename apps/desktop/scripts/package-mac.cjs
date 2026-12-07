@@ -49,6 +49,7 @@ function buildPackagerOptions(payloadDir, outputDir, arch, version, config) {
     icon: path.resolve(DESKTOP_DIR, config.mac.icon),
     extraResource: [
       path.join(payloadDir, 'resources', 'facs-knowledge'),
+      path.join(payloadDir, 'resources', 'luts'),
       path.join(payloadDir, 'resources', 'skills'),
     ],
     asar: false,
@@ -126,6 +127,7 @@ function verifyMacAppBundle(appBundleDir) {
     `Contents/Resources/app/resources/icons/${BUNDLE_ICNS}`,
     'Contents/Resources/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node',
     `Contents/Resources/facs-knowledge/runtime-bundle/${BUNDLE_MANIFEST}`,
+    'Contents/Resources/luts/neutral-rec709.cube',
     'Contents/Resources/skills/hairuibo-creative-production/SKILL.md',
   ];
   const missing = required.filter(
@@ -199,6 +201,7 @@ function verifyArtifacts(artifactDir, version, arch) {
     /\.app\/Contents\/Resources\/app\/dist\/main\/index\.cjs$/u,
     /\.app\/Contents\/Resources\/app\/node_modules\/better-sqlite3\/build\/Release\/better_sqlite3\.node$/u,
     /\.app\/Contents\/Resources\/facs-knowledge\/runtime-bundle\/RUNTIME_BUNDLE_MANIFEST\.json$/u,
+    /\.app\/Contents\/Resources\/luts\/neutral-rec709\.cube$/u,
     /\.app\/Contents\/Resources\/skills\/hairuibo-creative-production\/SKILL\.md$/u,
   ]) {
     if (!entries.some((entry) => pattern.test(entry)))

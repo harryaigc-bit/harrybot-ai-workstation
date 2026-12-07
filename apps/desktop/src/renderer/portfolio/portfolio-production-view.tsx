@@ -16,17 +16,40 @@ import { portfolioSegmentAssetIds } from '@hairuibo/portfolio-domain';
 import { PortfolioVideo, type PortfolioVideoDirectorRefContext } from './portfolio-video';
 import { PortfolioDirectorReference } from './portfolio-director-reference';
 import { PortfolioModal } from './portfolio-modal';
+import { DailiesRoom } from './dailies/DailiesRoom';
+import { AssemblyCutRoom } from './assembly-cut/AssemblyCutRoom';
+import { SceneDpLockCard } from '../shared/SceneDpLockCard';
+import { NleExportDialog } from '../shared/NleExportDialog';
 export function PortfolioProductionView({
   state,
   store,
   onOpenPrompt,
   sceneMode = false,
-}: PortfolioViewProps & { onOpenPrompt: () => void; sceneMode?: boolean }): React.ReactElement {
+  initialViewMode = 'WORKBENCH',
+  initialShotId = null,
+}: PortfolioViewProps & {
+  onOpenPrompt: () => void;
+  sceneMode?: boolean;
+  initialViewMode?: 'WORKBENCH' | 'DAILIES';
+  initialShotId?: string | null;
+}): React.ReactElement {
   const [activeTab, setActiveTab] = useState('PROMPT');
+  const activeWork = state.production?.state.works.find(
+    (item) => item.id === state.navigation?.workId,
+  );
+  const isMovieWork = activeWork?.kind === 'MOVIE';
+  const [viewMode, setViewMode] = useState<'WORKBENCH' | 'DAILIES' | 'ASSEMBLY'>(
+    isMovieWork ? initialViewMode : 'WORKBENCH',
+  );
+  const effectiveViewMode = isMovieWork ? viewMode : 'WORKBENCH';
+  const [showNleExport, setShowNleExport] = useState(false);
   const tabsId = useId();
   const [confirmingDeleteSegment, setConfirmingDeleteSegment] = useState(false);
   const [directorRef, setDirectorRef] = useState<PortfolioVideoDirectorRefContext | null>(null);
   const management = useRef<HTMLElement>(null);
+  useEffect(() => {
+    setViewMode(isMovieWork ? initialViewMode : 'WORKBENCH');
+  }, [initialViewMode, state.navigation?.actOrEpisodeId, isMovieWork]);
   useEffect(() => {
     if (!sceneMode && state.navigation?.managementOpen)
       management.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
@@ -80,6 +103,15 @@ export function PortfolioProductionView({
     <PortfolioCharacterPanel key="CHARACTER" state={state} store={store} />,
     <PortfolioSegmentAssets key="MATERIAL" state={state} store={store} />,
   ];
+  const currentDivision = state.production?.state.divisions.find(
+    (item) => item.id === state.navigation?.actOrEpisodeId,
+  );
+  const workScenes = (state.production?.state.divisions ?? []).filter(
+    (item) => item.workId === activeWork?.id && item.kind === 'SCENE' && !item.detachedAt,
+  );
+  const currentSceneIndex = workScenes.findIndex((item) => item.id === currentDivision?.id);
+  const previousSceneId =
+    currentSceneIndex > 0 ? (workScenes[currentSceneIndex - 1]?.id ?? null) : null;
   const video = <PortfolioVideo state={state} store={store} />;
   return (
     <div className={sceneMode ? 'pf-production pf-scene-production' : 'pf-production'}>
@@ -89,13 +121,81 @@ export function PortfolioProductionView({
           这个制作单元已从写作台移除，它的制作内容原样保留，仅供查看，不能再修改。
         </div>
       )}
-      <PortfolioTimeline
-        state={state}
-        store={store}
-        sceneMode={sceneMode}
-        onOpenPrompt={onOpenPrompt}
-      />
-      <ExchangeSegmentDrafts
+      {isMovieWork && currentDivision?.kind === 'SCENE' && state.project && (
+        <SceneDpLockCard
+          projectId={state.project.projectId}
+          sceneId={currentDivision.id}
+          workCategory="MOVIE"
+          readOnly={portfolioDisabled(state)}
+          previousSceneId={previousSceneId}
+          compact
+        />
+      )}
+      {isMovieWork && (
+        <div
+          className="pf-view-mode-bar"
+          role="group"
+          aria-label="制作区视图"
+          style={{ display: 'flex', gap: 8, marginBottom: 8 }}
+        >
+          <button
+            type="button"
+            className={`btn sm ${effectiveViewMode === 'WORKBENCH' ? 'btn-primary' : 'btn-secondary'}`}
+            aria-pressed={effectiveViewMode === 'WORKBENCH'}
+            onClick={() => setViewMode('WORKBENCH')}
+          >
+            制作工作台
+          </button>
+          <button
+            type="button"
+            className={`btn sm ${effectiveViewMode === 'DAILIES' ? 'btn-primary' : 'btn-secondary'}`}
+            aria-pressed={effectiveViewMode === 'DAILIES'}
+            onClick={() => setViewMode('DAILIES')}
+          >
+            场记选片室（Dailies）
+          </button>
+          <button
+            type="button"
+            className={`btn sm ${effectiveViewMode === 'ASSEMBLY' ? 'btn-primary' : 'btn-secondary'}`}
+            aria-pressed={effectiveViewMode === 'ASSEMBLY'}
+            data-testid="pf-open-assembly-cut"
+            onClick={() => setViewMode('ASSEMBLY')}
+          >
+            站内粗剪台
+          </button>
+          {state.project && (
+            <button
+              type="button"
+              className="btn sm btn-secondary"
+              data-testid="pf-open-nle-export"
+              onClick={() => setShowNleExport(true)}
+            >
+              导出 NLE 工程
+            </button>
+          )}
+        </div>
+      )}
+      {isMovieWork && showNleExport && state.project && (
+        <NleExportDialog
+          projectId={state.project.projectId}
+          workId={activeWork.id}
+          divisionId={currentDivision?.id}
+          onClose={() => setShowNleExport(false)}
+        />
+      )}
+      {effectiveViewMode === 'ASSEMBLY' ? (
+        <AssemblyCutRoom state={state} />
+      ) : effectiveViewMode === 'DAILIES' ? (
+        <DailiesRoom state={state} initialShotId={initialShotId} />
+      ) : (
+        <>
+          <PortfolioTimeline
+            state={state}
+            store={store}
+            sceneMode={sceneMode}
+            onOpenPrompt={onOpenPrompt}
+          />
+          <ExchangeSegmentDrafts
         key={`${state.project?.sessionId ?? ''}:${state.navigation?.actOrEpisodeId ?? ''}`}
         state={state}
         store={store}
@@ -302,6 +402,8 @@ export function PortfolioProductionView({
         </div>
       )}
       {!sceneMode && video}
+        </>
+      )}
     </div>
   );
 }

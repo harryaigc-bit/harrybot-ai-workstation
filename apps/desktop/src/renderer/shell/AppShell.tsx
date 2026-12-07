@@ -18,11 +18,14 @@ import { usePortfolioVideoRecovery } from '../portfolio/portfolio-video-recovery
 import { SHELL_MODULES } from './modules';
 import { formatShellRoute, parseShellRoute } from './shell-route';
 import {
+  NAV_CORNER_EVENT,
   readLastModule,
+  readNavCorner,
   readProjectModule,
   readStartupModuleMode,
   writeLastModule,
   writeProjectModule,
+  type NavCornerPosition,
 } from './shell-preferences';
 import { useShellFocus } from './shell-focus';
 import type { ModuleSlotProps, ShellModuleId, ShellProject } from './shell-types';
@@ -73,20 +76,43 @@ function initialState(
 
 function ShellLayout({
   active,
+  stealth,
   onSelect,
   children,
 }: {
   readonly active: ShellModuleId | null;
+  readonly stealth?: boolean;
   readonly onSelect: (id: ShellModuleId) => void;
   readonly children: React.ReactNode;
 }): React.ReactElement {
   const focus = useShellFocus();
+  const [navCorner, setNavCorner] = useState<NavCornerPosition>(readNavCorner);
+  const [radialOpen, setRadialOpen] = useState(false);
+
+  useEffect(() => {
+    const syncCorner = (): void => setNavCorner(readNavCorner());
+    window.addEventListener(NAV_CORNER_EVENT, syncCorner);
+    return () => window.removeEventListener(NAV_CORNER_EVENT, syncCorner);
+  }, []);
+
   return (
     <div className="win" data-shell data-od-id="shell">
       <TitleBar />
-      <div className="shell-app" data-focus={focus ? 'true' : undefined}>
-        <U1Nav modules={SHELL_MODULES} active={active} onSelect={onSelect} />
+      <div
+        className="shell-app"
+        data-focus={focus ? 'true' : undefined}
+        data-nav-corner={navCorner}
+        data-radial-open={radialOpen ? 'true' : undefined}
+      >
         {children}
+        <U1Nav
+          modules={SHELL_MODULES}
+          active={active}
+          corner={navCorner}
+          stealth={stealth || active === 'comfyui'}
+          onExpandedChange={setRadialOpen}
+          onSelect={onSelect}
+        />
       </div>
     </div>
   );
@@ -97,6 +123,7 @@ function ReadyShell({ project }: { readonly project: ShellProject | null }): Rea
   usePortfolioVideoRecovery(project?.projectId, project?.sessionId);
   const sessionKey = project?.sessionId ?? NO_PROJECT_KEY;
   const [state, setState] = useState<ShellState>(() => initialState(sessionKey, project, true));
+  const [activeU2Collapsed, setActiveU2Collapsed] = useState(false);
   // Opening or switching a project restores that project's own navigation state (not the previous one's).
   const [seenKey, setSeenKey] = useState(sessionKey);
   if (seenKey !== sessionKey) {
@@ -155,7 +182,7 @@ function ReadyShell({ project }: { readonly project: ShellProject | null }): Rea
   return (
     <>
       <WorldMapProvider key={sessionKey}>
-        <ShellLayout active={state.active} onSelect={handleSelect}>
+        <ShellLayout active={state.active} stealth={activeU2Collapsed} onSelect={handleSelect}>
           <ModuleHost
             key={sessionKey}
             modules={SHELL_MODULES}
@@ -164,6 +191,7 @@ function ReadyShell({ project }: { readonly project: ShellProject | null }): Rea
             subRoutes={state.subRoutes}
             project={project}
             navigate={navigate}
+            onActiveU2CollapsedChange={setActiveU2Collapsed}
           />
         </ShellLayout>
       </WorldMapProvider>

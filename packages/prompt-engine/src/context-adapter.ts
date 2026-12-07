@@ -204,6 +204,59 @@ export async function buildPromptContext(
           },
         }
       : {}),
+    ...(facts.environment
+      ? {
+          sceneEnvironment: {
+            timeOfDay: facts.environment.value.timeOfDay,
+            weather: facts.environment.value.weather,
+            season: facts.environment.value.season,
+            lighting: facts.environment.value.lighting,
+            atmosphere: facts.environment.value.atmosphere,
+            lightsState: facts.environment.value.lightsState,
+          },
+        }
+      : {}),
+    ...(facts.blocking.length > 0
+      ? {
+          blockingPresets: facts.blocking.map((item) => ({
+            id: item.value.id,
+            name: item.value.name,
+            description: item.value.description,
+            actionAxes: item.value.actionAxes,
+            cameraSetups: item.value.cameraSetups,
+          })),
+        }
+      : {}),
+    ...(facts.anchors.length > 0
+      ? {
+          spatialAnchors: facts.anchors.map((item) => ({
+            id: item.value.id,
+            name: item.value.name,
+            anchorType: item.value.type,
+            description: item.value.description,
+          })),
+        }
+      : {}),
+    ...(facts.dpLock?.value.enabled
+      ? {
+          sceneDpLock: {
+            keyLightDirection: facts.dpLock.value.keyLightDirection,
+            contrastRatio: facts.dpLock.value.contrastRatio,
+            colorTempKelvin: facts.dpLock.value.colorTempKelvin,
+            lutPresetId: facts.dpLock.value.lutPresetId,
+            colorPaletteNotes: facts.dpLock.value.colorPaletteNotes,
+            defaultFocalMm: facts.dpLock.value.defaultFocalMm,
+            dofStyle: facts.dpLock.value.dofStyle,
+            aspectRatio: facts.dpLock.value.aspectRatio,
+            axisRuleNote: facts.dpLock.value.axisRuleNote,
+          },
+        }
+      : {}),
+    ...(facts.setupSpec
+      ? {
+          setupSpec: facts.setupSpec.value,
+        }
+      : {}),
     relationships: facts.characters.map((item) => ({
       characterId: item.value.character.id,
       notes: item.value.effective.baseRelationshipNotes,
@@ -313,6 +366,51 @@ export async function buildPromptContext(
             : {}),
         }
       : undefined;
+  const sceneDpLock = facts.dpLock?.value.enabled
+    ? {
+        enabled: true,
+        keyLightDirection: facts.dpLock.value.keyLightDirection,
+        contrastRatio: facts.dpLock.value.contrastRatio,
+        colorTempKelvin: facts.dpLock.value.colorTempKelvin,
+        lutPresetId: facts.dpLock.value.lutPresetId,
+        colorPaletteNotes: facts.dpLock.value.colorPaletteNotes,
+        defaultFocalMm: facts.dpLock.value.defaultFocalMm,
+        dofStyle: facts.dpLock.value.dofStyle,
+        aspectRatio: facts.dpLock.value.aspectRatio,
+        axisRuleNote: facts.dpLock.value.axisRuleNote,
+      }
+    : undefined;
+  const setupSpec = facts.setupSpec
+    ? {
+        shotId: facts.setupSpec.value.shotId,
+        segmentId: facts.setupSpec.value.segmentId,
+        label: facts.setupSpec.value.label,
+        ...(facts.setupSpec.value.coverageRole !== undefined
+          ? { coverageRole: facts.setupSpec.value.coverageRole }
+          : {}),
+        ...(facts.setupSpec.value.cameraSlot !== undefined
+          ? { cameraSlot: facts.setupSpec.value.cameraSlot }
+          : {}),
+        ...(facts.setupSpec.value.lensMm !== undefined
+          ? { lensMm: facts.setupSpec.value.lensMm }
+          : {}),
+        ...(facts.setupSpec.value.axisSide !== undefined
+          ? { axisSide: facts.setupSpec.value.axisSide }
+          : {}),
+        ...(facts.setupSpec.value.targetCharacterIds !== undefined
+          ? { targetCharacterIds: facts.setupSpec.value.targetCharacterIds }
+          : {}),
+        ...(facts.setupSpec.value.coverageStartOffsetSec !== undefined
+          ? { coverageStartOffsetSec: facts.setupSpec.value.coverageStartOffsetSec }
+          : {}),
+        ...(facts.setupSpec.value.coverageDurationSec !== undefined
+          ? { coverageDurationSec: facts.setupSpec.value.coverageDurationSec }
+          : {}),
+        ...(facts.setupSpec.value.notes !== undefined
+          ? { notes: facts.setupSpec.value.notes }
+          : {}),
+      }
+    : undefined;
   return globalThis.structuredClone({
     schemaVersion: 'hairuibo-workstation-prompt-context/1',
     sourceFingerprint: createPromptSourceFingerprint(facts, input, controls),
@@ -322,6 +420,8 @@ export async function buildPromptContext(
     input,
     configuration,
     coreContext,
+    ...(sceneDpLock ? { sceneDpLock } : {}),
+    ...(setupSpec ? { setupSpec } : {}),
     ...(mergedCues.length ? { characterBehaviors: mergedCues } : {}),
     ...(styleAnchors ? { styleAnchors } : {}),
     ...(script ? { script } : {}),

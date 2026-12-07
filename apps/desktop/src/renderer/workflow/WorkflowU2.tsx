@@ -10,7 +10,7 @@ const GROUPS = [
 ] as const;
 
 export function WorkflowU2(): React.ReactElement {
-  const { view, setView, project, preparation, state } = useWorkflow();
+  const { view, setView, preparation, state } = useWorkflow();
   const work = preparation.work;
   const totalSegments = work ? work.scenes.reduce((n, s) => n + s.segments.length, 0) : 0;
   const unsegmentedScenes = work ? work.scenes.filter((s) => s.segments.length === 0).length : 0;
@@ -91,12 +91,6 @@ export function WorkflowU2(): React.ReactElement {
             })}
           </div>
         ))}
-      </div>
-      <div className="u2-foot wf-u2-foot">
-        <span className={`dot${project ? '' : ' idle'}`} aria-hidden="true" />
-        <span className="wf-u2-foot-text">
-          <strong>{project?.name || '未打开项目'}</strong>
-        </span>
       </div>
     </>
   );

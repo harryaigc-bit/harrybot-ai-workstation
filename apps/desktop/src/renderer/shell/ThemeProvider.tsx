@@ -31,6 +31,10 @@ export function ThemeProvider({ children }: { readonly children: ReactNode }): R
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
+export function useOptionalTheme(): ThemeContextValue | null {
+  return useContext(ThemeContext);
+}
+
 export function useTheme(): ThemeContextValue {
   const value = useContext(ThemeContext);
   if (!value) throw new Error('useTheme must be used inside ThemeProvider');

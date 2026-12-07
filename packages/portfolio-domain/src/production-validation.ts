@@ -84,6 +84,19 @@ export function assertPortfolioProductionState(
       get(shotPrompts, shot.adoptedShotPromptBindingId).shotId !== shot.shotId
     )
       invalidParent();
+    if (shot.lensMm !== undefined && (shot.lensMm < 12 || shot.lensMm > 300)) invalid();
+    const parentSegment = get(segments, shot.segmentId);
+    if (
+      shot.coverageStartOffsetSec !== undefined &&
+      shot.coverageStartOffsetSec > parentSegment.durationSeconds + 1e-6
+    )
+      invalid();
+    if (
+      shot.coverageDurationSec !== undefined &&
+      (shot.coverageStartOffsetSec ?? 0) + shot.coverageDurationSec >
+        parentSegment.durationSeconds + 1e-6
+    )
+      invalid();
   }
   for (const division of state.divisions) {
     const work = get(works, division.workId);
@@ -125,6 +138,9 @@ export function assertPortfolioProductionState(
       const previous = get(segments, id);
       if (previous.id === item.id || previous.state !== 'ARCHIVED') invalidParent();
       sameScope(item, previous);
+    }
+    if (get(works, item.workId).kind === 'SHORT_DRAMA' && item.productionMode === 'COVERAGE') {
+      invalid();
     }
     if (item.sourceRevision < 1) invalid();
     if (item.adoptedPromptBindingId !== undefined) {

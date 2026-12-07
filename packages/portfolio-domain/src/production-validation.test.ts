@@ -236,4 +236,38 @@ describe('A01 public portfolio identity and parent contracts', () => {
     first(dup.segments).plannedCharacters = ['林之夏', '林之夏'];
     rejected(dup, 'HAIRUIBO_PTF_E_0001');
   });
+
+  it('enforces M18 coverage mode, focal length bounds, and segment offset limits while keeping linear states valid', () => {
+    const movieState = productionFixture();
+    const movieSeg = first(movieState.segments);
+    movieSeg.productionMode = 'COVERAGE';
+    movieSeg.sourceBeatId = sourceId(501);
+    const setupShot = first(movieState.shots);
+    setupShot.coverageRole = 'CU';
+    setupShot.cameraSlot = 'CAM_B_35MM';
+    setupShot.lensMm = 35;
+    setupShot.axisSide = 'LEFT';
+    setupShot.targetCharacterIds = [sourceId(502)];
+    setupShot.coverageStartOffsetSec = 0;
+    setupShot.coverageDurationSec = movieSeg.durationSeconds;
+    expect(() => assertPortfolioProductionState(movieState, projectId)).not.toThrow();
+
+    // SHORT_DRAMA must never enter COVERAGE mode
+    const shortDramaState = productionFixture();
+    first(shortDramaState.works).kind = 'SHORT_DRAMA';
+    first(shortDramaState.divisions).kind = 'EPISODE';
+    first(shortDramaState.segments).productionMode = 'COVERAGE';
+    rejected(shortDramaState, 'HAIRUIBO_PTF_E_0001');
+
+    // Lens out of [12, 300] rejected
+    const badLens = structuredClone(movieState);
+    first(badLens.shots).lensMm = 8;
+    rejected(badLens, 'HAIRUIBO_PTF_E_0001');
+
+    // Coverage offset + duration exceeding Beat duration rejected
+    const badWindow = structuredClone(movieState);
+    first(badWindow.shots).coverageStartOffsetSec = 4;
+    first(badWindow.shots).coverageDurationSec = movieSeg.durationSeconds;
+    rejected(badWindow, 'HAIRUIBO_PTF_E_0001');
+  });
 });

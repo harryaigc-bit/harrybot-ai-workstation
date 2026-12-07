@@ -27,10 +27,6 @@ contextBridge.exposeInMainWorld('hairuiboExchange', {
   previewReply: (input) => ipcRenderer.invoke(EXCHANGE_CHANNELS.previewReply, input),
   applyReply: (input) => ipcRenderer.invoke(EXCHANGE_CHANNELS.applyReply, input),
   showExport: (requestId) => ipcRenderer.invoke(EXCHANGE_CHANNELS.showExport, { requestId }),
-  flowStatus: (storyId) => ipcRenderer.invoke(EXCHANGE_CHANNELS.flowStatus, { storyId }),
-  runFlow: (storyId, stage) => ipcRenderer.invoke(EXCHANGE_CHANNELS.runFlow, { storyId, stage }),
-  cancelFlow: (storyId) => ipcRenderer.invoke(EXCHANGE_CHANNELS.cancelFlow, { storyId }),
-  probeCreativeCli: () => ipcRenderer.invoke(EXCHANGE_CHANNELS.probeCreativeCli, {}),
   undoCandidate: (storyId, candidateId) => ipcRenderer.invoke(EXCHANGE_CHANNELS.undoCandidate, { storyId, candidateId }),
   applyCandidate: (storyId, candidateId) => ipcRenderer.invoke(EXCHANGE_CHANNELS.applyCandidate, { storyId, candidateId }),
   previewCandidate: (storyId, candidateId) => ipcRenderer.invoke(EXCHANGE_CHANNELS.previewCandidate, { storyId, candidateId }),
@@ -42,6 +38,7 @@ import { createWindowControlsApi } from './window-controls';
 import { createPromptWorkspaceApi } from './prompt-api';
 import { createReferenceLibraryApi } from './reference-library-api';
 import { createPortfolioApi } from './portfolio-api';
+import { createFilmProductionApi } from './film-production-api';
 import { createWorkflowApi } from './workflow-api';
 import { createComfyUiApi } from './comfyui-api';
 import { createExecutionApi } from './execution-api';
@@ -49,6 +46,7 @@ import { createWorldMapV2Api } from './world-map-v2-api';
 import {
   COMFYUI_EVENTS,
   EXECUTION_EVENTS,
+  FILM_PRODUCTION_EVENTS,
   WORLD_MAP_V2_EVENTS,
   IPC_CHANNELS,
   isAllowedChannel,
@@ -543,6 +541,7 @@ function subscribeEvent(channel: string, listener: (payload: unknown) => void): 
       [
         ...Object.values(COMFYUI_EVENTS),
         ...Object.values(EXECUTION_EVENTS),
+        ...Object.values(FILM_PRODUCTION_EVENTS),
         ...Object.values(WORLD_MAP_V2_EVENTS),
       ] as string[]
     ).includes(channel)
@@ -565,6 +564,7 @@ const hairuiboAPI = {
   promptWorkspace: createPromptWorkspaceApi(invokeChannel),
   referenceLibrary: createReferenceLibraryApi(invokeChannel),
   portfolio: createPortfolioApi(invokeChannel),
+  film: createFilmProductionApi(invokeChannel, subscribeEvent),
   workflow: createWorkflowApi(invokeChannel),
   comfyui: createComfyUiApi(invokeChannel, subscribeEvent),
   execution: createExecutionApi(invokeChannel, subscribeEvent),

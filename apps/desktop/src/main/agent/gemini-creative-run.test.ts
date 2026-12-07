@@ -124,15 +124,155 @@ describe('Gemini web creative run', () => {
     let result = guest({ action: 'start', title: '五步测试', platform: 'MOVIE', requirements: '逐步建立角色', characterCount: 5, sceneCount: 1 });
     result = guest({ action: 'submit', operationId: result.step?.operationId, patches: foundationPatches });
     for (const index of [1, 2, 3, 4]) {
-      expect(result.step?.phase).toBe('cast');
+      expect(result.step?.phase).toBe('cast_skeleton');
       result = guest({ action: 'submit', operationId: result.step?.operationId, patches: { characterPatches: [{
         op: 'upsert', characterId: null, stage: 'formal_archive', tempCharacterKey: 'actor-' + index, name: '摆渡人' + index,
-        identity: '船夫', coreGoal: '看清航道', personality: '谨慎', speechStyle: '短句',
+        profileTier: 'SUPPORT', identity: '船夫', coreGoal: '看清航道', personality: '谨慎', speechStyle: '短句',
       }] } });
     }
     expect(result.step).toBeUndefined();
     expect(result.checkpoint?.committed).toBe(5);
-    expect(guest(result.checkpoint!.continue).step?.phase).toBe('cast');
+    expect(guest(result.checkpoint!.continue).step?.phase).toBe('cast_skeleton');
+  });
+
+  it('splits a 10-character ensemble into one cast_skeleton step followed by single-character character_deepen steps only for CORE cast', () => {
+    const id = randomUUID();
+    const owner = randomUUID();
+    const guest = (input: object) => invokeCreativeRun(work.db, work.projectId, owner, false, { jobId: id, ...input });
+    const started = guest({
+      action: 'start',
+      title: '群像十人戏',
+      platform: 'MOVIE',
+      requirements: '十人同船渡夜',
+      characterCount: 10,
+      sceneCount: 1,
+    });
+    const afterFoundation = guest({
+      action: 'submit',
+      operationId: started.step?.operationId,
+      patches: foundationPatches,
+    });
+    expect(afterFoundation.step).toMatchObject({ phase: 'cast_skeleton', limit: 10 });
+
+    const skeletonPatches = [
+      ...[1, 2, 3].map((n) => ({
+        op: 'upsert' as const,
+        characterId: null,
+        tempCharacterKey: `core-${n}`,
+        stage: 'formal_archive' as const,
+        name: `核心${n}`,
+        roleLabel: '核心',
+        identity: '主线人物',
+        positioning: '核心视角',
+        coreGoal: '活过今夜',
+      })),
+      ...[1, 2, 3, 4].map((n) => ({
+        op: 'upsert' as const,
+        characterId: null,
+        tempCharacterKey: `support-${n}`,
+        stage: 'formal_archive' as const,
+        name: `配角${n}`,
+        roleLabel: '配角',
+        identity: '船客',
+        positioning: '支线推进',
+        coreGoal: '按时靠岸',
+      })),
+      ...[1, 2, 3].map((n) => ({
+        op: 'upsert' as const,
+        characterId: null,
+        tempCharacterKey: `extra-${n}`,
+        stage: 'formal_archive' as const,
+        name: `群演${n}`,
+        roleLabel: '客串',
+        identity: '水手',
+        positioning: '环境烘托',
+        coreGoal: '拉紧缆绳',
+      })),
+    ];
+    let stepResult = guest({
+      action: 'submit',
+      operationId: afterFoundation.step?.operationId,
+      patches: { characterPatches: skeletonPatches },
+    });
+
+    const deepenedNames: string[] = [];
+    for (let i = 0; i < 3; i += 1) {
+      expect(stepResult.step?.phase).toBe('character_deepen');
+      expect(stepResult.step?.limit).toBe(1);
+      const targetId = stepResult.step!.characterId!;
+      const targetName = stepResult.step!.characterName!;
+      expect(stepResult.step!.defaultStateId).toBeTruthy();
+      deepenedNames.push(targetName);
+
+      expect(() =>
+        guest({
+          action: 'submit',
+          operationId: stepResult.step?.operationId,
+          patches: {
+            characterPatches: [
+              {
+                op: 'upsert',
+                characterId: targetId,
+                stage: 'formal_archive',
+                name: targetName,
+                characterBehaviors: Array.from({ length: 7 }, (_, idx) => ({
+                  behaviorKey: `beh_${idx}`,
+                  displayName: `动作${idx}`,
+                  kind: 'HABIT_ACTION' as const,
+                  triggerContext: '触发',
+                  visualAction: `动作描述${idx}`,
+                  applicableLookKeys: [],
+                })),
+              },
+            ],
+          },
+        }),
+      ).toThrow(/最多提交 6 条/);
+
+      stepResult = guest({
+        action: 'submit',
+        operationId: stepResult.step?.operationId,
+        patches: {
+          characterPatches: [
+            {
+              op: 'upsert',
+              characterId: targetId,
+              stage: 'formal_archive',
+              name: targetName,
+              profileFields: {
+                face: '棱角分明',
+                hairStyle: '湿发贴额',
+                topWear: '深青粗布短衫',
+              },
+              characterBehaviors: [
+                {
+                  behaviorKey: `sig_${i}`,
+                  displayName: '抬眼探风',
+                  kind: 'HABIT_ACTION',
+                  triggerContext: '听见风声',
+                  visualAction: '微微偏头侧耳倾听',
+                  applicableLookKeys: [],
+                },
+              ],
+              sceneLooks: [
+                {
+                  lookKey: `look_${i}_1`,
+                  label: '雨夜常服',
+                  visualPromptZh: '湿透短衫',
+                  continuityState: { dayIndex: 1, weatherState: '雨', damageState: '无', injuryState: '无' },
+                  boundSceneRefs: [],
+                },
+              ],
+            },
+          ],
+        },
+      });
+    }
+
+    expect(deepenedNames).toEqual(['核心1', '核心2', '核心3']);
+    expect(stepResult.checkpoint).toMatchObject({ committed: 5 });
+    const afterCheckpoint = guest(stepResult.checkpoint!.continue);
+    expect(afterCheckpoint.step?.phase).toBe('outline');
   });
 
   it('uses a confirmed legacy outline receipt to resume from saved work without replacing its screenplay', () => {

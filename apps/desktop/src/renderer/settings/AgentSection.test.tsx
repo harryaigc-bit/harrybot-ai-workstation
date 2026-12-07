@@ -70,11 +70,15 @@ describe('agent user controls', () => {
       installCli,
     };
     render(<AgentSection />);
-    await waitFor(() => expect(screen.getByText('已检测 2/4 个 CLI')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('已检测 2/7 个 CLI')).toBeTruthy());
+    expect(screen.queryByRole('tab', { name: '全部' })).toBeNull();
+    expect(screen.getByRole('tab', { name: 'API' }).getAttribute('aria-selected')).toBe('true');
+
+    fireEvent.click(screen.getByRole('tab', { name: 'MCP 渠道（外部 AI）' }));
     expect(screen.queryByLabelText('授权项目')).toBeNull();
 
-    // Test preset switching to readonly & issuing masked token
-    fireEvent.click(screen.getByText('只读查看（安全模式）'));
+    // Test preset switching to readonly & issuing masked token via compact <select>
+    fireEvent.change(screen.getByLabelText('MCP 权限预设'), { target: { value: 'readonly' } });
     fireEvent.change(screen.getByLabelText('客户端名称'), { target: { value: 'phone' } });
     fireEvent.click(screen.getByText('创建客户端令牌'));
     await waitFor(() =>
@@ -87,7 +91,13 @@ describe('agent user controls', () => {
     expect(screen.getByLabelText('新令牌（仅本次可复制）').getAttribute('type')).toBe('password');
     expect(document.body.textContent).not.toContain('test-token');
 
-    // Trigger secondary CLI installation
+    // Trigger secondary CLI installation and verify 7 CLIs + placeholder card (no Gemini CLI)
+    fireEvent.click(screen.getByRole('tab', { name: 'CLI 渠道' }));
+    expect(screen.getByText('OpenCode CLI')).toBeTruthy();
+    expect(screen.getByText('Cursor CLI')).toBeTruthy();
+    expect(screen.getByText('Kimi CLI')).toBeTruthy();
+    expect(screen.queryByText('Gemini CLI')).toBeNull();
+    expect(document.querySelector('[data-od-id="cli-placeholder-custom"]')).not.toBeNull();
     fireEvent.click(screen.getByText('一键安装 Claude Code'));
     await waitFor(() => expect(installCli).toHaveBeenCalledWith('claude'));
   });
@@ -95,6 +105,7 @@ describe('agent user controls', () => {
     const api = setup();
     render(<AgentSection />);
     await waitFor(() => expect(api.status).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole('tab', { name: 'MCP 渠道（外部 AI）' }));
     fireEvent.change(screen.getByLabelText('客户端名称'), { target: { value: 'phone' } });
     const button = screen.getByRole('button', { name: '创建客户端令牌' }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
@@ -113,6 +124,8 @@ describe('agent user controls', () => {
     api.status.mockResolvedValue(base);
     window.hairuiboAgent = { ...api, startGeminiMcp, approveGeminiMcp, stopGeminiMcp };
     render(<AgentSection />);
+    fireEvent.click(screen.getByRole('tab', { name: 'MCP 渠道（外部 AI）' }));
+    fireEvent.click(screen.getByRole('button', { name: '配置向导' }));
     expect(screen.getByRole('checkbox', { name: '允许生成提示词、图片和声纹' })).toHaveProperty('checked', false);
     fireEvent.click(screen.getByText('高级：自定义 HTTPS 域名 / 手动命令行'));
     fireEvent.change(screen.getByLabelText('自定义 HTTPS 地址'), { target: { value: address } });
@@ -145,6 +158,7 @@ describe('agent user controls', () => {
     api.status.mockResolvedValue(base);
     window.hairuiboAgent = { ...api, enableTailscaleFunnel, openTailscaleFunnelConsent, startGeminiMcp };
     render(<AgentSection focusMcp />);
+    fireEvent.click(screen.getByRole('button', { name: '配置向导' }));
     fireEvent.click(await screen.findByRole('button', { name: '一键开启 HTTPS 通道' }));
     fireEvent.click(await screen.findByRole('button', { name: '前往 Tailscale 开启 Funnel 权限（仅需一次）' }));
     await waitFor(() => expect(openTailscaleFunnelConsent).toHaveBeenCalledOnce());
@@ -192,6 +206,7 @@ describe('agent user controls', () => {
     const stopGeminiMcp = vi.fn().mockResolvedValue(status);
     window.hairuiboAgent = { ...api, startGeminiMcp, stopGeminiMcp };
     render(<AgentSection />);
+    fireEvent.click(screen.getByRole('tab', { name: 'MCP 渠道（外部 AI）' }));
     fireEvent.click(await screen.findByRole('button', { name: '重启连接' }));
     await waitFor(() => expect(startGeminiMcp).toHaveBeenCalledWith(address, projectId, false));
     expect(stopGeminiMcp).not.toHaveBeenCalled();
@@ -240,6 +255,7 @@ describe('agent user controls', () => {
       saveNanoRefine,
     };
     render(<AgentSection />);
+    fireEvent.click(screen.getByRole('tab', { name: '本地引擎（Nano · 声纹）' }));
     await waitFor(() => expect(screen.getByText('本机 Antigravity CLI 已就绪（免 API Key）')).toBeTruthy());
     fireEvent.click(screen.getByLabelText('Codex 生成底图后自动 Nano 精修'));
     await waitFor(() => expect(saveNanoRefine).toHaveBeenCalledWith(false, 'sheet_and_closeup'));
@@ -284,6 +300,7 @@ describe('agent user controls', () => {
       installVoiceprintEngine,
     };
     render(<AgentSection />);
+    fireEvent.click(screen.getByRole('tab', { name: '本地引擎（Nano · 声纹）' }));
     await waitFor(() => expect(screen.getByText('一键下载开源语音包（约 155 MB）')).toBeTruthy());
     fireEvent.click(screen.getByText('一键下载开源语音包（约 155 MB）'));
     await waitFor(() => expect(installVoiceprintEngine).toHaveBeenCalledTimes(1));

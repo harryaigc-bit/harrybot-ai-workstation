@@ -182,8 +182,10 @@ function click(element: Element | null): Promise<void> {
   });
 }
 
-const u1Button = (id: string): HTMLAnchorElement => {
-  const button = host.querySelector<HTMLAnchorElement>(`#u1 a[data-mod="${id}"]`);
+const u1Button = (id: string): HTMLElement => {
+  const button =
+    host.querySelector<HTMLElement>(`#u1 [data-mod="${id}"]`) ??
+    host.querySelector<HTMLElement>(`.shell-view:not([hidden]) [data-mod="${id}"]`);
   if (!button) throw new Error(`U1 button ${id} not found`);
   return button;
 };
@@ -208,10 +210,12 @@ afterEach(async () => {
 });
 
 describe('M14 application shell', () => {
-  it('shows one U1 in the approved order with 总设置 pinned last and no 生成任务 entry', async () => {
+  it('renders concentric corner 1/4-circle U1 (7 upper orbs + nested 总设置) with no U2 settings button', async () => {
     installApi(openProject);
     await mountShell();
-    const labels = [...host.querySelectorAll('#u1 a[data-mod]')].map((a) => a.textContent);
+    const shellApp = host.querySelector('.shell-app');
+    expect(shellApp?.getAttribute('data-nav-corner')).toBe('top-left');
+    const labels = [...host.querySelectorAll('#u1 .u1-sat .u1-sat-tip')].map((el) => el.textContent);
     expect(labels).toEqual([
       '工作流',
       '写作台',
@@ -220,11 +224,47 @@ describe('M14 application shell', () => {
       '作品集',
       '数据库',
       'ComfyUI',
-      '总设置',
     ]);
+    expect(
+      host.querySelector('#u1 .u1-quarter-settings[data-mod="settings"] .u1-sat-tip')?.textContent,
+    ).toBe('总设置');
+    expect(host.querySelector('[data-od-id="u2-arc-header"] [data-mod="settings"]')).toBeNull();
+    expect(host.querySelector('[data-od-id="u2-arc-header"] .u2-arc-module-name')?.textContent).toBe('工作流');
+    await click(host.querySelector('[data-od-id="u2-arc-theme-toggle"]'));
+    expect(document.documentElement.dataset['theme']).toBe('dark');
     expect(host.querySelector('#u1')?.textContent).not.toContain('生成任务');
-    expect(host.querySelectorAll('nav.u1')).toHaveLength(1);
+    expect(host.querySelectorAll('nav.u1-radial')).toHaveLength(1);
     expect(host.querySelector('.titlebar')?.textContent).toContain('哈睿波特 AI 工作站');
+  });
+
+  it('switches the corner 1/4-circle location live from 总设置 › 基础', async () => {
+    installApi(openProject);
+    await mountShell();
+    expect(host.querySelector('.shell-app')?.getAttribute('data-nav-corner')).toBe('top-left');
+    await click(u1Button('settings'));
+    await click(host.querySelector('[data-od-id="set-base-nav-corner-bottom-left"]'));
+    expect(host.querySelector('.shell-app')?.getAttribute('data-nav-corner')).toBe('bottom-left');
+    expect(host.querySelector('#u1')?.getAttribute('data-corner')).toBe('bottom-left');
+    expect(window.localStorage.getItem('hairuibo.shell.navCorner')).toBe('bottom-left');
+  });
+
+  it('shrinks the corner 1/4-circle to stealth mode when U2 is collapsed and restores it on expand', async () => {
+    installApi(openProject);
+    await mountShell();
+    expect(host.querySelector('#u1')?.getAttribute('data-stealth')).toBeNull();
+    expect(host.querySelector('#u1')?.classList.contains('is-stealth')).toBe(false);
+
+    await click(host.querySelector('.shell-view:not([hidden]) [data-od-id="u1-u2-toggle"]'));
+    expect(host.querySelector('#u1')?.getAttribute('data-stealth')).toBe('true');
+    expect(host.querySelector('#u1')?.classList.contains('is-stealth')).toBe(true);
+
+    await click(
+      host.querySelector(
+        '.shell-view:not([hidden]) [data-od-id="u2-collapsed-dock"] [data-od-id="u1-u2-toggle"]',
+      ),
+    );
+    expect(host.querySelector('#u1')?.getAttribute('data-stealth')).toBeNull();
+    expect(host.querySelector('#u1')?.classList.contains('is-stealth')).toBe(false);
   });
 
   it('mounts a module once and keeps its state while other modules are shown', async () => {

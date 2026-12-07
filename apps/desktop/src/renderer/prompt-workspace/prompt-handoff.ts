@@ -28,6 +28,8 @@ export function consumePromptTargetHandoff(projectId: string): PromptTargetHando
 export type PortfolioTargetHandoff = {
   readonly projectId: string;
   readonly segmentId?: string;
+  readonly shotId?: string;
+  readonly openDailies?: boolean;
 } & (
   | { readonly workId: string; readonly divisionId?: string }
   | { readonly workId?: never; readonly divisionId: string }

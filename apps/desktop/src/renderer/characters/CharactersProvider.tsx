@@ -56,10 +56,27 @@ import type { FieldDef } from './profile-sections';
 import { LABEL_MAX } from './profile-sections';
 import { describeSync, syncCharacterExpressions } from './character-sync';
 import { transferCharacter } from './general-transfer';
+import { withIpCastingFit } from './general-profile-meta';
+import { withCharacterLookNotes } from '@hairuibo/shared-types';
 import { publishCharacterPage } from '../codex/page-context';
 
 export type SaveStatus = 'saved' | 'saving' | 'failed';
 export type CharacterWorkTarget = CharacterCollection & { readonly packName: string | null; readonly displayName: string };
+
+export interface CreateCharacterInitialInfo {
+  readonly roleLabel?: string;
+  readonly gender?: string;
+  readonly ageLabel?: string;
+  readonly identity?: string;
+  readonly biography?: string;
+  readonly personality?: string;
+  readonly height?: string;
+  readonly bodyType?: string;
+  readonly face?: string;
+  readonly voiceTimbre?: string;
+  readonly appearanceNotes?: string;
+  readonly castingFit?: string;
+}
 
 export const PLATFORM_LABELS: Readonly<Record<CharacterPlatform, string>> = {
   MOVIE: '电影台',
@@ -76,6 +93,7 @@ export type CharacterDialogRequest =
   | { readonly kind: 'delete-character'; readonly id: string }
   | { readonly kind: 'import-character'; readonly id: string }
   | { readonly kind: 'import-ip-to-collection'; readonly id: string }
+  | { readonly kind: 'collect-from-work' }
   | { readonly kind: 'avatar'; readonly id: string }
   | { readonly kind: 'label'; readonly id: string };
 
@@ -88,12 +106,16 @@ export interface CharactersValue {
   /** The open 作品 (what a general character is imported into), whether or not the general library is shown. */
   readonly workProjectId: string;
   readonly workReadOnly: boolean;
+  readonly returnGeneralCharacterId: string | null;
   readonly openGeneral: () => void;
   readonly closeGeneral: () => void;
+  readonly returnToGeneralMaster: () => void;
   /** The 合集 of the open 作品 a general character can be imported into. */
   readonly workCollections: () => Promise<readonly CharacterWorkTarget[]>;
   readonly openIpAppearance: (entry: CharacterIpAppearance) => void;
   readonly showGeneralOverview: () => void;
+  /** Pulls a work character's IP persona (appearance/voice) into 通用角色库 (smart-merging by name). */
+  readonly collectFromWork: (workCharacterId: string) => Promise<string>;
   /** Imports a general character into a 作品 合集 as an independent copy; resolves with the name it got. */
   readonly importCharacter: (characterId: string, targetCollectionId: string | readonly string[],
     mode?: CharacterIpMode) => Promise<string>;
@@ -137,7 +159,7 @@ export interface CharactersValue {
   readonly bindWork: (storyId: string) => Promise<void>;
   readonly renameCollection: (collectionId: string, name: string) => Promise<void>;
   readonly deleteCollection: (collectionId: string) => Promise<void>;
-  readonly createCharacter: (name: string) => Promise<void>;
+  readonly createCharacter: (name: string, initial?: CreateCharacterInitialInfo) => Promise<void>;
   readonly renameCharacter: (characterId: string, name: string) => Promise<void>;
   readonly updateRoleLabel: (characterId: string, value: string) => Promise<void>;
   readonly updateCharacterTags: (
@@ -205,9 +227,12 @@ export function CharactersProvider({
   const [phase, setPhase] = useState<CharactersValue['phase']>('loading');
   const [message, setMessage] = useState<string | null>(null);
   const [platform, setPlatform] = useState<CharacterPlatform | null>(null);
+  const [loadedProjectId, setLoadedProjectId] = useState<string | null>(null);
   const [collectionId, setCollectionId] = useState<string | null>(null);
   const [characterId, setCharacterId] = useState<string | null>(null);
   const [appearanceTarget, setAppearanceTarget] = useState<CharacterIpAppearance | null>(null);
+  const [returnGeneralCharacterId, setReturnGeneralCharacterId] = useState<string | null>(null);
+  const [pendingGeneralCharacterId, setPendingGeneralCharacterId] = useState<string | null>(null);
   const [section, setSectionState] = useState<CharacterSection>('base');
   const [state, setState] = useState<CharacterState | null>(null);
   const [states, setStates] = useState<readonly CharacterState[]>([]);
@@ -257,6 +282,7 @@ export function CharactersProvider({
       setCollections(collectionsFrom(collectionAnswer));
       setCharacters(charactersFrom(characterAnswer));
       setWorks(workAnswer.records);
+      setLoadedProjectId(projectId);
       setPhase('ready');
       setMessage(null);
     } catch (error) {
@@ -285,6 +311,7 @@ export function CharactersProvider({
     setCollectionId(remembered.collectionId);
     setCharacterId(remembered.characterId);
     setSectionState(remembered.section);
+    setLoadedProjectId(null);
     setPhase('loading');
     void reload();
   }, [projectId, project?.sessionId, reload]);
@@ -308,7 +335,14 @@ export function CharactersProvider({
   }, [active, characters, collections, general, navigate, phase, subRoute, workProjectId, works]);
 
   useEffect(() => {
-    if (!appearanceTarget || appearanceTarget.projectId !== workProjectId || general || phase !== 'ready') return;
+    if (
+      !appearanceTarget ||
+      appearanceTarget.projectId !== workProjectId ||
+      general ||
+      phase !== 'ready' ||
+      loadedProjectId !== workProjectId
+    )
+      return;
     const owner = collections.find(({ id }) => id === appearanceTarget.collectionId);
     if (!owner) return;
     setPlatform(owner.platform ?? 'MOVIE');
@@ -316,7 +350,28 @@ export function CharactersProvider({
     setCharacterId(characters.some(({ id }) => id === appearanceTarget.characterId) ? appearanceTarget.characterId : null);
     setSectionState('base');
     setAppearanceTarget(null);
-  }, [appearanceTarget, characters, collections, general, phase, workProjectId]);
+  }, [appearanceTarget, characters, collections, general, loadedProjectId, phase, workProjectId]);
+
+  useEffect(() => {
+    if (
+      !pendingGeneralCharacterId ||
+      !general ||
+      phase !== 'ready' ||
+      loadedProjectId !== GENERAL_LIBRARY_PROJECT_ID
+    ) {
+      return;
+    }
+    const only = collections[0];
+    if (only !== undefined) {
+      setPlatform(only.platform ?? 'MOVIE');
+      setCollectionId(only.id);
+    }
+    if (characters.some(({ id }) => id === pendingGeneralCharacterId)) {
+      setCharacterId(pendingGeneralCharacterId);
+      setSectionState('base');
+    }
+    setPendingGeneralCharacterId(null);
+  }, [pendingGeneralCharacterId, general, loadedProjectId, phase, collections, characters]);
 
   // A work made, renamed or completed in the 写作台 or the 作品集 is listed here at once (nothing is recreated).
   useEffect(
@@ -334,7 +389,7 @@ export function CharactersProvider({
 
   // Selection that no longer exists (deleted elsewhere) falls back to the nearest valid level.
   useEffect(() => {
-    if (phase !== 'ready') return;
+    if (phase !== 'ready' || loadedProjectId !== projectId) return;
     const collection = collections.find((item) => item.id === collectionId) ?? null;
     if (collectionId !== null && collection === null) {
       setCollectionId(null);
@@ -347,22 +402,22 @@ export function CharactersProvider({
     if (characterId !== null && !characters.some((item) => item.id === characterId)) {
       setCharacterId(null);
     }
-  }, [phase, collections, characters, collectionId, characterId, platform]);
+  }, [phase, loadedProjectId, projectId, collections, characters, collectionId, characterId, platform]);
 
   useEffect(() => {
-    if (!general || phase !== 'ready') return;
+    if (!general || phase !== 'ready' || loadedProjectId !== projectId) return;
     const only = collections[0];
     if (only !== undefined && collectionId !== only.id) {
       setPlatform(only.platform ?? 'MOVIE');
       setCollectionId(only.id);
     }
-  }, [general, phase, collections, collectionId]);
+  }, [general, phase, loadedProjectId, projectId, collections, collectionId]);
 
   useEffect(() => {
-    if (projectId && phase === 'ready') {
+    if (projectId && phase === 'ready' && loadedProjectId === projectId) {
       writeSelection(projectId, { platform, collectionId, characterId, section });
     }
-  }, [projectId, phase, platform, collectionId, characterId, section]);
+  }, [projectId, loadedProjectId, phase, platform, collectionId, characterId, section]);
 
   const character = useMemo(
     () => characters.find((item) => item.id === characterId) ?? null,
@@ -462,11 +517,13 @@ export function CharactersProvider({
   );
 
   const selectPlatform = useCallback((which: CharacterPlatform): void => {
+    setReturnGeneralCharacterId(null);
     setPlatform(which);
     setCollectionId(null);
     setCharacterId(null);
   }, []);
   const selectCollection = useCallback((id: string): void => {
+    setReturnGeneralCharacterId(null);
     setCollectionId(id);
     setCharacterId(null);
   }, []);
@@ -570,16 +627,85 @@ export function CharactersProvider({
   );
 
   const createCharacter = useCallback(
-    async (name: string): Promise<void> => {
+    async (name: string, initial?: CreateCharacterInitialInfo): Promise<void> => {
       if (collectionId === null) return;
+      const api = window.hairuiboAPI;
       const created = createdFrom(
-        await trackSave(window.hairuiboAPI.createCharacter({ projectId, collectionId, name })),
+        await trackSave(api.createCharacter({ projectId, collectionId, name })),
       );
-      setCharacters((current) => [...current, created.character]);
-      setCharacterId(created.character.id);
+      let nextCharacter = created.character;
+
+      const cleanRoleLabel = !general ? (initial?.roleLabel?.trim() ?? '') : '';
+      if (cleanRoleLabel && api.updateCharacter) {
+        const updated = characterFrom(
+          await trackSave(
+            api.updateCharacter({
+              projectId,
+              characterId: nextCharacter.id,
+              roleLabel: cleanRoleLabel,
+            }),
+          ),
+        );
+        nextCharacter = updated;
+      }
+
+      const cleanAge = initial?.ageLabel?.trim() ?? '';
+      const cleanBio = !general ? (initial?.biography?.trim() ?? '') : '';
+      const cleanPersonality = !general ? (initial?.personality?.trim() ?? '') : '';
+      const cleanGender = initial?.gender?.trim() ?? '';
+      const cleanIdentity = !general ? (initial?.identity?.trim() ?? '') : '';
+      const cleanHeight = initial?.height?.trim() ?? '';
+      const cleanBodyType = initial?.bodyType?.trim() ?? '';
+      const cleanFace = initial?.face?.trim() ?? '';
+      const cleanVoiceTimbre = initial?.voiceTimbre?.trim() ?? '';
+      const cleanAppearanceNotes = initial?.appearanceNotes?.trim() ?? '';
+      const cleanCastingFit = general ? (initial?.castingFit?.trim() ?? '') : '';
+      const profileFieldspatch: Record<string, string> = {
+        ...(cleanGender ? { gender: cleanGender } : {}),
+        ...(cleanIdentity ? { identity: cleanIdentity } : {}),
+        ...(cleanHeight ? { height: cleanHeight } : {}),
+        ...(cleanBodyType ? { bodyType: cleanBodyType } : {}),
+        ...(cleanFace ? { face: cleanFace } : {}),
+        ...(cleanVoiceTimbre ? { voiceTimbre: cleanVoiceTimbre } : {}),
+      };
+      let metadataPatch: string | undefined;
+      if (cleanAppearanceNotes || cleanCastingFit) {
+        let nextMeta: string = '{}';
+        if (cleanAppearanceNotes) nextMeta = withCharacterLookNotes(nextMeta, cleanAppearanceNotes);
+        if (cleanCastingFit) nextMeta = withIpCastingFit(nextMeta, cleanCastingFit);
+        metadataPatch = nextMeta;
+      }
+      const hasStatePatch =
+        Boolean(cleanAge) ||
+        Boolean(cleanBio) ||
+        Boolean(cleanPersonality) ||
+        Boolean(metadataPatch) ||
+        Object.keys(profileFieldspatch).length > 0;
+
+      if (hasStatePatch && nextCharacter.defaultStateId && api.updateCharacterState) {
+        await trackSave(
+          api.updateCharacterState({
+            projectId,
+            stateId: nextCharacter.defaultStateId,
+            ...(cleanAge ? { ageLabel: cleanAge } : {}),
+            ...(cleanBio ? { coreBiographyOverride: cleanBio } : {}),
+            ...(cleanPersonality ? { corePersonalityOverride: cleanPersonality } : {}),
+            ...(metadataPatch ? { metadata: metadataPatch } : {}),
+            ...(Object.keys(profileFieldspatch).length > 0
+              ? { profileFields: profileFieldspatch }
+              : {}),
+          }),
+        );
+      }
+      if (cleanIdentity) {
+        nextCharacter = { ...nextCharacter, identity: cleanIdentity };
+      }
+
+      setCharacters((current) => [...current, nextCharacter]);
+      setCharacterId(nextCharacter.id);
       setSectionState('base');
     },
-    [projectId, collectionId, trackSave],
+    [general, projectId, collectionId, trackSave],
   );
 
   const renameCharacter = useCallback(
@@ -695,17 +821,71 @@ export function CharactersProvider({
     [workProjectId, trackSave, general, refreshStates, reload],
   );
 
+  const collectFromWork = useCallback(
+    async (workCharacterId: string): Promise<string> => {
+      if (!workProjectId) throw new Error('请先打开一个项目。');
+      const target = await ensureGeneralCollection();
+      const api = window.hairuiboAPI;
+      let masterName = '';
+      if (api.transferCharacterBetweenProjects) {
+        const made = await trackSave(
+          api.transferCharacterBetweenProjects({
+            projectId: workProjectId,
+            direction: 'to_general',
+            characterId: workCharacterId,
+            targetCollectionIds: [target.id],
+            mode: 'skeleton_link',
+          }),
+        );
+        masterName = made.copies[0]?.name ?? '';
+      } else {
+        const taken = charactersFrom(
+          await api.listCharactersByProject({ projectId: GENERAL_LIBRARY_PROJECT_ID }),
+        )
+          .filter((item) => item.collectionId === target.id)
+          .map((item) => item.name);
+        const made = await trackSave(
+          transferCharacter({
+            fromProjectId: workProjectId,
+            toProjectId: GENERAL_LIBRARY_PROJECT_ID,
+            characterId: workCharacterId,
+            toCollectionId: target.id,
+            takenNames: taken,
+          }),
+        );
+        masterName = made.name;
+      }
+      await reload();
+      refreshStates();
+      return masterName;
+    },
+    [workProjectId, trackSave, reload, refreshStates],
+  );
+
   const openGeneral = useCallback((): void => {
     setAppearanceTarget(null);
+    setReturnGeneralCharacterId(null);
+    setSectionState((current) => (current === 'behavior' || current === 'tl' ? 'base' : current));
     setGeneral(true);
   }, []);
   const closeGeneral = useCallback((): void => setGeneral(false), []);
   const showGeneralOverview = useCallback((): void => setCharacterId(null), []);
   const openIpAppearance = useCallback((entry: CharacterIpAppearance): void => {
     if (entry.projectId !== workProjectId) return;
+    if (general && characterId) {
+      setReturnGeneralCharacterId(characterId);
+    }
     setAppearanceTarget(entry);
     setGeneral(false);
-  }, [workProjectId]);
+  }, [workProjectId, general, characterId]);
+  const returnToGeneralMaster = useCallback((): void => {
+    const targetId = returnGeneralCharacterId;
+    setReturnGeneralCharacterId(null);
+    setAppearanceTarget(null);
+    if (targetId) setPendingGeneralCharacterId(targetId);
+    setSectionState('base');
+    setGeneral(true);
+  }, [returnGeneralCharacterId]);
 
   const checkDelete = useCallback(
     async (id: string): Promise<CharacterDeleteGuardResult> =>
@@ -934,10 +1114,13 @@ export function CharactersProvider({
       general,
       workProjectId,
       workReadOnly,
+      returnGeneralCharacterId,
       openGeneral,
       closeGeneral,
+      returnToGeneralMaster,
       openIpAppearance,
       showGeneralOverview,
+      collectFromWork,
       workCollections,
       importCharacter,
       phase,
@@ -993,10 +1176,13 @@ export function CharactersProvider({
       general,
       workProjectId,
       workReadOnly,
+      returnGeneralCharacterId,
       openGeneral,
       closeGeneral,
+      returnToGeneralMaster,
       openIpAppearance,
       showGeneralOverview,
+      collectFromWork,
       workCollections,
       importCharacter,
       phase,

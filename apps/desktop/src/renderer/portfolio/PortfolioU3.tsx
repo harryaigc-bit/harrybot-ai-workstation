@@ -64,6 +64,11 @@ export function PortfolioU3({ subRoute, navigate, active }: ModuleSlotProps): Re
   // the 作品简介 saves through its own tracker (the same page the 写作台 shows): its status leads the top bar
   const [introSave, setIntroSave] = useState<IntroSaveStatus>('saved');
   const [outlineCollapsed, setOutlineCollapsed] = useState(false);
+  const [dailiesHandoff, setDailiesHandoff] = useState<{
+    divisionId?: string;
+    shotId?: string;
+    openDailies?: boolean;
+  } | null>(null);
   useEffect(() => setTab(readTab(projectId)), [projectId]);
   // The route `portfolio/map` (a link from elsewhere) opens the 地图 tab.
   useEffect(() => {
@@ -75,6 +80,15 @@ export function PortfolioU3({ subRoute, navigate, active }: ModuleSlotProps): Re
     if (!active || !projectId || !hasProduction) return;
     const handoff = consumePortfolioTargetHandoff(projectId);
     if (!handoff) return;
+    if (handoff.openDailies || handoff.shotId) {
+      setDailiesHandoff({
+        ...(handoff.divisionId ? { divisionId: handoff.divisionId } : {}),
+        ...(handoff.shotId ? { shotId: handoff.shotId } : {}),
+        ...(handoff.openDailies ? { openDailies: handoff.openDailies } : {}),
+      });
+    } else {
+      setDailiesHandoff(null);
+    }
     void (async () => {
       await store.refreshStructure().catch(() => undefined);
       const workId = handoff.workId ?? store.getState().production?.state.divisions.find(
@@ -268,9 +282,22 @@ export function PortfolioU3({ subRoute, navigate, active }: ModuleSlotProps): Re
             sceneMode={isScene}
             state={state}
             store={store}
+            initialViewMode={
+              work.kind === 'MOVIE' &&
+              dailiesHandoff?.openDailies &&
+              (!dailiesHandoff.divisionId || dailiesHandoff.divisionId === nav.actOrEpisodeId)
+                ? 'DAILIES'
+                : 'WORKBENCH'
+            }
+            initialShotId={
+              work.kind === 'MOVIE' &&
+              (!dailiesHandoff?.divisionId || dailiesHandoff.divisionId === nav.actOrEpisodeId)
+                ? (dailiesHandoff?.shotId ?? null)
+                : null
+            }
             onOpenPrompt={() => {
               const targetRoute =
-                work && projectId && nav.actOrEpisodeId
+                nav.actOrEpisodeId
                   ? requestPromptTargetHandoff({
                       projectId,
                       workId: work.id,
@@ -344,7 +371,7 @@ export function PortfolioU3({ subRoute, navigate, active }: ModuleSlotProps): Re
         {tab === 'map' && <WorldMapSurface workId={work.id} active={active} />}
       </div>
     );
-  } else if (nav?.route === 'WORK_LIST' && state.project) {
+  } else if (nav?.route === 'WORK_LIST') {
     top = null;
     body = <PortfolioSeriesWall navigate={navigate} />;
   } else {

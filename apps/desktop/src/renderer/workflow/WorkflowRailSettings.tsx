@@ -451,7 +451,7 @@ export function WorkflowRailSettings({
               <RailRow
                 title="Gemini 远程 MCP"
                 value={agentStatus?.geminiMcp?.running ?
-                  agentStatus.geminiMcp.projectId !== agentStatus.projectId ? '属于其他项目' :
+                  agentStatus.geminiMcp.projectId !== agentStatus.projectId ? '需重新配对' :
                     agentStatus.geminiMcp.linked ? '已连接' : '等待连接' : '未启用'}
                 chevron="expand"
                 onClick={onOpenMcpSettings}

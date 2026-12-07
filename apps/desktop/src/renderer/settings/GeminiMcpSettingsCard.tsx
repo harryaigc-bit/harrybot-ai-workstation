@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { GEMINI_MCP_LOCAL_PORT, type AgentStatus, type HairuiboAgentApi } from '../../shared/agent';
+import { Dialog } from '../shell/Dialog';
 import { Icon } from '../shell/Icon';
 
 function isValidHttpsUrl(raw: string): boolean {
@@ -27,12 +28,14 @@ export function GeminiMcpSettingsCard({
   api,
   status,
   disabled = false,
+  compact = false,
   onBusyChange,
   onStatus,
 }: {
   api: HairuiboAgentApi;
   status: AgentStatus | null;
   disabled?: boolean;
+  compact?: boolean;
   onBusyChange?: (busy: boolean) => void;
   onStatus(status: AgentStatus): void;
 }): React.ReactElement {
@@ -45,6 +48,7 @@ export function GeminiMcpSettingsCard({
   const [address, setAddress] = useState('');
   const [production, setProduction] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [wizardOpen, setWizardOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [messageTone, setMessageTone] = useState<'info' | 'bad'>('info');
   const [now, setNow] = useState(() => Date.now());
@@ -100,7 +104,7 @@ export function GeminiMcpSettingsCard({
     : !config.running
       ? '未启动'
       : !sameProject
-        ? '属于其他项目'
+        ? '需重新配对'
         : config.waitingForToken
           ? '等待返回连接'
           : activeApprovals.length > 0
@@ -123,17 +127,25 @@ export function GeminiMcpSettingsCard({
   );
   const funnelCmd = `tailscale funnel --bg ${GEMINI_MCP_LOCAL_PORT}`;
 
-  return (
-    <section className="wf-mcp-step gmcp-card" aria-label="Gemini 桌面端">
-      <div className="wf-mcp-step-head gmcp-head">
-        <span className="wf-cli-dot" data-provider="gemini" aria-hidden="true" />
-        <div className="gmcp-head-copy">
-          <h3>Gemini 桌面端</h3>
+  const triggerStartOrRestart = (): void => {
+    const trimmed = address.trim();
+    if (!isValidHttpsUrl(trimmed)) {
+      setMessageTone('bad');
+      setMessage('请输入有效且以 https:// 开头的公网域名地址（例如 https://xxx.ts.net/mcp）。');
+      return;
+    }
+    void run(async () => {
+      if (!api.startGeminiMcp || !status?.projectId) return;
+      const next = await api.startGeminiMcp(trimmed, status.projectId, production);
+      if (mounted.current) {
+        onStatus(next);
+        if (restarting) setMessage('Gemini MCP 已重启。');
+      }
+    });
+  };
 
-        </div>
-        <span className={`wf-cli-badge ${badgeOn ? 'on' : 'off'}`}>{badgeText}</span>
-      </div>
-
+  const fullBody = (
+    <>
       <div className="wf-mcp-step-body">
         <p className="gmcp-overview">Tailscale 可以为工作站生成专属 HTTPS 地址。项目保存在本机，Gemini 只能访问你授权的项目和工具。</p>
         <ol className="gmcp-steps">
@@ -194,22 +206,7 @@ export function GeminiMcpSettingsCard({
             className="btn btn-primary sm"
             type="button"
             disabled={effectiveBusy || !status?.projectId || !address.trim()}
-            onClick={() => {
-              const trimmed = address.trim();
-              if (!isValidHttpsUrl(trimmed)) {
-                setMessageTone('bad');
-                setMessage('请输入有效且以 https:// 开头的公网域名地址（例如 https://xxx.ts.net/mcp）。');
-                return;
-              }
-              void run(async () => {
-                if (!api.startGeminiMcp || !status?.projectId) return;
-                const next = await api.startGeminiMcp(trimmed, status.projectId, production);
-                if (mounted.current) {
-                  onStatus(next);
-                  if (restarting) setMessage('Gemini MCP 已重启。');
-                }
-              });
-            }}
+            onClick={triggerStartOrRestart}
           >
             {restarting ? '重启连接' : config?.running
               ? (sameProject ? '保存连接' : '切换到当前项目')
@@ -378,6 +375,157 @@ export function GeminiMcpSettingsCard({
           <p>将复制的地址添加到 Gemini，并在工作站核对授权编号。</p>
         </div>
       </details>
+    </>
+  );
+
+  if (compact) {
+    const compactSummary = config?.startupError
+      ? config.startupError
+      : config?.running && sameProject
+        ? config.waitingForToken
+          ? '已确认授权，等待 Gemini 返回连接。'
+          : config.linked
+            ? 'Gemini 已连接，可读写当前项目。'
+            : '服务运行中，等待 Gemini 连接。'
+        : tailscale?.funnelUrl
+          ? 'Tailscale HTTPS 通道已就绪，点击「配置向导」启用并复制地址。'
+          : '通过 Tailscale HTTPS 安全授权 Gemini 桌面端访问当前项目。';
+
+    return (
+      <>
+        <section className="wf-cli-card" aria-label="Gemini 桌面端" data-od-id="set-mcp-gemini-card">
+          <div className="wf-cli-card-head">
+            <div>
+              <div className="wf-cli-title-row">
+                <span className="wf-cli-dot" data-provider="gemini" aria-hidden="true" />
+                <h3>Gemini 桌面端</h3>
+              </div>
+              <small>
+                {configuredAddress
+                  ? configuredAddress
+                  : detectedAddress
+                    ? 'Tailscale HTTPS 通道可用'
+                    : 'HTTPS 远程 MCP 连接'}
+              </small>
+            </div>
+            <span className={`wf-cli-badge ${badgeOn ? 'on' : 'off'}`}>{badgeText}</span>
+          </div>
+          <p className="wf-cli-caps">{!wizardOpen && message ? message : compactSummary}</p>
+          {!wizardOpen && config?.running && sameProject && activeApprovals.length > 0 && (
+            <div className="wf-cli-actions">
+              {activeApprovals.map(({ id }) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="btn btn-primary sm"
+                  disabled={effectiveBusy}
+                  onClick={() =>
+                    void run(async () => {
+                      if (!api.approveGeminiMcp) return;
+                      const next = await api.approveGeminiMcp(id);
+                      if (mounted.current) onStatus(next);
+                    })
+                  }
+                >
+                  确认请求 {id.slice(-6)}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="wf-cli-actions">
+            <button
+              type="button"
+              className="btn btn-secondary sm"
+              data-od-id="gmcp-open-wizard"
+              onClick={() => setWizardOpen(true)}
+            >
+              配置向导
+            </button>
+            {restarting && (
+              <button
+                type="button"
+                className="btn btn-primary sm"
+                disabled={effectiveBusy || !status?.projectId || !address.trim()}
+                onClick={triggerStartOrRestart}
+              >
+                重启连接
+              </button>
+            )}
+            {config?.running && sameProject && (
+              <button
+                type="button"
+                className="btn btn-secondary sm"
+                disabled={effectiveBusy}
+                onClick={() =>
+                  void run(async () => {
+                    await navigator.clipboard.writeText(config.address);
+                    if (mounted.current) {
+                      setMessageTone('info');
+                      setMessage('已复制 Gemini MCP 地址。');
+                    }
+                  })
+                }
+              >
+                复制地址
+              </button>
+            )}
+            {config && (
+              <button
+                type="button"
+                className="btn btn-secondary sm"
+                disabled={effectiveBusy}
+                onClick={() =>
+                  void run(async () => {
+                    if (!api.stopGeminiMcp) return;
+                    const next = await api.stopGeminiMcp();
+                    if (mounted.current) onStatus(next);
+                  })
+                }
+              >
+                停止授权
+              </button>
+            )}
+          </div>
+        </section>
+
+        {wizardOpen && (
+          <Dialog
+            title="Gemini 桌面端 MCP 配置"
+            lead="按步骤开启 Tailscale HTTPS 通道或自定义域名，授权当前作品项目。"
+            wide
+            busy={effectiveBusy}
+            onClose={() => setWizardOpen(false)}
+            dataOdId="dialog-gemini-mcp"
+            footer={
+              <button
+                type="button"
+                className="btn btn-secondary sm"
+                disabled={effectiveBusy}
+                onClick={() => setWizardOpen(false)}
+              >
+                关闭
+              </button>
+            }
+          >
+            <div className="gmcp-card">{fullBody}</div>
+          </Dialog>
+        )}
+      </>
+    );
+  }
+
+  return (
+    <section className="wf-mcp-step gmcp-card" aria-label="Gemini 桌面端">
+      <div className="wf-mcp-step-head gmcp-head">
+        <span className="wf-cli-dot" data-provider="gemini" aria-hidden="true" />
+        <div className="gmcp-head-copy">
+          <h3>Gemini 桌面端</h3>
+
+        </div>
+        <span className={`wf-cli-badge ${badgeOn ? 'on' : 'off'}`}>{badgeText}</span>
+      </div>
+
+      {fullBody}
     </section>
   );
 }

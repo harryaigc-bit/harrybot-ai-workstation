@@ -22,6 +22,7 @@ interface HairuiboCharacterApi {
   getCharacterState: HairuiboCall<'hairuibo:character:state-get'>;
   createCharacterState: HairuiboCall<'hairuibo:character:state-create'>;
   updateCharacterState: HairuiboCall<'hairuibo:character:state-update'>;
+  deleteCharacterState?: HairuiboCall<'hairuibo:character:state-delete'>;
   listTimelineEvents: HairuiboCall<'hairuibo:character:timeline-list'>;
   getTimelineEvent: HairuiboCall<'hairuibo:character:timeline-get'>;
   createTimelineEvent: HairuiboCall<'hairuibo:character:timeline-create'>;

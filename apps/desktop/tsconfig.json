@@ -14,6 +14,7 @@
   "exclude": ["node_modules", "dist", "e2e"],
   "references": [
     { "path": "../../packages/world-map-core" },
+    { "path": "../../packages/assembly-domain" },
     { "path": "../../packages/portfolio-domain" },
     { "path": "../../packages/portfolio-production" },
     { "path": "../../packages/prompt-domain" },
@@ -27,6 +28,7 @@
     { "path": "../../packages/facs-knowledge-core" },
     { "path": "../../packages/ipc-contracts" },
     { "path": "../../packages/logger" },
+    { "path": "../../packages/nle-export" },
     { "path": "../../packages/project-core" },
     { "path": "../../packages/screenplay-engine" },
     { "path": "../../packages/shared-types" },

@@ -1,4 +1,12 @@
-export type GeminiRunPhase = 'foundation' | 'cast' | 'outline' | 'scene' | 'audit' | 'complete';
+export type GeminiRunPhase =
+  | 'foundation'
+  | 'cast'
+  | 'cast_skeleton'
+  | 'character_deepen'
+  | 'outline'
+  | 'scene'
+  | 'audit'
+  | 'complete';
 export const CREATIVE_AUTO_DRIVERS = ['assistant_api', 'antigravity', 'codex'] as const;
 export type CreativeAutoDriver = (typeof CREATIVE_AUTO_DRIVERS)[number];
 export type CreativeRunDriver = 'gemini_mcp' | CreativeAutoDriver;

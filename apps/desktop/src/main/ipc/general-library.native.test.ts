@@ -503,14 +503,68 @@ describe('通用角色库 (native)', () => {
     await call(C.CHARACTER_DELETE, { projectId: P, characterId: skeletonActor.id, force: true });
     expect(readCharacterIpAppearances(general.getState(G, character.defaultStateId).metadata)).toHaveLength(2);
 
-    const promoted = workActors.createCharacter({ projectId: P, collectionId: third.collectionId!, name: '新演员' }).character;
-    const save = { projectId: P, direction: 'to_general', characterId: promoted.id, targetCollectionIds: [collection!.id] };
+    const promoted = workActors.createCharacter({
+      projectId: P,
+      collectionId: third.collectionId!,
+      name: '新演员',
+      roleLabel: '女主',
+    }).character;
+    workActors.updateState(P, promoted.defaultStateId, {
+      coreBiographyOverride: '剧情线小传',
+      corePersonalityOverride: '外冷内热',
+      backgroundStoryOverride: '孤儿院成长',
+      profileFields: {
+        face: '鹅蛋脸，眉梢微挑',
+        voiceTimbre: '清冷女中音',
+        identity: '卧底探员',
+        weaknesses: '容易冲动',
+        motives: '追查真相',
+      },
+    });
+    workActors.createState({
+      projectId: P,
+      characterId: promoted.id,
+      name: '第1夜·黑风衣控场态',
+    });
+    const save = {
+      projectId: P,
+      direction: 'to_general',
+      characterId: promoted.id,
+      targetCollectionIds: [collection!.id],
+      mode: 'skeleton_link',
+    };
     const masterCopy = (await call(C.CHARACTER_IP_TRANSFER, save)).copies[0];
     expect((await call(C.CHARACTER_IP_TRANSFER, save)).copies).toEqual([masterCopy]);
     expect(readCharacterIpOrigin(workActors.getState(P, promoted.defaultStateId).metadata)?.generalCharacterId).toBe(masterCopy.characterId);
     const promotedMaster = general.getCharacter(G, masterCopy.characterId);
-    expect(readCharacterIpAppearances(general.getState(G, promotedMaster.defaultStateId).metadata))
+    expect(promotedMaster.roleLabel).toBeNull();
+    expect(general.listStates(G, promotedMaster.id)).toHaveLength(1);
+    const masterState = general.getState(G, promotedMaster.defaultStateId);
+    expect(Boolean(masterState.coreBiographyOverride)).toBe(false);
+    expect(Boolean(masterState.corePersonalityOverride)).toBe(false);
+    expect(Boolean(masterState.backgroundStoryOverride)).toBe(false);
+    expect(masterState.profileFields).toMatchObject({ face: '鹅蛋脸，眉梢微挑', voiceTimbre: '清冷女中音' });
+    expect(masterState.profileFields?.['identity']).toBeUndefined();
+    expect(masterState.profileFields?.['weaknesses']).toBeUndefined();
+    expect(masterState.profileFields?.['motives']).toBeUndefined();
+    expect(readCharacterIpAppearances(masterState.metadata))
       .toMatchObject([{ storyId: third.storyId, characterId: promoted.id }]);
+
+    const secondWorkActor = workActors.createCharacter({
+      projectId: P,
+      collectionId: first.collectionId!,
+      name: '新演员',
+      roleLabel: '反派',
+    }).character;
+    const mergedCopy = (await call(C.CHARACTER_IP_TRANSFER, {
+      projectId: P,
+      direction: 'to_general',
+      characterId: secondWorkActor.id,
+      targetCollectionIds: [collection!.id],
+    })).copies[0];
+    expect(mergedCopy.characterId).toBe(masterCopy.characterId);
+    expect(general.getCharacter(G, mergedCopy.characterId).name).toBe('新演员');
+    expect(readCharacterIpAppearances(general.getState(G, promotedMaster.defaultStateId).metadata)).toHaveLength(2);
 
     const independent = await call(C.CHARACTER_COPY, { projectId: G, sourceCharacterId: character.id });
     expect(readCharacterIpAppearances(general.getState(G, independent.defaultStateId).metadata)).toEqual([]);

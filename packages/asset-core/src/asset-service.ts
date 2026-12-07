@@ -589,7 +589,51 @@ export class AssetService {
 
     // Check for active references
     const refResult = this.refRepo.findByAssetId(assetId);
-    const activeRefs = refResult.records;
+    const activeRefs = refResult.records.map((r: AssetReference) => ({
+      referenceId: r.id,
+      assetId: r.assetId,
+      domainType: r.domainType,
+      targetType: r.targetType,
+      targetId: r.targetId,
+      role: r.role,
+    }));
+    if (this.hasDailiesTakeTable()) {
+      const takeRows = this.db
+        .prepare(
+          `SELECT id, is_circle_take FROM t_dailies_take
+           WHERE project_id = ? AND asset_id = ? AND archived_at IS NULL`,
+        )
+        .all(projectId, assetId) as Array<{ id: string; is_circle_take: number }>;
+      for (const takeRow of takeRows) {
+        activeRefs.push({
+          referenceId: takeRow.id,
+          assetId,
+          domainType: 'DAILIES_TAKE',
+          targetType: 'DAILIES_TAKE',
+          targetId: takeRow.id,
+          role: takeRow.is_circle_take === 1 ? 'CIRCLE_TAKE' : 'DAILIES_TAKE',
+        });
+      }
+    }
+    if (this.hasAssemblyClipTable()) {
+      const clipRows = this.db
+        .prepare(
+          `SELECT c.id, c.track_id FROM t_assembly_clip c
+           JOIN t_assembly_cut u ON u.id = c.cut_id AND u.project_id = c.project_id
+           WHERE c.project_id = ? AND c.asset_id = ? AND u.archived_at IS NULL`,
+        )
+        .all(projectId, assetId) as Array<{ id: string; track_id: string }>;
+      for (const clipRow of clipRows) {
+        activeRefs.push({
+          referenceId: clipRow.id,
+          assetId,
+          domainType: 'ASSEMBLY_CLIP',
+          targetType: 'ASSEMBLY_CLIP',
+          targetId: clipRow.id,
+          role: clipRow.track_id,
+        });
+      }
+    }
 
     if (activeRefs.length > 0) {
       // Return guard info - don't recycle
@@ -597,14 +641,7 @@ export class AssetService {
         assetId,
         recycled: false,
         referenceCount: activeRefs.length,
-        references: activeRefs.map((r: AssetReference) => ({
-          referenceId: r.id,
-          assetId: r.assetId,
-          domainType: r.domainType,
-          targetType: r.targetType,
-          targetId: r.targetId,
-          role: r.role,
-        })),
+        references: activeRefs,
         allowedActions: ['FORCE_DELETE', 'FORK'],
       };
     }
@@ -677,7 +714,7 @@ export class AssetService {
     }
 
     const refCount = this.refRepo.findByAssetId(assetId).total;
-    this.purgeAssetRecords(assetId);
+    this.purgeAssetRecords(assetId, { removeAllDailies: true });
 
     this.logger?.info('Asset force deleted', {
       assetId,
@@ -712,15 +749,85 @@ export class AssetService {
       );
     }
 
+    if (this.hasDailiesTakeTable()) {
+      const activeTake = this.db
+        .prepare(
+          `SELECT id FROM t_dailies_take
+           WHERE project_id = ? AND asset_id = ? AND archived_at IS NULL LIMIT 1`,
+        )
+        .get(projectId, assetId) as { id: string } | undefined;
+      if (activeTake) {
+        throw new HairuiboError(
+          ASSET_ERROR_CODES.ASSET_PURGE_FAILED,
+          '该素材仍被未归档的场记条次引用，请先在选片室归档该条次后再删除。',
+          { assetId, dailiesTakeId: activeTake.id },
+        );
+      }
+    }
+    if (this.hasAssemblyClipTable()) {
+      const activeClip = this.db
+        .prepare(
+          `SELECT c.id FROM t_assembly_clip c
+           JOIN t_assembly_cut u ON u.id = c.cut_id AND u.project_id = c.project_id
+           WHERE c.project_id = ? AND c.asset_id = ? AND u.archived_at IS NULL LIMIT 1`,
+        )
+        .get(projectId, assetId) as { id: string } | undefined;
+      if (activeClip) {
+        throw new HairuiboError(
+          ASSET_ERROR_CODES.ASSET_PURGE_FAILED,
+          '该素材仍被未归档的粗剪序列片段引用，请先从粗剪台移除或归档该序列后再删除。',
+          { assetId, assemblyClipId: activeClip.id },
+        );
+      }
+    }
+
     this.purgeAssetRecords(assetId);
 
     this.logger?.info('Asset purged', { assetId, projectId });
     return { assetId, purged: true };
   }
 
-  private purgeAssetRecords(assetId: string): void {
+  private hasDailiesTakeTable(): boolean {
+    return (
+      this.db
+        .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 't_dailies_take'")
+        .get() !== undefined
+    );
+  }
+
+  private hasAssemblyClipTable(): boolean {
+    return (
+      this.db
+        .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 't_assembly_clip'")
+        .get() !== undefined
+    );
+  }
+
+  private purgeAssetRecords(assetId: string, options?: { removeAllDailies?: boolean }): void {
     const paths = this.assetRepo.transaction(() => {
       const paths = assetStoragePaths(this.db, assetId);
+      if (this.hasAssemblyClipTable()) {
+        if (options?.removeAllDailies) {
+          this.db.prepare('DELETE FROM t_assembly_clip WHERE asset_id = ?').run(assetId);
+        } else {
+          this.db
+            .prepare(
+              `DELETE FROM t_assembly_clip WHERE asset_id = ? AND cut_id IN (
+                 SELECT id FROM t_assembly_cut WHERE archived_at IS NOT NULL
+               )`,
+            )
+            .run(assetId);
+        }
+      }
+      if (this.hasDailiesTakeTable()) {
+        if (options?.removeAllDailies) {
+          this.db.prepare('DELETE FROM t_dailies_take WHERE asset_id = ?').run(assetId);
+        } else {
+          this.db
+            .prepare('DELETE FROM t_dailies_take WHERE asset_id = ? AND archived_at IS NOT NULL')
+            .run(assetId);
+        }
+      }
       this.refRepo.deleteByAssetId(assetId);
       this.tagRepo.deleteByAssetId(assetId);
       this.versionRepo.deleteByAssetId(assetId);

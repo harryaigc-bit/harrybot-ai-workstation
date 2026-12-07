@@ -1,5 +1,8 @@
 export { MIN_TIMELINE_NODE_GAP_SECONDS, MAX_TIMELINE_SEGMENT_SECONDS } from './production-contract';
 export type {
+  SegmentProductionMode,
+  CoverageSetupRole,
+  CoverageAxisSide,
   PortfolioWork,
   ActOrEpisodeRef,
   PortfolioScope,
@@ -25,6 +28,7 @@ export type {
   ExecutionPackageBinding,
   VideoResultBinding,
 } from './binding-contract';
+export { coverageSetupSpecKey } from './binding-contract';
 export { assertPortfolioProductionState } from './production-validation';
 export {
   createPortfolioWorkspace,

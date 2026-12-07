@@ -710,4 +710,292 @@ describe('creative saves and archived revisions', () => {
       patches: { briefPatch: { tone: '无效' } },
     })).toThrow();
   });
+
+  it('returns lightweight character summaries by default and full profiles on demand', () => {
+    const created = invoke('save_creative_work', {
+      operationId: randomUUID(),
+      target: { kind: 'new', title: '按需读档测试', platform: 'MOVIE' },
+      patches: {
+        characterPatches: [
+          {
+            op: 'upsert',
+            characterId: null,
+            tempCharacterKey: 'lead',
+            stage: 'formal_archive',
+            name: '沈砚',
+            roleLabel: '核心',
+            identity: '修表匠',
+            profileFields: {
+              face: '瘦削眉深',
+              hairStyle: '短发微乱',
+              topWear: '深灰夹克',
+            },
+            characterBehaviors: [
+              {
+                behaviorKey: 'check_watch',
+                displayName: '摩挲表盖',
+                kind: 'HABIT_ACTION',
+                triggerContext: '思考时',
+                visualAction: '拇指反复摩挲怀表铜盖',
+                applicableLookKeys: ['look_1'],
+              },
+            ],
+            sceneLooks: [
+              {
+                lookKey: 'look_1',
+                label: '雨夜工作服',
+                visualPromptZh: '深灰湿衣',
+                continuityState: { dayIndex: 1, weatherState: '雨', damageState: '无', injuryState: '无' },
+                boundSceneRefs: [],
+              },
+            ],
+          },
+          {
+            op: 'upsert',
+            characterId: null,
+            tempCharacterKey: 'guest',
+            stage: 'formal_archive',
+            name: '船老大',
+            roleLabel: '客串',
+            identity: '摆渡人',
+            profileFields: { face: '风霜满面' },
+          },
+        ],
+      },
+    });
+
+    const summaryView = invoke('get_creative_work', { storyId: created.storyId }) as unknown as {
+      work: { characters: { formal: Record<string, unknown>[] } };
+    };
+    const leadSummary = summaryView.work.characters.formal.find((c) => c['name'] === '沈砚')!;
+    const guestSummary = summaryView.work.characters.formal.find((c) => c['name'] === '船老大')!;
+    expect(leadSummary).toMatchObject({
+      name: '沈砚',
+      profileTier: 'CORE',
+      behaviorCount: 1,
+      lookSummaries: expect.arrayContaining([
+        expect.objectContaining({ name: '雨夜工作服', lookKey: 'look_1' }),
+      ]),
+    });
+    expect(leadSummary).not.toHaveProperty('profileFields');
+    expect(leadSummary).not.toHaveProperty('sceneLooks');
+    expect(leadSummary).not.toHaveProperty('characterBehaviors');
+    expect(guestSummary['missingProfileFields']).toEqual([]);
+
+    const onDemand = invoke('get_creative_work', {
+      storyId: created.storyId,
+      characterIds: [leadSummary['characterId']],
+    }) as unknown as {
+      work: { characters: { formal: Record<string, unknown>[] } };
+    };
+    const leadFull = onDemand.work.characters.formal.find((c) => c['name'] === '沈砚')!;
+    const guestStillSummary = onDemand.work.characters.formal.find((c) => c['name'] === '船老大')!;
+    expect(leadFull['profileFields']).toMatchObject({
+      face: '瘦削眉深',
+      signatureActions: '摩挲表盖：思考时，拇指反复摩挲怀表铜盖。',
+    });
+    expect(leadFull['characterBehaviors']).toHaveLength(1);
+    expect(guestStillSummary).not.toHaveProperty('profileFields');
+  });
+
+  it('merges multi-batch character profiles and stateId sceneLooks non-destructively and pinpoints validation failures', () => {
+    const batch1 = invoke('save_creative_work', {
+      operationId: randomUUID(),
+      target: { kind: 'new', title: '分批立档合并', platform: 'MOVIE' },
+      patches: {
+        characterPatches: [
+          {
+            op: 'upsert',
+            characterId: null,
+            tempCharacterKey: 'hero',
+            stage: 'formal_archive',
+            name: '顾衡',
+            roleLabel: '核心',
+            identity: '夜巡警',
+          },
+        ],
+      },
+    });
+    const summary1 = invoke('get_creative_work', { storyId: batch1.storyId }) as unknown as {
+      revision: number;
+      work: { characters: { formal: { characterId: string }[] } };
+    };
+    const charId = summary1.work.characters.formal[0]!.characterId;
+
+    const batch2 = invoke('save_creative_work', {
+      operationId: randomUUID(),
+      target: { kind: 'existing', storyId: batch1.storyId, expectedRevision: summary1.revision },
+      patches: {
+        characterPatches: [
+          {
+            op: 'upsert',
+            characterId: charId,
+            stage: 'formal_archive',
+            name: '顾衡',
+            profileFields: {
+              face: '剑眉星目',
+              hairStyle: '干练短发',
+              topWear: '藏青警服外套',
+              strengths: '冷静果断',
+            },
+            characterBehaviors: [
+              {
+                behaviorKey: 'tap_belt',
+                displayName: '轻叩腰带',
+                kind: 'HABIT_ACTION',
+                triggerContext: '对峙前',
+                visualAction: '右手食指轻叩两下武装带扣',
+                applicableLookKeys: [],
+              },
+            ],
+          },
+        ],
+      },
+    });
+
+    invoke('save_creative_work', {
+      operationId: randomUUID(),
+      target: { kind: 'existing', storyId: batch1.storyId, expectedRevision: batch2.revision },
+      patches: {
+        characterPatches: [
+          {
+            op: 'upsert',
+            characterId: charId,
+            stage: 'formal_archive',
+            name: '顾衡',
+            sceneLooks: [
+              {
+                lookKey: 'patrol',
+                label: '夜巡制式装',
+                visualPromptZh: '藏青夜巡服配反光肩章',
+                profileFields: { topWear: '藏青夜巡大衣', shoes: '黑皮短靴' },
+                continuityState: { dayIndex: 1, weatherState: '阴', damageState: '无', injuryState: '无' },
+                boundSceneRefs: [],
+              },
+              {
+                lookKey: 'plain',
+                label: '便衣微服',
+                visualPromptZh: '灰白连帽卫衣',
+                continuityState: { dayIndex: 2, weatherState: '晴', damageState: '无', injuryState: '无' },
+                boundSceneRefs: [],
+              },
+            ],
+          },
+        ],
+      },
+    });
+
+    const afterBatch3 = invoke('get_creative_work', {
+      storyId: batch1.storyId,
+      characterDetail: 'full',
+    }) as unknown as {
+      revision: number;
+      work: {
+        characters: {
+          formal: Array<{
+            profileFields: Record<string, string>;
+            sceneLooks: Array<{ stateId: string; label: string; profileFields: Record<string, string> | null }>;
+          }>;
+        };
+      };
+    };
+    const patrolState = afterBatch3.work.characters.formal[0]!.sceneLooks.find(
+      (s) => s.label === '夜巡制式装',
+    )!;
+
+    // Batch 4: update patrol look partially by stateId and add look 3
+    invoke('save_creative_work', {
+      operationId: randomUUID(),
+      target: { kind: 'existing', storyId: batch1.storyId, expectedRevision: afterBatch3.revision },
+      patches: {
+        characterPatches: [
+          {
+            op: 'upsert',
+            characterId: charId,
+            stage: 'formal_archive',
+            name: '顾衡',
+            profileFields: { weaknesses: '过度自责' },
+            sceneLooks: [
+              {
+                stateId: patrolState.stateId,
+                lookKey: 'patrol',
+                label: '夜巡制式装',
+                profileFields: { accessories: '铜制哨子' },
+                boundSceneRefs: [],
+              },
+              {
+                lookKey: 'injured',
+                label: '负伤急救态',
+                visualPromptZh: '左肩缠白纱布',
+                continuityState: { dayIndex: 3, weatherState: '雨', damageState: '衣袖撕裂', injuryState: '左肩擦伤' },
+                boundSceneRefs: [],
+              },
+            ],
+          },
+        ],
+      },
+    });
+
+    const finalFull = invoke('get_creative_work', {
+      storyId: batch1.storyId,
+      characterDetail: 'full',
+    }) as unknown as {
+      revision: number;
+      work: {
+        characters: {
+          formal: Array<{
+            behaviorHabits: string | null;
+            profileFields: Record<string, string>;
+            sceneLooks: Array<{ stateId: string; label: string; profileFields: Record<string, string> | null; wardrobe: { visualPromptZh: string | null } | null }>;
+          }>;
+        };
+      };
+    };
+    const finalHero = finalFull.work.characters.formal[0]!;
+    expect(finalHero.profileFields).toMatchObject({
+      face: '剑眉星目',
+      strengths: '冷静果断',
+      weaknesses: '过度自责',
+      signatureActions: '轻叩腰带：对峙前，右手食指轻叩两下武装带扣。',
+    });
+    expect(finalHero.behaviorHabits).toContain('轻叩腰带：对峙前，右手食指轻叩两下武装带扣。');
+    const updatedPatrol = finalHero.sceneLooks.find((s) => s.stateId === patrolState.stateId)!;
+    expect(updatedPatrol.profileFields).toMatchObject({
+      topWear: '藏青夜巡大衣',
+      shoes: '黑皮短靴',
+      accessories: '铜制哨子',
+    });
+    expect(updatedPatrol.wardrobe?.visualPromptZh).toBe('藏青夜巡服配反光肩章');
+    expect(finalHero.sceneLooks.map((s) => s.label)).toEqual(
+      expect.arrayContaining(['夜巡制式装', '便衣微服', '负伤急救态']),
+    );
+
+    // Precise validation error locator
+    expect(() =>
+      invoke('save_creative_work', {
+        operationId: randomUUID(),
+        target: { kind: 'existing', storyId: batch1.storyId, expectedRevision: finalFull.revision },
+        patches: {
+          characterPatches: [
+            {
+              op: 'upsert',
+              characterId: charId,
+              stage: 'formal_archive',
+              name: '顾衡',
+              characterBehaviors: [
+                {
+                  behaviorKey: 'too_long',
+                  displayName: '这是一个绝对超过二十四个汉字长度限制的特征行为显示名称',
+                  kind: 'HABIT_ACTION',
+                  triggerContext: '对峙',
+                  visualAction: '抬手示意',
+                  applicableLookKeys: [],
+                },
+              ],
+            },
+          ],
+        },
+      }),
+    ).toThrow(/characterPatches\[0\]\.characterBehaviors\[0\]\.displayName.*顾衡.*24/);
+  });
 });

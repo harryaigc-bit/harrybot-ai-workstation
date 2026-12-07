@@ -209,6 +209,15 @@ export class PortfolioProductionService {
           `DELETE FROM t_execution_task WHERE id IN (${tasks})`,
         )
         .run(projectId, generations, storyId);
+      if (
+        this.db
+          .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 't_dailies_take'")
+          .get() !== undefined
+      ) {
+        this.db
+          .prepare('DELETE FROM t_dailies_take WHERE project_id = ? AND work_id = ?')
+          .run(projectId, storyId);
+      }
       return saved;
     })();
   }

@@ -9,6 +9,7 @@ import { Icon } from '../../shell/Icon';
 import { describeIpcError } from '../../shell/ipc-error';
 import { AutosaveField } from '../AutosaveField';
 import { useWritingDesk } from '../WritingDeskProvider';
+import { SceneDpLockCard } from '../../shared/SceneDpLockCard';
 import { useAutosaveText } from '../use-autosave-text';
 import { BeatSection } from './BeatList';
 import type { OutlineScene } from './outline-model';
@@ -31,10 +32,14 @@ export function SceneEdit({
   onToggleBeats,
   onAddCast,
 }: SceneEditProps): React.ReactElement {
-  const { projectId, readOnly, trackSave } = useWritingDesk();
+  const { projectId, work, readOnly, trackSave } = useWritingDesk();
   const { toast } = useFeedback();
   const api = window.hairuiboAPI;
   const sceneId = item.scene.id;
+  const orderedScenes = outline.outline.units.flatMap((unit) => unit.scenes);
+  const currentSceneIndex = orderedScenes.findIndex((entry) => entry.scene.id === sceneId);
+  const previousSceneId =
+    currentSceneIndex > 0 ? (orderedScenes[currentSceneIndex - 1]?.scene.id ?? null) : null;
 
   const title = useAutosaveText(item.scene.title ?? '', (value) => {
     // An empty title is never written (the field restores on blur).
@@ -171,6 +176,16 @@ export function SceneEdit({
         />
       </div>
       <BeatSection sceneId={sceneId} open={beatsOpen} onToggle={onToggleBeats} />
+      {work?.category === 'MOVIE' && (
+        <SceneDpLockCard
+          projectId={projectId}
+          sceneId={sceneId}
+          workCategory={work.category}
+          readOnly={readOnly}
+          previousSceneId={previousSceneId}
+          compact
+        />
+      )}
     </div>
   );
 }

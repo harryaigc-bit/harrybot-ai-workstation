@@ -1,0 +1,294 @@
+.dailies-room {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--fg);
+  min-width: 0;
+}
+
+.dailies-room-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.dailies-room-header h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.dailies-room-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.dailies-ro-banner {
+  font-size: 12px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--warn, #b45309), transparent 86%);
+  color: var(--warn, #8a5612);
+}
+
+.dailies-error {
+  color: var(--danger, #b42318);
+  font-size: 12px;
+}
+
+.dailies-matrix {
+  display: grid;
+  gap: 8px;
+}
+
+.dailies-matrix-row {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+}
+
+.dailies-matrix-row > * {
+  min-width: 0;
+}
+
+.dailies-matrix-beat {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--fill);
+  color: var(--fg);
+  font-size: 12px;
+}
+
+.dailies-mode-pill {
+  font-size: 11px;
+  color: var(--accent, #2e6b5e);
+}
+
+.dailies-matrix-cells {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dailies-matrix-cell {
+  min-width: min(150px, 100%);
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--hairline);
+  background: var(--raised);
+  color: var(--fg);
+  cursor: pointer;
+  display: grid;
+  gap: 3px;
+}
+
+.dailies-matrix-cell.is-selected {
+  border-color: var(--accent, #2e6b5e);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent, #2e6b5e), transparent 80%);
+}
+
+.dailies-matrix-cell.has-circle {
+  background: color-mix(in oklab, var(--accent, #2e6b5e), transparent 90%);
+}
+
+.dailies-cell-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dailies-circle-badge {
+  color: #b7791f;
+  font-size: 11px;
+}
+
+.dailies-cell-meta,
+.dailies-cell-stats {
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  gap: 8px;
+}
+
+.dailies-issue-badge {
+  color: var(--danger, #b42318);
+}
+
+.dailies-player {
+  display: grid;
+  gap: 8px;
+}
+
+.dailies-player-toolbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.dailies-mode-toggle {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.dailies-time-badge {
+  font-size: 12px;
+  font-family: monospace;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--fill);
+}
+
+.dailies-video-stage {
+  display: grid;
+  gap: 10px;
+}
+
+.dailies-video-stage.mode-ab {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.dailies-video-slot {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.dailies-video-slot video {
+  width: 100%;
+  max-height: 280px;
+  border-radius: 8px;
+  background: #111;
+}
+
+.dailies-slot-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.dailies-video-placeholder {
+  height: 160px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 1px dashed var(--hairline);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.dailies-take-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.dailies-take-chip {
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  padding: 6px 8px;
+  min-width: min(190px, 100%);
+  display: grid;
+  gap: 4px;
+  background: var(--raised);
+  color: var(--fg);
+}
+
+.dailies-take-chip.is-primary {
+  border-color: var(--accent, #2e6b5e);
+}
+
+.dailies-take-chip.is-circle {
+  background: color-mix(in oklab, var(--accent, #2e6b5e), transparent 90%);
+}
+
+.dailies-take-select {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  display: grid;
+  gap: 2px;
+  font-size: 12px;
+}
+
+.dailies-take-chip-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.dailies-slate-bar,
+.dailies-slate-empty {
+  border-top: 1px solid var(--hairline);
+  padding-top: 10px;
+  display: grid;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.dailies-slate-head,
+.dailies-slate-note-row,
+.dailies-marker-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.dailies-slate-note-row input,
+.dailies-marker-form input {
+  flex: 1;
+  min-width: min(160px, 100%);
+}
+
+.dailies-stars {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.dailies-marker-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+
+.dailies-marker-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--fill);
+}
+
+@container (max-width: 760px) {
+  .dailies-matrix-row,
+  .dailies-video-stage.mode-ab {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 960px) {
+  .dailies-matrix-row,
+  .dailies-video-stage.mode-ab {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

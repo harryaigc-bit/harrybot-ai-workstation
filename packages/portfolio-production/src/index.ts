@@ -29,6 +29,13 @@ export type {
 } from './character-binding-service';
 export { PortfolioShotService } from './shot-service';
 export type { PortfolioShotPatch, PortfolioShotView } from './shot-service';
+export { PortfolioCoverageService, hashCoverageSetupSpec } from './coverage-service';
+export type {
+  CoverageSetupInput,
+  CoverageBeatInput,
+  CoverageSheetApplyInput,
+  ShotPromptBatchBindingInput,
+} from './coverage-service';
 export { PortfolioDirectorService } from './director-service';
 export type { PortfolioDirectorRevision } from './director-revision-repository';
 export { PortfolioGenerationService } from './generation-service';

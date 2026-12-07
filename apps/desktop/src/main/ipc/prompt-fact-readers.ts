@@ -20,7 +20,9 @@ import {
   BlockingPresetService,
   PlaceService,
   RouteService,
+  SceneDpLockRepository,
 } from '@hairuibo/database';
+import { PortfolioProductionRepository } from '@hairuibo/portfolio-production';
 import {
   DatabaseEntryService,
   ExpressionRepository,
@@ -60,6 +62,8 @@ export function createPromptFactReaders(
   });
   const places = new PlaceService(db),
     routes = new RouteService(db);
+  const dpLocks = new SceneDpLockRepository(db);
+  const portfolioRepo = new PortfolioProductionRepository(db);
   const entries = new DatabaseEntryService(globalDb),
     expressions = new ExpressionRepository(globalDb);
   const resolver = new ExpressionResolverService(globalDb),
@@ -172,6 +176,35 @@ export function createPromptFactReaders(
     },
     location: (id, owner) => location.getLocation(id, owner),
     environment: (id, owner) => environment.getStateForScene(id, owner),
+    sceneDpLock: (sceneId, ownerId) => dpLocks.findBySceneId(ownerId, sceneId),
+    portfolioSetup: (ownerId, shotId) => {
+      const shot = portfolioRepo
+        .load(ownerId)
+        ?.state.shots.find((item) => item.shotId === shotId && item.state === 'ACTIVE');
+      if (!shot) return null;
+      return {
+        shotId: shot.shotId,
+        segmentId: shot.segmentId,
+        label: shot.label,
+        ...(shot.coverageRole !== undefined ? { coverageRole: shot.coverageRole } : {}),
+        ...(shot.cameraSlot !== undefined ? { cameraSlot: shot.cameraSlot } : {}),
+        ...(shot.blockingCameraSetupId !== undefined
+          ? { blockingCameraSetupId: shot.blockingCameraSetupId }
+          : {}),
+        ...(shot.lensMm !== undefined ? { lensMm: shot.lensMm } : {}),
+        ...(shot.axisSide !== undefined ? { axisSide: shot.axisSide } : {}),
+        ...(shot.targetCharacterIds !== undefined
+          ? { targetCharacterIds: shot.targetCharacterIds }
+          : {}),
+        ...(shot.coverageStartOffsetSec !== undefined
+          ? { coverageStartOffsetSec: shot.coverageStartOffsetSec }
+          : {}),
+        ...(shot.coverageDurationSec !== undefined
+          ? { coverageDurationSec: shot.coverageDurationSec }
+          : {}),
+        ...(shot.notes ? { notes: shot.notes } : {}),
+      };
+    },
     anchor: (id, owner) => anchors.getAnchor(id, owner),
     blocking: (id, owner) => blocking.getBlockingPresetDetail(id, owner),
     place: (id, owner) => places.getPlace(id, owner),

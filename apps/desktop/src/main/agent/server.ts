@@ -79,6 +79,8 @@ function buildAgentTools(principal: AgentPrincipal) {
           projectId: identifier,
           planningModelProfileId: identifier,
           draft: z.record(z.unknown()),
+          portfolioShotId: identifier.optional(),
+          planningMode: z.enum(['LINEAR', 'COVERAGE']).optional(),
         })
         .strict(),
       readOnly: false,

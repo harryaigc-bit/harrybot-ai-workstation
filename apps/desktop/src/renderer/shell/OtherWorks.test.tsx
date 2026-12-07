@@ -1,10 +1,8 @@
 /** @vitest-environment jsdom */
 /**
- * Older works stay reachable without any project selector: the 作品集 lists the works of the user's other
- * internal projects next to its own, and opening one activates the project that owns it — after the shell's
- * leave guards, with the open session's read-only choice, and without naming or badging any project.
- * The real shell, ProjectProvider, PortfolioProvider, PortfolioStore and PortfolioNavigation are mounted;
- * only the Preload surface is faked.
+ * Single-workspace guardrails in the 作品集: Portfolio lists only the local workstation's works,
+ * never renders `其他项目作品`, never fetches other projects via `listProjectWorks`, and never calls
+ * `openProjectById` to switch workspaces.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, createElement } from 'react';
@@ -32,7 +30,6 @@ vi.mock('../portfolio/PortfolioU3', async () => {
 });
 
 import { AppShell } from './AppShell';
-import { registerLeaveGuard } from './leave-guards';
 
 interface FakeWork {
   id: string;
@@ -220,13 +217,6 @@ const titles = (): string[] =>
     .filter((el) => !el.closest('details:not([open])'))
     .map((el) => el.textContent ?? '');
 
-async function expandOtherWorks(): Promise<void> {
-  const section = u2().querySelector('details');
-  expect(section?.open).toBe(false);
-  await press(section?.querySelector('summary') ?? null);
-  expect(section?.open).toBe(true);
-}
-
 async function mountPortfolio(): Promise<void> {
   window.history.replaceState(null, '', '#portfolio');
   await act(async () => {
@@ -253,128 +243,40 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-describe('works of older internal projects in the 作品集', () => {
-  it('counts only local works and reveals older works on request', async () => {
+describe('single-workspace enforcement in 作品集', () => {
+  it('lists only local works, never renders 其他项目作品 or workspace names, and never queries other projects', async () => {
     installApi({ projectId: NEWER.projectId, readOnly: false, sessionId: 's-1' });
     await mountPortfolio();
-    // Only the current writing workspace contributes to the counts.
     expect(rowFor('plat-film')?.querySelector('.sub')?.textContent).toBe('1');
     expect(rowFor('plat-drama')?.querySelector('.sub')?.textContent).toBe('0');
     await press(rowFor('plat-film'));
     await settle();
-    expect(titles()).toEqual(['添加作品', '潮汐之下']);
-    await expandOtherWorks();
-    expect(titles()).toEqual(['添加作品', '潮汐之下', '旧港电影']);
-    expect(u2().textContent).toContain('其他项目作品');
-    // no project is ever named, badged or offered for selection
-    for (const text of [NEWER.name, OLDER.name, '可编辑', '只读', '切换项目', '打开项目'])
+    expect(titles()).toEqual(['潮汐之下']);
+    expect(u2().querySelector('[data-od-id="other-works"]')).toBeNull();
+    expect(u2().textContent).not.toContain('其他项目作品');
+    expect(api.listProjectWorks).not.toHaveBeenCalled();
+    expect(api.openProjectById).not.toHaveBeenCalled();
+    for (const text of [NEWER.name, OLDER.name, '旧港电影', '可编辑', '只读', '切换项目', '打开项目', '我的工作区']) {
       expect(document.body.textContent).not.toContain(text);
+    }
     await press(u2().querySelector('.u2-back'));
     await settle();
     await press(rowFor('plat-drama'));
     await settle();
-    expect(titles()).toEqual(['添加作品']);
-    await expandOtherWorks();
-    expect(titles()).toEqual(['添加作品', '雾港归人']);
-  });
-
-  it('opening an older work activates its own project and lands on that work', async () => {
-    installApi({ projectId: NEWER.projectId, readOnly: false, sessionId: 's-1' });
-    await mountPortfolio();
-    await press(rowFor('plat-film'));
-    await settle();
-    await expandOtherWorks();
-    await press(rowFor('work-00000000-0000-4000-8000-0000000000c2'));
-    await settle(30);
-    expect(api.openProjectById).toHaveBeenCalledTimes(1);
-    expect(api.openProjectById).toHaveBeenCalledWith({
-      projectId: OLDER.projectId,
-      readOnly: false,
-    });
-    expect(current?.projectId).toBe(OLDER.projectId);
-    // the work’s overview of the owning project is shown: back to 电影台, work selected
-    expect(u2().querySelector('.u2-back')?.textContent).toBe('电影台');
-    expect(u2().querySelector('.u2-title')?.textContent).toBe('旧港电影');
-    expect(rowFor('work-overview')?.getAttribute('aria-selected')).toBe('true');
-    // the former project’s works are now the “other” ones
-    await press(u2().querySelector('.u2-back'));
-    await settle();
-    expect(titles()).toEqual(['添加作品', '旧港电影']);
-    await expandOtherWorks();
-    expect(titles()).toEqual(['添加作品', '旧港电影', '潮汐之下']);
-  });
-
-  it('keeps the read-only choice of the open session', async () => {
-    installApi({ projectId: NEWER.projectId, readOnly: true, sessionId: 's-1' });
-    await mountPortfolio();
-    await press(rowFor('plat-film'));
-    await settle();
-    await expandOtherWorks();
-    await press(rowFor('work-00000000-0000-4000-8000-0000000000c2'));
-    await settle(30);
-    expect(api.openProjectById).toHaveBeenCalledWith({
-      projectId: OLDER.projectId,
-      readOnly: true,
-    });
-    expect(current?.readOnly).toBe(true);
-  });
-
-  it('unsaved work of any module keeps the user where they are (dirty-exit protection)', async () => {
-    installApi({ projectId: NEWER.projectId, readOnly: false, sessionId: 's-1' });
-    const guard = vi.fn(async () => false);
-    const release = registerLeaveGuard(guard);
-    try {
-      await mountPortfolio();
-      await press(rowFor('plat-film'));
-      await settle();
-      await expandOtherWorks();
-      await press(rowFor('work-00000000-0000-4000-8000-0000000000c2'));
-      await settle(20);
-      expect(guard).toHaveBeenCalledWith('PROJECT_SWITCH');
-      expect(api.openProjectById).not.toHaveBeenCalled();
-      expect(current?.projectId).toBe(NEWER.projectId);
-      expect(host.querySelector('[data-probe="portfolio-error"]')?.textContent).toContain(
-        '还有未保存的内容',
-      );
-    } finally {
-      release();
-    }
-  });
-
-  it('a refused open says why, changes nothing and shows what is really open', async () => {
-    installApi({ projectId: NEWER.projectId, readOnly: false, sessionId: 's-1' });
-    await mountPortfolio();
-    await press(rowFor('plat-film'));
-    await settle();
-    openRefusal = '项目文件夹不存在或已被移动';
-    await expandOtherWorks();
-    await press(rowFor('work-00000000-0000-4000-8000-0000000000c2'));
-    await settle(30);
-    expect(current?.projectId).toBe(NEWER.projectId);
-    expect(host.querySelector('[data-probe="portfolio-error"]')?.textContent).toContain(
-      '项目文件夹不存在或已被移动',
-    );
-  });
-
-  it('a failing catalog never blocks the open project’s own works', async () => {
-    installApi({ projectId: NEWER.projectId, readOnly: false, sessionId: 's-1' });
-    catalogFails = true;
-    await mountPortfolio();
-    await press(rowFor('plat-film'));
-    await settle();
-    expect(titles()).toEqual(['添加作品', '潮汐之下']);
+    expect(titles()).toEqual([]);
+    expect(u2().querySelector('[data-od-id="other-works"]')).toBeNull();
     expect(u2().textContent).not.toContain('其他项目作品');
   });
 
-  it('says honestly that some earlier data could not be read, without changing it', async () => {
+  it('ignores even if listProjectWorks is present and never triggers openProjectById', async () => {
     installApi({ projectId: NEWER.projectId, readOnly: false, sessionId: 's-1' });
     unreadable = 2;
     await mountPortfolio();
     await press(rowFor('plat-film'));
     await settle();
-    await expandOtherWorks();
-    expect(u2().querySelector('[role="status"]')?.textContent).toContain(
-      '有 2 处较早保存的数据暂时无法读取',
-    );
+    expect(titles()).toEqual(['潮汐之下']);
+    expect(u2().querySelector('[data-od-id="other-works"]')).toBeNull();
+    expect(api.listProjectWorks).not.toHaveBeenCalled();
+    expect(api.openProjectById).not.toHaveBeenCalled();
   });
 });

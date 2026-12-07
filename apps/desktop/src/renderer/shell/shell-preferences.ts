@@ -234,3 +234,31 @@ export function resetFloatingOrbPosition(): void {
     // ignore
   }
 }
+
+export type NavCornerPosition = 'bottom-left' | 'top-left';
+export const NAV_CORNER_OPTIONS: readonly NavCornerPosition[] = ['top-left', 'bottom-left'];
+export const NAV_CORNER_LABELS: Readonly<Record<NavCornerPosition, string>> = {
+  'bottom-left': '左下角',
+  'top-left': '左上角',
+};
+export const NAV_CORNER_EVENT = 'hairuibo:nav-corner-changed';
+const NAV_CORNER_KEY = 'hairuibo.shell.navCorner';
+
+export function readNavCorner(): NavCornerPosition {
+  return readStored(NAV_CORNER_KEY) === 'bottom-left' ? 'bottom-left' : 'top-left';
+}
+
+export function writeNavCorner(corner: NavCornerPosition): boolean {
+  let ok = true;
+  try {
+    window.localStorage.setItem(NAV_CORNER_KEY, corner);
+  } catch {
+    ok = false;
+  }
+  try {
+    window.dispatchEvent(new Event(NAV_CORNER_EVENT));
+  } catch {
+    // ignore in non-window test environments
+  }
+  return ok;
+}

@@ -107,7 +107,7 @@ interface ReviewPart {
 
 export const CREATIVE_PATCH_LABELS = {
   brief: '作品简介', world: '世界观', map: '地图与路线', outline: '大纲与分场',
-  characters: '人物草稿与角色建档', screenplay: '分场剧本', assets: '场景与道具设计卡',
+  characters: '人物草稿与角色建档', screenplay: '分场剧本', assets: '场景与道具设计卡', dpLock: '分场摄影锁',
   prompts: '待确认分段与导演提示词', citations: '资料引用',
 } as const;
 
@@ -123,6 +123,10 @@ const partsFor = (patches: CreativeReplyPatches): ReviewPart[] => {
   if (patches.assetPlanPatches?.scenes?.length || patches.assetPlanPatches?.props?.length) parts.push({
     id: 'assets', label: labels.assets, section: 'assetPlans', dependencies: ['outline', 'characters'],
     value: patches.assetPlanPatches, patch: { assetPlanPatches: patches.assetPlanPatches },
+  });
+  if (patches.sceneDpLockPatches?.length) parts.push({
+    id: 'dpLock', label: labels.dpLock, section: 'outline', dependencies: ['outline'],
+    value: patches.sceneDpLockPatches, patch: { sceneDpLockPatches: patches.sceneDpLockPatches },
   });
   if (patches.segmentAndPromptPatches?.length) parts.push({
     id: 'prompts', label: labels.prompts, section: 'stagedPrompts', dependencies: ['outline', 'characters'],

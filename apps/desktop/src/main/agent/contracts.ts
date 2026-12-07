@@ -65,7 +65,7 @@ export const imageSettingsSchema = z
     baseUrl: z
       .string()
       .max(2048)
-      .refine((value) => isAllowedEndpointUrl(value, false))
+      .refine((value) => isAllowedEndpointUrl(value, true))
       .transform((value) => new URL(value).href.replace(/\/+$/, '')),
     model: z
       .string()
@@ -194,7 +194,7 @@ export const commandSchema = z.discriminatedUnion('action', [
   z
     .object({
       action: z.literal('installCli'),
-      provider: z.enum(['codex', 'antigravity', 'claude', 'qwen']),
+      provider: z.enum(['codex', 'antigravity', 'claude', 'qwen', 'opencode', 'cursor', 'kimi']),
     })
     .strict(),
 ]);

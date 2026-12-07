@@ -51,7 +51,6 @@ function Home(): React.ReactElement {
   const db = useDatabase();
   return (
     <>
-      <h1 className="h-page">数据库</h1>
       <ReferenceHomeBar />
       {db.phase === 'failed' && (
         <div className="pstate bad" role="alert">
@@ -557,7 +556,15 @@ export function DatabaseU3(): React.ReactElement {
         </div>
       </div>
       <div
-        className={`u3-body${embedMap ? ' wm-embed' : isUnifiedDirectory ? ' db-u3-split-body' : ''}`}
+        className={`u3-body${
+          embedMap
+            ? ' wm-embed'
+            : isUnifiedDirectory
+              ? ' db-u3-split-body'
+              : db.nav.key === null
+                ? ' db-u3-home-body'
+                : ''
+        }`}
         id="dbody"
       >
         {embedMap || isUnifiedDirectory ? (

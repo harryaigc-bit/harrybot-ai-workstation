@@ -67,6 +67,12 @@ const BUNDLED_SKILL_FILES = [
   'knowledge/candidates-v0.1.json',
   'knowledge/PROVENANCE.txt',
 ];
+const BUNDLED_LUT_FILES = [
+  'neutral-rec709.cube',
+  'cinema-teal-orange.cube',
+  'warm-film-35mm.cube',
+  'noir-high-contrast.cube',
+];
 const NATIVE_DEPENDENCIES = ['better-sqlite3', 'bindings', 'file-uri-to-path'];
 /**
  * The Director Core stays external to the main bundle (vite.config.main.ts) and is loaded with `import()` by the
@@ -247,6 +253,10 @@ function checkPackagedLayout(
   for (const rel of BUNDLED_SKILL_FILES) {
     if (platform !== 'win32') need(`resources/app/resources/skills/${BUNDLED_SKILL_NAME}/${rel}`);
     need(`resources/skills/${BUNDLED_SKILL_NAME}/${rel}`);
+  }
+  for (const lut of BUNDLED_LUT_FILES) {
+    if (platform !== 'win32') need(`resources/app/resources/luts/${lut}`);
+    need(`resources/luts/${lut}`);
   }
   const legacySkill = `resources/app/resources/skills/${BUNDLED_SKILL_NAME}/SKILL.md`;
   if (platform === 'win32' && fs.existsSync(path.join(outDir, legacySkill)))
@@ -541,6 +551,9 @@ function main() {
     const skillSource = path.join(DESKTOP_DIR, 'resources', 'skills');
     if (process.platform !== 'win32') copyDir(skillSource, path.join(appDir, 'resources', 'skills'));
     copyDir(skillSource, path.join(outDir, 'resources', 'skills'));
+    const lutSource = path.join(DESKTOP_DIR, 'resources', 'luts');
+    if (process.platform !== 'win32') copyDir(lutSource, path.join(appDir, 'resources', 'luts'));
+    copyDir(lutSource, path.join(outDir, 'resources', 'luts'));
     const sqliteDir = resolvePackageDir('better-sqlite3', DESKTOP_DIR);
     const bindingsDir = resolvePackageDir('bindings', sqliteDir);
     const fileUriDir = resolvePackageDir('file-uri-to-path', bindingsDir);

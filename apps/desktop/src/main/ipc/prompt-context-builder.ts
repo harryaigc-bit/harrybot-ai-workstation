@@ -267,7 +267,10 @@ export async function buildWorkspaceDraft(
   state.selection = sourced.selection;
   state.assetSelections = sourced.assetSelections;
   state.materialPlacements = sourced.materialPlacements;
-  const facts = readPromptFactsSync(state.projectId, state.selection, deps.readers);
+  const portfolioShotId = state.input.kind === 'SCRIPT' ? state.input.portfolioShotId : undefined;
+  const facts = portfolioShotId
+    ? readPromptFactsSync(state.projectId, state.selection, deps.readers, { portfolioShotId })
+    : readPromptFactsSync(state.projectId, state.selection, deps.readers);
   state.sourceFactsFingerprint = createPromptSourceFingerprint(facts, state.input, state.controls);
   validatePromptContextInput(state.input, state.configuration, state.controls, {
     allowEmptyNaturalLanguage: true,

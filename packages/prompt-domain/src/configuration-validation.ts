@@ -4,6 +4,7 @@ import type { PromptConfiguration } from './prompt-configuration';
 const fields = [
   'outputLanguages',
   'creativeProfile',
+  'planningMode',
   'professionalLevel',
   'tokenMode',
   'generationMode',
@@ -39,6 +40,11 @@ export function assertPromptConfiguration(value: unknown): asserts value is Prom
   }
   const profile = value['creativeProfile'];
   if (profile !== undefined && profile !== 'MOVIE' && profile !== 'SHORT_DRAMA') invalid();
+  const planningMode = value['planningMode'];
+  if (planningMode !== undefined && planningMode !== 'LINEAR' && planningMode !== 'COVERAGE') {
+    invalid();
+  }
+  if (planningMode === 'COVERAGE' && profile !== 'MOVIE') invalid();
   const languages = value['outputLanguages'];
   if (
     languages !== undefined &&

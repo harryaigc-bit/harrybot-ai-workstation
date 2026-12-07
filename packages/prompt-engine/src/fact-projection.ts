@@ -110,6 +110,8 @@ export function projectPromptFacts(
     facts.script,
     facts.location,
     facts.environment,
+    facts.dpLock,
+    facts.setupSpec,
     ...facts.characters,
     ...facts.assets,
     ...facts.expressions,

@@ -10,6 +10,18 @@ import type {
 } from './binding-contract';
 
 /** Production descriptors refer to the existing Story/Act identity; never another narrative store. */
+export type SegmentProductionMode = 'LINEAR' | 'COVERAGE';
+export type CoverageSetupRole =
+  | 'MASTER'
+  | 'OTS'
+  | 'CU'
+  | 'MCU'
+  | 'WIDE'
+  | 'INSERT'
+  | 'REACTION'
+  | 'CUSTOM';
+export type CoverageAxisSide = 'LEFT' | 'RIGHT' | 'NEUTRAL';
+
 export interface PortfolioWork extends Pick<Story, 'id' | 'projectId'> {
   kind: 'MOVIE' | 'SHORT_DRAMA';
 }
@@ -62,6 +74,8 @@ export interface PortfolioSegment extends PortfolioScope {
   sourceRevision: number;
   state: 'ACTIVE' | 'ARCHIVED';
   sourceSceneId?: string;
+  sourceBeatId?: string;
+  productionMode?: SegmentProductionMode;
   linkedAssetIds?: string[];
   previousSegmentIds?: string[];
   adoptedPromptBindingId?: string;

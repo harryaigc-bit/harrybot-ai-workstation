@@ -203,19 +203,22 @@ describe('作品集 in the shell', () => {
       .toEqual(['第02部·雨水', '第07部·立夏修桥']);
     await typeInto(u3().querySelector('input[aria-label="搜索作品"]'), '修桥');
     expect(u3().querySelectorAll('.pf-wall-card')).toHaveLength(1);
-    await press(byText(u3(), 'button', '进入作品'));
+    expect(u3().querySelector('.pf-wall-card footer')).toBeNull();
+    await press(u3().querySelector('.pf-wall-card-open'));
     expect(u2().querySelector('[data-od-id="work-overview"]')).not.toBeNull();
     await press(u2().querySelector('.u2-back'));
     expect(u2().querySelector('.u2-title')?.textContent).toBe('四时巡记');
   });
 
-  it('adds a work through the design’s name dialog', async () => {
+  it('adds a work through U3 + entry with the unified creation dialog', async () => {
     const fake = createFakePortfolioApi({ route: 'WORK_LIST' });
     install(fake);
     await mount(fake);
-    await press(u2().querySelector('[data-od-id="add-work"]'));
-    await typeInto(document.querySelector('.dialog input'), '新作品');
-    await press(byText(document, '.dialog .foot button', '创建'));
+    expect(u2().querySelector('[data-od-id="add-work"]')).toBeNull();
+    await press(u3().querySelector('[data-od-id="pf-wall-add-work"]'));
+    await settle();
+    await typeInto(document.querySelector('#work-create-title'), '新作品');
+    await press(document.querySelector('[data-od-id="manual-create-submit"]'));
     await settle();
     // the 作品集 creates works through the one creation entry (work:create), never through a portfolio command
     expect(fake.api.createWork).toHaveBeenCalledWith(
@@ -227,11 +230,49 @@ describe('作品集 in the shell', () => {
     expect(fake.portfolio.MUTATE).not.toHaveBeenCalled();
   });
 
+  it('hides 创建合集 when adding via U3 + inside an active pack in portfolio series wall', async () => {
+    const fake = createFakePortfolioApi({ route: 'WORK_LIST' });
+    const loaded = await fake.portfolio.LOAD();
+    const other = { ...fake.work, id: 'work-2' };
+    fake.portfolio.LOAD.mockResolvedValue({
+      ...loaded,
+      production: { ...loaded.production, state: { ...fake.business, works: [fake.work, other] } },
+      sources: {
+        ...loaded.sources,
+        works: [
+          { id: fake.work.id, title: '四时巡记：第07部·立夏修桥', sourceGap: false },
+          { id: other.id, title: '四时巡记：第二部·雨水', sourceGap: false },
+        ],
+      },
+    });
+    install(fake);
+    await mount(fake);
+    await press(u2().querySelector('[data-od-id="work-package"]'));
+    await press(u3().querySelector('[data-od-id="pf-wall-add-work"]'));
+    await settle();
+
+    const dialog = document.querySelector('[data-od-id="work-create-dialog"]');
+    expect(dialog).not.toBeNull();
+    expect(dialog?.querySelector('[data-od-id="create-scope-pack"]')).toBeNull();
+    expect(dialog?.querySelector<HTMLInputElement>('#work-create-part-ordinal')?.value).toBe('8');
+
+    await typeInto(document.querySelector('#work-create-title'), '秋分');
+    await press(dialog?.querySelector('[data-od-id="manual-create-submit"]'));
+    await settle();
+
+    expect(fake.api.createWork).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: '四时巡记：第 8 部 · 秋分',
+      }),
+    );
+  });
+
   it('cannot add anything in a read-only project and says so', async () => {
     const fake = createFakePortfolioApi({ route: 'WORK_LIST', readOnly: true });
     install(fake);
     await mount(fake);
-    const add = u2().querySelector<HTMLButtonElement>('[data-od-id="add-work"]');
+    expect(u2().querySelector('[data-od-id="add-work"]')).toBeNull();
+    const add = u3().querySelector<HTMLButtonElement>('[data-od-id="pf-wall-add-work"]');
     expect(add?.disabled).toBe(true);
     expect(add?.title).toContain('只读');
     expect(u3().textContent).toContain('项目只读');

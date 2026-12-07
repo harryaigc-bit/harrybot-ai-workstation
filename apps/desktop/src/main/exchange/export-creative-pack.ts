@@ -7,7 +7,10 @@ import type { ReferenceFormatTrack, ReferenceTable } from '@hairuibo/ipc-contrac
 import { WorkLinkService } from '@hairuibo/portfolio-production';
 import { ScriptService } from '@hairuibo/screenplay-engine';
 import {
+  characterProfileTierFromMetadata,
+  characterTagMetaFromMetadata,
   collectCharacterBehaviors,
+  inferCharacterProfileTier,
   readCharacterIpOrigin,
   EXCHANGE_PROTOCOL,
   EXCHANGE_SOP_VERSION,
@@ -122,7 +125,12 @@ function readCast(db: Database.Database, projectId: string, storyId: string, col
     const character = service.getCharacter(projectId, characterId);
     const profile = service.getEffectiveProfile(projectId, characterId);
     const states = service.listStates(projectId, characterId);
-    const ipOrigin = readCharacterIpOrigin(states.find(({ id }) => id === character.defaultStateId)?.metadata);
+    const defaultState = states.find(({ id }) => id === character.defaultStateId);
+    const ipOrigin = readCharacterIpOrigin(defaultState?.metadata);
+    const tagMeta = characterTagMetaFromMetadata(defaultState?.metadata);
+    const profileTier =
+      characterProfileTierFromMetadata(defaultState?.metadata) ??
+      inferCharacterProfileTier({ roleLabel: character.roleLabel });
     let behaviors: ReturnType<typeof collectCharacterBehaviors> = [];
     try {
       behaviors = collectCharacterBehaviors(states, character.defaultStateId);
@@ -138,6 +146,9 @@ function readCast(db: Database.Database, projectId: string, storyId: string, col
       aliases: profile.aliases,
       identity: profile.profileFields?.['identity'] ?? character.identity ?? null,
       role: character.roleLabel,
+      profileTier,
+      group: tagMeta?.group ?? null,
+      traits: tagMeta?.traits ?? [],
       age: profile.ageLabel,
       biography: profile.coreBiography,
       background: profile.backgroundStory,

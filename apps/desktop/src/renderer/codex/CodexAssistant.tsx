@@ -403,6 +403,15 @@ function writeOrbPlacement(activeModule: string, placement: OrbPlacement): void 
   }
 }
 
+const PINNED_MIN_VIEWPORT_WIDTH = 1000;
+
+function clampDrawerWidthForViewport(width: number, viewportWidth: number): number {
+  if (viewportWidth >= 800) {
+    return Math.max(320, Math.min(560, Math.min(viewportWidth - 48, Math.floor(viewportWidth * 0.42)), width));
+  }
+  return Math.max(280, Math.min(width, viewportWidth - 24));
+}
+
 function readDrawerWidth(): number {
   try {
     const n = Number(localStorage.getItem(DRAWER_WIDTH_KEY));
@@ -650,6 +659,8 @@ function AssistantPanel({
   } | null>(null);
   const [pinned, setPinned] = useState<boolean>(readDrawerPinned);
   const [drawerWidth, setDrawerWidth] = useState<number>(readDrawerWidth);
+  const [viewportWidth, setViewportWidth] = useState<number>(() => window.innerWidth);
+  const effectiveDrawerWidth = clampDrawerWidthForViewport(drawerWidth, viewportWidth);
   const [moreOpen, setMoreOpen] = useState(false);
   const [unread, setUnread] = useState(false);
   const panelVisible = docked || open;
@@ -804,8 +815,8 @@ function AssistantPanel({
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
-    if (!docked && open && pinned && activeModule !== 'settings') {
-      root.style.setProperty('--assistant-inset', `${drawerWidth + 12}px`);
+    if (!docked && open && pinned && activeModule !== 'settings' && viewportWidth >= PINNED_MIN_VIEWPORT_WIDTH) {
+      root.style.setProperty('--assistant-inset', `${effectiveDrawerWidth + 12}px`);
       root.dataset['assistantPinned'] = 'true';
     } else {
       root.style.removeProperty('--assistant-inset');
@@ -815,7 +826,7 @@ function AssistantPanel({
       root.style.removeProperty('--assistant-inset');
       delete root.dataset['assistantPinned'];
     };
-  }, [docked, open, pinned, drawerWidth, activeModule]);
+  }, [docked, open, pinned, effectiveDrawerWidth, viewportWidth, activeModule]);
 
   // Close unpinned drawer on Escape or outside click; close overflow menu on outside click
   useEffect(() => {
@@ -922,6 +933,7 @@ function AssistantPanel({
 
   useEffect(() => {
     const resize = (): void => {
+      setViewportWidth(window.innerWidth);
       setPlacement((current) => ({ ...current, y: clampOrbY(current.y) }));
     };
     window.addEventListener('resize', resize);
@@ -1380,7 +1392,7 @@ function AssistantPanel({
       role={docked ? 'region' : 'dialog'}
       aria-label={`${label} 助手`}
       aria-modal={docked ? undefined : 'false'}
-      style={docked ? undefined : { width: Math.min(drawerWidth, window.innerWidth - 24) }}
+      style={docked ? undefined : { width: Math.min(effectiveDrawerWidth, Math.max(280, viewportWidth - 24)) }}
       onDragOver={(event) => {
         if (canOpenCreativePack && event.dataTransfer.types.includes('Files')) event.preventDefault();
       }}
@@ -1440,9 +1452,6 @@ function AssistantPanel({
               <span>{STATUS[view.status]}</span>
             </small>
           </div>
-          <span className="hrb-sr-only" aria-label="当前项目">
-            {project?.name || (project ? '当前项目' : '未打开项目')}
-          </span>
           <div className="hrb-codex-docked-acts">
             {provider === 'codex' && api.newThread && view.threadId && (
               <button
@@ -1523,9 +1532,6 @@ function AssistantPanel({
                 {STATUS[view.status]}
               </span>
             </div>
-            <span className="hrb-sr-only" aria-label="当前项目">
-              {project?.name || (project ? '当前项目' : '未打开项目')}
-            </span>
           </div>
           <div className="hrb-drawer-actions" ref={moreRef}>
             <button
@@ -1585,21 +1591,6 @@ function AssistantPanel({
                 >
                   导出当前对话 (.md)
                 </button>
-                {canOpenCreativePack && (
-                  <>
-                    <button type="button" role="menuitem" disabled={pending}
-                      onClick={() => runExchange('resume', '导出续写包', false)}>
-                      导出续写包
-                    </button>
-                    <button type="button" role="menuitem" disabled={pending}
-                      onClick={() => runExchange('template', '导出新作模板', false)}>
-                      导出新作模板
-                    </button>
-                    <button type="button" role="menuitem" disabled={pending} onClick={() => openReply()}>
-                      导入 Gemini 回执
-                    </button>
-                  </>
-                )}
                 {provider === 'codex' && api.newThread && view.threadId && (
                   <button
                     type="button"
@@ -1778,25 +1769,6 @@ function AssistantPanel({
               >
                 {exportNotice || '导出'}
               </button>
-              {canOpenCreativePack && (
-                <>
-                  {docked && (
-                    <>
-                      <button type="button" className="hrb-conv-btn" disabled={pending}
-                        onClick={() => runExchange('resume', '导出续写包', false)}>
-                        续写包
-                      </button>
-                      <button type="button" className="hrb-conv-btn" disabled={pending}
-                        onClick={() => runExchange('template', '导出空白创作包', false)}>
-                        新作模板
-                      </button>
-                    </>
-                  )}
-                  <button type="button" className="hrb-conv-btn is-accent" disabled={pending} onClick={() => openReply()}>
-                    导入回执
-                  </button>
-                </>
-              )}
             </>
           )}
         </div>

@@ -134,7 +134,6 @@ export function TaskCenter(): React.ReactElement {
           <div className="wf-page-head-main">
             <div className="wf-page-head-title">
               <h1>任务中心</h1>
-              {project?.name && <span className="wf-head-pill">{project.name}</span>}
             </div>
             <p>统筹剧本与素材制作准备、AI 生成运行记录及 ComfyUI 生成任务队列</p>
           </div>

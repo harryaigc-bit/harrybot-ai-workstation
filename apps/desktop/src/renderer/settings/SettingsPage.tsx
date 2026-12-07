@@ -4,11 +4,11 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AppVersionInfo } from '@hairuibo/shared-types';
-import { ApiManager } from '../api-settings/ApiManager';
 import { Icon } from '../shell/Icon';
 import type { IconName } from '../shell/icons.data';
 import type { ModuleSlotProps } from '../shell/shell-types';
-import { AgentSection } from './AgentSection';
+import { AgentSection, type AgentChannelTab } from './AgentSection';
+import { CapabilityRoutingSections } from './CapabilityRoutingSections';
 import {
   AppearanceSection,
   BaseSection,
@@ -17,7 +17,6 @@ import {
   TokenSection,
   VideoModelsSection,
 } from './PreferenceSections';
-import { SettingsSectionHeader } from './SettingsPrimitives';
 import { ShortcutsSection } from './ShortcutsSection';
 import {
   AboutSection,
@@ -38,10 +37,13 @@ interface SettingsNavItem {
 }
 
 const SECTIONS: readonly SettingsNavItem[] = [
-  { id: 's-base', label: '基础', icon: 'sliders', group: '工作站与外观', keywords: '启动 助手 默认 悬浮球 导航 复位' },
+  { id: 's-base', label: '基础', icon: 'sliders', group: '工作站与外观', keywords: '启动 默认 悬浮球 导航 复位 扇形 角落 1/4 圆 左下角 左上角 侧边栏' },
   { id: 's-look', label: '外观', icon: 'layers', group: '工作站与外观', keywords: '浅色 深色 主题 皮肤 theme' },
-  { id: 's-api', label: 'API 管理', icon: 'globe', group: 'AI 模型与 CLI / MCP', keywords: 'prompt video assistant openai deepseek gemini claude key' },
-  { id: 's-agent', label: 'CLI 与 MCP', icon: 'share', group: 'AI 模型与 CLI / MCP', keywords: 'codex agy antigravity claude qwen mcp 令牌 nano kokoro 声纹' },
+  { id: 's-cap-assistant', label: 'AI 助手', icon: 'chat', group: '能力渠道', keywords: 'ai 助手 对话 渠道 引擎' },
+  { id: 's-cap-prompt', label: '提示词', icon: 'prompt', group: '能力渠道', keywords: '提示词 渠道 规划 路由' },
+  { id: 's-cap-video', label: '视频生成', icon: 'video', group: '能力渠道', keywords: '视频 生成 渠道 渲染' },
+  { id: 's-cap-image', label: '图片生成', icon: 'image', group: '能力渠道', keywords: '图片 生成 生图 四视图 渠道 精修' },
+  { id: 's-agent', label: 'API / CLI / MCP', icon: 'share', group: 'AI 模型与 CLI / MCP', keywords: 'api prompt video image assistant openai deepseek gemini claude ollama key codex agy antigravity qwen opencode cursor kimi mcp 令牌 nano kokoro 声纹' },
   { id: 's-token', label: 'Prompt / Token', icon: 'prompt', group: '创作流程与算力', keywords: '分段 时长 策略 规划 模型' },
   { id: 's-video', label: '视频模型', icon: 'video', group: '创作流程与算力', keywords: 'colabs 算力 异步 视频 model' },
   { id: 's-comfy', label: 'ComfyUI', icon: 'workflow', group: '创作流程与算力', keywords: '连接 状态 会话 工作流' },
@@ -58,6 +60,7 @@ const SECTIONS: readonly SettingsNavItem[] = [
 
 const GROUPS: readonly string[] = [
   '工作站与外观',
+  '能力渠道',
   'AI 模型与 CLI / MCP',
   '创作流程与算力',
   '存储、缓存与快捷键',
@@ -67,13 +70,18 @@ const GROUPS: readonly string[] = [
 const FIRST_SECTION = SECTIONS[0]?.id ?? 's-base';
 const LAST_SECTION = SECTIONS[SECTIONS.length - 1]?.id ?? FIRST_SECTION;
 
-export function SettingsPage({ navigate, subRoute, active }: ModuleSlotProps): React.ReactElement {
+export function SettingsPage({ project, navigate, subRoute, active }: ModuleSlotProps): React.ReactElement {
   const bodyRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const [current, setCurrent] = useState(FIRST_SECTION);
   const [search, setSearch] = useState('');
   const [versionInfo, setVersionInfo] = useState<AppVersionInfo | null>(null);
   const [dbOk, setDbOk] = useState<boolean | null>(null);
+  const [requestedAgentTab, setRequestedAgentTab] = useState<{
+    readonly tab: AgentChannelTab;
+    readonly seq: number;
+  } | null>(null);
+  const agentTabSeqRef = useRef(0);
 
   useEffect(() => {
     let alive = true;
@@ -118,18 +126,39 @@ export function SettingsPage({ navigate, subRoute, active }: ModuleSlotProps): R
   };
 
   const go = useCallback((id: string): void => {
+    let sectionTarget = id;
+    if (id === 's-api') {
+      agentTabSeqRef.current += 1;
+      setRequestedAgentTab({ tab: 'api', seq: agentTabSeqRef.current });
+      sectionTarget = 's-agent';
+    } else if (id === 's-agent-cli') {
+      agentTabSeqRef.current += 1;
+      setRequestedAgentTab({ tab: 'cli', seq: agentTabSeqRef.current });
+      sectionTarget = 's-agent';
+    } else if (id === 's-agent-mcp') {
+      agentTabSeqRef.current += 1;
+      setRequestedAgentTab({ tab: 'mcp', seq: agentTabSeqRef.current });
+      sectionTarget = 's-agent';
+    }
     const container = bodyRef.current;
     if (!container) return;
-    const offset = offsetIn(container, id);
+    const offset = offsetIn(container, sectionTarget);
     if (offset !== null) {
       container.scrollTo({ top: container.scrollTop + offset - 12, behavior: 'smooth' });
     }
-    setCurrent(id);
+    setCurrent(sectionTarget);
   }, []);
 
   useEffect(() => {
-    const target = subRoute === 's-agent-mcp' ? 's-agent' : subRoute;
-    if (active && target && SECTIONS.some(({ id }) => id === target)) go(target);
+    if (!active || !subRoute) return;
+    if (
+      subRoute === 's-api' ||
+      subRoute === 's-agent-cli' ||
+      subRoute === 's-agent-mcp' ||
+      SECTIONS.some(({ id }) => id === subRoute)
+    ) {
+      go(subRoute);
+    }
   }, [active, go, subRoute]);
 
   useEffect(() => {
@@ -170,7 +199,6 @@ export function SettingsPage({ navigate, subRoute, active }: ModuleSlotProps): R
         <div className="set-rail-head">
           <div className="set-rail-title-row">
             <h1>总设置</h1>
-            {versionInfo && <span className="set-version-pill">v{versionInfo.version}</span>}
           </div>
           <div className="set-search-wrap">
             <span className="set-search-ico" aria-hidden="true">
@@ -251,15 +279,17 @@ export function SettingsPage({ navigate, subRoute, active }: ModuleSlotProps): R
         <div className="col set-col">
           <BaseSection />
           <AppearanceSection />
-          <section className="sec is-group-start" id="s-api" data-od-id="set-api-management">
-            <SettingsSectionHeader
-              icon="globe"
-              groupEyebrow="AI 模型与 CLI / MCP"
-              title="API 管理"
-            />
-            <ApiManager />
-          </section>
-          <AgentSection focusMcp={active && subRoute === 's-agent-mcp'} />
+          <CapabilityRoutingSections
+            projectId={project?.projectId ?? null}
+            onJumpSection={go}
+          />
+          <AgentSection
+            sectionId="s-agent"
+            groupEyebrow="AI 模型与 CLI / MCP"
+            isGroupStart
+            focusMcp={active && subRoute === 's-agent-mcp'}
+            requestedTab={requestedAgentTab}
+          />
           <TokenSection />
           <VideoModelsSection navigate={navigate} onJumpSection={go} />
           <ComfySection navigate={(target) => navigate(target)} />

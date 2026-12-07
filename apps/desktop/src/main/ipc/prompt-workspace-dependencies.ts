@@ -3,6 +3,8 @@ import type { AssetGetResult } from '@hairuibo/asset-core';
 import type { PromptWorkspaceRepository } from '@hairuibo/prompt-workspace';
 import type { PromptModelOptions, ReferenceFormatTrack, ReferenceWorkScope } from '@hairuibo/ipc-contracts';
 import type {
+  BlockingCameraHint,
+  CoverageSheetPlan,
   M08PromptFactReaders,
   WorkspaceExecutionPackageInput,
   WorkspaceProviderResolver,
@@ -103,4 +105,13 @@ export interface PromptWorkspaceDependencies {
     label: string;
     signal: AbortSignal;
   }): Promise<string | null>;
+  blockingCameraHints?(projectId: string, presetId: string): readonly BlockingCameraHint[];
+  applyCoverageSheet?(input: {
+    projectId: string;
+    workId: string;
+    actOrEpisodeId: string;
+    maxSegmentSeconds?: number;
+    reason?: string;
+    beats: CoverageSheetPlan['beats'];
+  }): Promise<{ segmentCount: number; setupCount: number; totalSeconds: number } | undefined>;
 }

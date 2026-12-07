@@ -9,11 +9,12 @@ import {
   type NanoRefineMode,
 } from '../../shared/agent';
 import type { CodexView } from '../../shared/codex';
+import { ApiManager } from '../api-settings/ApiManager';
 import { Icon } from '../shell/Icon';
 import { SettingsSectionHeader } from './SettingsPrimitives';
 import { GeminiMcpSettingsCard } from './GeminiMcpSettingsCard';
 
-type AgentChannelTab = 'all' | 'cli' | 'mcp' | 'engines';
+export type AgentChannelTab = 'api' | 'cli' | 'mcp' | 'engines';
 type McpPreset = 'readonly' | 'full' | 'custom';
 
 const CODEX_STATUS_TEXT: Record<CodexView['status'], string> = {
@@ -25,8 +26,10 @@ const CODEX_STATUS_TEXT: Record<CodexView['status'], string> = {
   error: '连接需检查',
 };
 
+type McpCopyTarget = 'codex' | 'antigravity' | 'generic';
+
 const SECONDARY_CLIS: readonly {
-  readonly id: Extract<CliProviderId, 'claude' | 'qwen'>;
+  readonly id: Extract<CliProviderId, 'claude' | 'qwen' | 'opencode' | 'cursor' | 'kimi'>;
   readonly name: string;
   readonly shortName: string;
   readonly installLabel: string;
@@ -46,18 +49,48 @@ const SECONDARY_CLIS: readonly {
     installLabel: '一键安装 Qwen Code',
     cap: '中文语境与国内网络友好；安装后可通过 MCP 协同剧本创作与作品完善。',
   },
+  {
+    id: 'opencode',
+    name: 'OpenCode CLI',
+    shortName: 'OpenCode',
+    installLabel: '一键安装 OpenCode',
+    cap: '开源多模型终端 Agent，安装后可通过通用 MCP JSON 读写当前创作工程。',
+  },
+  {
+    id: 'cursor',
+    name: 'Cursor CLI',
+    shortName: 'Cursor CLI',
+    installLabel: '前往安装 Cursor CLI',
+    cap: 'Cursor 官方终端 Agent，结合本机 MCP 配置读写剧本与角色资料。',
+  },
+  {
+    id: 'kimi',
+    name: 'Kimi CLI',
+    shortName: 'Kimi CLI',
+    installLabel: '前往安装 Kimi CLI',
+    cap: '月之暗面命令行助手，适合长剧本分析与中文大纲协同写作。',
+  },
 ];
 
 export function AgentSection({
   sectionId = 's-agent',
   focusMcp = false,
+  initialTab,
+  requestedTab = null,
+  groupEyebrow,
+  isGroupStart = false,
 }: {
   readonly sectionId?: string;
   readonly focusMcp?: boolean;
+  readonly initialTab?: AgentChannelTab;
+  readonly requestedTab?: { readonly tab: AgentChannelTab; readonly seq: number } | null;
+  readonly groupEyebrow?: string;
+  readonly isGroupStart?: boolean;
 } = {}): React.ReactElement {
   const api = window.hairuiboAgent;
-  const [tab, setTab] = useState<AgentChannelTab>(focusMcp ? 'mcp' : 'all');
+  const [tab, setTab] = useState<AgentChannelTab>(focusMcp ? 'mcp' : (initialTab ?? 'api'));
   useEffect(() => { if (focusMcp) setTab('mcp'); }, [focusMcp]);
+  useEffect(() => { if (requestedTab) setTab(requestedTab.tab); }, [requestedTab]);
   const [status, setStatus] = useState<AgentStatus | null>(null);
   const [codexView, setCodexView] = useState<CodexView | null>(null);
   const [geminiView, setGeminiView] = useState<CodexView | null>(null);
@@ -68,6 +101,7 @@ export function AgentSection({
   const [name, setName] = useState('');
   const projectId = status?.projectId;
   const [mcpPreset, setMcpPreset] = useState<McpPreset>('full');
+  const [mcpCopyTarget, setMcpCopyTarget] = useState<McpCopyTarget>('codex');
   const [tools, setTools] = useState<AgentTool[]>([...AGENT_TOOLS]);
   const [token, setToken] = useState('');
   const [problem, setProblem] = useState('');
@@ -211,19 +245,24 @@ export function AgentSection({
     2,
   );
 
-  const showCli = tab === 'all' || tab === 'cli';
-  const showMcp = tab === 'all' || tab === 'mcp';
-  const showEngines = tab === 'all' || tab === 'engines';
+  const showCli = tab === 'cli';
+  const showMcp = tab === 'mcp';
+  const showEngines = tab === 'engines';
 
   return (
-    <section className="sec hrb-agent-section" id={sectionId} data-od-id="set-agent">
+    <section
+      className={`sec hrb-agent-section${isGroupStart ? ' is-group-start' : ''}`}
+      id={sectionId}
+      data-od-id="set-agent"
+    >
       <SettingsSectionHeader
         icon="share"
-        title="CLI 与 MCP 接入"
+        groupEyebrow={groupEyebrow}
+        title="API / CLI / MCP"
         actions={
           <>
             <span className="set-badge">
-              {status ? `已检测 ${installedCliCount}/4 个 CLI` : '环境未连接'}
+              {status ? `已检测 ${installedCliCount}/7 个 CLI` : '环境未连接'}
             </span>
             <button
               type="button"
@@ -248,14 +287,14 @@ export function AgentSection({
         </p>
       )}
 
-      <div className="wf-underline-tabs" role="tablist" aria-label="Agent 渠道分类">
+      <div className="wf-underline-tabs" role="tablist" aria-label="API、CLI 与 MCP 分类">
         <button
           type="button"
           role="tab"
-          aria-selected={tab === 'all'}
-          onClick={() => setTab('all')}
+          aria-selected={tab === 'api'}
+          onClick={() => setTab('api')}
         >
-          全部
+          API
         </button>
         <button
           type="button"
@@ -263,7 +302,7 @@ export function AgentSection({
           aria-selected={tab === 'cli'}
           onClick={() => setTab('cli')}
         >
-          CLI 渠道（4 大平台）
+          CLI 渠道
         </button>
         <button
           type="button"
@@ -283,10 +322,17 @@ export function AgentSection({
         </button>
       </div>
 
-      <fieldset className="agent-fields" disabled={!api || anyBusy} style={{ border: 0, padding: 0 }}>
+      {tab === 'api' && (
+        <div className="wf-channel-panel" id="s-api" data-od-id="set-api-management">
+          <ApiManager externalStatus={status} onExternalStatus={setStatus} />
+        </div>
+      )}
+
+      {tab !== 'api' && (
+        <fieldset className="agent-fields" disabled={!api || anyBusy} style={{ border: 0, padding: 0 }}>
         {showCli && (
           <div className="wf-channel-panel" style={{ marginBottom: 18 }}>
-            <div className="wf-cli-grid">
+            <div className="wf-cli-grid wf-uniform-grid">
               <section className="wf-cli-card">
                 <div className="wf-cli-card-head">
                   <div>
@@ -411,293 +457,284 @@ export function AgentSection({
                   </section>
                 );
               })}
+              <section
+                className="wf-cli-card wf-placeholder-card"
+                data-od-id="cli-placeholder-custom"
+              >
+                <div className="wf-cli-card-head">
+                  <div>
+                    <div className="wf-cli-title-row">
+                      <span className="wf-cli-dot" data-provider="custom" aria-hidden="true" />
+                      <h3>其他本机 CLI / 终端</h3>
+                    </div>
+                    <small>通过 MCP 接入任意支持 stdio 的外部 CLI</small>
+                  </div>
+                  <span className="wf-cli-badge off">占位扩展</span>
+                </div>
+                <p className="wf-cli-caps">
+                  如需接入其他外部终端 Agent，请切换到「MCP 渠道」生成项目钥匙与通用 JSON 配置。
+                </p>
+                <div className="wf-cli-actions">
+                  <button
+                    type="button"
+                    className="btn btn-secondary sm"
+                    onClick={() => setTab('mcp')}
+                  >
+                    前往复制通用 MCP 配置
+                  </button>
+                </div>
+              </section>
             </div>
           </div>
         )}
 
         {showMcp && (
           <div className="wf-channel-panel" style={{ marginBottom: 18 }}>
-            <div className="wf-mcp-intro">
-              <strong>什么是 MCP？</strong>
-              <span>
-                外部 AI 可通过 MCP 在你打开工作站时安全地读写当前项目。桌面端（Gemini Desktop）走上方 HTTPS 远程授权；本机命令行工具（Codex、反重力 agy、Claude Code、Qwen Code、Cursor）按下方两步签发项目钥匙接入。
-              </span>
-            </div>
+            <div className="wf-cli-grid wf-uniform-grid">
+              {api?.startGeminiMcp ? (
+                <GeminiMcpSettingsCard
+                  compact
+                  api={api}
+                  status={status}
+                  disabled={busy}
+                  onBusyChange={setGeminiBusy}
+                  onStatus={setStatus}
+                />
+              ) : (
+                <section
+                  className="wf-cli-card wf-placeholder-card"
+                  data-od-id="mcp-gemini-placeholder"
+                >
+                  <div className="wf-cli-card-head">
+                    <div>
+                      <div className="wf-cli-title-row">
+                        <span className="wf-cli-dot" data-provider="gemini" aria-hidden="true" />
+                        <h3>Gemini 桌面端</h3>
+                      </div>
+                      <small>Tailscale HTTPS 远程 MCP 授权</small>
+                    </div>
+                    <span className="wf-cli-badge off">占位</span>
+                  </div>
+                  <p className="wf-cli-caps">桌面端就绪后可开启 Tailscale HTTPS 通道连接 Gemini 桌面端。</p>
+                </section>
+              )}
 
-            {api?.startGeminiMcp && (
-              <GeminiMcpSettingsCard
-                api={api}
-                status={status}
-                disabled={busy}
-                onBusyChange={setGeminiBusy}
-                onStatus={setStatus}
-              />
-            )}
-
-            <div className="wf-mcp-flow">
-              <section className="wf-mcp-step" data-od-id="set-mcp-step-1">
-                <div className="wf-mcp-step-head">
-                  <span className="wf-step-num">第 1 步</span>
+              <section className="wf-cli-card" data-od-id="set-mcp-step-1">
+                <div className="wf-cli-card-head">
                   <div>
-                    <h3>签发外部 AI 客户端令牌</h3>
-                    <small>不同外部工具可分开授权并随时一键撤销。</small>
+                    <div className="wf-cli-title-row">
+                      <span className="wf-cli-dot" data-provider="codex" aria-hidden="true" />
+                      <h3>签发外部 AI 令牌</h3>
+                    </div>
+                    <small>第 1 步 · 按客户端授权，可随时撤销</small>
                   </div>
+                  <span className={`wf-cli-badge ${status?.clients.length ? 'on' : 'off'}`}>
+                    {status?.clients.length ? `已授权 ${status.clients.length} 个` : '待签发'}
+                  </span>
                 </div>
-                <div className="wf-mcp-step-body">
-                  <div className="wf-mcp-row">
-                    <label className="wf-mcp-field">
-                      <span>客户端</span>
-                      <input
-                        aria-label="客户端名称"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        maxLength={80}
-                        placeholder="例如 Claude Code / Cursor"
-                        style={{ width: 210 }}
-                      />
-                    </label>
+                <div className="wf-mcp-compact-fields">
+                  <input
+                    aria-label="客户端名称"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    maxLength={80}
+                    placeholder="客户端名称（如 Claude Code / Cursor）"
+                  />
+                  <span className="select-wrap">
+                    <select
+                      aria-label="MCP 权限预设"
+                      value={mcpPreset}
+                      onChange={(e) => applyPreset(e.target.value as McpPreset)}
+                    >
+                      <option value="full">完整创作协助（推荐）</option>
+                      <option value="readonly">只读查看（安全模式）</option>
+                      <option value="custom">自定义细粒度权限</option>
+                    </select>
+                  </span>
+                </div>
+                {mcpPreset === 'custom' && (
+                  <div className="wf-mcp-tools-grid">
+                    {AGENT_TOOLS.map((tool) => (
+                      <label className="wf-mcp-tool-check" key={tool}>
+                        <input
+                          type="checkbox"
+                          checked={tools.includes(tool)}
+                          onChange={(e) =>
+                            setTools(
+                              e.target.checked
+                                ? [...tools, tool]
+                                : tools.filter((t) => t !== tool),
+                            )
+                          }
+                        />
+                        <span>{AGENT_TOOL_LABELS[tool]}</span>
+                      </label>
+                    ))}
                   </div>
+                )}
+                {token && (
                   <div className="wf-mcp-row">
-                    <span className="wf-mcp-field">权限范围：</span>
-                    <div className="wf-preset-group" role="group" aria-label="权限预设">
-                      <button
-                        type="button"
-                        className={`btn sm ${mcpPreset === 'full' ? 'btn-primary' : 'btn-secondary'}`}
-                        onClick={() => applyPreset('full')}
-                      >
-                        完整创作协助（推荐）
-                      </button>
-                      <button
-                        type="button"
-                        className={`btn sm ${mcpPreset === 'readonly' ? 'btn-primary' : 'btn-secondary'}`}
-                        onClick={() => applyPreset('readonly')}
-                      >
-                        只读查看（安全模式）
-                      </button>
-                      <button
-                        type="button"
-                        className={`btn sm ${mcpPreset === 'custom' ? 'btn-primary' : 'btn-secondary'}`}
-                        onClick={() => applyPreset('custom')}
-                      >
-                        自定义细粒度权限
-                      </button>
-                    </div>
-                  </div>
-                  {mcpPreset === 'custom' && (
-                    <div className="wf-mcp-tools-grid">
-                      {AGENT_TOOLS.map((tool) => (
-                        <label className="wf-mcp-tool-check" key={tool}>
-                          <input
-                            type="checkbox"
-                            checked={tools.includes(tool)}
-                            onChange={(e) =>
-                              setTools(
-                                e.target.checked
-                                  ? [...tools, tool]
-                                  : tools.filter((t) => t !== tool),
-                              )
-                            }
-                          />
-                          <span>{AGENT_TOOL_LABELS[tool]}</span>
-                        </label>
-                      ))}
-                    </div>
-                  )}
-                  <div className="wf-mcp-row">
+                    <input
+                      aria-label="新令牌（仅本次可复制）"
+                      type="password"
+                      readOnly
+                      value={token}
+                      autoComplete="off"
+                      style={{ flex: 1, minWidth: 0 }}
+                    />
                     <button
                       type="button"
                       className="btn btn-primary sm"
-                      disabled={!projectId || !name.trim() || !tools.length}
-                      onClick={() => {
-                        if (!projectId) return;
-                        void run(async () => {
-                          const issued = await api!.issue(name, tools, projectId);
-                          setToken(issued.token);
-                          return issued.status;
-                        }, '客户端令牌已生成！请立即复制并在第 2 步配置中填入。');
+                      onClick={async () => {
+                        if (await copyText(token, '新令牌')) {
+                          setToken((current) => (current === token ? '' : current));
+                        }
                       }}
                     >
-                      创建客户端令牌
+                      复制并隐藏
                     </button>
-                    {!projectId && <span className="wf-mcp-hint">打开项目后可签发令牌</span>}
-                    {projectId && !name.trim() && <span className="wf-mcp-hint">请先填写客户端名称</span>}
-                  </div>
-                  {token && (
-                    <div className="wf-mcp-row">
-                      <input
-                        aria-label="新令牌（仅本次可复制）"
-                        type="password"
-                        readOnly
-                        value={token}
-                        autoComplete="off"
-                        style={{ minWidth: 220 }}
-                      />
-                      <button
-                        type="button"
-                        className="btn btn-primary sm"
-                        onClick={async () => {
-                          if (await copyText(token, '新令牌')) {
-                            setToken((current) => current === token ? '' : current);
-                          }
-                        }}
-                      >
-                        复制并隐藏
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-secondary sm"
-                        onClick={() => setToken('')}
-                      >
-                        隐藏
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </section>
-
-              <div className="wf-mcp-connector" aria-hidden="true" />
-
-              <section className="wf-mcp-step" data-od-id="set-mcp-step-2">
-                <div className="wf-mcp-step-head">
-                  <span className="wf-step-num">第 2 步</span>
-                  <div>
-                    <h3>一键复制客户端 MCP 配置</h3>
-                    <small>粘贴到对应外部工具的 MCP 配置文件并替换令牌即可。</small>
-                  </div>
-                </div>
-                <div className="wf-mcp-clients">
-                  <div className="wf-mcp-client-card">
-                    <b>OpenAI Codex CLI / App</b>
-                    <small>
-                      粘贴到用户目录 <code>.codex/config.toml</code>
-                    </small>
                     <button
                       type="button"
                       className="btn btn-secondary sm"
-                      disabled={!status}
-                      onClick={() => copyText(status!.codexStdioConfig, 'Codex 本机配置')}
+                      onClick={() => setToken('')}
                     >
-                      复制 Codex 本机配置
+                      隐藏
                     </button>
                   </div>
-                  <div className="wf-mcp-client-card">
-                    <b>反重力 Antigravity（agy）</b>
-                    <small>
-                      粘贴到 <code>.gemini/antigravity-cli/settings.json</code>
-                    </small>
-                    <button
-                      type="button"
-                      className="btn btn-secondary sm"
-                      disabled={!status}
-                      onClick={() =>
-                        copyText(status?.antigravityMcpConfig ?? fallbackMcpJson, '反重力 MCP 配置')
-                      }
-                    >
-                      复制反重力配置（JSON）
-                    </button>
-                  </div>
-                  <div className="wf-mcp-client-card">
-                    <b>Claude Code / Qwen Code / Cursor</b>
-                    <small>
-                      粘贴到 <code>mcpServers</code> JSON 配置
-                    </small>
-                    <button
-                      type="button"
-                      className="btn btn-secondary sm"
-                      disabled={!status}
-                      onClick={() =>
-                        copyText(status?.genericMcpConfig ?? fallbackMcpJson, '通用 MCP JSON 配置')
-                      }
-                    >
-                      复制通用 MCP 配置（JSON）
-                    </button>
-                  </div>
-                </div>
-              </section>
-            </div>
-
-            {status && status.clients.length > 0 && (
-              <section className="wf-api-card" aria-label="已授权的外部 AI">
-                <div className="wf-api-card-head">
-                  <div>
-                    <h3>已授权的外部 AI（{status.clients.length}）</h3>
-                    <small>以下客户端当前持有可访问工作站的令牌，不需要时可立即撤销。</small>
-                  </div>
-                </div>
-                <div className="wf-video-provider-list">
-                  {status.clients.map((client) => {
-                    const isFull = client.tools.length >= AGENT_TOOLS.length;
-                    const isReadonly =
-                      client.tools.length === READONLY_AGENT_TOOLS.length &&
-                      client.tools.every((t) => (READONLY_AGENT_TOOLS as readonly AgentTool[]).includes(t));
-                    const summaryLabel = isFull
-                      ? `完整创作权限（${client.tools.length} 项）`
-                      : isReadonly
-                        ? `只读安全模式（${client.tools.length} 项）`
-                        : `自定义权限（${client.tools.length} 项）`;
-                    return (
-                      <div className="wf-video-provider-row" key={client.id}>
-                        <div className="wf-video-provider-info">
-                          <strong>
-                            {client.name}
-                            <span className="wf-cli-badge on">{summaryLabel}</span>
-                          </strong>
-                          <details className="wf-client-tools-fold">
-                            <summary>查看已授权工具详情</summary>
-                            <p>{client.tools.map((t) => AGENT_TOOL_LABELS[t]).join('、')}</p>
-                          </details>
-                        </div>
+                )}
+                {status && status.clients.length > 0 && (
+                  <div className="wf-mcp-client-chips">
+                    {status.clients.map((client) => (
+                      <span key={client.id} className="wf-mcp-client-chip">
+                        <span>{client.name}（{client.tools.length}）</span>
                         <button
                           type="button"
-                          className="btn btn-secondary sm"
+                          className="linkbtn"
                           onClick={() => void run(() => api!.revoke(client.id), '已撤销客户端授权。')}
                         >
                           撤销
                         </button>
-                      </div>
-                    );
-                  })}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <div className="wf-cli-actions">
+                  <button
+                    type="button"
+                    className="btn btn-primary sm"
+                    disabled={!projectId || !name.trim() || !tools.length}
+                    onClick={() => {
+                      if (!projectId) return;
+                      void run(async () => {
+                        const issued = await api!.issue(name, tools, projectId);
+                        setToken(issued.token);
+                        return issued.status;
+                      }, '客户端令牌已生成！请立即复制并在第 2 步配置中填入。');
+                    }}
+                  >
+                    创建客户端令牌
+                  </button>
+                  {!projectId && <span className="wf-mcp-hint">打开项目后可签发</span>}
                 </div>
               </section>
-            )}
 
-            <details className="set-disclosure wf-fallback-image-api" data-od-id="set-mcp-advanced-http">
-              <summary>
-                <span className="set-disclosure-chev" aria-hidden="true">
-                  <Icon name="chevR" size={14} />
-                </span>
-                <span>高级：局域网 / Tailscale 远程 HTTP 服务（本机使用无需开启）</span>
-              </summary>
-              <div className="wf-mcp-step-body" style={{ marginTop: 10 }}>
-                <div className="wf-mcp-row">
-                  <label className="wf-mcp-field">
-                    <span>监听地址</span>
-                    <span className="select-wrap" style={{ width: 170 }}>
-                      <select
-                        aria-label="Agent 监听地址"
-                        value={host}
-                        onChange={(e) => setHost(e.target.value)}
-                      >
-                        {(status?.hosts ?? ['127.0.0.1']).map((h) => (
-                          <option key={h} value={h}>
-                            {h === '127.0.0.1' ? '本机 127.0.0.1' : `Tailscale ${h}`}
-                          </option>
-                        ))}
-                      </select>
-                    </span>
-                  </label>
-                  <label className="wf-mcp-field">
-                    <span>端口</span>
-                    <input
-                      aria-label="Agent 端口"
-                      type="number"
-                      min={1024}
-                      max={65535}
-                      value={port}
-                      onChange={(e) => setPort(Number(e.target.value))}
-                      style={{ width: 92 }}
-                    />
-                  </label>
+              <section className="wf-cli-card" data-od-id="set-mcp-step-2">
+                <div className="wf-cli-card-head">
+                  <div>
+                    <div className="wf-cli-title-row">
+                      <span className="wf-cli-dot" data-provider="claude" aria-hidden="true" />
+                      <h3>一键复制 MCP 配置</h3>
+                    </div>
+                    <small>第 2 步 · 选择外部工具后粘贴并填入令牌</small>
+                  </div>
+                  <span className="wf-cli-badge on">Stdio 本机</span>
+                </div>
+                <div className="wf-mcp-compact-fields">
+                  <span className="select-wrap" style={{ width: '100%' }}>
+                    <select
+                      aria-label="目标 MCP 客户端格式"
+                      value={mcpCopyTarget}
+                      onChange={(e) => setMcpCopyTarget(e.target.value as McpCopyTarget)}
+                    >
+                      <option value="codex">OpenAI Codex CLI / App（.codex/config.toml）</option>
+                      <option value="antigravity">反重力 Antigravity CLI（settings.json）</option>
+                      <option value="generic">Claude / Qwen / OpenCode / Cursor / Kimi（通用 JSON）</option>
+                    </select>
+                  </span>
+                </div>
+                <p className="wf-cli-caps">
+                  {mcpCopyTarget === 'codex'
+                    ? '粘贴到用户目录 .codex/config.toml 并填入令牌即可连接当前工程。'
+                    : mcpCopyTarget === 'antigravity'
+                      ? '粘贴到 .gemini/antigravity-cli/settings.json 并填入令牌。'
+                      : '粘贴到目标工具的 mcpServers JSON 配置并填入令牌。'}
+                </p>
+                <div className="wf-cli-actions">
+                  <button
+                    type="button"
+                    className="btn btn-primary sm"
+                    data-od-id="set-mcp-copy-btn"
+                    disabled={!status}
+                    onClick={() => {
+                      if (mcpCopyTarget === 'codex') {
+                        void copyText(status!.codexStdioConfig, 'Codex 本机配置');
+                      } else if (mcpCopyTarget === 'antigravity') {
+                        void copyText(status?.antigravityMcpConfig ?? fallbackMcpJson, '反重力 MCP 配置');
+                      } else {
+                        void copyText(status?.genericMcpConfig ?? fallbackMcpJson, '通用 MCP JSON 配置');
+                      }
+                    }}
+                  >
+                    一键复制配置
+                  </button>
+                </div>
+              </section>
+
+              <section className="wf-cli-card" data-od-id="set-mcp-advanced-http">
+                <div className="wf-cli-card-head">
+                  <div>
+                    <div className="wf-cli-title-row">
+                      <span className="wf-cli-dot" data-provider="qwen" aria-hidden="true" />
+                      <h3>局域网 / Tailscale HTTP 服务</h3>
+                    </div>
+                    <small>高级 · 仅跨设备远程直连时开启，本机无需启动</small>
+                  </div>
+                  <span className={`wf-cli-badge ${status?.address ? 'on' : 'off'}`}>
+                    {status?.address ? '运行中' : '未启动'}
+                  </span>
+                </div>
+                <div className="wf-mcp-compact-fields">
+                  <span className="select-wrap" style={{ flex: 1 }}>
+                    <select
+                      aria-label="Agent 监听地址"
+                      value={host}
+                      onChange={(e) => setHost(e.target.value)}
+                    >
+                      {(status?.hosts ?? ['127.0.0.1']).map((h) => (
+                        <option key={h} value={h}>
+                          {h === '127.0.0.1' ? '本机 127.0.0.1' : `Tailscale ${h}`}
+                        </option>
+                      ))}
+                    </select>
+                  </span>
+                  <input
+                    aria-label="Agent 端口"
+                    type="number"
+                    min={1024}
+                    max={65535}
+                    value={port}
+                    onChange={(e) => setPort(Number(e.target.value))}
+                    style={{ width: 92 }}
+                  />
+                </div>
+                {status?.address ? (
+                  <p className="wf-cli-caps">
+                    <code>{status.address}</code>
+                  </p>
+                ) : (
+                  <p className="wf-cli-caps">默认走本机 stdio，仅局域网或自定义远程访问需启动 HTTP。</p>
+                )}
+                <div className="wf-cli-actions">
                   <button
                     type="button"
                     className="btn btn-secondary sm"
@@ -708,13 +745,8 @@ export function AgentSection({
                     {status?.address ? '停止服务' : '启动服务'}
                   </button>
                 </div>
-                {status?.address && (
-                  <div className="wf-mcp-row">
-                    <code>{status.address}</code>
-                  </div>
-                )}
-              </div>
-            </details>
+              </section>
+            </div>
           </div>
         )}
 
@@ -760,7 +792,7 @@ export function AgentSection({
                     <strong>默认模式</strong>
                     <small>选择精修范围，推荐仅精修总图与面部特写以兼顾效率</small>
                   </div>
-                  <span className="select-wrap" style={{ width: 230 }}>
+                  <span className="select-wrap" style={{ width: 'min(230px, 100%)' }}>
                     <select
                       aria-label="Nano 默认精修模式"
                       value={nanoMode}
@@ -836,6 +868,7 @@ export function AgentSection({
           </div>
         )}
       </fieldset>
+      )}
     </section>
   );
 }

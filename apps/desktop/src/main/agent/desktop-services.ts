@@ -732,10 +732,41 @@ ${description}`,
       };
       const service = await getPromptWorkspaceService(scope);
       const current = await service.load(scope);
+      const rawDraft =
+        input['draft'] && typeof input['draft'] === 'object' && !Array.isArray(input['draft'])
+          ? (structuredClone(input['draft']) as Record<string, unknown>)
+          : input['draft'];
+      if (rawDraft && typeof rawDraft === 'object' && !Array.isArray(rawDraft)) {
+        const clonedDraft = rawDraft as Record<string, unknown>;
+        if (input['planningMode'] !== undefined) {
+          const cfg =
+            clonedDraft['configuration'] &&
+            typeof clonedDraft['configuration'] === 'object' &&
+            !Array.isArray(clonedDraft['configuration'])
+              ? (clonedDraft['configuration'] as Record<string, unknown>)
+              : {};
+          clonedDraft['configuration'] = {
+            ...cfg,
+            planningMode: input['planningMode'],
+          };
+        }
+        if (
+          input['portfolioShotId'] !== undefined &&
+          clonedDraft['input'] &&
+          typeof clonedDraft['input'] === 'object' &&
+          !Array.isArray(clonedDraft['input']) &&
+          (clonedDraft['input'] as Record<string, unknown>)['kind'] === 'SCRIPT'
+        ) {
+          clonedDraft['input'] = {
+            ...(clonedDraft['input'] as Record<string, unknown>),
+            portfolioShotId: input['portfolioShotId'],
+          };
+        }
+      }
       const request = {
         ...scope,
         revision: current.revision,
-        draft: input['draft'],
+        draft: rawDraft,
         planningModelProfileId: input['planningModelProfileId'],
       };
       validatePromptRequest(PROMPT_CHANNELS.GENERATE, request);

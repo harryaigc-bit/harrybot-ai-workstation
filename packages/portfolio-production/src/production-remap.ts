@@ -76,6 +76,7 @@ export function remapPortfolioProduction(
       row.adoptedPromptBindingId = local(row.adoptedPromptBindingId);
     if (row.previousSegmentIds) row.previousSegmentIds = row.previousSegmentIds.map(local);
     if (row.sourceSceneId) row.sourceSceneId = canonical(remap, 't_story_scene', row.sourceSceneId);
+    if (row.sourceBeatId) row.sourceBeatId = canonical(remap, 't_story_beat', row.sourceBeatId);
   }
   for (const row of [
     ...state.promptBindings,
@@ -132,6 +133,16 @@ export function remapPortfolioProduction(
     row.linkedAssetIds = row.linkedAssetIds.map((id) => canonical(remap, 't_asset', id));
     if (row.adoptedShotPromptBindingId)
       row.adoptedShotPromptBindingId = local(row.adoptedShotPromptBindingId);
+    if (row.blockingCameraSetupId)
+      row.blockingCameraSetupId = canonical(
+        remap,
+        't_blocking_camera_setup',
+        row.blockingCameraSetupId,
+      );
+    if (row.targetCharacterIds)
+      row.targetCharacterIds = row.targetCharacterIds.map((id) =>
+        canonical(remap, 't_character', id),
+      );
   }
   for (const row of state.generationSegments) {
     if (row.generationPlanId)

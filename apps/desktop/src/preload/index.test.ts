@@ -18,6 +18,7 @@ import {
   PROMPT_CHANNELS,
   REFERENCE_LIBRARY_CHANNELS,
   PORTFOLIO_CHANNELS,
+  FILM_PRODUCTION_CHANNELS,
   WORKFLOW_CHANNELS,
   COMFYUI_CHANNELS,
   COMFYUI_EVENTS,
@@ -58,6 +59,7 @@ const HANDLED_CHANNEL_GROUPS = [
   PROMPT_CHANNELS,
   REFERENCE_LIBRARY_CHANNELS,
   PORTFOLIO_CHANNELS,
+  FILM_PRODUCTION_CHANNELS,
   APP_CHANNELS,
   PROJECT_CHANNELS,
   ASSET_CHANNELS,
@@ -351,6 +353,7 @@ describe('Preload API surface security', () => {
     expect(api).toBeDefined();
     const namespace = api['promptWorkspace'] as Record<string, unknown>;
     const portfolio = api['portfolio'] as Record<string, unknown>;
+    const film = api['film'] as Record<string, unknown>;
     const referenceLibrary = api['referenceLibrary'] as Record<string, unknown>;
     const workflow = api['workflow'] as Record<string, unknown>;
     expect(Object.keys(namespace).sort()).toEqual(Object.keys(PROMPT_CHANNELS).sort());
@@ -405,6 +408,10 @@ describe('Preload API surface security', () => {
     delete worldMapV2['onPortabilityProgress'];
     delete worldMapV2['onExit'];
     expect(Object.keys(worldMapV2)).toHaveLength(Object.keys(WORLD_MAP_V2_CHANNELS).length);
+    const filmMutable = { ...film };
+    expect(typeof filmMutable['onRenderProgress']).toBe('function');
+    delete filmMutable['onRenderProgress'];
+    expect(Object.keys(filmMutable)).toHaveLength(Object.keys(FILM_PRODUCTION_CHANNELS).length);
     const methods = {
       ...Object.fromEntries(
         Object.entries(api).filter(
@@ -413,6 +420,7 @@ describe('Preload API surface security', () => {
               'promptWorkspace',
               'referenceLibrary',
               'portfolio',
+              'film',
               'workflow',
               'comfyui',
               'execution',
@@ -440,6 +448,9 @@ describe('Preload API surface security', () => {
       ),
       ...Object.fromEntries(
         Object.entries(portfolio).map(([key, method]) => ['portfolio.' + key, method]),
+      ),
+      ...Object.fromEntries(
+        Object.entries(film).map(([key, method]) => ['film.' + key, method]),
       ),
       ...Object.fromEntries(
         Object.entries(workflow).map(([key, method]) => ['workflow.' + key, method]),

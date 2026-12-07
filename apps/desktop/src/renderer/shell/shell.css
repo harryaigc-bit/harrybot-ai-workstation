@@ -1,5 +1,4 @@
-/* M14 shell frame. Dimensions measured from the frozen design (workstation.html, 1366x768):
-   title bar 36px, U1 56px, U2 200px, U3 flexible; 总设置 and ComfyUI have no U2. */
+/* Shell frame: 220px U2 sidebar with 34px hard-cut strip + 34px curved bay + 68px->88px concentric double 1/4-circle. */
 
 .win[data-shell] {
   min-width: 0;
@@ -7,9 +6,11 @@
 }
 
 .shell-app {
+  position: relative;
   display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   min-height: 0;
+  overflow: hidden;
 }
 
 .shell-views {
@@ -27,18 +28,25 @@
 .shell-view {
   position: absolute;
   inset: 0;
-  overflow: auto hidden;
+  overflow: hidden;
   background: var(--bg);
   contain: layout style;
 }
 
+/* Reserve thin hover edge at rest and step aside quickly when corner nav opens over native WebContentsView */
 .shell-view[data-module='comfyui'] {
   overflow: hidden;
+  padding-left: 16px;
+  transition: padding-left 130ms var(--ease-standard, ease-out);
+}
+.shell-app[data-radial-open='true'] .shell-view[data-module='comfyui'] {
+  padding-left: 184px;
 }
 
 .module-frame {
+  position: relative;
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
+  grid-template-columns: 220px minmax(0, 1fr);
   height: 100%;
   min-height: 0;
 }
@@ -47,8 +55,623 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* Frameless main window: the 36px bar is the drag handle (double-click toggles maximise natively);
-   everything interactive inside it, and every layer drawn over it, opts out of dragging. */
+.u2-inner {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.u2-arc-header {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  height: 68px;
+  position: relative;
+  background: var(--u2);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.u2-arc-titlebar {
+  flex: none;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 10px 0 74px;
+  background: color-mix(in oklab, var(--u2), var(--fg) 2.5%);
+  border-bottom: 1px solid var(--border);
+}
+
+.u2-arc-module-name {
+  font-size: 14.5px;
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.u2-arc-bay {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px 0 64px;
+}
+
+.u2-arc-bay-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding-left: 0;
+}
+
+.u2-arc-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--success), transparent 78%);
+}
+
+.u2-arc-en {
+  display: none;
+}
+
+.u2-arc-bay-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.u2-arc-chip {
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid var(--hairline);
+  background: color-mix(in oklab, var(--raised), transparent 22%);
+  color: var(--fg-2);
+  font-size: 10.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+.u2-arc-chip.is-icon {
+  width: 24px;
+  padding: 0;
+  justify-content: center;
+}
+.u2-arc-chip:hover:not(:disabled) {
+  background: var(--fill-2);
+  border-color: var(--border);
+  color: var(--fg);
+}
+.u2-arc-chip:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.u2-collapse-btn {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+
+.u2-collapsed-dock {
+  position: absolute;
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--raised), transparent 8%);
+  border: 1px solid var(--border);
+  box-shadow: var(--elev-raised);
+  backdrop-filter: blur(10px);
+}
+
+/* Hide redundant title-only module heading (shown in permanent .u2-arc-titlebar at top) */
+.shell-app .u2 > .u2-inner > .u2-head:not(:has(button)):not(.u2-head-db) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Keep top header permanently at top; when 1/4-circle moves to bottom-left, align title left */
+.shell-app[data-nav-corner='bottom-left'] .u2-arc-titlebar {
+  padding: 0 14px;
+  justify-content: flex-start;
+  text-align: left;
+}
+.shell-app[data-nav-corner='bottom-left'] .u2-arc-bay {
+  padding: 0 12px 0 14px;
+  justify-content: space-between;
+}
+.shell-app[data-nav-corner='bottom-left'] .u2 > .u2-inner > .u2-scroll {
+  padding-bottom: 78px;
+}
+.shell-app[data-nav-corner='bottom-left'] .u2-collapsed-dock {
+  left: 30px;
+  bottom: 10px;
+}
+.shell-app[data-nav-corner='top-left'] .u2-collapsed-dock {
+  left: 30px;
+  top: 10px;
+}
+
+/* Collapsed U2 & Writing Desk focus mode */
+.shell-view[data-u2-collapsed='true'] .module-frame {
+  grid-template-columns: minmax(0, 1fr);
+}
+.shell-view[data-u2-collapsed='true'] .module-frame > .u2 {
+  display: none;
+}
+
+.shell-app[data-focus='true'] > .u1-radial,
+.shell-app[data-focus='true'] .module-frame > .u2,
+.shell-app[data-focus='true'] .u2-collapsed-dock {
+  display: none;
+}
+.shell-app[data-focus='true'] .module-frame {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Corner quarter-circle radial navigation (#u1) — 68px->88px concentric double 1/4-circle in Claude matte stone-gray */
+.u1-radial {
+  position: absolute;
+  left: 0;
+  z-index: 48;
+  width: 68px;
+  height: 68px;
+  pointer-events: auto;
+}
+.u1-radial.is-bottom-left {
+  bottom: 0;
+}
+.u1-radial.is-top-left {
+  top: 0;
+}
+.u1-radial.is-stealth:not(.is-expanded):not(.is-settings-hover) {
+  width: 22px;
+  height: 22px;
+}
+.u1-radial.is-expanded {
+  width: 184px;
+  height: 184px;
+}
+
+.u1-quarter-shield {
+  position: absolute;
+  left: 0;
+  width: 180px;
+  height: 180px;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle at 0 100%,
+    color-mix(in oklab, var(--u2), #1c1b19 10%) 0%,
+    color-mix(in oklab, var(--raised), transparent 42%) 68%,
+    transparent 100%
+  );
+  transition: opacity 120ms ease-out;
+}
+.u1-radial.is-bottom-left .u1-quarter-shield {
+  bottom: 0;
+  border-top-right-radius: 180px;
+}
+.u1-radial.is-top-left .u1-quarter-shield {
+  top: 0;
+  border-bottom-right-radius: 180px;
+  background: radial-gradient(
+    circle at 0 0,
+    color-mix(in oklab, var(--u2), #1c1b19 10%) 0%,
+    color-mix(in oklab, var(--raised), transparent 42%) 68%,
+    transparent 100%
+  );
+}
+.u1-radial.is-expanded .u1-quarter-shield {
+  pointer-events: auto;
+  opacity: 1;
+}
+
+.u1-quarter-core {
+  position: absolute;
+  left: 0;
+  z-index: 3;
+  width: 68px;
+  height: 68px;
+  border: 1px solid color-mix(in oklab, var(--fg), transparent 82%);
+  background:
+    radial-gradient(120% 120% at 24% 22%, rgb(255 255 255 / 24%) 0%, transparent 58%),
+    linear-gradient(
+      145deg,
+      color-mix(in oklab, var(--u2), #1c1b19 15%) 0%,
+      color-mix(in oklab, var(--u2), #1c1b19 26%) 100%
+    );
+  color: color-mix(in oklab, var(--fg), transparent 14%);
+  display: flex;
+  cursor: pointer;
+  box-shadow:
+    0 0 0 3px var(--u2),
+    inset 0 1px 0 rgb(255 255 255 / 32%),
+    inset -1px -1px 0 rgb(0 0 0 / 6%),
+    0 8px 22px rgb(0 0 0 / 12%);
+  transition:
+    width 130ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 130ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 130ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 110ms ease,
+    border-color 110ms ease,
+    color 110ms ease,
+    box-shadow 130ms ease,
+    opacity 110ms ease;
+}
+.u1-radial.is-bottom-left .u1-quarter-core {
+  bottom: 0;
+  border-left: 0;
+  border-bottom: 0;
+  border-radius: 0 68px 0 0;
+  align-items: flex-end;
+  justify-content: flex-start;
+  padding: 0 0 25px 25px;
+}
+.u1-radial.is-top-left .u1-quarter-core {
+  top: 0;
+  border-left: 0;
+  border-top: 0;
+  border-radius: 0 0 68px 0;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 25px 0 0 25px;
+}
+
+.u1-radial.is-expanded .u1-quarter-core {
+  width: 88px;
+  height: 88px;
+  background:
+    radial-gradient(120% 120% at 24% 22%, rgb(255 255 255 / 26%) 0%, transparent 56%),
+    linear-gradient(
+      145deg,
+      color-mix(in oklab, var(--u2), #1a1917 21%) 0%,
+      color-mix(in oklab, var(--u2), #1a1917 32%) 100%
+    );
+  border-color: color-mix(in oklab, var(--fg), transparent 72%);
+  color: var(--fg);
+  box-shadow:
+    0 0 0 3px var(--u2),
+    inset 0 1px 0 rgb(255 255 255 / 34%),
+    0 12px 28px rgb(0 0 0 / 16%);
+  opacity: 1;
+}
+.u1-radial.is-bottom-left.is-expanded .u1-quarter-core {
+  border-radius: 0 88px 0 0;
+  padding: 0 0 34px 34px;
+}
+.u1-radial.is-top-left.is-expanded .u1-quarter-core {
+  border-radius: 0 0 88px 0;
+  padding: 34px 0 0 34px;
+}
+
+/* Concentric nested smaller 1/4-circle for 总设置 */
+.u1-quarter-settings {
+  position: absolute;
+  left: 0;
+  z-index: 4;
+  width: 30px;
+  height: 30px;
+  border: 1px solid color-mix(in oklab, var(--fg), transparent 76%);
+  background: linear-gradient(
+    145deg,
+    color-mix(in oklab, var(--u2), #1a1917 24%) 0%,
+    color-mix(in oklab, var(--u2), #1a1917 34%) 100%
+  );
+  color: color-mix(in oklab, var(--fg), transparent 10%);
+  display: flex;
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow:
+    0 0 0 2px var(--u2),
+    inset 0 1px 0 rgb(255 255 255 / 28%);
+  -webkit-user-drag: none;
+  user-select: none;
+  transition:
+    width 130ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 130ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 130ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 130ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 110ms ease,
+    border-color 110ms ease,
+    color 110ms ease,
+    opacity 110ms ease;
+}
+.u1-radial.is-bottom-left .u1-quarter-settings {
+  bottom: 0;
+  border-left: 0;
+  border-bottom: 0;
+  border-radius: 0 30px 0 0;
+  align-items: flex-end;
+  justify-content: flex-start;
+  padding: 0 0 7px 7px;
+}
+.u1-radial.is-top-left .u1-quarter-settings {
+  top: 0;
+  border-left: 0;
+  border-top: 0;
+  border-radius: 0 0 30px 0;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 7px 0 0 7px;
+}
+.u1-radial.is-expanded .u1-quarter-settings,
+.u1-radial.is-settings-hover .u1-quarter-settings {
+  width: 40px;
+  height: 40px;
+}
+.u1-radial.is-bottom-left.is-expanded .u1-quarter-settings,
+.u1-radial.is-bottom-left.is-settings-hover .u1-quarter-settings {
+  border-radius: 0 40px 0 0;
+  padding: 0 0 10px 10px;
+}
+.u1-radial.is-top-left.is-expanded .u1-quarter-settings,
+.u1-radial.is-top-left.is-settings-hover .u1-quarter-settings {
+  border-radius: 0 0 40px 0;
+  padding: 10px 0 0 10px;
+}
+.u1-quarter-settings:hover,
+.u1-quarter-settings:focus-visible {
+  background: linear-gradient(
+    145deg,
+    color-mix(in oklab, var(--u2), #1a1917 30%) 0%,
+    color-mix(in oklab, var(--u2), #1a1917 40%) 100%
+  );
+  border-color: color-mix(in oklab, var(--fg), transparent 58%);
+  color: var(--fg);
+  text-decoration: none;
+  outline: none;
+}
+.u1-quarter-settings.is-active {
+  background: #2a2927;
+  border-color: #1c1b19;
+  color: #faf9f7;
+}
+.u1-quarter-settings:hover .u1-sat-tip,
+.u1-quarter-settings:focus-visible .u1-sat-tip {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+[data-theme='dark'] .u1-quarter-settings {
+  border-color: rgb(255 255 255 / 15%);
+  background: linear-gradient(145deg, #212125 0%, #141417 100%);
+  color: #e4e4e7;
+  box-shadow:
+    0 0 0 2px var(--u2),
+    inset 0 1px 0 rgb(255 255 255 / 11%);
+}
+[data-theme='dark'] .u1-quarter-settings:hover,
+[data-theme='dark'] .u1-quarter-settings:focus-visible {
+  background: linear-gradient(145deg, #2a2a30 0%, #1a1a1e 100%);
+  border-color: rgb(255 255 255 / 26%);
+  color: #ffffff;
+}
+[data-theme='dark'] .u1-quarter-settings.is-active {
+  background: #e4e3df;
+  border-color: #f4f4f5;
+  color: #141413;
+}
+.u1-radial.is-stealth:not(.is-expanded):not(.is-settings-hover) .u1-quarter-settings {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.35);
+}
+
+[data-theme='dark'] .u1-quarter-core {
+  border-color: rgb(255 255 255 / 11%);
+  background:
+    radial-gradient(120% 120% at 24% 22%, rgb(255 255 255 / 7%) 0%, transparent 58%),
+    linear-gradient(145deg, #151517 0%, #0c0c0e 100%);
+  color: #e4e4e7;
+  box-shadow:
+    0 0 0 3px var(--u2),
+    inset 0 1px 0 rgb(255 255 255 / 8%),
+    0 10px 24px rgb(0 0 0 / 50%);
+}
+[data-theme='dark'] .u1-radial.is-expanded .u1-quarter-core {
+  border-color: rgb(255 255 255 / 18%);
+  background:
+    radial-gradient(120% 120% at 24% 22%, rgb(255 255 255 / 10%) 0%, transparent 56%),
+    linear-gradient(145deg, #1c1c1f 0%, #101013 100%);
+  color: #f4f4f5;
+  box-shadow:
+    0 0 0 3px var(--u2),
+    inset 0 1px 0 rgb(255 255 255 / 11%),
+    0 14px 30px rgb(0 0 0 / 60%);
+}
+
+/* Stealth resting state when ComfyUI is active */
+.u1-radial.is-stealth:not(.is-expanded):not(.is-settings-hover) .u1-quarter-core {
+  width: 22px;
+  height: 22px;
+  background: transparent;
+  border-color: color-mix(in oklab, var(--fg), transparent 86%);
+  color: var(--fg);
+  box-shadow: none;
+  opacity: 0.26;
+}
+.u1-radial.is-stealth.is-bottom-left:not(.is-expanded):not(.is-settings-hover) .u1-quarter-core {
+  border-radius: 0 22px 0 0;
+  padding: 0 0 3px 3px;
+}
+.u1-radial.is-stealth.is-top-left:not(.is-expanded):not(.is-settings-hover) .u1-quarter-core {
+  border-radius: 0 0 22px 0;
+  padding: 3px 0 0 3px;
+}
+
+.u1-sat-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.u1-sat {
+  position: absolute;
+  left: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in oklab, var(--fg), transparent 82%);
+  background: linear-gradient(
+    145deg,
+    color-mix(in oklab, var(--raised), #1c1b19 5%) 0%,
+    color-mix(in oklab, var(--u2), #1c1b19 14%) 100%
+  );
+  backdrop-filter: blur(12px);
+  color: var(--fg-2);
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+  box-shadow:
+    0 5px 14px rgb(0 0 0 / 16%),
+    inset 0 1px 0 rgb(255 255 255 / 32%);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  -webkit-user-drag: none;
+  user-select: none;
+  transition:
+    transform 115ms cubic-bezier(0.4, 0, 1, 1) calc((var(--sat-count, 7) - 1 - var(--sat-i, 0)) * 8ms),
+    opacity 90ms ease-in calc((var(--sat-count, 7) - 1 - var(--sat-i, 0)) * 8ms),
+    background 110ms ease,
+    border-color 110ms ease,
+    color 110ms ease,
+    box-shadow 120ms ease;
+}
+.u1-radial.is-bottom-left .u1-sat {
+  bottom: 0;
+  transform: translate(22px, -22px) scale(0.18);
+}
+.u1-radial.is-top-left .u1-sat {
+  top: 0;
+  transform: translate(22px, 22px) scale(0.18);
+}
+
+.u1-radial.is-expanded .u1-sat {
+  opacity: 1;
+  pointer-events: auto;
+  transition:
+    transform 260ms cubic-bezier(0.22, 1.38, 0.36, 1) calc(var(--sat-i, 0) * 34ms),
+    opacity 145ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--sat-i, 0) * 34ms),
+    background 110ms ease,
+    border-color 110ms ease,
+    color 110ms ease,
+    box-shadow 120ms ease;
+}
+.u1-radial.is-bottom-left.is-expanded .u1-sat {
+  transform: translate(calc(var(--sat-x) - 20px), calc(-1 * var(--sat-y) + 20px)) scale(1);
+}
+.u1-radial.is-top-left.is-expanded .u1-sat {
+  transform: translate(calc(var(--sat-x) - 20px), calc(var(--sat-y) - 20px)) scale(1);
+}
+
+.u1-radial.is-bottom-left.is-expanded .u1-sat:hover,
+.u1-radial.is-bottom-left.is-expanded .u1-sat:focus-visible {
+  transform: translate(calc(var(--sat-x) - 20px), calc(-1 * var(--sat-y) + 20px)) scale(1.08);
+  transition-delay: 0ms;
+  transition-duration: 110ms;
+}
+.u1-radial.is-top-left.is-expanded .u1-sat:hover,
+.u1-radial.is-top-left.is-expanded .u1-sat:focus-visible {
+  transform: translate(calc(var(--sat-x) - 20px), calc(var(--sat-y) - 20px)) scale(1.08);
+  transition-delay: 0ms;
+  transition-duration: 110ms;
+}
+
+.u1-sat:hover,
+.u1-sat:focus-visible {
+  z-index: 10;
+  background: color-mix(in oklab, var(--raised), #1c1b19 10%);
+  border-color: color-mix(in oklab, var(--fg), transparent 58%);
+  color: var(--fg);
+  box-shadow:
+    0 8px 20px rgb(0 0 0 / 20%),
+    inset 0 1px 0 rgb(255 255 255 / 42%);
+  text-decoration: none;
+  outline: none;
+}
+.u1-sat.is-active {
+  background: #2a2927;
+  border-color: #1c1b19;
+  color: #faf9f7;
+  box-shadow:
+    0 6px 16px rgb(0 0 0 / 26%),
+    inset 0 1px 0 rgb(255 255 255 / 16%);
+}
+[data-theme='dark'] .u1-sat {
+  border-color: rgb(255 255 255 / 13%);
+  background: linear-gradient(145deg, #242428 0%, #17171a 100%);
+  color: #d4d4d8;
+  box-shadow:
+    0 6px 16px rgb(0 0 0 / 48%),
+    inset 0 1px 0 rgb(255 255 255 / 10%);
+}
+[data-theme='dark'] .u1-sat:hover,
+[data-theme='dark'] .u1-sat:focus-visible {
+  background: #2e2e33;
+  border-color: rgb(255 255 255 / 28%);
+  color: #fafafa;
+}
+[data-theme='dark'] .u1-sat.is-active {
+  background: #e4e3df;
+  border-color: #f4f4f5;
+  color: #141413;
+}
+
+.u1-sat-tip {
+  position: absolute;
+  left: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%) translateX(-4px);
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgb(15 17 21 / 92%);
+  color: #f8fafc;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 24%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 60;
+  transition:
+    opacity 100ms ease,
+    transform 100ms ease;
+}
+.u1-sat:hover .u1-sat-tip,
+.u1-sat:focus-visible .u1-sat-tip {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+/* Frameless main window: the 36px bar is the drag handle */
 .titlebar {
   -webkit-app-region: drag;
 }
@@ -65,70 +688,4 @@
 .titlebar .ctl button:focus-visible {
   outline: none;
   box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--accent), transparent 40%);
-}
-
-/* U1 collapse button for the module's U2: sits above the module group, which starts a little lower. */
-.u1-collapse {
-  margin: 2px 0 8px;
-}
-
-.u1-collapse:disabled {
-  opacity: 0.35;
-  cursor: default;
-  pointer-events: none;
-}
-
-.u1-group {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-}
-
-/* A module whose U2 is collapsed: U3 takes the freed width. The U2 stays mounted (no state is lost). */
-.shell-view[data-u2-collapsed='true'] .module-frame {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.shell-view[data-u2-collapsed='true'] .module-frame > .u2 {
-  display: none;
-}
-
-/* Focus mode (写作台): U1 and U2 are hidden, U3 takes the whole width; nothing is re-rendered. */
-.shell-app[data-focus='true'] {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.shell-app[data-focus='true'] > .u1,
-.shell-app[data-focus='true'] .module-frame > .u2 {
-  display: none;
-}
-
-.shell-app[data-focus='true'] .module-frame {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-/* U1 reordering: long-press a module and drag it. No native link drag (the file path + #module tooltip). */
-.u1-btn {
-  -webkit-user-drag: none;
-  user-select: none;
-}
-.u1.u1-reordering,
-.u1.u1-reordering .u1-btn {
-  cursor: grabbing;
-}
-.u1-btn.u1-dragging {
-  position: relative;
-  z-index: 6;
-  opacity: 0.94;
-  transition: none;
-  box-shadow:
-    var(--elev-ring),
-    0 6px 18px rgba(0, 0, 0, 0.18);
-}
-.u1-btn.u1-drop-before {
-  box-shadow: 0 -2px 0 0 var(--accent);
-}
-.u1-btn.u1-drop-after {
-  box-shadow: 0 2px 0 0 var(--accent);
 }

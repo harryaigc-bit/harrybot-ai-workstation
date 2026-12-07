@@ -76,6 +76,7 @@ describe('macOS release configuration', () => {
       icon: join(desktop, 'resources/icons/Hairuibote_H_centered_icon.icns'),
       extraResource: [
         join('/tmp/mac-payload', 'resources', 'facs-knowledge'),
+        join('/tmp/mac-payload', 'resources', 'luts'),
         join('/tmp/mac-payload', 'resources', 'skills'),
       ],
       asar: false,
@@ -109,6 +110,7 @@ describe('macOS release configuration', () => {
       'Contents/Resources/app/resources/icons/Hairuibote_H_centered_icon.icns',
       'Contents/Resources/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node',
       'Contents/Resources/facs-knowledge/runtime-bundle/RUNTIME_BUNDLE_MANIFEST.json',
+      'Contents/Resources/luts/neutral-rec709.cube',
       'Contents/Resources/skills/hairuibo-creative-production/SKILL.md',
       'Contents/Resources/TestProduct.icns',
     ];

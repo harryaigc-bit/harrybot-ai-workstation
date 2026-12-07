@@ -59,13 +59,13 @@
 .exchange-drawer {
   align-items: stretch;
   justify-content: flex-end;
-  padding: 44px 12px 12px;
+  padding: 12px;
 }
 
 .exchange-drawer .dialog.exchange-dialog {
   width: min(740px, calc(100vw - 24px));
   max-width: calc(100vw - 24px);
-  max-height: calc(100vh - 56px);
+  max-height: calc(100vh - 60px);
   border-radius: var(--radius-lg, 16px);
   display: flex;
   flex-direction: column;
@@ -425,51 +425,6 @@
   height: 56px;
   border-radius: 5px;
   object-fit: cover;
-}
-.creative-flow-stages {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(164px, 1fr));
-  gap: 8px;
-}
-
-.creative-flow-stages .btn {
-  align-items: flex-start;
-  border-radius: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  height: auto;
-  justify-content: center;
-  min-height: 42px;
-  padding: 6px 10px;
-  text-align: left;
-}
-
-.creative-flow-stages .btn small {
-  font-size: .75em;
-  opacity: .82;
-}
-
-.creative-flow-detail {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 8px 16px;
-  overflow-wrap: anywhere;
-  padding: 10px 12px;
-  border-radius: var(--radius-md, 10px);
-  border: 1px solid var(--border-soft, var(--hairline));
-  background: var(--surface);
-  font-size: 12.5px;
-}
-
-.creative-flow-detail dt {
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.creative-flow-detail dd {
-  margin: 0;
-  color: var(--fg);
 }
 
 .pf-exchange-drafts p.pf-exchange-prompt {

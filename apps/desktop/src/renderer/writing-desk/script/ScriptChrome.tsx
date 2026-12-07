@@ -24,8 +24,6 @@ export interface ScriptToolbarProps {
   readonly onFind: () => void;
   readonly onComments: () => void;
   readonly onVersions: () => void;
-  readonly onImportScript?: () => void;
-  readonly onCreativePack?: () => void;
   readonly onExportSubmission?: () => void;
   readonly exportDisabled?: boolean;
 }
@@ -116,27 +114,6 @@ export function ScriptToolbar(props: ScriptToolbarProps): React.ReactElement {
       >
         <Icon name="history" size={17} />
       </button>
-      {props.onImportScript && (
-        <button
-          type="button"
-          className="btn btn-secondary sm"
-          data-od-id="script-import"
-          disabled={props.readOnly}
-          onClick={props.onImportScript}
-        >
-          导入剧本
-        </button>
-      )}
-      {props.onCreativePack && (
-        <button
-          type="button"
-          className="btn btn-ghost sm"
-          data-od-id="script-creative-pack"
-          onClick={props.onCreativePack}
-        >
-          创作包
-        </button>
-      )}
       {props.onExportSubmission && (
         <button
           type="button"

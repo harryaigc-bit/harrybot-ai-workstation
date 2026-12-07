@@ -65,11 +65,7 @@ export function CastDetail({
           在角色库打开
         </a>
       </div>
-      <div className="note" style={{ marginTop: 22 }}>
-        <Icon name="info" size={16} />
-        <span>此页仅编辑人物在故事中的信息；姓名、外貌、资产等正式角色资料由角色库管理。</span>
-      </div>
-      <div className="sect-head">
+      <div className="sect-head" style={{ marginTop: 18 }}>
         <h2 className="h-sect">故事侧信息</h2>
       </div>
       <div className="grid2">

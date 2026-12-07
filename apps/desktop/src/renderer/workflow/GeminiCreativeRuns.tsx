@@ -77,7 +77,9 @@ function RunCard({ job, disabled, control, onOpen, onResume, onTakeOver }: {
     return () => window.clearTimeout(timer);
   }, [waitingSince]);
   const blocked = disabled || busy;
-  const step = phases.findIndex(([id]) => id === job.phase);
+  const normalizedPhase: GeminiRunPhase =
+    job.phase === 'cast_skeleton' || job.phase === 'character_deepen' ? 'cast' : job.phase;
+  const step = phases.findIndex(([id]) => id === normalizedPhase);
   const written = job.scenes.filter(({ written: saved }) => saved);
   const resumeInstruction = `继续《${job.title}》的 Gemini MCP 创作任务，任务 ID 为 ${job.id}。使用 gemini_creative_run 的 next 读取此任务的原断点。若返回批次检查点，使用返回的 continue 参数继续。只提交返回的当前步骤，沿用其 operationId，保留已保存的内容。`;
 

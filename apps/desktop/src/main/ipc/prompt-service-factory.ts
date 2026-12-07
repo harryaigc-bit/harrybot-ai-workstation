@@ -23,6 +23,7 @@ import { getReferenceLibraryHost } from './reference-library-handlers';
 import { trackForWork } from '../reference-library/format-track';
 import { retrieveCustomLibraryFacts } from '../reference-library/custom-retrieval';
 import {
+  PortfolioCoverageService,
   PortfolioProductionRepository,
   PortfolioProductionService,
   PortfolioPromptFillService,
@@ -353,6 +354,98 @@ export async function getPromptWorkspaceService(
             } catch {
               return null;
             }
+          },
+          blockingCameraHints: (projectId, presetId) => {
+            const rows = db
+              .prepare(
+                `SELECT bcs.id, bcs.camera_slot AS cameraSlot, bcs.shot_size AS shotSize, bcs.lens_ref AS lensRef
+                 FROM t_blocking_camera_setup bcs
+                 JOIN t_blocking_preset bp ON bp.id = bcs.preset_id
+                 WHERE bcs.preset_id = ? AND bp.project_id = ? AND bp.deleted_at IS NULL
+                 ORDER BY bcs.rowid ASC`,
+              )
+              .all(presetId, projectId) as Array<{
+              id: string;
+              cameraSlot: string;
+              shotSize: string | null;
+              lensRef: string | null;
+            }>;
+            return rows;
+          },
+          applyCoverageSheet: async (input) => {
+            if (current()?.readOnly) return undefined;
+            const prodRepo = new PortfolioProductionRepository(db);
+            let existing = prodRepo.load(input.projectId);
+            if (
+              !existing ||
+              !existing.state.divisions.some(
+                (item) =>
+                  item.id === input.actOrEpisodeId &&
+                  item.workId === input.workId &&
+                  !item.detachedAt,
+              )
+            ) {
+              existing = new PortfolioStructureSync(db).reconcile(input.projectId);
+            }
+            if (!existing) return undefined;
+            const chars = new CharacterService(db)
+              .listCharacters(input.projectId)
+              .filter((c) => c.archiveStatus === 'ACTIVE');
+            const charIdByName = new Map(
+              chars.map((c) => [c.name.normalize('NFKC').trim().toLowerCase(), c.id] as const),
+            );
+            const beats = input.beats.map((beat) => ({
+              ...(beat.sourceBeatId ? { sourceBeatId: beat.sourceBeatId } : {}),
+              durationSeconds: beat.durationSeconds,
+              ...(beat.characters ? { plannedCharacters: [...beat.characters] } : {}),
+              ...(beat.scenes ? { plannedScenes: [...beat.scenes] } : {}),
+              ...(beat.props ? { plannedProps: [...beat.props] } : {}),
+              setups: beat.setups.map((setup) => {
+                const targetCharacterIds = (setup.targetCharacterNames ?? [])
+                  .map((name) => charIdByName.get(name.normalize('NFKC').trim().toLowerCase()))
+                  .filter((cid): cid is string => Boolean(cid));
+                return {
+                  label: setup.label,
+                  ...(setup.notes ? { notes: setup.notes } : {}),
+                  coverageRole: setup.coverageRole,
+                  ...(setup.cameraSlot ? { cameraSlot: setup.cameraSlot } : {}),
+                  ...(setup.blockingCameraSetupId
+                    ? { blockingCameraSetupId: setup.blockingCameraSetupId }
+                    : {}),
+                  ...(setup.lensMm !== undefined ? { lensMm: setup.lensMm } : {}),
+                  ...(setup.axisSide !== undefined ? { axisSide: setup.axisSide } : {}),
+                  ...(targetCharacterIds.length > 0 ? { targetCharacterIds } : {}),
+                  coverageStartOffsetSec: setup.coverageStartOffsetSec,
+                  coverageDurationSec: setup.coverageDurationSec,
+                };
+              }),
+            }));
+            const saved = new PortfolioCoverageService(db).applyCoverageSheet(
+              input.projectId,
+              existing.revision,
+              input.workId,
+              input.actOrEpisodeId,
+              {
+                reason: input.reason ?? 'AI 多机位拆表同步',
+                ...(input.maxSegmentSeconds !== undefined
+                  ? { maxSegmentSeconds: input.maxSegmentSeconds }
+                  : {}),
+                beats,
+              },
+            );
+            const activeSegs = saved.state.segments.filter(
+              (s) =>
+                s.workId === input.workId &&
+                s.actOrEpisodeId === input.actOrEpisodeId &&
+                s.state === 'ACTIVE',
+            );
+            const segIds = new Set(activeSegs.map((s) => s.id));
+            const setupCount = saved.state.shots.filter(
+              (sh) => sh.state === 'ACTIVE' && segIds.has(sh.segmentId),
+            ).length;
+            const totalSeconds =
+              Math.round(activeSegs.reduce((sum, s) => sum + s.durationSeconds, 0) * 10) / 10;
+            return { segmentCount: activeSegs.length, setupCount, totalSeconds };
           },
         });
       },

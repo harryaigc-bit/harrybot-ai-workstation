@@ -82,3 +82,30 @@ export type {
   TransportSpeedProfileRow,
   UpsertTransportSpeedRowInput,
 } from './transport-speed-profile-repository';
+
+export {
+  SceneDpLockRepository,
+  SCENE_DP_LOCK_ASPECT_RATIOS,
+  resolveAspectRatioDimensions,
+} from './scene-dp-lock-repository';
+export type {
+  SceneDpLockDofStyle,
+  SceneDpLockAspectRatio,
+  SceneDpLockRow,
+  UpsertSceneDpLockInput,
+  CopySceneDpLockOptions,
+} from './scene-dp-lock-repository';
+
+export { DailiesTakeRepository } from './dailies-take-repository';
+export type {
+  DailiesTakeScope,
+  DailiesTakeSourceKind,
+  DailiesIssueMarkerSeverity,
+  DailiesIssueMarkerCategory,
+  DailiesIssueMarker,
+  DailiesTakeRow,
+  CreateDailiesTakeInput,
+  UpdateDailiesReviewInput,
+  LegacyVideoClipInput,
+  ImportLegacyClipsResult,
+} from './dailies-take-repository';

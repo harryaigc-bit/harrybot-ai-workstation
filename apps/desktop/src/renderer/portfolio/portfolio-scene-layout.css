@@ -1080,7 +1080,7 @@
 }
 .pf-scene-director-bar .pf-director-ref .pf-arc-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(440px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
   gap: 10px;
   max-height: 360px;
   overflow-y: auto;
@@ -1109,8 +1109,14 @@
   padding-bottom: 2px;
 }
 .pf-scene-director-bar .dir-dims-wrap.is-compact .dir-dims-grid {
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
   gap: 8px;
+}
+
+@container (max-width: 760px) {
+  .pf-scene-director-bar .pf-director-ref .pf-arc-list.is-single .arc-card-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* P2-12 · Calmer empty video frame, same language as the prompt empty state */

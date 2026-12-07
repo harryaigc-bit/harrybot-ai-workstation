@@ -1,12 +1,12 @@
 /** U2 of the Writing Desk: 新建作品 and the work list. A work is a Story of the open project. */
 import { useState } from 'react';
-import { TextPromptDialog } from '../shell/DialogKit';
-import { useFeedback } from '../shell/FeedbackProvider';
+import { createPortal } from 'react-dom';
 import { Icon } from '../shell/Icon';
+import { useU2ArcActionsSlot } from '../shell/u2-arc-slot';
 import { WorkCover } from '../work-intro/WorkCover';
 import { useWorkPackNavigation, WorkPackRows } from '../work-intro/work-pack-navigation';
 import { useWorkMenu } from '../work-menu/work-menu';
-import { AiWritingDialog } from './AiWritingDialog';
+import { CreateWorkDialog } from './CreateWorkDialog';
 import { useWritingDesk } from './WritingDeskProvider';
 import { CATEGORY_LABELS } from './writing-tabs';
 import './writing-desk.css';
@@ -16,10 +16,35 @@ export { coverClass, firstChar } from '../work-intro/WorkCover';
 export function WritingU2(): React.ReactElement {
   const { projectId, works, work, readOnly, phase, message, selectWork, createWork, reload } =
     useWritingDesk();
-  const { toast } = useFeedback();
-  const [adding, setAdding] = useState(false);
-  const [aiWritingOpen, setAiWritingOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const arcActionsSlot = useU2ArcActionsSlot();
   const packs = useWorkPackNavigation(projectId, works, (item) => item.title);
+  const activePack = packs.pack
+    ? {
+        name: packs.pack.name,
+        nextOrdinal: (packs.pack.members.at(-1)?.ordinal ?? 0) + 1,
+        category: packs.pack.members.find((m) => m.item.category)?.item.category ?? undefined,
+      }
+    : undefined;
+  const addWorkButton = (
+    <button
+      type="button"
+      className={arcActionsSlot ? 'u2-arc-chip is-icon writing-arc-add-btn' : 'writing-add-entry-btn'}
+      data-od-id="writing-create-work"
+      disabled={readOnly}
+      aria-label={activePack ? `向合集「${activePack.name}」添加作品` : '新建作品或 AI 创作'}
+      title={
+        readOnly
+          ? '当前项目以只读方式打开，无法新建作品。'
+          : activePack
+            ? `向「${activePack.name}」添加第 ${activePack.nextOrdinal} 部`
+            : '新建作品 / AI 创作'
+      }
+      onClick={() => setCreateOpen(true)}
+    >
+      <Icon name="plus" size={14} />
+    </button>
+  );
   // 右键 a work: the same menu and dialogs as the 角色库 and the 作品集 (打开 · 重命名 · 删除作品…)
   const workMenu = useWorkMenu({
     projectId,
@@ -33,45 +58,36 @@ export function WritingU2(): React.ReactElement {
 
   return (
     <>
-      <div className="u2-head">
-        {packs.pack && (
-          <button type="button" className="u2-back" aria-label="返回上一级：作品" onClick={packs.close}>
-            <Icon name="chevL" size={15} />
-            作品
-          </button>
-        )}
-        <div className="u2-title">
-          <span>{packs.pack?.name ?? '写作台'}</span>
-          {!packs.pack && <button
-            type="button"
-            className="writing-ai-entry-btn"
-            data-od-id="writing-ai-create"
-            disabled={readOnly}
-            title={
-              readOnly
-                ? '当前项目以只读方式打开，无法启动 AI 写作。'
-                : 'AI 写作：确定方向后一键创建新剧本并交由 AI 补齐全部内容'
-            }
-            onClick={() => setAiWritingOpen(true)}
-          >
-            <Icon name="prompt" size={13} />
-            <span>AI 写作</span>
-          </button>}
+      {arcActionsSlot && createPortal(addWorkButton, arcActionsSlot)}
+      {!arcActionsSlot ? (
+        <div className="u2-head">
+          {packs.pack && (
+            <button type="button" className="u2-back" aria-label="返回上一级：作品" onClick={packs.close}>
+              <Icon name="chevL" size={15} />
+              作品
+            </button>
+          )}
+          <div className="u2-title">
+            <span>{packs.pack?.name ?? '写作台'}</span>
+            {addWorkButton}
+          </div>
         </div>
-      </div>
-      <div className="u2-scroll" aria-label="作品管理">
-        {!packs.pack && <button
-          type="button"
-          className="nav-row add"
-          data-od-id="add-work"
-          disabled={readOnly}
-          title={readOnly ? '当前项目以只读方式打开，无法新建作品。' : undefined}
-          onClick={() => setAdding(true)}
-        >
-          <Icon name="plus" size={16} />
-          <span className="grow">新建作品</span>
-        </button>}
-        {!packs.pack && <div className="u2-label">作品</div>}
+      ) : (
+        packs.pack && (
+          <div className="u2-head writing-pack-head">
+            <button type="button" className="u2-back" aria-label="返回上一级：作品" onClick={packs.close}>
+              <Icon name="chevL" size={15} />
+              作品
+            </button>
+            <span className="writing-pack-head-name">{packs.pack.name}</span>
+          </div>
+        )
+      )}
+      <div
+        className={`u2-scroll writing-u2-scroll${arcActionsSlot && !packs.pack ? ' is-flush' : ''}`}
+        aria-label="作品管理"
+      >
+        {!arcActionsSlot && !packs.pack && <div className="u2-label">作品</div>}
         {phase === 'failed' && (
           <div className="muted" role="alert" style={{ padding: '10px', fontSize: 13 }}>
             {message}
@@ -110,25 +126,14 @@ export function WritingU2(): React.ReactElement {
         )} />
       </div>
       {workMenu.dialogs}
-      {adding && (
-        <TextPromptDialog
-          title="添加作品"
-          label="作品名称"
-          okLabel="添加"
-          maxLength={200}
-          validate={(value) => (value ? null : '请填写作品名称。')}
-          onSubmit={async (title) => {
-            await createWork(title);
-            toast('已新建作品，可在上方“作品类别”中选择电影或短剧');
-          }}
-          onClose={() => setAdding(false)}
-        />
-      )}
-      {aiWritingOpen && (
-        <AiWritingDialog
+      {createOpen && (
+        <CreateWorkDialog
+          key={activePack ? `pack:${activePack.name}:${activePack.nextOrdinal}` : 'root'}
           projectId={projectId}
           createWork={createWork}
-          onClose={() => setAiWritingOpen(false)}
+          onSelectWork={selectWork}
+          activePack={activePack}
+          onClose={() => setCreateOpen(false)}
         />
       )}
     </>

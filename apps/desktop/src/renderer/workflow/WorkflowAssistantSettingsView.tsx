@@ -14,6 +14,10 @@ import {
 } from '../../shared/agent';
 import type { CodexView } from '../../shared/codex';
 import { GeminiMcpSettingsCard } from '../settings/GeminiMcpSettingsCard';
+import {
+  CapabilityRouteSelect,
+  useCapabilityRouteSources,
+} from '../settings/CapabilityRoutingSections';
 import { useApiSettings, useOptionalApiSettings } from '../api-settings/ApiSettingsProvider';
 import { ApiStatus, ApiStatusUnset } from '../api-settings/ApiStatus';
 import { PromptApiDialog } from '../api-settings/PromptApiDialog';
@@ -26,7 +30,7 @@ import { useWorkflow } from './WorkflowProvider';
 import '../api-settings/api-settings.css';
 import '../settings/settings.css';
 
-type CapabilityDomain = 'assistant' | 'prompt' | 'video';
+type CapabilityDomain = 'assistant' | 'prompt' | 'video' | 'image';
 type ChannelTab = 'cli' | 'mcp' | 'api';
 type McpPreset = 'readonly' | 'full' | 'custom';
 
@@ -278,6 +282,11 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
   const [problem, setProblem] = useState('');
   const [notice, setNotice] = useState('');
   const anyBusy = busy || geminiBusy;
+  const {
+    sources: routeSources,
+    routing: routePrefs,
+    selectRoute,
+  } = useCapabilityRouteSources(projectId ?? null, status, colab);
 
   const reloadAll = useCallback(async () => {
     setProblem('');
@@ -479,7 +488,7 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
               {status ? `已检测 ${installedCliCount}/4 个本机 CLI` : '正在检测环境'}
             </span>
           </div>
-          <p>按能力域区分「AI 助手（剧本 · 作品 · 问答）」「提示词生成（内核 Skill）」「视频生成（Colab + 异步 API）」</p>
+          <p>按能力域区分「AI 助手」「提示词」「视频生成」「图片生成」，各自可独立选择 CLI / API / MCP 渠道</p>
         </div>
         <div className="wf-tasks-actions">
           <button
@@ -555,6 +564,26 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                 <small>Google Colab 云端 ComfyUI 工作流与官方异步队列接口</small>
               </span>
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={domain === 'image'}
+              data-od-id="wf-domain-tab-image"
+              onClick={() => setDomain('image')}
+            >
+              <span className="wf-domain-tab-ico" aria-hidden="true">
+                <Icon name="image" size={16} />
+              </span>
+              <span className="wf-domain-tab-copy">
+                <span className="wf-domain-tab-top">
+                  <strong>图片生成（CLI / 生图 API）</strong>
+                  <span className="wf-domain-stat">
+                    {status?.image.configured ? status.image.model || 'API 已配' : agyInstalled ? 'Nano CLI' : 'Codex GPT Image'}
+                  </span>
+                </span>
+                <small>四视图生成、场景/道具参考图与 Nano 高清精修渠道</small>
+              </span>
+            </button>
           </div>
 
           {problem && (
@@ -570,6 +599,22 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
 
           {domain === 'assistant' && (
             <div className="wf-domain-panel" data-od-id="wf-domain-assistant">
+              <section className="wf-api-card" data-od-id="wf-route-assistant">
+                <div className="wf-api-card-head">
+                  <div>
+                    <h2>默认调用渠道（CLI / API / MCP）</h2>
+                    <small>下拉直接切换 AI 助手使用的已配 CLI、API 或 MCP 渠道</small>
+                  </div>
+                  <CapabilityRouteSelect
+                    domain="assistant"
+                    ariaLabel="工作流 AI 助手默认渠道"
+                    odId="wf-route-assistant-select"
+                    sources={routeSources}
+                    selection={routePrefs.assistant}
+                    onSelect={selectRoute}
+                  />
+                </div>
+              </section>
               <div className="wf-underline-tabs wf-channel-underline" role="tablist" aria-label="AI 助手接入渠道">
                 <button
                   type="button"
@@ -578,7 +623,7 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                   data-od-id="wf-settings-tab-cli"
                   onClick={() => setChannel('cli')}
                 >
-                  CLI 渠道（4 大平台 · 一键安装）
+                  CLI 渠道（一键安装）
                 </button>
                 <button
                   type="button"
@@ -1228,16 +1273,23 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                     </div>
                   </section>
 
-                  <details className="wf-fallback-image-api" data-od-id="wf-fallback-image-api">
-                    <summary>备选：独立生图 HTTP API（仅角色四视图底图直连接口）</summary>
-                    <p className="wf-cli-caps" style={{ marginTop: 10 }}>
-                      说明：日常对话生图与 Nano 精修默认走 <strong>CLI 渠道</strong>（Codex / 反重力，免填 Key）；仅当在角色库点击「一键生成四视图」直连第三方 Images HTTP 接口时才需配置此处。
-                    </p>
-                    <div className="wf-api-form-grid hrb-agent-section" style={{ marginTop: 10 }}>
+                  <section className="wf-api-card" data-od-id="wf-api-section-image">
+                    <div className="wf-api-card-head">
+                      <div>
+                        <h2>Image API（图片生成接口）</h2>
+                        <small>用于角色四视图与图片生成的 HTTP 接口，与对话 / 提示词 API 独立</small>
+                      </div>
+                      <span
+                        className={`wf-cli-badge ${status?.image.configured ? 'on' : 'off'}`}
+                      >
+                        {status?.image.configured ? '已保存密钥' : '未配置'}
+                      </span>
+                    </div>
+                    <div className="wf-api-form-grid hrb-agent-section">
                       <label>
                         <span>生图 API 地址</span>
                         <input
-                          aria-label="备选生图 API 地址"
+                          aria-label="Image API 地址"
                           value={baseUrl}
                           onChange={(e) => setBaseUrl(e.target.value)}
                         />
@@ -1245,7 +1297,7 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                       <label>
                         <span>生图模型</span>
                         <input
-                          aria-label="备选生图模型"
+                          aria-label="Image API 模型"
                           value={model}
                           onChange={(e) => setModel(e.target.value)}
                           placeholder="例如 gpt-image-1.5"
@@ -1254,7 +1306,7 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                       <label>
                         <span>生图 API Key</span>
                         <input
-                          aria-label="备选生图 API Key"
+                          aria-label="Image API Key"
                           type="password"
                           autoComplete="new-password"
                           value={imageKey}
@@ -1263,10 +1315,11 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                         />
                       </label>
                     </div>
-                    <div className="wf-cli-actions" style={{ marginTop: 10 }}>
+                    <div className="wf-cli-actions">
                       <button
                         type="button"
                         className="btn btn-secondary sm"
+                        data-od-id="wf-api-image-save"
                         disabled={busy || !api || !model.trim()}
                         onClick={() =>
                           void runAgent(async () => {
@@ -1277,13 +1330,13 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                             );
                             setImageKey('');
                             return next;
-                          }, '已保存备选生图 API 配置。')
+                          }, '已保存 Image API 配置。')
                         }
                       >
-                        保存生图配置
+                        保存 Image API
                       </button>
                     </div>
-                  </details>
+                  </section>
                 </div>
               )}
             </div>
@@ -1291,6 +1344,22 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
 
           {domain === 'prompt' && (
             <div className="wf-domain-panel" data-od-id="wf-domain-prompt">
+              <section className="wf-api-card" data-od-id="wf-route-prompt">
+                <div className="wf-api-card-head">
+                  <div>
+                    <h2>默认调用渠道（CLI / API / MCP）</h2>
+                    <small>选择提示词生成使用的 CLI、Prompt API 或外部 MCP 渠道</small>
+                  </div>
+                  <CapabilityRouteSelect
+                    domain="prompt"
+                    ariaLabel="工作流提示词默认渠道"
+                    odId="wf-route-prompt-select"
+                    sources={routeSources}
+                    selection={routePrefs.prompt}
+                    onSelect={selectRoute}
+                  />
+                </div>
+              </section>
               <section className="wf-skill-card" data-od-id="wf-prompt-skill-card">
                 <div className="wf-cli-card-head">
                   <div>
@@ -1347,6 +1416,22 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
 
           {domain === 'video' && (
             <div className="wf-domain-panel" data-od-id="wf-domain-video">
+              <section className="wf-api-card" data-od-id="wf-route-video">
+                <div className="wf-api-card-head">
+                  <div>
+                    <h2>默认调用渠道（CLI / API / MCP）</h2>
+                    <small>选择视频生成使用的默认异步 Video API、Colab / ComfyUI 或 MCP 渠道</small>
+                  </div>
+                  <CapabilityRouteSelect
+                    domain="video"
+                    ariaLabel="工作流视频生成默认渠道"
+                    odId="wf-route-video-select"
+                    sources={routeSources}
+                    selection={routePrefs.video}
+                    onSelect={selectRoute}
+                  />
+                </div>
+              </section>
               <section className="wf-api-card" data-od-id="wf-video-colab-card">
                 <div className="wf-api-card-head">
                   <div>
@@ -1412,6 +1497,46 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                   </div>
                 </section>
               )}
+            </div>
+          )}
+
+          {domain === 'image' && (
+            <div className="wf-domain-panel" data-od-id="wf-domain-image">
+              <section className="wf-api-card" data-od-id="wf-route-image">
+                <div className="wf-api-card-head">
+                  <div>
+                    <h2>默认调用渠道（CLI / API / MCP）</h2>
+                    <small>选择角色四视图、场景参考与 Nano 精修使用的默认生图渠道</small>
+                  </div>
+                  <CapabilityRouteSelect
+                    domain="image"
+                    ariaLabel="工作流图片生成默认渠道"
+                    odId="wf-route-image-select"
+                    sources={routeSources}
+                    selection={routePrefs.image}
+                    onSelect={selectRoute}
+                  />
+                </div>
+              </section>
+              <section className="wf-api-card" data-od-id="wf-image-summary-card">
+                <div className="wf-api-card-head">
+                  <div>
+                    <h2>当前生图渠道状态</h2>
+                    <small>
+                      CLI 通道：{codexInstalled ? 'Codex GPT Image 已就绪' : 'Codex 未安装'} ·{' '}
+                      {agyInstalled ? '反重力 Nano 精修已就绪' : '反重力未安装'} · 独立生图 API：
+                      {status?.image.configured ? status.image.model || '已配置' : '未配置'}
+                    </small>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-secondary sm"
+                    onClick={() => navigate('settings', 's-cap-image')}
+                  >
+                    前往总设置
+                  </button>
+                </div>
+              </section>
             </div>
           )}
         </div>

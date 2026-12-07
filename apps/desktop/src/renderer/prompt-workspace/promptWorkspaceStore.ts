@@ -16,8 +16,14 @@ import {
 } from './promptUiState';
 import { savePromptDraft } from './promptSave';
 import { nextPromptVersionSelection } from './promptVersionSelection';
-import { ANTIGRAVITY_PLANNING_MODEL_ID, isCliPlanning } from '../../shared/prompt-planning';
-import { readAntigravityPlanningModel } from '../settings/settings-preferences';
+import { ANTIGRAVITY_PLANNING_MODEL_ID, CODEX_PLANNING_MODEL_ID, isCliPlanning } from '../../shared/prompt-planning';
+import {
+  readAntigravityPlanningModel,
+} from '../settings/settings-preferences';
+import {
+  resolvePromptPlanningModelFromRoute,
+  writeCapabilityRoute,
+} from '../settings/capability-routing';
 import { emitStructureChanged } from '../shell/structure-events';
 import { publishPromptActivity } from '../shell/workflow-task-events';
 import { versionsOfPlan } from './plan-versions';
@@ -176,6 +182,8 @@ export class PromptWorkspaceStore {
     if (saved === 'api')
       return models.planning.find((model) => !isCliPlanning(model.id) && model.available)?.id ?? '';
     if (saved && isCliPlanning(saved)) return saved;
+    const routed = resolvePromptPlanningModelFromRoute(models);
+    if (routed) return routed;
     return models.planning.find((model) => model.available)?.id ?? '';
   }
   choosePlanning(id: string): void {
@@ -187,6 +195,14 @@ export class PromptWorkspaceStore {
     } catch {
       /* The active choice still applies. */
     }
+    writeCapabilityRoute(
+      'prompt',
+      id === CODEX_PLANNING_MODEL_ID
+        ? { channel: 'cli', targetId: 'codex' }
+        : id === ANTIGRAVITY_PLANNING_MODEL_ID
+          ? { channel: 'cli', targetId: 'antigravity' }
+          : { channel: 'api', targetId: 'prompt' },
+    );
     this.update({ planningModelId: id });
   }
   chooseExecution(id: string): void {

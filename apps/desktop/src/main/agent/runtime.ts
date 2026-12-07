@@ -124,6 +124,18 @@ export function detectCliStatus(): AgentCliStatus {
     localAppData ? [join(localAppData, 'AnthropicClaude')] : [],
   );
   const qwen = detectGenericCli('qwen', 'Qwen Code CLI');
+  const opencode = detectGenericCli('opencode', 'OpenCode CLI');
+  const cursor = detectGenericCli(
+    'cursor-agent',
+    'Cursor CLI',
+    localAppData
+      ? [
+          join(localAppData, 'Programs', 'cursor', 'resources', 'app', 'bin'),
+          join(localAppData, 'cursor-agent'),
+        ]
+      : [],
+  );
+  const kimi = detectGenericCli('kimi', 'Kimi CLI');
 
   const npmAvailable = hasBinary(
     process.platform === 'win32' ? ['npm.cmd', 'npm'] : ['npm'],
@@ -133,7 +145,7 @@ export function detectCliStatus(): AgentCliStatus {
     process.platform === 'win32' &&
     hasBinary(['winget.exe'], localAppData ? [join(localAppData, 'Microsoft', 'WindowsApps')] : []);
 
-  return { codex, antigravity, claude, qwen, npmAvailable, wingetAvailable };
+  return { codex, antigravity, claude, qwen, opencode, cursor, kimi, npmAvailable, wingetAvailable };
 }
 
 async function launchTerminalCommand(script: string): Promise<void> {
@@ -157,7 +169,7 @@ async function launchTerminalCommand(script: string): Promise<void> {
 
 const NPM_CLI_META: Readonly<
   Record<
-    Exclude<CliProviderId, 'antigravity'>,
+    Extract<CliProviderId, 'codex' | 'claude' | 'qwen' | 'opencode'>,
     {
       readonly title: string;
       readonly pkg: string;
@@ -184,19 +196,51 @@ const NPM_CLI_META: Readonly<
     loginCmd: 'qwen',
     docsUrl: 'https://github.com/QwenLM/qwen-code',
   },
+  opencode: {
+    title: 'OpenCode CLI',
+    pkg: 'opencode-ai',
+    loginCmd: 'opencode',
+    docsUrl: 'https://opencode.ai/docs',
+  },
+};
+
+const DOCS_ONLY_CLI_META: Readonly<
+  Record<
+    Extract<CliProviderId, 'antigravity' | 'cursor' | 'kimi'>,
+    { readonly title: string; readonly docsUrl: string }
+  >
+> = {
+  antigravity: {
+    title: 'Antigravity CLI',
+    docsUrl: 'https://antigravity.google/docs/getting-started/',
+  },
+  cursor: {
+    title: 'Cursor CLI',
+    docsUrl: 'https://cursor.com/cli',
+  },
+  kimi: {
+    title: 'Kimi CLI',
+    docsUrl: 'https://github.com/MoonshotAI/kimi-cli',
+  },
 };
 
 async function runInstallCli(provider: CliProviderId): Promise<InstallCliResult> {
-  if (process.platform !== 'win32' || provider === 'antigravity') {
-    const url =
-      provider === 'antigravity'
-        ? 'https://antigravity.google/docs/getting-started/'
-        : NPM_CLI_META[provider].docsUrl;
+  if (provider === 'antigravity' || provider === 'cursor' || provider === 'kimi') {
+    const docs = DOCS_ONLY_CLI_META[provider];
+    await shell.openExternal(docs.docsUrl);
+    return {
+      launched: true,
+      method: 'browser',
+      message: `已打开 ${docs.title} 官方安装页面。`,
+    };
+  }
+  if (process.platform !== 'win32') {
+    const url = NPM_CLI_META[provider].docsUrl;
     await shell.openExternal(url);
     return {
       launched: true,
       method: 'browser',
-      message: `已打开 ${provider === 'antigravity' ? 'Antigravity CLI' : NPM_CLI_META[provider].title} 官方安装页面。`,
+      message: `已打开 ${NPM_CLI_META[provider].title} 官方安装页面。`,
     };
   }
 

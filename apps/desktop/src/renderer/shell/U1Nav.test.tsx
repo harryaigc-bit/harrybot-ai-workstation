@@ -6,6 +6,7 @@ import type { Root } from 'react-dom/client';
 import { applyOrder, dropIndexFor, moveItem } from './u1-order';
 import { SHELL_MODULES } from './modules';
 import { U1Nav } from './U1Nav';
+import type { ShellModuleId } from './shell-types';
 
 describe('u1-order helpers', () => {
   const defaults = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
@@ -37,20 +38,19 @@ describe('u1-order helpers', () => {
   });
 });
 
-describe('U1 reordering', () => {
+describe('U1 quarter-circle radial navigation', () => {
   let host: HTMLDivElement;
   let root: Root;
   const onSelect = vi.fn();
-  const upperIds = SHELL_MODULES.filter((m) => m.placement === 'upper').map((m) => m.id as string);
-  const footerIds = SHELL_MODULES.filter((m) => m.placement === 'footer').map(
-    (m) => m.id as string,
-  );
+  const onExpandedChange = vi.fn();
+  const upperIds = SHELL_MODULES.filter((m) => m.placement === 'upper').map((m) => m.id);
 
   beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     vi.useFakeTimers();
     window.localStorage.clear();
     onSelect.mockReset();
+    onExpandedChange.mockReset();
     host = document.createElement('div');
     document.body.appendChild(host);
     root = createRoot(host);
@@ -62,61 +62,58 @@ describe('U1 reordering', () => {
     vi.unstubAllGlobals();
   });
 
-  const mount = async (): Promise<void> => {
+  const mount = async (
+    active: ShellModuleId = upperIds[0]!,
+    corner?: 'bottom-left' | 'top-left',
+  ): Promise<void> => {
     await act(async () => {
       root.render(
-        createElement(U1Nav, { modules: SHELL_MODULES, active: upperIds[0] as never, onSelect }),
+        createElement(U1Nav, {
+          modules: SHELL_MODULES,
+          active,
+          ...(corner ? { corner } : {}),
+          onExpandedChange,
+          onSelect,
+        }),
       );
     });
-    // stacked tiles, 60px high each, in DOM order
-    [...host.querySelectorAll<HTMLElement>('.u1-btn')].forEach((tile, index) => {
-      tile.getBoundingClientRect = () =>
-        ({
-          top: index * 60,
-          height: 60,
-          bottom: index * 60 + 60,
-          left: 0,
-          right: 50,
-          width: 50,
-          x: 0,
-          y: index * 60,
-        }) as DOMRect;
-    });
-  };
-  const order = (): string[] =>
-    [...host.querySelectorAll('.u1-group .u1-btn')].map((el) => el.getAttribute('data-mod') ?? '');
-  const tile = (id: string): HTMLElement => host.querySelector(`[data-mod="${id}"]`) as HTMLElement;
-  const fire = (el: Element, type: string, init: Record<string, unknown> = {}): void => {
-    const Ctor =
-      (window as unknown as { PointerEvent?: typeof MouseEvent }).PointerEvent ?? MouseEvent;
-    el.dispatchEvent(
-      new Ctor(type, {
-        bubbles: true,
-        cancelable: true,
-        button: 0,
-        pointerId: 1,
-        ...init,
-      } as MouseEventInit),
-    );
-  };
-  const longPress = async (id: string, y = 0): Promise<void> => {
-    await act(async () => fire(tile(id), 'pointerdown', { clientX: 10, clientY: y }));
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(400);
-    });
   };
 
-  it('lists the upper modules in order and keeps 总设置 apart at the bottom', async () => {
-    await mount();
-    expect(order()).toEqual(upperIds);
-    const footer = [...host.querySelectorAll('.u1-btn')].filter((el) => !el.closest('.u1-group'));
-    expect(footer.map((el) => el.getAttribute('data-mod'))).toEqual(footerIds);
-    expect(footer[0]?.textContent).toContain('总设置');
+  const nav = (): HTMLElement => host.querySelector('#u1') as HTMLElement;
+  const satellites = (): HTMLAnchorElement[] => [
+    ...host.querySelectorAll<HTMLAnchorElement>('#u1 .u1-sat'),
+  ];
+
+  it('defaults to top-left, renders 7 upper satellites + nested concentric 总设置 quarter-circle, and respects saved order', async () => {
+    window.localStorage.setItem(
+      'hairuibo.shell.u1Order',
+      JSON.stringify(['workflow', 'gone', 'prompts']),
+    );
+    await mount('prompts');
+    expect(nav().getAttribute('data-corner')).toBe('top-left');
+    expect(nav().classList.contains('is-top-left')).toBe(true);
+    expect(satellites().map((el) => el.getAttribute('data-mod')).slice(0, 2)).toEqual([
+      'workflow',
+      'prompts',
+    ]);
+    expect(satellites()).toHaveLength(upperIds.length);
+    expect(satellites()[0]?.querySelector('.u1-sat-tip')?.textContent).toBe('工作流');
+    expect(host.querySelector('#u1 [data-mod="prompts"]')?.getAttribute('aria-current')).toBe(
+      'page',
+    );
+    const settingsInner = host.querySelector<HTMLAnchorElement>('#u1 .u1-quarter-settings[data-mod="settings"]');
+    expect(settingsInner).not.toBeNull();
+    expect(settingsInner?.querySelector('.u1-sat-tip')?.textContent).toBe('总设置');
+    expect(host.querySelector('.u1-stealth-settings')).toBeNull();
+    await act(async () => {
+      settingsInner?.click();
+    });
+    expect(onSelect).toHaveBeenCalledWith('settings');
   });
 
-  it('switches off the native link drag for every module (no path / #module tooltip)', async () => {
+  it('switches off native link drag on every satellite circle', async () => {
     await mount();
-    for (const el of host.querySelectorAll('.u1-btn')) {
+    for (const el of satellites()) {
       expect(el.getAttribute('draggable')).toBe('false');
       const event = new Event('dragstart', { bubbles: true, cancelable: true });
       el.dispatchEvent(event);
@@ -124,105 +121,84 @@ describe('U1 reordering', () => {
     }
   });
 
-  it('a long press then a drag down reorders the modules, keeps the order, and does not select the dragged one', async () => {
-    await mount();
-    const dragged = upperIds[0] as string;
-    await longPress(dragged, 30);
-    expect(tile(dragged).classList.contains('u1-dragging')).toBe(true);
-    // 3 other tiles' centres are at 90, 150, 210 ...: a pointer at y = 190 passes two of them
-    await act(async () => fire(tile(dragged), 'pointermove', { clientX: 10, clientY: 190 }));
-    await act(async () => fire(tile(dragged), 'pointerup', { clientX: 10, clientY: 190 }));
-    const expected = [...upperIds.slice(1, 3), dragged, ...upperIds.slice(3)];
-    expect(order()).toEqual(expected);
-    expect(JSON.parse(window.localStorage.getItem('hairuibo.shell.u1Order') ?? '[]')).toEqual(
-      expected,
-    );
-    expect(tile(dragged).classList.contains('u1-dragging')).toBe(false);
-    // the click that follows the release does not open the module
-    await act(async () => tile(dragged).click());
-    expect(onSelect).not.toHaveBeenCalled();
-    // a later ordinary click works again
+  it('expands on hover, stays open cleanly, selects a module on click, and collapses quickly on mouseleave/Escape', async () => {
+    await mount('prompts', 'bottom-left');
+    expect(nav().getAttribute('data-corner')).toBe('bottom-left');
+    expect(nav().classList.contains('is-expanded')).toBe(false);
+
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(100);
+      nav().dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
-    await act(async () => tile(dragged).click());
-    expect(onSelect).toHaveBeenCalledWith(dragged);
-  });
+    expect(nav().classList.contains('is-expanded')).toBe(true);
+    expect(onExpandedChange).toHaveBeenLastCalledWith(true);
 
-  it('a bare long press (no drag) changes nothing and still counts as one click', async () => {
-    await mount();
-    const id = upperIds[2] as string;
-    await longPress(id, 130);
-    await act(async () => fire(tile(id), 'pointerup', { clientX: 10, clientY: 130 }));
-    await act(async () => tile(id).click());
-    expect(order()).toEqual(upperIds);
-    expect(window.localStorage.getItem('hairuibo.shell.u1Order')).toBeNull();
-    expect(onSelect).toHaveBeenCalledTimes(1);
-    expect(onSelect).toHaveBeenCalledWith(id);
-    expect(tile(id).classList.contains('u1-dragging')).toBe(false);
-  });
-
-  it('moving before the long press elapses is an ordinary gesture: no drag, no reorder', async () => {
-    await mount();
-    const id = upperIds[0] as string;
-    await act(async () => fire(tile(id), 'pointerdown', { clientX: 10, clientY: 30 }));
-    await act(async () => fire(tile(id), 'pointermove', { clientX: 10, clientY: 120 }));
+    // Fast mouseleave collapse completes within 50ms
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(500);
+      nav().dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+      vi.advanceTimersByTime(50);
     });
-    await act(async () => fire(tile(id), 'pointerup', { clientX: 10, clientY: 120 }));
-    expect(tile(id).classList.contains('u1-dragging')).toBe(false);
-    expect(order()).toEqual(upperIds);
-  });
+    expect(nav().classList.contains('is-expanded')).toBe(false);
 
-  it('总设置 never takes part: a long press and drag on it changes nothing', async () => {
-    await mount();
-    const settings = footerIds[0] as string;
-    await act(async () => fire(tile(settings), 'pointerdown', { clientX: 10, clientY: 500 }));
+    // Reopen and select a module
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(500);
+      nav().dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
-    await act(async () => fire(tile(settings), 'pointermove', { clientX: 10, clientY: 20 }));
-    await act(async () => fire(tile(settings), 'pointerup', { clientX: 10, clientY: 20 }));
-    expect(tile(settings).classList.contains('u1-dragging')).toBe(false);
-    expect(order()).toEqual(upperIds);
-    expect(host.querySelectorAll('.u1-group [data-mod="' + settings + '"]')).toHaveLength(0);
+    await act(async () => {
+      host.querySelector<HTMLAnchorElement>('#u1 [data-mod="portfolio"]')?.click();
+    });
+    expect(onSelect).toHaveBeenCalledWith('portfolio');
+    expect(nav().classList.contains('is-expanded')).toBe(false);
+
+    // Trigger open + Escape collapses
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('[data-od-id="u1-quarter-trigger"]')?.click();
+    });
+    expect(nav().classList.contains('is-expanded')).toBe(true);
+    await act(async () => {
+      nav().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(nav().classList.contains('is-expanded')).toBe(false);
   });
 
-  it('starts from the saved order, ignoring modules that no longer exist', async () => {
-    window.localStorage.setItem(
-      'hairuibo.shell.u1Order',
-      JSON.stringify(['workflow', 'gone', 'prompts']),
+  it('enables transparent stealth mode and keeps nested 总设置 1/4-circle icon-only when active module is comfyui', async () => {
+    await mount('comfyui');
+    expect(nav().getAttribute('data-stealth')).toBe('true');
+    expect(nav().classList.contains('is-stealth')).toBe(true);
+    expect(host.querySelector('.u1-stealth-settings')).toBeNull();
+    const settingsInner = host.querySelector<HTMLAnchorElement>(
+      '#u1 .u1-quarter-settings[data-mod="settings"]',
     );
-    await mount();
-    expect(order().slice(0, 2)).toEqual(['workflow', 'prompts']);
-    expect(order().sort()).toEqual([...upperIds].sort());
+    expect(settingsInner).not.toBeNull();
+    expect(settingsInner?.querySelector('.u1-sat-tip')?.textContent).toBe('总设置');
+    await act(async () => {
+      settingsInner?.click();
+    });
+    expect(onSelect).toHaveBeenCalledWith('settings');
   });
 
-  it('the keyboard moves the focused module with Alt + ↓ / ↑', async () => {
-    await mount();
-    const first = upperIds[0] as string;
-    await act(async () =>
-      tile(first).dispatchEvent(
-        new KeyboardEvent('keydown', {
-          key: 'ArrowDown',
-          altKey: true,
-          bubbles: true,
-          cancelable: true,
-        }),
-      ),
-    );
-    expect(order().slice(0, 2)).toEqual([upperIds[1], first]);
-    await act(async () =>
-      tile(first).dispatchEvent(
-        new KeyboardEvent('keydown', {
-          key: 'ArrowUp',
-          altKey: true,
-          bubbles: true,
-          cancelable: true,
-        }),
-      ),
-    );
-    expect(order()).toEqual(upperIds);
+  it('retracts the outer orbs when hovering nested 总设置 and expands again when moving back to core', async () => {
+    await mount('prompts');
+    const trigger = host.querySelector<HTMLButtonElement>('[data-od-id="u1-quarter-trigger"]')!;
+    const settingsInner = host.querySelector<HTMLAnchorElement>('#u1 .u1-quarter-settings[data-mod="settings"]')!;
+
+    await act(async () => {
+      trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    expect(nav().classList.contains('is-expanded')).toBe(true);
+    expect(onExpandedChange).toHaveBeenLastCalledWith(true);
+
+    await act(async () => {
+      settingsInner.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    expect(nav().classList.contains('is-expanded')).toBe(false);
+    expect(nav().classList.contains('is-settings-hover')).toBe(true);
+    expect(onExpandedChange).toHaveBeenLastCalledWith(false);
+
+    await act(async () => {
+      trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    expect(nav().classList.contains('is-expanded')).toBe(true);
+    expect(nav().classList.contains('is-settings-hover')).toBe(false);
+    expect(onExpandedChange).toHaveBeenLastCalledWith(true);
   });
 });

@@ -154,6 +154,9 @@ importers:
 
   apps/desktop:
     dependencies:
+      '@hairuibo/assembly-domain':
+        specifier: workspace:*
+        version: link:../../packages/assembly-domain
       '@hairuibo/asset-core':
         specifier: workspace:*
         version: link:../../packages/asset-core
@@ -187,6 +190,9 @@ importers:
       '@hairuibo/logger':
         specifier: workspace:*
         version: link:../../packages/logger
+      '@hairuibo/nle-export':
+        specifier: workspace:*
+        version: link:../../packages/nle-export
       '@hairuibo/portfolio-domain':
         specifier: workspace:*
         version: link:../../packages/portfolio-domain
@@ -342,6 +348,15 @@ importers:
       '@types/node':
         specifier: ^22.0.0
         version: 22.20.1
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^3.2.0
+        version: 3.2.7(@types/debug@4.1.13)(@types/node@22.20.1)(happy-dom@20.14.3)(jiti@2.7.0)(jsdom@25.0.1(supports-color@8.1.1))(supports-color@8.1.1)(terser@5.51.2)(tsx@4.23.13)
+
+  packages/assembly-domain:
+    devDependencies:
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -708,6 +723,15 @@ importers:
       '@hairuibo/error-codes':
         specifier: workspace:*
         version: link:../error-codes
+    devDependencies:
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^3.2.0
+        version: 3.2.7(@types/debug@4.1.13)(@types/node@22.20.1)(happy-dom@20.14.3)(jiti@2.7.0)(jsdom@25.0.1(supports-color@8.1.1))(supports-color@8.1.1)(terser@5.51.2)(tsx@4.23.13)
+
+  packages/nle-export:
     devDependencies:
       typescript:
         specifier: ^6.0.3

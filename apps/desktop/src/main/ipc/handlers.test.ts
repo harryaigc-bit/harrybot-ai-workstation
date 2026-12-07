@@ -19,6 +19,7 @@ import {
   PROMPT_CHANNELS,
   REFERENCE_LIBRARY_CHANNELS,
   PORTFOLIO_CHANNELS,
+  FILM_PRODUCTION_CHANNELS,
   WORKFLOW_CHANNELS,
   PROJECT_CHANNELS,
   ASSET_CHANNELS,
@@ -128,6 +129,8 @@ vi.mock('@hairuibo/database', () => ({
       getDb: vi.fn().mockReturnValue({}),
     }),
   })),
+  SceneDpLockRepository: vi.fn().mockImplementation(() => ({})),
+  DailiesTakeRepository: vi.fn().mockImplementation(() => ({})),
   DATABASE_SCOPES: {
     APP_REGISTRY: 'app-registry',
     GLOBAL: 'global',
@@ -151,6 +154,9 @@ vi.mock('@hairuibo/error-codes', () => ({
   CHARACTER_ERROR_CODES: {},
   DATABASE_ENTRY_ERROR_CODES: {},
   FACS_KNOWLEDGE_ERROR_CODES: {},
+  DB_ERROR_CODES: {},
+  PORTFOLIO_ERROR_CODES: {},
+  STORY_ERROR_CODES: {},
 }));
 
 // Mock @hairuibo/asset-core services
@@ -364,6 +370,7 @@ const HANDLED_CHANNEL_GROUPS = [
   EXCHANGE_CHANNELS,
   WORKFLOW_CHANNELS,
   PORTFOLIO_CHANNELS,
+  FILM_PRODUCTION_CHANNELS,
   PROMPT_CHANNELS,
   REFERENCE_LIBRARY_CHANNELS,
   APP_CHANNELS,

@@ -119,11 +119,15 @@ export function CharactersU2(): React.ReactElement {
         disabled: readOnly,
         run: () => characters.openDialog({ kind: 'avatar', id }),
       },
-      {
-        label: '编辑标签',
-        disabled: readOnly,
-        run: () => characters.openDialog({ kind: 'label', id }),
-      },
+      ...(!characters.general
+        ? [
+            {
+              label: '编辑标签',
+              disabled: readOnly,
+              run: () => characters.openDialog({ kind: 'label', id }),
+            },
+          ]
+        : []),
       {
         label: '重命名',
         disabled: readOnly,
@@ -148,14 +152,18 @@ export function CharactersU2(): React.ReactElement {
     title: string,
   ): React.ReactElement => {
     const inCollection = characters.charactersOf(collectionId);
-    const sections = buildCharacterSections(inCollection, effectiveGroupMode);
+    const sections = characters.general
+      ? buildCharacterSections(inCollection, 'flat')
+      : buildCharacterSections(inCollection, effectiveGroupMode);
     const renderCharacterRow = ({ item, resolved }: { item: Character; resolved: ResolvedCharacterTags }): React.ReactElement => {
       const subParts: string[] = [];
-      if (resolved.identity) subParts.push(resolved.identity);
-      if (effectiveGroupMode !== 'group' && resolved.group) subParts.push(resolved.group);
-      if (subParts.length === 0 && resolved.traits.length > 0) subParts.push(resolved.traits[0] ?? '');
+      if (!characters.general) {
+        if (resolved.identity) subParts.push(resolved.identity);
+        if (effectiveGroupMode !== 'group' && resolved.group) subParts.push(resolved.group);
+        if (subParts.length === 0 && resolved.traits.length > 0) subParts.push(resolved.traits[0] ?? '');
+      }
       const subtitle = subParts.join(' · ') || null;
-      const twoLine = prefs.listDensity === 'two-line';
+      const twoLine = !characters.general && prefs.listDensity === 'two-line';
       return (
         <div
           key={item.id}
@@ -188,20 +196,22 @@ export function CharactersU2(): React.ReactElement {
               <span className="character-list-name" title={item.name}>
                 {item.name}
               </span>
-              <button
-                type="button"
-                className="tag character-list-label"
-                data-tier={resolved.tier ?? undefined}
-                aria-label={`编辑${item.name}的标签`}
-                title={formatCharacterTagSummary(resolved) || '设置标签'}
-                disabled={readOnly}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  characters.openDialog({ kind: 'label', id: item.id });
-                }}
-              >
-                {resolved.roleLabel ?? '标签'}
-              </button>
+              {!characters.general && (
+                <button
+                  type="button"
+                  className="tag character-list-label"
+                  data-tier={resolved.tier ?? undefined}
+                  aria-label={`编辑${item.name}的标签`}
+                  title={formatCharacterTagSummary(resolved) || '设置标签'}
+                  disabled={readOnly}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    characters.openDialog({ kind: 'label', id: item.id });
+                  }}
+                >
+                  {resolved.roleLabel ?? '标签'}
+                </button>
+              )}
             </div>
             {twoLine && subtitle && (
               <div className="character-list-sub" title={subtitle}>
@@ -233,7 +243,7 @@ export function CharactersU2(): React.ReactElement {
           <div className="u2-title" style={{ fontSize: 15 }}>
             {title}
           </div>
-          {inCollection.length > 0 && (
+          {!characters.general && inCollection.length > 0 && (
             <div className="u2-char-toolbar" role="group" aria-label="角色列表分组方式">
               {CHARACTER_LIST_GROUP_MODES.map((mode) => (
                 <button
@@ -251,24 +261,6 @@ export function CharactersU2(): React.ReactElement {
           )}
         </div>
         <div className="u2-scroll" aria-label="角色">
-          <button
-            type="button"
-            className="nav-row add"
-            data-od-id="add-character"
-            disabled={readOnly}
-            title={readOnly ? READ_ONLY_HINT : undefined}
-            onClick={() => characters.openDialog({ kind: 'add-character' })}
-          >
-            <Icon name="plus" size={16} />
-            <span className="grow">添加角色</span>
-          </button>
-          {!characters.general && Boolean(window.hairuiboAPI.transferCharacterBetweenProjects) && (
-            <button type="button" className="nav-row add" data-od-id="import-ip-from-library" disabled={readOnly}
-              onClick={() => characters.openDialog({ kind: 'import-ip-to-collection', id: collectionId })}>
-              <Icon name="plus" size={16} />
-              <span className="grow">从通用角色库引入 IP</span>
-            </button>
-          )}
           {sections.map((section) => (
             <div key={section.key} className="u2-char-section">
               {section.title && (

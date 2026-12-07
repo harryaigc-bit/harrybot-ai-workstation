@@ -54,15 +54,20 @@ type Step = {
   operationId: string; phase: Exclude<GeminiRunPhase, 'complete'>; label: string;
   sceneId?: string; actId?: string; limit?: number; directorNotes: string[]; retake?: boolean;
   preserveScreenplay?: boolean; needsSceneCast?: boolean;
+  characterId?: string; characterName?: string; defaultStateId?: string; maxBehaviors?: number; maxLooks?: number;
 };
 export type CreativeRunStep = Step & { context: unknown };
 export type CreativeRunResult = {
   job?: GeminiRunStatus; jobs?: GeminiRunStatus[]; step?: CreativeRunStep; reused?: boolean;
   checkpoint?: { committed: number; instruction: string; continue: { action: 'continue'; jobId: string; operationId: string } };
 };
+type DeepenQueueItem = { characterId: string; name: string; defaultStateId: string };
 type Run = z.infer<typeof begin> & {
   id: string; ownerId: string; storyId: string | null; revision: number | null;
   status: Exclude<GeminiRunStatus['status'], 'stopped'>; step: Step | null; completedCharacters: number;
+  castMode?: 'legacy' | 'tiered';
+  deepenQueue?: DeepenQueueItem[];
+  deepenedCharacters?: string[];
   scenes: RunScene[];
   completed: string[]; ledger: Record<string, Ledger>; audits: Record<string, string>;
   auditRound: Record<string, number>; retakes: Issue[]; notes: string[]; auditNote?: string;
@@ -92,10 +97,24 @@ function writeRun(db: Database.Database, projectId: string, run: Run): void {
     .run(run.id, projectId, JSON.stringify(run), new Date().toISOString());
 }
 
+function resolveCastMode(run: Run): 'legacy' | 'tiered' {
+  if (run.castMode) return run.castMode;
+  if (run.completedCharacters > 0 && !run.deepenQueue) return 'legacy';
+  return run.characterCount > 2 ? 'tiered' : 'legacy';
+}
+
 function nextPhase(run: Run): GeminiRunPhase {
   if (run.status === 'done' || run.status === 'discarded') return 'complete';
   if (!run.storyId) return 'foundation';
-  if (run.completedCharacters < run.characterCount) return 'cast';
+  if (resolveCastMode(run) === 'legacy') {
+    if (run.completedCharacters < run.characterCount) return 'cast';
+  } else {
+    if (run.completedCharacters < run.characterCount) return 'cast_skeleton';
+    const deepened = new Set(run.deepenedCharacters ?? []);
+    if ((run.deepenQueue ?? []).some((item) => !deepened.has(item.characterId))) {
+      return 'character_deepen';
+    }
+  }
   if (run.scenes.length < run.sceneCount) return 'outline';
   const act = run.scenes.find(({ actId }) => !Object.hasOwn(run.audits, actId))?.actId;
   if (!act) return 'complete';
@@ -213,6 +232,23 @@ function assign(run: Run, snapshot: ExchangeSnapshot | null): Step | null {
   const base = { operationId: randomUUID(), phase, directorNotes: run.notes.splice(0) };
   if (phase === 'foundation') return { ...base, label: '作品简介与七区世界观' };
   if (phase === 'cast') return { ...base, label: '角色建档', limit: Math.min(3, run.characterCount - run.completedCharacters) };
+  if (phase === 'cast_skeleton') {
+    return { ...base, label: '角色名册骨架', limit: Math.min(12, run.characterCount - run.completedCharacters) };
+  }
+  if (phase === 'character_deepen') {
+    const deepened = new Set(run.deepenedCharacters ?? []);
+    const target = (run.deepenQueue ?? []).find((item) => !deepened.has(item.characterId))!;
+    return {
+      ...base,
+      label: '核心角色深化 · ' + target.name,
+      limit: 1,
+      characterId: target.characterId,
+      characterName: target.name,
+      defaultStateId: target.defaultStateId,
+      maxBehaviors: 6,
+      maxLooks: 3,
+    };
+  }
   if (phase === 'outline') return { ...base, label: '分场大纲', limit: Math.min(6, run.sceneCount - run.scenes.length) };
   const actId = run.scenes.find((scene) => !Object.hasOwn(run.audits, scene.actId))!.actId;
   if (phase === 'audit') return { ...base, actId, label: '审校 · ' + (snapshot?.outline.acts.find((act) => act.actId === actId)?.title ?? '当前阶段') };
@@ -233,6 +269,15 @@ const deliverables: Record<Step['phase'], string> = {
     'For every formal character, fill characterPatches[].profileFields: appearance (height, bodyType, skinTone, hairStyle, hairColor, face, features, bodyTraits), default clothing (topWear, bottomWear, shoes, accessories, props), personality (strengths, weaknesses, fears, desires, motives), speech (speechPace, catchphrase, voiceTimbre), and behavior (emotionActions, signatureActions). Fill behaviorHabits on the character patch alongside characterBehaviors.',
     'Fill sceneLooks[].profileFields with the specific appearance and clothing changes in each look. Read the current work’s looks before adding states. Carry over outfits that match this work’s season, action and continuity, and use local state IDs. Add a local look when clothing or injuries change. Reserve scene bindings until the outline has scene IDs.',
     'Use a preset roleLabel for billing, identity for the short occupation or identity, group for a faction or plotline, and traits for short personal characteristics. Give each behavior a Chinese displayName and a kind. behaviorKey is an internal reference.',
+  ].join(' '),
+  cast_skeleton: [
+    'Submit up to the assigned limit (max 12) of lightweight formal character skeletons with characterId: null, tempCharacterKey, stage: "formal_archive", name, roleLabel, profileTier ("CORE" | "SUPPORT" | "EXTRAS"), identity, positioning, goal/coreGoal, and optional subtitleTag, group, traits.',
+    'Keep SUPPORT and EXTRAS lightweight (no need for full 20-field profileFields). Each CORE character will receive a dedicated single-character deepen step next.',
+  ].join(' '),
+  character_deepen: [
+    'Deepen ONLY the single assigned targetCharacter using its real characterId and stage: "formal_archive".',
+    'Fill the 5-dimension profileFields (appearance, default clothing, personality, speech), up to 6 characterBehaviors (with Chinese displayName and kind; the server auto-derives behaviorHabits, emotionActions, and signatureActions if omitted), and up to 3 initial sceneLooks.',
+    'Reserve scene bindings (boundSceneRefs: []) until outline scenes exist.',
   ].join(' '),
   outline: 'Append up to the assigned number of chronological scene cards. Use the existing act or episode ID as parentContainerRef when appropriate; create a container only for a new act or episode. Continue the scene numbers. Include time, place, purpose, three to five beats, four directional anchors and sceneCast with names and day index for each temporary key.',
   scene: 'Write exactly the selected scene. Carry forward the stated knowledge, wardrobe damage and prop holders, and end in a state that can lead into the next scene. Submit its text, continuity ledger and only its new scene or prop designs. Use characterName:stateId in wardrobeBindings when a look is supplied. Keep identifiers out of the screenplay text.',
@@ -268,8 +313,47 @@ function contextFor(run: Run, step: Step, snapshot: ExchangeSnapshot | null, lib
     })),
     previousAudit: run.auditNote,
   };
+  if (step.phase === 'character_deepen') {
+    const target = cast.find(({ characterId }) => characterId === step.characterId);
+    return {
+      ...foundation,
+      brief,
+      world,
+      targetCharacter: target
+        ? {
+            characterId: target.characterId,
+            name: target.name,
+            defaultStateId: target.defaultStateId,
+            role: target.role,
+            profileTier: target.profileTier,
+            identity: target.identity,
+            group: target.group,
+            traits: target.traits,
+            positioning: target.positioning,
+            goal: target.goal,
+            existingLookSummaries: target.sceneLooks.map((look) => ({
+              stateId: look.stateId,
+              ...(look.wardrobe?.lookKey ? { lookKey: look.wardrobe.lookKey } : {}),
+              name: look.label,
+            })),
+          }
+        : {
+            characterId: step.characterId,
+            name: step.characterName,
+            defaultStateId: step.defaultStateId,
+          },
+      existingCast: cast.map(({ characterId, name, role, identity, profileTier }) => ({
+        characterId,
+        name,
+        role,
+        identity,
+        profileTier,
+      })),
+    };
+  }
   if (step.phase !== 'scene') return {
-    ...foundation, brief, world, acts, existingCast: cast.map(({ name, role }) => ({ name, role })),
+    ...foundation, brief, world, acts,
+    existingCast: cast.map(({ characterId, name, role, profileTier }) => ({ characterId, name, role, profileTier })),
     outlinedSceneCount: scenes.length,
     plannedOutlineTail: scenes.slice(-6).map(({ sceneId, actIndex, sceneOrder, title, summary }) => ({
       sceneId, actIndex, sceneOrder, title, summary: excerpt(summary, 200),
@@ -326,8 +410,15 @@ function contextFor(run: Run, step: Step, snapshot: ExchangeSnapshot | null, lib
 function validatePatch(run: Run, step: Step, input: Input): CreativeReplyPatches {
   const patches = input.patches ?? stop('请提交本步骤的结构化内容。');
   const sections = creativePatchIds(patches);
-  const allowed: Record<Step['phase'], readonly string[]> = { foundation: ['brief', 'world'], cast: ['characters'], outline: ['outline'],
-    scene: ['screenplay', 'assets'], audit: [] };
+  const allowed: Record<Step['phase'], readonly string[]> = {
+    foundation: ['brief', 'world'],
+    cast: ['characters'],
+    cast_skeleton: ['characters'],
+    character_deepen: ['characters'],
+    outline: ['outline'],
+    scene: ['screenplay', 'assets'],
+    audit: [],
+  };
   if (!sections.length || sections.some((section) => !allowed[step.phase].includes(section)) ||
       (step.phase !== 'scene' && patches.referenceCitations?.length)) stop('回传内容超出当前阶段。');
   if (step.phase === 'foundation') {
@@ -336,10 +427,22 @@ function validatePatch(run: Run, step: Step, input: Input): CreativeReplyPatches
         new Set(worldPatchFields(world).filter(({ value }) => value?.trim()).map(({ id }) => id)).size < 7)
       stop('需提交作品简介和七个世界观分区。');
   }
-  if (step.phase === 'cast') {
+  if (step.phase === 'cast' || step.phase === 'cast_skeleton') {
     const members = patches.characterPatches ?? [];
     if (!members.length || members.length > step.limit! || members.some((member) => member.characterId || member.stage !== 'formal_archive'))
       stop('每批只能在本稿新建角色，数量须在该步配额内。');
+  }
+  if (step.phase === 'character_deepen') {
+    const members = patches.characterPatches ?? [];
+    if (members.length !== 1 || members[0]!.characterId !== step.characterId || members[0]!.stage !== 'formal_archive') {
+      stop('核心角色深化每步只能更新指定的 1 名正式角色。');
+    }
+    if ((members[0]!.characterBehaviors?.length ?? 0) > (step.maxBehaviors ?? 6)) {
+      stop(`核心角色深化单步最多提交 ${step.maxBehaviors ?? 6} 条特征行为。`);
+    }
+    if ((members[0]!.sceneLooks?.length ?? 0) > (step.maxLooks ?? 3)) {
+      stop(`核心角色深化单步最多提交 ${step.maxLooks ?? 3} 套造型。`);
+    }
   }
   if (step.phase === 'outline') {
     const scenes = patches.outlinePatch?.scenes ?? [];
@@ -406,7 +509,11 @@ export function invokeCreativeRun(
       }
       const run: Run = { ...spec, id, ownerId, driver: localDriver ?? 'gemini_mcp', batchStartedAt: Date.now(),
         storyId: null, revision: null, status: 'active', step: null,
-        completedCharacters: 0, scenes: [], completed: [], ledger: {}, audits: {}, auditRound: {}, retakes: [], notes: [] };
+        completedCharacters: 0,
+        castMode: spec.characterCount > 2 ? 'tiered' : 'legacy',
+        deepenQueue: [],
+        deepenedCharacters: [],
+        scenes: [], completed: [], ledger: {}, audits: {}, auditRound: {}, retakes: [], notes: [] };
       prepareStep(run, null);
       writeRun(db, projectId, run);
       return presentRun(run, null, library);
@@ -464,11 +571,18 @@ export function invokeCreativeRun(
       run.ledger[step.sceneId!] = input.ledger;
     } else {
       const patches = validatePatch(run, step, input);
+      const beforeCharacterIds = new Set(snapshot?.characters.formal.map((item) => item.characterId) ?? []);
       const target = run.storyId
         ? { kind: 'existing', storyId: run.storyId, expectedRevision: run.revision }
         : { kind: 'new', title: run.title, platform: run.platform };
       const result = invokeCreativeWork(db, projectId, run.ownerId, false, 'save_creative_work',
-        { operationId: step.operationId, target, patches }, library, { rewriteRunScene: step.retake, scheduledRun: true }) as {
+        { operationId: step.operationId, target, patches }, library, {
+          rewriteRunScene: step.retake,
+          scheduledRun: true,
+          ...(step.phase === 'character_deepen' && step.characterId
+            ? { deepenRunCharacterId: step.characterId }
+            : {}),
+        }) as {
           saved: boolean; pendingReview?: boolean; storyId: string; revision: number; scenes: Record<string, string>;
         };
       if (!result.saved || result.pendingReview) stop('工作站没有确认保存全部本步骤内容。');
@@ -476,6 +590,28 @@ export function invokeCreativeRun(
       run.revision = result.revision;
       updated = readExchangeSnapshot(db, projectId, run.storyId).snapshot;
       if (step.phase === 'cast') run.completedCharacters += patches.characterPatches!.length;
+      if (step.phase === 'cast_skeleton') {
+        const submitted = patches.characterPatches!;
+        run.completedCharacters += submitted.length;
+        const newlyAdded = updated.characters.formal.filter((item) => !beforeCharacterIds.has(item.characterId));
+        const byName = new Map(newlyAdded.map((item) => [item.name, item]));
+        const queue = (run.deepenQueue ??= []);
+        const queuedIds = new Set(queue.map((item) => item.characterId));
+        for (const patch of submitted) {
+          const matched = byName.get(patch.name);
+          if (!matched || matched.profileTier !== 'CORE' || queuedIds.has(matched.characterId)) continue;
+          queue.push({
+            characterId: matched.characterId,
+            name: matched.name,
+            defaultStateId: matched.defaultStateId,
+          });
+          queuedIds.add(matched.characterId);
+        }
+      }
+      if (step.phase === 'character_deepen' && step.characterId) {
+        const deepened = (run.deepenedCharacters ??= []);
+        if (!deepened.includes(step.characterId)) deepened.push(step.characterId);
+      }
       if (step.phase === 'outline') {
         const planned = new Map(input.sceneCast!.map(({ sceneRef, ...cast }) => [result.scenes[sceneRef], cast]));
         const outline = updated;
@@ -549,7 +685,7 @@ export function creativeRunResponseSchema(step: CreativeRunStep): z.ZodTypeAny {
   if (step.phase === 'foundation') return z.object({
     patches: creativeMcpPatchesSchema.pick({ briefPatch: true, worldBiblePatch: true }).required(),
   }).strict();
-  if (step.phase === 'cast') return z.object({
+  if (step.phase === 'cast' || step.phase === 'cast_skeleton' || step.phase === 'character_deepen') return z.object({
     patches: creativeMcpPatchesSchema.pick({ characterPatches: true }).required(),
   }).strict();
   if (step.phase === 'outline') return z.object({

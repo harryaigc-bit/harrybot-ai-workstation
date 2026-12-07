@@ -51,6 +51,113 @@ function command(value: unknown): void {
       }
     }
   }
+  const validateCoverageSetupFields = (record: Record<string, unknown>): void => {
+    if (
+      record['coverageRole'] !== undefined &&
+      !['MASTER', 'OTS', 'CU', 'MCU', 'WIDE', 'INSERT', 'REACTION', 'CUSTOM'].includes(
+        String(record['coverageRole']),
+      )
+    )
+      invalid();
+    if (
+      record['axisSide'] !== undefined &&
+      !['LEFT', 'RIGHT', 'NEUTRAL'].includes(String(record['axisSide']))
+    )
+      invalid();
+    if (
+      record['cameraSlot'] !== undefined &&
+      (typeof record['cameraSlot'] !== 'string' || record['cameraSlot'].length > 64)
+    )
+      invalid();
+    if (
+      record['lensMm'] !== undefined &&
+      (typeof record['lensMm'] !== 'number' ||
+        !Number.isFinite(record['lensMm']) ||
+        record['lensMm'] < 12 ||
+        record['lensMm'] > 300)
+    )
+      invalid();
+    if (
+      record['coverageStartOffsetSec'] !== undefined &&
+      (typeof record['coverageStartOffsetSec'] !== 'number' ||
+        !Number.isFinite(record['coverageStartOffsetSec']) ||
+        record['coverageStartOffsetSec'] < 0)
+    )
+      invalid();
+    if (
+      record['coverageDurationSec'] !== undefined &&
+      (typeof record['coverageDurationSec'] !== 'number' ||
+        !Number.isFinite(record['coverageDurationSec']) ||
+        record['coverageDurationSec'] <= 0)
+    )
+      invalid();
+  };
+  if (
+    action === 'set-segment-production-mode' &&
+    item['productionMode'] !== 'LINEAR' &&
+    item['productionMode'] !== 'COVERAGE'
+  )
+    invalid();
+  if (action === 'apply-coverage-sheet') {
+    if (
+      item['reason'] !== undefined &&
+      (typeof item['reason'] !== 'string' || item['reason'].length > 2000)
+    )
+      invalid();
+    if (!Array.isArray(item['beats']) || item['beats'].length === 0 || item['beats'].length > 120)
+      invalid();
+    for (const rawBeat of item['beats']) {
+      const beat = portfolioRecord(rawBeat);
+      portfolioKeys(
+        beat,
+        ['durationSeconds', 'setups'],
+        ['sourceBeatId', 'plannedCharacters', 'plannedScenes', 'plannedProps'],
+      );
+      portfolioValues(beat);
+      for (const listKey of ['plannedCharacters', 'plannedScenes', 'plannedProps'] as const) {
+        if (beat[listKey] !== undefined) {
+          const list = beat[listKey];
+          if (
+            !Array.isArray(list) ||
+            list.length > 64 ||
+            !list.every((entry) => typeof entry === 'string' && entry.length <= 200)
+          )
+            invalid();
+        }
+      }
+      if (!Array.isArray(beat['setups']) || beat['setups'].length === 0 || beat['setups'].length > 32)
+        invalid();
+      for (const rawSetup of beat['setups']) {
+        const setup = portfolioRecord(rawSetup);
+        portfolioKeys(
+          setup,
+          ['label', 'coverageRole'],
+          [
+            'notes',
+            'linkedAssetIds',
+            'manualConfirmed',
+            'cameraSlot',
+            'blockingCameraSetupId',
+            'lensMm',
+            'axisSide',
+            'targetCharacterIds',
+            'coverageStartOffsetSec',
+            'coverageDurationSec',
+          ],
+        );
+        portfolioValues(setup);
+        validateCoverageSetupFields(setup);
+      }
+    }
+  }
+  if (action === 'adopt-shot-prompts-batch') {
+    if (!Array.isArray(item['bindings']) || item['bindings'].length > 512) invalid();
+    for (const rawBinding of item['bindings']) {
+      const binding = portfolioRecord(rawBinding);
+      portfolioKeys(binding, ['segmentId', 'shotId', 'promptVersionId'], []);
+      portfolioValues(binding);
+    }
+  }
   if (item['options'] !== undefined) {
     const options = portfolioRecord(item['options']);
     portfolioKeys(options, ['role', 'usage', 'selectedAssetIds'], ['stateId']);
@@ -64,7 +171,20 @@ function command(value: unknown): void {
         : action === 'timeline-settings'
           ? ['totalDurationSeconds', 'displayScale']
           : action === 'edit-shot'
-            ? ['label', 'notes', 'linkedAssetIds', 'manualConfirmed']
+            ? [
+                'label',
+                'notes',
+                'linkedAssetIds',
+                'manualConfirmed',
+                'coverageRole',
+                'cameraSlot',
+                'blockingCameraSetupId',
+                'lensMm',
+                'axisSide',
+                'targetCharacterIds',
+                'coverageStartOffsetSec',
+                'coverageDurationSec',
+              ]
             : [
                 'role',
                 'usage',
@@ -76,6 +196,7 @@ function command(value: unknown): void {
               ];
     portfolioKeys(patch, [], fields);
     portfolioValues(patch);
+    if (action === 'edit-shot') validateCoverageSetupFields(patch);
     if (
       action === 'edit-node' &&
       patch['label'] !== undefined &&

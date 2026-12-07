@@ -7,15 +7,18 @@ import { useAvoidZoneRef } from '../codex/assistant-dock';
 import {
   characterTagMetaFromMetadata,
   readCharacterIpOrigin,
-  readCharacterIpAppearances,
   resolveCharacterTags,
 } from '@hairuibo/shared-types';
+import { readIpCastingFit, summarizeIpAppearance } from './general-profile-meta';
 import { useFeedback } from '../shell/FeedbackProvider';
 import { Icon } from '../shell/Icon';
 import { CharacterAvatar } from './CharacterAvatar';
 import { describeIpcError } from '../shell/ipc-error';
+import { CharacterCollectionWall } from './CharacterCollectionWall';
 import { CharacterDialogs } from './CharacterDialogs';
 import { GeneralLibraryOverview } from './GeneralLibraryOverview';
+import { GeneralPersonalInfoTab } from './GeneralPersonalInfoTab';
+import { GeneralWorksInfoTab } from './GeneralWorksInfoTab';
 import { SaveBadge } from './SaveBadge';
 import { PLATFORM_LABELS, useCharacters } from './CharactersProvider';
 import { AssetsTab } from './tabs/AssetsTab';
@@ -62,16 +65,22 @@ function Placeholder({
   );
 }
 
-function SectionBody({ section }: { readonly section: CharacterSection }): React.ReactElement {
+function SectionBody({
+  section,
+  general,
+}: {
+  readonly section: CharacterSection;
+  readonly general: boolean;
+}): React.ReactElement {
   switch (section) {
     case 'base':
-      return <BaseTab />;
+      return general ? <GeneralPersonalInfoTab /> : <BaseTab />;
     case 'assets':
-      return <AssetsTab />;
+      return general ? <GeneralWorksInfoTab /> : <AssetsTab />;
     case 'behavior':
-      return <BehaviorTab />;
+      return general ? <GeneralPersonalInfoTab /> : <BehaviorTab />;
     case 'tl':
-      return <TimelineTab />;
+      return general ? <GeneralPersonalInfoTab /> : <TimelineTab />;
   }
 }
 
@@ -136,36 +145,7 @@ export function CharactersU3(): React.ReactElement {
       />
     );
   } else if (character === null) {
-    const work = characters.workOf(collection.id);
-    content = (
-      <>
-        <div className="u3-top">
-          <h1 style={{ fontSize: 17 }}>{collection.name}</h1>
-          <SaveBadge status={characters.saveStatus} />
-        </div>
-        <div className="u3-body">
-          <div className="col">
-            <h1 className="h-page">{collection.name}</h1>
-            <p className="lead">{characters.charactersOf(collection.id).length} 个角色</p>
-            <div className="sect-head" />
-            <div className="group">
-              <div className="item">
-                <span className="t">
-                  <b>作品绑定</b>
-                  <small>
-                    {work ? `已与作品「${work.title}」一对一绑定，改名会同步` : '尚未绑定作品'}
-                  </small>
-                </span>
-                <span className={work ? 'tag ok' : 'tag'}>{work ? '已绑定' : '未绑定'}</span>
-              </div>
-            </div>
-            <p className="muted" style={{ marginTop: 16 }}>
-              在左侧点击角色，在此处查看并编辑。
-            </p>
-          </div>
-        </div>
-      </>
-    );
+    content = <CharacterCollectionWall collection={collection} />;
   } else {
     const openMore = (event: React.MouseEvent<HTMLButtonElement>): void => {
       const rect = event.currentTarget.getBoundingClientRect();
@@ -175,11 +155,15 @@ export function CharactersU3(): React.ReactElement {
           disabled: readOnly,
           run: () => characters.openDialog({ kind: 'avatar', id: character.id }),
         },
-        {
-          label: '编辑标签',
-          disabled: readOnly,
-          run: () => characters.openDialog({ kind: 'label', id: character.id }),
-        },
+        ...(!general
+          ? [
+              {
+                label: '编辑标签',
+                disabled: readOnly,
+                run: () => characters.openDialog({ kind: 'label', id: character.id }),
+              },
+            ]
+          : []),
         {
           label: '重命名',
           disabled: readOnly,
@@ -198,8 +182,7 @@ export function CharactersU3(): React.ReactElement {
                 run: () => characters.openDialog({ kind: 'import-character', id: character.id }),
               },
             ]
-          : []),
-        { label: '一键同步', disabled: readOnly, run: sync },
+          : [{ label: '一键同步', disabled: readOnly, run: sync }]),
         { separator: true },
         {
           label: '删除角色',
@@ -213,19 +196,40 @@ export function CharactersU3(): React.ReactElement {
       characters.states.find((item) => item.id === character.defaultStateId) ??
       (characters.state?.id === character.defaultStateId ? characters.state : null);
     const origin = readCharacterIpOrigin(defaultState?.metadata);
-    const appearances = general ? readCharacterIpAppearances(defaultState?.metadata) : [];
-    const resolvedTags = resolveCharacterTags({
-      roleLabel: character.roleLabel,
-      identity: defaultState?.profileFields?.['identity'] ?? character.identity ?? null,
-      tagMeta:
-        character.tagMeta ?? characterTagMetaFromMetadata(defaultState?.metadata ?? null),
-    });
+    const castingFit = general ? readIpCastingFit(defaultState?.metadata) : '';
+    const ipAppearanceLine = general ? summarizeIpAppearance(defaultState) : '';
+    const resolvedTags = !general
+      ? resolveCharacterTags({
+          roleLabel: character.roleLabel,
+          identity: defaultState?.profileFields?.['identity'] ?? character.identity ?? null,
+          tagMeta:
+            character.tagMeta ?? characterTagMetaFromMetadata(defaultState?.metadata ?? null),
+        })
+      : null;
+    const visibleTabs: readonly CharacterSection[] = general ? ['base', 'assets'] : CHARACTER_SECTIONS;
+    const activeSection: CharacterSection =
+      general && section !== 'base' && section !== 'assets' ? 'base' : section;
     content = (
       <>
         <div className="chead">
           <div className="top">
-            {general && <button type="button" className="btn btn-secondary sm character-ip-overview-back"
-              onClick={characters.showGeneralOverview}>返回演员总览</button>}
+            {!general && characters.returnGeneralCharacterId !== null && (
+              <button
+                type="button"
+                className="btn btn-secondary sm"
+                data-od-id="return-to-general-master"
+                onClick={characters.returnToGeneralMaster}
+              >
+                ← 返回通用角色库
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn btn-secondary sm character-ip-overview-back"
+              onClick={characters.showGeneralOverview}
+            >
+              {general ? '返回总览' : '返回角色卡片'}
+            </button>
             <button
               type="button"
               className="character-avatar-trigger"
@@ -248,43 +252,50 @@ export function CharactersU3(): React.ReactElement {
             </button>
             <div className="grow">
               <h1 style={{ fontSize: 28, lineHeight: 1.14 }}>{character.name}</h1>
-              <div className="chead-meta">
-                <button
-                  type="button"
-                  className="tag character-role-label"
-                  data-od-id="character-label"
-                  data-tier={resolvedTags.tier ?? undefined}
-                  aria-label="编辑角色标签"
-                  disabled={readOnly}
-                  onClick={() => characters.openDialog({ kind: 'label', id: character.id })}
-                >
-                  <span title={resolvedTags.roleLabel ?? undefined}>
-                    {resolvedTags.roleLabel ?? '添加标签'}
-                  </span>
-                  <Icon name="edit" size={11} />
-                </button>
-                {resolvedTags.identity && (
+              {general ? (
+                <div className="chead-meta">
+                  {ipAppearanceLine && <span className="muted" style={{ fontSize: 12.5 }}>{ipAppearanceLine}</span>}
+                  {castingFit && <span className="tag general-casting-fit-pill">戏路：{castingFit}</span>}
+                </div>
+              ) : resolvedTags ? (
+                <div className="chead-meta">
                   <button
                     type="button"
-                    className="chead-identity"
+                    className="tag character-role-label"
+                    data-od-id="character-label"
+                    data-tier={resolvedTags.tier ?? undefined}
+                    aria-label="编辑角色标签"
                     disabled={readOnly}
-                    title="点击编辑标签与身份"
                     onClick={() => characters.openDialog({ kind: 'label', id: character.id })}
                   >
-                    {resolvedTags.identity}
+                    <span title={resolvedTags.roleLabel ?? undefined}>
+                      {resolvedTags.roleLabel ?? '添加标签'}
+                    </span>
+                    <Icon name="edit" size={11} />
                   </button>
-                )}
-                {resolvedTags.group && (
-                  <span className="tag chead-group" title="所属阵营 / 故事线">
-                    {resolvedTags.group}
-                  </span>
-                )}
-                {resolvedTags.traits.map((trait) => (
-                  <span key={trait} className="tag chead-trait">
-                    {trait}
-                  </span>
-                ))}
-              </div>
+                  {resolvedTags.identity && (
+                    <button
+                      type="button"
+                      className="chead-identity"
+                      disabled={readOnly}
+                      title="点击编辑标签与身份"
+                      onClick={() => characters.openDialog({ kind: 'label', id: character.id })}
+                    >
+                      {resolvedTags.identity}
+                    </button>
+                  )}
+                  {resolvedTags.group && (
+                    <span className="tag chead-group" title="所属阵营 / 故事线">
+                      {resolvedTags.group}
+                    </span>
+                  )}
+                  {resolvedTags.traits.map((trait) => (
+                    <span key={trait} className="tag chead-trait">
+                      {trait}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
             </div>
             <SaveBadge status={characters.saveStatus} />
             <button
@@ -314,17 +325,19 @@ export function CharactersU3(): React.ReactElement {
                 导入到作品
               </button>
             )}
-            <button
-              ref={syncAvoidRef}
-              type="button"
-              className="btn btn-secondary sm"
-              data-act="sync"
-              disabled={readOnly}
-              onClick={sync}
-            >
-              <Icon name="sync" size={15} />
-              一键同步
-            </button>
+            {!general && (
+              <button
+                ref={syncAvoidRef}
+                type="button"
+                className="btn btn-secondary sm"
+                data-act="sync"
+                disabled={readOnly}
+                onClick={sync}
+              >
+                <Icon name="sync" size={15} />
+                一键同步
+              </button>
+            )}
             <button type="button" className="icon-btn" aria-label="更多操作" onClick={openMore}>
               <Icon name="more" size={18} />
             </button>
@@ -332,40 +345,37 @@ export function CharactersU3(): React.ReactElement {
         </div>
         <div className="ctabs">
           <div className="tabs" role="tablist" aria-label="角色页签" data-od-id="character-tabs">
-            {CHARACTER_SECTIONS.map((id) => (
+            {visibleTabs.map((id) => (
               <button
                 key={id}
                 type="button"
                 className="tab"
                 role="tab"
                 data-v={id}
-                aria-selected={section === id}
+                aria-selected={activeSection === id}
                 onClick={() => characters.setSection(id)}
               >
-                {SECTION_LABELS[id]}
+                {general
+                  ? id === 'base'
+                    ? '个人信息'
+                    : '作品信息'
+                  : SECTION_LABELS[id]}
               </button>
             ))}
           </div>
         </div>
-        <div className="u3-body" ref={body} data-od-id={`char-sec-${section}`}>
-          {section === 'base' && (general || origin) && <div className="group character-ip-summary">
-            {origin && <div className="item" data-od-id="character-ip-origin">
-              <span className="t"><b>个人 IP · {origin.generalCharacterName}</b>
-                <small>{origin.mode === 'full_copy' ? '独立副本 · 完整复制' : '独立副本 · 角色骨架'}</small></span>
-            </div>}
-            {general && <details className="item" data-od-id="character-ip-appearances">
-              <summary>参演履历（{appearances.length}）</summary>
-              {appearances.length > 0 ? <ul>{appearances.map((entry) =>
-                <li key={JSON.stringify([entry.projectId, entry.storyId, entry.characterId])}>
-                  {entry.projectId === characters.workProjectId
-                    ? <button type="button" className="btn btn-secondary sm" onClick={() => characters.openIpAppearance(entry)}>
-                      {entry.workTitle} · {entry.characterName}
-                    </button>
-                    : <><b>{entry.workTitle}</b><small>{entry.projectName || '其他项目'} · {entry.characterName}</small></>}
-                </li>)}</ul> : <p className="muted">暂无参演记录</p>}
-            </details>}
-          </div>}
-          <SectionBody key={JSON.stringify([characters.projectId, character.id])} section={section} />
+        <div className="u3-body" ref={body} data-od-id={`char-sec-${activeSection}`}>
+          {!general && activeSection === 'base' && origin && (
+            <div className="group character-ip-summary">
+              <div className="item" data-od-id="character-ip-origin">
+                <span className="t">
+                  <b>个人 IP · {origin.generalCharacterName}</b>
+                  <small>{origin.mode === 'full_copy' ? '独立副本 · 完整复制' : '独立副本 · 外貌骨架复用'}</small>
+                </span>
+              </div>
+            </div>
+          )}
+          <SectionBody key={JSON.stringify([characters.projectId, character.id])} section={activeSection} general={general} />
         </div>
       </>
     );

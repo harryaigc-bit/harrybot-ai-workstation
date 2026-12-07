@@ -11,7 +11,8 @@ import { useFeedback } from '../shell/FeedbackProvider';
 import { useCharacters } from './CharactersProvider';
 import type { CharactersValue } from './CharactersProvider';
 import { ImportToWorkDialog } from './ImportToWorkDialog';
-import { ImportIpToCollectionDialog } from './ImportIpToCollectionDialog';
+import { AddCharacterDialog } from './AddCharacterDialog';
+import { CollectFromWorkDialog } from './CollectFromWorkDialog';
 import { CharacterAvatarDialog } from './CharacterAvatarDialog';
 import { CharacterTagDialog } from './CharacterTagDialog';
 
@@ -207,17 +208,7 @@ export function CharacterDialogs(): React.ReactElement | null {
       );
     }
     case 'add-character':
-      return (
-        <TextPromptDialog
-          title={characters.general ? '新建个人 IP' : '添加角色'}
-          label="角色名称"
-          okLabel="添加"
-          maxLength={NAME_LIMIT}
-          validate={nameRule(NAME_LIMIT, '角色名称')}
-          onSubmit={(name) => characters.createCharacter(name)}
-          onClose={closeDialog}
-        />
-      );
+      return <AddCharacterDialog initialMode="manual" onClose={closeDialog} />;
     case 'rename-character': {
       const target = characters.characters.find((item) => item.id === dialog.id);
       return (
@@ -238,6 +229,10 @@ export function CharacterDialogs(): React.ReactElement | null {
     case 'import-character':
       return <ImportToWorkDialog characterId={dialog.id} onClose={closeDialog} />;
     case 'import-ip-to-collection':
-      return <ImportIpToCollectionDialog collectionId={dialog.id} onClose={closeDialog} />;
+      return (
+        <AddCharacterDialog collectionId={dialog.id} initialMode="import" onClose={closeDialog} />
+      );
+    case 'collect-from-work':
+      return <CollectFromWorkDialog onClose={closeDialog} />;
   }
 }

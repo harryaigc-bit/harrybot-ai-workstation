@@ -239,6 +239,16 @@ function fakePackage(options: { addonAbi?: number; platform?: string } = {}): st
       put(out, `resources/app/resources/skills/hairuibo-creative-production/${rel}`, '# skill');
     put(out, `resources/skills/hairuibo-creative-production/${rel}`, '# skill');
   }
+  for (const lut of [
+    'neutral-rec709.cube',
+    'cinema-teal-orange.cube',
+    'warm-film-35mm.cube',
+    'noir-high-contrast.cube',
+  ]) {
+    if (options.platform === 'linux' || options.platform === 'darwin')
+      put(out, `resources/app/resources/luts/${lut}`, 'LUT_3D_SIZE 17\n');
+    put(out, `resources/luts/${lut}`, 'LUT_3D_SIZE 17\n');
+  }
   for (const dep of ['better-sqlite3', 'bindings', 'file-uri-to-path'])
     put(out, `resources/app/node_modules/${dep}/package.json`, '{}');
   put(out, 'resources/app/node_modules/@prompt-skills/h3-prompt-director/package.json', '{}');

@@ -26,6 +26,15 @@ const DEV_SERVER_URL = process.env['HAIRUIBO_ELECTRON_DEV_SERVER_URL'];
 /** Whether we are running in development mode */
 const isDev = Boolean(DEV_SERVER_URL);
 
+export const MIN_ZOOM_FACTOR = 0.8;
+export const MAX_ZOOM_FACTOR = 1.5;
+
+/** Clamps Electron webContents zoom factor to a safe, non-clipping range. */
+export function clampZoomFactor(factor: number): number {
+  if (!Number.isFinite(factor)) return 1;
+  return Math.round(Math.min(MAX_ZOOM_FACTOR, Math.max(MIN_ZOOM_FACTOR, factor)) * 100) / 100;
+}
+
 /** A repeated launch must also reveal a hidden window, not only focus it. */
 export function revealMainWindow(window: BrowserWindow): void {
   if (window.isDestroyed()) return;
@@ -34,14 +43,17 @@ export function revealMainWindow(window: BrowserWindow): void {
   window.focus();
 }
 
+export const DEFAULT_WINDOW_WIDTH = 1120;
+export const DEFAULT_WINDOW_HEIGHT = 760;
+
 /**
  * Create the main application BrowserWindow.
  * Enforces all Electron security requirements.
  */
 export function createMainWindow(): BrowserWindow {
   const mainWindow = new BrowserWindow({
-    width: 1280,
-    height: 800,
+    width: DEFAULT_WINDOW_WIDTH,
+    height: DEFAULT_WINDOW_HEIGHT,
     minWidth: 800,
     minHeight: 600,
     show: false,
@@ -68,6 +80,21 @@ export function createMainWindow(): BrowserWindow {
 
   mainWindow.removeMenu();
   watchWindowState(mainWindow);
+
+  // Bounded Ctrl/Cmd +/-/0 zoom shortcuts (survive removeMenu across Windows/macOS/Linux).
+  mainWindow.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown' || input.alt || !(input.control || input.meta)) return;
+    if (input.key === '=' || input.key === '+') {
+      mainWindow.webContents.setZoomFactor(clampZoomFactor(mainWindow.webContents.getZoomFactor() + 0.1));
+      event.preventDefault();
+    } else if (input.key === '-' || input.key === '_') {
+      mainWindow.webContents.setZoomFactor(clampZoomFactor(mainWindow.webContents.getZoomFactor() - 0.1));
+      event.preventDefault();
+    } else if (input.key === '0' && !input.shift) {
+      mainWindow.webContents.setZoomFactor(1);
+      event.preventDefault();
+    }
+  });
 
   if (isDev) {
     // The menu that carried the DevTools shortcut is gone; keep F12 / Ctrl+Shift+I for development.

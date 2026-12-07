@@ -47,7 +47,40 @@ const STATE_TEXT_FIELDS = [
   'metadata',
 ] as const;
 
-function stateWrite(state: CharacterState): Record<string, unknown> {
+const GENERAL_PROFILE_KEYS = new Set([
+  'gender',
+  'height',
+  'bodyType',
+  'skinTone',
+  'hairStyle',
+  'hairColor',
+  'face',
+  'features',
+  'bodyTraits',
+  'voiceTimbre',
+]);
+
+function stateWrite(state: CharacterState, toGeneral: boolean): Record<string, unknown> {
+  if (toGeneral) {
+    const write: Record<string, unknown> = {
+      name: state.name,
+      ageLabel: state.ageLabel,
+      aliasesOverride: state.aliasesOverride,
+      baseVoiceReferenceOverride: state.baseVoiceReferenceOverride,
+      visualMetadata: state.visualMetadata,
+    };
+    const filteredProfile = Object.fromEntries(
+      Object.entries(state.profileFields ?? {}).filter(([key]) => GENERAL_PROFILE_KEYS.has(key)),
+    );
+    if (Object.keys(filteredProfile).length > 0) write['profileFields'] = filteredProfile;
+    const rawMeta = isRecord(state.metadata ? (() => { try { return JSON.parse(state.metadata); } catch { return null; } })() : null)
+      ? JSON.parse(state.metadata!) as Record<string, unknown>
+      : {};
+    if (typeof rawMeta['appearanceNotes'] === 'string' && rawMeta['appearanceNotes'].trim()) {
+      write['metadata'] = JSON.stringify({ appearanceNotes: rawMeta['appearanceNotes'] });
+    }
+    return write;
+  }
   const write: Record<string, unknown> = { name: state.name, ageLabel: state.ageLabel };
   for (const field of STATE_TEXT_FIELDS) write[field] = state[field];
   const profile = state.profileFields;
@@ -76,13 +109,14 @@ export async function transferCharacter(input: TransferInput): Promise<TransferR
     const result = await api.transferCharacterBetweenProjects({
       projectId: toWork ? input.toProjectId : input.fromProjectId,
       direction: toWork ? 'to_work' : 'to_general', characterId: input.characterId,
-      targetCollectionIds: [input.toCollectionId], mode: input.mode,
+      targetCollectionIds: [input.toCollectionId], mode: input.mode ?? (toWork ? 'full_copy' : 'skeleton_link'),
     });
     const copy = result.copies[0];
     if (!copy) throw new Error('角色传输没有返回目标档案。');
     return copy;
   }
   // Older preload hosts can still complete the original text-only transfer.
+  const toGeneral = input.toProjectId === GENERAL_LIBRARY_PROJECT_ID;
   const source = await api.getCharacterWithStates({
     projectId: input.fromProjectId,
     characterId: input.characterId,
@@ -96,7 +130,7 @@ export async function transferCharacter(input: TransferInput): Promise<TransferR
     collectionId: input.toCollectionId,
     name,
     ...(original.aliases !== null ? { aliases: original.aliases } : {}),
-    ...(original.roleLabel !== null ? { roleLabel: original.roleLabel } : {}),
+    ...(!toGeneral && original.roleLabel !== null ? { roleLabel: original.roleLabel } : {}),
   });
   const copy = characterFrom(created);
   try {
@@ -115,7 +149,7 @@ export async function transferCharacter(input: TransferInput): Promise<TransferR
       await api.updateCharacterState({
         projectId: input.toProjectId,
         stateId: targetStateId,
-        ...stateWrite(state),
+        ...stateWrite(state, toGeneral),
       });
     }
   } catch (error) {

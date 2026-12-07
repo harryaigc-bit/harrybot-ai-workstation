@@ -8,9 +8,10 @@ import {
 import { CharacterAssetService, CharacterService, type UpdateCharacterStateInput } from '@hairuibo/character-core';
 import { HairuiboError, CHARACTER_ERROR_CODES, PROJECT_ERROR_CODES } from '@hairuibo/error-codes';
 import { GENERAL_LIBRARY_PROJECT_ID, type CharacterIpTransferRequest } from '@hairuibo/ipc-contracts';
-import { WorkLinkService } from '@hairuibo/portfolio-production';
+import { normalizeWorkName, WorkLinkService } from '@hairuibo/portfolio-production';
 import {
-  characterBehaviors, readCharacterIpOrigin, upsertCharacterIpAppearance, withCharacterBehaviors, withCharacterIpOrigin,
+  characterBehaviors, characterLookNotes, readCharacterIpOrigin, upsertCharacterIpAppearance,
+  withCharacterBehaviors, withCharacterIpOrigin, withCharacterLookNotes,
   type Character, type CharacterBehavior, type CharacterIpMode, type CharacterState,
 } from '@hairuibo/shared-types';
 import { StoryCastService } from '@hairuibo/story-engine';
@@ -18,7 +19,9 @@ import { StoryCastService } from '@hairuibo/story-engine';
 export interface CharacterIpScope { projectId: string; projectRoot: string; db: Database.Database }
 type Staged = { asset: AssetGetResult; file: StagedAssetFile; storagePath: string };
 const skeletonRoles = new Set(['PORTRAIT', 'FACE_CLOSEUP', 'HALF_BODY', 'FULL_BODY', 'BACK_VIEW', 'SIDE_VIEW', 'TURNAROUND']);
+const generalMasterRoles = new Set([...skeletonRoles, 'VOICEPRINT', 'VOICE_SAMPLE']);
 const skeletonFields = new Set(['gender', 'height', 'bodyType', 'skinTone', 'hairStyle', 'hairColor', 'face', 'features', 'bodyTraits']);
+const generalMasterProfileFields = new Set([...skeletonFields, 'voiceTimbre']);
 
 function invalid(message: string): never {
   throw new HairuiboError(CHARACTER_ERROR_CODES.CHARACTER_PROFILE_INVALID, message);
@@ -104,15 +107,19 @@ export function portableCharacterStateMetadata(
   return behaviors.length ? withCharacterBehaviors(json, behaviors) : json;
 }
 
-function stateFields(state: CharacterState, mode: CharacterIpMode): UpdateCharacterStateInput {
+function stateFields(state: CharacterState, mode: CharacterIpMode, toWork: boolean): UpdateCharacterStateInput {
   const { name, ageLabel, visualMetadata, profileFields, aliasesOverride, birthDateOverride, birthplaceOverride,
     coreBiographyOverride, corePersonalityOverride, baseSpeechStyleOverride, baseBehaviorHabitsOverride,
     backgroundStoryOverride, generalNotesOverride, baseRelationshipNotesOverride, baseVoiceReferenceOverride,
   } = state;
-  if (mode === 'skeleton_link') return {
-    name, ageLabel, visualMetadata,
-    profileFields: Object.fromEntries(Object.entries(profileFields ?? {}).filter(([key]) => skeletonFields.has(key))),
-  };
+  if (mode === 'skeleton_link') {
+    const allowedFields = toWork ? skeletonFields : generalMasterProfileFields;
+    return {
+      name, ageLabel, visualMetadata,
+      ...(!toWork ? { aliasesOverride, baseVoiceReferenceOverride } : {}),
+      profileFields: Object.fromEntries(Object.entries(profileFields ?? {}).filter(([key]) => allowedFields.has(key))),
+    };
+  }
   return {
     name, ageLabel, visualMetadata, profileFields: profileFields ?? {},
     aliasesOverride, birthDateOverride, birthplaceOverride, coreBiographyOverride, corePersonalityOverride,
@@ -121,6 +128,51 @@ function stateFields(state: CharacterState, mode: CharacterIpMode): UpdateCharac
     actionLinks: { add: state.actionLinks?.map(({ actionId, name, category, bodyRegion, promptDescription }) =>
       ({ actionId, name, category, bodyRegion, promptDescription })) },
   };
+}
+
+function mergeMissingMasterFields(
+  target: CharacterState,
+  source: CharacterState,
+): { readonly patch: UpdateCharacterStateInput; readonly metadata: string | null } | null {
+  let changed = false;
+  const patch: { -readonly [K in keyof UpdateCharacterStateInput]: UpdateCharacterStateInput[K] } = {};
+  if (!target.ageLabel?.trim() && source.ageLabel?.trim()) {
+    patch.ageLabel = source.ageLabel.trim();
+    changed = true;
+  }
+  if (!target.aliasesOverride?.trim() && source.aliasesOverride?.trim()) {
+    patch.aliasesOverride = source.aliasesOverride.trim();
+    changed = true;
+  }
+  if (!target.baseVoiceReferenceOverride?.trim() && source.baseVoiceReferenceOverride?.trim()) {
+    patch.baseVoiceReferenceOverride = source.baseVoiceReferenceOverride.trim();
+    changed = true;
+  }
+  if (!target.visualMetadata && source.visualMetadata) {
+    patch.visualMetadata = source.visualMetadata;
+    changed = true;
+  }
+  const mergedProfile: Record<string, string | null> = { ...(target.profileFields ?? {}) };
+  let profileChanged = false;
+  for (const key of generalMasterProfileFields) {
+    const existing = mergedProfile[key];
+    const incoming = source.profileFields?.[key];
+    if ((!existing || !existing.trim()) && incoming?.trim()) {
+      mergedProfile[key] = incoming.trim();
+      profileChanged = true;
+    }
+  }
+  if (profileChanged) {
+    patch.profileFields = mergedProfile;
+    changed = true;
+  }
+  let nextMeta = target.metadata;
+  const incomingNotes = characterLookNotes(source.metadata);
+  if (!characterLookNotes(target.metadata) && incomingNotes) {
+    nextMeta = withCharacterLookNotes(target.metadata, incomingNotes);
+    changed = true;
+  }
+  return changed ? { patch, metadata: nextMeta } : null;
 }
 
 export function copyCharacterTimeline(
@@ -151,7 +203,7 @@ export async function transferCharacterIp(
   work: CharacterIpScope, general: CharacterIpScope, request: CharacterIpTransferRequest, check: () => void,
 ): Promise<{ copies: readonly { characterId: string; name: string; collectionId: string }[] }> {
   const toWork = request.direction === 'to_work';
-  const mode = toWork ? request.mode ?? 'full_copy' : 'full_copy';
+  const mode = toWork ? request.mode ?? 'full_copy' : request.mode ?? 'skeleton_link';
   const from = toWork ? general : work;
   const to = toWork ? work : general;
   if (work.projectId === GENERAL_LIBRARY_PROJECT_ID || general.projectId !== GENERAL_LIBRARY_PROJECT_ID ||
@@ -175,14 +227,21 @@ export async function transferCharacterIp(
     const sourceAssets = new AssetService(from.db);
     const sourceRefs = new CharacterAssetService(from.db, new AssetReferenceService(from.db));
     const destAssets = new CharacterAssetService(to.db, new AssetReferenceService(to.db));
-    const refs = states.flatMap((state) => sourceRefs.listStateReferences(from.projectId, state.id).references)
-      .filter(({ role }) => mode === 'full_copy' || skeletonRoles.has(role));
+    const statesToCopy = !toWork && mode === 'skeleton_link' ? [defaultState] : states;
+    const allowedAssetRoles = toWork ? skeletonRoles : generalMasterRoles;
+    const refs = statesToCopy.flatMap((state) => sourceRefs.listStateReferences(from.projectId, state.id).references)
+      .filter(({ role }) => mode === 'full_copy' || allowedAssetRoles.has(role));
     const ids = new Set(refs.map(({ assetId }) => assetId));
-    if (mode === 'full_copy') for (const state of states) for (const behavior of knownBehaviors(state))
+    if (mode === 'full_copy') for (const state of statesToCopy) for (const behavior of knownBehaviors(state))
       for (const assetId of behavior.referenceAssetIds ?? []) ids.add(assetId);
     const origin = readCharacterIpOrigin(defaultState.metadata);
-    const existingMaster = !toWork && origin
-      ? toChars.listCharacters(to.projectId, { collectionId: collections[0]!.id }).find(({ id }) => id === origin.generalCharacterId)
+    const existingMaster = !toWork
+      ? toChars.listCharacters(to.projectId, { collectionId: collections[0]!.id }).find(
+          (candidate) =>
+            !candidate.archivedAt &&
+            (origin?.generalCharacterId === candidate.id ||
+              normalizeWorkName(candidate.name) === normalizeWorkName(character.name)),
+        )
       : undefined;
     const existingCopy = (collectionId: string) => toWork ?
       toChars.listCharacters(to.projectId, { collectionId }).find((actor) => {
@@ -222,14 +281,27 @@ export async function transferCharacterIp(
       for (const collection of collections) {
         const existing = toChars.listCharacters(to.projectId, { collectionId: collection.id });
         const found = existingCopy(collection.id);
-        if (found) { copies.push(found); continue; }
+        if (found) {
+          if (!toWork) {
+            const masterState = toChars.getState(to.projectId, found.defaultStateId);
+            const backfill = mergeMissingMasterFields(masterState, defaultState);
+            if (backfill) {
+              toChars.updateState(to.projectId, found.defaultStateId, {
+                ...backfill.patch,
+                metadata: backfill.metadata,
+              });
+            }
+          }
+          copies.push(found);
+          continue;
+        }
         const files = placed.get(collection.id) ?? invalid('目标角色刚刚发生变化，请重新开始传输。');
         const { character: copy } = toChars.createCharacter({
           projectId: to.projectId, collectionId: collection.id, name: availableName(character.name, existing),
-          ...(mode === 'full_copy' && character.aliases !== null ? { aliases: character.aliases } : {}),
-          ...(mode === 'full_copy' && character.roleLabel !== null ? { roleLabel: character.roleLabel } : {}),
+          ...(character.aliases !== null ? { aliases: character.aliases } : {}),
+          ...(toWork && mode === 'full_copy' && character.roleLabel !== null ? { roleLabel: character.roleLabel } : {}),
         });
-        const stateIds = new Map(states.map((state) => [state.id, state.id === defaultState.id ? copy.defaultStateId :
+        const stateIds = new Map(statesToCopy.map((state) => [state.id, state.id === defaultState.id ? copy.defaultStateId :
           toChars.createState({ projectId: to.projectId, characterId: copy.id, name: state.name }).id]));
         const timelineIds = mode === 'full_copy'
           ? copyCharacterTimeline(from, to, fromChars, toChars, character.id, copy.id, stateIds) : new Map<string, string>();
@@ -253,12 +325,12 @@ export async function transferCharacterIp(
             { ...context, characterId: copy.id, stateId });
           return [ref.referenceId, binding.referenceId];
         }));
-        for (const state of states) {
+        for (const state of statesToCopy) {
           let next = portableCharacterStateMetadata(state, mode, stateIds, timelineIds, assetIds, referenceIds);
           if (toWork && state.id === defaultState.id) next = withCharacterIpOrigin(next, {
             generalCharacterId: character.id, generalCharacterName: character.name, importedAt: now, mode,
           });
-          toChars.updateState(to.projectId, stateIds.get(state.id)!, { ...stateFields(state, mode), metadata: next });
+          toChars.updateState(to.projectId, stateIds.get(state.id)!, { ...stateFields(state, mode, toWork), metadata: next });
         }
         if (toWork) new StoryCastService(to.db).syncCharacterToBoundWork(to.projectId, collection.id, copy.id);
         copies.push(copy);

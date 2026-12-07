@@ -1,334 +1,43 @@
-import { sameApiOrigin } from '../api-settings/api-status';
-/** 总设置 → API 管理: Studio cards (Assistant API, Prompt API, Video API, Fallback Image HTTP API). */
+/** 总设置 → API 管理: compact 2-column equal-height cards + Unified API Modal + Ollama integration. */
 import { useEffect, useState } from 'react';
 import type { SettingsProviderView } from '@hairuibo/ipc-contracts';
-import type { AgentStatus, AssistantApiProvider, AssistantApiTestResult } from '../../shared/agent';
+import type { AgentStatus, AssistantApiTestResult } from '../../shared/agent';
+import type { CodexView } from '../../shared/codex';
 import { SettingsAlert } from '../settings/SettingsPrimitives';
-import { useFeedback } from '../shell/FeedbackProvider';
-import { Icon } from '../shell/Icon';
+import { useOptionalFeedback } from '../shell/FeedbackProvider';
 import { describeIpcError } from '../shell/ipc-error';
-import { useApiSettings } from './ApiSettingsProvider';
+import { useApiSettings, useOptionalApiSettings } from './ApiSettingsProvider';
 import { ApiStatus, ApiStatusUnset } from './ApiStatus';
 import { PromptApiDialog } from './PromptApiDialog';
+import { UnifiedApiDialog } from './UnifiedApiDialog';
 import { VideoProviderDialog } from './VideoProviderDialog';
+import type { ApiPlatformPresetId, ApiTargetKind } from './api-model-classifier';
 import { defaultModelOf, hostOf } from './api-status';
 import './api-settings.css';
 
 type OpenDialog =
+  | {
+      readonly kind: 'unified';
+      readonly initialKind?: ApiTargetKind;
+      readonly initialPreset?: ApiPlatformPresetId;
+      readonly lockInitialKind?: boolean;
+    }
   | { readonly kind: 'prompt' }
   | { readonly kind: 'video'; readonly providerId: string | null };
 
-const ASSISTANT_PRESETS: Readonly<
-  Record<
-    AssistantApiProvider,
-    { readonly label: string; readonly baseUrl: string; readonly modelHint: string }
-  >
-> = {
-  openai: {
-    label: 'OpenAI（官方 / 中转）',
-    baseUrl: 'https://api.openai.com/v1',
-    modelHint: 'gpt-4.1 / gpt-4o',
-  },
-  deepseek: {
-    label: 'DeepSeek',
-    baseUrl: 'https://api.deepseek.com/v1',
-    modelHint: 'deepseek-chat / deepseek-reasoner',
-  },
-  gemini: {
-    label: 'Google Gemini（OpenAI 兼容）',
-    baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
-    modelHint: 'gemini-2.5-pro / gemini-2.5-flash',
-  },
-  anthropic: {
-    label: 'Anthropic Claude',
-    baseUrl: 'https://api.anthropic.com/v1',
-    modelHint: 'claude-sonnet-4-5',
-  },
-  custom: {
-    label: '自定义 / 本地模型（Ollama 等）',
-    baseUrl: 'http://127.0.0.1:11434/v1',
-    modelHint: '填写网关或本地模型名',
-  },
-};
-
-function AssistantDirectApiArea(): React.ReactElement | null {
-  const { toast } = useFeedback();
-  const agent = window.hairuiboAgent;
-  const [status, setStatus] = useState<AgentStatus | null>(null);
-  const [provider, setProvider] = useState<AssistantApiProvider>('openai');
-  const [baseUrl, setBaseUrl] = useState('https://api.openai.com/v1');
-  const [model, setModel] = useState('');
-  const [apiKey, setApiKey] = useState('');
-  const [testResult, setTestResult] = useState<AssistantApiTestResult | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [imgBaseUrl, setImgBaseUrl] = useState('https://api.openai.com/v1');
-  const [imgModel, setImgModel] = useState('');
-  const [imgKey, setImgKey] = useState('');
-
-  useEffect(() => {
-    if (!agent?.status) return undefined;
-    let alive = true;
-    void agent
-      .status()
-      .then((next) => {
-        if (!alive) return;
-        setStatus(next);
-        if (next.assistantApi) {
-          setProvider(next.assistantApi.provider);
-          setBaseUrl(next.assistantApi.baseUrl || ASSISTANT_PRESETS[next.assistantApi.provider].baseUrl);
-          setModel(next.assistantApi.model);
-        }
-        setImgBaseUrl(next.image.baseUrl || 'https://api.openai.com/v1');
-        setImgModel(next.image.model || '');
-      })
-      .catch(() => {
-        // Agent bridge may be absent in isolated UI unit tests
-      });
-    return () => {
-      alive = false;
-    };
-  }, [agent]);
-
-  useEffect(() => agent?.onSettingsChanged?.((change) => {
-    if (change.assistantApi) {
-      setProvider(change.assistantApi.provider);
-      setBaseUrl(change.assistantApi.baseUrl);
-      setModel(change.assistantApi.model);
-      setApiKey('');
-      setTestResult(null);
-    }
-    if (change.image) {
-      setImgBaseUrl(change.image.baseUrl);
-      setImgModel(change.image.model);
-      setImgKey('');
-    }
-    setStatus((previous) => previous ? { ...previous, ...change } : previous);
-  }), [agent]);
-
-  if (!agent?.saveAssistantApi) return null;
-
-  const saveAssistant = async (withTest: boolean): Promise<void> => {
-    if (busy || !agent?.saveAssistantApi) return;
-    setBusy(true);
-    try {
-      const saved = await agent.saveAssistantApi({
-        provider,
-        baseUrl: baseUrl.trim(),
-        model: model.trim(),
-        ...(apiKey ? { apiKey } : {}),
-      });
-      setStatus(saved);
-      setApiKey('');
-      if (withTest && agent.testAssistantApi) {
-        const tested = await agent.testAssistantApi();
-        setTestResult(tested);
-        toast(tested.message);
-      } else {
-        toast('已保存 AI 助手 API 配置');
-      }
-    } catch (error) {
-      toast(describeIpcError(error));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const saveFallbackImage = async (): Promise<void> => {
-    if (busy || !agent?.saveImage) return;
-    setBusy(true);
-    try {
-      const saved = await agent.saveImage(baseUrlClean(imgBaseUrl), imgModel.trim(), imgKey || undefined);
-      setStatus(saved);
-      setImgKey('');
-      toast('已保存备选生图 HTTP API 配置');
-    } catch (error) {
-      toast(describeIpcError(error));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <>
-      <section className="wf-api-card area" data-od-id="set-api-assistant">
-        <div className="wf-api-card-head">
-          <div>
-            <h3>助手 API 连接设置</h3>
-            <small>在这里保存接口并测试连接。对话模型在助手下拉菜单中选择。</small>
-          </div>
-          <span
-            className={`wf-cli-badge ${
-              testResult?.ok || status?.assistantApi?.configured ? 'on' : 'off'
-            }`}
-          >
-            {testResult
-              ? testResult.ok
-                ? '测试通过'
-                : '需检查'
-              : status?.assistantApi?.configured
-                ? '已保存密钥'
-                : '未配置密钥'}
-          </span>
-        </div>
-        <div className="wf-api-form-grid">
-          <label>
-            <span>接口平台</span>
-            <span className="select-wrap" style={{ width: '100%' }}>
-              <select
-                className="select"
-                aria-label="总设置 AI 助手接口平台"
-                value={provider}
-                disabled={busy}
-                onChange={(event) => {
-                  const next = event.target.value as AssistantApiProvider;
-                  setApiKey('');
-                  setProvider(next);
-                  setBaseUrl(ASSISTANT_PRESETS[next].baseUrl);
-                }}
-              >
-                {Object.entries(ASSISTANT_PRESETS).map(([id, preset]) => (
-                  <option key={id} value={id}>
-                    {preset.label}
-                  </option>
-                ))}
-              </select>
-            </span>
-          </label>
-          <label>
-            <span>API 地址</span>
-            <input
-              aria-label="总设置 AI 助手 API 地址"
-              value={baseUrl}
-              disabled={busy}
-              onChange={(event) => setBaseUrl(event.target.value)}
-              placeholder={ASSISTANT_PRESETS[provider].baseUrl}
-            />
-          </label>
-          <label>
-            <span>模型名称</span>
-            <input
-              aria-label="总设置 AI 助手模型名称"
-              value={model}
-              disabled={busy}
-              onChange={(event) => setModel(event.target.value)}
-              placeholder={ASSISTANT_PRESETS[provider].modelHint}
-            />
-          </label>
-          <label>
-            <span>API Key</span>
-            <input
-              aria-label="总设置 AI 助手 API Key"
-              type="password"
-              autoComplete="new-password"
-              value={apiKey}
-              disabled={busy}
-              onChange={(event) => setApiKey(event.target.value)}
-              placeholder={
-                status?.assistantApi?.configured && sameApiOrigin(status.assistantApi.baseUrl, baseUrl) && status.assistantApi.provider === provider
-                  ? '已安全保存；留空保持不变'
-                  : '粘贴 API Key（本地模型可留空）'
-              }
-            />
-          </label>
-        </div>
-        <div className="wf-cli-actions">
-          <button
-            type="button"
-            className="btn btn-primary sm"
-            data-od-id="set-api-assistant-test"
-            disabled={busy || !model.trim() || !agent.testAssistantApi}
-            onClick={() => void saveAssistant(true)}
-          >
-            {busy ? '处理中…' : '保存并测试连接'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary sm"
-            data-od-id="set-api-assistant-save"
-            disabled={busy || !model.trim()}
-            onClick={() => void saveAssistant(false)}
-          >
-            保存助手 API
-          </button>
-          {testResult && (
-            <span className={`wf-cli-badge ${testResult.ok ? 'on' : 'off'}`}>
-              {testResult.status ? `${testResult.status} · ` : ''}
-              {testResult.message}
-            </span>
-          )}
-        </div>
-      </section>
-
-      <details className="set-disclosure wf-fallback-image-api" data-od-id="set-api-fallback-image">
-        <summary>
-          <span className="set-disclosure-chev" aria-hidden="true">
-            <Icon name="chevR" size={14} />
-          </span>
-          <span>备选：独立生图 HTTP API（四视图底图直连接口，已配本机 CLI 时可选）</span>
-        </summary>
-        <div className="wf-api-form-grid" style={{ marginTop: 12 }}>
-          <label>
-            <span>生图 API 地址</span>
-            <input
-              aria-label="总设置备选生图 API 地址"
-              value={imgBaseUrl}
-              disabled={busy}
-              onChange={(event) => setImgBaseUrl(event.target.value)}
-            />
-          </label>
-          <label>
-            <span>生图模型</span>
-            <input
-              aria-label="总设置备选生图模型"
-              value={imgModel}
-              disabled={busy}
-              onChange={(event) => setImgModel(event.target.value)}
-              placeholder="例如 gpt-image-1.5"
-            />
-          </label>
-          <label>
-            <span>生图 API Key</span>
-            <input
-              aria-label="总设置备选生图 API Key"
-              type="password"
-              autoComplete="new-password"
-              value={imgKey}
-              disabled={busy}
-              onChange={(event) => setImgKey(event.target.value)}
-              placeholder={status?.image.configured && sameApiOrigin(status.image.baseUrl, imgBaseUrl) ? '已保存；留空保持不变' : '尚未配置'}
-            />
-          </label>
-        </div>
-        <div className="wf-cli-actions" style={{ marginTop: 12 }}>
-          <button
-            type="button"
-            className="btn btn-secondary sm"
-            data-od-id="set-api-fallback-image-save"
-            disabled={busy || !imgModel.trim()}
-            onClick={() => void saveFallbackImage()}
-          >
-            保存生图配置
-          </button>
-        </div>
-      </details>
-    </>
-  );
-}
-
-function baseUrlClean(value: string): string {
-  return value.trim() || 'https://api.openai.com/v1';
-}
-
-function PromptArea({ onConfigure }: { readonly onConfigure: () => void }): React.ReactElement {
+function PromptCard({ onConfigure }: { readonly onConfigure: () => void }): React.ReactElement {
   const { prompt } = useApiSettings();
   const model = prompt ? defaultModelOf(prompt) : null;
   const configured = prompt !== null && model !== null;
   return (
-    <section className="wf-api-card area" data-od-id="api-area-prompt">
-      <div className="wf-api-card-head">
+    <section className="wf-cli-card" data-od-id="api-area-prompt">
+      <div className="wf-cli-card-head">
         <div>
-          <h3>Prompt API（提示词生成语言模型）</h3>
-          <small>用于提示词生成、剧本理解、导演推理等语言模型调用，与 Video API 独立</small>
+          <div className="wf-cli-title-row">
+            <span className="wf-cli-dot" data-provider="antigravity" aria-hidden="true" />
+            <h3>Prompt API</h3>
+          </div>
+          <small>提示词生成与剧本规划语言模型</small>
         </div>
         {configured ? (
           <ApiStatus status={prompt.connection.status} label={prompt.connection.label} />
@@ -336,26 +45,26 @@ function PromptArea({ onConfigure }: { readonly onConfigure: () => void }): Reac
           <ApiStatusUnset text="未配置" />
         )}
       </div>
-      <div className="wf-api-summary-row">
-        <span>
-          {configured
-            ? `${hostOf(prompt.baseUrl)} · ${model.modelId} · 已保存`
-            : '尚未配置：填写 API 地址、API Key 和模型'}
-        </span>
+      <p className="wf-cli-caps">
+        {configured
+          ? `${hostOf(prompt.baseUrl)} · ${model.modelId} · 已保存`
+          : '尚未配置：填写 API 地址、API Key 和模型'}
+      </p>
+      <div className="wf-cli-actions">
         <button
           type="button"
           className="btn btn-secondary sm"
           data-od-id="api-prompt-config"
           onClick={onConfigure}
         >
-          {configured ? '编辑' : '配置'}
+          {configured ? '配置 / 编辑' : '配置'}
         </button>
       </div>
     </section>
   );
 }
 
-function VideoRow({
+function VideoRowCard({
   provider,
   onManage,
 }: {
@@ -363,7 +72,8 @@ function VideoRow({
   readonly onManage: () => void;
 }): React.ReactElement {
   const { reload } = useApiSettings();
-  const { toast } = useFeedback();
+  const feedback = useOptionalFeedback();
+  const toast = feedback?.toast ?? (() => {});
   const model = defaultModelOf(provider);
 
   const change = (task: () => Promise<void>): void => {
@@ -373,87 +83,157 @@ function VideoRow({
   };
 
   return (
-    <div
-      className={`prow wf-video-provider-row${provider.enabled ? '' : ' off'}`}
+    <section
+      className={`wf-cli-card${provider.enabled ? '' : ' off'}`}
       data-od-id={`api-video-${provider.providerId}`}
     >
-      <span className="av">{provider.displayName.slice(0, 1)}</span>
-      <span className="t wf-video-provider-info">
-        <b>
-          <button
-            type="button"
-            className="linkbtn"
-            style={{ fontSize: 14, fontWeight: 600, color: 'var(--fg)' }}
-            onClick={onManage}
-          >
-            {provider.displayName}
+      <div className="wf-cli-card-head">
+        <div>
+          <div className="wf-cli-title-row">
+            <span className="wf-cli-dot" data-provider="video" aria-hidden="true" />
+            <h3>
+              <button
+                type="button"
+                className="linkbtn"
+                style={{ fontSize: 'inherit', fontWeight: 600, color: 'var(--fg)' }}
+                onClick={onManage}
+              >
+                {provider.displayName}
+              </button>
+            </h3>
+            {provider.isDefault && <span className="tag solid">默认</span>}
+            {!provider.enabled && <span className="tag">已禁用</span>}
+          </div>
+          <small>Video API · {hostOf(provider.baseUrl) || '视频接口'}</small>
+        </div>
+        <ApiStatus status={provider.connection.status} label={provider.connection.label} />
+      </div>
+      <p className="wf-cli-caps">默认模型 · {model?.modelId ?? '未选择'}</p>
+      <div className="wf-cli-actions" style={{ alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button type="button" className="btn btn-secondary sm" onClick={onManage}>
+            管理
           </button>
-          {provider.isDefault && <span className="tag solid">默认</span>}
-          {!provider.enabled && <span className="tag">已禁用</span>}
-        </b>
-        <small>默认模型 · {model?.modelId ?? '未选择'}</small>
-      </span>
-      <ApiStatus status={provider.connection.status} label={provider.connection.label} />
-      {!provider.isDefault && (
-        <button
-          type="button"
-          className="btn btn-ghost sm"
-          disabled={!provider.enabled}
-          onClick={() =>
-            change(async () => {
-              await window.hairuiboAPI.setAiDefaultVideoProvider({
-                providerId: provider.providerId,
-              });
-              toast(`已设为默认 Video API：${provider.displayName}`);
-            })
-          }
-        >
-          设为默认
-        </button>
-      )}
-      <label className="switch" title="启用 / 禁用">
-        <input
-          type="checkbox"
-          aria-label={`启用 ${provider.displayName}`}
-          checked={provider.enabled}
-          onChange={(event) =>
-            change(async () => {
-              const enabled = event.target.checked;
-              await window.hairuiboAPI.setAiProviderEnabled({
-                providerId: provider.providerId,
-                enabled,
-              });
-              toast(
-                `${enabled ? '已启用 ' : '已禁用 '}${provider.displayName}${
-                  enabled ? '' : '（保留配置，不再作为可选项）'
-                }`,
-              );
-            })
-          }
-        />
-        <i />
-      </label>
-      <button type="button" className="btn btn-secondary sm" onClick={onManage}>
-        管理
-      </button>
-    </div>
+          {!provider.isDefault && (
+            <button
+              type="button"
+              className="btn btn-ghost sm"
+              disabled={!provider.enabled}
+              onClick={() =>
+                change(async () => {
+                  await window.hairuiboAPI.setAiDefaultVideoProvider({
+                    providerId: provider.providerId,
+                  });
+                  toast(`已设为默认 Video API：${provider.displayName}`);
+                })
+              }
+            >
+              设为默认
+            </button>
+          )}
+        </div>
+        <label className="switch" title="启用 / 禁用">
+          <input
+            type="checkbox"
+            aria-label={`启用 ${provider.displayName}`}
+            checked={provider.enabled}
+            onChange={(event) =>
+              change(async () => {
+                const enabled = event.target.checked;
+                await window.hairuiboAPI.setAiProviderEnabled({
+                  providerId: provider.providerId,
+                  enabled,
+                });
+                toast(
+                  `${enabled ? '已启用 ' : '已禁用 '}${provider.displayName}${
+                    enabled ? '' : '（保留配置，不再作为可选项）'
+                  }`,
+                );
+              })
+            }
+          />
+          <i />
+        </label>
+      </div>
+    </section>
   );
 }
 
-export function ApiManager(): React.ReactElement {
-  const { phase, message, video, reload } = useApiSettings();
+export function ApiManager({
+  externalStatus,
+  onExternalStatus,
+}: {
+  readonly externalStatus?: AgentStatus | null;
+  readonly onExternalStatus?: (status: AgentStatus) => void;
+} = {}): React.ReactElement {
+  const apiSettings = useOptionalApiSettings();
+  const feedback = useOptionalFeedback();
+  const toast = feedback?.toast ?? (() => {});
+  const agent = window.hairuiboAgent;
+
+  const [internalAgentStatus, setInternalAgentStatus] = useState<AgentStatus | null>(null);
+  const agentStatus = externalStatus !== undefined ? externalStatus : internalAgentStatus;
+  const updateAgentStatus = (next: AgentStatus): void => {
+    if (onExternalStatus) onExternalStatus(next);
+    else setInternalAgentStatus(next);
+  };
+  const [ollamaView, setOllamaView] = useState<CodexView | null>(null);
+  const [testResult, setTestResult] = useState<AssistantApiTestResult | null>(null);
+  const [testingAssistant, setTestingAssistant] = useState(false);
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
 
-  if (phase === 'loading') return <p className="lead">正在读取 API 配置…</p>;
-  if (phase === 'failed') {
+  useEffect(() => {
+    if (externalStatus !== undefined || !agent?.status) return undefined;
+    let alive = true;
+    void agent
+      .status()
+      .then((next) => {
+        if (alive) setInternalAgentStatus(next);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [agent, externalStatus]);
+
+  useEffect(() => {
+    if (externalStatus !== undefined) return undefined;
+    return agent?.onSettingsChanged?.((change) => {
+      if (change.assistantApi) setTestResult(null);
+      setInternalAgentStatus((prev) => (prev ? { ...prev, ...change } : prev));
+    });
+  }, [agent, externalStatus]);
+
+  useEffect(() => {
+    const readOllama = (
+      globalThis as unknown as { hairuiboOllama?: { read?: () => Promise<CodexView> } }
+    ).hairuiboOllama?.read;
+    if (typeof readOllama !== 'function') return undefined;
+    let alive = true;
+    void readOllama()
+      .then((next) => {
+        if (alive) setOllamaView(next);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  if (apiSettings?.phase === 'loading') return <p className="lead">正在读取 API 配置…</p>;
+  if (apiSettings?.phase === 'failed') {
     return (
       <SettingsAlert
         tone="bad"
         role="alert"
         title="无法读取 API 配置"
-        message={message}
+        message={apiSettings.message ?? '无法读取 API 配置'}
         action={
-          <button type="button" className="btn btn-secondary sm" onClick={() => void reload()}>
+          <button
+            type="button"
+            className="btn btn-secondary sm"
+            onClick={() => void apiSettings.reload()}
+          >
             重试
           </button>
         }
@@ -461,47 +241,262 @@ export function ApiManager(): React.ReactElement {
     );
   }
 
+  const video = apiSettings?.video ?? [];
+  const assistantApi = agentStatus?.assistantApi;
+  const imageApi = agentStatus?.image;
+  const ollamaModels = ollamaView?.models ?? [];
+
+  const testAssistantQuick = async (): Promise<void> => {
+    if (!agent?.saveAssistantApi || testingAssistant) return;
+    setTestingAssistant(true);
+    try {
+      const saved = await agent.saveAssistantApi({
+        provider: assistantApi?.provider ?? 'openai',
+        baseUrl: assistantApi?.baseUrl ?? 'https://api.openai.com/v1',
+        model: assistantApi?.model ?? '',
+      });
+      updateAgentStatus(saved);
+      if (agent.testAssistantApi) {
+        const tested = await agent.testAssistantApi();
+        setTestResult(tested);
+        toast(tested.message);
+      }
+    } catch (error) {
+      toast(describeIpcError(error));
+    } finally {
+      setTestingAssistant(false);
+    }
+  };
+
+  // Base cards: Assistant + (Prompt if provider exists) + Image + Ollama + Video(at least 1 card)
+  const baseCardCount = 3 + (apiSettings ? 1 : 0) + Math.max(1, video.length);
+  const needsPlaceholder = baseCardCount % 2 === 1;
+
   return (
     <div className="api-mgr">
-      <SettingsAlert
-        tone="info"
-        icon="lock"
-        badge="安全说明"
-        message="API Key 属于敏感信息：只保存在本机系统凭据库，界面不会长期明文显示；重新打开设置时默认继续隐藏。Prompt API、AI 助手 API 与 Video API 分开配置、分开保存、分开测试。"
-      />
-      <PromptArea onConfigure={() => setDialog({ kind: 'prompt' })} />
-      <section className="wf-api-card area" data-od-id="api-area-video">
-        <div className="wf-api-card-head">
-          <div>
-            <h3>Video API（异步视频生成接口）</h3>
-            <small>用于生成视频的模型接口，与 Prompt API 独立</small>
-          </div>
+      <div className="wf-api-toolbar">
+        <small className="wf-api-toolbar-note">
+          密钥仅保存在本机凭据库；通过「添加 API」填写模型将自动归类并同步至上方能力渠道。
+        </small>
+        <div className="wf-api-toolbar-actions">
+          {apiSettings && video.length > 0 && (
+            <button
+              type="button"
+              className="btn btn-secondary sm"
+              data-od-id="api-add-video"
+              onClick={() => setDialog({ kind: 'video', providerId: null })}
+            >
+              + 视频 API
+            </button>
+          )}
           <button
             type="button"
-            className="btn btn-secondary sm"
-            data-od-id="api-add-video"
-            onClick={() => setDialog({ kind: 'video', providerId: null })}
+            className="btn btn-primary sm"
+            data-od-id="api-add-unified"
+            onClick={() => setDialog({ kind: 'unified' })}
           >
-            新增配置
+            + 添加 API
           </button>
         </div>
-        {video.length === 0 ? (
-          <div className="wf-api-empty-inline">
-            尚未配置 Video API。可点击右上角“新增配置”接入官方或自定义异步视频接口。
+      </div>
+
+      <div className="wf-cli-grid wf-uniform-grid">
+        <section className="wf-cli-card" data-od-id="set-api-assistant">
+          <div className="wf-cli-card-head">
+            <div>
+              <div className="wf-cli-title-row">
+                <span className="wf-cli-dot" data-provider="codex" aria-hidden="true" />
+                <h3>助手 API</h3>
+              </div>
+              <small>AI 助手对话与创作直连语言接口</small>
+            </div>
+            <span
+              className={`wf-cli-badge ${
+                testResult?.ok || assistantApi?.configured ? 'on' : 'off'
+              }`}
+            >
+              {testResult
+                ? testResult.ok
+                  ? '测试通过'
+                  : '需检查'
+                : assistantApi?.configured
+                  ? '已保存密钥'
+                  : '未配置'}
+            </span>
           </div>
-        ) : (
-          <div className="wf-video-provider-list">
-            {video.map((provider) => (
-              <VideoRow
-                key={provider.providerId}
-                provider={provider}
-                onManage={() => setDialog({ kind: 'video', providerId: provider.providerId })}
-              />
-            ))}
+          <p className="wf-cli-caps">
+            {assistantApi?.model
+              ? `${assistantApi.provider} · ${assistantApi.model}`
+              : '尚未配置：支持 OpenAI、DeepSeek、Gemini、Claude 与兼容中转'}
+          </p>
+          <div className="wf-cli-actions">
+            <button
+              type="button"
+              className="btn btn-secondary sm"
+              data-od-id="api-assistant-config"
+              disabled={!agent?.saveAssistantApi}
+              onClick={() =>
+                setDialog({ kind: 'unified', initialKind: 'assistant', lockInitialKind: true })
+              }
+            >
+              {assistantApi?.model ? '配置 / 编辑' : '配置'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary sm"
+              data-od-id="set-api-assistant-test"
+              disabled={testingAssistant || !assistantApi?.model || !agent?.testAssistantApi}
+              onClick={() => void testAssistantQuick()}
+            >
+              {testingAssistant ? '测试中…' : '测试连接'}
+            </button>
           </div>
+        </section>
+
+        {apiSettings && <PromptCard onConfigure={() => setDialog({ kind: 'prompt' })} />}
+
+        <section className="wf-cli-card" data-od-id="api-area-image">
+          <div className="wf-cli-card-head">
+            <div>
+              <div className="wf-cli-title-row">
+                <span className="wf-cli-dot" data-provider="image" aria-hidden="true" />
+                <h3>Image API（生图）</h3>
+              </div>
+              <small>角色四视图与图片生成 HTTP 接口</small>
+            </div>
+            <span className={`wf-cli-badge ${imageApi?.configured ? 'on' : 'off'}`}>
+              {imageApi?.configured ? '已保存密钥' : '未配置'}
+            </span>
+          </div>
+          <p className="wf-cli-caps">
+            {imageApi?.model
+              ? `${hostOf(imageApi.baseUrl)} · ${imageApi.model}`
+              : '尚未配置：在统一弹窗选择生图模型（如 gpt-image-1.5）即可自动归类'}
+          </p>
+          <div className="wf-cli-actions">
+            <button
+              type="button"
+              className="btn btn-secondary sm"
+              data-od-id="api-image-config"
+              disabled={!agent?.saveImage}
+              onClick={() =>
+                setDialog({ kind: 'unified', initialKind: 'image', lockInitialKind: true })
+              }
+            >
+              {imageApi?.model ? '配置 / 编辑' : '配置'}
+            </button>
+          </div>
+        </section>
+
+        <section className="wf-cli-card" data-od-id="api-area-ollama">
+          <div className="wf-cli-card-head">
+            <div>
+              <div className="wf-cli-title-row">
+                <span className="wf-cli-dot" data-provider="ollama" aria-hidden="true" />
+                <h3>Ollama（本机 API）</h3>
+              </div>
+              <small>http://127.0.0.1:11434/v1 · 免 API Key</small>
+            </div>
+            <span className={`wf-cli-badge ${ollamaModels.length > 0 ? 'on' : 'off'}`}>
+              {ollamaModels.length > 0 ? `已发现 ${ollamaModels.length} 个模型` : '本地服务'}
+            </span>
+          </div>
+          <p className="wf-cli-caps">
+            {ollamaModels.length > 0
+              ? `可用模型：${ollamaModels.slice(0, 3).map((m) => m.id).join('、')}`
+              : '接入本机 Ollama 服务运行本地开源模型，可同步用于助手与提示词'}
+          </p>
+          <div className="wf-cli-actions">
+            <button
+              type="button"
+              className="btn btn-secondary sm"
+              data-od-id="api-ollama-config"
+              onClick={() =>
+                setDialog({
+                  kind: 'unified',
+                  initialKind: 'assistant',
+                  initialPreset: 'ollama',
+                })
+              }
+            >
+              配置 Ollama
+            </button>
+          </div>
+        </section>
+
+        {apiSettings && video.length === 0 && (
+          <section className="wf-cli-card" data-od-id="api-area-video">
+            <div className="wf-cli-card-head">
+              <div>
+                <div className="wf-cli-title-row">
+                  <span className="wf-cli-dot" data-provider="video" aria-hidden="true" />
+                  <h3>Video API（视频生成）</h3>
+                </div>
+                <small>异步视频生成接口，与 Prompt API 独立</small>
+              </div>
+              <ApiStatusUnset text="未配置" />
+            </div>
+            <p className="wf-cli-caps">尚未配置 Video API。可点击下方按钮或右上角「+ 添加 API」新增。</p>
+            <div className="wf-cli-actions">
+              <button
+                type="button"
+                className="btn btn-secondary sm"
+                data-od-id="api-add-video"
+                onClick={() => setDialog({ kind: 'video', providerId: null })}
+              >
+                新增配置
+              </button>
+            </div>
+          </section>
         )}
-      </section>
-      <AssistantDirectApiArea />
+
+        {video.map((provider) => (
+          <VideoRowCard
+            key={provider.providerId}
+            provider={provider}
+            onManage={() => setDialog({ kind: 'video', providerId: provider.providerId })}
+          />
+        ))}
+
+        {needsPlaceholder && (
+          <section
+            className="wf-cli-card wf-placeholder-card"
+            data-od-id="api-placeholder-add"
+          >
+            <div className="wf-cli-card-head">
+              <div>
+                <div className="wf-cli-title-row">
+                  <span className="wf-cli-dot" data-provider="custom" aria-hidden="true" />
+                  <h3>自定义兼容 API</h3>
+                </div>
+                <small>OpenAI 兼容网关 / 视频 / 生图 / 本地接口</small>
+              </div>
+              <span className="wf-cli-badge off">占位扩展</span>
+            </div>
+            <p className="wf-cli-caps">填写接口地址与模型名，系统自动归类为助手、提示词、生图或视频 API。</p>
+            <div className="wf-cli-actions">
+              <button
+                type="button"
+                className="btn btn-secondary sm"
+                onClick={() => setDialog({ kind: 'unified' })}
+              >
+                + 添加自定义 API
+              </button>
+            </div>
+          </section>
+        )}
+      </div>
+
+      {dialog?.kind === 'unified' && (
+        <UnifiedApiDialog
+          initialKind={dialog.initialKind}
+          initialPreset={dialog.initialPreset}
+          lockInitialKind={dialog.lockInitialKind}
+          agentStatus={agentStatus}
+          onAgentStatus={updateAgentStatus}
+          onClose={() => setDialog(null)}
+        />
+      )}
       {dialog?.kind === 'prompt' && <PromptApiDialog onClose={() => setDialog(null)} />}
       {dialog?.kind === 'video' && (
         <VideoProviderDialog providerId={dialog.providerId} onClose={() => setDialog(null)} />

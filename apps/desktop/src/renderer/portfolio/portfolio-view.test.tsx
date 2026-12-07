@@ -70,15 +70,14 @@ it('U2 starts with independent platforms and advertising unavailable', () => {
   expect(html).toContain('即将上线');
   expect(html).not.toContain('第一幕');
 });
-it('U2 work list shows add first, keeps platform and division lists on other levels', () => {
+it('U2 work list lists works cleanly without redundant U2 add-work button', () => {
   const s = state();
   s.navigation!.route = 'WORK_LIST';
   s.navigation!.workId = null;
   s.navigation!.actOrEpisodeId = null;
   const html = renderToStaticMarkup(<PortfolioNavigation state={s} store={store} />);
-  expect(html).toContain('添加作品');
+  expect(html).not.toContain('添加作品');
   expect(html).toContain('正式来源作品');
-  expect(html.indexOf('添加作品')).toBeLessThan(html.indexOf('正式来源作品'));
   expect(html).not.toContain('第一幕');
 });
 it.each(['MOVIE', 'SHORT_DRAMA'] as const)(
@@ -249,4 +248,37 @@ it('deduplicates multiple bindings for the same characterId into strictly one ca
   expect(html.match(/class="pf-character-card/g)).toHaveLength(2); // 1 character card + 1 添加角色 button
   expect(html).toContain('常服 → 战损');
   expect(html).toContain('✓ 四视图已就绪');
+});
+it('gates Dailies, Assembly Cut, and NLE Export UI strictly to MOVIE works while keeping SHORT_DRAMA original', () => {
+  const movieState = state();
+  const projectCtx = {
+    projectId: movieState.production!.projectId,
+    sessionId: 'sess-view-test',
+    projectRoot: '',
+    projectDbPath: '',
+    openedAt: '',
+    projectFormatVersion: 1,
+    readOnly: false,
+  };
+  movieState.project = projectCtx;
+  const movieHtml = renderToStaticMarkup(
+    <PortfolioProductionView state={movieState} store={store} onOpenPrompt={() => undefined} />,
+  );
+  expect(movieHtml).toContain('pf-view-mode-bar');
+  expect(movieHtml).toContain('场记选片室（Dailies）');
+  expect(movieHtml).toContain('站内粗剪台');
+  expect(movieHtml).toContain('导出 NLE 工程');
+
+  const dramaState = state();
+  dramaState.project = projectCtx;
+  dramaState.production!.state.works[0]!.kind = 'SHORT_DRAMA';
+  dramaState.production!.state.divisions[0]!.kind = 'EPISODE';
+  dramaState.navigation!.platform = 'SHORT_DRAMA';
+  const dramaHtml = renderToStaticMarkup(
+    <PortfolioProductionView state={dramaState} store={store} onOpenPrompt={() => undefined} />,
+  );
+  expect(dramaHtml).not.toContain('pf-view-mode-bar');
+  expect(dramaHtml).not.toContain('场记选片室');
+  expect(dramaHtml).not.toContain('站内粗剪台');
+  expect(dramaHtml).not.toContain('导出 NLE 工程');
 });

@@ -43,6 +43,7 @@ export function validatePromptContextInput(
           'portfolioUnit',
           'portfolioSegmentId',
           'portfolioSegmentIds',
+          'portfolioShotId',
         ];
   if (Object.keys(input).some((key) => !keys.includes(key))) invalid();
   if (input.kind === 'SCRIPT' && input.portfolioUnit !== undefined) {
@@ -57,6 +58,8 @@ export function validatePromptContextInput(
   }
   if (input.kind === 'SCRIPT' && input.portfolioSegmentId !== undefined)
     assertPromptSourceId(input.portfolioSegmentId, 'portfolioSegmentId');
+  if (input.kind === 'SCRIPT' && input.portfolioShotId !== undefined)
+    assertPromptSourceId(input.portfolioShotId, 'portfolioShotId');
   if (input.kind === 'SCRIPT' && input.portfolioSegmentIds !== undefined) {
     const segIds = input.portfolioSegmentIds;
     if (!Array.isArray(segIds) || segIds.length === 0 || segIds.length > 200) invalid();

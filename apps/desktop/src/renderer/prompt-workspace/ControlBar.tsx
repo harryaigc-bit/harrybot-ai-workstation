@@ -14,6 +14,7 @@ import { describeIpcError } from '../shell/ipc-error';
 import { LEVELS, modelChoices } from './prompt-model';
 import { usePrompt } from './PromptProvider';
 import { PromptSettingsDialog } from './PromptSettingsDialog';
+import { CoverageSheetDialog } from './CoverageSheetDialog';
 import { isCliPlanning } from '../../shared/prompt-planning';
 import { promptGenerationBlockedReason } from './generation-availability';
 
@@ -39,6 +40,7 @@ export function ControlBar({
   const { store, state, generate, taskQueue } = usePrompt();
   const { toast } = useFeedback();
   const [localDialog, setLocalDialog] = useState<'settings' | 'api' | null>(null);
+  const [coverageOpen, setCoverageOpen] = useState(false);
   const avoidRef = useAvoidZoneRef('prompt-control-bar');
   const dialog = openDialog !== undefined ? openDialog : localDialog;
   const setDialog = onDialogChange ?? setLocalDialog;
@@ -140,6 +142,37 @@ export function ControlBar({
           }
         />
       </div>
+      {config.creativeProfile !== 'SHORT_DRAMA' && (
+        <div className="field" style={{ width: 108 }}>
+          <AppSelect
+            id="planning-mode"
+            ariaLabel="规划模式"
+            value={config.planningMode ?? 'LINEAR'}
+            disabled={busy || readOnly}
+            preferSide={showTaskQueue || inComposer ? 'above' : 'auto'}
+            maxMenuWidth={180}
+            options={[
+              { value: 'LINEAR', label: '线性分段' },
+              { value: 'COVERAGE', label: '多机位实拍' },
+            ]}
+            onChange={(value) =>
+              store.configure({
+                planningMode: value as 'LINEAR' | 'COVERAGE',
+              })
+            }
+          />
+        </div>
+      )}
+      {config.creativeProfile !== 'SHORT_DRAMA' && config.planningMode === 'COVERAGE' && (
+        <button
+          type="button"
+          className="btn btn-secondary"
+          disabled={busy || readOnly}
+          onClick={() => setCoverageOpen(true)}
+        >
+          拆机位表
+        </button>
+      )}
       <span className="grow" />
       <button
         type="button"
@@ -205,6 +238,7 @@ export function ControlBar({
           }}
         />
       )}
+      {coverageOpen && <CoverageSheetDialog onClose={() => setCoverageOpen(false)} />}
     </section>
   );
 }

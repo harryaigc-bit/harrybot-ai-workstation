@@ -36,7 +36,10 @@ function validReply(request: CreativeAutoInference): string {
   const step = stepFromPrompt(request);
   switch (step.phase) {
     case 'foundation': return JSON.stringify(foundation);
-    case 'cast': return JSON.stringify(cast);
+    case 'cast':
+    case 'cast_skeleton':
+    case 'character_deepen':
+      return JSON.stringify(cast);
     case 'outline': return JSON.stringify(outline);
     case 'scene': return JSON.stringify({ patches: { screenplayPatches: [{
       op: 'upsert', sceneId: step.sceneId, slugline: '渡口 夜外', rawFormattedText: body, castList: ['摆渡人'],

@@ -1016,6 +1016,10 @@ export type {
   PromptGenerateRequest,
   PromptPlanSegmentsRequest,
   PromptPlanSegmentsResponse,
+  PromptPlanCoverageRequest,
+  PromptPlanCoverageResponse,
+  PromptCoveragePlanSetup,
+  PromptCoveragePlanBeat,
   PromptCompileRequest,
   PromptVersionRequest,
   PromptEditRequest,
@@ -1036,7 +1040,7 @@ export type {
 } from './prompt-workspace';
 export type { SerializedIpcError } from './ipc-error';
 export { PORTFOLIO_CHANNELS } from './portfolio';
-export type { VideoPreparationCharacter, VideoPreparationProfile, VideoPreparationScene, VideoPreparationSegment, VideoPreparationView } from './video-preparation';
+export type { VideoPreparationCharacter, VideoPreparationProfile, VideoPreparationScene, VideoPreparationSegment, VideoPreparationSetup, VideoPreparationView } from './video-preparation';
 export type {
   PortfolioCommand,
   PortfolioDivisionScope,
@@ -1083,6 +1087,12 @@ export { EXECUTION_CHANNELS, EXECUTION_EVENTS } from './execution';
 export type * from './execution';
 export { WORLD_MAP_V2_CHANNELS, WORLD_MAP_V2_EVENTS, WORLD_MAP_V2_ORIGINS } from './world-map-v2';
 export type * from './world-map-v2';
+export {
+  FILM_PRODUCTION_CHANNELS,
+  FILM_PRODUCTION_EVENTS,
+  FILM_PRODUCTION_WRITE_CHANNELS,
+} from './film-production';
+export type * from './film-production';
 export { SETTINGS_CHANNELS, SETTINGS_WRITE_CHANNELS } from './settings';
 export type * from './settings';
 export {

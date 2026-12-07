@@ -161,8 +161,15 @@ export async function invokeCreative(
   });
   if (!window) throw new AgentError('CREATIVE_WINDOW_UNAVAILABLE', '请先打开软件主窗口。');
   // All model-provided data is JSON; the only executable path comes from the generated allowlist.
+  const FILM_ACTION_PATHS: Readonly<Record<string, readonly string[]>> = {
+    getSceneDpLock: ['film', 'getDpLock'],
+    saveSceneDpLock: ['film', 'upsertDpLock'],
+  };
   const mapEditor = action.module === 'mapEditor';
-  const path = JSON.stringify(mapEditor ? r.action.split('.').slice(1) : r.action.split('.'));
+  const path = JSON.stringify(
+    FILM_ACTION_PATHS[r.action] ??
+      (mapEditor ? r.action.split('.').slice(1) : r.action.split('.')),
+  );
   const data = JSON.stringify(parameters);
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(60_000)]);
   deadline.throwIfAborted();

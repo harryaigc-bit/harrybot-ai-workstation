@@ -8,6 +8,8 @@ import type {
   PromptWorkspaceDraft,
   PromptGenerateRequest,
   PromptPlanSegmentsRequest,
+  PromptPlanCoverageRequest,
+  PromptPlanCoverageResponse,
   PromptPlanSegmentsResponse,
   PromptCompileRequest,
   PromptVersionRequest,
@@ -33,6 +35,7 @@ import {
   buildWorkspaceExecutionPackage,
   resolveModelModeMaxSegmentSeconds,
   planSegmentation,
+  planCoverageSheet,
   sanitizeBatchDirectorSubjects,
 } from '@hairuibo/prompt-engine';
 import type {
@@ -1234,6 +1237,126 @@ export class PromptWorkspaceService {
     this.deps.guard.begin(request, false);
     return this.calls.read(request.logRequestId);
   }
+  async planCoverage(
+    request: PromptPlanCoverageRequest,
+    planning = this.deps.planning,
+  ): Promise<PromptPlanCoverageResponse> {
+    if (request.draft.configuration.creativeProfile === 'SHORT_DRAMA') {
+      throw new HairuiboError(
+        PROMPT_ERROR_CODES.PROMPT_DIRECTOR_REJECTED,
+        '仅电影台作品支持多机位拆表规划（Coverage），短剧台固定为线性分段。',
+      );
+    }
+    const token = this.deps.guard.begin(request, true);
+    let adapter: Awaited<ReturnType<PromptWorkspaceDependencies['planning']>> | undefined;
+    try {
+      await this.ensure(token, false);
+      const state = await this.build(token, request.draft);
+      if (!state.context) return this.missing();
+      const dpRow = state.selection.sceneId
+        ? (this.deps.readers.sceneDpLock?.(state.selection.sceneId, state.projectId) ?? null)
+        : null;
+      const dpLock = dpRow?.enabled
+        ? {
+            enabled: dpRow.enabled,
+            keyLightDirection: dpRow.keyLightDirection,
+            contrastRatio: dpRow.contrastRatio,
+            colorTempKelvin: dpRow.colorTempKelvin,
+            lutPresetId: dpRow.lutPresetId,
+            colorPaletteNotes: dpRow.colorPaletteNotes,
+            defaultFocalMm: dpRow.defaultFocalMm,
+            dofStyle: dpRow.dofStyle,
+            aspectRatio: dpRow.aspectRatio,
+            axisRuleNote: dpRow.axisRuleNote,
+          }
+        : undefined;
+      const blockingCameraSetups =
+        dpRow?.blockingPresetId && this.deps.blockingCameraHints
+          ? this.deps.blockingCameraHints(state.projectId, dpRow.blockingPresetId)
+          : undefined;
+      const entityCatalog = this.loadSegmentationEntityCatalog(state);
+      const sceneTarget = this.resolveSceneTargetDuration(state);
+      const explicitSeconds =
+        sceneTarget ??
+        (typeof state.controls.targetDuration === 'number' &&
+        Number.isFinite(state.controls.targetDuration) &&
+        state.controls.targetDuration >= 5
+          ? Math.round(state.controls.targetDuration * 10) / 10
+          : undefined);
+      adapter = await planning(
+        request.planningModelProfileId,
+        token.controller.signal,
+        undefined,
+        request.antigravityModelId,
+      );
+      this.fresh(token, state);
+      const plan = await planCoverageSheet(adapter, {
+        creationText: state.context.coreContext.creationText,
+        targetModel: state.configuration.targetModel,
+        generationMode: state.configuration.generationMode,
+        creativeProfile: 'MOVIE',
+        ...(request.maxSegmentSeconds !== undefined
+          ? { maxSegmentSeconds: request.maxSegmentSeconds }
+          : state.controls.maxSegmentSeconds !== undefined
+            ? { maxSegmentSeconds: state.controls.maxSegmentSeconds }
+            : {}),
+        ...(explicitSeconds !== undefined ? { explicitSeconds } : {}),
+        ...(dpLock ? { dpLock } : {}),
+        ...(blockingCameraSetups?.length ? { blockingCameraSetups } : {}),
+        ...(entityCatalog ? { entityCatalog } : {}),
+        signal: token.controller.signal,
+      });
+      this.fresh(token, state);
+      const actOrEpisodeId =
+        state.input.kind === 'SCRIPT'
+          ? (state.input.portfolioUnit?.id ?? state.selection.sceneId)
+          : undefined;
+      const appliedPortfolio =
+        request.applyToPortfolio &&
+        this.deps.applyCoverageSheet &&
+        state.selection.storyId &&
+        actOrEpisodeId
+          ? await this.deps.applyCoverageSheet({
+              projectId: state.projectId,
+              workId: state.selection.storyId,
+              actOrEpisodeId,
+              maxSegmentSeconds: plan.maxSetupSeconds,
+              beats: plan.beats,
+            })
+          : undefined;
+      return {
+        totalSeconds: plan.totalSeconds,
+        maxSetupSeconds: plan.maxSetupSeconds,
+        beats: plan.beats.map((beat) => ({
+          ...(beat.sourceBeatId ? { sourceBeatId: beat.sourceBeatId } : {}),
+          durationSeconds: beat.durationSeconds,
+          reason: beat.reason,
+          ...(beat.characters ? { characters: [...beat.characters] } : {}),
+          ...(beat.scenes ? { scenes: [...beat.scenes] } : {}),
+          ...(beat.props ? { props: [...beat.props] } : {}),
+          setups: beat.setups.map((setup) => ({
+            label: setup.label,
+            coverageRole: setup.coverageRole,
+            ...(setup.cameraSlot ? { cameraSlot: setup.cameraSlot } : {}),
+            ...(setup.blockingCameraSetupId
+              ? { blockingCameraSetupId: setup.blockingCameraSetupId }
+              : {}),
+            ...(setup.lensMm !== undefined ? { lensMm: setup.lensMm } : {}),
+            ...(setup.axisSide ? { axisSide: setup.axisSide } : {}),
+            ...(setup.targetCharacterNames
+              ? { targetCharacterNames: [...setup.targetCharacterNames] }
+              : {}),
+            coverageStartOffsetSec: setup.coverageStartOffsetSec,
+            coverageDurationSec: setup.coverageDurationSec,
+            ...(setup.notes ? { notes: setup.notes } : {}),
+          })),
+        })),
+        ...(appliedPortfolio ? { appliedPortfolio } : {}),
+      };
+    } finally {
+      adapter?.dispose?.();
+    }
+  }
   async compile(request: PromptCompileRequest): Promise<PromptWorkspaceView> {
     const token = this.deps.guard.begin(request, true);
     await this.ensure(token);
@@ -1497,7 +1620,10 @@ export class PromptWorkspaceService {
   private rebaseLegacyFingerprint(state: PromptWorkspaceState): void {
     if (!state.sourceFactsFingerprint) return;
     try {
-      const facts = readPromptFactsSync(state.projectId, state.selection, this.deps.readers);
+      const portfolioShotId = state.input.kind === 'SCRIPT' ? state.input.portfolioShotId : undefined;
+      const facts = portfolioShotId
+        ? readPromptFactsSync(state.projectId, state.selection, this.deps.readers, { portfolioShotId })
+        : readPromptFactsSync(state.projectId, state.selection, this.deps.readers);
       const current = createPromptSourceFingerprint(facts, state.input, state.controls);
       if (current === state.sourceFactsFingerprint) return;
       const opened = state.context?.sourceProvenance.find(
@@ -1518,7 +1644,10 @@ export class PromptWorkspaceService {
   private fresh(token: PromptOperationToken, state: PromptWorkspaceState): void {
     this.deps.guard.check(token);
     if (!state.sourceFactsFingerprint) return;
-    const facts = readPromptFactsSync(state.projectId, state.selection, this.deps.readers);
+    const portfolioShotId = state.input.kind === 'SCRIPT' ? state.input.portfolioShotId : undefined;
+    const facts = portfolioShotId
+      ? readPromptFactsSync(state.projectId, state.selection, this.deps.readers, { portfolioShotId })
+      : readPromptFactsSync(state.projectId, state.selection, this.deps.readers);
     if (
       createPromptSourceFingerprint(facts, state.input, state.controls) !==
       state.sourceFactsFingerprint

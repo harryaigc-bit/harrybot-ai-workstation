@@ -14,7 +14,7 @@ import { validateCreativeBindings } from '../exchange/creative-candidates';
 import { creativeEntityRevisions, creativeSha } from '../exchange/creative-pack-contract';
 import { creativePatchIds, creativeRevisionItems, exchangeRevision } from '../exchange/exchange-review';
 import { readExchangeLookDetails, readExchangeSnapshot, type ExchangeSnapshot } from '../exchange/export-creative-pack';
-import { readBreakpointCursor, readSopEvidence } from '../exchange/sop-evidence';
+import { missingCharacterProfileFieldKeys, readBreakpointCursor, readSopEvidence } from '../exchange/sop-evidence';
 import { creativeMcpCallRules, portableCreativeSkill } from '../exchange/creative-knowledge';
 import { renderDouyinSubmission } from '../ipc/douyin-screenplay-export';
 import type { ReferenceLibrary } from '../reference-library/reference-library';
@@ -49,9 +49,11 @@ const target = z.preprocess((raw) => {
 
 export const creativeWorkDefinitions = {
   get_creative_work: {
-    description: 'List authorized works, or get a work’s revision, formal cast IDs, earlier works in the same series, outline summary, scene IDs and completion status. For an imported personal IP role, ipOrigin identifies its source and characterId identifies the editable copy in this work. Read a source work by storyId to obtain reusable cast IDs. Pass one to three sceneIds for the corresponding screenplay blocks and creative context. The response always includes MCP call rules. Use includeSkill for the full creative skill.',
+    description: 'List authorized works, or get a work’s revision, formal cast summaries, earlier works in the same series, outline summary, scene IDs and completion status. By default formal cast returns lightweight summaries (characterDetail: "summary"); pass characterIds (up to 20) or characterDetail: "full" to read complete profileFields, sceneLooks and characterBehaviors on demand. For an imported personal IP role, ipOrigin identifies its source and characterId identifies the editable copy in this work. Read a source work by storyId to obtain reusable cast IDs. Pass one to three sceneIds for the corresponding screenplay blocks and creative context. The response always includes MCP call rules. Use includeSkill for the full creative skill.',
     schema: z.object({
       storyId: identifier.optional(), platform: track.optional(), sceneIds: selectScene.optional(), includeSkill: z.boolean().optional(),
+      characterDetail: z.enum(['summary', 'full']).optional(),
+      characterIds: z.array(identifier).min(1).max(20).optional(),
     }).strict(),
     readOnly: true,
   },
@@ -211,10 +213,61 @@ function readCreativeResult(
   };
 }
 
+function formatCharacterZodIssue(issue: z.ZodIssue, rawPatches: unknown): string | null {
+  const path = issue.path;
+  if (path[0] !== 'patches' || path[1] !== 'characterPatches' || typeof path[2] !== 'number') {
+    return null;
+  }
+  const patchIndex = path[2];
+  const rawList = Array.isArray(rawPatches) ? (rawPatches as unknown[]) : [];
+  const rawItem = rawList[patchIndex];
+  const itemObj =
+    rawItem && typeof rawItem === 'object' && !Array.isArray(rawItem)
+      ? (rawItem as Record<string, unknown>)
+      : {};
+  const idLabel =
+    typeof itemObj['characterId'] === 'string' && itemObj['characterId']
+      ? itemObj['characterId']
+      : typeof itemObj['tempCharacterKey'] === 'string' && itemObj['tempCharacterKey']
+        ? itemObj['tempCharacterKey']
+        : '未指定ID';
+  const charName =
+    typeof itemObj['name'] === 'string' && itemObj['name'].trim()
+      ? itemObj['name'].trim()
+      : '未命名角色';
+  const rest = path
+    .slice(3)
+    .map((seg, i) => (typeof seg === 'number' ? `[${seg}]` : i === 0 ? `${seg}` : `.${seg}`))
+    .join('');
+  const fieldPath = rest ? `characterPatches[${patchIndex}].${rest}` : `characterPatches[${patchIndex}]`;
+  let reason = issue.message;
+  if (issue.code === 'too_big' && issue.type === 'string' && path.at(-1) === 'displayName') {
+    reason = `超过 ${issue.maximum} 字上限`;
+  } else if (issue.code === 'too_big' && issue.type === 'string') {
+    reason = `超过 ${issue.maximum} 字符上限`;
+  } else if (issue.code === 'too_small' && issue.type === 'string') {
+    reason = '不能为空';
+  }
+  return `${fieldPath}（${charName} / ${idLabel}）：${reason}`;
+}
+
+function parseSaveCreativeWorkInput(input: Record<string, unknown>) {
+  const parsed = creativeWorkDefinitions.save_creative_work.schema.safeParse(input);
+  if (parsed.success) return parsed.data;
+  const rawPatches = (input['patches'] as Record<string, unknown> | undefined)?.['characterPatches'];
+  const charIssues = parsed.error.issues
+    .map((issue) => formatCharacterZodIssue(issue, rawPatches))
+    .filter((msg): msg is string => Boolean(msg));
+  if (charIssues.length > 0) {
+    fail('CREATIVE_VALIDATION_ERROR', charIssues.slice(0, 4).join('；'));
+  }
+  throw parsed.error;
+}
+
 export function invokeCreativeWork(
   db: Database.Database, projectId: string, ownerId: string, readOnly: boolean,
   tool: string, input: Record<string, unknown>, library?: ReferenceLibrary | null,
-  options: { rewriteRunScene?: boolean; scheduledRun?: boolean } = {},
+  options: { rewriteRunScene?: boolean; scheduledRun?: boolean; deepenRunCharacterId?: string } = {},
 ): unknown {
   const wrapValidation = <T>(fn: () => T): T => {
     try {
@@ -230,6 +283,8 @@ export function invokeCreativeWork(
     const request = creativeWorkDefinitions.get_creative_work.schema.parse(input);
     if (request.sceneIds?.length && !request.storyId)
       fail('CREATIVE_SCENE_SCOPE', '读取场次时请指定作品。');
+    if (request.characterIds?.length && !request.storyId)
+      fail('CREATIVE_CHARACTER_SCOPE', '读取指定角色档案时请指定作品。');
     if (!request.storyId) return {
       ...metadata,
       projectId, readOnly,
@@ -241,6 +296,10 @@ export function invokeCreativeWork(
       const { snapshot } = readExchangeSnapshot(db, projectId, request.storyId!);
       if (request.platform && request.platform !== snapshot.formatTrack)
         fail('CREATIVE_TRACK_CONFLICT', '请求赛道与保存的作品赛道不符。');
+      const formalIds = new Set(snapshot.characters.formal.map((role) => role.characterId));
+      if (request.characterIds?.some((id) => !formalIds.has(id))) {
+        fail('CREATIVE_CHARACTER_SCOPE', '指定角色不属于当前作品，请使用本部角色 ID。');
+      }
       const breakpoint = readBreakpointCursor(db, projectId, snapshot.storyId);
       const { stages: _stages, ...sopProgress } = readWritingEvidence(db, projectId, snapshot.storyId);
       const works = new WorkLinkService(db);
@@ -251,13 +310,48 @@ export function invokeCreativeWork(
       const work = request.sceneIds
         ? { ...snapshot, screenplay: { ...snapshot.screenplay, documents: selectedWriting(snapshot, request.sceneIds) } }
         : workDirectory(snapshot);
-      const formal = work.characters.formal.map((role) => {
+      const fullIds = new Set(request.characterIds ?? []);
+      const wantFull = (characterId: string) => request.characterDetail === 'full' || fullIds.has(characterId);
+      const formal = snapshot.characters.formal.map((role) => {
         const collectionId = roles.findByIdAndProject(role.characterId, projectId)?.collectionId;
-        const profileEditableInWork = collectionId != null && collectionId === currentWork.collectionId;
+        const profileEditableInWork = Boolean(collectionId) && collectionId === currentWork.collectionId;
+        const sourceStoryId = collectionId && !profileEditableInWork ? sourceStoryByCollection.get(collectionId) ?? null : null;
+        const missingProfileFields = missingCharacterProfileFieldKeys(
+          role.profileFields,
+          role.profileTier,
+          role.appearanceNotes,
+        );
+        if (wantFull(role.characterId)) {
+          return {
+            ...role,
+            roleLabel: role.role,
+            profileEditableInWork,
+            sourceStoryId,
+            missingProfileFields,
+          };
+        }
         return {
-          ...role,
+          characterId: role.characterId,
+          name: role.name,
+          role: role.role,
+          roleLabel: role.role,
+          profileTier: role.profileTier,
+          identity: role.identity,
+          group: role.group,
+          traits: role.traits,
+          positioning: role.positioning,
+          goal: role.goal,
+          ...(role.ipOrigin ? { ipOrigin: role.ipOrigin } : {}),
           profileEditableInWork,
-          sourceStoryId: collectionId && !profileEditableInWork ? sourceStoryByCollection.get(collectionId) ?? null : null,
+          sourceStoryId,
+          defaultStateId: role.defaultStateId,
+          lookSummaries: role.sceneLooks.map((look) => ({
+            stateId: look.stateId,
+            ...(look.wardrobe?.lookKey ? { lookKey: look.wardrobe.lookKey } : {}),
+            name: look.label,
+          })),
+          behaviorCount: role.characterBehaviors.length,
+          missingProfileFields,
         };
       });
       const revision = exchangeRevision(snapshot);
@@ -335,7 +429,7 @@ export function invokeCreativeWork(
       platform: snapshot.formatTrack, format: snapshot.formatTrack === 'SHORT_DRAMA' ? 'douyin_submission' : 'plain_text', content };
   }
   if (readOnly) fail('PROJECT_READ_ONLY', '当前项目以只读方式打开，不能保存创作内容。');
-  const request = creativeWorkDefinitions.save_creative_work.schema.parse(input);
+  const request = wrapValidation(() => parseSaveCreativeWorkInput(input));
   const namespace = 'mcp:' + ownerId;
   const screenplayBaselineOwner = options.scheduledRun ? undefined : ownerId;
   const fingerprint = creativeSha(JSON.stringify(request, (_key, value: unknown) =>
@@ -432,7 +526,7 @@ export function invokeCreativeWork(
     let direct = request.patches;
     if (destination.kind === 'existing') {
       const order = new Map(new StoryService(db).listActs(storyId).records.map(({ id, sortOrder }) => [id, sortOrder]));
-      const changes = planCreativeWorkChanges(withLinks, direct, order, options.rewriteRunScene ?? false);
+      const changes = planCreativeWorkChanges(withLinks, direct, order, options.rewriteRunScene ?? false, options.deepenRunCharacterId);
       const edits = creativePatchIds(changes.pending);
       const additions = creativePatchIds(changes.direct);
       if (options.scheduledRun && edits.length)

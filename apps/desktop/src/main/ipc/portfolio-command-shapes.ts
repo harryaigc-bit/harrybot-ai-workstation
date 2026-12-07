@@ -42,6 +42,9 @@ export const PORTFOLIO_COMMAND_SHAPES: Record<PortfolioCommand['action'], Shape>
   'adopt-package': [5, ['packageBindingId'], ['confirmReplace']],
   'attach-result': [5, ['packageBindingId', 'input']],
   'adopt-result': [5, ['resultId'], ['confirmReplace']],
+  'set-segment-production-mode': [3, ['productionMode']],
+  'apply-coverage-sheet': [2, ['beats'], ['reason', 'maxSegmentSeconds']],
+  'adopt-shot-prompts-batch': [2, ['bindings'], ['confirmReplace']],
 };
 export const PORTFOLIO_PARENT_FIELDS = [
   'workId',

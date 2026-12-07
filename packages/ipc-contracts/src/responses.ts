@@ -45,6 +45,7 @@ import type {
 } from './project-entry';
 import type { WorldMapIpcResponseMap } from './world-map';
 import type { WorldMapV2IpcResponseMap } from './world-map-v2';
+import type { FilmProductionIpcResponseMap } from './film-production';
 import type { PromptWorkspaceIpcResponseMap } from './prompt-workspace';
 import type { ReferenceLibraryIpcResponseMap } from './reference-library';
 import type { PortfolioIpcResponseMap } from './portfolio';
@@ -1451,6 +1452,7 @@ export interface IpcResponseMap
   extends
     WorldMapIpcResponseMap,
     WorldMapV2IpcResponseMap,
+    FilmProductionIpcResponseMap,
     PromptWorkspaceIpcResponseMap,
     ReferenceLibraryIpcResponseMap,
     PortfolioIpcResponseMap,
