@@ -27,6 +27,7 @@ export function isCacheCategoryKey(value: unknown): value is CacheCategoryKey {
   return typeof value === 'string' && CACHE_CATEGORY_KEYS.includes(value as CacheCategoryKey);
 }
 export interface StorageLocationItem {
+  readonly incomplete?: boolean;
   readonly key: StoragePathKey;
   readonly label: string;
   readonly description: string;
@@ -36,6 +37,7 @@ export interface StorageLocationItem {
   readonly fileCount: number;
 }
 export interface CacheCategoryItem {
+  readonly incomplete?: boolean;
   readonly key: CacheCategoryKey;
   readonly label: string;
   readonly description: string;

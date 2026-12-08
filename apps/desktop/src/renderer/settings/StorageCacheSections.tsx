@@ -255,7 +255,7 @@ export function StorageSection(): React.ReactElement {
                 <div className="storage-actions">
                   <span className="storage-meta">
                     {item.exists
-                      ? `${formatBytes(item.sizeBytes)} · ${item.fileCount} 个文件`
+                      ? `${formatBytes(item.sizeBytes)} · ${item.fileCount} 个文件${item.incomplete ? " · 未统计完" : ""}`
                       : '尚未创建'}
                   </span>
                   <button
@@ -390,8 +390,8 @@ export function CacheSection(): React.ReactElement {
                 </div>
                 <div className="storage-actions">
                   <span className="storage-meta">
-                    {item.fileCount > 0
-                      ? `${formatBytes(item.sizeBytes)} · ${item.fileCount} 个文件`
+                    {item.fileCount > 0 || item.incomplete
+                      ? `${formatBytes(item.sizeBytes)} · ${item.fileCount} 个文件${item.incomplete ? " · 未统计完" : ""}`
                       : '0 B · 无缓存'}
                   </span>
                   <button

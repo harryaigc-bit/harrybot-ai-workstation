@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync } from 'node:fs';
-import { lstat, open, readdir, realpath, rm, stat } from 'node:fs/promises';
+import { lstat, open, opendir, readdir, realpath, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import type {
@@ -40,6 +40,7 @@ export interface PathStats {
   readonly exists: boolean;
   readonly sizeBytes: number;
   readonly fileCount: number;
+  readonly incomplete: boolean;
 }
 export interface StorageMaintenanceDeps {
   readonly mode: StorageMode;
@@ -50,43 +51,47 @@ export interface StorageMaintenanceDeps {
   readonly directorTempTiming?: DirectorCoreTempTiming;
   readonly clearSessionCache?: () => Promise<void>;
 }
+export const STORAGE_SCAN_LIMITS = { maxDepth: 32, maxEntries: 10_000, maxDurationMs: 1_500 } as const;
+interface ScanBudget { remaining: number; deadline: number }
 export async function measurePath(
   targetPath: string,
-  options: { excludePaths?: readonly string[] } = {},
+  options: { excludePaths?: readonly string[]; maxDepth?: number; maxEntries?: number; maxDurationMs?: number; budget?: ScanBudget } = {},
 ): Promise<PathStats> {
   const excluded = new Set((options.excludePaths ?? []).map((item) => resolve(item)));
   const resolvedTarget = resolve(targetPath);
   if (excluded.has(resolvedTarget) || !existsSync(resolvedTarget)) {
-    return { exists: false, sizeBytes: 0, fileCount: 0 };
+    return { exists: false, sizeBytes: 0, fileCount: 0, incomplete: false };
   }
+  const budget = options.budget ?? {
+    remaining: options.maxEntries ?? STORAGE_SCAN_LIMITS.maxEntries,
+    deadline: performance.now() + (options.maxDurationMs ?? STORAGE_SCAN_LIMITS.maxDurationMs),
+  };
   let sizeBytes = 0;
   let fileCount = 0;
-  const walk = async (dir: string): Promise<void> => {
-    let entries;
+  let incomplete = false;
+  const exhausted = () => budget.remaining <= 0 || performance.now() >= budget.deadline;
+  const walk = async (dir: string, depth: number): Promise<void> => {
+    if (exhausted()) { incomplete = true; return; }
     try {
-      entries = await readdir(dir, { withFileTypes: true });
-    } catch {
-      return;
-    }
-    for (const entry of entries) {
-      if (entry.isSymbolicLink()) continue;
-      const fullPath = join(dir, entry.name);
-      if (excluded.has(resolve(fullPath))) continue;
-      if (entry.isDirectory()) {
-        await walk(fullPath);
-      } else if (entry.isFile()) {
-        fileCount += 1;
-        try {
-          const info = await stat(fullPath);
-          sizeBytes += info.size;
-        } catch {
-          // Ignore transient files disappearing while measuring.
+      const directory = await opendir(dir);
+      for await (const entry of directory) {
+        if (exhausted()) { incomplete = true; break; }
+        budget.remaining -= 1;
+        if (entry.isSymbolicLink()) continue;
+        const fullPath = join(dir, entry.name);
+        if (excluded.has(resolve(fullPath))) continue;
+        if (entry.isDirectory()) {
+          if (depth >= (options.maxDepth ?? STORAGE_SCAN_LIMITS.maxDepth)) incomplete = true;
+          else await walk(fullPath, depth + 1);
+        } else if (entry.isFile()) {
+          try { sizeBytes += (await stat(fullPath)).size; fileCount += 1; }
+          catch { incomplete = true; }
         }
       }
-    }
+    } catch { incomplete = true; }
   };
-  await walk(resolvedTarget);
-  return { exists: true, sizeBytes, fileCount };
+  await walk(resolvedTarget, 0);
+  return { exists: true, sizeBytes, fileCount, incomplete };
 }
 function combineStats(items: readonly PathStats[]): PathStats {
   let exists = false;
@@ -97,28 +102,22 @@ function combineStats(items: readonly PathStats[]): PathStats {
     sizeBytes += item.sizeBytes;
     fileCount += item.fileCount;
   }
-  return { exists, sizeBytes, fileCount };
+  return { exists, sizeBytes, fileCount, incomplete: items.some((item) => item.incomplete) };
 }
-async function measureDirectorTemp(tempDir: string): Promise<PathStats> {
-  let names: string[];
-  try {
-    names = await readdir(tempDir);
-  } catch {
-    return { exists: false, sizeBytes: 0, fileCount: 0 };
-  }
+async function measureDirectorTemp(tempDir: string, budget: ScanBudget): Promise<PathStats> {
   const matched: PathStats[] = [];
-  for (const name of names) {
-    if (!DIRECTOR_TEMP_PATTERN.test(name)) continue;
-    const candidate = join(tempDir, name);
-    try {
-      const info = await lstat(candidate);
-      if (!info.isDirectory()) continue;
-      matched.push(await measurePath(candidate));
-    } catch {
-      // Skip inaccessible temp folders.
+  let incomplete = false;
+  try {
+    const directory = await opendir(tempDir);
+    for await (const entry of directory) {
+      if (budget.remaining <= 0 || performance.now() >= budget.deadline) { incomplete = true; break; }
+      budget.remaining -= 1;
+      if (!DIRECTOR_TEMP_PATTERN.test(entry.name) || !entry.isDirectory()) continue;
+      matched.push(await measurePath(join(tempDir, entry.name), { budget }));
     }
-  }
-  return combineStats(matched);
+  } catch { incomplete = true; }
+  const result = combineStats(matched);
+  return { ...result, incomplete: incomplete || result.incomplete };
 }
 export async function buildStorageOverview(deps: StorageMaintenanceDeps): Promise<StorageOverview> {
   const userDataDir = resolve(deps.userDataDir);
@@ -132,6 +131,9 @@ export async function buildStorageOverview(deps: StorageMaintenanceDeps): Promis
   const logsPath = join(userDataDir, 'logs');
   const chromiumPath = join(userDataDir, 'Cache');
   const codexImagesPath = join(codexAssistantPath, 'images');
+  // One shared budget also bounds overlapping roots and all director temp folders.
+  const budget = { remaining: STORAGE_SCAN_LIMITS.maxEntries, deadline: performance.now() + STORAGE_SCAN_LIMITS.maxDurationMs };
+  const measure = (path: string, options: { excludePaths?: readonly string[] } = {}) => measurePath(path, { ...options, budget });
   const [
     userDataStats,
     workspacesStats,
@@ -145,21 +147,21 @@ export async function buildStorageOverview(deps: StorageMaintenanceDeps): Promis
     codexImagesStats,
     directorTempStats,
   ] = await Promise.all([
-    measurePath(userDataDir),
-    measurePath(workspacesPath),
-    measurePath(referenceLibraryDir),
-    measurePath(codexAssistantPath),
-    measurePath(voiceprintTtsPath),
-    Promise.all(DATABASE_SUBDIRS.map((name) => measurePath(join(userDataDir, name)))).then(
+    measure(userDataDir),
+    measure(workspacesPath),
+    measure(referenceLibraryDir),
+    measure(codexAssistantPath),
+    measure(voiceprintTtsPath),
+    Promise.all(DATABASE_SUBDIRS.map((name) => measure(join(userDataDir, name)))).then(
       combineStats,
     ),
-    measurePath(logsPath),
-    measurePath(softwareDir, { excludePaths: [userDataDir] }),
-    Promise.all(CHROMIUM_CACHE_DIRS.map((name) => measurePath(join(userDataDir, name)))).then(
+    measure(logsPath),
+    measure(softwareDir, { excludePaths: [userDataDir] }),
+    Promise.all(CHROMIUM_CACHE_DIRS.map((name) => measure(join(userDataDir, name)))).then(
       combineStats,
     ),
-    measurePath(codexImagesPath),
-    measureDirectorTemp(tempDir),
+    measure(codexImagesPath),
+    measureDirectorTemp(tempDir, budget),
   ]);
   const locations: readonly StorageLocationItem[] = [
     {
@@ -243,6 +245,7 @@ export async function buildStorageOverview(deps: StorageMaintenanceDeps): Promis
       exists: directorTempStats.exists,
       sizeBytes: directorTempStats.sizeBytes,
       fileCount: directorTempStats.fileCount,
+      incomplete: directorTempStats.incomplete,
     },
   ];
   return {
