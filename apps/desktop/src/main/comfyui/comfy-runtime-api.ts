@@ -56,10 +56,30 @@ async function request(
     throw new ExecutionFailureError('PROVIDER_UNAVAILABLE', 'ComfyUI 拒绝访问。');
   return response;
 }
+class ComfyJsonLimitError extends Error {
+  constructor() { super('ComfyUI JSON 响应超出 8 MiB 上限。'); }
+}
 async function readJson(response: Response, code: ExecutionFailureCode): Promise<unknown> {
-  const value: unknown = await response.json().catch(() => undefined);
-  if (value === undefined) throw new ExecutionFailureError(code, 'ComfyUI 返回了无效数据。');
-  return value;
+  const limit = 8 * 1024 * 1024;
+  const reader = response.body?.getReader();
+  if (!reader) throw new ExecutionFailureError(code, 'ComfyUI 返回了无效数据。');
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    if (Number(response.headers.get('content-length')) > limit) throw new ComfyJsonLimitError();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > limit) throw new ComfyJsonLimitError();
+      chunks.push(value);
+    }
+    try { return JSON.parse(Buffer.concat(chunks, size).toString('utf8')) as unknown; }
+    catch { throw new ExecutionFailureError(code, 'ComfyUI 返回了无效数据。'); }
+  } catch (error) {
+    await reader.cancel().catch(() => undefined);
+    throw error;
+  } finally { reader.releaseLock(); }
 }
 export function classifyPromptRejection(body: unknown): {
   code: ExecutionFailureCode;
@@ -367,11 +387,12 @@ export async function readRuntimeVersion(
       signal,
     );
     if (!response.ok) return null;
-    const body: unknown = await response.json().catch(() => null);
+    const body = await readJson(response, 'PROVIDER_UNAVAILABLE');
     const system = isRecord(body) && isRecord(body['system']) ? body['system'] : null;
     const version = system?.['comfyui_version'];
     return typeof version === 'string' && /^[\w.+-]{1,40}$/u.test(version) ? version : null;
-  } catch {
+  } catch (error) {
+    if (error instanceof ComfyJsonLimitError) throw error;
     return null;
   }
 }
