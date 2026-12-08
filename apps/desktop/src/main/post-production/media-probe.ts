@@ -371,11 +371,39 @@ async function readBoundedHeaderBytes(absPath: string): Promise<Uint8Array | nul
     try {
       const cap = 4 * 1024 * 1024;
       const toRead = Math.min(fileStat.size, cap);
-      const buf = Buffer.alloc(toRead);
       if (fileStat.size <= cap) {
+        const buf = Buffer.alloc(toRead);
         await handle.read(buf, 0, toRead, 0);
         return buf;
       }
+      if (!['.webm', '.mkv'].includes(extname(absPath).toLowerCase())) {
+        // Follow actual top-level offsets instead of concatenating disjoint head/tail bytes.
+        // Skip mdat without reading it; bound both metadata allocation and box traversal.
+        const header = Buffer.alloc(16);
+        let pos = 0;
+        const deadline = Date.now() + 2000;
+        for (let count = 0; count < 50_000 && pos + 8 <= fileStat.size && Date.now() < deadline; count += 1) {
+          const { bytesRead } = await handle.read(header, 0, 16, pos);
+          if (bytesRead < 8) break;
+          let size = header.readUInt32BE(0);
+          let headerSize = 8;
+          if (size === 1) {
+            if (bytesRead < 16) break;
+            size = Number(header.readBigUInt64BE(8));
+            headerSize = 16;
+          } else if (size === 0) size = fileStat.size - pos;
+          if (!Number.isSafeInteger(size) || size < headerSize || pos + size > fileStat.size) break;
+          if (header.toString('latin1', 4, 8) === 'moov') {
+            if (size > cap) return null;
+            const metadata = Buffer.alloc(size);
+            const read = await handle.read(metadata, 0, size, pos);
+            return read.bytesRead === size ? metadata : null;
+          }
+          pos += size;
+        }
+        // Unrecognized containers still get the original bounded WebM fallback.
+      }
+      const buf = Buffer.alloc(toRead);
       const headSize = 2 * 1024 * 1024;
       const tailSize = 2 * 1024 * 1024;
       await handle.read(buf, 0, headSize, 0);
