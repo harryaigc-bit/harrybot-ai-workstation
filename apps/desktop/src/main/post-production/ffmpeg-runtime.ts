@@ -1,5 +1,5 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import {
   chmodSync,
   closeSync,
@@ -216,7 +216,7 @@ export async function installFfmpegBinaryFromUrl(
       : 'linux') ??
     'linux';
   const destPath = managedFfmpegBinaryPath(options.userDataPath, options.platform);
-  const tempPath = `${destPath}.download.${Date.now()}`;
+  const tempPath = `${destPath}.download.${Date.now()}.${randomUUID()}`;
   mkdirSync(dirname(destPath), { recursive: true });
   try {
     const response = await fetch(options.downloadUrl, {
@@ -490,8 +490,8 @@ export async function installPortableFfmpeg(options: {
   }
   const destPath = managedFfmpegBinaryPath(options.userDataPath, targetPlatform);
   const maxBytes = options.maxBytes ?? MAX_FFMPEG_DOWNLOAD_BYTES;
-  const tempDownloadPath = `${destPath}.download.${Date.now()}`;
-  const tempExtractedPath = `${destPath}.extracted.${Date.now()}`;
+  const tempDownloadPath = `${destPath}.download.${Date.now()}.${randomUUID()}`;
+  const tempExtractedPath = `${destPath}.extracted.${Date.now()}.${randomUUID()}`;
   mkdirSync(dirname(destPath), { recursive: true });
   try {
     const fetchImpl = options.fetchImpl ?? fetch;

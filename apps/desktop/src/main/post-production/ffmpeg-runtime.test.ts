@@ -15,6 +15,7 @@ import { spawnSync } from 'node:child_process';
 const tempDirs: string[] = [];
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   while (tempDirs.length > 0) {
     const dir = tempDirs.pop();
@@ -23,6 +24,21 @@ afterEach(() => {
 });
 
 describe('M1/L2/L15 FFmpeg runtime security and buffering', () => {
+  it('report-34: same-millisecond concurrent installs do not share temporary files', async () => {
+    vi.stubEnv('PATH', ''); vi.stubEnv('Path', ''); vi.stubEnv('HAIRUIBO_FFMPEG_PATH', undefined);
+    vi.spyOn(Date, 'now').mockReturnValue(123456);
+    const dir = mkdtempSync(join(tmpdir(), 'ffmpeg-concurrent-'));
+    tempDirs.push(dir);
+    const payload = Buffer.alloc(70 * 1024); payload.write('MZ');
+    const hash = createHash('sha256').update(payload).digest('hex');
+    const options = { userDataPath: dir, platform: 'win32', downloadUrl: 'https://test.invalid/ffmpeg.exe',
+      expectedSha256: hash, verifyBinary: () => true,
+      fetchImpl: async () => new Response(payload),
+    };
+    const results = await Promise.allSettled([installPortableFfmpeg(options), installPortableFfmpeg(options)]);
+    expect(results.map((result) => result.status)).toEqual(['fulfilled', 'fulfilled']);
+    expect(readdirSync(join(dir, 'tools', 'ffmpeg', 'bin'))).toEqual(['ffmpeg.exe']);
+  });
   it.skipIf(process.env['FFMPEG_LIVE_INSTALL_TEST'] !== '1' || process.platform !== 'win32')(
     'new-N1: installs default release in a clean environment and executes -version', async () => {
       vi.stubEnv('PATH', '');
