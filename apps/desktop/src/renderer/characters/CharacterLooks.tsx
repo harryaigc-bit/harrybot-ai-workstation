@@ -1,3 +1,4 @@
+import { characterStateScope } from './character-state-scope';
 import { useEffect, useState } from 'react';
 import {
   characterLookScenes,
@@ -436,8 +437,9 @@ function LookDialog({
         state = stateFrom(
           await c.trackSave(
             window.hairuiboAPI.createCharacterState({
+              storyId: await characterStateScope(c.projectId, { characterId: c.character.id }),
               projectId: c.projectId,
-              characterId: c.character.id,
+              characterId:c.character.id,
               name: name.trim(),
               ageLabel: age.trim() || undefined,
               profileFields: fields,
@@ -449,8 +451,9 @@ function LookDialog({
         if (initial)
           await c.trackSave(
             window.hairuiboAPI.updateCharacterState({
+              storyId: await characterStateScope(c.projectId, { stateId: state.id }),
               projectId: c.projectId,
-              stateId: state.id,
+              stateId:state.id,
               name: name.trim(),
               ageLabel: age.trim() || null,
               profileFields: fields,

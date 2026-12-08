@@ -621,7 +621,7 @@ export function registerCharacterHandlers(): void {
   );
   ipcMain.handle(
     CHARACTER_CHANNELS.STATE_CREATE,
-    async (_event, request: CharacterStateCreateRequest & { storyId?: string }) => {
+    async (_event, request: CharacterStateCreateRequest) => {
       try {
         const db = ctx.getProjectDb();
         validateCharacterStateWorkScope(db, request.projectId, 'createCharacterState', request);
@@ -648,7 +648,7 @@ export function registerCharacterHandlers(): void {
   );
   ipcMain.handle(
     CHARACTER_CHANNELS.STATE_UPDATE,
-    async (_event, request: CharacterStateUpdateRequest & { storyId?: string }) => {
+    async (_event, request: CharacterStateUpdateRequest) => {
       try {
         const db = ctx.getProjectDb();
         validateCharacterStateWorkScope(db, request.projectId, 'updateCharacterState', request);
@@ -680,7 +680,7 @@ export function registerCharacterHandlers(): void {
   );
   ipcMain.handle(
     CHARACTER_CHANNELS.STATE_COPY,
-    async (_event, request: CharacterStateCopyRequest & { storyId?: string }) => {
+    async (_event, request: CharacterStateCopyRequest) => {
       try {
         const db = ctx.getProjectDb();
         validateCharacterStateWorkScope(db, request.projectId, 'copyCharacterState', request);
@@ -694,7 +694,7 @@ export function registerCharacterHandlers(): void {
   );
   ipcMain.handle(
     CHARACTER_CHANNELS.STATE_SET_DEFAULT,
-    async (_event, request: CharacterStateSetDefaultRequest & { storyId?: string }) => {
+    async (_event, request: CharacterStateSetDefaultRequest) => {
       try {
         const db = ctx.getProjectDb();
         validateCharacterStateWorkScope(db, request.projectId, 'setDefaultCharacterState', request);
@@ -725,7 +725,7 @@ export function registerCharacterHandlers(): void {
   );
   ipcMain.handle(
     CHARACTER_CHANNELS.STATE_DELETE,
-    async (_event, request: CharacterStateDeleteRequest & { storyId?: string }) => {
+    async (_event, request: CharacterStateDeleteRequest) => {
       try {
         const db = ctx.getProjectDb();
         validateCharacterStateWorkScope(db, request.projectId, 'deleteCharacterState', request);

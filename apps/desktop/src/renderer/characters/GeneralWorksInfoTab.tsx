@@ -1,3 +1,4 @@
+import { characterStateScope } from './character-state-scope';
 import { useEffect, useMemo, useState } from 'react';
 import {
   characterLookNotes,
@@ -370,8 +371,9 @@ export function GeneralWorksInfoTab(): React.ReactElement | null {
       });
       await characters.trackSave(
         window.hairuiboAPI.updateCharacterState({
+          storyId: await characterStateScope(destProjectId, { stateId: destState.id }),
           projectId: destProjectId,
-          stateId: destState.id,
+          stateId:destState.id,
           ...(sourceState.ageLabel?.trim() ? { ageLabel: sourceState.ageLabel.trim() } : {}),
           ...(sourceState.baseVoiceReferenceOverride?.trim()
             ? { baseVoiceReferenceOverride: sourceState.baseVoiceReferenceOverride.trim() }

@@ -1,3 +1,4 @@
+import { characterStateScope } from './character-state-scope';
 import { GENERAL_LIBRARY_PROJECT_ID } from '@hairuibo/ipc-contracts';
 import type { Character, CharacterActionLinkInput, CharacterIpMode, CharacterState } from '@hairuibo/shared-types';
 import { characterFrom, statesFrom } from './character-shapes';
@@ -124,16 +125,18 @@ export async function transferCharacter(input: TransferInput): Promise<TransferR
       let targetStateId = copy.defaultStateId;
       if (!isDefault) {
         const made = await api.createCharacterState({
+          storyId: await characterStateScope(input.toProjectId, { characterId: copy.id }),
           projectId: input.toProjectId,
-          characterId: copy.id,
+          characterId:copy.id,
           name: state.name,
         });
         targetStateId = (made as { state?: { id?: string } }).state?.id ?? '';
         if (targetStateId === '') throw new Error('角色状态没有复制成功');
       }
       await api.updateCharacterState({
+        storyId: await characterStateScope(input.toProjectId, { stateId: targetStateId }),
         projectId: input.toProjectId,
-        stateId: targetStateId,
+        stateId:targetStateId,
         ...stateWrite(state, toGeneral),
       });
     }

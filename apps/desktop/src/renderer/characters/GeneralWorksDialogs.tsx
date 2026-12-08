@@ -1,3 +1,4 @@
+import { characterStateScope } from './character-state-scope';
 import { useMemo, useState } from 'react';
 import {
   characterLookNotes,
@@ -172,8 +173,9 @@ export function QuickEditWorkDialog({
       }
       await characters.trackSave(
         api.updateCharacterState({
+          storyId: await characterStateScope(workProjectId, { stateId: def.id }),
           projectId: workProjectId,
-          stateId: def.id,
+          stateId:def.id,
           coreBiographyOverride: bio.trim() || null,
           corePersonalityOverride: personality.trim() || null,
           profileFields: {

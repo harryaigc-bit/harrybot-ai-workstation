@@ -395,6 +395,7 @@ export interface CharacterStateGetRequest {
   readonly stateId: string;
 }
 export interface CharacterStateCreateRequest {
+  readonly storyId: string;
   readonly projectId: string;
   readonly characterId: string;
   readonly name: string;
@@ -405,6 +406,7 @@ export interface CharacterStateCreateRequest {
   readonly metadata?: string | null;
 }
 export interface CharacterStateUpdateRequest {
+  readonly storyId: string;
   readonly projectId: string;
   readonly stateId: string;
   readonly name?: string;
@@ -426,11 +428,13 @@ export interface CharacterStateUpdateRequest {
   readonly actionLinks?: import('@hairuibo/shared-types').CharacterActionLinkPatch;
 }
 export interface CharacterStateCopyRequest {
+  readonly storyId: string;
   readonly projectId: string;
   readonly sourceStateId: string;
   readonly newName: string;
 }
 export interface CharacterStateSetDefaultRequest {
+  readonly storyId: string;
   readonly projectId: string;
   readonly characterId: string;
   readonly stateId: string;
@@ -440,6 +444,7 @@ export interface CharacterStateDeleteGuardRequest {
   readonly stateId: string;
 }
 export interface CharacterStateDeleteRequest {
+  readonly storyId: string;
   readonly projectId: string;
   readonly stateId: string;
 }

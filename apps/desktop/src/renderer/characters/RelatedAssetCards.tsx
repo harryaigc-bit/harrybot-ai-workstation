@@ -1,3 +1,4 @@
+import { characterStateScope } from './character-state-scope';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { WorkEntryLibraryDto } from '@hairuibo/ipc-contracts';
 import { Dialog } from '../shell/Dialog';
@@ -445,6 +446,7 @@ export function RelatedAssetCards({
       const saved = next.filter((card) => IMAGE_TYPES.some((type) => type.role === card.role));
       await trackSave(
         api.updateCharacterState({
+          storyId: await characterStateScope(projectId, { stateId: stateId }),
           projectId,
           stateId,
           metadata: JSON.stringify({ ...metadata, relatedAssetCards: saved }),

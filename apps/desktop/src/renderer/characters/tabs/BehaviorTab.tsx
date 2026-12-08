@@ -1,3 +1,4 @@
+import { characterStateScope } from '../character-state-scope';
 import { useMemo, useState } from 'react';
 import type {
   CharacterActionLink,
@@ -949,8 +950,9 @@ export function BehaviorTab(): React.ReactElement | null {
           onConfirm={async () => {
             await trackSave(
               window.hairuiboAPI.updateCharacterState({
+                storyId: await characterStateScope(projectId, { stateId: dialog.originState.id }),
                 projectId,
-                stateId: dialog.originState.id,
+                stateId:dialog.originState.id,
                 actionLinks: { remove: [dialog.link.id] },
               }),
             );

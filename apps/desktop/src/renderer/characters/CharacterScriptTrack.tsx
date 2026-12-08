@@ -1,3 +1,4 @@
+import { characterStateScope } from './character-state-scope';
 import { Fragment, useState } from 'react';
 import { withCharacterLookScenes } from '@hairuibo/shared-types';
 import type { Character, CharacterLookScene, CharacterState } from '@hairuibo/shared-types';
@@ -158,8 +159,9 @@ export function CharacterScriptTrack({
         if (!links.some((link) => sameScene(link, scene))) continue;
         await c.trackSave(
           window.hairuiboAPI.updateCharacterState({
+            storyId: await characterStateScope(c.projectId, { stateId: state.id }),
             projectId: c.projectId,
-            stateId: state.id,
+            stateId:state.id,
             metadata: withCharacterLookScenes(
               state.metadata,
               links.filter((link) => !sameScene(link, scene)),
@@ -171,8 +173,9 @@ export function CharacterScriptTrack({
       if (target && targetId !== defaultId)
         await c.trackSave(
           window.hairuiboAPI.updateCharacterState({
+            storyId: await characterStateScope(c.projectId, { stateId: target.id }),
             projectId: c.projectId,
-            stateId: target.id,
+            stateId:target.id,
             metadata: withCharacterLookScenes(target.metadata, [
               ...assignments(target),
               { scriptId: scene.scriptId, headingBlockId: scene.headingBlockId },

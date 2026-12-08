@@ -1,3 +1,4 @@
+import { characterStateScope } from './character-state-scope';
 import { useState } from 'react';
 import {
   characterLookNotes,
@@ -81,7 +82,7 @@ export function GeneralPersonalInfoTab(): React.ReactElement | null {
   const confirmDeleteStage = async (): Promise<void> => {
     const deleteFn = window.hairuiboAPI.deleteCharacterState;
     if (!deletingStage || !deleteFn) return;
-    await characters.trackSave(deleteFn({ projectId, stateId: deletingStage.id }));
+    await characters.trackSave(deleteFn({ storyId: await characterStateScope(projectId, { stateId: deletingStage.id  }), projectId, stateId:deletingStage.id }));
     if (activeStage?.id === deletingStage.id) {
       characters.selectState(character.defaultStateId);
     }
@@ -95,8 +96,9 @@ export function GeneralPersonalInfoTab(): React.ReactElement | null {
       const updated = stateFrom(
         await characters.trackSave(
           window.hairuiboAPI.updateCharacterState({
+            storyId: await characterStateScope(projectId, { stateId: legacyState.id }),
             projectId,
-            stateId: legacyState.id,
+            stateId:legacyState.id,
             metadata: withArchivedLegacyLook(legacyState.metadata, false),
           }),
         ),
@@ -423,8 +425,9 @@ function GeneralMasterEditDialog({
       };
       await characters.trackSave(
         api.updateCharacterState({
+          storyId: await characterStateScope(characters.projectId, { stateId: defaultState.id }),
           projectId: characters.projectId,
-          stateId: defaultState.id,
+          stateId:defaultState.id,
           aliasesOverride: nextAliases,
           ageLabel: ageLabel.trim() || null,
           profileFields: nextProfile,
@@ -624,8 +627,9 @@ function GrowthStageDialog({
       if (isEdit && existing) {
         await characters.trackSave(
           api.updateCharacterState({
+            storyId: await characterStateScope(characters.projectId, { stateId: existing.id }),
             projectId: characters.projectId,
-            stateId: existing.id,
+            stateId:existing.id,
             name: cleanName,
             ageLabel: ageLabel.trim() || null,
             profileFields,
@@ -638,8 +642,9 @@ function GrowthStageDialog({
         const created = stateFrom(
           await characters.trackSave(
             api.createCharacterState({
+              storyId: await characterStateScope(characters.projectId, { characterId: character.id }),
               projectId: characters.projectId,
-              characterId: character.id,
+              characterId:character.id,
               name: cleanName,
               ...(ageLabel.trim() ? { ageLabel: ageLabel.trim() } : {}),
               profileFields,

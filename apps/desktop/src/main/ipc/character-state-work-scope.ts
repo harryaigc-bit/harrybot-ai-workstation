@@ -3,6 +3,7 @@ import { AssetReferenceService } from '@hairuibo/asset-core';
 import { CharacterAssetService, CharacterRepository, CharacterService, CharacterStateRepository } from '@hairuibo/character-core';
 import { WorkLinkService } from '@hairuibo/portfolio-production';
 import { characterLookScenes, type CharacterState } from '@hairuibo/shared-types';
+import { GENERAL_LIBRARY_PROJECT_ID } from '@hairuibo/ipc-contracts';
 import { AgentError } from '../agent/contracts';
 const workScopedActions = new Set([
   'createCharacterState', 'copyCharacterState', 'updateCharacterState',
@@ -12,7 +13,7 @@ export function isWorkScopedCharacterStateAction(action: string): boolean {
   return workScopedActions.has(action);
 }
 interface StateMutation {
-  readonly storyId?: string;
+  readonly storyId: string;
   readonly characterId?: unknown;
   readonly stateId?: unknown;
   readonly sourceStateId?: unknown;
@@ -52,12 +53,19 @@ function checkDeletion(db: Database.Database, projectId: string, state: Characte
 export function validateCharacterStateWorkScope(
   db: Database.Database, projectId: string, action: string, request: StateMutation,
 ): void {
-  if (!request.storyId) return;
-  const work = new WorkLinkService(db).get(projectId, request.storyId);
+  if (typeof request.storyId !== 'string' || !request.storyId.trim())
+    throw new AgentError('CREATIVE_WORK_SCOPE_REQUIRED', '角色状态修改必须填写 storyId。');
   const stateId = action === 'copyCharacterState' ? request.sourceStateId : request.stateId;
   const state = typeof stateId === 'string' ? new CharacterStateRepository(db).findByIdAndProject(stateId, projectId) : null;
   const characterId = state?.characterId ?? request.characterId;
   const role = typeof characterId === 'string' ? new CharacterRepository(db).findByIdAndProject(characterId, projectId) : null;
+  if (projectId === GENERAL_LIBRARY_PROJECT_ID && request.storyId === GENERAL_LIBRARY_PROJECT_ID) {
+    if (!role || (action !== 'createCharacterState' && !state) ||
+      (state && request.characterId !== undefined && request.characterId !== state.characterId))
+      throw new AgentError('CREATIVE_CHARACTER_SCOPE', '通用库中找不到指定角色或状态。');
+    return;
+  }
+  const work = new WorkLinkService(db).get(projectId, request.storyId);
   const subject = role ? '角色「' + role.name + '」' : '指定角色';
   if (!work.collectionId || !role || role.collectionId !== work.collectionId ||
     (action !== 'createCharacterState' && !state) ||

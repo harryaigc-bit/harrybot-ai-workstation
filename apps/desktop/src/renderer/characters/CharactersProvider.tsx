@@ -1,3 +1,4 @@
+import { characterStateScope } from './character-state-scope';
 import {
   createContext,
   useCallback,
@@ -892,8 +893,9 @@ export function CharactersProvider({
       if (hasStatePatch && nextCharacter.defaultStateId) {
         await trackSave(
           api.updateCharacterState({
+            storyId: await characterStateScope(projectId, { stateId: nextCharacter.defaultStateId }),
             projectId,
-            stateId: nextCharacter.defaultStateId,
+            stateId:nextCharacter.defaultStateId,
             ...(cleanAge ? { ageLabel: cleanAge } : {}),
             ...(cleanBio ? { coreBiographyOverride: cleanBio } : {}),
             ...(cleanPersonality ? { corePersonalityOverride: cleanPersonality } : {}),
@@ -1268,8 +1270,9 @@ export function CharactersProvider({
         if (metadataChanged || identityChanged) {
           const stateUpdate = await trackSave(
             api.updateCharacterState({
+              storyId: await characterStateScope(projectId, { stateId: target.defaultStateId }),
               projectId,
-              stateId: target.defaultStateId,
+              stateId:target.defaultStateId,
               ...(identityChanged ? { profileFields: { identity: identityPatch ?? null } } : {}),
               ...(metadataChanged
                 ? { metadata: withCharacterTagMeta(baseState?.metadata ?? null, normalizedMeta) }
@@ -1327,7 +1330,7 @@ export function CharactersProvider({
         const nextAliases = text === '' ? null : text;
         const next = stateFrom(
           await trackSave(
-            api.updateCharacterState({ projectId, stateId: state.id, aliasesOverride: nextAliases }),
+            api.updateCharacterState({ storyId: await characterStateScope(projectId, { stateId: state.id }), projectId, stateId:state.id, aliasesOverride: nextAliases }),
           ),
         );
         setState(next);
@@ -1363,7 +1366,7 @@ export function CharactersProvider({
           ? { [store.key]: resolvedText === '' ? null : resolvedText }
           : { profileFields: { [store.key]: resolvedText === '' ? null : resolvedText } };
       const next = stateFrom(
-        await trackSave(api.updateCharacterState({ projectId, stateId: state.id, ...patch })),
+        await trackSave(api.updateCharacterState({ storyId: await characterStateScope(projectId, { stateId: state.id }), projectId, stateId:state.id, ...patch })),
       );
       setState(next);
       setStates((items) => items.map((item) => (item.id === next.id ? next : item)));
@@ -1392,8 +1395,9 @@ export function CharactersProvider({
       const next = stateFrom(
         await trackSave(
           window.hairuiboAPI.updateCharacterState({
+            storyId: await characterStateScope(projectId, { stateId: state.id }),
             projectId,
-            stateId: state.id,
+            stateId:state.id,
             actionLinks: patch,
           }),
         ),
@@ -1408,8 +1412,9 @@ export function CharactersProvider({
       const next = stateFrom(
         await trackSave(
           window.hairuiboAPI.updateCharacterState({
+            storyId: await characterStateScope(projectId, { stateId: targetStateId }),
             projectId,
-            stateId: targetStateId,
+            stateId:targetStateId,
             metadata,
           }),
         ),
