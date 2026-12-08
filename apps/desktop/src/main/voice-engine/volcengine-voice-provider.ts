@@ -215,6 +215,8 @@ export async function synthesizeWithVolcengine(
   }
   const host = parsedEndpoint.hostname.toLowerCase();
   if (
+    parsedEndpoint.username !== '' || parsedEndpoint.password !== '' ||
+    parsedEndpoint.search !== '' || parsedEndpoint.hash !== '' ||
     parsedEndpoint.protocol !== 'https:' ||
     (host !== 'openspeech.bytedance.com' && !host.endsWith('.bytedance.com') && !host.endsWith('.volces.com'))
   ) {
