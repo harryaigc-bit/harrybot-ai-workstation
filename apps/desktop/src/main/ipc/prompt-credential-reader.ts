@@ -1,6 +1,6 @@
 import { safeStorage, app } from 'electron';
-import { readFileSync, lstatSync, realpathSync } from 'node:fs';
-import { join, resolve, sep } from 'node:path';
+import { readCredentialFile } from '../settings/read-credential-file';
+import { join, resolve } from 'node:path';
 import { assertPromptSourceId } from '@hairuibo/prompt-domain';
 import type { CredentialReference } from '@hairuibo/database';
 import { HairuiboError, PROMPT_ERROR_CODES } from '@hairuibo/error-codes';
@@ -27,15 +27,7 @@ export async function readPromptCredential(
   try {
     const root = resolve(app.getPath('userData'), 'credentials');
     const file = join(root, `${id}.bin`);
-    const info = lstatSync(file);
-    if (
-      info.isSymbolicLink() ||
-      !info.isFile() ||
-      info.size > 16_384 ||
-      !realpathSync(file).startsWith(realpathSync(root) + sep)
-    )
-      return unavailable();
-    const secret = safeStorage.decryptString(readFileSync(file));
+    const secret = safeStorage.decryptString(readCredentialFile(file, root));
     if (!secret.trim() || /[\r\n]/.test(secret)) return unavailable();
     return secret;
   } catch {

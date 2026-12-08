@@ -1,9 +1,9 @@
+import { readCredentialFile } from './read-credential-file';
 import { randomUUID } from 'node:crypto';
 import {
   existsSync,
   lstatSync,
   mkdirSync,
-  readFileSync,
   realpathSync,
   renameSync,
   unlinkSync,
@@ -84,7 +84,7 @@ export function createCredentialVault(options: {
       const file = safeFile(handle);
       if (file === null || !available()) return null;
       try {
-        const secret = options.safeStorage.decryptString(readFileSync(file));
+        const secret = options.safeStorage.decryptString(readCredentialFile(file, root()));
         return secret.trim().length > 0 && !/[\r\n]/.test(secret) ? secret : null;
       } catch {
         return null;
