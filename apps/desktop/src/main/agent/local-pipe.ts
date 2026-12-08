@@ -3,6 +3,7 @@ import { chmodSync, lstatSync, unlinkSync } from 'node:fs';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import type { AgentPrincipal } from './settings';
 import { createAgentServer, type AgentInvoke } from './server';
+import { startWindowsUserPipe } from './windows-user-pipe';
 import {
   agentPipePath,
   connectLocalAgent,
@@ -48,7 +49,7 @@ export async function startLocalAgent(
 ): Promise<() => Promise<void>> {
   const sockets = new Set<Socket>();
   const pending = new Set<Socket>();
-  const server = createServer((socket) => {
+  const onConnection = (socket: Socket): void => {
     if (sockets.size >= 12 || pending.size >= 4) {
       socket.destroy();
       return;
@@ -96,20 +97,20 @@ export async function startLocalAgent(
       await mcp.connect(transport);
       socket.resume();
     })().catch(() => socket.destroy());
-  });
+  };
   const socketPath = agentPipePath(profile);
-  if (process.platform !== 'win32') await removeStaleSocket(socketPath);
+  if (process.platform === 'win32') return startWindowsUserPipe(socketPath, onConnection);
+  const server = createServer(onConnection);
+  await removeStaleSocket(socketPath);
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
     server.listen(socketPath, () => {
-      if (process.platform !== 'win32') {
-        try {
-          chmodSync(socketPath, 0o600);
-        } catch (error) {
-          server.close();
-          reject(error);
-          return;
-        }
+      try {
+        chmodSync(socketPath, 0o600);
+      } catch (error) {
+        server.close();
+        reject(error);
+        return;
       }
       server.off('error', reject);
       resolve();
