@@ -159,6 +159,8 @@ export async function installReferenceLibrary(
   const root = dirname(host.defaultDirectory);
   const destination = join(root, 'reference-library-v' + snapshot.version);
   let staging: string | undefined;
+  let installedByThisCall = false;
+  let activated = false;
   try {
     if (existsSync(destination)) {
       await verifyDirectory(destination, snapshot.version);
@@ -184,6 +186,7 @@ export async function installReferenceLibrary(
       await verifyDirectory(staging, snapshot.version);
       await rename(staging, destination);
       staging = undefined;
+      installedByThisCall = true;
     }
     const latest = host.status();
     if (
@@ -195,7 +198,9 @@ export async function installReferenceLibrary(
       return latest;
     }
     await retainImages(initial.directory, destination);
-    return host.chooseDirectory(destination);
+    const chosen = await host.chooseDirectory(destination);
+    activated = true;
+    return chosen;
   } catch (error) {
     if (error instanceof ReferenceLibraryError) throw error;
     throw new ReferenceLibraryError(
@@ -204,5 +209,7 @@ export async function installReferenceLibrary(
     );
   } finally {
     if (staging) await rm(staging, { recursive: true, force: true }).catch(() => undefined);
+    if (installedByThisCall && !activated && host.status().directory !== destination)
+      await rm(destination, { recursive: true, force: true }).catch(() => undefined);
   }
 }
