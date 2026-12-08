@@ -202,6 +202,22 @@ describe('M20 FFmpeg Runtime, Built-in LUTs & DI Render Pipeline', () => {
     await expect(runPromise).rejects.toThrow(/取消/);
     expect(killed).toBe(true);
   });
+  it('waits for delayed child close before settling a composed render cancellation', async () => {
+    const child = Object.assign(new EventEmitter(), {
+      stdout: new EventEmitter(), stderr: new EventEmitter(), kill: () => true,
+    });
+    const abort = new AbortController();
+    let settled = false;
+    const pending = runFfmpegWithProgress({ binPath: 'ffmpeg', args: [], totalDurationMs: 1000,
+      signal: abort.signal, waitForExitOnAbort: true, spawnFn: () => child as never })
+      .then(() => { settled = true; return false; }, () => { settled = true; return true; });
+    abort.abort();
+    await new Promise((resolve) => setImmediate(resolve));
+    const settledBeforeClose = settled;
+    child.emit('close', 0);
+    expect(await pending).toBe(true);
+    expect(settledBeforeClose).toBe(false);
+  });
   it('mutes V1 audio and applies sidechaincompress BGM ducking when configured', () => {
     const plan = buildDiFilterGraph({
       width: 1920,

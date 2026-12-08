@@ -298,6 +298,8 @@ export type SpawnFfmpegLike = (
   options: { shell: false; windowsHide: boolean },
 ) => ChildProcess;
 export interface RunFfmpegWithProgressOptions {
+  /** Keep output cleanup behind process exit when a caller owns a temporary file. */
+  readonly waitForExitOnAbort?: boolean;
   readonly binPath: string;
   readonly args: readonly string[];
   readonly totalDurationMs: number;
@@ -330,7 +332,6 @@ export async function runFfmpegWithProgress(
         /* ignore kill error */
       }
       if (!settled) {
-        settled = true;
         options.onProgress?.({
           pct: 0,
           outTimeMs: 0,
@@ -339,7 +340,10 @@ export async function runFfmpegWithProgress(
           phase: 'cancelled',
           message: '渲染已取消',
         });
-        reject(new Error('渲染已取消'));
+        if (!options.waitForExitOnAbort) {
+          settled = true;
+          reject(new Error('渲染已取消'));
+        }
       }
     };
     options.signal?.addEventListener('abort', onAbort, { once: true });
@@ -370,7 +374,9 @@ export async function runFfmpegWithProgress(
       }
       if (settled) return;
       settled = true;
-      if (code === 0) {
+      if (options.signal?.aborted) {
+        reject(new Error('渲染已取消'));
+      } else if (code === 0) {
         resolve({ stderrTail });
       } else {
         reject(

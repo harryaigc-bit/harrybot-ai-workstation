@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { basename, dirname, extname, join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { app, BrowserWindow, dialog, shell } from 'electron';
@@ -1436,8 +1436,10 @@ export function registerFilmProductionHandlers(
       const relStorage = `assets/composed/${outFileName}`;
       const absOutPath = join(project.projectRoot, relStorage);
       const renderKey = r.renderKey ?? `compose:${r.divisionId}`;
+      activeRenders.get(renderKey)?.abort();
       const abort = new AbortController();
       activeRenders.set(renderKey, abort);
+      let published = false;
       try {
         const res = await composeSceneClipsToMp4(
           db,
@@ -1448,50 +1450,59 @@ export function registerFilmProductionHandlers(
           {
             userDataPath: app.getPath('userData'),
             signal: abort.signal,
-            onProgress: (p) => broadcastRenderProgress({ ...p, renderKey }),
+            onProgress: (p) => {
+              if (activeRenders.get(renderKey) === abort) broadcastRenderProgress({ ...p, renderKey });
+            },
           },
         );
+        abort.signal.throwIfAborted();
         const hash = createHash('sha256');
-        await pipeline(createReadStream(absOutPath), hash);
+        await pipeline(createReadStream(absOutPath), hash, { signal: abort.signal });
+        abort.signal.throwIfAborted();
         const sha = hash.digest('hex');
-        const asset = new AssetRepository(db).create({
-          projectId: r.projectId,
-          type: 'VIDEO',
-          name: outFileName,
-          mimeType: 'video/mp4',
-          storagePath: relStorage,
-          sizeBytes: statSync(absOutPath).size,
-          hashSha256: sha,
-          width: res.width,
-          height: res.height,
-          durationMs: res.durationMs,
-        });
-        const dailiesRepo = new DailiesTakeRepository(db);
-        const created = dailiesRepo.create({
-          projectId: r.projectId,
-          workId: r.workId,
-          divisionId: r.divisionId,
-          scope: 'SCENE',
-          assetId: asset.id,
-          assetVersionId: asset.currentVersionId,
-          label: r.name?.trim() || '整场一键合成成片',
-          sourceKind: 'COMPOSED',
-          mimeType: 'video/mp4',
-          durationMs: res.durationMs,
-          width: res.width,
-          height: res.height,
-        });
-        const circled = dailiesRepo.setCircleTake(r.projectId, created.id);
-        return {
-          cutId: res.cutId,
-          assetId: asset.id,
-          assetVersionId: asset.currentVersionId,
-          takeId: circled.id,
-          durationMs: res.durationMs,
-          width: res.width,
-          height: res.height,
-        };
+        const saved = db.transaction(() => {
+          const asset = new AssetRepository(db).create({
+            projectId: r.projectId,
+            type: 'VIDEO',
+            name: outFileName,
+            mimeType: 'video/mp4',
+            storagePath: relStorage,
+            sizeBytes: statSync(absOutPath).size,
+            hashSha256: sha,
+            width: res.width,
+            height: res.height,
+            durationMs: res.durationMs,
+          });
+          const dailiesRepo = new DailiesTakeRepository(db);
+          const created = dailiesRepo.create({
+            projectId: r.projectId,
+            workId: r.workId,
+            divisionId: r.divisionId,
+            scope: 'SCENE',
+            assetId: asset.id,
+            assetVersionId: asset.currentVersionId,
+            label: r.name?.trim() || '整场一键合成成片',
+            sourceKind: 'COMPOSED',
+            mimeType: 'video/mp4',
+            durationMs: res.durationMs,
+            width: res.width,
+            height: res.height,
+          });
+          const circled = dailiesRepo.setCircleTake(r.projectId, created.id);
+          return {
+            cutId: res.cutId,
+            assetId: asset.id,
+            assetVersionId: asset.currentVersionId,
+            takeId: circled.id,
+            durationMs: res.durationMs,
+            width: res.width,
+            height: res.height,
+          };
+        })();
+        published = true;
+        return saved;
       } finally {
+        if (!published) rmSync(absOutPath, { force: true });
         if (activeRenders.get(renderKey) === abort) {
           activeRenders.delete(renderKey);
         }

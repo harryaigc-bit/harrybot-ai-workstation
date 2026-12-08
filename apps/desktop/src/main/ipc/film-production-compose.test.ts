@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { closeSync, ftruncateSync, openSync } from 'node:fs';
+import { closeSync, existsSync, ftruncateSync, openSync, writeFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { WorkLinkService, PortfolioStructureSync } from '@hairuibo/portfolio-production';
 import { StoryService } from '@hairuibo/story-engine';
@@ -8,6 +8,7 @@ import { useWorkspaceFixture } from '../../../../../packages/prompt-workspace/sr
 const harness = vi.hoisted(() => ({
   handlers: new Map<string, (event: unknown, request: unknown) => Promise<any>>(),
   compose: vi.fn(),
+  onRead: undefined as ((path: string, size: number) => void) | undefined,
   path: '', baselineRss: 0, baselineBuffers: 0, peakRss: 0, peakBuffers: 0, largestChunk: 0,
 }));
 vi.mock('electron', () => ({ app: { getPath: () => '' }, BrowserWindow: { getAllWindows: () => [] }, dialog: {}, shell: {} }));
@@ -37,7 +38,10 @@ vi.mock('node:fs', async (original) => {
     },
     createReadStream: (...args: Parameters<typeof fs.createReadStream>) => {
       const stream = fs.createReadStream(...args);
-      if (args[0] === harness.path) stream.on('data', (chunk: Buffer) => sample(chunk.length));
+      stream.on('data', (chunk) => {
+        if (args[0] === harness.path) sample(chunk.length);
+        harness.onRead?.(String(args[0]), chunk.length);
+      });
       return stream;
     },
   };
@@ -45,10 +49,11 @@ vi.mock('node:fs', async (original) => {
 import { registerFilmProductionHandlers } from './film-production-handlers';
 const work = useWorkspaceFixture();
 let dispose: () => void;
-let request: { projectId: string; workId: string; divisionId: string; transition: string; quality: string; clips: object[] };
+let request: { projectId: string; workId: string; divisionId: string; transition: string; quality: string; clips: object[]; renderKey?: string };
 beforeEach(() => {
   harness.compose.mockReset();
   harness.path = '';
+  harness.onRead = undefined;
   const story = new WorkLinkService(work.db).createWithCategory(work.projectId, '合成测试', 'MOVIE');
   const stories = new StoryService(work.db);
   const act = stories.createAct({ projectId: work.projectId, storyId: story.storyId, title: '第一幕' });
@@ -86,4 +91,52 @@ it('hashes a 256MiB composed file through the real IPC handler with bounded memo
   // V8 may retain consumed chunks until its next GC; allow 128MiB of temporary buffers,
   // while the per-read assertion enforces the actual 64KiB streaming boundary.
   expect(harness.peakBuffers).toBeLessThan(128 * 1024 * 1024);
+});
+
+it.each([undefined, 'shared-compose'])('supersedes the prior compose for key %s without stale assets or files', async (renderKey) => {
+  request.renderKey = renderKey;
+  const renders: { path: string; signal: AbortSignal; finish(): void }[] = [];
+  harness.compose.mockImplementation((_db, _project, _root, _request, output: string, options: { signal: AbortSignal }) => {
+    writeFileSync(output, 'partial');
+    return new Promise((resolve) => renders.push({ path: output, signal: options.signal,
+      finish: () => { writeFileSync(output, 'finished'); resolve({ cutId: 'cut', durationMs: 1000, width: 1920, height: 1080 }); } }));
+  });
+  const old = invoke().then(() => false, () => true);
+  const latest = invoke();
+  const wasAborted = renders[0]!.signal.aborted;
+  renders[1]!.finish();
+  const saved = await latest;
+  // Even a renderer that completes late after cancellation must never publish.
+  renders[0]!.finish();
+  const rejected = await old;
+  expect(wasAborted).toBe(true);
+  expect(rejected).toBe(true);
+  expect(existsSync(renders[0]!.path)).toBe(false);
+  expect(existsSync(renders[1]!.path)).toBe(true);
+  expect(work.db.prepare('SELECT id FROM t_asset').all()).toEqual([{ id: saved.assetId }]);
+  expect(work.db.prepare('SELECT id, is_circle_take FROM t_dailies_take').all()).toEqual([{ id: saved.takeId, is_circle_take: 1 }]);
+});
+
+it('cancels an old hash stream when a replacement compose starts', async () => {
+  const outputs: string[] = [];
+  harness.compose.mockImplementation(async (_db, _project, _root, _request, output: string) => {
+    outputs.push(output);
+    const fd = openSync(output, 'w');
+    try { ftruncateSync(fd, 8 * 1024 * 1024); } finally { closeSync(fd); }
+    return { cutId: 'cut', durationMs: 1000, width: 1920, height: 1080 };
+  });
+  let replacement: Promise<any> | undefined;
+  let oldBytesRead = 0;
+  harness.onRead = (path, bytes) => {
+    if (path !== outputs[0]) return;
+    oldBytesRead += bytes;
+    replacement ??= invoke();
+  };
+  const rejected = await invoke().then(() => false, () => true);
+  const saved = await replacement!;
+  expect(rejected).toBe(true);
+  expect(oldBytesRead).toBeLessThanOrEqual(2 * 64 * 1024);
+  expect(existsSync(outputs[0]!)).toBe(false);
+  expect(work.db.prepare('SELECT id FROM t_asset').all()).toEqual([{ id: saved.assetId }]);
+  expect(work.db.prepare('SELECT id, is_circle_take FROM t_dailies_take').all()).toEqual([{ id: saved.takeId, is_circle_take: 1 }]);
 });

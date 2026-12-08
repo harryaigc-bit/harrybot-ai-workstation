@@ -397,6 +397,7 @@ function resolveProjectAssetFile(
   return candidate;
 }
 export interface RenderCutDeps {
+  readonly waitForExitOnAbort?: boolean;
   readonly customFfmpegPath?: string | null;
   readonly userDataPath?: string | null;
   readonly signal?: AbortSignal;
@@ -498,6 +499,7 @@ export async function renderAssemblyCutToMp4(
     args: plan.args,
     totalDurationMs: plan.totalDurationMs,
     ...(deps.signal ? { signal: deps.signal } : {}),
+    ...(deps.waitForExitOnAbort ? { waitForExitOnAbort: true } : {}),
     ...(deps.onProgress ? { onProgress: deps.onProgress } : {}),
     ...(deps.spawnFn ? { spawnFn: deps.spawnFn } : {}),
   });
@@ -583,7 +585,7 @@ export async function composeSceneClipsToMp4(
     projectRoot,
     cut.id,
     outputMp4Path,
-    deps,
+    { ...deps, waitForExitOnAbort: true },
   );
   return { cutId: cut.id, ...rendered };
 }
