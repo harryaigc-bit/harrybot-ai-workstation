@@ -612,6 +612,11 @@ export function registerFilmProductionHandlers(
       if (!assetRow) {
         throw new HairuiboError(DB_ERROR_CODES.RECORD_NOT_FOUND, `找不到有效素材记录：${r.assetId}`);
       }
+      if (r.assetVersionId != null && !db.prepare(
+        'SELECT 1 FROM t_asset_version WHERE id = ? AND asset_id = ?',
+      ).get(r.assetVersionId, r.assetId)) {
+        throw new HairuiboError(DB_ERROR_CODES.RECORD_NOT_FOUND, '找不到属于此素材的版本。');
+      }
       const markers = r.issueMarkers !== undefined ? validateIssueMarkers(r.issueMarkers) : undefined;
       const dailiesRepo = new DailiesTakeRepository(db);
       const shouldCircle =
