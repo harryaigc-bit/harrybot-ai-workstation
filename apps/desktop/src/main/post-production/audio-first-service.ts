@@ -1,5 +1,5 @@
-import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash, randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
 import type Database from 'better-sqlite3';
 import { AssetRepository } from '@hairuibo/asset-core';
@@ -585,6 +585,9 @@ export async function generateAudioFirstDialogueTrack(
   const newA1Clips: ReplaceAssemblyClipInput[] = [];
   const lineSummaries: SynthesizedLineClipSummary[] = [];
   let cursorMs = 0;
+  const createdAssetIds: string[] = [];
+  const createdFiles: string[] = [];
+  try {
   for (const line of lines) {
     const charMeta = charByName.get(line.speakerName);
     const gender = charMeta?.gender ?? 'female';
@@ -629,9 +632,11 @@ export async function generateAudioFirstDialogueTrack(
     }
     const durationMs = parseWavDurationMs(wavBuf);
     const sha = createHash('sha256').update(wavBuf).digest('hex');
-    const fileName = `a1_${cut.id.slice(0, 8)}_${String(line.lineIndex + 1).padStart(3, '0')}_${sha.slice(0, 8)}.wav`;
+    const fileName = `a1_${cut.id.slice(0, 8)}_${String(line.lineIndex + 1).padStart(3, '0')}_${sha.slice(0, 8)}_${randomUUID()}.wav`;
     const storageRel = `assets/audio/audio-first/${fileName}`;
-    writeFileSync(join(projectRoot, storageRel), wavBuf);
+    const filePath = join(projectRoot, storageRel);
+    createdFiles.push(filePath);
+    writeFileSync(filePath, wavBuf, { flag: 'wx' });
     const asset = assetRepo.create({
       projectId: request.projectId,
       type: 'AUDIO',
@@ -651,6 +656,7 @@ export async function generateAudioFirstDialogueTrack(
         provider: usedProvider,
       }),
     });
+    createdAssetIds.push(asset.id);
     newA1Clips.push({
       trackId: 'A1',
       clipOrder: line.lineIndex,
@@ -685,6 +691,18 @@ export async function generateAudioFirstDialogueTrack(
     cursorMs += durationMs + pauseMs;
   }
   cutRepo.replaceClips(request.projectId, cut.id, [...preservedClips, ...newA1Clips]);
+  } catch (error) {
+    // No transaction spans a network await; roll back only this batch's writes.
+    try {
+      db.transaction(() => {
+        const remove = db.prepare('DELETE FROM t_asset WHERE id = ? AND project_id = ?');
+        for (const id of createdAssetIds) remove.run(id, request.projectId);
+      })();
+    } finally {
+      for (const path of createdFiles) rmSync(path, { force: true });
+    }
+    throw error;
+  }
   const totalDialogueDurationMs = Math.max(0, cursorMs - pauseMs);
   const structure = new PortfolioStructureSync(db).view(request.projectId);
   const sceneSegments = (structure?.state.segments ?? [])
