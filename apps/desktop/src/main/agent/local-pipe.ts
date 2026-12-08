@@ -96,7 +96,11 @@ export async function startLocalAgent(
       });
       await mcp.connect(transport);
       socket.resume();
-    })().catch(() => socket.destroy());
+    })().catch((error: unknown) => {
+      const reason = error instanceof Error ? error.message.replace(/[\r\n]/g, ' ').slice(0, 256) : 'Unknown failure';
+      console.warn('[local-agent] Handshake failed:', reason);
+      socket.destroy();
+    });
   };
   const socketPath = agentPipePath(profile);
   if (process.platform === 'win32') return startWindowsUserPipe(socketPath, onConnection);
