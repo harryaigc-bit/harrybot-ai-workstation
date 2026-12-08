@@ -11,6 +11,32 @@ import { AgentError } from './contracts';
 import type { CreativeAutoInference } from './creative-auto-runner';
 import { launchGemini } from './gemini-rpc';
 import type { AgentSettings } from './settings';
+const MAX_API_JSON_BYTES = 4 * 1024 * 1024;
+const MAX_API_ERROR_BYTES = 64 * 1024;
+async function readApiText(response: Response, limit: number): Promise<string> {
+  const tooLarge = () => new AgentError('CREATIVE_AUTO_API', `创作接口响应超过 ${limit} 字节上限。`);
+  if (Number(response.headers.get('content-length')) > limit) {
+    await response.body?.cancel().catch(() => undefined);
+    throw tooLarge();
+  }
+  if (!response.body) return '';
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > limit) throw tooLarge();
+      chunks.push(value);
+    }
+    return Buffer.concat(chunks, size).toString('utf8');
+  } catch (error) {
+    await reader.cancel().catch(() => undefined);
+    throw error;
+  } finally { reader.releaseLock(); }
+}
 type Connection = ReturnType<AgentSettings['assistantApiConnection']>;
 export async function inferCreativeWithApi(
   connection: Connection, request: CreativeAutoInference, send: typeof fetch = fetch,
@@ -32,14 +58,14 @@ export async function inferCreativeWithApi(
   });
   let response = await post(!anthropic);
   if (!anthropic && [400, 422].includes(response.status) &&
-      /response.format|json.object|json mode/iu.test(await response.text())) response = await post(false);
+      /response.format|json.object|json mode/iu.test(await readApiText(response, MAX_API_ERROR_BYTES))) response = await post(false);
   if (!response.ok) {
     await response.body?.cancel().catch(() => undefined);
     const code = response.status === 401 || response.status === 403 ? 'CREATIVE_AUTO_AUTH' :
       response.status === 402 || response.status === 429 ? 'CREATIVE_AUTO_QUOTA' : 'CREATIVE_AUTO_API';
     throw new AgentError(code, '创作接口未完成请求。');
   }
-  const content = await response.json() as {
+  const content = JSON.parse(await readApiText(response, MAX_API_JSON_BYTES)) as {
     content?: { type?: string; text?: string }[];
     choices?: { message?: { content?: string } }[];
   };
