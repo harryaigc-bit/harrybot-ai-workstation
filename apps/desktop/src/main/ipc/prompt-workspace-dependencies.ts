@@ -103,5 +103,5 @@ export interface PromptWorkspaceDependencies {
     maxSegmentSeconds?: number;
     reason?: string;
     beats: CoverageSheetPlan['beats'];
-  }): Promise<{ segmentCount: number; setupCount: number; totalSeconds: number } | undefined>;
+  }): Promise<{ segmentCount: number; setupCount: number; totalSeconds: number; droppedCharacterNames?: readonly string[] } | undefined>;
 }

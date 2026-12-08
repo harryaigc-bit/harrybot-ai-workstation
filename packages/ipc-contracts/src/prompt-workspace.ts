@@ -84,6 +84,7 @@ export interface PromptPlanCoverageResponse {
   readonly appliedPortfolio?: {
     readonly segmentCount: number;
     readonly setupCount: number;
+    readonly droppedCharacterNames?: readonly string[];
     readonly totalSeconds: number;
   };
 }

@@ -1,3 +1,4 @@
+import { resolveCoverageCharacters } from './coverage-character-names';
 import { app, powerSaveBlocker } from 'electron';
 import { join } from 'node:path';
 import { mkdirSync } from 'node:fs';
@@ -391,6 +392,7 @@ export async function getPromptWorkspaceService(
             const charIdByName = new Map(
               chars.map((c) => [c.name.normalize('NFKC').trim().toLowerCase(), c.id] as const),
             );
+            const droppedCharacterNames = new Set<string>();
             const beats = input.beats.map((beat) => ({
               ...(beat.sourceBeatId ? { sourceBeatId: beat.sourceBeatId } : {}),
               durationSeconds: beat.durationSeconds,
@@ -398,9 +400,9 @@ export async function getPromptWorkspaceService(
               ...(beat.scenes ? { plannedScenes: [...beat.scenes] } : {}),
               ...(beat.props ? { plannedProps: [...beat.props] } : {}),
               setups: beat.setups.map((setup) => {
-                const targetCharacterIds = (setup.targetCharacterNames ?? [])
-                  .map((name) => charIdByName.get(name.normalize('NFKC').trim().toLowerCase()))
-                  .filter((cid): cid is string => Boolean(cid));
+                const resolved = resolveCoverageCharacters(setup.targetCharacterNames ?? [], charIdByName);
+                const { targetCharacterIds } = resolved;
+                for (const name of resolved.droppedCharacterNames) droppedCharacterNames.add(name);
                 return {
                   label: setup.label,
                   ...(setup.notes ? { notes: setup.notes } : {}),
@@ -442,7 +444,9 @@ export async function getPromptWorkspaceService(
             ).length;
             const totalSeconds =
               Math.round(activeSegs.reduce((sum, s) => sum + s.durationSeconds, 0) * 10) / 10;
-            return { segmentCount: activeSegs.length, setupCount, totalSeconds };
+            const dropped = [...droppedCharacterNames];
+            if (dropped.length) console.warn('[coverage] Unknown character names omitted:', dropped);
+            return { segmentCount: activeSegs.length, setupCount, totalSeconds, droppedCharacterNames: dropped };
           },
         });
       },
