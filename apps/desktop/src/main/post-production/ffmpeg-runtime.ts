@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import {
   chmodSync,
   closeSync,
+  createReadStream,
   createWriteStream,
   mkdirSync,
   openSync,
@@ -10,8 +11,9 @@ import {
   renameSync,
   rmSync,
   statSync,
-  writeFileSync,
 } from 'node:fs';
+import { pipeline } from 'node:stream/promises';
+import { createInflateRaw } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { resolveMediaBinary, type ResolvedMediaBinary } from './binary-probe';
 const MAX_FFMPEG_DOWNLOAD_BYTES = 250 * 1024 * 1024;
@@ -378,41 +380,54 @@ export async function runFfmpegWithProgress(
     });
   });
 }
-function extractFfmpegFromZipBuffer(zipBuf: Buffer, binaryFilename: string): Buffer | null {
-  let eocdOffset = -1;
-  for (let i = zipBuf.length - 22; i >= Math.max(0, zipBuf.length - 65558); i -= 1) {
-    if (zipBuf.readUInt32LE(i) === 0x06054b50) {
-      eocdOffset = i;
+async function extractFfmpegFromZip(
+  archivePath: string, outputPath: string, binaryFilename: string, signal?: AbortSignal,
+): Promise<void> {
+  const fileSize = statSync(archivePath).size;
+  const fd = openSync(archivePath, 'r');
+  const read = (offset: number, size: number): Buffer => {
+    if (offset < 0 || size < 0 || offset + size > fileSize) throw new Error('FFmpeg ZIP 条目越界');
+    const data = Buffer.alloc(size);
+    if (readSync(fd, data, 0, size, offset) !== size) throw new Error('FFmpeg ZIP 不完整');
+    return data;
+  };
+  let entry: { start: number; size: number; method: number } | undefined;
+  try {
+    const tail = read(Math.max(0, fileSize - 65557), Math.min(fileSize, 65557));
+    let eocd = -1;
+    for (let i = tail.length - 22; i >= 0; i -= 1) {
+      if (tail.readUInt32LE(i) === 0x06054b50 && i + 22 + tail.readUInt16LE(i + 20) === tail.length) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error('FFmpeg ZIP 缺少目录');
+    const count = tail.readUInt16LE(eocd + 10);
+    const end = tail.readUInt32LE(eocd + 16) + tail.readUInt32LE(eocd + 12);
+    if (end > fileSize || count === 0xffff) throw new Error('FFmpeg ZIP 目录无效');
+    let pos = tail.readUInt32LE(eocd + 16);
+    for (let i = 0; i < count && pos + 46 <= end; i += 1) {
+      const header = read(pos, 46);
+      if (header.readUInt32LE(0) !== 0x02014b50) throw new Error('FFmpeg ZIP 目录无效');
+      const nameLen = header.readUInt16LE(28);
+      const name = read(pos + 46, nameLen).toString('utf8');
+      pos += 46 + nameLen + header.readUInt16LE(30) + header.readUInt16LE(32);
+      if (pos > end) throw new Error('FFmpeg ZIP 目录越界');
+      if (name.split(/[\\/]/).pop()?.toLowerCase() !== binaryFilename.toLowerCase()) continue;
+      const method = header.readUInt16LE(10);
+      if ((header.readUInt16LE(8) & 1) || (method !== 0 && method !== 8)) throw new Error('FFmpeg ZIP 压缩方式不支持');
+      const localOffset = header.readUInt32LE(42);
+      const local = read(localOffset, 30);
+      if (local.readUInt32LE(0) !== 0x04034b50) throw new Error('FFmpeg ZIP 本地条目无效');
+      const start = localOffset + 30 + local.readUInt16LE(26) + local.readUInt16LE(28);
+      const size = header.readUInt32LE(20);
+      if (size === 0 || start + size > fileSize) throw new Error('FFmpeg ZIP 数据越界');
+      entry = { start, size, method };
       break;
     }
-  }
-  if (eocdOffset < 0) return null;
-  const cdSize = zipBuf.readUInt32LE(eocdOffset + 12);
-  const cdOffset = zipBuf.readUInt32LE(eocdOffset + 16);
-  const cdEnd = Math.min(zipBuf.length, cdOffset + cdSize);
-  let pos = cdOffset;
-  const { inflateRawSync } = require('node:zlib') as typeof import('node:zlib');
-  while (pos + 46 <= cdEnd) {
-    if (zipBuf.readUInt32LE(pos) !== 0x02014b50) break;
-    const method = zipBuf.readUInt16LE(pos + 10);
-    const compSize = zipBuf.readUInt32LE(pos + 20);
-    const nameLen = zipBuf.readUInt16LE(pos + 28);
-    const extraLen = zipBuf.readUInt16LE(pos + 30);
-    const commentLen = zipBuf.readUInt16LE(pos + 32);
-    const localHeaderOffset = zipBuf.readUInt32LE(pos + 42);
-    const entryName = zipBuf.toString('utf8', pos + 46, pos + 46 + nameLen);
-    pos += 46 + nameLen + extraLen + commentLen;
-    const base = entryName.split(/[\\/]/).pop()?.toLowerCase();
-    if (base !== binaryFilename.toLowerCase()) continue;
-    if (zipBuf.readUInt32LE(localHeaderOffset) !== 0x04034b50) continue;
-    const lNameLen = zipBuf.readUInt16LE(localHeaderOffset + 26);
-    const lExtraLen = zipBuf.readUInt16LE(localHeaderOffset + 28);
-    const dataStart = localHeaderOffset + 30 + lNameLen + lExtraLen;
-    const slice = zipBuf.subarray(dataStart, dataStart + compSize);
-    if (method === 0) return Buffer.from(slice);
-    if (method === 8) return inflateRawSync(slice);
-  }
-  return null;
+  } finally { closeSync(fd); }
+  if (!entry) throw new Error(`下载压缩包中未找到有效 ${binaryFilename} 可执行文件`);
+  const input = createReadStream(archivePath, { start: entry.start, end: entry.start + entry.size - 1, highWaterMark: 64 * 1024 });
+  const output = createWriteStream(outputPath, { mode: 0o755, highWaterMark: 64 * 1024 });
+  if (entry.method === 8) await pipeline(input, createInflateRaw(), output, { signal });
+  else await pipeline(input, output, { signal });
 }
 export interface InstallPortableFfmpegResult {
   readonly found: boolean;
@@ -491,16 +506,18 @@ export async function installPortableFfmpeg(options: {
       throw new Error(`FFmpeg 安装包 SHA-256 校验失败：期望 ${expectedSha}，实际 ${actualSha}`);
     }
     const binName = targetPlatform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg';
-    const { readFileSync } = await import('node:fs');
-    const downloadedBytes = readFileSync(tempDownloadPath);
-    const isZip = downloadedBytes.length >= 4 && downloadedBytes.readUInt32LE(0) === 0x04034b50;
+    const header = Buffer.alloc(4);
+    const fd = openSync(tempDownloadPath, 'r');
+    let isZip: boolean;
+    try { isZip = readSync(fd, header, 0, 4, 0) === 4 && header.readUInt32LE(0) === 0x04034b50; }
+    finally { closeSync(fd); }
     let stageBinPath = tempDownloadPath;
     if (isZip) {
-      const extracted = extractFfmpegFromZipBuffer(downloadedBytes, binName);
-      if (!extracted || extracted.length < MIN_FFMPEG_BINARY_BYTES || extracted.length > maxBytes) {
+      await extractFfmpegFromZip(tempDownloadPath, tempExtractedPath, binName, options.signal);
+      const extractedSize = statSync(tempExtractedPath).size;
+      if (extractedSize < MIN_FFMPEG_BINARY_BYTES || extractedSize > maxBytes) {
         throw new Error(`下载压缩包中未找到有效 ${binName} 可执行文件`);
       }
-      writeFileSync(tempExtractedPath, extracted, { mode: 0o755 });
       stageBinPath = tempExtractedPath;
     }
     if (!hasValidExecutableMagic(stageBinPath, targetPlatform) || !verifyFn(stageBinPath)) {
