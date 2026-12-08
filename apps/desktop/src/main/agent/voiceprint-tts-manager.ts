@@ -5,6 +5,7 @@ import {
   createWriteStream,
   existsSync,
   mkdirSync,
+  lstatSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -392,10 +393,34 @@ async function downloadFileWithMirrors(
   }
   throw lastError instanceof Error ? lastError : new Error('下载文件失败。');
 }
-async function extractTarArchive(archivePath: string, destDir: string, stripComponents = 1): Promise<void> {
-  mkdirSync(destDir, { recursive: true });
+export async function extractTarArchive(archivePath: string, destDir: string, stripComponents = 1): Promise<void> {
   const tarBin = process.platform === 'win32' ? 'tar.exe' : 'tar';
   const isBz2 = archivePath.endsWith('.tar.bz2') || archivePath.endsWith('.tbz2');
+  // Validate original paths before stripping can conceal traversal. Model/runtime
+  // packages need only regular files and directories, so reject all links.
+  const listingOptions = { timeout: 120_000, windowsHide: true, maxBuffer: 16 * 1024 * 1024 };
+  const names = await execFileAsync(tarBin, ['-tf', archivePath], listingOptions);
+  const details = await execFileAsync(tarBin, ['-tvf', archivePath], listingOptions);
+  if (details.stdout.split(/\r?\n/).filter(Boolean).some(line => !['-', 'd'].includes(line[0]!))) {
+    throw new Error('不安全的 tar 条目：不允许链接或特殊文件。');
+  }
+  const root = resolve(destDir);
+  for (const name of names.stdout.split(/\r?\n/).filter(Boolean)) {
+    if (name.startsWith('/') || /[\\:\x00-\x1f]/.test(name) || name.split('/').includes('..')) {
+      throw new Error(`不安全的 tar 路径：${name}`);
+    }
+    const target = resolve(root, ...name.split('/').slice(stripComponents));
+    // Existing ancestors must not redirect writes outside the destination.
+    for (let current = target; ; current = dirname(current)) {
+      try {
+        if (lstatSync(current).isSymbolicLink()) throw new Error(`不安全的 tar 目标：${current}`);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      }
+      if (current === dirname(current)) break;
+    }
+  }
+  mkdirSync(destDir, { recursive: true });
   const flags = [
     isBz2 ? '-xjf' : '-xzf',
     archivePath,
