@@ -1,3 +1,4 @@
+import { readVoiceResponse } from './response-body';
 import { randomUUID } from 'node:crypto';
 import type { DialogueSynthesisItem, VolcengineVoiceCredentials } from './types';
 import { applySpeedAndPitchWav, isValidRiffWave } from './wav-dsp';
@@ -237,7 +238,7 @@ export async function synthesizeWithVolcengine(
   if (!res.ok) {
     throw new Error(`字节火山语音接口请求失败（HTTP ${res.status}）。`);
   }
-  const json = (await res.json()) as { code?: number; message?: string; data?: string };
+  const json = (JSON.parse((await readVoiceResponse(res)).toString('utf8'))) as { code?: number; message?: string; data?: string };
   if (json.code !== undefined && json.code !== 3000) {
     throw new Error(`字节火山语音合成失败（错误码 ${json.code}：${json.message ?? '未知错误'}）。`);
   }

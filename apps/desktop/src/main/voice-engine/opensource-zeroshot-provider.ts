@@ -1,3 +1,4 @@
+import { readVoiceResponse } from './response-body';
 import type {
   DialogueSynthesisItem,
   OpenSourceVoiceConfig,
@@ -26,7 +27,7 @@ async function readWavResponse(res: Response): Promise<Buffer> {
   }
   const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
   if (contentType.includes('application/json')) {
-    const json = (await res.json()) as { audio_base64?: string; audio?: string; data?: string };
+    const json = (JSON.parse((await readVoiceResponse(res)).toString('utf8'))) as { audio_base64?: string; audio?: string; data?: string };
     const b64 = json.audio_base64 ?? json.audio ?? json.data;
     if (typeof b64 === 'string' && b64.length > 0) {
       const buf = Buffer.from(b64, 'base64');
@@ -34,7 +35,7 @@ async function readWavResponse(res: Response): Promise<Buffer> {
     }
     throw new Error('本地开源语音 JSON 响应中未包含有效 WAV 数据。');
   }
-  const buf = Buffer.from(await res.arrayBuffer());
+  const buf = await readVoiceResponse(res);
   if (!isValidRiffWave(buf)) {
     throw new Error('本地开源语音服务返回的不是有效 WAV 文件。');
   }
