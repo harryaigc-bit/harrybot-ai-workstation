@@ -13,6 +13,7 @@ import {
   statSync,
 } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
+import { Transform } from 'node:stream';
 import { createInflateRaw } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { resolveMediaBinary, type ResolvedMediaBinary } from './binary-probe';
@@ -387,7 +388,7 @@ export async function runFfmpegWithProgress(
   });
 }
 async function extractFfmpegFromZip(
-  archivePath: string, outputPath: string, binaryFilename: string, signal?: AbortSignal,
+  archivePath: string, outputPath: string, binaryFilename: string, maxBytes: number, signal?: AbortSignal,
 ): Promise<void> {
   const fileSize = statSync(archivePath).size;
   const fd = openSync(archivePath, 'r');
@@ -418,6 +419,7 @@ async function extractFfmpegFromZip(
       if (pos > end) throw new Error('FFmpeg ZIP 目录越界');
       if (name.split(/[\\/]/).pop()?.toLowerCase() !== binaryFilename.toLowerCase()) continue;
       const method = header.readUInt16LE(10);
+      if (header.readUInt32LE(24) > maxBytes) throw new Error('FFmpeg 解压体积超出安全上限');
       if ((header.readUInt16LE(8) & 1) || (method !== 0 && method !== 8)) throw new Error('FFmpeg ZIP 压缩方式不支持');
       const localOffset = header.readUInt32LE(42);
       const local = read(localOffset, 30);
@@ -432,8 +434,16 @@ async function extractFfmpegFromZip(
   if (!entry) throw new Error(`下载压缩包中未找到有效 ${binaryFilename} 可执行文件`);
   const input = createReadStream(archivePath, { start: entry.start, end: entry.start + entry.size - 1, highWaterMark: 64 * 1024 });
   const output = createWriteStream(outputPath, { mode: 0o755, highWaterMark: 64 * 1024 });
-  if (entry.method === 8) await pipeline(input, createInflateRaw(), output, { signal });
-  else await pipeline(input, output, { signal });
+  let bytes = 0;
+  const limiter = new Transform({
+    transform(chunk: Buffer, _encoding, done) {
+      bytes += chunk.byteLength;
+      if (bytes > maxBytes) done(new Error('FFmpeg 解压体积超出安全上限'));
+      else done(null, chunk);
+    },
+  });
+  if (entry.method === 8) await pipeline(input, createInflateRaw(), limiter, output, { signal });
+  else await pipeline(input, limiter, output, { signal });
 }
 export interface InstallPortableFfmpegResult {
   readonly found: boolean;
@@ -519,7 +529,7 @@ export async function installPortableFfmpeg(options: {
     finally { closeSync(fd); }
     let stageBinPath = tempDownloadPath;
     if (isZip) {
-      await extractFfmpegFromZip(tempDownloadPath, tempExtractedPath, binName, options.signal);
+      await extractFfmpegFromZip(tempDownloadPath, tempExtractedPath, binName, maxBytes, options.signal);
       const extractedSize = statSync(tempExtractedPath).size;
       if (extractedSize < MIN_FFMPEG_BINARY_BYTES || extractedSize > maxBytes) {
         throw new Error(`下载压缩包中未找到有效 ${binName} 可执行文件`);
