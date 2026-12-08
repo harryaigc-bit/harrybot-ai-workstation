@@ -10,10 +10,12 @@ import {
   runFfmpegWithProgress,
 } from './ffmpeg-runtime';
 import { EventEmitter } from 'node:events';
+import { spawnSync } from 'node:child_process';
 
 const tempDirs: string[] = [];
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   while (tempDirs.length > 0) {
     const dir = tempDirs.pop();
     if (dir) rmSync(dir, { recursive: true, force: true });
@@ -21,6 +23,41 @@ afterEach(() => {
 });
 
 describe('M1/L2/L15 FFmpeg runtime security and buffering', () => {
+  it.skipIf(process.env['FFMPEG_LIVE_INSTALL_TEST'] !== '1' || process.platform !== 'win32')(
+    'new-N1: installs default release in a clean environment and executes -version', async () => {
+      vi.stubEnv('PATH', '');
+      vi.stubEnv('Path', '');
+      vi.stubEnv('HAIRUIBO_FFMPEG_PATH', undefined);
+      vi.stubEnv('HAIRUIBO_FFMPEG_SHA256', undefined);
+      vi.stubEnv('HAIRUIBO_FFMPEG_DOWNLOAD_URL', undefined);
+      const dir = mkdtempSync(join(tmpdir(), 'ffmpeg-n1-live-'));
+      tempDirs.push(dir);
+      const result = await installPortableFfmpeg({ userDataPath: dir });
+      expect(result.installedNow).toBe(true);
+      const version = spawnSync(result.path!, ['-version'], { encoding: 'utf8', windowsHide: true });
+      expect(version.status).toBe(0);
+      expect(version.stdout).toContain('ffmpeg version');
+      expect(readdirSync(join(dir, 'tools', 'ffmpeg', 'bin'))).toEqual(['ffmpeg.exe']);
+      console.info(version.stdout.split('\n')[0]);
+    }, 180_000,
+  );
+
+  it('new-N1: default installer reaches pinned download without checksum configuration', async () => {
+    vi.stubEnv('PATH', '');
+    vi.stubEnv('Path', '');
+    vi.stubEnv('HAIRUIBO_FFMPEG_PATH', '');
+    vi.stubEnv('HAIRUIBO_FFMPEG_SHA256', undefined);
+    vi.stubEnv('HAIRUIBO_FFMPEG_DOWNLOAD_URL', undefined);
+    const dir = mkdtempSync(join(tmpdir(), 'ffmpeg-n1-default-'));
+    tempDirs.push(dir);
+    const fetchImpl = vi.fn(async (_url: unknown) => new Response('tampered archive'));
+    await expect(installPortableFfmpeg({ userDataPath: dir, platform: 'win32', fetchImpl }))
+      .rejects.toThrow(/安装包 SHA-256 校验失败/u);
+    expect(fetchImpl).toHaveBeenCalledOnce();
+    expect(String(fetchImpl.mock.calls[0]?.[0])).toMatch(/ffmpeg-\d+\.\d+.*\.zip$/u);
+    expect(readdirSync(join(dir, 'tools', 'ffmpeg', 'bin'))).toEqual([]);
+  });
+
   it('rejects truncated or corrupt binary in resolveFfmpegRuntime', () => {
     const dir = mkdtempSync(join(tmpdir(), 'ffmpeg-m1-corrupt-'));
     tempDirs.push(dir);

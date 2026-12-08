@@ -17,6 +17,19 @@ import { resolveMediaBinary, type ResolvedMediaBinary } from './binary-probe';
 const MAX_FFMPEG_DOWNLOAD_BYTES = 250 * 1024 * 1024;
 const MIN_FFMPEG_BINARY_BYTES = 64 * 1024;
 const SHA256_HEX_RE = /^[a-f0-9]{64}$/i;
+// Update the versioned URL and archive digest together when upgrading FFmpeg.
+// Windows digest: https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.1-essentials_build.zip.sha256
+// macOS digest: SHA-256 of the versioned archive downloaded over HTTPS.
+const PORTABLE_FFMPEG_RELEASES: Readonly<Record<string, { url: string; sha256: string }>> = {
+  win32: {
+    url: 'https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.1-essentials_build.zip',
+    sha256: 'b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd',
+  },
+  darwin: {
+    url: 'https://evermeet.cx/ffmpeg/ffmpeg-9.1.zip',
+    sha256: '9962f7b3c01af9ac89673c91df9ef998343a280ac0857c295e2d2a301820598a',
+  },
+};
 function hasValidExecutableMagic(filePath: string, platform: string): boolean {
   let fd: number | null = null;
   try {
@@ -439,24 +452,20 @@ export async function installPortableFfmpeg(options: {
       message: `已就绪（${existing.source}）：${existing.path}`,
     };
   }
+  const release = PORTABLE_FFMPEG_RELEASES[targetPlatform];
+  const customUrl = options.downloadUrl?.trim() || process.env['HAIRUIBO_FFMPEG_DOWNLOAD_URL']?.trim();
+  const url = customUrl || release?.url;
+  if (!url) {
+    throw new Error('当前系统暂无内置便携 FFmpeg 下载源，请手动安装 FFmpeg 并加入系统 PATH。');
+  }
   const expectedSha = (
     options.expectedSha256 ??
     process.env['HAIRUIBO_FFMPEG_SHA256'] ??
+    (!customUrl ? release?.sha256 : undefined) ??
     ''
   ).trim().toLowerCase();
   if (!SHA256_HEX_RE.test(expectedSha)) {
     throw new Error('便携版 FFmpeg 安装缺少有效的 SHA-256 校验值（HAIRUIBO_FFMPEG_SHA256），已拒绝执行未校验下载。');
-  }
-  const defaultUrl =
-    process.env['HAIRUIBO_FFMPEG_DOWNLOAD_URL']?.trim() ||
-    (targetPlatform === 'win32'
-      ? 'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip'
-      : targetPlatform === 'darwin'
-        ? 'https://evermeet.cx/ffmpeg/getrelease/zip'
-        : '');
-  const url = options.downloadUrl?.trim() || defaultUrl;
-  if (!url) {
-    throw new Error('当前系统暂无内置便携 FFmpeg 下载源，请手动安装 FFmpeg 并加入系统 PATH。');
   }
   const destPath = managedFfmpegBinaryPath(options.userDataPath, targetPlatform);
   const maxBytes = options.maxBytes ?? MAX_FFMPEG_DOWNLOAD_BYTES;
