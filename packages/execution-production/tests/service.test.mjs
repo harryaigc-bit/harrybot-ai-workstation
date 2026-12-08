@@ -10,6 +10,35 @@ import { createFakeRuntime, IMAGE_OUTPUT } from './fake-runtime.mjs';
 
 const fixture = useExecutionFixture();
 
+test('report-07: six CREATED tasks across service instances start with at most two concurrent preparations', async () => {
+  const { record, units } = await exportWorkflow(fixture);
+  const runtime = createFakeRuntime();
+  let active = 0;
+  let peak = 0;
+  const originalPrepare = runtime.prepare;
+  runtime.prepare = async (unit) => {
+    active += 1;
+    peak = Math.max(peak, active);
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      await originalPrepare(unit);
+    } finally { active -= 1; }
+  };
+  const services = [service(runtime).instance, service(runtime).instance];
+  const jobs = [];
+  for (let i = 0; i < 6; i += 1) {
+    const instance = services[i % 2];
+    const task = await instance.create(fixture.projectId, {
+      workflowRecordId: record.id, generationSegmentId: units[0].generationSegmentId,
+    });
+    jobs.push({ instance, task });
+  }
+  const results = await Promise.all(jobs.map(({ instance, task }) => instance.start(fixture.projectId, task.id)));
+  assert.equal(runtime.submitted.length, 6);
+  assert.ok(results.every((task) => task.status === 'RUNNING'));
+  assert.ok(peak <= 2, `observed ${peak} simultaneous starts; maximum is 2`);
+});
+
 /** Test collector: one real generated asset per output (the real collector is covered in A06). */
 function fakeCollector() {
   const collected = [];

@@ -16,6 +16,20 @@ import { collectTaskOutputs, pollRunningTask } from './execution-polling';
 import type { PollingContext } from './execution-polling';
 import type { ExecutionServiceOptions, ExecutionTaskDetail } from './execution-service.types';
 export type { ExecutionServiceOptions, ExecutionTaskDetail } from './execution-service.types';
+// Shared across projects/services: ComfyUI preparation and submission can be expensive.
+const MAX_CONCURRENT_STARTS = 2;
+let activeStarts = 0;
+const waitingStarts: Array<() => void> = [];
+async function acquireStart(): Promise<() => void> {
+  if (activeStarts >= MAX_CONCURRENT_STARTS) {
+    await new Promise<void>((resolve) => waitingStarts.push(resolve));
+  } else activeStarts += 1;
+  return () => {
+    const next = waitingStarts.shift();
+    if (next) next();
+    else activeStarts -= 1;
+  };
+}
 export class ExecutionService {
   readonly repository: ExecutionRepository;
   private readonly recorder: ExecutionRecorder;
@@ -24,6 +38,7 @@ export class ExecutionService {
   private readonly newId: () => string;
   private readonly busy = new Set<string>();
   private readonly controllers = new Map<string, AbortController>();
+  private disposed = false;
   constructor(private readonly options: ExecutionServiceOptions) {
     this.repository = new ExecutionRepository(options.db);
     this.recorder = new ExecutionRecorder(
@@ -97,6 +112,9 @@ export class ExecutionService {
   }
   async start(projectId: string, taskId: string): Promise<ExecutionTask | null> {
     return this.exclusive(taskId, async () => {
+      const release = await acquireStart();
+      try {
+      if (this.disposed) return null;
       const recorder = this.recorder;
       let task = recorder.require(projectId, taskId);
       if (task.status !== 'CREATED') return task;
@@ -147,6 +165,7 @@ export class ExecutionService {
       } finally {
         this.controllers.delete(taskId);
       }
+      } finally { release(); }
     });
   }
   async advance(projectId: string, taskId: string): Promise<ExecutionTask | null> {
@@ -278,6 +297,7 @@ export class ExecutionService {
     await Promise.all(work);
   }
   dispose(): void {
+    this.disposed = true;
     for (const controller of this.controllers.values()) controller.abort();
   }
   private async exclusive<T>(taskId: string, work: () => Promise<T>): Promise<T | null> {
