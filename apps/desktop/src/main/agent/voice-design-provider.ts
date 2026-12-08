@@ -57,12 +57,14 @@ export async function convertAudioBufferToWavIfNeeded(
     rmSync(workDir, { recursive: true, force: true });
   }
 }
-function decodeEncodedAudioPayload(raw: string, encoding: 'hex' | 'base64'): Buffer {
+export function decodeEncodedAudioPayload(raw: string, encoding: 'hex' | 'base64'): Buffer {
   const cleaned = raw.trim();
   if (!cleaned) {
     throw new Error('音色设计接口未返回音频数据。');
   }
-  if (encoding === 'hex') {
+  // The provider contract selects the encoding; hexadecimal-looking base64
+  // must never be guessed as hex. Validate hex before Buffer can truncate it.
+  if (encoding === 'hex' && /^(?:[0-9a-f]{2})+$/i.test(cleaned)) {
     return Buffer.from(cleaned, 'hex');
   }
   const stripped = cleaned.replace(/^data:audio\/[a-z0-9.+-]+;base64,/i, '');
