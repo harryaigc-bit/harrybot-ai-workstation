@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, extname, join } from 'node:path';
+import { pipeline } from 'node:stream/promises';
 import { app, BrowserWindow, dialog, shell } from 'electron';
 import { initCutFromDailies } from '@hairuibo/assembly-domain';
 import { AssetRepository } from '@hairuibo/asset-core';
@@ -1450,8 +1451,9 @@ export function registerFilmProductionHandlers(
             onProgress: (p) => broadcastRenderProgress({ ...p, renderKey }),
           },
         );
-        const bytes = readFileSync(absOutPath);
-        const sha = createHash('sha256').update(bytes).digest('hex');
+        const hash = createHash('sha256');
+        await pipeline(createReadStream(absOutPath), hash);
+        const sha = hash.digest('hex');
         const asset = new AssetRepository(db).create({
           projectId: r.projectId,
           type: 'VIDEO',
