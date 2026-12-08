@@ -332,35 +332,11 @@ export async function testCloudVoiceDesignConnection(
     '',
   );
   try {
-    if (config.providerKind === 'minimax_voice_design') {
-      const reqUrl = config.groupId?.trim()
-        ? `${endpoint}${endpoint.includes('?') ? '&' : '?'}GroupId=${encodeURIComponent(config.groupId.trim())}`
-        : endpoint;
-      const res = await fetchImpl(reqUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${config.apiKey.trim()}`,
-        },
-        body: JSON.stringify({
-          prompt: '沉稳自然男声，测试连通性',
-          preview_text: '你好，这是一次音色设计连通性测试。',
-          aigc_watermark: false,
-        }),
-        signal: AbortSignal.timeout(15_000),
-      });
-      if (res.status === 401 || res.status === 403) {
-        return { ok: false, message: `MiniMax API Key 鉴权失败（HTTP ${res.status}）。` };
-      }
-      if (!res.ok) {
-        return { ok: false, message: `MiniMax 接口响应 HTTP ${res.status}，请核对 Endpoint 与 GroupId。` };
-      }
-      return { ok: true, message: 'MiniMax Voice Design 音色设计接口连通正常。' };
-    }
     const res = await fetchImpl(endpoint, {
       method: 'OPTIONS',
       signal: AbortSignal.timeout(8_000),
     }).catch(() => null);
+    await res?.body?.cancel().catch(() => undefined);
     if (!res) {
       return { ok: false, message: `无法连接到 ${endpoint}，请检查网络或代理设置。` };
     }
