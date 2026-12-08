@@ -25,7 +25,7 @@
     "package:mac": "node scripts/package-mac.cjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src/",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run"
   },
   "dependencies": {
     "@hairuibo/asset-core": "workspace:*",
