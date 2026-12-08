@@ -797,15 +797,7 @@ pnpm exec vitest run <测试文件路径>
 
 把 Gemini 返回的 `.hbreply.zip` 拖进 AI 助手，查看目标、变更和缺项，然后点击「确认写入」。新作回执会在当前项目创建作品，续写回执根据原请求定位作品。短剧回执附带的送审稿可从预览下载。
 
-从源码运行回执命令时，先构建桌面主进程，再用原工作站数据目录预审。确认预审输出后，把其中的 `approval` 值传给第二条命令。
-
-```powershell
-pnpm --filter @hairuibo/desktop build:main
-pnpm --filter @hairuibo/desktop exchange:import "<reply.hbreply.zip>" --user-data "<工作站数据目录>" --dry-run
-pnpm --filter @hairuibo/desktop exchange:import "<reply.hbreply.zip>" --user-data "<工作站数据目录>" --approve "<approval>"
-```
-
-审批时可用 `--patches outline,screenplay` 限定补丁。命令默认写入无冲突部分。若确实要覆盖预审中已确认的本地冲突，再加 `--overwrite`。
+源码版同样通过桌面 AI 助手预览并确认导入回执。当前桌面包未提供独立的回执导入命令行脚本。
 
 - 修改页面时，从对应 Renderer 入口和相邻测试开始。涉及请求字段时，同时核对 Preload、IPC 合同和 Main 校验。
 - 修改项目数据时，核对当前项目、修订、素材版本及事务失败路径。数据库迁移走现有数据库迁移机制，验证旧项目打开与读取。
