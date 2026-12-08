@@ -55,7 +55,7 @@ export class WorldMapV2ExitGuard {
     const window = this.window;
     if (!window || window.isDestroyed()) return;
     const now = Date.now();
-    if (this.pendingSince !== null && now - this.pendingSince < 30_000) return;
+    // A repeated close must re-open the confirmation, including after a lost IPC event.
     this.pendingSince = now;
     this.send(window.webContents, reason);
   }
