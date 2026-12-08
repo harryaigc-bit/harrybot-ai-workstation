@@ -24,15 +24,12 @@ import {
   validateSparseLayout,
 } from './sparse-validation';
 import { validateSparsePatch } from './sparse-patch';
-
 export interface SparseTerrainOptions {
   readonly residentPages?: number;
   readonly initializer?: (x: number, y: number) => TerrainSampleValue;
   readonly provenance?: TerrainGenerationProvenance;
   readonly continuation?: SparseTerrainLayout['continuation'];
 }
-/** Synchronous bounded page-backed authoritative terrain. No async requests exist
- * here; cancellation/stale async gating belongs to a future disk paging adapter. */
 export class SparseTerrain implements EditableTerrainDocument {
   readonly #cache: TerrainPageCache;
   readonly #input: BlankTerrainInput;
@@ -131,8 +128,6 @@ export class SparseTerrain implements EditableTerrainDocument {
     const bytes = new Uint8Array(snapshot.samples),
       view = new DataView(bytes.buffer),
       b = input.value.bounds;
-    // Validate all finite values/validity and canonical off-bounds bytes before
-    // constructing any mutable authoritative pages or backing-store resources.
     for (let p = 0; p < layout.value.pageIds.length; p++) {
       const [tx = 0, ty = 0] = (layout.value.pageIds[p] ?? '').split(',').map(Number);
       for (let i = 0; i < 65536; i++) {

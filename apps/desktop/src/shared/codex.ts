@@ -1,5 +1,4 @@
 import type { OllamaHardware } from './ollama-model-presets';
-
 export const CODEX_CHANNEL = 'hairuibo:codex:control';
 export const CODEX_CHANGED = 'hairuibo:codex:changed';
 export const GEMINI_CHANNEL = 'hairuibo:gemini:control';

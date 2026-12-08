@@ -6,7 +6,6 @@ import { regeneratePortfolioSegmentInPlace } from './portfolio-segment-regenerat
 import type { PortfolioStore } from './portfolio-store';
 import type { PortfolioUiState } from './portfolio-ui-state';
 import { durationLabel } from './portfolio-view-props';
-
 export function PortfolioRegenerateSegmentModal({
   state,
   store,
@@ -26,11 +25,9 @@ export function PortfolioRegenerateSegmentModal({
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-
   const work = state.production?.state.works.find((item) => item.id === segment.workId);
   const divisionTitle =
     state.sources?.divisions.find((div) => div.id === segment.actOrEpisodeId)?.title ?? '';
-
   const runRegenerate = async (): Promise<void> => {
     if (!state.project || busy) return;
     setBusy(true);
@@ -56,7 +53,6 @@ export function PortfolioRegenerateSegmentModal({
       setBusy(false);
     }
   };
-
   return (
     <PortfolioModal
       title={`重新生成第 ${segment.order + 1} 段提示词`}

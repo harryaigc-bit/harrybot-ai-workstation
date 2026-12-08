@@ -1,8 +1,3 @@
-/**
- * 快捷键: the Writing Desk script editor's shortcuts. The eight element-switch shortcuts can be
- * changed (captured with Ctrl/Alt combinations, validated); the edit actions are fixed behaviour. The
- * same store drives the editor, so both places always agree.
- */
 import { useState, useSyncExternalStore } from 'react';
 import { Icon } from '../shell/Icon';
 import { useFeedback } from '../shell/FeedbackProvider';
@@ -15,7 +10,6 @@ import {
   scriptShortcuts,
 } from '../shared/script-shortcuts';
 import { SettingsSectionHeader } from './SettingsPrimitives';
-
 function Keys({ combo }: { readonly combo: string }): React.ReactElement {
   return (
     <span className="kb">
@@ -25,7 +19,6 @@ function Keys({ combo }: { readonly combo: string }): React.ReactElement {
     </span>
   );
 }
-
 export function ShortcutsSection(): React.ReactElement {
   const assignments = useSyncExternalStore(scriptShortcuts.subscribe, scriptShortcuts.assignments);
   const { toast } = useFeedback();
@@ -33,11 +26,10 @@ export function ShortcutsSection(): React.ReactElement {
   const [message, setMessage] = useState('');
   const [confirmingReset, setConfirmingReset] = useState(false);
   const anyCustom = SCRIPT_ELEMENT_SHORTCUTS.some((item) => scriptShortcuts.isCustom(item.id));
-
   const capture = (event: React.KeyboardEvent<HTMLButtonElement>): void => {
     if (!editing) return;
     const native = event.nativeEvent;
-    if (native.isComposing || native.keyCode === 229) return; // Windows IME composition
+    if (native.isComposing || native.keyCode === 229) return;
     event.preventDefault();
     event.stopPropagation();
     if (event.key === 'Escape') {
@@ -46,7 +38,7 @@ export function ShortcutsSection(): React.ReactElement {
       return;
     }
     const combo = comboOf(native);
-    if (!combo) return; // only modifiers so far: keep waiting
+    if (!combo) return;
     const verdict = scriptShortcuts.set(editing, combo);
     if (verdict.ok) {
       setEditing(null);
@@ -55,7 +47,6 @@ export function ShortcutsSection(): React.ReactElement {
       setMessage(verdict.message);
     }
   };
-
   return (
     <section className="sec" id="s-keys" data-od-id="set-shortcuts">
       <SettingsSectionHeader
@@ -169,7 +160,6 @@ export function ShortcutsSection(): React.ReactElement {
           })}
         </div>
       </div>
-
       <details className="set-disclosure set-sc-fixed" open>
         <summary>
           <span className="set-disclosure-chev" aria-hidden="true">
@@ -186,7 +176,6 @@ export function ShortcutsSection(): React.ReactElement {
           ))}
         </div>
       </details>
-
       {confirmingReset && (
         <Dialog
           title="恢复默认快捷键？"

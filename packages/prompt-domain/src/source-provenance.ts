@@ -1,4 +1,3 @@
-/** A detached read observation; canonical facts remain owned by existing domains. */
 export interface PromptSourceProvenance {
   owner: string;
   sourceId: string;
@@ -9,12 +8,10 @@ export interface PromptSourceProvenance {
   snapshotId?: string;
   bindingId?: string;
 }
-
 export interface PromptSourceSnapshot<T> {
   source: PromptSourceProvenance;
   value: T;
 }
-
 export interface PromptFactGap {
   field: string;
   status: 'missing' | 'unmapped' | 'unknown_unit';

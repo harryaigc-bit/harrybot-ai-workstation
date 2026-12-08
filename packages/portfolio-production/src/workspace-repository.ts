@@ -16,7 +16,6 @@ import {
   workspaceContextKey,
   type PortfolioViewportBounds,
 } from './workspace-restoration';
-
 function invalid(): never {
   throw new HairuiboError(
     PORTFOLIO_ERROR_CODES.PORTFOLIO_PERSISTENCE_INVALID,

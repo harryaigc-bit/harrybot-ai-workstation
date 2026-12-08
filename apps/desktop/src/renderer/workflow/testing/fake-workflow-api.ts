@@ -1,18 +1,10 @@
-/**
- * Stateful stand-in for the Preload methods the 工作流 page uses (the workflow service and the project
- * context). It keeps the rules the page relies on: a source needs at least one finished segment, a
- * check depends on the chosen templates' audited capability, a cancelled folder choice writes
- * nothing, a read-only project refuses every write. No file is read or written. Test support only.
- */
 import { vi } from 'vitest';
-
 export interface FakeSegment {
   readonly id: string;
   readonly order: number;
   readonly durationSeconds: number;
   readonly readiness: 'UNFINISHED' | 'CHECK_REQUIRED';
 }
-
 export interface FakeTemplate {
   id: string;
   name: string;
@@ -20,14 +12,11 @@ export interface FakeTemplate {
   audited: boolean;
   format: 'COMFYUI_UI' | 'COMFYUI_API';
 }
-
 export interface FakeWorkflowOptions {
   readonly readOnly?: boolean;
   readonly models?: readonly string[];
-  /** Templates already saved in the project. */
   readonly templates?: readonly FakeTemplate[];
 }
-
 export interface FakeAnalysis {
   readonly sourceName: string;
   readonly format?: 'COMFYUI_UI' | 'COMFYUI_API';
@@ -41,13 +30,11 @@ export interface FakeAnalysis {
   }[];
   readonly dependencies?: readonly { kind: 'NODE' | 'MODEL'; name: string }[];
 }
-
 const DEFAULT_SEGMENTS: readonly FakeSegment[] = [
   { id: 'seg-1', order: 0, durationSeconds: 12, readiness: 'CHECK_REQUIRED' },
   { id: 'seg-2', order: 1, durationSeconds: 9, readiness: 'CHECK_REQUIRED' },
   { id: 'seg-3', order: 2, durationSeconds: 8, readiness: 'UNFINISHED' },
 ];
-
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- test helper; the mock shape is the inferred type
 export function createFakeWorkflowApi(options: FakeWorkflowOptions = {}) {
   let counter = 0;
@@ -100,7 +87,6 @@ export function createFakeWorkflowApi(options: FakeWorkflowOptions = {}) {
   };
   const control = { cancelExport: false, failSource: null as string | null };
   let sourceSelection: Record<string, unknown> | null = null;
-
   const writable = (): void => {
     if (readOnly) throw new Error('当前项目以只读方式打开，不能修改');
   };
@@ -109,7 +95,6 @@ export function createFakeWorkflowApi(options: FakeWorkflowOptions = {}) {
     if (!found) throw new Error('模板不存在或已被删除。');
     return found;
   };
-
   const workflow = {
     CONTEXT: vi.fn(async () => ({
       catalog,
@@ -306,7 +291,6 @@ export function createFakeWorkflowApi(options: FakeWorkflowOptions = {}) {
     }),
     CANCEL: vi.fn(async () => ({ cancelled: true })),
   };
-
   return {
     workflow,
     project,
@@ -347,5 +331,4 @@ export function createFakeWorkflowApi(options: FakeWorkflowOptions = {}) {
     },
   };
 }
-
 export type WorkflowFake = ReturnType<typeof createFakeWorkflowApi>;

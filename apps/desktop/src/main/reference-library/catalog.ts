@@ -1,20 +1,10 @@
-/**
- * The reference library's catalog: which tables the ten libraries are made of, and for each table how a row is titled,
- * filtered, pictured and laid out. It is code, not data: it names columns of the delivered database and never changes
- * the database. Everything is addressed BY COLUMN NAME; columns the delivered package does not have are simply left out
- * (an older package still works), and columns this catalog does not know are shown as plain extra fields.
- */
 import type { ReferenceLibraryId, ReferenceTable } from '@hairuibo/ipc-contracts';
-
-/** A text made of columns: the first non-empty one, or all non-empty ones joined. */
 export type TextSpec =
   | { readonly first: readonly string[] }
   | { readonly join: readonly string[]; readonly sep: string };
-
 export interface FilterDefinition {
   readonly column: string;
   readonly label: string;
-  /** Display names for raw values (e.g. detail_level 2 → 完整五段). */
   readonly valueLabels?: Readonly<Record<string, string>>;
 }
 export interface ImageSlotDefinition {
@@ -25,18 +15,14 @@ export interface ImageSlotDefinition {
 export interface FieldDefinition {
   readonly column: string;
   readonly label: string;
-  /** Long text: rendered with its line breaks, left out of lists and fetched with the detail only. */
   readonly long?: boolean;
-  /** An http(s) address (opened outside the app). */
   readonly link?: boolean;
 }
-
 export const PRODUCTION_RULE_FIELDS: readonly FieldDefinition[] = [
   { column: 'foolproof_prompt_zh', label: '可执行画面提示', long: true },
   { column: 'anti_hallucination_ban', label: '防穿帮禁令', long: true },
   { column: 'recommended_combo', label: '部门搭配建议', long: true },
 ];
-
 export const SCENE_PACK_SPEC_FIELDS: readonly FieldDefinition[] = [
   { column: 'costume_lock_spec', label: '服装', long: true },
   { column: 'scene_art_spec', label: '场景', long: true },
@@ -48,49 +34,32 @@ export const SCENE_PACK_SPEC_FIELDS: readonly FieldDefinition[] = [
   { column: 'sound_foley_spec', label: '拟音与声景', long: true },
   { column: 'idiom_dialogue_demo', label: '行话与潜台词示例', long: true },
 ];
-
 export interface TableDefinition {
   readonly table: ReferenceTable;
   readonly library: ReferenceLibraryId;
-  /** The tab inside the library. */
   readonly label: string;
   readonly emptyText: string;
   readonly title: TextSpec;
   readonly subtitle?: TextSpec;
-  /** Small categorical columns shown as chips in the list. */
   readonly tagColumns: readonly string[];
-  /** A long-text column of which only the first characters are fetched for the list. */
   readonly snippetColumn?: string;
   readonly filters: readonly FilterDefinition[];
-  /**
-   * The list picture. `thumb` is tried first (fast scrolling), then `full` in order; a remote address is not loaded in
-   * the app, and a file that is not in the package is skipped silently.
-   */
   readonly listImage?: { readonly thumb?: string; readonly full: readonly string[] };
-  /** The list picture of expression_dynamics is the first frame inside its `phases` JSON. */
   readonly listImageFromPhases?: boolean;
-  /** The full-size picture slots of the detail page, each with its own label. */
   readonly detailImages: readonly ImageSlotDefinition[];
-  /** The detail fields, in order. */
   readonly fields: readonly FieldDefinition[];
-  /** Columns searched with LIKE when the table is not in the package's FTS5 index (or for 1–2 character queries). */
   readonly searchColumns: readonly string[];
-  /** The `ref_table` values of search_index that belong to this table (empty: not indexed). */
   readonly ftsRefTables: readonly string[];
   readonly order: string;
-  /** Provenance columns (names), shown quietly in the detail view. */
   readonly provenance: {
     readonly source?: string;
     readonly sourceUrl?: string;
     readonly credit?: string;
     readonly license?: string;
   };
-  /** The table's images may not be exported or shared (the package's distribution notice). */
   readonly restricted?: boolean;
   readonly notice?: string;
 }
-
-/** The names the 数据库 module gives its ten libraries (the same as the Library Catalog's). */
 export const LIBRARY_NAMES: Readonly<Record<ReferenceLibraryId, string>> = {
   ACTION: '动作库',
   EXPRESSION: '表情库',
@@ -103,20 +72,15 @@ export const LIBRARY_NAMES: Readonly<Record<ReferenceLibraryId, string>> = {
   IDIOM: '俗语库',
   DIALOGUE: '对话库',
 };
-
 const DETAIL_LEVEL_LABELS: Readonly<Record<string, string>> = {
   '0': '未拆解',
   '1': '简版',
   '2': '完整五段',
   '3': '完整五段＋节拍表',
 };
-
-/** Face references: the package asks that the pictures are not distributed further. */
 export const FACE_NOTICE =
   '站方请求不二次分发图片数据本身：本库图片仅限自用整合，导出 / 分享时不得带出 images/face_refs/。';
-
 export const TABLES: readonly TableDefinition[] = [
-  // ---- 表情库 ----
   {
     table: 'expressions',
     library: 'EXPRESSION',
@@ -127,7 +91,6 @@ export const TABLES: readonly TableDefinition[] = [
     tagColumns: [],
     snippetColumn: 'facial_action',
     filters: [],
-    // the list picture: the r79 render's thumbnail, else the (localized) example
     listImage: { thumb: 'thumb_path', full: ['render_path', 'image_url', 'clay_image_path'] },
     detailImages: [
       { column: 'render_path', label: 'FACS 渲染图（CF01 头模）', creditColumn: 'render_credit' },
@@ -196,7 +159,6 @@ export const TABLES: readonly TableDefinition[] = [
     order: 'dynamic_index',
     provenance: { source: 'source', credit: 'image_credit' },
   },
-  // ---- 动作库 ----
   {
     table: 'actions',
     library: 'ACTION',
@@ -298,7 +260,6 @@ export const TABLES: readonly TableDefinition[] = [
     order: 'sequence_id, seq_order',
     provenance: {},
   },
-  // ---- 对话库 ----
   {
     table: 'dialogues',
     library: 'DIALOGUE',
@@ -338,7 +299,6 @@ export const TABLES: readonly TableDefinition[] = [
     order: 'rowid',
     provenance: { source: 'source', sourceUrl: 'source_url' },
   },
-  // ---- 场景库 ----
   {
     table: 'scenes',
     library: 'SCENE',
@@ -380,7 +340,6 @@ export const TABLES: readonly TableDefinition[] = [
     order: 'rowid',
     provenance: { source: 'source', sourceUrl: 'source_url' },
   },
-  // ---- 镜头库 ----
   {
     table: 'shots',
     library: 'SHOT',
@@ -449,7 +408,6 @@ export const TABLES: readonly TableDefinition[] = [
     order: 'rowid',
     provenance: { source: 'source', sourceUrl: 'source_url', credit: 'diagram_credit' },
   },
-  // ---- 音效库 ----
   {
     table: 'sounds',
     library: 'SOUND',
@@ -480,7 +438,6 @@ export const TABLES: readonly TableDefinition[] = [
     order: 'rowid',
     provenance: { sourceUrl: 'source_url', license: 'license' },
   },
-  // ---- 视觉风格库 ----
   {
     table: 'visual_styles',
     library: 'LIGHTING',
@@ -505,7 +462,6 @@ export const TABLES: readonly TableDefinition[] = [
     order: 'rowid',
     provenance: { source: 'source', sourceUrl: 'source_url', credit: 'image_credit' },
   },
-  // ---- 道具库 ----
   {
     table: 'props',
     library: 'PROP',
@@ -536,7 +492,6 @@ export const TABLES: readonly TableDefinition[] = [
     order: 'rowid',
     provenance: { source: 'source', sourceUrl: 'source_url' },
   },
-  // ---- 案例库 ----
   {
     table: 'cases',
     library: 'DIALOGUE',
@@ -566,7 +521,6 @@ export const TABLES: readonly TableDefinition[] = [
     order: 'rowid',
     provenance: { source: 'source', sourceUrl: 'reference_url' },
   },
-  // ---- 俗语库 ----
   {
     table: 'slang',
     library: 'IDIOM',
@@ -595,7 +549,6 @@ export const TABLES: readonly TableDefinition[] = [
     order: 'rowid',
     provenance: { source: 'source', sourceUrl: 'source_url' },
   },
-  // ---- 服装库 ----
   {
     table: 'costumes',
     library: 'COSTUME',
@@ -635,7 +588,6 @@ export const TABLES: readonly TableDefinition[] = [
     order: 'rowid',
     provenance: { source: 'source', sourceUrl: 'source_url', credit: 'image_credit' },
   },
-  // ---- 服装库 → 造型库（人物脸参考） ----
   {
     table: 'face_references',
     library: 'COSTUME',
@@ -673,7 +625,6 @@ export const TABLES: readonly TableDefinition[] = [
     restricted: true,
     notice: FACE_NOTICE,
   },
-  // ---- 对话库 → 五模型金标范本（v2.1.0） ----
   {
     table: 'gold_prompt_exemplars',
     library: 'DIALOGUE',
@@ -734,7 +685,6 @@ export const TABLES: readonly TableDefinition[] = [
     order: 'id',
     provenance: { source: 'source' },
   },
-  // ---- 光影库 → 视听配方（v2.1.0） ----
   {
     table: 'director_sensory_recipes',
     library: 'LIGHTING',
@@ -761,15 +711,10 @@ export const TABLES: readonly TableDefinition[] = [
     provenance: { source: 'source' },
   },
 ];
-
 export const TABLE_BY_KEY: ReadonlyMap<ReferenceTable, TableDefinition> = new Map(
   TABLES.map((table) => [table.table, table]),
 );
-
-/** Every `ref_table` of search_index and the list view it belongs to (action_breakdowns hits are shown as actions). */
 export const FTS_REF_TO_TABLE: ReadonlyMap<string, ReferenceTable> = new Map(
   TABLES.flatMap((table) => table.ftsRefTables.map((ref) => [ref, table.table] as const)),
 );
-
-/** Column names must be plain identifiers: the catalog is the only place they come from, and this guards the SQL built from them. */
 export const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;

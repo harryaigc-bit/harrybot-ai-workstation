@@ -1,14 +1,11 @@
 import type { GraphEdge, GraphNode } from './graph-layout';
-
 export interface Vec3 {
   readonly x: number;
   readonly y: number;
   readonly z: number;
 }
-
 export type GalaxyWorldType =
   'sun' | 'terrestrial' | 'gas-giant' | 'amber-mars' | 'ice-giant' | 'nebula-obsidian';
-
 export interface GalaxyPlanetPalette {
   readonly base: string;
   readonly band: string;
@@ -16,7 +13,6 @@ export interface GalaxyPlanetPalette {
   readonly glow: string;
   readonly ring: string;
 }
-
 export interface GalaxyPlanetNode {
   readonly node: GraphNode;
   readonly pos: Vec3;
@@ -28,12 +24,10 @@ export interface GalaxyPlanetNode {
   readonly axialTilt: number;
   readonly spinSpeed: number;
 }
-
 export interface GalaxyCameraTarget {
   readonly pos: Vec3;
   readonly target: Vec3;
 }
-
 export const GALAXY_PLANET_PALETTES: readonly GalaxyPlanetPalette[] = [
   {
     base: '#3b6fe8',
@@ -78,7 +72,6 @@ export const GALAXY_PLANET_PALETTES: readonly GalaxyPlanetPalette[] = [
     ring: '#99dff5',
   },
 ] as const;
-
 const WORLD_CYCLE: readonly GalaxyWorldType[] = [
   'terrestrial',
   'gas-giant',
@@ -86,19 +79,15 @@ const WORLD_CYCLE: readonly GalaxyWorldType[] = [
   'ice-giant',
   'nebula-obsidian',
 ] as const;
-
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
-
 function seededUnit(seed: number): number {
   const raw = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
   return raw - Math.floor(raw);
 }
-
 export function computeGalaxySphereRadius(planetCount: number): number {
   const raw = 88 + Math.sqrt(Math.max(1, planetCount)) * 22;
   return Math.max(95, Math.min(210, raw));
 }
-
 export function planetRadiusForNode(
   node: GraphNode,
   overrideRadius?: number,
@@ -112,14 +101,6 @@ export function planetRadiusForNode(
   if (node.degree <= 0 || node.isolated) return 4.9;
   return 6.1;
 }
-
-/**
- * Computes a deterministic 3D force-directed planetary galaxy layout:
- * - High-degree protagonists anchor the glowing galactic core / inner star systems
- * - Connected characters cluster naturally via 3D spring forces into local constellations
- * - Repulsion + minimum-clearance separation guarantee zero overlapping planets or rings
- * - Gentle ecliptic disk profile preserves rich 3D depth while reading clearly like a star system
- */
 export function computeGalaxyLayout(
   nodes: readonly GraphNode[],
   nodeRadii?: ReadonlyMap<string, number>,
@@ -128,7 +109,6 @@ export function computeGalaxyLayout(
   const count = nodes.length;
   if (count === 0) return [];
   const galaxyRadius = computeGalaxySphereRadius(count);
-
   if (count === 1) {
     const only = nodes[0];
     if (!only) return [];
@@ -147,8 +127,6 @@ export function computeGalaxyLayout(
       },
     ];
   }
-
-  // Rank by degree descending so key hubs lead inner star systems cleanly
   const ranked = nodes
     .map((node, originalIdx) => ({ node, originalIdx }))
     .sort(
@@ -157,12 +135,10 @@ export function computeGalaxyLayout(
         a.node.name.localeCompare(b.node.name, 'zh-CN') ||
         a.node.id.localeCompare(b.node.id),
     );
-
   const indexById = new Map<string, number>();
   ranked.forEach((item, rank) => {
     indexById.set(item.node.id, rank);
   });
-
   const radii = ranked.map((item, rank) =>
     planetRadiusForNode(
       item.node,
@@ -170,12 +146,9 @@ export function computeGalaxyLayout(
       rank === 0 && item.node.degree > 0,
     ),
   );
-
-  // Initial tiered 3D distribution (core star -> mid worlds -> outer belt moons)
   const xs = new Float64Array(count);
   const ys = new Float64Array(count);
   const zs = new Float64Array(count);
-
   for (let i = 0; i < count; i += 1) {
     const item = ranked[i]!;
     const frac = i / Math.max(1, count - 1);
@@ -185,19 +158,14 @@ export function computeGalaxyLayout(
         : item.node.degree <= 0 || item.node.isolated
           ? 0.8 + seededUnit(i + 11) * 0.22
           : 0.28 + Math.sqrt(frac) * 0.56;
-
     const r = galaxyRadius * tierFrac;
     const theta = i * GOLDEN_ANGLE + seededUnit(i * 3 + 7) * 0.45;
-    // Soft tilted ecliptic profile: rich 3D depth (~0.62 aspect) without hollow spherical shell
     const latOffset = (seededUnit(i * 5 + 19) - 0.5) * (i === 0 ? 0.24 : 0.92);
     const cosLat = Math.sqrt(Math.max(0.18, 1 - latOffset * latOffset * 0.65));
-
     xs[i] = Math.cos(theta) * cosLat * r;
     ys[i] = latOffset * r * 0.58;
     zs[i] = Math.sin(theta) * cosLat * r;
   }
-
-  // Unique undirected edge pairs for 3D spring attraction
   const linkPairs: [number, number][] = [];
   if (edges && edges.length > 0) {
     const seenPairs = new Set<string>();
@@ -211,19 +179,15 @@ export function computeGalaxyLayout(
       linkPairs.push([ia, ib]);
     }
   }
-
   const vx = new Float64Array(count);
   const vy = new Float64Array(count);
   const vz = new Float64Array(count);
   const maxR = galaxyRadius * 1.18;
   const iterations = 65;
-
   for (let iter = 0; iter < iterations; iter += 1) {
     const fx = new Float64Array(count);
     const fy = new Float64Array(count);
     const fz = new Float64Array(count);
-
-    // 1. All-pairs 3D Coulomb repulsion + hard minimum clearance
     for (let i = 0; i < count; i += 1) {
       for (let j = i + 1; j < count; j += 1) {
         let dx = xs[j]! - xs[i]!;
@@ -239,7 +203,6 @@ export function computeGalaxyLayout(
         const nx = dx / dist;
         const ny = dy / dist;
         const nz = dz / dist;
-
         const minClear = (radii[i]! + radii[j]!) * 3.1 + 14;
         const repulse = 1350 / (dist * dist + 140);
         let push = repulse;
@@ -254,8 +217,6 @@ export function computeGalaxyLayout(
         fz[j]! += nz * push;
       }
     }
-
-    // 2. Spring attraction along relationship links (forms cohesive star constellations)
     for (const [ia, ib] of linkPairs) {
       const dx = xs[ib]! - xs[ia]!;
       const dy = ys[ib]! - ys[ia]!;
@@ -274,22 +235,17 @@ export function computeGalaxyLayout(
       fy[ib]! -= ny * pull;
       fz[ib]! -= nz * pull;
     }
-
-    // 3. Gentle galactic core gravity + soft ecliptic vertical flattening + hub anchor bias
     for (let i = 0; i < count; i += 1) {
       const hubPull = i === 0 && ranked[i]!.node.degree > 0 ? 0.06 : 0.016;
       fx[i]! -= xs[i]! * hubPull;
       fy[i]! -= ys[i]! * (hubPull + 0.024);
       fz[i]! -= zs[i]! * hubPull;
-
       vx[i] = (vx[i]! + fx[i]!) * 0.72;
       vy[i] = (vy[i]! + fy[i]!) * 0.72;
       vz[i] = (vz[i]! + fz[i]!) * 0.72;
-
       xs[i] = xs[i]! + vx[i]!;
       ys[i] = (ys[i]! + vy[i]!) * 0.992;
       zs[i] = zs[i]! + vz[i]!;
-
       const r = Math.hypot(xs[i]!, ys[i]!, zs[i]!);
       if (r > maxR) {
         const s = maxR / r;
@@ -299,8 +255,6 @@ export function computeGalaxyLayout(
       }
     }
   }
-
-  // Final strict minimum-distance polish pass & centroid centering
   for (let pass = 0; pass < 8; pass += 1) {
     for (let i = 0; i < count; i += 1) {
       for (let j = i + 1; j < count; j += 1) {
@@ -324,7 +278,6 @@ export function computeGalaxyLayout(
       }
     }
   }
-
   let cx = 0;
   let cy = 0;
   let cz = 0;
@@ -336,7 +289,6 @@ export function computeGalaxyLayout(
   cx /= count;
   cy /= count;
   cz /= count;
-
   const result: GalaxyPlanetNode[] = [];
   for (let rank = 0; rank < count; rank += 1) {
     const item = ranked[rank]!;
@@ -345,12 +297,10 @@ export function computeGalaxyLayout(
     const pz = zs[rank]! - cz;
     const radius = radii[rank]!;
     const orbitRadius = Math.hypot(px, py, pz);
-
     const worldType: GalaxyWorldType =
       rank === 0 && item.node.degree > 0
         ? 'sun'
         : (WORLD_CYCLE[(rank - 1) % WORLD_CYCLE.length] ?? 'terrestrial');
-
     const paletteIndex =
       worldType === 'sun' || worldType === 'amber-mars'
         ? 2
@@ -361,13 +311,10 @@ export function computeGalaxyLayout(
             : worldType === 'ice-giant'
               ? 5
               : 4;
-
     const hasRing =
       worldType === 'gas-giant' || (radius >= 9.4 && worldType !== 'sun' && rank % 2 === 1);
-
     const axialTilt = (rank % 2 === 0 ? 1 : -1) * (0.14 + seededUnit(rank * 9 + 3) * 0.28);
     const spinSpeed = 0.08 + seededUnit(rank * 7 + 5) * 0.14;
-
     result.push({
       node: item.node,
       pos: { x: px, y: py, z: pz },
@@ -380,10 +327,8 @@ export function computeGalaxyLayout(
       spinSpeed,
     });
   }
-
   return result;
 }
-
 export function computeGalaxyOverviewCamera(
   planetCount: number,
   planets?: readonly GalaxyPlanetNode[],
@@ -406,7 +351,6 @@ export function computeGalaxyOverviewCamera(
     target: { x: 0, y: 0, z: 0 },
   };
 }
-
 export function computePlanetFlyInCamera(
   planet: GalaxyPlanetNode,
   currentCameraPos: Vec3,
@@ -415,11 +359,9 @@ export function computePlanetFlyInCamera(
   const dy = currentCameraPos.y - planet.pos.y;
   const dz = currentCameraPos.z - planet.pos.z;
   const viewLen = Math.hypot(dx, dy, dz);
-
   let dirX = 0.2;
   let dirY = 0.24;
   let dirZ = 0.95;
-
   if (viewLen > 4) {
     dirX = dx / viewLen;
     dirY = dy / viewLen;
@@ -432,7 +374,6 @@ export function computePlanetFlyInCamera(
       dirZ = planet.pos.z / distFromCenter;
     }
   }
-
   const elevatedY = dirY + 0.22;
   const dirNorm = Math.max(1e-4, Math.hypot(dirX, elevatedY, dirZ));
   const pullDistance = planet.radius * 4.2 + 22;
@@ -445,7 +386,6 @@ export function computePlanetFlyInCamera(
     target: { ...planet.pos },
   };
 }
-
 export function computeArcMidpoint3D(a: Vec3, b: Vec3, laneOffset: number): Vec3 {
   const mx = (a.x + b.x) / 2;
   const my = (a.y + b.y) / 2;
@@ -456,7 +396,6 @@ export function computeArcMidpoint3D(a: Vec3, b: Vec3, laneOffset: number): Vec3
   const rx = radialLen > 1 ? mx / radialLen : 0;
   const ry = radialLen > 1 ? my / radialLen : 1;
   const rz = radialLen > 1 ? mz / radialLen : 0;
-
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const dz = b.z - a.z;

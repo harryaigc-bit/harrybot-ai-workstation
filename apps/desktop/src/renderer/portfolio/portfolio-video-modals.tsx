@@ -23,7 +23,6 @@ import {
   type PortfolioVideoTaskDraftInput,
   type PortfolioVideoTaskScope,
 } from './portfolio-video-tasks';
-
 function sliceRangeSegments(
   segments: readonly PortfolioSegment[],
   startId: string,
@@ -40,7 +39,6 @@ function sliceRangeSegments(
   const hi = Math.max(idxA, idxB);
   return segments.slice(lo, hi + 1);
 }
-
 function summarizeTaskDraft(
   scope: PortfolioVideoTaskScope,
   allSegments: readonly PortfolioSegment[],
@@ -71,7 +69,6 @@ function summarizeTaskDraft(
     ...(note?.trim() ? { note: note.trim() } : {}),
   };
 }
-
 export function PortfolioVideoImportModal({
   state,
   projectId,
@@ -109,21 +106,17 @@ export function PortfolioVideoImportModal({
     question: DuplicateQuestion;
     answer: (choice: DuplicateChoice | null) => void;
   } | null>(null);
-
   const videoAssets = useMemo(
     () => (state.sources?.assets ?? []).filter((item) => item.type === 'VIDEO'),
     [state.sources?.assets],
   );
-
   const askDuplicate = (question: DuplicateQuestion): Promise<DuplicateChoice | null> =>
     new Promise((resolve) => setDuplicate({ question, answer: resolve }));
-
   const resolvedRangeSegmentIds = useMemo(() => {
     if (scope === 'SCENE') return [];
     if (scope === 'SEGMENT') return singleSegId ? [singleSegId] : [];
     return sliceRangeSegments(segments, rangeStartId, rangeEndId, singleSegId).map((s) => s.id);
   }, [scope, singleSegId, rangeStartId, rangeEndId, segments]);
-
   const buildDefaultLabel = (): string => {
     if (customTitle.trim()) return customTitle.trim();
     if (scope === 'SCENE') return '本场完整视频';
@@ -140,7 +133,6 @@ export function PortfolioVideoImportModal({
     if (covered.length === 1) return `第${covered[0]!.order + 1}段视频`;
     return '多段合并视频';
   };
-
   const commitClip = (
     assetId: string,
     assetVersionId: string | undefined,
@@ -162,7 +154,6 @@ export function PortfolioVideoImportModal({
     });
     onClose();
   };
-
   const handleImportFromDisk = async (): Promise<void> => {
     const api = (window as Partial<Pick<Window, 'hairuiboAPI'>>).hairuiboAPI;
     if (!projectId || typeof api?.importAsset !== 'function') return;
@@ -204,7 +195,6 @@ export function PortfolioVideoImportModal({
       setBusyImport(false);
     }
   };
-
   const handleAttachExistingAsset = (): void => {
     const asset = videoAssets.find((item) => item.id === selectedExistingId);
     if (!asset) return;
@@ -212,10 +202,8 @@ export function PortfolioVideoImportModal({
     commitClip(asset.id, latestVersionId, asset.mimeType || 'video/mp4');
     toast('已关联项目视频');
   };
-
   const scopeMissingTarget = scope !== 'SCENE' && resolvedRangeSegmentIds.length === 0;
   const disabled = portfolioDisabled(state) || busyImport;
-
   return (
     <PortfolioModal title="导入视频到作品集" onClose={onClose}>
       <div className="pf-video-modal-body">
@@ -241,7 +229,6 @@ export function PortfolioVideoImportModal({
             ))}
           </div>
         </div>
-
         {scope === 'SEGMENT' && segments.length > 0 && (
           <div className="pf-field">
             <span className="pf-field-label">目标段次</span>
@@ -258,7 +245,6 @@ export function PortfolioVideoImportModal({
             />
           </div>
         )}
-
         {scope === 'RANGE' && segments.length >= 2 && (
           <div className="pf-field">
             <span className="pf-field-label">选择合并区间</span>
@@ -280,13 +266,11 @@ export function PortfolioVideoImportModal({
             />
           </div>
         )}
-
         {scope === 'SCENE' && (
           <p className="muted pf-import-hint">
             将绑定为当前场次的「整场成片」，导入后可在右侧顶部切换到「整场成片」随时对比各段情绪曲线预览。
           </p>
         )}
-
         <label>
           显示名称（可选）
           <input
@@ -302,7 +286,6 @@ export function PortfolioVideoImportModal({
             onChange={(event) => setCustomTitle(event.target.value)}
           />
         </label>
-
         {videoAssets.length > 0 && (
           <div className="pf-import-existing-box">
             <label>
@@ -333,7 +316,6 @@ export function PortfolioVideoImportModal({
             </label>
           </div>
         )}
-
         <div className="foot">
           <button type="button" className="btn btn-secondary" onClick={onClose}>
             取消
@@ -355,7 +337,6 @@ export function PortfolioVideoImportModal({
           </button>
         </div>
       </div>
-
       {duplicate && (
         <DuplicateDialog
           question={duplicate.question}
@@ -368,7 +349,6 @@ export function PortfolioVideoImportModal({
     </PortfolioModal>
   );
 }
-
 export function PortfolioVideoComposeModal({
   projectId,
   workId,
@@ -398,7 +378,6 @@ export function PortfolioVideoComposeModal({
   const [composeNotice, setComposeNotice] = useState<string | null>(null);
   const [composing, setComposing] = useState(false);
   const [progressPct, setProgressPct] = useState<number | null>(null);
-
   useEffect(() => {
     const filmApi = (
       globalThis as unknown as { hairuiboAPI?: { film?: Partial<FilmProductionApi> } }
@@ -410,7 +389,6 @@ export function PortfolioVideoComposeModal({
       }
     });
   }, [divisionId]);
-
   const scopedSegments = useMemo(() => {
     if (rangeMode === 'ALL' || segments.length === 0) return segments;
     const idxA = segments.findIndex((item) => item.id === startId);
@@ -418,7 +396,6 @@ export function PortfolioVideoComposeModal({
     if (idxA < 0 || idxB < 0) return segments;
     return segments.slice(Math.min(idxA, idxB), Math.max(idxA, idxB) + 1);
   }, [rangeMode, segments, startId, endId]);
-
   const scopedIdSet = useMemo(() => new Set(scopedSegments.map((s) => s.id)), [scopedSegments]);
   const readyInScopeCount = useMemo(
     () => scopedSegments.filter((seg) => readySegmentIds.has(seg.id)).length,
@@ -428,7 +405,6 @@ export function PortfolioVideoComposeModal({
     () => playlist.filter((item) => item.segmentIds.some((id) => scopedIdSet.has(id))),
     [playlist, scopedIdSet],
   );
-
   return (
     <PortfolioModal title="一键合成场景片段" onClose={onClose}>
       <div className="pf-video-modal-body">
@@ -454,7 +430,6 @@ export function PortfolioVideoComposeModal({
             </button>
           </div>
         </div>
-
         {rangeMode === 'CUSTOM' && segments.length >= 2 && (
           <div className="pf-field">
             <span className="pf-field-label">选择合成区间</span>
@@ -480,14 +455,12 @@ export function PortfolioVideoComposeModal({
             />
           </div>
         )}
-
         <div className="pf-compose-summary-bar">
           <span>
             已就绪 <b>{readyInScopeCount}</b> / {scopedSegments.length} 段
           </span>
           <span className="muted">合成后自动输出到「整场成片」预览区</span>
         </div>
-
         <div className="pf-compose-segment-list" aria-label="片段就绪清单">
           {scopedSegments.map((seg) => {
             const ready = readySegmentIds.has(seg.id);
@@ -503,7 +476,6 @@ export function PortfolioVideoComposeModal({
             );
           })}
         </div>
-
         <div className="pf-range-row pf-compose-options">
           <label>
             衔接方式
@@ -529,13 +501,11 @@ export function PortfolioVideoComposeModal({
             </select>
           </label>
         </div>
-
         {composeNotice && (
           <div className="pf-video-status-note" role="status">
             {composeNotice}
           </div>
         )}
-
         <div className="foot">
           <button type="button" className="btn btn-secondary" onClick={onClose}>
             取消
@@ -627,7 +597,6 @@ export function PortfolioVideoComposeModal({
     </PortfolioModal>
   );
 }
-
 export function PortfolioVideoGenerateModal({
   state,
   projectId,
@@ -661,12 +630,10 @@ export function PortfolioVideoGenerateModal({
   const [customTitle, setCustomTitle] = useState('');
   const [note, setNote] = useState('');
   const [aspectRatio, setAspectRatio] = useState<VideoAspectRatio>(() => defaultVideoAspectRatio(state));
-
   const framesMap = useMemo(
     () => loadSceneSegmentFrames(projectId, divisionId),
     [projectId, divisionId],
   );
-
   const pickedSegments = useMemo(() => {
     if (scope === 'SCENE') return [...segments];
     if (scope === 'SEGMENT') {
@@ -675,19 +642,16 @@ export function PortfolioVideoGenerateModal({
     }
     return sliceRangeSegments(segments, rangeStartId, rangeEndId, singleSegId);
   }, [scope, segments, singleSegId, rangeStartId, rangeEndId]);
-
   const draftSummary = useMemo(
     () => summarizeTaskDraft(scope, segments, pickedSegments, framesMap, customTitle, note),
     [scope, segments, pickedSegments, framesMap, customTitle, note],
   );
-
   const disabled = portfolioDisabled(state);
   const preview = useMemo(
     () => buildVideoPreview(state, draftSummary, framesMap, aspectRatio, preset),
     [state, draftSummary, framesMap, aspectRatio, preset],
   );
   const missingTarget = pickedSegments.length === 0;
-
   return (
     <PortfolioModal title="生成视频" wide onClose={onClose}>
       <div className="pf-video-modal-body" data-od-id="pf-video-generate-modal">
@@ -713,7 +677,6 @@ export function PortfolioVideoGenerateModal({
             ))}
           </div>
         </div>
-
         {scope === 'SEGMENT' && segments.length > 0 && (
           <div className="pf-field">
             <span className="pf-field-label">目标段次</span>
@@ -733,7 +696,6 @@ export function PortfolioVideoGenerateModal({
             />
           </div>
         )}
-
         {scope === 'RANGE' && segments.length >= 2 && (
           <div className="pf-field">
             <span className="pf-field-label">选择合并区间</span>
@@ -756,7 +718,6 @@ export function PortfolioVideoGenerateModal({
             />
           </div>
         )}
-
         <div className="pf-gen-summary-card" data-od-id="pf-gen-readiness-summary">
           <div>
             <strong>{draftSummary.label}</strong>
@@ -787,7 +748,6 @@ export function PortfolioVideoGenerateModal({
             </span>
           </div>
         </div>
-
         <label>
           任务名称（可选）
           <input
@@ -803,7 +763,6 @@ export function PortfolioVideoGenerateModal({
             onChange={(event) => setCustomTitle(event.target.value)}
           />
         </label>
-
         <label>
           补充说明（可选）
           <input
@@ -813,7 +772,6 @@ export function PortfolioVideoGenerateModal({
             onChange={(event) => setNote(event.target.value)}
           />
         </label>
-
         <label>
           视频画幅
           <select aria-label="视频画幅" value={aspectRatio}
@@ -824,7 +782,6 @@ export function PortfolioVideoGenerateModal({
         </label>
         <VideoRequestPreview preview={preview} />
         {!connected && <p className="muted">连接 ComfyUI 后，在队列中确认输入并开始。</p>}
-
         <div className="foot">
           <button type="button" className="btn btn-secondary" onClick={onClose}>
             取消
@@ -846,13 +803,11 @@ export function PortfolioVideoGenerateModal({
     </PortfolioModal>
   );
 }
-
 interface CustomMergeDraft {
   readonly id: string;
   readonly segmentIds: readonly string[];
   readonly label: string;
 }
-
 export function PortfolioVideoCustomTaskModal({
   state,
   projectId,
@@ -876,7 +831,6 @@ export function PortfolioVideoCustomTaskModal({
     () => loadSceneSegmentFrames(projectId, divisionId),
     [projectId, divisionId],
   );
-
   const selectableSegIds = useMemo(
     () =>
       segments
@@ -888,7 +842,6 @@ export function PortfolioVideoCustomTaskModal({
     () => selectableSegIds.filter((id) => !readySegmentIds.has(id)),
     [selectableSegIds, readySegmentIds],
   );
-
   const [selectedSegIds, setSelectedSegIds] = useState<ReadonlySet<string>>(
     () => new Set(unreadyVideoSegIds.length > 0 ? unreadyVideoSegIds : selectableSegIds),
   );
@@ -899,10 +852,8 @@ export function PortfolioVideoCustomTaskModal({
   const [rangeTitle, setRangeTitle] = useState('');
   const [mergeDrafts, setMergeDrafts] = useState<CustomMergeDraft[]>([]);
   const [note, setNote] = useState('');
-
   const allChecked =
     selectableSegIds.length > 0 && selectableSegIds.every((id) => selectedSegIds.has(id));
-
   const toggleSegment = (segId: string): void => {
     setSelectedSegIds((prev) => {
       const next = new Set(prev);
@@ -911,7 +862,6 @@ export function PortfolioVideoCustomTaskModal({
       return next;
     });
   };
-
   const pendingRangeSegments = useMemo(
     () => sliceRangeSegments(segments, rangeStartId, rangeEndId),
     [segments, rangeStartId, rangeEndId],
@@ -922,7 +872,6 @@ export function PortfolioVideoCustomTaskModal({
     pendingRangeIds.length < 2 ||
     pendingKeys.has(pendingRangeKey) ||
     mergeDrafts.some((item) => videoTaskDedupeKey('RANGE', item.segmentIds) === pendingRangeKey);
-
   const handleAddMergeDraft = (): void => {
     if (rangeDuplicate) return;
     const label = buildVideoTaskLabel('RANGE', segments, pendingRangeIds, rangeTitle);
@@ -936,9 +885,7 @@ export function PortfolioVideoCustomTaskModal({
     ]);
     setRangeTitle('');
   };
-
   const segById = useMemo(() => new Map(segments.map((item) => [item.id, item])), [segments]);
-
   const buildInputs = (): PortfolioVideoTaskDraftInput[] => {
     const out: PortfolioVideoTaskDraftInput[] = [];
     for (const seg of segments) {
@@ -955,14 +902,12 @@ export function PortfolioVideoCustomTaskModal({
     }
     return out;
   };
-
   const totalCount =
     segments.filter(
       (seg) =>
         selectedSegIds.has(seg.id) && !pendingKeys.has(videoTaskDedupeKey('SEGMENT', [seg.id])),
     ).length + mergeDrafts.length;
   const disabled = portfolioDisabled(state);
-
   return (
     <PortfolioModal title="定制视频任务" wide onClose={onClose}>
       <div className="pf-video-modal-body pf-custom-task-body" data-od-id="pf-video-custom-modal">
@@ -1002,7 +947,6 @@ export function PortfolioVideoCustomTaskModal({
             已定制 <b>{totalCount}</b> 项任务
           </span>
         </div>
-
         <div className="pf-custom-section">
           <div className="pf-custom-section-head">
             <span className="pf-field-label">按段勾选单段任务</span>
@@ -1055,7 +999,6 @@ export function PortfolioVideoCustomTaskModal({
             })}
           </div>
         </div>
-
         {segments.length >= 2 && (
           <div className="pf-custom-merge-box">
             <div className="pf-custom-section-head">
@@ -1117,7 +1060,6 @@ export function PortfolioVideoCustomTaskModal({
             )}
           </div>
         )}
-
         <label>
           统一生成说明（可选）
           <input
@@ -1127,7 +1069,6 @@ export function PortfolioVideoCustomTaskModal({
             onChange={(event) => setNote(event.target.value)}
           />
         </label>
-
         <div className="foot">
           <button type="button" className="btn btn-secondary" onClick={onClose}>
             取消

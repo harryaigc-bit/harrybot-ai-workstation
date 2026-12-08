@@ -1,8 +1,3 @@
-/**
- * 作品 header: name, the bindings it creates, and the 作品类别 (未选择 / 电影 / 短剧). The first
- * choice of 电影 or 短剧 is final: it creates and binds the same-named 角色库合集 and 作品集作品
- * (`setWorkCategory`), and the three names then stay in sync.
- */
 import { useEffect, useRef, useState } from 'react';
 import type { WorkCategoryDto, WorkDto } from '@hairuibo/ipc-contracts';
 import { ConfirmDialog } from '../shell/DialogKit';
@@ -12,7 +7,6 @@ import { useWritingDesk } from './WritingDeskProvider';
 import { WorkCover } from '../work-intro/WorkCover';
 import { CATEGORY_LABELS } from './writing-tabs';
 import { ExchangeDialog } from './creative-pack/ExchangeDialog';
-
 export function WorkHeader({ work }: { readonly work: WorkDto }): React.ReactElement {
   const { projectId, readOnly, lockCategory, selectWork, reload } = useWritingDesk();
   const { toast } = useFeedback();
@@ -33,11 +27,9 @@ export function WorkHeader({ work }: { readonly work: WorkDto }): React.ReactEle
     setPack({ mode, storyId: work.storyId });
   };
   const locked = work.locked;
-
   useEffect(() => {
     setPackMenuOpen(false);
   }, [work.storyId]);
-
   useEffect(() => {
     if (!packMenuOpen) return undefined;
     const onPointerDown = (event: MouseEvent): void => {
@@ -55,7 +47,6 @@ export function WorkHeader({ work }: { readonly work: WorkDto }): React.ReactEle
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [packMenuOpen]);
-
   useEffect(() => {
     if (!exchange) return;
     const visible = (): boolean => header.current !== null && !header.current.closest('[hidden]');
@@ -88,13 +79,11 @@ export function WorkHeader({ work }: { readonly work: WorkDto }): React.ReactEle
       window.removeEventListener('drop', drop);
     };
   }, [exchange, work.storyId, toast]);
-
   const options: readonly { readonly id: WorkCategoryDto | null; readonly label: string }[] = [
     { id: null, label: '未选择' },
     { id: 'MOVIE', label: '电影' },
     { id: 'SHORT_DRAMA', label: '短剧' },
   ];
-
   return (
     <div className="whead" data-od-id="work-header" ref={header}>
       <WorkCover projectId={projectId} storyId={work.storyId} title={work.title} large />

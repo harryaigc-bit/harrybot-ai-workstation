@@ -5,14 +5,11 @@ import type {
   CharacterBehaviorTimelineContext,
 } from '@hairuibo/shared-types';
 import { BehaviorLookScopePicker } from './BehaviorLookScopePicker';
-
 type QuickKind = 'HABIT_ACTION' | 'MICRO_EXPRESSION';
-
 const nextId = (): string =>
   typeof globalThis.crypto?.randomUUID === 'function'
     ? `beh-${globalThis.crypto.randomUUID().slice(0, 8)}`
     : `beh-${Date.now().toString(36)}`;
-
 function splitTriggerInput(raw: string): string[] {
   const out = new Set<string>();
   for (const part of raw.split(/[,，、;；\n]+/u)) {
@@ -21,7 +18,6 @@ function splitTriggerInput(raw: string): string[] {
   }
   return [...out];
 }
-
 const COPY: Readonly<
   Record<
     QuickKind,
@@ -79,7 +75,6 @@ const COPY: Readonly<
     alwaysLabel: '常驻神态（出场即体现）',
   },
 };
-
 export function QuickBehaviorCard({
   kind,
   initial,
@@ -108,7 +103,6 @@ export function QuickBehaviorCard({
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
   const submit = (): void => {
     if (busy || readOnly) return;
     const cleanName = name.trim();
@@ -125,7 +119,6 @@ export function QuickBehaviorCard({
       .filter(Boolean)
       .join('，');
     const cleanPrompt = videoPrompt.trim() || synthesized;
-
     const behavior: CharacterBehavior = {
       id: initial?.id ?? nextId(),
       kind,
@@ -147,7 +140,6 @@ export function QuickBehaviorCard({
         : {}),
       updatedAt: new Date().toISOString(),
     };
-
     setBusy(true);
     setError(null);
     void onSave(behavior)
@@ -159,7 +151,6 @@ export function QuickBehaviorCard({
         setBusy(false);
       });
   };
-
   return (
     <div className="char-beh-inline-form" data-od-id={copy.odId}>
       <div className="char-beh-card-top">

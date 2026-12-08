@@ -1,8 +1,3 @@
-/**
- * The page of an entry of one of the six generic libraries (镜头 / 光影 / 服装 / 道具 / 声音 / 俗语).
- * Official entries are read-only; entries the author created are edited in place and autosave to the
- * Library Catalog service, which validates every field and answers in Chinese.
- */
 import { useRef, useState } from 'react';
 import type { LibraryEntryDetailDto, LibraryRefDto } from '@hairuibo/ipc-contracts';
 import { FormDialog } from '../shell/DialogKit';
@@ -17,10 +12,8 @@ import { useDatabase } from './DatabaseProvider';
 import { fieldText, fieldsFromText, partsOf, stringList } from './field-text';
 import { LIBRARY_BY_KEY } from './library-meta';
 import type { LibraryFieldMeta, LibraryMeta } from './library-meta';
-
 export const isEditable = (detail: LibraryEntryDetailDto): boolean =>
   detail.sourceIdentity === 'USER_CREATED';
-
 function Section({
   title,
   children,
@@ -35,8 +28,6 @@ function Section({
     </section>
   );
 }
-
-/** The read-only rendering of one field value. */
 function FieldValue({
   field,
   value,
@@ -79,7 +70,6 @@ function FieldValue({
     <span className="muted">—</span>
   );
 }
-
 function RefChips({ refs }: { readonly refs: readonly LibraryRefDto[] }): React.ReactElement {
   return refs.length > 0 ? (
     <div className="chips">
@@ -93,7 +83,6 @@ function RefChips({ refs }: { readonly refs: readonly LibraryRefDto[] }): React.
     <span className="muted">尚未关联</span>
   );
 }
-
 export function GenericEntryView({
   detail,
   library,
@@ -135,7 +124,6 @@ export function GenericEntryView({
     </>
   );
 }
-
 function EditorField({
   field,
   initial,
@@ -165,8 +153,6 @@ function EditorField({
     />
   );
 }
-
-/** The editor of an entry the author created (autosaves; refs are chosen from the other libraries). */
 export function GenericEntryEditor({
   detail,
   library,
@@ -181,7 +167,6 @@ export function GenericEntryEditor({
   const [picker, setPicker] = useState<'expressionRefs' | 'actionRefs' | null>(null);
   const [candidates, setCandidates] = useState<readonly { id: string; name: string }[]>([]);
   const pending = useRef(0);
-
   const track = async <T,>(write: Promise<T>): Promise<T> => {
     pending.current += 1;
     setStatus('saving');
@@ -196,7 +181,6 @@ export function GenericEntryEditor({
       throw new Error(describeIpcError(error), { cause: error });
     }
   };
-
   const saveFields = (next: Record<string, unknown>): Promise<unknown> => {
     const previous = fieldsRef.current;
     fieldsRef.current = next;
@@ -207,10 +191,8 @@ export function GenericEntryEditor({
       },
     );
   };
-
   const saveField = (field: LibraryFieldMeta, textValue: string): Promise<unknown> =>
     saveFields({ ...fieldsRef.current, [field.key]: fieldsFromText(field, textValue) });
-
   const refIds = (key: string): string[] => stringList(fieldsRef.current[key]);
   const openPicker = (key: 'expressionRefs' | 'actionRefs'): void => {
     window.hairuiboAPI
@@ -235,7 +217,6 @@ export function GenericEntryEditor({
         toast(error instanceof Error ? error.message : describeIpcError(error)),
       );
   };
-
   const nameText = useAutosaveText(detail.name, (value) =>
     track(window.hairuiboAPI.updateLibraryEntry({ entryId: detail.id, name: value.trim() })).then(
       () => db.reload(),
@@ -249,7 +230,6 @@ export function GenericEntryEditor({
       }),
     ),
   );
-
   return (
     <div data-od-id="library-entry-editor">
       <div className="row-flex" style={{ marginBottom: 12, justifyContent: 'flex-end' }}>
@@ -344,7 +324,6 @@ export function GenericEntryEditor({
     </div>
   );
 }
-
 export function genericLibraryOf(detail: LibraryEntryDetailDto): LibraryMeta | null {
   const library = LIBRARY_BY_KEY.get(detail.libraryKey);
   return library && library.fields.length > 0 ? library : null;

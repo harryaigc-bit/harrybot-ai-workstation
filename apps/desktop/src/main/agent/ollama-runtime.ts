@@ -21,12 +21,10 @@ import { registerOllamaImageTools, type OllamaAssetServices } from './ollama-ima
 import type { AgentInvoke } from './server';
 import type { CodexPageContext } from '../../shared/codex';
 import { writeOllamaScreenplay } from './ollama-screenplay';
-
 const tools: AgentTool[] = [
   'agent_context', 'query_reference_db', 'read_writing', 'write_work',
   'generate_character_voiceprint', 'list_creative_actions', 'execute_creative_action',
 ];
-
 export function registerOllamaAssistant(invoke: AgentInvoke, services: OllamaAssetServices): () => void {
   const directory = join(app.getPath('userData'), 'ollama-assistant');
   const file = (projectId: string): string => join(directory, projectId + '.json');

@@ -1,17 +1,3 @@
-/**
- * Database Entry Binding Snapshot Repository (M08-A08 P0)
- *
- * Data access layer for project-local snapshots of Global DatabaseEntry data.
- * Stored in project.db t_database_entry_binding_snapshot table.
- *
- * Per P0 Architecture Fix:
- * - Project must have its own production truth (no Global DB copies)
- * - SOURCE_MISSING: Project reads snapshot_payload to reconstruct context
- * - Export/Import: snapshots travel with the Project (self-contained)
- * - Global Restore: must NOT modify Project snapshot
- * - source_entry_id is provenance only (not a relational key)
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, DATABASE_ENTRY_ERROR_CODES } from '@hairuibo/error-codes';
 import { generateUuid, nowIso } from '@hairuibo/database';
@@ -20,9 +6,6 @@ import {
   BINDING_EXTERNAL_SCOPE,
   BINDING_EXTERNAL_ENTITY_TYPE,
 } from './database-entry-binding-repository';
-
-// ---- Input Types ----
-
 export interface CreateSnapshotInput {
   readonly linkId: string;
   readonly sourceEntryId: string;
@@ -31,34 +14,18 @@ export interface CreateSnapshotInput {
   readonly snapshotChecksum?: string;
   readonly snapshotPayload?: string;
 }
-
 export interface UpdateSnapshotInput {
   readonly sourceVersionId?: string | null;
   readonly sourceChecksum?: string | null;
   readonly snapshotChecksum?: string | null;
   readonly snapshotPayload?: string | null;
 }
-
-// ---- Repository ----
-
-/**
- * Repository for DatabaseEntry binding snapshots in Project DB.
- *
- * Each binding (t_asset_link row) has at most one snapshot row.
- * The snapshot stores a portable copy of the source entry's business data
- * at bind/copy/update time, enabling SOURCE_MISSING fallback and
- * self-contained project export/import.
- */
 export class DatabaseEntryBindingSnapshotRepository {
   private readonly db: Database.Database;
   private readonly tableName = 't_database_entry_binding_snapshot';
-
   constructor(db: Database.Database) {
     this.db = db;
   }
-
-  // ---- Mapping ----
-
   private mapRow(row: Record<string, unknown>): DatabaseEntryBindingSnapshot {
     return {
       id: row['id'] as string,
@@ -72,19 +39,11 @@ export class DatabaseEntryBindingSnapshotRepository {
       updatedAt: row['updated_at'] as string,
     };
   }
-
-  // ---- Find ----
-
-  /**
-   * Find a snapshot by its ID.
-   */
   findById(id: string): DatabaseEntryBindingSnapshot | null {
     const row = this.db.prepare(`SELECT * FROM ${this.tableName} WHERE id = ?`).get(id) as
       Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
-  /** Selected portable domain fact, scoped through its existing binding owner. */
   findForProjectByPayloadId(
     projectId: string,
     family: 'sequence' | 'dialogue' | 'entry' | 'expression',
@@ -123,37 +82,20 @@ export class DatabaseEntryBindingSnapshotRepository {
       ) as Record<string, unknown>[];
     return rows.map((row) => this.mapRow(row));
   }
-
-  /**
-   * Find a snapshot by the binding link ID.
-   * Each binding has at most one snapshot.
-   */
   findByLinkId(linkId: string): DatabaseEntryBindingSnapshot | null {
     const row = this.db.prepare(`SELECT * FROM ${this.tableName} WHERE link_id = ?`).get(linkId) as
       Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
-  /**
-   * Find a snapshot by the source entry ID (provenance lookup).
-   * Note: source_entry_id is provenance only, not a relational key.
-   */
   findBySourceEntryId(sourceEntryId: string): DatabaseEntryBindingSnapshot | null {
     const row = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE source_entry_id = ?`)
       .get(sourceEntryId) as Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
-  // ---- Create ----
-
-  /**
-   * Create a new snapshot for a binding.
-   */
   create(input: CreateSnapshotInput): DatabaseEntryBindingSnapshot {
     const id = generateUuid();
     const now = nowIso();
-
     try {
       this.db
         .prepare(
@@ -188,7 +130,6 @@ export class DatabaseEntryBindingSnapshotRepository {
         { linkId: input.linkId },
       );
     }
-
     const created = this.findById(id);
     if (!created) {
       throw new HairuiboError(
@@ -199,20 +140,12 @@ export class DatabaseEntryBindingSnapshotRepository {
     }
     return created;
   }
-
-  // ---- Update ----
-
-  /**
-   * Update a snapshot's data (e.g., when user confirms update from source).
-   */
   update(id: string, input: UpdateSnapshotInput): DatabaseEntryBindingSnapshot | null {
     const existing = this.findById(id);
     if (!existing) return null;
-
     const now = nowIso();
     const sets: string[] = ['updated_at = ?'];
     const params: unknown[] = [now];
-
     if (input.sourceVersionId !== undefined) {
       sets.push('source_version_id = ?');
       params.push(input.sourceVersionId);
@@ -229,27 +162,15 @@ export class DatabaseEntryBindingSnapshotRepository {
       sets.push('snapshot_payload = ?');
       params.push(input.snapshotPayload);
     }
-
     const sql = `UPDATE ${this.tableName} SET ${sets.join(', ')} WHERE id = ?`;
     params.push(id);
-
     this.db.prepare(sql).run(...params);
     return this.findById(id);
   }
-
-  // ---- Delete ----
-
-  /**
-   * Delete a snapshot by ID.
-   */
   deleteById(id: string): boolean {
     const result = this.db.prepare(`DELETE FROM ${this.tableName} WHERE id = ?`).run(id);
     return result.changes > 0;
   }
-
-  /**
-   * Delete a snapshot by link ID (cascaded from binding deletion).
-   */
   deleteByLinkId(linkId: string): boolean {
     const result = this.db.prepare(`DELETE FROM ${this.tableName} WHERE link_id = ?`).run(linkId);
     return result.changes > 0;

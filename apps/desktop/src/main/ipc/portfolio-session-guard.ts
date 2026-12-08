@@ -5,7 +5,6 @@ export interface PortfolioActiveSession {
   sessionId: string;
   readOnly: boolean;
 }
-/** A request witness over the existing session owner, never another session or cached first token. */
 export function portfolioSessionGuard(
   current: () => PortfolioActiveSession | null,
   scope: PortfolioRequestScope,

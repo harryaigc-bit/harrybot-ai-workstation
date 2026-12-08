@@ -13,12 +13,10 @@ import {
   assertFreshShortDramaActions, assertFreshShortDramaDialogue, lastShortDramaActions, planShortDramaSceneBriefs,
   repeatedActionCode, repeatedDialogueCode, savedShortDramaState, shortDramaEndState, shortDramaSceneMetadata,
 } from './ollama-short-drama-continuity';
-
 type Scene = StorySnapshot['acts'][number]['sequences'][number]['scenes'][number]['scene'];
 type Target = { scene: Scene; actId: string; unit: number; number: number; position: number; lastInUnit: boolean };
 type ScopedBlock = DraftBlock & { sceneId: string };
 type DraftScope = { check(): void; db: Database.Database; readOnly: boolean };
-
 const numberToken = '[零一二三四五六七八九十百千两\\d]+';
 const lineKinds = ['action', 'dialogue', 'os', 'vo', 'sound', 'subtitle'] as const;
 const draftSchema = z.object({
@@ -43,28 +41,23 @@ const draftFormat = {
     time: { type: 'string' }, location: { type: 'string' },
   },
 };
-
 const shortDramaDraftFormat = {
   ...draftFormat,
   required: [...draftFormat.required, 'endState'],
   properties: { ...draftFormat.properties, endState: { type: 'string' } },
 };
-
 export function screenplayRequest(text: string): boolean {
   return !/^\s*(?:不(?:要|用|必)|别|先别|先不要)\s*(?:动|写|创作|生成).{0,12}(?:剧本|正文|这场)(?:[。！!]?$)|^\s*(?:怎么|如何|为什么|能否介绍|请?检查|请?分析|请?导出|请?总结)|改编成(?:提示词|分镜)|(?:剧本|送审稿)(?:格式|模板|范例|教程)/u.test(text) &&
     /(?:写|创作|生成|展开|补写|补齐|改成).{0,32}(?:剧本|正文|场戏|这场|本场|这一场|那场|[一二三四五六七八九十\d]+[场集幕])|(?:剧本|正文|这场|本场|这一场|第[一二三四五六七八九十\d]+场).{0,16}(?:写|创作|生成|补写|补齐|展开)/u.test(text);
 }
-
 export function standaloneScreenplayRequest(text: string): boolean {
   return screenplayRequest(text) && !text.includes('【请按以下依赖顺序执行并逐阶段落盘】') &&
     !/(?:不(?:要|用|必)|别|无需|暂不)(?:真的|实际|立即|先|直接)?(?:写入|保存|入库)|仅?(?:在对话里|在聊天里)展示|先(?:看|预览)(?:草稿|提纲)/u.test(text) &&
     !/(?:先|再|然后|同时|接着).{0,14}(?:写.{0,4}(?:大纲|简介)|创作需求|角色设定|人物档案|做.{0,4}(?:海报|图片)|生成.{0,4}(?:角色|提示词|分镜|图|视频))|(?:建|新建|创建|开发).{0,4}(?:一个|一部|新)作品/u.test(text);
 }
-
 function fail(message: string): never {
   throw new AgentError('OLLAMA_SCRIPT_NOT_SAVED', message);
 }
-
 function listTargets(snapshot: StorySnapshot): Target[] {
   let position = 0;
   return snapshot.acts.flatMap(({ act, sequences }, unitIndex) => {
@@ -75,7 +68,6 @@ function listTargets(snapshot: StorySnapshot): Target[] {
     }));
   });
 }
-
 export function screenplayTargets(
   targets: readonly Target[], request: string, page: CodexPageContext | undefined,
 ): readonly Target[] {
@@ -115,7 +107,6 @@ export function screenplayTargets(
   if (inUnits.length === 1) return inUnits;
   fail('请选择大纲里的场次，或告诉我场景名和集场号。');
 }
-
 export function renderDraftBody(
   draft: z.infer<typeof draftSchema>, category: 'MOVIE' | 'SHORT_DRAMA',
   introduced: ReadonlySet<string>,
@@ -181,7 +172,6 @@ export function renderDraftBody(
   }
   return parseSceneBody(lines, category, introduced, punctuationContext);
 }
-
 function heading(target: Target, film: boolean, draft: z.infer<typeof draftSchema>): string {
   const { scene } = target;
   const location = (scene.location || draft.location || scene.title || '').trim().replace(/[\s\r\n]/gu, '');
@@ -196,7 +186,6 @@ function heading(target: Target, film: boolean, draft: z.infer<typeof draftSchem
   if (!sceneHeadingFormat.test(title)) fail('“' + scene.title + '”的场标题需要有效的地点、时间和内外景。可在大纲补充，例如“夜内”。');
   return title;
 }
-
 function assertSaved(
   saved: readonly ScriptBlock[], existing: ReadonlySet<string>, drafts: readonly ScopedBlock[],
 ): ScriptBlock[] {
@@ -206,7 +195,6 @@ function assertSaved(
     fail('保存后的正文与场次绑定不完整，本次写入已撤回。');
   return added;
 }
-
 function insertInOutlineOrder(
   scripts: ScriptService, projectId: string, existing: readonly ScriptBlock[], added: readonly ScriptBlock[],
   targets: readonly Target[], selected: readonly Target[],
@@ -223,7 +211,6 @@ function insertInOutlineOrder(
     if (block.index !== index) scripts.updateBlock(block.id, projectId, { index });
   });
 }
-
 export async function writeOllamaScreenplay(
   scope: DraftScope, client: OllamaClient, model: string, projectId: string, request: string,
   page: CodexPageContext | undefined, signal: AbortSignal, progress: (message: string) => void,
@@ -375,7 +362,6 @@ export async function writeOllamaScreenplay(
   }
   signal.throwIfAborted();
   scope.check();
-
   return db.transaction(() => {
     if (writingRevision(listTargets(stories.getStorySnapshot(work.storyId, projectId))) !== outlineRevision ||
         writingRevision(getDocument()) !== documentRevision)

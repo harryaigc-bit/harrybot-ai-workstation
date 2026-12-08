@@ -3,7 +3,6 @@ import type {
   SparseTerrainLayout,
   TerrainIdentity,
 } from '@hairuibo/shared-types';
-
 export interface AsyncTerrainScope extends TerrainIdentity {
   readonly sessionEpoch: string;
 }
@@ -46,7 +45,6 @@ export interface AsyncTerrainJournal {
   readonly schemaVersion: 1;
   readonly scope: AsyncTerrainScope;
   readonly generation: number;
-  /** A durable tombstone preserves CAS generations after cleanup. */
   readonly value: AsyncTerrainJournalValue | null;
 }
 export interface AsyncTerrainResources {
@@ -71,7 +69,6 @@ export interface AsyncTerrainResources {
     signal?: globalThis.AbortSignal,
   ): Promise<AsyncTerrainJournal>;
 }
-/** Main supplies this adapter; no file paths or Node APIs enter the portable core. */
 export interface AsyncTerrainStore {
   readonly resources?: AsyncTerrainResources;
   maintain?(

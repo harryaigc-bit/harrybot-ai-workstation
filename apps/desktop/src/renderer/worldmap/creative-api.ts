@@ -11,12 +11,8 @@ import {
   type LocationBlueprint,
   type LocationBuildSummary,
 } from './editor/ops-location-builder';
-
 type Scope = { projectId: string; worldMapId: string; expectedRevision: number };
-
 const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20));
-
-/** Use the live editor's own operations, never raw storage packets or model-supplied code. */
 export function createMapCreativeApi(get: () => WorldMapContextValue) {
   const context = (projectId: string): WorldMapContextValue => {
     const current = get();
@@ -136,7 +132,6 @@ export function createMapCreativeApi(get: () => WorldMapContextValue) {
     },
   };
 }
-
 declare global {
   interface Window {
     hairuiboMapCreative?: ReturnType<typeof createMapCreativeApi>;

@@ -1,25 +1,15 @@
-/**
- * Action Phase Repository (M08-A14)
- *
- * Data access layer for ActionPhase entities.
- * Time segments on the shared timeline. V1: no overlap.
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, DATABASE_ENTRY_ERROR_CODES } from '@hairuibo/error-codes';
 import { generateUuid, nowIso } from '@hairuibo/database';
 import type { ActionPhase } from '@hairuibo/shared-types';
 import type { CreateActionPhaseInput, UpdateActionPhaseInput } from './types';
 import { assertDefined } from '@hairuibo/shared-types';
-
 export class ActionPhaseRepository {
   private readonly db: Database.Database;
   private readonly tableName = 't_action_phase';
-
   constructor(db: Database.Database) {
     this.db = db;
   }
-
   private mapRow(row: Record<string, unknown>): ActionPhase {
     return {
       id: row['id'] as string,
@@ -35,34 +25,29 @@ export class ActionPhaseRepository {
       updatedAt: row['updated_at'] as string,
     };
   }
-
   findById(id: string): ActionPhase | null {
     const row = this.db.prepare(`SELECT * FROM ${this.tableName} WHERE id = ?`).get(id) as
       Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   findBySequenceId(sequenceId: string): ActionPhase[] {
     const rows = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE sequence_id = ? ORDER BY order_index ASC`)
       .all(sequenceId) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
   findBySequenceIdOrderByTime(sequenceId: string): ActionPhase[] {
     const rows = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE sequence_id = ? ORDER BY start_time ASC`)
       .all(sequenceId) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
   existsBySequenceIdAndOrderIndex(sequenceId: string, orderIndex: number): boolean {
     const row = this.db
       .prepare(`SELECT 1 FROM ${this.tableName} WHERE sequence_id = ? AND order_index = ? LIMIT 1`)
       .get(sequenceId, orderIndex);
     return row !== undefined;
   }
-
   create(input: CreateActionPhaseInput): ActionPhase {
     const id = generateUuid();
     const now = nowIso();
@@ -88,7 +73,6 @@ export class ActionPhaseRepository {
       'Expected defined value (this.findById(id)) in action-phase-repository.ts',
     );
   }
-
   update(id: string, input: UpdateActionPhaseInput): ActionPhase {
     const existing = this.findById(id);
     if (!existing)
@@ -137,11 +121,9 @@ export class ActionPhaseRepository {
       'Expected defined value (this.findById(id)) in action-phase-repository.ts',
     );
   }
-
   delete(id: string): void {
     this.db.prepare(`DELETE FROM ${this.tableName} WHERE id = ?`).run(id);
   }
-
   deleteBySequenceId(sequenceId: string): void {
     this.db.prepare(`DELETE FROM ${this.tableName} WHERE sequence_id = ?`).run(sequenceId);
   }

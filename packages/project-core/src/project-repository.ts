@@ -1,16 +1,6 @@
-/**
- * Project Repository
- *
- * Data access layer for Project entities in project.db.
- * Extends RepositoryBase with Project-specific queries.
- */
-
 import type Database from 'better-sqlite3';
 import { RepositoryBase, nowIso } from '@hairuibo/database';
 import { HairuiboError, DB_ERROR_CODES, PROJECT_ERROR_CODES } from '@hairuibo/error-codes';
-
-// ---- Entity Types ----
-
 export interface Project {
   readonly id: string;
   readonly name: string;
@@ -30,7 +20,6 @@ export interface Project {
   readonly archivedAt: string | null;
   readonly deletedAt: string | null;
 }
-
 export interface CreateProjectInput {
   readonly name: string;
   readonly type: string;
@@ -44,7 +33,6 @@ export interface CreateProjectInput {
   readonly projectFormatVersion?: number;
   readonly metadata?: string;
 }
-
 export interface UpdateProjectInput {
   readonly name?: string;
   readonly type?: string;
@@ -60,8 +48,6 @@ export interface UpdateProjectInput {
   readonly lastOpenedAt?: string | null;
   readonly archivedAt?: string | null;
 }
-
-/** Valid project types for DB-level validation */
 const VALID_PROJECT_TYPES: readonly string[] = [
   'MOVIE',
   'SHORT_DRAMA',
@@ -70,20 +56,15 @@ const VALID_PROJECT_TYPES: readonly string[] = [
   'MV',
   'CUSTOM',
 ];
-
-// ---- Repository ----
-
 export class ProjectRepository extends RepositoryBase<
   Project,
   CreateProjectInput,
   UpdateProjectInput
 > {
   protected readonly tableName = 't_project';
-
   constructor(db: Database.Database) {
     super(db);
   }
-
   protected mapRow(row: Record<string, unknown>): Project {
     return {
       id: row['id'] as string,
@@ -105,13 +86,11 @@ export class ProjectRepository extends RepositoryBase<
       deletedAt: row['deleted_at'] as string | null,
     };
   }
-
   protected mapCreateInput(
     input: CreateProjectInput,
     id: string,
     now: string,
   ): Record<string, unknown> {
-    // Validate project type at DB layer
     if (!VALID_PROJECT_TYPES.includes(input.type)) {
       throw new HairuiboError(
         PROJECT_ERROR_CODES.PROJECT_AI_SETTINGS_INVALID,
@@ -119,7 +98,6 @@ export class ProjectRepository extends RepositoryBase<
         { type: input.type },
       );
     }
-
     return {
       id,
       name: input.name,
@@ -140,10 +118,8 @@ export class ProjectRepository extends RepositoryBase<
       deleted_at: null,
     };
   }
-
   protected mapUpdateInput(input: UpdateProjectInput, now: string): Record<string, unknown> {
     const values: Record<string, unknown> = { updated_at: now };
-
     if (input.name !== undefined) values['name'] = input.name;
     if (input.type !== undefined) {
       if (!VALID_PROJECT_TYPES.includes(input.type)) {
@@ -169,21 +145,14 @@ export class ProjectRepository extends RepositoryBase<
     if (input.metadata !== undefined) values['metadata'] = input.metadata;
     if (input.lastOpenedAt !== undefined) values['last_opened_at'] = input.lastOpenedAt;
     if (input.archivedAt !== undefined) values['archived_at'] = input.archivedAt;
-
     return values;
   }
-
-  // ---- Project-specific queries ----
-
-  /** Find project by storage path (non-deleted) */
   findByStoragePath(storagePath: string): Project | null {
     const row = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE storage_path = ? AND deleted_at IS NULL`)
       .get(storagePath) as Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
-  /** Find all non-archived, non-deleted projects */
   findActive(options?: { orderBy?: string; limit?: number; offset?: number }): Project[] {
     const orderBy = options?.orderBy ?? 'last_opened_at DESC NULLS LAST, created_at DESC';
     const limit = options?.limit ?? 100;
@@ -192,8 +161,6 @@ export class ProjectRepository extends RepositoryBase<
     const rows = this.db.prepare(sql).all(limit, offset) as Record<string, unknown>[];
     return rows.map((row) => this.mapRow(row));
   }
-
-  /** Find all archived (but not deleted) projects */
   findArchived(options?: { orderBy?: string; limit?: number; offset?: number }): Project[] {
     const orderBy = options?.orderBy ?? 'archived_at DESC';
     const limit = options?.limit ?? 100;
@@ -202,8 +169,6 @@ export class ProjectRepository extends RepositoryBase<
     const rows = this.db.prepare(sql).all(limit, offset) as Record<string, unknown>[];
     return rows.map((row) => this.mapRow(row));
   }
-
-  /** Archive a project by setting archivedAt */
   archive(id: string): void {
     const now = nowIso();
     const sql = `UPDATE ${this.tableName} SET archived_at = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL`;
@@ -216,8 +181,6 @@ export class ProjectRepository extends RepositoryBase<
       );
     }
   }
-
-  /** Unarchive a project by clearing archivedAt */
   unarchive(id: string): void {
     const now = nowIso();
     const sql = `UPDATE ${this.tableName} SET archived_at = NULL, updated_at = ? WHERE id = ? AND deleted_at IS NULL`;
@@ -230,15 +193,11 @@ export class ProjectRepository extends RepositoryBase<
       );
     }
   }
-
-  /** Update lastOpenedAt timestamp */
   updateLastOpenedAt(id: string): void {
     const now = nowIso();
     const sql = `UPDATE ${this.tableName} SET last_opened_at = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL`;
     this.db.prepare(sql).run(now, now, id);
   }
-
-  /** Hard delete a project (use with extreme caution — prefer softDelete) */
   hardDelete(id: string): void {
     const sql = `DELETE FROM ${this.tableName} WHERE id = ?`;
     this.db.prepare(sql).run(id);

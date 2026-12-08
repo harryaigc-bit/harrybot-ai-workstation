@@ -16,8 +16,6 @@ import {
   validIdentity,
   validIndex,
 } from './terrain-validation';
-
-/** Pure planning. A failure leaves both samples and revision untouched. */
 export function planTerrainCommand(
   document: TerrainReader,
   input: unknown,

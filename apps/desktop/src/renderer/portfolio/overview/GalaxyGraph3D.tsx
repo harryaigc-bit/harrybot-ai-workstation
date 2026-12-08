@@ -5,7 +5,6 @@ import {
 } from '../../characters/galaxy-graph-3d';
 import type { GraphContextTarget, GraphFaction } from './GraphCanvas';
 import type { Graph, GraphEdge, VisualEdge } from './graph-layout';
-
 export interface GalaxyGraph3DProps {
   readonly graph: Graph;
   readonly edges: readonly GraphEdge[];
@@ -33,7 +32,6 @@ export interface GalaxyGraph3DProps {
     clientY: number,
   ) => void;
 }
-
 export function GalaxyGraph3D(props: GalaxyGraph3DProps): React.ReactElement {
   const viewProps: CharacterGalaxyViewProps = props;
   return <CharacterGalaxyView {...viewProps} />;

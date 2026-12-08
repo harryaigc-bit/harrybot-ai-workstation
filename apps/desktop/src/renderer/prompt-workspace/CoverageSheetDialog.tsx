@@ -12,11 +12,9 @@ import { Dialog } from '../shell/Dialog';
 import { useOptionalFeedback } from '../shell/FeedbackProvider';
 import { describeIpcError } from '../shell/ipc-error';
 import { usePrompt } from './PromptProvider';
-
 export interface CoverageSheetDialogProps {
   readonly onClose: () => void;
 }
-
 function resolveApis(store: unknown): {
   promptWorkspace?: PromptWorkspaceApi;
   portfolio?: PortfolioApi;
@@ -34,7 +32,6 @@ function resolveApis(store: unknown): {
     portfolio: storeApi?.portfolio ?? globalApi?.portfolio,
   };
 }
-
 const ROLE_OPTIONS: readonly { value: CoverageSetupRole; label: string }[] = [
   { value: 'MASTER', label: 'Master 主全景' },
   { value: 'WIDE', label: 'Wide 广角全景' },
@@ -45,14 +42,12 @@ const ROLE_OPTIONS: readonly { value: CoverageSetupRole; label: string }[] = [
   { value: 'REACTION', label: 'Reaction 反应镜头' },
   { value: 'CUSTOM', label: 'Custom 自定义' },
 ];
-
 const AXIS_OPTIONS: readonly { value: '' | CoverageAxisSide; label: string }[] = [
   { value: '', label: '未指定' },
   { value: 'LEFT', label: '轴线左侧 (LEFT)' },
   { value: 'RIGHT', label: '轴线右侧 (RIGHT)' },
   { value: 'NEUTRAL', label: '中性骑轴 (NEUTRAL)' },
 ];
-
 function createBlankSetup(durationSeconds: number, index: number): PromptCoveragePlanSetup {
   return {
     label: index === 0 ? 'A机 主全景 Master' : `B机 机位 ${index + 1}`,
@@ -64,7 +59,6 @@ function createBlankSetup(durationSeconds: number, index: number): PromptCoverag
     coverageDurationSec: durationSeconds,
   };
 }
-
 function createBlankBeat(): PromptCoveragePlanBeat {
   return {
     durationSeconds: 8,
@@ -72,23 +66,19 @@ function createBlankBeat(): PromptCoveragePlanBeat {
     setups: [createBlankSetup(8, 0), createBlankSetup(8, 1)],
   };
 }
-
 export function CoverageSheetDialog({ onClose }: CoverageSheetDialogProps): React.ReactElement {
   const { store, state } = usePrompt();
   const feedback = useOptionalFeedback();
   const toast = (msg: string) => {
     feedback?.toast(msg);
   };
-
   const draft = state.draft;
   const project = state.project;
   const [planning, setPlanning] = useState(false);
   const [applying, setApplying] = useState(false);
   const [maxSetupSeconds, setMaxSetupSeconds] = useState<number>(10);
   const [beats, setBeats] = useState<PromptCoveragePlanBeat[]>(() => [createBlankBeat()]);
-
   const busy = planning || applying || project?.readOnly === true;
-
   const updateSetup = (
     beatIndex: number,
     setupIndex: number,
@@ -107,7 +97,6 @@ export function CoverageSheetDialog({ onClose }: CoverageSheetDialogProps): Reac
       ),
     );
   };
-
   const addSetup = (beatIndex: number): void => {
     setBeats((prev) =>
       prev.map((beat, bi) =>
@@ -120,7 +109,6 @@ export function CoverageSheetDialog({ onClose }: CoverageSheetDialogProps): Reac
       ),
     );
   };
-
   const removeSetup = (beatIndex: number, setupIndex: number): void => {
     setBeats((prev) =>
       prev.map((beat, bi) =>
@@ -133,7 +121,6 @@ export function CoverageSheetDialog({ onClose }: CoverageSheetDialogProps): Reac
       ),
     );
   };
-
   const handlePlanCoverage = async (): Promise<void> => {
     if (!project || !draft || planning) return;
     const { promptWorkspace: promptApi } = resolveApis(store);
@@ -171,7 +158,6 @@ export function CoverageSheetDialog({ onClose }: CoverageSheetDialogProps): Reac
       setPlanning(false);
     }
   };
-
   const handleApplyToPortfolio = async (): Promise<void> => {
     if (!project || !draft || applying || project.readOnly) return;
     const workId = draft.selection.storyId;
@@ -238,7 +224,6 @@ export function CoverageSheetDialog({ onClose }: CoverageSheetDialogProps): Reac
       setApplying(false);
     }
   };
-
   return (
     <Dialog
       title="多机位实拍拆表（Coverage Sheet）"
@@ -321,7 +306,6 @@ export function CoverageSheetDialog({ onClose }: CoverageSheetDialogProps): Reac
                 + 添加机位
               </button>
             </div>
-
             {beat.setups.map((setup, setupIdx) => (
               <div
                 key={`setup-${beatIdx}-${setupIdx}`}

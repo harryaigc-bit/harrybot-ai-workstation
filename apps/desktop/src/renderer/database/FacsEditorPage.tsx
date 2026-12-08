@@ -1,13 +1,3 @@
-/**
- * 表情库 › FACS 系统 › 3D 编辑: the one integrated FACS editor inside the 数据库 U3 (design: workstation.html
- * FACS Authoring). Opening the entry starts straight in the editor on a new expression — there is no
- * intermediate preview or list page; the real CF01 head is the editor's own 3D stage. Existing expressions
- * (own and system) are opened from the top bar's 打开表情 menu.
- *
- * Unsaved edits are never lost silently: 返回, switching to another expression, switching or closing the work and
- * closing the window all ask 保存 / 不保存 / 取消 (the workspace owns the dialog and the shell's leave guards).
- * A session is kept only while its draft has unsaved edits, so a discarded or saved draft can never come back.
- */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Expression } from '@hairuibo/shared-types';
 import type { FacsExpressionSummaryDto } from '@hairuibo/ipc-contracts';
@@ -18,22 +8,15 @@ import { useLoaded } from '../writing-desk/tabs/use-loaded';
 import { useDatabase } from './DatabaseProvider';
 import { takeEditorTarget } from './facs-reference';
 import '../facs/authoring/authoring.css';
-
-/** Unsaved authoring drafts, keyed by the encoded target (never saved implicitly, dropped on 不保存). */
 const sessions = new Map<string, FacsWorkspaceSnapshot>();
-
 const NEW_TARGET = encodeAuthoringTarget({ kind: 'new' });
-
 interface Library {
   readonly expressions: readonly Expression[];
   readonly builtIns: readonly FacsExpressionSummaryDto[];
 }
-
 export function FacsEditorPage(): React.ReactElement {
   const db = useDatabase();
-  // a collection card names the expression to open; otherwise the editor starts on a new one
   const [itemId, setItemId] = useState<string>(() => takeEditorTarget() ?? NEW_TARGET);
-  // bumps when 新建表情 is chosen while the open editor is itself a new (possibly just saved) expression
   const [epoch, setEpoch] = useState(0);
   const [menu, setMenu] = useState(false);
   const leaveRef = useRef<(() => Promise<boolean>) | null>(null);
@@ -50,7 +33,6 @@ export function FacsEditorPage(): React.ReactElement {
     ]);
     return { expressions, builtIns };
   }, 'facs-3d');
-
   useEffect(() => {
     if (!menu) return undefined;
     const dismiss = (event: Event): void => {
@@ -62,8 +44,6 @@ export function FacsEditorPage(): React.ReactElement {
       document.removeEventListener('pointerdown', dismiss, true);
     };
   }, [menu]);
-
-  /** Switches to another target after the user decided about unsaved edits (保存 / 不保存 / 取消). */
   const switchTo = useCallback(
     (id: string): void => {
       setMenu(false);
@@ -71,7 +51,6 @@ export function FacsEditorPage(): React.ReactElement {
       const ask = leaveRef.current;
       void (ask ? ask() : Promise.resolve(true)).then((leave) => {
         if (!leave) return;
-        // a new expression always starts blank (whatever was saved or discarded is already gone)
         if (id === NEW_TARGET) sessions.delete(NEW_TARGET);
         setItemId(id);
         setEpoch((value) => value + 1);
@@ -79,11 +58,9 @@ export function FacsEditorPage(): React.ReactElement {
     },
     [itemId],
   );
-
   const goToLibrary = useCallback((): void => {
     db.go({ key: db.nav.key, group: null, categoryPath: [], selected: null }, true);
   }, [db]);
-
   const custom = (data?.expressions ?? []).filter((expression) => !expression.isBuiltIn);
   const extras = (
     <div className="facs-open" ref={menuRef}>
@@ -150,7 +127,6 @@ export function FacsEditorPage(): React.ReactElement {
       )}
     </div>
   );
-
   return (
     <div className="facs-editor" data-od-id="facs-3d-workspace">
       <ExpressionAuthoringWorkspace

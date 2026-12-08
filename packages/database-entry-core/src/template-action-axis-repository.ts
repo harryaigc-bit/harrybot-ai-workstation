@@ -1,18 +1,12 @@
-/**
- * TemplateActionAxis Repository (M08-A25)
- */
-
 import type Database from 'better-sqlite3';
 import { generateUuid } from '@hairuibo/database';
 import type { TemplateActionAxis, CreateTemplateActionAxisInput } from './types';
-
 export class TemplateActionAxisRepository {
   private readonly db: Database.Database;
   private readonly tableName = 't_template_action_axis';
   constructor(db: Database.Database) {
     this.db = db;
   }
-
   private mapRow(row: Record<string, unknown>): TemplateActionAxis {
     return {
       id: row['id'] as string,
@@ -27,20 +21,17 @@ export class TemplateActionAxisRepository {
       sortOrder: row['sort_order'] as number,
     };
   }
-
   findByPresetId(presetId: string): TemplateActionAxis[] {
     const rows = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE preset_id = ? ORDER BY sort_order ASC`)
       .all(presetId) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
   findById(id: string): TemplateActionAxis | null {
     const row = this.db.prepare(`SELECT * FROM ${this.tableName} WHERE id = ?`).get(id) as
       Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   create(input: CreateTemplateActionAxisInput): TemplateActionAxis {
     const id = generateUuid();
     this.db
@@ -63,7 +54,6 @@ export class TemplateActionAxisRepository {
     if (!created) throw new Error(`Not found after create: ${id}`);
     return created;
   }
-
   deleteByPresetId(presetId: string): void {
     this.db.prepare(`DELETE FROM ${this.tableName} WHERE preset_id = ?`).run(presetId);
   }

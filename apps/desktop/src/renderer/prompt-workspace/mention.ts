@@ -1,12 +1,4 @@
-/**
- * `@` references in the creative brief. Typing `@` offers what the brief may refer to: the reference
- * images (`@图片N`, by their current order), the project's characters, scenes and locations, and the
- * user's own expressions, action sequences, dialogue cases and idioms. Choosing one also selects it as a
- * fact of the request, so the text and the selection never disagree. Entries of the reference library are
- * referenced through its search (see CreativeBrief / libraryReference). The brief stays plain text.
- */
 import type { PromptWorkspaceDraft } from '@hairuibo/ipc-contracts';
-
 export interface MentionTarget {
   readonly group:
     | '参考图片'
@@ -21,11 +13,9 @@ export interface MentionTarget {
     | '对话'
     | '俗语';
   readonly label: string;
-  /** The text that replaces the typed `@`. */
   readonly text: string;
   readonly apply: (draft: PromptWorkspaceDraft) => PromptWorkspaceDraft;
 }
-
 type Option = { readonly id: string; readonly label: string };
 type WorkEntryOption = Option & { readonly libraryKey: 'SCENE' | 'PROP' | 'COSTUME' };
 interface Sources {
@@ -38,18 +28,13 @@ interface Sources {
   readonly dialogueCases?: readonly Option[];
   readonly idioms?: readonly Option[];
 }
-
 type IdList = 'expressionIds' | 'actionSequenceIds' | 'dialogueCaseIds' | 'idiomEntryIds';
-
-/** Adds an id to one of the selection's id lists (once). */
 function selectId(draft: PromptWorkspaceDraft, list: IdList, id: string): PromptWorkspaceDraft {
   const current = draft.selection[list] ?? [];
   return current.includes(id)
     ? draft
     : { ...draft, selection: { ...draft.selection, [list]: [...current, id] } };
 }
-
-/** A reference library entry referenced with `@`: added to the selection's library references (once). */
 export function libraryReference(
   draft: PromptWorkspaceDraft,
   ref: { readonly table: string; readonly id: number },
@@ -65,10 +50,7 @@ export function libraryReference(
         },
       };
 }
-
 const keep = (draft: PromptWorkspaceDraft): PromptWorkspaceDraft => draft;
-
-/** Everything the brief can refer to right now. */
 export function mentionTargets(
   draft: PromptWorkspaceDraft,
   imageCount: number,
@@ -144,8 +126,6 @@ export function mentionTargets(
   void draft;
   return targets;
 }
-
-/** Ensures later categories (scenes, props, costumes, library items) remain visible even with many characters. */
 export function selectBalancedMentionTargets(
   targets: readonly MentionTarget[],
   maxTotal = 36,
@@ -168,8 +148,6 @@ export function selectBalancedMentionTargets(
   }
   return targets.filter((_, index) => selectedIndices.has(index));
 }
-
-/** Whether the input event just typed an `@` (not during IME composition) and where. */
 export function typedAt(
   data: string | null,
   composing: boolean,
@@ -179,8 +157,6 @@ export function typedAt(
   if (composing || data !== '@') return null;
   return text[caret - 1] === '@' ? caret - 1 : null;
 }
-
-/** Puts the mention text where the `@` was typed, followed by a space; returns the text and the new caret. */
 export function insertMention(
   text: string,
   atIndex: number,
@@ -189,8 +165,6 @@ export function insertMention(
   const next = `${text.slice(0, atIndex)}${mention} ${text.slice(atIndex + 1)}`;
   return { text: next, caret: atIndex + mention.length + 1 };
 }
-
-/** The `@图片N` the final prompt uses and the asset each one is (for the line under the final prompt). */
 export function legend(text: string, imageNames: readonly string[]): readonly string[] {
   const seen = new Set<number>();
   for (const match of text.matchAll(/@图片(\d+)/gu)) seen.add(Number(match[1]));

@@ -1,9 +1,3 @@
-/**
- * 作品集 state shared by U2 and U3: one production store per open-project session. The shell owns
- * which project is open; the store reads that session, loads the works / divisions / segments and
- * remembers where the author was (workspace state). The video area's position is the application-wide
- * setting, so it is read again whenever the module becomes visible.
- */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { readWorkPackPart } from '../../shared/work-pack';
 import { publishPortfolioPage } from '../codex/page-context';
@@ -15,9 +9,7 @@ import { onStructureChanged } from '../shell/structure-events';
 import type { ModuleProviderProps } from '../shell/shell-types';
 import { PortfolioStore } from './portfolio-store';
 import type { PortfolioUiState } from './portfolio-ui-state';
-
 export type PortfolioWallFilter = 'all' | 'started' | 'pending';
-
 export interface PortfolioListMemory {
   readonly wallScrollTop: number;
   readonly u2ScrollTop: number;
@@ -25,12 +17,10 @@ export interface PortfolioListMemory {
   readonly filter: PortfolioWallFilter;
   readonly lastWorkId: string | null;
 }
-
 export interface PortfolioListMemoryStore {
   get(scopeKey: string): PortfolioListMemory;
   patch(scopeKey: string, patch: Partial<PortfolioListMemory>): void;
 }
-
 const EMPTY_LIST_MEMORY: PortfolioListMemory = {
   wallScrollTop: 0,
   u2ScrollTop: 0,
@@ -38,7 +28,6 @@ const EMPTY_LIST_MEMORY: PortfolioListMemory = {
   filter: 'all',
   lastWorkId: null,
 };
-
 interface PortfolioValue {
   readonly store: PortfolioStore;
   readonly state: PortfolioUiState;
@@ -46,17 +35,14 @@ interface PortfolioValue {
   setActivePackName(name: string | null): void;
   readonly listMemory: PortfolioListMemoryStore;
 }
-
 const PortfolioContext = createContext<PortfolioValue | null>(null);
 const ACTIVATION_CHECK_DELAY_MS = 750;
-
 export function PortfolioProvider({
   project,
   active,
   children,
 }: ModuleProviderProps): React.ReactElement {
   const sessionId = project?.sessionId ?? null;
-  // Single-workspace mode: cross-project switching is disabled.
   const store = useMemo(() => new PortfolioStore(window.hairuiboAPI, null), [sessionId]);
   const state = useSyncExternalStore(store.subscribe, store.getState, store.getState);
   const listScope = `${sessionId ?? ''}:${state.navigation?.platform ?? ''}`;
@@ -121,7 +107,6 @@ export function PortfolioProvider({
   const wasActiveRef = useRef(active);
   const structureDirtyRef = useRef(false);
   const lastRefreshAtRef = useRef(0);
-
   useEffect(() => {
     structureDirtyRef.current = false;
     lastRefreshAtRef.current = Date.now();
@@ -132,8 +117,6 @@ export function PortfolioProvider({
       void store.flushNavigation();
     };
   }, [store]);
-
-  // Mark stale when changes occur off-screen, or refresh immediately if Portfolio is visible.
   useEffect(() => {
     const markOrRefresh = (projectMatch: boolean): void => {
       if (!projectMatch) return;
@@ -161,7 +144,6 @@ export function PortfolioProvider({
       offAgent?.();
     };
   }, [project?.projectId, store]);
-
   useEffect(() => {
     const becameActive = active && !wasActiveRef.current;
     wasActiveRef.current = active;
@@ -173,7 +155,6 @@ export function PortfolioProvider({
       return;
     }
     if (Date.now() - lastRefreshAtRef.current <= 5000) return;
-    // A quick visit keeps the mounted view. Check persistent changes once it stays visible.
     let current = true;
     const timer = window.setTimeout(() => {
       if (Date.now() - lastRefreshAtRef.current <= 5000) return;
@@ -221,7 +202,6 @@ export function PortfolioProvider({
   );
   return <PortfolioContext.Provider value={value}>{children}</PortfolioContext.Provider>;
 }
-
 export function usePortfolio(): PortfolioValue {
   const value = useContext(PortfolioContext);
   if (!value) throw new Error('usePortfolio must be used inside PortfolioProvider');

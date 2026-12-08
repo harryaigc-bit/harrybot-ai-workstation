@@ -6,10 +6,7 @@ import { HairuiboError, PROMPT_ERROR_CODES } from '@hairuibo/error-codes';
 import { assertPromptSourceId } from '@hairuibo/prompt-domain';
 import type { AssetGetResult } from '@hairuibo/asset-core';
 import type { ModelMediaInput } from '@prompt-skills/h3-prompt-director';
-
-/** Host memory bound, independently overrideable; never a target-model capability claim. */
 const defaultMaxBytes = 32 * 1024 * 1024;
-
 export async function readPromptMedia(
   projectId: string,
   asset: AssetGetResult,
@@ -92,7 +89,6 @@ export async function readPromptMedia(
           PROMPT_ERROR_CODES.PROMPT_INVALID_MEDIA,
           'Media size is invalid or no longer matches its source.',
         );
-      // Read at most the observed size plus one byte, even if the file grows.
       const buffer = Buffer.alloc(before.size + 1);
       let length = 0;
       while (length < buffer.length) {

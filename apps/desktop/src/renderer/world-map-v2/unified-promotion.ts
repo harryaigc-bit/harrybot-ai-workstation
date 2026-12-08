@@ -20,9 +20,7 @@ import {
   RECOVERY_TOTAL_BYTES,
   type RecoveryResourceContext,
 } from './unified-resources';
-
 export interface PromotionHooks {
-  /** Invoked only after the corresponding durable CAS. */
   onState?(state: AsyncTerrainPromotionState, journal: AsyncTerrainJournal): void | Promise<void>;
 }
 function journalValue(journal: AsyncTerrainJournal): AsyncTerrainJournalValue {
@@ -92,7 +90,6 @@ async function resolveCheckpoint(
   }
   throw failure;
 }
-/** Read-only recovery of complete source content, baseline and durable history. */
 export async function readPromotionCheckpoint(
   scope: AsyncTerrainScope,
   store: AsyncTerrainStore,
@@ -199,7 +196,6 @@ async function replacement(
     throw error;
   }
 }
-/** Resume only from a verified source checkpoint, never from an incomplete seed. */
 export async function recoverPromotion(
   scope: AsyncTerrainScope,
   store: AsyncTerrainStore,
@@ -248,7 +244,6 @@ export async function recoverPromotion(
     await transition(ready.journal, 'CLEANUP_ELIGIBLE', { scope, resources: ctx.resources }, hooks);
   return ready.session;
 }
-/** Source stays locked until durable checkpoint, verified seed and acknowledgement. */
 export async function promoteWorldSession(
   source: WorldMapDocumentSession,
   token: TerrainSessionToken,
@@ -420,8 +415,6 @@ export async function promoteWorldSession(
     throw error;
   }
 }
-
-/** Explicit collection after a user Save; only temporary resources are candidates. */
 export async function cleanupPromotionRecovery(
   scope: AsyncTerrainScope,
   store: AsyncTerrainStore,
@@ -443,7 +436,6 @@ export async function cleanupPromotionRecovery(
     const data = await decodeUnifiedRecovery(opened.value.extension(), ctx);
     if (data.savedRevision < 1 || data.pendingSave)
       throw new Error('PROMOTION_CHECKPOINT_STILL_REQUIRED');
-    // Check the entire terrain and all scene resource hashes before retiring the checkpoint.
     await opened.value.snapshotAsync(signal);
   } finally {
     opened.value.close(true);
@@ -454,7 +446,6 @@ export async function cleanupPromotionRecovery(
       journal = await transition(journal, 'CLEANUP_ELIGIBLE', ctx);
     if (journal.value?.state !== 'CLEANUP_ELIGIBLE') throw new Error('PROMOTION_STILL_ACTIVE');
   } else {
-    // Advance the lease fence to collect abandoned uploads from the previous generation.
     journal = await ctx.resources.commitJournal(
       scope,
       journal?.generation ?? null,
@@ -478,9 +469,6 @@ export async function cleanupPromotionRecovery(
     signal,
   );
 }
-
-/** Explicitly abandon only a preparation that never had a complete source checkpoint.
- * The live source or immutable saved revision remains the caller's recovery source. */
 export async function abandonPreparingPromotion(
   scope: AsyncTerrainScope,
   store: AsyncTerrainStore,

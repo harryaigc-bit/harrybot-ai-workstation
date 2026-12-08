@@ -11,7 +11,6 @@ import {
   type TileProjection,
   type TileSnapshot,
 } from './tile-projection';
-
 export interface ProjectionCoordinatorState {
   target: ProjectionTag;
   two: ProjectionTag | null;
@@ -37,7 +36,6 @@ interface ProjectionMetrics {
   recentJobs: ProjectionJobMetrics[];
 }
 export type TileExecutor = (snapshot: TileSnapshot) => Promise<TileProjection>;
-/** One in-flight job, maximum 64 cached tiles/192 MiB. No history lives here. */
 export class ProjectionCoordinator {
   readonly tiles = new Map<string, TileProjection>();
   private pending = new Set<string>();
@@ -148,7 +146,6 @@ export class ProjectionCoordinator {
         this.metrics.completedTiles++;
       }
       if (!this.isClosed() && generation === this.generation && !this.pending.size) {
-        // Unchanged tiles are valid for the new revision; changed tiles all completed.
         for (const p of this.tiles.values()) p.tag = { ...this.target };
         this.ready(this.tiles, { ...this.target });
       }
@@ -213,8 +210,6 @@ export class ProjectionCoordinator {
     this.applied = { two: null, three: null };
   }
 }
-
-/** Worker transport with exactly one request at a time, bounded timeout and termination. */
 export function workerExecutor(worker: Worker): { execute: TileExecutor; dispose: () => void } {
   let rejectActive: ((reason: Error) => void) | null = null;
   let closed = false;

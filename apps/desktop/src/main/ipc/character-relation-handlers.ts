@@ -1,10 +1,3 @@
-/**
- * Character relationship IPC handlers — Pre-M14 G-08.
- *
- * Thin handlers over CharacterRelationService. Sender, open-Project, project-id and read-only
- * checks plus exact request schemas come from the shared project-scoped registrar.
- */
-
 import { CharacterRelationService } from '@hairuibo/character-core';
 import {
   CHARACTER_RELATION_CHANNELS as C,
@@ -16,16 +9,12 @@ import {
   defaultProjectScopedDeps,
   type ProjectScopedDeps,
 } from './project-scoped-ipc';
-
 const TONES = ['POSITIVE', 'NEGATIVE', 'NEUTRAL'];
-
-/** Register the relation channels. Returns a disposer (tests). */
 export function registerCharacterRelationHandlers(
   deps: ProjectScopedDeps = defaultProjectScopedDeps(),
 ): () => void {
   const registrar = createProjectScopedRegistrar(deps);
   const write = (channel: string): boolean => CHARACTER_RELATION_WRITE_CHANNELS.includes(channel);
-
   registrar.handle(
     C.LIST,
     { optional: { characterId: id } },
@@ -38,7 +27,6 @@ export function registerCharacterRelationHandlers(
       return { records: [...outgoing, ...incoming] };
     },
   );
-
   registrar.handle(
     C.CREATE,
     {
@@ -51,7 +39,6 @@ export function registerCharacterRelationHandlers(
       return new CharacterRelationService(db).create(r);
     },
   );
-
   registrar.handle(
     C.UPDATE,
     {
@@ -67,7 +54,6 @@ export function registerCharacterRelationHandlers(
       return new CharacterRelationService(db).update(projectId, relationId, fields);
     },
   );
-
   registrar.handle(
     C.DELETE,
     { required: { relationId: id } },
@@ -78,6 +64,5 @@ export function registerCharacterRelationHandlers(
       return { removed: true };
     },
   );
-
   return () => registrar.dispose();
 }

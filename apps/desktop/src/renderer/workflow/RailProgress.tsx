@@ -33,7 +33,6 @@ import { useWorkflow } from './WorkflowProvider';
 import { useWorkflowTasks } from './use-workflow-tasks';
 import { taskStatusLabels } from './workflow-tasks';
 import { GeminiMcpProgress } from './GeminiMcpProgress';
-
 type ProgressRoute =
   | { readonly kind: 'writing' }
   | { readonly kind: 'assets' }
@@ -41,9 +40,7 @@ type ProgressRoute =
   | { readonly kind: 'scene'; readonly sceneId: string }
   | { readonly kind: 'video' }
   | { readonly kind: 'running' };
-
 const SCENE_PAGE_LIMIT = 24;
-
 function formatRelativeUpdate(updatedAt: number | null, now: number): string {
   if (!updatedAt) return '自动同步中';
   const diffSec = Math.max(0, Math.floor((now - updatedAt) / 1000));
@@ -52,7 +49,6 @@ function formatRelativeUpdate(updatedAt: number | null, now: number): string {
   if (mins < 60) return `${mins} 分钟前更新`;
   return `${Math.floor(mins / 60)} 小时前更新`;
 }
-
 function ProgressRing({
   ready,
   total,
@@ -87,11 +83,9 @@ function ProgressRing({
     </div>
   );
 }
-
 function prefillAssistant(projectId: string, text: string): void {
   requestAssistantCompose({ projectId, text, autoSend: false });
 }
-
 export function RailProgress({
   resetSignal,
   onSwitchToColab,
@@ -110,7 +104,7 @@ export function RailProgress({
           leading={<RailDot tone="warn" />} chevron="push"
           onClick={() => {
             writeDefaultAssistantProvider(provider);
-            setView('assistant');
+            setView('tasks');
           }} />
       ))}
     </RailSection>
@@ -120,25 +114,21 @@ export function RailProgress({
   const [now, setNow] = useState(() => Date.now());
   const [sceneFilter, setSceneFilter] = useState<'all' | 'segmented' | 'unsegmented'>('all');
   const [sceneLimit, setSceneLimit] = useState(SCENE_PAGE_LIMIT);
-
   useEffect(() => {
     setNow(Date.now());
     const id = window.setInterval(() => setNow(Date.now()), 30_000);
     return () => window.clearInterval(id);
   }, [updatedAt]);
-
   useEffect(() => {
     setSceneFilter('all');
     setSceneLimit(SCENE_PAGE_LIMIT);
   }, [work?.id]);
-
   const totals = useMemo(() => (work ? counts(work.scenes) : null), [work]);
   const nextActions = useMemo(() => (work ? buildNextActions(work) : []), [work]);
   const runningRows = useMemo(
     () => taskRows.filter((row) => row.status === 'running'),
     [taskRows],
   );
-
   const openPortfolio = (divisionId?: string, segmentId?: string): void => {
     if (!work || !project) return;
     navigate(
@@ -151,7 +141,6 @@ export function RailProgress({
       }),
     );
   };
-
   const openSmartForScene = (scene?: VideoPreparationScene): void => {
     if (!project || !work || !scene?.divisionId || !scene.divisionKind) return;
     navigate(
@@ -165,7 +154,6 @@ export function RailProgress({
       }),
     );
   };
-
   const pushForAction = (item: NextActionItem): void => {
     if (item.target === 'writing') {
       if (work && project && item.writingTab && typeof window.hairuiboAPI?.setWritingWorkspaceState === 'function') {
@@ -193,10 +181,7 @@ export function RailProgress({
     }
     stack.push({ kind: 'prompts' });
   };
-
   const route = stack.current;
-
-  // Fallback empty/loading root when no work is selected or available
   if (!work || !totals) {
     const emptyText = !project
       ? '打开项目后即可查看制作准备。'
@@ -223,13 +208,10 @@ export function RailProgress({
       </section>
     );
   }
-
   const { done: writingDoneCount, drafted, scripted, unlinked, outlineReady } = writingProgress(work);
-
   const createdPeople = work.profile.people.filter((p) => p.created);
   const { ready: assetsAllReady, missingLooks, missingVoiceprints, missingProfiles, missingImages, pendingRefinements } =
     assetProgress(work);
-
   const hasPartialSegmentation = totals.unsegmented > 0;
   const allPromptsAdopted =
     totals.scenes > 0 &&
@@ -241,8 +223,6 @@ export function RailProgress({
     totals.unsegmented === 0 &&
     totals.segments > 0 &&
     totals.ready === totals.segments;
-
-  // ── Level 3: Scene Detail ──
   if (route?.kind === 'scene') {
     const scene = work.scenes.find((s) => s.id === route.sceneId);
     if (!scene) {
@@ -308,7 +288,6 @@ export function RailProgress({
               )}
             </dl>
           </RailSection>
-
           <RailSection
             title={scene.segments.length > 0 ? '分段清单' : '下一步'}
             count={scene.segments.length > 0 ? scene.segments.length : undefined}
@@ -409,8 +388,6 @@ export function RailProgress({
       </section>
     );
   }
-
-  // ── Level 2: Writing Detail ──
   if (route?.kind === 'writing') {
     const { profile } = work;
     return (
@@ -486,8 +463,6 @@ export function RailProgress({
       </section>
     );
   }
-
-  // ── Level 2: Assets Detail ──
   if (route?.kind === 'assets') {
     const { people, materials } = work.profile;
     return (
@@ -547,7 +522,6 @@ export function RailProgress({
               </div>
             )}
           </RailSection>
-
           <RailSection title="场景与道具素材" count={materials.length}>
             {materials.length === 0 ? (
               <p className="wf-insp-note" style={{ marginTop: 0 }}>
@@ -576,7 +550,6 @@ export function RailProgress({
               </div>
             )}
           </RailSection>
-
           <RailSection>
             <RailRow
               leading={<Icon name="users" size={14} />}
@@ -589,8 +562,6 @@ export function RailProgress({
       </section>
     );
   }
-
-  // ── Level 2: Prompts / Scene Checklist ──
   if (route?.kind === 'prompts') {
     const filteredScenes = work.scenes.filter((scene) =>
       sceneFilter === 'segmented'
@@ -717,8 +688,6 @@ export function RailProgress({
       </section>
     );
   }
-
-  // ── Level 2: Video Generation Summary ──
   if (route?.kind === 'video') {
     const firstDivision = work.scenes.find((s) => s.divisionId)?.divisionId ?? undefined;
     return (
@@ -777,8 +746,6 @@ export function RailProgress({
       </section>
     );
   }
-
-  // ── Level 2: Running Tasks Detail ──
   if (route?.kind === 'running') {
     return (
       <section data-od-id="wf-production-preparation" aria-label="生视频准备">
@@ -828,8 +795,6 @@ export function RailProgress({
       </section>
     );
   }
-
-  // ── Level 1: Root Overview ──
   const heroSub =
     totals.scenes === 0
       ? '尚未建立场次 · 先在写作台起稿'
@@ -838,7 +803,6 @@ export function RailProgress({
         : hasPartialSegmentation
           ? `${totals.segmented}/${totals.scenes} 场已分段 · ${totals.readyScenes} 场可生成`
           : `全片 ${totals.scenes} 场已分段 · ${totals.ready}/${totals.segments} 段就绪`;
-
   const writingState: 'done' | 'active' | 'idle' =
     writingDoneCount === 5 ? 'done' : writingDoneCount > 0 ? 'active' : 'idle';
   const assetsState: 'done' | 'active' | 'idle' = assetsAllReady
@@ -856,9 +820,7 @@ export function RailProgress({
     : totals.readyScenes > 0 || totals.ready > 0
       ? 'active'
       : 'idle';
-
   const latestRunning = runningRows[0];
-
   return (
     <section data-od-id="wf-production-preparation" aria-label="生视频准备">
       <RailView viewKey="progress-root" direction={stack.direction} odId="wf-rail-panel-progress">
@@ -881,7 +843,6 @@ export function RailProgress({
             </div>
           </div>
         </RailSection>
-
         {confirmationSection}
         <GeminiMcpProgress />
         {nextActions.length > 0 && (
@@ -912,7 +873,6 @@ export function RailProgress({
             </div>
           </RailSection>
         )}
-
         <RailSection title="制作流程" odId="wf-rail-timeline">
           <div className="wf-insp-timeline">
             <RailRow
@@ -960,7 +920,6 @@ export function RailProgress({
             />
           </div>
         </RailSection>
-
         {latestRunning && (
           <RailSection title="运行中" count={runningRows.length} odId="wf-rail-running-strip">
             <div className="wf-insp-list">

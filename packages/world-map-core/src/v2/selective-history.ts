@@ -15,7 +15,6 @@ import {
   validatedPreview,
 } from './constraint-staging';
 import { failure, isRecord, sameIdentity, validId } from './terrain-validation';
-
 export type SelectiveRestoreSelection =
   | { readonly kind: 'OBJECT' | 'SUBTREE' | 'LAYER'; readonly id: string }
   | { readonly kind: 'TERRAIN_REGION'; readonly region: TerrainIndexBounds };
@@ -45,7 +44,6 @@ function sameAsset(a: SceneAsset, b: SceneAsset): boolean {
     a.bytes.every((v, i) => v === b.bytes[i])
   );
 }
-/** Caller must additionally validate its captured session token when accepting this staged proposal. */
 export function previewSelectiveRestore(
   currentInput: unknown,
   historicalInput: unknown,

@@ -4,8 +4,6 @@ import { HairuiboError, PORTFOLIO_ERROR_CODES } from '@hairuibo/error-codes';
 import type { SegmentShotBinding } from '@hairuibo/portfolio-domain';
 import { loadDirectorCore } from '@hairuibo/prompt-engine';
 import { conflict } from './production-mutations';
-
-/** Resolve the saved immutable source; do not replan or retarget a business Shot. */
 export async function portfolioShotDirector(
   db: Database.Database,
   shot: SegmentShotBinding,
@@ -32,7 +30,6 @@ export async function portfolioShotDirector(
     conflict('Immutable Shot Director source is unavailable or differs from its provenance.');
   return director;
 }
-
 export interface PortfolioDirectorRevision {
   schemaVersion: 'hairuibo-portfolio-director-revision/1';
   id: string;

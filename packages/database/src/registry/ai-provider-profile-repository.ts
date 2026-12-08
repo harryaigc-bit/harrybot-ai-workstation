@@ -1,15 +1,3 @@
-/**
- * AI Provider Profile Repository
- *
- * Manages AI provider profiles in the AppRegistry database.
- * Provider configuration is software-level — survives hrdb restore.
- *
- * Security constraints:
- * - baseUrl is NOT a secret (just an endpoint URL)
- * - metadata must NOT contain secrets (API keys, tokens)
- * - Actual credentials are stored via CredentialReference → OS secure storage
- */
-
 import type Database from 'better-sqlite3';
 import { RepositoryBase, type BaseEntity, nowIso } from '../repositories';
 import {
@@ -18,8 +6,6 @@ import {
   type AIProviderType,
 } from '@hairuibo/shared-types';
 import { HairuiboError, AI_ERROR_CODES } from '@hairuibo/error-codes';
-
-/** AI Provider Profile entity */
 export interface AIProviderProfile extends BaseEntity {
   readonly providerType: AIProviderType;
   readonly name: string;
@@ -27,10 +13,8 @@ export interface AIProviderProfile extends BaseEntity {
   readonly baseUrl: string | null;
   readonly providerMode: AIProviderMode;
   readonly enabled: boolean;
-  readonly metadata: string | null; // JSON — NO secrets allowed
+  readonly metadata: string | null;
 }
-
-/** Input for creating an AI provider profile */
 export interface CreateAIProviderProfileInput {
   readonly providerType: AIProviderType;
   readonly name: string;
@@ -38,10 +22,8 @@ export interface CreateAIProviderProfileInput {
   readonly baseUrl?: string;
   readonly providerMode?: AIProviderMode;
   readonly enabled?: boolean;
-  readonly metadata?: string; // JSON — must not contain secrets
+  readonly metadata?: string;
 }
-
-/** Input for updating an AI provider profile */
 export interface UpdateAIProviderProfileInput {
   readonly providerType?: AIProviderType;
   readonly displayName?: string;
@@ -50,22 +32,16 @@ export interface UpdateAIProviderProfileInput {
   readonly enabled?: boolean;
   readonly metadata?: string | null;
 }
-
-/** Valid provider modes set for validation */
 const VALID_PROVIDER_MODES = new Set<string>(AI_PROVIDER_MODES);
-
-/** AI Provider Profile Repository */
 export class AIProviderProfileRepository extends RepositoryBase<
   AIProviderProfile,
   CreateAIProviderProfileInput,
   UpdateAIProviderProfileInput
 > {
   protected readonly tableName = 't_ai_provider_profile';
-
   constructor(db: Database.Database) {
     super(db);
   }
-
   protected mapRow(row: Record<string, unknown>): AIProviderProfile {
     return {
       id: row['id'] as string,
@@ -81,13 +57,11 @@ export class AIProviderProfileRepository extends RepositoryBase<
       deletedAt: (row['deleted_at'] as string | null) ?? null,
     };
   }
-
   protected mapCreateInput(
     input: CreateAIProviderProfileInput,
     id: string,
     now: string,
   ): Record<string, unknown> {
-    // Validate providerMode
     if (input.providerMode !== undefined && !VALID_PROVIDER_MODES.has(input.providerMode)) {
       throw new HairuiboError(
         AI_ERROR_CODES.AI_PROVIDER_MODE_INVALID,
@@ -95,7 +69,6 @@ export class AIProviderProfileRepository extends RepositoryBase<
         { providerMode: input.providerMode },
       );
     }
-
     return {
       id,
       provider_type: input.providerType,
@@ -110,7 +83,6 @@ export class AIProviderProfileRepository extends RepositoryBase<
       deleted_at: null,
     };
   }
-
   protected mapUpdateInput(
     input: UpdateAIProviderProfileInput,
     now: string,
@@ -143,8 +115,6 @@ export class AIProviderProfileRepository extends RepositoryBase<
     }
     return values;
   }
-
-  /** Find a provider by its unique name */
   findByName(name: string, includeDeleted = false): AIProviderProfile | null {
     const sql = includeDeleted
       ? `SELECT * FROM ${this.tableName} WHERE name = ?`
@@ -155,8 +125,6 @@ export class AIProviderProfileRepository extends RepositoryBase<
     }
     return this.mapRow(row);
   }
-
-  /** Find all providers of a given type */
   findByProviderType(providerType: string, includeDeleted = false): AIProviderProfile[] {
     const sql = includeDeleted
       ? `SELECT * FROM ${this.tableName} WHERE provider_type = ? ORDER BY created_at DESC`
@@ -164,15 +132,11 @@ export class AIProviderProfileRepository extends RepositoryBase<
     const rows = this.db.prepare(sql).all(providerType) as Record<string, unknown>[];
     return rows.map((row) => this.mapRow(row));
   }
-
-  /** Find all enabled providers */
   findAllEnabled(): AIProviderProfile[] {
     const sql = `SELECT * FROM ${this.tableName} WHERE enabled = 1 AND deleted_at IS NULL ORDER BY created_at DESC`;
     const rows = this.db.prepare(sql).all() as Record<string, unknown>[];
     return rows.map((row) => this.mapRow(row));
   }
-
-  /** Set provider enabled status */
   setEnabled(id: string, enabled: boolean): void {
     const now = nowIso();
     const sql = `UPDATE ${this.tableName} SET enabled = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL`;

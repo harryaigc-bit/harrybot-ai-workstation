@@ -5,7 +5,6 @@ import {
   displayOrigin,
   type ContourSettings,
 } from './contour-settings';
-
 export interface ProjectionTag {
   documentId: string;
   projectId: string;
@@ -41,7 +40,6 @@ export interface TileSnapshot {
   minY: number;
   maxX: number;
   maxY: number;
-  /** Disposable read-only copy including a one-sample derivative halo. */
   heights: Float32Array;
   valid: Uint8Array;
 }
@@ -110,8 +108,6 @@ export function snapshotTile(
     valid,
   };
 }
-
-/** SW-SE-NE and SW-NE-NW triangles; contour segments are intersections of those planes. */
 export function buildTile(s: TileSnapshot): TileProjection {
   const started = performance.now();
   const w = s.maxX - s.minX + 1,
@@ -138,7 +134,6 @@ export function buildTile(s: TileSnapshot): TileProjection {
         ],
         i,
       );
-      // Identical global neighbourhood at every duplicate display border vertex.
       const left = valid(x - 1, y),
         right = valid(x + 1, y),
         south = valid(x, y - 1),

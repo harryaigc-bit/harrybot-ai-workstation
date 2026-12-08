@@ -1,19 +1,8 @@
-/**
- * Sealed source pack identity verification.
- *
- * The bundle must carry the sealed PACK_MANIFEST.json and SHA256SUMS.txt
- * byte-for-byte, and both hashes must match a pack pinned in the application
- * (TRUSTED_SEALED_SOURCE_PACKS). The sealed manifest's per-file hash map is
- * then used to prove every module file is an unmodified sealed file.
- */
-
 import { HairuiboError, FACS_KNOWLEDGE_ERROR_CODES } from '@hairuibo/error-codes';
 import { isJsonObject, parseJsonBytes, sha256Hex } from './bundle.utils';
 import type { PackFileSource } from './pack-file-source';
 import type { RuntimeBundleManifest, TrustedSourcePack } from './runtime-bundle.types';
-
 const HEX64 = /^[0-9a-f]{64}$/;
-
 function mismatch(message: string, context?: Record<string, unknown>): never {
   throw new HairuiboError(
     FACS_KNOWLEDGE_ERROR_CODES.KNOWLEDGE_PACK_SOURCE_IDENTITY_MISMATCH,
@@ -21,8 +10,6 @@ function mismatch(message: string, context?: Record<string, unknown>): never {
     context,
   );
 }
-
-/** Read one declared file and verify it against its integrity entry. */
 export function readVerifiedFile(
   manifest: RuntimeBundleManifest,
   source: PackFileSource,
@@ -53,11 +40,6 @@ export function readVerifiedFile(
   }
   return bytes;
 }
-
-/**
- * Verify the sealed source identity. Returns the sealed per-file hash map
- * (relative path → sha256) used to check module files.
- */
 export function verifySourceIdentity(
   manifest: RuntimeBundleManifest,
   source: PackFileSource,
@@ -75,14 +57,12 @@ export function verifySourceIdentity(
       sourcePackId: declared.id,
     });
   }
-
   const sealedManifestBytes = readVerifiedFile(manifest, source, declared.manifestPath);
   if (sha256Hex(sealedManifestBytes) !== trusted.manifestSha256)
     mismatch('Sealed manifest hash differs from pinned value');
   const checksumBytes = readVerifiedFile(manifest, source, declared.checksumsPath);
   if (sha256Hex(checksumBytes) !== trusted.sourcePackSha256)
     mismatch('Sealed checksum file hash differs from pinned value');
-
   const sealed = parseJsonBytes(
     sealedManifestBytes,
     declared.manifestPath,

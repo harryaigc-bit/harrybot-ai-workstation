@@ -1,8 +1,3 @@
-/**
- * The in-place editor of an opened scene card: 场景标题, 地点, 时间, 出场角色, 场景目的, 剧情概要 and the Beats.
- * Every field autosaves through the Story Engine; the scene title is never saved empty (an empty
- * title is restored, Escape restores the title the field was entered with).
- */
 import { useEffect, useRef, useState } from 'react';
 import { useFeedback } from '../../shell/FeedbackProvider';
 import { Icon } from '../../shell/Icon';
@@ -14,9 +9,7 @@ import { useAutosaveText } from '../use-autosave-text';
 import { BeatSection } from './BeatList';
 import type { OutlineScene } from './outline-model';
 import type { OutlineApi } from './use-outline';
-
 const nullable = (value: string): string | null => (value.trim() === '' ? null : value.trim());
-
 export interface SceneEditProps {
   readonly item: OutlineScene;
   readonly outline: OutlineApi;
@@ -24,7 +17,6 @@ export interface SceneEditProps {
   readonly onToggleBeats: () => void;
   readonly onAddCast: () => void;
 }
-
 export function SceneEdit({
   item,
   outline,
@@ -40,9 +32,7 @@ export function SceneEdit({
   const currentSceneIndex = orderedScenes.findIndex((entry) => entry.scene.id === sceneId);
   const previousSceneId =
     currentSceneIndex > 0 ? (orderedScenes[currentSceneIndex - 1]?.scene.id ?? null) : null;
-
   const title = useAutosaveText(item.scene.title ?? '', (value) => {
-    // An empty title is never written (the field restores on blur).
     if (value.trim() === '') return Promise.resolve();
     return outline.updateScene(sceneId, { title: value.trim() });
   });
@@ -60,8 +50,6 @@ export function SceneEdit({
     trackSave(api.setScenePurpose({ projectId, sceneId, purpose: nullable(value) })),
   );
   const [purposeReady, setPurposeReady] = useState(false);
-
-  // 场景目的 lives beside the scene (story profile service): read it when the card opens.
   useEffect(() => {
     let alive = true;
     api
@@ -79,7 +67,6 @@ export function SceneEdit({
     };
     // `purpose.reset` is stable; the purpose is re-read only for another scene.
   }, [api, projectId, sceneId]);
-
   const restoreTitle = (): void => {
     if (title.value.trim() === '') {
       title.reset(item.scene.title ?? '');
@@ -88,7 +75,6 @@ export function SceneEdit({
       title.onBlur();
     }
   };
-
   return (
     <div className="ob-edit">
       <div className="grid2">

@@ -1,6 +1,5 @@
 export type CharacterIpMode = 'full_copy' | 'skeleton_link';
 export type CharacterIpSameNameStrategy = 'LINK_AND_SYNC' | 'CREATE_COPY' | 'SKIP';
-
 export const INNATE_PHYSIQUE_PROFILE_KEYS = [
   'gender',
   'height',
@@ -10,7 +9,6 @@ export const INNATE_PHYSIQUE_PROFILE_KEYS = [
   'bodyTraits',
   'voiceTimbre',
 ] as const;
-
 export const OPTIONAL_STYLING_PROFILE_KEYS = [
   'features',
   'hairStyle',
@@ -21,7 +19,6 @@ export const OPTIONAL_STYLING_PROFILE_KEYS = [
   'accessories',
   'props',
 ] as const;
-
 export interface CharacterIpOrigin {
   readonly generalCharacterId: string;
   readonly generalCharacterName: string;
@@ -29,7 +26,6 @@ export interface CharacterIpOrigin {
   readonly mode: CharacterIpMode;
   readonly sourceGeneralStateId?: string;
 }
-
 export interface CharacterIpAppearance {
   readonly projectId: string;
   readonly projectName?: string;
@@ -40,15 +36,12 @@ export interface CharacterIpAppearance {
   readonly characterName: string;
   readonly linkedAt: string;
 }
-
 function record(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 }
-
 function fromMetadata(metadata: string | null | undefined): Record<string, unknown> {
   try { return metadata ? record(JSON.parse(metadata)) : {}; } catch { return {}; }
 }
-
 export function readCharacterIpOrigin(metadata: string | null | undefined): CharacterIpOrigin | null {
   const { generalCharacterId, generalCharacterName, importedAt, mode, sourceGeneralStateId } = record(fromMetadata(metadata)['ipOrigin']);
   return typeof generalCharacterId === 'string' && generalCharacterId && typeof generalCharacterName === 'string' &&
@@ -61,11 +54,9 @@ export function readCharacterIpOrigin(metadata: string | null | undefined): Char
       ...(typeof sourceGeneralStateId === 'string' && sourceGeneralStateId ? { sourceGeneralStateId } : {}),
     } : null;
 }
-
 export function withCharacterIpOrigin(metadata: string | null | undefined, origin: CharacterIpOrigin): string {
   return JSON.stringify({ ...fromMetadata(metadata), ipOrigin: origin });
 }
-
 export function withoutCharacterIpMetadata(metadata: string | null): string | null {
   const fields = fromMetadata(metadata);
   if (!('ipOrigin' in fields || 'ipAppearances' in fields)) return metadata;
@@ -73,7 +64,6 @@ export function withoutCharacterIpMetadata(metadata: string | null): string | nu
   delete fields['ipAppearances'];
   return JSON.stringify(fields);
 }
-
 export function readCharacterIpAppearances(metadata: string | null | undefined): CharacterIpAppearance[] {
   const entries = fromMetadata(metadata)['ipAppearances'];
   return Array.isArray(entries) ? entries.filter((entry): entry is CharacterIpAppearance => {
@@ -84,7 +74,6 @@ export function readCharacterIpAppearances(metadata: string | null | undefined):
       (row['storyId'] === null || row['storyId'] === undefined || typeof row['storyId'] === 'string');
   }) : [];
 }
-
 export function upsertCharacterIpAppearance(metadata: string | null | undefined, entry: CharacterIpAppearance): string {
   const entries = readCharacterIpAppearances(metadata);
   const same = (item: CharacterIpAppearance) => item.projectId === entry.projectId &&
@@ -95,7 +84,6 @@ export function upsertCharacterIpAppearance(metadata: string | null | undefined,
     ipAppearances: [...entries.filter((item) => !same(item)), { ...entry, linkedAt: old?.linkedAt ?? entry.linkedAt }],
   });
 }
-
 export function removeCharacterIpAppearance(metadata: string | null | undefined, projectId: string, characterId: string): string {
   return JSON.stringify({
     ...fromMetadata(metadata),
@@ -103,11 +91,9 @@ export function removeCharacterIpAppearance(metadata: string | null | undefined,
       entry.projectId !== projectId || entry.characterId !== characterId),
   });
 }
-
 export function readArchivedLegacyLook(metadata: string | null | undefined): boolean {
   return Boolean(fromMetadata(metadata)['archivedLegacyLook']);
 }
-
 export function withArchivedLegacyLook(metadata: string | null | undefined, archived: boolean): string {
   const fields = fromMetadata(metadata);
   if (archived) {

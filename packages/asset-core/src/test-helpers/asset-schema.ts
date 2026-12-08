@@ -1,13 +1,4 @@
-/**
- * Asset Test Schema
- *
- * DDL for all 7 asset tables used in tests.
- * Mirrors the migration script for M04 Asset Engine.
- */
-
 import type { BetterSqlite3Database } from './sqlite-adapter';
-
-/** Create all asset tables in the test database */
 export function createAssetTables(db: BetterSqlite3Database): void {
   db.exec(`
     CREATE TABLE IF NOT EXISTS t_asset (
@@ -34,12 +25,10 @@ export function createAssetTables(db: BetterSqlite3Database): void {
       created_at            TEXT NOT NULL DEFAULT (datetime('now')),
       updated_at            TEXT NOT NULL DEFAULT (datetime('now'))
     );
-
     CREATE INDEX IF NOT EXISTS idx_asset_project ON t_asset(project_id);
     CREATE INDEX IF NOT EXISTS idx_asset_lifecycle ON t_asset(lifecycle_state);
     CREATE INDEX IF NOT EXISTS idx_asset_health ON t_asset(health_state);
     CREATE INDEX IF NOT EXISTS idx_asset_hash ON t_asset(hash_sha256);
-
     CREATE TABLE IF NOT EXISTS t_asset_version (
       id                    TEXT PRIMARY KEY NOT NULL,
       asset_id              TEXT NOT NULL,
@@ -56,10 +45,8 @@ export function createAssetTables(db: BetterSqlite3Database): void {
       created_at            TEXT NOT NULL DEFAULT (datetime('now')),
       FOREIGN KEY (asset_id) REFERENCES t_asset(id) ON DELETE CASCADE
     );
-
     CREATE INDEX IF NOT EXISTS idx_asset_version_asset ON t_asset_version(asset_id);
     CREATE UNIQUE INDEX IF NOT EXISTS idx_asset_version_unique ON t_asset_version(asset_id, version_number);
-
     CREATE TABLE IF NOT EXISTS t_asset_reference (
       id                    TEXT PRIMARY KEY NOT NULL,
       project_id            TEXT NOT NULL,
@@ -73,10 +60,8 @@ export function createAssetTables(db: BetterSqlite3Database): void {
       updated_at            TEXT NOT NULL DEFAULT (datetime('now')),
       FOREIGN KEY (asset_id) REFERENCES t_asset(id) ON DELETE CASCADE
     );
-
     CREATE INDEX IF NOT EXISTS idx_asset_ref_asset ON t_asset_reference(asset_id);
     CREATE INDEX IF NOT EXISTS idx_asset_ref_target ON t_asset_reference(target_type, target_id);
-
     CREATE TABLE IF NOT EXISTS t_asset_tag (
       id                    TEXT PRIMARY KEY NOT NULL,
       asset_id              TEXT NOT NULL,
@@ -85,10 +70,8 @@ export function createAssetTables(db: BetterSqlite3Database): void {
       created_at            TEXT NOT NULL DEFAULT (datetime('now')),
       FOREIGN KEY (asset_id) REFERENCES t_asset(id) ON DELETE CASCADE
     );
-
     CREATE INDEX IF NOT EXISTS idx_asset_tag_asset ON t_asset_tag(asset_id);
     CREATE UNIQUE INDEX IF NOT EXISTS idx_asset_tag_unique ON t_asset_tag(asset_id, namespace, name);
-
     CREATE TABLE IF NOT EXISTS t_generation_provenance (
       id                    TEXT PRIMARY KEY NOT NULL,
       asset_id              TEXT NOT NULL UNIQUE,
@@ -111,9 +94,7 @@ export function createAssetTables(db: BetterSqlite3Database): void {
       created_at            TEXT NOT NULL DEFAULT (datetime('now')),
       FOREIGN KEY (asset_id) REFERENCES t_asset(id) ON DELETE CASCADE
     );
-
     CREATE INDEX IF NOT EXISTS idx_provenance_asset ON t_generation_provenance(asset_id);
-
     CREATE TABLE IF NOT EXISTS t_temporary_asset_result (
       id                    TEXT PRIMARY KEY NOT NULL,
       project_id            TEXT NOT NULL,
@@ -129,11 +110,9 @@ export function createAssetTables(db: BetterSqlite3Database): void {
       created_at            TEXT NOT NULL DEFAULT (datetime('now')),
       updated_at            TEXT NOT NULL DEFAULT (datetime('now'))
     );
-
     CREATE INDEX IF NOT EXISTS idx_temp_asset_project ON t_temporary_asset_result(project_id);
     CREATE INDEX IF NOT EXISTS idx_temp_asset_status ON t_temporary_asset_result(status);
     CREATE INDEX IF NOT EXISTS idx_temp_asset_expires ON t_temporary_asset_result(expires_at);
-
     CREATE TABLE IF NOT EXISTS t_asset_link (
       id                    TEXT PRIMARY KEY NOT NULL,
       project_id            TEXT NOT NULL,
@@ -151,10 +130,8 @@ export function createAssetTables(db: BetterSqlite3Database): void {
       updated_at            TEXT NOT NULL DEFAULT (datetime('now')),
       FOREIGN KEY (local_asset_id) REFERENCES t_asset(id) ON DELETE CASCADE
     );
-
     CREATE INDEX IF NOT EXISTS idx_asset_link_local ON t_asset_link(local_asset_id);
     CREATE INDEX IF NOT EXISTS idx_asset_link_external ON t_asset_link(external_scope, external_entity_type, external_entity_id);
-
     -- B05: World Map tables (for Clone/Import WorldMap ID remap tests)
     CREATE TABLE IF NOT EXISTS t_world_map (
       id                    TEXT PRIMARY KEY NOT NULL,
@@ -166,7 +143,6 @@ export function createAssetTables(db: BetterSqlite3Database): void {
       scale_json            TEXT,
       deleted_at            TEXT
     );
-
     CREATE TABLE IF NOT EXISTS t_region (
       id                    TEXT PRIMARY KEY NOT NULL,
       project_id            TEXT NOT NULL,
@@ -177,7 +153,6 @@ export function createAssetTables(db: BetterSqlite3Database): void {
       deleted_at            TEXT,
       FOREIGN KEY (world_map_id) REFERENCES t_world_map(id) ON DELETE CASCADE
     );
-
     CREATE TABLE IF NOT EXISTS t_spatial_area (
       id                    TEXT PRIMARY KEY NOT NULL,
       project_id            TEXT NOT NULL,
@@ -190,7 +165,6 @@ export function createAssetTables(db: BetterSqlite3Database): void {
       deleted_at            TEXT,
       FOREIGN KEY (world_map_id) REFERENCES t_world_map(id) ON DELETE CASCADE
     );
-
     CREATE TABLE IF NOT EXISTS t_spatial_relation (
       id                    TEXT PRIMARY KEY NOT NULL,
       project_id            TEXT NOT NULL,
@@ -201,7 +175,6 @@ export function createAssetTables(db: BetterSqlite3Database): void {
       deleted_at            TEXT,
       FOREIGN KEY (world_map_id) REFERENCES t_world_map(id) ON DELETE CASCADE
     );
-
     -- B07: Terrain Normalization tables (for Clone/Import terrain ID remap tests)
     CREATE TABLE IF NOT EXISTS t_terrain (
       id                    TEXT PRIMARY KEY NOT NULL,
@@ -217,7 +190,6 @@ export function createAssetTables(db: BetterSqlite3Database): void {
       updated_at            TEXT NOT NULL DEFAULT (datetime('now')),
       deleted_at            TEXT
     );
-
     CREATE TABLE IF NOT EXISTS t_terrain_source (
       id                    TEXT PRIMARY KEY NOT NULL,
       project_id            TEXT NOT NULL,

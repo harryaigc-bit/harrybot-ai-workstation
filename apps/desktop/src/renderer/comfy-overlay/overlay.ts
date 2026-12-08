@@ -1,10 +1,3 @@
-/**
- * ComfyUI overlay (M12 ball + M14 unified panel): exactly one draggable ball, the unified panel it
- * opens (工作流管理 / 生成任务) and a status chip for imports. Runs in its own transparent
- * WebContentsView above the real ComfyUI mirror and never touches the ComfyUI page. The ball position
- * is kept in memory for this session only. The ball, its drag rules and the frame live here; the
- * panel is the React tree in `panel/OverlayApp.tsx`.
- */
 import '../styles/design-system.css';
 import './overlay.css';
 import { createElement } from 'react';
@@ -28,35 +21,27 @@ import type { PanelTab } from './ui-store';
 import { OverlayUiStore } from './ui-store';
 import { OverlayApp } from './panel/OverlayApp';
 import { overlayExecutionApi } from './tasks-adapter';
-
 declare global {
   interface Window {
     hairuiboComfyOverlay: ComfyOverlayApi;
   }
 }
-
 const api = window.hairuiboComfyOverlay;
 const root = document.getElementById('overlay-root') as HTMLDivElement;
 root.classList.add('ovp');
-
 const FOLDER_ICON =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4.4l2 2.2h8.6A1.5 1.5 0 0 1 21 9.7v8.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></svg>';
-
 const ui = new OverlayUiStore();
 const controller = new ImportController(api);
 const tasks = new ExecutionStore(overlayExecutionApi(api));
 const colab = new ColabStore(api);
 colab.listen();
 colab.subscribe(() => render());
-
 const state: {
-  /** Where the user last dropped the ball (session only); null = default lower-right anchor. */
   placed: ComfyRect | null;
   press: { pointerId: number; x: number; y: number; origin: ComfyRect; moved: boolean } | null;
   hovering: boolean;
 } = { placed: null, press: null, hovering: false };
-
-// ---- Elements (persistent so pointer capture survives updates) ----
 const ball = document.createElement('div');
 ball.className = 'ov-ball';
 ball.setAttribute('role', 'button');
@@ -71,8 +56,6 @@ tip.setAttribute('role', 'tooltip');
 const reactHost = document.createElement('div');
 reactHost.className = 'ov-react';
 root.append(reactHost, tip, ball);
-
-// ---- Geometry and frame ----
 function u3(): ComfyOverlayContext['u3'] {
   return ui.getState().context?.u3 ?? { width: 0, height: 0 };
 }
@@ -91,7 +74,6 @@ function tipRect(): ComfyRect | null {
     height: 32,
   };
 }
-/** The status chip is sized by its content: read it from the document, in U3 coordinates. */
 function chipRect(): ComfyRect | null {
   const element = document.querySelector('.ovp-chip');
   if (!element) return null;
@@ -116,7 +98,6 @@ function layoutElements(): void {
   place(ball, current);
   place(tip, tipRect());
 }
-
 let frameRequest = 0;
 let lastRequest = '';
 async function syncFrame(): Promise<void> {
@@ -149,8 +130,6 @@ async function syncFrame(): Promise<void> {
   }
   layoutElements();
 }
-
-// ---- Rendering of the ball ----
 function render(): void {
   const { context, open } = ui.getState();
   const colabView = colab.getState().view;
@@ -165,14 +144,11 @@ function render(): void {
   tip.hidden = !(state.hovering && !open && !state.press);
   layoutElements();
 }
-
-// ---- Panel ----
 function setPanel(open: boolean, tab?: PanelTab): void {
   ui.set({ open, ...(tab ? { tab } : {}) });
   render();
   void syncFrame();
   if (open) {
-    // Move focus to the selected tab (the design's behaviour); the panel is committed on the next frame.
     requestAnimationFrame(() =>
       document.querySelector<HTMLElement>('.pnl [role="tab"][aria-selected="true"]')?.focus(),
     );
@@ -183,7 +159,6 @@ function closePanel(): void {
   ball.focus();
 }
 const togglePanel = (): void => (ui.getState().open ? closePanel() : setPanel(true));
-
 createRoot(reactHost).render(
   createElement(OverlayApp, {
     ui,
@@ -195,8 +170,6 @@ createRoot(reactHost).render(
     onLayout: () => void syncFrame(),
   }),
 );
-
-// ---- Input ----
 ball.addEventListener('pointerenter', () => {
   state.hovering = true;
   render();
@@ -212,7 +185,6 @@ ball.addEventListener('pointerdown', (event) => {
   if (event.button !== 0 || !current) return;
   event.preventDefault();
   ball.setPointerCapture(event.pointerId);
-  // Screen coordinates stay valid while the overlay view grows into the transparent U3 mask.
   state.press = {
     pointerId: event.pointerId,
     x: event.screenX,
@@ -241,7 +213,6 @@ function endPress(event: PointerEvent, cancelled: boolean): void {
   state.press = null;
   ball.classList.remove('is-pressed');
   if (ball.hasPointerCapture(event.pointerId)) ball.releasePointerCapture(event.pointerId);
-  // A drag never opens the panel; only a real click does.
   const current = ballRect();
   if (press.moved && current) state.placed = { ...current };
   if (!press.moved && !cancelled) {
@@ -254,7 +225,6 @@ function endPress(event: PointerEvent, cancelled: boolean): void {
 ball.addEventListener('pointerup', (event) => endPress(event, false));
 ball.addEventListener('pointercancel', (event) => endPress(event, true));
 ball.addEventListener('lostpointercapture', (event) => endPress(event, true));
-
 ball.addEventListener('keydown', (event) => {
   const current = ballRect();
   if (!current) return;
@@ -283,8 +253,6 @@ ball.addEventListener('keydown', (event) => {
     void syncFrame();
   }
 });
-
-// ---- Context from Main ----
 function applyContext(context: ComfyOverlayContext): void {
   document.documentElement.dataset['theme'] = context.theme;
   ui.set({

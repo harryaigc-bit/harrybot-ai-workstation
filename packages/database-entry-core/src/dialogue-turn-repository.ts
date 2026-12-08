@@ -1,32 +1,14 @@
-/**
- * Dialogue Turn Repository (M08-A16)
- *
- * Data access layer for DialogueTurn entities.
- * Turns are ordered by `turn_index` within a DialogueCase.
- *
- * HARD CONSTRAINTS (enforced by Service, not Repository):
- * - turn_index must be unique within a DialogueCase
- * - speakerSlotId must reference a ParticipantSlot in the same DialogueCase
- * - responseToTurnId must reference a Turn in the same DialogueCase
- * - No self-reference, no circular response graph
- * - actionRef must reference DatabaseEntry(ACTION)
- * - expressionRef must reference DatabaseEntry(EXPRESSION)
- */
-
 import type Database from 'better-sqlite3';
 import { generateUuid, nowIso } from '@hairuibo/database';
 import type { DialogueTurn } from '@hairuibo/shared-types';
 import type { CreateDialogueTurnInput, UpdateDialogueTurnInput } from './types';
 import { assertDefined } from '@hairuibo/shared-types';
-
 export class DialogueTurnRepository {
   private readonly db: Database.Database;
   private readonly tableName = 't_dialogue_turn';
-
   constructor(db: Database.Database) {
     this.db = db;
   }
-
   private mapRow(row: Record<string, unknown>): DialogueTurn {
     return {
       id: row['id'] as string,
@@ -51,33 +33,28 @@ export class DialogueTurnRepository {
       updatedAt: row['updated_at'] as string,
     };
   }
-
   findById(id: string): DialogueTurn | null {
     const row = this.db.prepare(`SELECT * FROM ${this.tableName} WHERE id = ?`).get(id);
     return row ? this.mapRow(row as Record<string, unknown>) : null;
   }
-
   findByCaseId(dialogueCaseId: string): DialogueTurn[] {
     const rows = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE dialogue_case_id = ? ORDER BY turn_index`)
       .all(dialogueCaseId);
     return (rows as Record<string, unknown>[]).map((r) => this.mapRow(r));
   }
-
   countByCaseId(dialogueCaseId: string): number {
     const row = this.db
       .prepare(`SELECT COUNT(*) as cnt FROM ${this.tableName} WHERE dialogue_case_id = ?`)
       .get(dialogueCaseId);
     return (row as Record<string, unknown>)['cnt'] as number;
   }
-
   existsByCaseIdAndIndex(dialogueCaseId: string, index: number): boolean {
     const row = this.db
       .prepare(`SELECT 1 FROM ${this.tableName} WHERE dialogue_case_id = ? AND turn_index = ?`)
       .get(dialogueCaseId, index);
     return row !== undefined;
   }
-
   countBySpeakerSlotId(dialogueCaseId: string, speakerSlotId: string): number {
     const row = this.db
       .prepare(
@@ -86,18 +63,15 @@ export class DialogueTurnRepository {
       .get(dialogueCaseId, speakerSlotId);
     return (row as Record<string, unknown>)['cnt'] as number;
   }
-
   findByResponseToTurnId(turnId: string): DialogueTurn[] {
     const rows = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE response_to_turn_id = ?`)
       .all(turnId);
     return (rows as Record<string, unknown>[]).map((r) => this.mapRow(r));
   }
-
   create(input: CreateDialogueTurnInput): DialogueTurn {
     const id = generateUuid();
     const now = nowIso();
-    // Migrated M08 schemas retain speaker_role; its authored owner is the slot.
     const hasLegacyRole = this.db
       .prepare(`PRAGMA table_info(${this.tableName})`)
       .all()
@@ -145,15 +119,12 @@ export class DialogueTurnRepository {
       'Expected defined value (this.findById(id)) in dialogue-turn-repository.ts',
     );
   }
-
   update(id: string, input: UpdateDialogueTurnInput): DialogueTurn | null {
     const existing = this.findById(id);
     if (!existing) return null;
-
     const now = nowIso();
     const sets: string[] = [];
     const values: unknown[] = [];
-
     if (input.index !== undefined) {
       sets.push('turn_index = ?');
       values.push(input.index);
@@ -218,22 +189,17 @@ export class DialogueTurnRepository {
       sets.push('metadata = ?');
       values.push(input.metadata);
     }
-
     if (sets.length === 0) return existing;
-
     sets.push('updated_at = ?');
     values.push(now);
     values.push(id);
-
     this.db.prepare(`UPDATE ${this.tableName} SET ${sets.join(', ')} WHERE id = ?`).run(...values);
     return this.findById(id);
   }
-
   delete(id: string): boolean {
     const result = this.db.prepare(`DELETE FROM ${this.tableName} WHERE id = ?`).run(id);
     return result.changes > 0;
   }
-
   deleteByCaseId(dialogueCaseId: string): number {
     const result = this.db
       .prepare(`DELETE FROM ${this.tableName} WHERE dialogue_case_id = ?`)

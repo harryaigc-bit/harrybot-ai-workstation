@@ -12,20 +12,17 @@ import {
   type DuplicateQuestion,
   type SlotAsset,
 } from './use-state-assets';
-
 interface GeneralFaceSlot {
   readonly role: string;
   readonly fallbackRole?: string;
   readonly label: string;
   readonly hint: string;
 }
-
 const GENERAL_FACE_SLOTS: readonly GeneralFaceSlot[] = [
   { role: 'FACE_CLOSEUP', fallbackRole: 'PORTRAIT', label: '面部特写', hint: '正脸五官参考' },
   { role: 'HALF_BODY', fallbackRole: 'SIDE_VIEW', label: '细节图', hint: '局部与轮廓细节' },
   { role: 'FULL_BODY', label: '全身体态图', hint: '身高比例与体态' },
 ];
-
 type FaceAssetDialog =
   | { readonly kind: 'preview'; readonly slot: GeneralFaceSlot; readonly asset: SlotAsset }
   | { readonly kind: 'remove'; readonly slot: GeneralFaceSlot; readonly asset: SlotAsset }
@@ -34,7 +31,6 @@ type FaceAssetDialog =
       readonly question: DuplicateQuestion;
       readonly answer: (choice: DuplicateChoice | null) => void;
     };
-
 export function GeneralFaceAssetsPanel({
   projectId,
   stateId,
@@ -50,7 +46,6 @@ export function GeneralFaceAssetsPanel({
   const { toast } = useFeedback();
   const [dialog, setDialog] = useState<FaceAssetDialog | null>(null);
   const busy = useRef(false);
-
   const upload = (role: string): void => {
     if (busy.current || readOnly) return;
     busy.current = true;
@@ -70,7 +65,6 @@ export function GeneralFaceAssetsPanel({
         busy.current = false;
       });
   };
-
   return (
     <div className="general-face-assets" data-od-id="general-face-assets">
       <div className="general-face-assets-head">
@@ -139,7 +133,6 @@ export function GeneralFaceAssetsPanel({
           );
         })}
       </div>
-
       {dialog?.kind === 'preview' && (
         <Dialog
           title={`${dialog.slot.label} · ${dialog.asset.name}`}
@@ -161,7 +154,6 @@ export function GeneralFaceAssetsPanel({
           </div>
         </Dialog>
       )}
-
       {dialog?.kind === 'remove' && (
         <ConfirmDialog
           title={`移除${dialog.slot.label}「${dialog.asset.name}」`}
@@ -174,7 +166,6 @@ export function GeneralFaceAssetsPanel({
           onClose={() => setDialog(null)}
         />
       )}
-
       {dialog?.kind === 'duplicate' && (
         <DuplicateDialog
           question={dialog.question}

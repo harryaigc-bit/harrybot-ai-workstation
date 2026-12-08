@@ -27,7 +27,6 @@ import type {
 } from '../types';
 import { GalaxySearchAndTourBar } from './GalaxySearchAndTourBar';
 import './galaxy-graph.css';
-
 export interface CharacterGalaxyViewProps {
   readonly graph: Graph;
   readonly edges: readonly GraphEdge[];
@@ -55,13 +54,11 @@ export interface CharacterGalaxyViewProps {
     clientY: number,
   ) => void;
 }
-
 const TONE_CSS: Readonly<Record<GraphEdge['tone'], string>> = {
   POSITIVE: '#34d399',
   NEGATIVE: '#fb7185',
   NEUTRAL: '#60a5fa',
 };
-
 function hasWebGLSupport(): boolean {
   if (typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent)) {
     return false;
@@ -77,7 +74,6 @@ function hasWebGLSupport(): boolean {
     return false;
   }
 }
-
 function hashSeed(str: string): number {
   let h = 2166136261;
   for (let i = 0; i < str.length; i += 1) {
@@ -86,7 +82,6 @@ function hashSeed(str: string): number {
   }
   return ((h >>> 0) % 900) + 10;
 }
-
 function resolveCssVarColor(host: HTMLElement | null, raw: string | undefined): string | null {
   if (!raw) return null;
   const m = /^var\(\s*(--[^,\s)]+)/u.exec(raw);
@@ -98,7 +93,6 @@ function resolveCssVarColor(host: HTMLElement | null, raw: string | undefined): 
     return null;
   }
 }
-
 export function CharacterGalaxyView({
   graph,
   edges,
@@ -125,24 +119,20 @@ export function CharacterGalaxyView({
   const stageRef = useRef<HTMLDivElement | null>(null);
   const mountRef = useRef<HTMLDivElement | null>(null);
   const hostRef = useRef<GalaxyRendererHost | null>(null);
-
   const [settings, setSettings] = useState<GalaxySettings>(() => {
     const loaded = loadGalaxySettings(storageKey);
     return { ...loaded, autoOrbit: false, idleDrift: false };
   });
-
   const [connectPath, setConnectPath] = useState<GalaxyConnectTwoPath | null>(null);
   const [focusedChainNodeId, setFocusedChainNodeId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [zoomPct, setZoomPct] = useState(100);
   const [labels, setLabels] = useState<readonly ProjectedLabelItem[]>([]);
   const [edgePills, setEdgePills] = useState<readonly ProjectedEdgePill[]>([]);
-
   const resolvedVisualEdges = useMemo(
     () => providedVisualEdges ?? buildVisualEdges(edges),
     [providedVisualEdges, edges],
   );
-
   const { allNodes, allLinks } = useMemo(() => {
     const basePlanets = computeGalaxyLayout(graph.nodes, nodeRadii, edges);
     const rankedByDegree = [...basePlanets].sort(
@@ -152,7 +142,6 @@ export function CharacterGalaxyView({
         a.node.id.localeCompare(b.node.id),
     );
     const rankMap = new Map(rankedByDegree.map((p, idx) => [p.node.id, idx]));
-
     const gNodes: GalaxyNode[] = basePlanets.map((p, idx) => {
       const rank = rankMap.get(p.node.id) ?? idx;
       const tier: GalaxyTier =
@@ -169,12 +158,10 @@ export function CharacterGalaxyView({
             : p.worldType === 'terrestrial' || p.worldType === 'ice-giant'
               ? 2
               : 3;
-
       const fac = factionsByNode.get(p.node.id)?.[0] ?? null;
       const facCssColor = fac
         ? (resolveCssVarColor(stageRef.current, fac.color) ?? '#60a5fa')
         : null;
-
       return {
         id: p.node.id,
         name: p.node.name,
@@ -195,7 +182,6 @@ export function CharacterGalaxyView({
         isolated: p.node.degree <= 0 || Boolean(p.node.isolated),
       };
     });
-
     const gLinks: GalaxyLink[] = resolvedVisualEdges.map((ve) => ({
       id: ve.id,
       source: ve.from,
@@ -207,7 +193,6 @@ export function CharacterGalaxyView({
       lane: ve.lane,
       lanes: ve.lanes,
     }));
-
     return { allNodes: gNodes, allLinks: gLinks };
   }, [
     graph.nodes,
@@ -218,7 +203,6 @@ export function CharacterGalaxyView({
     avatarsByNode,
     looksCountByNode,
   ]);
-
   const { effFocusedNodes, effFocusedEdges, tourPathIds } = useMemo(() => {
     if (!connectPath) {
       return { effFocusedNodes: focusedNodes, effFocusedEdges: focusedEdges, tourPathIds: null };
@@ -235,7 +219,6 @@ export function CharacterGalaxyView({
     }
     return { effFocusedNodes: pNodeSet, effFocusedEdges: pEdgeSet, tourPathIds: pNodeSet };
   }, [focusedNodes, focusedEdges, connectPath, allLinks]);
-
   const callbacksRef = useRef({
     allNodes,
     allLinks,
@@ -244,13 +227,10 @@ export function CharacterGalaxyView({
     onContextMenuTarget,
   });
   callbacksRef.current = { allNodes, allLinks, onSelect, onSelectEdge, onContextMenuTarget };
-
-  // Build & manage clean demand-driven Three.js GalaxyRendererHost
   useEffect(() => {
     if (!webglReady) return;
     const mountEl = mountRef.current;
     if (!mountEl) return;
-
     const rendererHost = new GalaxyRendererHost({
       host: mountEl,
       stageEl: stageRef.current,
@@ -292,17 +272,14 @@ export function CharacterGalaxyView({
       },
     });
     hostRef.current = rendererHost;
-
     return () => {
       rendererHost.dispose();
       hostRef.current = null;
     };
   }, [webglReady, allNodes, allLinks]);
-
   useEffect(() => {
     hostRef.current?.applySettings(settings);
   }, [settings]);
-
   useEffect(() => {
     hostRef.current?.setSelectionAndFocus({
       selectedId,
@@ -312,11 +289,9 @@ export function CharacterGalaxyView({
       tourPathIds,
     });
   }, [selectedId, selectedEdgeId, effFocusedNodes, effFocusedEdges, tourPathIds]);
-
   useEffect(() => {
     if (centerRequest) hostRef.current?.flyToNode(centerRequest.id);
   }, [centerRequest]);
-
   const prevFitRef = useRef(fitRequestNonce);
   useEffect(() => {
     if (fitRequestNonce !== prevFitRef.current) {
@@ -324,7 +299,6 @@ export function CharacterGalaxyView({
       hostRef.current?.flyToOverview();
     }
   }, [fitRequestNonce]);
-
   useEffect(() => {
     if (!webglReady) return;
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -352,7 +326,6 @@ export function CharacterGalaxyView({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [webglReady, selectedId, onSelect, onSelectEdge]);
-
   const handleToggleTheme = (): void => {
     setSettings((prev) => {
       const next: GalaxySettings = {
@@ -363,21 +336,17 @@ export function CharacterGalaxyView({
       return next;
     });
   };
-
   const handleStartConnect = (path: GalaxyConnectTwoPath): void => {
     setConnectPath(path);
     setFocusedChainNodeId(null);
     hostRef.current?.startConnectTour(path.nodeIds);
   };
-
   const handleClearConnect = (): void => {
     setConnectPath(null);
     setFocusedChainNodeId(null);
     hostRef.current?.flyToOverview();
   };
-
   const isInk = settings.themeMode === 'ink-paper';
-
   if (!webglReady) {
     return (
       <div
@@ -407,7 +376,6 @@ export function CharacterGalaxyView({
       </div>
     );
   }
-
   return (
     <div
       className={`rg-stage rg-galaxy-stage gx-galaxy-stage${isInk ? ' is-ink-paper' : ''}`}
@@ -416,7 +384,6 @@ export function CharacterGalaxyView({
     >
       {breadcrumb}
       <div ref={mountRef} className="gx-galaxy-mount" />
-
       <div className="gx-labels-layer" aria-hidden="true">
         {edgePills.map((pill) => (
           <span
@@ -453,7 +420,6 @@ export function CharacterGalaxyView({
           </span>
         ))}
       </div>
-
       <GalaxySearchAndTourBar
         nodes={allNodes}
         links={allLinks}
@@ -481,7 +447,6 @@ export function CharacterGalaxyView({
         }}
         onClearConnect={handleClearConnect}
       />
-
       <div className="rg-legend" aria-label="图例与操作提示">
         <span className="rg-legend-item">
           <i style={{ background: TONE_CSS['POSITIVE'] }} />
@@ -500,7 +465,6 @@ export function CharacterGalaxyView({
         </span>
         <span className="rg-gestures-inline">滚轮拉开星距 · 拖拽旋转 · Ctrl+点击查两人关系</span>
       </div>
-
       <div className="rg-view-tools" role="group" aria-label="图谱视角">
         <button
           type="button"
@@ -542,7 +506,6 @@ export function CharacterGalaxyView({
           </button>
         )}
       </div>
-
       {hoveredId && !selectedId && (
         <span className="sr-only">{allNodes.find((n) => n.id === hoveredId)?.name}</span>
       )}

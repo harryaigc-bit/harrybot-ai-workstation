@@ -9,7 +9,6 @@ import {
 import { captureTerrain, restoreTerrain, validateTerrainSnapshot } from './terrain-snapshot';
 import { validateScene } from './scene-validation';
 import { failure, isRecord, validElevation, validIndex } from './terrain-validation';
-/** Internal shared preview validation; scene bytes are detached with terrain bytes. */
 export function validatedPreview(input: unknown): TerrainV2Result<TerrainSnapshot> {
   const terrain = validateTerrainSnapshot(input);
   if (!terrain.ok) return terrain;
@@ -89,7 +88,6 @@ export function affectedTerrainAnchors(
     ].sort(),
   };
 }
-/** Applies only to a detached restored document; failure cannot alter caller truth. */
 export function stagePreviewRegion(
   snapshot: TerrainSnapshot,
   region: TerrainIndexBounds,

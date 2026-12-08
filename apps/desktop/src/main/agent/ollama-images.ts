@@ -11,11 +11,9 @@ import { CHARACTER_SHEET_PROMPT } from '../../shared/character-sheet';
 import { AgentError, identifier, safeAgentError } from './contracts';
 import { agentProject, type createDesktopAgentServices } from './desktop-services';
 import { trackImageWork } from './workflow-image-tasks';
-
 export type OllamaAssetServices = Pick<ReturnType<typeof createDesktopAgentServices>,
   'readProjectImage' | 'saveGeneratedImage' | 'saveLocalCharacterSheet'
 >;
-
 const size = z.number().int().min(512).max(1536).multipleOf(64);
 const generation = z.object({
   checkpoint: z.string().trim().min(1).max(255),
@@ -31,11 +29,9 @@ const generation = z.object({
   name: z.string().trim().min(1).max(120).optional(),
   replaceExisting: z.boolean().optional(),
 }).strict();
-
 const result = (value: unknown, isError = false) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(value) }], isError,
 });
-
 export function registerOllamaImageTools(
   server: McpServer,
   projectId: string,
@@ -84,7 +80,6 @@ export function registerOllamaImageTools(
       return result(await localVideoOperations().cancel(jobId));
     } catch (error) { return result(safeAgentError(error), true); }
   });
-
   server.registerTool('local_comfyui_models', {
     description: '列出本机 ComfyUI CheckpointLoaderSimple 能读取的已安装 SD/SDXL 图像 checkpoint。没有模型时不下载。先使用本工具选择真实 checkpoint 名称。',
     inputSchema: z.object({}).strict(),

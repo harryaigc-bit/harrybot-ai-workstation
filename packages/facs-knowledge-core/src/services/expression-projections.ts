@@ -1,9 +1,3 @@
-/**
- * Projections from built-in seeds and existing user Expression rows into
- * ExpressionKnowledgeView. Always builds new deep-frozen objects, so callers
- * can never reach the repository or the database through a view.
- */
-
 import type { Expression, ExpressionAU, ExpressionPhase } from '@hairuibo/shared-types';
 import { deepFreeze } from '../bundle.utils';
 import type { BuiltInExpression } from '../repository/knowledge-repository.types';
@@ -12,10 +6,7 @@ import type {
   ExpressionKnowledgeView,
   ExpressionPhaseView,
 } from './expression-knowledge.types';
-
 const AU_IN_TEXT = /\bAU[1-9][0-9]*\b/g;
-
-/** AU codes mentioned in any string value (e.g. "AU6|AU7", "AU43 partial"). */
 export function collectAuCodes(value: unknown, into: Set<string> = new Set()): Set<string> {
   if (typeof value === 'string') for (const match of value.match(AU_IN_TEXT) ?? []) into.add(match);
   else if (Array.isArray(value)) for (const item of value) collectAuCodes(item, into);
@@ -24,11 +15,9 @@ export function collectAuCodes(value: unknown, into: Set<string> = new Set()): S
   }
   return into;
 }
-
 function auRefs(codes: Iterable<string>): ExpressionAuReference[] {
   return [...codes].sort().map((auNumber) => ({ auNumber, canonicalStatus: 'NOT_READY' }));
 }
-
 export function projectBuiltIn(
   seed: BuiltInExpression,
   contentVersion: string,
@@ -58,7 +47,6 @@ export function projectBuiltIn(
     },
   });
 }
-
 function phaseView(phase: ExpressionPhase): ExpressionPhaseView {
   return {
     phaseType: phase.phaseType,
@@ -79,11 +67,6 @@ function phaseView(phase: ExpressionPhase): ExpressionPhaseView {
     notFACSOfficial: true,
   };
 }
-
-/**
- * Existing user rows carry only what the user entered. Research-only fields
- * (semantic layers, evidence tier, confidence) stay null — never invented.
- */
 export function projectUser(
   row: Expression,
   composition: readonly ExpressionAU[],

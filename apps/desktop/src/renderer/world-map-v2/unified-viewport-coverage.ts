@@ -1,16 +1,12 @@
 import type { TerrainIndexBounds, TerrainReader } from '@hairuibo/shared-types';
 import { Box3, Frustum, Matrix4, Vector3, type Camera } from 'three';
 import { displayOrigin } from './contour-settings';
-
 export const MAX_VIEWPORT_TILES = 16;
-
 function tileLimit(maxTiles: number): number {
   if (!Number.isInteger(maxTiles) || maxTiles < 1 || maxTiles > MAX_VIEWPORT_TILES)
     throw new Error(`Viewport tile budget must be 1–${MAX_VIEWPORT_TILES}`);
   return maxTiles;
 }
-
-/** Sample-index rectangle; display cells end at the document's inclusive last sample. */
 export function viewportTileIds(
   reader: TerrainReader,
   bounds: TerrainIndexBounds,
@@ -19,7 +15,6 @@ export function viewportTileIds(
   tileLimit(maxTiles);
   return viewportVisibleTileIds(reader, bounds).slice(0, maxTiles);
 }
-
 export function viewportVisibleTileIds(
   reader: TerrainReader,
   bounds: TerrainIndexBounds,
@@ -45,8 +40,6 @@ export function viewportVisibleTileIds(
     .sort((a, b) => a.distance - b.distance || a.id.localeCompare(b.id))
     .map((candidate) => candidate.id);
 }
-
-/** Conservative frustum intersection of terrain columns. Never reads or mutates sample pages. */
 export function cameraCoverage(
   reader: TerrainReader,
   camera: Camera,
@@ -56,7 +49,6 @@ export function cameraCoverage(
   tileLimit(maxTiles);
   return cameraVisibleTileIds(reader, camera, range).slice(0, maxTiles);
 }
-
 export function cameraVisibleTileIds(
   reader: TerrainReader,
   camera: Camera,
@@ -93,7 +85,6 @@ export function cameraVisibleTileIds(
   if (minX >= maxX || minY >= maxY) return [];
   const focus = new Vector3().setFromMatrixPosition(camera.matrixWorld);
   const direction = new Vector3(0, 0, -1).transformDirection(camera.matrixWorld);
-  // Downward cameras prioritize the central ground intersection; horizontal views prioritize near terrain.
   if (direction.y < -0.00001 && focus.y > 0)
     focus.addScaledVector(direction, -focus.y / direction.y);
   const candidates: { id: string; distance: number }[] = [];

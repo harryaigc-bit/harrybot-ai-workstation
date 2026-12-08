@@ -1,9 +1,6 @@
-/** Templates of the entry page: saving a listed (not open) map as a global template. */
 import type { WorldMapHost } from './host';
 import { connectProbe, type MapIdentity } from './open';
 import { explain } from './explain';
-
-/** Only valid while no editor is open: it takes a short-lived grant for that one map. */
 export async function saveCardAsTemplate(
   host: WorldMapHost,
   identity: MapIdentity,

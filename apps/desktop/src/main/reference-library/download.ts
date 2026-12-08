@@ -8,23 +8,19 @@ import type { ReferenceLibraryStatus } from '@hairuibo/ipc-contracts';
 import { isNewerVersion } from '../github-update';
 import type { ReferenceLibraryHost } from './host';
 import { IMAGES_DIRECTORY, ReferenceLibrary, ReferenceLibraryError } from './reference-library';
-
 const API = 'https://api.github.com/repositories/1476678174';
 const RAW = 'https://raw.githubusercontent.com/harryaigc-bit/harrybot-ai-workstation';
 const ROOT = 'data/reference-library';
 const MAX_ARCHIVE_BYTES = 128 * 1024 * 1024;
 const SHA256 = /^[0-9a-f]{64}$/u;
 const FILES = ['database.db', 'manifest.json'] as const;
-
 export interface ReferenceLibrarySnapshot {
   readonly version: string;
   readonly url: string;
   readonly bytes?: number;
   readonly sha256: string;
 }
-
 const DOWNLOADS_PAUSED = 'downloads-paused.txt';
-
 function installedVersion(status: ReferenceLibraryStatus): string {
   if (status.state !== 'ready') return '0.0.0';
   const value = status.version?.replace(/^(\d+\.\d+)$/u, '$1.0');
@@ -33,7 +29,6 @@ function installedVersion(status: ReferenceLibraryStatus): string {
   }
   return value;
 }
-
 export async function checkReferenceLibraryUpdate(
   status: ReferenceLibraryStatus,
   request: typeof fetch = fetch,
@@ -66,7 +61,6 @@ export async function checkReferenceLibraryUpdate(
     }
     if (latest === '0.0.0') throw new Error('No published reference library');
     if (!isNewerVersion(latest, current)) return null;
-
     const directory = RAW + '/' + sha + '/' + ROOT + '/v' + latest;
     const filename = 'reference-library-v' + latest + '-database.zip';
     const checksum = await (await read(directory + '/SHA256SUMS.txt')).text();
@@ -82,7 +76,6 @@ export async function checkReferenceLibraryUpdate(
     throw new ReferenceLibraryError('invalid', '无法检查资料库更新，请稍后重试。');
   }
 }
-
 async function downloadArchive(
   snapshot: ReferenceLibrarySnapshot,
   request: typeof fetch,
@@ -122,7 +115,6 @@ async function downloadArchive(
   }
   return new AdmZip(Buffer.concat(chunks, bytes));
 }
-
 async function verifyDirectory(directory: string, version: string): Promise<void> {
   const library = ReferenceLibrary.open(directory);
   try {
@@ -133,7 +125,6 @@ async function verifyDirectory(directory: string, version: string): Promise<void
     library.close();
   }
 }
-
 async function retainImages(from: string, to: string): Promise<void> {
   const previous = join(from, IMAGES_DIRECTORY);
   const next = join(to, IMAGES_DIRECTORY);
@@ -146,7 +137,6 @@ async function retainImages(from: string, to: string): Promise<void> {
     await symlink(realpathSync(previous), next, 'junction');
   }
 }
-
 export async function installReferenceLibrary(
   host: ReferenceLibraryHost,
   request: typeof fetch = fetch,
@@ -162,7 +152,6 @@ export async function installReferenceLibrary(
   if (initial.directorySource === 'environment') {
     throw new ReferenceLibraryError('invalid', '当前资料库由环境变量指定，请先检查该目录。');
   }
-  // Resolve the published package again so a previously checked update cannot bypass a pause.
   const snapshot = await checkReferenceLibraryUpdate(initial, request);
   if (!snapshot || (requestedVersion && snapshot.version !== requestedVersion)) {
     throw new ReferenceLibraryError('invalid', '请重新检查资料库更新。');
@@ -196,7 +185,6 @@ export async function installReferenceLibrary(
       await rename(staging, destination);
       staging = undefined;
     }
-
     const latest = host.status();
     if (
       latest.state !== initial.state ||

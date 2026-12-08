@@ -7,11 +7,9 @@ import {
 } from './scene-dp-lock-repository';
 import { nowIso } from './timestamp';
 import { generateUuid } from './uuid';
-
 export type AssemblyTrackId = 'V1' | 'V2' | 'A1' | 'A2';
 export type AssemblyTransitionKind = 'cut' | 'fade' | 'black';
 export type AssemblyFrameRate = 24 | 23.976 | 25 | 30;
-
 export interface AssemblyDiPreset {
   readonly lutPresetId?: string | null;
   readonly customLutPath?: string | null;
@@ -20,22 +18,13 @@ export interface AssemblyDiPreset {
   readonly contrast?: number;
   readonly saturation?: number;
   readonly targetLufs?: number;
-  /**
-   * [FIX-5] Defaults to `false` so widescreen ratios (21:9, 2.39:1, 1.85:1)
-   * render in native aspect dimensions without dead 16:9 letterbox bars.
-   */
   readonly letterboxTo16x9?: boolean;
   readonly filmGrain?: number;
-  /** Mute V1 source video audio during final DI mixdown (for dubbed dialogue films). */
   readonly muteSourceVideoAudio?: boolean;
-  /** V1 source video audio mix ratio in [0..1] when not muted. */
   readonly sourceVideoVolumeRatio?: number;
-  /** Enable sidechain ducking of A2 music bed beneath A1 dialogue tracks. */
   readonly bgmDucking?: boolean;
-  /** Target gain reduction (dB, negative) for A2 ducking, default -9. */
   readonly bgmDuckingDb?: number;
 }
-
 export interface AssemblyCutRow {
   readonly id: string;
   readonly projectId: string;
@@ -51,7 +40,6 @@ export interface AssemblyCutRow {
   readonly updatedAt: string;
   readonly archivedAt: string | null;
 }
-
 export interface AssemblyClipRow {
   readonly id: string;
   readonly projectId: string;
@@ -82,12 +70,10 @@ export interface AssemblyClipRow {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
 export interface AssemblyCutWithClips {
   readonly cut: AssemblyCutRow;
   readonly clips: readonly AssemblyClipRow[];
 }
-
 export interface CreateAssemblyCutInput {
   readonly projectId: string;
   readonly workId: string;
@@ -101,7 +87,6 @@ export interface CreateAssemblyCutInput {
   readonly height?: number;
   readonly diPreset?: AssemblyDiPreset;
 }
-
 export interface UpdateAssemblyCutInput {
   readonly name?: string;
   readonly fps?: AssemblyFrameRate;
@@ -110,7 +95,6 @@ export interface UpdateAssemblyCutInput {
   readonly height?: number;
   readonly diPreset?: AssemblyDiPreset;
 }
-
 export interface ReplaceAssemblyClipInput {
   readonly id?: string;
   readonly trackId: AssemblyTrackId;
@@ -137,7 +121,6 @@ export interface ReplaceAssemblyClipInput {
   readonly hasAudio?: boolean;
   readonly metadata?: Readonly<Record<string, unknown>>;
 }
-
 function normalizeDiPreset(raw: unknown): AssemblyDiPreset {
   const obj =
     typeof raw === 'string'
@@ -151,13 +134,12 @@ function normalizeDiPreset(raw: unknown): AssemblyDiPreset {
       : raw && typeof raw === 'object'
         ? (raw as Record<string, unknown>)
         : {};
-
   return {
-    ...(obj['lutPresetId'] !== undefined
-      ? { lutPresetId: obj['lutPresetId'] as string | null }
+    ...(typeof obj['lutPresetId'] === 'string' || obj['lutPresetId'] === null
+      ? { lutPresetId: obj['lutPresetId'] }
       : {}),
-    ...(obj['customLutPath'] !== undefined
-      ? { customLutPath: obj['customLutPath'] as string | null }
+    ...(typeof obj['customLutPath'] === 'string' || obj['customLutPath'] === null
+      ? { customLutPath: obj['customLutPath'] }
       : {}),
     ...(typeof obj['lutIntensity'] === 'number' ? { lutIntensity: obj['lutIntensity'] } : {}),
     ...(typeof obj['exposure'] === 'number' ? { exposure: obj['exposure'] } : {}),
@@ -168,7 +150,6 @@ function normalizeDiPreset(raw: unknown): AssemblyDiPreset {
     ...(typeof obj['filmGrain'] === 'number' ? { filmGrain: obj['filmGrain'] } : {}),
   };
 }
-
 function parseMetadataJson(raw: unknown): Record<string, unknown> {
   if (typeof raw !== 'string' || !raw) return {};
   try {
@@ -181,7 +162,6 @@ function parseMetadataJson(raw: unknown): Record<string, unknown> {
     return {};
   }
 }
-
 function mapCutRow(row: Record<string, unknown>): AssemblyCutRow {
   return {
     id: row['id'] as string,
@@ -199,7 +179,6 @@ function mapCutRow(row: Record<string, unknown>): AssemblyCutRow {
     archivedAt: (row['archived_at'] as string | null) ?? null,
   };
 }
-
 function mapClipRow(row: Record<string, unknown>): AssemblyClipRow {
   return {
     id: row['id'] as string,
@@ -241,17 +220,14 @@ function mapClipRow(row: Record<string, unknown>): AssemblyClipRow {
     updatedAt: row['updated_at'] as string,
   };
 }
-
 export class AssemblyCutRepository {
   constructor(private readonly db: Database.Database) {}
-
   findCutById(projectId: string, cutId: string): AssemblyCutRow | null {
     const row = this.db
       .prepare('SELECT * FROM t_assembly_cut WHERE project_id = ? AND id = ?')
       .get(projectId, cutId) as Record<string, unknown> | undefined;
     return row ? mapCutRow(row) : null;
   }
-
   listCutsByWork(
     projectId: string,
     workId: string,
@@ -267,7 +243,6 @@ export class AssemblyCutRepository {
       .all(projectId, workId) as Array<Record<string, unknown>>;
     return rows.map(mapCutRow);
   }
-
   getCutWithClips(projectId: string, cutId: string): AssemblyCutWithClips | null {
     const cut = this.findCutById(projectId, cutId);
     if (!cut) return null;
@@ -283,16 +258,10 @@ export class AssemblyCutRepository {
       clips: clipRows.map(mapClipRow),
     };
   }
-
-  /**
-   * [FIX-5] Creates a new 4-track rough cut whose default aspect ratio & pixel dimensions
-   * follow explicit input -> scene DP Lock -> work platform default (never hardcoding 1920x1080).
-   */
   createCut(input: CreateAssemblyCutInput): AssemblyCutRow {
     const id = generateUuid();
     const now = nowIso();
     const platform = input.platform ?? 'MOVIE';
-
     let aspectRatio = input.aspectRatio ?? null;
     if (!aspectRatio && platform !== 'SHORT_DRAMA') {
       const dpRepo = new SceneDpLockRepository(this.db);
@@ -308,7 +277,6 @@ export class AssemblyCutRepository {
     if (!aspectRatio) {
       aspectRatio = platform === 'SHORT_DRAMA' ? '16:9' : '21:9';
     }
-
     const derivedDims = resolveAspectRatioDimensions(aspectRatio, {
       ...(input.highRes2K !== undefined ? { highRes2K: input.highRes2K } : {}),
       platform,
@@ -317,7 +285,6 @@ export class AssemblyCutRepository {
     const height = input.height ?? derivedDims.height;
     const fps: AssemblyFrameRate = input.fps ?? 24;
     const diPreset = normalizeDiPreset(input.diPreset);
-
     this.db
       .prepare(
         `INSERT INTO t_assembly_cut (
@@ -339,10 +306,8 @@ export class AssemblyCutRepository {
         now,
         now,
       );
-
     return this.findCutById(input.projectId, id)!;
   }
-
   updateCutSettings(
     projectId: string,
     cutId: string,
@@ -363,7 +328,6 @@ export class AssemblyCutRepository {
       ? normalizeDiPreset({ ...existing.diPreset, ...patch.diPreset })
       : existing.diPreset;
     const now = nowIso();
-
     this.db
       .prepare(
         `UPDATE t_assembly_cut
@@ -382,10 +346,8 @@ export class AssemblyCutRepository {
         projectId,
         cutId,
       );
-
     return this.findCutById(projectId, cutId)!;
   }
-
   replaceClips(
     projectId: string,
     cutId: string,
@@ -396,12 +358,10 @@ export class AssemblyCutRepository {
       throw new HairuiboError(DB_ERROR_CODES.RECORD_NOT_FOUND, `找不到粗剪序列：${cutId}`);
     }
     const now = nowIso();
-
     const runTx = this.db.transaction(() => {
       this.db
         .prepare('DELETE FROM t_assembly_clip WHERE project_id = ? AND cut_id = ?')
         .run(projectId, cutId);
-
       const insertStmt = this.db.prepare(
         `INSERT INTO t_assembly_clip (
           id, project_id, cut_id, track_id, clip_order, source_take_id,
@@ -412,9 +372,27 @@ export class AssemblyCutRepository {
           has_audio, metadata_json, created_at, updated_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       );
-
+      const ALLOWED_TRACKS = new Set(['V1', 'V2', 'A1', 'A2']);
+      const ALLOWED_TRANSITIONS = new Set(['cut', 'fade', 'black']);
       clips.forEach((clip, idx) => {
-        if (clip.sourceOutMs <= clip.sourceInMs) {
+        if (!ALLOWED_TRACKS.has(clip.trackId)) {
+          throw new HairuiboError(
+            DB_ERROR_CODES.INVALID_QUERY_PARAMS,
+            `片段「${clip.label ?? clip.id ?? idx}」轨道标识无效：${String(clip.trackId)}`,
+          );
+        }
+        const transition = clip.transitionIn ?? 'cut';
+        if (!ALLOWED_TRANSITIONS.has(transition)) {
+          throw new HairuiboError(
+            DB_ERROR_CODES.INVALID_QUERY_PARAMS,
+            `片段「${clip.label ?? clip.id ?? idx}」转场类型无效：${String(transition)}`,
+          );
+        }
+        if (
+          !Number.isFinite(clip.sourceInMs) ||
+          !Number.isFinite(clip.sourceOutMs) ||
+          clip.sourceOutMs <= clip.sourceInMs
+        ) {
           throw new HairuiboError(
             DB_ERROR_CODES.INVALID_QUERY_PARAMS,
             `片段「${clip.label ?? clip.id ?? idx}」出点必须大于入点`,
@@ -455,16 +433,13 @@ export class AssemblyCutRepository {
           now,
         );
       });
-
       this.db
         .prepare('UPDATE t_assembly_cut SET updated_at = ? WHERE project_id = ? AND id = ?')
         .run(now, projectId, cutId);
     });
-
     runTx();
     return this.getCutWithClips(projectId, cutId)!;
   }
-
   archiveCut(projectId: string, cutId: string): AssemblyCutRow {
     const existing = this.findCutById(projectId, cutId);
     if (!existing) {

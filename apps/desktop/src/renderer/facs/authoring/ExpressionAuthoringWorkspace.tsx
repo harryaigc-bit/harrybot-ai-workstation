@@ -1,21 +1,3 @@
-/**
- * FACS Expression Authoring Workspace (U3 "表情设计工作台"). All user-facing text is Simplified Chinese.
- *
- * Entered from the Expression Library (U2): 新建表情 / 编辑 / 创建我的副本. It edits ONE in-memory draft
- * (see draft-model / draft-state); nothing is written until the user saves, and saving is one atomic
- * call to Main (`expressionAuthoringSave`).
- *
- * Draft safety: while the draft has unsaved edits, every way out asks 保存 / 不保存 / 取消 — the
- * 返回 button here, and (through the shell's leave guards) switching or closing the work and closing the
- * window or quitting. Saving is real (the same atomic save); a failed save keeps the user here.
- *
- * Read-only cases: a built-in seed is shown as a reference and can only be turned into a NEW user
- * draft ("创建我的副本"); a built-in row in the user store can be viewed but not saved.
- *
- * Canonical FACS is not ready: the workspace keeps `data-canonical-status="NOT_READY"` as internal
- * state and never presents AU information as official Canonical authority.
- */
-
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { FacsBuiltInExpressionDto } from '@hairuibo/ipc-contracts';
 import { browserAuthoringApi } from './authoring-api';
@@ -43,34 +25,21 @@ import {
 } from '../ui-contract/authoring-view-models';
 import { resolveProductionCapabilities } from '../ui-contract/production-capabilities';
 import './authoring.css';
-
 export type { AuthoringTarget };
-
 export interface ExpressionAuthoringWorkspaceProps {
   readonly initialSession?: FacsWorkspaceSnapshot;
   readonly onSessionChange?: (session: FacsWorkspaceSnapshot) => void;
   readonly target: AuthoringTarget;
   readonly api?: AuthoringApi;
   readonly driver?: FacialPreviewDriver;
-  /** Reports the DIRTY/ERROR state so the shell can guard navigation away from unsaved edits. */
   readonly onDirtyChange?: (dirty: boolean) => void;
-  /** Filled with the workspace's own 保存 / 不保存 / 取消 question: the host asks it before it replaces the draft. */
   readonly leaveRef?: React.MutableRefObject<(() => Promise<boolean>) | null>;
-  /** The host's own controls for the top bar (open / new expression). */
   readonly toolbarExtras?: React.ReactNode;
-  /** Called after a successful save with the persisted expression id. */
   readonly onSaved?: (id: string) => void;
-  /** Back to the Expression Library. */
   readonly onClose: () => void;
-  /**
-   * The user chose 不保存 for the open draft (the workspace is about to go away): the owner must forget
-   * any session it kept for it, so the discarded edits can never come back.
-   */
   readonly onDiscard?: () => void;
-  /** Test seam for the F01 preview (keeps WebGL out of jsdom). */
   readonly renderHead?: React.ComponentProps<typeof AuthoringPreview>['renderHead'];
 }
-
 function useAuCatalog(api: AuthoringApi): CatalogState {
   const [catalog, setCatalog] = useState<CatalogState>({ status: 'loading' });
   useEffect(() => {
@@ -97,10 +66,8 @@ function useAuCatalog(api: AuthoringApi): CatalogState {
   }, [api]);
   return catalog;
 }
-
 type AuthoringOrigin = 'new' | 'user' | 'builtin-seed' | 'builtin-row';
 type LeaveDecision = 'save' | 'discard' | 'cancel';
-
 function originLabel(origin: AuthoringOrigin): string {
   switch (origin) {
     case 'new':
@@ -112,7 +79,6 @@ function originLabel(origin: AuthoringOrigin): string {
       return '系统表情 · 只读';
   }
 }
-
 function identityText(origin: AuthoringOrigin): string {
   switch (origin) {
     case 'new':
@@ -124,7 +90,6 @@ function identityText(origin: AuthoringOrigin): string {
       return '系统内置表情 — 只读';
   }
 }
-
 export function ExpressionAuthoringWorkspace({
   target,
   api = browserAuthoringApi,
@@ -150,8 +115,6 @@ export function ExpressionAuthoringWorkspace({
   const [focusViewport, setFocusViewport] = useState(false);
   const cameraRef = useRef<FacsCameraState | null>(initialSession?.cameraState ?? null);
   const restoredSession = useRef(initialSession);
-  // set when the user chose 不保存: from then on nothing may report this draft's state to the owner again
-  // (the head preview reports its camera while it is torn down, which would revive the discarded session)
   const discardedRef = useRef(false);
   const sessionCallback = useRef(onSessionChange);
   sessionCallback.current = onSessionChange;
@@ -194,23 +157,16 @@ export function ExpressionAuthoringWorkspace({
     () => resolveProductionCapabilities({ driver: activeDriver, authoringApi: api }),
     [activeDriver, api],
   );
-
   const { workspace, ui, load, reference, skippedDescriptors } = snapshot;
   const draft = workspace.draft;
   const toolbar = buildAuthoringToolbarViewModel(snapshot, capabilities);
   const status = buildAuthoringStatusViewModel(snapshot);
   const readOnly = toolbar.readonly;
   const dirty = toolbar.dirty;
-
-  // ---- load the target ----
-  // Keyed by VALUE: a parent re-render that builds an equal target object must not reload
-  // (and thereby discard) the draft.
   const targetRef = useRef(target);
   targetRef.current = target;
   const targetKey = `${target.kind}:${target.kind === 'new' ? '' : target.id}`;
   useEffect(() => {
-    // A session restored after a page switch keeps its draft; interrupted / error loads are retried and
-    // system references are refreshed so the user-copy action still has its authoritative seed.
     const saved = restoredSession.current;
     restoredSession.current = undefined;
     if (saved && !saved.loading && !saved.error && saved.workspace.origin.kind !== 'builtin-seed') {
@@ -222,8 +178,6 @@ export function ExpressionAuthoringWorkspace({
       controller.cancelLoad();
     };
   }, [controller, targetKey]);
-
-  // ---- dirty reporting for the shell's navigation guard ----
   const onDirtyChangeRef = useRef(onDirtyChange);
   onDirtyChangeRef.current = onDirtyChange;
   useEffect(() => {
@@ -235,8 +189,6 @@ export function ExpressionAuthoringWorkspace({
     },
     [],
   );
-
-  // ---- unsaved edits: the shell and the window must ask before they are lost ----
   const unsaved = useMemo(() => createUnsavedSource(), []);
   const unsavedNow = dirty || workspace.status === 'SAVING';
   const unsavedRef = useRef(unsavedNow);
@@ -255,11 +207,6 @@ export function ExpressionAuthoringWorkspace({
     },
     [unsaved],
   );
-
-  /**
-   * Resolves true when the caller may leave: nothing to lose, the user chose 不保存, or 保存 succeeded.
-   * Cancel, a refused save or a failed save keep the user here with the draft untouched.
-   */
   const decideLeave = useCallback(async (): Promise<boolean> => {
     discardedRef.current = false;
     if (!unsavedRef.current) return true;
@@ -291,15 +238,12 @@ export function ExpressionAuthoringWorkspace({
       leaveRef.current = null;
     };
   }, [leaveRef]);
-
   const paramAvoidRef = useAvoidZoneRef('facs-param-panel');
-
   const answerLeave = (decision: LeaveDecision): void => {
     const ask = leaveAsk;
     setLeaveAsk(null);
     ask?.resolve(decision);
   };
-
   const commands = createToolbarCommands(controller, {
     onBack: () => {
       void decideLeave().then((leave) => {
@@ -308,7 +252,6 @@ export function ExpressionAuthoringWorkspace({
     },
     onSaved,
   });
-
   const loadNotice = load.status === 'loading' ? (
       <p className="loading fa-loadstate" data-testid="authoring-loading">
         正在加载表情…
@@ -323,7 +266,6 @@ export function ExpressionAuthoringWorkspace({
         </button>
       </div>
     ) : null;
-
   const selectedAu = ui.selectedAuCode;
   const editedPhase =
     draft.mode === 'DYNAMIC'
@@ -348,7 +290,6 @@ export function ExpressionAuthoringWorkspace({
     }
     return error === 'AU_DUPLICATE' ? `${code} 已经添加过了。` : '请输入类似 AU12 的编号。';
   };
-
   return (
     <>
     {loadNotice}
@@ -378,7 +319,6 @@ export function ExpressionAuthoringWorkspace({
         }}
         onCreateCopy={commands.onCreateCopy}
       />
-
       <AuSelectorPanel
         catalog={catalog}
         aus={draft.aus}
@@ -393,7 +333,6 @@ export function ExpressionAuthoringWorkspace({
           controller.removeAu(code);
         }}
       />
-
       <div className="stage-cell">
         <AuthoringPreview
           draft={draft}
@@ -418,7 +357,6 @@ export function ExpressionAuthoringWorkspace({
           {focusViewport ? '显示面板' : '专注视口'}
         </button>
       </div>
-
       <aside
         ref={paramAvoidRef}
         className="panel pr"
@@ -513,7 +451,6 @@ export function ExpressionAuthoringWorkspace({
           </>
         )}
       </aside>
-
       <PhaseStrip
         draft={draft}
         selectedPhase={ui.activePhase}
@@ -534,7 +471,6 @@ export function ExpressionAuthoringWorkspace({
           controller.updatePhase(phase, patch);
         }}
       />
-
       {pendingLeave !== null && (
         <div
           className="fa-dialog-backdrop"
@@ -628,8 +564,6 @@ export function ExpressionAuthoringWorkspace({
     </>
   );
 }
-
-/** Read-only summary of a built-in seed (plain descriptors — no intensities are invented). */
 function BuiltInReference({
   view,
   skipped,
@@ -659,5 +593,4 @@ function BuiltInReference({
     </section>
   );
 }
-
 export default ExpressionAuthoringWorkspace;

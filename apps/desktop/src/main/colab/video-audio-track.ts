@@ -1,10 +1,8 @@
-/** Inspect only container metadata. Never decode frames or search the media payload. */
 export function videoHasAudio(data: Uint8Array, mime: string): boolean {
   const bytes = Buffer.from(data.buffer, data.byteOffset, data.byteLength);
   let budget = 100_000;
   const mp4Path = ['moov', 'trak', 'mdia', 'hdlr'];
   const webmPath = [0x18538067, 0x1654ae6b, 0xae, 0x83];
-
   function mp4(start: number, end: number, depth: number): boolean {
     let pos = start;
     while (pos + 8 <= end && --budget > 0) {
@@ -28,7 +26,6 @@ export function videoHasAudio(data: Uint8Array, mime: string): boolean {
     }
     return false;
   }
-
   function webm(start: number, end: number, depth: number): boolean {
     let pos = start;
     while (pos < end && --budget > 0) {
@@ -62,6 +59,5 @@ export function videoHasAudio(data: Uint8Array, mime: string): boolean {
     }
     return false;
   }
-
   return mime === 'video/webm' ? webm(0, bytes.length, 0) : mp4(0, bytes.length, 0);
 }

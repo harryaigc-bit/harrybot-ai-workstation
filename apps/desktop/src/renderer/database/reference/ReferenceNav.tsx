@@ -1,8 +1,3 @@
-/**
- * The reference library inside the 数据库 module: the category tree U2 shows inside an open library (the package's
- * categories and the user's own are ONE tree, unfolded in place) and the counts of the library cards.
- * DatabaseModuleProvider wraps the 数据库 provider with the reference provider, so both columns share the state.
- */
 import { Icon } from '../../shell/Icon';
 import type { ModuleProviderProps } from '../../shell/shell-types';
 import { DatabaseProvider, useDatabase } from '../DatabaseProvider';
@@ -10,7 +5,6 @@ import type { ReferenceCategoryNode } from '@hairuibo/ipc-contracts';
 import { ReferenceLibraryProvider, pathKey, useReferenceLibrary } from './ReferenceLibraryProvider';
 import { iconOf } from './ReferenceViews';
 import './reference-library.css';
-
 export function DatabaseModuleProvider(props: ModuleProviderProps): React.ReactElement {
   return (
     <DatabaseProvider {...props}>
@@ -18,16 +12,9 @@ export function DatabaseModuleProvider(props: ModuleProviderProps): React.ReactE
     </DatabaseProvider>
   );
 }
-
-/** How many entries a library has: the user's own plus the package's. */
 export function useLibraryCount(library: string, own: number): number {
   return own + useReferenceLibrary().builtinCount(library);
 }
-
-/**
- * U2 inside a library: ONE category tree that stays in place. The top-level categories are always visible; a category
- * opens its entries in U3 and unfolds its sub-categories right under it (a chevron folds / unfolds without opening).
- */
 export function ReferenceU2Tree({
   libraryKey,
 }: {
@@ -37,7 +24,6 @@ export function ReferenceU2Tree({
   const db = useDatabase();
   const { tree, nav } = ref;
   if (ref.status?.state !== 'ready' || tree === null || tree.id !== libraryKey) return null;
-  // a work-group library shows its general content here; a click on the tree always comes back from the project part
   const general = db.nav.group !== 'project';
   const pick = (path: readonly string[]): void => {
     if (!general) {
@@ -49,7 +35,6 @@ export function ReferenceU2Tree({
     } else ref.selectNode(path);
   };
   const total = tree.builtinCount + tree.localCount;
-
   const row = (node: ReferenceCategoryNode, parent: readonly string[]): React.ReactElement => {
     const path = [...parent, node.name];
     const key = pathKey(path);
@@ -91,7 +76,6 @@ export function ReferenceU2Tree({
       </div>
     );
   };
-
   return (
     <>
       <div className="u2-label" data-od-id="reference-u2-label">

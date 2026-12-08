@@ -1,18 +1,12 @@
-/**
- * TemplateInteractionPoint Repository (M08-A25)
- */
-
 import type Database from 'better-sqlite3';
 import { generateUuid } from '@hairuibo/database';
 import type { TemplateInteractionPoint, CreateTemplateInteractionPointInput } from './types';
-
 export class TemplateInteractionPointRepository {
   private readonly db: Database.Database;
   private readonly tableName = 't_template_interaction_point';
   constructor(db: Database.Database) {
     this.db = db;
   }
-
   private mapRow(row: Record<string, unknown>): TemplateInteractionPoint {
     return {
       id: row['id'] as string,
@@ -26,20 +20,17 @@ export class TemplateInteractionPointRepository {
       sortOrder: row['sort_order'] as number,
     };
   }
-
   findByPresetId(presetId: string): TemplateInteractionPoint[] {
     const rows = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE preset_id = ? ORDER BY sort_order ASC`)
       .all(presetId) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
   findById(id: string): TemplateInteractionPoint | null {
     const row = this.db.prepare(`SELECT * FROM ${this.tableName} WHERE id = ?`).get(id) as
       Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   create(input: CreateTemplateInteractionPointInput): TemplateInteractionPoint {
     const id = generateUuid();
     this.db
@@ -61,7 +52,6 @@ export class TemplateInteractionPointRepository {
     if (!created) throw new Error(`Not found after create: ${id}`);
     return created;
   }
-
   deleteByPresetId(presetId: string): void {
     this.db.prepare(`DELETE FROM ${this.tableName} WHERE preset_id = ?`).run(presetId);
   }

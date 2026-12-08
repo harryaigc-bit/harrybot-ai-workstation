@@ -26,7 +26,6 @@ export function sceneGenerationCapabilities(): SceneGenerationCapabilities {
     live: { status: 'NOT_CONFIGURED' },
   };
 }
-/** Offline data generator only; callers explicitly accept a validated plan in one session operation. */
 export function generateOfflineScene(
   input: TerrainSnapshot,
   requestInput: unknown,

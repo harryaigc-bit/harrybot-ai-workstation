@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { DialogueSynthesisItem, VolcengineVoiceCredentials } from './types';
 import { applySpeedAndPitchWav, isValidRiffWave } from './wav-dsp';
-
 export interface VolcengineVoicePreset {
   readonly voiceType: string;
   readonly label: string;
@@ -9,8 +8,6 @@ export interface VolcengineVoicePreset {
   readonly tags: readonly string[];
   readonly defaultEmotion?: string;
 }
-
-/** Curated Volcano Engine Doubao Seed-TTS film & drama expressive voice presets. */
 export const VOLCENGINE_FILM_VOICES: readonly VolcengineVoicePreset[] = [
   {
     voiceType: 'zh_male_shenyeboke_moon_bigtts',
@@ -69,7 +66,6 @@ export const VOLCENGINE_FILM_VOICES: readonly VolcengineVoicePreset[] = [
     defaultEmotion: 'gentle',
   },
 ];
-
 const EMOTION_CUES: readonly { readonly pattern: RegExp; readonly emotion: string }[] = [
   { pattern: /怒|咆哮|吼|呵斥|质问|咬牙|恨|狠/, emotion: 'angry' },
   { pattern: /哭|哽咽|悲|泣|痛|绝望|低落|叹/, emotion: 'sad' },
@@ -79,7 +75,6 @@ const EMOTION_CUES: readonly { readonly pattern: RegExp; readonly emotion: strin
   { pattern: /轻|耳语|低声|压低|温柔|安抚|气声|柔/, emotion: 'gentle' },
   { pattern: /疲惫|倦|虚弱|无奈/, emotion: 'tired' },
 ];
-
 export function mapChineseEmotionCue(emotionInstruction?: string | null): {
   readonly emotion: string;
   readonly contextInstruction: string;
@@ -94,7 +89,6 @@ export function mapChineseEmotionCue(emotionInstruction?: string | null): {
     contextInstruction: raw,
   };
 }
-
 export function selectVolcengineCandidates(
   designPrompt: string,
   gender: 'male' | 'female',
@@ -134,7 +128,6 @@ export function selectVolcengineCandidates(
       },
     ];
   }
-
   const pool = VOLCENGINE_FILM_VOICES.filter((v) => v.gender === gender);
   const scored = pool
     .map((preset, idx) => {
@@ -143,14 +136,12 @@ export function selectVolcengineCandidates(
     })
     .sort((a, b) => b.score - a.score)
     .map((item) => item.preset);
-
   const picked = scored.slice(0, 3);
   const variations = [
     { hint: '主匹配音色 · 贴合人设基调', dSpeed: 0, dPitch: 0 },
     { hint: '质感变体 · 更低沉克制微颗粒', dSpeed: -0.05, dPitch: -0.8 },
     { hint: '质感变体 · 更清亮富有爆发力', dSpeed: 0.05, dPitch: 0.8 },
   ];
-
   return picked.map((preset, idx) => {
     const v = variations[idx] ?? variations[0]!;
     return {
@@ -162,7 +153,6 @@ export function selectVolcengineCandidates(
     };
   });
 }
-
 export async function synthesizeWithVolcengine(
   credentials: VolcengineVoiceCredentials,
   item: DialogueSynthesisItem,
@@ -175,17 +165,14 @@ export async function synthesizeWithVolcengine(
     item.externalVoiceId?.trim() ||
     credentials.iclSpeakerId?.trim() ||
     selectVolcengineCandidates(item.designPrompt ?? '', item.gender)[0]!.voiceType;
-
   const { emotion, contextInstruction } = mapChineseEmotionCue(item.emotionInstruction);
   const speedRatio = Math.max(0.7, Math.min(1.4, item.speedRatio ?? 1.0));
   const pitchSemis = Math.max(-4, Math.min(4, item.pitchShiftSemitones ?? 0));
   const pitchRatio = Number(Math.pow(2, pitchSemis / 12).toFixed(3));
-
   const cluster =
     voiceType.startsWith('S_') && credentials.cluster === 'volcano_tts'
       ? 'volcano_icl'
       : credentials.cluster || 'volcano_tts';
-
   const body = {
     app: {
       appid: credentials.appId.trim(),
@@ -218,11 +205,23 @@ export async function synthesizeWithVolcengine(
         : {}),
     },
   };
-
-  const endpoint = credentials.endpoint.trim() || 'https://openspeech.bytedance.com/api/v1/tts';
+  const rawEndpoint = credentials.endpoint.trim() || 'https://openspeech.bytedance.com/api/v1/tts';
+  let parsedEndpoint: URL;
+  try {
+    parsedEndpoint = new URL(rawEndpoint);
+  } catch {
+    throw new Error('字节火山语音接口地址格式无效。');
+  }
+  const host = parsedEndpoint.hostname.toLowerCase();
+  if (
+    parsedEndpoint.protocol !== 'https:' ||
+    (host !== 'openspeech.bytedance.com' && !host.endsWith('.bytedance.com') && !host.endsWith('.volces.com'))
+  ) {
+    throw new Error('字节火山语音接口地址必须为官方 HTTPS 域名（bytedance.com / volces.com）。');
+  }
+  const endpoint = rawEndpoint;
   const timeout = AbortSignal.timeout(30_000);
   const signal = item.signal ? AbortSignal.any([item.signal, timeout]) : timeout;
-
   const res = await fetchImpl(endpoint, {
     method: 'POST',
     headers: {
@@ -235,17 +234,17 @@ export async function synthesizeWithVolcengine(
     body: JSON.stringify(body),
     signal,
   });
-
   if (!res.ok) {
     throw new Error(`字节火山语音接口请求失败（HTTP ${res.status}）。`);
   }
-
   const json = (await res.json()) as { code?: number; message?: string; data?: string };
+  if (json.code !== undefined && json.code !== 3000) {
+    throw new Error(`字节火山语音合成失败（错误码 ${json.code}：${json.message ?? '未知错误'}）。`);
+  }
   if (typeof json.data !== 'string' || !json.data) {
     const codeHint = json.code !== undefined ? `错误码 ${json.code}` : '返回空音频';
     throw new Error(`字节火山语音合成未返回音频数据（${codeHint}）。`);
   }
-
   let wavBytes: Buffer = Buffer.from(json.data, 'base64');
   if (!isValidRiffWave(wavBytes)) {
     throw new Error('字节火山语音返回的不是有效 WAV 音频。');
@@ -253,7 +252,6 @@ export async function synthesizeWithVolcengine(
   if (Math.abs(pitchSemis) >= 0.25 && Math.abs(pitchRatio - 1) < 0.01) {
     wavBytes = applySpeedAndPitchWav(wavBytes, { pitchShiftSemitones: pitchSemis });
   }
-
   const preset = VOLCENGINE_FILM_VOICES.find((v) => v.voiceType === voiceType);
   return {
     wavBytes,
@@ -261,7 +259,6 @@ export async function synthesizeWithVolcengine(
     speakerLabel: preset ? preset.label : `字节火山复刻声纹 (${voiceType})`,
   };
 }
-
 export async function testVolcengineConnection(
   credentials: VolcengineVoiceCredentials,
   fetchImpl: typeof fetch = fetch,

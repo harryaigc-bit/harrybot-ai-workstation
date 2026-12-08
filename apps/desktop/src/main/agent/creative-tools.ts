@@ -10,7 +10,6 @@ import { AgentError } from './contracts';
 import { creativeDefinitions } from './creative-contracts';
 import { creativeProfileFieldsSchema, isCharacterProfileAction, validateCreativeCharacterProfile } from './creative-character-profile';
 import type { agentProject } from './desktop-services';
-
 function isRead(action: string): boolean {
   const method = action.split('.').at(-1) ?? '';
   return (
@@ -25,7 +24,6 @@ function isRead(action: string): boolean {
     /^(expressionAuthoringLoad|facsKnowledge|workScope(?:Count|Get)|deleteGuard|dbEntryDeleteGuard|facsExtensionSetDeleteGuard)/.test(method)
   );
 }
-
 function characterStateConflictHint(code: string, message: string): string | undefined {
   const duplicate = /^State name (?:"(.+)" )?already exists for this character$/u.exec(message);
   if (!duplicate && code !== CHARACTER_ERROR_CODES.CHARACTER_STATE_NAME_CONFLICT) return undefined;
@@ -33,7 +31,6 @@ function characterStateConflictHint(code: string, message: string): string | und
   return `该角色已有同名造型${name}。请先用 listCharacterStates 回读已有状态，沿用其 stateId。` +
     '需要修改已有状态时使用 updateCharacterState，只提交本次变更。';
 }
-
 export function cleanCreativeErrorMessage(code: string, raw: string): string {
   const trimmed = raw.trim();
   const match = /IpcRejectionError:\s*(\{[\s\S]*\})/.exec(trimmed);
@@ -51,7 +48,6 @@ export function cleanCreativeErrorMessage(code: string, raw: string): string {
   const stripped = trimmed.replace(/^Error invoking remote method '[^']+':\s*/u, '').trim();
   return characterStateConflictHint(code, stripped) ?? (stripped || '创作操作未完成。').slice(0, 1500);
 }
-
 export async function invokeCreative(
   tool: string,
   input: Record<string, unknown>,
@@ -160,7 +156,6 @@ export async function invokeCreative(
     return url.href === expected;
   });
   if (!window) throw new AgentError('CREATIVE_WINDOW_UNAVAILABLE', '请先打开软件主窗口。');
-  // All model-provided data is JSON; the only executable path comes from the generated allowlist.
   const FILM_ACTION_PATHS: Readonly<Record<string, readonly string[]>> = {
     getSceneDpLock: ['film', 'getDpLock'],
     saveSceneDpLock: ['film', 'upsertDpLock'],

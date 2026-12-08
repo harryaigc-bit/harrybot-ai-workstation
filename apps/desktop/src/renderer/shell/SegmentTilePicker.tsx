@@ -6,7 +6,6 @@ import {
   type SelectMenuPlacement,
   type SelectPreferSide,
 } from './select-placement';
-
 export interface SegmentTileOption {
   readonly value: string;
   readonly label: string;
@@ -17,7 +16,6 @@ export interface SegmentTileOption {
   readonly disabled?: boolean;
   readonly nativeLabel?: string;
 }
-
 function nextEnabledOptionIndex(
   options: readonly SegmentTileOption[],
   start: number,
@@ -30,11 +28,6 @@ function nextEnabledOptionIndex(
   }
   return -1;
 }
-
-/**
- * Tactile row of compact square segment tiles where only the hovered tile lifts smoothly on
- * hover, paired with a visually-hidden synced `<select>` for accessibility & form compatibility.
- */
 export function SegmentTilePicker({
   id,
   ariaLabel,
@@ -57,7 +50,6 @@ export function SegmentTilePicker({
   readonly onChange: (value: string) => void;
 }): React.ReactElement {
   const gridRef = useRef<HTMLDivElement>(null);
-
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     if (disabled || options.length === 0) return;
     if (
@@ -79,7 +71,6 @@ export function SegmentTilePicker({
     const btn = gridRef.current?.querySelectorAll<HTMLButtonElement>('.seg-tile')[nextIdx];
     btn?.focus();
   };
-
   return (
     <div
       className={`seg-tile-picker${compact ? ' is-compact' : ''}${className ? ` ${className}` : ''}`}
@@ -134,11 +125,6 @@ export function SegmentTilePicker({
     </div>
   );
 }
-
-/**
- * Compact select trigger whose portaled popover opens a grid of single-lift square tiles instead
- * of a stacked text list. Keeps a visually-hidden synced `<select>` for compatibility.
- */
 export function SegmentTileDropdown({
   id,
   ariaLabel,
@@ -177,16 +163,13 @@ export function SegmentTileDropdown({
     maxWidth: maxMenuWidth,
     maxHeight: 240,
   });
-
   const selected = useMemo(
     () => options.find((opt) => opt.value === value),
     [options, value],
   );
-
   useEffect(() => {
     if (disabled && open) setOpen(false);
   }, [disabled, open]);
-
   useLayoutEffect(() => {
     if (!open) return undefined;
     const place = (): void => {
@@ -231,7 +214,6 @@ export function SegmentTileDropdown({
       window.removeEventListener('scroll', onScroll, true);
     };
   }, [open, options.length, preferSide, maxMenuWidth]);
-
   useEffect(() => {
     if (!open) return undefined;
     const onPointerDown = (event: PointerEvent): void => {
@@ -267,14 +249,12 @@ export function SegmentTileDropdown({
       window.removeEventListener('blur', onBlur);
     };
   }, [open]);
-
   const pickOption = (opt: SegmentTileOption): void => {
     if (disabled || opt.disabled) return;
     if (opt.value !== value) onChange(opt.value);
     setOpen(false);
     triggerRef.current?.focus();
   };
-
   return (
     <span className={`seg-tile-dropdown${className ? ` ${className}` : ''}`}>
       <select
@@ -402,11 +382,6 @@ export function SegmentTileDropdown({
     </span>
   );
 }
-
-/**
- * Interactive start-to-end range selector rendered on a flat single-lift square-tile strip.
- * First click picks a starting tile, second click completes the contiguous range.
- */
 export function SegmentRangeTilePicker({
   startAriaLabel,
   endAriaLabel,
@@ -427,17 +402,14 @@ export function SegmentRangeTilePicker({
   readonly onChange: (nextStart: string, nextEnd: string) => void;
 }): React.ReactElement {
   const [anchorIdx, setAnchorIdx] = useState<number | null>(null);
-
   useEffect(() => {
     setAnchorIdx(null);
   }, [options.length, disabled]);
-
   const idxA = options.findIndex((opt) => opt.value === startValue);
   const idxB = options.findIndex((opt) => opt.value === endValue);
   const hasRange = idxA >= 0 && idxB >= 0;
   const minIdx = hasRange ? Math.min(idxA, idxB) : -1;
   const maxIdx = hasRange ? Math.max(idxA, idxB) : -1;
-
   const handleTileClick = (idx: number): void => {
     const clicked = options[idx];
     if (!clicked || disabled || clicked.disabled) return;
@@ -453,7 +425,6 @@ export function SegmentRangeTilePicker({
     setAnchorIdx(null);
     onChange(startOpt.value, endOpt.value);
   };
-
   return (
     <div
       className="seg-tile-picker is-range"
@@ -527,11 +498,6 @@ export function SegmentRangeTilePicker({
     </div>
   );
 }
-
-/**
- * Compact scope dropdown with a 1-char "总" whole-scene tile + numbered segment tiles supporting
- * both single-segment pick and two-click contiguous range selection (e.g. 第 a — b 段).
- */
 export function SegmentScopeRangeDropdown({
   id,
   ariaLabel,
@@ -577,45 +543,37 @@ export function SegmentScopeRangeDropdown({
     maxWidth: maxMenuWidth,
     maxHeight: 260,
   });
-
   useEffect(() => {
     setAnchorIdx(null);
   }, [segments.length, disabled]);
-
   useEffect(() => {
     if (!open) setAnchorIdx(null);
   }, [open]);
-
   useEffect(() => {
     if (disabled && open) setOpen(false);
   }, [disabled, open]);
-
   const idxA = segments.findIndex((opt) => opt.value === startValue);
   const idxB = segments.findIndex((opt) => opt.value === (endValue || startValue));
   const isWholeScene = idxA < 0;
   const minIdx = isWholeScene ? -1 : idxB < 0 ? idxA : Math.min(idxA, idxB);
   const maxIdx = isWholeScene ? -1 : idxB < 0 ? idxA : Math.max(idxA, idxB);
   const isRange = !isWholeScene && minIdx !== maxIdx;
-
   const nativeValue = isWholeScene
     ? ''
     : isRange
       ? `${segments[minIdx]!.value}..${segments[maxIdx]!.value}`
       : segments[minIdx]!.value;
-
   const singleStatusTag = (opt: SegmentTileOption): string =>
     opt.status === 'ready'
       ? '（已有视频）'
       : opt.status === 'occupied'
         ? '（已有提示词）'
         : '（未生成提示词）';
-
   const triggerText = isWholeScene
     ? (allTriggerLabel ?? allLabel)
     : isRange
       ? `第 ${segments[minIdx]!.label}—${segments[maxIdx]!.label} 段（共 ${maxIdx - minIdx + 1} 段）`
       : `第 ${segments[minIdx]!.label} 段${singleStatusTag(segments[minIdx]!)}`;
-
   useLayoutEffect(() => {
     if (!open) return undefined;
     const place = (): void => {
@@ -660,7 +618,6 @@ export function SegmentScopeRangeDropdown({
       window.removeEventListener('scroll', onScroll, true);
     };
   }, [open, segments.length, preferSide, maxMenuWidth]);
-
   useEffect(() => {
     if (!open) return undefined;
     const onPointerDown = (event: PointerEvent): void => {
@@ -696,7 +653,6 @@ export function SegmentScopeRangeDropdown({
       window.removeEventListener('blur', onBlur);
     };
   }, [open]);
-
   const pickWholeScene = (): void => {
     if (disabled) return;
     setAnchorIdx(null);
@@ -704,7 +660,6 @@ export function SegmentScopeRangeDropdown({
     setOpen(false);
     triggerRef.current?.focus();
   };
-
   const handleSegmentTileClick = (idx: number): void => {
     const clicked = segments[idx];
     if (!clicked || disabled || clicked.disabled) return;
@@ -722,7 +677,6 @@ export function SegmentScopeRangeDropdown({
     setOpen(false);
     triggerRef.current?.focus();
   };
-
   return (
     <span className={`seg-tile-dropdown${className ? ` ${className}` : ''}`}>
       <select

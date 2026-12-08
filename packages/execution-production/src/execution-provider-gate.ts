@@ -1,16 +1,3 @@
-/**
- * Provider admission for M13 through Director Core's PUBLIC root API only:
- *
- *   validateExecutionPackageForAdapter  — the package is a valid execution input
- *   ProviderRegistry / CapabilityRegistry / ProviderResolver / CapabilityValidator
- *                                       — the ComfyUI runtime provider is active and compatible
- *   ExecutionAdapter (DefaultExecutionAdapter)
- *                                       — Core admits the package for queueing and returns its task
- *   validateExecutionTransition         — every recorded status change is legal in Core's vocabulary
- *
- * No model strategy, prompt compilation or capability reasoning is re-implemented here. The only local
- * fact is the provider declaration: which workflow adapter the ComfyUI runtime adapter executes.
- */
 import {
   createWorkspaceExecutionAdapter,
   createWorkspaceProviderBridge,
@@ -29,17 +16,9 @@ import type {
   RuntimeAvailability,
 } from '@hairuibo/execution-domain';
 import type { PromptWorkspaceState } from '@hairuibo/prompt-domain';
-
 export type CanonicalExecutionPackage = PromptWorkspaceState['executionPackages'][number];
 type CoreExecutionProvider = Parameters<typeof createWorkspaceExecutionAdapter>[0];
-
 export const COMFYUI_PROVIDER = { id: 'comfyui', name: 'ComfyUI' } as const;
-
-/**
- * Provider declaration: the ComfyUI runtime adapter executes M11 `hairuibo-h3-ui/1` UI workflows
- * (the only adapter M11 exports and M12 imports). One task executes one generation segment, so plans
- * with several segments are executed segment by segment (`multiSegment`).
- */
 export const COMFYUI_EXECUTION_SCOPE: Readonly<
   Record<string, { target: 'COMFYUI'; format: 'COMFYUI_UI'; modelId: string; modelVersion: string }>
 > = {
@@ -50,29 +29,23 @@ export const COMFYUI_EXECUTION_SCOPE: Readonly<
     modelVersion: 'h3',
   },
 };
-
 export interface WorkflowUnitDeclaration {
   target: string;
   format: string;
   adapterVersion: string;
 }
-
 export interface ExecutionAdmission {
   providerId: string;
   providerName: string;
   capabilityId: string;
-  /** Director Core's admitted task (`hairuibo-execution-task/1`), for the record. */
   coreTask: { schemaVersion: string; id: string; status: string; packageId: string };
 }
-
 function detail(reasons: readonly { path: string; message: string }[]): string {
   return reasons
     .map((reason) => `${reason.path}: ${reason.message}`)
     .join('; ')
     .slice(0, 1000);
 }
-
-/** Core-side admission of one canonical package for execution by the ComfyUI runtime provider. */
 export async function admitExecutionPackage(input: {
   pkg: CanonicalExecutionPackage;
   unit: WorkflowUnitDeclaration;
@@ -129,8 +102,6 @@ export async function admitExecutionPackage(input: {
       detail(compatibility.reasons),
     );
   }
-  // Core's own ExecutionAdapter admits the package; the admission provider only accepts it for
-  // queueing (no runtime side effect). Actual submission is the async RuntimeAdapter's job.
   const admission: CoreExecutionProvider = {
     id: COMFYUI_PROVIDER.id,
     submit: (value) => ({
@@ -179,8 +150,6 @@ export async function admitExecutionPackage(input: {
     );
   }
 }
-
-/** Cross-check one recorded transition with Director Core's public execution lifecycle. */
 export async function assertCoreTransition(
   from: { status: ExecutionStatus; phase: ExecutionRuntimePhase },
   to: { status: ExecutionStatus; phase: ExecutionRuntimePhase },

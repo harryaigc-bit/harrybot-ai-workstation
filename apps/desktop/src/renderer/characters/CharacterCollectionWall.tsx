@@ -12,8 +12,8 @@ import { useCharacterListPreferences, buildCharacterSections } from './character
 import { statesFrom } from './character-shapes';
 import { CharacterAvatar } from './CharacterAvatar';
 import { PLATFORM_LABELS, useCharacters } from './CharactersProvider';
+import { normalizeCharacterGenderZh } from './character-gender';
 import { SaveBadge } from './SaveBadge';
-
 interface CharacterWallSummary {
   readonly ageLabel: string;
   readonly gender: string;
@@ -21,9 +21,7 @@ interface CharacterWallSummary {
   readonly biography: string;
   readonly personality: string;
 }
-
 const wallScrollMemory = new Map<string, number>();
-
 function useCharacterWallSummaries(
   projectId: string,
   targets: readonly { readonly id: string; readonly defaultStateId: string }[],
@@ -36,7 +34,6 @@ function useCharacterWallSummaries(
   const loadKey = `${projectId}:${syncVersion}:${targets.map((t) => `${t.id}@${t.defaultStateId}`).join(',')}`;
   const targetsRef = useRef(targets);
   targetsRef.current = targets;
-
   useEffect(() => {
     const api = window.hairuiboAPI;
     const currentTargets = targetsRef.current;
@@ -44,6 +41,13 @@ function useCharacterWallSummaries(
       return;
     }
     let active = true;
+    const accumulated = new Map<string, CharacterWallSummary>();
+    let pendingFlush = 0;
+    const flush = (): void => {
+      if (!active) return;
+      pendingFlush = 0;
+      setSaved({ key: loadKey, values: new Map(accumulated) });
+    };
     const queue = currentTargets.values();
     const worker = async (): Promise<void> => {
       for (const target of queue) {
@@ -52,31 +56,29 @@ function useCharacterWallSummaries(
           if (!active) return;
           const allStates = statesFrom(answer);
           const def = allStates.find((item) => item.id === target.defaultStateId) ?? allStates[0];
-          const nextSummary: CharacterWallSummary = {
+          accumulated.set(target.id, {
             ageLabel: def?.ageLabel?.trim() ?? '',
-            gender: def?.profileFields?.['gender']?.trim() ?? '',
+            gender: normalizeCharacterGenderZh(def?.profileFields?.['gender']),
             identity: def?.profileFields?.['identity']?.trim() ?? '',
             biography: def?.coreBiographyOverride?.trim() ?? '',
             personality: def?.corePersonalityOverride?.trim() ?? '',
-          };
-          setSaved((prev) => ({
-            key: loadKey,
-            values: new Map(prev?.key === loadKey ? prev.values : []).set(target.id, nextSummary),
-          }));
+          });
+          pendingFlush += 1;
+          if (pendingFlush >= 12) flush();
         } catch {
           if (!active) return;
         }
       }
     };
-    void Promise.all(Array.from({ length: Math.min(4, currentTargets.length) }, worker));
+    void Promise.all(Array.from({ length: Math.min(4, currentTargets.length) }, worker)).then(() => {
+      if (accumulated.size > 0 && pendingFlush > 0) flush();
+    });
     return () => {
       active = false;
     };
   }, [projectId, loadKey]);
-
   return saved?.key === loadKey ? saved.values : undefined;
 }
-
 export function CharacterCollectionWall({
   collection,
 }: {
@@ -89,12 +91,10 @@ export function CharacterCollectionWall({
   const [search, setSearch] = useState('');
   const wallRef = useRef<HTMLDivElement>(null);
   const scopeKey = `${projectId}:${collection.id}`;
-
   const workTitle = characters.workOf(collection.id)?.title ?? collection.name;
   const packPart = readWorkPackPart(workTitle);
   const effectivePackName =
     activePackName && packPart?.name === activePackName ? activePackName : null;
-
   const openCardContextMenu = (event: MouseEvent, characterId: string): void => {
     event.preventDefault();
     const entries: ContextMenuEntry[] = [
@@ -114,7 +114,7 @@ export function CharacterCollectionWall({
         run: () => characters.openDialog({ kind: 'rename-character', id: characterId }),
       },
       {
-        label: '复制为独立副本',
+        label: '设为个人 IP（保存到通用角色库）',
         disabled: readOnly,
         run: () => void characters.copyCharacter(characterId),
       },
@@ -128,7 +128,6 @@ export function CharacterCollectionWall({
     ];
     showMenu(event.clientX, event.clientY, entries);
   };
-
   const inCollection = useMemo(
     () => characters.characters.filter((item) => item.collectionId === collection.id),
     [characters.characters, collection.id],
@@ -137,13 +136,11 @@ export function CharacterCollectionWall({
     const sections = buildCharacterSections(inCollection, prefs.listGroupMode);
     return sections.flatMap((section) => section.rows);
   }, [inCollection, prefs.listGroupMode]);
-
   const summaryTargets = useMemo(
     () => orderedRows.map((row) => ({ id: row.item.id, defaultStateId: row.item.defaultStateId })),
     [orderedRows],
   );
   const summaries = useCharacterWallSummaries(projectId, summaryTargets, syncVersion);
-
   const query = search.trim().toLocaleLowerCase();
   const visibleRows = orderedRows.filter(({ item, resolved }) => {
     if (!query) return true;
@@ -161,7 +158,6 @@ export function CharacterCollectionWall({
       summary?.personality,
     ].some((value) => value?.toLocaleLowerCase().includes(query));
   });
-
   useLayoutEffect(() => {
     const restore = (): void => {
       const el = wallRef.current;
@@ -173,7 +169,6 @@ export function CharacterCollectionWall({
     const frame = window.requestAnimationFrame(restore);
     return () => window.cancelAnimationFrame(frame);
   }, [scopeKey, visibleRows.length]);
-
   const addButton = (
     <button
       type="button"
@@ -187,7 +182,6 @@ export function CharacterCollectionWall({
       <span>添加角色</span>
     </button>
   );
-
   return (
     <>
       <div className="u3-top char-wall-topbar">
@@ -195,12 +189,13 @@ export function CharacterCollectionWall({
           {effectivePackName && platform && (
             <button
               type="button"
-              className="btn btn-secondary sm"
+              className="u3-back-btn"
               data-od-id="char-wall-back-pack"
+              aria-label={`返回 ${effectivePackName}`}
+              title={`返回 ${effectivePackName}`}
               onClick={() => characters.selectPack(platform, effectivePackName)}
             >
-              <Icon name="chevL" size={14} />
-              <span>{effectivePackName}</span>
+              <Icon name="chevL" size={18} />
             </button>
           )}
           <h1 style={{ fontSize: 17 }}>{collection.name}</h1>
@@ -212,7 +207,6 @@ export function CharacterCollectionWall({
           {addButton}
         </div>
       </div>
-
       <div
         className="u3-body char-wall"
         ref={wallRef}
@@ -251,7 +245,6 @@ export function CharacterCollectionWall({
             </div>
           )}
         </div>
-
         {visibleRows.length > 0 ? (
           <div className="char-wall-grid">
             {visibleRows.map(({ item, resolved }) => {
@@ -265,7 +258,6 @@ export function CharacterCollectionWall({
                 summary?.personality ||
                 tagSummary ||
                 '查看档案';
-
               return (
                 <article
                   key={item.id}
@@ -296,7 +288,6 @@ export function CharacterCollectionWall({
                         </span>
                       )}
                     </span>
-
                     <span className="char-wall-overlay">
                       <strong className="char-wall-title">{item.name}</strong>
                       <span className="char-wall-bio">{compactSubline}</span>

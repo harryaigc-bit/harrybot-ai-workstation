@@ -3,8 +3,6 @@ import type { DatabaseEntry } from '@hairuibo/shared-types';
 import type { DomainPayload, DomainPayloadContributor } from './domain-payload-contributor';
 import { ExpressionRepository } from './expression-repository';
 import { ExpressionResolverService } from './expression-resolver-service';
-
-/** Uses the existing canonical resolver and existing portable binding store. */
 export class ExpressionDomainPayloadContributor implements DomainPayloadContributor {
   readonly key = 'EXPRESSION';
   private readonly expressions: ExpressionRepository;

@@ -19,7 +19,6 @@ import {
   type CharacterVoiceProvider,
   type VoiceEngineCredentials,
 } from '../voice-engine/types';
-
 export interface ScriptDialogueLine {
   readonly lineIndex: number;
   readonly speakerName: string;
@@ -28,7 +27,6 @@ export interface ScriptDialogueLine {
   readonly emotionInstruction?: string | null;
   readonly characterId?: string | null;
 }
-
 export interface AudioFirstSynthesizeRequest {
   readonly projectId: string;
   readonly workId: string;
@@ -38,7 +36,6 @@ export interface AudioFirstSynthesizeRequest {
   readonly speechRate?: 'slow' | 'medium' | 'fast';
   readonly syncBeatDurations?: boolean;
 }
-
 export interface SynthesizedLineClipSummary {
   readonly lineIndex: number;
   readonly speakerName: string;
@@ -49,14 +46,12 @@ export interface SynthesizedLineClipSummary {
   readonly provider?: string;
   readonly speakerLabel?: string;
 }
-
 export interface BeatDurationShortfall {
   readonly segmentId: string;
   readonly order: number;
   readonly currentSeconds: number;
   readonly neededSeconds: number;
 }
-
 export interface AudioFirstSynthesizeResult {
   readonly cutId: string;
   readonly lineCount: number;
@@ -65,7 +60,6 @@ export interface AudioFirstSynthesizeResult {
   readonly updatedSegmentCount: number;
   readonly shortfallBeats: readonly BeatDurationShortfall[];
 }
-
 export interface SceneDialogueLineStatus {
   readonly lineIndex: number;
   readonly blockId: string;
@@ -81,7 +75,6 @@ export interface SceneDialogueLineStatus {
   readonly durationMs: number | null;
   readonly timelineStartMs: number | null;
 }
-
 export interface SceneDialogueInspectionResult {
   readonly sceneId: string;
   readonly cutId: string | null;
@@ -90,7 +83,6 @@ export interface SceneDialogueInspectionResult {
   readonly recommendedShotCount: number;
   readonly lines: readonly SceneDialogueLineStatus[];
 }
-
 export interface ResynthesizeDialogueLineRequest {
   readonly projectId: string;
   readonly workId: string;
@@ -103,7 +95,6 @@ export interface ResynthesizeDialogueLineRequest {
   readonly pitchShiftSemitones?: number;
   readonly pauseMs?: number;
 }
-
 export interface ResynthesizeDialogueLineResult {
   readonly cutId: string;
   readonly clipId: string;
@@ -113,7 +104,6 @@ export interface ResynthesizeDialogueLineResult {
   readonly provider: string;
   readonly speakerLabel: string;
 }
-
 export interface ReplaceDialogueLineAssetRequest {
   readonly projectId: string;
   readonly workId: string;
@@ -123,7 +113,6 @@ export interface ReplaceDialogueLineAssetRequest {
   readonly audioAssetId: string;
   readonly pauseMs?: number;
 }
-
 export interface ReplaceDialogueLineAssetResult {
   readonly cutId: string;
   readonly clipId: string;
@@ -131,7 +120,6 @@ export interface ReplaceDialogueLineAssetResult {
   readonly durationMs: number;
   readonly totalDialogueDurationMs: number;
 }
-
 export interface AudioFirstDeps {
   readonly ttsRoot?: string | null;
   readonly voiceCredentials?: VoiceEngineCredentials;
@@ -142,7 +130,6 @@ export interface AudioFirstDeps {
     readonly speechRate: 'slow' | 'medium' | 'fast';
   }) => Promise<Buffer>;
 }
-
 const DEFAULT_VOICE_CREDENTIALS: VoiceEngineCredentials = {
   preferredProvider: 'auto',
   volcengine: {
@@ -161,8 +148,6 @@ const DEFAULT_VOICE_CREDENTIALS: VoiceEngineCredentials = {
   },
   comfyEndpointUrl: null,
 };
-
-/** Parses PCM WAV buffer byte rate + data chunk size to compute exact millisecond duration. */
 export function parseWavDurationMs(wavBuffer: Uint8Array): number {
   const buf = Buffer.from(wavBuffer.buffer, wavBuffer.byteOffset, wavBuffer.byteLength);
   if (buf.length < 44 || buf.toString('ascii', 0, 4) !== 'RIFF' || buf.toString('ascii', 8, 12) !== 'WAVE') {
@@ -187,7 +172,6 @@ export function parseWavDurationMs(wavBuffer: Uint8Array): number {
   }
   return Math.max(100, Math.round((dataSize / byteRate) * 1000));
 }
-
 function stableHashSeed(name: string): number {
   let h = 2166136261;
   for (let i = 0; i < name.length; i++) {
@@ -196,7 +180,6 @@ function stableHashSeed(name: string): number {
   }
   return h >>> 0;
 }
-
 function parseGenderValue(raw: unknown): 'male' | 'female' | null {
   if (typeof raw !== 'string') return null;
   const trimmed = raw.trim();
@@ -205,7 +188,6 @@ function parseGenderValue(raw: unknown): 'male' | 'female' | null {
   if (/^female$|女/i.test(trimmed)) return 'female';
   return null;
 }
-
 interface CharacterVoiceProfileEntry {
   readonly characterId: string;
   readonly name: string;
@@ -216,18 +198,15 @@ interface CharacterVoiceProfileEntry {
   readonly voiceIdentity: CharacterVoiceIdentity | null;
   readonly seedAudioPath: string | null;
 }
-
 function resolveStorageAbsPath(projectRoot: string, storagePath: string): string {
   return isAbsolute(storagePath) ? resolve(storagePath) : resolve(projectRoot, storagePath);
 }
-
 function loadProjectCharacterVoiceMap(
   db: Database.Database,
   projectId: string,
   projectRoot?: string,
 ): Map<string, CharacterVoiceProfileEntry> {
   const result = new Map<string, CharacterVoiceProfileEntry>();
-
   const chars = db
     .prepare(
       `SELECT id, name, aliases, default_state_id AS defaultStateId
@@ -241,7 +220,6 @@ function loadProjectCharacterVoiceMap(
     defaultStateId: string | null;
   }>;
   if (chars.length === 0) return result;
-
   const states = db
     .prepare(
       `SELECT id, character_id AS characterId, profile_fields AS profileFields, metadata
@@ -254,14 +232,12 @@ function loadProjectCharacterVoiceMap(
     profileFields: string | null;
     metadata: string | null;
   }>;
-
   const statesByChar = new Map<string, typeof states>();
   for (const st of states) {
     const arr = statesByChar.get(st.characterId) ?? [];
     arr.push(st);
     statesByChar.set(st.characterId, arr);
   }
-
   const voiceSampleByStateId = new Map<string, string>();
   const assetPathById = new Map<string, string>();
   try {
@@ -286,14 +262,12 @@ function loadProjectCharacterVoiceMap(
   } catch {
     /* optional asset ref lookup */
   }
-
   for (const char of chars) {
     const charStates = statesByChar.get(char.id) ?? [];
     const orderedStates = [
       ...charStates.filter((s) => s.id === char.defaultStateId),
       ...charStates.filter((s) => s.id !== char.defaultStateId),
     ];
-
     let gender: 'male' | 'female' = 'female';
     let genderLocked = false;
     let explicitSpeaker: string | null = null;
@@ -301,7 +275,6 @@ function loadProjectCharacterVoiceMap(
     let speechPaceRatio = 1.0;
     let voiceIdentity: CharacterVoiceIdentity | null = null;
     let seedStoragePath: string | null = null;
-
     for (const st of orderedStates) {
       let pf: Record<string, unknown> = {};
       if (st.profileFields) {
@@ -325,7 +298,6 @@ function loadProjectCharacterVoiceMap(
           meta = {};
         }
       }
-
       if (!genderLocked) {
         const pfGender = parseGenderValue(pf['gender']);
         const metaGender = parseGenderValue(meta['gender']);
@@ -337,7 +309,6 @@ function loadProjectCharacterVoiceMap(
           genderLocked = true;
         }
       }
-
       if (!designPrompt && typeof pf['voiceTimbre'] === 'string' && pf['voiceTimbre'].trim()) {
         designPrompt = pf['voiceTimbre'].trim();
       }
@@ -346,11 +317,9 @@ function loadProjectCharacterVoiceMap(
         if (/慢|缓|低沉/.test(pace)) speechPaceRatio = 0.92;
         else if (/快|急|爽利/.test(pace)) speechPaceRatio = 1.1;
       }
-
       if (!explicitSpeaker && typeof meta['voiceprintSpeakerId'] === 'string' && meta['voiceprintSpeakerId'].trim()) {
         explicitSpeaker = meta['voiceprintSpeakerId'].trim();
       }
-
       const idObj = readCharacterVoiceIdentity(st.metadata);
       if (idObj && !voiceIdentity) {
         voiceIdentity = idObj;
@@ -374,12 +343,10 @@ function loadProjectCharacterVoiceMap(
         }
         if (resolvedRel) seedStoragePath = resolvedRel;
       }
-
       if (!seedStoragePath && voiceSampleByStateId.has(st.id)) {
         seedStoragePath = voiceSampleByStateId.get(st.id)!;
       }
     }
-
     const absSeed =
       seedStoragePath && projectRoot
         ? resolveStorageAbsPath(projectRoot, seedStoragePath)
@@ -394,7 +361,6 @@ function loadProjectCharacterVoiceMap(
       voiceIdentity,
       seedAudioPath: absSeed && existsSync(absSeed) ? absSeed : null,
     };
-
     const keys = new Set<string>();
     keys.add(char.name.trim());
     const bareName = char.name.replace(/[（(].*?[)）]/g, '').trim();
@@ -409,10 +375,8 @@ function loadProjectCharacterVoiceMap(
       if (!result.has(key)) result.set(key, entry);
     }
   }
-
   return result;
 }
-
 export function extractSceneDialogueLines(
   db: Database.Database,
   projectId: string,
@@ -423,12 +387,8 @@ export function extractSceneDialogueLines(
   const docs = scripts.listDocumentsByStory(projectId, workId).filter((d) => d.status === 'ACTIVE');
   const mainDoc = docs.find((d) => d.documentType === 'MAIN') ?? docs[0];
   if (!mainDoc) return [];
-
   const { blocks } = scripts.getDocumentWithBlocks(mainDoc.id, projectId);
   const sorted = blocks.slice().sort((a, b) => a.index - b.index);
-
-  // Scan from the matching SCENE_HEADING down to the next SCENE_HEADING so child
-  // CHARACTER / PARENTHETICAL / DIALOGUE blocks without explicit sceneId are included.
   const headingIdx = sorted.findIndex(
     (b) => b.type === 'SCENE_HEADING' && b.sceneId === sceneId,
   );
@@ -445,11 +405,9 @@ export function extractSceneDialogueLines(
   } else {
     sceneBlocks = sorted.filter((b) => b.sceneId === sceneId);
   }
-
   const lines: ScriptDialogueLine[] = [];
   let currentSpeaker = '旁白';
   let pendingEmotion: string | null = null;
-
   for (const block of sceneBlocks) {
     if (block.type === 'CHARACTER') {
       const parenMatch = block.text.match(/[（(]([^()（）]+)[)）]/);
@@ -479,7 +437,6 @@ export function extractSceneDialogueLines(
   }
   return lines;
 }
-
 function toPreservedClipInput(c: AssemblyClipRow): ReplaceAssemblyClipInput {
   return {
     id: c.id,
@@ -508,12 +465,10 @@ function toPreservedClipInput(c: AssemblyClipRow): ReplaceAssemblyClipInput {
     metadata: c.metadata,
   };
 }
-
 function speedMultiplierFromRate(rate: 'slow' | 'medium' | 'fast', base = 1): number {
   const rateFactor = rate === 'slow' ? 0.9 : rate === 'fast' ? 1.12 : 1.0;
   return Math.max(0.75, Math.min(1.35, base * rateFactor));
 }
-
 export function inspectSceneDialogue(
   db: Database.Database,
   projectId: string,
@@ -528,7 +483,6 @@ export function inspectSceneDialogue(
   const existingClips = cut
     ? (cutRepo.getCutWithClips(projectId, cut.id)?.clips ?? []).filter((c) => c.trackId === 'A1')
     : [];
-
   const byBlockId = new Map<string, AssemblyClipRow>();
   const byOrder = new Map<number, AssemblyClipRow>();
   for (const c of existingClips) {
@@ -536,7 +490,6 @@ export function inspectSceneDialogue(
     if (blockId) byBlockId.set(blockId, c);
     byOrder.set(c.clipOrder, c);
   }
-
   let totalDurationMs = 0;
   const statuses: SceneDialogueLineStatus[] = lines.map((line) => {
     const charMeta = charMap.get(line.speakerName);
@@ -566,13 +519,11 @@ export function inspectSceneDialogue(
       timelineStartMs: clip?.timelineStartMs ?? null,
     };
   });
-
   const approxSeconds =
     totalDurationMs > 0
       ? totalDurationMs / 1000
       : Math.max(6, lines.reduce((sum, l) => sum + Math.max(2.5, l.text.length / 4.2), 0));
   const recommendedShotCount = Math.max(1, Math.min(24, Math.ceil(approxSeconds / 7.5)));
-
   return {
     sceneId,
     cutId: cut?.id ?? null,
@@ -582,7 +533,6 @@ export function inspectSceneDialogue(
     lines: statuses,
   };
 }
-
 export async function generateAudioFirstDialogueTrack(
   db: Database.Database,
   projectRoot: string,
@@ -601,7 +551,6 @@ export async function generateAudioFirstDialogueTrack(
       '当前场次剧本中未检测到可配音的 DIALOGUE 对白块',
     );
   }
-
   const cutRepo = new AssemblyCutRepository(db);
   const cut = request.cutId
     ? cutRepo.findCutById(request.projectId, request.cutId)
@@ -614,11 +563,9 @@ export async function generateAudioFirstDialogueTrack(
         divisionId: request.divisionId,
         name: '声音先行粗剪轨',
       });
-
   if (!cut) {
     throw new HairuiboError(DB_ERROR_CODES.RECORD_NOT_FOUND, `找不到目标粗剪序列：${request.cutId}`);
   }
-
   const charByName = loadProjectCharacterVoiceMap(db, request.projectId, projectRoot);
   const registry = deps.synthesize
     ? null
@@ -628,20 +575,16 @@ export async function generateAudioFirstDialogueTrack(
   const ttsRoot = deps.ttsRoot ?? '';
   const pauseMs = Math.max(0, Math.round(request.pauseMs ?? 350));
   const speechRate = request.speechRate ?? 'medium';
-
   const audioDir = join(projectRoot, 'assets', 'audio', 'audio-first');
   mkdirSync(audioDir, { recursive: true });
   const assetRepo = new AssetRepository(db);
-
   const existingState = cutRepo.getCutWithClips(request.projectId, cut.id)!;
   const preservedClips: ReplaceAssemblyClipInput[] = existingState.clips
     .filter((c) => c.trackId !== 'A1')
     .map(toPreservedClipInput);
-
   const newA1Clips: ReplaceAssemblyClipInput[] = [];
   const lineSummaries: SynthesizedLineClipSummary[] = [];
   let cursorMs = 0;
-
   for (const line of lines) {
     const charMeta = charByName.get(line.speakerName);
     const gender = charMeta?.gender ?? 'female';
@@ -651,11 +594,9 @@ export async function generateAudioFirstDialogueTrack(
       seed: stableHashSeed(line.speakerName),
       ...(explicitSpeaker ? { explicitSpeakerId: explicitSpeaker } : {}),
     });
-
     let wavBuf: Buffer;
     let usedProvider = 'kokoro_local';
     let usedSpeakerLabel = speaker.label;
-
     if (deps.synthesize) {
       wavBuf = await deps.synthesize({
         ttsRoot,
@@ -686,13 +627,11 @@ export async function generateAudioFirstDialogueTrack(
       usedProvider = synthRes.provider;
       usedSpeakerLabel = synthRes.speakerLabel;
     }
-
     const durationMs = parseWavDurationMs(wavBuf);
     const sha = createHash('sha256').update(wavBuf).digest('hex');
     const fileName = `a1_${cut.id.slice(0, 8)}_${String(line.lineIndex + 1).padStart(3, '0')}_${sha.slice(0, 8)}.wav`;
     const storageRel = `assets/audio/audio-first/${fileName}`;
     writeFileSync(join(projectRoot, storageRel), wavBuf);
-
     const asset = assetRepo.create({
       projectId: request.projectId,
       type: 'AUDIO',
@@ -712,7 +651,6 @@ export async function generateAudioFirstDialogueTrack(
         provider: usedProvider,
       }),
     });
-
     newA1Clips.push({
       trackId: 'A1',
       clipOrder: line.lineIndex,
@@ -734,7 +672,6 @@ export async function generateAudioFirstDialogueTrack(
         speakerLabel: usedSpeakerLabel,
       },
     });
-
     lineSummaries.push({
       lineIndex: line.lineIndex,
       speakerName: line.speakerName,
@@ -745,28 +682,21 @@ export async function generateAudioFirstDialogueTrack(
       provider: usedProvider,
       speakerLabel: usedSpeakerLabel,
     });
-
     cursorMs += durationMs + pauseMs;
   }
-
   cutRepo.replaceClips(request.projectId, cut.id, [...preservedClips, ...newA1Clips]);
-
-  // Analyze segment / beat durations against spoken dialogue span
   const totalDialogueDurationMs = Math.max(0, cursorMs - pauseMs);
   const structure = new PortfolioStructureSync(db).view(request.projectId);
   const sceneSegments = (structure?.state.segments ?? [])
     .filter((s) => s.actOrEpisodeId === request.divisionId && s.state === 'ACTIVE')
     .slice()
     .sort((a, b) => a.order - b.order);
-
   const shortfallBeats: BeatDurationShortfall[] = [];
   let updatedSegmentCount = 0;
-
   if (sceneSegments.length > 0 && lineSummaries.length > 0) {
     const perSegCount = Math.ceil(lineSummaries.length / sceneSegments.length);
     const portfolioSvc = new PortfolioProductionService(db);
     let rev = structure!.revision;
-
     for (let i = 0; i < sceneSegments.length; i++) {
       const seg = sceneSegments[i]!;
       const segLines = lineSummaries.slice(i * perSegCount, (i + 1) * perSegCount);
@@ -793,7 +723,6 @@ export async function generateAudioFirstDialogueTrack(
       }
     }
   }
-
   return {
     cutId: cut.id,
     lineCount: lines.length,
@@ -803,7 +732,6 @@ export async function generateAudioFirstDialogueTrack(
     shortfallBeats,
   };
 }
-
 function reflowA1ClipsAndSave(
   cutRepo: AssemblyCutRepository,
   projectId: string,
@@ -823,7 +751,6 @@ function reflowA1ClipsAndSave(
     .filter((c) => c.trackId === 'A1')
     .slice()
     .sort((a, b) => a.clipOrder - b.clipOrder);
-
   let cursorMs = 0;
   const nextA1: ReplaceAssemblyClipInput[] = [];
   for (let i = 0; i < a1Sorted.length; i += 1) {
@@ -843,11 +770,9 @@ function reflowA1ClipsAndSave(
     });
     cursorMs += dur + pauseMs;
   }
-
   cutRepo.replaceClips(projectId, cutId, [...nonA1, ...nextA1]);
   return Math.max(0, cursorMs - pauseMs);
 }
-
 export async function resynthesizeSingleDialogueLine(
   db: Database.Database,
   projectRoot: string,
@@ -863,7 +788,6 @@ export async function resynthesizeSingleDialogueLine(
   if (!target) {
     throw new HairuiboError(DB_ERROR_CODES.RECORD_NOT_FOUND, `找不到目标台词片段：${request.clipId}`);
   }
-
   const metaSpeaker = typeof target.metadata?.['speaker'] === 'string' ? target.metadata['speaker'] : '旁白';
   const metaBlockId = typeof target.metadata?.['blockId'] === 'string' ? target.metadata['blockId'] : null;
   const fallbackText =
@@ -877,7 +801,6 @@ export async function resynthesizeSingleDialogueLine(
       : typeof target.metadata?.['emotionInstruction'] === 'string'
         ? target.metadata['emotionInstruction']
         : null;
-
   const charMap = loadProjectCharacterVoiceMap(db, request.projectId, projectRoot);
   const charMeta = charMap.get(metaSpeaker);
   const gender = charMeta?.gender ?? 'female';
@@ -887,11 +810,9 @@ export async function resynthesizeSingleDialogueLine(
     seed: stableHashSeed(metaSpeaker),
     ...(explicitSpeaker ? { explicitSpeakerId: explicitSpeaker } : {}),
   });
-
   let wavBuf: Buffer;
   let usedProvider = 'kokoro_local';
   let usedSpeakerLabel = speaker.label;
-
   if (deps.synthesize) {
     wavBuf = await deps.synthesize({
       ttsRoot: deps.ttsRoot ?? '',
@@ -925,7 +846,6 @@ export async function resynthesizeSingleDialogueLine(
     usedProvider = synthRes.provider;
     usedSpeakerLabel = synthRes.speakerLabel;
   }
-
   const durationMs = parseWavDurationMs(wavBuf);
   const sha = createHash('sha256').update(wavBuf).digest('hex');
   const audioDir = join(projectRoot, 'assets', 'audio', 'audio-first');
@@ -933,7 +853,6 @@ export async function resynthesizeSingleDialogueLine(
   const fileName = `a1_${request.cutId.slice(0, 8)}_${Date.now()}_${sha.slice(0, 8)}.wav`;
   const storageRel = `assets/audio/audio-first/${fileName}`;
   writeFileSync(join(projectRoot, storageRel), wavBuf);
-
   const assetRepo = new AssetRepository(db);
   const asset = assetRepo.create({
     projectId: request.projectId,
@@ -954,7 +873,6 @@ export async function resynthesizeSingleDialogueLine(
       provider: usedProvider,
     }),
   });
-
   const pauseMs = Math.max(0, Math.round(request.pauseMs ?? 350));
   const totalDialogueDurationMs = reflowA1ClipsAndSave(
     cutRepo,
@@ -980,7 +898,6 @@ export async function resynthesizeSingleDialogueLine(
     },
     pauseMs,
   );
-
   return {
     cutId: request.cutId,
     clipId: target.id,
@@ -991,7 +908,6 @@ export async function resynthesizeSingleDialogueLine(
     speakerLabel: usedSpeakerLabel,
   };
 }
-
 export function replaceDialogueLineAsset(
   db: Database.Database,
   projectRoot: string,
@@ -1006,7 +922,6 @@ export function replaceDialogueLineAsset(
   if (!target) {
     throw new HairuiboError(DB_ERROR_CODES.RECORD_NOT_FOUND, `找不到目标台词片段：${request.clipId}`);
   }
-
   const assetRow = db
     .prepare(
       `SELECT a.id, a.name, a.duration_ms AS durationMs, COALESCE(av.storage_path, a.storage_path) AS storagePath
@@ -1020,7 +935,6 @@ export function replaceDialogueLineAsset(
   if (!assetRow) {
     throw new HairuiboError(DB_ERROR_CODES.RECORD_NOT_FOUND, `找不到替换音频资产：${request.audioAssetId}`);
   }
-
   let durationMs = assetRow.durationMs ?? 0;
   if (durationMs <= 0 && assetRow.storagePath) {
     try {
@@ -1033,7 +947,6 @@ export function replaceDialogueLineAsset(
     }
   }
   if (durationMs <= 0) durationMs = 3000;
-
   const pauseMs = Math.max(0, Math.round(request.pauseMs ?? 350));
   const totalDialogueDurationMs = reflowA1ClipsAndSave(
     cutRepo,
@@ -1052,7 +965,6 @@ export function replaceDialogueLineAsset(
     },
     pauseMs,
   );
-
   return {
     cutId: request.cutId,
     clipId: target.id,

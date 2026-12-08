@@ -7,8 +7,6 @@ import {
 } from '@hairuibo/shared-types';
 import { validateTerrainSnapshot } from '@hairuibo/world-map-core';
 import { historyCost, sameScope, type SessionHistoryEntry } from './session-history';
-
-/** A detached handoff, including immutable history and the acknowledged Save baseline. */
 export interface WorldSessionTransfer {
   readonly current: TerrainSnapshot;
   readonly saved: TerrainSnapshot;
@@ -21,8 +19,6 @@ export interface WorldSessionTransfer {
   readonly invalidation: TerrainDirtySet;
   readonly dirty: boolean;
 }
-
-/** Retain buffer sharing inside history while severing every alias to its source session. */
 export function validateWorldSessionTransfer(
   input: unknown,
 ): TerrainV2Result<WorldSessionTransfer> {
@@ -32,7 +28,6 @@ export function validateWorldSessionTransfer(
     return invalidTransfer();
   }
 }
-
 const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const index = (value: unknown, halo = 0): value is number =>
@@ -107,7 +102,6 @@ function validPatch(value: Record<string, unknown>): boolean {
   }
   return true;
 }
-
 function validateTransfer(input: unknown): TerrainV2Result<WorldSessionTransfer> {
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   if (

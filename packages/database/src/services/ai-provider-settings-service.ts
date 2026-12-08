@@ -1,27 +1,3 @@
-/**
- * AI Provider Settings Service — Pre-M14 G-03
- *
- * Management of AI providers, models and credentials for the approved 总设置 → API 管理
- * design, on top of the EXISTING M02 AppRegistry tables (t_ai_provider_profile,
- * t_ai_model_profile, t_credential_reference, t_app_setting). No new tables.
- *
- * Product rules (api-management-design.md):
- * - Prompt API and Video API are independent. Prompt API = ONE language-model configuration
- *   (Base URL, optional key, one model name, a connection status). Video API = several
- *   providers, each with models, one default, enable/disable and delete.
- * - Saving does not mean tested: any change to the address, key or model returns the
- *   connection state to "not tested".
- * - A cloud provider without a key is never "connected".
- *
- * Security rules:
- * - The secret never touches SQLite, logs, errors or any returned view. Only a
- *   `hairuibo-safe-storage:<uuid>` handle is stored (the exact handle the Prompt credential
- *   reader consumes); the bytes live in an OS-encrypted file written by the injected vault.
- * - If secure storage is unavailable the key is refused — there is no plaintext fallback.
- * - Base URLs follow the planning gateway's rules: https, or http only for a LOCAL provider on
- *   a loopback host; no user-info, query or fragment.
- */
-
 import { createHash, randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { AI_ERROR_CODES, HairuiboError } from '@hairuibo/error-codes';
@@ -37,12 +13,7 @@ import { AIModelProfileRepository } from '../registry/ai-model-profile-repositor
 import { AIProviderProfileRepository } from '../registry/ai-provider-profile-repository';
 import { AppSettingRepository, SETTING_KEYS } from '../registry/app-setting-repository';
 import { CredentialReferenceRepository } from '../registry/credential-reference-repository';
-
-// ---- Public types ------------------------------------------------------------
-
 export type AiSettingsPurpose = 'PROMPT' | 'VIDEO';
-
-/** Connection state shown next to a provider (Simplified Chinese labels live in the UI contract). */
 export const AI_CONNECTION_STATUSES = [
   'UNTESTED',
   'CONNECTED',
@@ -56,8 +27,6 @@ export const AI_CONNECTION_STATUSES = [
   'UNSUPPORTED_PROTOCOL',
 ] as const;
 export type AiConnectionStatus = (typeof AI_CONNECTION_STATUSES)[number];
-
-/** Chinese label for each connection state. */
 export const AI_CONNECTION_LABELS: Readonly<Record<AiConnectionStatus, string>> = {
   UNTESTED: '未测试',
   CONNECTED: '已连接',
@@ -70,18 +39,12 @@ export const AI_CONNECTION_LABELS: Readonly<Record<AiConnectionStatus, string>> 
   NO_CREDENTIAL: '未填写 API Key',
   UNSUPPORTED_PROTOCOL: '该类型暂不支持自动连接测试',
 };
-
-/** OS-protected secret storage (implemented in the main process with Electron safeStorage). */
 export interface CredentialVault {
   isAvailable(): boolean;
-  /** Encrypt and persist; returns the handle stored in t_credential_reference. */
   store(secret: string): string;
-  /** Decrypt; null when missing/unreadable. Main process only. */
   read(handle: string): string | null;
-  /** Remove the stored bytes (idempotent). */
   remove(handle: string): void;
 }
-
 export interface ModelSettingsView {
   readonly modelProfileId: string;
   readonly modelId: string;
@@ -89,14 +52,11 @@ export interface ModelSettingsView {
   readonly capabilities: readonly AIModelCapability[];
   readonly enabled: boolean;
 }
-
 export interface CredentialStatusView {
-  /** A key is stored (never the key itself). */
   readonly configured: boolean;
   readonly status: AICredentialStatus | null;
   readonly updatedAt: string | null;
 }
-
 export interface ProviderSettingsView {
   readonly providerId: string;
   readonly purpose: AiSettingsPurpose;
@@ -109,7 +69,6 @@ export interface ProviderSettingsView {
   readonly defaultModelId: string | null;
   readonly models: readonly ModelSettingsView[];
   readonly credential: CredentialStatusView;
-  /** A key is required for this provider to be "connected" (everything except LOCAL). */
   readonly credentialRequired: boolean;
   readonly connection: {
     readonly status: AiConnectionStatus;
@@ -118,7 +77,6 @@ export interface ProviderSettingsView {
   };
   readonly updatedAt: string;
 }
-
 export interface SaveVideoProviderInput {
   readonly providerId?: string;
   readonly providerType: string;
@@ -127,15 +85,12 @@ export interface SaveVideoProviderInput {
   readonly providerMode?: AIProviderMode;
   readonly enabled?: boolean;
 }
-
 export interface SavePromptApiInput {
   readonly baseUrl: string;
   readonly modelName: string;
-  /** Local models do not need a key. Default: false (cloud). */
   readonly local?: boolean;
   readonly providerType?: 'OPENAI' | 'OPENAI_COMPATIBLE' | 'LM_STUDIO';
 }
-
 export interface SaveModelInput {
   readonly providerId: string;
   readonly modelProfileId?: string;
@@ -144,7 +99,6 @@ export interface SaveModelInput {
   readonly capabilities: readonly AIModelCapability[];
   readonly enabled?: boolean;
 }
-
 export interface ConnectionTestContext {
   readonly providerId: string;
   readonly purpose: AiSettingsPurpose;
@@ -152,23 +106,15 @@ export interface ConnectionTestContext {
   readonly providerMode: AIProviderMode;
   readonly baseUrl: string | null;
   readonly credentialRequired: boolean;
-  /** Main process only. Never returned across IPC. */
   readonly secret: string | null;
   readonly modelIds: readonly string[];
   readonly testedModelId: string | null;
 }
-
 export interface ConnectionTestResult {
   readonly status: AiConnectionStatus;
-  /** Number of models the endpoint reported (bounded), when known. */
   readonly reportedModelCount: number | null;
 }
-
-// ---- Constants -----------------------------------------------------------------
-
-/** Provider types the planning gateway speaks (and the only ones with an automatic test). */
 export const PROMPT_PROTOCOL_PROVIDER_TYPES = ['OPENAI', 'OPENAI_COMPATIBLE', 'LM_STUDIO'] as const;
-
 const CREDENTIAL_PREFIX = 'hairuibo-safe-storage:';
 const MAX_NAME = 80;
 const MAX_MODEL_ID = 160;
@@ -180,15 +126,11 @@ const PROMPT_REQUIRED_CAPABILITIES: readonly AIModelCapability[] = [
   'TEXT_GENERATION',
   'STRUCTURED_OUTPUT',
 ];
-
 interface ProviderMeta {
   purpose?: AiSettingsPurpose;
   defaultModelId?: string;
   connection?: { status: AiConnectionStatus; testedAt: string; fingerprint: string };
 }
-
-// ---- Errors -----------------------------------------------------------------------
-
 function invalid(message: string, field?: string): HairuiboError {
   return new HairuiboError(
     AI_ERROR_CODES.AI_SETTINGS_REQUEST_INVALID,
@@ -196,16 +138,11 @@ function invalid(message: string, field?: string): HairuiboError {
     field ? { field } : undefined,
   );
 }
-
 function notFound(providerId: string): HairuiboError {
   return new HairuiboError(AI_ERROR_CODES.AI_PROVIDER_NOT_FOUND, '服务商配置不存在', {
     providerId,
   });
 }
-
-// ---- Validation (exported for the IPC layer and tests) -----------------------------------
-
-/** Validate and normalize a provider base URL (same rules as the planning gateway). */
 export function validateProviderBaseUrl(raw: unknown, mode: AIProviderMode): string {
   const bad = (message: string): HairuiboError =>
     new HairuiboError(AI_ERROR_CODES.AI_PROVIDER_BASE_URL_INVALID, message, {
@@ -239,20 +176,10 @@ export function validateProviderBaseUrl(raw: unknown, mode: AIProviderMode): str
   url.pathname = url.pathname.replace(/\/+$/, '');
   return url.toString().replace(/\/$/, '');
 }
-
-/** Endpoint paths people paste instead of the Base URL (the docs show the full call address). */
 const PROMPT_ENDPOINT_SUFFIX = /\/(?:chat\/completions|messages|models)$/i;
-
-/**
- * The Base URL of a Prompt API (OpenAI-compatible): the same validation, but a pasted call address
- * such as `https://modelservice.jdcloud.com/v1/chat/completions` is reduced to its Base URL
- * (`https://modelservice.jdcloud.com/v1`), so both spellings configure the same service.
- */
 export function normalizePromptApiBaseUrl(raw: unknown, mode: AIProviderMode): string {
   return normalizeCompatibleApiBaseUrl(raw, mode, 'PROMPT');
 }
-
-/** Shared address validation for the OpenAI-compatible connection probe. */
 export function normalizeCompatibleApiBaseUrl(
   raw: unknown,
   mode: AIProviderMode,
@@ -263,7 +190,6 @@ export function normalizeCompatibleApiBaseUrl(
   url.pathname = url.pathname.replace(PROMPT_ENDPOINT_SUFFIX, '');
   return url.toString().replace(/\/$/, '');
 }
-
 function validateText(value: unknown, field: string, label: string, max: number): string {
   if (typeof value !== 'string') throw invalid(`${label}必须是文字`, field);
   const text = value.trim();
@@ -273,7 +199,6 @@ function validateText(value: unknown, field: string, label: string, max: number)
   if (/[\u0000-\u001f\u007f]/.test(text)) throw invalid(`${label}包含不允许的控制字符`, field);
   return text;
 }
-
 function validateCapabilities(value: unknown): AIModelCapability[] {
   if (!Array.isArray(value) || value.length === 0)
     throw invalid('请至少选择一项模型能力', 'capabilities');
@@ -288,7 +213,6 @@ function validateCapabilities(value: unknown): AIModelCapability[] {
   }
   return result;
 }
-
 function validateSecret(value: unknown): string {
   if (typeof value !== 'string') throw invalid('API Key 必须是文字', 'secret');
   const secret = value.trim();
@@ -305,7 +229,6 @@ function validateSecret(value: unknown): string {
   }
   return secret;
 }
-
 function parseMeta(metadata: string | null): ProviderMeta {
   if (metadata === null) return {};
   try {
@@ -315,17 +238,12 @@ function parseMeta(metadata: string | null): ProviderMeta {
     return {};
   }
 }
-
-// ---- Service ------------------------------------------------------------------------
-
 type ProviderRow = NonNullable<ReturnType<AIProviderProfileRepository['findById']>>;
-
 export class AiProviderSettingsService {
   private readonly providers: AIProviderProfileRepository;
   private readonly models: AIModelProfileRepository;
   private readonly credentials: CredentialReferenceRepository;
   private readonly settings: AppSettingRepository;
-
   constructor(
     private readonly db: Database.Database,
     private readonly vault: CredentialVault,
@@ -335,20 +253,13 @@ export class AiProviderSettingsService {
     this.credentials = new CredentialReferenceRepository(db);
     this.settings = new AppSettingRepository(db);
   }
-
   secureStorageAvailable(): boolean {
     return this.vault.isAvailable();
   }
-
-  // ---- Prompt API (single language-model configuration) ----
-
-  /** The single Prompt API configuration, or null when none is configured. */
   getPromptApi(): ProviderSettingsView | null {
     const row = this.allProviders().find((p) => this.purposeOf(p) === 'PROMPT');
     return row === undefined ? null : this.view(row);
   }
-
-  /** Create or update the single Prompt API configuration; resets the connection state. */
   savePromptApi(input: SavePromptApiInput): ProviderSettingsView {
     const local = input.local === true;
     const mode: AIProviderMode = local ? 'LOCAL' : 'CLOUD';
@@ -358,7 +269,6 @@ export class AiProviderSettingsService {
     }
     const baseUrl = normalizePromptApiBaseUrl(input.baseUrl, mode);
     const modelName = validateText(input.modelName, 'modelName', '模型名称', MAX_MODEL_ID);
-
     return this.changeCredentialReferences((detach) => {
       const existing = this.allProviders().find((p) => this.purposeOf(p) === 'PROMPT');
       const keepConnection =
@@ -392,27 +302,20 @@ export class AiProviderSettingsService {
       return this.view(this.requireProvider(provider.id));
     });
   }
-
-  /** Remove the Prompt API configuration completely (provider, model, key). */
   clearPromptApi(): { readonly removed: boolean } {
     const existing = this.allProviders().find((p) => this.purposeOf(p) === 'PROMPT');
     if (existing === undefined) return { removed: false };
     this.removeProviderInternal(existing.id);
     return { removed: true };
   }
-
-  // ---- Video API (several providers) ----
-
   listProviders(purpose?: AiSettingsPurpose): readonly ProviderSettingsView[] {
     return this.allProviders()
       .filter((p) => purpose === undefined || this.purposeOf(p) === purpose)
       .map((p) => this.view(p));
   }
-
   getProvider(providerId: string): ProviderSettingsView {
     return this.view(this.requireProvider(providerId));
   }
-
   saveVideoProvider(input: SaveVideoProviderInput): ProviderSettingsView {
     const displayName = validateText(input.displayName, 'displayName', '服务商名称', MAX_NAME);
     if (typeof input.providerType !== 'string' || !PROVIDER_TYPE_PATTERN.test(input.providerType)) {
@@ -423,7 +326,6 @@ export class AiProviderSettingsService {
       throw new HairuiboError(AI_ERROR_CODES.AI_PROVIDER_MODE_INVALID, '服务商模式无效');
     }
     const baseUrl = input.baseUrl === null ? null : validateProviderBaseUrl(input.baseUrl, mode);
-
     return this.changeCredentialReferences((detach) => {
       if (input.providerId === undefined) {
         const created = this.providers.create({
@@ -464,15 +366,12 @@ export class AiProviderSettingsService {
       return this.view(this.requireProvider(existing.id));
     });
   }
-
   setProviderEnabled(providerId: string, enabled: boolean): ProviderSettingsView {
     const provider = this.requireProvider(providerId);
     this.providers.setEnabled(provider.id, enabled);
     if (this.purposeOf(provider) === 'VIDEO') this.repairDefault();
     return this.view(this.requireProvider(providerId));
   }
-
-  /** Make an ENABLED video provider the default. */
   setDefaultVideoProvider(providerId: string): ProviderSettingsView {
     const provider = this.requireProvider(providerId);
     if (this.purposeOf(provider) !== 'VIDEO') {
@@ -489,8 +388,6 @@ export class AiProviderSettingsService {
     this.settings.set(SETTING_KEYS.AI_DEFAULT_VIDEO_PROVIDER, provider.id);
     return this.view(provider);
   }
-
-  /** Delete a provider with its models and key. `confirmed` must be true (explicit operation). */
   deleteProvider(providerId: string, confirmed: boolean): { readonly removed: boolean } {
     if (confirmed !== true) {
       throw new HairuiboError(
@@ -505,14 +402,10 @@ export class AiProviderSettingsService {
     if (purpose === 'VIDEO') this.repairDefault();
     return { removed: true };
   }
-
-  // ---- Models ----
-
   listModels(providerId: string): readonly ModelSettingsView[] {
     this.requireProvider(providerId);
     return this.modelViews(providerId);
   }
-
   saveModel(input: SaveModelInput): ModelSettingsView {
     const provider = this.requireProvider(input.providerId);
     const purpose = this.purposeOf(provider);
@@ -573,14 +466,12 @@ export class AiProviderSettingsService {
       return this.toModelView(saved);
     });
   }
-
   setModelEnabled(modelProfileId: string, enabled: boolean): ModelSettingsView {
     const model = this.requireModel(modelProfileId);
     this.models.setEnabled(model.id, enabled);
     if (model.enabled !== enabled) this.resetConnection(model.providerId);
     return this.toModelView(this.requireModel(modelProfileId));
   }
-
   deleteModel(modelProfileId: string): { readonly removed: boolean } {
     const model = this.requireModel(modelProfileId);
     const provider = this.requireProvider(model.providerId);
@@ -598,8 +489,6 @@ export class AiProviderSettingsService {
     this.resetConnection(provider.id);
     return { removed: true };
   }
-
-  /** Choose the default model of a (video) provider; it must belong to it and be enabled. */
   setDefaultModel(providerId: string, modelProfileId: string): ProviderSettingsView {
     const provider = this.requireProvider(providerId);
     const model = this.requireModel(modelProfileId);
@@ -611,14 +500,10 @@ export class AiProviderSettingsService {
     this.resetConnection(provider.id);
     return this.view(this.requireProvider(providerId));
   }
-
-  // ---- Credentials (the secret is accepted once and never returned) ----
-
   credentialStatus(providerId: string): CredentialStatusView {
     this.requireProvider(providerId);
     return this.credentialView(providerId);
   }
-
   setCredential(providerId: string, secretInput: unknown): CredentialStatusView {
     const provider = this.requireProvider(providerId);
     const secret = validateSecret(secretInput);
@@ -628,7 +513,6 @@ export class AiProviderSettingsService {
         '系统安全存储不可用，无法保存 API Key',
       );
     }
-    // Store first; only after the bytes are safe is the reference switched over.
     const handle = this.vault.store(secret);
     try {
       this.changeCredentialReferences((detach) => {
@@ -647,7 +531,6 @@ export class AiProviderSettingsService {
     }
     return this.credentialView(provider.id);
   }
-
   clearCredential(providerId: string): CredentialStatusView {
     const provider = this.requireProvider(providerId);
     this.changeCredentialReferences((detach) => {
@@ -656,10 +539,6 @@ export class AiProviderSettingsService {
     });
     return this.credentialView(provider.id);
   }
-
-  // ---- Connection testing support ----
-
-  /** What the main-process tester needs. The secret stays in the main process. */
   getTestContext(providerId: string): ConnectionTestContext {
     const provider = this.requireProvider(providerId);
     const credential = this.credentials.findByProviderId(provider.id)[0] ?? null;
@@ -678,8 +557,6 @@ export class AiProviderSettingsService {
       testedModelId: defaultModel?.modelId ?? null,
     };
   }
-
-  /** Store the result of a connection test; VERIFIED/INVALID on the key when it is meaningful. */
   recordConnectionResult(providerId: string, result: ConnectionTestResult): ProviderSettingsView {
     const provider = this.requireProvider(providerId);
     const meta = parseMeta(provider.metadata);
@@ -700,13 +577,9 @@ export class AiProviderSettingsService {
     }
     return this.view(this.requireProvider(providerId));
   }
-
-  // ---- Internals ----
-
   private allProviders(): ProviderRow[] {
     return this.providers.findMany({ limit: 500, orderBy: 'rowid ASC' }).records.slice();
   }
-
   private purposeOf(provider: ProviderRow): AiSettingsPurpose {
     const meta = parseMeta(provider.metadata);
     if (meta.purpose === 'PROMPT' || meta.purpose === 'VIDEO') return meta.purpose;
@@ -715,7 +588,6 @@ export class AiProviderSettingsService {
       .flatMap((m) => this.models.parseCapabilities(m));
     return caps.includes('VIDEO_GENERATION') ? 'VIDEO' : 'PROMPT';
   }
-
   private requireProvider(providerId: string): ProviderRow {
     const provider =
       typeof providerId === 'string' && providerId.length > 0
@@ -724,7 +596,6 @@ export class AiProviderSettingsService {
     if (provider === null) throw notFound(String(providerId).slice(0, 64));
     return provider;
   }
-
   private requireModel(
     modelProfileId: string,
   ): NonNullable<ReturnType<AIModelProfileRepository['findById']>> {
@@ -736,18 +607,19 @@ export class AiProviderSettingsService {
     }
     return model;
   }
-
   private uniqueName(prefix: string): string {
     return `${prefix}-${randomUUID().slice(0, 8)}`;
   }
-
   private credentialDestinationChanged(existing: ProviderRow, baseUrl: string | null, mode: AIProviderMode): boolean {
     if (existing.providerMode !== mode) return true;
     if (existing.baseUrl === baseUrl) return false;
-    if (!existing.baseUrl || !baseUrl || !URL.canParse(existing.baseUrl)) return true;
-    return new URL(existing.baseUrl).origin !== new URL(baseUrl).origin;
+    if (!existing.baseUrl || !baseUrl || !URL.canParse(existing.baseUrl) || !URL.canParse(baseUrl)) return true;
+    const prev = new URL(existing.baseUrl);
+    const next = new URL(baseUrl);
+    const prevPath = prev.pathname.replace(/\/+$/, '');
+    const nextPath = next.pathname.replace(/\/+$/, '');
+    return prev.origin !== next.origin || prevPath !== nextPath;
   }
-
   private changeCredentialReferences<T>(operation: (detach: (providerId: string) => void) => T): T {
     const retired: string[] = [];
     const result = this.transaction(() => operation((providerId) => {
@@ -765,12 +637,9 @@ export class AiProviderSettingsService {
     }
     return result;
   }
-
   private transaction<T>(run: () => T): T {
     return this.db.transaction(run)();
   }
-
-  /** Exactly one live model with this name (re-using a soft-deleted row if present). */
   private replaceSingleModel(providerId: string, modelName: string): void {
     for (const model of this.models.findByProviderId(providerId)) {
       if (model.modelId !== modelName) this.models.softDelete(model.id);
@@ -792,7 +661,6 @@ export class AiProviderSettingsService {
       });
     }
   }
-
   private removeProviderInternal(providerId: string): void {
     this.changeCredentialReferences((detach) => {
       detach(providerId);
@@ -801,8 +669,6 @@ export class AiProviderSettingsService {
       this.providers.softDelete(providerId);
     });
   }
-
-  /** Keep the default video provider valid: enabled, existing; otherwise the next enabled one. */
   private repairDefault(): void {
     const video = this.allProviders().filter((p) => this.purposeOf(p) === 'VIDEO' && p.enabled);
     const current = this.settings.get(SETTING_KEYS.AI_DEFAULT_VIDEO_PROVIDER);
@@ -811,12 +677,9 @@ export class AiProviderSettingsService {
     if (next === undefined) this.settings.delete(SETTING_KEYS.AI_DEFAULT_VIDEO_PROVIDER);
     else this.settings.set(SETTING_KEYS.AI_DEFAULT_VIDEO_PROVIDER, next.id);
   }
-
   private writeMeta(provider: ProviderRow, meta: ProviderMeta): void {
     this.providers.update(provider.id, { metadata: JSON.stringify(meta) });
   }
-
-  /** Changing address / key / model returns the state to "not tested" and un-verifies the key. */
   private resetConnection(providerId: string): void {
     const provider = this.requireProvider(providerId);
     const meta = parseMeta(provider.metadata);
@@ -829,7 +692,6 @@ export class AiProviderSettingsService {
       if (credential.status !== 'PENDING') this.credentials.updateStatus(credential.id, 'PENDING');
     }
   }
-
   private fingerprint(providerId: string): string {
     const provider = this.requireProvider(providerId);
     const credential = this.credentials.findByProviderId(providerId)[0];
@@ -850,18 +712,15 @@ export class AiProviderSettingsService {
       )
       .digest('hex');
   }
-
   private credentialView(providerId: string): CredentialStatusView {
     const credential = this.credentials.findByProviderId(providerId)[0];
     return credential === undefined
       ? { configured: false, status: null, updatedAt: null }
       : { configured: true, status: credential.status, updatedAt: credential.updatedAt };
   }
-
   private modelViews(providerId: string): ModelSettingsView[] {
     return this.models.findByProviderId(providerId).map((m) => this.toModelView(m));
   }
-
   private toModelView(
     model: NonNullable<ReturnType<AIModelProfileRepository['findById']>>,
   ): ModelSettingsView {
@@ -873,7 +732,6 @@ export class AiProviderSettingsService {
       enabled: model.enabled,
     };
   }
-
   private view(provider: ProviderRow): ProviderSettingsView {
     const meta = parseMeta(provider.metadata);
     const purpose = this.purposeOf(provider);
@@ -889,7 +747,6 @@ export class AiProviderSettingsService {
       status = meta.connection.status;
       testedAt = meta.connection.testedAt;
     }
-    // A cloud provider without a key is never "connected".
     if (credentialRequired && !credential.configured && status === 'CONNECTED')
       status = 'NO_CREDENTIAL';
     const defaultVideo = this.settings.get(SETTING_KEYS.AI_DEFAULT_VIDEO_PROVIDER);
@@ -915,8 +772,6 @@ export class AiProviderSettingsService {
     };
   }
 }
-
-/** The handle format shared with the Prompt credential reader. */
 export function credentialHandleFor(id: string): string {
   return `${CREDENTIAL_PREFIX}${id}`;
 }

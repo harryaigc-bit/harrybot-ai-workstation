@@ -11,7 +11,6 @@ import {
   scopeKey,
   MAX_DRAFT_MANIFEST_BYTES,
 } from './draft-page-types';
-
 export type DraftResource = AsyncTerrainResource;
 export type DraftJournal = AsyncTerrainJournal;
 export type DraftJournalValue = AsyncTerrainJournalValue;
@@ -25,7 +24,6 @@ export const PROMOTION_STATES = [
   'PROMOTION_ACKNOWLEDGED',
   'CLEANUP_ELIGIBLE',
 ] as const;
-
 export function assertResource(value: unknown): asserts value is DraftResource {
   if (
     !isRecord(value) ||

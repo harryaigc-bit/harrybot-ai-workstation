@@ -7,8 +7,6 @@ import type {
 } from '@prompt-skills/h3-prompt-director';
 import { loadDirectorCore } from './core-loader';
 import { validateWorkspaceGenerationPlanning } from './generation-planning';
-
-/** Minimal source-reference sidecar; directing and duration splitting use existing Core functions. */
 export async function createWorkspaceExecutionHandoff(
   version: DirectorPromptVersion,
   confirmedDurationLimit: number,
@@ -29,8 +27,6 @@ export async function createWorkspaceExecutionHandoff(
       PROMPT_ERROR_CODES.PROMPT_VERSION_INVALID,
       'Version has no bound Core Scene/Shot.',
     );
-  // Only already accepted Core Scene identity/location/time enter this adapter DTO.
-  // Empty authored arrays mean absent facts; they are never manufactured from planned actions.
   const source: ScriptScene = {
     id: scene.id,
     index: version.sourceDirectorIR.scenes.indexOf(scene),
@@ -108,7 +104,6 @@ export async function createWorkspaceExecutionHandoff(
         shotIntent: segmentIntent.shotIntent,
         creativeProvenance: segmentIntent.creativeProvenance,
       };
-      // Copy Core-produced intent beside Core's capability-bounded split; no policy or timing is recalculated here.
       handoff.plan = {
         ...handoff.plan,
         creativePlan: creative.creativePlan,

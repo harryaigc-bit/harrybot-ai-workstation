@@ -1,10 +1,3 @@
-/**
- * Execution sources: one generation unit of a COMPLETED M11 workflow export of the current project.
- *
- * Resolution re-reads every owner and refuses drift: the M11 record and its package manifest (hash
- * from the record), the canonical M09 GenerationExecutionPackage (deep-equal to the snapshot M11
- * compiled), the M10 package binding and the immutable Prompt Version. Nothing is rebuilt here.
- */
 import type Database from 'better-sqlite3';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -23,9 +16,7 @@ import { PromptWorkspaceRepository } from '@hairuibo/prompt-workspace';
 import { WorkflowRepository } from '@hairuibo/workflow-production';
 import type { WorkflowExportRecord } from '@hairuibo/workflow-domain';
 import type { CanonicalExecutionPackage, WorkflowUnitDeclaration } from './execution-provider-gate';
-
 type SnapshotUnit = WorkflowExportRecord['sourceSnapshot']['segments'][number]['units'][number];
-
 export interface ExecutionSourceUnitView {
   generationSegmentId: string;
   segmentId: string;
@@ -48,7 +39,6 @@ export interface ExecutionSourceGroupView {
   divisionId: string;
   units: ExecutionSourceUnitView[];
 }
-
 export interface ResolvedExecutionSource {
   source: ExecutionSourceRef;
   model: ExecutionModelRef;
@@ -57,14 +47,11 @@ export interface ResolvedExecutionSource {
   packageLocation: string;
   promptText: string;
 }
-
 const changed = (detail: string): never => {
   throw new ExecutionFailureError('SOURCE_CHANGED', detail);
 };
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
-
-/** Units in M11 package order: segment order, then unit order. */
 function orderedUnits(
   record: WorkflowExportRecord,
 ): { unit: SnapshotUnit; segmentOrder: number; unitOrder: number }[] {
@@ -76,11 +63,8 @@ function orderedUnits(
   );
   return flat.map((item, unitOrder) => ({ ...item, unitOrder }));
 }
-
 export class ExecutionSourceResolver {
   constructor(private readonly db: Database.Database) {}
-
-  /** Completed, current-project workflow exports with their executable units (newest first). */
   list(projectId: string): ExecutionSourceGroupView[] {
     return new WorkflowRepository(this.db)
       .listRecords(projectId, { offset: 0, limit: 50 })
@@ -112,7 +96,6 @@ export class ExecutionSourceResolver {
         })),
       }));
   }
-
   async resolve(
     projectId: string,
     workflowRecordId: string,
@@ -130,8 +113,6 @@ export class ExecutionSourceResolver {
     );
     if (!entry) return changed('工作流导出中没有此生成单元。');
     const { unit: snapshot, segmentOrder, unitOrder } = entry;
-
-    // The package on disk must still be the one this record published.
     if (!isAbsolute(result.location)) changed('工作流包位置无效。');
     const manifestBytes = await readFile(join(result.location, 'manifest.json')).catch(() =>
       changed('工作流包已被移动或删除。'),
@@ -156,8 +137,6 @@ export class ExecutionSourceResolver {
       format: String(declared['format']),
       adapterVersion: String(declared['adapterVersion']),
     };
-
-    // Canonical owners must still hold exactly what M11 compiled.
     const canonical = await new PromptWorkspaceRepository(this.db).load(projectId);
     const pkg = canonical?.state.executionPackages.find(
       (item) => item.id === snapshot.executionPackageId,
@@ -181,7 +160,6 @@ export class ExecutionSourceResolver {
       binding.generationSegmentId !== snapshot.generationSegmentId
     )
       changed('作品集中的执行包绑定已变化。');
-
     return {
       source: {
         projectId,
@@ -216,8 +194,6 @@ export class ExecutionSourceResolver {
     };
   }
 }
-
-/** The task was created from exactly this resolved source. */
 export function assertSameExecutionSource(
   task: ExecutionTask,
   resolved: ResolvedExecutionSource,
@@ -234,7 +210,6 @@ export function assertSameExecutionSource(
   )
     throw new ExecutionFailureError('SOURCE_CHANGED', '生成来源已变化。');
 }
-
 export function runtimeWorkflowUnit(
   task: ExecutionTask,
   resolved: ResolvedExecutionSource,

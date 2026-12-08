@@ -1,25 +1,15 @@
-/**
- * Action Participant Track Repository (M08-A14)
- *
- * Data access layer for ActionParticipantTrack entities.
- * 1:1 with ParticipantSlot by default (one track per participant).
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, DATABASE_ENTRY_ERROR_CODES } from '@hairuibo/error-codes';
 import { generateUuid, nowIso } from '@hairuibo/database';
 import type { ActionParticipantTrack } from '@hairuibo/shared-types';
 import type { CreateActionParticipantTrackInput, UpdateActionParticipantTrackInput } from './types';
 import { assertDefined } from '@hairuibo/shared-types';
-
 export class ActionParticipantTrackRepository {
   private readonly db: Database.Database;
   private readonly tableName = 't_action_participant_track';
-
   constructor(db: Database.Database) {
     this.db = db;
   }
-
   private mapRow(row: Record<string, unknown>): ActionParticipantTrack {
     return {
       id: row['id'] as string,
@@ -33,27 +23,23 @@ export class ActionParticipantTrackRepository {
       updatedAt: row['updated_at'] as string,
     };
   }
-
   findById(id: string): ActionParticipantTrack | null {
     const row = this.db.prepare(`SELECT * FROM ${this.tableName} WHERE id = ?`).get(id) as
       Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   findBySequenceId(sequenceId: string): ActionParticipantTrack[] {
     const rows = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE sequence_id = ? ORDER BY order_index ASC`)
       .all(sequenceId) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
   findBySequenceIdAndSlotId(sequenceId: string, slotId: string): ActionParticipantTrack | null {
     const row = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE sequence_id = ? AND slot_id = ?`)
       .get(sequenceId, slotId) as Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   create(input: CreateActionParticipantTrackInput): ActionParticipantTrack {
     const id = generateUuid();
     const now = nowIso();
@@ -77,7 +63,6 @@ export class ActionParticipantTrackRepository {
       'Expected defined value (this.findById(id)) in action-participant-track-repository.ts',
     );
   }
-
   update(id: string, input: UpdateActionParticipantTrackInput): ActionParticipantTrack {
     const existing = this.findById(id);
     if (!existing)
@@ -114,11 +99,9 @@ export class ActionParticipantTrackRepository {
       'Expected defined value (this.findById(id)) in action-participant-track-repository.ts',
     );
   }
-
   delete(id: string): void {
     this.db.prepare(`DELETE FROM ${this.tableName} WHERE id = ?`).run(id);
   }
-
   deleteBySequenceId(sequenceId: string): void {
     this.db.prepare(`DELETE FROM ${this.tableName} WHERE sequence_id = ?`).run(sequenceId);
   }

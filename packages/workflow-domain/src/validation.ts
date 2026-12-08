@@ -1,7 +1,6 @@
 import type { PortfolioProductionState } from '@hairuibo/portfolio-domain';
 import type { DeepReadonly, WorkflowExportSelection } from './source-contract';
 import type { WorkflowReadiness, WorkflowSegmentCheck } from './export-contract';
-
 export class WorkflowContractError extends Error {
   constructor(
     public readonly code: string,

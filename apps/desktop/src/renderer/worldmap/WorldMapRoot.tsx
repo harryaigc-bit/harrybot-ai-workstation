@@ -1,4 +1,3 @@
-/** The content of the one embedded editor: the open map, or the work's map library, plus the dialogs. */
 import { Dialogs } from './dialogs/Dialogs';
 import { EditorView } from './EditorView';
 import { EntryPage } from './Entry';
@@ -7,7 +6,6 @@ import { useState } from 'react';
 import { ConfirmDialog } from '../shell/DialogKit';
 import { getWorldMapV2Api } from './editor/host';
 import { useFeedback } from '../shell/FeedbackProvider';
-
 export function WorldMapRoot(): React.ReactElement {
   const w = useWorldMap();
   const [archive, setArchive] = useState(false);

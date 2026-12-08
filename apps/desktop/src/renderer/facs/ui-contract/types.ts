@@ -1,12 +1,10 @@
 import type { ExpressionDraft, DraftAu } from '../authoring/draft-model';
 import type { WorkspaceState } from '../authoring/draft-state';
 import type { ExpressionPhaseType } from '@hairuibo/shared-types';
-
 export interface FacsCameraState {
   readonly position: readonly [number, number, number];
   readonly target: readonly [number, number, number];
 }
-/** Runtime guard for camera snapshots read from JSON or caller state. */
 export function isFacsCameraState(value: unknown): value is FacsCameraState {
   if (typeof value !== 'object' || value === null) return false;
   const object = value as Record<string, unknown>;
@@ -78,7 +76,6 @@ export interface FacsPreviewState {
   readonly runtimeCapabilities: FacsWorkspaceCapabilities;
   readonly resetState: 'NEUTRAL' | 'ACTIVE';
 }
-/** Same draft/reducer model as the existing authoring workspace; no Three.js values. */
 export interface FacsWorkspaceSnapshot {
   readonly version: 1;
   readonly workspace: WorkspaceState;

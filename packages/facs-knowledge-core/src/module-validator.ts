@@ -1,8 +1,3 @@
-/**
- * Validate one knowledge module into a staged, frozen file map.
- * Throws HairuiboError on the first failure; never mutates shared state.
- */
-
 import { HairuiboError, FACS_KNOWLEDGE_ERROR_CODES } from '@hairuibo/error-codes';
 import { deepFreeze, isJsonObject, parseJsonBytes, sha256Hex } from './bundle.utils';
 import type { JsonSchemaValidator } from './json-schema-validator';
@@ -11,7 +6,6 @@ import type { PackFileSource } from './pack-file-source';
 import { findPolicyViolation } from './policy-checks';
 import type { RuntimeBundleManifest } from './runtime-bundle.types';
 import { readVerifiedFile } from './source-identity';
-
 function schemaFailure(message: string, context: Record<string, unknown>): never {
   throw new HairuiboError(
     FACS_KNOWLEDGE_ERROR_CODES.KNOWLEDGE_PACK_SCHEMA_VALIDATION_FAILED,
@@ -19,14 +13,12 @@ function schemaFailure(message: string, context: Record<string, unknown>): never
     context,
   );
 }
-
 export interface ModuleValidationContext {
   readonly manifest: RuntimeBundleManifest;
   readonly source: PackFileSource;
   readonly sealedHashes: ReadonlyMap<string, string>;
   readonly schemas: JsonSchemaValidator;
 }
-
 export function validateModule(
   definition: ModuleDefinition,
   context: ModuleValidationContext,
@@ -51,7 +43,6 @@ export function validateModule(
     const missingKeys = rule.requiredKeys.filter((key) => !(key in document));
     if (missingKeys.length > 0)
       schemaFailure('Module file is missing required keys', { path: rule.path, missingKeys });
-
     if (definition.id === 'contracts') {
       const compiled = context.schemas.register(rule.path, document);
       if (!compiled.ok)

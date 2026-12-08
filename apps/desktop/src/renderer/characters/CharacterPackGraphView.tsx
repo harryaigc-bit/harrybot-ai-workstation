@@ -19,7 +19,6 @@ import { useLoaded } from '../writing-desk/tabs/use-loaded';
 import { useCharacters } from './CharactersProvider';
 import { SaveBadge } from './SaveBadge';
 import '../portfolio/overview/character-graph.css';
-
 const FACTION_COLORS = [
   'var(--rg-faction-1)',
   'var(--rg-faction-2)',
@@ -28,12 +27,10 @@ const FACTION_COLORS = [
   'var(--rg-faction-5)',
   'var(--rg-faction-6)',
 ] as const;
-
 interface PackGraphLoaded {
   readonly relations: readonly CharacterRelationDto[];
   readonly factions: readonly WorldEntryDto[];
 }
-
 interface CanonicalMember {
   readonly canonicalId: string;
   readonly name: string;
@@ -42,11 +39,9 @@ interface CanonicalMember {
   readonly primaryCollectionId: string;
   readonly partTitles: readonly string[];
 }
-
 function normalizeCharacterKey(name: string): string {
   return name.replace(/[\s·・()（）【】[\]_-]/gu, '').toLocaleLowerCase();
 }
-
 export function CharacterPackGraphView({
   packName,
   platform,
@@ -64,7 +59,6 @@ export function CharacterPackGraphView({
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
   const [centerRequest] = useState<{ id: string; nonce: number } | null>(null);
   const [fitNonce, setFitNonce] = useState(0);
-
   const packCollections = useMemo(() => {
     return collectionsOf(platform)
       .map((col) => {
@@ -79,7 +73,6 @@ export function CharacterPackGraphView({
           a.title.localeCompare(b.title, 'zh-CN', { numeric: true }),
       );
   }, [collectionsOf, platform, packName, workOf]);
-
   const packStoryIds = useMemo(
     () =>
       packCollections
@@ -87,7 +80,6 @@ export function CharacterPackGraphView({
         .filter((id): id is string => Boolean(id)),
     [packCollections, workOf],
   );
-
   const { data, error } = useLoaded<PackGraphLoaded>(
     async () => {
       const api = window.hairuiboAPI;
@@ -120,7 +112,6 @@ export function CharacterPackGraphView({
     },
     `${workProjectId}:pack:${packName}:${packStoryIds.join(',')}`,
   );
-
   const { canonicalMembers, idToCanonical, seeds, relations } = useMemo(() => {
     const mapByKey = new Map<
       string,
@@ -134,7 +125,6 @@ export function CharacterPackGraphView({
       }
     >();
     const rawToCanon = new Map<string, string>();
-
     for (const { col, title } of packCollections) {
       for (const ch of charactersOf(col.id)) {
         const key = normalizeCharacterKey(ch.name) || ch.id;
@@ -156,7 +146,6 @@ export function CharacterPackGraphView({
         rawToCanon.set(ch.id, record.canonicalId);
       }
     }
-
     const memberMap = new Map<string, CanonicalMember>();
     const seedList: GraphSeedCharacter[] = [];
     for (const item of mapByKey.values()) {
@@ -168,7 +157,6 @@ export function CharacterPackGraphView({
         defaultStateId: item.defaultStateId,
       });
     }
-
     const dedupedRelations: CharacterRelationDto[] = [];
     const seenEdgeKeys = new Set<string>();
     for (const rel of data?.relations ?? []) {
@@ -188,7 +176,6 @@ export function CharacterPackGraphView({
         toName,
       });
     }
-
     return {
       canonicalMembers: memberMap,
       idToCanonical: rawToCanon,
@@ -196,9 +183,7 @@ export function CharacterPackGraphView({
       relations: dedupedRelations,
     };
   }, [packCollections, charactersOf, data?.relations]);
-
   const baseGraph = useMemo(() => layoutGraph(relations, seeds), [relations, seeds]);
-
   const factionsByNode = useMemo(() => {
     const byNode = new Map<string, GraphFaction[]>();
     const validIds = new Set(baseGraph.nodes.map((n) => n.id));
@@ -221,7 +206,6 @@ export function CharacterPackGraphView({
     });
     return byNode;
   }, [data?.factions, baseGraph.nodes, idToCanonical]);
-
   const nodeRadii = useMemo(() => computeNodeRadii(baseGraph.nodes), [baseGraph.nodes]);
   const canvasGraph = useMemo(
     () =>
@@ -231,7 +215,6 @@ export function CharacterPackGraphView({
     [baseGraph, factionsByNode, nodeRadii],
   );
   const visualEdges = useMemo(() => buildVisualEdges(canvasGraph.edges), [canvasGraph.edges]);
-
   const avatarTargets = useMemo(
     () =>
       canvasGraph.nodes.map((node) => ({
@@ -241,7 +224,6 @@ export function CharacterPackGraphView({
     [canvasGraph.nodes, canonicalMembers],
   );
   const avatarsByNode = useGraphAvatars(workProjectId, avatarTargets);
-
   const selectedMember = selectedId ? (canonicalMembers.get(selectedId) ?? null) : null;
   const selectedDirectEdges: readonly GraphEdge[] = useMemo(
     () =>
@@ -250,7 +232,6 @@ export function CharacterPackGraphView({
         : [],
     [canvasGraph.edges, selectedId],
   );
-
   const selectedPartnerGroups = useMemo(() => {
     if (!selectedId) return [];
     const byOther = new Map<
@@ -278,7 +259,6 @@ export function CharacterPackGraphView({
       (a, b) => b.edges.length - a.edges.length || a.otherName.localeCompare(b.otherName, 'zh-CN'),
     );
   }, [selectedId, selectedDirectEdges, canonicalMembers]);
-
   const searching = query.trim() !== '';
   const focused = useMemo<{
     readonly nodes: ReadonlySet<string> | null;
@@ -315,12 +295,10 @@ export function CharacterPackGraphView({
     }
     return { nodes: null, edges: null };
   }, [searching, query, canvasGraph.nodes, canvasGraph.edges, selectedEdgeId, selectedId]);
-
   const selectOrb = (id: string | null): void => {
     setSelectedId(id);
     setSelectedEdgeId(null);
   };
-
   return (
     <>
       <div className="u3-top char-wall-topbar" data-od-id="char-pack-graph">
@@ -380,7 +358,6 @@ export function CharacterPackGraphView({
           <SaveBadge status={characters.saveStatus} />
         </div>
       </div>
-
       <div className="u3-body char-pack-graph-body">
         {error ? (
           <div className="pstate bad" role="alert">
@@ -418,7 +395,6 @@ export function CharacterPackGraphView({
                   if (edgeId) setSelectedId(null);
                 }}
               />
-
               {selectedMember && (
                 <aside className="rg-details char-pack-inspector" aria-label="系列人物详情">
                   <header>
@@ -452,12 +428,10 @@ export function CharacterPackGraphView({
                       </button>
                     </div>
                   </header>
-
                   <div className="rg-details-stats">
                     <span>登场 {selectedMember.partTitles.length} 部</span>
                     <span>关系 {selectedDirectEdges.length} 条</span>
                   </div>
-
                   <div className="rg-details-actions">
                     <button
                       type="button"
@@ -472,7 +446,6 @@ export function CharacterPackGraphView({
                       查看角色档案
                     </button>
                   </div>
-
                   {selectedDirectEdges.length === 0 ? (
                     <p className="rg-tip">该角色在当前系列内暂未配置关系连线。</p>
                   ) : (

@@ -1,11 +1,3 @@
-/**
- * Writing Desk workspace state IPC handlers — Pre-M14 DEC-03.
- *
- * Sender, open-Project and project-id checks and exact request schemas come from the shared
- * project-scoped registrar. The story must exist in the open Project; the state itself is stored
- * in the application registry (device-local), see `WorkspaceStateService`.
- */
-
 import { WorkspaceStateService } from '@hairuibo/database';
 import { requireLiveStory } from '@hairuibo/story-engine';
 import { WORKSPACE_CHANNELS as C, WORKSPACE_WRITE_CHANNELS } from '@hairuibo/ipc-contracts';
@@ -16,14 +8,11 @@ import {
   type ProjectScopedDeps,
 } from './project-scoped-ipc';
 import { getRegistryDatabase } from './project-session-access';
-
-/** Register the workspace state channels. Returns a disposer (tests). */
 export function registerWorkspaceHandlers(
   deps: ProjectScopedDeps = defaultProjectScopedDeps(),
 ): () => void {
   const registrar = createProjectScopedRegistrar(deps);
   const write = (channel: string): boolean => WORKSPACE_WRITE_CHANNELS.includes(channel);
-
   registrar.handle(
     C.WRITING_GET,
     { required: { storyId: id } },
@@ -37,7 +26,6 @@ export function registerWorkspaceHandlers(
       );
     },
   );
-
   registrar.handle(
     C.WRITING_SET,
     { required: { storyId: id, state: obj } },
@@ -52,7 +40,6 @@ export function registerWorkspaceHandlers(
       );
     },
   );
-
   registrar.handle(
     C.WRITING_CLEAR,
     { required: { storyId: id } },
@@ -64,6 +51,5 @@ export function registerWorkspaceHandlers(
       return { cleared: true };
     },
   );
-
   return () => registrar.dispose();
 }

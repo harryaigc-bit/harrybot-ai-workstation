@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { CreativeProgress } from './creative-progress';
-
 describe('acknowledged creative progress', () => {
   it('counts distinct saved characters and structure, not queries or failures', () => {
     const progress = new CreativeProgress();

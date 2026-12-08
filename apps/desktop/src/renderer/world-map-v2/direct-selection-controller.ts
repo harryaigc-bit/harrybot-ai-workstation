@@ -4,7 +4,6 @@ import type { SceneSessionPort as WorldMapDocumentSession } from './scene-sessio
 import type { DirectPointerInput } from './direct-scene-controller';
 import { directPointValid } from './direct-geometry';
 import { directSelectionPreview, type DirectSelectionPreview } from './direct-selection-preview';
-
 export interface DirectSelectionState extends DirectSelectionPreview {
   mode: 'IDLE' | 'RECT' | 'POLYGON' | 'VERTEX';
   points: readonly ScenePoint[];
@@ -13,8 +12,6 @@ export interface DirectSelectionState extends DirectSelectionPreview {
   selection: readonly ScenePoint[] | null;
   error: string | null;
 }
-
-/** Export selection is view-independent world geometry, separate from persistent scene content. */
 export class DirectSelectionController {
   gridSize = 0;
   private mode: DirectSelectionState['mode'] = 'IDLE';

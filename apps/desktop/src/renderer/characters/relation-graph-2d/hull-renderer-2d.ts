@@ -1,5 +1,4 @@
 import type { Node2D, Point2D } from './layout-modes-2d';
-
 export interface FactionHull2D {
   readonly factionId: string;
   readonly factionName: string;
@@ -8,11 +7,9 @@ export interface FactionHull2D {
   readonly labelX: number;
   readonly labelY: number;
 }
-
 function cross(o: Point2D, a: Point2D, b: Point2D): number {
   return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
 }
-
 function monotoneConvexHull(pts: readonly Point2D[]): Point2D[] {
   if (pts.length <= 2) return [...pts];
   const sorted = [...pts].sort((a, b) => a.x - b.x || a.y - b.y);
@@ -35,7 +32,6 @@ function monotoneConvexHull(pts: readonly Point2D[]): Point2D[] {
   upper.pop();
   return [...lower, ...upper];
 }
-
 export function computeFactionHulls2D(
   nodes: readonly Node2D[],
   positions: ReadonlyMap<string, Point2D>,
@@ -61,12 +57,9 @@ export function computeFactionHulls2D(
       });
     }
   }
-
   const out: FactionHull2D[] = [];
   for (const [factionId, g] of groups) {
     if (g.members.length < 2) continue;
-
-    // Expand each member disc by octagons at radius + 44px padding
     const paddedSamples: Point2D[] = [];
     g.members.forEach((m, idx) => {
       const pad = (g.radii[idx] ?? 24) + 44;
@@ -75,10 +68,8 @@ export function computeFactionHulls2D(
         paddedSamples.push({ x: m.x + Math.cos(ang) * pad, y: m.y + Math.sin(ang) * pad });
       }
     });
-
     const hull = monotoneConvexHull(paddedSamples);
     if (hull.length < 3) continue;
-
     let topY = Infinity;
     let cx = 0;
     for (const p of hull) {
@@ -86,7 +77,6 @@ export function computeFactionHulls2D(
       if (p.y < topY) topY = p.y;
     }
     cx /= hull.length;
-
     out.push({
       factionId,
       factionName: g.name,
@@ -96,13 +86,8 @@ export function computeFactionHulls2D(
       labelY: topY - 10,
     });
   }
-
   return out;
 }
-
-/**
- * Traces a smooth closed Catmull-Rom spline through polygon vertices onto CanvasRenderingContext2D.
- */
 export function traceClosedCatmullRom(
   ctx: CanvasRenderingContext2D,
   pts: readonly Point2D[],
@@ -117,7 +102,6 @@ export function traceClosedCatmullRom(
     const p1 = pts[i]!;
     const p2 = pts[(i + 1) % n]!;
     const p3 = pts[(i + 2) % n]!;
-
     const cp1x = p1.x + ((p2.x - p0.x) / 6) * tension;
     const cp1y = p1.y + ((p2.y - p0.y) / 6) * tension;
     const cp2x = p2.x - ((p3.x - p1.x) / 6) * tension;

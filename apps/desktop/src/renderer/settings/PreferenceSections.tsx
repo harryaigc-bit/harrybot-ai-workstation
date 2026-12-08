@@ -1,7 +1,3 @@
-/**
- * 总设置 sections backed by preferences or real services:
- * 基础, 外观, Prompt / Token, 视频模型, ComfyUI, 作品集, 角色库.
- */
 import { useCallback, useEffect, useState } from 'react';
 import { CHARACTER_TAG_PRESET_MODE_LABELS } from '@hairuibo/shared-types';
 import type { ColabStateView } from '@hairuibo/ipc-contracts';
@@ -46,12 +42,14 @@ import {
   EXISTING_SEGMENT_POLICY_LABELS,
   PROMPT_SEGMENTATION_MODES,
   PROMPT_SEGMENTATION_MODE_LABELS,
+  SEGMENT_MAX_CAP_PRESETS,
   TOKEN_MODES,
   TOKEN_MODE_LABELS,
   readAntigravityPlanningModel,
   readCharacterPrefs,
   readPromptSegmentationPrefs,
   readTokenMode,
+  snapSegmentCapPreset,
   subscribePromptSegmentationPrefs,
   writeAntigravityPlanningModel,
   writeCharacterPrefs,
@@ -65,13 +63,11 @@ import type {
   PromptSegmentationPrefs,
   TokenMode,
 } from './settings-preferences';
-
 export function BaseSection(): React.ReactElement {
   const { toast } = useFeedback();
   const [startupMode, setStartupMode] = useState<StartupModuleMode>(readStartupModuleMode);
   const [orbVisible, setOrbVisible] = useState<boolean>(readFloatingOrbVisible);
   const [navCorner, setNavCorner] = useState<NavCornerPosition>(readNavCorner);
-
   useEffect(() => {
     const syncOrb = (): void => setOrbVisible(readFloatingOrbVisible());
     const syncCorner = (): void => setNavCorner(readNavCorner());
@@ -82,7 +78,6 @@ export function BaseSection(): React.ReactElement {
       window.removeEventListener(NAV_CORNER_EVENT, syncCorner);
     };
   }, []);
-
   return (
     <section className="sec is-group-start" id="s-base" data-od-id="set-basic">
       <SettingsSectionHeader
@@ -121,7 +116,6 @@ export function BaseSection(): React.ReactElement {
             </select>
           </span>
         </div>
-
         <div className="item">
           <span className="t">
             <b>主导航 1/4 圆位置</b>
@@ -150,7 +144,6 @@ export function BaseSection(): React.ReactElement {
             ))}
           </div>
         </div>
-
         <div className="item">
           <span className="t">
             <b>右下角悬浮助手球</b>
@@ -185,7 +178,6 @@ export function BaseSection(): React.ReactElement {
             </button>
           </div>
         </div>
-
         <div className="item">
           <span className="t">
             <b>导航栏与侧边栏布局复位</b>
@@ -220,7 +212,6 @@ export function BaseSection(): React.ReactElement {
     </section>
   );
 }
-
 export function AppearanceSection(): React.ReactElement {
   const { theme, setTheme } = useTheme();
   const cards = [
@@ -268,26 +259,22 @@ export function AppearanceSection(): React.ReactElement {
     </section>
   );
 }
-
 export function TokenSection(): React.ReactElement {
   const { toast } = useFeedback();
   const [mode, setMode] = useState<TokenMode>(readTokenMode);
   const [segPrefs, setSegPrefs] = useState<PromptSegmentationPrefs>(readPromptSegmentationPrefs);
   const [agyModel, setAgyModel] = useState<string>(readAntigravityPlanningModel);
-
   useEffect(() => subscribePromptSegmentationPrefs(setSegPrefs), []);
   useEffect(() => {
     const sync = (): void => setAgyModel(readAntigravityPlanningModel());
     window.addEventListener(ANTIGRAVITY_PLANNING_MODEL_EVENT, sync);
     return () => window.removeEventListener(ANTIGRAVITY_PLANNING_MODEL_EVENT, sync);
   }, []);
-
   const updateSegPrefs = (patch: Partial<PromptSegmentationPrefs>, message: string): void => {
     const saved = writePromptSegmentationPrefs(patch);
     setSegPrefs(readPromptSegmentationPrefs());
     toast(saved ? message : '无法在本机保存，本次有效');
   };
-
   return (
     <section className="sec is-group-start" id="s-token" data-od-id="set-token">
       <SettingsSectionHeader
@@ -321,7 +308,6 @@ export function TokenSection(): React.ReactElement {
             </select>
           </span>
         </div>
-
         <div className="item">
           <span className="t">
             <b>剧本自动分段模式</b>
@@ -349,49 +335,33 @@ export function TokenSection(): React.ReactElement {
             </select>
           </span>
         </div>
-
         <div className="item">
           <span className="t">
-            <b>单段时长上限（5–30 秒）</b>
-            <small>默认跟随所选视频模型能力上限，也可手动固定为自定义秒数。</small>
+            <b>单镜时长上限（5 / 10 / 15 / 30 秒）</b>
+            <small>作品集与提示词页共用单镜上限；AI 将在 3 秒至上限之间按剧情节奏长短错落分段。</small>
           </span>
           <div className="row-flex" style={{ gap: 8, flexWrap: 'wrap', maxWidth: '100%' }}>
-            <div className="seg" style={{ width: 'auto', maxWidth: '100%', flexWrap: 'wrap', flex: 'none' }} role="group" aria-label="单段时长上限模式">
-              <button
-                type="button"
-                data-seg-cap-mode="model"
-                aria-pressed={segPrefs.maxSegmentSecondsMode === 'model'}
-                onClick={() => updateSegPrefs({ maxSegmentSecondsMode: 'model' }, '单段上限已设为跟随模型')}
-              >
-                跟随模型
-              </button>
-              <button
-                type="button"
-                data-seg-cap-mode="custom"
-                aria-pressed={segPrefs.maxSegmentSecondsMode === 'custom'}
-                onClick={() => updateSegPrefs({ maxSegmentSecondsMode: 'custom' }, '已切换为自定义单段上限')}
-              >
-                自定义
-              </button>
+            <div className="seg" style={{ width: 'auto', maxWidth: '100%', flexWrap: 'wrap', flex: 'none' }} role="group" aria-label="单镜时长上限">
+              {SEGMENT_MAX_CAP_PRESETS.map((sec) => {
+                const active = snapSegmentCapPreset(segPrefs.customMaxSegmentSeconds) === sec;
+                return (
+                  <button
+                    key={sec}
+                    type="button"
+                    data-seg-cap-seconds={sec}
+                    aria-pressed={active}
+                    onClick={() =>
+                      updateSegPrefs(
+                        { maxSegmentSecondsMode: 'custom', customMaxSegmentSeconds: sec },
+                        `单镜上限已设为 ${sec} 秒`,
+                      )
+                    }
+                  >
+                    {sec}s
+                  </button>
+                );
+              })}
             </div>
-            {segPrefs.maxSegmentSecondsMode === 'custom' && (
-              <input
-                type="number"
-                className="input"
-                min={5}
-                max={30}
-                step={1}
-                style={{ width: 72 }}
-                aria-label="自定义单段时长上限"
-                data-od-id="set-seg-cap-seconds"
-                value={segPrefs.customMaxSegmentSeconds}
-                onChange={(event) => {
-                  const val = Number(event.target.value);
-                  if (!Number.isFinite(val)) return;
-                  updateSegPrefs({ customMaxSegmentSeconds: val }, '已保存自定义单段上限');
-                }}
-              />
-            )}
           </div>
         </div>
         <div className="item">
@@ -421,7 +391,6 @@ export function TokenSection(): React.ReactElement {
             </select>
           </span>
         </div>
-
         <div className="item">
           <span className="t">
             <b>反重力规划模型 ID（agy 通道）</b>
@@ -463,7 +432,6 @@ export function TokenSection(): React.ReactElement {
     </section>
   );
 }
-
 export function VideoModelsSection({
   navigate,
   onJumpSection,
@@ -474,7 +442,6 @@ export function VideoModelsSection({
   const { phase, video } = useApiSettings();
   const [dialogProviderId, setDialogProviderId] = useState<string | null | undefined>(undefined);
   const [colab, setColab] = useState<ColabStateView | null>(null);
-
   useEffect(() => {
     const fn = window.hairuiboAPI?.comfyui?.COLAB;
     if (typeof fn !== 'function') return undefined;
@@ -490,11 +457,9 @@ export function VideoModelsSection({
       alive = false;
     };
   }, []);
-
   const rows = video.flatMap((provider) =>
     provider.models.filter((model) => model.enabled).map((model) => ({ provider, model })),
   );
-
   return (
     <section className="sec" id="s-video" data-od-id="set-video-models">
       <SettingsSectionHeader
@@ -584,7 +549,6 @@ export function VideoModelsSection({
     </section>
   );
 }
-
 const COMFY_STATUS_META: Readonly<
   Record<ComfyConnectionView['status'], { readonly label: string; readonly tone: 'ok' | 'warn' | 'bad' }>
 > = {
@@ -594,7 +558,6 @@ const COMFY_STATUS_META: Readonly<
   UNREACHABLE: { label: '无法连接', tone: 'bad' },
   ACCESS_DENIED: { label: '需先登录', tone: 'bad' },
 };
-
 export function ComfySection({
   navigate,
 }: {
@@ -603,7 +566,6 @@ export function ComfySection({
   const { toast } = useFeedback();
   const [comfyState, setComfyState] = useState<ComfyConnectionView | null>(null);
   const [busy, setBusy] = useState(false);
-
   const readState = useCallback(async () => {
     const fn = window.hairuiboAPI?.comfyui?.STATE;
     if (typeof fn !== 'function') return;
@@ -616,13 +578,11 @@ export function ComfySection({
       setBusy(false);
     }
   }, []);
-
   useEffect(() => {
     void readState();
     const unsub = window.hairuiboAPI?.comfyui?.onStateChanged?.((next) => setComfyState(next));
     return () => unsub?.();
   }, [readState]);
-
   const reconnect = async (): Promise<void> => {
     const fn = window.hairuiboAPI?.comfyui?.RECONNECT;
     if (typeof fn !== 'function' || busy) return;
@@ -637,14 +597,12 @@ export function ComfySection({
       setBusy(false);
     }
   };
-
   const statusMeta = comfyState ? COMFY_STATUS_META[comfyState.status] : null;
   const canInspectComfy = typeof window.hairuiboAPI?.comfyui?.STATE === 'function';
   const canReconnectComfy =
     Boolean(comfyState?.endpoint) &&
     comfyState?.status !== 'CONNECTED' &&
     typeof window.hairuiboAPI?.comfyui?.RECONNECT === 'function';
-
   return (
     <section className="sec" id="s-comfy" data-od-id="set-comfyui">
       <SettingsSectionHeader
@@ -709,17 +667,14 @@ export function ComfySection({
     </section>
   );
 }
-
 export function CharactersSection(): React.ReactElement {
   const { toast } = useFeedback();
   const [prefs, setPrefs] = useState<CharacterPrefs>(readCharacterPrefs);
-
   const updatePrefs = (patch: Partial<CharacterPrefs>): void => {
     const saved = writeCharacterPrefs(patch);
     setPrefs(readCharacterPrefs());
     toast(saved ? '已保存角色库偏好' : '无法在本机保存，本次有效');
   };
-
   return (
     <section className="sec" id="s-chars" data-od-id="set-characters">
       <SettingsSectionHeader

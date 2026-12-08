@@ -1,17 +1,3 @@
-/**
- * FacialPerformanceResolver (IMPLEMENT-D) — "normalize one chosen Expression".
- *
- *   ExpressionKnowledgeService   what the Expression is      (read)
- *   PerformanceKnowledgeService  what performance knowledge  (read)
- *   UserExpressionResolutionSource  existing ExpressionResolverService for
- *                                USER phase inheritance / phase AU overrides
- *   → ResolvedPerformance (deep-frozen, deterministic, never persisted)
- *
- * Not an expression selector, emotion/scene reasoner, director or 3D driver.
- * Pure: no writes, no filesystem, no clock, no randomness, no morph mapping.
- * Unspecified fields stay absent. Canonical status is always NOT_READY.
- */
-
 import type { ExpressionPhaseType, ResolvedExpressionPerformance } from '@hairuibo/shared-types';
 import { HairuiboError, FACS_KNOWLEDGE_ERROR_CODES } from '@hairuibo/error-codes';
 import { deepFreeze, isJsonObject } from '../bundle.utils';
@@ -40,20 +26,15 @@ import type {
   ResolvedValue,
   UserExpressionResolutionSource,
 } from './facial-performance-resolver.types';
-
 const E = FACS_KNOWLEDGE_ERROR_CODES;
-
 export interface FacialPerformanceResolverDeps {
   readonly expressions: ExpressionKnowledgeService;
   readonly performance?: PerformanceKnowledgeService;
-  /** Existing ExpressionResolverService (database-entry-core); required for USER scope. */
   readonly userResolution?: UserExpressionResolutionSource;
 }
-
 type SlotName = 'gaze' | 'blink' | 'headPose' | 'jaw' | 'lips' | 'asymmetry';
 type ProfileSlot = SlotName | 'temporalProfile' | 'intensityProfile';
 type Slots = Partial<Record<ProfileSlot, ResolvedField>>;
-
 const SLOT_NAMES: readonly SlotName[] = ['gaze', 'blink', 'headPose', 'jaw', 'lips', 'asymmetry'];
 const OVERRIDE_KEYS: ReadonlySet<string> = new Set([
   'aus',
@@ -77,7 +58,6 @@ const TIMING_KEY: Readonly<Record<ExpressionPhaseType, PhaseKey>> = {
   HOLD: 'hold',
   RECOVERY: 'recovery',
 };
-/** HAIRUIBO_PROPOSED profile evidence field prefix → slot it may fill. */
 const PROFILE_FIELD_SLOTS: readonly (readonly [string, ProfileSlot])[] = [
   ['temporal', 'temporalProfile'],
   ['intensity', 'intensityProfile'],
@@ -88,18 +68,12 @@ const PROFILE_FIELD_SLOTS: readonly (readonly [string, ProfileSlot])[] = [
   ['jaw', 'jaw'],
 ];
 const MAX_TEXT = 512;
-
-// ---------------------------------------------------------------- helpers
-
-/** Shape check that does not narrow the typed input to Record<string, unknown>. */
 function isObject(value: unknown): boolean {
   return isJsonObject(value);
 }
-
 function invalid(message: string, context: Record<string, unknown> = {}): never {
   throw new HairuiboError(E.KNOWLEDGE_INVALID_QUERY, message, context);
 }
-
 function field(
   value: ResolvedValue,
   origin: ResolutionOrigin,
@@ -116,18 +90,14 @@ function field(
     notFACSOfficial: true,
   };
 }
-
 function str(value: unknown): string | null {
   return typeof value === 'string' ? value : null;
 }
-
 function strings(value: unknown): string[] {
   return Array.isArray(value)
     ? value.filter((item): item is string => typeof item === 'string')
     : [];
 }
-
-/** Pack evidence item {value, fieldOrigin, evidenceState, provenanceRefs} → field. */
 function packField(item: unknown): ResolvedField | undefined {
   if (!isJsonObject(item)) return undefined;
   const value = item['value'];
@@ -140,8 +110,6 @@ function packField(item: unknown): ResolvedField | undefined {
     strings(item['provenanceRefs']),
   );
 }
-
-/** Non-null scalar entries only; null/empty → absent. */
 function compact(record: Readonly<Record<string, unknown>>): Record<string, string | number> {
   const out: Record<string, string | number> = {};
   for (const [key, value] of Object.entries(record)) {
@@ -149,24 +117,20 @@ function compact(record: Readonly<Record<string, unknown>>): Record<string, stri
   }
   return out;
 }
-
 function userSlot(record: Readonly<Record<string, unknown>>): ResolvedField | undefined {
   const values = compact(record);
   return Object.keys(values).length > 0 ? field(values, 'EXPRESSION') : undefined;
 }
-
 function checkText(value: unknown, path: string): string {
   if (typeof value !== 'string' || value.length === 0 || value.length > MAX_TEXT)
     invalid('Override text must be a non-empty string', { field: path });
   return value;
 }
-
 function checkUnit(value: unknown, path: string): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 1)
     invalid('Override intensity must be a finite number in 0.0–1.0', { field: path });
   return value;
 }
-
 function checkCoordination(value: unknown, path: string): CoordinationOverrideValue {
   if (typeof value === 'string') return checkText(value, path);
   if (!isJsonObject(value) || Object.keys(value).length === 0)
@@ -179,15 +143,11 @@ function checkCoordination(value: unknown, path: string): CoordinationOverrideVa
   }
   return value as Readonly<Record<string, string | number>>;
 }
-
-// ---------------------------------------------------------------- input
-
 function validateOverrides(overrides: FacialPerformanceOverrides | undefined): void {
   if (overrides === undefined) return;
   if (!isObject(overrides)) invalid('overrides must be an object');
   for (const key of Object.keys(overrides))
     if (!OVERRIDE_KEYS.has(key)) invalid('Unknown override field', { field: key.slice(0, 32) });
-
   const seen = new Set<string>();
   for (const au of overrides.aus ?? []) {
     if (!isObject(au)) invalid('AU override must be an object');
@@ -206,7 +166,6 @@ function validateOverrides(overrides: FacialPerformanceOverrides | undefined): v
     if (au.weight !== undefined && (typeof au.weight !== 'number' || !Number.isFinite(au.weight)))
       invalid('AU override weight must be a finite number', { auNumber: au.auNumber });
   }
-
   if (overrides.timing !== undefined) {
     if (!isObject(overrides.timing)) invalid('timing override must be an object');
     for (const [phase, value] of Object.entries(overrides.timing)) {
@@ -228,7 +187,6 @@ function validateOverrides(overrides: FacialPerformanceOverrides | undefined): v
     overrides.actingNotes.forEach((note, index) => checkText(note, `actingNotes[${index}]`));
   }
 }
-
 function validateProfileIds(ids: readonly string[] | undefined): readonly string[] | undefined {
   if (ids === undefined) return undefined;
   if (!Array.isArray(ids)) invalid('performanceProfileIds must be an array');
@@ -238,15 +196,11 @@ function validateProfileIds(ids: readonly string[] | undefined): readonly string
   }
   return [...new Set<string>(ids)].sort(compareCodes);
 }
-
 function compareCodes(left: string, right: string): number {
   const a = Number(left.slice(2));
   const b = Number(right.slice(2));
   return a !== b ? a - b : left < right ? -1 : left > right ? 1 : 0;
 }
-
-// ---------------------------------------------------------------- AUs
-
 function auEntry(
   descriptor: string,
   role: ResolvedAuRole,
@@ -271,7 +225,6 @@ function auEntry(
     ...extra,
   };
 }
-
 function packAus(
   facial: Readonly<Record<string, unknown>>,
   key: string,
@@ -291,8 +244,6 @@ function packAus(
   }
   return out;
 }
-
-/** Deterministic AU merge: one entry per single-code match, PRIMARY before OPTIONAL. */
 function applyAuOverrides(entries: ResolvedAuEntry[], overrides: readonly AuOverride[]): void {
   const sorted = [...overrides].sort((a, b) => compareCodes(a.auNumber, b.auNumber));
   for (const override of sorted) {
@@ -342,9 +293,6 @@ function applyAuOverrides(entries: ResolvedAuEntry[], overrides: readonly AuOver
     }
   }
 }
-
-// ---------------------------------------------------------------- resolver
-
 interface Base {
   view: ExpressionKnowledgeView;
   aus: ResolvedAuEntry[];
@@ -352,39 +300,30 @@ interface Base {
   phases: ResolvedPhaseTiming[];
   notes: ResolvedActingNote[];
 }
-
 export class FacialPerformanceResolver {
   private readonly expressions: ExpressionKnowledgeService;
   private readonly performance: PerformanceKnowledgeService | null;
   private readonly userResolution: UserExpressionResolutionSource | null;
-
   constructor(deps: FacialPerformanceResolverDeps) {
     this.expressions = deps.expressions;
     this.performance = deps.performance ?? null;
     this.userResolution = deps.userResolution ?? null;
   }
-
   resolve(input: FacialPerformanceResolveInput): ResolvedPerformance {
     if (!isObject(input) || !isObject(input.expression))
       invalid('resolve input requires an explicit expression ref');
     if (typeof input.expression.id !== 'string') invalid('expression id must be a string');
     validateOverrides(input.overrides);
     const requestedProfiles = validateProfileIds(input.performanceProfileIds);
-
-    // Scope checks, PROJECT → KNOWLEDGE_DOMAIN_UNAVAILABLE, not found → ITEM_NOT_FOUND.
     const view = this.expressions.getExpression(input.expression);
     const base = view.scope === 'USER' ? this.baseFromUser(view) : this.baseFromSystem(view);
     const overrides = input.overrides ?? {};
     const fieldOrigins: Record<string, ResolutionOrigin> = {};
     const overrideFields: string[] = [];
-
-    // 1. AU composition (explicit override > expression)
     if (overrides.aus && overrides.aus.length > 0) {
       applyAuOverrides(base.aus, overrides.aus);
       for (const au of overrides.aus) overrideFields.push(`aus.${au.auNumber}`);
     }
-
-    // 2. Timing phases (explicit override > expression; nothing invented)
     const phases = new Map(base.phases.map((phase) => [phase.phaseType, phase]));
     for (const phaseType of EXPRESSION_PHASE_ORDER) {
       const timing = overrides.timing?.[phaseType];
@@ -409,8 +348,6 @@ export class FacialPerformanceResolver {
       );
       overrideFields.push(`timing.${TIMING_KEY[phaseType]}.duration`);
     }
-
-    // 3. Descriptive slots: override > expression > HAIRUIBO_PROPOSED profile
     const slots: Slots = { ...base.slots };
     if (overrides.temporalProfile !== undefined)
       slots.temporalProfile = field(overrides.temporalProfile, 'EXPLICIT_OVERRIDE');
@@ -422,8 +359,6 @@ export class FacialPerformanceResolver {
     }
     for (const key of ['temporalProfile', 'intensityProfile', ...SLOT_NAMES] as const)
       if (overrides[key] !== undefined) overrideFields.push(key);
-
-    // 4. Performance knowledge (evidence = metadata; only HAIRUIBO_PROPOSED may fill gaps)
     const active = base.aus.filter((entry) => entry.active);
     const profileIds = this.selectProfiles(requestedProfiles, active);
     const evidence: ResolvedPerformanceEvidence[] = [];
@@ -471,8 +406,6 @@ export class FacialPerformanceResolver {
         });
       }
     }
-
-    // 5. Acting notes from explicit caller input
     for (const text of overrides.actingNotes ?? []) {
       notes.push({
         text,
@@ -484,8 +417,6 @@ export class FacialPerformanceResolver {
       });
     }
     if (overrides.actingNotes !== undefined) overrideFields.push('actingNotes');
-
-    // ---- assemble ----
     const timing: { -readonly [K in keyof ResolvedTiming]?: ResolvedTiming[K] } = {};
     for (const phaseType of EXPRESSION_PHASE_ORDER) {
       const phase = phases.get(phaseType);
@@ -495,7 +426,6 @@ export class FacialPerformanceResolver {
         fieldOrigins[`timing.${TIMING_KEY[phaseType]}.duration`] = phase.durationOrigin;
     }
     if (slots.temporalProfile) timing.temporalProfile = slots.temporalProfile;
-
     const hairuiboProposedFields: string[] = [];
     const researchBackedFields: string[] = [];
     const classify = (path: string, entry: { fieldOrigin: string | null }): void => {
@@ -516,12 +446,10 @@ export class FacialPerformanceResolver {
       fieldOrigins[path] = entry.overriddenFields.length > 0 ? 'EXPLICIT_OVERRIDE' : entry.origin;
       classify(path, entry);
     }
-
     const auComposition = base.aus.filter((entry) => entry.active);
     const optionalAUs = base.aus.filter((entry) => entry.role === 'OPTIONAL' && !entry.active);
     const suppressingAUs = base.aus.filter((entry) => entry.role === 'SUPPRESSING');
     const deactivatedAUs = base.aus.filter((entry) => entry.role === 'PRIMARY' && !entry.active);
-
     const warnings: ResolutionWarning[] = [];
     if (base.aus.length > 0)
       warnings.push({
@@ -541,7 +469,6 @@ export class FacialPerformanceResolver {
         message: 'Context-dependent conflicting evidence is reported but never applied',
         details: conflicts,
       });
-
     const { view: v } = base;
     const result: ResolvedPerformance = {
       expression: {
@@ -582,9 +509,6 @@ export class FacialPerformanceResolver {
     };
     return deepFreeze(result);
   }
-
-  // ---- SYSTEM: built-in seed (ExpressionKnowledgeService view) ----
-
   private baseFromSystem(view: ExpressionKnowledgeView): Base {
     const facial = view.facial ?? {};
     const performance = view.performance ?? {};
@@ -601,7 +525,6 @@ export class FacialPerformanceResolver {
     assign('headPose', coordination['headPose']);
     assign('jaw', coordination['jaw']);
     assign('asymmetry', facial['asymmetry']);
-
     const notes: ResolvedActingNote[] = [];
     for (const key of ['masking', 'suppression', 'exaggeration']) {
       const value = packField(performance[key]);
@@ -627,9 +550,6 @@ export class FacialPerformanceResolver {
       notes,
     };
   }
-
-  // ---- USER: existing store via ExpressionKnowledgeService + UserExpressionResolutionSource ----
-
   private baseFromUser(view: ExpressionKnowledgeView): Base {
     if (!this.userResolution)
       throw new HairuiboError(
@@ -671,7 +591,6 @@ export class FacialPerformanceResolver {
       intensity: resolved.jawIntensity,
       notes: resolved.jawNotes,
     });
-
     const phases: ResolvedPhaseTiming[] = [...resolved.phases]
       .sort((left, right) => left.orderIndex - right.orderIndex)
       .map((phase) => ({
@@ -701,7 +620,6 @@ export class FacialPerformanceResolver {
         timeModelOrigin: 'HAIRUIBO_PROPOSED',
         notFACSOfficial: true,
       }));
-
     const notes: ResolvedActingNote[] = [];
     if (resolved.performanceDescription)
       notes.push({
@@ -714,9 +632,6 @@ export class FacialPerformanceResolver {
       });
     return { view, aus, slots, phases, notes };
   }
-
-  // ---- performance ----
-
   private requirePerformance(): PerformanceKnowledgeService {
     if (!this.performance)
       throw new HairuiboError(
@@ -726,7 +641,6 @@ export class FacialPerformanceResolver {
       );
     return this.performance;
   }
-
   private selectProfiles(
     requested: readonly string[] | undefined,
     active: readonly ResolvedAuEntry[],
@@ -740,7 +654,6 @@ export class FacialPerformanceResolver {
     const codes = new Set(active.flatMap((entry) => entry.auCodes));
     return [...codes].filter((code) => available.has(code)).sort(compareCodes);
   }
-
   private ruleCandidates(): HairuiboRuleCandidate[] {
     if (!this.performance) return [];
     const performance = this.performance;
@@ -761,8 +674,6 @@ export class FacialPerformanceResolver {
     }
     return out;
   }
-
-  /** Performance domain missing from the pack → treated as "no layer", not an error. */
   private safe<T>(read: () => readonly T[]): readonly T[] {
     try {
       return read();

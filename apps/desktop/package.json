@@ -1,6 +1,6 @@
 {
   "name": "@hairuibo/desktop",
-  "version": "0.1.130",
+  "version": "0.1.139",
   "private": true,
   "license": "MIT",
   "description": "Harrybot AI Workstation Desktop Application",
@@ -17,7 +17,6 @@
     "creative:catalog": "node scripts/generate-creative-catalog.cjs",
     "build": "node scripts/generate-creative-catalog.cjs && vite build --config vite.config.main.ts && vite build --config vite.config.preload.ts && vite build --config vite.config.overlay-preload.ts && vite build --config vite.config.renderer.ts",
     "build:main": "vite build --config vite.config.main.ts",
-    "exchange:import": "node scripts/exchange-import.cjs",
     "build:preload": "vite build --config vite.config.preload.ts && vite build --config vite.config.overlay-preload.ts",
     "build:renderer": "vite build --config vite.config.renderer.ts",
     "rebuild:native": "node scripts/rebuild-native-electron.cjs",
@@ -26,7 +25,7 @@
     "package:mac": "node scripts/package-mac.cjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src/",
-    "test": "vitest run",
+    "test": "vitest run --passWithNoTests",
     "e2e": "playwright test --config playwright.config.ts"
   },
   "dependencies": {

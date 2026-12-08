@@ -1,8 +1,3 @@
-/* global AbortSignal */
-/**
- * Polling steps for submitted tasks: runtime status → phase/progress, completion detection, timeout,
- * lost executions, and output collection into new assets (PROCESSING_OUTPUT → COMPLETED).
- */
 import { ExecutionFailureError } from '@hairuibo/execution-domain';
 import type {
   ExecutionTask,
@@ -10,8 +5,6 @@ import type {
   RuntimeOutputDescriptor,
 } from '@hairuibo/execution-domain';
 import type { ExecutionRecorder } from './execution-recorder';
-
-/** Turns runtime outputs into NEW project assets; idempotent per output. Returns asset ids. */
 export interface ExecutionResultCollector {
   collect(
     task: ExecutionTask,
@@ -20,20 +13,16 @@ export interface ExecutionResultCollector {
     signal: AbortSignal,
   ): Promise<string[]>;
 }
-
 export interface PollingContext {
   recorder: ExecutionRecorder;
   runtime: RuntimeAdapter;
   collector: ExecutionResultCollector;
   timeoutMs: number;
   unknownLimit: number;
-  /** Consecutive UNKNOWN reports per task (in memory; restarts begin again). */
   unknown: Map<string, number>;
 }
-
 const isTransient = (error: unknown): boolean =>
   error instanceof ExecutionFailureError && error.code === 'PROVIDER_UNAVAILABLE';
-
 export async function pollRunningTask(
   context: PollingContext,
   task: ExecutionTask,
@@ -59,7 +48,6 @@ export async function pollRunningTask(
       }`,
     );
   }
-  // Wait (do not fail) while ComfyUI is disconnected or points at another server.
   if (!availability.available || availability.endpoint !== task.runtime.endpoint) return task;
   let report: Awaited<ReturnType<RuntimeAdapter['queryStatus']>>;
   try {
@@ -68,7 +56,6 @@ export async function pollRunningTask(
       AbortSignal.timeout(30_000),
     );
   } catch (error) {
-    // A temporary network failure is not a task failure: keep RUNNING and poll again.
     if (isTransient(error)) return task;
     throw error;
   }
@@ -101,7 +88,6 @@ export async function pollRunningTask(
     lastCheckedAt: recorder.now(),
   });
 }
-
 export async function collectTaskOutputs(
   context: PollingContext,
   task: ExecutionTask,
@@ -120,7 +106,6 @@ export async function collectTaskOutputs(
     const outputs = await runtime.collectResult(task.runtime.executionId as string, signal);
     assetIds = await context.collector.collect(task, outputs, runtime, signal);
   } catch (error) {
-    // Collection is idempotent per output: stay PROCESSING_OUTPUT and continue on the next step.
     if (isTransient(error)) return task;
     throw error;
   }

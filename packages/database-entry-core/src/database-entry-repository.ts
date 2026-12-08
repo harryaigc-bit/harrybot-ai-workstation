@@ -1,10 +1,3 @@
-/**
- * Database Entry Repository
- *
- * Data access layer for DatabaseEntry entities in database.db (GLOBAL scope).
- * Provides CRUD, filtering, search, and soft-delete operations.
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, DATABASE_ENTRY_ERROR_CODES } from '@hairuibo/error-codes';
 import { generateUuid, nowIso } from '@hairuibo/database';
@@ -18,17 +11,12 @@ import type {
   DatabaseEntrySourceIdentity,
 } from './types';
 import { assertDefined } from '@hairuibo/shared-types';
-
 export class DatabaseEntryRepository {
   private readonly db: Database.Database;
   private readonly tableName = 't_database_entry';
-
   constructor(db: Database.Database) {
     this.db = db;
   }
-
-  // ---- Mapping ----
-
   private mapRow(row: Record<string, unknown>): DatabaseEntry {
     return {
       id: row['id'] as string,
@@ -49,23 +37,18 @@ export class DatabaseEntryRepository {
       updatedAt: row['updated_at'] as string,
     };
   }
-
-  // ---- Find ----
-
   findById(id: string, includeDeleted = false): DatabaseEntry | null {
     const row = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE id = ? ${includeDeleted ? '' : 'AND deleted_at IS NULL'}`)
       .get(id) as Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   findByName(name: string): DatabaseEntry | null {
     const row = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE name = ? AND deleted_at IS NULL`)
       .get(name) as Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   findByCategory(category: string): DatabaseEntry[] {
     const rows = this.db
       .prepare(
@@ -74,13 +57,9 @@ export class DatabaseEntryRepository {
       .all(category) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
-  // ---- List with filter ----
-
   list(filter: DatabaseEntryListFilter): { entries: DatabaseEntry[]; total: number } {
     const conditions: string[] = ['deleted_at IS NULL'];
     const params: unknown[] = [];
-
     if (filter.entryType) {
       conditions.push('entry_type = ?');
       params.push(filter.entryType);
@@ -97,33 +76,25 @@ export class DatabaseEntryRepository {
       conditions.push('is_built_in = ?');
       params.push(filter.isBuiltIn);
     }
-
     const whereClause = conditions.join(' AND ');
-
     const countRow = this.db
       .prepare(`SELECT COUNT(*) as total FROM ${this.tableName} WHERE ${whereClause}`)
       .get(...params) as { total: number };
-
     const limitClause = filter.limit !== undefined ? ' LIMIT ?' : filter.offset ? ' LIMIT -1' : '';
     const offsetClause = filter.offset ? ` OFFSET ?` : '';
     const dataParams = [...params];
     if (filter.limit !== undefined) dataParams.push(filter.limit);
     if (filter.offset) dataParams.push(filter.offset);
-
     const rows = this.db
       .prepare(
         `SELECT * FROM ${this.tableName} WHERE ${whereClause} ORDER BY sort_order ASC, name ASC${limitClause}${offsetClause}`,
       )
       .all(...dataParams) as Record<string, unknown>[];
-
     return {
       entries: rows.map((r) => this.mapRow(r)),
       total: countRow.total,
     };
   }
-
-  // ---- Search (text search across name, description, category) ----
-
   search(query: DatabaseEntrySearchQuery): { entries: DatabaseEntry[]; total: number } {
     const conditions: string[] = [
       'deleted_at IS NULL',
@@ -131,7 +102,6 @@ export class DatabaseEntryRepository {
     ];
     const searchPattern = `%${query.text}%`;
     const params: unknown[] = [searchPattern, searchPattern, searchPattern];
-
     if (query.entryType) {
       conditions.push('entry_type = ?');
       params.push(query.entryType);
@@ -140,8 +110,6 @@ export class DatabaseEntryRepository {
       conditions.push('category = ?');
       params.push(query.category);
     }
-    // M08-A25: Tag search with AND semantics (all tags must match)
-    // Uses EXISTS subquery to avoid JOIN duplicates
     if (query.tags && query.tags.length > 0) {
       for (const tag of query.tags) {
         conditions.push(
@@ -150,33 +118,25 @@ export class DatabaseEntryRepository {
         params.push(tag);
       }
     }
-
     const whereClause = conditions.join(' AND ');
     const limit = query.limit ?? 50;
     const offset = query.offset ?? 0;
-
     const countRow = this.db
       .prepare(`SELECT COUNT(*) as total FROM ${this.tableName} WHERE ${whereClause}`)
       .get(...params) as { total: number };
-
     const rows = this.db
       .prepare(
         `SELECT * FROM ${this.tableName} WHERE ${whereClause} ORDER BY sort_order ASC, name ASC LIMIT ? OFFSET ?`,
       )
       .all(...params, limit, offset) as Record<string, unknown>[];
-
     return {
       entries: rows.map((r) => this.mapRow(r)),
       total: countRow.total,
     };
   }
-
-  // ---- Create ----
-
   create(input: CreateDatabaseEntryInput): DatabaseEntry {
     const id = generateUuid();
     const now = nowIso();
-
     this.db
       .prepare(
         `
@@ -201,15 +161,11 @@ export class DatabaseEntryRepository {
         now,
         now,
       );
-
     return assertDefined(
       this.findById(id),
       'Expected defined value (this.findById(id)) in database-entry-repository.ts',
     );
   }
-
-  // ---- Update ----
-
   update(id: string, input: UpdateDatabaseEntryInput): DatabaseEntry {
     const existing = this.findById(id);
     if (!existing) {
@@ -218,11 +174,9 @@ export class DatabaseEntryRepository {
         `DatabaseEntry not found: ${id}`,
       );
     }
-
     const now = nowIso();
     const sets: string[] = [];
     const params: unknown[] = [];
-
     if (input.category !== undefined) {
       sets.push('category = ?');
       params.push(input.category);
@@ -267,40 +221,27 @@ export class DatabaseEntryRepository {
       sets.push('metadata = ?');
       params.push(input.metadata);
     }
-
     if (sets.length === 0) {
       return existing;
     }
-
     sets.push('updated_at = ?');
     params.push(now);
     params.push(id);
-
     this.db.prepare(`UPDATE ${this.tableName} SET ${sets.join(', ')} WHERE id = ?`).run(...params);
-
     return assertDefined(
       this.findById(id),
       'Expected defined value (this.findById(id)) in database-entry-repository.ts',
     );
   }
-
-  // ---- Soft Delete ----
-
   softDelete(id: string): void {
     const now = nowIso();
     this.db
       .prepare(`UPDATE ${this.tableName} SET deleted_at = ?, updated_at = ? WHERE id = ?`)
       .run(now, now, id);
   }
-
-  // ---- Hard Delete ----
-
   hardDelete(id: string): void {
     this.db.prepare(`DELETE FROM ${this.tableName} WHERE id = ?`).run(id);
   }
-
-  // ---- Version/Source ----
-
   getVersionInfo(id: string): DatabaseEntryVersionInfo | null {
     const row = this.db
       .prepare(

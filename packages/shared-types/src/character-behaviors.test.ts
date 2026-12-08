@@ -20,7 +20,6 @@ import {
   withCharacterLookNotes,
   withCharacterLookScenes,
 } from './character-looks';
-
 const SAMPLE_TRANSFORM: CharacterBehavior = {
   id: 'beh-transform',
   kind: 'SIGNATURE_SEQUENCE',
@@ -47,7 +46,6 @@ const SAMPLE_TRANSFORM: CharacterBehavior = {
     '男子抬手激活胸前炎龙召唤器，火晶石旋转迸发赤红烈焰包裹全身，金属赤红铠甲逐片扣合完成合体摆出战斗起手式',
   targetStateId: 'state-armor',
 };
-
 const SAMPLE_HABIT: CharacterBehavior = {
   id: 'beh-habit',
   kind: 'HABIT_ACTION',
@@ -57,7 +55,6 @@ const SAMPLE_HABIT: CharacterBehavior = {
   triggerContext: '沉思或对峙前',
   videoPrompt: '右手拇指轻拨左手腕红晶石手环一圈，眼神沉静锐利',
 };
-
 describe('characterBehaviors metadata & prompt expansion', () => {
   it('preserves sceneLooks and appearanceNotes during metadata roundtrips', () => {
     const scriptId = '11111111-1111-4111-8111-111111111111';
@@ -67,14 +64,12 @@ describe('characterBehaviors metadata & prompt expansion', () => {
       '左肩旧伤未愈',
     );
     const updated = withCharacterBehaviors(base, [SAMPLE_TRANSFORM, SAMPLE_HABIT]);
-
     expect(characterLookScenes(updated)).toEqual([{ scriptId, headingBlockId }]);
     expect(characterLookNotes(updated)).toBe('左肩旧伤未愈');
     expect(characterBehaviors(updated)).toHaveLength(2);
     expect(characterBehaviors(updated)[0]?.beats).toHaveLength(2);
     expect(characterBehaviors(updated)[1]?.alwaysActive).toBe(true);
   });
-
   it('rejects malformed or over-limit characterBehaviors payloads', () => {
     expect(() =>
       withCharacterBehaviors(null, [
@@ -87,7 +82,6 @@ describe('characterBehaviors metadata & prompt expansion', () => {
         },
       ]),
     ).toThrow('特征行为名称');
-
     expect(() =>
       characterBehaviors(
         JSON.stringify({
@@ -96,14 +90,12 @@ describe('characterBehaviors metadata & prompt expansion', () => {
       ),
     ).toThrow('特征行为类型无效');
   });
-
   it('composes numbered beat prompts when beats are authored', () => {
     const composed = composeBehaviorVideoPrompt(SAMPLE_TRANSFORM);
     expect(composed).toContain('第1拍 · 亮出召唤器（1.5秒）');
     expect(composed).toContain('镜头/特效：特写推镜，火星四溅');
     expect(composed).toContain('第2拍 · 烈焰合体（2.5秒）');
   });
-
   it('matches triggers first, then name, and supports alwaysActive toggle', () => {
     const matches = matchCharacterBehaviorsInText('第3场 李炘南在仓库门前大喊：召唤炎龙铠甲！', [
       SAMPLE_TRANSFORM,
@@ -113,7 +105,6 @@ describe('characterBehaviors metadata & prompt expansion', () => {
       ['beh-transform', 'trigger', '召唤炎龙铠甲'],
       ['beh-habit', 'alwaysActive', '沉思或对峙前'],
     ]);
-
     const explicitOnly = matchCharacterBehaviorsInText('李炘南在仓库门前准备变身。', [
       SAMPLE_TRANSFORM,
       SAMPLE_HABIT,
@@ -122,7 +113,6 @@ describe('characterBehaviors metadata & prompt expansion', () => {
       ['beh-transform', 'trigger', '变身'],
     ]);
   });
-
   it('expands terse triggers idempotently with visual steps and target look info', () => {
     const expanded = expandPromptWithCharacterBehaviors('近景，李炘南握拳大喝一声完成变身。', [
       {
@@ -138,8 +128,6 @@ describe('characterBehaviors metadata & prompt expansion', () => {
     expect(expanded.expandedText).toContain('男子抬手激活胸前炎龙召唤器');
     expect(expanded.expandedText).toContain('第1拍 · 亮出召唤器');
     expect(expanded.expandedText).toContain('切换至「炎龙铠甲形态」（红银相间重甲，龙首肩甲）');
-
-    // Re-running on already expanded prompt is a no-op
     const second = expandPromptWithCharacterBehaviors(expanded.expandedText, [
       {
         characterName: '李炘南',
@@ -151,7 +139,6 @@ describe('characterBehaviors metadata & prompt expansion', () => {
     expect(second.applied).toEqual([]);
     expect(second.expandedText).toBe(expanded.expandedText);
   });
-
   it('handles null sceneLooks gracefully and rejects malformed sceneLooks', () => {
     expect(characterLookScenes(JSON.stringify({ sceneLooks: null }))).toEqual([]);
     expect(() => characterLookScenes(JSON.stringify({ sceneLooks: ['第1场'] }))).toThrow(
@@ -159,27 +146,23 @@ describe('characterBehaviors metadata & prompt expansion', () => {
     );
   });
 });
-
 describe('behavior-first lookBinding & timeline-forward inheritance', () => {
   const SCRIPT_ID = '11111111-1111-4111-8111-111111111111';
   const BLOCK_1 = '22222222-2222-4222-8222-222222222221';
   const BLOCK_2 = '22222222-2222-4222-8222-222222222222';
   const BLOCK_5 = '22222222-2222-4222-8222-222222222225';
   const BLOCK_8 = '22222222-2222-4222-8222-222222222228';
-
   const mkSceneMeta = (headingBlockIds: string[]) =>
     withCharacterLookScenes(
       null,
       headingBlockIds.map((headingBlockId) => ({ scriptId: SCRIPT_ID, headingBlockId })),
     );
-
   const scriptScenes = [
     { scriptId: SCRIPT_ID, headingBlockId: BLOCK_1, title: '第1场 街头日常' },
     { scriptId: SCRIPT_ID, headingBlockId: BLOCK_2, title: '第2场 雨夜暗巷' },
     { scriptId: SCRIPT_ID, headingBlockId: BLOCK_5, title: '第5场 医院急救（断腿）' },
     { scriptId: SCRIPT_ID, headingBlockId: BLOCK_8, title: '第8场 半年后回家' },
   ] as const;
-
   it('validates and roundtrips ALL, SPECIFIC, and FROM_TIMELINE lookBindings', () => {
     const behaviors: CharacterBehavior[] = [
       {
@@ -219,7 +202,6 @@ describe('behavior-first lookBinding & timeline-forward inheritance', () => {
       fromScene: { scriptId: SCRIPT_ID, headingBlockId: BLOCK_5 },
       anchorLabel: '第5场 医院急救（断腿）',
     });
-
     expect(() =>
       withCharacterBehaviors(null, [
         {
@@ -229,7 +211,6 @@ describe('behavior-first lookBinding & timeline-forward inheritance', () => {
       ]),
     ).toThrow('请选择时间线起始形象');
   });
-
   it('orders states chronologically across flashback age, script scene order, elder stage, and new undated looks', () => {
     const ctx: CharacterBehaviorTimelineContext = {
       defaultStateId: 'st-default',
@@ -244,7 +225,6 @@ describe('behavior-first lookBinding & timeline-forward inheritance', () => {
         { id: 'st-child', name: '童年回忆', ageLabel: '8岁', metadata: null },
       ],
     };
-
     const orderedIds = orderCharacterStatesChronologically(ctx).map((item) => item.state.id);
     expect(orderedIds).toEqual([
       'st-child',
@@ -256,7 +236,6 @@ describe('behavior-first lookBinding & timeline-forward inheritance', () => {
       'st-new',
     ]);
   });
-
   it('auto-binds new future looks for FROM_TIMELINE behaviors and tracks scene reassignment / re-wear', () => {
     const limpBehavior: CharacterBehavior = {
       id: 'beh-limp',
@@ -271,7 +250,6 @@ describe('behavior-first lookBinding & timeline-forward inheritance', () => {
         fromStateId: 'st-injured',
       },
     };
-
     const baseCtx: CharacterBehaviorTimelineContext = {
       defaultStateId: 'st-default',
       scriptScenes,
@@ -282,11 +260,7 @@ describe('behavior-first lookBinding & timeline-forward inheritance', () => {
         { id: 'st-injured', name: '断腿术后态', metadata: mkSceneMeta([BLOCK_5]) },
       ],
     };
-
-    // State-anchored FROM_TIMELINE covers st-injured but NOT pre-injury st-child / st-default / st-rain
     expect(resolveBehaviorBoundStateIds(limpBehavior, baseCtx).stateIds).toEqual(['st-injured']);
-
-    // Adding a brand-new undated look later automatically inherits the behavior
     const withNewLookCtx: CharacterBehaviorTimelineContext = {
       ...baseCtx,
       states: [
@@ -298,8 +272,6 @@ describe('behavior-first lookBinding & timeline-forward inheritance', () => {
       'st-injured',
       'st-rehab',
     ]);
-
-    // If an undated look is subsequently assigned to Scene 2 (before injury), it automatically drops off
     const assignedEarlierCtx: CharacterBehaviorTimelineContext = {
       ...baseCtx,
       states: [
@@ -310,9 +282,6 @@ describe('behavior-first lookBinding & timeline-forward inheritance', () => {
     expect(resolveBehaviorBoundStateIds(limpBehavior, assignedEarlierCtx).stateIds).toEqual([
       'st-injured',
     ]);
-
-    // Scene-anchored FROM_TIMELINE handles re-wearing default look in Scene 8 cleanly:
-    // inactive in Scene 1 (default look before injury), active in Scene 5 and Scene 8 (default look re-worn after injury)
     const sceneLimpBehavior: CharacterBehavior = {
       ...limpBehavior,
       lookBinding: {
@@ -352,7 +321,6 @@ describe('behavior-first lookBinding & timeline-forward inheritance', () => {
     expect(resolveEffectiveBehaviorsForState([sceneLimpBehavior], rewearCtx, { stateId: 'st-new-future' })).toHaveLength(1);
     expect(resolveEffectiveBehaviorsForState([sceneLimpBehavior], rewearCtx, { stateId: 'st-rain' })).toHaveLength(0);
   });
-
   it('resolves TIMELINE_EVENT anchors via scene match, age progression, and describes bindings clearly', () => {
     const eventAnchored: CharacterBehavior = {
       id: 'beh-cane',
@@ -367,7 +335,6 @@ describe('behavior-first lookBinding & timeline-forward inheritance', () => {
         fromTimelineEventId: 'ev-fracture',
       },
     };
-
     const elderStatesCtx: CharacterBehaviorTimelineContext = {
       defaultStateId: 'st-default',
       scriptScenes,
@@ -394,14 +361,11 @@ describe('behavior-first lookBinding & timeline-forward inheritance', () => {
         { id: 'st-elder', name: '银发常服', ageLabel: '65岁', metadata: mkSceneMeta([BLOCK_8]) },
       ],
     };
-
     const desc = describeBehaviorLookBinding(eventAnchored, elderStatesCtx);
     expect(desc.mode).toBe('FROM_TIMELINE');
     expect(desc.unresolvedAnchor).toBe(false);
     expect(desc.autoInheritsFuture).toBe(true);
     expect(desc.boundStates.map((s) => s.id)).toEqual(['st-injured', 'st-elder']);
-
-    // When Scene 8 falls back to default look, Scene 1 default look stays unaffected while Scene 8 default look turns active
     const fallbackRewearCtx: CharacterBehaviorTimelineContext = {
       ...elderStatesCtx,
       states: [
@@ -423,7 +387,6 @@ describe('behavior-first lookBinding & timeline-forward inheritance', () => {
         scene: { scriptId: SCRIPT_ID, headingBlockId: BLOCK_8 },
       }),
     ).toBe(true);
-
     const elderBehavior: CharacterBehavior = {
       ...eventAnchored,
       id: 'beh-elder-cough',
@@ -437,7 +400,6 @@ describe('behavior-first lookBinding & timeline-forward inheritance', () => {
       'st-elder',
     ]);
   });
-
   it('collectCharacterBehaviors preserves SPECIFIC scope for legacy behaviors on non-default states', () => {
     const collected = collectCharacterBehaviors(
       [

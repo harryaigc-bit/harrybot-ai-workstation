@@ -1,7 +1,5 @@
 import { createUnsavedSource } from './exit-coordinator';
 import { registerLeaveGuard } from './leave-guards';
-
-/** One editor's latest pending write, serialized with writes already issued for that editor. */
 export class DraftSave {
   private pending: (() => Promise<unknown>) | null = null;
   private running: Promise<void> | null = null;
@@ -9,21 +7,21 @@ export class DraftSave {
   private generation = 0;
   private mounts = 0;
   private readonly source = createUnsavedSource();
-
   queue(write: () => Promise<unknown>, delay: number | null): void {
     this.clearTimer();
     this.pending = write;
     this.source.setDirty(true);
     if (delay !== null) this.timer = window.setTimeout(() => { void this.tryFlush(); }, delay);
   }
-
   reset(): void {
     this.generation += 1;
     this.clearTimer();
     this.pending = null;
     this.source.release();
   }
-
+  get isRunning(): boolean {
+    return this.running !== null;
+  }
   readonly flush = async (): Promise<void> => {
     this.clearTimer();
     const startGen = this.generation;
@@ -50,7 +48,6 @@ export class DraftSave {
     }
     if (this.generation === startGen) this.source.release();
   };
-
   readonly tryFlush = async (): Promise<boolean> => {
     try {
       await this.flush();
@@ -59,11 +56,9 @@ export class DraftSave {
       return false;
     }
   };
-
   cancelTimer(): void {
     this.clearTimer();
   }
-
   mount(): () => void {
     this.mounts += 1;
     let active = true;
@@ -76,7 +71,10 @@ export class DraftSave {
     };
     const save = async (): Promise<boolean> => {
       const saved = await this.tryFlush();
-      if (!active) release();
+      if (!active) {
+        if (saved || this.pending === null) release();
+        else off();
+      }
       return saved;
     };
     const off = registerLeaveGuard(save);
@@ -87,7 +85,6 @@ export class DraftSave {
       void save();
     };
   }
-
   private clearTimer(): void {
     if (this.timer !== null) window.clearTimeout(this.timer);
     this.timer = null;

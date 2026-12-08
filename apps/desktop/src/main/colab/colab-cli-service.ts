@@ -1,9 +1,3 @@
-/**
- * Main-process manager for `google-colab-cli`: environment discovery/installation, OS-keyring
- * OAuth2 / ADC login state, Compute Unit balance, GPU runtime provisioning, remote ComfyUI launch,
- * and Windows OpenSSH local port-forwarding (`ProxyCommand colab ssh --proxy-mode`) mapped directly
- * into the workstation's ComfyUI mirror.
- */
 import { spawn } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -59,7 +53,6 @@ import {
   stripAnsi,
   type ColabErrorContext,
 } from './colab-parsers';
-
 export const COLAB_BILLING_URL = 'https://colab.research.google.com/signup';
 const PREFERRED_LOCAL_PORT = 18188;
 const MAX_LOGS = 100;
@@ -70,13 +63,11 @@ const SESSION_NEW_TIMEOUT_MS = 180_000;
 const DRIVEMOUNT_TIMEOUT_MS = 600_000;
 const COMFY_BOOTSTRAP_TIMEOUT_MS = 630_000;
 const MODEL_SYNC_TIMEOUT_MS = 2_400_000;
-
 export interface CliInvocation {
   readonly command: string;
   readonly prefixArgs: readonly string[];
   readonly displayPath: string;
 }
-
 export interface ColabCliServiceDeps {
   readonly userDataDir: string;
   readonly confirmCustomConfig?: (kind: 'cli' | 'script', value: string) => Promise<boolean>;
@@ -91,7 +82,6 @@ export interface ColabCliServiceDeps {
   readonly pollIntervalMs?: number;
   readonly pathExists?: (targetPath: string) => boolean;
 }
-
 interface CommandResult {
   readonly code: number | null;
   readonly stdout: string;
@@ -99,13 +89,11 @@ interface CommandResult {
   readonly combined: string;
   readonly timedOut: boolean;
 }
-
 interface ActiveOperation {
   aborted: boolean;
   child: ChildProcess | null;
   continueDriveAuth: (() => void) | null;
 }
-
 const STAGE_LABELS: Record<ColabConnectionStage, string> = {
   IDLE: '未连接云端算力',
   REFRESHING: '正在刷新 Colab 状态…',
@@ -122,7 +110,6 @@ const STAGE_LABELS: Record<ColabConnectionStage, string> = {
   CONNECTED: '已通过 Colab 隧道连接到 ComfyUI',
   ERROR: '操作未能完成',
 };
-
 const EMPTY_ENV: ColabCliEnvironment = {
   checked: false,
   cliInstalled: false,
@@ -132,7 +119,6 @@ const EMPTY_ENV: ColabCliEnvironment = {
   sshAvailable: false,
   sshPath: null,
 };
-
 const EMPTY_AUTH: ColabAuthState = {
   mode: DEFAULT_COLAB_CONFIG.authMode,
   loggedIn: false,
@@ -141,14 +127,12 @@ const EMPTY_AUTH: ColabAuthState = {
   awaitingCode: false,
   authUrl: null,
 };
-
 const EMPTY_USAGE: ColabUsageInfo = {
   balance: null,
   usageRatePerHour: null,
   activeAssignments: null,
   updatedAt: null,
 };
-
 const EMPTY_TUNNEL: ColabTunnelInfo = {
   active: false,
   sessionName: null,
@@ -156,11 +140,9 @@ const EMPTY_TUNNEL: ColabTunnelInfo = {
   remotePort: null,
   mappedUrl: null,
 };
-
 function colabError(message: string): HairuiboError {
   return new HairuiboError(COMFYUI_ERROR_CODES.COMFYUI_OPERATION_FAILED, message);
 }
-
 function assertHttpsExternalUrl(raw: string): string {
   let url: InstanceType<typeof globalThis.URL>;
   try {
@@ -171,7 +153,6 @@ function assertHttpsExternalUrl(raw: string): string {
   if (url.protocol !== 'https:') throw colabError('只允许通过浏览器打开 HTTPS 安全链接。');
   return url.toString();
 }
-
 function defaultFindFreePort(preferred: number): Promise<number> {
   const tryPort = (port: number): Promise<number> =>
     new Promise((resolve, reject) => {
@@ -187,22 +168,12 @@ function defaultFindFreePort(preferred: number): Promise<number> {
         });
       });
     });
-
   return tryPort(preferred).catch(() => tryPort(0));
 }
-
 function isWindowsAppAliasStub(filePath: string): boolean {
   return filePath.toLowerCase().includes('\\microsoft\\windowsapps\\');
 }
-
 const SSH_KEY_COMMENT = 'hairuibo-colab';
-
-/**
- * Ensures an OpenSSH `.pub` file contains pure ASCII `<type> <base64> hairuibo-colab\n`.
- * On Chinese/localized Windows systems `ssh-keygen` without `-C` writes the localized OS computer
- * name in GBK bytes into the `.pub` comment, causing `google-colab-cli`'s `read_text()` (UTF-8)
- * to crash with `UnicodeDecodeError`.
- */
 export function normalizeSshPubKey(pubPath: string): boolean {
   let raw: Buffer;
   try {
@@ -218,7 +189,6 @@ export function normalizeSshPubKey(pubPath: string): boolean {
   writeFileSync(pubPath, `${match[1]} ${match[2]} ${SSH_KEY_COMMENT}\n`, 'ascii');
   return true;
 }
-
 export class ColabCliService {
   private readonly spawnFn: typeof spawn;
   private readonly fetcher: typeof fetch;
@@ -227,7 +197,6 @@ export class ColabCliService {
   private readonly now: () => string;
   private readonly pollMs: number;
   private readonly pathExists: (targetPath: string) => boolean;
-
   private environment: ColabCliEnvironment = EMPTY_ENV;
   private auth: ColabAuthState = EMPTY_AUTH;
   private usage: ColabUsageInfo = EMPTY_USAGE;
@@ -243,7 +212,6 @@ export class ColabCliService {
   private modelsSessionName: string | null = null;
   private logs: ColabLogEntry[] = [];
   private nextLogId = 1;
-
   private cliInvocation: CliInvocation | null = null;
   private sshKeygenPath: string | null = null;
   private tunnelProcess: ChildProcess | null = null;
@@ -256,7 +224,6 @@ export class ColabCliService {
   private approvedCli = '';
   private approvedScript = '';
   private disposed = false;
-
   constructor(private readonly deps: ColabCliServiceDeps) {
     this.spawnFn = deps.spawnProcess ?? spawn;
     this.fetcher = deps.fetcher ?? ((input, init) => globalThis.fetch(input, init));
@@ -268,7 +235,6 @@ export class ColabCliService {
     this.loadConfig();
     this.auth = { ...EMPTY_AUTH, mode: this.config.authMode };
   }
-
   view(): ColabStateView {
     return {
       environment: { ...this.environment },
@@ -292,13 +258,10 @@ export class ColabCliService {
       logs: this.logs.map((entry) => ({ ...entry })),
     };
   }
-
   async handle(request: ComfyOverlayColabRequest): Promise<ColabStateView> {
     await this.executeRequest(request);
-    // Operations release the busy flag in finally. Return that final state to IPC callers.
     return this.view();
   }
-
   private async executeRequest(request: ComfyOverlayColabRequest): Promise<ColabStateView> {
     if (this.disposed) throw colabError('Colab 管理服务已关闭。');
     switch (request.op) {
@@ -368,7 +331,6 @@ export class ColabCliService {
         return this.downloadCustomModel(request);
     }
   }
-
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
@@ -380,12 +342,10 @@ export class ColabCliService {
     }
     this.killTunnelProcess();
   }
-
   private configPath(): string | null {
     if (!this.deps.userDataDir) return null;
     return join(this.deps.userDataDir, 'colab', 'config.json');
   }
-
   private loadConfig(): void {
     const file = this.configPath();
     if (!file) return;
@@ -397,7 +357,6 @@ export class ColabCliService {
       this.config = DEFAULT_COLAB_CONFIG;
     }
   }
-
   private mergeConfig(patch: Partial<ColabConfig>): ColabConfig {
     const gpu = patch.gpu && COLAB_GPU_TYPES.includes(patch.gpu) ? patch.gpu : this.config.gpu;
     const remotePort =
@@ -458,7 +417,6 @@ export class ColabCliService {
           : this.config.syncModelsToLocalSsd,
     };
   }
-
   private async saveConfig(patch: Partial<ColabConfig>): Promise<ColabStateView> {
     if (this.busy) throw colabError('正在准备云端，请完成或取消后再修改配置。');
     const previousConfig = this.config;
@@ -488,7 +446,6 @@ export class ColabCliService {
       this.modelsSessionName = null;
     }
     this.auth = { ...this.auth, mode: this.config.authMode };
-
     const file = this.configPath();
     if (file) {
       try {
@@ -503,7 +460,6 @@ export class ColabCliService {
     }
     return this.emit();
   }
-
   private appendLog(level: ColabLogEntry['level'], text: string): void {
     const clean = stripAnsi(text).trim();
     if (!clean) return;
@@ -511,7 +467,6 @@ export class ColabCliService {
     if (next.length > MAX_LOGS) next.splice(0, next.length - MAX_LOGS);
     this.logs = next;
   }
-
   private appendCliOutputLogs(text: string, level: ColabLogEntry['level'] = 'info'): void {
     for (const rawLine of stripAnsi(text).split(/\r?\n/u)) {
       if (/https?:\/\/accounts\.google\.com\//iu.test(rawLine)) continue;
@@ -519,21 +474,17 @@ export class ColabCliService {
       if (line) this.appendLog(level, line);
     }
   }
-
   private emit(): ColabStateView {
     const snapshot = this.view();
     if (!this.disposed) this.deps.onStateChanged(snapshot);
     return snapshot;
   }
-
   private currentErrorGuide(): ColabErrorGuide | null {
     return this.errorGuide;
   }
-
   private isOperationAborted(opState: ActiveOperation): boolean {
     return opState.aborted || this.disposed;
   }
-
   private createGuidedFailure(
     rawText: string,
     exitCode: number | null,
@@ -543,7 +494,6 @@ export class ColabCliService {
     this.errorGuide = guide;
     return colabError(`${guide.title}：${guide.reason}`);
   }
-
   private recordCaughtFailure(error: unknown, context?: ColabErrorContext): string {
     if (!this.errorGuide) {
       const raw = error instanceof HairuiboError ? error.message : String(error);
@@ -557,13 +507,11 @@ export class ColabCliService {
     this.appendLog('error', message);
     return message;
   }
-
   private async openExternalUrl(raw: string): Promise<void> {
     const safeUrl = assertHttpsExternalUrl(raw);
     if (!this.deps.openExternal) throw colabError('无法在当前环境中打开外部浏览器。');
     await this.deps.openExternal(safeUrl);
   }
-
   private childEnv(extraEnv?: Record<string, string>): Record<string, string | undefined> {
     return {
       ...process.env,
@@ -574,7 +522,6 @@ export class ColabCliService {
       ...extraEnv,
     };
   }
-
   private killProcessTree(child: ChildProcess): void {
     try {
       if (this.platform === 'win32' && child.pid) {
@@ -601,7 +548,6 @@ export class ColabCliService {
       }
     }
   }
-
   private runCommand(
     command: string,
     args: readonly string[],
@@ -623,12 +569,10 @@ export class ColabCliService {
         stdio: [options.ignoreStdin ? 'ignore' : 'pipe', 'pipe', 'pipe'],
       });
       options.onSpawn?.(child);
-
       let stdout = '';
       let stderr = '';
       let timedOut = false;
       let settled = false;
-
       const timer =
         options.timeoutMs && options.timeoutMs > 0
           ? setTimeout(() => {
@@ -636,7 +580,6 @@ export class ColabCliService {
               this.killProcessTree(child);
             }, options.timeoutMs)
           : null;
-
       child.stdout?.on('data', (chunk: Buffer | string) => {
         const text = chunk.toString();
         stdout += text;
@@ -647,14 +590,12 @@ export class ColabCliService {
         stderr += text;
         options.onStderrChunk?.(text);
       });
-
       child.once('error', (err) => {
         if (timer) clearTimeout(timer);
         if (settled) return;
         settled = true;
         reject(err);
       });
-
       child.once('close', (code) => {
         if (timer) clearTimeout(timer);
         if (settled) return;
@@ -667,7 +608,6 @@ export class ColabCliService {
           timedOut,
         });
       });
-
       if (!options.ignoreStdin && options.stdinText !== undefined && child.stdin) {
         child.stdin.write(options.stdinText, () => {
           child.stdin?.end();
@@ -677,7 +617,6 @@ export class ColabCliService {
       }
     });
   }
-
   private async locateCommand(names: readonly string[]): Promise<string[]> {
     const locator = this.platform === 'win32' ? 'where.exe' : 'which';
     const found: string[] = [];
@@ -699,7 +638,6 @@ export class ColabCliService {
     }
     return found;
   }
-
   private async findPythonExecutable(): Promise<string | null> {
     const candidates: string[] = [];
     const fromPath = await this.locateCommand(
@@ -708,7 +646,6 @@ export class ColabCliService {
     for (const item of fromPath) {
       if (!isWindowsAppAliasStub(item)) candidates.push(item);
     }
-
     if (this.platform === 'win32') {
       const localAppData = process.env['LOCALAPPDATA'] ?? join(homedir(), 'AppData', 'Local');
       for (const ver of ['Python313', 'Python312', 'Python314', 'Python311']) {
@@ -716,7 +653,6 @@ export class ColabCliService {
         if (this.pathExists(known) && !candidates.includes(known)) candidates.push(known);
       }
     }
-
     for (const candidate of candidates) {
       try {
         const res = await this.runCommand(candidate, ['--version'], {
@@ -730,7 +666,6 @@ export class ColabCliService {
     }
     return null;
   }
-
   private async checkedPreStartScript(): Promise<string> {
     const script = this.config.preStartScript;
     if (script && script !== this.approvedScript) {
@@ -739,7 +674,6 @@ export class ColabCliService {
     }
     return script;
   }
-
   private async authorizeCli(file: string): Promise<void> {
     const windows = this.platform === 'win32';
     const valid = windows
@@ -751,7 +685,6 @@ export class ColabCliService {
       this.approvedCli = file;
     }
   }
-
   private async findColabInvocation(
     pythonPath: string | null,
   ): Promise<{ invocation: CliInvocation | null; version: string | null }> {
@@ -762,7 +695,6 @@ export class ColabCliService {
         candidates.push({ command, prefixArgs, displayPath });
       }
     };
-
     if (this.config.customCliPath) {
       const file = this.config.customCliPath;
       await this.authorizeCli(file);
@@ -790,7 +722,6 @@ export class ColabCliService {
       }
       pushCandidate(pythonPath, ['-m', 'colab_cli.cli'], `${pythonPath} -m colab_cli.cli`);
     }
-
     for (const candidate of candidates) {
       try {
         const res = await this.runCommand(candidate.command, [...candidate.prefixArgs, 'version'], {
@@ -807,7 +738,6 @@ export class ColabCliService {
     }
     return { invocation: null, version: null };
   }
-
   private async findSshTools(): Promise<{ sshPath: string | null; keygenPath: string | null }> {
     const sshHits = await this.locateCommand(['ssh']);
     const keygenHits = await this.locateCommand(['ssh-keygen']);
@@ -832,7 +762,6 @@ export class ColabCliService {
       keygenPath: keygenHits[0] ?? null,
     };
   }
-
   async detectEnvironment(): Promise<ColabCliEnvironment> {
     const pythonPath = await this.findPythonExecutable();
     const { invocation, version } = await this.findColabInvocation(pythonPath);
@@ -850,11 +779,9 @@ export class ColabCliService {
     };
     return this.environment;
   }
-
   private authGlobalFlags(): string[] {
     return ['--auth', this.config.authMode];
   }
-
   private async runColabCli(
     subArgs: readonly string[],
     options: {
@@ -871,7 +798,6 @@ export class ColabCliService {
     const args = [...this.cliInvocation.prefixArgs, ...this.authGlobalFlags(), ...subArgs];
     return this.runCommand(this.cliInvocation.command, args, options);
   }
-
   async refresh(): Promise<ColabStateView> {
     if (this.busy) return this.view();
     this.busy = true;
@@ -880,7 +806,6 @@ export class ColabCliService {
     this.lastError = null;
     this.errorGuide = null;
     this.emit();
-
     try {
       const env = await this.detectEnvironment();
       if (!env.cliInstalled) {
@@ -897,13 +822,11 @@ export class ColabCliService {
         this.stage = this.tunnel.active ? 'CONNECTED' : 'IDLE';
         return this.emit();
       }
-
       const whoamiRes = await this.runColabCli(['whoami'], {
         ignoreStdin: true,
         timeoutMs: 15_000,
       });
       const parsedWhoami = whoamiRes.code === 0 ? parseWhoamiOutput(whoamiRes.combined) : null;
-
       if (!parsedWhoami) {
         this.auth = {
           mode: this.config.authMode,
@@ -918,7 +841,6 @@ export class ColabCliService {
         this.stage = this.tunnel.active ? 'CONNECTED' : this.pendingLogin ? 'LOGGING_IN' : 'IDLE';
         return this.emit();
       }
-
       if (this.pendingLogin) this.killPendingLogin();
       this.auth = {
         mode: parsedWhoami.authMode,
@@ -929,7 +851,6 @@ export class ColabCliService {
         authUrl: null,
       };
       await this.refreshUsageAndSessions();
-
       if (this.tunnel.active && this.tunnel.sessionName) {
         const stillExists = this.sessions.some(
           (item) => !item.orphaned && item.name === this.tunnel.sessionName,
@@ -949,7 +870,6 @@ export class ColabCliService {
       this.emit();
     }
   }
-
   private async refreshUsageAndSessions(): Promise<void> {
     if (!this.cliInvocation) return;
     const [usageRes, sessionsRes] = await Promise.all([
@@ -975,7 +895,6 @@ export class ColabCliService {
       this.sessions = parseSessionsOutput(sessionsRes.combined);
     }
   }
-
   async installCli(): Promise<ColabStateView> {
     if (this.busy) throw colabError('当前有操作正在进行，请稍候。');
     this.busy = true;
@@ -983,7 +902,6 @@ export class ColabCliService {
     this.lastError = null;
     this.errorGuide = null;
     this.emit();
-
     try {
       const env = this.environment.checked ? this.environment : await this.detectEnvironment();
       if (!env.pythonPath) {
@@ -1026,7 +944,6 @@ export class ColabCliService {
       this.emit();
     }
   }
-
   async startLogin(): Promise<ColabStateView> {
     if (this.pendingLogin) return this.view();
     if (this.busy) throw colabError('当前有其他 Colab 操作正在进行，请先等待完成。');
@@ -1038,14 +955,11 @@ export class ColabCliService {
       this.emit();
     }
   }
-
   private async beginLogin(): Promise<ColabStateView> {
     if (!this.environment.checked) await this.detectEnvironment();
     if (!this.cliInvocation) throw colabError('尚未安装 google-colab-cli，请先点击安装。');
-
     this.errorGuide = null;
     this.lastError = null;
-
     if (this.config.authMode === 'adc') {
       this.busy = false;
       const refreshed = await this.refresh();
@@ -1061,7 +975,6 @@ export class ColabCliService {
       }
       return refreshed;
     }
-
     this.killPendingLogin();
     this.stage = 'LOGGING_IN';
     this.lastError = null;
@@ -1069,10 +982,8 @@ export class ColabCliService {
     this.auth = { ...this.auth, mode: 'oauth2', awaitingCode: true, authUrl: null };
     this.appendLog('info', '正在启动 Google OAuth2 登录流程…');
     this.emit();
-
     let urlHandled = false;
     let outputBuffer = '';
-
     const handleChunk = (text: string): void => {
       outputBuffer += text;
       if (!urlHandled) {
@@ -1092,7 +1003,6 @@ export class ColabCliService {
         }
       }
     };
-
     const done = this.runCommand(
       this.cliInvocation.command,
       [...this.cliInvocation.prefixArgs, '--auth', 'oauth2', 'whoami'],
@@ -1115,7 +1025,6 @@ export class ColabCliService {
         },
       },
     );
-
     const entry = this.pendingLogin;
     if (entry) {
       entry.done = done;
@@ -1159,14 +1068,12 @@ export class ColabCliService {
         })
         .catch(() => undefined);
     }
-
     const early = await Promise.race([
       done.then((res) => ({ type: 'done' as const, res })),
       new Promise<{ type: 'waiting' }>((resolve) =>
         setTimeout(() => resolve({ type: 'waiting' }), this.pollMs * 2),
       ),
     ]);
-
     if (early.type === 'done') {
       this.pendingLogin = null;
       const parsed = early.res.code === 0 ? parseWhoamiOutput(early.res.combined) : null;
@@ -1197,30 +1104,25 @@ export class ColabCliService {
       this.emit();
       throw err;
     }
-
     return this.view();
   }
-
   async submitAuthCode(code: string): Promise<ColabStateView> {
     if (!this.pendingLogin) throw colabError('当前没有等待授权码的登录任务，请先点击登录。');
     const pending = this.pendingLogin;
     const cleanCode = code.trim();
     if (!cleanCode) throw colabError('请输入 Google 授权码。');
-
     pending.submitting = true;
     this.busy = true;
     this.lastError = null;
     this.errorGuide = null;
     this.appendLog('info', '正在提交 Google 授权码并写入系统凭据库…');
     this.emit();
-
     try {
       pending.child.stdin?.write(`${cleanCode}\n`, () => {
         pending.child.stdin?.end();
       });
       const res = await pending.done;
       if (this.pendingLogin === pending) this.pendingLogin = null;
-
       if (res.code !== 0) {
         this.auth = { ...this.auth, awaitingCode: false, authUrl: null };
         const err = this.createGuidedFailure(res.combined, res.code, {
@@ -1233,7 +1135,6 @@ export class ColabCliService {
         this.emit();
         throw err;
       }
-
       const parsed = parseWhoamiOutput(res.combined);
       this.auth = {
         mode: parsed?.authMode ?? 'oauth2',
@@ -1256,7 +1157,6 @@ export class ColabCliService {
       this.emit();
     }
   }
-
   cancelLogin(): ColabStateView {
     this.killPendingLogin();
     this.auth = { ...this.auth, awaitingCode: false, authUrl: null };
@@ -1266,19 +1166,16 @@ export class ColabCliService {
     this.appendLog('info', '已取消本次 Colab CLI 登录。');
     return this.emit();
   }
-
   private killPendingLogin(): void {
     if (!this.pendingLogin) return;
     const { child } = this.pendingLogin;
     this.pendingLogin = null;
     this.killProcessTree(child);
   }
-
   async logout(): Promise<ColabStateView> {
     if (this.busy) throw colabError('当前有操作正在进行，请先等待完成。');
     this.killPendingLogin();
     this.stopTunnel('账号已退出登录，本地隧道映射已关闭。');
-
     const pythonPath = this.environment.pythonPath ?? (await this.findPythonExecutable());
     if (pythonPath) {
       const clearScript = [
@@ -1294,14 +1191,12 @@ export class ColabCliService {
         timeoutMs: 10_000,
       }).catch(() => undefined);
     }
-
     const legacyToken = join(homedir(), '.config', 'colab-cli', 'token.json');
     try {
       rmSync(legacyToken, { force: true });
     } catch {
       // ignore missing legacy file
     }
-
     this.auth = {
       mode: this.config.authMode,
       loggedIn: false,
@@ -1318,7 +1213,6 @@ export class ColabCliService {
     this.appendLog('info', '已清除 Colab CLI 本地登录凭据。');
     return this.emit();
   }
-
   private async ensureSshKey(): Promise<string> {
     const keygenPath = this.sshKeygenPath;
     if (!keygenPath) throw colabError('未检测到 OpenSSH ssh-keygen，请先启用系统 OpenSSH 客户端。');
@@ -1327,7 +1221,6 @@ export class ColabCliService {
       : join(homedir(), '.ssh');
     const primaryKey = join(colabDir, 'id_ed25519');
     const fallbackKey = join(homedir(), '.ssh', 'hairuibo_colab_ed25519');
-
     const prepareKeyAt = async (keyPath: string): Promise<boolean> => {
       mkdirSync(dirname(keyPath), { recursive: true });
       if (!this.pathExists(keyPath) || !this.pathExists(`${keyPath}.pub`)) {
@@ -1360,12 +1253,10 @@ export class ColabCliService {
       }
       return true;
     };
-
     if (await prepareKeyAt(primaryKey)) return primaryKey;
     if (fallbackKey !== primaryKey && (await prepareKeyAt(fallbackKey))) return fallbackKey;
     throw colabError('无法生成或保护 Ed25519 SSH 密钥文件，请检查本机用户目录权限。');
   }
-
   async launchAndConnect(requestedSessionName?: string): Promise<ColabStateView> {
     if (this.busy) throw colabError('当前已有 Colab 任务正在执行，请等待完成或先取消。');
     this.busy = true;
@@ -1376,11 +1267,9 @@ export class ColabCliService {
     this.activeOperation = opState;
     let currentStage: ColabConnectionStage = 'CREATING_SESSION';
     let checkedOrCreatedSession = false;
-
     const assertNotAborted = (): void => {
       if (opState.aborted || this.disposed) throw colabError('用户已取消本次 Colab 启动流程。');
     };
-
     try {
       if (!this.environment.checked) await this.detectEnvironment();
       if (!this.cliInvocation) throw colabError('尚未检测到 google-colab-cli，请先安装。');
@@ -1407,7 +1296,6 @@ export class ColabCliService {
           expiresIn: parsed.expiresIn,
         };
       }
-
       const targetSession = sanitizeSessionName(requestedSessionName ?? this.config.sessionName);
       if (this.config.gpu === 'CPU' && this.config.videoModelPreset !== 'none') {
         throw colabError('视频生成需要 GPU，请选择 GPU；仅调试环境时可选择“不自动检查预设模型”。');
@@ -1423,7 +1311,6 @@ export class ColabCliService {
       opState.child = null;
       assertNotAborted();
       if (sessRes.code === 0) this.sessions = parseSessionsOutput(sessRes.combined);
-
       checkedOrCreatedSession = true;
       const existing = this.sessions.find((item) => !item.orphaned && item.name === targetSession);
       if (existing) {
@@ -1441,11 +1328,9 @@ export class ColabCliService {
           `正在申请 Colab 实例「${targetSession}」（${this.config.gpu}${effectiveHighMem ? ' · 高内存' : ''}）…`,
         );
         this.emit();
-
         const newArgs = ['new', '-s', targetSession];
         if (this.config.gpu !== 'CPU') newArgs.push('--gpu', this.config.gpu);
         if (effectiveHighMem) newArgs.push('--high-mem');
-
         const waitHintTimer = setTimeout(() => {
           if (opState.aborted || this.disposed) return;
           this.appendLog(
@@ -1454,7 +1339,6 @@ export class ColabCliService {
           );
           this.emit();
         }, 25_000);
-
         let newRes: CommandResult;
         try {
           newRes = await this.runColabCli(newArgs, {
@@ -1484,13 +1368,11 @@ export class ColabCliService {
           });
         }
       }
-
       if (this.config.mountDrive) {
         currentStage = 'MOUNTING_DRIVE';
         await this.mountDriveWithInteractiveSupport(targetSession, opState);
         assertNotAborted();
       }
-
       if (this.config.videoModelPreset !== 'none') {
         this.stage = this.config.autoDownloadMissingModels
           ? 'DOWNLOADING_MODELS'
@@ -1529,7 +1411,6 @@ export class ColabCliService {
           );
         }
       }
-
       this.stage = 'STARTING_COMFYUI';
       currentStage = 'STARTING_COMFYUI';
       this.appendLog(
@@ -1537,7 +1418,6 @@ export class ColabCliService {
         `正在 Colab 实例「${targetSession}」内启动 ComfyUI（远程端口 ${this.config.remotePort}）…`,
       );
       this.emit();
-
       const script = buildRemoteComfyBootstrapScript({
         remotePort: this.config.remotePort,
         remoteComfyDir: this.config.remoteComfyDir,
@@ -1547,7 +1427,6 @@ export class ColabCliService {
         preStartScript: await this.checkedPreStartScript(),
         starterWorkflows: buildColabStarterWorkflows(),
       });
-
       const execRes = await this.runExecWithWsRetry(targetSession, script, {
         timeoutMs: COMFY_BOOTSTRAP_TIMEOUT_MS,
         timeoutSec: 600,
@@ -1565,16 +1444,13 @@ export class ColabCliService {
           gpu: this.config.gpu,
         });
       }
-
       this.stage = 'STARTING_TUNNEL';
       currentStage = 'STARTING_TUNNEL';
       this.emit();
-
       const keyPath = await this.ensureSshKey();
       assertNotAborted();
       const localPort = await this.findPortFn(PREFERRED_LOCAL_PORT);
       assertNotAborted();
-
       const mappedUrl = await this.establishTunnelWithRetry(
         targetSession,
         localPort,
@@ -1583,12 +1459,10 @@ export class ColabCliService {
         opState,
       );
       assertNotAborted();
-
       this.appendLog('info', '正在检查视频生成节点与模型是否可用…');
       this.emit();
       await verifyColabVideoEndpoint(this.fetcher, mappedUrl, this.config.videoModelPreset);
       assertNotAborted();
-
       this.tunnel = {
         active: true,
         sessionName: targetSession,
@@ -1600,7 +1474,6 @@ export class ColabCliService {
       this.stage = 'CONNECTING_MIRROR';
       this.appendLog('info', `本地映射隧道已就绪，正在自动连接到 ComfyUI：${mappedUrl}`);
       this.emit();
-
       this.deps.connectMirror(mappedUrl);
       this.stage = 'CONNECTED';
       this.appendLog(
@@ -1610,13 +1483,11 @@ export class ColabCliService {
           : '云端视频环境已就绪，可在作品集选择镜头并生成视频；结束使用后请停止实例。',
       );
       this.emit();
-
       void this.refreshUsageAndSessions()
         .then(() => {
           if (!this.disposed) this.emit();
         })
         .catch(() => undefined);
-
       return this.view();
     } catch (error) {
       const failureStage: ColabConnectionStage =
@@ -1644,7 +1515,6 @@ export class ColabCliService {
       this.emit();
     }
   }
-
   private async mountDriveWithInteractiveSupport(
     sessionName: string,
     opState: ActiveOperation,
@@ -1653,12 +1523,10 @@ export class ColabCliService {
     this.stage = 'MOUNTING_DRIVE';
     this.appendLog('info', '正在挂载 Google Drive 到 /content/drive…');
     this.emit();
-
     const driveState: { stage: ColabConnectionStage } = { stage: 'MOUNTING_DRIVE' };
     let promptSeen = false;
     let outputAccum = '';
     let childRef: ChildProcess | null = null;
-
     const handleDriveChunk = (chunk: string): void => {
       outputAccum += chunk;
       this.appendCliOutputLogs(chunk, 'info');
@@ -1683,7 +1551,6 @@ export class ColabCliService {
       }
       this.emit();
     };
-
     const res = await this.runColabCli(['drivemount', '-s', sessionName], {
       timeoutMs: DRIVEMOUNT_TIMEOUT_MS,
       onStdoutChunk: handleDriveChunk,
@@ -1697,14 +1564,12 @@ export class ColabCliService {
     opState.child = null;
     opState.continueDriveAuth = null;
     this.driveAuthUrl = null;
-
     if (opState.aborted) return;
     const output = stripAnsi(res.combined);
     const mounted = /\b(?:Mounted at|Drive already mounted at) \/content\/drive(?=\s|;|$)/iu.test(
       output,
     );
     const connectionLost = res.code !== 0 && /Connection was lost/iu.test(output);
-    // The CLI can exit successfully even when the notebook reports a Drive mount failure.
     if (
       attempt === 0 &&
       !res.timedOut &&
@@ -1729,7 +1594,6 @@ export class ColabCliService {
       );
     }
   }
-
   private async establishTunnelWithRetry(
     sessionName: string,
     localPort: number,
@@ -1758,7 +1622,6 @@ export class ColabCliService {
       throw error;
     }
   }
-
   private async startSshTunnelAttempt(
     sessionName: string,
     localPort: number,
@@ -1813,13 +1676,11 @@ export class ColabCliService {
       `127.0.0.1:${localPort}:127.0.0.1:${remotePort}`,
       'root@colab-runtime',
     ];
-
     this.appendLog(
       'info',
       `正在启动 OpenSSH 端口转发：127.0.0.1:${localPort} -> Colab:${remotePort}`,
     );
     this.emit();
-
     const child = this.spawnFn(this.environment.sshPath, sshArgs, {
       windowsHide: true,
       shell: false,
@@ -1827,13 +1688,11 @@ export class ColabCliService {
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     this.tunnelProcess = child;
-
     let stderrLog = '';
     const procState: {
       exitedEarly: { code: number | null } | null;
       spawnError: Error | null;
     } = { exitedEarly: null, spawnError: null };
-
     child.stderr.on('data', (chunk: Buffer | string) => {
       const text = chunk.toString();
       stderrLog += text;
@@ -1860,7 +1719,6 @@ export class ColabCliService {
         }
       }
     });
-
     const hasExited = (): boolean => procState.exitedEarly !== null;
     const mappedUrl = `http://127.0.0.1:${localPort}`;
     const deadline = Date.now() + TUNNEL_READY_TIMEOUT_MS;
@@ -1895,7 +1753,6 @@ export class ColabCliService {
         // Tunnel handshake or forwarding still initializing; keep polling.
       }
     }
-
     this.killTunnelProcess();
     throw this.createGuidedFailure(
       stderrLog.trim() ? stderrLog : 'timed out establishing ssh tunnel',
@@ -1903,14 +1760,12 @@ export class ColabCliService {
       { timedOut: true, stage: 'STARTING_TUNNEL', gpu: this.config.gpu },
     );
   }
-
   private killTunnelProcess(): void {
     if (!this.tunnelProcess) return;
     const proc = this.tunnelProcess;
     this.tunnelProcess = null;
     this.killProcessTree(proc);
   }
-
   private stopTunnel(logReason?: string): void {
     this.killTunnelProcess();
     this.models = null;
@@ -1920,7 +1775,6 @@ export class ColabCliService {
       if (logReason) this.appendLog('info', logReason);
     }
   }
-
   private reconnectMappedMirror(): ColabStateView {
     if (!this.tunnel.active || !this.tunnel.mappedUrl) {
       throw colabError('当前没有活跃的 Colab 端口映射，请先启动并连接实例。');
@@ -1932,22 +1786,18 @@ export class ColabCliService {
     this.errorGuide = null;
     return this.emit();
   }
-
   async stopSession(sessionName: string): Promise<ColabStateView> {
     if (this.busy) throw colabError('当前有操作正在进行，请先等待完成或取消当前任务。');
     if (!this.environment.checked) await this.detectEnvironment();
     if (!this.cliInvocation) throw colabError('尚未检测到 google-colab-cli。');
-
     if (this.tunnel.active && this.tunnel.sessionName === sessionName) {
       this.stopTunnel(`准备停止实例「${sessionName}」，已关闭本地隧道。`);
     }
-
     this.busy = true;
     this.lastError = null;
     this.errorGuide = null;
     this.appendLog('info', `正在停止 Colab 实例「${sessionName}」以结束计费…`);
     this.emit();
-
     try {
       const res = await this.runColabCli(['stop', '-s', sessionName], {
         ignoreStdin: true,
@@ -1972,19 +1822,16 @@ export class ColabCliService {
       this.emit();
     }
   }
-
   async stopAllSessions(): Promise<ColabStateView> {
     if (this.busy) throw colabError('当前有操作正在进行，请先等待完成或取消当前任务。');
     if (!this.environment.checked) await this.detectEnvironment();
     if (!this.cliInvocation) throw colabError('尚未检测到 google-colab-cli。');
-
     this.stopTunnel('准备停止全部 Colab 实例，已关闭本地隧道。');
     this.busy = true;
     this.lastError = null;
     this.errorGuide = null;
     this.appendLog('info', '正在停止所有 CLI 管理的 Colab 实例…');
     this.emit();
-
     try {
       const res = await this.runColabCli(['stop', '--all'], {
         ignoreStdin: true,
@@ -2009,11 +1856,9 @@ export class ColabCliService {
       this.emit();
     }
   }
-
   async openColabUrl(sessionName: string): Promise<ColabStateView> {
     if (!this.environment.checked) await this.detectEnvironment();
     if (!this.cliInvocation) throw colabError('尚未检测到 google-colab-cli。');
-
     const res = await this.runColabCli(['url', '-s', sessionName], {
       ignoreStdin: true,
       timeoutMs: COMMAND_TIMEOUT_MS,
@@ -2027,15 +1872,12 @@ export class ColabCliService {
     this.appendLog('info', `已在浏览器中打开实例「${sessionName}」的 Colab 页面。`);
     return this.emit();
   }
-
   isConnectedToTargetSession(): boolean {
     return Boolean(this.tunnel.active && this.tunnel.sessionName);
   }
-
   hasRequiredVideoModelsCached(): boolean {
     return this.models?.readyForVideo === true;
   }
-
   async ensureVideoModelsReadyIfConnected(): Promise<ColabVideoPresetId | false> {
     if (!this.isConnectedToTargetSession() || this.config.videoModelPreset === 'none') {
       return false;
@@ -2052,7 +1894,6 @@ export class ColabCliService {
     if (!view.models?.readyForVideo) throw colabError('当前 Colab 模型套餐尚未准备完整。');
     return view.models.preset;
   }
-
   private async resolveActiveSessionForModels(
     requestedSessionName: string | undefined,
     opState: ActiveOperation,
@@ -2066,7 +1907,6 @@ export class ColabCliService {
     });
     opState.child = null;
     if (sessRes.code === 0) this.sessions = parseSessionsOutput(sessRes.combined);
-
     const preferred = sanitizeSessionName(
       requestedSessionName ?? this.tunnel.sessionName ?? this.config.sessionName,
     );
@@ -2078,7 +1918,6 @@ export class ColabCliService {
     }
     throw colabError('当前没有运行中的 Colab 实例，请先启动并连接实例。');
   }
-
   private async runRemoteModelOperation(options: {
     readonly requestedSessionName?: string;
     readonly stage: ColabConnectionStage;
@@ -2096,30 +1935,24 @@ export class ColabCliService {
     const prevStage = this.stage === 'CONNECTED' ? 'CONNECTED' : 'IDLE';
     const opState: ActiveOperation = { aborted: false, child: null, continueDriveAuth: null };
     this.activeOperation = opState;
-
     const assertNotAborted = (): void => {
       if (opState.aborted || this.disposed) throw colabError('用户已取消本次模型操作。');
     };
-
     try {
       if (!this.environment.checked) await this.detectEnvironment();
       if (!this.cliInvocation) throw colabError('尚未检测到 google-colab-cli，请先安装。');
-
       const targetSession = await this.resolveActiveSessionForModels(
         options.requestedSessionName,
         opState,
       );
       assertNotAborted();
-
       if (options.mountDriveFirst && this.config.mountDrive) {
         await this.mountDriveWithInteractiveSupport(targetSession, opState);
         assertNotAborted();
       }
-
       this.stage = options.stage;
       this.appendLog('info', options.startLog);
       this.emit();
-
       const script = options.buildScript();
       const timeoutSec = Math.max(60, Math.round(options.timeoutMs / 1000));
       const execRes = await this.runExecWithWsRetry(targetSession, script, {
@@ -2128,7 +1961,6 @@ export class ColabCliService {
         opState,
       });
       assertNotAborted();
-
       if (execRes.code !== 0 || execRes.timedOut) {
         throw this.createGuidedFailure(execRes.combined, execRes.code, {
           timedOut: execRes.timedOut,
@@ -2136,7 +1968,6 @@ export class ColabCliService {
           gpu: this.config.gpu,
         });
       }
-
       const parsed = parseModelsSummaryFromOutput(execRes.combined, this.now());
       if (!parsed) throw colabError('云端未返回有效的模型检查结果，请重新检查模型。');
       if (parsed) {
@@ -2149,7 +1980,6 @@ export class ColabCliService {
           `模型检查完成：Google Drive ${driveCount}/${parsed.files.length} 个，本地高速盘 ${localCount}/${parsed.files.length} 个。`,
         );
       }
-
       const changed = /HAIRUIBO_MODELS_CHANGED=1/u.test(execRes.combined);
       if (changed && options.restartComfyIfChanged) {
         this.stage = 'STARTING_COMFYUI';
@@ -2186,7 +2016,6 @@ export class ColabCliService {
           this.deps.connectMirror(this.tunnel.mappedUrl);
         }
       }
-
       this.stage = this.tunnel.active ? 'CONNECTED' : prevStage;
       return this.emit();
     } catch (error) {
@@ -2204,7 +2033,6 @@ export class ColabCliService {
       this.emit();
     }
   }
-
   inspectModels(requestedSessionName?: string): Promise<ColabStateView> {
     return this.runRemoteModelOperation({
       requestedSessionName,
@@ -2222,7 +2050,6 @@ export class ColabCliService {
         }),
     });
   }
-
   prepareModels(
     requestedSessionName?: string,
     options: {
@@ -2251,7 +2078,6 @@ export class ColabCliService {
         }),
     });
   }
-
   downloadCustomModel(request: {
     readonly sessionName?: string;
     readonly repoId: string;
@@ -2279,7 +2105,6 @@ export class ColabCliService {
         }),
     });
   }
-
   private async runExecWithWsRetry(
     sessionName: string,
     script: string,
@@ -2289,8 +2114,6 @@ export class ColabCliService {
       readonly opState: ActiveOperation;
     },
   ): Promise<CommandResult> {
-    // Temporary-disk jobs need no notebook context. Use SSH before opening the
-    // forwarding tunnel so large downloads and pip installs survive kernel disconnects.
     const direct = !this.config.mountDrive && !this.tunnel.active;
     const args = direct
       ? [
@@ -2325,7 +2148,6 @@ export class ColabCliService {
       options.opState.child = null;
       return res;
     };
-
     const isCanceled = (): boolean => options.opState.aborted || this.disposed;
     const first = await runOnce();
     if (
@@ -2343,7 +2165,6 @@ export class ColabCliService {
     }
     return first;
   }
-
   private cancelOperation(): ColabStateView {
     if (this.pendingLogin) return this.cancelLogin();
     if (!this.activeOperation) return this.view();

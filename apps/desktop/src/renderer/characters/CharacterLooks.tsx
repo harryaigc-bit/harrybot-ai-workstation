@@ -24,7 +24,6 @@ import { Dialog } from '../shell/Dialog';
 import { describeIpcError } from '../shell/ipc-error';
 import { lookColor, sceneLabel } from '../shell/look-color';
 import './character-looks.css';
-
 type SceneChoice = Pick<ScriptScene, 'scriptId' | 'headingBlockId' | 'title'>;
 export type LookDialogRequest =
   | {
@@ -80,7 +79,6 @@ export function assignments(state: CharacterState | null | undefined): Character
 }
 export const sameScene = (a: CharacterLookScene, b: CharacterLookScene): boolean =>
   a.scriptId === b.scriptId && a.headingBlockId === b.headingBlockId;
-
 export function CharacterLooks({
   scenes: passedScenes,
   scenesError: passedError,
@@ -215,7 +213,6 @@ export function CharacterLooks({
     </section>
   );
 }
-
 function LookCard({
   item,
   scenes,
@@ -383,7 +380,6 @@ function LookCard({
     </details>
   );
 }
-
 function LookDialog({
   initial,
   seed,

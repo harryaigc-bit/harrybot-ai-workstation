@@ -1,7 +1,6 @@
 import Database from 'better-sqlite3';
 import { installWorldMapV2Schema } from './schema';
 import { RevisionStore } from './revision-store';
-/** Trusted Main paths only; isolated entry, never a production database locator. */
 export function openStandaloneWorldMapDatabase(
   filename: string,
   root: string,

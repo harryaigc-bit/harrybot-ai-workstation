@@ -1,7 +1,3 @@
-/**
- * Four independent capability domains in Studio Settings: AI 助手, 提示词, 视频生成, 图片生成.
- * Each domain routes across three channel kinds (CLI, API, MCP) without a combined "全部" bucket.
- */
 import type {
   ColabStateView,
   PromptModelOptions,
@@ -16,25 +12,20 @@ import {
 } from '../../shared/prompt-planning';
 import { defaultModelOf, hostOf } from '../api-settings/api-status';
 import { readDefaultAssistantProvider } from '../shell/shell-preferences';
-
-export type CapabilityDomainId = 'assistant' | 'prompt' | 'video' | 'image';
-
+export type CapabilityDomainId = 'assistant' | 'portfolio' | 'prompt' | 'video' | 'image';
 export const CAPABILITY_DOMAIN_IDS: readonly CapabilityDomainId[] = [
   'assistant',
+  'portfolio',
   'prompt',
   'video',
   'image',
 ];
-
-export type CapabilityChannelKind = 'cli' | 'api' | 'mcp';
-
+export type CapabilityChannelKind = 'cli' | 'api' | 'mcp' | 'follow';
 export interface CapabilityRouteSelection {
   readonly channel: CapabilityChannelKind;
   readonly targetId: string;
 }
-
 export type CapabilityRoutingPrefs = Readonly<Record<CapabilityDomainId, CapabilityRouteSelection>>;
-
 export interface CapabilityRouteOption {
   readonly channel: CapabilityChannelKind;
   readonly targetId: string;
@@ -42,13 +33,11 @@ export interface CapabilityRouteOption {
   readonly label: string;
   readonly configured: boolean;
 }
-
 export interface CapabilityRouteGroup {
   readonly channel: CapabilityChannelKind;
-  readonly label: 'CLI' | 'API' | 'MCP';
+  readonly label: '跟随' | 'CLI' | 'API' | 'MCP';
   readonly options: readonly CapabilityRouteOption[];
 }
-
 export interface CapabilityRouteSources {
   readonly agentStatus: AgentStatus | null;
   readonly promptProvider: SettingsProviderView | null;
@@ -57,48 +46,46 @@ export interface CapabilityRouteSources {
   readonly comfy: ComfyConnectionView | null;
   readonly hasOllama: boolean;
 }
-
 export const CAPABILITY_ROUTING_KEY = 'hairuibo.settings.capabilityRouting';
 export const CAPABILITY_ROUTING_EVENT = 'hairuibo:capability-routing-changed';
-
 export function encodeCapabilityRouteValue(sel: CapabilityRouteSelection): string {
   return `${sel.channel}:${sel.targetId}`;
 }
-
 export function decodeCapabilityRouteValue(raw: string): CapabilityRouteSelection | null {
   const idx = raw.indexOf(':');
   if (idx <= 0) return null;
   const channel = raw.slice(0, idx);
   const targetId = raw.slice(idx + 1).trim();
-  if ((channel !== 'cli' && channel !== 'api' && channel !== 'mcp') || !targetId) {
+  if (
+    (channel !== 'cli' && channel !== 'api' && channel !== 'mcp' && channel !== 'follow') ||
+    !targetId
+  ) {
     return null;
   }
   return { channel, targetId };
 }
-
 function defaultAssistantSelection(): CapabilityRouteSelection {
   const provider = readDefaultAssistantProvider();
   if (provider === 'gemini') return { channel: 'cli', targetId: 'antigravity' };
   if (provider === 'ollama') return { channel: 'cli', targetId: 'ollama' };
   return { channel: 'cli', targetId: 'codex' };
 }
-
 export function defaultCapabilityRouting(): CapabilityRoutingPrefs {
   return {
     assistant: defaultAssistantSelection(),
+    portfolio: { channel: 'follow', targetId: 'assistant' },
     prompt: { channel: 'api', targetId: 'prompt' },
     video: { channel: 'api', targetId: 'video-default' },
     image: { channel: 'cli', targetId: 'codex' },
   };
 }
-
 function parseSelection(raw: unknown): CapabilityRouteSelection | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const rec = raw as Record<string, unknown>;
   const channel = rec['channel'];
   const targetId = rec['targetId'];
   if (
-    (channel !== 'cli' && channel !== 'api' && channel !== 'mcp') ||
+    (channel !== 'cli' && channel !== 'api' && channel !== 'mcp' && channel !== 'follow') ||
     typeof targetId !== 'string' ||
     !targetId.trim()
   ) {
@@ -106,7 +93,6 @@ function parseSelection(raw: unknown): CapabilityRouteSelection | null {
   }
   return { channel, targetId: targetId.trim() };
 }
-
 export function readCapabilityRouting(): CapabilityRoutingPrefs {
   const defaults = defaultCapabilityRouting();
   try {
@@ -117,6 +103,7 @@ export function readCapabilityRouting(): CapabilityRoutingPrefs {
     const rec = parsed as Record<string, unknown>;
     return {
       assistant: parseSelection(rec['assistant']) ?? defaults.assistant,
+      portfolio: parseSelection(rec['portfolio']) ?? defaults.portfolio,
       prompt: parseSelection(rec['prompt']) ?? defaults.prompt,
       video: parseSelection(rec['video']) ?? defaults.video,
       image: parseSelection(rec['image']) ?? defaults.image,
@@ -125,11 +112,9 @@ export function readCapabilityRouting(): CapabilityRoutingPrefs {
     return defaults;
   }
 }
-
 export function readCapabilityRoute(domain: CapabilityDomainId): CapabilityRouteSelection {
   return readCapabilityRouting()[domain];
 }
-
 export function writeCapabilityRoute(
   domain: CapabilityDomainId,
   selection: CapabilityRouteSelection,
@@ -152,7 +137,6 @@ export function writeCapabilityRoute(
   }
   return ok;
 }
-
 export function subscribeCapabilityRouting(
   listener: (prefs: CapabilityRoutingPrefs) => void,
 ): () => void {
@@ -166,7 +150,6 @@ export function subscribeCapabilityRouting(
     window.removeEventListener('storage', onChange);
   };
 }
-
 function opt(
   channel: CapabilityChannelKind,
   targetId: string,
@@ -181,7 +164,6 @@ function opt(
     configured,
   };
 }
-
 function buildMcpOptions(agentStatus: AgentStatus | null): readonly CapabilityRouteOption[] {
   const gemini = agentStatus?.geminiMcp;
   const geminiLabel = gemini?.running
@@ -189,22 +171,18 @@ function buildMcpOptions(agentStatus: AgentStatus | null): readonly CapabilityRo
     : gemini?.address
       ? 'Gemini 桌面端 MCP（已配地址）'
       : 'Gemini 桌面端 MCP（未启用）';
-
   const clientOptions = (agentStatus?.clients ?? []).map((client) =>
     opt('mcp', `client:${client.id}`, `外部 MCP · ${client.name}（已签发）`, true),
   );
-
   const localLabel = agentStatus?.address
     ? `本机 MCP 服务（已启动 · ${agentStatus.address}）`
     : '本机 MCP 服务（待启动）';
-
   return [
     opt('mcp', 'gemini', geminiLabel, Boolean(gemini?.running || gemini?.address)),
     ...clientOptions,
     opt('mcp', 'local', localLabel, Boolean(agentStatus?.address)),
   ];
 }
-
 export function buildCapabilityRouteGroups(
   domain: CapabilityDomainId,
   sources: CapabilityRouteSources,
@@ -218,7 +196,6 @@ export function buildCapabilityRouteGroups(
   const opencodeInstalled = cli?.opencode?.installed ?? false;
   const cursorInstalled = cli?.cursor?.installed ?? false;
   const kimiInstalled = cli?.kimi?.installed ?? false;
-
   const assistantApi = agentStatus?.assistantApi;
   const assistantApiModel = assistantApi?.model.trim() ?? '';
   const assistantApiConfigured = Boolean(assistantApi?.configured && assistantApiModel);
@@ -227,7 +204,6 @@ export function buildCapabilityRouteGroups(
     : assistantApiModel
       ? `助手直连 API · ${assistantApiModel}（待测）`
       : '助手直连 API（未配置）';
-
   const ollamaActiveModel =
     assistantApi?.baseUrl.includes('11434') && assistantApiModel
       ? assistantApiModel
@@ -240,15 +216,12 @@ export function buildCapabilityRouteGroups(
     : hasOllama
       ? 'Ollama 本机 API · 127.0.0.1:11434（已就绪）'
       : 'Ollama 本机 API（127.0.0.1:11434）';
-
   const promptDefaultModel = promptProvider ? defaultModelOf(promptProvider) : null;
   const promptApiConfigured = promptProvider !== null && promptDefaultModel !== null;
   const promptApiLabel = promptApiConfigured
     ? `Prompt API · ${hostOf(promptProvider.baseUrl)} / ${promptDefaultModel.modelId}`
     : 'Prompt API（未配置）';
-
   const mcpOptions = buildMcpOptions(agentStatus);
-
   if (domain === 'assistant') {
     return [
       {
@@ -285,7 +258,48 @@ export function buildCapabilityRouteGroups(
       },
     ];
   }
-
+  if (domain === 'portfolio') {
+    return [
+      {
+        channel: 'follow',
+        label: '跟随',
+        options: [opt('follow', 'assistant', '跟随当前 AI 助手（默认推荐）', true)],
+      },
+      {
+        channel: 'cli',
+        label: 'CLI',
+        options: [
+          opt('cli', 'codex', `OpenAI Codex CLI（${codexInstalled ? '已安装' : '未安装'}）`, codexInstalled),
+          opt(
+            'cli',
+            'antigravity',
+            `反重力 Antigravity CLI（${agyInstalled ? '已安装' : '未安装'}）`,
+            agyInstalled,
+          ),
+          opt('cli', 'ollama', `Ollama 本机模型（${hasOllama ? '可用' : '本地服务'}）`, hasOllama),
+          opt('cli', 'claude', `Claude Code CLI（${claudeInstalled ? '已安装' : '未安装'}）`, claudeInstalled),
+          opt('cli', 'qwen', `Qwen Code CLI（${qwenInstalled ? '已安装' : '未安装'}）`, qwenInstalled),
+          opt('cli', 'opencode', `OpenCode CLI（${opencodeInstalled ? '已安装' : '未安装'}）`, opencodeInstalled),
+          opt('cli', 'cursor', `Cursor CLI（${cursorInstalled ? '已安装' : '未安装'}）`, cursorInstalled),
+          opt('cli', 'kimi', `Kimi CLI（${kimiInstalled ? '已安装' : '未安装'}）`, kimiInstalled),
+        ],
+      },
+      {
+        channel: 'api',
+        label: 'API',
+        options: [
+          opt('api', 'assistant', assistantApiLabel, assistantApiConfigured),
+          opt('api', 'prompt', promptApiLabel, promptApiConfigured),
+          opt('api', 'ollama', ollamaApiLabel, ollamaApiConfigured),
+        ],
+      },
+      {
+        channel: 'mcp',
+        label: 'MCP',
+        options: mcpOptions,
+      },
+    ];
+  }
   if (domain === 'prompt') {
     return [
       {
@@ -322,7 +336,6 @@ export function buildCapabilityRouteGroups(
       },
     ];
   }
-
   if (domain === 'video') {
     const colabReady = Boolean(colab?.auth.loggedIn);
     const colabLabel = colab?.environment.checked
@@ -330,7 +343,6 @@ export function buildCapabilityRouteGroups(
       : 'Google Colab 云端 ComfyUI';
     const comfyConnected = comfy?.status === 'CONNECTED';
     const comfyLabel = `本机 ComfyUI 视频工作流（${comfyConnected ? '已连接' : '未连接'}）`;
-
     const enabledVideo = videoProviders.filter((p) => p.enabled);
     const videoApiOptions =
       enabledVideo.length > 0
@@ -345,7 +357,6 @@ export function buildCapabilityRouteGroups(
             );
           })
         : [opt('api', 'video-default', 'Video API（尚未配置）', false)];
-
     return [
       {
         channel: 'cli',
@@ -374,8 +385,6 @@ export function buildCapabilityRouteGroups(
       },
     ];
   }
-
-  // domain === 'image'
   const comfyConnected = comfy?.status === 'CONNECTED';
   const imgModel = agentStatus?.image.model.trim() ?? '';
   const imgLocal = Boolean(agentStatus?.image.baseUrl && agentStatus.image.baseUrl.includes('127.0.0.1'));
@@ -383,7 +392,6 @@ export function buildCapabilityRouteGroups(
   const imgApiLabel = imgModel
     ? `Image API · ${imgModel}`
     : 'Image API（未配置）';
-
   return [
     {
       channel: 'cli',
@@ -416,7 +424,6 @@ export function buildCapabilityRouteGroups(
     },
   ];
 }
-
 export function resolveSelectedRouteValue(
   selected: CapabilityRouteSelection,
   groups: readonly CapabilityRouteGroup[],
@@ -424,24 +431,20 @@ export function resolveSelectedRouteValue(
   const allOptions = groups.flatMap((g) => g.options);
   const encoded = encodeCapabilityRouteValue(selected);
   if (allOptions.some((o) => o.value === encoded)) return encoded;
-
-  // Map 'api:video-default' cleanly onto the active default Video API when configured.
   if (selected.channel === 'api' && selected.targetId === 'video-default') {
     const apiOpt =
       groups.find((g) => g.channel === 'api')?.options.find((o) => o.label.includes('（默认）')) ??
       groups.find((g) => g.channel === 'api')?.options[0];
     if (apiOpt) return apiOpt.value;
   }
-
   const sameChannel = allOptions.find((o) => o.channel === selected.channel);
   return sameChannel?.value ?? allOptions[0]?.value ?? encoded;
 }
-
-export function resolvePromptPlanningModelFromRoute(
+function resolvePlanningModelForSelection(
+  route: CapabilityRouteSelection,
   models: PromptModelOptions | null,
 ): string {
   if (!models?.planning.length) return '';
-  const route = readCapabilityRoute('prompt');
   if (route.channel === 'cli') {
     const cliId =
       route.targetId === 'antigravity'
@@ -457,6 +460,30 @@ export function resolvePromptPlanningModelFromRoute(
   if (route.channel === 'api') {
     const apiModel = models.planning.find((item) => !isCliPlanning(item.id) && item.available);
     if (apiModel) return apiModel.id;
+  }
+  return '';
+}
+export function resolvePromptPlanningModelFromRoute(
+  models: PromptModelOptions | null,
+): string {
+  return resolvePlanningModelForSelection(readCapabilityRoute('prompt'), models);
+}
+export function resolvePortfolioPlanningModelFromRoute(
+  models: PromptModelOptions | null,
+): string {
+  if (!models?.planning.length) return '';
+  const portfolioRoute = readCapabilityRoute('portfolio');
+  const effectiveRoute =
+    portfolioRoute.channel === 'follow' ? readCapabilityRoute('assistant') : portfolioRoute;
+  const direct = resolvePlanningModelForSelection(effectiveRoute, models);
+  if (direct) return direct;
+  if (portfolioRoute.channel === 'follow') {
+    return (
+      resolvePromptPlanningModelFromRoute(models) ||
+      models.planning.find((item) => !isCliPlanning(item.id) && item.available)?.id ||
+      models.planning.find((item) => item.available)?.id ||
+      ''
+    );
   }
   return '';
 }

@@ -28,7 +28,6 @@ export interface ControlPointConstraintOptions {
   readonly points: readonly ElevationControlPoint[];
   readonly radius: number;
 }
-
 function lattice(
   snapshot: TerrainSnapshot,
   input: unknown,

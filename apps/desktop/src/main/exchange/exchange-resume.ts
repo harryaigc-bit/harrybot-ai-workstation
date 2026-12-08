@@ -5,7 +5,6 @@ import type { ExchangeResumeContext, ExchangeResumeRequest, ExchangeResumeResult
 import { chineseNumber, episodeNumber } from '../ipc/douyin-screenplay-export';
 import { readExchangeSnapshot, type ExchangeSnapshot } from './export-creative-pack';
 import { scriptScenes } from './sop-evidence';
-
 const numberToken = '[0-9零一二三四五六七八九十百千两]+';
 const ordinalPattern = new RegExp(`第\\s*(${numberToken})\\s*([集幕场])`, 'gu');
 const positionPattern = new RegExp(`^(?:第\\s*(${numberToken})\\s*([集幕])\\s*(?:的\\s*)?)?(?:第\\s*(${numberToken})\\s*场)`, 'u');
@@ -17,7 +16,6 @@ const targetPhrase = /(?:继续(?:写|创作)|接(?:下来|着)(?:写|创作)|�
 const episodeRange = new RegExp(`^第\\s*(${numberToken})\\s*集?\\s*[-–—~至到]\\s*第?\\s*(${numberToken})\\s*集`, 'u');
 const positionReference = new RegExp(`第\\s*${numberToken}\\s*[集幕场](?:\\s*(?:的\\s*)?第\\s*${numberToken}\\s*场)?`, 'gu');
 const normalize = (value: string): string => value.normalize('NFKC').replace(/\s+/gu, '').toLowerCase();
-
 interface LocatedScene {
   readonly id: string;
   readonly title: string;
@@ -26,7 +24,6 @@ interface LocatedScene {
   readonly order: number;
   readonly overall: number;
 }
-
 function outlineScenes(snapshot: ExchangeSnapshot): LocatedScene[] {
   const all: LocatedScene[] = [];
   for (const [index, act] of snapshot.outline.acts.entries()) {
@@ -39,7 +36,6 @@ function outlineScenes(snapshot: ExchangeSnapshot): LocatedScene[] {
   }
   return all;
 }
-
 function workFor(db: Database.Database, input: ExchangeResumeRequest) {
   const works = new WorkLinkService(db).list(input.projectId);
   const named = Array.from(input.request.matchAll(/《([^》]+)》/gu), (match) => normalize(match[1]!));
@@ -65,12 +61,10 @@ function workFor(db: Database.Database, input: ExchangeResumeRequest) {
   if (works.length === 1) return works[0]!;
   throw new Error('请用《作品全名》指定要导出的作品，或在作品页说“给当前作品导出续写包”。');
 }
-
 function labelOf(scene: LocatedScene, shortDrama: boolean): string {
   const unit = shortDrama ? '集' : '幕';
   return `第${chineseNumber(scene.unit)}${unit} · 第${chineseNumber(scene.order)}场${scene.title ? ` · ${scene.title}` : ''}`;
 }
-
 function sceneAt(position: string, scenes: readonly LocatedScene[], shortDrama: boolean) {
   const match = positionPattern.exec(position);
   if (!match) return undefined;
@@ -82,7 +76,6 @@ function sceneAt(position: string, scenes: readonly LocatedScene[], shortDrama: 
   }
   return scenes.find((item) => item.overall === scene);
 }
-
 export function resolveExchangeResume(db: Database.Database, input: ExchangeResumeRequest): ExchangeResumeResult {
   const work = workFor(db, input);
   const { formatTrack, snapshot } = readExchangeSnapshot(db, input.projectId, work.storyId);
@@ -109,7 +102,6 @@ export function resolveExchangeResume(db: Database.Database, input: ExchangeResu
     if (checkpoint && !hasBody(checkpoint)) checkpoint = undefined;
     if (!checkpoint) throw new Error(`指定的续写断点「${reference}」还没有已绑定正文，请检查大纲和剧本。`);
   }
-
   const targetScope: ExchangeTask['targetScope'] = { actIds: [], episodeNumbers: [], sceneIds: [], characterIds: [] };
   const target = Array.from(hints.matchAll(targetPhrase)).at(-1)?.[1];
   const explicitTarget = target ?? (checkpointMatch ? undefined : Array.from(hints.matchAll(positionReference)).at(-1)?.[0]);
@@ -203,19 +195,15 @@ export function resolveExchangeResume(db: Database.Database, input: ExchangeResu
     },
   };
 }
-
 export function allowsNewResumeCharacters(prompt: string): boolean {
   return /(?:新增|新建|加入|添加|引入|补充|加(?:上|入|个|一个|一位))[^，。；\n]{0,20}(?:角色|人物|反派|主角|配角)/u
     .test(prompt.split('\n')[0] ?? '');
 }
-
 export function allowsResumeOverwrite(prompt: string): boolean {
   const request = prompt.split('\n')[0] ?? '';
   return !/(?:不要|不必|不用|别|禁止|不能|无需)\s*(?:改写|重写)/u.test(request) &&
     /(?:改写|重写)\s*(?:原有|已有)?\s*第/u.test(request);
 }
-
-/** A continuation can add requested characters and design cards for the target scenes. */
 export function assertResumePatchScope(
   snapshot: ExchangeSnapshot,
   patches: CreativeReplyPatches,
@@ -237,7 +225,6 @@ export function assertResumePatchScope(
   if (characterPatches.some((character) => character.characterId
     ? !scope.characterIds.includes(character.characterId)
     : !allowNewCharacters || existingCharacterNames.has(normalize(character.name)))) outside();
-
   const targetActs = new Set(scope.actIds);
   const episodes = new Set(scope.episodeNumbers);
   const targetScenes = new Set(scope.sceneIds);
@@ -247,7 +234,6 @@ export function assertResumePatchScope(
         patches.assetPlanPatches?.scenes?.length || patches.assetPlanPatches?.props?.length)) outside();
     return;
   }
-
   const units = snapshot.outline.acts;
   const unitNumbers = new Map(units.map((act, index) => [act.actId, index + 1]));
   const unitAllowed = (id: string): boolean =>

@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
 import { emitStructureChanged, onStructureChanged } from './structure-events';
-
 describe('structure change events between the modules of one work', () => {
   it('every subscriber hears a change, with its source, until it unsubscribes', () => {
     const first = vi.fn();

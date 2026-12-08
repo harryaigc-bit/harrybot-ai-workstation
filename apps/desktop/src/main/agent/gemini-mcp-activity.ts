@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type Database from 'better-sqlite3';
 import type { CreativeReplyPatches } from '@hairuibo/shared-types';
@@ -9,22 +9,34 @@ import { CREATIVE_PATCH_LABELS } from '../exchange/exchange-review';
 import { safeAgentError } from './contracts';
 import type { AgentInvoke } from './server';
 import { z } from 'zod';
-
 export const geminiProgressSchema = z.object({
   summary: z.string().trim().min(1).max(500),
   targetScenes: z.array(z.string().trim().min(1).max(100)).max(3),
   nextStep: z.string().trim().min(1).max(300),
 }).strict();
-
-const limit = 18;
+const MAX_AUDIT_ENTRIES = 1000;
+const MAX_DB_RECEIPTS = 1000;
+const MAX_MEMORY_ENTRIES = 1000;
+const MAX_WRITTEN_DETAILS = 500;
+const PERSISTED_STATUSES = new Set<GeminiMcpActivityEntry['status']>([
+  'done', 'failed', 'reported', 'saved', 'partial', 'review',
+]);
+const stringField = (value: unknown, maxLen = 256): string | undefined =>
+  typeof value === 'string' && value.trim() ? value.trim().slice(0, maxLen) : undefined;
+function extractStoryId(input: unknown, response?: unknown): string | undefined {
+  const inp = object(input);
+  const res = object(response);
+  return stringField(inp['storyId']) ??
+    stringField(res['storyId']) ??
+    stringField(object(res['work'])['storyId']) ??
+    stringField(object(res['story'])['id']);
+}
 const object = (value: unknown): Record<string, unknown> =>
   value !== null && typeof value === 'object' ? value as Record<string, unknown> : {};
-
 function shortNames(values: readonly string[]): string {
   const names = [...new Set(values.map((name) => name.trim().slice(0, 70)).filter(Boolean))];
   return names.length > 4 ? names.slice(0, 4).join('、') + '等 ' + names.length + ' 项' : names.join('、');
 }
-
 function patchDetails(patches: CreativeReplyPatches): string[] {
   const scenes = patches.screenplayPatches ?? [];
   const characters = patches.characterPatches ?? [];
@@ -37,7 +49,6 @@ function patchDetails(patches: CreativeReplyPatches): string[] {
     props.length ? `道具设计 · ${shortNames(props.map(({ name }) => name))}` : '',
   ].filter(Boolean);
 }
-
 function savedLabels(json: string | null): string[] {
   if (!json) return [];
   try {
@@ -49,7 +60,6 @@ function savedLabels(json: string | null): string[] {
     return [];
   }
 }
-
 function unboundNames(json: string | null | undefined): string[] {
   if (!json) return [];
   try {
@@ -62,7 +72,6 @@ function unboundNames(json: string | null | undefined): string[] {
     return [];
   }
 }
-
 interface Receipt {
   readonly storyId: string;
   readonly operationId: string;
@@ -76,22 +85,17 @@ interface Receipt {
   readonly unboundCast: string | null;
   readonly reviewState: string | null;
 }
-
 const receiptId = (storyId: string, operationId: string) => `${storyId}:${operationId}`;
-
 export class GeminiMcpActivityLog {
   private readonly recent = new Map<string, GeminiMcpActivityEntry>();
   private readonly writtenDetails = new Map<string, readonly string[]>();
-
   constructor(private readonly changed: () => void, private readonly auditDirectory?: string) {}
-
   reportRunFailure(reason: unknown, projectId?: string, ownerId?: string): void {
-    this.recordFailure({
+    this.persistEntry({
       id: randomUUID(), title: '网页创作任务', status: 'failed',
       updatedAt: new Date().toISOString(), details: [safeAgentError(reason).message],
     }, projectId, ownerId);
   }
-
   reportToolFailure(tool: string, reason: unknown, projectId?: string, ownerId?: string): void {
     const title = AGENT_TOOL_LABELS[tool as keyof typeof AGENT_TOOL_LABELS] ?? '调用工作站';
     const message = reason instanceof z.ZodError
@@ -99,70 +103,110 @@ export class GeminiMcpActivityLog {
           .map((issue) => `${issue.path.join('.') || 'root'}：${issue.message}`)
           .join('；')
       : safeAgentError(reason).message;
-    this.recordFailure({
-      id: randomUUID(), title, status: 'failed',
+    this.persistEntry({
+      id: randomUUID(), title, status: 'failed', tool,
       updatedAt: new Date().toISOString(), details: [message],
     }, projectId, ownerId);
   }
-
   private auditFile(projectId?: string, ownerId?: string): string | undefined {
     const identifier = /^[a-z0-9_-]{1,128}$/iu;
     return this.auditDirectory && projectId && ownerId && identifier.test(projectId) && identifier.test(ownerId)
       ? join(this.auditDirectory, `${projectId}.${ownerId}.json`) : undefined;
   }
-
-  private retainedFailures(file: string | undefined): GeminiMcpActivityEntry[] {
-    if (!file) return [];
+  private projectAuditFiles(projectId: string): string[] {
+    const identifier = /^[a-z0-9_-]{1,128}$/iu;
+    if (!this.auditDirectory || !identifier.test(projectId)) return [];
+    const prefix = `${projectId}.`;
     try {
-      const rows: unknown = JSON.parse(readFileSync(file, 'utf8'));
-      return Array.isArray(rows) ? rows.filter((row) =>
-        row?.status === 'failed' && typeof row.id === 'string' && typeof row.title === 'string' &&
-        typeof row.updatedAt === 'string' && Number.isFinite(Date.parse(row.updatedAt)) &&
-        Array.isArray(row.details) && row.details.every((item: unknown) => typeof item === 'string')).slice(0, limit) : [];
+      return readdirSync(this.auditDirectory)
+        .filter((name) => name.startsWith(prefix) && name.endsWith('.json'))
+        .map((name) => join(this.auditDirectory!, name));
     } catch {
       return [];
     }
   }
-
-  private recordFailure(entry: GeminiMcpActivityEntry, projectId?: string, ownerId?: string): void {
+  private retainedEntries(file: string | undefined): GeminiMcpActivityEntry[] {
+    if (!file) return [];
+    try {
+      const rows: unknown = JSON.parse(readFileSync(file, 'utf8'));
+      if (!Array.isArray(rows)) return [];
+      const valid: GeminiMcpActivityEntry[] = [];
+      for (const raw of rows) {
+        const row = object(raw);
+        const status = row['status'] as GeminiMcpActivityEntry['status'];
+        if (!PERSISTED_STATUSES.has(status)) continue;
+        if (typeof row['id'] !== 'string' || typeof row['title'] !== 'string' ||
+            typeof row['updatedAt'] !== 'string' || !Number.isFinite(Date.parse(row['updatedAt'])) ||
+            !Array.isArray(row['details']) || !row['details'].every((item: unknown) => typeof item === 'string')) {
+          continue;
+        }
+        const tool = stringField(row['tool'], 128);
+        const storyId = stringField(row['storyId'], 128);
+        const candidateId = stringField(row['candidateId'], 128);
+        const revisionId = stringField(row['revisionId'], 128);
+        valid.push({
+          id: row['id'],
+          status,
+          title: row['title'],
+          updatedAt: row['updatedAt'],
+          ...(tool ? { tool } : {}),
+          ...(storyId ? { storyId } : {}),
+          ...(candidateId ? { candidateId } : {}),
+          ...(revisionId ? { revisionId } : {}),
+          details: row['details'],
+        });
+        if (valid.length >= MAX_AUDIT_ENTRIES) break;
+      }
+      return valid;
+    } catch {
+      return [];
+    }
+  }
+  private persistEntry(entry: GeminiMcpActivityEntry, projectId?: string, ownerId?: string): void {
     const file = this.auditFile(projectId, ownerId);
     if (file && this.auditDirectory) {
       const temporary = file + '.' + randomUUID() + '.tmp';
       try {
         mkdirSync(this.auditDirectory, { recursive: true });
         const details = entry.details.map((message) => message.slice(0, 500));
-        writeFileSync(temporary, JSON.stringify([{ ...entry, details }, ...this.retainedFailures(file)].slice(0, limit)), 'utf8');
+        const sanitized: GeminiMcpActivityEntry = { ...entry, details };
+        const existing = this.retainedEntries(file).filter((item) => item.id !== entry.id);
+        writeFileSync(temporary, JSON.stringify([sanitized, ...existing].slice(0, MAX_AUDIT_ENTRIES)), 'utf8');
         renameSync(temporary, file);
       } catch {
-        try { rmSync(temporary, { force: true }); } catch { /* An audit error must not hide the tool failure. */ }
+        try { rmSync(temporary, { force: true }); } catch { /* An audit error must not hide the tool event. */ }
       }
     }
     this.put(entry);
   }
-
   private put(entry: GeminiMcpActivityEntry): void {
     this.recent.set(entry.id, entry);
-    if (this.recent.size > limit) {
+    if (this.recent.size > MAX_MEMORY_ENTRIES) {
       const oldest = [...this.recent.values()].find((item) => item.status !== 'running');
       if (oldest) this.recent.delete(oldest.id);
     }
     this.changed();
   }
-
   track(invoke: AgentInvoke): AgentInvoke {
     return async (principal, tool, input, signal) => {
       if (tool === 'report_creative_progress') {
         signal.throwIfAborted();
         const { summary, targetScenes, nextStep } = geminiProgressSchema.parse(input);
-        this.put({
-          id: randomUUID(), status: 'reported', title: 'Gemini 进度上报', updatedAt: new Date().toISOString(),
+        const storyId = extractStoryId(input);
+        this.persistEntry({
+          id: randomUUID(), status: 'reported', title: 'Gemini 进度上报', tool,
+          updatedAt: new Date().toISOString(),
+          ...(storyId ? { storyId } : {}),
           details: [summary, ...(targetScenes.length ? ['目标场次：' + targetScenes.join('、')] : []), '下一步：' + nextStep],
-        });
+        }, principal.projectId, principal.id);
         return { reported: true };
       }
       const title = AGENT_TOOL_LABELS[tool as keyof typeof AGENT_TOOL_LABELS] ?? '调用工作站';
+      const initialStoryId = extractStoryId(input);
       const started: GeminiMcpActivityEntry = {
-        id: randomUUID(), status: 'running', title, updatedAt: new Date().toISOString(), details: [],
+        id: randomUUID(), status: 'running', title, tool,
+        ...(initialStoryId ? { storyId: initialStoryId } : {}),
+        updatedAt: new Date().toISOString(), details: [],
       };
       this.put(started);
       try {
@@ -176,41 +220,67 @@ export class GeminiMcpActivityLog {
           if (response['saved'] === true && response['pendingReview'] !== true)
             this.writtenDetails.set(receiptId(response['storyId'], input['operationId']),
               patchDetails(input['patches'] as CreativeReplyPatches));
-          if (this.writtenDetails.size > limit) this.writtenDetails.delete(this.writtenDetails.keys().next().value!);
+          if (this.writtenDetails.size > MAX_WRITTEN_DETAILS) this.writtenDetails.delete(this.writtenDetails.keys().next().value!);
           this.changed();
         } else {
           const workTitle = object(object(response['work'])['brief'])['title'];
+          const storyId = extractStoryId(input, response);
           const details = typeof workTitle === 'string' ? [workTitle.slice(0, 200)] : [];
-          this.put({ ...started, updatedAt, status: 'done', details });
+          this.persistEntry({
+            ...started, updatedAt, status: 'done', tool,
+            ...(storyId ? { storyId } : {}),
+            details,
+          }, principal.projectId, principal.id);
         }
         return result;
       } catch (error) {
         const details = [safeAgentError(error).message];
-        this.recordFailure({ ...started, updatedAt: new Date().toISOString(), status: 'failed', details },
-          principal.projectId, principal.id);
+        this.persistEntry({
+          ...started, updatedAt: new Date().toISOString(), status: 'failed', tool, details,
+        }, principal.projectId, principal.id);
         throw error;
       }
     };
   }
-
   entries(db: Database.Database, projectId: string, ownerId: string): GeminiMcpActivityEntry[] {
-    const rows = db.prepare(`
-      SELECT r.story_id AS storyId, r.reply_id AS operationId, NULL AS candidateId, s.title AS workTitle,
-        r.updated_at AS updatedAt, r.applied_items_json AS patchIds, NULL AS summary,
-        json_extract(r.applied_sections_json, '$.mcpNoChanges') AS noChanges,
-        json_extract(r.applied_sections_json, '$.mcpUnboundCast') AS unboundCast,
-        json_extract(r.applied_sections_json, '$.mcpReview') AS reviewState,
-        json_extract(r.applied_sections_json, '$.mcpRevisionId') AS revisionId
-      FROM t_gemini_exchange_reply r JOIN t_story s ON s.id = r.story_id
-      WHERE s.project_id = @projectId AND s.deleted_at IS NULL AND r.request_id = @namespace
-        AND json_extract(r.applied_sections_json, '$.mcpReview') IS NOT 'superseded'
-      UNION ALL
-      SELECT c.story_id, c.reply_id, c.id, s.title, c.created_at,
-        json_extract(c.payload_json, '$.patchIds'), json_extract(c.payload_json, '$.summary'), NULL, NULL, NULL, NULL
-      FROM t_creative_exchange_candidate c JOIN t_story s ON s.id = c.story_id
-      WHERE s.project_id = @projectId AND s.deleted_at IS NULL AND c.request_id = @namespace
-      ORDER BY updatedAt DESC LIMIT @limit
-    `).all({ projectId, namespace: 'mcp:' + ownerId, limit }) as Receipt[];
+    return this.entriesForProject(db, projectId, ownerId);
+  }
+  entriesForProject(db: Database.Database, projectId: string, ownerId?: string): GeminiMcpActivityEntry[] {
+    const rows = (ownerId
+      ? db.prepare(`
+        SELECT r.story_id AS storyId, r.reply_id AS operationId, NULL AS candidateId, s.title AS workTitle,
+          r.updated_at AS updatedAt, r.applied_items_json AS patchIds, NULL AS summary,
+          json_extract(r.applied_sections_json, '$.mcpNoChanges') AS noChanges,
+          json_extract(r.applied_sections_json, '$.mcpUnboundCast') AS unboundCast,
+          json_extract(r.applied_sections_json, '$.mcpReview') AS reviewState,
+          json_extract(r.applied_sections_json, '$.mcpRevisionId') AS revisionId
+        FROM t_gemini_exchange_reply r JOIN t_story s ON s.id = r.story_id
+        WHERE s.project_id = @projectId AND s.deleted_at IS NULL AND r.request_id = @namespace
+          AND json_extract(r.applied_sections_json, '$.mcpReview') IS NOT 'superseded'
+        UNION ALL
+        SELECT c.story_id, c.reply_id, c.id, s.title, c.created_at,
+          json_extract(c.payload_json, '$.patchIds'), json_extract(c.payload_json, '$.summary'), NULL, NULL, NULL, NULL
+        FROM t_creative_exchange_candidate c JOIN t_story s ON s.id = c.story_id
+        WHERE s.project_id = @projectId AND s.deleted_at IS NULL AND c.request_id = @namespace
+        ORDER BY updatedAt DESC LIMIT @limit
+      `).all({ projectId, namespace: 'mcp:' + ownerId, limit: MAX_DB_RECEIPTS })
+      : db.prepare(`
+        SELECT r.story_id AS storyId, r.reply_id AS operationId, NULL AS candidateId, s.title AS workTitle,
+          r.updated_at AS updatedAt, r.applied_items_json AS patchIds, NULL AS summary,
+          json_extract(r.applied_sections_json, '$.mcpNoChanges') AS noChanges,
+          json_extract(r.applied_sections_json, '$.mcpUnboundCast') AS unboundCast,
+          json_extract(r.applied_sections_json, '$.mcpReview') AS reviewState,
+          json_extract(r.applied_sections_json, '$.mcpRevisionId') AS revisionId
+        FROM t_gemini_exchange_reply r JOIN t_story s ON s.id = r.story_id
+        WHERE s.project_id = @projectId AND s.deleted_at IS NULL AND r.request_id LIKE 'mcp:%'
+          AND json_extract(r.applied_sections_json, '$.mcpReview') IS NOT 'superseded'
+        UNION ALL
+        SELECT c.story_id, c.reply_id, c.id, s.title, c.created_at,
+          json_extract(c.payload_json, '$.patchIds'), json_extract(c.payload_json, '$.summary'), NULL, NULL, NULL, NULL
+        FROM t_creative_exchange_candidate c JOIN t_story s ON s.id = c.story_id
+        WHERE s.project_id = @projectId AND s.deleted_at IS NULL AND c.request_id LIKE 'mcp:%'
+        ORDER BY updatedAt DESC LIMIT @limit
+      `).all({ projectId, limit: MAX_DB_RECEIPTS })) as Receipt[];
     const byOperation = new Map<string, Receipt[]>();
     for (const row of rows) {
       const id = receiptId(row.storyId, row.operationId);
@@ -231,6 +301,7 @@ export class GeminiMcpActivityLog {
         status: pending ? accepted ? 'partial' : 'review' : accepted ? 'saved' : 'done',
         title: row.workTitle,
         updatedAt: row.updatedAt,
+        tool: 'save_creative_work',
         storyId: row.storyId,
         ...(pending?.candidateId ? { candidateId: pending.candidateId } : {}),
         ...(receipt?.revisionId ? { revisionId: receipt.revisionId } : {}),
@@ -246,9 +317,16 @@ export class GeminiMcpActivityLog {
         ],
       };
     });
-    const entries = new Map(this.retainedFailures(this.auditFile(projectId, ownerId)).map((entry) => [entry.id, entry]));
+    const entries = new Map<string, GeminiMcpActivityEntry>();
+    const auditFiles = ownerId
+      ? [this.auditFile(projectId, ownerId)].filter((f): f is string => Boolean(f))
+      : this.projectAuditFiles(projectId);
+    for (const file of auditFiles) {
+      for (const entry of this.retainedEntries(file)) entries.set(entry.id, entry);
+    }
     for (const entry of [...this.recent.values(), ...saved]) entries.set(entry.id, entry);
-    return [...entries.values()].sort((a, b) =>
-      Number(b.status === 'running') - Number(a.status === 'running') || b.updatedAt.localeCompare(a.updatedAt)).slice(0, limit);
+    return [...entries.values()]
+      .sort((a, b) => Number(b.status === 'running') - Number(a.status === 'running') || b.updatedAt.localeCompare(a.updatedAt))
+      .slice(0, MAX_AUDIT_ENTRIES);
   }
 }

@@ -6,7 +6,6 @@ import type {
 import { SparseTerrain } from './sparse-terrain';
 import { failure } from './terrain-validation';
 import { validProvenance, validateSparseInput } from './sparse-validation';
-
 export interface TerrainGenerationParameters {
   readonly seed: string;
   readonly amplitude: number;
@@ -21,7 +20,6 @@ function hash(seed: string, x: number, y: number): number {
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return (((h ^ (h >>> 16)) >>> 0) / 4294967295) * 2 - 1;
 }
-/** Versioned smooth value noise in world meters, never screen/tile coordinates. */
 export function terrainNoise(
   east: number,
   north: number,

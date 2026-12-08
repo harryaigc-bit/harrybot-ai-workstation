@@ -1,15 +1,11 @@
-/** Strict structural validation for Execution Tasks read from storage or built in memory. */
 import { ExecutionContractError } from './execution-contract-error';
 import { isExecutionStatus } from './execution-status';
 import { isExecutionFailureCode } from './execution-failure';
 import type { ExecutionTask } from './execution-task';
-
 export const EXECUTION_UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
-// Director Core identities are opaque strings; only control characters and excess length are refused.
 // eslint-disable-next-line no-control-regex
 export const EXECUTION_OPAQUE_ID = /^[^\u0000-\u001f\u007f]{1,200}$/u;
-
 const SOURCE_UUIDS = [
   'projectId',
   'workId',
@@ -30,7 +26,6 @@ const SOURCE_OPAQUE = [
   'promptVersionId',
 ] as const;
 const PHASES = ['NOT_SUBMITTED', 'QUEUED', 'EXECUTING', 'FINISHED'];
-
 function fail(message: string): never {
   throw new ExecutionContractError('INVALID_TASK', message);
 }
@@ -43,7 +38,6 @@ const isText = (value: unknown, max = 200): value is string =>
 const isTextOrNull = (value: unknown, max = 2048): boolean => value === null || isText(value, max);
 const isIndex = (value: unknown): boolean =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
-
 function assertSource(value: unknown): void {
   const source = record(value, '执行来源无效。');
   for (const key of SOURCE_UUIDS)
@@ -57,7 +51,6 @@ function assertSource(value: unknown): void {
   if (!isIndex(source['segmentOrder']) || !isIndex(source['workflowUnitOrder']))
     fail('执行来源顺序无效。');
 }
-
 function assertRuntime(value: unknown): Record<string, unknown> {
   const runtime = record(value, '执行环境信息无效。');
   if (runtime['kind'] !== 'COMFYUI') fail('执行环境无效。');
@@ -81,7 +74,6 @@ function assertRuntime(value: unknown): Record<string, unknown> {
     fail('排队位置无效。');
   return runtime;
 }
-
 function assertFailure(value: unknown): void {
   const failure = record(value, '失败记录无效。');
   const retry = record(failure['retry'], '重试信息无效。');
@@ -97,7 +89,6 @@ function assertFailure(value: unknown): void {
   )
     fail('失败记录无效。');
 }
-
 export function assertExecutionTask(value: unknown): asserts value is ExecutionTask {
   const task = record(value, '执行任务无效。');
   if (task['schemaVersion'] !== 'hairuibo-generation-execution-task/1') fail('执行任务版本无效。');

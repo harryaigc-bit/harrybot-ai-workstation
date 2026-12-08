@@ -10,15 +10,12 @@ import { CharacterPackGraphView } from './CharacterPackGraphView';
 import { PLATFORM_LABELS, useCharacters } from './CharactersProvider';
 import { SaveBadge } from './SaveBadge';
 import '../portfolio/portfolio-overview.css';
-
 interface PackWorkSummary {
   readonly synopsis: string;
   readonly genre: string;
   readonly tone: string;
 }
-
 const EMPTY_IDS: readonly string[] = [];
-
 function usePackWorkSummaries(
   projectId: string,
   storyIds: readonly string[],
@@ -30,7 +27,6 @@ function usePackWorkSummaries(
   const loadKey = `${projectId}:${storyIds.join(',')}`;
   const idsRef = useRef(storyIds);
   idsRef.current = storyIds;
-
   useEffect(() => {
     const api = window.hairuiboAPI;
     const targets = idsRef.current;
@@ -60,10 +56,8 @@ function usePackWorkSummaries(
       active = false;
     };
   }, [projectId, loadKey]);
-
   return saved?.key === loadKey ? saved.values : undefined;
 }
-
 export function CharacterPackWall({
   packName,
   platform,
@@ -77,7 +71,6 @@ export function CharacterPackWall({
   const [subView, setSubView] = useState<'cards' | 'graph'>('cards');
   const [search, setSearch] = useState('');
   const [adding, setAdding] = useState(false);
-
   const members = useMemo(() => {
     const collections = characters.collectionsOf(platform);
     const unbound = characters.unboundWorksOf(platform);
@@ -89,7 +82,6 @@ export function CharacterPackWall({
       readonly subtitle: string;
       readonly rawTitle: string;
     }[] = [];
-
     for (const col of collections) {
       const boundWork = characters.workOf(col.id);
       const rawTitle = boundWork?.title ?? col.name;
@@ -104,7 +96,6 @@ export function CharacterPackWall({
         rawTitle,
       });
     }
-
     for (const work of unbound) {
       const part = readWorkPackPart(work.title);
       if (part?.name !== packName) continue;
@@ -117,20 +108,16 @@ export function CharacterPackWall({
         rawTitle: work.title,
       });
     }
-
     return list.sort(
       (a, b) =>
         a.ordinal - b.ordinal || a.rawTitle.localeCompare(b.rawTitle, 'zh-CN', { numeric: true }),
     );
   }, [characters, platform, packName]);
-
   const storyIds = useMemo(() => {
     const ids = members.map((m) => m.storyId).filter((id): id is string => id !== null);
     return ids.length > 0 ? ids : EMPTY_IDS;
   }, [members]);
-
   const summaries = usePackWorkSummaries(workProjectId, storyIds);
-
   if (subView === 'graph') {
     return (
       <CharacterPackGraphView
@@ -140,7 +127,6 @@ export function CharacterPackWall({
       />
     );
   }
-
   const query = search.trim().toLocaleLowerCase();
   const visible = members.filter((member) => {
     if (!query) return true;
@@ -162,14 +148,12 @@ export function CharacterPackWall({
         .includes(query),
     );
   });
-
   const totalCharacters = members.reduce(
     (sum, m) => sum + (m.collectionId ? characters.workCharactersOf(m.collectionId).length : 0),
     0,
   );
   const nextOrdinal = (members.at(-1)?.ordinal ?? 0) + 1;
   const activePack = { name: packName, nextOrdinal, category: platform };
-
   const addWorkBtn = (
     <button
       type="button"
@@ -187,7 +171,6 @@ export function CharacterPackWall({
       <Icon name="plus" size={16} />
     </button>
   );
-
   return (
     <div className="u3-body pf-series-wall char-pack-wall" data-od-id="char-pack-wall">
       <header className="pf-wall-header">
@@ -197,7 +180,6 @@ export function CharacterPackWall({
           <span className="tag">{PLATFORM_LABELS[platform]}</span>
           <span className="tag">{totalCharacters} 位角色</span>
         </div>
-
         <label className="pf-wall-search">
           <input
             type="search"
@@ -207,7 +189,6 @@ export function CharacterPackWall({
             onChange={(event) => setSearch(event.target.value)}
           />
         </label>
-
         <div className="seg" role="tablist" aria-label="合集视图切换">
           <button
             type="button"
@@ -229,11 +210,9 @@ export function CharacterPackWall({
             系列关系图
           </button>
         </div>
-
         {addWorkBtn}
         <SaveBadge status={characters.saveStatus} />
       </header>
-
       {visible.length > 0 ? (
         <div className="pf-wall-grid">
           {visible.map((member) => {
@@ -246,7 +225,6 @@ export function CharacterPackWall({
               .slice(0, 4)
               .map((c) => c.name)
               .join('、');
-
             const handleOpen = (): void => {
               if (member.collectionId) {
                 characters.selectCollection(member.collectionId, packName);
@@ -263,7 +241,6 @@ export function CharacterPackWall({
                   toast(err instanceof Error ? err.message : '创建合集失败，请重试。'),
                 );
             };
-
             return (
               <article
                 key={member.key}
@@ -287,7 +264,6 @@ export function CharacterPackWall({
                       第 {String(member.ordinal).padStart(2, '0')} 部
                     </span>
                   </span>
-
                   <span className="pf-wall-overlay">
                     <strong className="pf-wall-title">{cardTitle}</strong>
                     <span className="pf-wall-meta">
@@ -315,7 +291,6 @@ export function CharacterPackWall({
           {!members.length && addWorkBtn}
         </div>
       )}
-
       {adding && (
         <CreateWorkDialog
           key={`pack:${packName}:${nextOrdinal}`}

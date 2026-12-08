@@ -1,19 +1,3 @@
-/**
- * glTF 2.0 Adapters (GLB + GLTF) — M08-B06
- *
- * GLB: binary container (12-byte header, JSON chunk, optional BIN chunk).
- * GLTF: JSON document.
- * Both share one glTF JSON validator so there is a single glTF code path.
- *
- * Reliable facts (per glTF 2.0 spec): unit = meter, up axis = +Y.
- * Bounds come from POSITION accessor min/max (mesh-local, node transforms
- * NOT applied) and are only reported when every POSITION accessor has them.
- *
- * External buffers/images are never loaded. data: URIs are embedded content;
- * relative names are recorded as unresolved; scheme/absolute/traversal
- * references are rejected.
- */
-
 import { HairuiboError, WORLD_MAP_ERROR_CODES } from '@hairuibo/error-codes';
 import type {
   Map3DAdapterId,
@@ -40,53 +24,33 @@ import {
   stripBom,
 } from './map-3d-binary';
 import { classifyExternalReference } from './map-3d-external-reference';
-
-// ---- Constants ----
-
-const GLB_MAGIC = 0x46546c67; // 'glTF'
-const GLB_CHUNK_JSON = 0x4e4f534a; // 'JSON'
-const GLB_CHUNK_BIN = 0x004e4942; // 'BIN\0'
+const GLB_MAGIC = 0x46546c67;
+const GLB_CHUNK_JSON = 0x4e4f534a;
+const GLB_CHUNK_BIN = 0x004e4942;
 const GLB_HEADER_BYTES = 12;
 const GLB_CHUNK_HEADER_BYTES = 8;
-
 type JsonObject = Record<string, unknown>;
-
 function isObject(value: unknown): value is JsonObject {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
-
 function isIndex(value: unknown, length: number): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value < length;
 }
-
 function isNonNegativeInt(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 }
-
-// ---- Shared glTF JSON validation ----
-
 interface GltfDocumentFacts {
   readonly model: Map3DModelSummary;
   readonly bounds: Map3DSourceBounds | null;
   readonly metadata: Record<string, Map3DMetadataValue>;
   readonly warnings: Map3DValidationWarning[];
 }
-
-/**
- * Validate a parsed glTF 2.0 JSON document and extract descriptor facts.
- *
- * @param format - 'GLB' or 'GLTF' (error context / buffer rules)
- * @param root - parsed JSON
- * @param binChunkLength - GLB BIN chunk length, or null when absent / not GLB
- */
 export function inspectGltfDocument(
   format: 'GLB' | 'GLTF',
   root: unknown,
   binChunkLength: number | null,
 ): GltfDocumentFacts {
   if (!isObject(root)) invalidSource(format, 'glTF root must be a JSON object');
-
-  // asset.version (required)
   const asset = root['asset'];
   if (!isObject(asset)) invalidSource(format, 'missing required "asset" object');
   const version = asset['version'];
@@ -108,14 +72,12 @@ export function inspectGltfDocument(
       { format },
     );
   }
-
   const arrayOf = (key: string): unknown[] => {
     const value = root[key];
     if (value === undefined) return [];
     if (!Array.isArray(value)) invalidSource(format, `"${key}" must be an array`);
     return value;
   };
-
   const accessors = arrayOf('accessors');
   const buffers = arrayOf('buffers');
   const bufferViews = arrayOf('bufferViews');
@@ -124,11 +86,8 @@ export function inspectGltfDocument(
   const scenes = arrayOf('scenes');
   const materials = arrayOf('materials');
   const images = arrayOf('images');
-
   const warnings: Map3DValidationWarning[] = [];
   let externalResourceCount = 0;
-
-  // accessors
   for (const [i, accessor] of accessors.entries()) {
     if (!isObject(accessor)) invalidSource(format, `accessors[${i}] must be an object`);
     const count = accessor['count'];
@@ -145,8 +104,6 @@ export function inspectGltfDocument(
       invalidSource(format, `accessors[${i}].bufferView is out of range`);
     }
   }
-
-  // buffers
   for (const [i, buffer] of buffers.entries()) {
     if (!isObject(buffer)) invalidSource(format, `buffers[${i}] must be an object`);
     const byteLength = buffer['byteLength'];
@@ -168,8 +125,6 @@ export function inspectGltfDocument(
       }
     }
   }
-
-  // bufferViews
   for (const [i, view] of bufferViews.entries()) {
     if (!isObject(view)) invalidSource(format, `bufferViews[${i}] must be an object`);
     if (!isIndex(view['buffer'], buffers.length)) {
@@ -188,8 +143,6 @@ export function inspectGltfDocument(
       invalidSource(format, `bufferViews[${i}] exceeds its buffer`);
     }
   }
-
-  // images
   for (const [i, image] of images.entries()) {
     if (!isObject(image)) invalidSource(format, `images[${i}] must be an object`);
     const uri = image['uri'];
@@ -202,15 +155,12 @@ export function inspectGltfDocument(
       invalidSource(format, `images[${i}] needs a uri or a valid bufferView`);
     }
   }
-
-  // meshes / primitives
   if (meshes.length === 0) invalidSource(format, 'document contains no meshes');
   const bounds = new BoundsAccumulator();
   let boundsReliable = true;
   let primitiveCount = 0;
   let vertexCount: number | null = 0;
   let triangleCount: number | null = 0;
-
   for (const [m, mesh] of meshes.entries()) {
     if (!isObject(mesh)) invalidSource(format, `meshes[${m}] must be an object`);
     const primitives = mesh['primitives'];
@@ -236,7 +186,6 @@ export function inspectGltfDocument(
       if (typeof mode !== 'number' || !Number.isSafeInteger(mode) || mode < 0 || mode > 6) {
         invalidSource(format, `${where}.mode must be an integer 0..6`);
       }
-
       const positionIndex = attributes['POSITION'];
       if (positionIndex === undefined) {
         boundsReliable = false;
@@ -250,7 +199,6 @@ export function inspectGltfDocument(
       }
       const positionCount = position['count'] as number;
       if (vertexCount !== null) vertexCount += positionCount;
-
       if (triangleCount !== null) {
         if (mode === 4) {
           const indexCount =
@@ -262,7 +210,6 @@ export function inspectGltfDocument(
           triangleCount = null;
         }
       }
-
       const min = position['min'];
       const max = position['max'];
       if (isVec3(min) && isVec3(max)) {
@@ -273,8 +220,6 @@ export function inspectGltfDocument(
       }
     }
   }
-
-  // nodes / scenes
   for (const [i, node] of nodes.entries()) {
     if (!isObject(node)) invalidSource(format, `nodes[${i}] must be an object`);
     if (node['mesh'] !== undefined && !isIndex(node['mesh'], meshes.length)) {
@@ -296,8 +241,6 @@ export function inspectGltfDocument(
       }
     }
   }
-
-  // extensionsRequired — B07 may not support them; surface explicitly
   const extensionsRequired = root['extensionsRequired'];
   if (extensionsRequired !== undefined) {
     if (
@@ -314,14 +257,12 @@ export function inspectGltfDocument(
       });
     }
   }
-
   if (externalResourceCount > 0) {
     warnings.push({
       code: 'EXTERNAL_RESOURCE_UNRESOLVED',
       message: `${externalResourceCount} external resource(s) referenced but not resolved; import them as separate Assets`,
     });
   }
-
   const boundsResult = boundsReliable ? bounds.result() : null;
   if (boundsResult === null) {
     warnings.push({
@@ -329,7 +270,6 @@ export function inspectGltfDocument(
       message: 'POSITION accessor min/max missing; bounds not reported',
     });
   }
-
   return {
     model: {
       encoding: format === 'GLB' ? 'BINARY' : 'TEXT',
@@ -350,7 +290,6 @@ export function inspectGltfDocument(
     warnings,
   };
 }
-
 function isVec3(value: unknown): value is [number, number, number] {
   return (
     Array.isArray(value) &&
@@ -358,7 +297,6 @@ function isVec3(value: unknown): value is [number, number, number] {
     value.every((v) => typeof v === 'number' && Number.isFinite(v))
   );
 }
-
 function parseJson(format: string, text: string): unknown {
   try {
     return JSON.parse(text) as unknown;
@@ -366,11 +304,9 @@ function parseJson(format: string, text: string): unknown {
     return invalidSource(format, 'JSON content could not be parsed');
   }
 }
-
 function gltfInspection(format: Map3DSourceFormat, facts: GltfDocumentFacts): Map3DInspection {
   return {
     sourceFormat: format,
-    // glTF 2.0 spec: units are meters, +Y is up
     unit: { name: 'METER', metersPerSourceUnit: 1, basis: 'FORMAT_SPEC' },
     axis: { upAxis: 'Y', upAxisSign: 1, basis: 'FORMAT_SPEC' },
     bounds: facts.bounds,
@@ -380,17 +316,12 @@ function gltfInspection(format: Map3DSourceFormat, facts: GltfDocumentFacts): Ma
     warnings: facts.warnings,
   };
 }
-
-// ---- GLB Adapter ----
-
 export class GlbMap3DImportAdapter extends BaseMap3DImportAdapter {
   readonly adapterId: Map3DAdapterId = 'GLB';
   readonly sourceType: Map3DSourceType = 'MODEL';
-
   detect(bytes: Uint8Array): boolean {
     return bytes.length >= 4 && new ByteReader(bytes, 'GLB').u32le(0) === GLB_MAGIC;
   }
-
   inspect(input: Map3DSourceInput): Map3DInspection {
     const r = new ByteReader(input.bytes, 'GLB');
     if (r.length < GLB_HEADER_BYTES + GLB_CHUNK_HEADER_BYTES) {
@@ -409,12 +340,10 @@ export class GlbMap3DImportAdapter extends BaseMap3DImportAdapter {
     if (declaredLength !== r.length) {
       invalidSource('GLB', `header length ${declaredLength} does not match file size ${r.length}`);
     }
-
     let offset = GLB_HEADER_BYTES;
     let json: unknown = undefined;
     let binChunkLength: number | null = null;
     let chunkIndex = 0;
-
     while (offset < r.length) {
       const chunkLength = r.u32le(offset);
       const chunkType = r.u32le(offset + 4);
@@ -422,10 +351,8 @@ export class GlbMap3DImportAdapter extends BaseMap3DImportAdapter {
       if (chunkLength % 4 !== 0)
         invalidSource('GLB', `chunk ${chunkIndex} length is not 4-byte aligned`);
       const data = r.slice(dataStart, chunkLength);
-
       if (chunkIndex === 0) {
         if (chunkType !== GLB_CHUNK_JSON) invalidSource('GLB', 'first chunk must be JSON');
-        // JSON chunk is padded with trailing spaces
         json = parseJson('GLB', decodeUtf8(data, 'GLB'));
       } else if (chunkType === GLB_CHUNK_JSON) {
         invalidSource('GLB', 'multiple JSON chunks');
@@ -433,28 +360,20 @@ export class GlbMap3DImportAdapter extends BaseMap3DImportAdapter {
         if (chunkIndex !== 1) invalidSource('GLB', 'BIN chunk must directly follow the JSON chunk');
         binChunkLength = chunkLength;
       }
-      // Unknown chunk types are ignored per the GLB spec
-
       offset = dataStart + chunkLength;
       chunkIndex++;
     }
-
     return gltfInspection('GLB', inspectGltfDocument('GLB', json, binChunkLength));
   }
 }
-
-// ---- GLTF Adapter ----
-
 export class GltfMap3DImportAdapter extends BaseMap3DImportAdapter {
   readonly adapterId: Map3DAdapterId = 'GLTF';
   readonly sourceType: Map3DSourceType = 'MODEL';
-
   detect(bytes: Uint8Array): boolean {
     if (!looksLikeText(bytes)) return false;
     const head = stripBom(headText(bytes, 65536)).trimStart();
     return head.startsWith('{') && head.includes('"asset"');
   }
-
   inspect(input: Map3DSourceInput): Map3DInspection {
     const text = stripBom(decodeUtf8(input.bytes, 'GLTF'));
     return gltfInspection('GLTF', inspectGltfDocument('GLTF', parseJson('GLTF', text), null));

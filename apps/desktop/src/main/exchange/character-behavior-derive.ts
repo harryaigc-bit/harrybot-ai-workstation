@@ -4,9 +4,7 @@ import {
   type CharacterBehavior,
   type CharacterPatchItem,
 } from '@hairuibo/shared-types';
-
 type CharacterBehaviorPatch = NonNullable<CharacterPatchItem['characterBehaviors']>[number];
-
 function resolveBehaviorKind(
   item: CharacterBehaviorPatch,
 ): 'SIGNATURE_SEQUENCE' | 'HABIT_ACTION' | 'MICRO_EXPRESSION' {
@@ -15,7 +13,6 @@ function resolveBehaviorKind(
     ? 'MICRO_EXPRESSION'
     : 'HABIT_ACTION';
 }
-
 function toCanonicalBehavior(item: CharacterBehaviorPatch): CharacterBehavior {
   const action = item.visualAction.trim();
   const displayName = item.displayName?.trim() || characterBehaviorDisplayName(action);
@@ -30,24 +27,14 @@ function toCanonicalBehavior(item: CharacterBehaviorPatch): CharacterBehavior {
     lookBinding: { mode: 'ALL' },
   };
 }
-
-/**
- * Automatically derives `behaviorHabits`, `profileFields.emotionActions`, and
- * `profileFields.signatureActions` from `characterBehaviors` using the canonical
- * `characterBehaviorProfileFields` formatter when omitted by the caller,
- * without ever overwriting explicitly provided values.
- */
 export function normalizeAndDeriveCharacterBehaviors<T extends CharacterPatchItem>(patch: T): T {
   const behaviors = patch.characterBehaviors;
   if (!behaviors || behaviors.length === 0) return patch;
-
   const derived = characterBehaviorProfileFields(behaviors.map(toCanonicalBehavior));
-
   const shouldSetHabits =
     patch.behaviorHabits === undefined &&
     patch.baseBehaviorHabitsOverride === undefined &&
     Boolean(derived.habits);
-
   const nextProfileFields = patch.profileFields ? { ...patch.profileFields } : {};
   let profileFieldsTouched = false;
   if (nextProfileFields.emotionActions === undefined && derived.emotionActions) {
@@ -58,7 +45,6 @@ export function normalizeAndDeriveCharacterBehaviors<T extends CharacterPatchIte
     nextProfileFields.signatureActions = derived.signatureActions;
     profileFieldsTouched = true;
   }
-
   return {
     ...patch,
     ...(shouldSetHabits ? { behaviorHabits: derived.habits } : {}),

@@ -1,12 +1,10 @@
 import { AgentError } from './contracts';
-
 const words = new Intl.Segmenter('zh', { granularity: 'word' });
 const hanWord = /^\p{Script=Han}{2,}$/u;
 const intrawordComma = /(?<=\p{Script=Han})[ \t]*,[ \t]*(?=\p{Script=Han})/gu;
 const chinesePunctuation: Readonly<Record<string, string>> = {
   ',': '，', ';': '；', ':': '：', '?': '？', '!': '！',
 };
-
 export function shortDramaPunctuation(context: readonly string[]) {
   const knownWords = new Set<string>();
   for (const text of context) {
@@ -15,7 +13,6 @@ export function shortDramaPunctuation(context: readonly string[]) {
     }
   }
   return (line: string, row: number): string => {
-    // Captions and VO tags are screenplay syntax; only inspect the prose around them.
     return line.split(/(〖[^〗]*〗)/u).map((part, piece) => {
       if (piece % 2) return part;
       const repaired = part.replace(intrawordComma, (comma: string, index: number) => {

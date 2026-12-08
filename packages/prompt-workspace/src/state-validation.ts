@@ -7,7 +7,6 @@ import {
 import { loadDirectorCore, validateWorkspaceGenerationPlanning } from '@hairuibo/prompt-engine';
 import type { PromptWorkspaceState } from './workspace-state';
 import { assertWorkspaceCredentialBoundary } from './credential-boundary';
-
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
@@ -17,18 +16,12 @@ function invalid(): never {
     'Invalid persisted Prompt Workspace contract.',
   );
 }
-
 function immutableVersion(value: object): Record<string, unknown> {
   const snapshot: Record<string, unknown> = { ...value };
   delete snapshot['status'];
   delete snapshot['stale'];
   return snapshot;
 }
-
-/**
- * What 清除 may change about a version it keeps: its number and its lineage (the deleted parents are gone). The
- * content — prompt, fingerprints, Director IR, context, provenance — must still be the same.
- */
 function compactableVersion(value: object): Record<string, unknown> {
   const snapshot = globalThis.structuredClone(immutableVersion(value));
   delete snapshot['version'];
@@ -49,15 +42,9 @@ function compactableVersion(value: object): Record<string, unknown> {
   }
   return snapshot;
 }
-
 export interface WorkspaceValidationOptions {
-  /**
-   * 清除 (the Main process's own compaction of the version history): versions may be deleted and the kept ones
-   * renumbered, but never edited. A normal save never has this.
-   */
   compactHistory?: boolean;
 }
-
 export function assertWorkspaceStateShape(
   value: unknown,
   projectId: string,
@@ -94,7 +81,6 @@ export function assertWorkspaceStateShape(
   )
     invalid();
 }
-
 export async function validateWorkspaceState(
   state: PromptWorkspaceState,
   previous?: PromptWorkspaceState,
@@ -157,7 +143,6 @@ export async function validateWorkspaceState(
   if (previous) {
     for (const old of previous.history.core.versions) {
       const current = state.history.core.versions.find((item) => item.id === old.id);
-      // 清除 may delete a version (an execution package that refers to one is still checked below)
       if (!current && options.compactHistory === true) continue;
       const same = options.compactHistory === true ? compactableVersion : immutableVersion;
       if (

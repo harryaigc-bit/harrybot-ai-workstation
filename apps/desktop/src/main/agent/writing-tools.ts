@@ -23,7 +23,6 @@ import {
   screenplayDocumentCodec,
 } from '@hairuibo/screenplay-engine';
 import { AgentError, identifier } from './contracts';
-
 const title = z.string().trim().min(1).max(200);
 const revision = z.string().regex(/^[a-f0-9]{64}$/);
 const fields = z
@@ -114,7 +113,6 @@ export const writingRevision = (value: unknown): string =>
 const conflict = (): never => {
   throw new AgentError('WRITING_CONFLICT', '内容在读取后已改变，请重新读取再修改；本次未写入。');
 };
-
 export function invokeWriting(
   db: Database.Database,
   projectId: string,
@@ -360,7 +358,6 @@ export function invokeWriting(
     const ids = r.blocks.flatMap((b) => (b.id ? [b.id] : []));
     if (new Set(ids).size !== ids.length || ids.some((id) => !full.blocks.some((b) => b.id === id)))
       throw new AgentError('BLOCK_FORBIDDEN', '待修改段落不属于当前剧本，或出现重复段落。');
-    // Existing block identities, references, formatting and scene bindings remain intact.
     const versions = new ScriptVersionService(
       scripts.getVersionRepository(),
       scripts.getDocumentRepository(),

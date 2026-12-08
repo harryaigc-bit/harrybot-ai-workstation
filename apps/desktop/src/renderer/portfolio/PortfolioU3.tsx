@@ -1,10 +1,4 @@
-/**
- * U3 of the 作品集. Without a work it asks the author to choose one; the 作品总览 has four tabs —
- * 作品简介, 大纲, 角色关系图, 地图 — that mirror what the 写作台, the 角色库 and the World Map hold; a
- * 幕 / 集 shows the vertical production page (timeline, 段间管理 and the video area, whose position is
- * the application-wide setting).
- */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFeedback } from '../shell/FeedbackProvider';
 import { Icon } from '../shell/Icon';
 import { describeIpcError } from '../shell/ipc-error';
@@ -17,9 +11,10 @@ import { GraphPane } from './overview/GraphPane';
 import { IntroPane } from './overview/IntroPane';
 import { FilmDeliveryBar } from './film-pipeline/FilmDeliveryBar';
 import type { IntroSaveStatus } from '../work-intro/use-save-tracker';
-import { OutlinePane } from './overview/OutlinePane';
+import { OutlinePane, type OutlineSceneProgress } from './overview/OutlinePane';
 import { openInWritingDesk } from './overview/jump-to-writing';
 import { compactActTitle, compactSceneTitle } from './portfolio-unit-title';
+import { durationLabel } from './portfolio-view-props';
 import {
   consumePortfolioTargetHandoff,
   requestPromptTargetHandoff,
@@ -27,25 +22,20 @@ import {
 import './portfolio-design.css';
 import './portfolio-overview.css';
 import './portfolio-scene-layout.css';
-
 type OverviewTab = 'intro' | 'outline' | 'graph' | 'map';
-
 const TABS: readonly { readonly id: OverviewTab; readonly label: string }[] = [
   { id: 'intro', label: '作品简介' },
   { id: 'outline', label: '大纲' },
   { id: 'graph', label: '角色关系图' },
   { id: 'map', label: '地图' },
 ];
-
 const SAVE_TEXT = {
   idle: '尚无保存更改',
   saving: '保存中…',
   saved: '已自动保存',
   error: '保存失败',
 } as const;
-
 const tabKey = (projectId: string): string => `hairuibo.portfolio.overviewTab.${projectId}`;
-
 function readTab(projectId: string): OverviewTab {
   try {
     const saved = window.localStorage.getItem(tabKey(projectId));
@@ -54,7 +44,6 @@ function readTab(projectId: string): OverviewTab {
     return 'intro';
   }
 }
-
 export function PortfolioU3({ subRoute, navigate, active }: ModuleSlotProps): React.ReactElement {
   const { store, state } = usePortfolio();
   const { toast } = useFeedback();
@@ -62,21 +51,17 @@ export function PortfolioU3({ subRoute, navigate, active }: ModuleSlotProps): Re
   const nav = state.navigation;
   const projectId = state.project?.projectId ?? '';
   const [tab, setTab] = useState<OverviewTab>(() => readTab(projectId));
-  // the 作品简介 saves through its own tracker (the same page the 写作台 shows): its status leads the top bar
   const [introSave, setIntroSave] = useState<IntroSaveStatus>('saved');
-  const [outlineCollapsed, setOutlineCollapsed] = useState(false);
   const [dailiesHandoff, setDailiesHandoff] = useState<{
     divisionId?: string;
     shotId?: string;
     openDailies?: boolean;
   } | null>(null);
   useEffect(() => setTab(readTab(projectId)), [projectId]);
-  // The route `portfolio/map` (a link from elsewhere) opens the 地图 tab.
   useEffect(() => {
     if (subRoute === 'map') setTab('map');
   }, [subRoute]);
   const hasProduction = state.production !== null;
-  // Apply cross-module handoffs when jumping from Prompt Workspace transfer items into Portfolio.
   useEffect(() => {
     if (!active || !projectId || !hasProduction) return;
     const handoff = consumePortfolioTargetHandoff(projectId);
@@ -117,7 +102,6 @@ export function PortfolioU3({ subRoute, navigate, active }: ModuleSlotProps): Re
       // The remembered tab is a convenience only.
     }
   };
-
   const work = state.production?.state.works.find((item) => item.id === nav?.workId);
   const workTitle = state.sources?.works.find((item) => item.id === work?.id)?.title ?? '来源缺失';
   const division = state.sources?.divisions.find((item) => item.id === nav?.actOrEpisodeId);
@@ -142,35 +126,70 @@ export function PortfolioU3({ subRoute, navigate, active }: ModuleSlotProps): Re
       (item) => item.workId === work?.id && item.kind === 'SCENE' && !item.detachedAt,
     ) ?? [];
   const sceneIndex = scenes.findIndex((scene) => scene.id === nav?.actOrEpisodeId);
+  const actIndex = acts.findIndex((item) => item.id === nav?.actOrEpisodeId);
   const isScene = sceneIndex >= 0;
-  const stepScene = (offset: number): void => {
-    const next = scenes[sceneIndex + offset];
+  const activeUnitList = isScene ? scenes : acts;
+  const activeUnitIndex = isScene ? sceneIndex : actIndex;
+  const unit = work?.kind === 'SHORT_DRAMA' ? '集' : '幕';
+  const stepUnit = (offset: number): void => {
+    const next = activeUnitList[activeUnitIndex + offset];
     if (next) void store.navigate({ actOrEpisodeId: next.id, route: 'PRODUCTION' });
   };
-  // Alt + ← / → switches scenes while the production page is shown.
   const stepRef = useRef<(event: KeyboardEvent) => void>(() => {});
   stepRef.current = (event) => {
-    if (!active || !isScene || !event.altKey || state.busy) return;
+    if (!active || activeUnitIndex < 0 || !event.altKey || state.busy) return;
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     const target = event.target;
     if (target instanceof HTMLElement && target.closest('input, textarea, select')) return;
     event.preventDefault();
-    stepScene(event.key === 'ArrowLeft' ? -1 : 1);
+    stepUnit(event.key === 'ArrowLeft' ? -1 : 1);
   };
   useEffect(() => {
     const handler = (event: KeyboardEvent): void => stepRef.current(event);
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
   }, []);
-  const unit = work?.kind === 'SHORT_DRAMA' ? '集' : '幕';
-
+  const sceneProgressMap = useMemo(() => {
+    const map = new Map<string, OutlineSceneProgress>();
+    if (!work || !state.production?.state) return map;
+    for (const seg of state.production.state.segments) {
+      if (seg.workId !== work.id || seg.state !== 'ACTIVE') continue;
+      const cur = map.get(seg.actOrEpisodeId) ?? { shots: 0, ready: 0, durationSec: 0 };
+      const hasPrompt = Boolean(seg.adoptedPromptBindingId);
+      map.set(seg.actOrEpisodeId, {
+        shots: cur.shots + 1,
+        ready: cur.ready + (hasPrompt ? 1 : 0),
+        durationSec: Math.round((cur.durationSec + seg.durationSeconds) * 10) / 10,
+      });
+    }
+    return map;
+  }, [work, state.production?.state]);
+  const workHeroStats = useMemo(() => {
+    if (!work || !state.production?.state) {
+      return { unitCount: 0, shotCount: 0, readyShotCount: 0, totalDurationSec: 0 };
+    }
+    let shotCount = 0;
+    let readyShotCount = 0;
+    let totalDurationSec = 0;
+    for (const seg of state.production.state.segments) {
+      if (seg.workId !== work.id || seg.state !== 'ACTIVE') continue;
+      shotCount += 1;
+      if (seg.adoptedPromptBindingId) readyShotCount += 1;
+      totalDurationSec += seg.durationSeconds;
+    }
+    return {
+      unitCount: scenes.length > 0 ? scenes.length : acts.length,
+      shotCount,
+      readyShotCount,
+      totalDurationSec: Math.round(totalDurationSec * 10) / 10,
+    };
+  }, [work, state.production?.state, scenes.length, acts.length]);
   const goWriting = (nodeId?: string, writingTab?: 'story'): void => {
     if (!work || !projectId) return;
     openInWritingDesk(projectId, work.id, nodeId, writingTab)
       .then((route) => navigate('writing', route))
       .catch((error: unknown) => toast(describeIpcError(error)));
   };
-
   let body: React.ReactElement;
   let top: React.ReactElement | null;
   if (!state.project) {
@@ -183,128 +202,39 @@ export function PortfolioU3({ subRoute, navigate, active }: ModuleSlotProps): Re
       <p className="lead">{state.busy ? '正在载入作品集……' : '数据尚未就绪，请重新启动应用。'}</p>
     );
   } else if (nav?.route === 'PRODUCTION' && work) {
-    const sceneFacts = [division?.scene?.location, division?.scene?.timeOfDay]
+    const sceneFacts = [
+      !isScene ? null : parentActTitle,
+      division?.scene?.location,
+      division?.scene?.timeOfDay,
+    ]
       .filter(Boolean)
       .join(' · ');
-    const isCleanMovieScene = work.kind === 'MOVIE' && isScene;
-    const resolvedSceneTitle = isScene
+    const resolvedUnitTitle = isScene
       ? division?.title.trim() || compactSceneTitle(division?.title ?? '', sceneIndex + 1)
-      : (division?.title ?? workTitle);
-    const previousSceneId = sceneIndex > 0 ? (scenes[sceneIndex - 1]?.id ?? null) : null;
-
-    top = isCleanMovieScene ? null : (
-      <div className={`u3-top${isScene ? ' pf-scene-top' : ''}`}>
-        {isScene && parentActTitle && <span className="tag pf-act-badge">{parentActTitle}</span>}
-        <h1 style={{ fontSize: 17 }} title={division?.title}>
-          {resolvedSceneTitle}
-        </h1>
-        {!isScene && <span className="tag">{workTitle}</span>}
-        <span className="grow" />
-        {isScene && (
-          <div className="pf-scene-steps" role="group" aria-label="切换场次">
-            <button
-              type="button"
-              className="pf-step-btn"
-              aria-label="上一场"
-              title="上一场（Alt + ←）"
-              disabled={!sceneIndex || state.busy}
-              onClick={() => stepScene(-1)}
-            >
-              <Icon name="chevL" size={14} />
-            </button>
-            <span className="pf-scene-step-count" aria-label="当前场次进度">
-              {sceneIndex + 1} / {scenes.length}
-            </span>
-            <button
-              type="button"
-              className="pf-step-btn"
-              aria-label="下一场"
-              title="下一场（Alt + →）"
-              disabled={sceneIndex === scenes.length - 1 || state.busy}
-              onClick={() => stepScene(1)}
-            >
-              <Icon name="chevR" size={14} />
-            </button>
-          </div>
-        )}
-        <span className="save-state" role="status">
-          <i />
-          {SAVE_TEXT[state.saveStatus]}
-        </span>
-      </div>
-    );
+      : division?.title?.trim() || (acts.length > 0 && actIndex >= 0 ? compactActTitle('', actIndex + 1) : workTitle);
+    const previousSceneId =
+      activeUnitIndex > 0 ? (activeUnitList[activeUnitIndex - 1]?.id ?? null) : null;
+    top = null;
     body = (
-      <div
-        className={`u3-body${isCleanMovieScene ? ' pf-clean-movie-body' : isScene ? ' pf-scene-body' : ''}`}
-        id="pbody"
-        ref={scroll}
-      >
-        <div className="col" style={{ maxWidth: isScene ? 'none' : 1180 }}>
-          {isScene && !isCleanMovieScene && (
-            <section
-              className={`pf-scene-outline${outlineCollapsed ? ' is-collapsed' : ''}`}
-              aria-label="本场大纲"
-            >
-              <header>
-                <div className="pf-scene-outline-head">
-                  {division?.scene?.summary ? (
-                    <button
-                      type="button"
-                      className="pf-outline-toggle"
-                      aria-expanded={!outlineCollapsed}
-                      onClick={() => setOutlineCollapsed((prev) => !prev)}
-                    >
-                      <Icon name={outlineCollapsed ? 'chevR' : 'chevD'} size={14} />
-                      <span>本场大纲</span>
-                    </button>
-                  ) : (
-                    <h3>本场大纲</h3>
-                  )}
-                  {sceneFacts && <div className="pf-scene-facts">{sceneFacts}</div>}
-                  {outlineCollapsed && division?.scene?.summary && (
-                    <button
-                      type="button"
-                      className="pf-outline-preview"
-                      title={division.scene.summary}
-                      onClick={() => setOutlineCollapsed(false)}
-                    >
-                      {division.scene.summary}
-                    </button>
-                  )}
-                </div>
-                <div className="pf-scene-outline-actions">
-                  <button
-                    type="button"
-                    className="pf-outline-link"
-                    onClick={() => goWriting(nav.actOrEpisodeId ?? undefined)}
-                  >
-                    <span>打开大纲</span>
-                    <span aria-hidden="true">↗</span>
-                  </button>
-                </div>
-              </header>
-              {!outlineCollapsed && division?.scene?.summary && <p>{division.scene.summary}</p>}
-            </section>
-          )}
+      <div className="u3-body pf-clean-movie-body" id="pbody" ref={scroll}>
+        <div className="col">
           <PortfolioProductionView
             key={nav.actOrEpisodeId}
             sceneMode={isScene}
+            workKind={work.kind === 'SHORT_DRAMA' ? 'SHORT_DRAMA' : 'MOVIE'}
             state={state}
             store={store}
-            {...(isCleanMovieScene
-              ? {
-                  sceneHeader: {
-                    sceneIndex,
-                    totalScenes: scenes.length,
-                    sceneTitle: resolvedSceneTitle,
-                    sceneFacts,
-                    previousSceneId,
-                    saveStatusText: SAVE_TEXT[state.saveStatus],
-                    onStepScene: stepScene,
-                    onOpenWriting: () => goWriting(nav.actOrEpisodeId ?? undefined),
-                  },
-                }
-              : {})}
+            sceneHeader={{
+              sceneIndex: Math.max(0, activeUnitIndex),
+              totalScenes: activeUnitList.length,
+              sceneTitle: resolvedUnitTitle,
+              sceneFacts,
+              previousSceneId,
+              saveStatusText: SAVE_TEXT[state.saveStatus],
+              unitLabel: isScene ? '场' : unit,
+              onStepScene: stepUnit,
+              onOpenWriting: () => goWriting(nav.actOrEpisodeId ?? undefined),
+            }}
             initialViewMode={
               work.kind === 'MOVIE' &&
               dailiesHandoff?.openDailies &&
@@ -336,16 +266,17 @@ export function PortfolioU3({ subRoute, navigate, active }: ModuleSlotProps): Re
       </div>
     );
   } else if (nav?.route === 'WORK_CONTENT' && work) {
+    const firstProductionUnit = scenes[0] ?? acts[0] ?? null;
     top = (
-      <div className="u3-top">
-        <div className="tabs" role="tablist" data-od-id="portfolio-tabs" aria-label="作品总览页签">
+      <div className="u3-top pf-overview-top">
+        <div className="seg pf-overview-seg" role="tablist" data-od-id="portfolio-tabs" aria-label="作品总览页签">
           {TABS.map((item) => (
             <button
               key={item.id}
               type="button"
-              className="tab"
               role="tab"
               data-v={item.id}
+              aria-pressed={tab === item.id}
               aria-selected={tab === item.id}
               onClick={() => selectTab(item.id)}
             >
@@ -360,10 +291,74 @@ export function PortfolioU3({ subRoute, navigate, active }: ModuleSlotProps): Re
             ? SAVE_TEXT[introSave === 'failed' ? 'error' : 'saving']
             : SAVE_TEXT[state.saveStatus]}
         </span>
+        {firstProductionUnit && (
+          <button
+            type="button"
+            className="btn btn-primary sm"
+            onClick={() =>
+              void store.navigate({
+                workId: work.id,
+                actOrEpisodeId: firstProductionUnit.id,
+                route: 'PRODUCTION',
+                selectedSegmentId: null,
+                selectedNodeId: null,
+              })
+            }
+          >
+            <Icon name="play" size={12} />
+            <span>进入制作</span>
+          </button>
+        )}
       </div>
     );
     body = (
       <div className={`u3-body${tab === 'map' ? ' wm-embed' : ''}`} id="pbody" ref={scroll}>
+        {tab === 'intro' && (
+          <section className="pf-overview-hero" aria-label="作品制作概览">
+            <div className="pf-overview-hero-head">
+              <div>
+                <span className="tag">{work.kind === 'MOVIE' ? '电影台' : '短剧台'}</span>
+                <h2>{workTitle}</h2>
+              </div>
+              {firstProductionUnit && (
+                <button
+                  type="button"
+                  className="btn btn-primary sm"
+                  onClick={() =>
+                    void store.navigate({
+                      workId: work.id,
+                      actOrEpisodeId: firstProductionUnit.id,
+                      route: 'PRODUCTION',
+                      selectedSegmentId: null,
+                      selectedNodeId: null,
+                    })
+                  }
+                >
+                  <Icon name="play" size={12} />
+                  <span>继续制作</span>
+                </button>
+              )}
+            </div>
+            <div className="pf-overview-kpis">
+              <div className="pf-kpi-tile">
+                <strong>{workHeroStats.unitCount}</strong>
+                <span>{scenes.length > 0 ? '场次' : unit}</span>
+              </div>
+              <div className="pf-kpi-tile">
+                <strong>{workHeroStats.shotCount}</strong>
+                <span>已规划镜头</span>
+              </div>
+              <div className="pf-kpi-tile">
+                <strong>{workHeroStats.readyShotCount}</strong>
+                <span>提示词就绪</span>
+              </div>
+              <div className="pf-kpi-tile">
+                <strong>{durationLabel(workHeroStats.totalDurationSec)}</strong>
+                <span>累计制作时长</span>
+              </div>
+            </div>
+          </section>
+        )}
         {work.kind === 'MOVIE' && tab === 'intro' && (
           <FilmDeliveryBar
             projectId={projectId}
@@ -388,6 +383,16 @@ export function PortfolioU3({ subRoute, navigate, active }: ModuleSlotProps): Re
             projectId={projectId}
             storyId={work.id}
             unit={unit}
+            sceneProgress={sceneProgressMap}
+            onEnterProduction={(sceneId) =>
+              void store.navigate({
+                workId: work.id,
+                actOrEpisodeId: sceneId,
+                route: 'PRODUCTION',
+                selectedSegmentId: null,
+                selectedNodeId: null,
+              })
+            }
             onJump={(nodeId) => goWriting(nodeId)}
           />
         )}
@@ -423,7 +428,6 @@ export function PortfolioU3({ subRoute, navigate, active }: ModuleSlotProps): Re
       </div>
     );
   }
-
   return (
     <>
       {top}

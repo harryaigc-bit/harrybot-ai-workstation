@@ -11,24 +11,19 @@ import {
   sanitizeExportSegmentName,
   type NleExportProject,
 } from './index';
-
 describe('@hairuibo/nle-export', () => {
   it('computes exact integer-frame FCPXML rational timebases', () => {
     expect(frameDurationFcpString(24)).toBe('100/2400s');
     expect(msToFrameCount(3000, 24)).toBe(72);
     expect(framesToFcpRational(72, 24)).toBe('7200/2400s');
     expect(framesToFcpRational(0, 24)).toBe('0s');
-
     expect(frameDurationFcpString(23.976)).toBe('1001/24000s');
     expect(framesToFcpRational(24, 23.976)).toBe('24024/24000s');
-
     expect(frameDurationFcpString(25)).toBe('100/2500s');
     expect(framesToFcpRational(50, 25)).toBe('5000/2500s');
-
     expect(frameDurationFcpString(30)).toBe('100/3000s');
     expect(framesToFcpRational(90, 30)).toBe('9000/3000s');
   });
-
   it('[FIX-7c] encodes Windows & POSIX Unicode/space paths to strict RFC 3986 file:// URIs', () => {
     expect(filePathToRfc3986Uri('C:\\Dir\\第1场 夜市\\Master.mp4')).toBe(
       'file:///C:/Dir/%E7%AC%AC1%E5%9C%BA%20%E5%A4%9C%E5%B8%82/Master.mp4',
@@ -40,12 +35,10 @@ describe('@hairuibo/nle-export', () => {
       'file://fileserver/share/%E7%AC%AC1%E5%9C%BA/clip.mp4',
     );
     expect(() => filePathToRfc3986Uri('relative/clip.mp4')).toThrow();
-
     expect(sanitizeExportSegmentName('第1场: 夜市/雨夜?  ')).toBe('第1场_ 夜市_雨夜_');
     expect(sanitizeExportSegmentName('CON')).toBe('_CON');
     expect(sanitizeExportSegmentName('...')).toBe('untitled');
   });
-
   it('[FIX-5] maps film and short-drama aspect ratios accurately', () => {
     expect(resolveAspectRatioDimensions('21:9')).toEqual({
       aspectRatio: '21:9',
@@ -68,7 +61,6 @@ describe('@hairuibo/nle-export', () => {
       height: 1920,
     });
   });
-
   it('builds FCPXML v1.10 and OTIO Timeline.1 with connected coverage lanes and markers', () => {
     const project: NleExportProject = {
       projectId: 'proj-1',
@@ -135,7 +127,6 @@ describe('@hairuibo/nle-export', () => {
       ],
       sceneMarkers: [{ timeMs: 1000, name: '第1场 茶室' }],
     };
-
     const xml = buildFcpxml(project);
     expect(xml).toContain('<fcpxml version="1.10">');
     expect(xml).toContain('width="2048" height="858"');
@@ -146,11 +137,9 @@ describe('@hairuibo/nle-export', () => {
     expect(xml).not.toContain('\\');
     expect(xml).toContain('<gap name="Gap" offset="0s" start="0s" duration="2400/2400s"/>');
     expect(xml).toContain('lane="1"');
-    // OTS starts 500ms (12 frames) into the parent clip whose sourceStart is 0 -> offset="1200/2400s"
     expect(xml).toContain('offset="1200/2400s" name="S1_B1_OTS"');
     expect(xml).toContain('<marker start="2400/2400s" duration="100/2400s" value="[ARTIFACT/HAND] 第24帧右手多余手指" completed="0"/>');
     expect(xml).toContain('<chapter-marker start="0s" duration="100/2400s" value="第1场 茶室"/>');
-
     const otioObj = buildOtioObject(project) as {
       OTIO_SCHEMA: string;
       tracks: { children: Array<{ kind: string; name: string; children: Array<Record<string, unknown>> }> };

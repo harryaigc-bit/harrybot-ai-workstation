@@ -1,9 +1,3 @@
-/**
- * 剧本 tab: the scene navigator, the toolbar and the continuous screenplay. Scenes come from the
- * outline; a scene heading carries the scene's stable id, so the outline, the navigator and the
- * editor always agree on which text belongs to which scene. Every change is written to the
- * Screenplay Engine as it is made.
- */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { WorkDto } from '@hairuibo/ipc-contracts';
 import { useFeedback } from '../../shell/FeedbackProvider';
@@ -24,7 +18,6 @@ import type { SheetBlock } from './sheet-model';
 import type { ConfirmSpec } from './sheet-controller';
 import type { BlockKind } from './script-kinds';
 import { ConfirmDialog } from '../../shell/DialogKit';
-
 type ScriptDialog =
   | { readonly kind: 'keys' }
   | { readonly kind: 'versions' }
@@ -33,9 +26,7 @@ type ScriptDialog =
       readonly spec: ConfirmSpec;
       readonly answer: (ok: boolean) => void;
     };
-
 const PUBLISH_DELAY_MILLISECONDS = 150;
-
 export function ScriptTab({ work }: { readonly work: WorkDto }): React.ReactElement {
   const { projectId, readOnly } = useWritingDesk();
   const { toast } = useFeedback();
@@ -55,7 +46,6 @@ export function ScriptTab({ work }: { readonly work: WorkDto }): React.ReactElem
   const [exporting, setExporting] = useState(false);
   const [dialog, setDialog] = useState<ScriptDialog | null>(null);
   const publishTimer = useRef<number | null>(null);
-
   const scenes = useMemo<readonly OutlineScene[]>(
     () =>
       outline.outline.units.flatMap((unit) =>
@@ -75,14 +65,12 @@ export function ScriptTab({ work }: { readonly work: WorkDto }): React.ReactElem
   const ready = outline.phase === 'ready';
   const readyRef = useRef(ready);
   readyRef.current = ready;
-
   const doc = useScriptDocument(
     work,
     editor,
     () => (readyRef.current ? new Set(scenesRef.current.map((scene) => scene.id)) : null),
     (message) => toast(`剧本保存失败：${message}`),
   );
-
   const publish = useCallback((): void => {
     if (publishTimer.current !== null) return;
     publishTimer.current = window.setTimeout(() => {
@@ -99,18 +87,15 @@ export function ScriptTab({ work }: { readonly work: WorkDto }): React.ReactElem
   useEffect(() => {
     if (doc.phase === 'ready') setBlocks([...doc.latestBlocks.current]);
   }, [doc.phase, doc.latestBlocks]);
-
   const confirm = useCallback(
     (spec: ConfirmSpec): Promise<boolean> =>
       new Promise((resolve) => setDialog({ kind: 'confirm', spec, answer: resolve })),
     [],
   );
-
   const findCount = useMemo(() => {
     if (query === '') return 0;
     return blocks.reduce((total, block) => total + block.text.split(query).length - 1, 0);
   }, [blocks, query]);
-
   const replaceAll = async (): Promise<void> => {
     if (allScripts) {
       if (!doc.documentId || replacing || readOnly || !query.trim()) return;
@@ -144,7 +129,6 @@ export function ScriptTab({ work }: { readonly work: WorkDto }): React.ReactElem
     const count = editor.current?.replaceText(query, replacement) ?? 0;
     if (count > 0) toast(`已替换 ${count} 处`);
   };
-
   const exportSubmission = async (): Promise<void> => {
     if (!doc.documentId || exporting) return;
     setExporting(true);
@@ -167,13 +151,11 @@ export function ScriptTab({ work }: { readonly work: WorkDto }): React.ReactElem
       setExporting(false);
     }
   };
-
   const targets = useMemo(() => navigationTargets(scenes, blocks), [scenes, blocks]);
   const sceneByHeading = useMemo(
     () => new Map([...targets].map(([scene, uid]) => [uid, scene])),
     [targets],
   );
-
   return (
     <>
       <ScriptNav

@@ -8,10 +8,8 @@ import {
   resolveAspectRatioDimensions,
 } from '../repositories/scene-dp-lock-repository';
 import { DailiesTakeRepository } from '../repositories/dailies-take-repository';
-
 const ALL = getMigrationsForScope(DATABASE_SCOPES.PROJECT);
 const NOW = '2026-12-06T00:00:00.000Z';
-
 function seedSceneAndAssets(db: Database.Database): void {
   db.exec(`
     INSERT INTO t_project (id, name, type, storage_path) VALUES ('p1', 'FilmP1', 'FILM', '/p1');
@@ -32,25 +30,20 @@ function seedSceneAndAssets(db: Database.Database): void {
         ('a_purged', 'p1', 'VIDEO', 'gone.mp4', 'video/mp4', 'media/gone.mp4', 100, 'hg', 'PURGED', 'OK', '${NOW}', '${NOW}');
   `);
 }
-
 describe('M18 film coverage & dailies migration + repositories', () => {
   let db: Database.Database;
   const runner = new MigrationRunner();
-
   beforeEach(() => {
     db = new Database(':memory:');
     db.pragma('foreign_keys = ON');
     expect(runner.run(db, ALL).errors).toEqual([]);
     seedSceneAndAssets(db);
   });
-
   afterEach(() => db.close());
-
   it('applies M18 idempotently and enforces DP Lock CHECK constraints', () => {
     const secondRun = runner.run(db, ALL);
     expect(secondRun.errors).toEqual([]);
     expect(secondRun.applied).toEqual([]);
-
     const repo = new SceneDpLockRepository(db);
     expect(() =>
       repo.upsert({ projectId: 'p1', sceneId: 'sc1', colorTempKelvin: 900 }),
@@ -66,7 +59,6 @@ describe('M18 film coverage & dailies migration + repositories', () => {
         )
         .run(),
     ).toThrow();
-
     const saved = repo.upsert({
       projectId: 'p1',
       sceneId: 'sc1',
@@ -90,7 +82,6 @@ describe('M18 film coverage & dailies migration + repositories', () => {
     expect(resolveAspectRatioDimensions('16:9')).toEqual({ width: 1920, height: 1080 });
     expect(resolveAspectRatioDimensions('9:16')).toEqual({ width: 1080, height: 1920 });
   });
-
   it('[FIX-5] copyFromScene omits spatial anchors and blocking by default, copying only when opted in', () => {
     const repo = new SceneDpLockRepository(db);
     repo.upsert({
@@ -107,7 +98,6 @@ describe('M18 film coverage & dailies migration + repositories', () => {
       axisRuleNote: '摄影机不可越过通道中线',
       spatialAnchorAssetIds: ['a1'],
     });
-
     const copiedOpticalOnly = repo.copyFromScene('p1', 'sc1', 'sc2');
     expect(copiedOpticalOnly).not.toBeNull();
     expect(copiedOpticalOnly?.keyLightDirection).toBe('BACK_RIM');
@@ -115,17 +105,14 @@ describe('M18 film coverage & dailies migration + repositories', () => {
     expect(copiedOpticalOnly?.aspectRatio).toBe('21:9');
     expect(copiedOpticalOnly?.blockingPresetId).toBeNull();
     expect(copiedOpticalOnly?.spatialAnchorAssetIds).toEqual([]);
-
     const copiedWithSpatial = repo.copyFromScene('p1', 'sc1', 'sc2', {
       includeSpatialAnchors: true,
     });
     expect(copiedWithSpatial?.blockingPresetId).toBe('blk1');
     expect(copiedWithSpatial?.spatialAnchorAssetIds).toEqual(['a1']);
   });
-
   it('[FIX-1] enforces unique active Circle Take across SETUP, SEGMENT, and SCENE scopes', () => {
     const repo = new DailiesTakeRepository(db);
-
     const s1 = repo.create({
       projectId: 'p1',
       workId: 'w1',
@@ -151,8 +138,6 @@ describe('M18 film coverage & dailies migration + repositories', () => {
     });
     expect(s1.isCircleTake).toBe(true);
     expect(s2.takeNumber).toBe(2);
-
-    // Direct SQL inserting a second active Circle Take for same SETUP must fail partial unique index
     expect(() =>
       db
         .prepare(
@@ -163,12 +148,9 @@ describe('M18 film coverage & dailies migration + repositories', () => {
         )
         .run(),
     ).toThrow(/UNIQUE constraint failed/);
-
     const promotedSetup = repo.setCircleTake('p1', s2.id);
     expect(promotedSetup.isCircleTake).toBe(true);
     expect(repo.findById('p1', s1.id)?.isCircleTake).toBe(false);
-
-    // Linear SEGMENT Circle Take uniqueness
     const lin1 = repo.create({
       projectId: 'p1',
       workId: 'w1',
@@ -202,8 +184,6 @@ describe('M18 film coverage & dailies migration + repositories', () => {
     ).toThrow(/UNIQUE constraint failed/);
     repo.setCircleTake('p1', lin2.id);
     expect(repo.findById('p1', lin1.id)?.isCircleTake).toBe(false);
-
-    // SCENE Circle Take uniqueness
     const scCut1 = repo.create({
       projectId: 'p1',
       workId: 'w1',
@@ -227,10 +207,8 @@ describe('M18 film coverage & dailies migration + repositories', () => {
     expect(repo.findById('p1', scCut1.id)?.isCircleTake).toBe(false);
     expect(repo.findById('p1', scCut2.id)?.isCircleTake).toBe(true);
   });
-
   it('[FIX-2] importLegacyClipsIfEmpty filters deleted/dangling assets, deduplicates Circle Takes, and is idempotent', () => {
     const repo = new DailiesTakeRepository(db);
-
     const first = repo.importLegacyClipsIfEmpty('p1', 'w1', 'sc1', [
       {
         scope: 'SEGMENT',
@@ -270,13 +248,11 @@ describe('M18 film coverage & dailies migration + repositories', () => {
         createdAt: NOW,
       },
     ]);
-
     expect(first.skippedInvalidAssets).toBe(2);
     expect(first.importedCount).toBe(2);
     expect(first.takes).toHaveLength(2);
     expect(first.takes.filter((t) => t.isCircleTake)).toHaveLength(1);
     expect(first.takes[0]?.assetVersionId).toBeNull();
-
     const second = repo.importLegacyClipsIfEmpty('p1', 'w1', 'sc1', [
       {
         scope: 'SEGMENT',

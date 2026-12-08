@@ -33,7 +33,6 @@ import type {
   WorkflowSourceCatalog,
 } from '@hairuibo/workflow-domain';
 import { readWorkflowAsset, checkedWorkflowAsset } from './asset-materialization';
-
 function blocked(message: string): never {
   throw new WorkflowContractError('SOURCE_BLOCKED', message);
 }
@@ -42,7 +41,6 @@ function unfinished(): never {
 }
 export interface ResolvedWorkflowSource {
   snapshot: ImmutableWorkflowExportSnapshot;
-  /** Main-only materializations; never serialize these as a Renderer DTO. */
   media: ReadonlyMap<string, Buffer>;
   assertCurrent(): void;
   revalidate(): Promise<void>;
@@ -60,7 +58,7 @@ export class WorkflowSourceResolver {
   }
   list(projectId: string): WorkflowSourceCatalog {
     this.guard();
-    const saved = this.production.repository.load(projectId);
+    const saved = this.production.repository.loadReadOnly(projectId);
     const state = saved?.state ?? this.production.state(projectId);
     const stories = new StoryService(this.db);
     return {
@@ -99,11 +97,11 @@ export class WorkflowSourceResolver {
     };
   }
   async resolve(selection: WorkflowExportSelection): Promise<ResolvedWorkflowSource> {
-    const original = this.production.repository.load(selection.projectId);
+    const original = this.production.repository.loadReadOnly(selection.projectId);
     const state = original?.state ?? this.production.state(selection.projectId);
     assertWorkflowSelection(selection, state);
     this.guard();
-    const canonical = await this.prompts.load(selection.projectId);
+    const canonical = await this.prompts.loadReadOnly(selection.projectId);
     this.guard();
     const portfolioRevision = original?.revision ?? 0;
     const promptRevision = canonical?.revision ?? 0;

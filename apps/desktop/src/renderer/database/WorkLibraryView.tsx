@@ -1,9 +1,3 @@
-/**
- * 数据库 › 作品集: the entries one 作品 owns in the open library, in the standard 数据库 page — heading, quick category
- * pills, search, 新增条目, card grid, pager — plus the entry page, and the dialogs for a new work folder and a new
- * entry. The 作品 is the work the 写作台, 作品集 and 角色库 share; a folder made here with the name of an existing one
- * binds that work (never a duplicate).
- */
 import { DraftSave } from '../shell/draft-save';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
@@ -41,9 +35,7 @@ import {
   type WorkEntryImageItem,
 } from './work-entry-images';
 import { workFieldsOf } from './work-fields';
-
 const PAGE = 48;
-
 const EXTRA_FIELD_LABELS: Readonly<Record<string, string>> = {
   architecture: '建筑与空间特征',
   atmosphere: '时代与光影氛围',
@@ -81,8 +73,6 @@ const EXTRA_FIELD_LABELS: Readonly<Record<string, string>> = {
   speakerId: '声线编号',
   speakerLabel: '使用声线',
 };
-
-/** The category tree of the open library (package + the user's own), as the choices of a work entry. */
 function useCategoryChoices(): readonly ReferenceCategoryNode[] {
   const ref = useReferenceLibrary();
   const db = useDatabase();
@@ -91,14 +81,6 @@ function useCategoryChoices(): readonly ReferenceCategoryNode[] {
     [ref.trees, db.nav.key],
   );
 }
-
-// ------------------------------------------------------------------ dialogs
-
-/**
- * 新建作品: the same name (trimmed, NFKC, no case) as an existing work binds that work. A new name creates the work
- * the way the other modules do — empty like the 写作台's, or complete (locked category, bound 角色库 collection, 作品集
- * work) when a category is chosen.
- */
 export function NewWorkDialog({ onClose }: { readonly onClose: () => void }): React.ReactElement {
   const db = useDatabase();
   const { toast } = useFeedback();
@@ -149,8 +131,6 @@ export function NewWorkDialog({ onClose }: { readonly onClose: () => void }): Re
     />
   );
 }
-
-/** 新增条目 inside a work: a name, the category in the library's tree, and a short description. */
 export function NewWorkEntryDialog({
   onClose,
   onCreated,
@@ -221,9 +201,6 @@ export function NewWorkEntryDialog({
     />
   );
 }
-
-// ------------------------------------------------------------------ the page of one work in one library
-
 const VISUAL_SUMMARY_KEYS = [
   'sceneDescription',
   'lightingNote',
@@ -234,7 +211,6 @@ const VISUAL_SUMMARY_KEYS = [
   'designNotes',
   'colorScheme',
 ] as const;
-
 function entryVisualSummary(entry: WorkEntryDto): string | null {
   if (entry.description && entry.description.trim() !== '') return entry.description.trim();
   for (const key of VISUAL_SUMMARY_KEYS) {
@@ -253,14 +229,12 @@ function entryVisualSummary(entry: WorkEntryDto): string | null {
   }
   return null;
 }
-
 interface PickerAssetOption {
   readonly assetId: string;
   readonly name: string;
   readonly versionId: string | null;
   readonly mimeType: string | null;
 }
-
 function ProjectImagePickerDialog({
   projectId,
   title,
@@ -277,7 +251,6 @@ function ProjectImagePickerDialog({
   const [picking, setPicking] = useState(false);
   const [search, setSearch] = useState('');
   const [err, setErr] = useState<string | null>(null);
-
   useEffect(() => {
     let alive = true;
     setLoading(true);
@@ -325,12 +298,10 @@ function ProjectImagePickerDialog({
       alive = false;
     };
   }, [projectId]);
-
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return q === '' ? options : options.filter((opt) => opt.name.toLowerCase().includes(q));
   }, [options, search]);
-
   return (
     <Dialog
       title={title}
@@ -398,7 +369,6 @@ function ProjectImagePickerDialog({
     </Dialog>
   );
 }
-
 export function WorkLibraryPage(): React.ReactElement {
   const db = useDatabase();
   const { toast } = useFeedback();
@@ -435,19 +405,16 @@ export function WorkLibraryPage(): React.ReactElement {
     [visual, list],
   );
   const { imagesByEntry } = useWorkEntryImages(projectId, entryIds, entryNamesById);
-
   useEffect(() => {
     const timer = window.setTimeout(() => setDebounced(query), 250);
     return () => window.clearTimeout(timer);
   }, [query]);
-  // another work or library starts over
   useEffect(() => {
     setCategory([]);
     setQuery('');
     setDebounced('');
     setPage(0);
   }, [workId, nav.key]);
-
   const reload = useCallback(async (): Promise<void> => {
     if (projectId === null || workId === null || nav.key === null) return;
     try {
@@ -488,7 +455,6 @@ export function WorkLibraryPage(): React.ReactElement {
       }),
     [projectId, reload],
   );
-
   if (library === undefined || work === null)
     return (
       <div className="pending">
@@ -504,7 +470,6 @@ export function WorkLibraryPage(): React.ReactElement {
   const imagedCount = visual
     ? (list?.entries.filter((item) => (imagesByEntry[item.id]?.length ?? 0) > 0).length ?? 0)
     : 0;
-
   const uploadEntryImage = (targetEntry: WorkEntryDto): void => {
     if (!projectId || db.readOnly) return;
     void importAndAttachWorkEntryImage(
@@ -521,7 +486,6 @@ export function WorkLibraryPage(): React.ReactElement {
       })
       .catch((reason: unknown) => toast(describeIpcError(reason)));
   };
-
   const askCodexForEntryImage = (targetEntry: WorkEntryDto): void => {
     if (!projectId || db.readOnly) return;
     dispatchAssistantPrompt(
@@ -531,7 +495,6 @@ export function WorkLibraryPage(): React.ReactElement {
     );
     toast(`已将「${targetEntry.name}」参考图生成任务填入 Codex 对话框`);
   };
-
   return (
     <div data-od-id="work-library-page">
       <div className="row-flex" style={{ alignItems: 'flex-start', gap: 12 }}>
@@ -840,9 +803,6 @@ export function WorkLibraryPage(): React.ReactElement {
     </div>
   );
 }
-
-// ------------------------------------------------------------------ one entry of a work
-
 function flattenCategoryTree(
   nodes: readonly LibraryCategoryDto[],
   prefix = '',
@@ -855,7 +815,6 @@ function flattenCategoryTree(
   }
   return out;
 }
-
 function PromoteToGlobalDialog({
   entry,
   libraryName,
@@ -880,7 +839,6 @@ function PromoteToGlobalDialog({
   const [mode, setMode] = useState<'create' | 'update'>(alreadySynced ? 'update' : 'create');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
   const submit = (): void => {
     if (busy) return;
     setBusy(true);
@@ -897,7 +855,6 @@ function PromoteToGlobalDialog({
         setBusy(false);
       });
   };
-
   return (
     <Dialog
       title={`同步到通用总库 · ${libraryName}`}
@@ -958,7 +915,6 @@ function PromoteToGlobalDialog({
     </Dialog>
   );
 }
-
 function WorkEntryImagePreviewDialog({
   projectId,
   entryId,
@@ -985,7 +941,6 @@ function WorkEntryImagePreviewDialog({
     images.findIndex((item) => item.assetId === activeAssetId),
   );
   const current = images[activeIdx] ?? null;
-
   const initialStage = current
     ? (current.stage ?? (current.displayStateLabel !== '默认主图' ? current.displayStateLabel : ''))
     : '';
@@ -996,7 +951,6 @@ function WorkEntryImagePreviewDialog({
   );
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-
   useEffect(() => {
     if (!current) return;
     setStage(current.stage ?? (current.displayStateLabel !== '默认主图' ? current.displayStateLabel : ''));
@@ -1004,7 +958,6 @@ function WorkEntryImagePreviewDialog({
     setNote(current.note ?? current.assetDescription ?? '');
     setSaveError(null);
   }, [current?.referenceId, current?.assetId, current?.rawContext, current?.assetDescription]);
-
   useEffect(() => {
     if (images.length <= 1) return;
     const onKey = (event: KeyboardEvent): void => {
@@ -1023,9 +976,7 @@ function WorkEntryImagePreviewDialog({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [activeIdx, images, onSelectAsset]);
-
   if (!current) return null;
-
   const saveState = (): void => {
     if (saving || readOnly) return;
     setSaving(true);
@@ -1044,7 +995,6 @@ function WorkEntryImagePreviewDialog({
       })
       .finally(() => setSaving(false));
   };
-
   return (
     <Dialog
       title={`${entryName} · ${current.displayStateLabel}（${activeIdx + 1} / ${images.length}）`}
@@ -1155,7 +1105,6 @@ function WorkEntryImagePreviewDialog({
     </Dialog>
   );
 }
-
 export function WorkEntryPage(): React.ReactElement {
   const db = useDatabase();
   const { toast } = useFeedback();
@@ -1196,7 +1145,6 @@ export function WorkEntryPage(): React.ReactElement {
     isSound && entryId ? entryId : null,
   );
   const entryImages = entryId ? (imagesByEntry[entryId] ?? []) : [];
-
   useEffect(() => {
     if (projectId === null || entryId === null) return;
     let current = true;
@@ -1256,7 +1204,6 @@ export function WorkEntryPage(): React.ReactElement {
       offCreative?.();
     };
   }, [projectId, entryId, visual, isSound, reloadEntryImages, reloadEntryAudio]);
-
   const queue = useMemo(() => new DraftSave(), []);
   useEffect(() => queue.mount(), [queue]);
   useEffect(() => db.registerNavigationGuard(queue.tryFlush), [db.registerNavigationGuard, queue]);
@@ -1291,7 +1238,6 @@ export function WorkEntryPage(): React.ReactElement {
       }
     }, 700);
   }, [snapshot, entry?.id, projectId, queue]);
-
   const remove = useCallback(async (): Promise<void> => {
     if (projectId === null || entryId === null) return;
     queue.reset();
@@ -1301,7 +1247,6 @@ export function WorkEntryPage(): React.ReactElement {
     toast('已删除条目');
     db.go({ ...nav, selected: null }, true);
   }, [projectId, entryId, db, nav, toast, queue]);
-
   if (library === undefined) return <p className="lead">正在读取条目……</p>;
   if (entry === null)
     return error !== null ? (

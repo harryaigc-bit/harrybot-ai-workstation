@@ -29,13 +29,11 @@ import type {
   StateAssetsApi,
 } from '../use-state-assets';
 import '../character-assets.css';
-
 const SHEET: AssetSlot = { label: '四视图', role: 'TURNAROUND', icon: 'layers' };
 const VIEWS = ['FACE_CLOSEUP', 'PORTRAIT', 'SIDE_VIEW', 'BACK_VIEW'];
 const RELATED = ASSET_SLOTS.filter(
   (slot) => !VIEWS.includes(slot.role) && slot.role !== SHEET.role,
 );
-
 type AssetDialog =
   | { kind: 'remove'; slot: AssetSlot; asset: SlotAsset }
   | { kind: 'preview'; slot: AssetSlot; asset: SlotAsset }
@@ -45,7 +43,6 @@ type AssetDialog =
       question: DuplicateQuestion;
       answer: (choice: DuplicateChoice | null) => void;
     };
-
 export function AssetsTab(): React.ReactElement {
   const { projectId, state, readOnly, trackSave } = useCharacters();
   if (!state)
@@ -64,7 +61,6 @@ export function AssetsTab(): React.ReactElement {
     />
   );
 }
-
 function CharacterSheet({
   projectId,
   assets,
@@ -81,7 +77,6 @@ function CharacterSheet({
     </div>
   );
 }
-
 function AssetPage({
   projectId,
   stateId,
@@ -135,7 +130,6 @@ function AssetPage({
   );
   const fail = (error: unknown): void =>
     toast(error instanceof Error ? error.message : describeIpcError(error));
-
   const add = (slot: AssetSlot, replace = true): void => {
     if (busy.current || readOnly) return;
     busy.current = true;
@@ -170,14 +164,12 @@ function AssetPage({
       },
     ]);
   };
-
   const appearanceNotes = look ? characterLookNotes(look.metadata) : null;
   const visualMap = readVisualMetadata(look?.visualMetadata ?? null);
   const visualTags = VISUAL_METADATA_FIELDS.map((field) => ({
     label: field.label,
     value: visualMap[field.key] ?? '',
   })).filter((item) => item.value !== '');
-
   return (
     <div className="col character-assets-page" data-od-id="character-assets">
       {assets.error && (
@@ -399,7 +391,6 @@ function AssetPage({
     </div>
   );
 }
-
 function NanoRefineDialog({
   projectId,
   stateId,
@@ -434,14 +425,12 @@ function NanoRefineDialog({
   } | null>(null);
   const cancelBatchRef = useRef(false);
   const mountedRef = useRef(true);
-
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
     };
   }, []);
-
   useEffect(() => {
     let live = true;
     void agentApi
@@ -457,7 +446,6 @@ function NanoRefineDialog({
       live = false;
     };
   }, [agentApi]);
-
   const handleClose = (): void => {
     if (running) {
       cancelBatchRef.current = true;
@@ -465,7 +453,6 @@ function NanoRefineDialog({
     }
     onClose();
   };
-
   const updateSettings = (nextAuto: boolean, nextMode: NanoRefineMode): void => {
     void agentApi
       ?.saveNanoRefine?.(nextAuto, nextMode)
@@ -474,7 +461,6 @@ function NanoRefineDialog({
           setError(err instanceof Error ? err.message : describeIpcError(err));
       });
   };
-
   const refineCurrent = async (): Promise<void> => {
     if (running || readOnly || !agentApi?.refineSheet) return;
     setRunning(true);
@@ -497,7 +483,6 @@ function NanoRefineDialog({
       if (mountedRef.current) setRunning(false);
     }
   };
-
   const refineBatch = async (): Promise<void> => {
     if (running || readOnly || !agentApi?.refineSheet) return;
     setRunning(true);
@@ -563,7 +548,6 @@ function NanoRefineDialog({
       }
     }
   };
-
   const revertCurrent = async (): Promise<void> => {
     if (running || readOnly || !agentApi?.revertRefinedSheet) return;
     setRunning(true);
@@ -580,7 +564,6 @@ function NanoRefineDialog({
       if (mountedRef.current) setRunning(false);
     }
   };
-
   return (
     <Dialog
       title="Nano 真人质感精修"

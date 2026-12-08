@@ -1,8 +1,3 @@
-/**
- * 特征行为: behavior-first library for a character's signature action sequences,
- * habitual small actions, and subconscious micro-expressions — each behavior binds to
- * specific looks, all looks, or automatically inherits forward from a timeline point.
- */
 import { useMemo, useState } from 'react';
 import type {
   CharacterActionLink,
@@ -37,17 +32,14 @@ import { SignatureSequenceDialog } from './SignatureSequenceDialog';
 import { QuickBehaviorCard } from './QuickBehaviorCard';
 import { BehaviorImportDialog } from './BehaviorImportDialog';
 import './character-behaviors.css';
-
 interface LoadedExpressions {
   readonly bindings: readonly ExpressionBinding[];
   readonly library: readonly Expression[];
 }
-
 interface InlineBehaviorDraft {
   readonly isNew: boolean;
   readonly initial: CharacterBehavior | null;
 }
-
 type BehaviorDialog =
   | { readonly kind: 'import' }
   | { readonly kind: 'delete-behavior'; readonly item: CharacterBehavior }
@@ -57,7 +49,6 @@ type BehaviorDialog =
       readonly originState: CharacterState;
     }
   | { readonly kind: 'unbind-expression'; readonly binding: ExpressionBinding; readonly label: string };
-
 interface BehaviorCardProps {
   readonly item: CharacterBehavior;
   readonly tone: 'sig' | 'habit' | 'expr';
@@ -71,7 +62,6 @@ interface BehaviorCardProps {
   readonly onCopyPrompt: () => void;
   readonly onSaveToWork: () => void;
 }
-
 function BehaviorCard({
   item,
   tone,
@@ -123,7 +113,6 @@ function BehaviorCard({
           </button>
         </div>
       </div>
-
       <div className="char-beh-scope-row" data-od-id={`behavior-scope-${item.id}`}>
         <span className="char-beh-meta-label">适用形象</span>
         {bindingSummary.mode === 'ALL' ? (
@@ -161,14 +150,12 @@ function BehaviorCard({
           <span className="char-beh-scope-badge is-warn">暂未绑定形象</span>
         )}
       </div>
-
       {item.triggerContext && (
         <div className="char-beh-context">
           <span className="char-beh-meta-label">适用情境</span>
           <span>{item.triggerContext}</span>
         </div>
       )}
-
       {item.triggers.length > 0 && (
         <div className="char-beh-trigger-row">
           <span className="char-beh-meta-label">触发词</span>
@@ -179,7 +166,6 @@ function BehaviorCard({
           ))}
         </div>
       )}
-
       {hasBeats && item.beats && (
         <div className="char-beh-beats">
           {item.beats.map((beat, index) => (
@@ -201,14 +187,12 @@ function BehaviorCard({
           ))}
         </div>
       )}
-
       {promptPreview && (
         <div className="char-beh-prompt-box">
           <span className="char-beh-prompt-label">生视频提示词</span>
           <p className="char-beh-prompt">{promptPreview}</p>
         </div>
       )}
-
       <div className="char-beh-card-foot">
         <div className="char-beh-foot-left">
           {item.syncedWorkEntryId && <span className="tag ok">已存入本作品库</span>}
@@ -239,7 +223,6 @@ function BehaviorCard({
     </article>
   );
 }
-
 export function BehaviorTab(): React.ReactElement | null {
   const {
     projectId,
@@ -270,10 +253,8 @@ export function BehaviorTab(): React.ReactElement | null {
     readonly characterId: string;
     readonly stateId: string;
   } | null>(null);
-
   const characterId = character?.id ?? '';
   const { scenes } = useScriptScenes(!general);
-
   const { data: exprData, reload: reloadExpressions } = useLoaded<LoadedExpressions>(async () => {
     if (!characterId) return { bindings: [], library: [] };
     const api = window.hairuiboAPI;
@@ -283,7 +264,6 @@ export function BehaviorTab(): React.ReactElement | null {
     ]);
     return { bindings: bindingsFrom(bindings), library };
   }, `behavior-expr:${characterId}:${syncVersion}`);
-
   const { data: timelineData } = useLoaded<readonly CharacterTimelineEvent[]>(async () => {
     if (!characterId || !projectId) return [];
     const api = window.hairuiboAPI as typeof window.hairuiboAPI & {
@@ -298,18 +278,15 @@ export function BehaviorTab(): React.ReactElement | null {
       return [];
     }
   }, `behavior-timeline:${characterId}:${syncVersion}`);
-
   const filterStateId =
     filterChoice && filterChoice.characterId === characterId && filterChoice.stateId !== 'ALL'
       ? states.some((s) => s.id === filterChoice.stateId)
         ? filterChoice.stateId
         : 'ALL'
       : 'ALL';
-
   const setFilterStateId = (stateId: string | 'ALL'): void => {
     setFilterChoice({ characterId, stateId });
   };
-
   const timelineContext = useMemo<CharacterBehaviorTimelineContext>(
     () => ({
       defaultStateId: character?.defaultStateId ?? state?.id ?? '',
@@ -319,7 +296,6 @@ export function BehaviorTab(): React.ReactElement | null {
     }),
     [character?.defaultStateId, state?.id, states, scenes, timelineData],
   );
-
   if (character === null) return null;
   if (stateError !== null) {
     return (
@@ -340,22 +316,18 @@ export function BehaviorTab(): React.ReactElement | null {
       </div>
     );
   }
-
   const defaultState = states.find((item) => item.id === character.defaultStateId) ?? state;
   const allBehaviors = collectCharacterBehaviors(states, character.defaultStateId).map(readableCharacterBehavior);
   const orderedStates = orderCharacterStatesChronologically(timelineContext);
-
   const visibleBehaviors =
     filterStateId === 'ALL'
       ? allBehaviors
       : resolveEffectiveBehaviorsForState(allBehaviors, timelineContext, {
           stateId: filterStateId,
         });
-
   const signatureList = visibleBehaviors.filter((b) => b.kind === 'SIGNATURE_SEQUENCE');
   const habitList = visibleBehaviors.filter((b) => b.kind === 'HABIT_ACTION');
   const microExprList = visibleBehaviors.filter((b) => b.kind === 'MICRO_EXPRESSION');
-
   const allActionLinks = states.flatMap((s) =>
     (s.actionLinks ?? []).map((link) => ({ link, originState: s })),
   );
@@ -363,12 +335,10 @@ export function BehaviorTab(): React.ReactElement | null {
     filterStateId === 'ALL'
       ? allActionLinks
       : allActionLinks.filter((entry) => entry.originState.id === filterStateId);
-
   const exprBindings = exprData?.bindings ?? [];
   const exprLibrary = exprData?.library ?? [];
   const boundWork = !general && collection ? workOf(collection.id) : null;
   const codexAvailable = Boolean(window.hairuiboAgent);
-
   const persistBehaviors = async (next: readonly CharacterBehavior[]): Promise<void> => {
     const metadata = withCharacterBehaviors(defaultState.metadata, next);
     await saveStateMetadataById(defaultState.id, metadata);
@@ -383,7 +353,6 @@ export function BehaviorTab(): React.ReactElement | null {
       }
     }
   };
-
   const handleSaveBehavior = async (saved: CharacterBehavior): Promise<void> => {
     const exists = allBehaviors.some((item) => item.id === saved.id);
     const next = exists
@@ -392,12 +361,10 @@ export function BehaviorTab(): React.ReactElement | null {
     await persistBehaviors(next);
     toast(exists ? `已更新「${saved.name}」` : `已添加「${saved.name}」`);
   };
-
   const handleDeleteBehavior = async (target: CharacterBehavior): Promise<void> => {
     await persistBehaviors(allBehaviors.filter((item) => item.id !== target.id));
     toast(`已删除「${target.name}」`);
   };
-
   const handleImportBehavior = async (
     imported: CharacterBehavior,
     openEditor: boolean,
@@ -415,7 +382,6 @@ export function BehaviorTab(): React.ReactElement | null {
     await persistBehaviors([...allBehaviors, imported]);
     toast(`已引入「${imported.name}」`);
   };
-
   const saveBehaviorToWorkLibrary = async (item: CharacterBehavior): Promise<void> => {
     if (!boundWork || syncingWorkId) return;
     setSyncingWorkId(item.id);
@@ -458,7 +424,6 @@ export function BehaviorTab(): React.ReactElement | null {
       setSyncingWorkId(null);
     }
   };
-
   const promoteActionLinkToBehavior = (
     link: CharacterActionLink,
     originState: CharacterState,
@@ -478,7 +443,6 @@ export function BehaviorTab(): React.ReactElement | null {
     };
     setInlineHabit({ isNew: true, initial: draft });
   };
-
   const askCodexToExtract = (): void => {
     if (readOnly) return;
     const text = [
@@ -495,7 +459,6 @@ export function BehaviorTab(): React.ReactElement | null {
     );
     toast('已将提取指令填入助手输入框');
   };
-
   const copyPrompt = (item: CharacterBehavior): void => {
     const text = item.videoPrompt.trim() || composeBehaviorVideoPrompt(item);
     if (!text) return;
@@ -504,12 +467,10 @@ export function BehaviorTab(): React.ReactElement | null {
       () => toast('无法访问剪贴板，请进入编辑框手动复制'),
     );
   };
-
   const renderTargetName = (targetId: string | null | undefined): string | null => {
     if (!targetId) return null;
     return states.find((s) => s.id === targetId)?.name ?? null;
   };
-
   const handleSetDefaultExpression = async (binding: ExpressionBinding): Promise<void> => {
     try {
       await trackSave(
@@ -524,7 +485,6 @@ export function BehaviorTab(): React.ReactElement | null {
       toast(describeIpcError(reason));
     }
   };
-
   const handleSyncExpressions = async (): Promise<void> => {
     setSyncingExpr(true);
     try {
@@ -536,9 +496,7 @@ export function BehaviorTab(): React.ReactElement | null {
       setSyncingExpr(false);
     }
   };
-
   const hasExprUpdates = exprBindings.some((b) => b.syncState === 'UPDATE_AVAILABLE');
-
   return (
     <div className="col char-beh-page" data-od-id="character-behaviors">
       <div className="char-beh-head">
@@ -584,7 +542,6 @@ export function BehaviorTab(): React.ReactElement | null {
           </button>
         </div>
       </div>
-
       {states.length > 1 && (
         <div className="char-beh-filter-bar" data-od-id="behavior-look-filter">
           <span className="char-beh-filter-label">按形象预览生效行为</span>
@@ -625,7 +582,6 @@ export function BehaviorTab(): React.ReactElement | null {
           </div>
         </div>
       )}
-
       {/* Group 1: Signature Action Sequences */}
       <section className="char-beh-section" data-od-id="behavior-group-signature">
         <div className="char-beh-sec-head">
@@ -673,7 +629,6 @@ export function BehaviorTab(): React.ReactElement | null {
           </div>
         )}
       </section>
-
       {/* Group 2: Habitual Small Actions (Structured + Legacy Action Links) */}
       <section className="char-beh-section" data-od-id="behavior-group-habit">
         <div className="char-beh-sec-head">
@@ -808,7 +763,6 @@ export function BehaviorTab(): React.ReactElement | null {
           </div>
         )}
       </section>
-
       {/* Group 3: Subconscious Micro-expressions (Structured + Legacy Expression Bindings) */}
       <section className="char-beh-section" data-od-id="behavior-group-expression">
         <div className="char-beh-sec-head">
@@ -957,7 +911,6 @@ export function BehaviorTab(): React.ReactElement | null {
           </div>
         )}
       </section>
-
       {signatureModal && (
         <SignatureSequenceDialog
           initial={signatureModal.initial}

@@ -13,7 +13,6 @@ import {
   planSceneSegmentsWithAi,
   requestAssistantSceneAutomation,
 } from '../prompt-workspace/scene-auto-segment';
-
 function formatSnapshotTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso.replace('T', ' ').slice(0, 16);
@@ -30,9 +29,7 @@ import { PortfolioNodeEditor } from './portfolio-node-editor';
 import { PortfolioConfirmModal, PortfolioModal } from './portfolio-modal';
 import { PortfolioSegmentDurationEditor } from './portfolio-segment-duration-editor';
 import { PortfolioRegenerateSegmentModal } from './PortfolioRegenerateSegmentModal';
-
 import { createTimelineLayout } from './portfolio-timeline-layout';
-
 export function PortfolioTimeline({
   state,
   store,
@@ -234,7 +231,6 @@ export function PortfolioTimeline({
         : '10',
     );
   }, [scope?.actOrEpisodeId, estimatedSeconds]);
-
   const parsedBatchPlan = (() => {
     const count = Number(batchCount);
     const per = Number(batchSeconds);
@@ -246,7 +242,6 @@ export function PortfolioTimeline({
       return null;
     }
   })();
-
   const handleEmptyAiSegment = async (): Promise<void> => {
     if (!scope || !state.project || disabled || aiSegmenting) return;
     const divisionKind =
@@ -296,7 +291,6 @@ export function PortfolioTimeline({
       setAiSegmenting(false);
     }
   };
-
   const handleBatchCreateSegments = async (): Promise<void> => {
     if (!scope || disabled || aiSegmenting) return;
     setAiSegmentError(null);
@@ -334,7 +328,6 @@ export function PortfolioTimeline({
       `已创建 ${plan.count} 段（每段 ${plan.perSeconds} 秒，总计 ${plan.totalSeconds} 秒）`,
     );
   };
-
   const handleAssistantAutoSegment = (): void => {
     if (!scope || !state.project || disabled || aiSegmenting) return;
     const workTitle = state.sources?.works.find((item) => item.id === scope.workId)?.title;
@@ -468,7 +461,6 @@ export function PortfolioTimeline({
     if (!selectedPart || !canSplit) return;
     void openEditor(null, Math.round((selectedStart + selectedPart.durationSeconds / 2) * 10) / 10);
   };
-  // Keyboard: [ / ] step between segments, S splits the selected segment at its midpoint.
   const keysRef = useRef<(event: KeyboardEvent) => void>(() => {});
   keysRef.current = (event) => {
     if (!sceneMode || event.altKey || event.ctrlKey || event.metaKey) return;

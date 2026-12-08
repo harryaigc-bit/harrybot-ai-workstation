@@ -1,4 +1,3 @@
-/** The two panes of 世界观: 世界规则 and 阵营 / 组织. */
 import type { WorldEntryDto } from '@hairuibo/ipc-contracts';
 import { useState } from 'react';
 import { Icon } from '../../shell/Icon';
@@ -8,18 +7,15 @@ import type { WorldApi } from './use-world';
 import { WorldBibleCards } from './WorldBible';
 import { worldSection } from '../../../shared/world-bible';
 import type { WorldSection } from '../../../shared/world-bible';
-
 interface PaneProps {
   readonly world: WorldApi;
   readonly readOnly: boolean;
   readonly onAdd: () => void;
   readonly onRemove: (entry: WorldEntryDto) => void;
 }
-
 function DraftTag({ entry }: { readonly entry: WorldEntryDto }): React.ReactElement | null {
   return entry.status === 'CANONICAL' ? null : <span className="tag">草稿</span>;
 }
-
 function RemoveButton({
   label,
   disabled,
@@ -41,7 +37,6 @@ function RemoveButton({
     </button>
   );
 }
-
 function AddButton({
   label,
   disabled,
@@ -66,7 +61,6 @@ function AddButton({
     </button>
   );
 }
-
 export function RulesPane({
   world,
   readOnly,
@@ -156,7 +150,6 @@ export function RulesPane({
     </div>
   );
 }
-
 export function FactionsPane({
   world,
   readOnly,
@@ -186,7 +179,6 @@ export function FactionsPane({
           {world.factions.map((entry) => {
             const open = openId === entry.id;
             const members = entry.links.filter((link) => link.characterId !== null);
-            // Older agent-created entries used subtype as a technical slug, not a readable type.
             const subtype = entry.subtype?.trim() ?? '';
             const organizationType = /^faction:/i.test(subtype) ? '' : subtype;
             return (

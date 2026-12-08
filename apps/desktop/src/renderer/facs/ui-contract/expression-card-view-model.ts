@@ -1,19 +1,3 @@
-/**
- * ExpressionCardViewModel — one shape for every Expression Asset Card (compact and expanded).
- *
- * Built only from fields the real domain has:
- *   Expression row            (listExpressions)                → detail 'row'
- *   ExpressionDraftRecordDto  (expressionAuthoringLoad)        → detail 'full'
- *   FacsExpressionSummaryDto  (facsKnowledgeListBuiltIn…)      → detail 'summary'
- *   FacsBuiltInExpressionDto  (facsKnowledgeGetBuiltIn…)       → detail 'full'
- *
- * Anything a source cannot provide is `null` — never an invented value. `tags` is always null:
- * the Expression domain has no tag field (FACS_DOMAIN_GAPS: EXPRESSION_TAGS).
- *
- * The card's events are decoupled: clicking a card only EXPANDS it (a Renderer-only visual
- * state); entering FACS editing is a separate, explicit `onEdit` / `onCreateCopy`.
- */
-
 import type {
   ExpressionDraftRecordDto,
   FacsBuiltInExpressionDto,
@@ -25,45 +9,34 @@ import type { AuthoringTarget } from '../authoring/authoring-target';
 import type { FACSAuthoringCapabilities } from './capabilities';
 import { resolveExpressionPermissions } from './permissions';
 import type { ExpressionPermissions, ExpressionSource } from './permissions';
-
 export type ExpressionScope = 'SYSTEM' | 'USER';
 export type CardDetailLevel = 'row' | 'summary' | 'full';
-
 export interface CardAuItem {
   readonly code: string;
-  /** Whole percent of the stored 0–1 intensity; null when the source carries no intensity. */
   readonly intensityPercent: number | null;
   readonly laterality: string | null;
 }
-
 export interface CardAuSummary {
   readonly count: number;
   readonly items: readonly CardAuItem[];
 }
-
 export interface CardPhaseItem {
   readonly phaseType: ExpressionPhaseType;
-  /** The stored duration, read as seconds (the UI contract's unit). */
   readonly durationSeconds: number | null;
   readonly auCount: number;
 }
-
 export interface CardPhaseSummary {
   readonly phases: readonly CardPhaseItem[];
-  /** Sum of the known durations; null when no phase has one. */
   readonly totalDurationSeconds: number | null;
 }
-
 export interface CardPerformanceSummary {
   readonly gaze: string | null;
   readonly blink: string | null;
   readonly lips: string | null;
   readonly jaw: string | null;
   readonly actingNotes: string | null;
-  /** True when every field above is null (the UI shows an empty state or hides the group). */
   readonly isEmpty: boolean;
 }
-
 export interface ExpressionCardViewModel {
   readonly id: string;
   readonly scope: ExpressionScope;
@@ -72,9 +45,7 @@ export interface ExpressionCardViewModel {
   readonly name: string;
   readonly description: string | null;
   readonly category: string | null;
-  /** STATIC / DYNAMIC; null when the source does not say (built-in summaries). */
   readonly type: ExpressionMode | null;
-  /** Always null: no tag field exists in the domain. */
   readonly tags: null;
   readonly auSummary: CardAuSummary | null;
   readonly phaseSummary: CardPhaseSummary | null;
@@ -85,14 +56,10 @@ export interface ExpressionCardViewModel {
   readonly deletable: boolean;
   readonly detailLevel: CardDetailLevel;
 }
-
 type CapabilitySubset = Pick<
   FACSAuthoringCapabilities,
   'supportsBuiltInCopy' | 'supportsUserDelete'
 >;
-
-// ---- builders ----
-
 function summarizePerformance(parts: {
   readonly gaze: string | null;
   readonly blink: string | null;
@@ -116,7 +83,6 @@ function summarizePerformance(parts: {
     isEmpty: [gaze, blink, lips, jaw, actingNotes].every((value) => value === null),
   };
 }
-
 function permissionsFor(
   isBuiltIn: boolean,
   source: ExpressionSource,
@@ -124,8 +90,6 @@ function permissionsFor(
 ): ExpressionPermissions {
   return resolveExpressionPermissions({ isBuiltIn, source }, capabilities);
 }
-
-/** A row from `listExpressions` (no AU / phase detail loaded). */
 export function cardFromExpressionRow(
   row: Expression,
   capabilities: CapabilitySubset,
@@ -155,8 +119,6 @@ export function cardFromExpressionRow(
     detailLevel: 'row',
   };
 }
-
-/** A fully loaded stored expression (the AUTHORING-A load record). */
 export function cardFromRecord(
   record: ExpressionDraftRecordDto,
   capabilities: CapabilitySubset,
@@ -208,15 +170,12 @@ export function cardFromRecord(
     detailLevel: 'full',
   };
 }
-
 export function builtInDisplayName(
   name: { readonly [language: string]: string },
   id: string,
 ): string {
   return name['zh'] ?? name['en'] ?? id;
 }
-
-/** A Knowledge-pack seed as listed (name only). */
 export function cardFromBuiltInSummary(
   summary: FacsExpressionSummaryDto,
   capabilities: CapabilitySubset,
@@ -239,11 +198,6 @@ export function cardFromBuiltInSummary(
     detailLevel: 'summary',
   };
 }
-
-/**
- * A Knowledge-pack seed in full. Only plain `AU<n>` descriptors become AU items, and no intensity
- * is invented for them. The seed's meaning text is its description.
- */
 export function cardFromBuiltInDetail(
   seed: FacsBuiltInExpressionDto,
   capabilities: CapabilitySubset,
@@ -273,13 +227,6 @@ export function cardFromBuiltInDetail(
     detailLevel: 'full',
   };
 }
-
-// ---- events (decoupled) ----
-
-/**
- * Card events. A click on the card body raises `onExpand` only; it never raises `onEdit` and
- * never navigates. `onOpen` is an explicit "show the full record" request (e.g. load detail).
- */
 export interface ExpressionCardEvents {
   readonly onOpen: (card: ExpressionCardViewModel) => void;
   readonly onExpand: (card: ExpressionCardViewModel) => void;
@@ -288,9 +235,7 @@ export interface ExpressionCardEvents {
   readonly onCreateCopy: (card: ExpressionCardViewModel) => void;
   readonly onDelete: (card: ExpressionCardViewModel) => void;
 }
-
 export type CardAction = 'edit' | 'create-copy' | 'delete';
-
 export type CardActionPlan =
   | {
       readonly kind: 'authoring';
@@ -299,11 +244,6 @@ export type CardActionPlan =
     }
   | { readonly kind: 'delete'; readonly expressionId: string }
   | { readonly kind: 'denied'; readonly reason: 'READ_ONLY' | 'NOT_COPYABLE' | 'NOT_DELETABLE' };
-
-/**
- * What a card action means for the shell. Built-ins can never `edit` or `delete`; copying one
- * opens the seed so the Authoring workspace can start a NEW user draft from it.
- */
 export function planCardAction(card: ExpressionCardViewModel, action: CardAction): CardActionPlan {
   switch (action) {
     case 'edit':

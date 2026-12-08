@@ -34,6 +34,7 @@ import { validatePortfolioRequest } from './portfolio-request-guard';
 import { assertPortfolioHierarchy } from './portfolio-hierarchy';
 import { runPortfolioCommand } from './portfolio-commands';
 import { readPortfolioSources } from './portfolio-source-options';
+import { readSopEvidence } from '../exchange/sop-evidence';
 import { readVideoPreparation } from './video-preparation';
 import {
   MAX_TIMELINE_SEGMENT_SECONDS,
@@ -46,7 +47,6 @@ export interface PortfolioMainDependencies {
   current: () => PortfolioActiveSession | null;
   execution: PromptWorkspaceDependencies['execution'];
 }
-/** An archived (detached) unit is read-only history: no production write may target it. */
 function assertNotDetached(state: PortfolioProductionState, value: object): void {
   const unit = (value as Record<string, unknown>)['actOrEpisodeId'];
   if (
@@ -59,13 +59,10 @@ function assertNotDetached(state: PortfolioProductionState, value: object): void
     );
 }
 const writes = new Set(['mutate', 'workspace-save', 'draft-save']);
-/** Stateless request composition over one shared project owner and the A02–A10 services. */
 export class PortfolioMainService {
   constructor(private readonly deps: PortfolioMainDependencies) {}
-
   private sourceVersion(): string {
     const { db } = this.deps;
-    // SQLite's data version tracks other connections. total_changes() covers this connection.
     const dataVersion = db.pragma('data_version', { simple: true });
     const row = db.prepare('SELECT total_changes() AS changes').get() as { changes: number };
     return `${String(dataVersion)}:${row.changes}`;
@@ -101,11 +98,18 @@ export class PortfolioMainService {
     if (action === 'source-version') return this.sourceVersion();
     if (action === 'preparation') {
       const { workId } = request as PortfolioIpcRequestMap['hairuibo:portfolio:preparation'];
-      return readVideoPreparation(db, projectId, workId);
+      const view = readVideoPreparation(db, projectId, workId);
+      if (!view.work) return view;
+      let sopEvidence: ReturnType<typeof readSopEvidence> | undefined;
+      try {
+        sopEvidence = readSopEvidence(db, projectId, view.work.id, view.work);
+      } catch {
+        // Keep video preparation resilient if a draft snapshot cannot be read yet.
+      }
+      return sopEvidence ? { ...view, work: { ...view.work, sopEvidence } } : view;
     }
     const sourceVersion = action === 'load' ? this.sourceVersion() : undefined;
     const production = new PortfolioProductionService(db, guard, MAX_TIMELINE_SEGMENT_SECONDS);
-    // Project the same outline for read-only navigation and its subsequent scoped requests.
     const structure = new PortfolioStructureSync(db);
     let synced =
       this.deps.current()?.readOnly === true
@@ -134,7 +138,11 @@ export class PortfolioMainService {
       synced =
         (await production.reconcileMissingPromptCharacters(projectId, synced.revision)) ?? synced;
     }
-    const state = synced?.state ?? production.state(projectId);
+    const state =
+      synced?.state ??
+      (writes.has(action)
+        ? production.state(projectId)
+        : (production.repository.loadReadOnly(projectId)?.state ?? production.state(projectId)));
     const workspace = new PortfolioWorkspaceRepository(db),
       drafts = new PortfolioDraftRepository(db);
     switch (action) {

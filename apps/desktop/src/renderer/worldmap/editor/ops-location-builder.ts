@@ -1,9 +1,3 @@
-/**
- * Atomic AI Story-Location Architect: builds a complete multi-layer 3D world-map address
- * (terrain patches, roads, waters, courtyards/plazas, buildings with subdivided floors/rooms/furniture,
- * enclosure fences/walls, semantic landmarks, individual trees, and deterministic groves) in one
- * undoable revision so the AI assistant can recreate a full story setting from script & scene data.
- */
 import {
   buildingInteriors,
   defaultLayers,
@@ -23,19 +17,16 @@ import type {
 } from '@hairuibo/shared-types';
 import type { WorldEditor } from './WorldEditor';
 import { KIND_LAYER, LAYER_CATEGORY, type AtmospherePreset, type LayerKey } from './types';
-
 export interface BlueprintPoint {
   readonly east: number;
   readonly north: number;
 }
-
 export interface TerrainPatchSpec {
   readonly east: number;
   readonly north: number;
   readonly elevation: number;
   readonly radius?: number;
 }
-
 export interface RoadBlueprint {
   readonly name: string;
   readonly points: readonly BlueprintPoint[];
@@ -44,7 +35,6 @@ export interface RoadBlueprint {
   readonly color?: string;
   readonly gradeTerrain?: boolean;
 }
-
 export interface WaterBlueprint {
   readonly name: string;
   readonly kind: 'RIVER' | 'LAKE';
@@ -55,7 +45,6 @@ export interface WaterBlueprint {
   readonly color?: string;
   readonly carveTerrain?: boolean;
 }
-
 export interface PlazaBlueprint {
   readonly name: string;
   readonly centerEast: number;
@@ -66,7 +55,6 @@ export interface PlazaBlueprint {
   readonly rotation?: number;
   readonly color?: string;
 }
-
 export interface FurnitureBlueprint {
   readonly name: string;
   readonly eastOffset?: number;
@@ -78,7 +66,6 @@ export interface FurnitureBlueprint {
   readonly rotation?: number;
   readonly color?: string;
 }
-
 export interface RoomBlueprint {
   readonly name: string;
   readonly floor?: number;
@@ -89,7 +76,6 @@ export interface RoomBlueprint {
   readonly color?: string;
   readonly furniture?: readonly FurnitureBlueprint[];
 }
-
 export interface BuildingBlueprint {
   readonly name: string;
   readonly centerEast: number;
@@ -104,7 +90,6 @@ export interface BuildingBlueprint {
   readonly shellOnly?: boolean;
   readonly rooms?: readonly RoomBlueprint[];
 }
-
 export interface FenceBlueprint {
   readonly name: string;
   readonly points: readonly BlueprintPoint[];
@@ -112,7 +97,6 @@ export interface FenceBlueprint {
   readonly thickness?: number;
   readonly color?: string;
 }
-
 export interface LandmarkBlueprint {
   readonly name: string;
   readonly east: number;
@@ -123,7 +107,6 @@ export interface LandmarkBlueprint {
   readonly rotation?: number;
   readonly color?: string;
 }
-
 export interface TreeBlueprint {
   readonly name?: string;
   readonly east: number;
@@ -133,7 +116,6 @@ export interface TreeBlueprint {
   readonly spread?: number;
   readonly color?: string;
 }
-
 export interface GroveBlueprint {
   readonly centerEast: number;
   readonly centerNorth: number;
@@ -144,7 +126,6 @@ export interface GroveBlueprint {
   readonly maxHeight?: number;
   readonly color?: string;
 }
-
 export interface LocationBlueprint {
   readonly clearExisting?: boolean;
   readonly atmosphere?: AtmospherePreset;
@@ -163,7 +144,6 @@ export interface LocationBlueprint {
     readonly extent?: number;
   };
 }
-
 export interface LocationBuildSummary {
   readonly applied: boolean;
   readonly revision: number;
@@ -176,25 +156,20 @@ export interface LocationBuildSummary {
   readonly landscapeCount: number;
   readonly atmosphere: AtmospherePreset;
 }
-
 const MAX_BATCH_OBJECTS = 3200;
-
 function clamp(v: number, lo: number, hi: number): number {
   if (!Number.isFinite(v)) return lo;
   return Math.min(hi, Math.max(lo, v));
 }
-
 function cleanName(raw: string | undefined, fallback: string): string {
   const s = (raw ?? '').replace(/[\x00-\x1f\x7f]/g, '').trim();
   if (!s) return fallback;
   return s.slice(0, 80);
 }
-
 function cleanColor(raw: string | undefined, fallback: string): string {
   if (typeof raw === 'string' && /^#[0-9a-f]{6}$/i.test(raw.trim())) return raw.trim();
   return fallback;
 }
-
 function seededPrng(seed: number): () => number {
   let state = seed >>> 0 || 1;
   return () => {
@@ -204,7 +179,6 @@ function seededPrng(seed: number): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-
 function pointInPoly(p: ScenePoint, poly: readonly ScenePoint[]): boolean {
   let inside = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -220,7 +194,6 @@ function pointInPoly(p: ScenePoint, poly: readonly ScenePoint[]): boolean {
   }
   return inside;
 }
-
 function polyBounds(pts: readonly ScenePoint[]): {
   minE: number;
   maxE: number;
@@ -248,7 +221,6 @@ function polyBounds(pts: readonly ScenePoint[]): {
     cn: (minN + maxN) / 2,
   };
 }
-
 function clampRectIntoPolygon(
   floorPts: readonly ScenePoint[],
   offsetEast: number,
@@ -265,15 +237,12 @@ function clampRectIntoPolygon(
   const halfD = d / 2;
   const cx = clamp(b.cx + offsetEast, b.minE + halfW + 0.05, b.maxE - halfW - 0.05);
   const cn = clamp(b.cn + offsetNorth, b.minN + halfD + 0.05, b.maxN - halfD - 0.05);
-
   let corners: ScenePoint[] = [
     { east: cx - halfW, north: cn - halfD },
     { east: cx + halfW, north: cn - halfD },
     { east: cx + halfW, north: cn + halfD },
     { east: cx - halfW, north: cn + halfD },
   ];
-
-  // If the floor polygon is non-rectangular (e.g. L-shape), shrink toward floor center until valid
   for (let step = 0; step < 6; step++) {
     if (corners.every((pt) => pointInPoly(pt, floorPts))) return corners;
     corners = corners.map((pt) => ({
@@ -283,7 +252,6 @@ function clampRectIntoPolygon(
   }
   return floorPts.map((pt) => ({ ...pt }));
 }
-
 function furnitureDefaults(name: string): { width: number; depth: number; height: number; color: string } {
   if (/病床|无菌/i.test(name)) return { width: 1.2, depth: 2.1, height: 0.9, color: '#e2e8f0' };
   if (/床|榻|bed/i.test(name)) return { width: 1.8, depth: 2.1, height: 0.75, color: '#a16207' };
@@ -301,7 +269,6 @@ function furnitureDefaults(name: string): { width: number; depth: number; height
   if (/风扇|录音|电脑|fan|lamp/i.test(name)) return { width: 0.55, depth: 0.55, height: 1.1, color: '#334155' };
   return { width: 1.0, depth: 0.9, height: 0.9, color: '#854d0e' };
 }
-
 function layerMapFrom(layers: readonly SceneLayer[]): Map<LayerKey, string> {
   const out = new Map<LayerKey, string>();
   const entries: LayerKey[] = ['terrain', 'water', 'road', 'building', 'veg', 'obstacle', 'furn'];
@@ -311,7 +278,6 @@ function layerMapFrom(layers: readonly SceneLayer[]): Map<LayerKey, string> {
   }
   return out;
 }
-
 function worldBoundsInfo(ed: WorldEditor) {
   const d = ed.document.describe();
   const c = d.coordinates;
@@ -325,7 +291,6 @@ function worldBoundsInfo(ed: WorldEditor) {
   });
   return { d, c, minE, maxE, minN, maxN, clampPt };
 }
-
 function ensureNonDegeneratePoly(pts: readonly ScenePoint[], fallbackCenter: ScenePoint): ScenePoint[] {
   if (pts.length >= 3 && polygonValid(pts)) return [...pts];
   const r = 10;
@@ -336,13 +301,11 @@ function ensureNonDegeneratePoly(pts: readonly ScenePoint[], fallbackCenter: Sce
     { east: fallbackCenter.east - r, north: fallbackCenter.north + r * 0.7 },
   ];
 }
-
 export async function applyLocationBlueprint(
   ed: WorldEditor,
   blueprint: LocationBlueprint,
 ): Promise<LocationBuildSummary> {
   if (ed.readOnly) throw new Error('当前地图是只读的，无法构建场景。');
-
   let buildingCount = 0;
   let floorCount = 0;
   let roomCount = 0;
@@ -351,7 +314,6 @@ export async function applyLocationBlueprint(
   let waterCount = 0;
   let landscapeCount = 0;
   const boundsPts: ScenePoint[] = [];
-
   const ok = await ed.execute('构建 3D 故事场景', async () => {
     let snapshot: TerrainSnapshot = await ed.session.snapshot();
     const baseScene =
@@ -362,14 +324,10 @@ export async function applyLocationBlueprint(
         scene: baseScene,
       };
     }
-
     const layerMap = layerMapFrom(baseScene.layers);
     const layerOf = (kind: SceneObject['kind']): string =>
       layerMap.get(KIND_LAYER[kind]) ?? baseScene.layers[0]!.id;
-
     const { d, c, minE, maxE, minN, maxN, clampPt } = worldBoundsInfo(ed);
-
-    // 1. Sculpt gentle hills/plains/mounds first so buildings/trees sit on updated elevation
     if (blueprint.terrainPatches?.length) {
       const byRadius = new Map<number, { east: number; north: number; elevation: number }[]>();
       for (const patch of blueprint.terrainPatches.slice(0, 64)) {
@@ -409,12 +367,10 @@ export async function applyLocationBlueprint(
         snapshot = shaped.value;
       }
     }
-
     const commands: Exclude<SceneCommand, { kind: 'BATCH' }>[] = [];
     const constructions: { object: SceneObject; mode: 'GRADE' | 'CARVE'; depth: number }[] = [];
     const occupiedFootprints: { east: number; north: number; radius: number }[] = [];
     let addedObjects = 0;
-
     if (blueprint.clearExisting && snapshot.scene) {
       for (const obj of snapshot.scene.objects) {
         if (obj.parentId === null) {
@@ -422,15 +378,12 @@ export async function applyLocationBlueprint(
         }
       }
     }
-
     const pushObject = (object: SceneObject): boolean => {
       if (addedObjects >= MAX_BATCH_OBJECTS) return false;
       commands.push({ kind: 'PUT_OBJECT', object });
       addedObjects++;
       return true;
     };
-
-    // 2. Plazas / courtyards
     for (const pl of blueprint.plazas ?? []) {
       if (addedObjects >= MAX_BATCH_OBJECTS) break;
       const pos = clampPt({ east: pl.centerEast, north: pl.centerNorth });
@@ -451,8 +404,6 @@ export async function applyLocationBlueprint(
         boundsPts.push(pos);
       }
     }
-
-    // 3. Roads
     for (const r of blueprint.roads ?? []) {
       if (addedObjects >= MAX_BATCH_OBJECTS) break;
       const worldPts = r.points.map(clampPt);
@@ -479,8 +430,6 @@ export async function applyLocationBlueprint(
         pushObject(obj);
       }
     }
-
-    // 4. Waters (rivers & lakes)
     for (const w of blueprint.waters ?? []) {
       if (addedObjects >= MAX_BATCH_OBJECTS) break;
       const worldPts = w.points.map(clampPt);
@@ -545,15 +494,12 @@ export async function applyLocationBlueprint(
         }
       }
     }
-
-    // 5. Buildings with floors, clamped rooms & furniture
     for (const b of blueprint.buildings ?? []) {
       if (addedObjects >= MAX_BATCH_OBJECTS) break;
       const anchorPt = clampPt({ east: b.centerEast, north: b.centerNorth });
       let localPoly: ScenePoint[];
       let bw: number;
       let bd: number;
-
       if (b.points && b.points.length >= 3) {
         const clampedWorld = b.points.map(clampPt);
         const safeWorld = ensureNonDegeneratePoly(clampedWorld, anchorPt);
@@ -575,7 +521,6 @@ export async function applyLocationBlueprint(
           { east: -hw, north: hd },
         ];
       }
-
       const floors = Math.max(1, Math.min(60, Math.round(b.floors ?? Math.max(1, (b.height ?? 6.8) / 3.4))));
       const totalHeight = clamp(b.height ?? floors * 3.4, floors * 2.4, 280);
       const building = makeSceneObject(crypto.randomUUID(), layerOf('BUILDING'), 'BUILDING', anchorPt);
@@ -599,7 +544,6 @@ export async function applyLocationBlueprint(
         radius: Math.hypot(bw, bd) / 2 + 2.5,
       });
       boundsPts.push(anchorPt);
-
       const customRooms = b.rooms ?? [];
       if (b.shellOnly && customRooms.length === 0) {
         if (!pushObject(building)) break;
@@ -634,12 +578,10 @@ export async function applyLocationBlueprint(
           };
           if (!pushObject(floorObj)) break;
           floorCount++;
-
           const roomsForFloor = customRooms.filter((rm) => clamp(Math.round(rm.floor ?? 1), 1, floors) === fi + 1);
           const roomSpecs: RoomBlueprint[] = roomsForFloor.length
             ? roomsForFloor
             : [{ name: `${fi + 1}F 大空间`, floor: fi + 1 }];
-
           for (const rmSpec of roomSpecs) {
             const rPts = rmSpec.width || rmSpec.depth || rmSpec.eastOffset || rmSpec.northOffset
               ? clampRectIntoPolygon(
@@ -673,7 +615,6 @@ export async function applyLocationBlueprint(
             };
             if (!pushObject(roomObj)) break;
             roomCount++;
-
             for (const fItem of rmSpec.furniture ?? []) {
               const defs = furnitureDefaults(fItem.name);
               const rW = Math.max(0.5, rb.maxE - rb.minE);
@@ -718,8 +659,6 @@ export async function applyLocationBlueprint(
         }
       }
     }
-
-    // 6. Fences & courtyard walls
     for (const f of blueprint.fences ?? []) {
       if (addedObjects >= MAX_BATCH_OBJECTS) break;
       const worldPts = f.points.map(clampPt);
@@ -743,8 +682,6 @@ export async function applyLocationBlueprint(
         boundsPts.push(...worldPts);
       }
     }
-
-    // 7. Semantic landmarks (gates, streetlamps, wells, pavilions, vehicles, props)
     for (const lm of blueprint.landmarks ?? []) {
       if (addedObjects >= MAX_BATCH_OBJECTS) break;
       const pos = clampPt({ east: lm.east, north: lm.north });
@@ -765,8 +702,6 @@ export async function applyLocationBlueprint(
         boundsPts.push(pos);
       }
     }
-
-    // 8. Individual trees
     const treeDefaults = (v?: 'broadleaf' | 'pine' | 'blossom' | 'willow') =>
       v === 'pine'
         ? { label: '松树', color: '#2f5e41', h: 7.5 }
@@ -775,7 +710,6 @@ export async function applyLocationBlueprint(
           : v === 'willow'
             ? { label: '垂柳', color: '#5a8f52', h: 6.8 }
             : { label: '树', color: '#4d7c4f', h: 6.2 };
-
     for (const tr of blueprint.trees ?? []) {
       if (addedObjects >= MAX_BATCH_OBJECTS) break;
       const td = treeDefaults(tr.variant);
@@ -797,8 +731,6 @@ export async function applyLocationBlueprint(
         boundsPts.push(pos);
       }
     }
-
-    // 9. Deterministic seeded groves (avoids building/lake footprints)
     (blueprint.groves ?? []).forEach((gr, gi) => {
       if (addedObjects >= MAX_BATCH_OBJECTS) return;
       const td = treeDefaults(gr.variant);
@@ -840,13 +772,11 @@ export async function applyLocationBlueprint(
         }
       }
     });
-
     if (commands.length > 0) {
       const planned = planSceneCommand(snapshot, { kind: 'BATCH', commands });
       if (!planned.ok) return { ok: false, message: planned.error.message };
       snapshot = planned.value;
     }
-
     for (const op of constructions) {
       const constructed = previewConstruction(snapshot, op.object, op.mode, op.depth);
       if (constructed.ok) {
@@ -859,22 +789,18 @@ export async function applyLocationBlueprint(
         return { ok: false, message: constructed.error.message };
       }
     }
-
     const restored = await ed.session.restore(ed.session.token(), snapshot);
     if (!restored.ok) return { ok: false, message: restored.error.message };
     ed.changed(restored.value);
     return undefined;
   });
-
   if (!ok) {
     throw new Error(ed.getState().status.text || '构建故事场景失败');
   }
-
   const atmosphere: AtmospherePreset = blueprint.atmosphere ?? ed.getState().atmosphere;
   if (blueprint.atmosphere) {
     ed.setAtmosphere(blueprint.atmosphere);
   }
-
   if (blueprint.focus) {
     const { clampPt } = worldBoundsInfo(ed);
     const center = clampPt({ east: blueprint.focus.east, north: blueprint.focus.north });
@@ -884,7 +810,6 @@ export async function applyLocationBlueprint(
     const extent = Math.max(48, Math.min(800, Math.max(b.maxE - b.minE, b.maxN - b.minN)));
     ed.focusWorld({ east: b.cx, north: b.cn }, extent);
   }
-
   return {
     applied: true,
     revision: ed.getState().revision,

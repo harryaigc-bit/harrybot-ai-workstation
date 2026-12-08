@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { readAge } from './CharacterLifeline';
-
 describe('readAge (成长时间线定位)', () => {
   it('reads Arabic and Chinese ages, marking 多/来 as approximate', () => {
     expect(readAge(['29岁'], null)).toEqual({ age: 29, approx: false });

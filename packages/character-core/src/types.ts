@@ -1,10 +1,3 @@
-/**
- * Character Engine Entity Types (M05)
- *
- * Domain types for the Character Engine.
- * These types represent the core entities stored in project.db.
- */
-
 import type {
   CharacterActionLinkPatch,
   CharacterCollection as SharedCharacterCollection,
@@ -13,8 +6,6 @@ import type {
   CharacterTimelineEvent as SharedTimelineEvent,
   CharacterTimelineEventParticipant as SharedTimelineParticipant,
 } from '@hairuibo/shared-types';
-
-// Re-export shared types for convenience
 export type {
   CharacterCollection,
   Character,
@@ -24,24 +15,16 @@ export type {
   CharacterDeleteGuardResult,
   CharacterDeleteGuardReference,
 } from '@hairuibo/shared-types';
-
-// ---- Character Collection Input Types ----
-
 export interface CreateCharacterCollectionInput {
   readonly projectId: string;
   readonly name: string;
   readonly sortOrder?: number;
-  /** M14 C-2: the platform the collection is created under (电影台 / 短剧台). */
   readonly platform?: 'MOVIE' | 'SHORT_DRAMA';
 }
-
 export interface UpdateCharacterCollectionInput {
   readonly name?: string;
   readonly sortOrder?: number;
 }
-
-// ---- Character Input Types ----
-
 export interface CreateCharacterInput {
   readonly projectId: string;
   readonly collectionId: string;
@@ -49,15 +32,11 @@ export interface CreateCharacterInput {
   readonly aliases?: string;
   readonly roleLabel?: string;
 }
-
 export interface UpdateCharacterInput {
   readonly name?: string;
   readonly aliases?: string | null;
   readonly roleLabel?: string | null;
 }
-
-// ---- Character State Input Types ----
-
 export interface CreateCharacterStateInput {
   readonly projectId: string;
   readonly characterId: string;
@@ -65,7 +44,6 @@ export interface CreateCharacterStateInput {
   readonly ageLabel?: string;
   readonly copyFromStateId?: string;
 }
-
 export interface UpdateCharacterStateInput {
   readonly name?: string;
   readonly ageLabel?: string | null;
@@ -82,14 +60,9 @@ export interface UpdateCharacterStateInput {
   readonly baseVoiceReferenceOverride?: string | null;
   readonly visualMetadata?: string | null;
   readonly metadata?: string | null;
-  /** M14 C-1: a patch of the extended profile fields (see `character-profile-fields.ts`). */
   readonly profileFields?: Readonly<Record<string, string | null>>;
-  /** M14 C-1: add or remove 动作联动 (see `character-action-link-repository.ts`). */
   readonly actionLinks?: CharacterActionLinkPatch;
 }
-
-// ---- Timeline Event Input Types ----
-
 export interface CreateTimelineEventInput {
   readonly projectId: string;
   readonly eventType: string;
@@ -100,7 +73,6 @@ export interface CreateTimelineEventInput {
   readonly orderIndex?: number;
   readonly metadata?: string;
 }
-
 export interface UpdateTimelineEventInput {
   readonly title?: string;
   readonly description?: string | null;
@@ -109,9 +81,6 @@ export interface UpdateTimelineEventInput {
   readonly orderIndex?: number;
   readonly metadata?: string | null;
 }
-
-// ---- Timeline Participant Input Types ----
-
 export interface AddTimelineParticipantInput {
   readonly projectId: string;
   readonly eventId: string;
@@ -121,9 +90,6 @@ export interface AddTimelineParticipantInput {
   readonly note?: string;
   readonly metadata?: string;
 }
-
-// ---- Effective Profile (resolved base + override) ----
-
 export interface EffectiveCharacterProfile {
   readonly appearanceNotes?: string;
   readonly characterId: string;
@@ -143,21 +109,14 @@ export interface EffectiveCharacterProfile {
   readonly baseRelationshipNotes: string | null;
   readonly baseVoiceReference: string | null;
   readonly visualMetadata: string | null;
-  /** M14 C-1 extended fields of the state; null when none is set. */
   readonly profileFields: Readonly<Record<string, string>> | null;
 }
-
-// ---- Resolved Asset for Portrait/Voice ----
-
 export interface ResolvedCharacterAsset {
   readonly assetId: string | null;
   readonly referenceId: string | null;
   readonly role: string;
   readonly stateId: string;
 }
-
-// ---- AI Proposal (provider-neutral stub) ----
-
 export interface AIProposalInfo {
   readonly proposalId: string;
   readonly proposalType: string;
@@ -166,18 +125,12 @@ export interface AIProposalInfo {
   readonly suggestions: Record<string, unknown>;
   readonly createdAt: string;
 }
-
-// ---- Copy Result ----
-
 export interface CharacterCopyResult {
   readonly character: SharedCharacter;
   readonly states: SharedCharacterState[];
   readonly defaultStateId: string;
   readonly idRemap: Map<string, string>;
 }
-
-// ---- Character List Filter ----
-
 export interface CharacterListFilter {
   readonly collectionId?: string;
   readonly archiveFilter?: string;
@@ -186,18 +139,12 @@ export interface CharacterListFilter {
   readonly limit?: number;
   readonly offset?: number;
 }
-
-// ---- Timeline Event List Filter ----
-
 export interface TimelineEventListFilter {
   readonly characterId?: string;
   readonly eventType?: string;
   readonly limit?: number;
   readonly offset?: number;
 }
-
-// ---- Character Inventory Manifest (for lifecycle contributors) ----
-
 export interface CharacterInventoryManifest {
   readonly collections: SharedCharacterCollection[];
   readonly characters: SharedCharacter[];
@@ -205,7 +152,4 @@ export interface CharacterInventoryManifest {
   readonly timelineEvents: SharedTimelineEvent[];
   readonly timelineParticipants: SharedTimelineParticipant[];
 }
-
-// ---- ID Remap Map (for clone/copy) ----
-
 export type CharacterIdRemapMap = Map<string, string>;

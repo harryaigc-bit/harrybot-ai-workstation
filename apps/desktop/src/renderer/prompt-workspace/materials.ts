@@ -1,41 +1,27 @@
-/**
- * Reference materials of the 提示词 page as operations on the workspace draft. A material is a project
- * Asset the author picked; its membership and order live in `selection.assets` / `assetSelections`,
- * what it does in the current generation mode in `materialPlacements`. The role an author gave a
- * material in each mode is remembered beside the draft (`RoleMemory`, by asset id, never by display
- * number), so switching modes does not lose it and switching back restores it.
- */
 import type { PromptWorkspaceDraft } from '@hairuibo/ipc-contracts';
 import type { PromptAssetSelection, PromptMaterialPlacement } from '@hairuibo/prompt-domain';
 import { capOf, defaultSlot, MAX_MATERIALS, reasonOf, rolesOf } from './prompt-model';
 import type { GenerationMode, MaterialKind } from './prompt-model';
-
 export type RoleMemory = Readonly<Record<string, Readonly<Record<string, string>>>>;
-
 export interface SourceAsset {
   readonly id: string;
   readonly label: string;
   readonly mimeType: string;
 }
-
 export interface Material {
   readonly id: string;
   readonly kind: MaterialKind;
 }
-
 export function kindOfMime(mimeType: string): MaterialKind | null {
   if (mimeType.startsWith('image/')) return 'image';
   if (mimeType.startsWith('video/')) return 'video';
   return null;
 }
-
-/** The materials of one kind in the author's order. */
 export function materialsOf(draft: PromptWorkspaceDraft, kind: MaterialKind): readonly Material[] {
   return draft.assetSelections
     .filter((item) => item.owner === 'asset' && item.type === kind)
     .map((item) => ({ id: item.id, kind }));
 }
-
 export function roleKeyOf(
   memory: RoleMemory,
   id: string,
@@ -45,8 +31,6 @@ export function roleKeyOf(
   const key = memory[id]?.[mode];
   return key !== undefined && rolesOf(kind, mode).some((item) => item.key === key) ? key : null;
 }
-
-/** Roles the material holds in modes other than the current one (shown as "当前模式不使用"). */
 export function otherRoles(
   memory: RoleMemory,
   id: string,
@@ -61,8 +45,6 @@ export function otherRoles(
       return found ? [{ mode: other, label: found.label }] : [];
     });
 }
-
-/** Rebuilds the placements of every material for a mode (an asset of a kind the mode does not take is not placed). */
 export function placementsFor(
   draft: PromptWorkspaceDraft,
   memory: RoleMemory,
@@ -88,7 +70,6 @@ export function placementsFor(
   }
   return placements;
 }
-
 function withAssetList(
   draft: PromptWorkspaceDraft,
   assetSelections: PromptAssetSelection[],
@@ -103,13 +84,10 @@ function withAssetList(
   };
   return { ...next, materialPlacements: placementsFor(next, memory, mode) };
 }
-
 export interface MaterialChange {
   readonly draft: PromptWorkspaceDraft;
   readonly memory: RoleMemory;
 }
-
-/** Adds a project asset as a reference material; `error` says why it cannot be added. */
 export function addMaterial(
   draft: PromptWorkspaceDraft,
   memory: RoleMemory,
@@ -145,7 +123,6 @@ export function addMaterial(
     memory,
   };
 }
-
 export function removeMaterial(
   draft: PromptWorkspaceDraft,
   memory: RoleMemory,
@@ -164,8 +141,6 @@ export function removeMaterial(
     memory: rest,
   };
 }
-
-/** Gives a material a role in the current mode; a unique role moves from the material that held it. */
 export function setRole(
   draft: PromptWorkspaceDraft,
   memory: RoleMemory,
@@ -196,8 +171,6 @@ export function setRole(
     memory: memoryNext,
   };
 }
-
-/** Moves a material to another position among the materials of its kind (the roles stay with the asset). */
 export function moveMaterial(
   draft: PromptWorkspaceDraft,
   memory: RoleMemory,
@@ -220,18 +193,12 @@ export function moveMaterial(
   );
   return { draft: withAssetList(draft, merged, memory, mode), memory };
 }
-
-// ---- Switching the generation mode -------------------------------------------------------------
-
 export interface Incompatibility {
   readonly kind: MaterialKind;
   readonly cap: number;
   readonly count: number;
-  /** Zero-based positions that would be dropped (the ones past the cap). */
   readonly drop: readonly number[];
 }
-
-/** What would not fit after switching to `to` (the first `cap` materials of a kind are kept). */
 export function incompatibilities(
   draft: PromptWorkspaceDraft,
   to: GenerationMode,
@@ -245,7 +212,6 @@ export function incompatibilities(
     ];
   });
 }
-
 export function modeSwitchText(
   names: Readonly<Record<GenerationMode, string>>,
   to: GenerationMode,
@@ -262,8 +228,6 @@ export function modeSwitchText(
     to === 'v2v' ? '，仅保留源视频输入' : ''
   }。是否清空并切换？`;
 }
-
-/** Removes the incompatible materials; `@图片N` references to them are dropped and the rest renumbered. */
 export function dropIncompatible(
   draft: PromptWorkspaceDraft,
   memory: RoleMemory,
@@ -290,8 +254,6 @@ export function dropIncompatible(
     memory: memoryNext,
   };
 }
-
-/** Applies `rewriteMentions` to the text of the brief, whichever kind of input it is. */
 export function rewriteInput(
   input: PromptWorkspaceDraft['input'],
   dropped: readonly number[],
@@ -303,8 +265,6 @@ export function rewriteInput(
   }
   return { ...input, text: rewriteMentions(input.text, dropped) };
 }
-
-/** `@图片N` after some images were removed: references to removed ones vanish, later ones move up. */
 export function rewriteMentions(text: string, dropped: readonly number[]): string {
   return text
     .replace(/@图片(\d+)/gu, (_match, digits: string) => {

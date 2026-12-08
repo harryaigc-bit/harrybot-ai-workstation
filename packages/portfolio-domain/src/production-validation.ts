@@ -5,7 +5,6 @@ import type {
 } from './production-contract';
 import { assertProductionShape } from './production-shape';
 import { invalid, invalidOwner, invalidParent } from './validation-primitives';
-
 function index<T>(items: readonly T[], id: (item: T) => string): Map<string, T> {
   const result = new Map(items.map((item) => [id(item), item]));
   if (result.size !== items.length) invalid();
@@ -34,8 +33,6 @@ function grouped<T>(items: readonly T[], parent: (item: T) => string): Map<strin
   }
   return result;
 }
-
-/** Checks business shape/parents only; Main also resolves every canonical fact and Core ID. */
 export function assertPortfolioProductionState(
   value: unknown,
   projectId: string,

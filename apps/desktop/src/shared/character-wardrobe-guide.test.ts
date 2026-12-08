@@ -3,7 +3,6 @@ import {
   CHARACTER_WARDROBE_AGENT_INSTRUCTIONS,
   CHARACTER_WARDROBE_GUIDE,
 } from './character-wardrobe-guide';
-
 describe('characterWardrobeGuide', () => {
   it('enforces real-world time calculation, no single default look, and poverty progressive dirt rules', () => {
     expect(CHARACTER_WARDROBE_GUIDE.philosophy).toContain('从头用到尾');
@@ -16,7 +15,6 @@ describe('characterWardrobeGuide', () => {
     expect(CHARACTER_WARDROBE_GUIDE.storage.sceneIndexSource).toContain('scriptScenes');
     expect(CHARACTER_WARDROBE_GUIDE.storage.metadataRule).toContain('sceneLooks');
   });
-
   it('requires aligning looks with full screenplay events such as spilled water stains', () => {
     expect(CHARACTER_WARDROBE_GUIDE.scriptEventAlignmentRule).toContain('read_writing');
     expect(CHARACTER_WARDROBE_GUIDE.scriptEventAlignmentRule).toContain('水渍');

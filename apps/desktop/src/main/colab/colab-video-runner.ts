@@ -1,9 +1,3 @@
-/**
- * Native MiniMax H3 video generation job runner over the connected ComfyUI HTTP API.
- *
- * Kept inside `main/colab/` (rather than `main/comfyui/`) so M12 import-boundary tests continue
- * to enforce that only dedicated import/asset-staging modules touch `node:fs`.
- */
 import { videoHasAudio } from './video-audio-track';
 import type Database from 'better-sqlite3';
 import { createHash, randomUUID } from 'node:crypto';
@@ -39,14 +33,12 @@ import {
 import { uploadAndVerifyInput } from '../comfyui/comfy-uploader';
 import type { ComfyFetch } from '../comfyui/comfy-uploader';
 import { getPresetModelSpecs, isH3HdPreset } from './colab-models';
-
 export interface ComfyVideoProjectRef {
   readonly projectId: string;
   readonly sessionId: string;
   readonly projectRoot: string;
   readonly readOnly: boolean;
 }
-
 export interface ComfyVideoRunnerDeps {
   readonly connection: ComfyConnection;
   readonly fetcher: ComfyFetch;
@@ -65,7 +57,6 @@ export interface ComfyVideoRunnerDeps {
   readonly now?: () => string;
   readonly newId?: () => string;
 }
-
 export interface SelectedH3Models {
   readonly unet: string;
   readonly clip: string;
@@ -75,7 +66,6 @@ export interface SelectedH3Models {
   readonly latentUpscaler?: string;
   readonly frameUpscaler?: string;
 }
-
 interface InternalJobState {
   readonly jobId: string;
   readonly projectId: string;
@@ -91,7 +81,6 @@ interface InternalJobState {
   errorMessage: string | null;
   result: ComfyVideoJobResult | null;
 }
-
 interface VideoOutputPlan {
   readonly label: string;
   readonly metadata: Record<string, unknown>;
@@ -100,14 +89,11 @@ interface VideoOutputPlan {
   readonly frames: number;
   readonly runningLabel: string;
 }
-
 interface SavedVideoJob extends ComfyVideoJobView {
   runtimeIdentity: string;
   plan: VideoOutputPlan | null;
 }
-
 class ConfirmedVideoFailure extends Error {}
-
 function readSavedVideoJob(db: Database.Database, projectId: string, jobId: string): SavedVideoJob | null {
   if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 't_comfy_video_job'").get())
     return null;
@@ -115,12 +101,10 @@ function readSavedVideoJob(db: Database.Database, projectId: string, jobId: stri
     .get(projectId, jobId) as { snapshot: string } | undefined;
   return row ? JSON.parse(row.snapshot) as SavedVideoJob : null;
 }
-
 const DEFAULT_POLL_MS = 1200;
 const REQUEST_TIMEOUT_MS = 20_000;
 const RUNTIME_RECONNECT_GRACE_MS = 5 * 60_000;
 const MAX_JOBS_RETAINED = 64;
-
 const ASPECT_DIMENSIONS: Record<
   NonNullable<ComfyVideoGenerateRequest['aspectRatio']>,
   { readonly width: number; readonly height: number }
@@ -132,7 +116,6 @@ const ASPECT_DIMENSIONS: Record<
   '3:4': { width: 544, height: 736 },
   '1:1': { width: 640, height: 640 },
 };
-
 const HD_DIMENSIONS: Record<
   NonNullable<ComfyVideoGenerateRequest['aspectRatio']>,
   readonly [number, number, number, number]
@@ -144,7 +127,6 @@ const HD_DIMENSIONS: Record<
   '3:4': [864, 1152, 1088, 1440],
   '1:1': [1024, 1024, 1088, 1088],
 };
-
 const UNET_CANDIDATES = [
   'minimax_h3_fl2va_pruned_int8_convrot.safetensors',
   'minimax_h3_fl2va_pruned_w6a8.safetensors',
@@ -157,14 +139,9 @@ const VIDEO_VAE_CANDIDATES = [
 ];
 const AUDIO_VAE_CANDIDATES = ['minimax_h3_audio_vae_fp32.safetensors'];
 const TURBO_LORA_CANDIDATES = ['minimax_h3_fl2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors'];
-
 function videoError(message: string): HairuiboError {
   return new HairuiboError(COMFYUI_ERROR_CODES.COMFYUI_OPERATION_FAILED, message);
 }
-
-/**
- * MiniMax H3 frame counts snap onto a `17k + 5` grid at 24fps (minimum 22 ≈ 0.9s, maximum 362 ≈ 15s).
- */
 export function snapMiniMaxH3Length(durationSeconds: number): number {
   const clampedSec = Math.min(
     15,
@@ -174,7 +151,6 @@ export function snapMiniMaxH3Length(durationSeconds: number): number {
   const k = Math.max(1, Math.min(21, Math.round((rawFrames - 5) / 17)));
   return k * 17 + 5;
 }
-
 export function resolveVideoDimensions(aspectRatio?: ComfyVideoGenerateRequest['aspectRatio']): {
   readonly width: number;
   readonly height: number;
@@ -184,7 +160,6 @@ export function resolveVideoDimensions(aspectRatio?: ComfyVideoGenerateRequest['
   }
   return ASPECT_DIMENSIONS['16:9'];
 }
-
 export function isValidVideoContainerBytes(bytes: Uint8Array, extension: string): boolean {
   if (extension === 'mp4' || extension === 'mov') {
     return (
@@ -206,7 +181,6 @@ export function isValidVideoContainerBytes(bytes: Uint8Array, extension: string)
   }
   return false;
 }
-
 function extractComboList(nodeInfo: unknown, nodeName: string, inputName: string): string[] {
   if (!nodeInfo || typeof nodeInfo !== 'object' || Array.isArray(nodeInfo)) return [];
   const root = (nodeInfo as Record<string, unknown>)[nodeName];
@@ -229,7 +203,6 @@ function extractComboList(nodeInfo: unknown, nodeName: string, inputName: string
   }
   return [];
 }
-
 function pickModelOption(
   available: readonly string[],
   preferred: readonly string[],
@@ -240,7 +213,6 @@ function pickModelOption(
   }
   return available.find((item) => fallbackPattern.test(item)) ?? null;
 }
-
 type VideoGraph = Record<string, { class_type: string; inputs: Record<string, JsonValue> }>;
 type MediaKind = 'IMAGE' | 'VIDEO' | 'AUDIO';
 interface StagedVideoReference {
@@ -249,7 +221,6 @@ interface StagedVideoReference {
   readonly label: string;
   readonly hasAudio?: boolean;
 }
-
 function addH3References(
   graph: VideoGraph,
   references: readonly StagedVideoReference[],
@@ -284,7 +255,6 @@ function addH3References(
   if (captions.length)
     inputs['prompt'] =
       `${inputs['prompt']}\n\nReference assets in upload order:\n${captions.join('\n')}`;
-
   let conditioningId = '7';
   for (const [i, frame] of frames.entries()) {
     if (!frame) continue;
@@ -306,7 +276,6 @@ function addH3References(
   graph['9']!.inputs['conditioning'] = [conditioningId, 0];
   graph['11']!.inputs['scheduler'] = 'beta';
 }
-
 export function buildMiniMaxH3ApiPrompt(options: {
   readonly models: SelectedH3Models;
   readonly prompt: string;
@@ -346,7 +315,6 @@ export function buildMiniMaxH3ApiPrompt(options: {
       },
     },
   };
-
   if (options.models.audioVae) {
     promptNodes['4'] = {
       class_type: 'VAELoader',
@@ -355,7 +323,6 @@ export function buildMiniMaxH3ApiPrompt(options: {
       },
     };
   }
-
   if (useTurbo && options.models.turboLora) {
     promptNodes['5'] = {
       class_type: 'LoraLoaderModelOnly',
@@ -366,7 +333,6 @@ export function buildMiniMaxH3ApiPrompt(options: {
       },
     };
   }
-
   const h3Inputs: Record<string, JsonValue> = {
     clip: ['2', 0],
     vae: ['3', 0],
@@ -375,7 +341,6 @@ export function buildMiniMaxH3ApiPrompt(options: {
     height: options.height,
     length: options.length,
   };
-
   if (options.firstFrameRef && !options.referenceInputs) {
     promptNodes['17'] = {
       class_type: 'LoadImage',
@@ -390,7 +355,6 @@ export function buildMiniMaxH3ApiPrompt(options: {
     };
     h3Inputs['last_frame'] = ['18', 0];
   }
-
   promptNodes['7'] = {
     class_type: 'MiniMaxH3ImageToVideo',
     inputs: h3Inputs,
@@ -436,7 +400,6 @@ export function buildMiniMaxH3ApiPrompt(options: {
       vae: ['3', 0],
     },
   };
-
   if (options.outputSize) {
     if (!options.models.latentUpscaler) throw videoError('缺少 MiniMax H3 潜空间超分模型。');
     promptNodes['19'] = {
@@ -464,7 +427,6 @@ export function buildMiniMaxH3ApiPrompt(options: {
       },
     };
   }
-
   const createVideoInputs: Record<string, JsonValue> = {
     images: ['13', 0],
     fps: 24,
@@ -479,7 +441,6 @@ export function buildMiniMaxH3ApiPrompt(options: {
     };
     createVideoInputs['audio'] = ['14', 0];
   }
-
   promptNodes['15'] = {
     class_type: 'CreateVideo',
     inputs: createVideoInputs,
@@ -494,7 +455,6 @@ export function buildMiniMaxH3ApiPrompt(options: {
       codec: 'auto',
     },
   };
-
   if (options.referenceInputs) {
     addH3References(
       promptNodes,
@@ -505,7 +465,6 @@ export function buildMiniMaxH3ApiPrompt(options: {
   }
   return promptNodes;
 }
-
 export function buildWan22ApiPrompt(input: {
   models: SelectedH3Models;
   prompt: string;
@@ -603,7 +562,6 @@ export function buildWan22ApiPrompt(input: {
   }
   return graph;
 }
-
 function toView(job: ComfyVideoJobView): ComfyVideoJobView {
   return {
     jobId: job.jobId,
@@ -614,24 +572,20 @@ function toView(job: ComfyVideoJobView): ComfyVideoJobView {
     result: job.result ? { ...job.result } : null,
   };
 }
-
 export class ComfyVideoRunner {
   private readonly jobs = new Map<string, InternalJobState>();
   private readonly workers = new Set<InternalJobState>();
   private readonly pollMs: number;
   private readonly newId: () => string;
   private disposed = false;
-
   constructor(private readonly deps: ComfyVideoRunnerDeps) {
     this.pollMs = deps.pollIntervalMs ?? DEFAULT_POLL_MS;
     this.newId = deps.newId ?? randomUUID;
   }
-
   async startJob(request: ComfyVideoGenerateRequest, localOnly = false): Promise<ComfyVideoJobView> {
     if (this.disposed) throw videoError('视频生成服务已关闭。');
     const endpoint = this.deps.connection.endpoint;
     if (!endpoint) throw videoError('尚未连接 ComfyUI 服务，请先启动或连接 Colab 算力。');
-
     const project = this.deps.getActiveProject();
     if (!project) throw videoError('尚未打开项目，无法保存生成的视频素材。');
     if (project.readOnly) throw videoError('当前项目为只读模式，无法写入生成的视频素材。');
@@ -641,12 +595,10 @@ export class ComfyVideoRunner {
     if (request.jobId && readSavedVideoJob(this.deps.getDb(), project.projectId, request.jobId)) {
       return this.getJob(request.jobId, localOnly);
     }
-
     const promptText = request.prompt.trim();
     if (!promptText) {
       throw videoError('该镜头尚未填写视觉或音频提示词，无法生成视频。');
     }
-
     if (this.jobs.size >= MAX_JOBS_RETAINED) {
       for (const [key, item] of this.jobs.entries()) {
         if (
@@ -659,7 +611,6 @@ export class ComfyVideoRunner {
         }
       }
     }
-
     const jobId = request.jobId ?? this.newId();
     const job: InternalJobState = {
       jobId,
@@ -681,11 +632,9 @@ export class ComfyVideoRunner {
     this.launch(job, () => this.runJob(job, request, localOnly));
     return toView(job);
   }
-
   private runtimeIdentity(endpoint: ComfyEndpoint): string {
     return this.deps.getRuntimeIdentity?.() ?? `direct:${endpoint.baseUrl}`;
   }
-
   private saveJob(job: InternalJobState): void {
     const db = this.deps.getDb();
     db.exec(`CREATE TABLE IF NOT EXISTS t_comfy_video_job (
@@ -697,7 +646,6 @@ export class ComfyVideoRunner {
       ON CONFLICT(project_id, id) DO UPDATE SET snapshot = excluded.snapshot`)
       .run(job.projectId, job.jobId, JSON.stringify(saved));
   }
-
   private launch(job: InternalJobState, run: () => Promise<void>): void {
     this.workers.add(job);
     void run().catch((error: unknown) => {
@@ -717,7 +665,6 @@ export class ComfyVideoRunner {
         this.saveJob(job);
     }).catch(() => undefined);
   }
-
   getJob(jobId: string, localOnly = false): ComfyVideoJobView {
     const project = this.deps.getActiveProject();
     if (!project) throw videoError('请先打开原作品项目。');
@@ -753,7 +700,6 @@ export class ComfyVideoRunner {
     this.launch(job, () => this.resumeJob(job, saved.plan!));
     return toView(job);
   }
-
   async cancelJob(jobId: string, localOnly = false): Promise<ComfyVideoJobView> {
     const observed = this.getJob(jobId, localOnly);
     if (observed.status === 'SUCCEEDED' || observed.status === 'FAILED' || observed.status === 'CANCELLED')
@@ -789,18 +735,15 @@ export class ComfyVideoRunner {
     this.saveJob(job);
     return toView(job);
   }
-
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
     this.suspend();
   }
-
   suspend(): void {
     for (const job of this.jobs.values()) job.controller.abort();
     this.jobs.clear();
   }
-
   private assertNotCancelled(job: InternalJobState): void {
     if (this.disposed || job.controller.signal.aborted) {
       throw videoError('已取消视频生成任务。');
@@ -810,7 +753,6 @@ export class ComfyVideoRunner {
       throw videoError('项目已切换或关闭，视频生成任务已中止。');
     }
   }
-
   private async readWithReconnectGrace<T>(
     job: InternalJobState,
     deadline: number,
@@ -834,7 +776,6 @@ export class ComfyVideoRunner {
       }
     }
   }
-
   private async queryAvailableModels(
     endpoint: ComfyEndpoint,
     signal: AbortSignal,
@@ -852,7 +793,6 @@ export class ComfyVideoRunner {
       if (!res.ok) return null;
       return res.json().catch(() => null);
     };
-
     const [unetInfo, clipInfo, vaeInfo, loraInfo, upscaleInfo] = await Promise.all([
       fetchNode('UNETLoader'),
       fetchNode('CLIPLoader'),
@@ -864,12 +804,10 @@ export class ComfyVideoRunner {
           ? fetchNode('LatentUpscaleModelLoader')
           : null,
     ]);
-
     const unets = extractComboList(unetInfo, 'UNETLoader', 'unet_name');
     const clips = extractComboList(clipInfo, 'CLIPLoader', 'clip_name');
     const vaes = extractComboList(vaeInfo, 'VAELoader', 'vae_name');
     const loras = extractComboList(loraInfo, 'LoraLoaderModelOnly', 'lora_name');
-
     if (preset && preset !== 'none') {
       const specs = getPresetModelSpecs(preset);
       const select = (
@@ -923,17 +861,14 @@ export class ComfyVideoRunner {
         ...(latentUpscaler ? { latentUpscaler } : {}),
       };
     }
-
     const unet = pickModelOption(unets, UNET_CANDIDATES, /minimax.*h3/iu);
     const clip = pickModelOption(clips, CLIP_CANDIDATES, /qwen3.*minimax|minimax.*h3/iu);
     const videoVae = pickModelOption(vaes, VIDEO_VAE_CANDIDATES, /minimax.*video.*vae/iu);
     if (!unet || !clip || !videoVae) return null;
-
     const audioVae = pickModelOption(vaes, AUDIO_VAE_CANDIDATES, /minimax.*audio.*vae/iu);
     const turboLora = pickModelOption(loras, TURBO_LORA_CANDIDATES, /minimax.*turbo/iu);
     return { unet, clip, videoVae, audioVae, turboLora };
   }
-
   private async uploadAssetIfPresent(
     job: InternalJobState,
     assetId: string | undefined,
@@ -997,24 +932,20 @@ export class ComfyVideoRunner {
     );
     return { reference: staged.reference, hasAudio: kind === 'VIDEO' && videoHasAudio(payload.bytes, mimeType) };
   }
-
   private async runJob(job: InternalJobState, request: ComfyVideoGenerateRequest, localOnly: boolean): Promise<void> {
     this.assertNotCancelled(job);
     job.status = 'PREPARING';
     job.stageLabel = localOnly ? '正在检查本机 ComfyUI 生视频模型…' : '正在检查远端 ComfyUI 生视频模型…';
-
     const preset = localOnly ? false : (await this.deps.ensureColabModelsReady?.()) ?? false;
     this.assertNotCancelled(job);
     const models = await this.queryAvailableModels(job.endpoint, job.controller.signal, preset);
     this.assertNotCancelled(job);
-
     if (!models) {
       throw videoError(
         localOnly ? '本机 ComfyUI 缺少现有视频工作流所需模型。请检查本机模型目录。'
           : '远端 ComfyUI 尚未检测到当前套餐所需模型，请在悬浮球「Colab 云端」面板检查 Google Drive 与本地高速盘模型后再试。',
       );
     }
-
     const wan = preset === 'wan22_5b_hd';
     const multiReference = preset === 'minimax_h3_reference_hd';
     const references = request.referenceAssets ?? [];
@@ -1048,7 +979,6 @@ export class ComfyVideoRunner {
         throw videoError('H3 多参考最多支持 9 张图片、3 段视频和 3 段音频。');
       }
     }
-
     const budget = new AssetVersionReadBudget();
     job.stageLabel = '正在核对并上传作品集参考素材…';
     const wanImage = wan ? requestedReferences[0] : undefined;
@@ -1084,7 +1014,6 @@ export class ComfyVideoRunner {
         referenceInputs.push({ kind: ref.kind, ...reference, label: ref.label });
       }
     }
-
     const hdSizes =
       isH3HdPreset(preset) || wan ? HD_DIMENSIONS[request.aspectRatio ?? '16:9'] : null;
     const baseSize = hdSizes
@@ -1105,7 +1034,6 @@ export class ComfyVideoRunner {
       ? preset === 'minimax_h3_turbo' || preset === 'minimax_h3_balanced_hd'
       : request.preferTurbo !== false;
     const turboSteps = preset === 'minimax_h3_balanced_hd' ? 8 : 4;
-
     const common = {
       models,
       prompt: request.prompt.trim(),
@@ -1124,7 +1052,6 @@ export class ComfyVideoRunner {
           ...(lastFrameRef ? { lastFrameRef: lastFrameRef.reference } : {}),
           ...(multiReference ? { referenceInputs } : {}),
         });
-
     job.stageLabel = '正在 ComfyUI 镜像打开本次工作流…';
     const presented = await this.deps.presentWorkflow?.({
       endpoint: job.endpoint,
@@ -1179,7 +1106,6 @@ export class ComfyVideoRunner {
     this.saveJob(job);
     await this.resumeJob(job, plan);
   }
-
   private async resumeJob(job: InternalJobState, plan: VideoOutputPlan): Promise<void> {
     const promptId = job.promptId ?? await findTrackedVideoPrompt(
       this.deps.fetcher, job.endpoint, job.jobId, job.controller.signal,
@@ -1199,7 +1125,6 @@ export class ComfyVideoRunner {
         readHistory(this.deps.fetcher, job.endpoint, promptId, job.controller.signal),
       );
       this.assertNotCancelled(job);
-
       if (history) {
         if (history.state === 'CANCELLED') {
           job.status = 'CANCELLED';
@@ -1216,7 +1141,6 @@ export class ComfyVideoRunner {
         finishedOutputs = history;
         break;
       }
-
       const queue = await readQueue(this.deps.fetcher, job.endpoint, job.controller.signal).catch(
         () => null,
       );
@@ -1227,10 +1151,8 @@ export class ComfyVideoRunner {
           job.stageLabel = '已在 ComfyUI 队列排队等待执行…';
         }
       }
-
       await new Promise((resolve) => setTimeout(resolve, this.pollMs));
     }
-
     this.assertNotCancelled(job);
     const outputs = finishedOutputs?.outputs ?? [];
     const primaryVideo = outputs.find((item) => item.kind === 'VIDEO') ?? outputs[0] ?? null;
@@ -1241,7 +1163,6 @@ export class ComfyVideoRunner {
     if (!media || media.kind !== 'VIDEO') {
       throw new ConfirmedVideoFailure(`ComfyUI 返回的输出文件不是有效视频格式：${primaryVideo.filename}`);
     }
-
     job.status = 'COLLECTING';
     job.stageLabel = '正在下载成片并写入项目素材库…';
     const bytes = await this.readWithReconnectGrace(
@@ -1250,11 +1171,9 @@ export class ComfyVideoRunner {
       () => readOutputBytes(this.deps.fetcher, job.endpoint, primaryVideo, job.controller.signal),
     );
     this.assertNotCancelled(job);
-
     if (!bytes.byteLength || !isValidVideoContainerBytes(bytes, media.extension)) {
       throw new ConfirmedVideoFailure(`下载的视频文件头部校验失败：${primaryVideo.filename}`);
     }
-
     const storagePath = `assets/generated/comfy-video/${job.jobId}.${media.extension}`;
     const outputDir = join(job.projectRoot, 'assets', 'generated', 'comfy-video');
     mkdirSync(outputDir, { recursive: true });
@@ -1274,7 +1193,6 @@ export class ComfyVideoRunner {
       promptId,
       sourceOutput: primaryVideo.filename,
     });
-
     let saved: ComfyVideoJobResult;
     try {
       this.assertNotCancelled(job);
@@ -1335,7 +1253,6 @@ export class ComfyVideoRunner {
       }
       throw error;
     }
-
     job.result = saved;
     job.status = 'SUCCEEDED';
     job.stageLabel = '视频生成完成，已保存并加入成片列表';

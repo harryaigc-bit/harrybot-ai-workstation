@@ -11,7 +11,6 @@ import type { PersistedPortfolioProduction } from './production-repository';
 import { executionGeneration, canonicalExecutionPackage } from './execution-scope';
 import { readPortfolioVideoSource } from './video-source';
 import { conflict } from './production-mutations';
-
 function assertInput(value: unknown): asserts value is PortfolioVideoInput {
   if (!value || typeof value !== 'object' || Array.isArray(value))
     conflict('Malformed video result.');
@@ -31,7 +30,6 @@ function assertInput(value: unknown): asserts value is PortfolioVideoInput {
   )
     conflict('Video source references are required.');
 }
-/** Result metadata and references only; no provider execution, Prompt duplication or video stitching. */
 export class PortfolioVideoService {
   private readonly production: PortfolioProductionService;
   constructor(

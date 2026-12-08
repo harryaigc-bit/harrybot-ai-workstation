@@ -1,65 +1,46 @@
-/**
- * M13 Generation Execution Task. One task executes exactly one generation unit of one completed
- * workflow package; the generation execution package it references is owned by Director Core
- * (via M09/M10) and is never rebuilt here.
- */
 import { ExecutionContractError } from './execution-contract-error';
 import { assertExecutionTask } from './execution-task-validation';
 import { assertExecutionTransition, isTerminalExecutionStatus } from './execution-status';
 import type { ExecutionRuntimePhase, ExecutionStatus } from './execution-status';
 import type { ExecutionFailure } from './execution-failure';
-
 export const EXECUTION_TASK_SCHEMA = 'hairuibo-generation-execution-task/1' as const;
 export type ExecutionWorkKind = 'MOVIE' | 'SHORT_DRAMA';
 export type ExecutionRuntimeKind = 'COMFYUI';
-
-/** Exact source identities. Film and short drama use the same fields and the same pipeline. */
 export interface ExecutionSourceRef {
   projectId: string;
   workKind: ExecutionWorkKind;
   workId: string;
-  /** Act (MOVIE) or Episode (SHORT_DRAMA). */
   divisionId: string;
-  /** Business Portfolio segment. */
   segmentId: string;
   segmentOrder: number;
-  /** Director Core scene identity carried by the generation execution package. */
   sceneId: string;
   shotId: string;
   coreShotId: string;
   generationSegmentId: string;
   coreGenerationSegmentId: string;
-  /** Canonical GenerationExecutionPackage id (M09) and its M10 binding. */
   generationPackageId: string;
   packageBindingId: string;
-  /** M11 workflow package (its export id), the M11 export record and the unit's position. */
   workflowPackageId: string;
   workflowRecordId: string;
   workflowUnitOrder: number;
   promptBindingId: string;
   promptVersionId: string;
 }
-
 export interface ExecutionModelRef {
   targetModel: string;
   modelVersion: string;
   generationMode: string;
   capabilityVersion: string;
 }
-
 export interface ExecutionProviderRef {
   providerId: string;
   providerName: string;
   runtimeKind: ExecutionRuntimeKind;
 }
-
-/** Runtime information persisted so a restart can resume tracking the same runtime execution. */
 export interface ExecutionRuntimeInfo {
   kind: ExecutionRuntimeKind;
-  /** Display form of the endpoint (no credentials). */
   endpoint: string | null;
   runtimeVersion: string | null;
-  /** ComfyUI prompt id once the queue accepted the task. */
   executionId: string | null;
   clientId: string | null;
   workflowName: string | null;
@@ -68,7 +49,6 @@ export interface ExecutionRuntimeInfo {
   submittedAt: string | null;
   lastCheckedAt: string | null;
 }
-
 export interface ExecutionTransition {
   seq: number;
   from: ExecutionStatus | null;
@@ -76,7 +56,6 @@ export interface ExecutionTransition {
   at: string;
   note: string | null;
 }
-
 export interface ExecutionTask {
   schemaVersion: typeof EXECUTION_TASK_SCHEMA;
   id: string;
@@ -94,12 +73,9 @@ export interface ExecutionTask {
   finishedAt: string | null;
   failure: ExecutionFailure | null;
   outputAssetIds: string[];
-  /** Optimistic concurrency revision, incremented by every persisted change. */
   revision: number;
-  /** Set when the task was copied from another project by clone/import (history only). */
   originProjectId?: string;
 }
-
 export interface CreateExecutionTaskInput {
   id: string;
   source: ExecutionSourceRef;
@@ -110,12 +86,10 @@ export interface CreateExecutionTaskInput {
   attempt?: number;
   retryOfTaskId?: string | null;
 }
-
 export function executionTaskName(source: ExecutionSourceRef): string {
   const kind = source.workKind === 'MOVIE' ? '电影' : '短剧';
   return `${kind} · 第 ${source.segmentOrder + 1} 段 · 生成单元 ${source.workflowUnitOrder + 1}`;
 }
-
 export function createExecutionTask(input: CreateExecutionTaskInput): {
   task: ExecutionTask;
   transition: ExecutionTransition;
@@ -159,18 +133,12 @@ export function createExecutionTask(input: CreateExecutionTaskInput): {
     transition: { seq: 1, from: null, to: 'CREATED', at: input.createdAt, note: null },
   };
 }
-
 export interface ExecutionTransitionPatch {
   failure?: ExecutionFailure;
   runtime?: Partial<ExecutionRuntimeInfo>;
   outputAssetIds?: string[];
   note?: string | null;
 }
-
-/**
- * Pure transition: validates the state machine, stamps timestamps and returns the next task with the
- * transition record to persist alongside it. FAILED requires a failure; no other state carries one.
- */
 export function applyExecutionTransition(
   task: ExecutionTask,
   to: ExecutionStatus,

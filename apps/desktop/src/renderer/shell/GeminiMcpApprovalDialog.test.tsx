@@ -4,9 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { AgentSettingsChange, AgentStatus } from '../../shared/agent';
 import { FeedbackProvider } from './FeedbackProvider';
 import { GeminiMcpApprovalDialog } from './GeminiMcpApprovalDialog';
-
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
-
 it('shows a pending request globally and approves it only after confirmation', async () => {
   let changed: ((update: AgentSettingsChange) => void) | undefined;
   const config: NonNullable<AgentStatus['geminiMcp']> = {
@@ -28,7 +26,7 @@ it('shows a pending request globally and approves it only after confirmation', a
   expect(screen.getByRole('dialog', { name: '收到 Gemini 连接授权请求' })).toBeTruthy();
   expect(screen.getByText('ca348f')).toBeTruthy();
   expect(screen.getByText(/剩余 \d+s/u)).toBeTruthy();
-  expect(screen.getByText(/临时作品/u)).toBeTruthy();
+  expect(screen.getByText(/本地创作库已授权/u)).toBeTruthy();
   expect(approveGeminiMcp).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: '确认允许连接' }));
   expect(approveGeminiMcp).toHaveBeenCalledWith(id);

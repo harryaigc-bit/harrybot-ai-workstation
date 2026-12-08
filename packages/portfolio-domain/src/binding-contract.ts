@@ -7,10 +7,8 @@ import type {
   PortfolioShotScope,
   PortfolioGenerationScope,
 } from './production-contract';
-
 export interface SegmentPromptBinding extends PortfolioSegmentScope {
   id: string;
-  /** Existing Core descriptor.variantId, never a newly generated Portfolio variant identity. */
   promptVariantId: string;
   promptVersionId: string;
   provenance: PortfolioBindingProvenance;
@@ -32,7 +30,6 @@ export interface SegmentCharacterBinding extends PortfolioSegmentScope {
   propAssetIds?: string[];
   relationshipNotes?: string;
 }
-/** This is a work Shot instance, not a camera database template or an editable Core result. */
 export interface SegmentShotBinding extends PortfolioSegmentScope {
   shotId: string;
   order: number;
@@ -60,7 +57,6 @@ export interface ShotPromptBinding extends PortfolioShotScope {
   setupSpecHash?: string;
   provenance: PortfolioBindingProvenance;
 }
-
 export function coverageSetupSpecKey(shot: Partial<SegmentShotBinding>): string {
   return JSON.stringify({
     coverageRole: shot.coverageRole ?? null,
@@ -85,7 +81,6 @@ export interface GenerationSegmentBinding extends PortfolioShotScope {
   promptBindingId: string;
   assetIds: string[];
   capabilityVersion: string;
-  /** Attested target capability value, checked by Main against the actual public profile. */
   capabilityLimitSeconds: number;
   capabilitySource: PromptWorkspaceState['executionPackages'][number]['capabilitySource'];
   status: 'PLANNED' | 'READY' | 'STALE' | 'FAILED';

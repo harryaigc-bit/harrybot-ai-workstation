@@ -1,8 +1,6 @@
 import type { Database } from 'better-sqlite3';
 import { MigrationRunner } from '../migrations/migration-runner';
 import type { MigrationDefinition } from '../migrations/migration-types';
-
-/** Opt-in only: production migration registries deliberately remain unchanged. */
 export const WORLD_MAP_V2_MIGRATION: MigrationDefinition = {
   id: 'wmv2_001_document_history',
   description: 'Immutable WorldMap V2 document history',
@@ -23,10 +21,8 @@ export const WORLD_MAP_V2_MIGRATION: MigrationDefinition = {
     CREATE TRIGGER wmv2_revision_no_delete BEFORE DELETE ON wmv2_revisions
       BEGIN SELECT RAISE(ABORT, 'Immutable WorldMap V2 history'); END;
   `,
-  // History is intentionally not destructively rolled back by a generic installer.
   down: `SELECT RAISE(ABORT, 'WorldMap V2 history requires explicit archival');`,
 };
-
 export function installWorldMapV2Schema(db: Database): void {
   const result = new MigrationRunner().run(db, [WORLD_MAP_V2_MIGRATION]);
   const error = result.errors[0];

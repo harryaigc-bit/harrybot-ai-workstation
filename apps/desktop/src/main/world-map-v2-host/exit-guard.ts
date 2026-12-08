@@ -1,16 +1,9 @@
-/**
- * Unsaved-map protection at the application boundary. The renderer reports whether the open map has
- * unsaved changes; closing the window or quitting is then held until the renderer's Save / Don't Save /
- * Cancel decision arrives. Nothing is ever discarded or saved on the user's behalf here.
- */
 import type { BrowserWindow, WebContents } from 'electron';
 import type { WorldMapV2ExitReason } from '@hairuibo/ipc-contracts';
-
 export interface ExitGuardApp {
   on(event: 'before-quit', listener: (event: { preventDefault(): void }) => void): unknown;
   quit(): void;
 }
-
 export class WorldMapV2ExitGuard {
   private readonly dirty = new Set<number>();
   private permit = false;
@@ -28,23 +21,19 @@ export class WorldMapV2ExitGuard {
       this.request('APP_QUIT');
     });
   }
-
   private anyDirty(): boolean {
     return this.dirty.size > 0;
   }
-
   setDirty(senderId: number, dirty: boolean): void {
     if (dirty) this.dirty.add(senderId);
     else this.dirty.delete(senderId);
   }
-
   reset(): void {
     this.dirty.clear();
     this.permit = false;
     this.quitting = false;
     this.pendingSince = null;
   }
-
   attach(window: BrowserWindow): void {
     this.window = window;
     const id = window.webContents.id;
@@ -62,7 +51,6 @@ export class WorldMapV2ExitGuard {
       if (this.window === window) this.window = null;
     });
   }
-
   private request(reason: WorldMapV2ExitReason): void {
     const window = this.window;
     if (!window || window.isDestroyed()) return;
@@ -71,8 +59,6 @@ export class WorldMapV2ExitGuard {
     this.pendingSince = now;
     this.send(window.webContents, reason);
   }
-
-  /** The renderer's answer: true lets the pending close / quit continue, false keeps the app open. */
   decide(senderId: number, allow: boolean): boolean {
     const window = this.window;
     if (this.pendingSince === null || window === null || window.webContents.id !== senderId) return false;

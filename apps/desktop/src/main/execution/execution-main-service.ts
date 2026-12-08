@@ -1,11 +1,3 @@
-/**
- * Main-process owner of M13 execution for the open project session.
- *
- * It follows the shared ProjectSession: when a project is opened (or reopened after an application
- * restart) it builds the session's ExecutionService, runs recovery and then drives active tasks on a
- * timer; when the session closes or switches, everything for the old session stops. Read-only
- * sessions are listed but never written to. All state lives in the Project database.
- */
 import type { DatabaseClient } from '@hairuibo/database';
 import { EXECUTION_ERROR_CODES, HairuiboError } from '@hairuibo/error-codes';
 import type { ExecutionTask, RuntimeAdapter } from '@hairuibo/execution-domain';
@@ -18,16 +10,13 @@ import type {
 } from '@hairuibo/ipc-contracts';
 import { validateExecutionRequest } from './execution-boundary';
 import { detailView, resultPath, taskView } from './execution-views';
-
 type ProjectDb = ReturnType<DatabaseClient['getDb']>;
-
 export interface ExecutionActiveSession {
   projectId: string;
   sessionId: string;
   projectRoot: string;
   readOnly: boolean;
 }
-
 export interface ExecutionMainDependencies {
   current: () => ExecutionActiveSession | null;
   db: () => ProjectDb;
@@ -37,47 +26,37 @@ export interface ExecutionMainDependencies {
   onError?: (error: unknown) => void;
   intervalMs?: number;
 }
-
 interface OwnedSession {
   context: ExecutionActiveSession;
   db: ProjectDb;
   service: ExecutionService;
   ticking: boolean;
 }
-
 const WRITES: readonly string[] = [
   EXECUTION_CHANNELS.CREATE,
   EXECUTION_CHANNELS.CANCEL,
   EXECUTION_CHANNELS.RETRY,
 ];
-
 function staleSession(): never {
   throw new HairuiboError(
     EXECUTION_ERROR_CODES.EXECUTION_STALE_SESSION,
     '项目已关闭或已切换，请重新打开项目。',
   );
 }
-
 export class ExecutionMainService {
   private owned: OwnedSession | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
-
   constructor(private readonly deps: ExecutionMainDependencies) {}
-
-  /** Start following the project session (idempotent). */
   start(): void {
     if (this.timer) return;
     this.timer = setInterval(() => void this.heartbeat(), this.deps.intervalMs ?? 2000);
     void this.heartbeat();
   }
-
   dispose(): void {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
     this.release();
   }
-
-  /** Session check + one runner step. Exposed for tests and for an immediate kick after Generate. */
   async heartbeat(): Promise<void> {
     const owned = this.sync();
     if (!owned || owned.context.readOnly || owned.ticking) return;
@@ -90,7 +69,6 @@ export class ExecutionMainService {
       owned.ticking = false;
     }
   }
-
   async run<T extends keyof ExecutionIpcRequestMap>(
     channel: T,
     value: unknown,
@@ -109,12 +87,10 @@ export class ExecutionMainService {
         '项目为只读模式，不能执行生成任务。',
       );
     const result = await this.dispatch(channel, request, owned.service, owned.context);
-    // Generate/retry: start the new task now instead of waiting for the next timer step.
     if (channel === EXECUTION_CHANNELS.CREATE || channel === EXECUTION_CHANNELS.RETRY)
       setTimeout(() => void this.heartbeat(), 0);
     return result;
   }
-
   private async dispatch<T extends keyof ExecutionIpcRequestMap>(
     channel: T,
     request: ExecutionIpcRequestMap[T],
@@ -195,8 +171,6 @@ export class ExecutionMainService {
     }
     return view as ExecutionViewMap[T];
   }
-
-  /** Follow the shared session; build/recover on open or switch, release on close. */
   private sync(): OwnedSession | null {
     const context = this.deps.current();
     if (!context) {
@@ -237,7 +211,6 @@ export class ExecutionMainService {
     }
     return owned;
   }
-
   private release(): void {
     this.owned?.service.dispose();
     this.owned = null;

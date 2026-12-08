@@ -1,7 +1,5 @@
-/** A labelled text field of the Writing Desk bound to the autosave hook (input, number or textarea). */
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { AutosaveText } from './use-autosave-text';
-
 export interface AutosaveFieldProps {
   readonly label: string;
   readonly text: AutosaveText;
@@ -12,13 +10,10 @@ export interface AutosaveFieldProps {
   readonly span2?: boolean;
   readonly readOnly: boolean;
   readonly name: string;
-  /** Returns an error text for an invalid value; invalid values are never saved. */
   readonly validate?: (value: string) => string | null;
   readonly unit?: string;
 }
-
 const READ_ONLY_HINT = '当前项目以只读方式打开，无法保存修改。';
-
 export function AutosaveField({
   label,
   text,
@@ -34,7 +29,6 @@ export function AutosaveField({
 }: AutosaveFieldProps): React.ReactElement {
   const [problem, setProblem] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-
   useLayoutEffect(() => {
     if (kind !== 'textarea' || !autoResize) return;
     const el = textareaRef.current;
@@ -59,7 +53,6 @@ export function AutosaveField({
       observer.disconnect();
     };
   }, [text.value, kind, autoResize]);
-
   const id = `wf-${name}`;
   const common = {
     id,
@@ -80,7 +73,6 @@ export function AutosaveField({
   const change = (next: string): void => {
     const verdict = validate ? validate(next) : null;
     setProblem(verdict);
-    // The text is always kept; only a valid value is written.
     if (verdict) text.reset(next);
     else text.onChange(next);
   };

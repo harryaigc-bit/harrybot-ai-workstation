@@ -1,9 +1,5 @@
 import Database from 'better-sqlite3';
 import { RevisionStore } from './revision-store';
-/**
- * Opens an existing WorldMap V2 database for reading only (a project that was opened read-only).
- * Nothing is created, migrated or recovered; a missing file fails instead of being created.
- */
 export function openReadOnlyWorldMapDatabase(
   filename: string,
   root: string,

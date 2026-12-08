@@ -6,7 +6,6 @@ import type {
   IpcChannel,
   IpcResponseMap,
 } from '@hairuibo/ipc-contracts';
-
 type Channel = keyof PromptWorkspaceIpcRequestMap;
 export function createPromptWorkspaceApi(
   invokeChannel: <TChannel extends IpcChannel>(

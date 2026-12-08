@@ -19,7 +19,6 @@ import type {
   PromptSourceFacts,
   SelectedCharacterFacts,
 } from './fact-contract';
-
 export function scriptScenesSummary(
   script: PromptSourceFacts['script'],
 ): CharacterBehaviorScriptSceneSummary[] {
@@ -31,7 +30,6 @@ export function scriptScenesSummary(
     title: scene.title,
   }));
 }
-
 export function effectiveCharacterBehaviorsForFacts(
   value: SelectedCharacterFacts,
   scriptScenes?: readonly CharacterBehaviorScriptSceneSummary[],
@@ -54,7 +52,6 @@ export function effectiveCharacterBehaviorsForFacts(
     },
   );
 }
-
 function summarizeStateLook(
   readers: Partial<M08PromptFactReaders> | undefined,
   projectId: string,
@@ -86,8 +83,6 @@ function summarizeStateLook(
   }
   return null;
 }
-
-/** Collect matched character signature behaviors, action links, and bound expressions for the active cast & brief. */
 export function collectCharacterBehaviorCues(
   facts: PromptSourceFacts,
   briefText: string,
@@ -97,13 +92,10 @@ export function collectCharacterBehaviorCues(
   const cues: PromptCharacterBehaviorCue[] = [];
   const lower = briefText.trim().toLowerCase();
   const scriptScenes = scriptScenesSummary(facts.script);
-
   for (const snapshot of facts.characters) {
     const { character, state } = snapshot.value;
     const projectId = snapshot.source.projectId ?? facts.project.value.id;
     const seenIds = new Set<string>();
-
-    // 1. Structured CharacterBehaviors resolved against lookBinding and timeline order
     const allStates = snapshot.value.allStates?.length ? snapshot.value.allStates : [state];
     const isTargetStateAllowedInScene = (targetStateId: string | null | undefined): boolean => {
       if (!targetStateId || !activeScene) return true;
@@ -158,8 +150,6 @@ export function collectCharacterBehaviorCues(
           : {}),
       });
     }
-
-    // 2. Legacy CharacterActionLinks attached to the character state (included if matched by name or if carrying visual promptDescription)
     for (const link of state.actionLinks ?? []) {
       const linkKey = `action-link:${link.id}`;
       if (seenIds.has(linkKey)) continue;
@@ -179,8 +169,6 @@ export function collectCharacterBehaviorCues(
         videoPrompt: desc || link.name,
       });
     }
-
-    // 3. Character-bound expressions from Global expression repository (if available)
     if (readers?.characterExpressions) {
       for (const expr of readers.characterExpressions(projectId, character.id)) {
         const desc = expr.promptDescription?.trim() ?? '';
@@ -200,14 +188,8 @@ export function collectCharacterBehaviorCues(
       }
     }
   }
-
   return cues;
 }
-
-/**
- * Inject authored character signature behaviors (e.g., transformation beats, unconscious tics, target look transition)
- * directly into Director planning stages without perturbing `semantic_envelope` or `segmentation`.
- */
 export function withCharacterBehaviorGuidance(
   request: PromptModelRequest,
   context: WorkspacePromptContext,

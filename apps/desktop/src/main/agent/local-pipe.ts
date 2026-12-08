@@ -12,7 +12,6 @@ import {
   readHandshakeLine,
   validHandshakeNonce,
 } from './local-pipe-client';
-
 export { agentPipePath, connectLocalAgent };
 async function removeStaleSocket(path: string): Promise<void> {
   let prior;
@@ -42,7 +41,6 @@ async function removeStaleSocket(path: string): Promise<void> {
   if (current.isSocket() && current.ino === prior.ino && current.dev === prior.dev)
     unlinkSync(path);
 }
-
 export async function startLocalAgent(
   profile: string,
   authenticate: (matches: (secret: string) => boolean) => AgentPrincipal | null,
@@ -78,7 +76,6 @@ export async function startLocalAgent(
       pending.delete(socket);
       if (!principal || sockets.size - pending.size > 8) throw new Error('Unauthorized');
       const mcp = createAgentServer(principal, async (_p, tool, input, signal) => {
-        // Revalidate on every call, including after a token was revoked during this session.
         const current = authenticate(matches);
         if (!current || !current.tools.includes(tool as never)) throw new Error('Unauthorized');
         return invoke(current, tool, input, signal);

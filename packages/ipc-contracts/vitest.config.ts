@@ -1,11 +1,4 @@
-/**
- * Vitest configuration for @hairuibo/ipc-contracts
- *
- * Tests the IPC channel whitelist and type contracts.
- */
-
 import { defineConfig } from 'vitest/config';
-
 export default defineConfig({
   test: {
     globals: true,

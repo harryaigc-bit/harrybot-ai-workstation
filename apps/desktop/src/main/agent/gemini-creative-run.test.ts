@@ -7,7 +7,6 @@ import { exchangeRevision } from '../exchange/exchange-review';
 import { readExchangeSnapshot } from '../exchange/export-creative-pack';
 import { invokeCreativeWork } from './creative-work';
 import { controlCreativeRun, invokeCreativeRun, listCreativeRuns } from './gemini-creative-run';
-
 const foundationPatches = {
   briefPatch: { synopsis: '船夫在雨夜决定渡河。' },
   worldBiblePatch: { spacetimeBackground: '民国雨夜', socialDailyLife: '靠摆渡来往',
@@ -22,7 +21,6 @@ const ledger = { storyTimeLabel: '雨夜', epistemicState: {}, propHolders: { �
 const sceneBody = { op: 'upsert', slugline: '渡口 夜外', rawFormattedText: '△雨点打灭岸边的灯。', continuityCheck: {
   characterGoals: '看清航道', previousSceneCarryover: '首场', informationBoundary: '看不清对岸',
 } };
-
 describe('Gemini web creative run', () => {
   const work = useWorkspaceFixture();
   it('lists a legacy unfinished step using its saved time and reissues it without changing the operation', () => {
@@ -72,9 +70,19 @@ describe('Gemini web creative run', () => {
     expect(cast.step).toMatchObject({ phase: 'cast', directorNotes: ['保留雨声'] });
     expect(guest(foundation)).toMatchObject({ reused: true, step: { operationId: cast.step?.operationId } });
     expect(() => guest({ ...foundation, patches: { briefPatch: { synopsis: '已改变的重试稿' } } })).toThrow('已提交');
+    expect(() => guest({ action: 'submit', operationId: cast.step?.operationId, patches: { characterPatches: [{
+      op: 'upsert', characterId: null, tempCharacterKey: 'ferryman', stage: 'formal_archive',
+      name: '摆渡人', roleLabel: '男主', identity: '船夫', coreGoal: '看清航道', speechStyle: '短句',
+      profileFields: { face: '轮廓冷峻' },
+    }] } })).toThrow(/基础资料不完整.*personality.*features.*motives/);
     const outline = guest({ action: 'submit', operationId: cast.step?.operationId, patches: { characterPatches: [{
       op: 'upsert', characterId: null, tempCharacterKey: 'ferryman', stage: 'formal_archive',
-      name: '摆渡人', identity: '船夫', coreGoal: '看清航道', personality: '谨慎', speechStyle: '短句',
+      name: '摆渡人', roleLabel: '男主', identity: '船夫', coreGoal: '看清航道', personality: '谨慎', speechStyle: '短句',
+      profileFields: {
+        height: '176cm', bodyType: '精悍结实', skinTone: '常年日晒的麦芽色', hairStyle: '利落短寸', hairColor: '黑灰',
+        face: '棱角分明的风霜脸型', features: '浓眉深眼窝，高鼻梁，唇线紧抿', bodyTraits: '右肩旧缆绳擦疤',
+        strengths: '水性极好', weaknesses: '固执寡言', fears: '沉船失友', desires: '安全渡人', motives: '守住生计',
+      },
     }] } });
     expect(outline.step?.phase).toBe('outline');
     const outlineSubmission = { action: 'submit', operationId: outline.step?.operationId, patches: { outlinePatch: {
@@ -117,7 +125,6 @@ describe('Gemini web creative run', () => {
     expect(controlCreativeRun(work.db, work.projectId, { action: 'discard', jobId: id }).status).toBe('discarded');
     expect(new WorkLinkService(work.db).list(work.projectId)).toEqual([]);
   });
-
   it('allows five light steps and reports the actual checkpoint count', () => {
     const id = randomUUID();
     const guest = (input: object) => invokeCreativeRun(work.db, work.projectId, id, false, { jobId: id, ...input });
@@ -134,7 +141,6 @@ describe('Gemini web creative run', () => {
     expect(result.checkpoint?.committed).toBe(5);
     expect(guest(result.checkpoint!.continue).step?.phase).toBe('cast_skeleton');
   });
-
   it('splits a 10-character ensemble into one cast_skeleton step followed by single-character character_deepen steps only for CORE cast', () => {
     const id = randomUUID();
     const owner = randomUUID();
@@ -153,7 +159,6 @@ describe('Gemini web creative run', () => {
       patches: foundationPatches,
     });
     expect(afterFoundation.step).toMatchObject({ phase: 'cast_skeleton', limit: 10 });
-
     const skeletonPatches = [
       ...[1, 2, 3].map((n) => ({
         op: 'upsert' as const,
@@ -194,7 +199,6 @@ describe('Gemini web creative run', () => {
       operationId: afterFoundation.step?.operationId,
       patches: { characterPatches: skeletonPatches },
     });
-
     const deepenedNames: string[] = [];
     for (let i = 0; i < 3; i += 1) {
       expect(stepResult.step?.phase).toBe('character_deepen');
@@ -203,7 +207,6 @@ describe('Gemini web creative run', () => {
       const targetName = stepResult.step!.characterName!;
       expect(stepResult.step!.defaultStateId).toBeTruthy();
       deepenedNames.push(targetName);
-
       expect(() =>
         guest({
           action: 'submit',
@@ -228,7 +231,27 @@ describe('Gemini web creative run', () => {
           },
         }),
       ).toThrow(/最多提交 6 条/);
-
+      expect(() =>
+        guest({
+          action: 'submit',
+          operationId: stepResult.step?.operationId,
+          patches: {
+            characterPatches: [
+              {
+                op: 'upsert',
+                characterId: targetId,
+                stage: 'formal_archive',
+                name: targetName,
+                profileFields: {
+                  face: '棱角分明',
+                  hairStyle: '湿发贴额',
+                  topWear: '深青粗布短衫',
+                },
+              },
+            ],
+          },
+        }),
+      ).toThrow(/基础资料不完整.*personality.*外貌8项缺项.*性格5子项缺项/);
       stepResult = guest({
         action: 'submit',
         operationId: stepResult.step?.operationId,
@@ -239,10 +262,27 @@ describe('Gemini web creative run', () => {
               characterId: targetId,
               stage: 'formal_archive',
               name: targetName,
+              personality: '外冷内稳，关键时刻果断扛事',
               profileFields: {
-                face: '棱角分明',
-                hairStyle: '湿发贴额',
+                gender: '男',
+                height: '180cm',
+                bodyType: '肩背精瘦修长',
+                skinTone: '风吹日晒的小麦色',
+                hairStyle: '齐耳微乱黑碎发',
+                hairColor: '乌黑',
+                face: '下颌线硬朗、轮廓冷峻',
+                features: '剑眉深目，鼻梁挺直，薄唇微抿',
+                bodyTraits: '虎口常年握桨留有薄茧',
                 topWear: '深青粗布短衫',
+                bottomWear: '黑灰工装长裤',
+                shoes: '防滑胶底帆布鞋',
+                accessories: '旧铜壳怀表',
+                props: '木柄油纸灯笼',
+                strengths: '水性极熟，处变不惊',
+                weaknesses: '过度压抑信任感，凡事独扛',
+                fears: '再度眼睁睁看着同伴沉江失踪',
+                desires: '守住渡口最后一条安全航线',
+                motives: '查清十年前翻船真相并护船客周全',
               },
               characterBehaviors: [
                 {
@@ -268,13 +308,11 @@ describe('Gemini web creative run', () => {
         },
       });
     }
-
     expect(deepenedNames).toEqual(['核心1', '核心2', '核心3']);
     expect(stepResult.checkpoint).toMatchObject({ committed: 5 });
     const afterCheckpoint = guest(stepResult.checkpoint!.continue);
     expect(afterCheckpoint.step?.phase).toBe('outline');
   });
-
   it('uses a confirmed legacy outline receipt to resume from saved work without replacing its screenplay', () => {
     const id = randomUUID();
     const owner = randomUUID();
@@ -315,7 +353,6 @@ describe('Gemini web creative run', () => {
     expect(guest(submit).step).toMatchObject({ sceneId: scenes['s2'], needsSceneCast: true });
     expect(snapshot()).toEqual(saved);
   });
-
   it('keeps revision protection for author changes without an authenticated outline receipt', () => {
     const id = randomUUID();
     const guest = (input: object) => invokeCreativeRun(work.db, work.projectId, randomUUID(), false, { jobId: id, ...input });

@@ -43,7 +43,6 @@ export function snapshotHistoryBytes(snapshot: TerrainSnapshot): number {
       2
   );
 }
-/** Both inputs are private detached validated history, never renderer-owned mutable arrays. */
 export function shareHistorySnapshot(
   snapshot: TerrainSnapshot,
   previous: TerrainSnapshot | undefined,

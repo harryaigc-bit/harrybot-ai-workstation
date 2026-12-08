@@ -8,7 +8,6 @@ import { WorkLinkService } from '@hairuibo/portfolio-production';
 import { readCharacterIpAppearances, readCharacterIpOrigin } from '@hairuibo/shared-types';
 import type { CharacterIpScope } from './character-ip-transfer';
 import { getRegistryDatabase } from './project-session-access';
-
 function collectFromProjectDb(
   projectId: string,
   projectNameFallback: string,
@@ -22,7 +21,6 @@ function collectFromProjectDb(
     .prepare('SELECT name FROM t_project WHERE id = ? AND deleted_at IS NULL')
     .get(projectId) as { name: string } | undefined;
   const projectName = projectRow?.name || projectNameFallback;
-
   const charService = new CharacterService(db);
   const worksByCollection = new Map(
     new WorkLinkService(db).list(projectId).map((work) => [work.collectionId, work]),
@@ -30,10 +28,8 @@ function collectFromProjectDb(
   const collectionsById = new Map(
     charService.listCollections(projectId).map((col) => [col.id, col]),
   );
-
   const actors = charService.listCharacters(projectId, { archiveFilter: 'ACTIVE' });
   const results: CharacterIpCrossProjectAppearanceItem[] = [];
-
   for (const actor of actors) {
     if (actor.archivedAt) continue;
     const states = charService.listStates(projectId, actor.id);
@@ -42,7 +38,6 @@ function collectFromProjectDb(
     const matches =
       origin?.generalCharacterId === generalCharacterId || knownCharacterIds.has(actor.id);
     if (!matches) continue;
-
     const work = worksByCollection.get(actor.collectionId);
     const collection = collectionsById.get(actor.collectionId);
     results.push({
@@ -59,10 +54,8 @@ function collectFromProjectDb(
       isCurrentProject,
     });
   }
-
   return results;
 }
-
 export async function listCharacterIpCrossProjectAppearances(
   general: CharacterIpScope,
   activeProject: { readonly projectId: string; readonly projectRoot: string } | null,
@@ -70,20 +63,23 @@ export async function listCharacterIpCrossProjectAppearances(
   generalCharacterId: string,
 ): Promise<CharacterIpCrossProjectAppearanceItem[]> {
   const generalChars = new CharacterService(general.db);
-  const master = generalChars.getCharacter(general.projectId, generalCharacterId);
-  const masterDefault = generalChars.getState(general.projectId, master.defaultStateId);
+  let master: ReturnType<CharacterService['getCharacter']>;
+  let masterDefault: ReturnType<CharacterService['getState']>;
+  try {
+    master = generalChars.getCharacter(general.projectId, generalCharacterId);
+    masterDefault = generalChars.getState(general.projectId, master.defaultStateId);
+  } catch {
+    return [];
+  }
   const recorded = readCharacterIpAppearances(masterDefault.metadata);
-
   const knownByProject = new Map<string, Set<string>>();
   for (const item of recorded) {
     const set = knownByProject.get(item.projectId) ?? new Set<string>();
     set.add(item.characterId);
     knownByProject.set(item.projectId, set);
   }
-
   const projects: Array<{ projectId: string; projectPath: string; nameFallback: string }> = [];
   const seenProjectIds = new Set<string>();
-
   if (activeProject) {
     seenProjectIds.add(activeProject.projectId);
     projects.push({
@@ -92,7 +88,6 @@ export async function listCharacterIpCrossProjectAppearances(
       nameFallback: '当前项目',
     });
   }
-
   try {
     const registryDb = await getRegistryDatabase();
     const registered = new RegisteredProjectRepository(registryDb).findAllActive();
@@ -108,10 +103,8 @@ export async function listCharacterIpCrossProjectAppearances(
   } catch {
     // Registry DB may not be initialized in isolated test harnesses.
   }
-
   const items: CharacterIpCrossProjectAppearanceItem[] = [];
   const coveredPairs = new Set<string>();
-
   for (const proj of projects) {
     const isCurrent = Boolean(
       activeProject && proj.projectId === activeProject.projectId && activeDb,
@@ -137,10 +130,8 @@ export async function listCharacterIpCrossProjectAppearances(
       }
       continue;
     }
-
     const dbPath = join(proj.projectPath, 'project.db');
     if (!existsSync(dbPath)) continue;
-
     let externalDb: Database.Database | null = null;
     try {
       externalDb = new Database(dbPath, { readonly: true, fileMustExist: true });
@@ -163,7 +154,6 @@ export async function listCharacterIpCrossProjectAppearances(
       externalDb?.close();
     }
   }
-
   for (const rec of recorded) {
     if (coveredPairs.has(`${rec.projectId}:${rec.characterId}`)) continue;
     items.push({
@@ -180,6 +170,5 @@ export async function listCharacterIpCrossProjectAppearances(
       isCurrentProject: Boolean(activeProject && rec.projectId === activeProject.projectId),
     });
   }
-
   return items;
 }

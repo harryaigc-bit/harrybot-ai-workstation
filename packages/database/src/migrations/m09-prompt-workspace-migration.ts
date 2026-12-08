@@ -1,7 +1,5 @@
 import { DATABASE_SCOPES } from '../contexts/database-scope';
 import type { MigrationDefinition } from './migration-types';
-
-/** Additive Project-only state; no M08 table or legacy profile is changed/backfilled. */
 export const M09_PROMPT_WORKSPACE_MIGRATION: MigrationDefinition = {
   id: 'm09_a10_prompt_workspace',
   description: 'M09-A10: Project-owned immutable Core prompt workspace snapshots',
@@ -19,5 +17,4 @@ export const M09_PROMPT_WORKSPACE_MIGRATION: MigrationDefinition = {
       FOREIGN KEY (project_id) REFERENCES t_project(id) ON DELETE CASCADE
     );
   `,
-  down: 'DROP TABLE IF EXISTS t_prompt_workspace;',
 };

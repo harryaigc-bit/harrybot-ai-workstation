@@ -9,14 +9,11 @@ import {
   getMigrationsForScope,
 } from '@hairuibo/database';
 import { AssetService } from './asset-service';
-
 const NOW = '2026-12-06T00:00:00.000Z';
 const TMP_BASE = resolve('../../.tmp/m18/dailies-asset-guard');
-
 describe('[FIX-1] AssetService guard against t_dailies_take ON DELETE RESTRICT', () => {
   let root: string;
   let client: DatabaseClient;
-
   beforeEach(() => {
     mkdirSync(TMP_BASE, { recursive: true });
     root = mkdtempSync(join(TMP_BASE, 'case-'));
@@ -33,17 +30,14 @@ describe('[FIX-1] AssetService guard against t_dailies_take ON DELETE RESTRICT',
         VALUES ('a1', 'p1', 'VIDEO', 'clip1.mp4', 'video/mp4', 'media/clip1.mp4', 123, 'sha1', 'ACTIVE', 'OK', '${NOW}', '${NOW}');
     `);
   });
-
   afterEach(() => {
     client.disconnect();
     rmSync(root, { recursive: true, force: true });
   });
-
   it('blocks recycle while referenced by active take, then allows recycle and purge once archived', () => {
     const db = client.getDb();
     const assetService = new AssetService(db);
     const takesRepo = new DailiesTakeRepository(db);
-
     const take = takesRepo.create({
       projectId: 'p1',
       workId: 'w1',
@@ -56,18 +50,14 @@ describe('[FIX-1] AssetService guard against t_dailies_take ON DELETE RESTRICT',
       sourceKind: 'GENERATED',
       isCircleTake: true,
     });
-
     const blocked = assetService.recycle('p1', 'a1');
     expect(blocked.recycled).toBe(false);
     expect(blocked.referenceCount).toBe(1);
     expect(blocked.references[0]?.domainType).toBe('DAILIES_TAKE');
     expect(blocked.references[0]?.role).toBe('CIRCLE_TAKE');
-
-    // Archive the take -> recycle & purge now succeed without FK RESTRICT deadlock
     takesRepo.archive('p1', take.id);
     const recycled = assetService.recycle('p1', 'a1');
     expect(recycled.recycled).toBe(true);
-
     const purged = assetService.purge('p1', 'a1');
     expect(purged.purged).toBe(true);
     expect(takesRepo.findById('p1', take.id)).toBeNull();

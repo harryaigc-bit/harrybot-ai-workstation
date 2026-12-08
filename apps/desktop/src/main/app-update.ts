@@ -17,7 +17,6 @@ import {
 import type { GitHubInstaller, InstallerTarget } from './github-update';
 import { prepareWindowsUpdate, windowsUpdateShell } from './windows-update-install';
 import type { WindowsUpdateHandoff } from './windows-update-install';
-
 function replaceFile(path: string, value: string | Buffer): void {
   const temporary = path + '.' + randomUUID() + '.tmp';
   try {
@@ -27,14 +26,12 @@ function replaceFile(path: string, value: string | Buffer): void {
     rmSync(temporary, { force: true });
   }
 }
-
 function trustedWindow(event: IpcMainInvokeEvent): BrowserWindow {
   const window = BrowserWindow.fromWebContents(event.sender);
   if (!window || window.isDestroyed() || window.webContents !== event.sender || event.senderFrame !== event.sender.mainFrame)
     throw new Error('请求来源无效。');
   return window;
 }
-
 function takeReceipt(path: string, installed: string): string | null {
   try {
     const result = JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/u, '')) as {
@@ -49,7 +46,6 @@ function takeReceipt(path: string, installed: string): string | null {
   }
   return null;
 }
-
 export function registerAppUpdates(): void {
   const installed = app.getVersion();
   const executable = app.getPath('exe');
@@ -78,9 +74,7 @@ export function registerAppUpdates(): void {
     ? 'windows-x64'
     : platform === 'linux' && arch === 'x64'
       ? 'linux-x64'
-      : platform === 'macos' && (arch === 'x64' || arch === 'arm64')
-        ? `macos-${arch}`
-        : null;
+      : null;
   const checkSupported = app.isPackaged && target !== null;
   let phase: AppUpdateStatus['phase'] = 'idle';
   let release: GitHubInstaller | null = null;
@@ -89,7 +83,6 @@ export function registerAppUpdates(): void {
   let staged: { directory: string; installer: string } | null = null;
   let pending: WindowsUpdateHandoff | null = null;
   let requiresAuthorization = false;
-
   const readToken = (): string | null => {
     try {
       const file = lstatSync(credentialPath);
@@ -99,7 +92,6 @@ export function registerAppUpdates(): void {
       return null;
     }
   };
-
   let mirror: string | null = null;
   try {
     const file = lstatSync(mirrorPath);
@@ -108,10 +100,8 @@ export function registerAppUpdates(): void {
   } catch {
     // A missing or invalid mirror uses the GitHub release asset.
   }
-
   const mirrorFor = (target: GitHubInstaller | null): string | null =>
     target?.publiclyReadable ? (mirror ?? target.releaseMirror ?? null) : null;
-
   const status = (): AppUpdateStatus => ({
     supported,
     checkSupported,
@@ -126,7 +116,6 @@ export function registerAppUpdates(): void {
     downloadedBytes,
     error,
   });
-
   const discardDownload = (): void => {
     if (staged) {
       try {
@@ -139,7 +128,6 @@ export function registerAppUpdates(): void {
     staged = null;
     downloadedBytes = 0;
   };
-
   const resetting = (): boolean =>
     checkSupported && phase !== 'checking' && phase !== 'downloading' && phase !== 'installing';
   const fail = (cause: unknown, fallback: string): AppUpdateStatus => {
@@ -147,7 +135,6 @@ export function registerAppUpdates(): void {
     error = cause instanceof UpdateError ? cause.message : fallback;
     return status();
   };
-
   async function check(replacement?: string): Promise<AppUpdateStatus> {
     if (!target || !resetting()) return status();
     const token = replacement ?? readToken();
@@ -167,7 +154,6 @@ export function registerAppUpdates(): void {
       return fail(cause, '检查更新失败。请检查网络和系统安全存储后重试。');
     }
   }
-
   app.on('before-quit', (event) => {
     if (!pending || !event.defaultPrevented) return;
     pending.cancel();
@@ -189,7 +175,6 @@ export function registerAppUpdates(): void {
     }
     discardDownload();
   });
-
   ipcMain.handle(APP_UPDATE_CHANNELS.status, (event) => {
     trustedWindow(event);
     return status();
@@ -264,7 +249,6 @@ export function registerAppUpdates(): void {
       return fail(cause, '下载失败。请检查连接和临时目录空间后重试。');
     }
   }
-
   async function install(window: BrowserWindow): Promise<AppUpdateStatus> {
     const target = release;
     if (!supported || !shell || phase !== 'ready' || !staged || !target) return status();
@@ -312,7 +296,6 @@ export function registerAppUpdates(): void {
         return fail(null, '安装进程未能启动，软件仍可使用。请再次点击立即更新。');
       }
       setImmediate(() => app.quit());
-      // Don't arm a later, unrelated app exit if a window blocked this request.
       setTimeout(() => {
         if (!pending) return;
         pending.cancel();
@@ -325,7 +308,6 @@ export function registerAppUpdates(): void {
     }
     return status();
   }
-
   ipcMain.handle(APP_UPDATE_CHANNELS.download, (event) => {
     trustedWindow(event);
     return download(true);

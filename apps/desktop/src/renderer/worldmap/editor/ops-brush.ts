@@ -1,20 +1,11 @@
-/**
- * Terrain brush: one pointer stroke is one reversible patch (one undo entry), planned from exact pages by
- * the engine. The design's percent strength maps onto the engine's real parameters: raise / lower move
- * the surface by up to strength/100 × 20 m at the brush centre; flatten / smooth blend by strength/100
- * toward the target height / the neighbourhood mean.
- */
 import type { MapPoint } from '../../world-map-v2/terrain-brush';
 import type { WorldEditor } from './WorldEditor';
 import { explain } from './explain';
-
 export const BRUSH_METERS_AT_FULL_STRENGTH = 20;
-
 export function engineStrength(kind: string, percent: number): number {
   const p = Math.min(100, Math.max(1, percent)) / 100;
   return kind === 'RAISE' || kind === 'LOWER' ? p * BRUSH_METERS_AT_FULL_STRENGTH : p;
 }
-
 export async function startBrushStroke(
   ed: WorldEditor,
   pointerId: number,
@@ -41,11 +32,9 @@ export async function startBrushStroke(
   ed.ui.sync = 'applying';
   ed.setStatus('editing', `编辑中：${brushLabel(b.kind)}`);
 }
-
 export function brushLabel(kind: string): string {
   return { RAISE: '抬高', LOWER: '降低', FLATTEN: '压平', SMOOTH: '平滑' }[kind] ?? '地形编辑';
 }
-
 export function strokeAt(ed: WorldEditor, point: MapPoint): void {
   const stroke = ed.brushStroke;
   if (!stroke) return;
@@ -64,7 +53,6 @@ export function strokeAt(ed: WorldEditor, point: MapPoint): void {
   stroke.points.push(point);
   ed.updateCursor(point);
 }
-
 export async function endBrushStroke(ed: WorldEditor, point: MapPoint | null): Promise<void> {
   const stroke = ed.brushStroke;
   ed.brushStroke = null;
@@ -91,7 +79,6 @@ export async function endBrushStroke(ed: WorldEditor, point: MapPoint | null): P
   ed.notify();
   void explain;
 }
-
 function showEdgePrompt(ed: WorldEditor): void {
   if (ed.ui.edgePrompt) return;
   ed.ui.edgePrompt = true;

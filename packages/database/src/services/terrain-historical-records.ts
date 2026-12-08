@@ -1,20 +1,3 @@
-/**
- * Terrain historical records — Pre-M14 CR-02a (pure: no database, no IO)
- *
- * SamplingRecipe v1 and the Placement snapshot: validation, canonical identity, remapping and the
- * small amount of mathematics that makes the recipe contract testable WITHOUT a geometry engine.
- *
- * Rules enforced here:
- * - A recipe is validated strictly (exact keys, closed enumerations, finite positive spacing,
- *   approved dimensions 2..257, grid = source raster, mapping range = bit-depth range). A missing
- *   required field is an error; nothing is defaulted.
- * - recipeId = SHA-256(canonicalJson(the complete stored recipe)). The recipe contains the
- *   project-local assetId / assetVersionId, so after cross-project remapping the recipe is rewritten
- *   and recipeId RECOMPUTED. parametersId = the same hash without those two ids; it survives remapping,
- *   it is not a key and never replaces recipeId.
- * - Numbers are normalised (-0 → 0) before hashing so equal values hash equally.
- */
-
 import { createHash } from 'node:crypto';
 import {
   SAMPLING_RECIPE_DECODER_ID,
@@ -32,28 +15,22 @@ import {
   type TerrainPlacement,
 } from '@hairuibo/shared-types';
 import { canonicalStringify, validateTerrainPlacement } from '@hairuibo/world-map-core';
-
 export interface RecipeIssue {
   readonly field: string;
   readonly message: string;
 }
-
 const SHA256_HEX = /^[0-9a-f]{64}$/;
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_ABS = 1e9;
 const MAX_SPACING = 1e6;
-
 const sha256 = (text: string): string => createHash('sha256').update(text, 'utf8').digest('hex');
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const integer = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v);
-
-/** Expected raw sample range of a PNG bit depth (matches the B07 heightmap range). */
 export function heightmapRawRange(bitDepth: 8 | 16): { min: 0; max: number } {
   return { min: 0, max: bitDepth === 16 ? 65535 : 255 };
 }
-
 function exactKeys(
   value: Record<string, unknown>,
   allowed: readonly string[],
@@ -67,7 +44,6 @@ function exactKeys(
     if (!(key in value)) issues.push({ field: `${at}.${key}`, message: 'required field missing' });
   }
 }
-
 function section(
   root: Record<string, unknown>,
   key: string,
@@ -82,11 +58,6 @@ function section(
   exactKeys(value, allowed, key, issues);
   return value;
 }
-
-/**
- * Strict structural and semantic validation of a stored / supplied recipe. Returns an immutable
- * deep copy with -0 normalised; never mutates or defaults the input.
- */
 export function validateSamplingRecipe(
   value: unknown,
 ):
@@ -107,7 +78,6 @@ export function validateSamplingRecipe(
       message: `unsupported recipe schema version (supported: ${SAMPLING_RECIPE_SCHEMA_VERSION})`,
     });
   }
-
   const source = section(
     value,
     'source',
@@ -138,7 +108,6 @@ export function validateSamplingRecipe(
     issues,
   );
   const noData = section(value, 'noData', ['policy'], issues);
-
   if (source) {
     if (typeof source['assetId'] !== 'string' || !ID.test(source['assetId'])) {
       issues.push({ field: 'source.assetId', message: 'must be an asset id' });
@@ -168,7 +137,6 @@ export function validateSamplingRecipe(
       }
     }
   }
-
   if (decoder) {
     if (decoder['id'] !== SAMPLING_RECIPE_DECODER_ID) {
       issues.push({ field: 'decoder.id', message: `must be ${SAMPLING_RECIPE_DECODER_ID}` });
@@ -186,7 +154,6 @@ export function validateSamplingRecipe(
       issues.push({ field: 'decoder.endianness', message: 'PNG 16-bit samples are big-endian' });
     }
   }
-
   if (grid) {
     if (!(SAMPLING_SAMPLE_SEMANTICS as readonly unknown[]).includes(grid['sampleSemantics'])) {
       issues.push({ field: 'grid.sampleSemantics', message: 'must be PIXEL_CENTER or PIXEL_EDGE' });
@@ -240,7 +207,6 @@ export function validateSamplingRecipe(
       }
     }
   }
-
   if (elevation) {
     const mapping = elevation['mapping'];
     if (!isRecord(mapping)) {
@@ -285,19 +251,15 @@ export function validateSamplingRecipe(
       });
     }
   }
-
   if (noData && noData['policy'] !== 'NONE') {
     issues.push({ field: 'noData.policy', message: 'must be NONE' });
   }
-
   if (issues.length > 0) return { valid: false, errors: issues };
   return {
     valid: true,
     recipe: normaliseNumbers(JSON.parse(JSON.stringify(value))) as SamplingRecipe,
   };
 }
-
-/** Replace -0 with 0 recursively (JSON.stringify would write "0" for -0 anyway; keep values equal). */
 function normaliseNumbers<T>(value: T): T {
   if (typeof value === 'number') return (Object.is(value, -0) ? 0 : value) as T;
   if (Array.isArray(value))
@@ -309,29 +271,18 @@ function normaliseNumbers<T>(value: T): T {
   }
   return value;
 }
-
-/** Canonical JSON of a (validated) recipe: sorted keys, no whitespace. */
 export function canonicalSamplingRecipeJson(recipe: SamplingRecipe): string {
   return canonicalStringify(normaliseNumbers(recipe));
 }
-
-/** recipeId = SHA-256 of the canonical JSON of the complete stored recipe. */
 export function computeSamplingRecipeId(recipe: SamplingRecipe): string {
   return sha256(canonicalSamplingRecipeJson(recipe));
 }
-
-/**
- * parametersId = SHA-256 of the canonical recipe WITHOUT the project-local source ids. Survives
- * cross-project remapping; answers "same sampling parameters on the same bytes". Not a key.
- */
 export function computeSamplingParametersId(recipe: SamplingRecipe): string {
   const { assetId, assetVersionId, ...stable } = recipe.source;
   void assetId;
   void assetVersionId;
   return sha256(canonicalStringify(normaliseNumbers({ ...recipe, source: stable })));
 }
-
-/** The pinned source a new recipe has to match (taken from the TerrainVersion being created). */
 export interface PinnedHeightmapSource {
   readonly assetId: string;
   readonly assetVersionId: string;
@@ -343,7 +294,6 @@ export interface PinnedHeightmapSource {
   readonly rasterFormat: string;
   readonly interlaced: boolean;
 }
-
 export class SamplingRecipeError extends Error {
   constructor(
     readonly kind: 'INVALID' | 'SOURCE_MISMATCH',
@@ -353,11 +303,6 @@ export class SamplingRecipeError extends Error {
     super(message);
   }
 }
-
-/**
- * Build the complete recipe from caller-supplied parameters and the PINNED source. The source
- * identity is never taken from the caller: an optional `expectedSource` can only confirm it.
- */
 export function buildSamplingRecipe(
   authoring: SamplingRecipeAuthoring,
   pin: PinnedHeightmapSource,
@@ -435,8 +380,6 @@ export function buildSamplingRecipe(
     parametersId: computeSamplingParametersId(result.recipe),
   };
 }
-
-/** Defence in depth: the stored source must equal the exact pin, field by field. */
 export function assertRecipeMatchesPin(recipe: SamplingRecipe, pin: PinnedHeightmapSource): void {
   const s = recipe.source;
   const same =
@@ -454,11 +397,6 @@ export function assertRecipeMatchesPin(recipe: SamplingRecipe, pin: PinnedHeight
     );
   }
 }
-
-/**
- * Rewrite the project-local source ids of a recipe (clone / cross-project import) and RECOMPUTE
- * recipeId. parametersId is unchanged by construction.
- */
 export function remapSamplingRecipeSource(
   recipe: SamplingRecipe,
   assetId: string,
@@ -475,14 +413,6 @@ export function remapSamplingRecipeSource(
     parametersId: computeSamplingParametersId(result.recipe),
   };
 }
-
-// ---- Recipe mathematics (contract, not a geometry engine) -------------------------------
-
-/**
- * Terrain-local position of source vertex (column, row). grid.origin is source vertex (0, 0):
- * '+Z' rows add spacingZ per row, '-Z' rows subtract it. PIXEL_CENTER / PIXEL_EDGE describe how the
- * raster footprint relates to the lattice; the vertex positions are identical.
- */
 export function samplingRecipeVertex(
   recipe: SamplingRecipe,
   column: number,
@@ -494,19 +424,12 @@ export function samplingRecipeVertex(
     z: rowAxis === '+Z' ? origin.z + row * spacingZ : origin.z - row * spacingZ,
   };
 }
-
-/**
- * How a builder lays the recipe out in a positive-spacing, increasing-Z height grid:
- * '-Z' sources are row-reversed and the grid origin moves to the minimum-Z corner
- * (builderOriginZ = origin.z − (rows − 1)·spacingZ). The stored recipe never changes.
- */
 export function samplingRecipeBuilderLayout(recipe: SamplingRecipe): {
   readonly originX: number;
   readonly originZ: number;
   readonly spacingX: number;
   readonly spacingZ: number;
   readonly rowsReversed: boolean;
-  /** Builder grid row that holds source row `sourceRow`. */
   readonly builderRowOf: (sourceRow: number) => number;
 } {
   const { origin, spacingX, spacingZ, rows, rowAxis } = recipe.grid;
@@ -520,8 +443,6 @@ export function samplingRecipeBuilderLayout(recipe: SamplingRecipe): {
     builderRowOf: (sourceRow) => (reversed ? rows - 1 - sourceRow : sourceRow),
   };
 }
-
-/** The existing linear ElevationMapping: raw sample → terrain-local meters. */
 export function applyElevationMapping(mapping: ElevationMapping, sample: number): number {
   const span = mapping.heightmapMaxValue - mapping.heightmapMinValue;
   return (
@@ -530,9 +451,6 @@ export function applyElevationMapping(mapping: ElevationMapping, sample: number)
       (mapping.maxElevationMeters - mapping.minElevationMeters)
   );
 }
-
-// ---- Placement snapshot ---------------------------------------------------------------
-
 export interface PlacementSnapshotValues {
   readonly contractVersion: string;
   readonly east: number;
@@ -541,7 +459,6 @@ export interface PlacementSnapshotValues {
   readonly rotationDegrees: number;
   readonly scale: number;
 }
-
 export function placementToSnapshotValues(placement: TerrainPlacement): PlacementSnapshotValues {
   return {
     contractVersion: placement.contractVersion,
@@ -552,8 +469,6 @@ export function placementToSnapshotValues(placement: TerrainPlacement): Placemen
     scale: placement.scale,
   };
 }
-
-/** SHA-256 over the canonical snapshot values (schema version included). */
 export function computePlacementSnapshotHash(values: PlacementSnapshotValues): string {
   return sha256(
     canonicalStringify(
@@ -567,8 +482,6 @@ export function computePlacementSnapshotHash(values: PlacementSnapshotValues): s
     ),
   );
 }
-
-/** Rebuild a TerrainPlacement from stored columns and validate it with the existing validator. */
 export function snapshotValuesToPlacement(
   values: PlacementSnapshotValues,
 ): { readonly ok: true; readonly placement: TerrainPlacement } | { readonly ok: false } {

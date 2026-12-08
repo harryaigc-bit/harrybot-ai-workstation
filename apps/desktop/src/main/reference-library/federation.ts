@@ -1,14 +1,3 @@
-/**
- * One library, two sources. The 数据库 module shows ONE set of libraries; behind a library there are the entries the
- * delivered package brings (read-only, `builtin`) and the entries the user created in the app database (`local`).
- * This module merges them into one normalized, paged list: the user's own entries come first (they are few and they are
- * the user's), then the package's, and every entry says where it comes from and whether it can be edited.
- *
- * The package is only ever read. The local entries come through a port (the Library Catalog); a view other than the
- * library's first one, and a list with structured filters (which only the package's columns can answer) are
- * package-only. The category tree of a library is ONE tree: the user's categories are merged into the package's by
- * name path.
- */
 import type {
   ReferenceCategoryNode,
   ReferenceEntriesPage,
@@ -22,29 +11,22 @@ import type {
 } from '@hairuibo/ipc-contracts';
 import { TABLES, TABLE_BY_KEY } from './catalog';
 import type { ReferenceLibrary } from './reference-library';
-
 export interface LocalEntrySummary {
   readonly id: string;
   readonly name: string;
   readonly description: string | null;
   readonly sourceIdentity: string;
 }
-
-/** A category of the user's own entries (the Library Catalog's tree). */
 export interface LocalCategory {
   readonly id: string;
   readonly name: string;
-  /** Entries in this category and everything below it. */
   readonly totalEntryCount: number;
   readonly children: readonly LocalCategory[];
 }
-
-/** The user's own entries of a library (the Library Catalog of the app database). */
 export interface LocalEntryPort {
   categories(libraryKey: ReferenceLibraryId): readonly LocalCategory[];
   list(request: {
     libraryKey: ReferenceLibraryId;
-    /** A Library Catalog category (its sub-categories included). */
     categoryId?: string;
     query?: string;
     limit: number;
@@ -54,14 +36,10 @@ export interface LocalEntryPort {
     total: number;
   };
 }
-
-/** The first view of a library: the one the user's own entries are listed in. */
 export function firstViewOf(library: ReferenceLibraryId): ReferenceTable | null {
   return TABLES.find((table) => table.library === library)?.table ?? null;
 }
-
 const identityLabel = (identity: string): string => (identity === 'OFFICIAL' ? '系统' : '我的自建');
-
 function summaryOf(table: ReferenceTable, entry: LocalEntrySummary): ReferenceEntrySummary {
   return {
     table,
@@ -76,7 +54,6 @@ function summaryOf(table: ReferenceTable, entry: LocalEntrySummary): ReferenceEn
     image: null,
   };
 }
-
 export function listFederated(
   reference: ReferenceLibrary,
   local: LocalEntryPort | null,
@@ -95,7 +72,6 @@ export function listFederated(
   const page = Math.max(request.page ?? 0, 0);
   const structured = (request.filters ?? []).some((filter) => filter.values.length > 0);
   const query = request.query?.trim() ?? '';
-
   const packageList = (offset: number, size: number): ReferenceListPage =>
     reference.list({
       table: request.table,
@@ -105,7 +81,6 @@ export function listFederated(
       pageSize: size,
       offset,
     });
-
   const withLocal =
     def !== undefined &&
     local !== null &&
@@ -116,7 +91,6 @@ export function listFederated(
     if (source === 'local') return { table: request.table, total: 0, page, pageSize, entries: [] };
     return packageList(page * pageSize, pageSize);
   }
-
   const library = def.library;
   const ask = (limit: number, offset: number): ReturnType<LocalEntryPort['list']> =>
     local.list({ libraryKey: library, ...(query !== '' ? { query } : {}), limit, offset });
@@ -129,8 +103,6 @@ export function listFederated(
       : [];
   if (source === 'local')
     return { table: request.table, total: localTotal, page, pageSize, entries: mine };
-
-  // the package's part continues where the user's own entries end
   const builtinStart = Math.max(0, start - localTotal);
   const builtinTake = pageSize - mine.length;
   const builtin = packageList(builtinStart, Math.max(builtinTake, 1));
@@ -142,10 +114,6 @@ export function listFederated(
     entries: [...mine, ...builtin.entries.slice(0, builtinTake)],
   };
 }
-
-// ------------------------------------------------------------------ one tree, one list
-
-/** The Library Catalog category at a name path (null: the user has none there). */
 function localCategoryAt(
   categories: readonly LocalCategory[],
   path: readonly string[],
@@ -159,7 +127,6 @@ function localCategoryAt(
   }
   return found;
 }
-
 function mergeLevel(
   nodes: ReferenceCategoryNode[],
   local: readonly LocalCategory[],
@@ -185,8 +152,6 @@ function mergeLevel(
   }
   return merged;
 }
-
-/** The package's category trees with the user's categories merged in (same name path = same node). */
 export function mergedTrees(
   trees: readonly ReferenceLibraryTree[],
   local: LocalEntryPort | null,
@@ -201,11 +166,6 @@ export function mergedTrees(
     };
   });
 }
-
-/**
- * One page of a library or one of its categories: the user's own entries of that node first, then the package's, each
- * entry saying where it comes from. A single package table (`table`) and structured filters are package-only.
- */
 export function listLibraryFederated(
   reference: ReferenceLibrary,
   local: LocalEntryPort | null,
@@ -237,7 +197,6 @@ export function listLibraryFederated(
       pageSize: size,
       offset,
     });
-
   const node =
     local === null || category.length === 0
       ? null
@@ -260,7 +219,6 @@ export function listLibraryFederated(
       };
     return packageList(page * pageSize, pageSize);
   }
-
   const ask = (limit: number, offset: number): ReturnType<LocalEntryPort['list']> =>
     local.list({
       libraryKey: request.library,
@@ -272,7 +230,6 @@ export function listLibraryFederated(
   const start = page * pageSize;
   const localTotal = ask(1, 0).total;
   const localTaken = Math.max(0, Math.min(pageSize, localTotal - start));
-  // the user's entries carry no package table: they are shown under the library's first one
   const home =
     reference.catalog().find((item) => item.id === request.library)?.views[0]?.table ??
     firstViewOf(request.library) ??

@@ -1,16 +1,10 @@
-/**
- * Where a module shows the world map: a box inside its U3. The editor (one per project session) is moved
- * into the visible surface, so 作品集 → 地图 and 数据库 → 作品地图 edit the same document and session.
- */
 import { useLayoutEffect, useRef } from 'react';
 import { useWorldMap } from './WorldMapProvider';
-
 export function WorldMapSurface({
   workId,
   active,
 }: {
   readonly workId: string;
-  /** True while the embedding module and page are visible. */
   readonly active: boolean;
 }): React.ReactElement {
   const { bindSurface } = useWorldMap();

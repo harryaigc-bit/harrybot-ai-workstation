@@ -1,22 +1,14 @@
-/**
- * The assets referenced by a character state. View slots replace; related assets can append. Picking a file uses
- * the main process' own dialog (the Renderer never sees a path), imports it as a project Asset and
- * attaches it; replacing attaches the new one before the old reference is released.
- */
 import { useCallback, useEffect, useMemo } from 'react';
 import { useLoaded } from '../writing-desk/tabs/use-loaded';
 import { referencesFrom } from './character-shapes';
 import type { CharacterReference } from './character-shapes';
 import { CHARACTER_DOMAIN, CHARACTER_STATE_TARGET } from './asset-slots';
 import { emitCharacterAssetsChanged, onCharacterAssetsChanged } from './asset-events';
-
 export type DuplicateChoice = 'SKIP' | 'KEEP_BOTH';
-
 export interface DuplicateQuestion {
   readonly originalName: string;
   readonly existingAssetName: string;
 }
-
 export interface SlotAsset {
   readonly referenceId: string;
   readonly assetId: string;
@@ -25,18 +17,15 @@ export interface SlotAsset {
   readonly versionId: string | null;
   readonly mimeType: string | null;
 }
-
 export interface AssetAttachment {
   readonly assetId: string;
   readonly referenceId: string;
 }
-
 export interface StateAssetsApi {
   readonly loaded: boolean;
   readonly error: string | null;
   readonly items: readonly SlotAsset[];
   readonly bySlot: (role: string) => SlotAsset | null;
-  /** Resolves false when the author cancelled (dialog closed or duplicate question dismissed). */
   readonly attach: (
     role: string,
     decide: (question: DuplicateQuestion) => Promise<DuplicateChoice | null>,
@@ -45,16 +34,13 @@ export interface StateAssetsApi {
   readonly detach: (role: string, referenceId?: string) => Promise<void>;
   readonly assign: (role: string, assetId: string, replace?: boolean) => Promise<AssetAttachment>;
 }
-
 interface Loaded {
   readonly references: readonly CharacterReference[];
   readonly files: Readonly<
     Record<string, { name: string; versionId: string | null; mimeType: string | null }>
   >;
 }
-
 const UNAVAILABLE = '（文件不可用）';
-
 export function useStateAssets(
   projectId: string,
   stateId: string,
@@ -99,7 +85,6 @@ export function useStateAssets(
       }),
     [projectId, stateId, reload],
   );
-
   const items = useMemo<readonly SlotAsset[]>(
     () =>
       (data?.references ?? []).map((reference) => ({
@@ -114,7 +99,6 @@ export function useStateAssets(
     (role: string): SlotAsset | null => items.find((item) => item.role === role) ?? null,
     [items],
   );
-
   const assign = useCallback(
     async (role: string, assetId: string, replace = true): Promise<AssetAttachment> => {
       const api = window.hairuiboAPI;
@@ -142,7 +126,6 @@ export function useStateAssets(
     },
     [projectId, stateId, data, trackSave, reload],
   );
-
   const attach = useCallback<StateAssetsApi['attach']>(
     async (role, decide, replace = true) => {
       const api = window.hairuiboAPI;
@@ -171,7 +154,6 @@ export function useStateAssets(
     },
     [projectId, assign],
   );
-
   const detach = useCallback(
     async (role: string, referenceId?: string): Promise<void> => {
       const api = window.hairuiboAPI;
@@ -186,7 +168,6 @@ export function useStateAssets(
     },
     [projectId, data, trackSave, reload],
   );
-
   return useMemo(
     () => ({ loaded: data !== null, error, items, bySlot, attach, detach, assign }),
     [data, error, items, bySlot, attach, detach, assign],

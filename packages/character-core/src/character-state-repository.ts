@@ -1,10 +1,3 @@
-/**
- * Character State Repository
- *
- * Data access layer for CharacterState entities in project.db.
- * Provides CRUD, override management, and lifecycle queries.
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, CHARACTER_ERROR_CODES } from '@hairuibo/error-codes';
 import { generateUuid, nowIso } from '@hairuibo/database';
@@ -17,24 +10,26 @@ import {
 } from './character-action-link-repository';
 import { CharacterProfileRepository } from './character-profile-repository';
 import { normalizeProfilePatch } from './character-profile-fields';
-
 export class CharacterStateRepository {
   private readonly db: Database.Database;
   private readonly tableName = 't_character_state';
   private readonly profiles: CharacterProfileRepository;
   private readonly links: CharacterActionLinkRepository;
-
   constructor(db: Database.Database) {
     this.db = db;
     this.profiles = new CharacterProfileRepository(db);
     this.links = new CharacterActionLinkRepository(db);
   }
-
-  // ---- Mapping ----
-
-  private mapRow(row: Record<string, unknown>): CharacterState {
+  private mapRow(
+    row: Record<string, unknown>,
+    preloaded?: {
+      profiles: Map<string, ReturnType<CharacterProfileRepository['get']>>;
+      links: Map<string, ReturnType<CharacterActionLinkRepository['list']>>;
+    },
+  ): CharacterState {
+    const stateId = row['id'] as string;
     return {
-      id: row['id'] as string,
+      id: stateId,
       projectId: row['project_id'] as string,
       characterId: row['character_id'] as string,
       name: row['name'] as string,
@@ -52,35 +47,40 @@ export class CharacterStateRepository {
       baseVoiceReferenceOverride: row['base_voice_reference_override'] as string | null,
       visualMetadata: row['visual_metadata'] as string | null,
       metadata: row['metadata'] as string | null,
-      profileFields: this.profiles.get(row['id'] as string),
-      actionLinks: this.links.list(row['id'] as string),
+      profileFields: preloaded ? (preloaded.profiles.get(stateId) ?? null) : this.profiles.get(stateId),
+      actionLinks: preloaded ? (preloaded.links.get(stateId) ?? null) : this.links.list(stateId),
       createdAt: row['created_at'] as string,
       updatedAt: row['updated_at'] as string,
     };
   }
-
-  // ---- Find ----
-
   findById(id: string): CharacterState | null {
     const row = this.db.prepare(`SELECT * FROM ${this.tableName} WHERE id = ?`).get(id) as
       Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   findByIdAndProject(id: string, projectId: string): CharacterState | null {
     const row = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE id = ? AND project_id = ?`)
       .get(id, projectId) as Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   findByCharacterId(characterId: string): CharacterState[] {
     const rows = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE character_id = ? ORDER BY name ASC`)
       .all(characterId) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
+  findByProject(projectId: string): CharacterState[] {
+    const rows = this.db
+      .prepare(`SELECT * FROM ${this.tableName} WHERE project_id = ? ORDER BY name ASC`)
+      .all(projectId) as Record<string, unknown>[];
+    if (rows.length === 0) return [];
+    const preloaded = {
+      profiles: this.profiles.getMapByProject(projectId),
+      links: this.links.listMapByProject(projectId),
+    };
+    return rows.map((r) => this.mapRow(r, preloaded));
+  }
   countByCharacter(characterId: string): number {
     const row = this.db
       .prepare(`SELECT COUNT(*) as cnt FROM ${this.tableName} WHERE character_id = ?`)
@@ -88,20 +88,15 @@ export class CharacterStateRepository {
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     return (row?.['cnt'] as number) ?? 0;
   }
-
   findByNameAndCharacter(name: string, characterId: string): CharacterState | null {
     const row = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE name = ? AND character_id = ?`)
       .get(name, characterId) as Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
-  // ---- Create ----
-
   create(input: CreateCharacterStateInput): CharacterState {
     const id = generateUuid();
     const now = nowIso();
-
     try {
       this.db
         .prepare(
@@ -119,14 +114,11 @@ export class CharacterStateRepository {
       }
       throw error;
     }
-
     return assertDefined(
       this.findById(id),
       'Expected defined value (this.findById(id)) in character-state-repository.ts',
     );
   }
-
-  /** Create a state by copying all override values from an existing state */
   copyFromState(
     sourceStateId: string,
     newCharacterId: string,
@@ -140,10 +132,8 @@ export class CharacterStateRepository {
         `Source state not found: ${sourceStateId}`,
       );
     }
-
     const id = generateUuid();
     const now = nowIso();
-
     try {
       this.db
         .prepare(
@@ -184,18 +174,13 @@ export class CharacterStateRepository {
       }
       throw error;
     }
-
     this.profiles.copy(sourceStateId, id, newProjectId);
     this.links.copy(sourceStateId, id, newProjectId);
-
     return assertDefined(
       this.findById(id),
       'Expected defined value (this.findById(id)) in character-state-repository.ts',
     );
   }
-
-  // ---- Update ----
-
   update(id: string, projectId: string, input: UpdateCharacterStateInput): CharacterState {
     const existing = this.findByIdAndProject(id, projectId);
     if (!existing) {
@@ -204,8 +189,6 @@ export class CharacterStateRepository {
         `State not found: ${id}`,
       );
     }
-
-    // M14 C-1: the extended fields are validated before anything is written.
     const profilePatch =
       input.profileFields === undefined ? null : normalizeProfilePatch(input.profileFields);
     const linkPatch =
@@ -217,10 +200,8 @@ export class CharacterStateRepository {
       if (profilePatch !== null) this.profiles.update(projectId, id, profilePatch);
       if (linkPatch !== null) this.links.apply(projectId, id, linkPatch);
     };
-
     const sets: string[] = [];
     const params: unknown[] = [];
-
     const fields: Array<[string, string | null | undefined]> = [
       ['name', input.name],
       ['age_label', input.ageLabel],
@@ -238,14 +219,12 @@ export class CharacterStateRepository {
       ['visual_metadata', input.visualMetadata],
       ['metadata', input.metadata],
     ];
-
     for (const [col, val] of fields) {
       if (val !== undefined) {
         sets.push(`${col} = ?`);
         params.push(val);
       }
     }
-
     if (sets.length === 0) {
       if (!extrasChange) return existing;
       this.db.transaction(() => {
@@ -259,12 +238,10 @@ export class CharacterStateRepository {
         'Expected defined value (this.findByIdAndProject(id, projectId)) in character-state-repository.ts',
       );
     }
-
     sets.push('updated_at = ?');
     params.push(nowIso());
     params.push(id);
     params.push(projectId);
-
     try {
       this.db.transaction(() => {
         this.db
@@ -284,15 +261,11 @@ export class CharacterStateRepository {
       }
       throw error;
     }
-
     return assertDefined(
       this.findByIdAndProject(id, projectId),
       'Expected defined value (this.findByIdAndProject(id, projectId)) in character-state-repository.ts',
     );
   }
-
-  // ---- Delete ----
-
   deleteById(id: string, projectId: string): boolean {
     const result = this.db
       .prepare(`DELETE FROM ${this.tableName} WHERE id = ? AND project_id = ?`)

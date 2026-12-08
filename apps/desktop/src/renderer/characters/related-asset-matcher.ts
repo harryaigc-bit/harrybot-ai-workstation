@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { WorkEntryDto, WorkEntryLibraryDto } from '@hairuibo/ipc-contracts';
 import type { SlotAsset } from './use-state-assets';
-
 export interface RelatedCardMetaLike {
   readonly id: string;
   readonly role: string;
@@ -11,7 +10,6 @@ export interface RelatedCardMetaLike {
   readonly workEntryId?: string;
   readonly libraryKey?: WorkEntryLibraryDto;
 }
-
 export interface WorkLibrarySelectableEntry {
   readonly entryId: string;
   readonly libraryKey: WorkEntryLibraryDto;
@@ -23,7 +21,6 @@ export interface WorkLibrarySelectableEntry {
   readonly coverAsset: SlotAsset | null;
   readonly audioAsset: SlotAsset | null;
 }
-
 export interface WorkEntryMediaCandidate {
   readonly entryId: string;
   readonly libraryKey: WorkEntryLibraryDto;
@@ -34,12 +31,10 @@ export interface WorkEntryMediaCandidate {
   readonly coverAsset: SlotAsset;
   readonly audioAsset?: SlotAsset;
 }
-
 export interface RelatedMatchCharacterContext {
   readonly ownNames: readonly string[];
   readonly otherNames?: readonly string[];
 }
-
 export interface MatchedRelatedAsset {
   readonly source: 'work-entry' | 'look-sheet';
   readonly sourceLabel: string;
@@ -50,7 +45,6 @@ export interface MatchedRelatedAsset {
   readonly asset: SlotAsset;
   readonly audioAsset?: SlotAsset;
 }
-
 const ROLE_TO_LIBRARIES: Readonly<Record<string, readonly WorkEntryLibraryDto[]>> = {
   PROP: ['PROP'],
   BACKGROUND: ['SCENE'],
@@ -60,14 +54,12 @@ const ROLE_TO_LIBRARIES: Readonly<Record<string, readonly WorkEntryLibraryDto[]>
   VOICE_SAMPLE: ['SOUND'],
   OTHER: ['PROP', 'COSTUME', 'SOUND', 'SCENE'],
 };
-
 const LIBRARY_SOURCE_LABELS: Readonly<Record<string, string>> = {
   PROP: '道具库关联',
   COSTUME: '服装库关联',
   SOUND: '声音库关联',
   SCENE: '场景库关联',
 };
-
 const STOP_SEGMENTS = new Set([
   '道具',
   '服装',
@@ -91,7 +83,6 @@ const STOP_SEGMENTS = new Set([
   '配套',
   '以及',
   '还有',
-  // Colors
   '黑色',
   '白色',
   '红色',
@@ -125,7 +116,6 @@ const STOP_SEGMENTS = new Set([
   '浅色',
   '素色',
   '暖杏',
-  // Generic clothing
   '衬衫',
   '白衬衫',
   '长袖',
@@ -158,7 +148,6 @@ const STOP_SEGMENTS = new Set([
   '牛仔',
   '裙装',
   '正装',
-  // Generic modifiers / materials
   '防风',
   '防水',
   '防雨',
@@ -203,7 +192,6 @@ const STOP_SEGMENTS = new Set([
   '廉价',
   '精致',
   '厚重',
-  // Generic colliding nouns / times / places / family terms
   '通知',
   '通知书',
   '通知单',
@@ -287,11 +275,9 @@ const STOP_SEGMENTS = new Set([
   '便签',
   '笔记',
 ]);
-
 function normalizeText(value: string | null | undefined): string {
   return (value ?? '').normalize('NFKC').trim().toLowerCase();
 }
-
 export function parseCharacterNames(
   name?: string | null,
   aliases?: string | null,
@@ -311,21 +297,16 @@ export function parseCharacterNames(
   }
   return result;
 }
-
 function extractTokens(text: string): string[] {
   const clean = normalizeText(text);
   if (!clean) return [];
   const tokens = new Set<string>();
-
-  // Preserve time-like codes such as "03:17"
   for (const m of clean.matchAll(/\b\d{1,2}:\d{2}\b/g)) {
     tokens.add(m[0]);
   }
-  // Preserve distinctive mixed alphanumeric/Han codes such as "2b", "m6", "u型", "a弦"
   for (const m of clean.matchAll(/(?:[a-z]\d+|\d+[a-z]|[a-z][\p{Script=Han}])/gu)) {
     if (m[0].length >= 2) tokens.add(m[0]);
   }
-
   const parts = clean.split(/[\s、，,。；;：:·•\-_/\\|()（）【】[\]「」『』《》“”"']+/u);
   for (const part of parts) {
     if (!part) continue;
@@ -351,7 +332,6 @@ function extractTokens(text: string): string[] {
   }
   return [...tokens];
 }
-
 function pruneSubsumedTokens(tokens: readonly string[]): string[] {
   const sorted = [...tokens].sort((a, b) => b.length - a.length);
   const kept: string[] = [];
@@ -362,7 +342,6 @@ function pruneSubsumedTokens(tokens: readonly string[]): string[] {
   }
   return kept;
 }
-
 function scoreTokensAgainst(
   tokens: readonly string[],
   target: string,
@@ -377,7 +356,6 @@ function scoreTokensAgainst(
   }
   return { score, distinct };
 }
-
 function isBlockedByOtherOwner(
   candidate: WorkEntryMediaCandidate,
   cardLabel: string,
@@ -387,32 +365,20 @@ function isBlockedByOtherOwner(
   const entryName = normalizeText(candidate.name);
   const ownerHead = normalizeText(candidate.ownerOrLocation).split('/')[0] ?? '';
   const ownerHaystack = `${entryName} ${ownerHead}`;
-
   const ownNames = characterContext.ownNames.map(normalizeText).filter((n) => n.length >= 2);
   if (ownNames.some((n) => ownerHaystack.includes(n))) return false;
   if (/全院|共用|众人|集体|大家/.test(ownerHead)) return false;
-
   const otherNames = (characterContext.otherNames ?? [])
     .map(normalizeText)
     .filter((n) => n.length >= 2 && !ownNames.includes(n));
   const mentionedOthers = otherNames.filter((n) => ownerHaystack.includes(n));
   if (mentionedOthers.length === 0) return false;
-
-  // Allow cross-reference only when the card label itself explicitly names that owner
-  // (e.g. "周远航遗物徕卡M6胶片相机" or "父亲宋大海的旧速写本残页与消防勋章").
   const normLabel = normalizeText(cardLabel);
   if (normLabel && mentionedOthers.some((n) => normLabel.includes(n))) return false;
-
   return true;
 }
-
 const WORK_ENTRY_PAGE_LIMIT = 100;
 const WORK_ENTRY_MAX_PAGES = 10;
-
-/**
- * Loads all entries in the requested work libraries along with their primary image & audio assets
- * (keeps unillustrated entries so users can pick any prop/sound/scene from the modal).
- */
 export async function loadWorkLibraryAssetEntries(
   projectId: string,
   workId: string,
@@ -429,9 +395,7 @@ export async function loadWorkLibraryAssetEntries(
   ) {
     return [];
   }
-
   const swallowErrors = options?.swallowErrors ?? true;
-
   const lists = await Promise.all(
     libraries.map(async (libraryKey) => {
       const collected: WorkEntryDto[] = [];
@@ -513,11 +477,6 @@ export async function loadWorkLibraryAssetEntries(
     }),
   );
 }
-
-/**
- * Matches an unbound character related-asset card (exact `workEntryId` first, then AI `label` / `notes`)
- * against work-library entries (`PROP` / `COSTUME` / `SOUND` / `SCENE`) that already carry an image.
- */
 export function matchWorkEntryForRelatedCard(
   card: Pick<RelatedCardMetaLike, 'role' | 'label' | 'notes' | 'workEntryId'>,
   candidates: readonly WorkEntryMediaCandidate[],
@@ -527,38 +486,31 @@ export function matchWorkEntryForRelatedCard(
     const exact = candidates.find((item) => item.entryId === card.workEntryId);
     if (exact) return exact;
   }
-
   const label = normalizeText(card.label);
   const notes = normalizeText(card.notes);
   if (!label && !notes) return null;
-
   const preferredLibraries = ROLE_TO_LIBRARIES[card.role] ?? ['PROP', 'COSTUME', 'SOUND', 'SCENE'];
   const scoped = candidates.filter((item) => preferredLibraries.includes(item.libraryKey));
   if (scoped.length === 0) return null;
-
   const charNameSet = new Set([
     ...(characterContext?.ownNames ?? []).map(normalizeText),
     ...(characterContext?.otherNames ?? []).map(normalizeText),
   ]);
   const filterCharNames = (toks: readonly string[]): string[] =>
     toks.filter((tok) => !charNameSet.has(tok));
-
   const labelTokens = filterCharNames(extractTokens(label));
   const notesTokens = filterCharNames(extractTokens(notes));
   const ownNamesNormalized = (characterContext?.ownNames ?? [])
     .map(normalizeText)
     .filter((n) => n.length >= 2);
-
   let best: { item: WorkEntryMediaCandidate; score: number } | null = null;
   for (const candidate of scoped) {
     if (isBlockedByOtherOwner(candidate, label, characterContext)) continue;
-
     const entryName = normalizeText(candidate.name);
     const entryDetail = normalizeText(
       [candidate.description, candidate.appearance].filter(Boolean).join(' '),
     );
     if (!entryName && !entryDetail) continue;
-
     let labelScore = 0;
     if (label && entryName) {
       if (entryName === label) labelScore += 200;
@@ -574,10 +526,7 @@ export function matchWorkEntryForRelatedCard(
       14,
     );
     labelScore += ln.score + ld.score;
-
-    // Never let notes-only hints match when the card's own label has zero overlap.
     if (label && labelScore === 0) continue;
-
     const nn = scoreTokensAgainst(notesTokens, entryName, 3, 12);
     const nd = scoreTokensAgainst(
       notesTokens.filter((tok) => !nn.distinct.some((kept) => kept.includes(tok))),
@@ -586,24 +535,20 @@ export function matchWorkEntryForRelatedCard(
       6,
     );
     const notesScore = nn.score + nd.score;
-
     const ownerHaystack = `${entryName} ${normalizeText(candidate.ownerOrLocation)}`;
     const ownerBonus = ownNamesNormalized.some((n) => ownerHaystack.includes(n)) ? 4 : 0;
     const totalScore = labelScore + notesScore + ownerBonus;
-
     const qualified = label
       ? labelScore >= 14 ||
         (labelScore >= 10 && notesScore >= 6) ||
         (labelScore >= 10 && ownerBonus > 0 && ln.distinct.length > 0)
       : notesScore >= 14;
-
     if (qualified && (!best || totalScore > best.score)) {
       best = { item: candidate, score: totalScore };
     }
   }
   return best?.item ?? null;
 }
-
 export function useWorkRelatedAssetMatches({
   projectId,
   workId,
@@ -626,7 +571,6 @@ export function useWorkRelatedAssetMatches({
 }): Readonly<Record<string, MatchedRelatedAsset>> {
   const [candidates, setCandidates] = useState<readonly WorkEntryMediaCandidate[]>([]);
   const [reloadTick, setReloadTick] = useState(0);
-
   const unboundMetaCards = useMemo(
     () =>
       cards.filter((card) => {
@@ -636,7 +580,6 @@ export function useWorkRelatedAssetMatches({
       }),
     [cards, boundItems],
   );
-
   const librariesNeeded = useMemo(() => {
     const libs = new Set<WorkEntryLibraryDto>();
     for (const card of unboundMetaCards) {
@@ -645,9 +588,7 @@ export function useWorkRelatedAssetMatches({
     }
     return [...libs];
   }, [unboundMetaCards]);
-
   const libsKey = librariesNeeded.join(',');
-
   useEffect(() => {
     const refresh = (): void => setReloadTick((v) => v + 1);
     const unsubAgent = window.hairuiboAgent?.onAssetsChanged?.(refresh);
@@ -657,7 +598,6 @@ export function useWorkRelatedAssetMatches({
       window.removeEventListener('hairuibo:work-entry-assets-changed', refresh);
     };
   }, []);
-
   useEffect(() => {
     if (!workId || !libsKey) {
       setCandidates([]);
@@ -694,11 +634,9 @@ export function useWorkRelatedAssetMatches({
       alive = false;
     };
   }, [projectId, workId, libsKey, reloadTick]);
-
   return useMemo(() => {
     const map: Record<string, MatchedRelatedAsset> = {};
     const lookFallback = sheetAsset ?? viewAssets?.fullBody ?? viewAssets?.portrait ?? null;
-
     for (const card of unboundMetaCards) {
       const hit = matchWorkEntryForRelatedCard(card, candidates, characterContext);
       if (hit) {

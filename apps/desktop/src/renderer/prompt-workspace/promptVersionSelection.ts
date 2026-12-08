@@ -1,7 +1,5 @@
 import type { PromptWorkspaceView } from '@hairuibo/ipc-contracts';
 import type { PromptUiState } from './promptUiState';
-
-/** Keep the user's selection when Main changes adoption or saves the same archive. */
 export function nextPromptVersionSelection(
   state: PromptUiState,
   view: PromptWorkspaceView,

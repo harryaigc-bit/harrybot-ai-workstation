@@ -11,7 +11,6 @@ import type {
 import { installWorldMapV2Schema } from './schema';
 import { RevisionStore } from './revision-store';
 import type { StorageOptions } from './contracts';
-
 const id = (value: number): string => `00000000-0000-4000-8000-${String(value).padStart(12, '0')}`;
 export const authority: WorldMapStorageAuthority = {
   projectId: id(1),
@@ -62,7 +61,6 @@ export interface StorageFixture {
   close: () => void;
 }
 export function fixture(options: StorageOptions = {}): StorageFixture {
-  // Vitest package cwd is packages/database. All artifacts stay inside the worktree.
   const parent = path.resolve(process.cwd(), '../../.tmp/full/storage');
   fs.mkdirSync(parent, { recursive: true });
   const directory = fs.mkdtempSync(path.join(parent, 'native-'));

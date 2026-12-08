@@ -1,8 +1,3 @@
-/**
- * In-memory stand-in for the reference library Preload API (the delivered database package, read-only). It answers
- * from a handful of entries, keeps the rules the page relies on (paging, filters by value or "no value", a keyword,
- * thumbnails first, tables delivered empty) and records the calls. Test support only.
- */
 import { vi } from 'vitest';
 import type {
   ReferenceCategoryNode,
@@ -18,7 +13,6 @@ import type {
   ReferenceLibraryTree,
   ReferenceTable,
 } from '@hairuibo/ipc-contracts';
-
 const local = (path: string): ReferenceImage => ({
   kind: 'local',
   url: `hairuibo-reflib://library/${path}`,
@@ -30,16 +24,13 @@ const remote: ReferenceImage = {
   url: 'https://upload.example.org/a.png',
   host: 'upload.example.org',
 };
-
 interface Item {
   readonly summary: ReferenceEntrySummary;
   readonly detail: ReferenceEntryDetail;
   readonly values: Record<string, string | null>;
-  /** The library and category path the row sits in (the package's taxonomy). */
   readonly library: ReferenceLibraryId;
   readonly path: readonly string[];
 }
-
 const provenance: ReferenceEntryDetail['provenance'] = {
   source: '来源名',
   sourceUrl: 'https://example.org/source',
@@ -47,7 +38,6 @@ const provenance: ReferenceEntryDetail['provenance'] = {
   license: null,
   notice: null,
 };
-
 function item(
   table: ReferenceTable,
   id: number,
@@ -97,13 +87,9 @@ function item(
     },
   };
 }
-
-/** The Action Units have a page of their own (2D 资料): they are not part of the category tree. */
 const FACS_UNITS = 'FACS 动作单元（2D 资料）';
-
 const faceNotice =
   '站方请求不二次分发图片数据本身：本库图片仅限自用整合，导出 / 分享时不得带出 images/face_refs/。';
-
 export function seedItems(): Map<ReferenceTable, Item[]> {
   const items = new Map<ReferenceTable, Item[]>();
   items.set('face_references', [
@@ -297,7 +283,6 @@ export function seedItems(): Map<ReferenceTable, Item[]> {
   ]);
   return items;
 }
-
 const FILTERS: Partial<Record<ReferenceTable, { column: string; label: string }[]>> = {
   face_references: [
     { column: 'section_zh', label: '类别' },
@@ -311,15 +296,12 @@ const FILTERS: Partial<Record<ReferenceTable, { column: string; label: string }[
   actions: [{ column: 'category', label: '大类' }],
   visual_styles: [{ column: 'applicable_type', label: '适用类型' }],
 };
-
 export interface ReferenceFake {
   readonly api: ReferenceLibraryApi;
   readonly calls: Record<keyof ReferenceLibraryApi, ReturnType<typeof vi.fn>>;
   setStatus(status: Partial<ReferenceLibraryStatus>): void;
-  /** The user's own entries of a library (the federated list puts them first, in the library's first view). */
   setLocal(library: string, entries: { id: string; name: string }[]): void;
 }
-
 export function createFakeReferenceApi(
   options: { state?: 'ready' | 'missing' | 'invalid'; items?: Map<ReferenceTable, Item[]> } = {},
 ): ReferenceFake {
@@ -367,7 +349,6 @@ export function createFakeReferenceApi(
     IDIOM: '俗语库',
     DIALOGUE: '对话库',
   };
-  /** Categories the product seeds that the package has no rows for yet. */
   const EMPTY_SEEDS: [ReferenceLibraryId, string][] = [['LIGHTING', '布光方案']];
   const definitions = (): ReferenceLibraryDefinition[] =>
     (Object.keys(LIBRARY_NAMES) as ReferenceLibraryId[]).map((id) => ({
@@ -440,7 +421,6 @@ export function createFakeReferenceApi(
   ): boolean =>
     (scope.library === undefined || entry.library === scope.library) &&
     (scope.category ?? []).every((name, index) => entry.path[index] === name);
-
   const calls = {
     STATUS: vi.fn(async () => status),
     VERIFY: vi.fn(async () => ({
@@ -483,7 +463,6 @@ export function createFakeReferenceApi(
         if (query) list = list.filter((entry) => entry.summary.title.includes(query));
         const structured = (request.filters ?? []).some((filter) => filter.values.length > 0);
         const home = firstViews[request.library] ?? 'actions';
-        // the user's own entries sit at the library's root (no counterpart category among the user's own here)
         const own =
           request.source !== undefined &&
           request.source !== 'builtin' &&
@@ -571,7 +550,6 @@ export function createFakeReferenceApi(
         if (query) list = list.filter((entry) => entry.summary.title.includes(query));
         const pageSize = request.pageSize ?? 40;
         const page = request.page ?? 0;
-        // the federated list: the user's own entries of the library first, in its first view, when no structured filter is set
         const library = Object.entries(firstViews).find(
           ([, table]) => table === request.table,
         )?.[0];

@@ -1,6 +1,4 @@
 import type { CharacterBehavior } from '@hairuibo/shared-types';
-
-/** Shared behavior-first authoring & screenplay integration contract (`defaultState.metadata.characterBehaviors`). */
 export const CHARACTER_BEHAVIOR_GUIDE = {
   storage: {
     action: 'updateCharacterState',
@@ -129,6 +127,5 @@ export const CHARACTER_BEHAVIOR_GUIDE = {
     '反向沉淀：若写戏过程中为人物设计了新的标志性习惯、伤病后体态或微表情，写完场次后一并追加到角色默认状态的 metadata.characterBehaviors，并绑定对应 lookBinding。',
   ],
 } as const;
-
 export const CHARACTER_BEHAVIOR_AGENT_INSTRUCTIONS =
   '特征行为（characterBehaviors）采用「行为优先、反向绑定形象」模型，并与角色创建及剧本创作协同完成：用 createCharacter 创建角色并调用 updateCharacterState 完善资料时，将所有行为统一沉淀在默认状态（defaultStateId）的 metadata.characterBehaviors 中，并通过 lookBinding 指定适用形象：全剧固有习惯与微表情用 { mode: "ALL" }；仅某几套造型成立的行为用 { mode: "SPECIFIC", stateIds: [...] }；剧情某时间点后的不可逆/持续特征（如角色某场断腿后从此一直跛脚走路）用 { mode: "FROM_TIMELINE", anchorKind: "STATE" | "SCENE" | "TIMELINE_EVENT", ... }，以自动绑定该点及之后全部现有与新增形象。写入 metadata 前务必保留 sceneLooks、appearanceNotes、relatedAssetCards 等已有键，且 metadata.sceneLooks 仅允许传入 [{ scriptId, headingBlockId }]（有效 UUID，规范与示例见 agent_context / read_writing 返回的 characterBehaviorGuide）。创作剧本大纲与执行 write_screenplay 前，先读取 read_writing.castPersonas 与角色各形象生效的 characterBehaviors，在潜台词、犹豫、受伤后体态连续性、对峙或变身高潮处自然呼应写出；剧本新长出的标志性动作或转折后持续体态也应通过 updateCharacterState 回写到默认状态的 metadata.characterBehaviors 并设置准确 lookBinding。';

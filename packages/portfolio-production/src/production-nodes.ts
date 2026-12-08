@@ -7,7 +7,6 @@ import type {
   TimelineNode,
 } from '@hairuibo/portfolio-domain';
 import { conflict, hasSegmentBindings, markSegmentStale } from './production-mutations';
-
 function archive(
   state: PortfolioProductionState,
   parts: PortfolioSegment[],

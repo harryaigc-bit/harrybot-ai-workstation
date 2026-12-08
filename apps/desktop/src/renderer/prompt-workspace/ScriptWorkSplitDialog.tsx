@@ -17,7 +17,6 @@ import {
   type ScriptTaskDraftInput,
   type ScriptTaskPolicy,
 } from './script-task-queue';
-
 export interface ScriptWorkSplitDialogProps {
   readonly projectId: string;
   readonly storyId: string;
@@ -31,7 +30,6 @@ export interface ScriptWorkSplitDialogProps {
   readonly onConfirm: (items: readonly ScriptTaskDraftInput[], startImmediately: boolean) => void;
   readonly onClose: () => void;
 }
-
 interface DiscoveredSceneRow {
   readonly key: string;
   readonly groupKey: string;
@@ -47,7 +45,6 @@ interface DiscoveredSceneRow {
   readonly status: ScenePortfolioStatusSummary;
   readonly alreadyQueued: boolean;
 }
-
 function formatMinutesSeconds(seconds: number): string {
   const whole = Math.round(roundScriptSeconds(seconds));
   if (whole >= 60) {
@@ -57,7 +54,6 @@ function formatMinutesSeconds(seconds: number): string {
   }
   return `${roundScriptSeconds(seconds)}秒`;
 }
-
 function completionBadge(
   summary: ScenePortfolioStatusSummary,
   smartSegmentation: boolean,
@@ -85,8 +81,6 @@ function completionBadge(
   }
   return { text: smartSegmentation ? '未生成（将自动分段）' : '未分段（需先分段）', tone: 'empty' };
 }
-
-/** Splits an entire focused work's script scenes into an ordered batch of script-to-prompt tasks. */
 export function ScriptWorkSplitDialog({
   projectId,
   storyId,
@@ -107,12 +101,10 @@ export function ScriptWorkSplitDialog({
   const [policy, setPolicy] = useState<ScriptTaskPolicy>('smart');
   const [direction, setDirection] = useState(defaultDirection);
   const [query, setQuery] = useState('');
-
   useEffect(() => {
     let alive = true;
     setLoading(true);
     setLoadError(null);
-
     void (async () => {
       try {
         const list =
@@ -124,7 +116,6 @@ export function ScriptWorkSplitDialog({
                   item.storyId === storyId &&
                   item.status === 'ACTIVE',
               );
-
         const fullDocs: ScriptDocumentFullResponse[] = [];
         for (const doc of list) {
           if (currentDoc && currentDoc.document.id === doc.id) {
@@ -145,17 +136,14 @@ export function ScriptWorkSplitDialog({
         if (alive) setLoading(false);
       }
     })();
-
     return () => {
       alive = false;
     };
   }, [currentDoc, documents, projectId, storyId]);
-
   const divisionTitleById = useMemo(
     () => new Map((portfolio?.sources.divisions ?? []).map((div) => [div.id, div.title])),
     [portfolio?.sources.divisions],
   );
-
   const rows = useMemo<DiscoveredSceneRow[]>(() => {
     const out: DiscoveredSceneRow[] = [];
     const multiDoc = loadedDocs.length > 1;
@@ -202,7 +190,6 @@ export function ScriptWorkSplitDialog({
     }
     return out;
   }, [divisionTitleById, loadedDocs, pendingKeys, portfolio, storyId]);
-
   const unfinishedKeys = useMemo(
     () => rows.filter((row) => row.status.completion !== 'done' && !row.alreadyQueued).map((row) => row.key),
     [rows],
@@ -211,7 +198,6 @@ export function ScriptWorkSplitDialog({
     () => rows.filter((row) => !row.alreadyQueued).map((row) => row.key),
     [rows],
   );
-
   const initializedRef = useState(() => ({ done: false }))[0];
   useEffect(() => {
     if (loading || rows.length === 0 || initializedRef.done) return;
@@ -219,7 +205,6 @@ export function ScriptWorkSplitDialog({
     const defaults = unfinishedKeys.length > 0 ? unfinishedKeys : selectableKeys;
     setSelectedKeys(new Set(defaults));
   }, [initializedRef, loading, rows.length, selectableKeys, unfinishedKeys]);
-
   const groups = useMemo(() => {
     const map = new Map<string, { key: string; title: string; rows: DiscoveredSceneRow[] }>();
     for (const row of rows) {
@@ -232,7 +217,6 @@ export function ScriptWorkSplitDialog({
     }
     return [...map.values()];
   }, [rows]);
-
   const filteredGroups = useMemo(() => {
     const needle = query.trim().toLowerCase();
     if (!needle) return groups;
@@ -247,7 +231,6 @@ export function ScriptWorkSplitDialog({
       }))
       .filter((group) => group.rows.length > 0);
   }, [groups, query]);
-
   const toggleRow = (key: string): void => {
     setSelectedKeys((prev) => {
       const next = new Set(prev);
@@ -256,7 +239,6 @@ export function ScriptWorkSplitDialog({
       return next;
     });
   };
-
   const toggleGroup = (groupRows: readonly DiscoveredSceneRow[]): void => {
     const eligible = groupRows.filter((row) => !row.alreadyQueued);
     if (eligible.length === 0) return;
@@ -270,7 +252,6 @@ export function ScriptWorkSplitDialog({
       return next;
     });
   };
-
   const buildSelectedInputs = (): ScriptTaskDraftInput[] => {
     const trimmedDirection = direction.trim();
     return rows
@@ -289,7 +270,6 @@ export function ScriptWorkSplitDialog({
         direction: trimmedDirection,
       }));
   };
-
   const selectedRows = rows.filter(
     (row) => selectedKeys.has(row.key) && !row.alreadyQueued,
   );
@@ -300,7 +280,6 @@ export function ScriptWorkSplitDialog({
     (sum, row) => sum + (row.estimatedSeconds ?? 0),
     0,
   );
-
   return (
     <Dialog
       title={`制定批量任务 · ${workTitle || '当前作品'}`}
@@ -400,7 +379,6 @@ export function ScriptWorkSplitDialog({
               </span>
             </div>
           </div>
-
           <div className="work-split-options">
             <label className="work-split-field" htmlFor="work-split-policy">
               <span>已有分段处理</span>
@@ -430,7 +408,6 @@ export function ScriptWorkSplitDialog({
               />
             </label>
           </div>
-
           <div className="work-split-groups" role="list" aria-label="可拆分场次清单">
             {filteredGroups.length === 0 ? (
               <p className="muted" role="status" style={{ padding: '18px 8px', textAlign: 'center' }}>

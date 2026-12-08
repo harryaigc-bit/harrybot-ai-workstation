@@ -7,7 +7,6 @@ import type {
   TerrainSampleValue,
 } from './world-map-v2';
 import type { WorldMapScene } from './world-map-v2-scene';
-
 export interface EditableTerrainDocument extends TerrainReader {
   applyPatch(
     input: unknown,
@@ -36,14 +35,11 @@ export interface SparseTerrainLayout {
   readonly provenance?: TerrainGenerationProvenance;
   readonly continuation?: TerrainContinuation;
 }
-
-/** Canonical row-major 5-byte samples: Float32 little-endian then validity byte. */
 export interface TerrainSnapshot {
   readonly scene?: WorldMapScene;
   readonly snapshotVersion: '2.1.0' | '2.2.0';
   readonly terrain: BlankTerrainInput;
   readonly samples: Uint8Array;
-  /** 2.2 packs complete unique-owner 256² pages in pageIds order. */
   readonly sparse?: SparseTerrainLayout;
 }
 export interface WorldMapSaveRequest {
@@ -61,7 +57,6 @@ export interface WorldMapSavedRevision extends WorldMapSaveAck {
   readonly parentRevision: number;
   readonly createdAt: string;
 }
-/** Issued and retained by Main; renderer input cannot mint or extend authority. */
 export interface WorldMapStorageAuthority {
   readonly projectId: string;
   readonly worldMapId: string;

@@ -1,14 +1,5 @@
-/**
- * M14+: Google Colab CLI management contracts for the ComfyUI floating overlay.
- *
- * Authentication tokens remain exclusively in OS keyring via official `google-colab-cli`.
- * Non-secret configuration, usage balance, active sessions, SSH tunnel mapping status, and
- * user-safe execution logs cross IPC here to drive the overlay `Colab 算力` panel.
- */
-
 export const COLAB_GPU_TYPES = ['T4', 'L4', 'A100', 'H100', 'G4', 'CPU'] as const;
 export type ColabGpuType = (typeof COLAB_GPU_TYPES)[number];
-
 export const COLAB_VIDEO_PRESETS = [
   'minimax_h3_turbo',
   'minimax_h3_standard',
@@ -20,7 +11,6 @@ export const COLAB_VIDEO_PRESETS = [
   'none',
 ] as const;
 export type ColabVideoPresetId = (typeof COLAB_VIDEO_PRESETS)[number];
-
 export const COLAB_MODEL_CATEGORIES = [
   'diffusion_models',
   'text_encoders',
@@ -34,9 +24,7 @@ export const COLAB_MODEL_CATEGORIES = [
   'latent_upscale_models',
 ] as const;
 export type ColabModelCategory = (typeof COLAB_MODEL_CATEGORIES)[number];
-
 export type ColabAuthMode = 'oauth2' | 'adc';
-
 export type ColabConnectionStage =
   | 'IDLE'
   | 'REFRESHING'
@@ -52,7 +40,6 @@ export type ColabConnectionStage =
   | 'CONNECTING_MIRROR'
   | 'CONNECTED'
   | 'ERROR';
-
 export type ColabErrorKind =
   | 'CAPACITY_BUSY'
   | 'TOO_MANY_SESSIONS'
@@ -64,7 +51,6 @@ export type ColabErrorKind =
   | 'ENV_MISSING'
   | 'COMFY_START'
   | 'UNKNOWN';
-
 export interface ColabErrorGuide {
   readonly kind: ColabErrorKind;
   readonly title: string;
@@ -73,7 +59,6 @@ export interface ColabErrorGuide {
   readonly noChargeLikely?: boolean;
   readonly suggestedGpu?: ColabGpuType;
 }
-
 export interface ColabCliEnvironment {
   readonly checked: boolean;
   readonly cliInstalled: boolean;
@@ -83,7 +68,6 @@ export interface ColabCliEnvironment {
   readonly sshAvailable: boolean;
   readonly sshPath: string | null;
 }
-
 export interface ColabAuthState {
   readonly mode: ColabAuthMode;
   readonly loggedIn: boolean;
@@ -92,14 +76,12 @@ export interface ColabAuthState {
   readonly awaitingCode: boolean;
   readonly authUrl: string | null;
 }
-
 export interface ColabUsageInfo {
   readonly balance: number | null;
   readonly usageRatePerHour: number | null;
   readonly activeAssignments: number | null;
   readonly updatedAt: string | null;
 }
-
 export interface ColabSessionInfo {
   readonly name: string;
   readonly endpoint: string;
@@ -108,7 +90,6 @@ export interface ColabSessionInfo {
   readonly variant: string;
   readonly orphaned: boolean;
 }
-
 export interface ColabConfig {
   readonly gpu: ColabGpuType;
   readonly highMem: boolean;
@@ -126,7 +107,6 @@ export interface ColabConfig {
   readonly autoDownloadMissingModels: boolean;
   readonly syncModelsToLocalSsd: boolean;
 }
-
 export const DEFAULT_COLAB_CONFIG: ColabConfig = {
   gpu: 'T4',
   highMem: false,
@@ -144,7 +124,6 @@ export const DEFAULT_COLAB_CONFIG: ColabConfig = {
   autoDownloadMissingModels: true,
   syncModelsToLocalSsd: true,
 };
-
 export interface ColabModelFileStatus {
   readonly category: ColabModelCategory;
   readonly filename: string;
@@ -155,7 +134,6 @@ export interface ColabModelFileStatus {
   readonly localBytes: number;
   readonly synced: boolean;
 }
-
 export interface ColabModelsSummary {
   readonly preset: ColabVideoPresetId;
   readonly driveModelsDir: string;
@@ -166,7 +144,6 @@ export interface ColabModelsSummary {
   readonly readyForVideo: boolean;
   readonly checkedAt: string;
 }
-
 export interface ColabTunnelInfo {
   readonly active: boolean;
   readonly sessionName: string | null;
@@ -174,14 +151,12 @@ export interface ColabTunnelInfo {
   readonly remotePort: number | null;
   readonly mappedUrl: string | null;
 }
-
 export interface ColabLogEntry {
   readonly id: number;
   readonly at: string;
   readonly level: 'info' | 'warn' | 'error';
   readonly text: string;
 }
-
 export interface ColabStateView {
   readonly environment: ColabCliEnvironment;
   readonly auth: ColabAuthState;
@@ -198,7 +173,6 @@ export interface ColabStateView {
   readonly models?: ColabModelsSummary | null;
   readonly logs: readonly ColabLogEntry[];
 }
-
 export type ComfyOverlayColabRequest =
   | { readonly op: 'GET_STATE' }
   | { readonly op: 'REFRESH' }

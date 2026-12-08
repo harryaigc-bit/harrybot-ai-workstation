@@ -1,18 +1,3 @@
-/**
- * World Map IPC request guard — M08-B16 (pure, no Electron, no database)
- *
- * Every hairuibo:worldmap:* request crosses a trust boundary: the Renderer is
- * untrusted. This module validates the SHAPE of a request and enforces the
- * project boundary BEFORE any service is touched:
- *
- *   - the request must be an object with a non-empty projectId
- *   - that projectId must be the ACTIVE project (a request for any other project
- *     is rejected — it never reaches a service)
- *   - required ids / payload fields must have the right primitive types
- *
- * Deep business validation (extent, names, passability, ...) stays in the Services.
- */
-
 import { HairuiboError, WORLD_MAP_ERROR_CODES } from '@hairuibo/error-codes';
 import { normalizeIpcError } from '@hairuibo/ipc-contracts';
 import {
@@ -20,34 +5,24 @@ import {
   MAP_IMPORT_ACTIONS,
   TRANSPORT_MODES,
 } from '@hairuibo/shared-types';
-
-/** The currently open Project session (null = no project open). */
 export interface ActiveProjectRef {
   readonly projectId: string;
   readonly sessionId: string;
-  /** Pre-M14: the project was opened read-only (write channels are refused). */
   readonly readOnly?: boolean;
-  /** Pre-M14: project root, used only to re-read terrain source files for validation. */
   readonly projectRoot?: string;
 }
-
 function invalid(message: string, context: Record<string, unknown> = {}): HairuiboError {
   return new HairuiboError(WORLD_MAP_ERROR_CODES.WORLD_MAP_IPC_REQUEST_INVALID, message, context);
 }
-
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
-
-/** The request must be a plain object. */
 export function requireRequestObject(request: unknown, channel: string): Record<string, unknown> {
   if (!isRecord(request)) {
     throw invalid(`${channel}: request must be an object`, { channel });
   }
   return request;
 }
-
-/** A required non-empty string field. */
 export function requireStringField(
   request: Record<string, unknown>,
   field: string,
@@ -59,8 +34,6 @@ export function requireStringField(
   }
   return value;
 }
-
-/** A required object field. */
 export function requireObjectField(
   request: Record<string, unknown>,
   field: string,
@@ -72,11 +45,6 @@ export function requireObjectField(
   }
   return value;
 }
-
-/**
- * Enforce the project boundary: a Project must be open and the request must name it.
- * Returns the validated request record.
- */
 export function requireActiveProjectRequest(
   request: unknown,
   channel: string,
@@ -100,8 +68,6 @@ export function requireActiveProjectRequest(
   }
   return record;
 }
-
-/** Channel-specific shape checks (ids and enums only). */
 export function validateWorldMapRequestShape(
   channel: string,
   record: Record<string, unknown>,
@@ -120,7 +86,6 @@ export function validateWorldMapRequestShape(
   ];
   const action = channel.split(':')[2] ?? '';
   if (needsMap.includes(action)) requireStringField(record, 'worldMapId', channel);
-
   switch (action) {
     case 'route-get':
       requireStringField(record, 'routeId', channel);
@@ -181,7 +146,6 @@ export function validateWorldMapRequestShape(
       if (typeof kind !== 'string' || !(MAP_IMPORT_ACTIONS as readonly string[]).includes(kind)) {
         throw invalid(`${channel}: unknown import action`, { channel, action: kind });
       }
-      // CR-04 B14: the explicit work link resolution (a shape check only; the service decides)
       const workLink = decision['workLink'];
       if (workLink !== undefined) {
         if (typeof workLink !== 'object' || workLink === null || Array.isArray(workLink)) {
@@ -220,9 +184,6 @@ export function validateWorldMapRequestShape(
       break;
   }
 }
-
-// ---- Pre-M14 integration channels: sender, read-only and shape checks (Chinese errors) ----
-
 function invalidZh(
   channel: string,
   message: string,
@@ -233,15 +194,12 @@ function invalidZh(
     ...context,
   });
 }
-
 function requireIdZh(record: Record<string, unknown>, field: string, channel: string): void {
   const value = record[field];
   if (typeof value !== 'string' || value.trim().length === 0) {
     throw invalidZh(channel, `请求无效：缺少字段 ${field}`, { field });
   }
 }
-
-/** The request must come from one of the application's own windows. */
 export function requireTrustedSender(trusted: boolean, channel: string): void {
   if (!trusted) {
     throw new HairuiboError(WORLD_MAP_ERROR_CODES.WORLD_MAP_IPC_SENDER_INVALID, '请求来源无效', {
@@ -249,8 +207,6 @@ export function requireTrustedSender(trusted: boolean, channel: string): void {
     });
   }
 }
-
-/** Write channels are refused while the project is open read-only. */
 export function requireWritableProject(active: ActiveProjectRef, channel: string): void {
   if (active.readOnly === true) {
     throw new HairuiboError(
@@ -262,14 +218,12 @@ export function requireWritableProject(active: ActiveProjectRef, channel: string
     );
   }
 }
-
 const ELEVATION_MAPPING_KEYS = [
   'minElevationMeters',
   'maxElevationMeters',
   'heightmapMinValue',
   'heightmapMaxValue',
 ];
-
 const SAMPLING_AUTHORING_KEYS = [
   'sampleSemantics',
   'spacingX',
@@ -279,11 +233,6 @@ const SAMPLING_AUTHORING_KEYS = [
   'elevationMapping',
   'expectedSource',
 ];
-
-/**
- * Closed shape of the recipe authoring parameters (unknown keys refused). Values are fully validated
- * by Main when the recipe is built from the pinned source; this only keeps the request exact.
- */
 function validateSamplingRecipeAuthoring(channel: string, value: unknown): void {
   if (!isRecord(value)) {
     throw invalidZh(channel, '请求无效：samplingRecipe 必须是对象', { field: 'samplingRecipe' });
@@ -307,8 +256,6 @@ function validateSamplingRecipeAuthoring(channel: string, value: unknown): void 
     throw invalidZh(channel, '请求无效：expectedSource 必须是对象', { field: 'expectedSource' });
   }
 }
-
-/** Shape checks for the Pre-M14 integration channels (ids, placement object-or-null). */
 export function validateWorldMapIntegrationRequest(
   channel: string,
   record: Record<string, unknown>,
@@ -445,56 +392,34 @@ export function validateWorldMapIntegrationRequest(
       throw invalidZh(channel, '请求无效：未知的世界地图集成通道');
   }
 }
-
 export interface SerializedWorldMapError {
   code: string;
   message: string;
   context?: Record<string, unknown>;
 }
-
-/**
- * Serialize any error for the IPC boundary. Pre-M14 G-01: the same renderer-safe payload as
- * the legacy modules — original code, Simplified Chinese message, bounded context. Raw
- * Error text (SQLite, filesystem), stacks and paths never cross.
- */
 export function serializeWorldMapError(error: unknown): SerializedWorldMapError {
   const payload = normalizeIpcError(error);
   return payload.context === undefined
     ? { code: payload.code, message: payload.message }
     : { code: payload.code, message: payload.message, context: { ...payload.context } };
 }
-
-/**
- * What a World Map handler rejects with.
- *
- * Electron delivers only the STRING form of a rejection to the Renderer
- * ("Error invoking remote method '<channel>': <String(error)>"), so own properties of a
- * thrown object are lost. The typed error therefore also travels as JSON in the
- * message; the Renderer decodes it (viewModel.describeIpcError). `code` / `context` stay
- * as own properties for in-process callers and tests. No stack is included.
- */
 export class WorldMapIpcError extends Error {
   readonly code: string;
   readonly context: Record<string, unknown> | undefined;
-
   constructor(payload: SerializedWorldMapError) {
     super(WorldMapIpcError.encode(payload));
     this.name = 'WorldMapIpcError';
     this.code = payload.code;
     this.context = payload.context;
   }
-
   private static encode(payload: SerializedWorldMapError): string {
     try {
       return JSON.stringify(payload);
     } catch {
-      // e.g. a circular context: keep the typed code and message
       return JSON.stringify({ code: payload.code, message: payload.message });
     }
   }
 }
-
-/** Serialize any error into the rejection a handler throws. */
 export function toWorldMapIpcError(error: unknown): WorldMapIpcError {
   return new WorldMapIpcError(serializeWorldMapError(error));
 }

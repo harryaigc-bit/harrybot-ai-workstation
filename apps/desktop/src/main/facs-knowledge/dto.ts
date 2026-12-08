@@ -1,16 +1,3 @@
-/**
- * DTO mapping and error transport for the FACS Knowledge IPC boundary.
- *
- * Every DTO is built by explicit field picks (or a JSON round-trip for the
- * resolver output, whose structure is exactly the contract), so internal
- * objects — repositories, services, Maps/Sets, frozen snapshots, license
- * ledgers, F02 data — can never cross the boundary by accident.
- *
- * Errors become a stable DTO. Internal detail (absolute paths, stacks, SQLite
- * or userData locations, pack-internal paths) is scrubbed here; developers get
- * the full error through the Main log only.
- */
-
 import { FACS_KNOWLEDGE_ERROR_CODES, HairuiboError } from '@hairuibo/error-codes';
 import type {
   AnatomyProfile,
@@ -38,20 +25,13 @@ import type {
   JsonRecordDto,
   JsonValue,
 } from '@hairuibo/ipc-contracts';
-
 const E = FACS_KNOWLEDGE_ERROR_CODES;
-
-/** JSON round-trip: drops anything that is not plain JSON and detaches from frozen internals. */
 export function jsonClone<T>(value: unknown): T {
   return JSON.parse(JSON.stringify(value ?? null)) as T;
 }
-
 const toJson = (value: unknown): JsonValue => jsonClone<JsonValue>(value);
 const toRecord = (value: unknown): JsonRecordDto | null =>
   value === null || value === undefined ? null : jsonClone<JsonRecordDto>(value);
-
-// ---- DTO mappers ----
-
 export function searchResultDto(result: KnowledgeSearchResult): FacsKnowledgeSearchResultDto {
   return {
     id: result.id,
@@ -62,7 +42,6 @@ export function searchResultDto(result: KnowledgeSearchResult): FacsKnowledgeSea
     summary: result.summary,
   };
 }
-
 export function safeKnowledgeDto(field: SafeKnowledgeField): FacsSafeKnowledgeFieldDto {
   return {
     knowledgeId: field.knowledgeId,
@@ -78,7 +57,6 @@ export function safeKnowledgeDto(field: SafeKnowledgeField): FacsSafeKnowledgeFi
     attributionRequired: field.attributionRequired,
   };
 }
-
 export function anatomyDto(profile: AnatomyProfile): FacsAnatomyDto {
   return {
     auCode: profile.auCode,
@@ -91,7 +69,6 @@ export function anatomyDto(profile: AnatomyProfile): FacsAnatomyDto {
     canonicalStatus: 'NOT_READY',
   };
 }
-
 export function expressionSummaryDto(summary: ExpressionSummary): FacsExpressionSummaryDto {
   return {
     ref: { scope: summary.ref.scope, id: summary.ref.id },
@@ -100,7 +77,6 @@ export function expressionSummaryDto(summary: ExpressionSummary): FacsExpression
     builtIn: summary.builtIn,
   };
 }
-
 export function builtInExpressionDto(view: ExpressionKnowledgeView): FacsBuiltInExpressionDto {
   return {
     ref: { scope: view.ref.scope, id: view.ref.id },
@@ -127,7 +103,6 @@ export function builtInExpressionDto(view: ExpressionKnowledgeView): FacsBuiltIn
     },
   };
 }
-
 export function performanceProfileDto(profile: PerformanceProfileView): FacsPerformanceProfileDto {
   return {
     profileId: profile.profileId,
@@ -144,8 +119,6 @@ export function performanceProfileDto(profile: PerformanceProfileView): FacsPerf
     countsByStatus: jsonClone<Record<string, number>>(profile.countsByStatus),
   };
 }
-
-/** Capability description only; license class, notes and source refs stay in Main. */
 export function runtimeCapabilityDto(
   provider: RuntimeProviderCapability,
 ): FacsRuntimeCapabilityDto {
@@ -162,7 +135,6 @@ export function runtimeCapabilityDto(
     productionEligible: toJson(provider.productionEligible),
   };
 }
-
 export function provenanceSummaryDto(summary: ProvenanceSummary): FacsProvenanceSummaryDto {
   return {
     knowledgeId: summary.knowledgeId,
@@ -173,13 +145,9 @@ export function provenanceSummaryDto(summary: ProvenanceSummary): FacsProvenance
     confidence: summary.confidence,
   };
 }
-
 export function resolvedPerformanceDto(result: ResolvedPerformance): FacsResolvedPerformanceDto {
   return jsonClone<FacsResolvedPerformanceDto>(result);
 }
-
-// ---- Error transport ----
-
 const PATH_PATTERNS: readonly RegExp[] = [
   /[A-Za-z]:[\\/][^\s"'`]*/g,
   /\\\\[^\s"'`]+/g,
@@ -190,13 +158,11 @@ const PATH_PATTERNS: readonly RegExp[] = [
 const REDACTED = '[redacted]';
 const SENSITIVE_KEYS = /path|file|dir|root|stack|location|source|bundle|sql/i;
 const MAX_MESSAGE = 300;
-
 export function scrubText(value: string): string {
   let out = value.split('\n')[0] ?? '';
   for (const pattern of PATH_PATTERNS) out = out.replace(pattern, REDACTED);
   return out.length > MAX_MESSAGE ? `${out.slice(0, MAX_MESSAGE)}…` : out;
 }
-
 const KNOWN: Readonly<
   Record<string, { category: FacsKnowledgeErrorCategory; recoverable: boolean }>
 > = {
@@ -207,16 +173,14 @@ const KNOWN: Readonly<
   [E.KNOWLEDGE_BUILTIN_READONLY]: { category: 'FORBIDDEN', recoverable: false },
   [E.KNOWLEDGE_INTERNAL_ERROR]: { category: 'INTERNAL', recoverable: false },
 };
-
 function classify(code: string): { category: FacsKnowledgeErrorCategory; recoverable: boolean } {
   const known = KNOWN[code];
   if (known) return known;
   if (code.startsWith('HAIRUIBO_FACSKNOWLEDGE_E_'))
-    return { category: 'UNAVAILABLE', recoverable: false }; // pack load / validation failures
-  if (code.endsWith('_E_0400')) return { category: 'NOT_FOUND', recoverable: true }; // EXPRESSION_NOT_FOUND
+    return { category: 'UNAVAILABLE', recoverable: false };
+  if (code.endsWith('_E_0400')) return { category: 'NOT_FOUND', recoverable: true };
   return { category: 'INTERNAL', recoverable: false };
 }
-
 function safeDetails(
   context: Record<string, unknown> | undefined,
 ): FacsKnowledgeErrorDto['details'] {
@@ -232,8 +196,6 @@ function safeDetails(
   }
   return Object.keys(out).length > 0 ? out : undefined;
 }
-
-/** Stable, path-free, stack-free error DTO for any thrown value. */
 export function toErrorDto(error: unknown): FacsKnowledgeErrorDto {
   if (
     error instanceof HairuiboError &&

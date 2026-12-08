@@ -5,7 +5,6 @@ export interface LoadedModel extends DisplayScene {
   readonly bounds: ModelBounds;
   dispose(): void;
 }
-/** One owner per parse, never a global cache. Late allocations are released too. */
 export class ModelResourceOwner {
   private disposed = false;
   private readonly tracked = new Set<BufferGeometry | Material | Texture>();

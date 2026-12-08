@@ -5,37 +5,29 @@ import {
   CANONICAL_FACS_SOURCE_VERIFICATION_STATUSES,
   type CanonicalFACSControlSide,
 } from './canonical-facs-control-contract';
-
 export type CanonicalFACSControlIssueSink = (code: string, path: string, message: string) => void;
-
 export interface CanonicalFACSControlDefinitionState {
   readonly region: unknown;
   readonly independent: unknown;
 }
-
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
-
 export function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.trim() !== '';
 }
-
 export function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
-
 export function includesValue<TValue extends string>(
   values: readonly TValue[],
   value: unknown,
 ): value is TValue {
   return values.some((candidate) => candidate === value);
 }
-
 export function isControlSide(value: unknown): value is CanonicalFACSControlSide {
   return includesValue(CANONICAL_FACS_CONTROL_SIDES, value);
 }
-
 export function sideSuffix(side: CanonicalFACSControlSide): string {
   switch (side) {
     case 'CENTER':
@@ -48,13 +40,11 @@ export function sideSuffix(side: CanonicalFACSControlSide): string {
       return 'B';
   }
 }
-
 function isIsoDate(value: unknown): value is string {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(value);
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
-
 export function registerControlVariant(
   groupId: string,
   side: CanonicalFACSControlSide,
@@ -67,7 +57,6 @@ export function registerControlVariant(
   const sideCounts = variants.get(groupId) ?? new Map<string, number>();
   sideCounts.set(side, (sideCounts.get(side) ?? 0) + 1);
   variants.set(groupId, sideCounts);
-
   const definition = definitions.get(groupId);
   if (definition === undefined) {
     definitions.set(groupId, { region, independent });
@@ -79,7 +68,6 @@ export function registerControlVariant(
     );
   }
 }
-
 export function validateIntensity(
   value: Record<string, unknown>,
   path: string,
@@ -107,7 +95,6 @@ export function validateIntensity(
     );
   }
 }
-
 export function validateSource(
   source: unknown,
   path: string,
@@ -159,7 +146,6 @@ export function validateSource(
     );
   }
 }
-
 export function validateSidePairs(
   variants: ReadonlyMap<string, ReadonlyMap<string, number>>,
   definitions: ReadonlyMap<string, CanonicalFACSControlDefinitionState>,

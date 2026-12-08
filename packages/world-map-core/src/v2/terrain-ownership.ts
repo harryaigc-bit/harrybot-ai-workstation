@@ -4,8 +4,6 @@ import {
   type TerrainIndexBounds,
   type TerrainSampleIndex,
 } from '@hairuibo/shared-types';
-
-/** Callers validate integer sample indices before using this internal layout helper. */
 export function sampleOwner(x: number, y: number): { tileId: string; offset: number } {
   const tx = Math.floor(x / TERRAIN_TILE_SIZE),
     ty = Math.floor(y / TERRAIN_TILE_SIZE);
@@ -50,7 +48,6 @@ export function dirtyForSamples(
     sampleBounds = unionBounds(sampleBounds, { minX: p.x, minY: p.y, maxX: p.x, maxY: p.y });
   }
   if (!sampleBounds) return emptyDirtySet();
-  // Adjacent cells plus one extra cell for future central-difference normals.
   const cellBounds = {
     minX: Math.max(bounds.minX, sampleBounds.minX - 2),
     minY: Math.max(bounds.minY, sampleBounds.minY - 2),

@@ -1,9 +1,4 @@
-/**
- * Application shell: title bar + single U1 + module host. Layout and behaviour follow the frozen
- * M14 design (workstation.html): 36 px title bar, 56 px U1, 200 px U2 per module, flexible U3, and
- * ComfyUI without U2.
- */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiSettingsProvider } from '../api-settings/ApiSettingsProvider';
 import { useExitCoordinator } from './exit-coordinator';
 import { FeedbackProvider } from './FeedbackProvider';
@@ -31,24 +26,16 @@ import { useShellFocus } from './shell-focus';
 import type { ModuleSlotProps, ShellModuleId, ShellProject } from './shell-types';
 import '../styles/design-system.css';
 import './shell.css';
-import { CodexAssistant } from '../codex/CodexAssistant';
-
+const CodexAssistant = lazy(() => import('../codex/CodexAssistant').then((m) => ({ default: m.CodexAssistant })));
 const MODULE_IDS: readonly ShellModuleId[] = SHELL_MODULES.map((module) => module.id);
 const DEFAULT_MODULE: ShellModuleId = 'workflow';
 const NO_PROJECT_KEY = 'no-project';
-
 interface ShellState {
   readonly active: ShellModuleId;
   readonly subRoutes: Readonly<Partial<Record<ShellModuleId, string | null>>>;
-  /** Project session the `mounted` set belongs to; a different session starts a fresh set. */
   readonly sessionKey: string;
   readonly mounted: ReadonlySet<ShellModuleId>;
 }
-
-/**
- * Where the shell starts. A route in the address wins; otherwise an open project restores the module
- * it was last left on (提示词 when it has none), and with no project the last module used is kept.
- */
 function initialState(
   sessionKey: string,
   project: ShellProject | null,
@@ -73,7 +60,6 @@ function initialState(
     mounted: new Set([active]),
   };
 }
-
 function ShellLayout({
   active,
   stealth,
@@ -88,13 +74,11 @@ function ShellLayout({
   const focus = useShellFocus();
   const [navCorner, setNavCorner] = useState<NavCornerPosition>(readNavCorner);
   const [radialOpen, setRadialOpen] = useState(false);
-
   useEffect(() => {
     const syncCorner = (): void => setNavCorner(readNavCorner());
     window.addEventListener(NAV_CORNER_EVENT, syncCorner);
     return () => window.removeEventListener(NAV_CORNER_EVENT, syncCorner);
   }, []);
-
   return (
     <div className="win" data-shell data-od-id="shell">
       <TitleBar />
@@ -117,27 +101,20 @@ function ShellLayout({
     </div>
   );
 }
-
-/** Created only after the first read of the main-process session, so the first project is not mistaken for a switch. */
 function ReadyShell({ project }: { readonly project: ShellProject | null }): React.ReactElement {
   usePortfolioVideoRecovery(project?.projectId, project?.sessionId);
   const sessionKey = project?.sessionId ?? NO_PROJECT_KEY;
   const [state, setState] = useState<ShellState>(() => initialState(sessionKey, project, true));
   const [activeU2Collapsed, setActiveU2Collapsed] = useState(false);
-  // Opening or switching a project restores that project's own navigation state (not the previous one's).
   const [seenKey, setSeenKey] = useState(sessionKey);
   if (seenKey !== sessionKey) {
     setSeenKey(sessionKey);
     setState(initialState(sessionKey, project, false));
   }
-
-  // A different project session drops every module except the visible one, so nothing scoped to the
-  // previous project stays mounted.
   const mounted = useMemo(
     () => (state.sessionKey === sessionKey ? state.mounted : new Set([state.active])),
     [state.sessionKey, state.mounted, state.active, sessionKey],
   );
-
   const navigate = useCallback<ModuleSlotProps['navigate']>(
     (target, subRoute) => {
       setState((current) => {
@@ -154,7 +131,6 @@ function ReadyShell({ project }: { readonly project: ShellProject | null }): Rea
     },
     [sessionKey],
   );
-
   useEffect(() => {
     const module = SHELL_MODULES.find((item) => item.id === state.active);
     if (!module) return;
@@ -167,7 +143,6 @@ function ReadyShell({ project }: { readonly project: ShellProject | null }): Rea
     if (project) writeProjectModule(project.projectId, state.active);
     else writeLastModule(state.active);
   }, [state.active, state.subRoutes, project]);
-
   useEffect(() => {
     const onHashChange = (): void => {
       const route = parseShellRoute(window.location.hash, MODULE_IDS);
@@ -176,9 +151,7 @@ function ReadyShell({ project }: { readonly project: ShellProject | null }): Rea
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, [navigate]);
-
   const handleSelect = useCallback((id: ShellModuleId) => navigate(id), [navigate]);
-
   return (
     <>
       <WorldMapProvider key={sessionKey}>
@@ -196,15 +169,16 @@ function ReadyShell({ project }: { readonly project: ShellProject | null }): Rea
         </ShellLayout>
       </WorldMapProvider>
       <GeminiMcpApprovalDialog project={project} onOpenSettings={() => navigate('settings', 's-agent-mcp')} />
-      <CodexAssistant
-        project={project}
-        activeModule={state.active}
-        onOpenWorkflow={() => navigate('workflow')}
-      />
+      <Suspense fallback={null}>
+        <CodexAssistant
+          project={project}
+          activeModule={state.active}
+          onOpenWorkflow={() => navigate('workflow')}
+        />
+      </Suspense>
     </>
   );
 }
-
 function ShellFrame(): React.ReactElement {
   const { project, isReady } = useShellProject();
   useExitCoordinator();
@@ -217,7 +191,6 @@ function ShellFrame(): React.ReactElement {
   }
   return <ReadyShell project={project} />;
 }
-
 export function AppShell(): React.ReactElement {
   return (
     <ThemeProvider>

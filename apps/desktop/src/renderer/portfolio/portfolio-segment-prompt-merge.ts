@@ -1,29 +1,24 @@
 import type { PortfolioPromptBindingView } from '@hairuibo/portfolio-domain';
 import { sanitizeCompiledPromptText } from '@hairuibo/shared-types';
-
 export interface ShotTiming {
   readonly startSeconds?: number;
   readonly endSeconds?: number;
 }
-
 export interface BuildMergedSegmentPromptInput {
   readonly bindings: readonly PortfolioPromptBindingView[];
   readonly allowedCharacterNames?: readonly string[];
   readonly segmentDurationSeconds?: number;
 }
-
 export interface MergedSegmentPromptResult {
   readonly text: string;
   readonly shotCount: number;
   readonly structured: boolean;
   readonly language: 'zh' | 'en' | 'unknown';
 }
-
 interface ParsedShotEntry {
   readonly seconds: number;
   readonly body: string;
 }
-
 interface ParsedH3Prompt {
   readonly language: 'zh' | 'en';
   readonly preamble?: string;
@@ -37,21 +32,16 @@ interface ParsedH3Prompt {
   readonly soundscape?: string;
   readonly music?: string;
 }
-
 const DEFAULT_SOUNDSCAPES = new Set([
   '以画面内可见动作对应的环境声和必要音效为主，不新增无依据声源。',
   'Use ambience and necessary effects corresponding to visible actions; do not invent unsupported sound sources.',
 ]);
-
 const DEFAULT_MUSICS = new Set([
   '无；除非用户明确要求非叙事配乐。',
   'None, unless the user explicitly requests non-narrative music.',
 ]);
-
 const NO_EXTERNAL_MEDIA_RE = /^(无外部参考素材。?|No external reference media\.?)$/i;
 const PICTURE_IN_BODY_RE = /<Picture\s+\d+>/i;
-
-/** Formats seconds into H3 timecode `MM:SS.mmm` matching h3-prompt-director. */
 export function formatH3Timestamp(seconds: number): string {
   const safeSeconds = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
   const totalMilliseconds = Math.max(0, Math.round(safeSeconds * 1000));
@@ -61,13 +51,11 @@ export function formatH3Timestamp(seconds: number): string {
   const milliseconds = remaining % 1000;
   return `${String(minutes).padStart(2, '0')}:${String(wholeSeconds).padStart(2, '0')}.${String(milliseconds).padStart(3, '0')}`;
 }
-
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : null;
 }
-
 function readFiniteNonNegNumber(
   record: Record<string, unknown> | null,
   keys: readonly string[],
@@ -81,7 +69,6 @@ function readFiniteNonNegNumber(
   }
   return undefined;
 }
-
 function timingFromShotRecord(shot: Record<string, unknown>): ShotTiming {
   const timing = asRecord(shot['timing']);
   const startSeconds = readFiniteNonNegNumber(timing, ['start', 'startTime', 'startSeconds']);
@@ -97,7 +84,6 @@ function timingFromShotRecord(shot: Record<string, unknown>): ShotTiming {
     ...(endSeconds !== undefined ? { endSeconds } : {}),
   };
 }
-
 function findMatchingShotTiming(
   shots: readonly Record<string, unknown>[],
   targetShotId: string | undefined,
@@ -110,16 +96,12 @@ function findMatchingShotTiming(
   }
   return null;
 }
-
-/** Extracts segment-local shot start/end timestamps from a prompt version's `sourceDirectorIR`. */
 export function extractShotTiming(version: PortfolioPromptBindingView['version']): ShotTiming {
   const versionObj = asRecord(version);
   if (!versionObj) return {};
-
   const targetShotId = typeof versionObj['shotId'] === 'string' ? versionObj['shotId'] : undefined;
   const ir = asRecord(versionObj['sourceDirectorIR']);
   if (!ir) return {};
-
   const legacy = asRecord(ir['legacy']);
   const legacySegments = Array.isArray(legacy?.['segments']) ? legacy['segments'] : [];
   const legacyShots: Record<string, unknown>[] = [];
@@ -135,7 +117,6 @@ export function extractShotTiming(version: PortfolioPromptBindingView['version']
   if (fromLegacy && (fromLegacy.startSeconds !== undefined || fromLegacy.endSeconds !== undefined)) {
     return fromLegacy;
   }
-
   const scenes = Array.isArray(ir['scenes']) ? ir['scenes'] : [];
   const sceneShots: Record<string, unknown>[] = [];
   for (const scene of scenes) {
@@ -149,11 +130,9 @@ export function extractShotTiming(version: PortfolioPromptBindingView['version']
   const fromScenes = findMatchingShotTiming(sceneShots, targetShotId);
   return fromScenes ?? {};
 }
-
 function parseTimecode(minutes: string, seconds: string, millis: string): number {
   return Number(minutes) * 60 + Number(seconds) + Number(millis) / 1000;
 }
-
 function splitSections(groupBody: string): ReadonlyMap<string, string> {
   const headingRe =
     /^(摘要|保留分析|详细描述|整体声景|非叙事配乐|Summary|Retention analysis|Detailed description|Overall soundscape|Non-narrative music):[ \t]*$/gm;
@@ -172,7 +151,6 @@ function splitSections(groupBody: string): ReadonlyMap<string, string> {
   }
   return sections;
 }
-
 function parseDetailedSection(
   detailText: string,
   language: 'zh' | 'en',
@@ -186,15 +164,12 @@ function parseDetailedSection(
   const shotLineRe = /^\[Shot\s+\d+\]\s+At\s+(\d{2}):(\d{2})\.(\d{3}),\s*/gm;
   const shotMatches = [...detailText.matchAll(shotLineRe)];
   if (shotMatches.length === 0) return null;
-
   const firstShotIndex = shotMatches[0]!.index ?? 0;
   const headerBlock = detailText.slice(0, firstShotIndex).trim();
-
   let refPrefix: string | undefined;
   let relationsText: string | undefined;
   let hadReferenceLine = false;
   let continuityState: string | undefined;
-
   if (headerBlock) {
     const lines = headerBlock
       .split('\n')
@@ -202,7 +177,6 @@ function parseDetailedSection(
       .filter(Boolean);
     const refLabelRe = language === 'en' ? /^(.*?)Reference relationships:\s*(.*)$/ : /^(.*?)参考关系：\s*(.*)$/;
     const statePrefixRe = language === 'en' ? /^Continuity state:/ : /^承接状态：/;
-
     for (const line of lines) {
       const refMatch = line.match(refLabelRe);
       if (refMatch && !hadReferenceLine) {
@@ -222,7 +196,6 @@ function parseDetailedSection(
       }
     }
   }
-
   const shots: ParsedShotEntry[] = [];
   for (let i = 0; i < shotMatches.length; i += 1) {
     const match = shotMatches[i]!;
@@ -233,7 +206,6 @@ function parseDetailedSection(
     const seconds = parseTimecode(match[1]!, match[2]!, match[3]!);
     shots.push({ seconds, body });
   }
-
   return {
     ...(refPrefix ? { refPrefix } : {}),
     ...(relationsText ? { relationsText } : {}),
@@ -242,35 +214,27 @@ function parseDetailedSection(
     shots,
   };
 }
-
 function parseH3Prompt(rawPrompt: string): ParsedH3Prompt | null {
   const normalized = rawPrompt.replace(/\r\n/g, '\n').trim();
   if (!normalized) return null;
-
   const zhGroupRe = /^=====\s*提示词组\s+\d+\s*=====\s*$/m;
   const enGroupRe = /^=====\s*Prompt Group\s+\d+\s*=====\s*$/m;
-
   const enMatch = normalized.match(enGroupRe);
   const zhMatch = normalized.match(zhGroupRe);
   const groupMatch = enMatch ?? zhMatch;
   if (!groupMatch || groupMatch.index === undefined) return null;
-
   const language: 'zh' | 'en' = enMatch ? 'en' : 'zh';
   const preamble = normalized.slice(0, groupMatch.index).trim();
   const groupBody = normalized.slice(groupMatch.index + groupMatch[0].length).trim();
-
   const sections = splitSections(groupBody);
   const detailText = sections.get(language === 'en' ? 'Detailed description' : '详细描述');
   if (!detailText) return null;
-
   const parsedDetail = parseDetailedSection(detailText, language);
   if (!parsedDetail || parsedDetail.shots.length === 0) return null;
-
   const summary = sections.get(language === 'en' ? 'Summary' : '摘要');
   const retention = sections.get(language === 'en' ? 'Retention analysis' : '保留分析');
   const soundscape = sections.get(language === 'en' ? 'Overall soundscape' : '整体声景');
   const music = sections.get(language === 'en' ? 'Non-narrative music' : '非叙事配乐');
-
   return {
     language,
     ...(preamble ? { preamble } : {}),
@@ -285,7 +249,6 @@ function parseH3Prompt(rawPrompt: string): ParsedH3Prompt | null {
     ...(music ? { music } : {}),
   };
 }
-
 function uniqueNonEmpty(values: readonly (string | undefined)[]): string[] {
   const seen = new Set<string>();
   const result: string[] = [];
@@ -297,7 +260,6 @@ function uniqueNonEmpty(values: readonly (string | undefined)[]): string[] {
   }
   return result;
 }
-
 function dedupeAudioSection(
   values: readonly (string | undefined)[],
   defaults: ReadonlySet<string>,
@@ -307,7 +269,6 @@ function dedupeAudioSection(
   const nonDefault = unique.filter((item) => !defaults.has(item));
   return (nonDefault.length > 0 ? nonDefault : unique).join('\n');
 }
-
 function splitRelationItems(relationsText: string): readonly string[] {
   const trimmed = relationsText.trim();
   if (!trimmed || NO_EXTERNAL_MEDIA_RE.test(trimmed)) return [];
@@ -316,11 +277,9 @@ function splitRelationItems(relationsText: string): readonly string[] {
     .map((item) => item.trim())
     .filter(Boolean);
 }
-
 function canonicalRelationKey(item: string, ignorePictureIndex: boolean): string {
   return ignorePictureIndex ? item.replace(/^<Picture\s+\d+>/i, '<Picture>') : item;
 }
-
 function shouldKeepRelationItem(item: string, allowedSet: ReadonlySet<string>): boolean {
   const zhSupport = item.match(/[，,]\s*支持\s+([^；;\n]+)/);
   const enSupport = item.match(/,\s*supporting\s+([^;；\n]+)/i);
@@ -332,7 +291,6 @@ function shouldKeepRelationItem(item: string, allowedSet: ReadonlySet<string>): 
     .filter(Boolean);
   return targets.some((target) => allowedSet.has(target));
 }
-
 function buildReferenceLine(
   parsedEntries: readonly ParsedH3Prompt[],
   language: 'zh' | 'en',
@@ -341,14 +299,11 @@ function buildReferenceLine(
 ): string | undefined {
   const prefixes = uniqueNonEmpty(parsedEntries.map((entry) => entry.refPrefix));
   let combinedPrefix = prefixes.join(' ');
-
   const canFilterByCharacters =
     allowedCharacterNames !== undefined && !PICTURE_IN_BODY_RE.test(mergedShotsText);
-
   const seenKeys = new Set<string>();
   const collectedItems: string[] = [];
   let hadNoExternalPlaceholder = false;
-
   for (const entry of parsedEntries) {
     if (!entry.relationsText) continue;
     if (NO_EXTERNAL_MEDIA_RE.test(entry.relationsText.trim())) {
@@ -362,7 +317,6 @@ function buildReferenceLine(
       collectedItems.push(item);
     }
   }
-
   let finalItems = collectedItems;
   if (canFilterByCharacters) {
     const allowedSet = new Set(allowedCharacterNames.map((n) => n.trim()).filter(Boolean));
@@ -374,31 +328,25 @@ function buildReferenceLine(
         : item,
     );
   }
-
   const label = language === 'en' ? 'Reference relationships: ' : '参考关系：';
   if (finalItems.length > 0) {
     const separator = language === 'en' ? '; ' : '；';
     const relationClause = `${label}${finalItems.join(separator)}`;
     return combinedPrefix ? `${combinedPrefix} ${relationClause}` : relationClause;
   }
-
   if (canFilterByCharacters) {
-    // When no reference items remain after character filtering, strip `[reference generation]`.
     combinedPrefix = combinedPrefix.replace(/\[reference generation\]/gi, '').trim();
     if (combinedPrefix) return combinedPrefix;
     return undefined;
   }
-
   if (hadNoExternalPlaceholder || parsedEntries.some((entry) => entry.hadReferenceLine)) {
     const fallbackText =
       language === 'en' ? 'No external reference media.' : '无外部参考素材。';
     const relationClause = `${label}${fallbackText}`;
     return combinedPrefix ? `${combinedPrefix} ${relationClause}` : relationClause;
   }
-
   return combinedPrefix || undefined;
 }
-
 function extractSubjectNameByIndex(
   bindings: readonly PortfolioPromptBindingView[],
   parsedEntries?: readonly ParsedH3Prompt[],
@@ -433,12 +381,6 @@ function extractSubjectNameByIndex(
   }
   return map;
 }
-
-/**
- * Structurally merges multiple shot-level H3 prompts within a single segment into one unified H3 group prompt
- * (and cleans unused `<Picture N>` character references on single-shot segments when safe).
- * Falls back to raw concatenation for non-H3 or plain-text prompts.
- */
 export function buildMergedSegmentPrompt(
   input: BuildMergedSegmentPromptInput,
 ): MergedSegmentPromptResult {
@@ -448,11 +390,9 @@ export function buildMergedSegmentPrompt(
       rawPrompt: binding.version?.prompt?.trim() ?? '',
     }))
     .filter((entry) => entry.rawPrompt.length > 0);
-
   if (validEntries.length === 0) {
     return { text: '', shotCount: 0, structured: false, language: 'unknown' };
   }
-
   const parsedEntries: ParsedH3Prompt[] = [];
   for (const entry of validEntries) {
     const parsed = parseH3Prompt(entry.rawPrompt);
@@ -476,19 +416,14 @@ export function buildMergedSegmentPrompt(
     }
     parsedEntries.push(parsed);
   }
-
   const subjectNameByIndex = extractSubjectNameByIndex(input.bindings, parsedEntries);
-
   const language = parsedEntries[0]!.language;
-
   let globalShotIndex = 0;
   let runningCursor = 0;
   const formattedShots: string[] = [];
-
   for (let i = 0; i < validEntries.length; i += 1) {
     const parsed = parsedEntries[i]!;
     const timing = extractShotTiming(validEntries[i]!.binding.version);
-
     let baseStart: number;
     if (timing.startSeconds !== undefined) {
       baseStart =
@@ -502,10 +437,8 @@ export function buildMergedSegmentPrompt(
     } else {
       baseStart = 0;
     }
-
     const firstShotSeconds = parsed.shots[0]!.seconds;
     let lastPlacedShotSeconds = baseStart;
-
     for (const shot of parsed.shots) {
       const targetSeconds =
         parsed.shots.length === 1 && baseStart === 0 && shot.seconds > 0
@@ -517,7 +450,6 @@ export function buildMergedSegmentPrompt(
         `[Shot ${globalShotIndex}] At ${formatH3Timestamp(targetSeconds)}, ${shot.body}`,
       );
     }
-
     if (timing.endSeconds !== undefined && timing.endSeconds > baseStart) {
       runningCursor = timing.endSeconds;
     } else if (
@@ -530,20 +462,17 @@ export function buildMergedSegmentPrompt(
       runningCursor = Math.max(runningCursor, lastPlacedShotSeconds);
     }
   }
-
   const mergedShotsText = formattedShots.join('\n');
   const preamble = uniqueNonEmpty(parsedEntries.map((entry) => entry.preamble))[0];
   const summaries = uniqueNonEmpty(parsedEntries.map((entry) => entry.summary));
   const retentions = uniqueNonEmpty(parsedEntries.map((entry) => entry.retention));
   const continuityStates = uniqueNonEmpty(parsedEntries.map((entry) => entry.continuityState));
-
   const referenceLine = buildReferenceLine(
     parsedEntries,
     language,
     input.allowedCharacterNames,
     mergedShotsText,
   );
-
   const detailBlocks: string[] = [];
   if (referenceLine && continuityStates.length > 0) {
     detailBlocks.push(`${referenceLine}\n${continuityStates.join('\n')}`);
@@ -553,7 +482,6 @@ export function buildMergedSegmentPrompt(
     detailBlocks.push(continuityStates.join('\n'));
   }
   detailBlocks.push(mergedShotsText);
-
   const soundscape = dedupeAudioSection(
     parsedEntries.map((entry) => entry.soundscape),
     DEFAULT_SOUNDSCAPES,
@@ -562,10 +490,8 @@ export function buildMergedSegmentPrompt(
     parsedEntries.map((entry) => entry.music),
     DEFAULT_MUSICS,
   );
-
   const groupHeader = language === 'en' ? '===== Prompt Group 1 =====' : '===== 提示词组 1 =====';
   const groupSections: string[] = [groupHeader];
-
   if (summaries.length > 0) {
     groupSections.push(
       `${language === 'en' ? 'Summary:' : '摘要:'}\n${summaries.join('\n')}`,
@@ -576,16 +502,13 @@ export function buildMergedSegmentPrompt(
       `${language === 'en' ? 'Retention analysis:' : '保留分析:'}\n${retentions.join('\n')}`,
     );
   }
-
   const detailContent =
     referenceLine && continuityStates.length === 0
       ? `${referenceLine}\n\n${mergedShotsText}`
       : detailBlocks.join('\n');
-
   groupSections.push(
     `${language === 'en' ? 'Detailed description:' : '详细描述:'}\n${detailContent}`,
   );
-
   if (soundscape !== undefined) {
     groupSections.push(
       `${language === 'en' ? 'Overall soundscape:' : '整体声景:'}\n${soundscape}`,
@@ -596,7 +519,6 @@ export function buildMergedSegmentPrompt(
       `${language === 'en' ? 'Non-narrative music:' : '非叙事配乐:'}\n${music}`,
     );
   }
-
   const assembledGroup = groupSections.join('\n\n');
   const fullText = preamble ? `${preamble}\n\n${assembledGroup}` : assembledGroup;
   const sanitizedText = sanitizeCompiledPromptText(fullText, {
@@ -605,7 +527,6 @@ export function buildMergedSegmentPrompt(
       : {}),
     subjectNameByIndex,
   });
-
   return {
     text: sanitizedText,
     shotCount: globalShotIndex,

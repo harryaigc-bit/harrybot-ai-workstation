@@ -1,16 +1,10 @@
-/** Supplemental authoring drivers. Metres, head-local +X subject-left, +Y up, +Z forward.
- * Coefficients are editable rig calibration; descriptors are not added to the canonical muscle inventory.
- */
 import { Euler, Quaternion, Vector3 } from 'three';
 import type { BufferGeometry } from 'three';
 import type { AUSides } from './facial-response';
 import { smoothRange } from './facial-response';
-
 type Actions = Readonly<Record<string, AUSides>>;
 const strength = (a: Actions, id: string) => Math.max(a[id]?.left ?? 0, a[id]?.right ?? 0);
 const gauss = (x: number, c: number, r: number) => Math.exp(-0.5 * ((x - c) / r) ** 2);
-
-/** Compose descriptor prerequisites only when that AU was not explicitly authored, including an explicit zero. */
 export function supplementalResponse(
   a: Record<string, AUSides>,
   explicit: ReadonlySet<string>,
@@ -37,7 +31,6 @@ export function supplementalResponse(
   add('AU44', 'AU43', 0.55);
   add('AU44', 'AU7', 0.75);
 }
-
 export interface SupplementalPose {
   jawX: number;
   jawZ: number;
@@ -53,7 +46,6 @@ export interface SupplementalPose {
 }
 export function supplementalPose(a: Actions): SupplementalPose {
   const jaw = a['AU30'];
-  // A directional descriptor moves one mandible, never two independently shearing halves.
   const jawX = jaw ? 0.005 * (jaw.left === jaw.right ? jaw.left : jaw.left - jaw.right) : 0;
   const bulgeLeft = a['AU36']?.left ?? 0,
     bulgeRight = a['AU36']?.right ?? 0;
@@ -86,9 +78,6 @@ export function supplementalVertex(
   lower: number,
   tongue: number,
 ): readonly [number, number, number] {
-  // Translating a closed mandible carries the contacting lip envelope with it.
-  // Reusing the opening mask sheared the upper/lower commissure by up to 6 mm.
-  // Dentition remains rigid and only the mandibular arch follows translation.
   const translationWeight = mesh === 'Head' ? jaw * (1 - lip) + lip : jaw;
   let dx = pose.jawX * translationWeight,
     dy = 0,
@@ -121,8 +110,6 @@ export function supplementalVertex(
   }
   return [dx, dy, dz];
 }
-
-/** Pivot at the upper neck. This rigid transform is also used for hair, dentition and eye pivots. */
 export function supplementalHeadPose(a: Actions): { rotation: Quaternion; translation: Vector3 } {
   const v = (id: string) => strength(a, id),
     r = Math.PI / 180;
@@ -146,9 +133,6 @@ export function supplementalEyePose(a: Actions, side: 'left' | 'right'): Quatern
     new Euler(18 * r * (v('AU64') - v('AU63')), 25 * r * (v('AU61') - v('AU62')) + divergence, 0),
   );
 }
-
-/** The shipped oral mesh has disconnected arches, tongue and lining. Identify the tongue by
- * connected topology and its rest-space bounds, never by a lip/teeth overlap threshold per vertex. */
 export function tongueVertices(geometry: BufferGeometry): Float32Array {
   const p = geometry.hasAttribute('_facs_semantic')
     ? geometry.getAttribute('_facs_semantic')
@@ -179,8 +163,6 @@ export function tongueVertices(geometry: BufferGeometry): Float32Array {
     const meanY = ids.reduce((v, i) => v + p.getY(i), 0) / ids.length;
     const minZ = Math.min(...ids.map((i) => p.getZ(i))),
       maxZ = Math.max(...ids.map((i) => p.getZ(i)));
-    // The tongue includes its deep root. The smaller, shallower 330-vertex
-    // component is the mandibular gingiva, not the tongue (isolated render audit).
     if (meanY < -0.065 && minZ < -0.045 && maxZ > 0.008) for (const i of ids) mask[i] = 1;
   }
   return mask;

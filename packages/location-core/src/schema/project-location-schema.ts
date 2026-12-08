@@ -1,39 +1,21 @@
-/**
- * Project Location Schema — M08-A18 Domain Contract
- *
- * Defines the stable schema contract for Project Location entities.
- * This module provides:
- * - Default values for new Location creation
- * - Built-in LocationType and IndoorOutdoorType values
- * - Schema structural constraints (documented, enforced by validator)
- *
- * BOUNDARY: Schema/Contract ONLY. No database, no repository, no service.
- */
-
 import type {
   Location,
   LocationType,
   IndoorOutdoorType,
   CreateLocationInput,
 } from '@hairuibo/shared-types';
-
-/** Built-in LocationType values — extensible, not locked */
 export const BUILTIN_LOCATION_TYPES: readonly LocationType[] = [
   'INTERIOR',
   'EXTERIOR',
   'MIXED',
   'UNDEFINED',
 ];
-
-/** Built-in IndoorOutdoorType values — extensible, not locked */
 export const BUILTIN_INDOOR_OUTDOOR_TYPES: readonly IndoorOutdoorType[] = [
   'INDOOR',
   'OUTDOOR',
   'BOTH',
   'UNDEFINED',
 ];
-
-/** Default values for CreateLocationInput */
 export const DEFAULT_CREATE_LOCATION: Readonly<Required<CreateLocationInput>> = {
   projectId: '',
   name: '',
@@ -49,27 +31,12 @@ export const DEFAULT_CREATE_LOCATION: Readonly<Required<CreateLocationInput>> = 
   sortOrder: 0,
   spatialAreaId: null,
 };
-
-/**
- * Check if a LocationType is a built-in value.
- * Extensible: custom values are valid even if not built-in.
- */
 export function isBuiltInLocationType(type: string): type is LocationType {
   return BUILTIN_LOCATION_TYPES.includes(type);
 }
-
-/**
- * Check if an IndoorOutdoorType is a built-in value.
- * Extensible: custom values are valid even if not built-in.
- */
 export function isBuiltInIndoorOutdoorType(type: string): type is IndoorOutdoorType {
   return BUILTIN_INDOOR_OUTDOOR_TYPES.includes(type);
 }
-
-/**
- * Create a Location entity from input with defaults applied.
- * Used by repository (A20) — provided here as contract reference.
- */
 export function createLocationFromInput(
   input: CreateLocationInput,
   id: string,

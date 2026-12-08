@@ -6,10 +6,8 @@ import {
   type AntigravityPlanningModelOption,
 } from '../../shared/prompt-planning';
 import { findGeminiCommand } from './gemini-rpc';
-
 const execFileAsync = promisify(execFile);
 const CACHE_TTL_MS = 600_000;
-
 let cached:
   | {
       readonly expiresAt: number;
@@ -17,8 +15,6 @@ let cached:
     }
   | undefined;
 let inflight: Promise<readonly AntigravityPlanningModelOption[]> | null = null;
-
-/** Parses `agy models` stdout (`<modelId>\t<label>`) into ordered deduplicated options. */
 export function parseAntigravityModelsOutput(stdout: string): AntigravityPlanningModelOption[] {
   const seen = new Set<string>();
   const parsed: AntigravityPlanningModelOption[] = [];
@@ -38,12 +34,9 @@ export function parseAntigravityModelsOutput(stdout: string): AntigravityPlannin
   }
   return parsed;
 }
-
 export function readAntigravityPlanningModels(): readonly AntigravityPlanningModelOption[] {
   return cached?.models ?? FALLBACK_ANTIGRAVITY_PLANNING_MODELS;
 }
-
-/** Discovers available Antigravity CLI models with caching and fallback defaults. */
 export async function listAntigravityPlanningModels(): Promise<
   readonly AntigravityPlanningModelOption[]
 > {
@@ -51,7 +44,6 @@ export async function listAntigravityPlanningModels(): Promise<
   const now = Date.now();
   if (cached && now < cached.expiresAt) return cached.models;
   if (inflight) return inflight;
-
   inflight = (async () => {
     try {
       const cmd = findGeminiCommand();
@@ -72,6 +64,5 @@ export async function listAntigravityPlanningModels(): Promise<
   })().finally(() => {
     inflight = null;
   });
-
   return inflight;
 }

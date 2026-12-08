@@ -1,7 +1,6 @@
 import { expect, it } from 'vitest';
 import type { PromptConfiguration } from './prompt-configuration';
 import { updatePromptConfiguration } from './index';
-
 const update = updatePromptConfiguration;
 const legacy: PromptConfiguration = {
   professionalLevel: 'director',
@@ -11,7 +10,6 @@ const legacy: PromptConfiguration = {
   modelVersion: 'version-1',
   outputMode: 'hairuibo_native_h3',
 };
-
 it('accepts independent output languages without changing legacy configurations or their source', () => {
   const languages = { final: 'en', dimensions: 'zh', emotion: 'en' };
   expect(update(legacy, { outputLanguages: languages })).toMatchObject({
@@ -20,7 +18,6 @@ it('accepts independent output languages without changing legacy configurations 
   expect(update(legacy, {})).not.toHaveProperty('outputLanguages');
   expect(legacy).not.toHaveProperty('outputLanguages');
 });
-
 it.each([
   null,
   {},
@@ -30,7 +27,6 @@ it.each([
 ])('rejects malformed output language selections %j', (outputLanguages) => {
   expect(() => update(legacy, { outputLanguages })).toThrow();
 });
-
 it('keeps legacy profile absent until an explicit profile patch', () => {
   expect(update).toBeTypeOf('function');
   const unchanged = update(legacy, {});
@@ -41,7 +37,6 @@ it('keeps legacy profile absent until an explicit profile patch', () => {
   ).not.toHaveProperty('creativeProfile');
   expect(legacy).not.toHaveProperty('creativeProfile');
 });
-
 it.each([
   ['MOVIE', 'quick', 'quality'],
   ['MOVIE', 'precision', 'balanced'],
@@ -64,7 +59,6 @@ it.each([
     });
   },
 );
-
 it.each([
   { creativeProfile: null },
   { creativeProfile: 'FILM' },

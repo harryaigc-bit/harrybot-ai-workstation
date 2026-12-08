@@ -10,11 +10,9 @@ import type { TerrainSnapshot, TerrainV2Result } from '@hairuibo/shared-types';
 import { loadModel } from '../world-map-3d/model-loader';
 import { ModelResourceOwner } from '../world-map-3d/model-resource-adapter';
 import { decodePngHeightSamples } from '../world-map-3d/png-height-decoder';
-
 export const MODEL_IMPORT_MAX_BYTES = 8 * 1024 * 1024;
 export interface ImportLifecycle {
   readonly signal?: AbortSignal;
-  /** Capture session scope/revision before beginning; stale work is disposed, never applied. */
   readonly isCurrent?: () => boolean;
 }
 export interface ModelImportInput {
@@ -24,11 +22,9 @@ export interface ModelImportInput {
 }
 export interface IndependentModelPreview {
   readonly assetVersionId: string;
-  /** Independent, transformable display object. No terrain/session mutation authority. */
   readonly root: Object3D;
   readonly limitations: readonly string[];
   originalBytes(): Uint8Array;
-  /** Current preview world transforms are included; returned arrays are detached. */
   triangles(): TriangleMeshSource;
   dispose(): void;
 }
@@ -36,8 +32,6 @@ function checkCurrent(lifecycle: ImportLifecycle): void {
   if (lifecycle.signal?.aborted) throw new Error('CANCELLED: import');
   if (lifecycle.isCurrent && !lifecycle.isCurrent()) throw new Error('STALE_SCOPE: import');
 }
-
-/** Preflight happens before OBJLoader allocates expanded triangle buffers. */
 function inspectObj(text: string): void {
   let vertices = 0,
     uv = 0,
@@ -148,8 +142,6 @@ function extractTriangles(root: Object3D, assetVersionId: string): TriangleMeshS
   }
   return { assetVersionId, positions, indices };
 }
-
-/** Self-contained GLB/glTF and triangulated OBJ only; no filesystem/network resolver exists. */
 export async function parseModelImport(
   input: unknown,
   lifecycle: ImportLifecycle = {},
@@ -244,8 +236,6 @@ export async function parseModelImport(
     throw error;
   }
 }
-
-/** Safe existing decoder preserves unsigned gray8/gray16 samples; no RGB/luminance guess. */
 export async function importPngHeightmap(
   bytes: Uint8Array,
   interpretation: unknown,
@@ -253,7 +243,6 @@ export async function importPngHeightmap(
 ): Promise<TerrainV2Result<TerrainSnapshot>> {
   checkCurrent(lifecycle);
   if (!(bytes instanceof Uint8Array)) throw new Error('PNG_INPUT: unsigned bytes required');
-  // Decoder enforces 4 MiB file / 257² pixels / bounded inflation before allocation.
   if (bytes.byteLength > 4 * 1024 * 1024) throw new Error('PNG_BUDGET: file bytes');
   const decoded = await decodePngHeightSamples(new Uint8Array(bytes).buffer);
   checkCurrent(lifecycle);

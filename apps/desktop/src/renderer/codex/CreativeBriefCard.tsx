@@ -6,9 +6,7 @@ import {
   AI_WRITING_TONE_OPTIONS,
   scalePresetsForCategory,
 } from '../writing-desk/ai-writing-prompt';
-
 export type BriefCategory = 'AUTO' | 'MOVIE' | 'SHORT_DRAMA';
-
 export type BriefDeliverableKey =
   | 'foundation'
   | 'script'
@@ -17,9 +15,7 @@ export type BriefDeliverableKey =
   | 'worldAssets'
   | 'visualImages'
   | 'prompts';
-
 export type BriefDeliverables = Readonly<Record<BriefDeliverableKey, boolean>>;
-
 export interface CreativeBriefDraft {
   readonly workTitle: string;
   readonly category: BriefCategory;
@@ -33,15 +29,12 @@ export interface CreativeBriefDraft {
   readonly reuse: string;
   readonly limits: string;
 }
-
 const MAX_PROMPT_LENGTH = 11_840;
-
 const CATEGORY_OPTIONS: readonly { readonly id: BriefCategory; readonly label: string }[] = [
   { id: 'AUTO', label: '由助手判断' },
   { id: 'MOVIE', label: '电影台' },
   { id: 'SHORT_DRAMA', label: '抖音短剧台' },
 ];
-
 const DELIVERABLE_ITEMS: readonly {
   readonly key: BriefDeliverableKey;
   readonly label: string;
@@ -55,7 +48,6 @@ const DELIVERABLE_ITEMS: readonly {
   { key: 'visualImages', label: '视觉出图与声纹', hint: '角色四视图、声纹与场景/道具图' },
   { key: 'prompts', label: '分场分段与提示词', hint: '切分制作段并准备生视频提示词' },
 ];
-
 const DEFAULT_DELIVERABLES: BriefDeliverables = {
   foundation: true,
   script: true,
@@ -65,7 +57,6 @@ const DEFAULT_DELIVERABLES: BriefDeliverables = {
   visualImages: true,
   prompts: false,
 };
-
 const TEXT_ONLY_DELIVERABLES: BriefDeliverables = {
   foundation: true,
   script: true,
@@ -75,7 +66,6 @@ const TEXT_ONLY_DELIVERABLES: BriefDeliverables = {
   visualImages: false,
   prompts: false,
 };
-
 const CORE_DELIVERABLES: BriefDeliverables = {
   foundation: true,
   script: true,
@@ -85,7 +75,6 @@ const CORE_DELIVERABLES: BriefDeliverables = {
   visualImages: false,
   prompts: false,
 };
-
 const EXTRA_FIELDS = [
   {
     key: 'world',
@@ -112,22 +101,17 @@ const EXTRA_FIELDS = [
     example: '例如，保留原结尾，夜景参考我上传的街巷照片。',
   },
 ] as const;
-
 type ExtraFieldKey = (typeof EXTRA_FIELDS)[number]['key'];
-
 export function inferBriefCategory(initialBrief: string): BriefCategory {
   if (/短剧|竖屏|抖音/u.test(initialBrief)) return 'SHORT_DRAMA';
   if (/电影|长片|微电影|院线/u.test(initialBrief)) return 'MOVIE';
   return 'AUTO';
 }
-
 export function buildCreativeBriefPrompt(draft: CreativeBriefDraft): string {
   const blocks: string[] = [];
-
   if (draft.workTitle.trim()) {
     blocks.push(`【作品名称】\n${draft.workTitle.trim()}`);
   }
-
   if (draft.category === 'MOVIE' || draft.category === 'SHORT_DRAMA') {
     const label = draft.category === 'MOVIE' ? '电影台（MOVIE）' : '抖音短剧台（SHORT_DRAMA）';
     const trackGuide = writingTrackGuidance(draft.category);
@@ -135,14 +119,12 @@ export function buildCreativeBriefPrompt(draft: CreativeBriefDraft): string {
       trackGuide ? `【创作平台】${label}\n${trackGuide}` : `【创作平台】${label}`,
     );
   }
-
   if (draft.genres.length > 0 || draft.tone.trim()) {
     const parts: string[] = [];
     if (draft.genres.length > 0) parts.push(`题材：${draft.genres.join('、')}`);
     if (draft.tone.trim()) parts.push(`基调：${draft.tone.trim()}`);
     blocks.push(`【题材与基调】\n${parts.join(' ｜ ')}`);
   }
-
   if (draft.category !== 'AUTO' && draft.scaleId) {
     const scale = scalePresetsForCategory(draft.category).find(
       (item) => item.id === draft.scaleId,
@@ -151,7 +133,6 @@ export function buildCreativeBriefPrompt(draft: CreativeBriefDraft): string {
       blocks.push(`【目标篇幅】\n${scale.label}（${scale.summary}）`);
     }
   }
-
   const chosenItems = DELIVERABLE_ITEMS.filter((item) => draft.deliverables[item.key]);
   if (chosenItems.length > 0) {
     const omittedImages = !draft.deliverables.visualImages;
@@ -161,7 +142,6 @@ export function buildCreativeBriefPrompt(draft: CreativeBriefDraft): string {
     }
     blocks.push(`【需交付内容】\n${summaryLines.join('\n')}`);
   }
-
   const textEntries: readonly [string, string][] = [
     ['想创作什么', draft.story],
     ['人物、场景、道具', draft.world],
@@ -173,7 +153,6 @@ export function buildCreativeBriefPrompt(draft: CreativeBriefDraft): string {
     const clean = raw.trim();
     if (clean) blocks.push(`【${label}】\n${clean}`);
   }
-
   const preambleParts = ['以我填写的内容为优先要求。先拆解并保存作品简介、大纲、剧本、人物设定和世界观'];
   if (draft.deliverables.visualImages) {
     preambleParts.push('，再完善角色、场景图及道具图');
@@ -185,18 +164,11 @@ export function buildCreativeBriefPrompt(draft: CreativeBriefDraft): string {
   } else {
     preambleParts.push('。到新场需要制作提示词时，请先确认分段方式。');
   }
-
   return `${preambleParts.join('')}\n\n${blocks.join('\n\n')}`;
 }
-
 function sameDeliverables(a: BriefDeliverables, b: BriefDeliverables): boolean {
   return DELIVERABLE_ITEMS.every(({ key }) => a[key] === b[key]);
 }
-
-/**
- * In-panel / in-drawer 创作需求 sub-view (replaces the modal Dialog so it never interleaves with the
- * assistant container's z-index layer).
- */
 export function CreativeBriefCard({
   initialBrief,
   onClose,
@@ -228,14 +200,12 @@ export function CreativeBriefCard({
     reuse: '',
     limits: '',
   });
-
   const hasSubstantiveInput =
     workTitle.trim().length > 0 ||
     genres.length > 0 ||
     tone.trim().length > 0 ||
     (category !== 'AUTO' && scaleId !== '') ||
     Object.values(textFields).some((v) => v.trim().length > 0);
-
   const selectedDeliverableCount = DELIVERABLE_ITEMS.filter(
     (item) => deliverables[item.key],
   ).length;
@@ -252,14 +222,11 @@ export function CreativeBriefCard({
     : '';
   const overLimit = fullPrompt.length > MAX_PROMPT_LENGTH;
   const canSubmit = hasSubstantiveInput && selectedDeliverableCount > 0 && !overLimit;
-
   const scaleOptions = category === 'AUTO' ? [] : scalePresetsForCategory(category);
   const storyGuideId = `${formId}-story-guide`;
-
   const toggleGenre = (item: string): void => {
     setGenres((cur) => (cur.includes(item) ? cur.filter((g) => g !== item) : [...cur, item]));
   };
-
   const resetForm = (): void => {
     setWorkTitle('');
     setCategory('AUTO');
@@ -269,7 +236,6 @@ export function CreativeBriefCard({
     setDeliverables(DEFAULT_DELIVERABLES);
     setTextFields({ story: '', world: '', style: '', reuse: '', limits: '' });
   };
-
   return (
     <div
       className="hrb-brief-view"
@@ -297,7 +263,6 @@ export function CreativeBriefCard({
           <small>支持只填关键信息，其余由助手按所选平台（电影台 / 抖音短剧台）自动补齐。</small>
         </div>
       </div>
-
       <form
         id={formId}
         className="hrb-creative-brief"
@@ -312,7 +277,6 @@ export function CreativeBriefCard({
             需求总字数（含规范约束）已超过 11,840 字，请精简描述后再提交。
           </p>
         )}
-
         <div className="hrb-brief-block is-open">
           <div className="hrb-brief-title-field">
             <label htmlFor={`${formId}-work-title`}>作品名称（可选）</label>
@@ -326,7 +290,6 @@ export function CreativeBriefCard({
               onChange={(event) => setWorkTitle(event.target.value)}
             />
           </div>
-
           <label className="hrb-brief-label">
             <span>
               想创作什么
@@ -348,7 +311,6 @@ export function CreativeBriefCard({
             />
           </label>
         </div>
-
         <section className="hrb-brief-preset-card" aria-label="平台与风格预设">
           <div className="hrb-brief-subblock">
             <span className="hrb-brief-subhead">创作平台</span>
@@ -369,7 +331,6 @@ export function CreativeBriefCard({
               ))}
             </div>
           </div>
-
           <div className="hrb-brief-subblock">
             <span className="hrb-brief-subhead">题材（可多选）</span>
             <div className="hrb-brief-chips" role="group" aria-label="题材预设">
@@ -389,7 +350,6 @@ export function CreativeBriefCard({
               })}
             </div>
           </div>
-
           <div className="hrb-brief-subblock">
             <span className="hrb-brief-subhead">叙事基调</span>
             <div className="hrb-brief-chips" role="group" aria-label="叙事基调">
@@ -409,7 +369,6 @@ export function CreativeBriefCard({
               })}
             </div>
           </div>
-
           <div className="hrb-brief-subblock">
             <span className="hrb-brief-subhead">目标篇幅</span>
             {scaleOptions.length === 0 ? (
@@ -435,7 +394,6 @@ export function CreativeBriefCard({
             )}
           </div>
         </section>
-
         <details className="hrb-brief-fold" data-od-id="assistant-brief-deliverables">
           <summary>
             <span className="hrb-brief-field-guide">
@@ -489,7 +447,6 @@ export function CreativeBriefCard({
             ))}
           </div>
         </details>
-
         {EXTRA_FIELDS.map(({ key, label, guide, example }) => {
           const val = textFields[key];
           const filled = val.trim().length > 0;
@@ -523,7 +480,6 @@ export function CreativeBriefCard({
           );
         })}
       </form>
-
       <div className="hrb-brief-foot">
         <div className="hrb-brief-foot-meta">
           <span>

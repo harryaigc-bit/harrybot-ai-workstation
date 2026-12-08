@@ -29,9 +29,7 @@ export interface PortfolioPageApi {
     request: ProjectListRecentRequest,
   ): Promise<IpcResponseMap['hairuibo:project:list-recent']>;
   openProject(request: ProjectOpenRequest): Promise<IpcResponseMap['hairuibo:project:open']>;
-  /** Works of the other registered projects (read-only); absent in hosts without the bridge. */
   listProjectWorks?(request: ProjectListWorksRequest): Promise<ProjectListWorksResponse>;
-  /** The one work-creation entry (`work:create`); absent in hosts without the bridge. */
   createWork?(request: WorkCreateRequest): Promise<WorkDto>;
 }
 export interface PortfolioUiState {
@@ -39,9 +37,7 @@ export interface PortfolioUiState {
   recent: RecentProjectEntryResponse[];
   production: PersistedPortfolioProduction | null;
   sources: PortfolioLoadView['sources'] | null;
-  /** Works of the other internal projects, listed next to the open project's own works. */
   otherWorks: readonly ProjectWorkEntry[];
-  /** How many other projects' works could not be read right now. */
   otherUnreadable: number;
   navigation: PortfolioWorkspaceState | null;
   segmentView: PortfolioSegmentView | null;

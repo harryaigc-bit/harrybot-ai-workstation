@@ -1,4 +1,3 @@
-/** CPU timings only. These never assert GPU presentation or view convergence. */
 export class OperationMetrics {
   private readonly samples: { phase: string; milliseconds: number }[] = [];
   run<T>(phase: string, operation: () => T): T {

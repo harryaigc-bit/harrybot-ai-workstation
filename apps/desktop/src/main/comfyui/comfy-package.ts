@@ -1,12 +1,3 @@
-/**
- * Read an M11 workflow DIRECTORY package for ComfyUI import (M12).
- *
- * Integrity is delegated to M11's public `verifyWorkflowPackage` (membership, sizes, SHA256,
- * checksums/manifest, symlink/junction and traversal). Every file used afterwards is read once and
- * re-hashed against that verified listing, so the bytes that are uploaded or opened are exactly the
- * verified bytes. Scope is limited to the M11 `hairuibo-h3-ui/1` ComfyUI UI-format adapter
- * (MiniMax H3 t2v/i2v); anything else is refused. No ZIP handling exists.
- */
 import { createHash } from 'node:crypto';
 import { lstat, readFile } from 'node:fs/promises';
 import { isAbsolute, join, posix } from 'node:path';
@@ -14,15 +5,12 @@ import { verifyWorkflowPackage, analyzeWorkflowJson } from '@hairuibo/workflow-p
 import { WorkflowContractError } from '@hairuibo/workflow-domain';
 import type { JsonValue, WorkflowPackageFile } from '@hairuibo/workflow-domain';
 import { ComfyImportError, collectSubgraphIds, graphNodeSummary } from './comfy-graph';
-
 export const SUPPORTED_ADAPTER = 'hairuibo-h3-ui/1';
 const H3_NODE = 'MiniMaxH3ImageToVideo';
 const NON_MATERIAL_ROLES = new Set(['positive_prompt', 'negative_prompt', 'parameter']);
-
 export interface PackageMaterial {
   path: string;
   hashSha256: string;
-  /** Staging reference written by M11, e.g. `hairuibo/<exportId>/images/<file>`. */
   comfyUIInput: string;
   subfolder: string;
   filename: string;
@@ -36,7 +24,6 @@ export interface PackageUnit {
   nodeIds: string[];
   nodeTypes: string[];
   subgraphIds: string[];
-  /** Graph paths holding a material reference, with the reference they must hold. */
   materialBindings: { path: (string | number)[]; comfyUIInput: string }[];
 }
 export interface PreparedPackage {
@@ -45,7 +32,6 @@ export interface PreparedPackage {
   units: PackageUnit[];
   materials: PackageMaterial[];
 }
-
 const integrity = (detail?: string): never => {
   throw new ComfyImportError('PACKAGE_INTEGRITY', detail ?? null);
 };
@@ -54,7 +40,6 @@ const unsupported = (detail?: string): never => {
 };
 const isRecord = (value: unknown): value is Record<string, JsonValue> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
-
 function getAt(root: JsonValue, path: readonly (string | number)[]): JsonValue | undefined {
   let current: JsonValue | undefined = root;
   for (const key of path) {
@@ -64,7 +49,6 @@ function getAt(root: JsonValue, path: readonly (string | number)[]): JsonValue |
   }
   return current;
 }
-
 export function setAt(root: JsonValue, path: readonly (string | number)[], value: string): void {
   const parent = getAt(root, path.slice(0, -1));
   const key = path.at(-1);
@@ -73,7 +57,6 @@ export function setAt(root: JsonValue, path: readonly (string | number)[], value
   else if (isRecord(parent) && typeof key === 'string' && key in parent) parent[key] = value;
   else integrity();
 }
-
 export async function preparePackage(location: string): Promise<PreparedPackage> {
   if (typeof location !== 'string' || !isAbsolute(location))
     throw new ComfyImportError('FILE_UNREADABLE');
@@ -81,7 +64,6 @@ export async function preparePackage(location: string): Promise<PreparedPackage>
   if (!root?.isDirectory()) throw new ComfyImportError('FILE_UNREADABLE');
   const manifestStat = await lstat(join(location, 'manifest.json')).catch(() => null);
   if (!manifestStat?.isFile()) throw new ComfyImportError('MANIFEST_MISSING');
-
   let files: WorkflowPackageFile[];
   try {
     files = (await verifyWorkflowPackage(location)).files;
@@ -111,7 +93,6 @@ export async function preparePackage(location: string): Promise<PreparedPackage>
       return integrity(`文件不是有效的 JSON：${path}`);
     }
   };
-
   const manifest = await readJson('manifest.json');
   if (!isRecord(manifest) || manifest['schemaVersion'] !== 'hairuibo-workflow-package/1')
     unsupported();
@@ -121,7 +102,6 @@ export async function preparePackage(location: string): Promise<PreparedPackage>
   const manifestMaterials = (manifest as Record<string, JsonValue>)['materials'];
   if (!Array.isArray(manifestUnits) || !manifestUnits.length || !Array.isArray(manifestMaterials))
     return integrity();
-
   const segments = await readJson('segments.json');
   const included = isRecord(segments) ? segments['included'] : undefined;
   if (!Array.isArray(included)) return integrity();
@@ -151,7 +131,6 @@ export async function preparePackage(location: string): Promise<PreparedPackage>
   const unitIds = ordered.map((item) => item.generationSegmentId);
   if (new Set(unitIds).size !== unitIds.length || unitIds.length !== manifestUnits.length)
     return integrity('生成单元与清单不一致。');
-
   const materials = new Map<string, PackageMaterial>();
   const units: PackageUnit[] = [];
   for (const [index, generationSegmentId] of unitIds.entries()) {
@@ -181,8 +160,6 @@ export async function preparePackage(location: string): Promise<PreparedPackage>
     const graph = JSON.parse(text) as Record<string, JsonValue>;
     const summary = graphNodeSummary(graph);
     if (!summary.types.includes(H3_NODE)) unsupported();
-
-    // Prompt Version content must be exactly what the graph carries; nothing is substituted.
     const promptPath = `prompts/${generationSegmentId}/prompt.txt`;
     const negativePath = `prompts/${generationSegmentId}/negative_prompt.txt`;
     const prompt = (await readVerified(promptPath)).toString('utf8');
@@ -213,7 +190,6 @@ export async function preparePackage(location: string): Promise<PreparedPackage>
       }
     }
     if (!positiveBound) integrity('工作流缺少提示词绑定。');
-
     const unitMaterials = manifestMaterials.filter(
       (item) => isRecord(item) && item['generationSegmentId'] === generationSegmentId,
     );
@@ -250,7 +226,6 @@ export async function preparePackage(location: string): Promise<PreparedPackage>
         )
       )
         throw new ComfyImportError('MEDIA_MISSING', '工作流引用的参考素材不在工作流包中。');
-
     units.push({
       order: index,
       generationSegmentId,

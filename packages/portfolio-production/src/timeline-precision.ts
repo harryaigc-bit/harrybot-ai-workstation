@@ -1,10 +1,7 @@
 import { MIN_TIMELINE_NODE_GAP_SECONDS } from '@hairuibo/portfolio-domain';
 import type { PortfolioProductionState } from '@hairuibo/portfolio-domain';
 import { markSegmentStale } from './production-mutations';
-
 export const roundTimelineSeconds = (seconds: number): number => Math.round(seconds * 10) / 10;
-
-/** Bring editable timelines onto tenth-second boundaries while retaining source identities. */
 export function normalizeTimelinePrecision(state: PortfolioProductionState): boolean {
   const editable = new Set(
     state.divisions.filter((item) => !item.detachedAt).map((item) => item.id),

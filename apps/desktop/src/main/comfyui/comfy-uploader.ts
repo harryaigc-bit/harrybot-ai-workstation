@@ -1,31 +1,18 @@
-/**
- * Stage exact package media bytes on the connected ComfyUI through its own upload API (M12).
- *
- * Upload uses `POST api/upload/image` (type=input, overwrite=false). ComfyUI keeps the name when
- * identical bytes already exist and otherwise renames to `name (n).ext`, so the caller must use the
- * returned name/subfolder. Every upload is verified by downloading `api/view` and comparing SHA256.
- */
 import { createHash, randomBytes } from 'node:crypto';
 import type { ComfyEndpoint } from '@hairuibo/workflow-domain';
-
 export type ComfyFetch = (url: string, init?: RequestInit) => Promise<Response>;
-
 export interface StagedInput {
   name: string;
   subfolder: string;
-  /** Reference as used by LoadImage-style widgets: `subfolder/name`. */
   reference: string;
 }
-
 export class ComfyUploadError extends Error {
   constructor(readonly reason: 'HTTP' | 'RESPONSE' | 'VERIFY' | 'ACCESS') {
     super(`ComfyUI upload ${reason}`);
     this.name = 'ComfyUploadError';
   }
 }
-
 const SAFE_SEGMENT = /^[A-Za-z0-9._() -]{1,200}$/u;
-
 function multipart(
   fields: Record<string, string>,
   file: { name: string; type: string; bytes: Buffer },
@@ -50,7 +37,6 @@ function multipart(
   );
   return { body: Buffer.concat(parts), contentType: `multipart/form-data; boundary=${boundary}` };
 }
-
 export function mediaType(filename: string): string {
   const extension = filename.toLowerCase().split('.').pop();
   return extension === 'png'
@@ -61,7 +47,6 @@ export function mediaType(filename: string): string {
         ? 'image/webp'
         : 'application/octet-stream';
 }
-
 export async function uploadAndVerifyInput(
   fetcher: ComfyFetch,
   endpoint: ComfyEndpoint,

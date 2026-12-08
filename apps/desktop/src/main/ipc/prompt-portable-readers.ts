@@ -9,7 +9,6 @@ import type {
 import type { PromptSourceProvenance } from '@hairuibo/prompt-domain';
 import type { M08PromptFactReaders } from '@hairuibo/prompt-engine';
 import { HairuiboError, PROMPT_ERROR_CODES } from '@hairuibo/error-codes';
-
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
@@ -19,8 +18,6 @@ function invalid(): never {
     'Bound Project snapshot is unavailable, ambiguous or invalid.',
   );
 }
-
-/** Reads existing portable snapshots; no auto-sync and no reconstruction from a changed Global source. */
 export function createPromptPortableReaders(
   db: ReturnType<DatabaseClient['getDb']>,
   owner: () => string,
@@ -54,8 +51,6 @@ export function createPromptPortableReaders(
       return invalid();
     }
     if (!record(value)) return invalid();
-    // M08's declared snapshot checksum is a canonical domain checksum, not a raw JSON digest.
-    // This observation records the actual payload bytes independently without changing that contract.
     sources.set(key, {
       owner: factOwner,
       sourceId,

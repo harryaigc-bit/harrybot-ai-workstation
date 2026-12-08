@@ -32,11 +32,9 @@ export const FILM_PRODUCTION_CHANNELS = {
   CONCAT_SCENES_PREVIEW: 'hairuibo:film:concat-scenes-preview',
   CONCAT_SCENES_EXPORT: 'hairuibo:film:concat-scenes-export',
 } as const;
-
 export const FILM_PRODUCTION_EVENTS = {
   RENDER_PROGRESS: 'hairuibo:film:render-progress',
 } as const;
-
 export const FILM_PRODUCTION_WRITE_CHANNELS: readonly string[] = [
   FILM_PRODUCTION_CHANNELS.DP_LOCK_UPSERT,
   FILM_PRODUCTION_CHANNELS.DP_LOCK_COPY,
@@ -59,10 +57,8 @@ export const FILM_PRODUCTION_WRITE_CHANNELS: readonly string[] = [
   FILM_PRODUCTION_CHANNELS.SCENE_COMPOSE_VIDEO,
   FILM_PRODUCTION_CHANNELS.CONCAT_SCENES_EXPORT,
 ];
-
 export type SceneDpLockDofStyle = 'SHALLOW' | 'MEDIUM' | 'DEEP';
 export type SceneDpLockAspectRatio = '21:9' | '2.39:1' | '1.85:1' | '16:9' | '9:16';
-
 export interface SceneDpLockDto {
   readonly id: string;
   readonly projectId: string;
@@ -82,7 +78,6 @@ export interface SceneDpLockDto {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
 export type DailiesTakeScope = 'SETUP' | 'SEGMENT' | 'RANGE' | 'SCENE';
 export type DailiesTakeSourceKind = 'GENERATED' | 'IMPORTED' | 'COMPOSED';
 export type DailiesIssueMarkerSeverity = 'NOTE' | 'ARTIFACT' | 'BLOCKER';
@@ -93,7 +88,6 @@ export type DailiesIssueMarkerCategory =
   | 'CONTINUITY'
   | 'AUDIO'
   | 'OTHER';
-
 export interface DailiesIssueMarkerDto {
   readonly id: string;
   readonly timeMs: number;
@@ -102,7 +96,6 @@ export interface DailiesIssueMarkerDto {
   readonly category: DailiesIssueMarkerCategory;
   readonly note: string;
 }
-
 export interface DailiesTakeDto {
   readonly id: string;
   readonly projectId: string;
@@ -133,16 +126,13 @@ export interface DailiesTakeDto {
   readonly updatedAt: string;
   readonly archivedAt: string | null;
 }
-
 export interface GetSceneDpLockRequest {
   readonly projectId: string;
   readonly sceneId: string;
 }
-
 export interface GetSceneDpLockResponse {
   readonly dpLock: SceneDpLockDto | null;
 }
-
 export interface UpsertSceneDpLockRequest {
   readonly projectId: string;
   readonly sceneId: string;
@@ -159,23 +149,19 @@ export interface UpsertSceneDpLockRequest {
   readonly axisRuleNote?: string | null;
   readonly spatialAnchorAssetIds?: readonly string[];
 }
-
 export interface CopySceneDpLockRequest {
   readonly projectId: string;
   readonly fromSceneId: string;
   readonly toSceneId: string;
   readonly includeSpatialAnchors?: boolean;
 }
-
 export interface SyncSceneDpLockFromSceneRequest {
   readonly projectId: string;
   readonly sceneId: string;
 }
-
 export interface SceneDpLockMutationResponse {
   readonly dpLock: SceneDpLockDto;
 }
-
 export interface ListDailiesTakesRequest {
   readonly projectId: string;
   readonly workId?: string;
@@ -184,11 +170,9 @@ export interface ListDailiesTakesRequest {
   readonly shotId?: string | null;
   readonly includeArchived?: boolean;
 }
-
 export interface ListDailiesTakesResponse {
   readonly takes: readonly DailiesTakeDto[];
 }
-
 export interface CreateDailiesTakeRequest {
   readonly projectId: string;
   readonly workId: string;
@@ -216,12 +200,10 @@ export interface CreateDailiesTakeRequest {
   readonly slateNote?: string;
   readonly issueMarkers?: readonly DailiesIssueMarkerDto[];
 }
-
 export interface SetCircleTakeRequest {
   readonly projectId: string;
   readonly takeId: string;
 }
-
 export interface UpdateDailiesReviewRequest {
   readonly projectId: string;
   readonly takeId: string;
@@ -230,16 +212,13 @@ export interface UpdateDailiesReviewRequest {
   readonly issueMarkers?: readonly DailiesIssueMarkerDto[];
   readonly label?: string;
 }
-
 export interface ArchiveDailiesTakeRequest {
   readonly projectId: string;
   readonly takeId: string;
 }
-
 export interface DailiesTakeMutationResponse {
   readonly take: DailiesTakeDto;
 }
-
 export interface LegacyVideoClipDto {
   readonly id?: string;
   readonly scope: 'SEGMENT' | 'RANGE' | 'SCENE';
@@ -253,25 +232,21 @@ export interface LegacyVideoClipDto {
   readonly isCircleTake?: boolean;
   readonly createdAt: string;
 }
-
 export interface MigrateLegacyDailiesRequest {
   readonly projectId: string;
   readonly workId: string;
   readonly divisionId: string;
   readonly clips: readonly LegacyVideoClipDto[];
 }
-
 export interface MigrateLegacyDailiesResponse {
   readonly importedCount: number;
   readonly skippedInvalidAssets: number;
   readonly takes: readonly DailiesTakeDto[];
 }
-
 export type NleExportFormat = 'FCPXML' | 'OTIO';
 export type NleMediaTransferMode = 'copy' | 'hardlink' | 'reference';
 export type NleExportScope = 'WORK' | 'SCENE';
 export type NleExportFrameRate = 24 | 23.976 | 25 | 30;
-
 export interface NleExportPreviewRequest {
   readonly projectId: string;
   readonly workId: string;
@@ -283,7 +258,6 @@ export interface NleExportPreviewRequest {
   readonly includeAlternateTakes?: boolean;
   readonly fallbackToLatestTake?: boolean;
 }
-
 export interface NleExportPreviewResponse {
   readonly workTitle: string;
   readonly sequenceName: string;
@@ -301,13 +275,11 @@ export interface NleExportPreviewResponse {
   readonly missingMediaCount: number;
   readonly warnings: readonly string[];
 }
-
 export interface NleExportRunRequest extends NleExportPreviewRequest {
   readonly formats: readonly NleExportFormat[];
   readonly mediaTransferMode: NleMediaTransferMode;
   readonly openFolderAfterExport?: boolean;
 }
-
 export interface NleExportRunResponse {
   readonly cancelled: boolean;
   readonly outputDirName?: string;
@@ -323,10 +295,8 @@ export interface NleExportRunResponse {
   readonly missingMediaCount: number;
   readonly warnings: readonly string[];
 }
-
 export type AssemblyTrackIdDto = 'V1' | 'V2' | 'A1' | 'A2';
 export type AssemblyTransitionKindDto = 'cut' | 'fade' | 'black';
-
 export interface AssemblyDiPresetDto {
   readonly lutPresetId?: string | null;
   readonly customLutPath?: string | null;
@@ -342,7 +312,6 @@ export interface AssemblyDiPresetDto {
   readonly bgmDucking?: boolean;
   readonly bgmDuckingDb?: number;
 }
-
 export interface AssemblyCutDto {
   readonly id: string;
   readonly projectId: string;
@@ -358,7 +327,6 @@ export interface AssemblyCutDto {
   readonly updatedAt: string;
   readonly archivedAt: string | null;
 }
-
 export interface AssemblyClipDto {
   readonly id: string;
   readonly projectId: string;
@@ -389,32 +357,26 @@ export interface AssemblyClipDto {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
 export interface AssemblyCutWithClipsDto {
   readonly cut: AssemblyCutDto;
   readonly clips: readonly AssemblyClipDto[];
 }
-
 export interface ListAssemblyCutsRequest {
   readonly projectId: string;
   readonly workId: string;
   readonly includeArchived?: boolean;
 }
-
 export interface ListAssemblyCutsResponse {
   readonly cuts: readonly AssemblyCutDto[];
 }
-
 export interface GetAssemblyCutRequest {
   readonly projectId: string;
   readonly cutId: string;
 }
-
 export interface GetAssemblyCutResponse {
   readonly cut: AssemblyCutDto | null;
   readonly clips: readonly AssemblyClipDto[];
 }
-
 export interface CreateAssemblyCutRequest {
   readonly projectId: string;
   readonly workId: string;
@@ -425,18 +387,15 @@ export interface CreateAssemblyCutRequest {
   readonly highRes2K?: boolean;
   readonly diPreset?: AssemblyDiPresetDto;
 }
-
 export interface CreateAssemblyCutResponse {
   readonly cut: AssemblyCutDto;
 }
-
 export interface InitAssemblyCutFromDailiesRequest {
   readonly projectId: string;
   readonly cutId: string;
   readonly divisionId?: string | null;
   readonly fallbackToLatest?: boolean;
 }
-
 export interface UpdateAssemblyCutRequest {
   readonly projectId: string;
   readonly cutId: string;
@@ -445,7 +404,6 @@ export interface UpdateAssemblyCutRequest {
   readonly aspectRatio?: SceneDpLockAspectRatio;
   readonly diPreset?: AssemblyDiPresetDto;
 }
-
 export interface ReplaceAssemblyClipInputDto {
   readonly id?: string;
   readonly trackId: AssemblyTrackIdDto;
@@ -472,56 +430,45 @@ export interface ReplaceAssemblyClipInputDto {
   readonly hasAudio?: boolean;
   readonly metadata?: Readonly<Record<string, unknown>>;
 }
-
 export interface ReplaceAssemblyClipsRequest {
   readonly projectId: string;
   readonly cutId: string;
   readonly clips: readonly ReplaceAssemblyClipInputDto[];
 }
-
 export interface ArchiveAssemblyCutRequest {
   readonly projectId: string;
   readonly cutId: string;
 }
-
 export interface ArchiveAssemblyCutResponse {
   readonly cut: AssemblyCutDto;
 }
-
 export interface BuiltinLutDto {
   readonly id: string;
   readonly name: string;
   readonly description: string;
   readonly isBuiltin: boolean;
 }
-
 export interface ListLutsRequest {
   readonly projectId: string;
 }
-
 export interface ListLutsResponse {
   readonly luts: readonly BuiltinLutDto[];
 }
-
 export interface ImportCustomLutRequest {
   readonly projectId: string;
 }
-
 export interface ImportCustomLutResponse {
   readonly cancelled: boolean;
   readonly lut?: BuiltinLutDto;
 }
-
 export interface GetFfmpegStatusRequest {
   readonly projectId: string;
   readonly customPath?: string | null;
 }
-
 export interface FfmpegRuntimeStatusDto {
   readonly found: boolean;
   readonly source: 'custom' | 'env' | 'bundled' | 'path' | 'missing';
 }
-
 export interface RenderAssemblyCutRequest {
   readonly projectId: string;
   readonly cutId: string;
@@ -529,7 +476,6 @@ export interface RenderAssemblyCutRequest {
   readonly customFfmpegPath?: string | null;
   readonly openFolderAfterRender?: boolean;
 }
-
 export interface RenderAssemblyCutResponse {
   readonly cancelled: boolean;
   readonly fileName?: string;
@@ -538,16 +484,13 @@ export interface RenderAssemblyCutResponse {
   readonly height: number;
   readonly activeAudioStreamCount: number;
 }
-
 export interface CancelAssemblyRenderRequest {
   readonly projectId: string;
   readonly renderKey: string;
 }
-
 export interface CancelAssemblyRenderResponse {
   readonly cancelled: boolean;
 }
-
 export interface AudioFirstSynthesizeIpcRequest {
   readonly projectId: string;
   readonly workId: string;
@@ -557,7 +500,6 @@ export interface AudioFirstSynthesizeIpcRequest {
   readonly speechRate?: 'slow' | 'medium' | 'fast';
   readonly syncBeatDurations?: boolean;
 }
-
 export interface AudioFirstSynthesizeIpcResponse {
   readonly cutId: string;
   readonly lineCount: number;
@@ -577,13 +519,11 @@ export interface AudioFirstSynthesizeIpcResponse {
     readonly neededSeconds: number;
   }[];
 }
-
 export interface InspectSceneDialogueRequest {
   readonly projectId: string;
   readonly workId: string;
   readonly divisionId: string;
 }
-
 export interface SceneDialogueLineStatusDto {
   readonly lineIndex: number;
   readonly blockId: string;
@@ -599,7 +539,6 @@ export interface SceneDialogueLineStatusDto {
   readonly durationMs: number | null;
   readonly timelineStartMs: number | null;
 }
-
 export interface InspectSceneDialogueResponse {
   readonly sceneId: string;
   readonly cutId: string | null;
@@ -608,7 +547,6 @@ export interface InspectSceneDialogueResponse {
   readonly recommendedShotCount: number;
   readonly lines: readonly SceneDialogueLineStatusDto[];
 }
-
 export interface ResynthesizeDialogueLineIpcRequest {
   readonly projectId: string;
   readonly workId: string;
@@ -621,7 +559,6 @@ export interface ResynthesizeDialogueLineIpcRequest {
   readonly pitchShiftSemitones?: number;
   readonly pauseMs?: number;
 }
-
 export interface ResynthesizeDialogueLineIpcResponse {
   readonly cutId: string;
   readonly clipId: string;
@@ -631,7 +568,6 @@ export interface ResynthesizeDialogueLineIpcResponse {
   readonly provider: string;
   readonly speakerLabel: string;
 }
-
 export interface ReplaceDialogueLineAssetIpcRequest {
   readonly projectId: string;
   readonly workId: string;
@@ -641,7 +577,6 @@ export interface ReplaceDialogueLineAssetIpcRequest {
   readonly audioAssetId: string;
   readonly pauseMs?: number;
 }
-
 export interface ReplaceDialogueLineAssetIpcResponse {
   readonly cutId: string;
   readonly clipId: string;
@@ -649,12 +584,10 @@ export interface ReplaceDialogueLineAssetIpcResponse {
   readonly durationMs: number;
   readonly totalDialogueDurationMs: number;
 }
-
 export interface InstallFfmpegRequest {
   readonly projectId: string;
   readonly downloadUrl?: string;
 }
-
 export interface InstallFfmpegResponse {
   readonly found: boolean;
   readonly path: string | null;
@@ -662,12 +595,10 @@ export interface InstallFfmpegResponse {
   readonly installedNow: boolean;
   readonly message: string;
 }
-
 export interface ConcatScenesPreviewRequest {
   readonly projectId: string;
   readonly workId: string;
 }
-
 export interface ConcatSceneEntryStatusDto {
   readonly sceneId: string;
   readonly title: string;
@@ -677,7 +608,6 @@ export interface ConcatSceneEntryStatusDto {
   readonly assetVersionId: string | null;
   readonly durationMs: number | null;
 }
-
 export interface ConcatScenesPreviewResponse {
   readonly workId: string;
   readonly totalScenes: number;
@@ -686,7 +616,6 @@ export interface ConcatScenesPreviewResponse {
   readonly totalDurationMs: number;
   readonly scenes: readonly ConcatSceneEntryStatusDto[];
 }
-
 export interface ConcatScenesExportRequest {
   readonly projectId: string;
   readonly workId: string;
@@ -694,14 +623,12 @@ export interface ConcatScenesExportRequest {
   readonly sceneIds?: readonly string[];
   readonly openFolderAfterExport?: boolean;
 }
-
 export interface ConcatScenesExportResponse {
   readonly assetId: string;
   readonly storagePath: string;
   readonly durationMs: number;
   readonly sceneCount: number;
 }
-
 export interface ComposeSceneVideoIpcRequest {
   readonly projectId: string;
   readonly workId: string;
@@ -718,7 +645,6 @@ export interface ComposeSceneVideoIpcRequest {
   }[];
   readonly diPreset?: AssemblyDiPresetDto;
 }
-
 export interface ComposeSceneVideoIpcResponse {
   readonly cutId: string;
   readonly assetId: string;
@@ -728,7 +654,6 @@ export interface ComposeSceneVideoIpcResponse {
   readonly width: number;
   readonly height: number;
 }
-
 export interface FilmRenderProgressEvent {
   readonly renderKey: string;
   readonly pct: number;
@@ -738,7 +663,6 @@ export interface FilmRenderProgressEvent {
   readonly phase: 'preparing' | 'rendering' | 'done' | 'cancelled' | 'error';
   readonly message: string;
 }
-
 export interface FilmProductionIpcRequestMap {
   'hairuibo:film:dp-lock-get': GetSceneDpLockRequest;
   'hairuibo:film:dp-lock-upsert': UpsertSceneDpLockRequest;
@@ -773,7 +697,6 @@ export interface FilmProductionIpcRequestMap {
   'hairuibo:film:concat-scenes-preview': ConcatScenesPreviewRequest;
   'hairuibo:film:concat-scenes-export': ConcatScenesExportRequest;
 }
-
 export interface FilmProductionIpcResponseMap {
   'hairuibo:film:dp-lock-get': GetSceneDpLockResponse;
   'hairuibo:film:dp-lock-upsert': SceneDpLockMutationResponse;
@@ -808,7 +731,6 @@ export interface FilmProductionIpcResponseMap {
   'hairuibo:film:concat-scenes-preview': ConcatScenesPreviewResponse;
   'hairuibo:film:concat-scenes-export': ConcatScenesExportResponse;
 }
-
 export interface FilmProductionApi {
   getDpLock(request: GetSceneDpLockRequest): Promise<GetSceneDpLockResponse>;
   upsertDpLock(request: UpsertSceneDpLockRequest): Promise<SceneDpLockMutationResponse>;

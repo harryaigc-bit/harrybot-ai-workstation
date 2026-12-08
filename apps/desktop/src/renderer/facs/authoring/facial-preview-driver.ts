@@ -1,45 +1,25 @@
-/**
- * Facial preview hook (the F02 boundary).
- *
- * The workspace describes the selected expression as FacialPreviewState. Drivers can record
- * that state or apply it to the production head without changing the authoring draft.
- */
-
 import type { ExpressionPhaseType } from '@hairuibo/shared-types';
 import type { ExpressionDraft } from './draft-model';
-
 export interface FacialPreviewAu {
   readonly code: string;
-  /** Domain value 0.0–1.0. */
   readonly intensity: number;
   readonly laterality: string | null;
 }
-
 export interface FacialPreviewState {
-  /** Enabled AUs only (muted AUs are not part of the previewed face). */
   readonly activeAUs: readonly FacialPreviewAu[];
-  /** Explicit preview mutes also veto performance shortcuts. Optional for older callers. */
   readonly mutedAUs?: readonly string[];
-  /** Selected phase of a DYNAMIC expression, else null. */
   readonly phase: ExpressionPhaseType | null;
   readonly gaze: { readonly direction: string | null; readonly intensity: number | null } | null;
   readonly blink: { readonly mode: string | null; readonly rate: number | null } | null;
-  /** No domain field yet (reserved). */
   readonly head: null;
   readonly jaw: { readonly state: string | null; readonly intensity: number | null } | null;
-  /** Optional for older preview callers. */
   readonly lips?: { readonly state: string | null; readonly intensity: number | null } | null;
 }
-
 export interface FacialPreviewDriver {
-  /** 'NONE' = nothing is deformed; a future F02 driver reports 'FACS3D'. */
   readonly kind: 'NONE' | 'FACS3D';
-  /** True only for a driver that really deforms the head. */
   readonly deforms: boolean;
   applyFacialState(state: FacialPreviewState): void;
 }
-
-/** Records the last state; deforms nothing. */
 export class NoopFacialPreviewDriver implements FacialPreviewDriver {
   readonly kind = 'NONE' as const;
   readonly deforms = false;
@@ -48,11 +28,6 @@ export class NoopFacialPreviewDriver implements FacialPreviewDriver {
     this.lastState = state;
   }
 }
-
-/**
- * The state for a draft at the selected phase. For a phase with AU overrides the phase AU
- * intensity replaces the base AU's (same rule as the existing ExpressionResolverService).
- */
 export function buildFacialPreviewState(
   draft: ExpressionDraft,
   phase: ExpressionPhaseType | null,

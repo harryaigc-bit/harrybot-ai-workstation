@@ -1,6 +1,4 @@
 import { chineseNumber } from '../writing-desk/outline/outline-model';
-
-/** Compact navigation labels derived from the outline. The original title stays available on hover. */
 function fitted(text: string, limit: number): string {
   const characters = Array.from(text.trim());
   return characters.length > limit ? characters.slice(0, limit).join('') + '…' : text.trim();

@@ -19,8 +19,6 @@ import {
 export interface NativePackageExportOptions extends NativePackageOptions {
   readonly currentOnly?: boolean;
 }
-
-/** Saved immutable revisions only; draft bytes are never implicitly saved here. */
 export function exportNativePackage(
   authority: WorldMapStorageAuthority,
   store: RevisionStore,
@@ -113,8 +111,6 @@ export function exportNativePackage(
     throw new Error('PACKAGE_ARCHIVE_BUDGET');
   return new Uint8Array(output);
 }
-
-/** Main supplies a fresh scope. One outer SQLite transaction protects all history rows. */
 export function importNativePackage(
   db: Database,
   store: RevisionStore,

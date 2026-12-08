@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { copyFile, link, lstat, mkdir, realpath, writeFile } from 'node:fs/promises';
 import { basename, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import type Database from 'better-sqlite3';
@@ -26,14 +27,12 @@ import {
 import type { PortfolioSegment, PortfolioWork } from '@hairuibo/portfolio-domain';
 import { PortfolioStructureSync } from '@hairuibo/portfolio-production';
 import { probeMediaFile, type ProbedMediaInfo } from './media-probe';
-
 export interface NleExportFsOps {
   readonly mkdir: (dirPath: string) => Promise<void>;
   readonly copyFile: (srcPath: string, destPath: string) => Promise<void>;
   readonly link: (srcPath: string, destPath: string) => Promise<void>;
   readonly writeFile: (filePath: string, content: string) => Promise<void>;
 }
-
 const DEFAULT_FS_OPS: NleExportFsOps = {
   mkdir: async (dirPath) => {
     await mkdir(dirPath, { recursive: true });
@@ -48,20 +47,17 @@ const DEFAULT_FS_OPS: NleExportFsOps = {
     await writeFile(filePath, content, 'utf8');
   },
 };
-
 export interface NleExportServiceDeps {
   readonly fsOps?: Partial<NleExportFsOps>;
   readonly probeMedia?: (absPath: string) => Promise<ProbedMediaInfo>;
   readonly now?: () => Date;
 }
-
 interface ResolvedAssetLocation {
   readonly absPath: string;
   readonly ext: string;
   readonly valid: boolean;
   readonly reason?: string;
 }
-
 interface PlannedTakeEntry {
   readonly take: DailiesTakeRow;
   readonly assetLoc: ResolvedAssetLocation;
@@ -81,7 +77,6 @@ interface PlannedTakeEntry {
   readonly exportSubdirSegments: readonly string[];
   readonly exportFileBase: string;
 }
-
 interface AssemblyPlan {
   readonly work: PortfolioWork;
   readonly workTitle: string;
@@ -102,7 +97,6 @@ interface AssemblyPlan {
   readonly sceneMarkers: readonly NleSceneMarker[];
   readonly plannedTakes: readonly PlannedTakeEntry[];
 }
-
 function isInsideRoot(root: string, candidate: string): boolean {
   const normalizedRoot = process.platform === 'win32' ? root.toLowerCase() : root;
   const normalizedCandidate =
@@ -110,7 +104,6 @@ function isInsideRoot(root: string, candidate: string): boolean {
   const rel = relative(normalizedRoot, normalizedCandidate);
   return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel);
 }
-
 async function resolveProjectAssetPath(
   db: Database.Database,
   projectId: string,
@@ -119,7 +112,6 @@ async function resolveProjectAssetPath(
 ): Promise<ResolvedAssetLocation> {
   let storagePath: string | null = null;
   let mimeType: string = take.mimeType;
-
   if (take.assetVersionId) {
     const row = db
       .prepare(
@@ -153,26 +145,21 @@ async function resolveProjectAssetPath(
       mimeType = row.mime_type || mimeType;
     }
   }
-
   const fallbackExt = mimeType.includes('webm')
     ? '.webm'
     : mimeType.includes('quicktime')
       ? '.mov'
       : '.mp4';
-
   if (!storagePath || storagePath.includes('\0') || storagePath.split(/[/\\]/).includes('..')) {
     return { absPath: '', ext: fallbackExt, valid: false, reason: '无效或已删除的资产路径' };
   }
-
   const resolvedRoot = resolve(projectRoot);
   const resolvedCandidate = isAbsolute(storagePath)
     ? resolve(storagePath)
     : resolve(resolvedRoot, storagePath);
-
   if (!isInsideRoot(resolvedRoot, resolvedCandidate)) {
     return { absPath: resolvedCandidate, ext: fallbackExt, valid: false, reason: '资产路径越界' };
   }
-
   try {
     let current = resolvedRoot;
     const segments = relative(resolvedRoot, resolvedCandidate).split(sep).filter(Boolean);
@@ -200,23 +187,19 @@ async function resolveProjectAssetPath(
     return { absPath: resolvedCandidate, ext: fallbackExt, valid: false, reason: '物理文件缺失' };
   }
 }
-
 function chooseLatestTake(takes: readonly DailiesTakeRow[]): DailiesTakeRow | undefined {
   if (takes.length === 0) return undefined;
   return takes
     .slice()
     .sort((a, b) => b.takeNumber - a.takeNumber || b.createdAt.localeCompare(a.createdAt))[0];
 }
-
 function normalizeScope(scope?: NleExportScope): NleExportScope {
   return scope === 'SCENE' ? 'SCENE' : 'WORK';
 }
-
 function normalizeFps(fps?: NleExportFrameRate): NleExportFrameRate {
   if (fps === 23.976 || fps === 25 || fps === 30) return fps;
   return 24;
 }
-
 async function buildAssemblyPlan(
   db: Database.Database,
   projectRoot: string,
@@ -229,19 +212,16 @@ async function buildAssemblyPlan(
   if (!storyRow) {
     throw new HairuiboError(STORY_ERROR_CODES.STORY_NOT_FOUND, '找不到对应的作品记录');
   }
-
   const production = new PortfolioStructureSync(db).view(input.projectId)?.state;
   const work = production?.works.find((w) => w.id === input.workId);
   if (!production || !work) {
     throw new HairuiboError(PORTFOLIO_ERROR_CODES.PORTFOLIO_INVALID_CONTRACT, '作品尚未初始化作品集结构');
   }
-
   const scope = normalizeScope(input.scope);
   const fps = normalizeFps(input.fps);
   const includeAllCoverage = input.includeAllCoverageSetups !== false;
   const includeAlternateTakes = input.includeAlternateTakes === true;
   const fallbackToLatest = input.fallbackToLatestTake !== false;
-
   const divisionMeta = new Map<string, { readonly title: string; readonly order: number }>();
   const sceneMetaRows = db
     .prepare(
@@ -269,7 +249,6 @@ async function buildAssemblyPlan(
       divisionMeta.set(row.id, { title: row.title, order: sceneMetaRows.length + idx });
     }
   });
-
   const activeDivisions = production.divisions
     .filter((d) => d.workId === input.workId && !d.detachedAt)
     .filter((d) => (scope === 'SCENE' && input.divisionId ? d.id === input.divisionId : true))
@@ -279,19 +258,15 @@ async function buildAssemblyPlan(
       const ordB = divisionMeta.get(b.id)?.order ?? Number.MAX_SAFE_INTEGER;
       return ordA - ordB;
     });
-
   if (scope === 'SCENE' && activeDivisions.length === 0) {
     throw new HairuiboError(PORTFOLIO_ERROR_CODES.PORTFOLIO_INVALID_CONTRACT, '找不到指定场次');
   }
-
   const dpLockRepo = new SceneDpLockRepository(db);
   const dailiesRepo = new DailiesTakeRepository(db);
   const allTakes =
     scope === 'SCENE' && input.divisionId
       ? dailiesRepo.listByDivision(input.projectId, input.divisionId, { includeArchived: false })
       : dailiesRepo.listByWorkId(input.projectId, input.workId, { includeArchived: false });
-
-  // Resolve sequence aspect ratio: explicit override -> first enabled SceneDpLock -> work category default
   let detectedRatio = input.aspectRatio ?? null;
   if (!detectedRatio) {
     for (const div of activeDivisions) {
@@ -306,15 +281,12 @@ async function buildAssemblyPlan(
     detectedRatio = work.kind === 'SHORT_DRAMA' ? '9:16' : '16:9';
   }
   const { aspectRatio, width, height } = resolveAspectRatioDimensions(detectedRatio);
-
   const probe = deps.probeMedia ?? ((p: string) => probeMediaFile(p));
   const warnings: string[] = [];
   const plannedTakes: PlannedTakeEntry[] = [];
   const sceneMarkers: NleSceneMarker[] = [];
-
   const assetLocationCache = new Map<string, ResolvedAssetLocation>();
   const probedCache = new Map<string, ProbedMediaInfo>();
-
   const inspectTakeAsset = async (
     take: DailiesTakeRow,
   ): Promise<{ assetLoc: ResolvedAssetLocation; probed: ProbedMediaInfo | null }> => {
@@ -334,25 +306,20 @@ async function buildAssemblyPlan(
     }
     return { assetLoc, probed };
   };
-
   let cursorMs = 0;
   let segmentCount = 0;
   let missingSegmentCount = 0;
   let missingMediaCount = 0;
   let totalMarkerCount = 0;
-
   for (const [sceneIndex, division] of activeDivisions.entries()) {
     const sceneTitle =
       divisionMeta.get(division.id)?.title ?? division.detachedTitle ?? `第${sceneIndex + 1}场`;
     sceneMarkers.push({ timeMs: cursorMs, name: sceneTitle });
-
     const segments: readonly PortfolioSegment[] = production.segments
       .filter((s) => s.actOrEpisodeId === division.id && s.state === 'ACTIVE')
       .slice()
       .sort((a, b) => a.order - b.order);
-
     const divisionTakes = allTakes.filter((t) => t.divisionId === division.id);
-
     for (const [segIdx, seg] of segments.entries()) {
       segmentCount += 1;
       const segStartMs = cursorMs;
@@ -360,19 +327,14 @@ async function buildAssemblyPlan(
         .filter((sh) => sh.segmentId === seg.id && sh.state === 'ACTIVE')
         .slice()
         .sort((a, b) => a.order - b.order);
-
       const segTakes = divisionTakes.filter(
         (t) => t.segmentId === seg.id || t.segmentIds.includes(seg.id),
       );
-
       let chosenDurationMs = Math.max(1000, Math.round(seg.durationSeconds * 1000));
       let hasPrimaryClip = false;
-
       const sceneFolder = `${String(sceneIndex + 1).padStart(2, '0')}_${sanitizeExportSegmentName(sceneTitle, 'Scene')}`;
       const beatFolder = `Beat_${String(segIdx + 1).padStart(2, '0')}`;
-
       if (segShots.length > 0) {
-        // Pick primary slot: Master with circle -> any shot with circle -> Master latest -> first latest
         const shotPickById = new Map<string, DailiesTakeRow>();
         const shotTakesById = new Map<string, DailiesTakeRow[]>();
         for (const shot of segShots) {
@@ -385,7 +347,6 @@ async function buildAssemblyPlan(
             if (latest) shotPickById.set(shot.shotId, latest);
           }
         }
-
         const primaryShot =
           segShots.find((sh) => {
             const matching = shotTakesById.get(sh.shotId) ?? [];
@@ -394,7 +355,6 @@ async function buildAssemblyPlan(
           segShots.find((sh) => (shotTakesById.get(sh.shotId) ?? []).some((t) => t.isCircleTake)) ??
           segShots.find((sh) => sh.coverageRole === 'MASTER' && shotPickById.has(sh.shotId)) ??
           segShots.find((sh) => shotPickById.has(sh.shotId));
-
         if (primaryShot && shotPickById.has(primaryShot.shotId)) {
           const primaryTake = shotPickById.get(primaryShot.shotId)!;
           const { assetLoc, probed } = await inspectTakeAsset(primaryTake);
@@ -429,7 +389,6 @@ async function buildAssemblyPlan(
               ),
             });
           }
-
           let nextLane = 1;
           if (includeAllCoverage) {
             for (const shot of segShots) {
@@ -447,6 +406,7 @@ async function buildAssemblyPlan(
                 altProbed?.durationMs ?? picked.durationMs ?? chosenDurationMs,
               );
               totalMarkerCount += picked.issueMarkers.length;
+              const lane = nextLane++;
               plannedTakes.push({
                 take: picked,
                 assetLoc: altLoc,
@@ -456,7 +416,7 @@ async function buildAssemblyPlan(
                 sceneOrder: sceneIndex,
                 segmentId: seg.id,
                 segmentOrder: segIdx,
-                lane: nextLane++,
+                lane,
                 timelineOffsetMs: segStartMs,
                 durationMs: altDur,
                 clipName: `${sanitizeExportSegmentName(sceneTitle)}_${beatFolder}_${sanitizeExportSegmentName(shot.label || shot.coverageRole || 'Setup')}_T${picked.takeNumber}`,
@@ -465,12 +425,11 @@ async function buildAssemblyPlan(
                 lensMm: shot.lensMm ?? null,
                 exportSubdirSegments: ['Media', sceneFolder, beatFolder],
                 exportFileBase: sanitizeExportSegmentName(
-                  `${shot.cameraSlot ?? `Lane${nextLane}`}_${shot.coverageRole ?? 'SETUP'}_T${picked.takeNumber}`,
+                  `${shot.cameraSlot ?? `Lane${lane}`}_${shot.coverageRole ?? 'SETUP'}_T${picked.takeNumber}`,
                 ),
               });
             }
           }
-
           if (includeAlternateTakes) {
             for (const shot of segShots) {
               const selectedId = shotPickById.get(shot.shotId)?.id;
@@ -505,15 +464,12 @@ async function buildAssemblyPlan(
           }
         }
       }
-
-      // Linear mode or segment-level fallback if no coverage shots had valid takes
       if (!hasPrimaryClip && segTakes.length > 0) {
         const linearPool = segTakes.filter((t) => !t.shotId);
         const candidates = linearPool.length > 0 ? linearPool : segTakes;
         const primaryTake =
           candidates.find((t) => t.isCircleTake) ??
           (fallbackToLatest ? chooseLatestTake(candidates) : undefined);
-
         if (primaryTake) {
           const { assetLoc, probed } = await inspectTakeAsset(primaryTake);
           if (!assetLoc.valid) {
@@ -545,7 +501,6 @@ async function buildAssemblyPlan(
               exportSubdirSegments: ['Media', sceneFolder, beatFolder],
               exportFileBase: sanitizeExportSegmentName(`Linear_T${primaryTake.takeNumber}`),
             });
-
             if (includeAlternateTakes) {
               let lane = 1;
               for (const alt of candidates) {
@@ -577,14 +532,12 @@ async function buildAssemblyPlan(
           }
         }
       }
-
       if (!hasPrimaryClip) {
         missingSegmentCount += 1;
       }
       cursorMs += chosenDurationMs;
     }
   }
-
   const primaryClipCount = plannedTakes.filter((p) => p.lane === 0).length;
   const overlayClipCount = plannedTakes.filter((p) => p.lane > 0).length;
   const baseTitle = sanitizeExportSegmentName(storyRow.title, 'Untitled_Work');
@@ -597,11 +550,9 @@ async function buildAssemblyPlan(
           'Scene',
         )}`
       : baseTitle;
-
   if (missingSegmentCount > 0) {
     warnings.push(`有 ${missingSegmentCount} 个分镜段尚无可用成片，导出序列将以 Gap 占位保持节奏对齐`);
   }
-
   return {
     work,
     workTitle: storyRow.title,
@@ -623,7 +574,6 @@ async function buildAssemblyPlan(
     plannedTakes,
   };
 }
-
 export async function previewNleExport(
   db: Database.Database,
   projectRoot: string,
@@ -649,17 +599,14 @@ export async function previewNleExport(
     warnings: plan.warnings,
   };
 }
-
 export interface NleExportRunResult {
   readonly response: NleExportRunResponse;
   readonly exportRoot: string;
 }
-
 function formatCompactTimestamp(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}_${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`;
+  const pad = (n: number, len = 2) => String(n).padStart(len, '0');
+  return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}_${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}_${pad(date.getMilliseconds(), 3)}`;
 }
-
 export async function runNleExport(
   db: Database.Database,
   projectRoot: string,
@@ -677,34 +624,28 @@ export async function runNleExport(
   };
   const now = (deps.now ?? (() => new Date()))();
   const plan = await buildAssemblyPlan(db, projectRoot, request, deps);
-
-  const outputDirName = `${sanitizeExportSegmentName(plan.sequenceName, 'Harrybot')}_${formatCompactTimestamp(now)}_NLE`;
+  const uniqueSuffix = randomUUID().slice(0, 6);
+  const outputDirName = `${sanitizeExportSegmentName(plan.sequenceName, 'Harrybot')}_${formatCompactTimestamp(now)}_${uniqueSuffix}_NLE`;
   const exportRoot = join(exportParentDir, outputDirName);
   await fsOps.mkdir(exportRoot);
-
   const transferMode: NleMediaTransferMode = request.mediaTransferMode;
   const warnings = [...plan.warnings];
   let copiedCount = 0;
   let hardlinkedCount = 0;
   let fallbackCopiedCount = 0;
   let referencedCount = 0;
-
-  // Deduplicate physical files exported per unique asset source path + dest directory
   const usedDestPaths = new Set<string>();
   const exportedDestBySrcKey = new Map<
     string,
     { readonly destAbsPath: string; readonly relPath: string; readonly actualMode: string }
   >();
-
   const mediaRefs: NleMediaRef[] = [];
   const clips: NleClip[] = [];
   const manifestEntries: Record<string, unknown>[] = [];
-
   for (const item of plan.plannedTakes) {
     const srcAbsPath = item.assetLoc.absPath;
     const srcKey = `${srcAbsPath}::${item.exportSubdirSegments.join('/')}`;
     let transferred = exportedDestBySrcKey.get(srcKey);
-
     if (!transferred) {
       if (transferMode === 'reference') {
         referencedCount += 1;
@@ -716,17 +657,17 @@ export async function runNleExport(
       } else {
         const destDir = join(exportRoot, ...item.exportSubdirSegments);
         await fsOps.mkdir(destDir);
-
         let suffix = 1;
         let destFileName = `${item.exportFileBase}${item.assetLoc.ext}`;
         let destAbsPath = join(destDir, destFileName);
-        while (usedDestPaths.has(destAbsPath.toLowerCase())) {
+        const pathKey = (p: string): string =>
+          process.platform === 'win32' || process.platform === 'darwin' ? p.toLowerCase() : p;
+        while (usedDestPaths.has(pathKey(destAbsPath))) {
           suffix += 1;
           destFileName = `${item.exportFileBase}_${suffix}${item.assetLoc.ext}`;
           destAbsPath = join(destDir, destFileName);
         }
-        usedDestPaths.add(destAbsPath.toLowerCase());
-
+        usedDestPaths.add(pathKey(destAbsPath));
         let actualMode: 'copy' | 'hardlink' | 'copy-fallback';
         if (transferMode === 'hardlink') {
           try {
@@ -748,7 +689,6 @@ export async function runNleExport(
           copiedCount += 1;
           actualMode = 'copy';
         }
-
         transferred = {
           destAbsPath,
           relPath: [...item.exportSubdirSegments, destFileName].join('/'),
@@ -757,7 +697,6 @@ export async function runNleExport(
       }
       exportedDestBySrcKey.set(srcKey, transferred);
     }
-
     const mediaId = `media_${item.take.id}`;
     mediaRefs.push({
       id: mediaId,
@@ -771,7 +710,6 @@ export async function runNleExport(
       audioChannels: item.probed?.audioChannels ?? null,
       audioSampleRate: item.probed?.audioSampleRate ?? null,
     });
-
     clips.push({
       id: `clip_${item.take.id}`,
       mediaId,
@@ -792,7 +730,6 @@ export async function runNleExport(
       ...(item.take.slateNote ? { slateNote: item.take.slateNote } : {}),
       ...(item.take.issueMarkers.length > 0 ? { markers: item.take.issueMarkers } : {}),
     });
-
     manifestEntries.push({
       takeId: item.take.id,
       sceneTitle: item.sceneTitle,
@@ -804,13 +741,11 @@ export async function runNleExport(
       probeSource: item.probed?.probeSource ?? 'database',
     });
   }
-
   if (fallbackCopiedCount > 0) {
     warnings.push(
       `硬链接因跨盘符或文件系统权限限制（EXDEV/EPERM），已自动降级为完整拷贝 ${fallbackCopiedCount} 个媒体文件`,
     );
   }
-
   const projectModel: NleExportProject = {
     projectId: request.projectId,
     projectName: plan.workTitle,
@@ -825,11 +760,9 @@ export async function runNleExport(
     clips,
     sceneMarkers: plan.sceneMarkers,
   };
-
   let fcpxmlFileName: string | null = null;
   let otioFileName: string | null = null;
   const manifestFileName = 'nle-export-manifest.json';
-
   if (formats.includes('FCPXML')) {
     fcpxmlFileName = `${sanitizeExportSegmentName(plan.sequenceName, 'sequence')}.fcpxml`;
     await fsOps.writeFile(join(exportRoot, fcpxmlFileName), buildFcpxml(projectModel));
@@ -838,7 +771,6 @@ export async function runNleExport(
     otioFileName = `${sanitizeExportSegmentName(plan.sequenceName, 'sequence')}.otio`;
     await fsOps.writeFile(join(exportRoot, otioFileName), buildOtio(projectModel));
   }
-
   await fsOps.writeFile(
     join(exportRoot, manifestFileName),
     `${JSON.stringify(
@@ -869,7 +801,6 @@ export async function runNleExport(
       2,
     )}\n`,
   );
-
   return {
     exportRoot,
     response: {

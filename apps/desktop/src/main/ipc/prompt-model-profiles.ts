@@ -34,8 +34,6 @@ import { listAntigravityPlanningModels, readAntigravityPlanningModels } from '..
 import { createAntigravityPlanningAdapter } from '../agent/antigravity-planning';
 import { findGeminiCommand, launchGemini } from '../agent/gemini-rpc';
 import { preferredCodexModel } from '../agent/codex-model-preference';
-
-/** M02 remains the source of provider/model/configuration references. */
 export function createPromptModelProfiles(
   db: ReturnType<DatabaseClient['getDb']>,
   projectId: string,

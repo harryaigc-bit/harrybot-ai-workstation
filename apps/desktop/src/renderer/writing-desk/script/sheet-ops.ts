@@ -1,36 +1,25 @@
-/**
- * Editing operations on the block list, as pure functions: each takes the blocks and a position or
- * selection and returns the new blocks with where the caret goes. The DOM controller applies the
- * result; nothing here touches the DOM or the engine.
- */
 import { enterKind, cycleKind } from './script-kinds';
 import type { BlockKind } from './script-kinds';
 import { newBlock } from './sheet-model';
 import type { SheetBlock } from './sheet-model';
-
 export interface Position {
   readonly uid: string;
   readonly offset: number;
 }
-
 export interface Selection {
   readonly anchor: Position;
   readonly focus: Position;
 }
-
 export interface EditResult {
   readonly blocks: SheetBlock[];
   readonly caret: Position;
 }
-
 interface Span {
   readonly startIndex: number;
   readonly startOffset: number;
   readonly endIndex: number;
   readonly endOffset: number;
 }
-
-/** The selection in document order, as block indexes and offsets; null when a block is unknown. */
 export function spanOf(blocks: readonly SheetBlock[], selection: Selection): Span | null {
   const a = blocks.findIndex((block) => block.uid === selection.anchor.uid);
   const f = blocks.findIndex((block) => block.uid === selection.focus.uid);
@@ -50,18 +39,13 @@ export function spanOf(blocks: readonly SheetBlock[], selection: Selection): Spa
         endOffset: selection.anchor.offset,
       };
 }
-
 export const collapsed = (position: Position): Selection => ({ anchor: position, focus: position });
-
-/** True when the selection covers text (not just a caret). */
 export function hasRange(selection: Selection): boolean {
   return (
     selection.anchor.uid !== selection.focus.uid ||
     selection.anchor.offset !== selection.focus.offset
   );
 }
-
-/** Headings that carry a scene and would disappear when the selection is replaced or deleted. */
 export function removedSceneHeadings(
   blocks: readonly SheetBlock[],
   selection: Selection,
@@ -74,14 +58,8 @@ export function removedSceneHeadings(
   }
   return gone;
 }
-
 const clone = (blocks: readonly SheetBlock[]): SheetBlock[] =>
   blocks.map((block) => ({ ...block }));
-
-/**
- * Replaces the selection with `text`. A line break in `text` starts a new block whose kind follows
- * the Enter map, so this is also Enter (`text` = "\n") and multi-line paste.
- */
 export function replaceSelection(
   blocks: readonly SheetBlock[],
   selection: Selection,
@@ -117,16 +95,12 @@ export function replaceSelection(
   next.splice(span.startIndex + 1, span.endIndex - span.startIndex, ...inserted);
   return { blocks: next, caret };
 }
-
-/** Deletes the selected text (a collapsed selection deletes nothing). */
 export function deleteSelection(
   blocks: readonly SheetBlock[],
   selection: Selection,
 ): EditResult | null {
   return replaceSelection(blocks, selection, '');
 }
-
-/** Backspace at the start of a block: its text joins the block above, which keeps its kind. */
 export function mergeIntoPrevious(blocks: readonly SheetBlock[], uid: string): EditResult | null {
   const index = blocks.findIndex((block) => block.uid === uid);
   const previous = blocks[index - 1];
@@ -140,8 +114,6 @@ export function mergeIntoPrevious(blocks: readonly SheetBlock[], uid: string): E
   next.splice(index, 1);
   return { blocks: next, caret: { uid: target.uid, offset } };
 }
-
-/** Delete at the end of a block: the text of the block below joins it. */
 export function mergeNextInto(blocks: readonly SheetBlock[], uid: string): EditResult | null {
   const index = blocks.findIndex((block) => block.uid === uid);
   const current = blocks[index];
@@ -155,8 +127,6 @@ export function mergeNextInto(blocks: readonly SheetBlock[], uid: string): EditR
   next.splice(index + 1, 1);
   return { blocks: next, caret: { uid: target.uid, offset } };
 }
-
-/** Changes the element kind. A heading that changes kind stops being a scene heading. */
 export function retype(blocks: readonly SheetBlock[], uid: string, kind: BlockKind): SheetBlock[] {
   return blocks.map((block) =>
     block.uid !== uid
@@ -164,13 +134,10 @@ export function retype(blocks: readonly SheetBlock[], uid: string, kind: BlockKi
       : { ...block, kind, sceneId: kind === 'heading' ? block.sceneId : null },
   );
 }
-
 export function cycle(blocks: readonly SheetBlock[], uid: string, step: 1 | -1): SheetBlock[] {
   const kind = blocks.find((block) => block.uid === uid)?.kind;
   return kind ? retype(blocks, uid, cycleKind(kind, step)) : clone(blocks);
 }
-
-/** Moves one block up or down by one place (a heading moves alone, not its scene). */
 export function move(
   blocks: readonly SheetBlock[],
   uid: string,
@@ -185,8 +152,6 @@ export function move(
   next.splice(target, 0, moved);
   return next;
 }
-
-/** A copy of the block directly below it; the copy is never a scene heading of the same scene. */
 export function duplicate(blocks: readonly SheetBlock[], uid: string): EditResult | null {
   const index = blocks.findIndex((block) => block.uid === uid);
   const source = blocks[index];
@@ -196,8 +161,6 @@ export function duplicate(blocks: readonly SheetBlock[], uid: string): EditResul
   next.splice(index + 1, 0, copy);
   return { blocks: next, caret: { uid: copy.uid, offset: copy.text.length } };
 }
-
-/** Removes a block; the last remaining block is emptied into an action line instead. */
 export function removeBlock(blocks: readonly SheetBlock[], uid: string): EditResult | null {
   const index = blocks.findIndex((block) => block.uid === uid);
   if (index < 0) return null;
@@ -212,7 +175,6 @@ export function removeBlock(blocks: readonly SheetBlock[], uid: string): EditRes
     ? { blocks: next, caret: { uid: neighbour.uid, offset: neighbour.text.length } }
     : null;
 }
-
 export function bindHeading(
   blocks: readonly SheetBlock[],
   uid: string,
@@ -222,11 +184,6 @@ export function bindHeading(
     block.uid === uid && block.kind === 'heading' ? { ...block, sceneId } : { ...block },
   );
 }
-
-/**
- * Starts a scene: a heading that carries the scene and an empty action line below it, inserted
- * before block `before` (the end when null). A script that is still blank reuses its empty heading.
- */
 export function startScene(
   blocks: readonly SheetBlock[],
   sceneId: string,

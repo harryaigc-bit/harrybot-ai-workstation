@@ -1,16 +1,13 @@
-/** Dialogs of 时间线: link a scene to an event, add / edit a character state node, start a lane. */
 import type { ArcPointDto, WritingEventDto } from '@hairuibo/ipc-contracts';
 import { FormDialog } from '../../shell/DialogKit';
 import type { ArcFields } from './use-arcs';
 import type { EventFields } from './use-events';
 import { DIMENSION_LABELS, DIMENSION_ORDER } from './timeline-model';
 import type { LibraryCharacter } from './library-characters';
-
 export interface SceneChoice {
   readonly id: string;
   readonly label: string;
 }
-
 export function EventDialog({
   onSubmit,
   onClose,
@@ -52,7 +49,6 @@ export function EventDialog({
     />
   );
 }
-
 export function ScenePickerDialog({
   event,
   scenes,
@@ -97,9 +93,7 @@ export function ScenePickerDialog({
     />
   );
 }
-
 const NO_EVENT = '';
-
 function stateFields(
   events: readonly WritingEventDto[],
   initial?: ArcPointDto,
@@ -147,7 +141,6 @@ function stateFields(
     },
   ];
 }
-
 function fieldsOf(values: Readonly<Record<string, string>>): ArcFields {
   const description = (values['description'] ?? '').trim();
   const event = values['event'] ?? NO_EVENT;
@@ -158,10 +151,8 @@ function fieldsOf(values: Readonly<Record<string, string>>): ArcFields {
     eventId: event === NO_EVENT ? null : event,
   };
 }
-
 const requireLabel = (values: Readonly<Record<string, string>>): string | null =>
   (values['label'] ?? '').trim() === '' ? '请填写状态。' : null;
-
 export function StateDialog({
   title,
   lead,
@@ -192,7 +183,6 @@ export function StateDialog({
     />
   );
 }
-
 export function LaneDialog({
   candidates,
   events,

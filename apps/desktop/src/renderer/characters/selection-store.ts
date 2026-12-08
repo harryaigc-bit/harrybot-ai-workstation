@@ -1,14 +1,7 @@
-/**
- * What the 角色库 remembers on this device, per project: the active U2 platform tab and the last U3
- * workspace view (空白引导 / 通用角色库 / 合集影片墙 / 影片角色墙 / 角色详情).
- */
 import type { CharacterPlatform } from '@hairuibo/shared-types';
-
 export type CharacterSection = 'base' | 'assets' | 'behavior' | 'tl';
 export type CharacterU3View = 'empty' | 'general' | 'pack' | 'collection';
-
 export const CHARACTER_SECTIONS: readonly CharacterSection[] = ['base', 'assets', 'behavior', 'tl'];
-
 export interface CharacterSelection {
   readonly u2Platform: CharacterPlatform;
   readonly view: CharacterU3View;
@@ -18,7 +11,6 @@ export interface CharacterSelection {
   readonly characterId: string | null;
   readonly section: CharacterSection;
 }
-
 const EMPTY: CharacterSelection = {
   u2Platform: 'MOVIE',
   view: 'empty',
@@ -28,13 +20,10 @@ const EMPTY: CharacterSelection = {
   characterId: null,
   section: 'base',
 };
-
 const keyOf = (projectId: string): string => `hairuibo.characters.selection.${projectId}`;
-
 export function characterWorkRoute(storyId: string, characterId: string): string {
   return `work/${encodeURIComponent(storyId)}/character/${encodeURIComponent(characterId)}`;
 }
-
 export function characterWorkRouteTarget(
   subRoute: string | null,
 ): { storyId: string; characterId: string } | null {
@@ -46,17 +35,14 @@ export function characterWorkRouteTarget(
     return null;
   }
 }
-
 const normalizeSection = (value: unknown): CharacterSection => {
   if (value === 'expr' || value === 'move') return 'behavior';
   return CHARACTER_SECTIONS.some((section) => section === value)
     ? (value as CharacterSection)
     : 'base';
 };
-
 const normalizePlatform = (value: unknown): CharacterPlatform | null =>
   value === 'MOVIE' || value === 'SHORT_DRAMA' ? value : null;
-
 const normalizeView = (
   value: unknown,
   collectionId: string | null,
@@ -69,10 +55,8 @@ const normalizeView = (
   if (packName !== null) return 'pack';
   return 'empty';
 };
-
 const text = (value: unknown): string | null =>
   typeof value === 'string' && value !== '' ? value : null;
-
 export function readSelection(projectId: string): CharacterSelection {
   try {
     const raw = window.localStorage.getItem(keyOf(projectId));
@@ -100,7 +84,6 @@ export function readSelection(projectId: string): CharacterSelection {
     return EMPTY;
   }
 }
-
 export function writeSelection(projectId: string, selection: CharacterSelection): void {
   try {
     window.localStorage.setItem(keyOf(projectId), JSON.stringify(selection));

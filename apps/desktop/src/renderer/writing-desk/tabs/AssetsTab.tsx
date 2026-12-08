@@ -1,8 +1,3 @@
-/**
- * 资料 tab: the work's research files in a grid, filtered by 图片 / 音频 / 视频 / 参考资料. Files are
- * project Assets imported through the main process' file dialog; a card is the work's reference to
- * one file. Removing a card removes the reference only — the file stays in the project's assets.
- */
 import { useRef, useState } from 'react';
 import { AssetMedia, readMedia } from '../../characters/AssetMedia';
 import type { WorkDto } from '@hairuibo/ipc-contracts';
@@ -18,7 +13,6 @@ import { NavRow, TabNav } from './TabNav';
 import { useResearch } from './use-research';
 import type { DuplicateChoice, DuplicateQuestion } from './use-research';
 import { useLoaded } from './use-loaded';
-
 function ResearchPreview({
   card,
   projectId,
@@ -63,7 +57,6 @@ function ResearchPreview({
     </button>
   );
 }
-
 type AssetsDialog =
   | { readonly kind: 'info'; readonly card: AssetCard }
   | { readonly kind: 'remove'; readonly card: AssetCard }
@@ -72,11 +65,9 @@ type AssetsDialog =
       readonly question: DuplicateQuestion;
       readonly answer: (choice: DuplicateChoice | null) => void;
     };
-
 function isFilter(value: string | undefined): value is AssetFilter {
   return ASSET_FILTERS.some((filter) => filter.id === value);
 }
-
 export function AssetsTab({ work }: { readonly work: WorkDto }): React.ReactElement {
   const { projectId, readOnly, workspace, patchWorkspace } = useWritingDesk();
   const { toast, showMenu } = useFeedback();
@@ -86,14 +77,12 @@ export function AssetsTab({ work }: { readonly work: WorkDto }): React.ReactElem
   const [dialog, setDialog] = useState<AssetsDialog | null>(null);
   const [busy, setBusy] = useState(false);
   const adding = useRef(false);
-
   const fail = (error: unknown): void =>
     toast(error instanceof Error ? error.message : describeIpcError(error));
   const pick = (next: AssetFilter): void => {
     setFilter(next);
     patchWorkspace({ subView: { assets: next } });
   };
-
   const addFile = (): void => {
     if (adding.current) return;
     adding.current = true;
@@ -114,12 +103,10 @@ export function AssetsTab({ work }: { readonly work: WorkDto }): React.ReactElem
         setBusy(false);
       });
   };
-
   const shown = research.cards.filter((card) => filter === 'all' || card.kind === filter);
   const countOf = (id: AssetFilter): number =>
     id === 'all' ? research.cards.length : research.cards.filter((card) => card.kind === id).length;
   const close = (): void => setDialog(null);
-
   const addButton = (
     <button
       type="button"
@@ -132,7 +119,6 @@ export function AssetsTab({ work }: { readonly work: WorkDto }): React.ReactElem
       添加资料
     </button>
   );
-
   return (
     <>
       <TabNav title="资料">
@@ -269,7 +255,6 @@ export function AssetsTab({ work }: { readonly work: WorkDto }): React.ReactElem
     </>
   );
 }
-
 export function DuplicateDialog({
   question,
   onAnswer,

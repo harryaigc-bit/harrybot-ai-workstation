@@ -12,9 +12,7 @@ import { ExecutionStore } from '../execution/execution-store';
 import { Icon } from '../shell/Icon';
 import { RailDot, RailRow, RailSection, RailSubHeader, RailView, useRailStack } from './RailStack';
 import { useWorkflow } from './WorkflowProvider';
-
 type WorkflowRoute = { readonly kind: 'task-detail'; readonly taskId: string } | { readonly kind: 'sources' };
-
 const CANCELLED_OUTCOME = (kind: ComfyImportKind): ComfyImportOutcome => ({
   kind,
   status: 'CANCELLED',
@@ -25,7 +23,6 @@ const CANCELLED_OUTCOME = (kind: ComfyImportKind): ComfyImportOutcome => ({
   openedCount: 0,
   failedCount: 0,
 });
-
 const CONNECTION_LABELS: Record<ComfyConnectionView['status'], string> = {
   UNCONFIGURED: 'ComfyUI 未连接',
   CONNECTING: '正在连接 ComfyUI…',
@@ -33,12 +30,10 @@ const CONNECTION_LABELS: Record<ComfyConnectionView['status'], string> = {
   UNREACHABLE: '无法连接 ComfyUI',
   ACCESS_DENIED: 'ComfyUI 拒绝访问',
 };
-
 function shortEndpoint(endpoint: string | null | undefined): string | undefined {
   if (!endpoint) return undefined;
   return endpoint.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
 }
-
 export function RailWorkflow({
   resetSignal,
   onOpenColab,
@@ -55,7 +50,6 @@ export function RailWorkflow({
   const { project, state: wfState, store: wfStore } = useWorkflow();
   const stack = useRailStack<WorkflowRoute>(resetSignal);
   const [connection, setConnection] = useState<ComfyConnectionView | null>(null);
-
   useEffect(() => {
     if (
       project &&
@@ -66,7 +60,6 @@ export function RailWorkflow({
       void wfStore.init().then(() => wfStore.records());
     }
   }, [api, project, wfState.context, wfStore]);
-
   useEffect(() => {
     if (typeof comfyApi?.STATE !== 'function') return undefined;
     let alive = true;
@@ -84,7 +77,6 @@ export function RailWorkflow({
       off?.();
     };
   }, [comfyApi]);
-
   const importCtrl = useMemo(
     () =>
       new ImportController({
@@ -105,14 +97,12 @@ export function RailWorkflow({
       }),
     [comfyApi],
   );
-
   useEffect(() => () => importCtrl.dispose(), [importCtrl]);
   const importState = useSyncExternalStore(
     importCtrl.subscribe,
     importCtrl.getState,
     importCtrl.getState,
   );
-
   const execAvailable = typeof api?.execution?.LIST === 'function';
   const execStore = useMemo(() => (execAvailable ? new ExecutionStore(api) : null), [api, execAvailable]);
   useEffect(() => {
@@ -132,7 +122,6 @@ export function RailWorkflow({
     execStore?.getState ?? fallbackExec.getSnapshot,
     execStore?.getState ?? fallbackExec.getSnapshot,
   );
-
   const { run, result, note } = importState;
   const connected = connection?.status === 'CONNECTED';
   const canImport = Boolean(connected && connection?.frontendReady && run === null);
@@ -144,7 +133,6 @@ export function RailWorkflow({
         : !connection?.frontendReady
           ? '正在等待 ComfyUI 前端就绪'
           : undefined;
-
   const resultStatus = result
     ? result.status === 'CANCELLED'
       ? 'FAILED'
@@ -156,10 +144,7 @@ export function RailWorkflow({
   const sourceGroups = execState?.sources?.groups ?? [];
   const unitCount = sourceGroups.reduce((sum, g) => sum + g.units.length, 0);
   const readOnly = execState?.project?.readOnly === true || execState?.sources?.readOnly === true;
-
   const route = stack.current;
-
-  // ── Level 2: Execution Task Detail ──
   if (route?.kind === 'task-detail' && execStore && execState) {
     const detail = execState.detail?.task.id === route.taskId ? execState.detail : null;
     const summaryTask = detail?.task ?? tasks.find((t) => t.id === route.taskId);
@@ -267,8 +252,6 @@ export function RailWorkflow({
       </RailView>
     );
   }
-
-  // ── Level 2: Exportable Sources ──
   if (route?.kind === 'sources' && execStore && execState) {
     return (
       <RailView viewKey="wf-sources" direction={stack.direction} odId="wf-rail-panel-workflow">
@@ -315,8 +298,6 @@ export function RailWorkflow({
       </RailView>
     );
   }
-
-  // ── Level 1: Root Overview ──
   return (
     <RailView viewKey="wf-root" direction={stack.direction} odId="wf-rail-panel-workflow">
       <RailSection first>
@@ -337,7 +318,6 @@ export function RailWorkflow({
             titleAttr="打开 ComfyUI 页面"
           />
         </div>
-
         {!canImport && disabledHint && (
           <div className="wf-insp-note is-warn">
             <span>
@@ -359,7 +339,6 @@ export function RailWorkflow({
             )}
           </div>
         )}
-
         {run && (
           <div className="wf-insp-note" role="status" data-od-id="wf-comfy-import-progress">
             <span>
@@ -378,7 +357,6 @@ export function RailWorkflow({
             )}
           </div>
         )}
-
         {note && (
           <div className="wf-insp-note is-warn" role="alert">
             <span>{note}</span>
@@ -391,7 +369,6 @@ export function RailWorkflow({
             </button>
           </div>
         )}
-
         {result && resultStatus && (
           <div
             className={`wf-insp-note ${
@@ -414,7 +391,6 @@ export function RailWorkflow({
           </div>
         )}
       </RailSection>
-
       <RailSection title="导入" odId="wf-comfy-import-strip">
         <div className="wf-insp-list">
           <RailRow
@@ -441,7 +417,6 @@ export function RailWorkflow({
           />
         </div>
       </RailSection>
-
       <RailSection title="管理">
         <div className="wf-insp-list">
           <RailRow
@@ -469,7 +444,6 @@ export function RailWorkflow({
           />
         </div>
       </RailSection>
-
       <RailSection
         title="执行队列"
         count={tasks.length}

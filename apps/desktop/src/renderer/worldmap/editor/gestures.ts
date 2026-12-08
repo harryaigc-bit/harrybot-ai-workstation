@@ -1,37 +1,24 @@
-/**
- * Pointer gestures of the map canvases. One finger/mouse gesture is exactly one of: navigate, brush
- * stroke, add a draft point, drag a rectangle, move the selected object, or click-select. Anything that
- * edits runs through the editor's queue and the engine's single undoable history; Escape, blur, a lost
- * pointer and a tool change cancel an unfinished gesture without touching the document.
- */
 import type { MapPoint } from '../../world-map-v2/terrain-brush';
 import type { PointerGesture, WorldEditor } from './WorldEditor';
 import { pickAt, placeAt, precisionClick, stampBuildingAt } from './ops-pick';
 import { addDraftPoint } from './ops-draw';
 import { endBrushStroke, startBrushStroke, strokeAt } from './ops-brush';
 import { moveObjectDelta } from './ops-scene';
-
 const DRAG_SLOP = 4;
-
 export class GestureHandler {
   private gesture: PointerGesture | null = null;
   constructor(private readonly ed: WorldEditor) {}
-
   private canvas(): HTMLCanvasElement | null {
     const dom = this.ed.dom;
     if (!dom) return null;
     return this.ed.ui.view === '2d' ? dom.two : dom.three;
   }
-
   private tool() {
     return this.ed.ui.tool;
   }
-
   private world2D(e: PointerEvent): MapPoint | null {
     return this.ed.two ? this.ed.two.point(e.clientX, e.clientY) : null;
   }
-
-  /** A hit in either view; the 3D hit is awaited, so callers must re-check the gesture afterwards. */
   private async hit(e: PointerEvent): Promise<MapPoint | null> {
     if (this.ed.ui.view === '2d') return this.world2D(e);
     try {
@@ -40,7 +27,6 @@ export class GestureHandler {
       return null;
     }
   }
-
   onDown(e: PointerEvent): void {
     const ed = this.ed;
     const canvas = this.canvas();
@@ -68,7 +54,6 @@ export class GestureHandler {
       return;
     }
     if (view === '3d' && (!edit || tool === 'select')) {
-      // Navigation is left to the orbit controls; a short click without movement selects.
       g.mode = 'click';
       return;
     }
@@ -76,7 +61,6 @@ export class GestureHandler {
       this.gesture = null;
       return;
     }
-    // Edit tools own the left button in both views.
     this.capture(e, canvas);
     if (tool === 'brush') {
       g.mode = 'brush';
@@ -118,7 +102,6 @@ export class GestureHandler {
     e.stopPropagation();
     e.preventDefault();
   }
-
   private capture(e: PointerEvent, canvas: HTMLCanvasElement): void {
     try {
       canvas.setPointerCapture(e.pointerId);
@@ -128,7 +111,6 @@ export class GestureHandler {
     e.stopPropagation();
     e.preventDefault();
   }
-
   onMove(e: PointerEvent): void {
     const ed = this.ed;
     const g = this.gesture;
@@ -188,7 +170,6 @@ export class GestureHandler {
     }
     if (g.mode === 'click' || g.mode === 'maybe-pan') this.hover(e);
   }
-
   private hover(e: PointerEvent): void {
     const ed = this.ed;
     if (
@@ -212,7 +193,6 @@ export class GestureHandler {
       })
       .finally(() => ed.setHoverBusy(false));
   }
-
   onUp(e: PointerEvent): void {
     const ed = this.ed;
     const g = this.gesture;
@@ -257,7 +237,6 @@ export class GestureHandler {
     }
     if ((g.mode === 'click' || g.mode === 'maybe-pan') && !g.moved) {
       if (g.mode === 'click' && ed.ui.view === '3d' && this.tool() === 'select') {
-        // Orbit controls already saw this gesture; just select under the pointer.
         void this.hit(e).then((p) => pickAt(ed, p, { x: e.clientX, y: e.clientY }));
         return;
       }
@@ -269,7 +248,6 @@ export class GestureHandler {
       });
     }
   }
-
   private async click(point: MapPoint | null, e: PointerEvent): Promise<void> {
     const ed = this.ed;
     const tool = this.tool();
@@ -281,7 +259,6 @@ export class GestureHandler {
     if (tool === 'place') return placeAt(ed, point);
     return addDraftPoint(ed, point);
   }
-
   cancel(): void {
     this.gesture = null;
     this.ed.setMovePreview(null);

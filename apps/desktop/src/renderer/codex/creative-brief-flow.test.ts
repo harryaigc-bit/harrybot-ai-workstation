@@ -2,15 +2,12 @@
 import { afterEach, expect, it } from 'vitest';
 import type { CodexView } from '../../shared/codex';
 import { followCreativeBrief, shouldOpenCreativeBrief, syncCreativeBrief } from './creative-brief-flow';
-
 afterEach(() => localStorage.clear());
-
 it('collects new production work while leaving scoped edits and questions in chat', () => {
   expect(shouldOpenCreativeBrief('我想做一部 90 年代的悬疑短剧，先帮我把剧本和角色资产做起来')).toBe(true);
   expect(shouldOpenCreativeBrief('把第一场这一段剧本润色一下')).toBe(false);
   expect(shouldOpenCreativeBrief('怎么给剧本生成分镜？')).toBe(false);
 });
-
 it('keeps a work confirmation until the assistant acknowledges that production resumed', () => {
   const base = { projectId: 'p', threadId: 'thread', status: 'ready', messages: [] } as unknown as CodexView;
   const storageKey = 'hairuibo.creative-brief.v1.p.codex';

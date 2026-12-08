@@ -1,10 +1,3 @@
-/**
- * Character Collection Repository
- *
- * Data access layer for CharacterCollection entities in project.db.
- * Provides CRUD and project-scoped queries.
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, CHARACTER_ERROR_CODES } from '@hairuibo/error-codes';
 import { generateUuid, nowIso } from '@hairuibo/database';
@@ -13,19 +6,12 @@ import type {
   CreateCharacterCollectionInput,
   UpdateCharacterCollectionInput,
 } from './types';
-
-// ---- Character Collection Repository ----
-
 export class CharacterCollectionRepository {
   private readonly db: Database.Database;
   private readonly tableName = 't_character_collection';
-
   constructor(db: Database.Database) {
     this.db = db;
   }
-
-  // ---- Mapping ----
-
   private mapRow(row: Record<string, unknown>): CharacterCollection {
     return {
       id: row['id'] as string,
@@ -36,22 +22,17 @@ export class CharacterCollectionRepository {
       updatedAt: row['updated_at'] as string,
     };
   }
-
-  // ---- Find ----
-
   findById(id: string): CharacterCollection | null {
     const row = this.db.prepare(`SELECT * FROM ${this.tableName} WHERE id = ?`).get(id) as
       Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   findByIdAndProject(id: string, projectId: string): CharacterCollection | null {
     const row = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE id = ? AND project_id = ?`)
       .get(id, projectId) as Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   findByProject(projectId: string): CharacterCollection[] {
     const rows = this.db
       .prepare(
@@ -60,22 +41,15 @@ export class CharacterCollectionRepository {
       .all(projectId) as Record<string, unknown>[];
     return rows.map((row) => this.mapRow(row));
   }
-
-  // ---- Count ----
-
   countByProject(projectId: string): number {
     const row = this.db
       .prepare(`SELECT COUNT(*) as count FROM ${this.tableName} WHERE project_id = ?`)
       .get(projectId) as { count: number };
     return row.count;
   }
-
-  // ---- Create ----
-
   create(input: CreateCharacterCollectionInput): CharacterCollection {
     const id = generateUuid();
     const now = nowIso();
-
     try {
       this.db
         .prepare(
@@ -103,7 +77,6 @@ export class CharacterCollectionRepository {
         },
       );
     }
-
     const created = this.findById(id);
     if (!created) {
       throw new HairuiboError(
@@ -114,9 +87,6 @@ export class CharacterCollectionRepository {
     }
     return created;
   }
-
-  // ---- Update ----
-
   update(
     id: string,
     projectId: string,
@@ -130,11 +100,9 @@ export class CharacterCollectionRepository {
         { id, projectId },
       );
     }
-
     const now = nowIso();
     const sets: string[] = ['updated_at = ?'];
     const params: unknown[] = [now];
-
     if (input.name !== undefined) {
       sets.push('name = ?');
       params.push(input.name);
@@ -143,10 +111,8 @@ export class CharacterCollectionRepository {
       sets.push('sort_order = ?');
       params.push(input.sortOrder);
     }
-
     const sql = `UPDATE ${this.tableName} SET ${sets.join(', ')} WHERE id = ? AND project_id = ?`;
     params.push(id, projectId);
-
     let result: Database.RunResult;
     try {
       result = this.db.prepare(sql).run(...params);
@@ -167,7 +133,6 @@ export class CharacterCollectionRepository {
         { id },
       );
     }
-
     const updated = this.findByIdAndProject(id, projectId);
     if (!updated) {
       throw new HairuiboError(
@@ -178,9 +143,6 @@ export class CharacterCollectionRepository {
     }
     return updated;
   }
-
-  // ---- Delete ----
-
   deleteById(id: string, projectId: string): boolean {
     const result = this.db
       .prepare(`DELETE FROM ${this.tableName} WHERE id = ? AND project_id = ?`)

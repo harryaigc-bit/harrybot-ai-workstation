@@ -2,23 +2,18 @@ import { GENERAL_LIBRARY_PROJECT_ID } from '@hairuibo/ipc-contracts';
 import type { Character, CharacterActionLinkInput, CharacterIpMode, CharacterState } from '@hairuibo/shared-types';
 import { characterFrom, statesFrom } from './character-shapes';
 import { isRecord } from '../writing-desk/legacy-story-shapes';
-
 export interface TransferInput {
   readonly fromProjectId: string;
   readonly toProjectId: string;
   readonly characterId: string;
   readonly toCollectionId: string;
   readonly mode?: CharacterIpMode;
-  /** Names already used in the target 合集: the copy takes the next free "名称 副本" when its own name is taken. */
   readonly takenNames: readonly string[];
 }
-
 export interface TransferResult {
   readonly characterId: string;
   readonly name: string;
 }
-
-/** The name the copy gets: its own, else "名称 副本", "名称 副本 2", … */
 export function freeName(name: string, taken: readonly string[]): string {
   const used = new Set(taken);
   if (!used.has(name)) return name;
@@ -29,8 +24,6 @@ export function freeName(name: string, taken: readonly string[]): string {
     if (!used.has(candidate)) return candidate;
   }
 }
-
-/** The text fields of a state the update channel carries over as they are. */
 const STATE_TEXT_FIELDS = [
   'aliasesOverride',
   'birthDateOverride',
@@ -46,7 +39,6 @@ const STATE_TEXT_FIELDS = [
   'visualMetadata',
   'metadata',
 ] as const;
-
 const GENERAL_PROFILE_KEYS = new Set([
   'gender',
   'height',
@@ -56,7 +48,6 @@ const GENERAL_PROFILE_KEYS = new Set([
   'bodyTraits',
   'voiceTimbre',
 ]);
-
 function stateWrite(state: CharacterState, toGeneral: boolean): Record<string, unknown> {
   if (toGeneral) {
     const write: Record<string, unknown> = {
@@ -98,7 +89,6 @@ function stateWrite(state: CharacterState, toGeneral: boolean): Record<string, u
   }
   return write;
 }
-
 export async function transferCharacter(input: TransferInput): Promise<TransferResult> {
   const api = window.hairuiboAPI;
   if (api.transferCharacterBetweenProjects) {
@@ -112,7 +102,6 @@ export async function transferCharacter(input: TransferInput): Promise<TransferR
     if (!copy) throw new Error('角色传输没有返回目标档案。');
     return copy;
   }
-  // Older preload hosts can still complete the original text-only transfer.
   const toGeneral = input.toProjectId === GENERAL_LIBRARY_PROJECT_ID;
   const source = await api.getCharacterWithStates({
     projectId: input.fromProjectId,
@@ -121,7 +110,6 @@ export async function transferCharacter(input: TransferInput): Promise<TransferR
   const original: Character = characterFrom(source);
   const states = statesFrom(source);
   const name = freeName(original.name, input.takenNames);
-
   const created = await api.createCharacter({
     projectId: input.toProjectId,
     collectionId: input.toCollectionId,
@@ -150,7 +138,6 @@ export async function transferCharacter(input: TransferInput): Promise<TransferR
       });
     }
   } catch (error) {
-    // never leave a half-made character: remove the copy (it was made a moment ago and nothing refers to it)
     await api
       .deleteCharacter({ projectId: input.toProjectId, characterId: copy.id, force: true })
       .catch(() => undefined);

@@ -1,8 +1,3 @@
-/**
- * Records M13 lifecycle changes: every status change goes through the domain state machine, Director
- * Core's public transition check and the CAS repository, and every failure is recorded with code,
- * stage and retry information.
- */
 import { EXECUTION_ERROR_CODES, HairuiboError } from '@hairuibo/error-codes';
 import {
   ExecutionFailureError,
@@ -18,17 +13,14 @@ import type {
 } from '@hairuibo/execution-domain';
 import type { ExecutionRepository } from './execution-repository';
 import { assertCoreTransition } from './execution-provider-gate';
-
 export function executionRequestError(
   code: keyof typeof EXECUTION_ERROR_CODES,
   message: string,
 ): never {
   throw new HairuiboError(EXECUTION_ERROR_CODES[code], message);
 }
-
 export const isStaleExecution = (error: unknown): boolean =>
   error instanceof HairuiboError && error.code === EXECUTION_ERROR_CODES.EXECUTION_STALE;
-
 export class ExecutionRecorder {
   constructor(
     readonly repository: ExecutionRepository,
@@ -36,11 +28,9 @@ export class ExecutionRecorder {
     private readonly guardSession: () => void,
     private readonly notify: (task: ExecutionTask) => void,
   ) {}
-
   guard(): void {
     this.guardSession();
   }
-
   emit(task: ExecutionTask): void {
     try {
       this.notify(task);
@@ -48,7 +38,6 @@ export class ExecutionRecorder {
       // Notification failures never affect the recorded lifecycle.
     }
   }
-
   async transition(
     task: ExecutionTask,
     to: ExecutionStatus,
@@ -71,8 +60,6 @@ export class ExecutionRecorder {
     this.emit(next.task);
     return next.task;
   }
-
-  /** Runtime progress without a status change (phase, queue position, check time). */
   progress(task: ExecutionTask, runtime: Partial<ExecutionTask['runtime']>): ExecutionTask {
     const next: ExecutionTask = {
       ...task,
@@ -85,8 +72,6 @@ export class ExecutionRecorder {
     this.emit(next);
     return next;
   }
-
-  /** Record a failure on the CURRENT persisted task; terminal tasks are left untouched. */
   async fail(projectId: string, taskId: string, error: unknown): Promise<ExecutionTask | null> {
     const task = this.repository.get(projectId, taskId);
     if (!task || isTerminalExecutionStatus(task.status)) return task;
@@ -109,15 +94,12 @@ export class ExecutionRecorder {
       throw persistError;
     }
   }
-
-  /** The persisted version; a concurrent change (for example cancel) makes this a stale error. */
   current(task: ExecutionTask): ExecutionTask {
     const stored = this.repository.get(task.source.projectId, task.id);
     if (!stored || stored.revision !== task.revision)
       executionRequestError('EXECUTION_STALE', '生成任务已被其他操作更新。');
     return stored;
   }
-
   require(projectId: string, taskId: string): ExecutionTask {
     const task = this.repository.get(projectId, taskId);
     if (!task) return executionRequestError('EXECUTION_NOT_FOUND', '生成任务不存在。');

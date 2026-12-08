@@ -1,10 +1,3 @@
-/**
- * Template Spatial Anchor Repository (M08-A25)
- *
- * Data access layer for TemplateSpatialAnchor entities in database.db (GLOBAL scope).
- * Template-owned spatial anchors - no projectId/locationId/sceneId (§10, §11).
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, DATABASE_ENTRY_ERROR_CODES } from '@hairuibo/error-codes';
 import { generateUuid, nowIso } from '@hairuibo/database';
@@ -13,15 +6,12 @@ import type {
   CreateTemplateSpatialAnchorInput,
   UpdateTemplateSpatialAnchorInput,
 } from './types';
-
 export class TemplateSpatialAnchorRepository {
   private readonly db: Database.Database;
   private readonly tableName = 't_template_spatial_anchor';
-
   constructor(db: Database.Database) {
     this.db = db;
   }
-
   private mapRow(row: Record<string, unknown>): TemplateSpatialAnchor {
     return {
       id: row['id'] as string,
@@ -45,20 +35,17 @@ export class TemplateSpatialAnchorRepository {
       updatedAt: row['updated_at'] as string,
     };
   }
-
   findByTemplateId(templateId: string): TemplateSpatialAnchor[] {
     const rows = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE template_id = ? ORDER BY sort_order ASC`)
       .all(templateId) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
   findById(id: string): TemplateSpatialAnchor | null {
     const row = this.db.prepare(`SELECT * FROM ${this.tableName} WHERE id = ?`).get(id) as
       Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   create(input: CreateTemplateSpatialAnchorInput): TemplateSpatialAnchor {
     const id = generateUuid();
     const now = nowIso();
@@ -91,7 +78,6 @@ export class TemplateSpatialAnchorRepository {
     if (!created) throw new Error(`Not found after create: ${id}`);
     return created;
   }
-
   update(id: string, input: UpdateTemplateSpatialAnchorInput): TemplateSpatialAnchor {
     const existing = this.findById(id);
     if (!existing) {
@@ -172,7 +158,6 @@ export class TemplateSpatialAnchorRepository {
     if (!created) throw new Error(`Not found after create: ${id}`);
     return created;
   }
-
   deleteByTemplateId(templateId: string): void {
     this.db.prepare(`DELETE FROM ${this.tableName} WHERE template_id = ?`).run(templateId);
   }

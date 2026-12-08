@@ -11,9 +11,7 @@ import {
   resolveVoiceprintTtsRoot,
   synthesizeWithKokoro,
 } from './voiceprint-tts-manager';
-
 const execFileAsync = promisify(execFile);
-
 export interface VoiceProfileInput {
   readonly name: string;
   readonly roleLabel?: string | null;
@@ -29,7 +27,6 @@ export interface VoiceProfileInput {
   readonly customPrompt?: string | null;
   readonly speakerId?: string | null;
 }
-
 export interface VoiceAcousticProfile {
   readonly gender: 'female' | 'male';
   readonly genderSource: 'explicit' | 'profile' | 'name' | 'inferred' | 'default';
@@ -45,7 +42,6 @@ export interface VoiceAcousticProfile {
   readonly preferredSpeakerId?: string | null;
   readonly seed: number;
 }
-
 export interface SynthesizeVoiceSampleResult {
   readonly wavBytes: Buffer;
   readonly source: VoiceprintAudioSource;
@@ -54,7 +50,6 @@ export interface SynthesizeVoiceSampleResult {
   readonly speakerLabel: string;
   readonly warning?: string;
 }
-
 function hashString(input: string): number {
   let hash = 2166136261;
   for (let i = 0; i < input.length; i += 1) {
@@ -63,16 +58,13 @@ function hashString(input: string): number {
   }
   return hash >>> 0;
 }
-
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
-
 function inferGender(
   input: VoiceProfileInput,
   seed: number,
 ): { readonly gender: 'female' | 'male'; readonly source: VoiceAcousticProfile['genderSource'] } {
-  // Tier 1: Explicit gender field only (never confused by relatives mentioned in bio/lines)
   const explicitRaw = (input.gender ?? '').trim();
   if (explicitRaw) {
     if (/(?:^\s*f\s*$|\bfemale\b|女|女性|女人|女子|女声)/i.test(explicitRaw)) {
@@ -82,8 +74,6 @@ function inferGender(
       return { gender: 'male', source: 'explicit' };
     }
   }
-
-  // Tier 2: Unambiguous self-descriptors in timbre / roleLabel / identity
   const selfDesc = [input.voiceTimbre ?? '', input.roleLabel ?? '', input.identity ?? ''].join(' ');
   const maleSelf =
     /(?:男声|男低音|男中音|男高音|男主|男配|男反派|男子|男性|男生|大叔|老汉|老翁|老头|大爷|少年|少男|汉子|小伙|\bmale\b)/i.test(
@@ -95,25 +85,18 @@ function inferGender(
     );
   if (maleSelf && !femaleSelf) return { gender: 'male', source: 'profile' };
   if (femaleSelf && !maleSelf) return { gender: 'female', source: 'profile' };
-
-  // Tier 3: Character name honorifics / suffixes (e.g. "陈叔", "李大爷", "王婶")
   const nameTrimmed = input.name.trim();
   const maleName = /(?:[叔爷伯哥弟]|老汉|老头|大爷|公子|先生)$/.test(nameTrimmed);
   const femaleName = /(?:[姨妈婶婆姐妹娘姑]|太太|小姐|姑娘)$/.test(nameTrimmed);
   if (maleName && !femaleName) return { gender: 'male', source: 'name' };
   if (femaleName && !maleName) return { gender: 'female', source: 'name' };
-
-  // Tier 4: Third-person subject references in bio/personality/speechStyle (never bare family nouns)
   const narrative = [input.biography ?? '', input.personality ?? '', input.speechStyle ?? ''].join(' ');
   const maleNarr = /(?:他是|他叫|他曾|青年男|中年男|老年男|男性|男子汉)/.test(narrative);
   const femaleNarr = /(?:她是|她叫|她曾|青年女|中年女|老年女|女性)/.test(narrative);
   if (maleNarr && !femaleNarr) return { gender: 'male', source: 'inferred' };
   if (femaleNarr && !maleNarr) return { gender: 'female', source: 'inferred' };
-
-  // Tier 5: Deterministic default when profile genuinely lacks gender cues
   return { gender: seed % 2 === 0 ? 'female' : 'male', source: 'default' };
 }
-
 function inferAgeGroup(input: VoiceProfileInput): VoiceAgeGroup {
   if (input.ageGroup) return input.ageGroup;
   const ageRaw = (input.ageLabel ?? '').trim();
@@ -133,7 +116,6 @@ function inferAgeGroup(input: VoiceProfileInput): VoiceAgeGroup {
   if (/中年|大叔|大妈|熟女|阿姨|叔叔|伯伯|婶/.test(ageHints)) return 'middle';
   return 'young';
 }
-
 export function deriveVoiceAcousticProfile(input: VoiceProfileInput): VoiceAcousticProfile {
   const timbreHints = [
     input.voiceTimbre ?? '',
@@ -146,20 +128,16 @@ export function deriveVoiceAcousticProfile(input: VoiceProfileInput): VoiceAcous
   const seed = hashString(
     `${input.name}|${input.gender ?? ''}|${input.voiceTimbre ?? ''}|${input.speechPace ?? ''}`,
   );
-
   const { gender, source: genderSource } = inferGender(input, seed);
   const ageGroup = inferAgeGroup(input);
-
   let baseFreqHz = gender === 'female' ? 208 : 122;
   if (ageGroup === 'child') baseFreqHz += gender === 'female' ? 32 : 48;
   else if (ageGroup === 'teen') baseFreqHz += gender === 'female' ? 14 : 18;
   else if (ageGroup === 'elder') baseFreqHz -= gender === 'female' ? 18 : 12;
-
   if (/低沉|浑厚|醇厚|沙哑|沧桑|老/.test(timbreHints)) baseFreqHz -= gender === 'female' ? 20 : 14;
   if (/清亮|清脆|高亢|尖|少女|少男|童|稚|甜/.test(timbreHints)) baseFreqHz += gender === 'female' ? 22 : 18;
   baseFreqHz += (seed % 21) - 10;
   baseFreqHz = clamp(Math.round(baseFreqHz), 82, 290);
-
   const pitchSpan = /冷静|沉稳|平缓|内敛/.test(timbreHints)
     ? 0.14
     : /活泼|热情|激动|开朗/.test(timbreHints)
@@ -169,7 +147,6 @@ export function deriveVoiceAcousticProfile(input: VoiceProfileInput): VoiceAcous
     Math.round(baseFreqHz * (1 - pitchSpan * 0.55)),
     Math.round(baseFreqHz * (1 + pitchSpan)),
   ];
-
   const formantsHz: readonly [number, number, number] =
     gender === 'female'
       ? [
@@ -182,7 +159,6 @@ export function deriveVoiceAcousticProfile(input: VoiceProfileInput): VoiceAcous
           clamp(1320 + (seed % 160) - 80, 1100, 1650),
           clamp(2420 + (seed % 190) - 95, 2150, 2750),
         ];
-
   const paceRaw = `${input.speechPace ?? ''} ${input.customPrompt ?? ''}`;
   let speechRate: 'slow' | 'medium' | 'fast' = 'medium';
   let sapiRate = 0;
@@ -193,7 +169,6 @@ export function deriveVoiceAcousticProfile(input: VoiceProfileInput): VoiceAcous
     speechRate = 'fast';
     sapiRate = 2;
   }
-
   const breathiness = /气声|轻柔|沙哑|耳语|虚弱/.test(timbreHints) ? 0.24 : 0.11;
   const genderLabel = gender === 'female' ? '女声' : '男声';
   const paceLabel = speechRate === 'slow' ? '偏慢' : speechRate === 'fast' ? '偏快' : '中速';
@@ -201,13 +176,11 @@ export function deriveVoiceAcousticProfile(input: VoiceProfileInput): VoiceAcous
   const timbreLabel = rawTimbre
     ? `${genderLabel} · ${rawTimbre} · ${paceLabel}`
     : `${genderLabel} · F0 ${baseFreqHz}Hz · ${paceLabel}`;
-
   const customLine = (input.customPrompt ?? '').trim();
   const sampleText =
     customLine.length >= 2 && customLine.length <= 200
       ? customLine
       : `你好，我是${input.name}。今天先把眼前的事稳稳办妥，剩下的我们慢慢聊。`;
-
   return {
     gender,
     genderSource,
@@ -224,7 +197,6 @@ export function deriveVoiceAcousticProfile(input: VoiceProfileInput): VoiceAcous
     seed,
   };
 }
-
 function encodePcmWav(samples: Float32Array, sampleRate: number): Buffer {
   const numChannels = 1;
   const bitsPerSample = 16;
@@ -232,7 +204,6 @@ function encodePcmWav(samples: Float32Array, sampleRate: number): Buffer {
   const byteRate = sampleRate * blockAlign;
   const dataSize = samples.length * blockAlign;
   const buffer = Buffer.alloc(44 + dataSize);
-
   buffer.write('RIFF', 0, 'ascii');
   buffer.writeUInt32LE(36 + dataSize, 4);
   buffer.write('WAVE', 8, 'ascii');
@@ -246,42 +217,35 @@ function encodePcmWav(samples: Float32Array, sampleRate: number): Buffer {
   buffer.writeUInt16LE(bitsPerSample, 34);
   buffer.write('data', 36, 'ascii');
   buffer.writeUInt32LE(dataSize, 40);
-
   for (let i = 0; i < samples.length; i += 1) {
     const clamped = clamp(samples[i] ?? 0, -1, 1);
     buffer.writeInt16LE(Math.round(clamped * 32767), 44 + i * 2);
   }
   return buffer;
 }
-
 function synthesizeFormantFallbackWav(profile: VoiceAcousticProfile): Buffer {
   const sampleRate = 22050;
   const durationSec = profile.speechRate === 'slow' ? 3.2 : profile.speechRate === 'fast' ? 2.4 : 2.8;
   const totalSamples = Math.floor(sampleRate * durationSec);
   const out = new Float32Array(totalSamples);
-
   const syllableRate = profile.speechRate === 'slow' ? 3.1 : profile.speechRate === 'fast' ? 5.2 : 4.1;
   let rngState = (profile.seed || 1234567) >>> 0;
   const nextRand = (): number => {
     rngState = (Math.imul(rngState, 1664525) + 1013904223) >>> 0;
     return rngState / 0xffffffff - 0.5;
   };
-
   let phase = 0;
   const [f1, f2, f3] = profile.formantsHz;
   const [fMin, fMax] = profile.pitchRangeHz;
-
   for (let i = 0; i < totalSamples; i += 1) {
     const t = i / sampleRate;
     const progress = t / durationSec;
     const globalFade =
       Math.min(1, t / 0.06) * Math.min(1, Math.max(0, (durationSec - t) / 0.12));
-
     const phraseGap = Math.abs(progress - 0.46) < 0.045 ? 0.12 : 1.0;
     const sylPhase = (t * syllableRate) % 1;
     const sylEnv = Math.sin(Math.PI * clamp(sylPhase / 0.82, 0, 1)) * (sylPhase < 0.84 ? 1 : 0.08);
     const amplitude = globalFade * phraseGap * (0.18 + 0.82 * sylEnv);
-
     const sylIndex = Math.floor(t * syllableRate);
     const sylPitchBias = (((profile.seed + sylIndex * 73) % 21) - 10) / 10;
     const f0 = clamp(
@@ -290,7 +254,6 @@ function synthesizeFormantFallbackWav(profile: VoiceAcousticProfile): Buffer {
       fMax,
     );
     phase += (2 * Math.PI * f0) / sampleRate;
-
     let voiced = 0;
     let weightSum = 0;
     for (let h = 1; h <= 12; h += 1) {
@@ -305,13 +268,11 @@ function synthesizeFormantFallbackWav(profile: VoiceAcousticProfile): Buffer {
       weightSum += w;
     }
     if (weightSum > 0) voiced /= weightSum;
-
     const noise = nextRand() * profile.breathiness * (0.4 + 0.6 * sylEnv);
     out[i] = clamp((voiced * 0.85 + noise) * amplitude * 0.92, -0.98, 0.98);
   }
   return encodePcmWav(out, sampleRate);
 }
-
 function hasNonSilentPcm(wavBytes: Buffer): boolean {
   if (
     wavBytes.length <= 256 ||
@@ -330,11 +291,9 @@ function hasNonSilentPcm(wavBytes: Buffer): boolean {
   }
   return false;
 }
-
 function shortWindowsVoiceName(fullDesc: string): string {
   return fullDesc.replace(/\s*-\s*Chinese.*$/i, '').replace(/^Microsoft\s+/i, '').trim() || fullDesc;
 }
-
 async function synthesizeWithWindowsOneCore(
   profile: VoiceAcousticProfile,
   signal?: AbortSignal,
@@ -371,7 +330,6 @@ async function synthesizeWithWindowsOneCore(
       '$stream.Close()',
       'Write-Output ("VOICE_DESC=" + $pick.GetDescription())',
     ].join('\n');
-
     const { stdout } = await execFileAsync(
       'powershell.exe',
       ['-NoProfile', '-NonInteractive', '-Command', script],
@@ -402,7 +360,6 @@ async function synthesizeWithWindowsOneCore(
     rmSync(workDir, { recursive: true, force: true });
   }
 }
-
 async function synthesizeWithLegacySapi5Strict(
   profile: VoiceAcousticProfile,
   signal?: AbortSignal,
@@ -411,7 +368,6 @@ async function synthesizeWithLegacySapi5Strict(
   const outPath = join(workDir, 'sapi5.wav');
   const targetGender = profile.gender === 'male' ? 'Male' : 'Female';
   try {
-    // STRICT gender match: NEVER fall back across Male <-> Female!
     const script = [
       '$ErrorActionPreference = "Stop"',
       'Add-Type -AssemblyName System.Speech',
@@ -428,7 +384,6 @@ async function synthesizeWithLegacySapi5Strict(
       '$synth.Dispose()',
       'Write-Output ("VOICE_DESC=" + $voiceName)',
     ].join('; ');
-
     const { stdout } = await execFileAsync(
       'powershell.exe',
       ['-NoProfile', '-NonInteractive', '-Command', script],
@@ -459,7 +414,6 @@ async function synthesizeWithLegacySapi5Strict(
     rmSync(workDir, { recursive: true, force: true });
   }
 }
-
 export async function synthesizeVoiceSampleWav(
   profile: VoiceAcousticProfile,
   options?: {
@@ -471,8 +425,6 @@ export async function synthesizeVoiceSampleWav(
 ): Promise<SynthesizeVoiceSampleResult> {
   const ttsRoot = options?.ttsRoot !== undefined ? options.ttsRoot : resolveVoiceprintTtsRoot();
   const kokoroInspection = inspectVoiceprintEngine(ttsRoot);
-
-  // Tier 1: Local open-source Kokoro v1.1-zh neural TTS (24kHz human Chinese/English)
   if (ttsRoot && kokoroInspection.installed) {
     const speaker = resolveKokoroSpeaker({
       gender: profile.gender,
@@ -497,12 +449,9 @@ export async function synthesizeVoiceSampleWav(
       speakerLabel: speaker.label,
     };
   }
-
   const useSystemTts =
     (options?.allowSystemTts ?? true) && process.platform === 'win32' && !process.env['VITEST'];
-
   if (useSystemTts) {
-    // Tier 2: Windows Speech_OneCore COM (has both Male Kangkang and Female Yaoyao/Huihui)
     try {
       const oneCore = await synthesizeWithWindowsOneCore(profile, options?.signal);
       return {
@@ -517,8 +466,6 @@ export async function synthesizeVoiceSampleWav(
     } catch (error) {
       if (options?.signal?.aborted) throw error;
     }
-
-    // Tier 3: Legacy SAPI5 strictly matching the character gender (NEVER wrong-gender fallback)
     try {
       const sapi5 = await synthesizeWithLegacySapi5Strict(profile, options?.signal);
       return {
@@ -534,8 +481,6 @@ export async function synthesizeVoiceSampleWav(
       if (options?.signal?.aborted) throw error;
     }
   }
-
-  // Test-only formant fallback: NEVER run silent buzzing tone synthesis in production
   const allowFormant =
     options?.allowFormantFallback === true ||
     (Boolean(process.env['VITEST']) && options?.allowFormantFallback !== false);
@@ -547,14 +492,11 @@ export async function synthesizeVoiceSampleWav(
       speakerLabel: `测试合成占位 (${profile.gender === 'male' ? '男声' : '女声'})`,
     };
   }
-
   const genderLabel = profile.gender === 'male' ? '中文男声' : '中文女声';
   throw new Error(
     `找不到可用的「${genderLabel}」真人语音引擎，已拒绝生成错误性别或机器杂音音频。请在「总设置 → Agent 入口」一键免费安装本地开源 Kokoro 语音包，或直接上传真实配音文件（.wav / .mp3）。`,
   );
 }
-
-/** Measures median fundamental frequency (F0) from voiced PCM frames via autocorrelation. */
 export function estimateFundamentalFreqHz(
   samples: Float32Array,
   sampleRate: number,
@@ -567,7 +509,6 @@ export function estimateFundamentalFreqHz(
   const maxLag = Math.min(Math.floor(sampleRate / minHz), Math.floor(sampleRate * 0.025));
   const frameSize = Math.max(maxLag * 2, Math.floor(sampleRate * 0.035));
   if (samples.length < frameSize || maxLag <= minLag) return fallbackHz;
-
   const hop = Math.max(256, Math.floor(sampleRate * 0.025));
   const estimates: number[] = [];
   for (let start = 0; start + frameSize <= samples.length && estimates.length < 48; start += hop) {
@@ -578,7 +519,6 @@ export function estimateFundamentalFreqHz(
     }
     const rms = Math.sqrt(energy / frameSize);
     if (rms < 0.02) continue;
-
     let bestLag = -1;
     let bestCorr = 0.42;
     for (let lag = minLag; lag <= maxLag; lag += 1) {
@@ -605,12 +545,10 @@ export function estimateFundamentalFreqHz(
       estimates.push(sampleRate / bestLag);
     }
   }
-
   if (estimates.length < 3) return fallbackHz;
   estimates.sort((a, b) => a - b);
   return Math.round(estimates[Math.floor(estimates.length / 2)]!);
 }
-
 export function parseWavPcmSamples(wavBytes: Buffer, analysisSeconds = Infinity): {
   readonly samples: Float32Array;
   readonly sampleRate: number;
@@ -629,7 +567,6 @@ export function parseWavPcmSamples(wavBytes: Buffer, analysisSeconds = Infinity)
   let audioFormat = 1;
   let dataOffset = -1;
   let dataSize = 0;
-
   while (offset + 8 <= wavBytes.length) {
     const chunkId = wavBytes.toString('ascii', offset, offset + 4);
     const chunkSize = wavBytes.readUInt32LE(offset + 4);
@@ -646,17 +583,14 @@ export function parseWavPcmSamples(wavBytes: Buffer, analysisSeconds = Infinity)
     }
     offset = body + chunkSize + (chunkSize % 2);
   }
-
   if (dataOffset < 0 || dataSize <= 0 || ![8, 16, 24, 32].includes(bitsPerSample)) {
     return { samples: new Float32Array(256), sampleRate };
   }
-
   if (sampleRate > 192000 || channels > 32) throw new Error('不支持此 WAV 采样率或声道数。');
   const bytesPerSample = Math.max(1, bitsPerSample / 8);
   const frameSize = bytesPerSample * channels;
   const frameCount = Math.min(Math.floor(dataSize / frameSize), Math.round(sampleRate * analysisSeconds));
   const mono = new Float32Array(frameCount);
-
   for (let i = 0; i < frameCount; i += 1) {
     let sum = 0;
     for (let c = 0; c < channels; c += 1) {
@@ -678,10 +612,8 @@ export function parseWavPcmSamples(wavBytes: Buffer, analysisSeconds = Infinity)
     }
     mono[i] = clamp(sum / channels, -1, 1);
   }
-
   return { samples: mono, sampleRate };
 }
-
 const CRC_TABLE = (() => {
   const table = new Uint32Array(256);
   for (let i = 0; i < 256; i += 1) {
@@ -693,7 +625,6 @@ const CRC_TABLE = (() => {
   }
   return table;
 })();
-
 function crc32(buf: Buffer): number {
   let c = 0xffffffff;
   for (let i = 0; i < buf.length; i += 1) {
@@ -701,7 +632,6 @@ function crc32(buf: Buffer): number {
   }
   return (c ^ 0xffffffff) >>> 0;
 }
-
 function pngChunk(type: string, data: Buffer): Buffer {
   const len = Buffer.alloc(4);
   len.writeUInt32BE(data.length, 0);
@@ -711,14 +641,13 @@ function pngChunk(type: string, data: Buffer): Buffer {
   crc.writeUInt32BE(crc32(body), 0);
   return Buffer.concat([len, body, crc]);
 }
-
 function encodeRgbaPng(width: number, height: number, rgba: Uint8Array): Buffer {
   const stride = width * 4;
   const raw = Buffer.alloc((stride + 1) * height);
   for (let y = 0; y < height; y += 1) {
     const rowStart = y * (stride + 1);
     const srcStart = y * stride;
-    raw[rowStart] = 1; // PNG Sub filter
+    raw[rowStart] = 1;
     for (let x = 0; x < stride; x += 1) {
       const left = x >= 4 ? (rgba[srcStart + x - 4] ?? 0) : 0;
       raw[rowStart + 1 + x] = ((rgba[srcStart + x] ?? 0) - left) & 0xff;
@@ -727,8 +656,8 @@ function encodeRgbaPng(width: number, height: number, rgba: Uint8Array): Buffer 
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(width, 0);
   ihdr.writeUInt32BE(height, 4);
-  ihdr[8] = 8; // bit depth
-  ihdr[9] = 6; // RGBA
+  ihdr[8] = 8;
+  ihdr[9] = 6;
   ihdr[10] = 0;
   ihdr[11] = 0;
   ihdr[12] = 0;
@@ -740,7 +669,6 @@ function encodeRgbaPng(width: number, height: number, rgba: Uint8Array): Buffer 
     pngChunk('IEND', Buffer.alloc(0)),
   ]);
 }
-
 const FONT_3X5: Readonly<Record<string, readonly number[]>> = {
   '0': [7, 5, 5, 5, 7],
   '1': [2, 6, 2, 2, 7],
@@ -782,7 +710,6 @@ const FONT_3X5: Readonly<Record<string, readonly number[]>> = {
   '/': [1, 1, 2, 4, 4],
   ' ': [0, 0, 0, 0, 0],
 };
-
 function drawText3x5(
   rgba: Uint8Array,
   width: number,
@@ -818,7 +745,6 @@ function drawText3x5(
     cursorX += 4 * scale;
   }
 }
-
 function heatPalette(t: number): readonly [number, number, number] {
   const v = clamp(t, 0, 1);
   if (v < 0.25) {
@@ -836,7 +762,6 @@ function heatPalette(t: number): readonly [number, number, number] {
   const k = (v - 0.82) / 0.18;
   return [Math.round(243 + 12 * k), Math.round(170 + 78 * k), Math.round(42 + 178 * k)];
 }
-
 export function renderVoiceprintPng(params: {
   readonly characterName: string;
   readonly stateName: string;
@@ -847,7 +772,6 @@ export function renderVoiceprintPng(params: {
   const width = 1200;
   const height = 640;
   const rgba = new Uint8Array(width * height * 4);
-
   for (let y = 0; y < height; y += 1) {
     const t = y / height;
     const r = Math.round(10 + 7 * t);
@@ -861,7 +785,6 @@ export function renderVoiceprintPng(params: {
       rgba[idx + 3] = 255;
     }
   }
-
   const blendPixel = (x: number, y: number, r: number, g: number, b: number, a: number): void => {
     if (x < 0 || x >= width || y < 0 || y >= height) return;
     const idx = (y * width + x) * 4;
@@ -871,7 +794,6 @@ export function renderVoiceprintPng(params: {
     rgba[idx + 2] = Math.round((rgba[idx + 2] ?? 0) * inv + b * a);
     rgba[idx + 3] = 255;
   };
-
   const { samples, sampleRate } = params.pcm ?? parseWavPcmSamples(params.wavBytes, 20);
   const specX = 48;
   const specY = 64;
@@ -881,7 +803,6 @@ export function renderVoiceprintPng(params: {
   const waveY = 438;
   const waveW = 1104;
   const waveH = 152;
-
   for (const box of [
     { x: specX, y: specY, w: specW, h: specH },
     { x: waveX, y: waveY, w: waveW, h: waveH },
@@ -895,7 +816,6 @@ export function renderVoiceprintPng(params: {
       }
     }
   }
-
   const cols = 184;
   const bins = 48;
   const winSize = 256;
@@ -910,7 +830,6 @@ export function renderVoiceprintPng(params: {
   for (let n = 0; n < winSize; n += 1) {
     hann[n] = 0.5 * (1 - Math.cos((2 * Math.PI * n) / (winSize - 1)));
   }
-
   const magnitudes = new Float32Array(cols * bins);
   let maxMag = 1e-6;
   for (let c = 0; c < cols; c += 1) {
@@ -931,7 +850,6 @@ export function renderVoiceprintPng(params: {
       if (mag > maxMag) maxMag = mag;
     }
   }
-
   for (let py = 0; py < specH - 2; py += 1) {
     const normY = 1 - py / (specH - 3);
     const fBin = normY * (bins - 1);
@@ -953,7 +871,6 @@ export function renderVoiceprintPng(params: {
       blendPixel(specX + 1 + px, specY + 1 + py, r, g, b, 0.94);
     }
   }
-
   for (const fHz of params.profile.formantsHz) {
     const ratio = clamp(Math.log(fHz / minFreq) / Math.log(maxFreq / minFreq), 0, 1);
     const gy = Math.round(specY + specH - 2 - ratio * (specH - 4));
@@ -962,7 +879,6 @@ export function renderVoiceprintPng(params: {
       blendPixel(x + 1, gy, 250, 204, 21, 0.45);
     }
   }
-
   const midY = waveY + Math.floor(waveH / 2);
   for (let x = waveX + 1; x < waveX + waveW - 1; x += 1) {
     blendPixel(x, midY, 86, 122, 166, 0.55);
@@ -988,7 +904,6 @@ export function renderVoiceprintPng(params: {
       else blendPixel(wx, midY + dy, 56, 189, 248, 0.48);
     }
   }
-
   const durationDisplay = (samples.length / sampleRate).toFixed(1);
   const [f1, f2, f3] = params.profile.formantsHz;
   drawText3x5(rgba, width, height, 48, 22, 'HAIRUIBO VOICEPRINT SPECTROGRAM', [148, 232, 222], 3);
@@ -1013,11 +928,8 @@ export function renderVoiceprintPng(params: {
     [148, 163, 184],
     2,
   );
-
   return encodeRgbaPng(width, height, rgba);
 }
-
-/** Synthesizes a deterministic spectrogram proxy WAV when an uploaded audio clip is non-PCM (e.g. MP3/M4A). */
 function synthesizeCompressedAudioProxyWav(
   audioBytes: Buffer,
   profile: VoiceAcousticProfile,
@@ -1025,7 +937,6 @@ function synthesizeCompressedAudioProxyWav(
   const proxySeed = hashString(audioBytes.subarray(0, Math.min(4096, audioBytes.length)).toString('hex'));
   return synthesizeFormantFallbackWav({ ...profile, seed: proxySeed });
 }
-
 export function renderVoiceprintPngFromAudio(params: {
   readonly characterName: string;
   readonly stateName: string;
@@ -1041,7 +952,6 @@ export function renderVoiceprintPngFromAudio(params: {
     params.audioBytes.length >= 44 &&
     params.audioBytes.toString('ascii', 0, 4) === 'RIFF' &&
     params.audioBytes.toString('ascii', 8, 12) === 'WAVE';
-
   if (isWav) {
     const { samples, sampleRate } = parseWavPcmSamples(params.audioBytes, 20);
     const measuredF0Hz = estimateFundamentalFreqHz(
@@ -1067,7 +977,6 @@ export function renderVoiceprintPngFromAudio(params: {
       durationSec: samples.length / sampleRate,
     };
   }
-
   const proxyWav = synthesizeCompressedAudioProxyWav(params.audioBytes, params.profile);
   const { samples, sampleRate } = parseWavPcmSamples(proxyWav);
   const pngBytes = renderVoiceprintPng({

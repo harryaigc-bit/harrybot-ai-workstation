@@ -1,30 +1,15 @@
-/**
- * Expression Repository (M08-A11 Enhanced)
- *
- * Data access layer for Expression entities in database.db (GLOBAL scope).
- * Provides CRUD, search, and soft-delete operations for facial expressions.
- *
- * M08-A11: Enhanced with mode, extensionSetId, gaze/blink/lips/jaw,
- * emotion/narrative context, performance/prompt descriptions.
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, DATABASE_ENTRY_ERROR_CODES } from '@hairuibo/error-codes';
 import { generateUuid, nowIso } from '@hairuibo/database';
 import type { Expression, ExpressionMode } from '@hairuibo/shared-types';
 import type { CreateExpressionInput, UpdateExpressionInput } from './types';
 import { assertDefined } from '@hairuibo/shared-types';
-
 export class ExpressionRepository {
   private readonly db: Database.Database;
   private readonly tableName = 't_expression';
-
   constructor(db: Database.Database) {
     this.db = db;
   }
-
-  // ---- Mapping ----
-
   private mapRow(row: Record<string, unknown>): Expression {
     return {
       id: row['id'] as string,
@@ -38,7 +23,6 @@ export class ExpressionRepository {
       metadata: row['metadata'] as string | null,
       createdAt: row['created_at'] as string,
       updatedAt: row['updated_at'] as string,
-      // M08-A11 fields
       entryId: (row['entry_id'] as string | null) ?? null,
       mode: ((row['mode'] as string | null) ?? 'STATIC') as ExpressionMode,
       extensionSetId: row['extension_set_id'] as string | null,
@@ -61,23 +45,18 @@ export class ExpressionRepository {
       promptDescription: row['prompt_description'] as string | null,
     };
   }
-
-  // ---- Find ----
-
   findById(id: string): Expression | null {
     const row = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE id = ? AND deleted_at IS NULL`)
       .get(id) as Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   findByName(name: string): Expression | null {
     const row = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE name = ? AND deleted_at IS NULL`)
       .get(name) as Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   findByCategory(category: string): Expression[] {
     const rows = this.db
       .prepare(
@@ -86,7 +65,6 @@ export class ExpressionRepository {
       .all(category) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
   findAll(): Expression[] {
     const rows = this.db
       .prepare(
@@ -95,8 +73,6 @@ export class ExpressionRepository {
       .all() as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
-  /** Find expressions by entryId (A33: for delete guard domain children) */
   findByEntryId(entryId: string): Expression[] {
     const rows = this.db
       .prepare(
@@ -105,8 +81,6 @@ export class ExpressionRepository {
       .all(entryId) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
-  /** Find expressions by extensionSetId */
   findByExtensionSetId(extensionSetId: string): Expression[] {
     const rows = this.db
       .prepare(
@@ -115,8 +89,6 @@ export class ExpressionRepository {
       .all(extensionSetId) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
-  /** Count expressions referencing an extensionSetId (for A10 referenceCount) */
   countByExtensionSetId(extensionSetId: string): number {
     const row = this.db
       .prepare(
@@ -125,8 +97,6 @@ export class ExpressionRepository {
       .get(extensionSetId) as { count: number } | undefined;
     return row?.count ?? 0;
   }
-
-  /** Find expressions by mode */
   findByMode(mode: string): Expression[] {
     const rows = this.db
       .prepare(
@@ -135,13 +105,9 @@ export class ExpressionRepository {
       .all(mode) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
-  // ---- Create ----
-
   create(input: CreateExpressionInput): Expression {
     const id = generateUuid();
     const now = nowIso();
-
     this.db
       .prepare(
         `
@@ -191,15 +157,11 @@ export class ExpressionRepository {
         input.performanceDescription ?? null,
         input.promptDescription ?? null,
       );
-
     return assertDefined(
       this.findById(id),
       'Expected defined value (this.findById(id)) in expression-repository.ts',
     );
   }
-
-  // ---- Update ----
-
   update(id: string, input: UpdateExpressionInput): Expression {
     const existing = this.findById(id);
     if (!existing) {
@@ -208,11 +170,9 @@ export class ExpressionRepository {
         `Expression not found: ${id}`,
       );
     }
-
     const now = nowIso();
     const sets: string[] = [];
     const params: unknown[] = [];
-
     if (input.name !== undefined) {
       sets.push('name = ?');
       params.push(input.name);
@@ -245,7 +205,6 @@ export class ExpressionRepository {
       sets.push('metadata = ?');
       params.push(input.metadata);
     }
-    // M08-A11 fields
     if (input.mode !== undefined) {
       sets.push('mode = ?');
       params.push(input.mode);
@@ -322,25 +281,18 @@ export class ExpressionRepository {
       sets.push('prompt_description = ?');
       params.push(input.promptDescription);
     }
-
     if (sets.length === 0) {
       return existing;
     }
-
     sets.push('updated_at = ?');
     params.push(now);
     params.push(id);
-
     this.db.prepare(`UPDATE ${this.tableName} SET ${sets.join(', ')} WHERE id = ?`).run(...params);
-
     return assertDefined(
       this.findById(id),
       'Expected defined value (this.findById(id)) in expression-repository.ts',
     );
   }
-
-  // ---- Soft Delete ----
-
   softDelete(id: string): void {
     const now = nowIso();
     this.db

@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import { usePortfolioMedia } from './portfolio-media';
 import type { PortfolioStore } from './portfolio-store';
 import type { PortfolioUiState } from './portfolio-ui-state';
-
 export interface PortfolioAssetSelectItem {
   readonly id: string;
   readonly label: string;
@@ -11,7 +10,6 @@ export interface PortfolioAssetSelectItem {
   readonly subtitle?: string;
   readonly type?: string;
 }
-
 function AssetSelectThumb({
   store,
   id,
@@ -32,7 +30,6 @@ function AssetSelectThumb({
     </span>
   );
 }
-
 export function PortfolioAssetSelect({
   state,
   store,
@@ -59,7 +56,6 @@ export function PortfolioAssetSelect({
   dataOdId?: string;
 }): React.ReactElement {
   const [query, setQuery] = useState('');
-
   const resolvedItems = useMemo<readonly PortfolioAssetSelectItem[]>(() => {
     if (items) return items;
     const metaMap = state.sources?.assetMeta ?? {};
@@ -80,7 +76,6 @@ export function PortfolioAssetSelect({
       };
     });
   }, [items, state.sources?.assets, state.sources?.assetMeta]);
-
   const showSearch = searchable ?? resolvedItems.length > 6;
   const filteredItems = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -90,9 +85,7 @@ export function PortfolioAssetSelect({
       return hay.includes(q);
     });
   }, [resolvedItems, showSearch, query]);
-
   const selectedSet = useMemo(() => new Set(selected), [selected]);
-
   const toggle = (id: string, checked: boolean): void => {
     if (checked) {
       if (!selectedSet.has(id)) onChange([...selected, id]);
@@ -100,7 +93,6 @@ export function PortfolioAssetSelect({
       onChange(selected.filter((item) => item !== id));
     }
   };
-
   return (
     <div className="pf-asset-select" data-od-id={dataOdId} role="group" aria-label={label}>
       <div className="pf-asset-select-head">

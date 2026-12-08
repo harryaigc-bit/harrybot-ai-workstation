@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
-
 export function PortfolioModal({
   title,
   wide = false,
@@ -22,7 +21,6 @@ export function PortfolioModal({
     document.addEventListener('keydown', onKeyDown, true);
     return () => document.removeEventListener('keydown', onKeyDown, true);
   }, [onClose]);
-
   return (
     <div
       className="backdrop open pf-modal-backdrop"
@@ -42,7 +40,6 @@ export function PortfolioModal({
     </div>
   );
 }
-
 export function PortfolioConfirmModal({
   title,
   body,

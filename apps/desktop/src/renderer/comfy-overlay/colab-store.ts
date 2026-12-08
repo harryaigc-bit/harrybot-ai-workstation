@@ -1,13 +1,9 @@
-/**
- * External store bridging the ComfyUI overlay's `Colab 算力` tab with Main's `ColabCliService`.
- */
 import type {
   ColabConfig,
   ColabStateView,
   ComfyOverlayApi,
   ComfyOverlayColabRequest,
 } from '@hairuibo/ipc-contracts';
-
 export interface ColabStoreState {
   readonly view: ColabStateView | null;
   readonly loading: boolean;
@@ -15,7 +11,6 @@ export interface ColabStoreState {
   readonly error: string | null;
   readonly dismissedError: boolean;
 }
-
 function errorText(error: unknown): string {
   if (!(error instanceof Error)) return 'Colab 操作未完成，请重试。';
   const cleaned = error.message
@@ -31,12 +26,10 @@ function errorText(error: unknown): string {
   }
   return 'Colab 操作未完成，请重试。';
 }
-
 function errorSignature(view: ColabStateView | null): string {
   if (!view) return '';
   return `${view.stage}::${view.lastError ?? ''}::${view.errorGuide?.title ?? ''}`;
 }
-
 export class ColabStore {
   private state: ColabStoreState = {
     view: null,
@@ -48,23 +41,18 @@ export class ColabStore {
   private readonly listeners = new Set<() => void>();
   private unsubscribePush: (() => void) | null = null;
   private refCount = 0;
-
   constructor(private readonly api: Pick<ComfyOverlayApi, 'COLAB' | 'onColabChanged'>) {}
-
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
     return () => {
       this.listeners.delete(listener);
     };
   };
-
   getState = (): ColabStoreState => this.state;
-
   private set(patch: Partial<ColabStoreState>): void {
     this.state = { ...this.state, ...patch };
     for (const listener of this.listeners) listener();
   }
-
   listen(): () => void {
     this.refCount += 1;
     if (this.refCount === 1 && !this.unsubscribePush) {
@@ -87,7 +75,6 @@ export class ColabStore {
       }
     };
   }
-
   async ensureLoaded(): Promise<void> {
     if (this.state.view !== null || this.state.loading) return;
     this.set({ loading: true, error: null, dismissedError: false });
@@ -98,7 +85,6 @@ export class ColabStore {
       this.set({ loading: false, error: errorText(error), dismissedError: false });
     }
   }
-
   async dispatch(request: ComfyOverlayColabRequest): Promise<ColabStateView | null> {
     this.set({ pending: true, error: null, dismissedError: false });
     try {
@@ -110,7 +96,6 @@ export class ColabStore {
       return null;
     }
   }
-
   refresh = (): Promise<ColabStateView | null> => this.dispatch({ op: 'REFRESH' });
   installCli = (): Promise<ColabStateView | null> => this.dispatch({ op: 'INSTALL_CLI' });
   startLogin = (): Promise<ColabStateView | null> => this.dispatch({ op: 'START_LOGIN' });

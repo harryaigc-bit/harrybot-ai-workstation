@@ -1,15 +1,3 @@
-/**
- * Character Expression Reference Repository (M08-A12)
- *
- * Data access layer for Character↔Expression reference relationships.
- * Stored in database.db (GLOBAL scope).
- *
- * Key constraints:
- *   No cross-DB FK — characterId/expressionId are soft references
- *   UNIQUE(character_id, expression_id) — one reference per pair
- *   Only one DEFAULT reference per character (enforced at service layer)
- */
-
 import type Database from 'better-sqlite3';
 import { generateUuid, nowIso } from '@hairuibo/database';
 import type {
@@ -21,17 +9,12 @@ import type {
   UpdateCharacterExpressionReferenceInput,
 } from './types';
 import { assertDefined } from '@hairuibo/shared-types';
-
 export class CharacterExpressionReferenceRepository {
   private readonly db: Database.Database;
   private readonly tableName = 't_character_expression_reference';
-
   constructor(db: Database.Database) {
     this.db = db;
   }
-
-  // ---- Mapping ----
-
   private mapRow(row: Record<string, unknown>): CharacterExpressionReference {
     return {
       id: row['id'] as string,
@@ -46,15 +29,11 @@ export class CharacterExpressionReferenceRepository {
       updatedAt: row['updated_at'] as string,
     };
   }
-
-  // ---- Find ----
-
   findById(id: string): CharacterExpressionReference | null {
     const row = this.db.prepare(`SELECT * FROM ${this.tableName} WHERE id = ?`).get(id) as
       Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   findByCharacterAndExpression(
     characterId: string,
     expressionId: string,
@@ -64,7 +43,6 @@ export class CharacterExpressionReferenceRepository {
       .get(characterId, expressionId) as Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   findByCharacterId(characterId: string): CharacterExpressionReference[] {
     const rows = this.db
       .prepare(
@@ -73,7 +51,6 @@ export class CharacterExpressionReferenceRepository {
       .all(characterId) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
   findByExpressionId(expressionId: string): CharacterExpressionReference[] {
     const rows = this.db
       .prepare(
@@ -82,14 +59,12 @@ export class CharacterExpressionReferenceRepository {
       .all(expressionId) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
   findDefaultByCharacterId(characterId: string): CharacterExpressionReference | null {
     const row = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE character_id = ? AND is_default = 1`)
       .get(characterId) as Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   findByCharacterAndRole(characterId: string, role: string): CharacterExpressionReference[] {
     const rows = this.db
       .prepare(
@@ -98,23 +73,18 @@ export class CharacterExpressionReferenceRepository {
       .all(characterId, role) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
-  // ---- Count ----
-
   countByExpressionId(expressionId: string): number {
     const row = this.db
       .prepare(`SELECT COUNT(*) as count FROM ${this.tableName} WHERE expression_id = ?`)
       .get(expressionId) as { count: number } | undefined;
     return row?.count ?? 0;
   }
-
   countByCharacterId(characterId: string): number {
     const row = this.db
       .prepare(`SELECT COUNT(*) as count FROM ${this.tableName} WHERE character_id = ?`)
       .get(characterId) as { count: number } | undefined;
     return row?.count ?? 0;
   }
-
   countDefaultByCharacterId(characterId: string): number {
     const row = this.db
       .prepare(
@@ -123,13 +93,9 @@ export class CharacterExpressionReferenceRepository {
       .get(characterId) as { count: number } | undefined;
     return row?.count ?? 0;
   }
-
-  // ---- Create ----
-
   create(input: CreateCharacterExpressionReferenceInput): CharacterExpressionReference {
     const id = generateUuid();
     const now = nowIso();
-
     this.db
       .prepare(
         `
@@ -148,25 +114,19 @@ export class CharacterExpressionReferenceRepository {
         now,
         now,
       );
-
     return assertDefined(
       this.findById(id),
       'Expected defined value (this.findById(id)) in character-expression-reference-repository.ts',
     );
   }
-
-  // ---- Update ----
-
   update(id: string, input: UpdateCharacterExpressionReferenceInput): CharacterExpressionReference {
     const existing = this.findById(id);
     if (!existing) {
       throw new Error(`CharacterExpressionReference not found: ${id}`);
     }
-
     const now = nowIso();
     const sets: string[] = [];
     const params: unknown[] = [];
-
     if (input.referenceRole !== undefined) {
       sets.push('reference_role = ?');
       params.push(input.referenceRole);
@@ -183,40 +143,27 @@ export class CharacterExpressionReferenceRepository {
       sets.push('notes = ?');
       params.push(input.notes);
     }
-
     if (sets.length === 0) {
       return existing;
     }
-
     sets.push('updated_at = ?');
     params.push(now);
     params.push(id);
-
     this.db.prepare(`UPDATE ${this.tableName} SET ${sets.join(', ')} WHERE id = ?`).run(...params);
-
     return assertDefined(
       this.findById(id),
       'Expected defined value (this.findById(id)) in character-expression-reference-repository.ts',
     );
   }
-
-  // ---- Delete ----
-
   deleteById(id: string): void {
     this.db.prepare(`DELETE FROM ${this.tableName} WHERE id = ?`).run(id);
   }
-
   deleteByCharacterId(characterId: string): void {
     this.db.prepare(`DELETE FROM ${this.tableName} WHERE character_id = ?`).run(characterId);
   }
-
   deleteByExpressionId(expressionId: string): void {
     this.db.prepare(`DELETE FROM ${this.tableName} WHERE expression_id = ?`).run(expressionId);
   }
-
-  // ---- Sync State (P0) ----
-
-  /** Update the sync_state of a reference */
   updateSyncState(
     id: string,
     syncState: CharacterExpressionSyncState,
@@ -227,8 +174,6 @@ export class CharacterExpressionReferenceRepository {
       .run(syncState, now, id);
     return this.findById(id);
   }
-
-  /** Find all references by sync state */
   findBySyncState(syncState: CharacterExpressionSyncState): CharacterExpressionReference[] {
     const rows = this.db
       .prepare(
@@ -237,9 +182,6 @@ export class CharacterExpressionReferenceRepository {
       .all(syncState) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
-  // ---- Clear Default ----
-
   clearDefaultByCharacterId(characterId: string): void {
     this.db
       .prepare(

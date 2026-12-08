@@ -32,12 +32,10 @@ import {
   type Point2D,
 } from './layout-modes-2d';
 import './relation-graph-2d.css';
-
 export interface Graph2DExportHandle {
   readonly exportPng: () => void;
   readonly exportSvg: () => void;
 }
-
 export interface RelationGraph2DViewProps {
   readonly graph: Graph;
   readonly edges: readonly GraphEdge[];
@@ -67,7 +65,6 @@ export interface RelationGraph2DViewProps {
     clientY: number,
   ) => void;
 }
-
 interface PairPathStep2D {
   readonly fromId: string;
   readonly toId: string;
@@ -75,7 +72,6 @@ interface PairPathStep2D {
   readonly tone: Edge2D['tone'];
   readonly edgeId: string;
 }
-
 interface RoutedEdgeCached2D {
   readonly item: RoutedEdge2D;
   readonly minX: number;
@@ -84,7 +80,6 @@ interface RoutedEdgeCached2D {
   readonly maxY: number;
   readonly path: Path2D | null;
 }
-
 interface HullCached2D {
   readonly hull: FactionHull2D;
   readonly minX: number;
@@ -92,7 +87,6 @@ interface HullCached2D {
   readonly minY: number;
   readonly maxY: number;
 }
-
 interface CachedPlacedEdgePill2D {
   readonly item: RoutedEdge2D;
   readonly ox: number;
@@ -105,7 +99,6 @@ interface CachedPlacedEdgePill2D {
   readonly isActive: boolean;
   readonly col: string;
 }
-
 interface CachedNodeLabelRow2D {
   readonly nodeId: string;
   readonly name: string;
@@ -117,11 +110,9 @@ interface CachedNodeLabelRow2D {
   readonly tagW: number;
   readonly tagOy: number;
 }
-
 function pairLookupKey(a: string, b: string): string {
   return a < b ? `${a}::${b}` : `${b}::${a}`;
 }
-
 function summarizeRelationBetween(
   anchorId: string,
   otherId: string,
@@ -138,7 +129,6 @@ function summarizeRelationBetween(
     else if (e.from === otherId && e.to === anchorId) inc.push(e);
   }
   if (out.length === 0 && inc.length === 0) return null;
-
   let text: string;
   if (out.length === 1 && inc.length === 1 && out[0]!.label.trim() === inc[0]!.label.trim()) {
     text = `⇄ ${out[0]!.label.trim()}`;
@@ -156,7 +146,6 @@ function summarizeRelationBetween(
     color: edgeColor2D(first.tone, /暗|隐|卧底|秘密|未知|伪装/u.test(first.label), darkTheme),
   };
 }
-
 function findPairShortestPath2D(
   edges: readonly Edge2D[],
   fromId: string,
@@ -227,7 +216,6 @@ function findPairShortestPath2D(
   steps.reverse();
   return { nodeIds, edgeIds, steps };
 }
-
 function hasCanvas2DSupport(): boolean {
   if (typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent)) {
     return false;
@@ -239,7 +227,6 @@ function hasCanvas2DSupport(): boolean {
     return false;
   }
 }
-
 function prefersReducedMotion(): boolean {
   try {
     return typeof window.matchMedia === 'function'
@@ -249,7 +236,6 @@ function prefersReducedMotion(): boolean {
     return true;
   }
 }
-
 function resolveCssColor(
   host: HTMLElement | null,
   raw: string | undefined,
@@ -272,16 +258,13 @@ function resolveCssColor(
     return null;
   }
 }
-
 const LAYOUT_BUTTONS: readonly { readonly id: LayoutMode2D; readonly label: string }[] = [
   { id: 'force', label: '星盘力场' },
   { id: 'orbits', label: '番位同心圆' },
   { id: 'faction', label: '阵营战区' },
   { id: 'axis', label: '对峙轴' },
 ];
-
 const HAS_PATH_2D = typeof Path2D !== 'undefined';
-
 export function RelationGraph2DView({
   graph,
   edges,
@@ -310,7 +293,6 @@ export function RelationGraph2DView({
   const stageRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const zoomPctRef = useRef<HTMLSpanElement | null>(null);
-
   const [layoutMode, setLayoutMode] = useState<LayoutMode2D>('force');
   const [darkTheme, setDarkTheme] = useState(false);
   const [hoveredEdgePair, setHoveredEdgePair] = useState<{
@@ -321,14 +303,11 @@ export function RelationGraph2DView({
   const [pairPickerOpen, setPairPickerOpen] = useState(false);
   const [pairPickA, setPairPickA] = useState('');
   const [pairPickB, setPairPickB] = useState('');
-
   const syncZoomLabel = useCallback((zoom: number) => {
     if (zoomPctRef.current) {
       zoomPctRef.current.textContent = `${Math.round(zoom * 100)}%`;
     }
   }, []);
-
-  // Convert shared graph structures & build O(1) relation indices cleanly
   const {
     nodes2D,
     edges2D,
@@ -346,7 +325,6 @@ export function RelationGraph2DView({
     const rankMap = new Map(ranked.map((n, i) => [n.id, i]));
     const pinned: Record<string, Point2D> = {};
     const cssCache = new Map<string, string>();
-
     const n2d: Node2D[] = graph.nodes.map((n) => {
       const rank = rankMap.get(n.id) ?? 99;
       const tier = resolveTier2D(n, rank);
@@ -369,7 +347,6 @@ export function RelationGraph2DView({
         isolated: n.degree <= 0 || Boolean(n.isolated),
       };
     });
-
     const e2d: Edge2D[] = edges.map((e) => ({
       id: e.id,
       from: e.from,
@@ -379,22 +356,18 @@ export function RelationGraph2DView({
       note: e.note,
       edgeIds: [e.id],
     }));
-
     const eById = new Map<string, Edge2D>();
     const incByNode = new Map<string, Edge2D[]>();
     const byPair = new Map<string, Edge2D[]>();
-
     for (let i = 0; i < e2d.length; i += 1) {
       const e = e2d[i]!;
       eById.set(e.id, e);
-
       let lFrom = incByNode.get(e.from);
       if (!lFrom) {
         lFrom = [];
         incByNode.set(e.from, lFrom);
       }
       lFrom.push(e);
-
       if (e.to !== e.from) {
         let lTo = incByNode.get(e.to);
         if (!lTo) {
@@ -403,7 +376,6 @@ export function RelationGraph2DView({
         }
         lTo.push(e);
       }
-
       const pk = pairLookupKey(e.from, e.to);
       let listPair = byPair.get(pk);
       if (!listPair) {
@@ -412,7 +384,6 @@ export function RelationGraph2DView({
       }
       listPair.push(e);
     }
-
     return {
       nodes2D: n2d,
       edges2D: e2d,
@@ -424,8 +395,6 @@ export function RelationGraph2DView({
       pinnedOverrides: pinned,
     };
   }, [graph.nodes, edges, factionsByNode, avatarsByNode]);
-
-  // Pre-bake circular 192x192 avatar sprites ONCE per avatar URL (zero per-frame ctx.clip)
   const avatarSpritesRef = useRef<Map<string, HTMLCanvasElement | 'loading' | 'failed'>>(new Map());
   useEffect(() => {
     if (!canvasSupported) return;
@@ -464,14 +433,10 @@ export function RelationGraph2DView({
       img.src = url;
     }
   }, [nodes2D, canvasSupported]);
-
-  // Compute target layout coordinates cleanly
   const targetLayout = useMemo(
     () => computeLayout2D(nodes2D, edges2D, layoutMode, pinnedOverrides),
     [nodes2D, edges2D, layoutMode, pinnedOverrides],
   );
-
-  // Live animated positions, monotonic positionsVersion, camera & interaction state
   const animStateRef = useRef<{
     curPositions: Map<string, Point2D>;
     startPositions: Map<string, Point2D>;
@@ -524,8 +489,6 @@ export function RelationGraph2DView({
     spotlightAlpha: new Map(),
     hasInitialFit: false,
   });
-
-  // Trigger smooth 450ms morph whenever targetLayout updates
   useEffect(() => {
     const st = animStateRef.current;
     const prev = st.curPositions;
@@ -545,7 +508,6 @@ export function RelationGraph2DView({
     st.positionsVersion += 1;
     redrawRef.current();
   }, [targetLayout]);
-
   const computeSceneBounds = useCallback(
     (posMap: ReadonlyMap<string, Point2D>) => {
       let minX = -220;
@@ -577,7 +539,6 @@ export function RelationGraph2DView({
     },
     [nodes2D],
   );
-
   const fitAll = useCallback(() => {
     const canvas = canvasRef.current;
     const w = canvas?.clientWidth || 900;
@@ -600,7 +561,6 @@ export function RelationGraph2DView({
     syncZoomLabel(fitZoom);
     redrawRef.current();
   }, [computeSceneBounds, syncZoomLabel, targetLayout.positions]);
-
   const centerOnNode = useCallback(
     (nodeId: string) => {
       const st = animStateRef.current;
@@ -616,7 +576,6 @@ export function RelationGraph2DView({
     },
     [syncZoomLabel, targetLayout.positions],
   );
-
   const nudgeZoom = useCallback(
     (factor: number) => {
       const st = animStateRef.current;
@@ -626,15 +585,12 @@ export function RelationGraph2DView({
     },
     [syncZoomLabel],
   );
-
-  // Compute Pair Spotlight focus overrides when comparing two characters explicitly
   const pairSpotlightData = useMemo(() => {
     if (!pairFocus) return null;
     const [aId, bId] = pairFocus;
     const nodeA = nodesById.get(aId);
     const nodeB = nodesById.get(bId);
     if (!nodeA || !nodeB) return null;
-
     const pairEdges = directEdgesByPair.get(pairLookupKey(aId, bId)) ?? [];
     const directEdges = pairEdges.filter(
       (e) => (e.from === aId && e.to === bId) || (e.from === bId && e.to === aId),
@@ -659,10 +615,8 @@ export function RelationGraph2DView({
       focusEdges: path ? new Set(path.edgeIds) : new Set<string>(),
     };
   }, [pairFocus, nodesById, directEdgesByPair, edges2D]);
-
   const effectiveFocusNodes = pairSpotlightData ? pairSpotlightData.focusNodes : focusedNodes;
   const effectiveFocusEdges = pairSpotlightData ? pairSpotlightData.focusEdges : focusedEdges;
-
   const hoverBannerData = useMemo(() => {
     if (pairFocus || !hoveredEdgePair) return null;
     const nodeA = nodesById.get(hoveredEdgePair.fromId);
@@ -677,7 +631,6 @@ export function RelationGraph2DView({
     if (items.length === 0) return null;
     return { nodeA, nodeB, items };
   }, [pairFocus, hoveredEdgePair, nodesById, directEdgesByPair]);
-
   const focusPairInCamera = useCallback(
     (idsToFrame: readonly string[]) => {
       const canvas = canvasRef.current;
@@ -711,12 +664,9 @@ export function RelationGraph2DView({
     },
     [nodesById, syncZoomLabel, targetLayout.positions],
   );
-
-  // Persistent render caches across frames
   const dotPatternCacheRef = useRef<Map<string, CanvasPattern>>(new Map());
   const textWidthCacheRef = useRef<Map<string, number>>(new Map());
   const spatialGridRef = useRef<SpatialLabelGrid2D>(new SpatialLabelGrid2D(64));
-
   const geometryCacheRef = useRef<{
     hullsVersion: number;
     showFactions: boolean;
@@ -738,7 +688,6 @@ export function RelationGraph2DView({
     routed: [],
     routedItems: [],
   });
-
   const labelCacheRef = useRef<{
     positionsVersion: number;
     zoomKey: number;
@@ -770,8 +719,6 @@ export function RelationGraph2DView({
     nodeLabels: [],
     edgePills: [],
   });
-
-  // Live props ref for render/event loops
   const liveRef = useRef({
     nodes2D,
     edges2D,
@@ -826,13 +773,11 @@ export function RelationGraph2DView({
       focusPairInCamera([aId, bId]);
     },
   };
-
   const ensureRoutedCache = useCallback((zoom: number): readonly RoutedEdgeCached2D[] => {
     const live = liveRef.current;
     const st = animStateRef.current;
     const cache = geometryCacheRef.current;
     const zoomKey = Math.round(zoom * 100);
-
     if (
       cache.edgesVersion === st.positionsVersion &&
       cache.groupsRef === live.preparedEdgeGroups &&
@@ -840,7 +785,6 @@ export function RelationGraph2DView({
     ) {
       return cache.routed;
     }
-
     const items = routePreparedEdges2D(
       live.preparedEdgeGroups,
       st.curPositions,
@@ -865,7 +809,6 @@ export function RelationGraph2DView({
         path,
       };
     }
-
     cache.edgesVersion = st.positionsVersion;
     cache.groupsRef = live.preparedEdgeGroups;
     cache.zoomKey = zoomKey;
@@ -873,12 +816,10 @@ export function RelationGraph2DView({
     cache.routedItems = items;
     return wrapped;
   }, []);
-
   const ensureHullCache = useCallback((): readonly HullCached2D[] => {
     const live = liveRef.current;
     const st = animStateRef.current;
     const cache = geometryCacheRef.current;
-
     if (
       cache.hullsVersion === st.positionsVersion &&
       cache.showFactions === live.showFactions &&
@@ -886,7 +827,6 @@ export function RelationGraph2DView({
     ) {
       return cache.hulls;
     }
-
     const raw = live.showFactions ? computeFactionHulls2D(live.nodes2D, st.curPositions) : [];
     const wrapped: HullCached2D[] = raw.map((hull) => {
       let minX = Infinity;
@@ -902,14 +842,12 @@ export function RelationGraph2DView({
       }
       return { hull, minX, maxX, minY, maxY };
     });
-
     cache.hullsVersion = st.positionsVersion;
     cache.showFactions = live.showFactions;
     cache.nodesRef = live.nodes2D;
     cache.hulls = wrapped;
     return wrapped;
   }, []);
-
   const measureTextCached = useCallback(
     (ctx: CanvasRenderingContext2D, font: string, text: string): number => {
       const cache = textWidthCacheRef.current;
@@ -924,8 +862,6 @@ export function RelationGraph2DView({
     },
     [],
   );
-
-  // Helper that draws all 4 Tactical Astrolabe layers for either screen OR 2x HiDPI PNG export
   const paintScene = useCallback(
     (
       ctx: CanvasRenderingContext2D,
@@ -938,8 +874,6 @@ export function RelationGraph2DView({
       const live = liveRef.current;
       const st = animStateRef.current;
       const isDark = live.darkTheme;
-
-      // Advance morph interpolation cleanly & bump positionsVersion ONLY when positions move
       let activeAnimation = false;
       if (st.morphActive) {
         if (st.morphDuration > 0 && now - st.morphStartAt < st.morphDuration) {
@@ -964,7 +898,6 @@ export function RelationGraph2DView({
           st.positionsVersion += 1;
         }
       }
-
       const camX = overrideCam ? overrideCam.x : st.camX;
       const camY = overrideCam ? overrideCam.y : st.camY;
       const zoom = overrideCam ? overrideCam.zoom : st.zoom;
@@ -977,12 +910,9 @@ export function RelationGraph2DView({
       const viewMaxX = camX + halfW * invZoom;
       const viewMinY = camY - halfH * invZoom;
       const viewMaxY = camY + halfH * invZoom;
-
       const bgHex = isDark ? '#060a18' : '#f8f5ec';
       ctx.fillStyle = bgHex;
       ctx.fillRect(0, 0, width, height);
-
-      // LAYER 1: Cached Tiled Dot-Matrix Pattern / Concentric Orbit Rings / Confrontation Axis
       if (live.targetLayout.orbitRings.length === 0 && !live.targetLayout.axisGuides) {
         const step = zoom < 0.55 ? 64 : 36;
         const tilePx = Math.max(8, Math.round(step * zoom));
@@ -1015,11 +945,9 @@ export function RelationGraph2DView({
           ctx.restore();
         }
       }
-
       ctx.save();
       ctx.translate(originX, originY);
       ctx.scale(zoom, zoom);
-
       if (live.targetLayout.orbitRings.length > 0) {
         ctx.strokeStyle = isDark ? 'rgba(136, 172, 255, 0.16)' : 'rgba(30, 41, 59, 0.14)';
         ctx.lineWidth = invZoom;
@@ -1032,7 +960,6 @@ export function RelationGraph2DView({
         ctx.moveTo(0, -outerR - 60);
         ctx.lineTo(0, outerR + 60);
         ctx.stroke();
-
         ctx.font = `500 ${11 * invZoom}px "Microsoft YaHei UI", sans-serif`;
         ctx.fillStyle = isDark ? 'rgba(182, 204, 248, 0.55)' : 'rgba(51, 65, 85, 0.52)';
         ctx.textAlign = 'center';
@@ -1054,7 +981,6 @@ export function RelationGraph2DView({
         ctx.lineTo(130, 340);
         ctx.stroke();
         ctx.setLineDash([]);
-
         ctx.font = `600 ${12 * invZoom}px "Microsoft YaHei UI", sans-serif`;
         ctx.textAlign = 'center';
         ctx.fillStyle = isDark ? 'rgba(52, 211, 153, 0.65)' : 'rgba(15, 118, 110, 0.72)';
@@ -1064,8 +990,6 @@ export function RelationGraph2DView({
         ctx.fillStyle = isDark ? 'rgba(251, 113, 133, 0.65)' : 'rgba(220, 38, 38, 0.72)';
         ctx.fillText('对立 / 冲突阵营', 260, -290);
       }
-
-      // Compute active spotlight focus set using O(1) edge / incidence lookups
       let effNodes = live.focusedNodes;
       let effEdges = live.focusedEdges;
       if (effNodes === null && effEdges === null) {
@@ -1091,8 +1015,6 @@ export function RelationGraph2DView({
           effEdges = eSet;
         }
       }
-
-      // LAYER 2: Smooth Catmull-Rom Faction Territory Hulls (cached & viewport culled)
       const hulls = ensureHullCache();
       if (hulls.length > 0) {
         const fillAlpha = effNodes ? 0.045 : 0.09;
@@ -1120,14 +1042,11 @@ export function RelationGraph2DView({
           ctx.setLineDash([7 * invZoom, 5 * invZoom]);
           ctx.stroke();
           ctx.setLineDash([]);
-
           ctx.globalAlpha = lblAlpha;
           ctx.fillText(`【${hull.factionName}】`, hull.labelX, hull.labelY);
         }
         ctx.globalAlpha = 1;
       }
-
-      // LAYER 3: Cached Parallel-Lane Curved Edges + Viewport Culling + Minimal State Churn
       const routedCached = ensureRoutedCache(zoom);
       const padEdge = 40 * invZoom;
       let curDashed = false;
@@ -1136,7 +1055,6 @@ export function RelationGraph2DView({
       const headNormalLen = 8.5 * invZoom;
       const dashA = 6 * invZoom;
       const dashB = 4 * invZoom;
-
       for (let i = 0; i < routedCached.length; i += 1) {
         const rc = routedCached[i]!;
         if (
@@ -1157,12 +1075,9 @@ export function RelationGraph2DView({
           isEdgeHov ||
           (effEdges !== null && item.edge.edgeIds.some((eid) => effEdges.has(eid)));
         const isDim = !exportMode && effEdges !== null && !isActive;
-
         const col = edgeColor2D(item.edge.tone, item.isCovert, isDark);
         const strokeW =
           (isEdgeSel || isEdgeHov ? 2.9 : exportMode ? 2.25 : isActive ? 2.4 : 1.85) * invZoom;
-
-        // Casing halo
         if (curDashed) {
           ctx.setLineDash([]);
           curDashed = false;
@@ -1178,8 +1093,6 @@ export function RelationGraph2DView({
           ctx.quadraticCurveTo(item.cp.x, item.cp.y, item.endTrim.x, item.endTrim.y);
           ctx.stroke();
         }
-
-        // Colored curve stroke
         ctx.globalAlpha =
           isEdgeSel || isEdgeHov ? 1 : exportMode ? 0.94 : isDim ? 0.16 : isActive ? 0.98 : 0.86;
         ctx.strokeStyle = col;
@@ -1196,8 +1109,6 @@ export function RelationGraph2DView({
           ctx.quadraticCurveTo(item.cp.x, item.cp.y, item.endTrim.x, item.endTrim.y);
           ctx.stroke();
         }
-
-        // Arrowheads
         const headLen = isActive || exportMode ? headActiveLen : headNormalLen;
         ctx.fillStyle = col;
         const ex = item.endTrim.x;
@@ -1210,7 +1121,6 @@ export function RelationGraph2DView({
         ctx.lineTo(ex + Math.cos(ea2) * headLen, ey + Math.sin(ea2) * headLen);
         ctx.closePath();
         ctx.fill();
-
         if (item.bidirectional) {
           const sx = item.startTrim.x;
           const sy = item.startTrim.y;
@@ -1226,8 +1136,6 @@ export function RelationGraph2DView({
       }
       if (curDashed) ctx.setLineDash([]);
       ctx.globalAlpha = 1;
-
-      // Live Shift + Drag Magnetic Connection Line
       if (st.nodeDrag?.shiftConnect) {
         const origin = st.curPositions.get(st.nodeDrag.nodeId);
         if (origin) {
@@ -1241,18 +1149,14 @@ export function RelationGraph2DView({
           ctx.setLineDash([]);
         }
       }
-
-      // LAYER 4: 3-Tier Stratified Character Medallions (Pre-baked avatar sprites + Viewport culling)
       const discBg = isDark ? '#111a36' : '#ffffff';
       const selRingCol = isDark ? '#ffffff' : '#2563eb';
       const monoTextCol = isDark ? '#eef4ff' : '#1e293b';
       const nodeCullPad = 48 * invZoom;
-
       for (let i = 0; i < live.nodes2D.length; i += 1) {
         const n = live.nodes2D[i]!;
         const pos = st.curPositions.get(n.id);
         if (!pos) continue;
-
         const isSel = live.selectedId === n.id;
         const isHov = st.hoveredNodeId === n.id;
         const inFocus = !effNodes || effNodes.has(n.id);
@@ -1266,7 +1170,6 @@ export function RelationGraph2DView({
           activeAnimation = true;
         }
         st.spotlightAlpha.set(n.id, curAlpha);
-
         if (
           !exportMode &&
           (pos.x + nodeCullPad < viewMinX ||
@@ -1276,12 +1179,9 @@ export function RelationGraph2DView({
         ) {
           continue;
         }
-
         const r = effectiveNodeWorldRadius(n.radius, zoom) * (isSel ? 1.08 : isHov ? 1.04 : 1);
         const ringColor = n.factionColor ?? (n.tier === 'CORE' ? '#eab308' : '#3b82f6');
-
         ctx.globalAlpha = curAlpha;
-
         if (n.tier === 'CORE' || isSel) {
           ctx.beginPath();
           ctx.arc(pos.x, pos.y, r + 5.5 * invZoom, 0, Math.PI * 2);
@@ -1289,7 +1189,6 @@ export function RelationGraph2DView({
           ctx.lineWidth = (isSel ? 2.4 : 1.4) * invZoom;
           ctx.stroke();
         }
-
         ctx.beginPath();
         ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
         ctx.fillStyle = discBg;
@@ -1297,7 +1196,6 @@ export function RelationGraph2DView({
         ctx.lineWidth = (n.tier === 'CORE' ? 3 : 2) * invZoom;
         ctx.strokeStyle = ringColor;
         ctx.stroke();
-
         const sprite = n.avatarUrl ? avatarSpritesRef.current.get(n.avatarUrl) : undefined;
         if (sprite && sprite !== 'loading' && sprite !== 'failed') {
           const innerR = Math.max(4 * invZoom, r - 2 * invZoom);
@@ -1309,7 +1207,6 @@ export function RelationGraph2DView({
           ctx.textBaseline = 'middle';
           ctx.fillText(Array.from(n.name)[0] ?? '?', pos.x, pos.y + 1);
         }
-
         if (n.tier === 'CORE') {
           const sx = pos.x + r * 0.72;
           const sy = pos.y - r * 0.72;
@@ -1325,16 +1222,12 @@ export function RelationGraph2DView({
         }
       }
       ctx.globalAlpha = 1;
-      ctx.restore(); // Exit world transform so labels stay upright & crisp in screen pixels
-
-      // Screen-Space Collision-Free Labels (Node names + Always-Upright Edge Pills)
+      ctx.restore();
       const zoomKey = Math.round(zoom * 100);
       const pillBg = isDark ? 'rgba(9, 14, 32, 0.94)' : 'rgba(255, 253, 248, 0.96)';
       const haloTextStroke = isDark ? 'rgba(6, 10, 24, 0.92)' : 'rgba(248, 245, 236, 0.94)';
       const textFill = isDark ? '#f1f5ff' : '#1e293b';
-
       if (exportMode) {
-        // Export path: compute exact placement directly inside poster coordinates without caching
         const worldToScreen = (wx: number, wy: number): Point2D => ({
           x: originX + wx * zoom,
           y: originY + wy * zoom,
@@ -1342,11 +1235,9 @@ export function RelationGraph2DView({
         const grid = spatialGridRef.current;
         grid.clear();
         const dummyOccupied: LabelRect2D[] = [];
-
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         let lastFont = '';
-
         for (let i = 0; i < live.nodes2D.length; i += 1) {
           const n = live.nodes2D[i]!;
           const pos = st.curPositions.get(n.id);
@@ -1355,12 +1246,10 @@ export function RelationGraph2DView({
           const scY = originY + pos.y * zoom;
           const rPx = effectiveNodeScreenRadius(n.radius, zoom);
           grid.insert({ x: scX, y: scY, w: rPx * 2 + 8, h: rPx * 2 + 8, isNodeBox: true });
-
           const lblY = scY + rPx + 13;
           const font = `${n.tier === 'CORE' ? '600' : '500'} 12px "Microsoft YaHei UI", sans-serif`;
           const tw = measureTextCached(ctx, font, n.name) + 12;
           grid.insert({ x: scX, y: lblY, w: tw, h: 18, isNodeBox: true });
-
           if (font !== lastFont) {
             ctx.font = font;
             lastFont = font;
@@ -1371,12 +1260,10 @@ export function RelationGraph2DView({
           ctx.fillStyle = textFill;
           ctx.fillText(n.name, scX, lblY);
         }
-
         const pillFont = '600 11.5px "Microsoft YaHei UI", sans-serif';
         if (pillFont !== lastFont) ctx.font = pillFont;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-
         for (let i = 0; i < routedCached.length; i += 1) {
           const item = routedCached[i]!.item;
           const textW = measureTextCached(ctx, pillFont, item.displayLabel);
@@ -1410,14 +1297,11 @@ export function RelationGraph2DView({
           ctx.lineWidth = 1.45;
           ctx.strokeStyle = col;
           ctx.stroke();
-
           ctx.fillStyle = textFill;
           ctx.fillText(item.displayLabel, placed.x, placed.y + 0.5);
         }
         return { activeAnimation };
       }
-
-      // Interactive path: pan-invariant world-origin label layout cache
       const lCache = labelCacheRef.current;
       const cacheHit =
         lCache.positionsVersion === st.positionsVersion &&
@@ -1432,7 +1316,6 @@ export function RelationGraph2DView({
         lCache.selectedId === live.selectedId &&
         lCache.selectedEdgeId === live.selectedEdgeId &&
         lCache.darkTheme === isDark;
-
       if (!cacheHit) {
         const grid = spatialGridRef.current;
         grid.clear();
@@ -1442,10 +1325,8 @@ export function RelationGraph2DView({
           x: wx * zoom,
           y: wy * zoom,
         });
-
         const nextNodeLabels: CachedNodeLabelRow2D[] = [];
         const tagFont = '600 10.5px "Microsoft YaHei UI", sans-serif';
-
         for (let i = 0; i < live.nodes2D.length; i += 1) {
           const n = live.nodes2D[i]!;
           const pos = st.curPositions.get(n.id);
@@ -1454,13 +1335,11 @@ export function RelationGraph2DView({
           const oy = pos.y * zoom;
           const rPx = effectiveNodeScreenRadius(n.radius, zoom);
           grid.insert({ x: ox, y: oy, w: rPx * 2 + 8, h: rPx * 2 + 8, isNodeBox: true });
-
           const inFocus = !effNodes || effNodes.has(n.id);
           const lblOy = oy + rPx + 13;
           const font = `${n.tier === 'CORE' ? '600' : '500'} 12px "Microsoft YaHei UI", sans-serif`;
           const tw = measureTextCached(ctx, font, n.name) + 12;
           grid.insert({ x: ox, y: lblOy, w: tw, h: 18, isNodeBox: true });
-
           let relSummary: { readonly text: string; readonly color: string } | null = null;
           let tagW = 0;
           const tagOy = lblOy + 17;
@@ -1476,7 +1355,6 @@ export function RelationGraph2DView({
               grid.insert({ x: ox, y: tagOy, w: tagW, h: 17, isNodeBox: true });
             }
           }
-
           nextNodeLabels.push({
             nodeId: n.id,
             name: n.name,
@@ -1489,12 +1367,9 @@ export function RelationGraph2DView({
             tagOy,
           });
         }
-
         const nextPills: CachedPlacedEdgePill2D[] = [];
         const showMinorPills = zoom >= 0.36;
         const pillFont = '500 11px "Microsoft YaHei UI", sans-serif';
-
-        // Place active edges first, then passive edges (two passes avoid sorting allocations)
         for (let pass = 0; pass < 2; pass += 1) {
           for (let i = 0; i < routedCached.length; i += 1) {
             const item = routedCached[i]!.item;
@@ -1505,12 +1380,10 @@ export function RelationGraph2DView({
               isEdgeSel ||
               isEdgeHov ||
               (effEdges !== null && item.edge.edgeIds.some((eid) => effEdges.has(eid)));
-
             if (pass === 0 && !isActive) continue;
             if (pass === 1 && isActive) continue;
             if (effEdges !== null && !isActive) continue;
             if (!isActive && !showMinorPills) continue;
-
             const textW = measureTextCached(ctx, pillFont, item.displayLabel);
             const pillW = textW + 16;
             const pillH = 21;
@@ -1524,7 +1397,6 @@ export function RelationGraph2DView({
               grid,
             );
             if (!placed) continue;
-
             nextPills.push({
               item,
               ox: placed.x,
@@ -1539,7 +1411,6 @@ export function RelationGraph2DView({
             });
           }
         }
-
         lCache.positionsVersion = st.positionsVersion;
         lCache.zoomKey = zoomKey;
         lCache.groupsRef = live.preparedEdgeGroups;
@@ -1555,8 +1426,6 @@ export function RelationGraph2DView({
         lCache.nodeLabels = nextNodeLabels;
         lCache.edgePills = nextPills;
       }
-
-      // Draw cached node names & relation tags with viewport screen-bounds culling
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.strokeStyle = haloTextStroke;
@@ -1565,13 +1434,11 @@ export function RelationGraph2DView({
       const screenMaxX = width + 140;
       const screenMinY = -60;
       const screenMaxY = height + 60;
-
       for (let i = 0; i < lCache.nodeLabels.length; i += 1) {
         const row = lCache.nodeLabels[i]!;
         const sx = originX + row.ox;
         const sy = originY + row.lblOy;
         if (sx < screenMinX || sx > screenMaxX || sy < screenMinY || sy > screenMaxY) continue;
-
         ctx.globalAlpha = row.inFocus ? 1 : 0.22;
         if (row.font !== curFont) {
           ctx.font = row.font;
@@ -1582,7 +1449,6 @@ export function RelationGraph2DView({
         ctx.strokeText(row.name, sx, sy);
         ctx.fillStyle = textFill;
         ctx.fillText(row.name, sx, sy);
-
         if (row.relSummary) {
           const tagY = originY + row.tagOy;
           ctx.beginPath();
@@ -1601,8 +1467,6 @@ export function RelationGraph2DView({
           ctx.fillText(row.relSummary.text, sx, tagY + 0.5);
         }
       }
-
-      // Draw cached edge pills with viewport screen-bounds culling
       const pillFont = '500 11px "Microsoft YaHei UI", sans-serif';
       if (curFont !== pillFont) {
         ctx.font = pillFont;
@@ -1612,7 +1476,6 @@ export function RelationGraph2DView({
         const sx = originX + pill.ox;
         const sy = originY + pill.oy;
         if (sx < screenMinX || sx > screenMaxX || sy < screenMinY || sy > screenMaxY) continue;
-
         if (pill.isOffset) {
           ctx.globalAlpha = 0.48;
           ctx.strokeStyle = pill.col;
@@ -1630,18 +1493,14 @@ export function RelationGraph2DView({
         ctx.lineWidth = pill.isActive ? 1.45 : 1.15;
         ctx.strokeStyle = pill.col;
         ctx.stroke();
-
         ctx.fillStyle = textFill;
         ctx.fillText(pill.item.displayLabel, sx, sy + 0.5);
       }
-
       ctx.globalAlpha = 1;
       return { activeAnimation };
     },
     [ensureHullCache, ensureRoutedCache, measureTextCached],
   );
-
-  // Wire PNG / SVG export API for topbar menus & poster button
   const handleExportPng = useCallback(() => {
     const st = animStateRef.current;
     const posMap = st.curPositions.size > 0 ? st.curPositions : targetLayout.positions;
@@ -1655,7 +1514,6 @@ export function RelationGraph2DView({
       bidirectional: r.bidirectional,
       isCovert: r.isCovert,
     }));
-
     exportCanvas2DPng(
       (ctx, w, h, b) => {
         const spanW = Math.max(200, b.maxX - b.minX);
@@ -1690,7 +1548,6 @@ export function RelationGraph2DView({
     targetLayout.positions,
     title,
   ]);
-
   const handleExportSvg = useCallback(() => {
     const st = animStateRef.current;
     const posMap = st.curPositions.size > 0 ? st.curPositions : targetLayout.positions;
@@ -1706,7 +1563,6 @@ export function RelationGraph2DView({
     targetLayout.positions,
     title,
   ]);
-
   useEffect(() => {
     if (!exportApiRef) return;
     exportApiRef.current = { exportPng: handleExportPng, exportSvg: handleExportSvg };
@@ -1714,8 +1570,6 @@ export function RelationGraph2DView({
       exportApiRef.current = null;
     };
   }, [exportApiRef, handleExportPng, handleExportSvg]);
-
-  // Dirty-flag RAF scheduler + canvas pointer/wheel interaction listeners
   const redrawRef = useRef<() => void>(() => {});
   useEffect(() => {
     if (!canvasSupported) return;
@@ -1723,12 +1577,10 @@ export function RelationGraph2DView({
     if (!canvas) return;
     const ctx = canvas.getContext('2d', { alpha: false }) ?? canvas.getContext('2d');
     if (!ctx) return;
-
     let rafId = 0;
     let scheduled = false;
     let hoverRafId = 0;
     let pendingHover: { clientX: number; clientY: number } | null = null;
-
     const cachedRect = { left: 0, top: 0, width: 900, height: 540, dirty: true };
     const markRectDirty = (): void => {
       cachedRect.dirty = true;
@@ -1744,7 +1596,6 @@ export function RelationGraph2DView({
       }
       return cachedRect;
     };
-
     const screenToWorld = (clientX: number, clientY: number): Point2D => {
       const rect = getCanvasRect();
       const st = animStateRef.current;
@@ -1753,7 +1604,6 @@ export function RelationGraph2DView({
         y: (clientY - rect.top - rect.height * 0.5) / st.zoom + st.camY,
       };
     };
-
     const hitNodeAt = (wx: number, wy: number): Node2D | null => {
       const live = liveRef.current;
       const st = animStateRef.current;
@@ -1771,18 +1621,15 @@ export function RelationGraph2DView({
       }
       return null;
     };
-
     const getCurrentRoutedItems = (): readonly RoutedEdge2D[] => {
       ensureRoutedCache(animStateRef.current.zoom);
       return geometryCacheRef.current.routedItems;
     };
-
     const drawFrame = (now: number): void => {
       scheduled = false;
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
       if (w <= 0 || h <= 0) return;
-
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const targetW = Math.round(w * dpr);
       const targetH = Math.round(h * dpr);
@@ -1790,14 +1637,11 @@ export function RelationGraph2DView({
         canvas.width = targetW;
         canvas.height = targetH;
       }
-
       const st = animStateRef.current;
       if (!st.hasInitialFit && liveRef.current.nodes2D.length > 0) {
         st.hasInitialFit = true;
         fitAll();
       }
-
-      // Inertial coasting decay
       let needsMore = false;
       if (!st.panDrag && (Math.abs(st.velX) > 0.25 || Math.abs(st.velY) > 0.25)) {
         st.camX -= st.velX / st.zoom;
@@ -1809,17 +1653,14 @@ export function RelationGraph2DView({
         st.velX = 0;
         st.velY = 0;
       }
-
       ctx.save();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const result = paintScene(ctx, w, h, now);
       ctx.restore();
-
       if (needsMore || result.activeAnimation || st.nodeDrag?.shiftConnect) {
         schedule();
       }
     };
-
     const schedule = (): void => {
       if (scheduled) return;
       scheduled = true;
@@ -1827,7 +1668,6 @@ export function RelationGraph2DView({
     };
     redrawRef.current = schedule;
     schedule();
-
     const runHoverPick = (): void => {
       hoverRafId = 0;
       const probe = pendingHover;
@@ -1835,7 +1675,6 @@ export function RelationGraph2DView({
       if (!probe) return;
       const st = animStateRef.current;
       if (st.panDrag || st.nodeDrag) return;
-
       const worldPt = screenToWorld(probe.clientX, probe.clientY);
       const hitN = hitNodeAt(worldPt.x, worldPt.y);
       const hitE = hitN
@@ -1843,7 +1682,6 @@ export function RelationGraph2DView({
         : hitTestEdge2D(worldPt.x, worldPt.y, getCurrentRoutedItems(), 10 / st.zoom);
       const nextNodeId = hitN?.id ?? null;
       const nextEdgeId = hitE?.edge.id ?? null;
-
       if (nextNodeId !== st.hoveredNodeId || nextEdgeId !== st.hoveredEdgeId) {
         st.hoveredNodeId = nextNodeId;
         st.hoveredEdgeId = nextEdgeId;
@@ -1858,7 +1696,6 @@ export function RelationGraph2DView({
         schedule();
       }
     };
-
     const onWheel = (e: WheelEvent): void => {
       e.preventDefault();
       const rect = getCanvasRect();
@@ -1867,7 +1704,6 @@ export function RelationGraph2DView({
       const my = e.clientY - rect.top - rect.height * 0.5;
       const wxBefore = mx / st.zoom + st.camX;
       const wyBefore = my / st.zoom + st.camY;
-
       const factor = e.deltaY < 0 ? 1.12 : 0.89;
       const nextZoom = Math.max(0.35, Math.min(6.0, st.zoom * factor));
       st.zoom = nextZoom;
@@ -1878,7 +1714,6 @@ export function RelationGraph2DView({
       syncZoomLabel(nextZoom);
       schedule();
     };
-
     const onPointerDown = (e: PointerEvent): void => {
       if (e.button !== 0) return;
       pendingHover = null;
@@ -1888,7 +1723,6 @@ export function RelationGraph2DView({
       const live = liveRef.current;
       st.velX = 0;
       st.velY = 0;
-
       if (hitN && !live.readOnly && (e.shiftKey || live.onConnectNodes || live.onNodeDrag)) {
         const shiftConnect = e.shiftKey && Boolean(live.onConnectNodes);
         if (shiftConnect || live.onNodeDrag) {
@@ -1906,7 +1740,6 @@ export function RelationGraph2DView({
           return;
         }
       }
-
       st.panDrag = {
         pointerId: e.pointerId,
         startX: e.clientX,
@@ -1917,10 +1750,8 @@ export function RelationGraph2DView({
       };
       canvas.setPointerCapture(e.pointerId);
     };
-
     const onPointerMove = (e: PointerEvent): void => {
       const st = animStateRef.current;
-
       if (st.nodeDrag && st.nodeDrag.pointerId === e.pointerId) {
         const worldPt = screenToWorld(e.clientX, e.clientY);
         st.nodeDrag.moved = true;
@@ -1936,7 +1767,6 @@ export function RelationGraph2DView({
         schedule();
         return;
       }
-
       if (st.panDrag && st.panDrag.pointerId === e.pointerId) {
         const dx = e.clientX - st.panDrag.lastX;
         const dy = e.clientY - st.panDrag.lastY;
@@ -1954,18 +1784,15 @@ export function RelationGraph2DView({
         schedule();
         return;
       }
-
       pendingHover = { clientX: e.clientX, clientY: e.clientY };
       if (!hoverRafId) {
         hoverRafId = requestAnimationFrame(runHoverPick);
       }
     };
-
     const onPointerUp = (e: PointerEvent): void => {
       const st = animStateRef.current;
       const live = liveRef.current;
       const worldPt = screenToWorld(e.clientX, e.clientY);
-
       if (st.nodeDrag && st.nodeDrag.pointerId === e.pointerId) {
         const drag = st.nodeDrag;
         st.nodeDrag = null;
@@ -1989,7 +1816,6 @@ export function RelationGraph2DView({
         schedule();
         return;
       }
-
       if (st.panDrag && st.panDrag.pointerId === e.pointerId) {
         const moved = st.panDrag.moved;
         st.panDrag = null;
@@ -2023,7 +1849,6 @@ export function RelationGraph2DView({
         schedule();
       }
     };
-
     const onContextMenu = (e: MouseEvent): void => {
       const cb = liveRef.current.onContextMenuTarget;
       if (!cb) return;
@@ -2054,13 +1879,11 @@ export function RelationGraph2DView({
       }
       cb({ kind: 'canvas' }, e.clientX, e.clientY);
     };
-
     const onDblClick = (e: MouseEvent): void => {
       const worldPt = screenToWorld(e.clientX, e.clientY);
       const hitN = hitNodeAt(worldPt.x, worldPt.y);
       if (hitN) centerOnNode(hitN.id);
     };
-
     canvas.addEventListener('wheel', onWheel, { passive: false });
     canvas.addEventListener('pointerdown', onPointerDown);
     canvas.addEventListener('pointermove', onPointerMove);
@@ -2069,7 +1892,6 @@ export function RelationGraph2DView({
     canvas.addEventListener('dblclick', onDblClick);
     window.addEventListener('resize', markRectDirty);
     window.addEventListener('scroll', markRectDirty, true);
-
     const observer =
       typeof ResizeObserver === 'undefined'
         ? null
@@ -2079,7 +1901,6 @@ export function RelationGraph2DView({
           });
     observer?.observe(canvas);
     if (stageRef.current) observer?.observe(stageRef.current);
-
     return () => {
       cancelAnimationFrame(rafId);
       if (hoverRafId) cancelAnimationFrame(hoverRafId);
@@ -2094,8 +1915,6 @@ export function RelationGraph2DView({
       canvas.removeEventListener('dblclick', onDblClick);
     };
   }, [canvasSupported, centerOnNode, ensureRoutedCache, fitAll, paintScene, syncZoomLabel]);
-
-  // Trigger redraw whenever visual props change
   useEffect(() => {
     redrawRef.current();
   }, [
@@ -2107,11 +1926,9 @@ export function RelationGraph2DView({
     darkTheme,
     pairFocus,
   ]);
-
   useEffect(() => {
     if (centerRequest) centerOnNode(centerRequest.id);
   }, [centerRequest, centerOnNode]);
-
   const prevFitNonceRef = useRef(fitRequestNonce);
   useEffect(() => {
     if (fitRequestNonce !== prevFitNonceRef.current) {
@@ -2119,8 +1936,6 @@ export function RelationGraph2DView({
       fitAll();
     }
   }, [fitRequestNonce, fitAll]);
-
-  // Keyboard shortcuts F (fit) & ESC (clear focus)
   useEffect(() => {
     if (!canvasSupported) return;
     const onKeyDown = (e: KeyboardEvent): void => {
@@ -2138,8 +1953,6 @@ export function RelationGraph2DView({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [canvasSupported, fitAll, onSelect, onSelectEdge]);
-
-  // jsdom fallback preserving .rg-stage and .rg-node test contracts cleanly
   if (!canvasSupported) {
     return (
       <div
@@ -2169,7 +1982,6 @@ export function RelationGraph2DView({
       </div>
     );
   }
-
   return (
     <div
       className={`rg-stage rg2d-stage${darkTheme ? ' is-dark-stage' : ''}`}
@@ -2178,7 +1990,6 @@ export function RelationGraph2DView({
     >
       {breadcrumb}
       <canvas ref={canvasRef} className="rg2d-canvas" aria-label="2D 角色关系星盘画布" />
-
       <div className="rg2d-topbar" data-od-id="rg2d-topbar">
         <div className="rg2d-seg" role="tablist" aria-label="2D 布局模式">
           {LAYOUT_BUTTONS.map((btn) => (
@@ -2287,7 +2098,6 @@ export function RelationGraph2DView({
           导出海报
         </button>
       </div>
-
       {pairSpotlightData && (
         <div className="rg2d-pair-card" role="status" aria-label="双人关系速查">
           <div className="rg2d-pair-card-head">
@@ -2393,7 +2203,6 @@ export function RelationGraph2DView({
           )}
         </div>
       )}
-
       {!pairSpotlightData && hoverBannerData && (
         <div className="rg2d-pair-card" aria-hidden="true">
           <div className="rg2d-pair-card-head">
@@ -2422,7 +2231,6 @@ export function RelationGraph2DView({
           </div>
         </div>
       )}
-
       <div className="rg-legend" aria-label="图例与操作提示">
         <span className="rg-legend-item">
           <i
@@ -2459,7 +2267,6 @@ export function RelationGraph2DView({
           {readOnly ? '滚轮缩放 · 拖拽平移' : 'Shift+拖拽连线 · 滚轮缩放 · 拖拽节点'}
         </span>
       </div>
-
       <div className="rg-view-tools" role="group" aria-label="图谱视角">
         <button type="button" aria-label="缩小" title="缩小" onClick={() => nudgeZoom(0.84)}>
           <Icon name="minus" size={14} />

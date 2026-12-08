@@ -1,19 +1,11 @@
-/**
- * Built-in MiniMax H3 ComfyUI UI-format starter workflows provisioned into
- * `<comfyDir>/user/default/workflows/` on the remote Colab instance so users immediately see
- * ready-to-run T2V, First-Last-Frame I2V, and 4-Step Turbo workflows in ComfyUI's sidebar.
- */
 import type { JsonValue } from '@hairuibo/workflow-domain';
 import { getPresetModelSpecs } from './colab-models';
-// Native templates adapted from Comfy-Org/workflow_templates (MIT); source revisions are in each graph.
 import h3Reference from './colab-template-h3-reference.json';
 import wan22 from './colab-template-wan22-hd.json';
-
 export interface ColabStarterWorkflow {
   readonly filename: string;
   readonly jsonText: string;
 }
-
 const UNET_DEFAULT = 'minimax_h3_fl2va_pruned_int8_convrot.safetensors';
 const CLIP_DEFAULT = 'qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors';
 const VIDEO_VAE_DEFAULT = 'minimax_h3_video_vae_fp16.safetensors';
@@ -25,7 +17,6 @@ const BALANCED_LORA = getPresetModelSpecs('minimax_h3_balanced_hd').find(
   (spec) => spec.category === 'loras',
 )?.filename;
 const TURBO_LORA_DEFAULT = 'minimax_h3_fl2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors';
-
 function buildH3UiWorkflow(options: {
   readonly id: string;
   readonly prompt: string;
@@ -52,15 +43,6 @@ function buildH3UiWorkflow(options: {
     links.push([id, fromId, fromSlot, toId, toSlot, type]);
     return id;
   };
-
-  // Core node IDs:
-  // 1: UNETLoader, 2: CLIPLoader, 3: VAELoader (video), 4: VAELoader (audio),
-  // 5: PrimitiveFloat (duration), 6: ComfyMathExpression, 7: ResolutionSelector,
-  // 8: MiniMaxH3ImageToVideo, 9: RandomNoise, 10: KSamplerSelect, 11: BasicGuider,
-  // 12: BasicScheduler, 13: SamplerCustomAdvanced, 14: VAEDecode, 15: VAEDecodeAudio,
-  // 16: CreateVideo, 17: SaveVideo
-  // Optional: 18: LoraLoaderModelOnly, 19: LoadImage (first), 20: LoadImage (last)
-
   const clipOut = addLink(2, 0, 8, 0, 'CLIP');
   const vaeCondOut = addLink(3, 0, 8, 1, 'VAE');
   const vaeDecodeOut = addLink(3, 0, 14, 1, 'VAE');
@@ -69,12 +51,10 @@ function buildH3UiWorkflow(options: {
   const lengthLink = addLink(6, 1, 8, 7, 'INT');
   const widthLink = addLink(7, 0, 8, 5, 'INT');
   const heightLink = addLink(7, 1, 8, 6, 'INT');
-
   const modelSourceId = options.withTurboLora ? 18 : 1;
   const unetToLoraLink = options.withTurboLora ? addLink(1, 0, 18, 0, 'MODEL') : null;
   const modelToGuiderLink = addLink(modelSourceId, 0, 11, 0, 'MODEL');
   const modelToSchedulerLink = addLink(modelSourceId, 0, 12, 0, 'MODEL');
-
   const condToGuiderLink = addLink(8, 0, 11, 1, 'CONDITIONING');
   const latentToSamplerLink = addLink(8, 1, 13, 4, 'LATENT');
   const noiseToSamplerLink = addLink(9, 0, 13, 0, 'NOISE');
@@ -90,10 +70,8 @@ function buildH3UiWorkflow(options: {
   const imgToVideoLink = addLink(14, 0, 16, 0, 'IMAGE');
   const audioToVideoLink = addLink(15, 0, 16, 1, 'AUDIO');
   const videoToSaveLink = addLink(16, 0, 17, 0, 'VIDEO');
-
   const firstFrameLink = options.withFrames ? addLink(19, 0, 8, 2, 'IMAGE') : null;
   const lastFrameLink = options.withFrames ? addLink(20, 0, 8, 3, 'IMAGE') : null;
-
   nodes.push(
     {
       id: 1,
@@ -412,7 +390,6 @@ function buildH3UiWorkflow(options: {
       widgets_values: [options.filenamePrefix, 'auto', 'auto'],
     },
   );
-
   if (options.withTurboLora && unetToLoraLink !== null) {
     nodes.push({
       id: 18,
@@ -436,7 +413,6 @@ function buildH3UiWorkflow(options: {
       ],
     });
   }
-
   if (options.withFrames && firstFrameLink !== null && lastFrameLink !== null) {
     nodes.push(
       {
@@ -481,7 +457,6 @@ function buildH3UiWorkflow(options: {
       },
     );
   }
-
   if (options.withUpscale && upscaleModelLink !== null && latentToUpscaleLink !== null) {
     nodes.push(
       {
@@ -517,7 +492,6 @@ function buildH3UiWorkflow(options: {
       },
     );
   }
-
   return {
     id: options.id,
     revision: 0,
@@ -531,7 +505,6 @@ function buildH3UiWorkflow(options: {
     version: 0.4,
   };
 }
-
 export function buildColabStarterWorkflows(): readonly ColabStarterWorkflow[] {
   const presets = [
     {

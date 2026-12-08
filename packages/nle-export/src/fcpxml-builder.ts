@@ -5,7 +5,6 @@ import {
 } from './timebase';
 import type { NleAudioClip, NleClip, NleExportProject, NleIssueMarker, NleMediaRef, NleSceneMarker } from './types';
 import { filePathToRfc3986Uri } from './uri';
-
 function escapeXml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -14,7 +13,6 @@ function escapeXml(value: string): string {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;');
 }
-
 interface PlacedPrimary {
   readonly kind: 'clip' | 'gap';
   readonly offsetFrames: number;
@@ -22,7 +20,6 @@ interface PlacedPrimary {
   readonly sourceStartFrames: number;
   readonly clip?: NleClip;
 }
-
 interface ChildAttachment {
   readonly kind: 'video' | 'audio';
   readonly lane: number;
@@ -34,7 +31,6 @@ interface ChildAttachment {
   readonly role?: string;
   readonly markers?: readonly NleIssueMarker[];
 }
-
 function buildMarkerXml(
   markers: readonly NleIssueMarker[] | undefined,
   clipSourceStartFrames: number,
@@ -59,7 +55,6 @@ function buildMarkerXml(
   }
   return lines;
 }
-
 function attachToParent(
   parents: readonly PlacedPrimary[],
   timelineStartFrames: number,
@@ -74,14 +69,12 @@ function attachToParent(
   }
   return parents[parents.length - 1];
 }
-
 export function buildFcpxml(project: NleExportProject): string {
   const { fps } = project;
   const tcFormat = fps === 23.976 ? 'NDF' : 'NDF';
   const formatId = 'r1';
   const audioRate = project.audioSampleRate ?? 48000;
   const audioChannels = project.audioChannels ?? 2;
-
   const assetIdByMedia = new Map<string, string>();
   const mediaById = new Map<string, NleMediaRef>();
   let nextResourceNum = 2;
@@ -89,7 +82,6 @@ export function buildFcpxml(project: NleExportProject): string {
     mediaById.set(media.id, media);
     assetIdByMedia.set(media.id, `r${nextResourceNum++}`);
   }
-
   const primaryClips = project.clips
     .filter((c) => c.lane === 0)
     .slice()
@@ -101,7 +93,6 @@ export function buildFcpxml(project: NleExportProject): string {
   const audioClips: readonly NleAudioClip[] = (project.audioClips ?? [])
     .slice()
     .sort((a, b) => a.timelineOffsetMs - b.timelineOffsetMs || b.lane - a.lane);
-
   const spineElements: PlacedPrimary[] = [];
   let cursorFrames = 0;
   for (const clip of primaryClips) {
@@ -125,8 +116,6 @@ export function buildFcpxml(project: NleExportProject): string {
     });
     cursorFrames = startFrames + durationFrames;
   }
-
-  // Ensure any overlay/audio clip that starts beyond primary cursor still has a covering gap
   const allChildTimes = [
     ...overlayClips.map((c) => msToFrameCount(c.timelineOffsetMs + c.durationMs, fps)),
     ...audioClips.map((c) => msToFrameCount(c.timelineOffsetMs + c.durationMs, fps)),
@@ -141,10 +130,8 @@ export function buildFcpxml(project: NleExportProject): string {
     });
     cursorFrames = maxEndFrames;
   }
-
   const childrenByParentOffset = new Map<number, ChildAttachment[]>();
   const sceneMarkersByParentOffset = new Map<number, NleSceneMarker[]>();
-
   const pushChild = (attachment: ChildAttachment): void => {
     const parent = attachToParent(spineElements, attachment.timelineStartFrames);
     if (!parent) return;
@@ -152,7 +139,6 @@ export function buildFcpxml(project: NleExportProject): string {
     bucket.push(attachment);
     childrenByParentOffset.set(parent.offsetFrames, bucket);
   };
-
   for (const overlay of overlayClips) {
     pushChild({
       kind: 'video',
@@ -165,7 +151,6 @@ export function buildFcpxml(project: NleExportProject): string {
       ...(overlay.markers ? { markers: overlay.markers } : {}),
     });
   }
-
   for (const audio of audioClips) {
     pushChild({
       kind: 'audio',
@@ -178,7 +163,6 @@ export function buildFcpxml(project: NleExportProject): string {
       ...(audio.role ? { role: audio.role.toLowerCase() } : {}),
     });
   }
-
   for (const sm of project.sceneMarkers ?? []) {
     const markerFrames = msToFrameCount(sm.timeMs, fps);
     const parent = attachToParent(spineElements, markerFrames);
@@ -187,7 +171,6 @@ export function buildFcpxml(project: NleExportProject): string {
     bucket.push(sm);
     sceneMarkersByParentOffset.set(parent.offsetFrames, bucket);
   }
-
   const lines: string[] = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<!DOCTYPE fcpxml>',
@@ -195,7 +178,6 @@ export function buildFcpxml(project: NleExportProject): string {
     '  <resources>',
     `    <format id="${formatId}" name="FFVideoFormat_${project.width}x${project.height}_${String(fps)}" frameDuration="${frameDurationFcpString(fps)}" width="${project.width}" height="${project.height}" colorSpace="1-1-1 (Rec. 709)"/>`,
   ];
-
   for (const media of project.media) {
     const resId = assetIdByMedia.get(media.id)!;
     const hasVideo = media.hasVideo !== false ? '1' : '0';
@@ -212,7 +194,6 @@ export function buildFcpxml(project: NleExportProject): string {
     );
     lines.push('    </asset>');
   }
-
   lines.push('  </resources>');
   lines.push(`  <library location="">`);
   lines.push(`    <event name="${escapeXml(project.projectName)}">`);
@@ -221,11 +202,9 @@ export function buildFcpxml(project: NleExportProject): string {
     `        <sequence format="${formatId}" duration="${framesToFcpRational(cursorFrames, fps)}" tcStart="0s" tcFormat="${tcFormat}" audioLayout="${audioChannels === 1 ? 'mono' : 'stereo'}" audioRate="${audioRate >= 48000 ? '48k' : '44.1k'}">`,
   );
   lines.push('          <spine>');
-
   for (const elem of spineElements) {
     const children = childrenByParentOffset.get(elem.offsetFrames) ?? [];
     const sceneMarks = sceneMarkersByParentOffset.get(elem.offsetFrames) ?? [];
-
     if (elem.kind === 'gap' || !elem.clip) {
       const hasNested = children.length > 0 || sceneMarks.length > 0;
       const openTag = `            <gap name="Gap" offset="${framesToFcpRational(elem.offsetFrames, fps)}" start="0s" duration="${framesToFcpRational(elem.durationFrames, fps)}"${hasNested ? '>' : '/>'}`;
@@ -265,7 +244,6 @@ export function buildFcpxml(project: NleExportProject): string {
       }
       continue;
     }
-
     const resId = assetIdByMedia.get(elem.clip.mediaId);
     if (!resId) continue;
     const clipMarkers = buildMarkerXml(
@@ -285,7 +263,6 @@ export function buildFcpxml(project: NleExportProject): string {
     lines.push(
       `            <asset-clip ref="${resId}" offset="${framesToFcpRational(elem.offsetFrames, fps)}" name="${escapeXml(elem.clip.name)}" start="${framesToFcpRational(elem.sourceStartFrames, fps)}" duration="${framesToFcpRational(elem.durationFrames, fps)}" tcFormat="${tcFormat}"${audioRoleAttr}${hasNested ? '>' : '/>'}`,
     );
-
     if (hasNested) {
       lines.push(...noteXml);
       for (const sm of sceneMarks) {
@@ -299,7 +276,6 @@ export function buildFcpxml(project: NleExportProject): string {
       for (const child of children) {
         const childResId = assetIdByMedia.get(child.mediaId);
         if (!childResId) continue;
-        // FCPXML 1.10 connected clip offset is in parent clip's local media timeline
         const localOffset =
           elem.sourceStartFrames + (child.timelineStartFrames - elem.offsetFrames);
         const roleAttr = child.role ? ` role="${escapeXml(child.role)}"` : '';
@@ -325,7 +301,6 @@ export function buildFcpxml(project: NleExportProject): string {
       lines.push('            </asset-clip>');
     }
   }
-
   lines.push('          </spine>');
   lines.push('        </sequence>');
   lines.push('      </project>');

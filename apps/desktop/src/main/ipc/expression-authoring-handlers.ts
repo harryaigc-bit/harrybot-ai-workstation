@@ -1,16 +1,3 @@
-/**
- * Expression Authoring IPC handlers (FACS AUTHORING-A) — hairuibo:dbentry:expression-authoring-*
- *
- * Atomic load / save of a whole expression draft for the FACS Authoring Workspace.
- * Main is the trust boundary: the request is re-validated with the shared contract
- * validator, a clean object is rebuilt from the validated values, and the write goes
- * through ExpressionAuthoringService → ExpressionService on the app's existing Global
- * database (so the built-in write guard and every domain validation apply unchanged).
- *
- * Responses are a stable envelope; internal details (paths, stacks, SQL) never reach the
- * Renderer — they are logged in Main only.
- */
-
 import type { DatabaseClient } from '@hairuibo/database';
 import { ExpressionAuthoringService } from '@hairuibo/database-entry-core';
 import { DB_ERROR_CODES, DATABASE_ENTRY_ERROR_CODES, HairuiboError } from '@hairuibo/error-codes';
@@ -25,26 +12,20 @@ import type {
 import { getSharedGlobalDb } from './database-entry-handlers';
 import { guardedIpcMain } from './legacy-ipc-boundary';
 import { scrubText } from '../facs-knowledge/dto';
-
 type GlobalDb = ReturnType<DatabaseClient['getDb']>;
-
 const MAX_ID_LENGTH = 128;
-
 export interface ExpressionAuthoringDeps {
   readonly getDb: () => Promise<GlobalDb>;
   readonly log?: (message: string, detail?: unknown) => void;
 }
-
 function plainObject(value: unknown): Record<string, unknown> | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
   const proto: unknown = Object.getPrototypeOf(value);
   return proto === Object.prototype || proto === null ? (value as Record<string, unknown>) : null;
 }
-
 function invalid(message: string): HairuiboError {
   return new HairuiboError(DATABASE_ENTRY_ERROR_CODES.EXPRESSION_DRAFT_INVALID, message);
 }
-
 function readId(value: unknown, what: string): string {
   if (
     typeof value !== 'string' ||
@@ -55,7 +36,6 @@ function readId(value: unknown, what: string): string {
     throw invalid(`Invalid ${what}`);
   return value;
 }
-
 function classify(code: string): ExpressionAuthoringErrorCategory {
   switch (code) {
     case DATABASE_ENTRY_ERROR_CODES.EXPRESSION_DRAFT_INVALID:
@@ -69,12 +49,9 @@ function classify(code: string): ExpressionAuthoringErrorCategory {
       return 'INTERNAL';
   }
 }
-
-/** Stable, path-free error DTO for any thrown value. */
 export function toAuthoringError(error: unknown): ExpressionAuthoringErrorDto {
   if (error instanceof HairuiboError && error.code.startsWith('HAIRUIBO_DBENTRY_E_')) {
     const category = classify(error.code);
-    // Domain validation / guard messages are written for users; other DBENTRY failures stay generic.
     const message =
       category === 'INTERNAL' ? 'Expression operation failed' : scrubText(error.message);
     return { code: error.code, message, category };
@@ -85,14 +62,11 @@ export function toAuthoringError(error: unknown): ExpressionAuthoringErrorDto {
     category: 'INTERNAL',
   };
 }
-
 function ok<T>(data: T): ExpressionAuthoringResponse<T> {
   return { ok: true, data };
 }
-
 export class ExpressionAuthoringIpcService {
   constructor(private readonly deps: ExpressionAuthoringDeps) {}
-
   async load(request: unknown): Promise<ExpressionAuthoringResponse<ExpressionDraftRecordDto>> {
     try {
       const body = plainObject(request);
@@ -105,7 +79,6 @@ export class ExpressionAuthoringIpcService {
       return this.fail('load', error);
     }
   }
-
   async save(request: unknown): Promise<ExpressionAuthoringResponse<ExpressionDraftRecordDto>> {
     try {
       const body = plainObject(request);
@@ -136,7 +109,6 @@ export class ExpressionAuthoringIpcService {
       return this.fail('save', error);
     }
   }
-
   private fail(
     operation: string,
     error: unknown,
@@ -145,19 +117,14 @@ export class ExpressionAuthoringIpcService {
     return { ok: false, error: toAuthoringError(error) };
   }
 }
-
 let service: ExpressionAuthoringIpcService | null = null;
-
 function log(message: string, detail?: unknown): void {
   console.error(`[ExpressionAuthoring] ${message}`, detail);
 }
-
 export function getExpressionAuthoringService(): ExpressionAuthoringIpcService {
   service ??= new ExpressionAuthoringIpcService({ getDb: getSharedGlobalDb, log });
   return service;
 }
-
-/** Register the two authoring handlers. Safe to call more than once. */
 export function registerExpressionAuthoringHandlers(
   target: ExpressionAuthoringIpcService = getExpressionAuthoringService(),
 ): void {

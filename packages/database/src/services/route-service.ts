@@ -1,31 +1,3 @@
-/**
- * Route Service — M08-B11
- *
- * Business logic for Route / Waypoint: HAND_DRAWN creation, AUTO planning,
- * waypoint editing, distance maintenance, passability reporting, soft delete.
- *
- * Truth boundaries:
- * - Passability truth is B08 terrain (region extents + semantics). The service
- *   PROJECTS it into planner obstacles at query time; nothing is copied onto
- *   routes. AUTO planning uses the pure planner in @hairuibo/world-map-core.
- * - Route.distanceMeters is derived truth (2D sum over ordered waypoints) and is
- *   recomputed in the same transaction as every waypoint change.
- * - ETA is NOT stored (B12 derives it from distance + the Project speed profile).
- *
- * Invariants:
- * - Project scoped: every method takes projectId; cross-project ids are rejected
- *   (ROUTE_PROJECT_MISMATCH / WAYPOINT_SCOPE_MISMATCH), never silently ignored.
- * - Stable ids: waypoint ids never derive from index or coordinates; edits keep them.
- * - Deterministic order: sequence is explicit and kept contiguous (0..n-1).
- * - HAND_DRAWN waypoints are never altered by the system. Passability crossings
- *   are WARNINGS (reported) unless the caller asks for enforcement.
- * - AUTO routes always equal planner output; editing their waypoints is refused
- *   (convertToHandDrawn first, or replan).
- * - Atomic: each public write is one transaction. No nested transactions.
- *
- * BOUNDARY: No ETA, no speed profile, no undo/redo, no renderer.
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, WORLD_MAP_ERROR_CODES } from '@hairuibo/error-codes';
 import {
@@ -62,7 +34,6 @@ import { WorldMapRepository, type WorldMapRow } from '../repositories/world-map-
 import { PlaceRepository, type PlaceRow } from '../repositories/place-repository';
 import { TerrainRepository } from '../repositories/terrain-repository';
 import { TerrainEditingService } from './terrain-editing-service';
-
 export class RouteService {
   private readonly db: Database.Database;
   private readonly routeRepo: RouteRepository;
@@ -71,7 +42,6 @@ export class RouteService {
   private readonly placeRepo: PlaceRepository;
   private readonly terrainRepo: TerrainRepository;
   private readonly terrainEditing: TerrainEditingService;
-
   constructor(db: Database.Database) {
     this.db = db;
     this.routeRepo = new RouteRepository(db);
@@ -81,15 +51,9 @@ export class RouteService {
     this.terrainRepo = new TerrainRepository(db);
     this.terrainEditing = new TerrainEditingService(db);
   }
-
-  // ==========================================================================
-  // Guards
-  // ==========================================================================
-
   private tx<T>(fn: () => T): T {
     return this.db.transaction(fn)();
   }
-
   private requireWorldMap(worldMapId: string, projectId: string): WorldMapRow {
     const map = this.worldMapRepo.findById(worldMapId);
     if (map === null) {
@@ -108,7 +72,6 @@ export class RouteService {
     }
     return map;
   }
-
   private requireRoute(routeId: string, projectId: string): RouteRow {
     const route = this.routeRepo.findById(routeId, true);
     if (route === null) {
@@ -137,7 +100,6 @@ export class RouteService {
     }
     return route;
   }
-
   private requireWaypoint(waypointId: string, projectId: string): WaypointRow {
     const waypoint = this.waypointRepo.findById(waypointId);
     if (waypoint === null) {
@@ -156,7 +118,6 @@ export class RouteService {
     }
     return waypoint;
   }
-
   private requirePlace(placeId: string, projectId: string, worldMapId: string): PlaceRow {
     const place = this.placeRepo.findById(placeId);
     if (place === null) {
@@ -182,7 +143,6 @@ export class RouteService {
     }
     return place;
   }
-
   private requireAutoRouteNotEdited(route: RouteRow, operation: string): void {
     if (route.routeType === 'AUTO') {
       throw new HairuiboError(
@@ -192,7 +152,6 @@ export class RouteService {
       );
     }
   }
-
   private requirePositionsInExtent(
     positions: readonly SpatialPosition[],
     extent: WorldMapExtent | null,
@@ -208,18 +167,12 @@ export class RouteService {
       }
     });
   }
-
-  // ==========================================================================
-  // Passability (projection of B08 terrain truth)
-  // ==========================================================================
-
   private loadObstacles(worldMapId: string, projectId: string): PassabilityObstacle[] {
     const terrain = this.terrainRepo.findByWorldMapId(worldMapId, projectId);
     if (terrain === null || terrain.status !== 'NORMALIZED') return [];
     const state = this.terrainEditing.getEditableTerrainState(terrain.id, projectId);
     return state === null ? [] : buildPassabilityObstacles([state]);
   }
-
   private buildReport(
     routeId: string,
     waypoints: readonly WaypointRow[],
@@ -244,29 +197,17 @@ export class RouteService {
     }
     return { routeId, blocked, restricted };
   }
-
-  // ==========================================================================
-  // Reads
-  // ==========================================================================
-
-  /** Get a route with its ordered waypoints. */
   getRoute(routeId: string, projectId: string): RouteWithWaypoints {
     const route = this.requireRoute(routeId, projectId);
     return { route, waypoints: this.waypointRepo.findByRouteId(routeId, projectId) };
   }
-
-  /** Get one waypoint (project scoped). */
   getWaypoint(waypointId: string, projectId: string): WaypointRow {
     return this.requireWaypoint(waypointId, projectId);
   }
-
-  /** List active routes of a WorldMap (deterministic order). */
   listRoutes(worldMapId: string, projectId: string): RouteRow[] {
     this.requireWorldMap(worldMapId, projectId);
     return this.routeRepo.findByWorldMapId(worldMapId, projectId);
   }
-
-  /** Active routes that pass through a Place (via waypoint.placeId). */
   listRoutesByPlace(placeId: string, projectId: string): RouteRow[] {
     const routeIds = new Set(
       this.waypointRepo.findByPlaceId(placeId, projectId).map((w) => w.routeId),
@@ -275,19 +216,11 @@ export class RouteService {
       .map((id) => this.routeRepo.findByIdAndProject(id, projectId))
       .filter((r): r is RouteRow => r !== null);
   }
-
-  /** Current passability report of a route (warnings; never alters waypoints). */
   getPassabilityReport(routeId: string, projectId: string): RoutePassabilityReport {
     const route = this.requireRoute(routeId, projectId);
     const waypoints = this.waypointRepo.findByRouteId(routeId, projectId);
     return this.buildReport(routeId, waypoints, this.loadObstacles(route.worldMapId, projectId));
   }
-
-  // ==========================================================================
-  // Create / plan
-  // ==========================================================================
-
-  /** Create a HAND_DRAWN route from explicit waypoints (order preserved exactly). */
   createHandDrawnRoute(input: CreateHandDrawnRouteInput): RouteWriteResult {
     const validation = validateCreateHandDrawnRouteInput(input);
     if (!validation.valid) {
@@ -311,7 +244,6 @@ export class RouteService {
     for (const wp of input.waypoints) {
       if (wp.placeId) this.requirePlace(wp.placeId, input.projectId, input.worldMapId);
     }
-
     const obstacles = this.loadObstacles(input.worldMapId, input.projectId);
     if (input.enforcePassability === true) {
       const contacts = findPassabilityContacts(
@@ -328,7 +260,6 @@ export class RouteService {
         );
       }
     }
-
     return this.tx(() => {
       const route = this.routeRepo.create({
         projectId: input.projectId,
@@ -357,7 +288,6 @@ export class RouteService {
       return { route, waypoints, passability: this.buildReport(route.id, waypoints, obstacles) };
     });
   }
-
   private resolveEndpoint(
     position: SpatialPosition | undefined,
     placeId: string | undefined,
@@ -378,8 +308,6 @@ export class RouteService {
     }
     return { position: position as SpatialPosition, placeId: null };
   }
-
-  /** Plan an AUTO route between two endpoints, honouring terrain passability. */
   planAutoRoute(input: PlanAutoRouteInput): RouteWriteResult {
     const validation = validatePlanAutoRouteInput(input);
     if (!validation.valid) {
@@ -421,12 +349,6 @@ export class RouteService {
       null,
     );
   }
-
-  /**
-   * Re-run the planner for an existing AUTO route using its current first/last
-   * waypoints as endpoints (e.g. after terrain passability changed). Waypoint
-   * ids of the new plan are new; the route id is stable.
-   */
   replanAutoRoute(
     routeId: string,
     projectId: string,
@@ -468,7 +390,6 @@ export class RouteService {
       routeId,
     );
   }
-
   private persistPlan(
     meta: {
       readonly projectId: string;
@@ -505,14 +426,12 @@ export class RouteService {
         worldMapId: meta.worldMapId,
       });
     }
-
     const planning = {
       algorithm: AUTO_ROUTE_ALGORITHM,
       cellSizeMeters: plan.cellSizeMeters,
       restrictedRegionIds: plan.restrictedRegionIds,
     };
     const lastIndex = plan.points.length - 1;
-
     return this.tx(() => {
       let route: RouteRow;
       if (existingRouteId === null) {
@@ -548,8 +467,6 @@ export class RouteService {
       return { route, waypoints, passability: this.buildReport(route.id, waypoints, obstacles) };
     });
   }
-
-  /** Detach an AUTO route from the planner: it becomes HAND_DRAWN (waypoints unchanged). */
   convertToHandDrawn(routeId: string, projectId: string): RouteWithWaypoints {
     const route = this.requireRoute(routeId, projectId);
     if (route.routeType === 'HAND_DRAWN') {
@@ -560,12 +477,6 @@ export class RouteService {
       return { route: updated, waypoints: this.waypointRepo.findByRouteId(routeId, projectId) };
     });
   }
-
-  // ==========================================================================
-  // Route metadata
-  // ==========================================================================
-
-  /** Update route metadata (name, transport mode, description, ...). */
   updateRoute(routeId: string, projectId: string, input: UpdateRouteInput): RouteRow {
     this.requireRoute(routeId, projectId);
     const validation = validateUpdateRouteInput(input);
@@ -584,14 +495,10 @@ export class RouteService {
       ...(input.sortOrder !== undefined ? { sortOrder: input.sortOrder } : {}),
     });
   }
-
-  /** Soft-delete a route (waypoints stay with it and are hidden with it). */
   deleteRoute(routeId: string, projectId: string): void {
     this.requireRoute(routeId, projectId);
     this.routeRepo.softDelete(routeId);
   }
-
-  /** Restore a soft-deleted route. */
   restoreRoute(routeId: string, projectId: string): RouteRow {
     const route = this.routeRepo.findById(routeId, true);
     if (route === null) {
@@ -625,11 +532,6 @@ export class RouteService {
     }
     return restored;
   }
-
-  // ==========================================================================
-  // Waypoint editing (HAND_DRAWN routes only)
-  // ==========================================================================
-
   private writeContiguousOrder(
     routeId: string,
     projectId: string,
@@ -638,7 +540,6 @@ export class RouteService {
     orderedIds.forEach((id, sequence) => this.waypointRepo.setSequence(id, sequence));
     return this.waypointRepo.findByRouteId(routeId, projectId);
   }
-
   private refreshDistance(route: RouteRow, projectId: string): RouteWithWaypoints {
     const waypoints = this.waypointRepo.findByRouteId(route.id, projectId);
     const updated = this.routeRepo.update(route.id, {
@@ -646,8 +547,6 @@ export class RouteService {
     });
     return { route: updated, waypoints };
   }
-
-  /** Insert a waypoint at `atSequence` (default: end). Existing waypoints keep their ids. */
   addWaypoint(
     routeId: string,
     projectId: string,
@@ -667,7 +566,6 @@ export class RouteService {
     const worldMap = this.requireWorldMap(route.worldMapId, projectId);
     this.requirePositionsInExtent([input.position], worldMap.extent);
     if (input.placeId) this.requirePlace(input.placeId, projectId, route.worldMapId);
-
     return this.tx(() => {
       const existing = this.waypointRepo.findByRouteId(routeId, projectId);
       if (existing.length + 1 > ROUTE_MAX_WAYPOINTS) {
@@ -701,8 +599,6 @@ export class RouteService {
       return this.refreshDistance(route, projectId);
     });
   }
-
-  /** Update a waypoint (position/name/place/metadata). Id and sequence are unchanged. */
   updateWaypoint(
     waypointId: string,
     projectId: string,
@@ -724,7 +620,6 @@ export class RouteService {
       this.requirePositionsInExtent([input.position], worldMap.extent);
     }
     if (input.placeId) this.requirePlace(input.placeId, projectId, route.worldMapId);
-
     return this.tx(() => {
       this.waypointRepo.update(waypointId, {
         ...(input.position !== undefined ? { position: input.position } : {}),
@@ -735,8 +630,6 @@ export class RouteService {
       return this.refreshDistance(route, projectId);
     });
   }
-
-  /** Remove a waypoint; the route must keep at least two. Remaining ids are untouched. */
   removeWaypoint(waypointId: string, projectId: string): RouteWithWaypoints {
     const waypoint = this.requireWaypoint(waypointId, projectId);
     const route = this.requireRoute(waypoint.routeId, projectId);
@@ -759,13 +652,6 @@ export class RouteService {
       return this.refreshDistance(route, projectId);
     });
   }
-
-  /**
-   * Restore an ACTIVE route to a previously captured state (route fields and its
-   * waypoints with their original ids, order and positions). Used by the Map Edit
-   * Session so Undo/Redo of waypoint edits and replans preserve stable ids.
-   * Waypoint place links to places that no longer exist are dropped (never a dangling FK).
-   */
   restoreRouteSnapshot(snapshot: RouteWithWaypoints): RouteWithWaypoints {
     const { route, waypoints } = snapshot;
     const current = this.requireRoute(route.id, route.projectId);
@@ -812,8 +698,6 @@ export class RouteService {
       };
     });
   }
-
-  /** Reorder waypoints. `orderedWaypointIds` must be exactly the route's current ids. */
   reorderWaypoints(
     routeId: string,
     projectId: string,

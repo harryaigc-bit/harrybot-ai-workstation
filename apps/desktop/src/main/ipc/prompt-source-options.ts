@@ -5,13 +5,7 @@ import { CharacterService } from '@hairuibo/character-core';
 import { LocationService } from '@hairuibo/database';
 import { getGlobalDatabase, getSharedProjectSession } from './project-session-access';
 import { PromptSessionGuard } from './prompt-session-guard';
-
 type Option = { id: string; label: string };
-
-/**
- * The user's own library items the brief can reference with `@` (app database). Only items the prompt fact readers
- * can resolve are offered: an expression needs its library entry.
- */
 function readLibraryOptions(
   globalDb: Awaited<ReturnType<typeof getGlobalDatabase>>,
   limit: number,
@@ -41,8 +35,6 @@ function readLibraryOptions(
     ),
   };
 }
-
-/** Bounded names/IDs for selection; the UI never supplies replacement facts. */
 export async function readPromptSourceOptions(
   request: PromptSourceOptionsRequest,
 ): Promise<PromptSourceOptions> {

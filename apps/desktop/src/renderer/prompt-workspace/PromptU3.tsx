@@ -1,8 +1,3 @@
-/**
- * U3 of the 提示词: the platform title, Focus Mode switch between 文字创作 and 剧本转提示词,
- * reference materials / script scene selector, creative brief / script preview, control bar, and output area.
- * Also receives one-shot targets handed off from Portfolio.
- */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { promptScriptScenes } from '@hairuibo/prompt-domain';
 import { useApiSettings } from '../api-settings/ApiSettingsProvider';
@@ -31,7 +26,6 @@ import { ScriptWorkSplitDialog } from './ScriptWorkSplitDialog';
 import { ScriptWorkspacePanels } from './ScriptWorkspacePanels';
 import { useScriptScenePicker } from './useScriptScenePicker';
 import './prompt-design.css';
-
 export function PromptU3({ subRoute, active, navigate }: ModuleSlotProps): React.ReactElement {
   const { state, platform, switchPlatform, store, change, taskQueue } = usePrompt();
   const { prompt: promptApi } = useApiSettings();
@@ -50,17 +44,13 @@ export function PromptU3({ subRoute, active, navigate }: ModuleSlotProps): React
     seenApi.current = promptApi;
     void store.refreshModels();
   }, [promptApi, store]);
-
   const projectId = state.project?.projectId ?? '';
   const sessionId = state.project?.sessionId ?? '';
   const hasDraft = state.draft !== null;
-
-  // Apply cross-module handoffs (e.g. Portfolio -> regenerate scene or single segment in PromptU3).
   useEffect(() => {
     if (!active || !projectId || !hasDraft) return;
     const handoff = consumePromptTargetHandoff(projectId);
     if (!handoff) return;
-
     let alive = true;
     void (async () => {
       try {
@@ -78,19 +68,16 @@ export function PromptU3({ subRoute, active, navigate }: ModuleSlotProps): React
                 .catch(() => null)
             : null;
         if (!alive) return;
-
         const targetWork = portfolioLoad?.production?.state.works.find(
           (work) => work.id === handoff.workId,
         );
         if (targetWork && targetWork.kind !== platformOf(currentDraft)) {
           switchPlatform(targetWork.kind);
         }
-
         if ((store.getState().draft?.selection.storyId ?? '') !== handoff.workId) {
           await store.chooseStory(handoff.workId);
         }
         if (!alive) return;
-
         let matchedScriptId: string | undefined;
         let matchedHeadingId: string | undefined;
         const docList = await window.hairuiboAPI
@@ -121,7 +108,6 @@ export function PromptU3({ subRoute, active, navigate }: ModuleSlotProps): React
           }
         }
         if (!alive) return;
-
         const latestDraft = store.getState().draft;
         if (!latestDraft) return;
         const targetSeg = portfolioLoad?.production?.state.segments.find(
@@ -137,7 +123,6 @@ export function PromptU3({ subRoute, active, navigate }: ModuleSlotProps): React
         } else {
           delete nextControls.targetDuration;
         }
-
         const selection = {
           ...latestDraft.selection,
           storyId: handoff.workId,
@@ -172,12 +157,10 @@ export function PromptU3({ subRoute, active, navigate }: ModuleSlotProps): React
         /* Best-effort cross-module handoff. */
       }
     })();
-
     return () => {
       alive = false;
     };
   }, [active, subRoute, projectId, sessionId, hasDraft, store, switchPlatform, change, toast]);
-
   useEffect(() => {
     if (
       !state.busy &&
@@ -188,18 +171,15 @@ export function PromptU3({ subRoute, active, navigate }: ModuleSlotProps): React
       void store.chooseStory('');
     }
   }, [focusedStory?.category, platform, state.busy, store, taskQueue.state.running]);
-
   const [inlineRefreshTick, setInlineRefreshTick] = useState(0);
   const [plannerOpen, setPlannerOpen] = useState(false);
   const [controlDialog, setControlDialog] = useState<'settings' | 'api' | null>(null);
   const savedTextBriefRef = useRef('');
-
   useEffect(() => {
     const bump = (): void => setInlineRefreshTick((n) => n + 1);
     window.addEventListener(PROMPT_WORKSPACE_EXTERNAL_EVENT, bump);
     return () => window.removeEventListener(PROMPT_WORKSPACE_EXTERNAL_EVENT, bump);
   }, []);
-
   useEffect(() => {
     const draft = state.draft;
     if (!draft) return;
@@ -223,7 +203,6 @@ export function PromptU3({ subRoute, active, navigate }: ModuleSlotProps): React
       });
     }
   }, [change, state.draft]);
-
   const hasFocusStory = Boolean(
     state.project &&
       state.draft?.selection.storyId &&
@@ -241,7 +220,6 @@ export function PromptU3({ subRoute, active, navigate }: ModuleSlotProps): React
     enabled: Boolean(isScriptMode && projectId && scriptStoryId),
     prefetch: Boolean(hasFocusStory && projectId && scriptStoryId),
   });
-
   const pendingTaskKeys = useMemo(
     () =>
       new Set(
@@ -251,11 +229,9 @@ export function PromptU3({ subRoute, active, navigate }: ModuleSlotProps): React
       ),
     [taskQueue.state.tasks],
   );
-
   useEffect(() => {
     if (!showTaskQueue) setPlannerOpen(false);
   }, [showTaskQueue]);
-
   const handleEnqueueCurrentScene = (): void => {
     if (
       scriptPicker.selectedScene &&
@@ -274,7 +250,6 @@ export function PromptU3({ subRoute, active, navigate }: ModuleSlotProps): React
       toast('请先在上方选择场次');
     }
   };
-
   const handleSplitConfirm = (
     items: readonly ScriptTaskDraftInput[],
     startImmediately: boolean,
@@ -293,7 +268,6 @@ export function PromptU3({ subRoute, active, navigate }: ModuleSlotProps): React
       void taskQueue.start().catch((error: unknown) => toast(describeIpcError(error)));
     }
   };
-
   const switchToTextMode = (): void => {
     const draft = store.getState().draft ?? state.draft;
     if (!draft || draft.input.kind === 'NATURAL_LANGUAGE') return;
@@ -311,7 +285,6 @@ export function PromptU3({ subRoute, active, navigate }: ModuleSlotProps): React
       input: { kind: 'NATURAL_LANGUAGE', text: savedTextBriefRef.current },
     });
   };
-
   const switchToScriptMode = (): void => {
     const draft = store.getState().draft ?? state.draft;
     if (!draft || draft.input.kind === 'SCRIPT') return;
@@ -323,7 +296,6 @@ export function PromptU3({ subRoute, active, navigate }: ModuleSlotProps): React
       input: { kind: 'SCRIPT', direction: '' },
     });
   };
-
   return (
     <>
       <div className="u3-top pw-u3-top">

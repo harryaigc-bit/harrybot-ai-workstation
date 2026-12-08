@@ -28,8 +28,6 @@ export function pagingAdapter(host: PagingHost, scope: AsyncTerrainScope): Async
       throw new Error('PAGED_SCOPE_MISMATCH');
     if (signal?.aborted) throw new Error('PAGED_ABORTED');
     const value = await host.paging({ kind, sessionEpoch: boundScope.sessionEpoch, ...fields });
-    // An acknowledged atomic COMMIT must retain its generation even if the
-    // caller canceled after publication. Read results may still be discarded.
     if (signal?.aborted && !['COMMIT', 'JOURNAL_COMMIT', 'RESOURCE_PUT'].includes(kind))
       throw new Error('PAGED_ABORTED');
     return value;

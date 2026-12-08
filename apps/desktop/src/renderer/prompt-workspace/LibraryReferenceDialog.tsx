@@ -1,15 +1,9 @@
-/**
- * `@` → 资料库: search the reference library package (the same search as the 数据库) and reference one entry in the
- * brief. The chosen entry is inserted as `@<名称>` and added to the selection's library references, so the prompt
- * context carries its full facts whether or not its name is in the brief.
- */
 import { useEffect, useState } from 'react';
 import type { ReferenceSearchHit } from '@hairuibo/ipc-contracts';
 import { Dialog } from '../shell/Dialog';
 import { describeIpcError } from '../shell/ipc-error';
 import { LIBRARY_BY_KEY } from '../database/library-meta';
 import { usePrompt } from './PromptProvider';
-
 export function LibraryReferenceDialog({
   onPick,
   onClose,
@@ -22,7 +16,6 @@ export function LibraryReferenceDialog({
   const [query, setQuery] = useState('');
   const [hits, setHits] = useState<readonly ReferenceSearchHit[]>([]);
   const [message, setMessage] = useState<string | null>(null);
-
   useEffect(() => {
     const term = query.trim();
     if (!term) {
@@ -48,7 +41,6 @@ export function LibraryReferenceDialog({
       window.clearTimeout(timer);
     };
   }, [query, platform, storyId]);
-
   return (
     <Dialog
       title="引用资料库条目"

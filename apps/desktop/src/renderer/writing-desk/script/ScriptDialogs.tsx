@@ -1,4 +1,3 @@
-/** Dialogs of the 剧本 tab: the shortcut list and the version history. */
 import { useEffect, useState } from 'react';
 import type { ScriptBlockDto, ScriptVersionSummaryDto } from '@hairuibo/ipc-contracts';
 import { Dialog } from '../../shell/Dialog';
@@ -10,7 +9,6 @@ import {
   comboLabels,
   scriptShortcuts,
 } from '../../shared/script-shortcuts';
-
 function Keys({ combo }: { readonly combo: string }): React.ReactElement {
   const labels = comboLabels(combo);
   return (
@@ -24,7 +22,6 @@ function Keys({ combo }: { readonly combo: string }): React.ReactElement {
     </span>
   );
 }
-
 export function ShortcutsDialog({ onClose }: { readonly onClose: () => void }): React.ReactElement {
   const assigned = scriptShortcuts.assignments();
   return (
@@ -67,31 +64,26 @@ export function ShortcutsDialog({ onClose }: { readonly onClose: () => void }): 
     </Dialog>
   );
 }
-
 const REASONS: Readonly<Record<string, string>> = {
   MANUAL: '手动保存',
   AUTOSAVE_CHECKPOINT: '自动保存',
   BEFORE_RESTORE: '恢复前自动保存',
   BEFORE_AI_EDIT: '修改前自动保存',
 };
-
 const timeText = (iso: string): string => {
   const date = new Date(iso);
   const two = (value: number): string => String(value).padStart(2, '0');
   return `${two(date.getMonth() + 1)}-${two(date.getDate())} ${two(date.getHours())}:${two(date.getMinutes())}`;
 };
-
 export interface VersionsDialogProps {
   readonly projectId: string;
   readonly documentId: string | null;
   readonly readOnly: boolean;
-  /** Writes every pending edit to the engine first. */
   readonly flush: () => Promise<void>;
   readonly onRestored: (blocks: readonly ScriptBlockDto[]) => void;
   readonly toast: (message: string) => void;
   readonly onClose: () => void;
 }
-
 export function VersionsDialog(props: VersionsDialogProps): React.ReactElement {
   const { projectId, documentId, readOnly, flush, onRestored, toast, onClose } = props;
   const [versions, setVersions] = useState<readonly ScriptVersionSummaryDto[] | null>(null);
@@ -101,7 +93,6 @@ export function VersionsDialog(props: VersionsDialogProps): React.ReactElement {
     | { readonly kind: 'restore'; readonly version: ScriptVersionSummaryDto }
     | null
   >(null);
-
   const load = (): void => {
     if (!documentId) {
       setVersions([]);
@@ -116,7 +107,6 @@ export function VersionsDialog(props: VersionsDialogProps): React.ReactElement {
       .catch((reason: unknown) => setError(describeIpcError(reason)));
   };
   useEffect(load, [documentId, projectId]);
-
   return (
     <>
       <Dialog

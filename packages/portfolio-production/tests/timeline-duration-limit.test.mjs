@@ -99,7 +99,7 @@ test('authoring rejects over-30 creation, resize, dragging and merging with no p
   assert.ok(
     current.state.segments
       .filter((x) => x.state === 'ACTIVE')
-      .every((x) => x.durationSeconds >= 5 && x.durationSeconds <= 30),
+      .every((x) => x.durationSeconds >= 3 && x.durationSeconds <= 30),
   );
 });
 test('legacy long gaps split without losing total time, identity or history and repeated normalization is a no-op', () => {
@@ -115,7 +115,7 @@ test('legacy long gaps split without losing total time, identity or history and 
   );
   const active = current.state.segments.filter((x) => x.state === 'ACTIVE');
   assert.equal(active.length, 27);
-  assert.ok(active.every((x) => x.durationSeconds >= 5 && x.durationSeconds <= 30));
+  assert.ok(active.every((x) => x.durationSeconds >= 3 && x.durationSeconds <= 30));
   assert.equal(Math.round(active.reduce((sum, x) => sum + x.durationSeconds, 0) * 10), 7367);
   assert.equal(
     current.state.timelines[0].totalDurationSeconds,

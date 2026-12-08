@@ -28,11 +28,8 @@ import { REFERENCE_TABLES, type ReferenceTable } from '@hairuibo/ipc-contracts';
 import { trackForProfile } from '../reference-library/format-track';
 import { briefLibraryContext } from '../reference-library/brief-retrieval';
 import { withCharacterReferenceAssets } from './prompt-character-assets';
-
 const isReferenceTable = (value: string): value is ReferenceTable =>
   (REFERENCE_TABLES as readonly string[]).includes(value);
-
-/** Scopes scene-wide resolved characters down to the union of characters belonging to one or more Portfolio segments. */
 export function scopeSelectionToPortfolioSegments(
   projectId: string,
   segmentIds: readonly string[],
@@ -76,8 +73,6 @@ export function scopeSelectionToPortfolioSegments(
   }
   return { ...resolvedSelection, characters: merged };
 }
-
-/** Scopes scene-wide resolved characters down to the characters belonging to one Portfolio segment. */
 export function scopeSelectionToPortfolioSegment(
   projectId: string,
   segmentId: string,
@@ -90,7 +85,6 @@ export function scopeSelectionToPortfolioSegment(
     (item) => item.id === segmentId && item.state === 'ACTIVE',
   );
   if (!segment) return resolvedSelection;
-
   const resolvedStateByChar = new Map(
     resolvedSelection.characters.map((item) => [item.characterId, item.stateId]),
   );
@@ -98,7 +92,6 @@ export function scopeSelectionToPortfolioSegment(
     (item) => item.segmentId === segment.id && item.state !== 'ARCHIVED',
   );
   const explicitBindings = activeBindings.filter((item) => item.usage !== '本场出场');
-
   if (explicitBindings.length > 0) {
     const characters: PromptCharacterSelection[] = [];
     const seen = new Set<string>();
@@ -113,7 +106,6 @@ export function scopeSelectionToPortfolioSegment(
     }
     return { ...resolvedSelection, characters };
   }
-
   if (segment.plannedCharacters !== undefined) {
     if (segment.plannedCharacters.length === 0) {
       return { ...resolvedSelection, characters: [] };
@@ -150,10 +142,8 @@ export function scopeSelectionToPortfolioSegment(
     }
     return { ...resolvedSelection, characters };
   }
-
   return resolvedSelection;
 }
-
 export async function initialPromptWorkspace(projectId: string): Promise<PromptWorkspaceState> {
   const model = (await listWorkspaceModels()).find((item) => item.compileAvailable);
   const outputMode =
@@ -183,7 +173,6 @@ export async function initialPromptWorkspace(projectId: string): Promise<PromptW
     executionPackages: [],
   };
 }
-
 export async function buildWorkspaceDraft(
   previous: PromptWorkspaceState,
   draft: PromptWorkspaceDraft,
@@ -275,8 +264,6 @@ export async function buildWorkspaceDraft(
   validatePromptContextInput(state.input, state.configuration, state.controls, {
     allowEmptyNaturalLanguage: true,
   });
-  // Clearing a Script source must persist even when its optional direction was empty.
-  // An empty draft can be saved, but has no generation/compilation context.
   if (state.input.kind === 'NATURAL_LANGUAGE' && !state.input.text.trim()) {
     state.context = null;
     state.director = null;
@@ -284,7 +271,6 @@ export async function buildWorkspaceDraft(
     check(state);
     return state;
   }
-  // the reference library entries + work entries + global custom entries matching the brief/script become sourced facts
   const profile = state.configuration.creativeProfile ?? 'MOVIE';
   const track = deps.referenceTrack?.({
     creativeProfile: profile,

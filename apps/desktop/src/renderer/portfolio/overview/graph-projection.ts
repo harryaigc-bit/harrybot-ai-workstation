@@ -1,7 +1,5 @@
 import { graphBounds, type GraphEdge, type GraphNode } from './graph-layout';
-
 export type GraphMode = '2D' | '3D';
-
 export interface GraphView {
   readonly x: number;
   readonly y: number;
@@ -9,36 +7,26 @@ export interface GraphView {
   readonly yaw: number;
   readonly pitch: number;
 }
-
 export interface GraphViewport {
   readonly width: number;
   readonly height: number;
 }
-
 export interface ProjectedNode extends GraphNode {
   readonly depth: number;
   readonly scale: number;
 }
-
 export const DEFAULT_VIEW: GraphView = { x: 0, y: 0, zoom: 1, yaw: -0.38, pitch: 0.25 };
 export const MIN_ZOOM = 0.4;
 export const MAX_ZOOM = 10;
 export const MIN_PITCH = -1.35;
 export const MAX_PITCH = 1.35;
-
 export function clampPitch(pitch: number): number {
   return Math.max(MIN_PITCH, Math.min(MAX_PITCH, pitch));
 }
-
 export function nodeRadiusForDegree(degree: number): number {
   return Math.min(26, 20 + Math.floor(Math.sqrt(Math.max(0, degree)) * 2));
 }
-
 const LEAD_ROLE_PATTERN = /主角|主演|男主|女主/u;
-
-/**
- * Computes three-tier node radii (`28` lead/top-hub, `22` supporting `degree >= 2`, `18` minor).
- */
 export function computeNodeRadii(nodes: readonly GraphNode[]): Map<string, number> {
   const topHubs = new Set(
     [...nodes]
@@ -47,7 +35,6 @@ export function computeNodeRadii(nodes: readonly GraphNode[]): Map<string, numbe
       .slice(0, 3)
       .map((n) => n.id),
   );
-
   const radii = new Map<string, number>();
   for (const node of nodes) {
     const isLeadRole = Boolean(node.roleLabel && LEAD_ROLE_PATTERN.test(node.roleLabel));
@@ -61,7 +48,6 @@ export function computeNodeRadii(nodes: readonly GraphNode[]): Map<string, numbe
   }
   return radii;
 }
-
 export function graphFitScale(
   nodes: readonly GraphNode[],
   viewport: GraphViewport,
@@ -77,7 +63,6 @@ export function graphFitScale(
   );
   return Math.max(0.04, fit);
 }
-
 export function screenDeltaToWorldDelta(
   dx: number,
   dy: number,
@@ -91,7 +76,6 @@ export function screenDeltaToWorldDelta(
     dy: dy / Math.max(0.04, scale),
   };
 }
-
 export function centerViewOnNode(
   nodeId: string,
   nodes: readonly GraphNode[],
@@ -108,7 +92,6 @@ export function centerViewOnNode(
     y: viewport.height / 2 - target.y,
   };
 }
-
 export function zoomGraph(
   view: GraphView,
   factor: number,
@@ -125,7 +108,6 @@ export function zoomGraph(
     y: anchorY + (view.y - anchorY) * ratio,
   };
 }
-
 export function projectGraph(
   nodes: readonly GraphNode[],
   viewport: GraphViewport,
@@ -148,7 +130,6 @@ export function projectGraph(
     1.55,
   );
   const scale = Math.max(0.04, fit) * view.zoom;
-
   return nodes.map((node) => {
     const x = node.x - centerX;
     const y = node.y - centerY;
@@ -170,7 +151,6 @@ export function projectGraph(
     };
   });
 }
-
 export function edgeCurve(
   from: ProjectedNode,
   to: ProjectedNode,
@@ -187,8 +167,6 @@ export function edgeCurve(
   const startRadius = (radii?.fromRadius ?? 21) * from.scale;
   const endRadius = (radii?.toRadius ?? 25) * to.scale;
   if (length < startRadius + endRadius + 8) return null;
-
-  // Assign lanes against the same orientation for both travel directions.
   const lane = (edge.lane - (edge.lanes - 1) / 2) * (edge.from < edge.to ? 1 : -1);
   const offset = lane * Math.min(52, length * 0.27);
   const cx = (from.x + to.x) / 2 - (dy * offset) / length;
@@ -209,7 +187,6 @@ export function edgeCurve(
     y: startWeight * sy + controlWeight * cy + endWeight * ey,
   };
 }
-
 export interface VisualCurveGeometry {
   readonly path: string;
   readonly x: number;
@@ -218,7 +195,6 @@ export interface VisualCurveGeometry {
   readonly ny: number;
   readonly pointAt: (t: number) => { readonly x: number; readonly y: number };
 }
-
 export function visualEdgeCurve(
   from: ProjectedNode,
   to: ProjectedNode,
@@ -232,7 +208,6 @@ export function visualEdgeCurve(
   const startRadius = (radii?.fromRadius ?? 22) * from.scale;
   const endRadius = (radii?.toRadius ?? 22) * to.scale;
   if (length < startRadius + endRadius + 8) return null;
-
   const centeredLane = (lane - (lanes - 1) / 2) * (from.id < to.id ? 1 : -1);
   const offset = lanes === 1 ? 0 : centeredLane * Math.min(54, length * 0.28);
   const ux = dx / length;
@@ -241,14 +216,12 @@ export function visualEdgeCurve(
   const ny = ux;
   const cx = (from.x + to.x) / 2 + nx * offset;
   const cy = (from.y + to.y) / 2 + ny * offset;
-
   const startTangent = Math.max(1, Math.hypot(cx - from.x, cy - from.y));
   const endTangent = Math.max(1, Math.hypot(cx - to.x, cy - to.y));
   const sx = from.x + ((cx - from.x) * startRadius) / startTangent;
   const sy = from.y + ((cy - from.y) * startRadius) / startTangent;
   const ex = to.x + ((cx - to.x) * endRadius) / endTangent;
   const ey = to.y + ((cy - to.y) * endRadius) / endTangent;
-
   const pointAt = (t: number): { readonly x: number; readonly y: number } => {
     const u = 1 - t;
     return {

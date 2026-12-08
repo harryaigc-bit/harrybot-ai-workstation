@@ -1,13 +1,3 @@
-/**
- * Scene Template Domain Payload Contributor (M08-A25)
- *
- * Provides canonical payload for SCENE_TEMPLATE entries.
- * Includes architecture, spatial structure, base environment, visual traits,
- * spatial anchors, and blocking presets with all child collections.
- *
- * Canonical payload is deterministic: collections sorted by sortOrder + stable ID.
- */
-
 import type { DatabaseEntry } from '@hairuibo/shared-types';
 import type { DomainPayload, DomainPayloadContributor } from './domain-payload-contributor';
 import type { GlobalSceneTemplateRepository } from './global-scene-template-repository';
@@ -20,7 +10,6 @@ import type { TemplateActionAxisRepository } from './template-action-axis-reposi
 import type { TemplateCameraSetupRepository } from './template-camera-setup-repository';
 import type { TemplateInteractionPointRepository } from './template-interaction-point-repository';
 import type { TemplateImpactPointRepository } from './template-impact-point-repository';
-
 export class SceneTemplateDomainPayloadContributor implements DomainPayloadContributor {
   readonly key = 'SCENE_TEMPLATE';
   private readonly sceneTemplateRepo: GlobalSceneTemplateRepository;
@@ -33,7 +22,6 @@ export class SceneTemplateDomainPayloadContributor implements DomainPayloadContr
   private readonly cameraSetupRepo: TemplateCameraSetupRepository;
   private readonly interactionPointRepo: TemplateInteractionPointRepository;
   private readonly impactPointRepo: TemplateImpactPointRepository;
-
   constructor(
     sceneTemplateRepo: GlobalSceneTemplateRepository,
     anchorRepo: TemplateSpatialAnchorRepository,
@@ -57,24 +45,20 @@ export class SceneTemplateDomainPayloadContributor implements DomainPayloadContr
     this.interactionPointRepo = interactionPointRepo;
     this.impactPointRepo = impactPointRepo;
   }
-
   supports(entry: DatabaseEntry): boolean {
     return entry.entryType === 'SCENE_TEMPLATE';
   }
-
   getCanonicalPayload(entry: DatabaseEntry): DomainPayload | null {
     const template = this.sceneTemplateRepo.findByEntryId(entry.id);
     if (!template) {
       return null;
     }
-
     const anchors = this.anchorRepo
       .findByTemplateId(template.id)
       .sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id));
     const blockingPresets = this.blockingPresetRepo
       .findByTemplateId(template.id)
       .sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id));
-
     const blockingWithChildren = blockingPresets.map((preset) => {
       const slots = this.participantSlotRepo
         .findByPresetId(preset.id)
@@ -108,7 +92,6 @@ export class SceneTemplateDomainPayloadContributor implements DomainPayloadContr
         impactPoints,
       };
     });
-
     return {
       key: 'sceneTemplatePayload',
       payload: {

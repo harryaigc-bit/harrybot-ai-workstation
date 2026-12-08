@@ -2,22 +2,18 @@ import candidates from '../../../resources/skills/hairuibo-creative-production/k
 import skill from '../../../resources/skills/hairuibo-creative-production/SKILL.md?raw';
 import trackRules from '../../../resources/skills/hairuibo-creative-production/references/10-电影台与抖音短剧台.md?raw';
 import { CREATIVE_STAGES, type CreativeStageId } from '../../shared/creative-flow';
-
 interface Atom {
   readonly id: string;
   readonly domain: string;
   readonly title: string;
   readonly triggers: readonly string[];
 }
-
 export const creativeMcpCallRules = skill.split('## Gemini MCP 调用规则', 2)[1]?.split('\n## ', 1)[0]?.trim() ?? '';
-
 const atoms = JSON.parse(candidates) as readonly Atom[];
 const references = import.meta.glob<string>(
   '../../../resources/skills/hairuibo-creative-production/references/*.md',
   { eager: true, import: 'default', query: '?raw' },
 );
-
 export function creativeKnowledge(stages: readonly CreativeStageId[], context = ''): readonly Atom[] {
   const chosen = new Map<string, Atom>();
   for (const [id, , , domains] of CREATIVE_STAGES) {
@@ -30,7 +26,6 @@ export function creativeKnowledge(stages: readonly CreativeStageId[], context = 
   }
   return [...chosen.values()];
 }
-
 export function portableCreativeSkill(track: 'MOVIE' | 'SHORT_DRAMA'): Readonly<Record<string, string>> {
   const movie = trackRules.indexOf('## 电影台写作');
   const short = trackRules.indexOf('## 抖音短剧台写作');

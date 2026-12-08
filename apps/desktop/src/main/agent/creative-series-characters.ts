@@ -5,14 +5,12 @@ import { CAST_TEXT_MAX } from '@hairuibo/story-engine';
 import { readWorkPackPart } from '../../shared/work-pack';
 import { castWorkLocalCharacter } from '../ipc/work-local-cast';
 import { AgentError, identifier } from './contracts';
-
 export const seriesCharacterLinks = z.array(z.object({
   sourceStoryId: identifier,
   characterId: identifier,
   positioning: z.string().trim().max(CAST_TEXT_MAX).nullable().optional(),
   goal: z.string().trim().max(CAST_TEXT_MAX).nullable().optional(),
 }).strict()).min(1).max(20);
-
 export function earlierSeriesWorks(works: readonly WorkView[], target: WorkView) {
   const part = readWorkPackPart(target.title);
   if (!part || !target.category) return [];
@@ -24,7 +22,6 @@ export function earlierSeriesWorks(works: readonly WorkView[], target: WorkView)
       : [];
   }).sort((a, b) => a.ordinal - b.ordinal);
 }
-
 export function linkSeriesCharacters(
   db: Database.Database, projectId: string, target: WorkView, works: readonly WorkView[],
   links: z.infer<typeof seriesCharacterLinks>,

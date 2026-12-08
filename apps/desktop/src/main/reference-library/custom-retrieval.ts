@@ -1,8 +1,3 @@
-/**
- * Custom library retrieval for 提示词 generation: searches the active work's 数据库 › 作品集 entries first, then
- * user-created entries promoted to the 通用总库 (DatabaseEntry / Action / Expression) so custom assets enter Director
- * Core context alongside the built-in reference library.
- */
 import type { DatabaseClient } from '@hairuibo/database';
 import {
   ActionService,
@@ -17,9 +12,7 @@ import {
   type WorkEntryLibrary,
 } from '@hairuibo/portfolio-production';
 import type { PromptLibraryFact } from '@hairuibo/prompt-engine';
-
 type DbHandle = ReturnType<DatabaseClient['getDb']>;
-
 const LIBRARY_LABELS: Readonly<Record<WorkEntryLibrary, string>> = {
   ACTION: '动作库',
   EXPRESSION: '表情库',
@@ -32,7 +25,6 @@ const LIBRARY_LABELS: Readonly<Record<WorkEntryLibrary, string>> = {
   IDIOM: '俗语库',
   DIALOGUE: '对话库',
 };
-
 const INTERNAL_WORK_KEYS = new Set([
   'syncedGlobalEntryId',
   'syncedGlobalRecordId',
@@ -42,7 +34,6 @@ const INTERNAL_WORK_KEYS = new Set([
   'sourceCharacterId',
   'sourceBehaviorId',
 ]);
-
 const FIELD_LABELS: Readonly<Record<string, string>> = {
   promptDescription: 'Prompt 描述',
   triggers: '触发词',
@@ -56,15 +47,12 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
   meaning: '释意',
   promptNote: 'Prompt 语义',
 };
-
 const MAX_WORK_HITS = 6;
 const MAX_GLOBAL_HITS = 6;
-
 function clip(value: string, max = 320): string {
   const trimmed = value.trim();
   return trimmed.length > max ? `${trimmed.slice(0, max)}…` : trimmed;
 }
-
 function splitTriggers(raw: string | undefined): string[] {
   if (!raw) return [];
   return raw
@@ -72,7 +60,6 @@ function splitTriggers(raw: string | undefined): string[] {
     .map((part) => part.trim())
     .filter((part) => Array.from(part).length >= 2);
 }
-
 function matchCandidate(
   lowerBrief: string,
   name: string,
@@ -90,7 +77,6 @@ function matchCandidate(
   }
   return null;
 }
-
 export function retrieveCustomLibraryFacts({
   projectDb,
   globalDb,
@@ -106,11 +92,9 @@ export function retrieveCustomLibraryFacts({
 }): PromptLibraryFact[] {
   const lower = briefText.trim().toLowerCase();
   if (!lower) return [];
-
   const workFacts: PromptLibraryFact[] = [];
   const seenGlobalIds = new Set<string>();
   const seenNames = new Set<string>();
-
   if (workId) {
     const workService = new WorkEntryService(projectDb);
     for (const libraryKey of WORK_ENTRY_LIBRARIES) {
@@ -130,7 +114,6 @@ export function retrieveCustomLibraryFacts({
         ];
         const hit = matchCandidate(lower, entry.name, triggers);
         if (!hit) continue;
-
         const facts: { label: string; value: string }[] = [];
         if (entry.description?.trim()) {
           facts.push({ label: '描述', value: clip(entry.description) });
@@ -163,7 +146,6 @@ export function retrieveCustomLibraryFacts({
           seenGlobalIds.add(entry.fields['syncedGlobalEntryId']);
         }
         seenNames.add(`${libraryKey}:${entry.name.trim().toLowerCase()}`);
-
         workFacts.push({
           sourceId: `workentry:${entry.id}`,
           library: libraryKey,
@@ -179,11 +161,8 @@ export function retrieveCustomLibraryFacts({
       }
     }
   }
-
   const globalFacts: PromptLibraryFact[] = [];
   const catalog = new LibraryCatalogService(globalDb);
-
-  // 1. User-created entries across catalog libraries (exclude OFFICIAL built-ins & packs)
   for (const libraryKey of LIBRARY_KEYS) {
     if (globalFacts.length >= MAX_GLOBAL_HITS) break;
     const listed = catalog.listEntries({
@@ -201,7 +180,6 @@ export function retrieveCustomLibraryFacts({
       if (!hit) continue;
       seenGlobalIds.add(summary.id);
       seenNames.add(nameKey);
-
       const detail = catalog.getEntry(summary.id);
       const facts: { label: string; value: string }[] = [];
       if (detail.description?.trim()) {
@@ -228,8 +206,6 @@ export function retrieveCustomLibraryFacts({
       });
     }
   }
-
-  // 2. User-created dedicated Action & Expression rows (enriches or covers entries created directly without tags)
   const actions = new ActionService(globalDb).listActions();
   for (const action of actions) {
     if (globalFacts.length >= MAX_GLOBAL_HITS) break;
@@ -246,14 +222,12 @@ export function retrieveCustomLibraryFacts({
     const hit = matchCandidate(lower, action.name);
     if (!hit) continue;
     seenNames.add(nameKey);
-
     const facts: { label: string; value: string }[] = [];
     if (action.description?.trim()) facts.push({ label: '描述', value: clip(action.description) });
     if (action.promptDescription?.trim())
       facts.push({ label: 'Prompt 描述', value: clip(action.promptDescription) });
     if (action.emotionContext?.trim())
       facts.push({ label: '情绪语境', value: clip(action.emotionContext) });
-
     globalFacts.push({
       sourceId: `global:action:${action.id}`,
       library: 'ACTION',
@@ -267,7 +241,6 @@ export function retrieveCustomLibraryFacts({
       facts,
     });
   }
-
   const expressions = new ExpressionService(globalDb).list();
   for (const expr of expressions) {
     if (globalFacts.length >= MAX_GLOBAL_HITS) break;
@@ -284,14 +257,12 @@ export function retrieveCustomLibraryFacts({
     const hit = matchCandidate(lower, expr.name);
     if (!hit) continue;
     seenNames.add(nameKey);
-
     const facts: { label: string; value: string }[] = [];
     if (expr.description?.trim()) facts.push({ label: '描述', value: clip(expr.description) });
     if (expr.promptDescription?.trim())
       facts.push({ label: 'Prompt 描述', value: clip(expr.promptDescription) });
     if (expr.emotionContext?.trim())
       facts.push({ label: '情绪语境', value: clip(expr.emotionContext) });
-
     globalFacts.push({
       sourceId: `global:expression:${expr.id}`,
       library: 'EXPRESSION',
@@ -305,6 +276,5 @@ export function retrieveCustomLibraryFacts({
       facts,
     });
   }
-
   return [...workFacts, ...globalFacts];
 }

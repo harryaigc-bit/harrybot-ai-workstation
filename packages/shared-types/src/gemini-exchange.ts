@@ -8,10 +8,8 @@ import {
   splitLegacyRoleLabel,
 } from './character-tags';
 import { CHARACTER_LOOK_PROFILE_KEYS, CHARACTER_PROFILE_FIELDS, type CharacterProfileFieldKey } from './character-profile-fields';
-
 export const CHARACTER_PROFILE_TIERS = ['CORE', 'SUPPORT', 'EXTRAS'] as const;
 export type CharacterProfileTier = (typeof CHARACTER_PROFILE_TIERS)[number];
-
 const CORE_PROFILE_ROLE_LABELS = new Set([
   '核心',
   '领衔',
@@ -29,11 +27,9 @@ const CORE_PROFILE_ROLE_LABELS = new Set([
   '反派',
 ]);
 const EXTRAS_PROFILE_ROLE_LABELS = new Set(['客串', '背景', '群演', '龙套', '路人']);
-
 export function isCharacterProfileTier(value: unknown): value is CharacterProfileTier {
   return value === 'CORE' || value === 'SUPPORT' || value === 'EXTRAS';
 }
-
 export function inferCharacterProfileTier(input: {
   readonly profileTier?: CharacterProfileTier | null;
   readonly roleLabel?: string | null;
@@ -53,7 +49,6 @@ export function inferCharacterProfileTier(input: {
   if (tagTier === 'MINOR') return 'EXTRAS';
   return 'SUPPORT';
 }
-
 export function characterProfileTierFromMetadata(
   metadata: string | null | undefined,
 ): CharacterProfileTier | null {
@@ -67,7 +62,6 @@ export function characterProfileTierFromMetadata(
     return null;
   }
 }
-
 export function withCharacterProfileTier(
   metadata: string | null | undefined,
   tier: CharacterProfileTier,
@@ -88,7 +82,6 @@ export function withCharacterProfileTier(
   base['geminiProfileTier'] = tier;
   return JSON.stringify(base);
 }
-
 export const EXCHANGE_PROTOCOL = 'harrybot-exchange/v1';
 export const EXCHANGE_SOP_VERSION = 'SOP-HB-SYNC-1.0';
 export const EXCHANGE_SOP_STAGES = [
@@ -107,7 +100,6 @@ export const EXCHANGE_TASK_TYPES = [
   'segments_and_prompts',
   'full_pipeline',
 ] as const;
-
 const formatTrack = z.enum(['MOVIE', 'SHORT_DRAMA']);
 const taskType = z.enum(EXCHANGE_TASK_TYPES);
 const generationMode = z.enum(['t2v', 'i2v', 'fl2v', 'r2v', 'v2v', 'rv2v']);
@@ -140,7 +132,6 @@ const scenePointer = z.object({
   sceneCode: key,
   sceneId: key,
 }).strict();
-
 export const breakpointCursorSchema = z.object({
   sopVersion: z.literal(EXCHANGE_SOP_VERSION),
   completedSopStages: z.array(sopStage).max(EXCHANGE_SOP_STAGES.length),
@@ -163,8 +154,6 @@ export const breakpointCursorSchema = z.object({
     unresolvedHooks: smallList,
   }).strict(),
 }).strict();
-
-/** The plan is a description of local write steps. The importer owns every operation. */
 export const assistantAutofillPlanSchema = z.object({
   sopVersion: z.literal(EXCHANGE_SOP_VERSION),
   steps: z.array(z.object({
@@ -188,7 +177,6 @@ export const assistantAutofillPlanSchema = z.object({
     previous = position;
   }
 });
-
 export const exchangeTaskSchema = z.object({
   taskType,
   mode: z.enum(['continuation', 'new_work']).optional(),
@@ -204,9 +192,7 @@ export const exchangeTaskSchema = z.object({
   directorDepth: key,
   userPrompt: requiredText,
 }).strict();
-
 const project = z.object({ id: key, title, formatTrack }).strict();
-
 export const exchangeRequestManifestSchema = z.object({
   protocol: z.literal(EXCHANGE_PROTOCOL),
   sopVersion: z.literal(EXCHANGE_SOP_VERSION).optional(),
@@ -218,7 +204,6 @@ export const exchangeRequestManifestSchema = z.object({
   project: project.extend({ baseRevision: revision }),
   task: exchangeTaskSchema,
 }).strict();
-
 export const exchangeReplyManifestSchema = z.object({
   protocol: z.literal(EXCHANGE_PROTOCOL),
   sopVersion: z.literal(EXCHANGE_SOP_VERSION).optional(),
@@ -249,7 +234,6 @@ export const exchangeReplyManifestSchema = z.object({
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['projectTarget', 'createIfNew'], message: '只有新作回执可以新建作品。' });
   }
 }).transform((value) => ({ ...value, inReplyTo: value.inReplyTo ?? 'new_project' }));
-
 const briefPatch = z.object({
   title: title.optional(),
   genre: z.string().max(200).optional(),
@@ -265,7 +249,6 @@ const briefPatch = z.object({
   targetLength: smallText.optional(),
   pendingFields: smallList.optional(),
 }).strict();
-
 const worldBiblePatch = z.object({
   spacetimeBackground: longText.optional(),
   socialDailyLife: longText.optional(),
@@ -276,7 +259,6 @@ const worldBiblePatch = z.object({
   continuityHardRules: smallList.optional(),
   pendingItems: smallList.optional(),
 }).strict();
-
 const mapPatch = z.object({
   nodes: z.array(z.object({
     nodeKey: key,
@@ -292,12 +274,183 @@ const mapPatch = z.object({
     notes: smallText.optional(),
   }).strict()).max(1_000).optional(),
 }).strict();
-
 const upsert = z.literal('upsert');
+const PROFILE_FIELD_DESCRIPTIONS: Readonly<Record<CharacterProfileFieldKey, string>> = {
+  gender: '生理性别（必填中文：男 / 女 / 其他 / 未知），最多100字',
+  identity: '核心职业、称谓或社会身份（如：刑侦支队法医 / 前遗产清算师），最多200字',
+  height: '仅填精确身高（如：182cm / 1.72m），严禁混入体态形容词或塞进 bodyType，最多100字',
+  bodyType: '体型与体态轮廓（如：瘦削修长、宽肩窄腰，勿混写具体身高数字），最多100字',
+  skinTone: '肤色与质感（如：冷白偏苍、常年日晒的麦芽色），最多100字',
+  hairStyle: '仅写发型轮廓与长度（如：齐肩微卷碎发、利落低马尾，勿混写发色或雨雾潮气），最多200字',
+  hairColor: '仅填发色词（如：乌黑 / 墨黑 / 深棕 / 银白），严禁留空或混入 hairStyle，最多100字',
+  face: '脸型轮廓、骨相与整体气质神态（如：下颌线利落、轮廓冷峻；勿把五官堆在此格），最多500字',
+  features: '五官细节（眉眼、鼻梁、唇形、耳廓或标志胎记，必须独立必填，勿混入 face），最多500字',
+  bodyTraits: '先天或长期稳定的身体特征（如：左锁骨陈旧疤痕、修长骨节；defaultState 严禁写单场瞬时伤污），最多500字',
+  topWear: '默认常态上衣/外套（不含单场临时淋湿/血污），最多500字',
+  bottomWear: '默认常态裤/裙装，最多500字',
+  shoes: '默认常态鞋履，最多500字',
+  accessories: '默认常态随身饰品（腕表/眼镜/耳饰等），最多500字',
+  props: '默认常态标志性随身道具，最多500字',
+  strengths: '性格优点与核心长处（性格5子项之一），最多500字',
+  weaknesses: '性格缺点与性格盲区（性格5子项之一），最多500字',
+  fears: '核心恐惧、禁忌或创伤软肋（性格5子项之一），最多500字',
+  desires: '深层渴望与情感诉求（性格5子项之一），最多500字',
+  motives: '外在行动动机与驱动力（性格5子项之一），最多500字',
+  speechPace: '语速、停顿与重音节奏特征，最多100字',
+  catchphrase: '标志性口头禅或常用措辞，最多200字',
+  voiceTimbre: '音域声部、共鸣腔体、声带颗粒/清亮/沙哑质感与气息特征，最多200字',
+  emotionActions: '情绪变化时的典型外显动作，最多500字',
+  signatureActions: '高频标志性微动作或肢体习惯，最多500字',
+};
+const PROFILE_FIELD_MAX = new Map<string, number>(
+  CHARACTER_PROFILE_FIELDS.map(({ key, maxLength }) => [key, maxLength]),
+);
+const PROFILE_FIELD_KEYS_SET = new Set<string>(CHARACTER_PROFILE_FIELDS.map(({ key }) => key));
+const PROFILE_SYNONYM_MAP: Readonly<Record<string, CharacterProfileFieldKey>> = {
+  facialFeatures: 'features',
+  complexion: 'skinTone',
+  physique: 'bodyType',
+  flaws: 'weaknesses',
+  motivation: 'motives',
+  body: 'bodyType',
+  hairstyle: 'hairStyle',
+  carriedItems: 'props',
+};
+const HOIST_STATE_KEY_MAP: Readonly<Record<string, string>> = {
+  personality: 'personality',
+  corePersonality: 'personality',
+  corePersonalityOverride: 'personality',
+  age: 'age',
+  ageLabel: 'age',
+  biography: 'biography',
+  coreBiographyOverride: 'biography',
+  background: 'background',
+  backgroundStoryOverride: 'background',
+  speechStyle: 'speechStyle',
+  baseSpeechStyleOverride: 'speechStyle',
+  behaviorHabits: 'behaviorHabits',
+  baseBehaviorHabitsOverride: 'behaviorHabits',
+};
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+function hasMeaningfulValue(value: unknown): boolean {
+  if (typeof value === 'string') return value.trim().length > 0;
+  return value !== undefined && value !== null;
+}
+function clipAtSentenceBoundary(raw: string, maxLength: number): string {
+  const trimmed = raw.trim();
+  const chars = Array.from(trimmed);
+  if (chars.length <= maxLength) return trimmed;
+  const slice = chars.slice(0, maxLength).join('');
+  const minSentence = Math.floor(maxLength * 0.5);
+  let lastSentence = -1;
+  for (let i = minSentence; i < slice.length; i += 1) {
+    if ('。！？；.!?;'.includes(slice[i]!)) lastSentence = i;
+  }
+  if (lastSentence >= minSentence) {
+    return slice.slice(0, lastSentence + 1).trim();
+  }
+  const minClause = Math.floor(maxLength * 0.65);
+  let lastClause = -1;
+  for (let i = minClause; i < slice.length; i += 1) {
+    if ('，、,'.includes(slice[i]!)) lastClause = i;
+  }
+  if (lastClause >= minClause) {
+    return slice.slice(0, lastClause).replace(/[，、,\s]+$/u, '').trim();
+  }
+  return slice.replace(/[，、,\s]+$/u, '').trim();
+}
+function normalizeRawCharacterPatch(raw: unknown): unknown {
+  if (!isPlainRecord(raw)) return raw;
+  const patch: Record<string, unknown> = { ...raw };
+  const profileFields: Record<string, unknown> = isPlainRecord(patch['profileFields'])
+    ? { ...patch['profileFields'] }
+    : {};
+  const setProfile = (key: string, val: unknown): void => {
+    if (!PROFILE_FIELD_KEYS_SET.has(key) || val === undefined || val === null) return;
+    if (!hasMeaningfulValue(profileFields[key]) && hasMeaningfulValue(val)) {
+      profileFields[key] = val;
+    } else if (!(key in profileFields)) {
+      profileFields[key] = val;
+    }
+  };
+  const setTop = (key: string, val: unknown): void => {
+    if (!hasMeaningfulValue(patch[key]) && hasMeaningfulValue(val)) {
+      patch[key] = val;
+    }
+  };
 
+  if (isPlainRecord(patch['personality'])) {
+    const pObj = patch['personality'];
+    const coreText = pObj['core'] ?? pObj['corePersonality'] ?? pObj['corePersonalityOverride'];
+    if (typeof coreText === 'string' && coreText.trim()) {
+      patch['personality'] = coreText;
+    } else {
+      delete patch['personality'];
+    }
+    for (const [k, v] of Object.entries(pObj)) {
+      if (k === 'core' || k === 'corePersonality' || k === 'corePersonalityOverride') continue;
+      const mapped = PROFILE_SYNONYM_MAP[k] ?? (PROFILE_FIELD_KEYS_SET.has(k) ? k : undefined);
+      if (mapped) setProfile(mapped, v);
+    }
+  }
+
+  for (const containerKey of ['appearance', 'clothing', 'personalityDetail'] as const) {
+    const container = patch[containerKey];
+    if (container === undefined) continue;
+    if (isPlainRecord(container)) {
+      for (const [k, v] of Object.entries(container)) {
+        if (k === 'core' || k === 'corePersonality' || k === 'corePersonalityOverride') {
+          setTop('personality', v);
+          continue;
+        }
+        const mapped = PROFILE_SYNONYM_MAP[k] ?? (PROFILE_FIELD_KEYS_SET.has(k) ? k : undefined);
+        if (mapped) setProfile(mapped, v);
+      }
+    }
+    delete patch[containerKey];
+  }
+
+  for (const [k, v] of Object.entries(patch)) {
+    if (k === 'gender' || k === 'identity') continue;
+    const mapped = PROFILE_SYNONYM_MAP[k] ?? (PROFILE_FIELD_KEYS_SET.has(k) ? k : undefined);
+    if (mapped) {
+      setProfile(mapped, v);
+      delete patch[k];
+    }
+  }
+
+  for (const [k, v] of Object.entries({ ...profileFields })) {
+    if (k in HOIST_STATE_KEY_MAP) {
+      setTop(HOIST_STATE_KEY_MAP[k]!, v);
+      delete profileFields[k];
+      continue;
+    }
+    const mapped = PROFILE_SYNONYM_MAP[k];
+    if (mapped) {
+      setProfile(mapped, v);
+      delete profileFields[k];
+    }
+  }
+
+  for (const [k, v] of Object.entries(profileFields)) {
+    const maxLen = PROFILE_FIELD_MAX.get(k);
+    if (maxLen !== undefined && typeof v === 'string') {
+      profileFields[k] = clipAtSentenceBoundary(v, maxLen);
+    }
+  }
+
+  if (Object.keys(profileFields).length > 0 || raw['profileFields'] !== undefined) {
+    patch['profileFields'] = profileFields;
+  }
+  return patch;
+}
 type OptionalProfileField = z.ZodOptional<z.ZodString>;
-const profileFieldShape = Object.fromEntries(CHARACTER_PROFILE_FIELDS.map(({ key, maxLength }) =>
-  [key, z.string().trim().max(maxLength).optional()])) as Record<CharacterProfileFieldKey, OptionalProfileField>;
+const profileFieldShape = Object.fromEntries(CHARACTER_PROFILE_FIELDS.map(({ key, maxLength }) => [
+  key,
+  z.string().trim().max(maxLength).describe(PROFILE_FIELD_DESCRIPTIONS[key]).optional(),
+])) as Record<CharacterProfileFieldKey, OptionalProfileField>;
 const lookProfileShape = Object.fromEntries(CHARACTER_LOOK_PROFILE_KEYS.map((key) =>
   [key, profileFieldShape[key]])) as Pick<typeof profileFieldShape, (typeof CHARACTER_LOOK_PROFILE_KEYS)[number]>;
 const lookProfileFields = z.object({
@@ -307,7 +460,6 @@ const lookProfileFields = z.object({
   carriedItems: profileFieldShape.props,
   appearanceNotes: smallText.optional(),
 }).strict();
-
 const characterTimelineEvent = z.object({
   eventKey: key.optional(),
   eventType: key,
@@ -319,8 +471,7 @@ const characterTimelineEvent = z.object({
   resultingLookKey: key.optional(),
   sceneRef: key.optional(),
 }).strict();
-
-const characterPatchItem = z.object({
+const characterPatchItemObject = z.object({
   op: upsert,
   characterId: key.nullable(),
   tempCharacterKey: key.nullish(),
@@ -347,6 +498,7 @@ const characterPatchItem = z.object({
   speechStyle: smallText.optional(),
   behaviorHabits: smallText.optional(),
   baseBehaviorHabitsOverride: smallText.optional(),
+  baseVoiceReferenceOverride: smallText.optional(),
   profileFields: z.object(profileFieldShape).strict().optional(),
   biography: smallText.optional(),
   voiceProfile: z.object({
@@ -387,7 +539,7 @@ const characterPatchItem = z.object({
     boundSceneRefs: keys,
   }).strict()).max(1_000).optional(),
 }).strict();
-
+const characterPatchItem = z.preprocess(normalizeRawCharacterPatch, characterPatchItemObject);
 const outlineScenePatchItem = z.object({
   op: upsert,
   sceneId: key.nullable(),
@@ -409,7 +561,6 @@ const outlineScenePatchItem = z.object({
   }).strict().optional(),
   beats: smallList,
 }).strict();
-
 const outlinePatch = z.object({
   phaseSummaries: z.array(z.object({
     rangeLabel: key,
@@ -427,8 +578,16 @@ const outlinePatch = z.object({
     summary: longText.optional(),
   }).strict()).max(1_000).optional(),
   scenes: z.array(outlineScenePatchItem).max(1_000).optional(),
-}).strict();
-
+}).strict().superRefine((value, ctx) => {
+  const totalBeats = (value.scenes ?? []).reduce((sum, scene) => sum + (scene.beats?.length ?? 0), 0);
+  if (totalBeats > 10_000) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['scenes'],
+      message: `大纲全部场次的节拍总数不能超过 10000 条（当前 ${totalBeats} 条）`,
+    });
+  }
+});
 const screenplayPatchItem = z.object({
   op: upsert,
   sceneId: key.nullable(),
@@ -449,13 +608,13 @@ const screenplayPatchItem = z.object({
   isEpisodeEnd: z.boolean().optional(),
   cliffhangerType: z.enum(['动作将发生', '危险逼近', '信息揭示', '关系误判', '反击前置']).nullish(),
 }).strict();
-
 const segmentAndPromptPatchItem = z.object({
   sceneRef: key,
   segmentIndex: index,
-  durationSec: z.number().positive().finite(),
+  durationSec: z.number().min(3).max(30).finite(),
   generationMode,
   targetVideoModel,
+  overwriteExistingVideos: z.boolean().optional(),
   referenceBindings: z.object({
     sceneAndPropsFirst: keys,
     charactersAndLooksSecond: keys,
@@ -472,9 +631,7 @@ const segmentAndPromptPatchItem = z.object({
   }).strict().optional(),
   finalCompiledPromptZh: requiredText,
 }).strict();
-
 const referenceCitation = z.object({ table: key, id, reason: smallText }).strict();
-
 const assetPlanItem = z.object({
   assetKey: key,
   name: title,
@@ -482,7 +639,6 @@ const assetPlanItem = z.object({
   existingAssetId: key.nullish().describe('ID of a usable image asset in this project. A scene, prop or design card ID is not an image ID. Omit if no image is available and use supplement_image.'),
   boundSceneRefs: keys,
 }).strict();
-
 const assetPlanPatch = z.object({
   scenes: z.array(assetPlanItem.extend({
     sceneDbId: id.nullish(),
@@ -501,7 +657,6 @@ const assetPlanPatch = z.object({
     physicalState: slotText,
   })).max(1_000).optional(),
 }).strict();
-
 export const sceneDpLockPatchItem = z.object({
   sceneId: z.string().trim().min(1),
   enabled: z.boolean().optional(),
@@ -515,7 +670,6 @@ export const sceneDpLockPatchItem = z.object({
   aspectRatio: z.enum(['21:9', '2.39:1', '1.85:1', '16:9', '9:16']).optional(),
   axisRuleNote: z.string().trim().max(500).optional(),
 }).strict();
-
 export const creativeReplyPatchesSchema = z.object({
   briefPatch: briefPatch.nullish(),
   worldBiblePatch: worldBiblePatch.nullish(),
@@ -528,17 +682,14 @@ export const creativeReplyPatchesSchema = z.object({
   referenceCitations: z.array(referenceCitation).max(1_000).nullish().transform((items) => items ?? undefined),
   sceneDpLockPatches: z.array(sceneDpLockPatchItem).max(60).nullish().transform((items) => items ?? undefined),
 }).strict();
-
 export const creativeMcpPatchesSchema = creativeReplyPatchesSchema.extend({
   screenplayPatches: z.array(screenplayPatchItem.omit({ workstationFormattedText: true }))
     .max(1).nullish().transform((items) => items ?? undefined),
 }).strict();
-
 export const creativeMcpBatchPatchesSchema = creativeReplyPatchesSchema.extend({
   screenplayPatches: z.array(screenplayPatchItem.omit({ workstationFormattedText: true }))
     .max(3).nullish().transform((items) => items ?? undefined),
 }).strict();
-
 export type ExchangeFormatTrack = z.infer<typeof formatTrack>;
 export type ExchangeTaskType = z.infer<typeof taskType>;
 export type BreakpointCursor = z.infer<typeof breakpointCursorSchema>;

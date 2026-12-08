@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { identifier, projectIdentifier } from './contracts';
-
 export const creativeDefinitions = {
   list_creative_actions: {
     description:

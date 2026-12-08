@@ -1,9 +1,4 @@
 import type Database from 'better-sqlite3';
-
-/**
- * Prompt versions of a Project that the Portfolio refers to (a segment's prompt binding keeps the version by id).
- * 清除 must not delete these: the binding would point at nothing.
- */
 export function readReferencedPromptVersionIds(
   db: Database.Database,
   projectId: string,

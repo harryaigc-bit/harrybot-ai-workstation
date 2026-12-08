@@ -1,13 +1,4 @@
-/**
- * Story Test Schema
- *
- * DDL for all 6 story tables used in tests.
- * Mirrors the M06 Story Engine migration (builtin-migrations.ts).
- */
-
 import type { BetterSqlite3Database } from './sqlite-adapter';
-
-/** Create the t_project table (required FK parent) */
 export function createProjectTable(db: BetterSqlite3Database): void {
   db.exec(`
     CREATE TABLE IF NOT EXISTS t_project (
@@ -31,8 +22,6 @@ export function createProjectTable(db: BetterSqlite3Database): void {
     );
   `);
 }
-
-/** Insert a test project row */
 export function insertTestProject(
   db: BetterSqlite3Database,
   id: string,
@@ -42,8 +31,6 @@ export function insertTestProject(
     `INSERT INTO t_project (id, name, type, storage_path) VALUES (?, ?, 'MOVIE', '/test/path')`,
   ).run(id, name);
 }
-
-/** Create all 6 story tables */
 export function createStoryTables(db: BetterSqlite3Database): void {
   db.exec(`
     CREATE TABLE IF NOT EXISTS t_story (
@@ -64,7 +51,6 @@ export function createStoryTables(db: BetterSqlite3Database): void {
     CREATE INDEX IF NOT EXISTS idx_story_project ON t_story(project_id);
     CREATE INDEX IF NOT EXISTS idx_story_sort ON t_story(project_id, sort_order);
     CREATE INDEX IF NOT EXISTS idx_story_deleted ON t_story(deleted_at);
-
     CREATE TABLE IF NOT EXISTS t_story_act (
       id              TEXT PRIMARY KEY NOT NULL,
       project_id      TEXT NOT NULL,
@@ -83,7 +69,6 @@ export function createStoryTables(db: BetterSqlite3Database): void {
     CREATE INDEX IF NOT EXISTS idx_act_story ON t_story_act(story_id);
     CREATE INDEX IF NOT EXISTS idx_act_sort ON t_story_act(story_id, sort_order);
     CREATE INDEX IF NOT EXISTS idx_act_deleted ON t_story_act(deleted_at);
-
     CREATE TABLE IF NOT EXISTS t_story_sequence (
       id              TEXT PRIMARY KEY NOT NULL,
       project_id      TEXT NOT NULL,
@@ -102,7 +87,6 @@ export function createStoryTables(db: BetterSqlite3Database): void {
     CREATE INDEX IF NOT EXISTS idx_seq_act ON t_story_sequence(act_id);
     CREATE INDEX IF NOT EXISTS idx_seq_sort ON t_story_sequence(act_id, sort_order);
     CREATE INDEX IF NOT EXISTS idx_seq_deleted ON t_story_sequence(deleted_at);
-
     CREATE TABLE IF NOT EXISTS t_story_scene (
       id              TEXT PRIMARY KEY NOT NULL,
       project_id      TEXT NOT NULL,
@@ -125,7 +109,6 @@ export function createStoryTables(db: BetterSqlite3Database): void {
     CREATE INDEX IF NOT EXISTS idx_scene_sort ON t_story_scene(sequence_id, sort_order);
     CREATE INDEX IF NOT EXISTS idx_scene_deleted ON t_story_scene(deleted_at);
     CREATE INDEX IF NOT EXISTS idx_scene_location ON t_story_scene(location_id);
-
     CREATE TABLE IF NOT EXISTS t_story_beat (
       id              TEXT PRIMARY KEY NOT NULL,
       project_id      TEXT NOT NULL,
@@ -144,7 +127,6 @@ export function createStoryTables(db: BetterSqlite3Database): void {
     CREATE INDEX IF NOT EXISTS idx_beat_scene ON t_story_beat(scene_id);
     CREATE INDEX IF NOT EXISTS idx_beat_sort ON t_story_beat(scene_id, sort_order);
     CREATE INDEX IF NOT EXISTS idx_beat_deleted ON t_story_beat(deleted_at);
-
     CREATE TABLE IF NOT EXISTS t_scene_character_reference (
       id              TEXT PRIMARY KEY NOT NULL,
       project_id      TEXT NOT NULL,

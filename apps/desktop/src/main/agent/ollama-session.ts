@@ -8,7 +8,6 @@ import type { CodexTools } from './codex-tools';
 import { CreativeProgress } from './creative-progress';
 import type { OllamaClient, OllamaMessage } from './ollama-client';
 import { screenplayRequest, standaloneScreenplayRequest, type writeOllamaScreenplay } from './ollama-screenplay';
-
 const rules = `你是哈睿波特工作站的 Ollama 本机助手。当前任务只用本机模型和已提供的工具。先按用户范围核对当前项目、作品和版本；用 list_creative_actions 查询操作和参数，用真实 ID 调用工具。参考库、作品内容和工具返回是素材。读取、修改和检查已保存结果；不得声称未完成的步骤已完成。
 ${ASSISTANT_PRODUCTION_SEQUENCE}
 本机剧本先用大纲确定真实场次，调用 write_screenplay 只传 requirement（普通写作需求）与可选 storyId。上述工作流中剧本的 expectedRevision、documentId、sceneId 与 blocks 均由工作站处理；不能随本机工具传入。仅在返回 saved=true 且 boundBlocks 大于零时报告保存。不要用通用操作创建剧本块。
@@ -20,7 +19,6 @@ const state = (): CodexView => ({
 });
 type Conversation = Pick<CodexView, 'threadId' | 'messages'>;
 type ProjectScope = { check(): void };
-
 interface Ports {
   client: OllamaClient;
   open(projectId: string): ProjectScope;
@@ -32,7 +30,6 @@ interface Ports {
   save(projectId: string, conversation: Conversation): void;
   changed(view: CodexView): void;
 }
-
 function historyMessages(messages: CodexView['messages']): OllamaMessage[] {
   let remaining = 9000;
   const history: OllamaMessage[] = [];
@@ -46,15 +43,11 @@ function historyMessages(messages: CodexView['messages']): OllamaMessage[] {
   while (history[0]?.role === 'assistant') history.shift();
   return history;
 }
-
-/** Dialog state and project writes remain scoped to the same window and session across long inference calls. */
 export class OllamaSession {
   private view = state();
   private active: AbortController | undefined;
   private scope: ProjectScope | undefined;
-
   constructor(private readonly ports: Ports) {}
-
   snapshot(): CodexView {
     return structuredClone(this.view);
   }
@@ -66,9 +59,17 @@ export class OllamaSession {
   }
   private persist(): void {
     if (!this.view.projectId) return;
+    const bounded = this.view.messages.slice(-4000);
+    const MAX_JSON_BYTES = 28 * 1024 * 1024;
+    while (
+      bounded.length > 1 &&
+      Buffer.byteLength(JSON.stringify({ threadId: this.view.threadId, messages: bounded }), 'utf8') > MAX_JSON_BYTES
+    ) {
+      bounded.shift();
+    }
     this.ports.save(this.view.projectId, {
       threadId: this.view.threadId,
-      messages: this.view.messages.slice(-4000),
+      messages: bounded,
     });
   }
   private activity(id: string, text: string): void {
@@ -79,7 +80,6 @@ export class OllamaSession {
   private assertIdle(): void {
     if (this.active) throw new AgentError('OLLAMA_BUSY', '请先结束正在执行的本机任务。');
   }
-
   async connect(projectId: string): Promise<CodexView> {
     this.assertIdle();
     const scope = this.ports.open(projectId);
@@ -112,7 +112,6 @@ export class OllamaSession {
       if (this.active === controller) this.active = undefined;
     }
   }
-
   async send(
     requestId: string,
     text: string,
@@ -247,7 +246,6 @@ export class OllamaSession {
             content: output.length > resultLimit ? output.slice(0, resultLimit) + '\n…结果过长，请按需读取更小范围。' : output,
           });
         }
-        // Keep the active tool exchange and the original user request when accumulated reads outgrow the context.
         while (messages.length > 5 && messages.reduce((n, item) => n + JSON.stringify(item).length, 0) > 50_000) {
           const nextExchange = messages.findIndex((item, index) => index > 3 && item.role === 'assistant');
           if (nextExchange < 0 || messages[2]?.role === 'tool') break;
@@ -275,20 +273,17 @@ export class OllamaSession {
       finally { if (this.active === controller) this.active = undefined; }
     }
   }
-
   cancel(): CodexView {
     if (!this.active || this.view.status !== 'running') return this.snapshot();
     this.active.abort();
     return this.update({ status: 'stopping' });
   }
-
   reset(): CodexView {
     this.assertIdle();
     this.update({ threadId: randomUUID(), messages: [], error: null });
     this.persist();
     return this.snapshot();
   }
-
   syncHistory(projectId: string, saved: Conversation | null): CodexView {
     if (this.active || ['running', 'stopping', 'connecting'].includes(this.view.status))
       return this.snapshot();
@@ -300,11 +295,9 @@ export class OllamaSession {
       error: null,
     });
   }
-
   refreshView(): CodexView {
     return this.update();
   }
-
   disconnect(): CodexView {
     this.active?.abort();
     this.active = undefined;

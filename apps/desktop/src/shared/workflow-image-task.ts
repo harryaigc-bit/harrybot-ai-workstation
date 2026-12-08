@@ -1,5 +1,4 @@
 export const IMAGE_TASKS_CHANGED = 'hairuibo:agent:image-tasks-changed';
-
 export interface WorkflowImageTask {
   readonly id: string;
   readonly title: string;

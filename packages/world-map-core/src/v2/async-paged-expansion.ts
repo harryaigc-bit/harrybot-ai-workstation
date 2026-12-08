@@ -8,9 +8,6 @@ import {
 } from './async-paged-terrain-state';
 import { flushPagedTerrain } from './async-paged-terrain-io';
 import type { AsyncPagedTerrainState, AsyncTerrainPageWrite } from './async-paged-terrain-types';
-
-/** Explicit flat expansion. Atomic transient batch is capped at 128 × 327680 bytes.
- * No old owner is removed and no existing sample is resampled or rounded. */
 export async function expandPagedTerrain(
   state: AsyncPagedTerrainState,
   bounds: TerrainIndexBounds,

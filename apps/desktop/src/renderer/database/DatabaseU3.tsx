@@ -1,9 +1,3 @@
-/**
- * U3 of the 数据库: breadcrumbs with the whole-database import / export, then the page of the current
- * level — the ten library cards, a library's 通用库 / 作品集 choice, a directory of categories and
- * entries, or an entry. Whole-database import and export have no service yet, so they stay visible
- * and disabled with the reason.
- */
 import { useEffect, useState } from 'react';
 import type { LibraryEntryDetailDto } from '@hairuibo/ipc-contracts';
 import { CopyToWorkDialog } from './CopyToWorkDialog';
@@ -24,19 +18,14 @@ import { useReferenceLibrary } from './reference/ReferenceLibraryProvider';
 import { ReferenceHomeBar, UnifiedLibraryView } from './reference/ReferenceViews';
 import { ReferenceGlobalSearch } from './reference/ReferenceGlobalSearch';
 import './database.css';
-
 const SOURCE_LABELS: Readonly<Record<string, string>> = {
   OFFICIAL: '系统',
   USER_CREATED: '用户',
 };
-
 const NO_TRANSFER = '整库导入 / 导出的服务尚未开放，暂不可用。';
-
 function SourceTag({ detail }: { readonly detail: LibraryEntryDetailDto }): React.ReactElement {
   return <span className="tag">{SOURCE_LABELS[detail.sourceIdentity] ?? '用户'}</span>;
 }
-
-/** The entries of a library: the user's own plus the delivered package's. */
 function LibraryCount({
   library,
   own,
@@ -46,7 +35,6 @@ function LibraryCount({
 }): React.ReactElement {
   return <>{useLibraryCount(library, own).toLocaleString('zh-CN')}</>;
 }
-
 function Home(): React.ReactElement {
   const db = useDatabase();
   return (
@@ -94,7 +82,6 @@ function Home(): React.ReactElement {
     </>
   );
 }
-
 function Directory(): React.ReactElement {
   const db = useDatabase();
   const ref = useReferenceLibrary();
@@ -103,7 +90,6 @@ function Directory(): React.ReactElement {
   if (!library) return <></>;
   const current = db.trail[db.trail.length - 1];
   const inWorkScope = nav.group === 'project';
-  // a library's own (通用) part shows the package's entries and the user's own in one list, in one category tree
   const unified = !inWorkScope && ref.status?.state === 'ready' && ref.tree?.id === library.key;
   const category = unified ? ref.nav.category : [];
   const title =
@@ -152,8 +138,6 @@ function Directory(): React.ReactElement {
     />
   );
 }
-
-/** The library's own directory: the user's categories and entries (and work folders). */
 function LocalDirectory(): React.ReactElement {
   const db = useDatabase();
   const { nav } = db;
@@ -261,7 +245,6 @@ function LocalDirectory(): React.ReactElement {
     </>
   );
 }
-
 function EntryPage(): React.ReactElement {
   const db = useDatabase();
   const [confirming, setConfirming] = useState(false);
@@ -287,7 +270,6 @@ function EntryPage(): React.ReactElement {
       : db.works.length === 0
         ? '请先创建作品。'
         : undefined;
-
   return (
     <div data-od-id="library-entry">
       <div className="row-flex" style={{ alignItems: 'flex-start', gap: 16 }}>
@@ -340,13 +322,11 @@ function EntryPage(): React.ReactElement {
     </div>
   );
 }
-
 export function DatabaseU3(): React.ReactElement {
   const db = useDatabase();
   const ref = useReferenceLibrary();
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const { nav } = db;
-
   useEffect(() => {
     if (!db.active) return;
     const onKey = (event: KeyboardEvent): void => {
@@ -380,7 +360,6 @@ export function DatabaseU3(): React.ReactElement {
           : nav.group === 'project' && (nav.workId ?? null) !== null && nav.selected !== null
             ? '条目'
             : (fact?.name ?? (nav.group !== 'project' ? db.detail?.name : undefined));
-
   const crumbs: { label: string; onClick: () => void; current: boolean }[] = [];
   crumbs.push({
     label: '数据库',
@@ -428,7 +407,6 @@ export function DatabaseU3(): React.ReactElement {
         });
       }
     }
-    // the FACS pages (2D 资料 / 3D 编辑 / collections) are not pages of a category
     (isPseudoEntry(nav.selected) ? [] : category).forEach((name, index) => {
       crumbs.push({
         label: name,
@@ -455,7 +433,6 @@ export function DatabaseU3(): React.ReactElement {
     if (selectedName !== undefined)
       crumbs.push({ label: selectedName, onClick: () => undefined, current: true });
   }
-
   const embedMap =
     nav.selected === WORLD_MAP_NODE && library?.key === 'SCENE' && nav.group === 'project';
   const isUnifiedDirectory =
@@ -491,8 +468,6 @@ export function DatabaseU3(): React.ReactElement {
     );
   } else if (nav.selected !== null) page = <EntryPage />;
   else page = <Directory />;
-
-  // 3D 编辑 is the integrated FACS editor: it fills the whole U3 (its own top bar replaces the breadcrumb row).
   if (library !== undefined && nav.selected === FACS_3D)
     return (
       <>
@@ -502,7 +477,6 @@ export function DatabaseU3(): React.ReactElement {
         <NewEntryDialog />
       </>
     );
-
   return (
     <>
       <div className="u3-top">

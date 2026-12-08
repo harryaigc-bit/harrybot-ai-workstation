@@ -1,5 +1,4 @@
 import { exact, finite, invalid, invalidOwner, uuid } from './validation-primitives';
-
 export interface PortfolioWorkspaceState {
   schemaVersion: 'hairuibo-portfolio-workspace/1';
   projectId: string;
@@ -15,7 +14,6 @@ export interface PortfolioWorkspaceState {
   timelineScale?: number;
   expandedPanels: ('PROMPT' | 'CHARACTER' | 'SHOT')[];
 }
-/** Business drafts deliberately live outside navigation Workspace. */
 export interface PortfolioEditDraft {
   schemaVersion: 'hairuibo-portfolio-draft/1';
   projectId: string;

@@ -12,9 +12,7 @@ import type {
   PortfolioVideoTaskScope,
   PortfolioVideoTaskStatus,
 } from './portfolio-video-tasks';
-
 export type VideoQueueTab = 'pending' | 'done';
-
 export interface DoneVideoEntry {
   readonly id: string;
   readonly label: string;
@@ -26,7 +24,6 @@ export interface DoneVideoEntry {
   readonly removableClipId?: string;
   readonly taskId?: string;
 }
-
 export interface PortfolioVideoTaskPanelProps {
   readonly state: PortfolioUiState;
   readonly segments: readonly PortfolioSegment[];
@@ -53,13 +50,11 @@ export interface PortfolioVideoTaskPanelProps {
   readonly onClearDoneTasks: () => void;
   readonly onRemoveClip: (clipId: string) => void;
 }
-
 function clockText(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
   return date.toLocaleTimeString('zh-CN', { hour12: false, hour: '2-digit', minute: '2-digit' });
 }
-
 function taskStatusMeta(status: PortfolioVideoTaskStatus): {
   readonly cls: string;
   readonly label: string;
@@ -77,20 +72,17 @@ function taskStatusMeta(status: PortfolioVideoTaskStatus): {
       return { cls: '', label: '待配置执行' };
   }
 }
-
 function scopeBadgeLabel(scope: PortfolioVideoTaskScope, segmentCount: number): string {
   if (scope === 'SCENE') return `整场 ${segmentCount} 段`;
   if (scope === 'RANGE') return `合并 ${segmentCount} 段`;
   if (scope === 'SETUP') return '单机位';
   return '单段';
 }
-
 function clipSourceLabel(source: PortfolioVideoClipEntry['source']): string {
   if (source === 'IMPORTED') return '已导入';
   if (source === 'COMPOSED') return '已合成';
   return '已生成';
 }
-
 function formatScopeSegmentRange(
   segmentIds: readonly string[],
   orderById: ReadonlyMap<string, number>,
@@ -105,11 +97,6 @@ function formatScopeSegmentRange(
   if (orders.length === 1) return `第${orders[0]! + 1}段`;
   return `第${orders[0]! + 1}–${orders.at(-1)! + 1}段`;
 }
-
-/**
- * ComfyUI floating-ball panel styled task queue (`待生成 / 已生成`) embedded inside the portfolio
- * video studio so users can organize single-segment, multi-segment merge, and full-scene jobs.
- */
 export function PortfolioVideoTaskPanel({
   state,
   segments,
@@ -133,27 +120,22 @@ export function PortfolioVideoTaskPanel({
   onRemoveClip,
 }: PortfolioVideoTaskPanelProps): React.ReactElement {
   const [endpointBanner, setEndpointBanner] = useState<string | null>(null);
-
   const orderById = useMemo(() => new Map(segments.map((seg) => [seg.id, seg.order])), [segments]);
-
   const pendingGroup = useMemo(() => {
     const running = tasks.filter((item) => item.status === 'running');
     const pending = tasks.filter((item) => item.status === 'pending');
     const stopped = tasks.filter((item) => item.status === 'failed' || item.status === 'cancelled');
     return [...running, ...pending, ...stopped];
   }, [tasks]);
-
   const pendingIds = useMemo(
     () => tasks.filter((item) => item.status === 'pending').map((item) => item.id),
     [tasks],
   );
   const firstPendingId = pendingIds[0] ?? null;
   const lastPendingId = pendingIds.at(-1) ?? null;
-
   const doneGroup = useMemo<DoneVideoEntry[]>(() => {
     const entries: DoneVideoEntry[] = [];
     const linkedClipIds = new Set<string>();
-
     for (const clip of clips) {
       linkedClipIds.add(clip.id);
       const rangeText = formatScopeSegmentRange(clip.segmentIds, orderById, clip.scope);
@@ -168,7 +150,6 @@ export function PortfolioVideoTaskPanel({
         removableClipId: clip.id,
       });
     }
-
     for (const seg of segments) {
       const res = resolveSegmentBackendResult(state, seg.id);
       if (!res || res.status !== 'SUCCEEDED' || res.sourceGap || !res.binding.assetId) continue;
@@ -182,7 +163,6 @@ export function PortfolioVideoTaskPanel({
         takeId: res.binding.resultId,
       });
     }
-
     for (const task of tasks) {
       if (task.status !== 'done') continue;
       if (task.resultClipId && linkedClipIds.has(task.resultClipId)) continue;
@@ -196,19 +176,15 @@ export function PortfolioVideoTaskPanel({
         taskId: task.id,
       });
     }
-
     return entries;
   }, [clips, orderById, segments, state, tasks]);
-
   const hasClearablePending = pendingGroup.some((item) => item.status !== 'running');
   const hasDoneTaskRecords = tasks.some((item) => item.status === 'done');
-
   const showPendingEndpointHint = (): void => {
     setEndpointBanner(
       '视频生成入口尚未配置：任务已安全保存在「待生成」列表，稍后配置生成服务入口后即可按队列顺序提交执行。',
     );
   };
-
   const handleRunAllClick = (): void => {
     if (comfyConnected && onRunAllPending) {
       setEndpointBanner(null);
@@ -217,7 +193,6 @@ export function PortfolioVideoTaskPanel({
     }
     showPendingEndpointHint();
   };
-
   const handleRunTaskClick = (taskId: string): void => {
     if (comfyConnected && onRunTask) {
       setEndpointBanner(null);
@@ -226,7 +201,6 @@ export function PortfolioVideoTaskPanel({
     }
     showPendingEndpointHint();
   };
-
   return (
     <section
       className="pf-vt-panel"
@@ -251,7 +225,6 @@ export function PortfolioVideoTaskPanel({
           定制任务
         </button>
       </div>
-
       {endpointBanner && (
         <div className="pf-vt-banner" role="status" data-od-id="pf-video-endpoint-banner">
           <Icon name="info" size={14} />
@@ -266,7 +239,6 @@ export function PortfolioVideoTaskPanel({
           </button>
         </div>
       )}
-
       <div className="pf-vt-stabs-row">
         <div className="pf-vt-stabs" role="tablist" aria-label="视频任务状态">
           <button
@@ -290,7 +262,6 @@ export function PortfolioVideoTaskPanel({
             已生成 · {doneGroup.length}
           </button>
         </div>
-
         <div className="pf-vt-stab-actions">
           {activeTab === 'pending' && pendingGroup.length > 0 && (
             <>
@@ -329,7 +300,6 @@ export function PortfolioVideoTaskPanel({
           )}
         </div>
       </div>
-
       {activeTab === 'pending' ? (
         pendingGroup.length === 0 ? (
           <div className="pf-vt-empty" data-od-id="pf-video-pending-empty">

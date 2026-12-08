@@ -5,7 +5,6 @@ import type { AssetGetResult, AssetVersion } from '@hairuibo/asset-core';
 import { readPromptMedia } from '@hairuibo/prompt-engine';
 import { WorkflowContractError } from '@hairuibo/workflow-domain';
 import type { DeepReadonly, WorkflowAssetSnapshot } from '@hairuibo/workflow-domain';
-
 function invalidMedia(): never {
   throw new WorkflowContractError(
     'ASSET_UNAVAILABLE',
@@ -46,7 +45,6 @@ function validSignature(bytes: Buffer, mime: string): boolean {
       return false;
   }
 }
-/** Reads the captured version through the existing scoped Asset owner and safe M09 reader. */
 export function checkedWorkflowAsset(
   db: Database.Database,
   projectId: string,

@@ -2,9 +2,7 @@ import type Database from 'better-sqlite3';
 import { DB_ERROR_CODES, HairuiboError } from '@hairuibo/error-codes';
 import { nowIso } from './timestamp';
 import { generateUuid } from './uuid';
-
 export type SceneDpLockDofStyle = 'SHALLOW' | 'MEDIUM' | 'DEEP';
-
 export const SCENE_DP_LOCK_ASPECT_RATIOS = [
   '21:9',
   '2.39:1',
@@ -12,9 +10,7 @@ export const SCENE_DP_LOCK_ASPECT_RATIOS = [
   '16:9',
   '9:16',
 ] as const;
-
 export type SceneDpLockAspectRatio = (typeof SCENE_DP_LOCK_ASPECT_RATIOS)[number];
-
 export interface SceneDpLockRow {
   readonly id: string;
   readonly projectId: string;
@@ -34,7 +30,6 @@ export interface SceneDpLockRow {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
 export interface UpsertSceneDpLockInput {
   readonly projectId: string;
   readonly sceneId: string;
@@ -51,15 +46,9 @@ export interface UpsertSceneDpLockInput {
   readonly axisRuleNote?: string | null;
   readonly spatialAnchorAssetIds?: readonly string[];
 }
-
 export interface CopySceneDpLockOptions {
-  /**
-   * Default `false`: only copy lighting/color/lens/aspect/axis rules across scenes.
-   * Set `true` only when the target scene shares the exact same physical location.
-   */
   readonly includeSpatialAnchors?: boolean;
 }
-
 export function resolveAspectRatioDimensions(
   aspectRatio?: SceneDpLockAspectRatio | string | null,
   options?: { readonly highRes2K?: boolean; readonly platform?: 'MOVIE' | 'SHORT_DRAMA' },
@@ -81,7 +70,6 @@ export function resolveAspectRatioDimensions(
         : { width: 1920, height: 822 };
   }
 }
-
 function parseJsonStringArray(raw: unknown): string[] {
   if (typeof raw !== 'string' || !raw) return [];
   try {
@@ -92,24 +80,20 @@ function parseJsonStringArray(raw: unknown): string[] {
     return [];
   }
 }
-
 function normalizeOptionalText(value: string | null | undefined): string | null {
   if (value === null || value === undefined) return null;
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : null;
 }
-
 function isAspectRatio(value: unknown): value is SceneDpLockAspectRatio {
   return (
     typeof value === 'string' &&
     (SCENE_DP_LOCK_ASPECT_RATIOS as readonly string[]).includes(value)
   );
 }
-
 function isDofStyle(value: unknown): value is SceneDpLockDofStyle {
   return value === 'SHALLOW' || value === 'MEDIUM' || value === 'DEEP';
 }
-
 function mapDpLockRow(row: Record<string, unknown>): SceneDpLockRow {
   const aspectRaw = row['aspect_ratio'];
   const dofRaw = row['dof_style'];
@@ -139,7 +123,6 @@ function mapDpLockRow(row: Record<string, unknown>): SceneDpLockRow {
     updatedAt: row['updated_at'] as string,
   };
 }
-
 function validateInput(input: UpsertSceneDpLockInput): void {
   if (input.colorTempKelvin !== undefined && input.colorTempKelvin !== null) {
     if (
@@ -182,17 +165,14 @@ function validateInput(input: UpsertSceneDpLockInput): void {
     );
   }
 }
-
 export class SceneDpLockRepository {
   constructor(private readonly db: Database.Database) {}
-
   findBySceneId(projectId: string, sceneId: string): SceneDpLockRow | null {
     const row = this.db
       .prepare('SELECT * FROM t_scene_dp_lock WHERE project_id = ? AND scene_id = ?')
       .get(projectId, sceneId) as Record<string, unknown> | undefined;
     return row ? mapDpLockRow(row) : null;
   }
-
   listByWorkId(projectId: string, workId: string): SceneDpLockRow[] {
     const rows = this.db
       .prepare(
@@ -210,7 +190,6 @@ export class SceneDpLockRepository {
       .all(projectId, workId) as Array<Record<string, unknown>>;
     return rows.map(mapDpLockRow);
   }
-
   upsert(input: UpsertSceneDpLockInput): SceneDpLockRow {
     validateInput(input);
     const now = nowIso();
@@ -255,7 +234,6 @@ export class SceneDpLockRepository {
           input.spatialAnchorAssetIds !== undefined
             ? [...new Set(input.spatialAnchorAssetIds)]
             : [...existing.spatialAnchorAssetIds];
-
         this.db
           .prepare(
             `UPDATE t_scene_dp_lock
@@ -323,7 +301,6 @@ export class SceneDpLockRepository {
             now,
           );
       }
-
       const saved = this.findBySceneId(input.projectId, input.sceneId);
       if (!saved) {
         throw new HairuiboError(
@@ -334,19 +311,12 @@ export class SceneDpLockRepository {
       return saved;
     })();
   }
-
   deleteBySceneId(projectId: string, sceneId: string): boolean {
     const result = this.db
       .prepare('DELETE FROM t_scene_dp_lock WHERE project_id = ? AND scene_id = ?')
       .run(projectId, sceneId);
     return result.changes > 0;
   }
-
-  /**
-   * [FIX-5] Copies optical/color/lens/aspect/axis parameters from `fromSceneId` to `toSceneId`.
-   * Spatial anchors and blocking preset are ONLY copied when `options.includeSpatialAnchors` is `true`
-   * to prevent leaking one location's blocking/reference frames into a different location.
-   */
   copyFromScene(
     projectId: string,
     fromSceneId: string,

@@ -29,11 +29,9 @@ import { Icon } from '../shell/Icon';
 import { useWorkflow } from './WorkflowProvider';
 import '../api-settings/api-settings.css';
 import '../settings/settings.css';
-
 type CapabilityDomain = 'assistant' | 'prompt' | 'video' | 'image';
 type ChannelTab = 'cli' | 'mcp' | 'api';
 type McpPreset = 'readonly' | 'full' | 'custom';
-
 const CODEX_STATUS_TEXT: Record<CodexView['status'], string> = {
   disconnected: '未连接',
   connecting: '连接中',
@@ -42,7 +40,6 @@ const CODEX_STATUS_TEXT: Record<CodexView['status'], string> = {
   stopping: '正在停止',
   error: '连接需检查',
 };
-
 const ASSISTANT_PRESETS: Readonly<
   Record<
     AssistantApiProvider,
@@ -75,7 +72,6 @@ const ASSISTANT_PRESETS: Readonly<
     modelHint: '填写网关或本地模型名',
   },
 };
-
 const SECONDARY_CLIS: readonly {
   readonly id: Extract<CliProviderId, 'claude' | 'qwen'>;
   readonly name: string;
@@ -98,13 +94,11 @@ const SECONDARY_CLIS: readonly {
     cap: '中文语境与国内网络友好；安装后可通过 MCP 协同剧本创作与作品完善。',
   },
 ];
-
 function PromptApiCardContent(): React.ReactElement {
   const { prompt } = useApiSettings();
   const [open, setOpen] = useState(false);
   const promptModel = prompt ? defaultModelOf(prompt) : null;
   const promptConfigured = prompt !== null && promptModel !== null;
-
   return (
     <>
       <section className="wf-api-card" data-od-id="wf-api-section-prompt">
@@ -139,18 +133,15 @@ function PromptApiCardContent(): React.ReactElement {
     </>
   );
 }
-
 function VideoApiCardContent(): React.ReactElement {
   const { video, reload } = useApiSettings();
   const { toast } = useFeedback();
   const [dialogProviderId, setDialogProviderId] = useState<string | null | undefined>(undefined);
-
   const updateVideo = (work: () => Promise<unknown>): void => {
     work()
       .then(() => reload())
       .catch((error: unknown) => toast(describeIpcError(error)));
   };
-
   return (
     <>
       <section className="wf-api-card" data-od-id="wf-api-section-video">
@@ -244,25 +235,21 @@ function VideoApiCardContent(): React.ReactElement {
     </>
   );
 }
-
 export function WorkflowAssistantSettingsView(): React.ReactElement {
   const { setView, navigate } = useWorkflow();
   const api = window.hairuiboAgent;
   const apiSettings = useOptionalApiSettings();
-
   const [domain, setDomain] = useState<CapabilityDomain>('assistant');
   const [channel, setChannel] = useState<ChannelTab>('cli');
   const [status, setStatus] = useState<AgentStatus | null>(null);
   const [codexView, setCodexView] = useState<CodexView | null>(null);
   const [geminiView, setGeminiView] = useState<CodexView | null>(null);
   const [colab, setColab] = useState<ColabStateView | null>(null);
-
   const [assistantProvider, setAssistantProvider] = useState<AssistantApiProvider>('openai');
   const [assistantBaseUrl, setAssistantBaseUrl] = useState('https://api.openai.com/v1');
   const [assistantModel, setAssistantModel] = useState('');
   const [assistantKey, setAssistantKey] = useState('');
   const [assistantTest, setAssistantTest] = useState<AssistantApiTestResult | null>(null);
-
   const [host, setHost] = useState('127.0.0.1');
   const [port, setPort] = useState(43127);
   const [baseUrl, setBaseUrl] = useState('https://api.openai.com/v1');
@@ -270,13 +257,11 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
   const [imageKey, setImageKey] = useState('');
   const [autoNano, setAutoNano] = useState(true);
   const [nanoMode, setNanoMode] = useState<NanoRefineMode>('sheet_and_closeup');
-
   const [clientName, setClientName] = useState('');
   const projectId = status?.projectId;
   const [mcpPreset, setMcpPreset] = useState<McpPreset>('full');
   const [tools, setTools] = useState<AgentTool[]>([...AGENT_TOOLS]);
   const [token, setToken] = useState('');
-
   const [busy, setBusy] = useState(false);
   const [geminiBusy, setGeminiBusy] = useState(false);
   const [problem, setProblem] = useState('');
@@ -287,7 +272,6 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
     routing: routePrefs,
     selectRoute,
   } = useCapabilityRouteSources(projectId ?? null, status, colab);
-
   const reloadAll = useCallback(async () => {
     setProblem('');
     try {
@@ -320,7 +304,6 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
       setProblem('无法读取助手与环境状态，请稍后重试。');
     }
   }, [api]);
-
   useEffect(() => api?.onSettingsChanged?.((change) => {
     if (change.assistantApi) {
       setAssistantProvider(change.assistantApi.provider);
@@ -346,11 +329,9 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
       return { ...previous, ...change };
     });
   }), [api, reloadAll]);
-
   useEffect(() => {
     void reloadAll();
   }, [reloadAll]);
-
   const runAgent = async (work: () => Promise<AgentStatus>, feedback?: string): Promise<void> => {
     if (anyBusy) return;
     setBusy(true);
@@ -365,7 +346,6 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
       setBusy(false);
     }
   };
-
   const installProviderCli = async (provider: CliProviderId): Promise<void> => {
     if (!api?.installCli || anyBusy) return;
     setBusy(true);
@@ -380,7 +360,6 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
       setBusy(false);
     }
   };
-
   const setupLogin = async (provider: 'codex' | 'gemini'): Promise<void> => {
     const target = provider === 'codex' ? window.hairuiboCodex : window.hairuiboGemini;
     if (!target?.setup || anyBusy) return;
@@ -400,7 +379,6 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
       setBusy(false);
     }
   };
-
   const testAssistant = async (): Promise<void> => {
     if (!api?.saveAssistantApi || !api?.testAssistantApi || busy) return;
     setBusy(true);
@@ -425,7 +403,6 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
       setBusy(false);
     }
   };
-
   const copyText = async (text: string, label: string): Promise<boolean> => {
     setProblem('');
     setNotice('');
@@ -438,13 +415,11 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
       return false;
     }
   };
-
   const applyPreset = (preset: McpPreset): void => {
     setMcpPreset(preset);
     if (preset === 'readonly') setTools([...READONLY_AGENT_TOOLS]);
     else if (preset === 'full') setTools([...AGENT_TOOLS]);
   };
-
   const codexInstalled = status?.cli?.codex.installed ?? false;
   const agyInstalled = status?.cli?.antigravity.installed ?? status?.nanoRefine?.available ?? false;
   const fallbackMcpJson = JSON.stringify(
@@ -464,7 +439,6 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
     null,
     2,
   );
-
   const installedCliCount =
     Number(codexInstalled) +
     Number(agyInstalled) +
@@ -477,7 +451,6 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
     apiSettings?.phase === 'ready'
       ? (apiSettings.video.find((p) => p.isDefault) ?? apiSettings.video[0])?.displayName ?? '未配异步 API'
       : '待读取';
-
   return (
     <div className="wf-settings-view" data-od-id="wf-assistant-settings-view">
       <header className="wf-page-head wf-colab-header">
@@ -502,7 +475,6 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
           </button>
         </div>
       </header>
-
       <div className="wf-settings-scroll">
         <div className="col wf-settings-col">
           <div className="wf-domain-tabs" role="tablist" aria-label="能力域切换">
@@ -585,7 +557,6 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
               </span>
             </button>
           </div>
-
           {problem && (
             <p className="wf-cli-feedback bad" role="alert">
               {problem}
@@ -596,7 +567,6 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
               {notice}
             </p>
           )}
-
           {domain === 'assistant' && (
             <div className="wf-domain-panel" data-od-id="wf-domain-assistant">
               <section className="wf-api-card" data-od-id="wf-route-assistant">
@@ -644,7 +614,6 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                   API 渠道（助手直连）
                 </button>
               </div>
-
               {channel === 'cli' && (
                 <div className="wf-channel-panel" data-od-id="wf-channel-cli">
                   <div className="wf-cli-grid">
@@ -689,7 +658,6 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                         </button>
                       </div>
                     </section>
-
                     <section className="wf-cli-card" data-od-id="wf-cli-card-antigravity">
                       <div className="wf-cli-card-head">
                         <div>
@@ -731,7 +699,6 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                         </button>
                       </div>
                     </section>
-
                     {SECONDARY_CLIS.map((item) => {
                       const entry = status?.cli?.[item.id];
                       const installed = entry?.installed ?? false;
@@ -773,7 +740,6 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                       );
                     })}
                   </div>
-
                   <section className="wf-api-card wf-nano-standalone" aria-label="Nano 真人精修策略">
                     <div className="wf-api-card-head">
                       <div>
@@ -820,7 +786,6 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                   </section>
                 </div>
               )}
-
               {channel === 'mcp' && (
                 <div className="wf-channel-panel" data-od-id="wf-channel-mcp">
                   <div className="wf-mcp-intro">
@@ -829,7 +794,6 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                       外部 AI 可通过 MCP 在你打开工作站时安全地读写当前项目。Gemini 桌面端走下方 HTTPS 远程授权；本机命令行工具（Codex、反重力 agy、Claude Code、Qwen Code、Cursor）可签发项目钥匙接入。若只用内置对话窗口，这里无需配置。
                     </span>
                   </div>
-
                   {api?.startGeminiMcp && (
                     <GeminiMcpSettingsCard
                       api={api}
@@ -839,7 +803,6 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                       onStatus={setStatus}
                     />
                   )}
-
                   <div className="wf-mcp-flow">
                     <section className="wf-mcp-step" data-od-id="wf-mcp-step-1">
                       <div className="wf-mcp-step-head">
@@ -974,9 +937,7 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                         </div>
                       </fieldset>
                     </section>
-
                     <div className="wf-mcp-connector" aria-hidden="true" />
-
                     <section className="wf-mcp-step" data-od-id="wf-mcp-step-2">
                       <div className="wf-mcp-step-head">
                         <span className="wf-step-num">第 2 步</span>
@@ -1038,7 +999,6 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                       </div>
                     </section>
                   </div>
-
                   {status && status.clients.length > 0 && (
                     <section className="wf-api-card" aria-label="已授权的外部 AI">
                       <div className="wf-api-card-head">
@@ -1084,7 +1044,6 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                       </div>
                     </section>
                   )}
-
                   <details className="set-disclosure wf-fallback-image-api" data-od-id="wf-mcp-advanced-http">
                     <summary>
                       <span className="set-disclosure-chev" aria-hidden="true">
@@ -1147,7 +1106,6 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                   </details>
                 </div>
               )}
-
               {channel === 'api' && (
                 <div className="wf-channel-panel" data-od-id="wf-channel-api">
                   <section className="wf-api-card" data-od-id="wf-api-section-assistant">
@@ -1272,7 +1230,6 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                       )}
                     </div>
                   </section>
-
                   <section className="wf-api-card" data-od-id="wf-api-section-image">
                     <div className="wf-api-card-head">
                       <div>
@@ -1341,7 +1298,6 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
               )}
             </div>
           )}
-
           {domain === 'prompt' && (
             <div className="wf-domain-panel" data-od-id="wf-domain-prompt">
               <section className="wf-api-card" data-od-id="wf-route-prompt">
@@ -1381,7 +1337,6 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                   </button>
                 </div>
               </section>
-
               {apiSettings ? (
                 apiSettings.phase === 'ready' ? (
                   <PromptApiCardContent />
@@ -1413,7 +1368,6 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
               )}
             </div>
           )}
-
           {domain === 'video' && (
             <div className="wf-domain-panel" data-od-id="wf-domain-video">
               <section className="wf-api-card" data-od-id="wf-route-video">
@@ -1446,27 +1400,19 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                   <span>
                     {colab?.environment.checked
                       ? `${colab.auth.loggedIn ? colab.auth.email || 'Google 已登录' : '尚未登录 Google'} · ${colab.config.gpu} · ${colab.stageLabel}`
-                      : '可在 AI 助手右侧栏的 Colab 标签检测环境和登录状态'}
+                      : '可前往「Colab 算力」页检测环境和登录状态'}
                   </span>
                   <div className="wf-cli-actions">
                     <button
                       type="button"
                       className="btn btn-secondary sm"
-                      onClick={() => setView('assistant')}
-                    >
-                      在右侧栏管理 Colab
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-secondary sm"
                       onClick={() => setView('colab')}
                     >
-                      全屏 Colab 控制台
+                      打开 Colab 控制台
                     </button>
                   </div>
                 </div>
               </section>
-
               {apiSettings ? (
                 apiSettings.phase === 'ready' ? (
                   <VideoApiCardContent />
@@ -1499,7 +1445,6 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
               )}
             </div>
           )}
-
           {domain === 'image' && (
             <div className="wf-domain-panel" data-od-id="wf-domain-image">
               <section className="wf-api-card" data-od-id="wf-route-image">

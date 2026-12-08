@@ -1,17 +1,3 @@
-/**
- * Asset IPC Handlers
- *
- * M04 Asset Engine — registers all hairuibo:asset:* IPC handlers.
- * Bridges the Renderer process to Asset Core services.
- *
- * Architecture:
- * - Each handler gets the project DB from the current session
- * - Services are instantiated per-request with the current DB
- * - Errors are serialized for IPC boundary crossing
- * - The five file channels (import, replace, relink, create/promote temporary) live in
- *   asset-file-handlers.ts: real verified copies, native dialog, sender / read-only checks.
- */
-
 import { legacyIpcMain as ipcMain } from './legacy-ipc-boundary';
 import { ASSET_CHANNELS, toIpcRejection } from '@hairuibo/ipc-contracts';
 import type {
@@ -50,38 +36,16 @@ import {
 import { ProjectSessionService } from '@hairuibo/project-core';
 import { getSharedProjectSession } from './project-session-access';
 import { registerAssetFileHandlers } from './asset-file-handlers';
-
-// ---- Context ----
-
-/**
- * Holds DB access for Asset IPC handlers. The session is the single shared
- * main-process instance owned by project-session-access.ts, so asset handlers see
- * the same project the user opened/closed via the Project handlers (no private
- * ProjectSessionService duplicate).
- */
 class AssetIpcContext {
   get sessionService(): ProjectSessionService {
     return getSharedProjectSession();
   }
-
-  /** Get the current project database */
   getProjectDb(): ReturnType<ProjectSessionService['getDb']> {
     return this.sessionService.getDb();
   }
 }
-
-/** Singleton context for asset IPC handlers */
 const ctx = new AssetIpcContext();
-
-// ---- Handler Registration ----
-
-/**
- * Register all asset:* IPC handlers.
- * Called once during app initialization by registerIpcHandlers().
- */
 export function registerAssetHandlers(): void {
-  // ---- CRUD ----
-
   ipcMain.handle(ASSET_CHANNELS.GET, async (_event, request: AssetGetRequest) => {
     try {
       const db = ctx.getProjectDb();
@@ -91,7 +55,6 @@ export function registerAssetHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
   ipcMain.handle(ASSET_CHANNELS.LIST, async (_event, request: AssetListRequest) => {
     try {
       const db = ctx.getProjectDb();
@@ -101,7 +64,6 @@ export function registerAssetHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
   ipcMain.handle(ASSET_CHANNELS.UPDATE, async (_event, request: AssetUpdateRequest) => {
     try {
       const db = ctx.getProjectDb();
@@ -117,12 +79,7 @@ export function registerAssetHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
-  // ---- Import / replace / relink: real file pipeline in asset-file-handlers.ts (G-05) ----
   registerAssetFileHandlers();
-
-  // ---- Version ----
-
   ipcMain.handle(
     ASSET_CHANNELS.RESTORE_VERSION,
     async (_event, request: AssetRestoreVersionRequest) => {
@@ -135,13 +92,9 @@ export function registerAssetHandlers(): void {
       }
     },
   );
-
-  // ---- Health & Repair ----
-
   ipcMain.handle(ASSET_CHANNELS.GET_HEALTH, async (_event, request: AssetGetHealthRequest) => {
     try {
       const db = ctx.getProjectDb();
-      // Pre-M14 G-05: project-relative storage paths resolve against the open project root
       const projectRoot = ctx.sessionService.getCurrentContext()?.projectRoot;
       const service = new AssetHealthService(
         db,
@@ -153,9 +106,6 @@ export function registerAssetHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
-  // ---- Delete & Recycle ----
-
   ipcMain.handle(ASSET_CHANNELS.RECYCLE, async (_event, request: AssetRecycleRequest) => {
     try {
       const db = ctx.getProjectDb();
@@ -165,7 +115,6 @@ export function registerAssetHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
   ipcMain.handle(
     ASSET_CHANNELS.RESTORE_FROM_RECYCLE,
     async (_event, request: AssetRestoreFromRecycleRequest) => {
@@ -178,7 +127,6 @@ export function registerAssetHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(ASSET_CHANNELS.FORCE_DELETE, async (_event, request: AssetForceDeleteRequest) => {
     try {
       const db = ctx.getProjectDb();
@@ -188,7 +136,6 @@ export function registerAssetHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
   ipcMain.handle(ASSET_CHANNELS.PURGE, async (_event, request: AssetPurgeRequest) => {
     try {
       const db = ctx.getProjectDb();
@@ -198,9 +145,6 @@ export function registerAssetHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
-  // ---- Fork ----
-
   ipcMain.handle(ASSET_CHANNELS.FORK, async (_event, request: AssetForkRequest) => {
     try {
       const db = ctx.getProjectDb();
@@ -215,9 +159,6 @@ export function registerAssetHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
-  // ---- Reference ----
-
   ipcMain.handle(
     ASSET_CHANNELS.LIST_REFERENCES,
     async (_event, request: AssetListReferencesRequest) => {
@@ -236,7 +177,6 @@ export function registerAssetHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     ASSET_CHANNELS.ATTACH_REFERENCE,
     async (_event, request: AssetAttachReferenceRequest) => {
@@ -264,7 +204,6 @@ export function registerAssetHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     ASSET_CHANNELS.DETACH_REFERENCE,
     async (_event, request: AssetDetachReferenceRequest) => {
@@ -278,9 +217,6 @@ export function registerAssetHandlers(): void {
       }
     },
   );
-
-  // ---- Tag ----
-
   ipcMain.handle(ASSET_CHANNELS.LIST_TAGS, async (_event, request: AssetListTagsRequest) => {
     try {
       const db = ctx.getProjectDb();
@@ -291,7 +227,6 @@ export function registerAssetHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
   ipcMain.handle(ASSET_CHANNELS.ADD_TAG, async (_event, request: AssetAddTagRequest) => {
     try {
       const db = ctx.getProjectDb();
@@ -307,7 +242,6 @@ export function registerAssetHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
   ipcMain.handle(ASSET_CHANNELS.REMOVE_TAG, async (_event, request: AssetRemoveTagRequest) => {
     try {
       const db = ctx.getProjectDb();
@@ -318,9 +252,6 @@ export function registerAssetHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
-  // ---- Temporary Asset (create / promote: asset-file-handlers.ts) ----
-
   ipcMain.handle(
     ASSET_CHANNELS.CLEANUP_EXPIRED,
     async (_event, request: AssetCleanupExpiredRequest) => {
@@ -333,9 +264,6 @@ export function registerAssetHandlers(): void {
       }
     },
   );
-
-  // ---- Provenance ----
-
   ipcMain.handle(
     ASSET_CHANNELS.GET_PROVENANCE,
     async (_event, request: AssetGetProvenanceRequest) => {
@@ -349,9 +277,6 @@ export function registerAssetHandlers(): void {
       }
     },
   );
-
-  // ---- Link ----
-
   ipcMain.handle(ASSET_CHANNELS.CREATE_LINK, async (_event, request: AssetCreateLinkRequest) => {
     try {
       const db = ctx.getProjectDb();
@@ -369,7 +294,6 @@ export function registerAssetHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
   ipcMain.handle(ASSET_CHANNELS.UPDATE_LINK, async (_event, request: AssetUpdateLinkRequest) => {
     try {
       const db = ctx.getProjectDb();
@@ -385,7 +309,6 @@ export function registerAssetHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
   ipcMain.handle(
     ASSET_CHANNELS.DISCONNECT_LINK,
     async (_event, request: AssetDisconnectLinkRequest) => {
@@ -399,7 +322,6 @@ export function registerAssetHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(ASSET_CHANNELS.LIST_LINKS, async (_event, request: AssetListLinksRequest) => {
     try {
       const db = ctx.getProjectDb();

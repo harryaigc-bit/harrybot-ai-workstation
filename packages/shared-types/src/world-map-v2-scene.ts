@@ -36,7 +36,6 @@ export interface SceneGeometry {
   depth: number;
   height: number;
   curved: boolean;
-  /** Exact imported dependency, never a mutable latest-asset reference. */
   assetVersionId?: string;
 }
 export interface SceneObject {
@@ -56,7 +55,6 @@ export interface SceneAsset {
   bytes: Uint8Array;
 }
 export interface WorldMapScene {
-  /** Append-only provenance of accepted generation batches; content remains independently editable. */
   generation?: readonly {
     schemaVersion: '2.5.0';
     requestId: string;

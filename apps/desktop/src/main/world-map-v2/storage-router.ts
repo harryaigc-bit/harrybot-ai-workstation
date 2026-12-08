@@ -5,13 +5,11 @@ import type {
   WorldMapSavedRevision,
   WorldMapStorageAuthority,
 } from '@hairuibo/shared-types';
-
 export interface WorldMapRevisionBackend {
   save(authority: WorldMapStorageAuthority, request: WorldMapSaveRequest): WorldMapSaveAck;
   load(authority: WorldMapStorageAuthority, revision?: number): TerrainSnapshot;
   list(authority: WorldMapStorageAuthority): WorldMapSavedRevision[];
 }
-/** Values must come from Electron event.sender/senderFrame, never request JSON. */
 export interface WorldMapSender {
   id: number;
   mainFrame: boolean;
@@ -21,8 +19,6 @@ interface Grant {
   authority: WorldMapStorageAuthority;
   backend: WorldMapRevisionBackend;
 }
-
-/** Isolated Main registration boundary; production host integration is reserved for Claude. */
 export class WorldMapStorageRouter {
   private readonly grants = new Map<number, Grant>();
   grant(
@@ -54,7 +50,6 @@ export class WorldMapStorageRouter {
       !('kind' in input)
     )
       throw new Error('STALE_EPOCH');
-    // Unexpected path/capability fields are rejected rather than forwarded to IO.
     const allowed =
       input.kind === 'SAVE'
         ? ['kind', 'sessionEpoch', 'request']
@@ -75,7 +70,6 @@ export class WorldMapStorageRouter {
       return g.backend.load(authority, rev);
     }
     if (input.kind === 'SAVE' && 'request' in input) {
-      // The backend performs full unknown validation, including size/scope/epoch.
       return g.backend.save(authority, input.request as WorldMapSaveRequest);
     }
     throw new Error('INVALID_OPERATION');

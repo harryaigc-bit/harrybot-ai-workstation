@@ -12,6 +12,11 @@ import { Icon } from '../shell/Icon';
 import { describeIpcError } from '../shell/ipc-error';
 import { useCharacters } from './CharactersProvider';
 import { stateFrom } from './character-shapes';
+import {
+  CHARACTER_GENDER_OPTIONS,
+  normalizeCharacterGenderZh,
+  validateCharacterGenderZh,
+} from './character-gender';
 import { GeneralFaceAssetsPanel } from './GeneralFaceAssetsPanel';
 import {
   IP_LIFE_STAGE_PRESETS,
@@ -23,25 +28,20 @@ import {
   type IpLifeStageKey,
 } from './general-profile-meta';
 import { StateLookThumb } from './StateLookThumb';
-
 type GrowthDialogMode =
   | { readonly kind: 'create'; readonly presetKey: IpLifeStageKey }
   | { readonly kind: 'edit'; readonly stageState: CharacterState }
   | null;
-
 export function GeneralPersonalInfoTab(): React.ReactElement | null {
   const characters = useCharacters();
   const { toast } = useFeedback();
   const { character, states, state, readOnly, projectId } = characters;
   const defaultState =
     (character ? states.find((item) => item.id === character.defaultStateId) : undefined) ?? state;
-
   const [editingMaster, setEditingMaster] = useState(false);
   const [growthDialog, setGrowthDialog] = useState<GrowthDialogMode>(null);
   const [deletingStage, setDeletingStage] = useState<CharacterState | null>(null);
-
   if (!character) return null;
-
   const profile = defaultState?.profileFields ?? {};
   const archivedLegacyLooks = states.filter(
     (item) => item.id !== character.defaultStateId && isArchivedLegacyLook(item),
@@ -58,11 +58,10 @@ export function GeneralPersonalInfoTab(): React.ReactElement | null {
   const activeStageMeta = activeStage ? readIpGrowthStage(activeStage.metadata) : null;
   const activeStageProfile = activeStage?.profileFields ?? {};
   const activeIsDefault = activeStage?.id === character.defaultStateId;
-
   const basicItems = [
     { label: '姓名', value: character.name },
     { label: '别名', value: defaultState?.aliasesOverride ?? character.aliases ?? '' },
-    { label: '性别', value: profile['gender'] ?? '' },
+    { label: '性别', value: normalizeCharacterGenderZh(profile['gender']) },
     { label: '基准年龄', value: defaultState?.ageLabel ?? '' },
     { label: '声线', value: profile['voiceTimbre'] ?? '' },
     { label: '面容五官', value: profile['face'] ?? '' },
@@ -71,7 +70,6 @@ export function GeneralPersonalInfoTab(): React.ReactElement | null {
     { label: '体型', value: profile['bodyType'] ?? '' },
     { label: '体态', value: profile['bodyTraits'] ?? '' },
   ];
-
   const activeStageItems = [
     { label: '面容五官', value: activeStageProfile['face'] ?? '' },
     { label: '肤色', value: activeStageProfile['skinTone'] ?? '' },
@@ -80,7 +78,6 @@ export function GeneralPersonalInfoTab(): React.ReactElement | null {
     { label: '体态', value: activeStageProfile['bodyTraits'] ?? '' },
     { label: '声线', value: activeStageProfile['voiceTimbre'] ?? '' },
   ].filter((item) => item.value.trim() !== '');
-
   const confirmDeleteStage = async (): Promise<void> => {
     const deleteFn = window.hairuiboAPI.deleteCharacterState;
     if (!deletingStage || !deleteFn) return;
@@ -92,7 +89,6 @@ export function GeneralPersonalInfoTab(): React.ReactElement | null {
     toast(`已移除阶段「${deletingStage.name}」`);
     setDeletingStage(null);
   };
-
   const promoteArchivedLookToStage = async (legacyState: CharacterState): Promise<void> => {
     if (readOnly) return;
     try {
@@ -112,9 +108,7 @@ export function GeneralPersonalInfoTab(): React.ReactElement | null {
       toast(describeIpcError(failure));
     }
   };
-
   const filledBasicItems = basicItems.filter((item) => item.value.trim() !== '');
-
   return (
     <div className="col general-profile-hub" data-od-id="general-personal-info">
       <button
@@ -142,7 +136,6 @@ export function GeneralPersonalInfoTab(): React.ReactElement | null {
           ))}
         </span>
       </button>
-
       <section className="general-growth-section" data-od-id="general-growth-timeline">
         <div className="general-section-bar">
           <div className="general-section-title">
@@ -158,7 +151,6 @@ export function GeneralPersonalInfoTab(): React.ReactElement | null {
             + 添加阶段
           </button>
         </div>
-
         <div className="general-stage-pills" role="tablist" aria-label="个人成长阶段">
           {sortedStages.map((stage) => {
             const meta = readIpGrowthStage(stage.metadata);
@@ -185,7 +177,6 @@ export function GeneralPersonalInfoTab(): React.ReactElement | null {
             );
           })}
         </div>
-
         {activeStage && (
           <div className="general-stage-panel" data-od-id="growth-stage-detail">
             <div className="general-stage-panel-head">
@@ -240,7 +231,6 @@ export function GeneralPersonalInfoTab(): React.ReactElement | null {
                 )}
               </div>
             </div>
-
             {!activeIsDefault && (
               activeStageItems.length > 0 ? (
                 <div className="general-basic-grid is-compact">
@@ -259,7 +249,6 @@ export function GeneralPersonalInfoTab(): React.ReactElement | null {
                 </p>
               )
             )}
-
             <GeneralFaceAssetsPanel
               key={`${projectId}:${activeStage.id}`}
               projectId={projectId}
@@ -270,7 +259,6 @@ export function GeneralPersonalInfoTab(): React.ReactElement | null {
           </div>
         )}
       </section>
-
       {archivedLegacyLooks.length > 0 && (
         <details className="general-legacy-archive" data-od-id="general-legacy-archive">
           <summary>
@@ -330,7 +318,6 @@ export function GeneralPersonalInfoTab(): React.ReactElement | null {
           </div>
         </details>
       )}
-
       {editingMaster && defaultState && (
         <GeneralMasterEditDialog
           key={`${character.id}:${defaultState.id}`}
@@ -339,7 +326,6 @@ export function GeneralPersonalInfoTab(): React.ReactElement | null {
           onClose={() => setEditingMaster(false)}
         />
       )}
-
       {growthDialog && (
         <GrowthStageDialog
           key={
@@ -357,7 +343,6 @@ export function GeneralPersonalInfoTab(): React.ReactElement | null {
           onClose={() => setGrowthDialog(null)}
         />
       )}
-
       {deletingStage && (
         <ConfirmDialog
           title="删除成长阶段"
@@ -371,7 +356,6 @@ export function GeneralPersonalInfoTab(): React.ReactElement | null {
     </div>
   );
 }
-
 function GeneralMasterEditDialog({
   character,
   defaultState,
@@ -384,10 +368,9 @@ function GeneralMasterEditDialog({
   const characters = useCharacters();
   const { toast } = useFeedback();
   const profile = defaultState.profileFields ?? {};
-
   const [name, setName] = useState(character.name);
   const [aliases, setAliases] = useState(defaultState.aliasesOverride ?? character.aliases ?? '');
-  const [gender, setGender] = useState(profile['gender'] ?? '');
+  const [gender, setGender] = useState(normalizeCharacterGenderZh(profile['gender']));
   const [ageLabel, setAgeLabel] = useState(defaultState.ageLabel ?? '');
   const [voiceTimbre, setVoiceTimbre] = useState(profile['voiceTimbre'] ?? '');
   const [face, setFace] = useState(profile['face'] ?? '');
@@ -395,16 +378,19 @@ function GeneralMasterEditDialog({
   const [height, setHeight] = useState(profile['height'] ?? '');
   const [bodyType, setBodyType] = useState(profile['bodyType'] ?? '');
   const [bodyTraits, setBodyTraits] = useState(profile['bodyTraits'] ?? '');
-
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
   const submit = async (event?: React.FormEvent): Promise<void> => {
     event?.preventDefault();
     if (saving) return;
     const cleanName = name.trim();
     if (!cleanName) {
       setError('姓名不能为空。');
+      return;
+    }
+    const genderError = validateCharacterGenderZh(gender);
+    if (genderError) {
+      setError(genderError);
       return;
     }
     setSaving(true);
@@ -414,9 +400,20 @@ function GeneralMasterEditDialog({
       if (cleanName !== character.name) {
         await characters.renameCharacter(character.id, cleanName);
       }
+      const nextAliases = aliases.trim() || null;
+      if (nextAliases !== (character.aliases ?? null)) {
+        await characters.trackSave(
+          api.updateCharacter({
+            projectId: characters.projectId,
+            characterId: character.id,
+            aliases: nextAliases,
+          }),
+        );
+      }
+      const normalizedGender = normalizeCharacterGenderZh(gender);
       const nextProfile: Record<string, string | null> = {
         ...(defaultState.profileFields ?? {}),
-        gender: gender.trim() || null,
+        gender: normalizedGender || null,
         voiceTimbre: voiceTimbre.trim() || null,
         face: face.trim() || null,
         skinTone: skinTone.trim() || null,
@@ -428,11 +425,12 @@ function GeneralMasterEditDialog({
         api.updateCharacterState({
           projectId: characters.projectId,
           stateId: defaultState.id,
-          aliasesOverride: aliases.trim() || null,
+          aliasesOverride: nextAliases,
           ageLabel: ageLabel.trim() || null,
           profileFields: nextProfile,
         }),
       );
+      await characters.reload();
       characters.refreshStates();
       toast('已保存基础资料');
       onClose();
@@ -441,7 +439,6 @@ function GeneralMasterEditDialog({
       setSaving(false);
     }
   };
-
   return (
     <Dialog
       title="编辑基础资料"
@@ -475,7 +472,29 @@ function GeneralMasterEditDialog({
         <div className="char-create-row-2">
           <div className="field">
             <label htmlFor="gm-gender">性别</label>
-            <input id="gm-gender" className="input" maxLength={50} value={gender} onChange={(e) => setGender(e.target.value)} />
+            <input
+              id="gm-gender"
+              className="input"
+              maxLength={50}
+              placeholder="请选择或输入，如：男 / 女"
+              value={gender}
+              onChange={(e) => setGender(e.target.value)}
+            />
+            <div className="char-create-chips" aria-label="性别快选">
+              {CHARACTER_GENDER_OPTIONS.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  className={`char-create-chip${normalizeCharacterGenderZh(gender) === option ? ' is-active' : ''}`}
+                  disabled={saving}
+                  onClick={() =>
+                    setGender((current) => (normalizeCharacterGenderZh(current) === option ? '' : option))
+                  }
+                >
+                  {option}
+                </button>
+              ))}
+            </div>
           </div>
           <div className="field">
             <label htmlFor="gm-age">基准年龄</label>
@@ -519,7 +538,6 @@ function GeneralMasterEditDialog({
     </Dialog>
   );
 }
-
 function GrowthStageDialog({
   mode,
   character,
@@ -543,7 +561,6 @@ function GrowthStageDialog({
   const initialPreset =
     IP_LIFE_STAGE_PRESETS.find((item) => item.key === initialPresetKey) ?? IP_LIFE_STAGE_PRESETS[5];
   const baseProfile = (existing ?? defaultState)?.profileFields ?? {};
-
   const [stageKey, setStageKey] = useState<IpLifeStageKey>(initialPresetKey);
   const [stageName, setStageName] = useState(
     existing?.name ?? (initialPresetKey === 'custom' ? '' : `${initialPreset.label}期`),
@@ -561,7 +578,6 @@ function GrowthStageDialog({
   const [voiceTimbre, setVoiceTimbre] = useState(baseProfile['voiceTimbre'] ?? '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
   const choosePreset = (key: IpLifeStageKey): void => {
     setStageKey(key);
     const preset = IP_LIFE_STAGE_PRESETS.find((item) => item.key === key) ?? IP_LIFE_STAGE_PRESETS[5];
@@ -577,7 +593,6 @@ function GrowthStageDialog({
       setStageLabel(preset.label);
     }
   };
-
   const submit = async (event?: React.FormEvent): Promise<void> => {
     event?.preventDefault();
     if (saving) return;
@@ -641,7 +656,6 @@ function GrowthStageDialog({
       setSaving(false);
     }
   };
-
   return (
     <Dialog
       title={isEdit ? `编辑阶段 · ${existing?.name ?? ''}` : '添加成长阶段'}

@@ -22,8 +22,6 @@ export interface GlobalTemplateRecord {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NAME = /^(?:[0-9a-f]{64}\.wmv2|[0-9a-f-]{36}\.json|[0-9a-f-]{36}\.tmp)$/;
 const LIBRARY_BUDGET = 128 * 1024 * 1024;
-
-/** Main-owned root only. Packages and per-template metadata are immutable files. */
 export class GlobalTemplateLibrary {
   readonly root: string;
   constructor(root: string) {
@@ -34,7 +32,6 @@ export class GlobalTemplateLibrary {
     this.safeRoot();
     this.recoverPublishedLinks();
   }
-  /** Earlier versions published with a hard link, then removed the temporary name. */
   private recoverPublishedLinks(): void {
     const names = fs.readdirSync(this.root);
     if (names.length > 4096) throw new Error('TEMPLATE_ENTRY_BUDGET');
@@ -178,8 +175,6 @@ export class GlobalTemplateLibrary {
     }
     try {
       this.safeRoot();
-      // The target is content-addressed or a fresh UUID. Concurrent publishers of
-      // the same name must produce identical verified bytes.
       if (!fs.existsSync(target)) fs.renameSync(temporary, target);
     } finally {
       if (fs.existsSync(temporary)) fs.unlinkSync(temporary);

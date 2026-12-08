@@ -1,8 +1,3 @@
-/**
- * Terrain operations that go through the engine's validated proposals: numeric elevation / slope control,
- * world expansion, display units and uniform scale. Every one is a proposal that the engine validates
- * completely and publishes as one undo entry; none of them saves.
- */
 import {
   planTerrainExpansion,
   previewControlPointConstraint,
@@ -15,9 +10,7 @@ import type { TerrainIndexBounds, TerrainSnapshot, TerrainV2Result } from '@hair
 import { proposeWorld } from '../../world-map-v2/unified-operations';
 import type { WorldEditor } from './WorldEditor';
 import type { DisplayUnit } from './types';
-
 const MAX_LOGICAL_SAMPLES = 8_388_608;
-
 async function propose(
   ed: WorldEditor,
   plan: (snapshot: TerrainSnapshot) => TerrainV2Result<TerrainSnapshot>,
@@ -27,14 +20,12 @@ async function propose(
   ed.changed(result.value);
   return { ok: true };
 }
-
 function snap(ed: WorldEditor, value: number, axis: 'east' | 'north'): number {
   const c = ed.document.describe().coordinates;
   const origin = axis === 'east' ? c.originEast : c.originNorth;
   const spacing = axis === 'east' ? c.spacingEast : c.spacingNorth;
   return origin + Math.round((value - origin) / spacing) * spacing;
 }
-
 function indexRegion(
   ed: WorldEditor,
   east: number[],
@@ -62,8 +53,6 @@ function indexRegion(
     ),
   };
 }
-
-/** Applies the control points (grouped by influence radius) and the slope line as proposals. */
 export async function applyPrecision(ed: WorldEditor): Promise<boolean> {
   const p = ed.ui.precision;
   const block = ed.layerEditable('terrain');
@@ -126,7 +115,6 @@ export async function applyPrecision(ed: WorldEditor): Promise<boolean> {
   }
   return ok;
 }
-
 export interface ExpandPreview {
   readonly bounds: TerrainIndexBounds;
   readonly cells: { x: number; y: number };
@@ -134,7 +122,6 @@ export interface ExpandPreview {
   readonly over: boolean;
   readonly reason: string | null;
 }
-
 export function previewExpansion(ed: WorldEditor): ExpandPreview {
   const e = ed.ui.expand;
   const d = ed.document.describe();
@@ -161,8 +148,6 @@ export function previewExpansion(ed: WorldEditor): ExpandPreview {
     reason,
   };
 }
-
-/** The only way the world grows: an explicit, previewed, undoable operation (never the camera). */
 export async function confirmExpansion(ed: WorldEditor): Promise<boolean> {
   const preview = previewExpansion(ed);
   if (preview.over) {
@@ -195,7 +180,6 @@ export async function confirmExpansion(ed: WorldEditor): Promise<boolean> {
   }
   return ok;
 }
-
 export function setDisplayUnit(ed: WorldEditor, unit: DisplayUnit): Promise<boolean> {
   return ed.execute('修改显示单位', () =>
     propose(ed, (snapshot) =>
@@ -206,8 +190,6 @@ export function setDisplayUnit(ed: WorldEditor, unit: DisplayUnit): Promise<bool
     ),
   );
 }
-
-/** Uniform physical rescale of the whole world (terrain, heights and every object) about the world origin. */
 export function scaleWorld(ed: WorldEditor, factor: number): Promise<boolean> {
   return ed.execute('整体缩放地图', async () => {
     const result = await propose(ed, (snapshot) =>

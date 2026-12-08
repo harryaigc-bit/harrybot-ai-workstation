@@ -1,26 +1,21 @@
 import type { ScriptBlock } from '@hairuibo/screenplay-engine';
 import { AgentError } from './contracts';
 import { shortDramaPunctuation } from './ollama-short-drama-punctuation';
-
 export type DraftBlock = Pick<ScriptBlock, 'type' | 'text'>;
-
 const dialogue = /^([^：:（）()〖〗【】]{1,32})（([^（）()]+)）：(.+)$/u;
 const production = /^(?:△\s*)?(?:场景需求|道具需求|美术需求|素材绑定|分镜|镜头号|制作备注|集尾钩子)[：:]/u;
 const mental = /(?:心中|心里|内心|不由得想|想起|想象|脑海|暗想|暗自(?:想|盘算)|思索|陷入沉思|(?:不|才|便|却|并不)?(?:知道|认为|相信|意识到|以为|明白|觉得|记得)|五味杂陈|仿佛|命运)/u;
 const directorCue = /镜头|运镜|摄影机|景别|机位|摇到|音乐|配乐|[0-9]+秒/u;
 const soundTag = /^(?:〖VO〗)/u;
-
 export function spokenWords(block: DraftBlock): string | undefined {
   const content = block.text.trim().replace(/^(?:〖VO〗|【VO】)/u, '');
   const spoken = dialogue.exec(content);
   if (spoken && (block.type === 'DIALOGUE' || block.type === 'ACTION')) return spoken[3];
   return block.type === 'DIALOGUE' ? content : undefined;
 }
-
 function invalid(message: string): never {
   throw new AgentError('OLLAMA_SCRIPT_FORMAT', message);
 }
-
 function cleanLines(lines: readonly string[]): string[] {
   if (lines.length < 2 || lines.length > 90) invalid('每场填写 2 到 90 行正文。');
   return lines.map((raw) => {
@@ -31,8 +26,6 @@ function cleanLines(lines: readonly string[]): string[] {
     return line;
   });
 }
-
-/** Convert the model's lines to the workbench's real block types before any project write. */
 export function parseSceneBody(
   lines: readonly string[],
   track: 'MOVIE' | 'SHORT_DRAMA',
@@ -49,7 +42,6 @@ export function parseSceneBody(
         { type: 'DIALOGUE', text: spoken[3]! }]
       : [{ type: 'ACTION', text: line }];
   });
-
   const [participants, ...body] = clean;
   const punctuate = shortDramaPunctuation([...punctuationContext, ...body]);
   if (!participants?.startsWith('出场人物：')) invalid('第一行填写出场人物：姓名，姓名。人物名单末尾不用标点。');
@@ -62,7 +54,6 @@ export function parseSceneBody(
   const visibleSpeakers = new Set<string>();
   const subtitles = new Set<string>();
   const blocks: DraftBlock[] = [{ type: 'NOTE', text: participants }];
-
   for (const [index, raw] of body.entries()) {
     const line = punctuate(raw, index + 1);
     const spoken = dialogue.exec(line.replace(soundTag, ''));
@@ -103,7 +94,6 @@ export function parseSceneBody(
   }
   return blocks;
 }
-
 export function introducedNames(blocks: readonly Pick<ScriptBlock, 'type' | 'text'>[]): Set<string> {
   return new Set(blocks.filter((block) => block.type === 'ACTION').flatMap((block) =>
     [...block.text.matchAll(/〖字幕：([^/〗]+)(?:\/[^〗]+)?〗/gu)].map((match) => match[1]!)));

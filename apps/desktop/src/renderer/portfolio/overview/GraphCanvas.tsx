@@ -3,20 +3,17 @@ import { RelationGraph2DView, type Graph2DExportHandle } from '../../characters/
 import { GalaxyGraph3D } from './GalaxyGraph3D';
 import type { Graph, GraphEdge, VisualEdge } from './graph-layout';
 import type { GraphMode } from './graph-projection';
-
 export const RELATION_TONES: Readonly<Record<GraphEdge['tone'], { label: string; color: string }>> =
   {
     POSITIVE: { label: '正向', color: 'var(--rg-positive)' },
     NEGATIVE: { label: '对立', color: 'var(--rg-negative)' },
     NEUTRAL: { label: '中性', color: 'var(--rg-neutral)' },
   };
-
 export interface GraphFaction {
   readonly id: string;
   readonly name: string;
   readonly color: string;
 }
-
 export type GraphContextTarget =
   | { readonly kind: 'node'; readonly nodeId: string }
   | {
@@ -26,7 +23,6 @@ export type GraphContextTarget =
       readonly reciprocalEdgeId?: string;
     }
   | { readonly kind: 'canvas' };
-
 interface Props {
   readonly graph: Graph;
   readonly mode: GraphMode;
@@ -62,7 +58,6 @@ interface Props {
     clientY: number,
   ) => void;
 }
-
 export function GraphCanvas(props: Props): React.ReactElement {
   if (props.mode === '3D') {
     return (
@@ -89,7 +84,6 @@ export function GraphCanvas(props: Props): React.ReactElement {
       />
     );
   }
-
   return (
     <RelationGraph2DView
       graph={props.graph}

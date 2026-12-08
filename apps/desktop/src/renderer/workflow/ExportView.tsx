@@ -1,8 +1,3 @@
-/**
- * 工作流导出: 01 当前导出内容 · 02 模型与工作流模板 · 03 导出检查 · 04 导出工作流包, each bound to the
- * real workflow service through the store (source, check and export are separate typed requests;
- * nothing is simulated and a block that cannot run says what is missing).
- */
 import { useState } from 'react';
 import { Icon } from '../shell/Icon';
 import { NleExportDialog } from '../shared/NleExportDialog';
@@ -22,16 +17,12 @@ import {
   sourceLabels,
   summarizeCheck,
 } from './workflow-view';
-
 export type ExportDialog = 'source' | 'template' | 'matrix' | 'tree' | 'skips';
-
 interface Props {
   readonly open: (dialog: ExportDialog) => void;
   readonly onImport: () => void;
 }
-
 const READ_ONLY_TEXT = '项目为只读模式，不能导出工作流包。';
-
 export function ExportView({ open, onImport }: Props): React.ReactElement {
   const { state, store, readOnly, project, preparation, navigate } = useWorkflow();
   const [showNleExport, setShowNleExport] = useState(false);
@@ -56,7 +47,6 @@ export function ExportView({ open, onImport }: Props): React.ReactElement {
   const busy = store.busy;
   const connected = state.context !== null;
   const reading = state.status === 'READING' && source === null;
-
   return (
     <>
       <div className="u3-top">
@@ -223,9 +213,6 @@ export function ExportView({ open, onImport }: Props): React.ReactElement {
     </>
   );
 }
-
-// ---- 01 ---------------------------------------------------------------------------------------
-
 function ContentBlock({ open }: Pick<Props, 'open'>): React.ReactElement | null {
   const { state, store, modelName } = useWorkflow();
   const [detail, setDetail] = useState(false);
@@ -341,7 +328,6 @@ function ContentBlock({ open }: Pick<Props, 'open'>): React.ReactElement | null 
     </Block>
   );
 }
-
 function SegmentTable(): React.ReactElement | null {
   const { state } = useWorkflow();
   const source = state.source;
@@ -403,9 +389,6 @@ function SegmentTable(): React.ReactElement | null {
     </div>
   );
 }
-
-// ---- 02 ---------------------------------------------------------------------------------------
-
 function TemplateBlock({ open, onImport }: Props): React.ReactElement {
   const { state, store, inspections, modelName, readOnly } = useWorkflow();
   const source = state.source;
@@ -582,9 +565,6 @@ function TemplateBlock({ open, onImport }: Props): React.ReactElement {
     </Block>
   );
 }
-
-// ---- 03 ---------------------------------------------------------------------------------------
-
 function CheckBlock(): React.ReactElement {
   const { state, store, navigate } = useWorkflow();
   const [details, setDetails] = useState(false);
@@ -734,9 +714,6 @@ function CheckBlock(): React.ReactElement {
     </Block>
   );
 }
-
-// ---- 04 ---------------------------------------------------------------------------------------
-
 function ExportBlock({ open }: Pick<Props, 'open'>): React.ReactElement {
   const { state, store, readOnly, runExport, cancelled } = useWorkflow();
   const check = state.check;
@@ -821,7 +798,6 @@ function ExportBlock({ open }: Pick<Props, 'open'>): React.ReactElement {
     </Block>
   );
 }
-
 function ExportResult(): React.ReactElement | null {
   const { state, store } = useWorkflow();
   const record = state.completed;
@@ -858,16 +834,12 @@ function ExportResult(): React.ReactElement | null {
     </div>
   );
 }
-
-// ---- 高级设置 -----------------------------------------------------------------------------------
-
 const PARAMETER_ROWS: readonly (readonly [string, string])[] = [
   ['时长', '按每个生成单元的采纳时长，24fps、17k+5 帧对齐（最多 3600 帧）'],
   ['分辨率', '沿用模板中关联的分辨率选择，不猜测未声明的宽高'],
   ['Seed', '按已保存映射中的 Seed 规则'],
   ['FPS', '24（适配器固定）'],
 ];
-
 function Advanced(): React.ReactElement {
   const { state, inspections } = useWorkflow();
   const [open, setOpen] = useState(false);

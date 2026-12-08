@@ -7,7 +7,6 @@ import { Raycaster, Vector2 } from 'three';
 import { displayOrigin } from './contour-settings';
 import { pagedRayHit } from './paged-ray';
 const isAborted = (signal: AbortSignal): boolean => signal.aborted;
-
 export function unifiedPointerHit(
   document: AsyncPagedTerrain,
   two: Terrain2DView,
@@ -31,7 +30,6 @@ export function unifiedPointerHit(
   raycaster.ray.origin.z -= origin.north;
   return pagedRayHit(document, raycaster.ray, signal);
 }
-
 export function bindUnifiedPointers(options: {
   two: Terrain2DView;
   three: Terrain3DView;

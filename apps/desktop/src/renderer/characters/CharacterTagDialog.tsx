@@ -1,13 +1,3 @@
-/**
- * Structured Tag Editor Dialog for 角色库:
- * - Field 1 (first <input> in DOM for keyboard/accessibility & backward-compatible tests): short 主标签
- * - Preset switcher (群像向 / 主角向, defaulting to Settings -> 角色库 preference) + quick pills
- * - 4-tier ranking selector (核心领衔 / 主要角色 / 配角支线 / 客串群演)
- * - Legacy compound splitter ("核心群像 / 退伍修表匠" -> "核心" + identity "退伍修表匠")
- * - Field 2: 身份短签 (synced to default state's profileFields.identity)
- * - Field 3: 阵营 / 故事线 (group, with clickable reuse chips from sibling characters)
- * - Field 4: 特征标签 (up to 5 short chips)
- */
 import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
@@ -31,15 +21,12 @@ import { Dialog } from '../shell/Dialog';
 import { readCharacterPrefs } from '../settings/settings-preferences';
 import { useCharacters } from './CharactersProvider';
 import { LABEL_MAX } from './profile-sections';
-
 const PRESET_MODES: readonly CharacterTagPresetMode[] = ['ENSEMBLE', 'PROTAGONIST'];
-
 export interface CharacterTagDialogProps {
   readonly character: Character;
   readonly collectionCharacters: readonly Character[];
   readonly onClose: () => void;
 }
-
 export function CharacterTagDialog({
   character,
   collectionCharacters,
@@ -59,7 +46,6 @@ export function CharacterTagDialog({
   const [traitDraft, setTraitDraft] = useState<string>('');
   const [error, setError] = useState<string>('');
   const [busy, setBusy] = useState<boolean>(false);
-
   const existingGroups = useMemo(() => {
     const names = new Set<string>();
     for (const sibling of collectionCharacters) {
@@ -68,12 +54,10 @@ export function CharacterTagDialog({
     }
     return [...names].sort((a, b) => a.localeCompare(b, 'zh-CN'));
   }, [collectionCharacters]);
-
   const legacySplit = useMemo(
     () => (identity.trim() === '' ? splitLegacyRoleLabel(roleText) : null),
     [identity, roleText],
   );
-
   const handleRoleInput = (nextValue: string): void => {
     setRoleText(nextValue);
     if (nextValue.trim() === '') {
@@ -85,7 +69,6 @@ export function CharacterTagDialog({
       setTier(inferCharacterTagTier(nextValue));
     }
   };
-
   const applySplit = (): void => {
     if (!legacySplit) return;
     setRoleText(legacySplit.roleText);
@@ -95,7 +78,6 @@ export function CharacterTagDialog({
       setTierPinned(true);
     }
   };
-
   const appendTrait = (): void => {
     const clean = Array.from(traitDraft.trim()).slice(0, CHARACTER_TRAIT_MAX).join('');
     if (!clean) return;
@@ -111,7 +93,6 @@ export function CharacterTagDialog({
     setTraits([...traits, clean]);
     setTraitDraft('');
   };
-
   const submit = (event: FormEvent): void => {
     event.preventDefault();
     const trimmedRole = roleText.trim();
@@ -123,7 +104,6 @@ export function CharacterTagDialog({
       setError(`阵营 / 故事线最多 ${CHARACTER_GROUP_MAX} 个字符。`);
       return;
     }
-
     const effectiveTier = tierPinned ? tier : inferCharacterTagTier(trimmedRole);
     const nextIdentity = identity.trim();
     const nextMeta = normalizeCharacterTagMeta({
@@ -131,11 +111,9 @@ export function CharacterTagDialog({
       group,
       traits,
     });
-
     const identityChanged = nextIdentity !== (initial.identity ?? '');
     const initialStoredMeta = normalizeCharacterTagMeta(character.tagMeta ?? null);
     const metaChanged = JSON.stringify(nextMeta) !== JSON.stringify(initialStoredMeta);
-
     setError('');
     setBusy(true);
     Promise.resolve()
@@ -152,7 +130,6 @@ export function CharacterTagDialog({
         setBusy(false);
       });
   };
-
   return (
     <Dialog
       title={`角色标签 · ${character.name}`}
@@ -203,7 +180,6 @@ export function CharacterTagDialog({
             </button>
           )}
         </div>
-
         <div className="char-tag-block">
           <div className="char-tag-row-head">
             <span className="char-tag-label">快捷预设</span>
@@ -240,7 +216,6 @@ export function CharacterTagDialog({
             ))}
           </div>
         </div>
-
         <div className="char-tag-block">
           <div className="char-tag-row-head">
             <span className="char-tag-label">番位档位（用于列表分组与色标）</span>
@@ -278,7 +253,6 @@ export function CharacterTagDialog({
             ))}
           </div>
         </div>
-
         <div className="char-tag-grid2">
           <div className="field">
             <label htmlFor="character-tag-identity">身份短签（同步基础资料「身份」）</label>
@@ -292,7 +266,6 @@ export function CharacterTagDialog({
               onChange={(event) => setIdentity(event.target.value)}
             />
           </div>
-
           <div className="field">
             <label htmlFor="character-tag-group">阵营 / 故事线（群像分组用）</label>
             <input
@@ -306,7 +279,6 @@ export function CharacterTagDialog({
             />
           </div>
         </div>
-
         {existingGroups.length > 0 && (
           <div className="char-tag-block">
             <span className="char-tag-label">本合集已有阵营 / 故事线</span>
@@ -328,7 +300,6 @@ export function CharacterTagDialog({
             </div>
           </div>
         )}
-
         <div className="char-tag-block">
           <div className="char-tag-row-head">
             <label htmlFor="character-tag-trait-input">
@@ -378,7 +349,6 @@ export function CharacterTagDialog({
             </button>
           </div>
         </div>
-
         {error && (
           <div className="dlg-note" role="alert" style={{ color: 'var(--danger)' }}>
             {error}

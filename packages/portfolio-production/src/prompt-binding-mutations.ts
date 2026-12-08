@@ -7,7 +7,6 @@ import type {
 } from '@hairuibo/portfolio-domain';
 import type { PromptWorkspaceState, WorkspacePromptHistory } from '@hairuibo/prompt-domain';
 import { conflict } from './production-mutations';
-
 export type CanonicalPromptVersion = WorkspacePromptHistory['core']['versions'][number];
 export interface PortfolioPromptBindOptions {
   adopt?: boolean;

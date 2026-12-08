@@ -1,4 +1,3 @@
-/** New map / import: blank terrain, generated terrain, or an imported height map, model or .wmv2 package. */
 import { useEffect, useRef, useState } from 'react';
 import type { TerrainSnapshot } from '@hairuibo/shared-types';
 import { Dialog } from '../../shell/Dialog';
@@ -23,13 +22,10 @@ import { paintRevisionPreview } from '../editor/ops-history';
 import type { DisplayUnit } from '../editor/types';
 import { Note } from '../wm-ui';
 import { useWorldMap } from '../WorldMapProvider';
-
 type Tab = 'blank' | 'gen' | 'import';
 type FileKind = 'height' | 'model' | 'package' | 'unsupported';
-
 const UNSUPPORTED =
   '暂不支持这种格式。目前可导入：PNG 灰度高度图、GLB / glTF / OBJ 三维模型、.wmv2 整图包。JPG、TIFF、FBX 暂不支持。';
-
 function kindOf(name: string): FileKind {
   const ext = name.split('.').at(-1)?.toLowerCase() ?? '';
   if (ext === 'png') return 'height';
@@ -37,7 +33,6 @@ function kindOf(name: string): FileKind {
   if (ext === 'wmv2') return 'package';
   return 'unsupported';
 }
-
 function randomIdentity(): { projectId: string; worldMapId: string; documentId: string } {
   return {
     projectId: crypto.randomUUID(),
@@ -45,7 +40,6 @@ function randomIdentity(): { projectId: string; worldMapId: string; documentId: 
     documentId: crypto.randomUUID(),
   };
 }
-
 function Preview({ snapshot }: { snapshot: TerrainSnapshot | null }): React.ReactElement {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -60,7 +54,6 @@ function Preview({ snapshot }: { snapshot: TerrainSnapshot | null }): React.Reac
   }, [snapshot]);
   return <canvas ref={ref} className="wm-prev" width={480} height={270} aria-label="预览" />;
 }
-
 export function CreateDialog({ tab: initialTab }: { tab: Tab }): React.ReactElement {
   const w = useWorldMap();
   const { toast } = useFeedback();
@@ -87,7 +80,6 @@ export function CreateDialog({ tab: initialTab }: { tab: Tab }): React.ReactElem
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const fileKind = file ? kindOf(file.name) : null;
-
   const displayUnit = (): DisplayUnit =>
     unit === 'km'
       ? { unit: 'KILOMETER', abstractUnitsPerMeter: 1 }
@@ -95,8 +87,6 @@ export function CreateDialog({ tab: initialTab }: { tab: Tab }): React.ReactElem
         ? { unit: 'ABSTRACT', abstractUnitsPerMeter: 1 / Math.max(0.001, per) }
         : { unit: 'METER', abstractUnitsPerMeter: 1 };
   const spec = { sizeMeters: size, resolution: res, baseElevation: base };
-
-  // Generated terrain preview (deterministic from the seed; the real map is regenerated with its identity).
   useEffect(() => {
     if (tab !== 'gen') return;
     if (validateBlankSpec(spec)) {
@@ -112,7 +102,6 @@ export function CreateDialog({ tab: initialTab }: { tab: Tab }): React.ReactElem
     }, 120);
     return () => clearTimeout(timer);
   }, [tab, size, res, base, relief, mount, seed]);
-
   const pick = async (next: File | null): Promise<void> => {
     setFile(next);
     setInfo(null);
@@ -137,7 +126,6 @@ export function CreateDialog({ tab: initialTab }: { tab: Tab }): React.ReactElem
       }
     }
   };
-
   const makePreview = async (): Promise<void> => {
     if (!file) return;
     setBusy(true);
@@ -170,9 +158,7 @@ export function CreateDialog({ tab: initialTab }: { tab: Tab }): React.ReactElem
       setBusy(false);
     }
   };
-
   const close = (): void => w.showDialog(null);
-
   const create = async (): Promise<void> => {
     const clean = name.trim();
     if (!clean || clean.length > 80) return setError('地图名称需要是 1 到 80 个字符');
@@ -289,7 +275,6 @@ export function CreateDialog({ tab: initialTab }: { tab: Tab }): React.ReactElem
       setBusy(false);
     }
   };
-
   const commonFields = (
     <>
       <div className="field">
@@ -390,7 +375,6 @@ export function CreateDialog({ tab: initialTab }: { tab: Tab }): React.ReactElem
       </span>
     </div>
   );
-
   const tabs: [Tab, string, string][] = [
     ['blank', '空白地形', 'CRE-TAB-BLANK'],
     ['gen', '生成地形', 'CRE-TAB-GEN'],
@@ -402,7 +386,6 @@ export function CreateDialog({ tab: initialTab }: { tab: Tab }): React.ReactElem
       : tab === 'import' && fileKind === 'package'
         ? '导入整图包'
         : '创建地图';
-
   return (
     <Dialog
       title={inEditor && tab === 'import' ? '导入' : '新建地图'}

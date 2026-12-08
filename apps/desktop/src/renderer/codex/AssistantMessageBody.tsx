@@ -6,7 +6,6 @@ import {
   summarizeAutoComposedPrompt,
   type MessageBlock,
 } from './assistant-message-format';
-
 function renderInline(text: string) {
   const lines = text.replace(/<br\s*\/?\s*>/giu, '\n').split('\n');
   return lines.map((line, lineIndex) => (
@@ -34,7 +33,6 @@ function renderInline(text: string) {
     </Fragment>
   ));
 }
-
 function codeLanguageLabel(lang: string): string {
   const trimmed = lang.trim().toLowerCase();
   if (!trimmed) return '代码/数据';
@@ -44,7 +42,6 @@ function codeLanguageLabel(lang: string): string {
     return '终端命令';
   return trimmed.toUpperCase();
 }
-
 function renderBlock(block: MessageBlock, key: number) {
   switch (block.kind) {
     case 'hr':
@@ -117,11 +114,9 @@ function renderBlock(block: MessageBlock, key: number) {
       );
   }
 }
-
 export function HelpMarkdown({ text }: { readonly text: string }): React.ReactElement {
   return <div className="hrb-msg-body">{parseAssistantBlocks(text).map(renderBlock)}</div>;
 }
-
 export function AssistantMessageBody({
   role,
   text,
@@ -131,13 +126,11 @@ export function AssistantMessageBody({
 }): React.ReactElement {
   const [showRaw, setShowRaw] = useState(false);
   const [copied, setCopied] = useState(false);
-
   useEffect(() => {
     if (!copied) return undefined;
     const timer = window.setTimeout(() => setCopied(false), 1500);
     return () => window.clearTimeout(timer);
   }, [copied]);
-
   if (role === 'user') {
     const composed = summarizeAutoComposedPrompt(text);
     if (!composed) {
@@ -153,11 +146,9 @@ export function AssistantMessageBody({
       </div>
     );
   }
-
   const rawBlocks = parseAssistantBlocks(text);
   const hasCodeBlocks = rawBlocks.some((block) => block.kind === 'code');
   let hadTechnicalArtifacts = hasCodeBlocks;
-
   const displayBlocks: MessageBlock[] = rawBlocks.map((block) => {
     if (block.kind === 'code' || block.kind === 'hr') return block;
     if (block.kind === 'list') {
@@ -187,7 +178,6 @@ export function AssistantMessageBody({
     if (res.hadTechnicalArtifacts) hadTechnicalArtifacts = true;
     return { ...block, text: res.clean };
   });
-
   const cleanText = humanizeTechnicalText(text).clean;
   const copy = (): void => {
     const value = showRaw ? text : cleanText;
@@ -196,7 +186,6 @@ export function AssistantMessageBody({
       () => undefined,
     );
   };
-
   return (
     <div className="hrb-msg-body">
       {showRaw ? (

@@ -1,8 +1,3 @@
-/**
- * Shared reply-style instructions for embedded creative assistants (Codex & Antigravity).
- * Ensures the assistant communicates with directors and writers in plain Chinese without
- * leaking internal tool names, UUIDs, file paths, or raw code syntax.
- */
 export const ASSISTANT_REPLY_STYLE_INSTRUCTIONS = `
 回复表达规范（面向对象是导演、编剧和创作者，不是程序员）：
 1. 默认全程使用自然、通俗、简洁的中文创作语言汇报结果；除非用户明确要求看代码、排错或技术参数，否则严禁在回复中输出：

@@ -6,8 +6,6 @@ export class PromptChatStreamError extends Error {
     this.name = 'PromptChatStreamError';
   }
 }
-
-/** Collect OpenAI chat SSE internally; only a complete answer may enter Director validation. */
 export async function readPromptChatStream(
   body: ReadableStream<Uint8Array> | null,
   byteLimit = 64 * 1024 * 1024,
@@ -78,8 +76,6 @@ export async function readPromptChatStream(
         pending = pending.slice(boundary.index + boundary[0].length);
         if (done) break;
       }
-      // An individual unfinished frame must also stay bounded. Wire bytes include per-token
-      // provider metadata and are much larger than the actual model answer.
       if (encoder.encode(pending).byteLength > 1024 * 1024) return invalid('FRAME_LIMIT');
     }
     if (!done || !text) return invalid('INCOMPLETE');

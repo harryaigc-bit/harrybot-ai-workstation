@@ -1,23 +1,3 @@
-/**
- * Blocking Preset Validator — M08-A23 Domain Contract
- *
- * Validates BlockingPreset schema constraints:
- * - BlockingParticipantSlot: slotId/label non-empty, sortOrder finite
- * - BlockingActorMark: id/presetId/slotId non-empty, kind valid, position/orientation valid if provided
- * - BlockingMovementPath: id/presetId/slotId non-empty, orderedPoints min 2, speed >= 0
- * - BlockingActionAxis: id/presetId non-empty, start/end valid SpatialPosition
- * - BlockingCameraSetup: id/presetId/cameraSlot non-empty, position/orientation valid if provided
- * - BlockingInteractionPoint: id/presetId non-empty, participantSlotIds non-empty
- * - BlockingImpactPoint: id/presetId non-empty, participantSlotIds non-empty
- * - BlockingPreset: full entity validation
- * - CreateBlockingPresetInput: projectId/locationId/name non-empty, children validated
- * - UpdateBlockingPresetInput: partial validation, name non-empty if provided
- *
- * Reuses A22 validateSpatialPosition and validateSpatialOrientation.
- *
- * BOUNDARY: Validation ONLY. No database, no repository, no service.
- */
-
 import type {
   BlockingParticipantSlot,
   BlockingActorMark,
@@ -30,33 +10,21 @@ import type {
   CreateBlockingPresetInput,
   UpdateBlockingPresetInput,
 } from '../index';
-
 import { validateSpatialPosition, validateSpatialOrientation } from './spatial-anchor-validator';
-
-/** Validation error with field path and message */
 export interface BlockingPresetValidationError {
   readonly field: string;
   readonly message: string;
 }
-
-/** Result of validating a BlockingPreset or input */
 export interface BlockingPresetValidationResult {
   readonly valid: boolean;
   readonly errors: readonly BlockingPresetValidationError[];
 }
-
-/** Valid kind values for BlockingActorMark */
 const VALID_KINDS: readonly string[] = ['START', 'END', 'INTERMEDIATE', 'HOLD', 'CUSTOM'];
-
-/**
- * Validate BlockingParticipantSlot: slotId/label non-empty, sortOrder finite.
- */
 export function validateBlockingParticipantSlot(
   slot: BlockingParticipantSlot,
   prefix: string = 'participantSlot',
 ): BlockingPresetValidationError[] {
   const errors: BlockingPresetValidationError[] = [];
-
   if (!slot.slotId || slot.slotId.trim() === '') {
     errors.push({ field: `${prefix}.slotId`, message: 'slotId is required and must be non-empty' });
   }
@@ -69,20 +37,13 @@ export function validateBlockingParticipantSlot(
       message: `sortOrder must be finite, got ${slot.sortOrder}`,
     });
   }
-
   return errors;
 }
-
-/**
- * Validate BlockingActorMark: id/presetId/slotId non-empty, kind valid,
- * position/orientation valid if provided, time finite if provided, sortOrder finite.
- */
 export function validateBlockingActorMark(
   mark: BlockingActorMark,
   prefix: string = 'actorMark',
 ): BlockingPresetValidationError[] {
   const errors: BlockingPresetValidationError[] = [];
-
   if (!mark.id || mark.id.trim() === '') {
     errors.push({ field: `${prefix}.id`, message: 'id is required and must be non-empty' });
   }
@@ -129,21 +90,13 @@ export function validateBlockingActorMark(
       message: `sortOrder must be finite, got ${mark.sortOrder}`,
     });
   }
-
   return errors;
 }
-
-/**
- * Validate BlockingMovementPath: id/presetId/slotId non-empty, orderedPoints min 2,
- * all points finite, speed >= 0 if provided, startTime/endTime finite if provided,
- * endTime >= startTime if both provided, sortOrder finite.
- */
 export function validateBlockingMovementPath(
   path: BlockingMovementPath,
   prefix: string = 'movementPath',
 ): BlockingPresetValidationError[] {
   const errors: BlockingPresetValidationError[] = [];
-
   if (!path.id || path.id.trim() === '') {
     errors.push({ field: `${prefix}.id`, message: 'id is required and must be non-empty' });
   }
@@ -217,19 +170,13 @@ export function validateBlockingMovementPath(
       message: `sortOrder must be finite, got ${path.sortOrder}`,
     });
   }
-
   return errors;
 }
-
-/**
- * Validate BlockingActionAxis: id/presetId non-empty, start/end valid SpatialPosition, sortOrder finite.
- */
 export function validateBlockingActionAxis(
   axis: BlockingActionAxis,
   prefix: string = 'actionAxis',
 ): BlockingPresetValidationError[] {
   const errors: BlockingPresetValidationError[] = [];
-
   if (!axis.id || axis.id.trim() === '') {
     errors.push({ field: `${prefix}.id`, message: 'id is required and must be non-empty' });
   }
@@ -257,20 +204,13 @@ export function validateBlockingActionAxis(
       message: `sortOrder must be finite, got ${axis.sortOrder}`,
     });
   }
-
   return errors;
 }
-
-/**
- * Validate BlockingCameraSetup: id/presetId/cameraSlot non-empty,
- * position/orientation valid if provided, targetPosition valid if provided, sortOrder finite.
- */
 export function validateBlockingCameraSetup(
   cam: BlockingCameraSetup,
   prefix: string = 'cameraSetup',
 ): BlockingPresetValidationError[] {
   const errors: BlockingPresetValidationError[] = [];
-
   if (!cam.id || cam.id.trim() === '') {
     errors.push({ field: `${prefix}.id`, message: 'id is required and must be non-empty' });
   }
@@ -316,20 +256,13 @@ export function validateBlockingCameraSetup(
       message: `sortOrder must be finite, got ${cam.sortOrder}`,
     });
   }
-
   return errors;
 }
-
-/**
- * Validate BlockingInteractionPoint: id/presetId non-empty, position valid if provided,
- * participantSlotIds non-empty array, sortOrder finite.
- */
 export function validateBlockingInteractionPoint(
   pt: BlockingInteractionPoint,
   prefix: string = 'interactionPoint',
 ): BlockingPresetValidationError[] {
   const errors: BlockingPresetValidationError[] = [];
-
   if (!pt.id || pt.id.trim() === '') {
     errors.push({ field: `${prefix}.id`, message: 'id is required and must be non-empty' });
   }
@@ -359,20 +292,13 @@ export function validateBlockingInteractionPoint(
       message: `sortOrder must be finite, got ${pt.sortOrder}`,
     });
   }
-
   return errors;
 }
-
-/**
- * Validate BlockingImpactPoint: id/presetId non-empty, position valid if provided,
- * participantSlotIds non-empty array, sortOrder finite.
- */
 export function validateBlockingImpactPoint(
   pt: BlockingImpactPoint,
   prefix: string = 'impactPoint',
 ): BlockingPresetValidationError[] {
   const errors: BlockingPresetValidationError[] = [];
-
   if (!pt.id || pt.id.trim() === '') {
     errors.push({ field: `${prefix}.id`, message: 'id is required and must be non-empty' });
   }
@@ -402,18 +328,12 @@ export function validateBlockingImpactPoint(
       message: `sortOrder must be finite, got ${pt.sortOrder}`,
     });
   }
-
   return errors;
 }
-
-/**
- * Validate a CreateBlockingPresetInput.
- */
 export function validateBlockingPresetCreateInput(
   input: CreateBlockingPresetInput,
 ): BlockingPresetValidationResult {
   const errors: BlockingPresetValidationError[] = [];
-
   if (!input.projectId || input.projectId.trim() === '') {
     errors.push({ field: 'projectId', message: 'projectId is required and must be non-empty' });
   }
@@ -423,7 +343,6 @@ export function validateBlockingPresetCreateInput(
   if (!input.name || input.name.trim() === '') {
     errors.push({ field: 'name', message: 'name is required and must be non-empty' });
   }
-
   if (input.participantSlots) {
     for (const [i, slot] of input.participantSlots.entries()) {
       errors.push(...validateBlockingParticipantSlot(slot, `participantSlots[${i}]`));
@@ -459,23 +378,15 @@ export function validateBlockingPresetCreateInput(
       errors.push(...validateBlockingImpactPoint(point, `impactPoints[${i}]`));
     }
   }
-
   return { valid: errors.length === 0, errors };
 }
-
-/**
- * Validate an UpdateBlockingPresetInput.
- * Partial validation — only validate provided fields.
- */
 export function validateBlockingPresetUpdateInput(
   input: UpdateBlockingPresetInput,
 ): BlockingPresetValidationResult {
   const errors: BlockingPresetValidationError[] = [];
-
   if (input.name !== undefined && input.name.trim() === '') {
     errors.push({ field: 'name', message: 'name must be non-empty when provided' });
   }
-
   if (input.participantSlots) {
     for (const [i, slot] of input.participantSlots.entries()) {
       errors.push(...validateBlockingParticipantSlot(slot, `participantSlots[${i}]`));
@@ -511,16 +422,10 @@ export function validateBlockingPresetUpdateInput(
       errors.push(...validateBlockingImpactPoint(point, `impactPoints[${i}]`));
     }
   }
-
   return { valid: errors.length === 0, errors };
 }
-
-/**
- * Validate a complete BlockingPreset entity.
- */
 export function validateBlockingPreset(preset: BlockingPreset): BlockingPresetValidationResult {
   const errors: BlockingPresetValidationError[] = [];
-
   if (!preset.id || preset.id.trim() === '') {
     errors.push({ field: 'id', message: 'id is required' });
   }
@@ -533,7 +438,6 @@ export function validateBlockingPreset(preset: BlockingPreset): BlockingPresetVa
   if (!preset.name || preset.name.trim() === '') {
     errors.push({ field: 'name', message: 'name must be non-empty' });
   }
-
   for (const [i, slot] of preset.participantSlots.entries()) {
     errors.push(...validateBlockingParticipantSlot(slot, `participantSlots[${i}]`));
   }
@@ -555,8 +459,6 @@ export function validateBlockingPreset(preset: BlockingPreset): BlockingPresetVa
   for (const [i, point] of preset.impactPoints.entries()) {
     errors.push(...validateBlockingImpactPoint(point, `impactPoints[${i}]`));
   }
-
-  // deletedAt consistency
   if (preset.deletedAt !== null) {
     if (typeof preset.deletedAt !== 'string' || !/\d{4}-\d{2}-\d{2}/.test(preset.deletedAt)) {
       errors.push({
@@ -565,6 +467,5 @@ export function validateBlockingPreset(preset: BlockingPreset): BlockingPresetVa
       });
     }
   }
-
   return { valid: errors.length === 0, errors };
 }

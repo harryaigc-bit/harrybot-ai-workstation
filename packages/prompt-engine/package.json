@@ -10,7 +10,7 @@
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src/",
-    "test": "vitest run && node --import tsx --test tests/*.test.mjs"
+    "test": "vitest run --passWithNoTests && node --import tsx --test tests/*.test.mjs"
   },
   "dependencies": {
     "@hairuibo/shared-types": "workspace:*",

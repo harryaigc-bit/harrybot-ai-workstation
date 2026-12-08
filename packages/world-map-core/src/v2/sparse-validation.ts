@@ -6,7 +6,6 @@ import {
   type TerrainV2Result,
 } from '@hairuibo/shared-types';
 import { failure, isRecord, validIndex, validateBlankTerrain } from './terrain-validation';
-
 export const SPARSE_LIMITS = Object.freeze({
   maxPages: 128,
   residentPages: 8,
@@ -179,7 +178,6 @@ export function validateSparseLayout(
       seen.add(`${p['x']},${p['y']}`);
     }
   }
-  // Metadata has a strict JSON byte budget before copying/allocating sample arrays.
   const typed = input as unknown as SparseTerrainLayout;
   const provenance = (p: TerrainGenerationProvenance): TerrainGenerationProvenance => ({
     algorithm: 'value-noise-v1',

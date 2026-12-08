@@ -23,7 +23,6 @@ import {
 } from './portfolio-segment-frames';
 import type { PortfolioStore } from './portfolio-store';
 import type { PortfolioViewProps } from './portfolio-view-props';
-
 function PickerImageThumb({
   store,
   assetId,
@@ -46,7 +45,6 @@ function PickerImageThumb({
     </div>
   );
 }
-
 function FramePreviewModal({
   store,
   slot,
@@ -106,7 +104,6 @@ function FramePreviewModal({
     </PortfolioModal>
   );
 }
-
 function FrameSlotCard({
   store,
   slot,
@@ -132,7 +129,6 @@ function FrameSlotCard({
   const slotLabel = slot === 'first' ? '首帧' : '尾帧';
   const emptyLabel = slot === 'first' ? '暂未设置首帧' : '暂未设置尾帧';
   const hasImage = Boolean(media.value?.mimeType.startsWith('image/'));
-
   return (
     <div className="pf-frame-card" data-od-id={`pf-frame-slot-${slot}`}>
       <div className="pf-frame-stage-wrap">
@@ -218,7 +214,6 @@ function FrameSlotCard({
     </div>
   );
 }
-
 export function PortfolioSegmentFrames({
   state,
   store,
@@ -241,19 +236,16 @@ export function PortfolioSegmentFrames({
   const activeWorkKind =
     state.production?.state.works.find((w) => w.id === workId)?.kind ??
     (state.navigation?.platform === 'SHORT_DRAMA' ? 'SHORT_DRAMA' : 'MOVIE');
-
   const promptAspectRatio = useMemo(() => {
     const bindings = state.segmentView?.prompt.bindings ?? [];
     const preferred = bindings.find((b) => b.adopted) ?? bindings[0];
     const cfg = preferred?.configuration as Record<string, unknown> | null | undefined;
     return typeof cfg?.['aspectRatio'] === 'string' ? cfg['aspectRatio'] : undefined;
   }, [state.segmentView?.prompt.bindings]);
-
   const defaultRatio = useMemo(
     () => resolveWorkDefaultAspectRatio(activeWorkKind, promptAspectRatio),
     [activeWorkKind, promptAspectRatio],
   );
-
   const [aspectSetting, setAspectSetting] = useState<WorkFrameAspectSetting>(() =>
     loadWorkFrameAspect(projectId, aspectScopeKey, defaultRatio.label),
   );
@@ -268,31 +260,25 @@ export function PortfolioSegmentFrames({
     readonly question: DuplicateQuestion;
     readonly answer: (choice: DuplicateChoice | null) => void;
   } | null>(null);
-
   useEffect(() => {
     setAspectSetting(loadWorkFrameAspect(projectId, aspectScopeKey, defaultRatio.label));
   }, [projectId, aspectScopeKey, defaultRatio.label]);
-
   useEffect(() => {
     setFramesMap(loadSceneSegmentFrames(projectId, divisionId));
   }, [projectId, divisionId]);
-
   const effectiveAspect = useMemo(
     () => resolveEffectiveFrameAspect(aspectSetting, defaultRatio),
     [aspectSetting, defaultRatio],
   );
-
   const updateAspectSetting = (next: WorkFrameAspectSetting): void => {
     setAspectSetting(next);
     saveWorkFrameAspect(projectId, aspectScopeKey, next);
   };
-
   useEffect(() => {
     setPickerSlot(null);
     setPreviewSlot(null);
     setPickerQuery('');
   }, [segmentId]);
-
   const orderedSegments = useMemo(
     () =>
       (state.production?.state.segments ?? [])
@@ -300,11 +286,9 @@ export function PortfolioSegmentFrames({
         .sort((a, b) => a.order - b.order),
     [state.production?.state.segments, divisionId],
   );
-
   const currentIdx = orderedSegments.findIndex((item) => item.id === segmentId);
   const prevSegment = currentIdx > 0 ? orderedSegments[currentIdx - 1] : undefined;
   const prevLastFrame = prevSegment ? framesMap[prevSegment.id]?.last : undefined;
-
   const pair = framesMap[segmentId] ?? {};
   const canInheritPrev = Boolean(
     prevLastFrame &&
@@ -312,7 +296,6 @@ export function PortfolioSegmentFrames({
         pair.first.assetId !== prevLastFrame.assetId ||
         pair.first.assetVersionId !== prevLastFrame.assetVersionId),
   );
-
   const statusText =
     pair.first && pair.last
       ? '已设首尾帧'
@@ -321,15 +304,12 @@ export function PortfolioSegmentFrames({
         : pair.last
           ? '已设尾帧'
           : '待设置';
-
   const commitSlot = (slot: SegmentFrameSlot, ref: SegmentFrameRef | null): void => {
     const next = setSegmentFrame(projectId, divisionId, segmentId, slot, ref);
     setFramesMap(next);
   };
-
   const askDuplicate = (question: DuplicateQuestion): Promise<DuplicateChoice | null> =>
     new Promise((resolve) => setDuplicate({ question, answer: resolve }));
-
   const refreshSourcesBestEffort = async () => {
     const portfolioApi = (store as { api?: PortfolioStore['api'] }).api?.portfolio;
     if (!portfolioApi?.LOAD || typeof store.scope !== 'function') return null;
@@ -341,7 +321,6 @@ export function PortfolioSegmentFrames({
       return null;
     }
   };
-
   const handleUploadForSlot = async (slot: SegmentFrameSlot): Promise<void> => {
     if (!projectId || typeof window === 'undefined' || typeof window.hairuiboAPI?.importAsset !== 'function') {
       toast('当前环境暂不支持本地图片上传，请点击「从素材选」');
@@ -393,17 +372,14 @@ export function PortfolioSegmentFrames({
       setUploadingSlot(null);
     }
   };
-
   const imageAssets = useMemo(
     () => (state.sources?.assets ?? []).filter((item) => item.type === 'IMAGE'),
     [state.sources?.assets],
   );
-
   const linkedSegmentAssetIdSet = useMemo(() => {
     const ids = state.production ? portfolioSegmentAssetIds(state.production.state, segmentId) : [];
     return new Set(ids);
   }, [state.production, segmentId]);
-
   const { linkedImages, otherImages } = useMemo(() => {
     const q = pickerQuery.trim().toLowerCase();
     const assetMeta = state.sources?.assetMeta ?? {};
@@ -421,7 +397,6 @@ export function PortfolioSegmentFrames({
       otherImages: filtered.filter((asset) => !linkedSegmentAssetIdSet.has(asset.id)),
     };
   }, [imageAssets, linkedSegmentAssetIdSet, pickerQuery, state.sources?.assetMeta]);
-
   const pickAssetForSlot = (slot: SegmentFrameSlot, assetId: string): void => {
     const asset = imageAssets.find((item) => item.id === assetId);
     if (!asset) return;
@@ -435,9 +410,7 @@ export function PortfolioSegmentFrames({
     setPickerSlot(null);
     toast(`已设为当前段${slot === 'first' ? '首帧' : '尾帧'}`);
   };
-
   const previewFrame = previewSlot ? pair[previewSlot] : undefined;
-
   return (
     <section
       className="pf-frames-section"
@@ -518,7 +491,6 @@ export function PortfolioSegmentFrames({
           )}
         </div>
       </div>
-
       <div className="pf-frames-grid">
         <FrameSlotCard
           store={store}
@@ -549,7 +521,6 @@ export function PortfolioSegmentFrames({
           onClear={() => commitSlot('last', null)}
         />
       </div>
-
       {pickerSlot && (
         <PortfolioModal
           wide
@@ -588,7 +559,6 @@ export function PortfolioSegmentFrames({
                 {uploadingSlot === pickerSlot ? '上传中…' : '上传本地图片'}
               </button>
             </div>
-
             {linkedImages.length === 0 && otherImages.length === 0 ? (
               <p className="muted pf-frame-picker-empty">
                 {imageAssets.length === 0
@@ -627,7 +597,6 @@ export function PortfolioSegmentFrames({
                     </div>
                   </div>
                 )}
-
                 {otherImages.length > 0 && (
                   <div className="pf-frame-picker-group">
                     <span className="pf-frame-picker-group-title">
@@ -660,7 +629,6 @@ export function PortfolioSegmentFrames({
                 )}
               </div>
             )}
-
             <div className="foot">
               <button type="button" className="btn btn-secondary sm" onClick={() => setPickerSlot(null)}>
                 取消
@@ -669,7 +637,6 @@ export function PortfolioSegmentFrames({
           </div>
         </PortfolioModal>
       )}
-
       {previewSlot && previewFrame && (
         <FramePreviewModal
           store={store}
@@ -690,7 +657,6 @@ export function PortfolioSegmentFrames({
           onClose={() => setPreviewSlot(null)}
         />
       )}
-
       {duplicate && (
         <DuplicateDialog
           question={duplicate.question}

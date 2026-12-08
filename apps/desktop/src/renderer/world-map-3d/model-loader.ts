@@ -22,7 +22,7 @@ import type { ModelInput, ModelLimits } from './model-types';
 export interface ModelLoaderOptions {
   readonly limits?: Partial<ModelLimits>;
   readonly signal?: AbortSignal;
-  /** Module-internal decode seam for CPU tests. */ readonly decodeImage?: (
+   readonly decodeImage?: (
     blob: Blob,
   ) => Promise<ImageBitmap>;
 }
@@ -50,7 +50,6 @@ export async function loadModel(
           premultiplyAlpha: 'none',
           colorSpaceConversion: 'none',
         }));
-    // Decode before parsing: failures cannot be swallowed by GLTFLoader's image fallback.
     for (const image of prepared.images) {
       cancelled();
       {
@@ -81,7 +80,6 @@ export async function loadModel(
     });
     const loader = new GLTFLoader(manager);
     loader.register((parser) => {
-      // Version-pinned parser adapter: buffer and texture dependencies use owned memory only.
       parser.loadBuffer = async (index) => {
         cancelled();
         const buffer = prepared.buffers[index];

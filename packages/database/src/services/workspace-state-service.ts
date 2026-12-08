@@ -1,18 +1,6 @@
-/**
- * Workspace State Service — Pre-M14 DEC-03
- *
- * Device-local UI workspace state of the Writing Desk, one JSON document per Work, kept in the
- * application registry (never in a Project database, so it is not cloned, exported, backed up or
- * read by the Director context). The document has a CLOSED shape: only the keys below are accepted,
- * every value is bounded, and it carries no story content and no file path. The Renderer decides
- * what to restore; the backend only stores, merges and clears.
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, STORY_ERROR_CODES } from '@hairuibo/error-codes';
 import { nowIso } from '../repositories';
-
-/** The approved eight tabs, in order: 故事｜大纲｜剧本｜人物｜世界观｜资料｜时间线｜分析. */
 export const WRITING_WORKSPACE_TABS = [
   'story',
   'outline',
@@ -24,62 +12,47 @@ export const WRITING_WORKSPACE_TABS = [
   'analysis',
 ] as const;
 export type WritingWorkspaceTab = (typeof WRITING_WORKSPACE_TABS)[number];
-
 export interface WritingWorkspaceState {
   readonly tab?: WritingWorkspaceTab;
-  /** Selected outline node (an id of the Story Engine); the UI falls back when it no longer exists. */
   readonly nodeId?: string;
-  /** Sub-navigation inside a tab: 世界观 (规则 / 阵营), 时间线 (事件 / 角色状态), 资料 filter. */
   readonly subView?: {
     readonly world?: 'rules' | 'factions';
     readonly timeline?: 'events' | 'states';
     readonly assets?: string;
   };
-  /** Scroll offset per tab. */
   readonly scroll?: Partial<Record<WritingWorkspaceTab, number>>;
   readonly collapsedPanels?: readonly string[];
-  /** Scheme C collapsible navigation. */
   readonly sidebarCollapsed?: boolean;
   readonly focusMode?: boolean;
   readonly commentsPanelOpen?: boolean;
 }
-
 export type WritingWorkspacePatch = {
   readonly [K in keyof WritingWorkspaceState]?: WritingWorkspaceState[K] | null;
 };
-
 export interface WritingWorkspaceView {
   readonly storyId: string;
-  /** Empty object when nothing was saved on this device yet. */
   readonly state: WritingWorkspaceState;
   readonly updatedAt: string | null;
 }
-
 const MAX_BYTES = 4096;
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const PANEL = /^[a-z0-9-]{1,40}$/;
 const SUB_ASSETS = /^[A-Za-z0-9_-]{1,32}$/;
-
 function invalid(field: string): HairuiboError {
   return new HairuiboError(STORY_ERROR_CODES.WD_WORKSPACE_STATE_INVALID, '界面状态不符合要求', {
     field,
   });
 }
-
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
-
 function onlyKeys(value: Record<string, unknown>, allowed: readonly string[], field: string): void {
   for (const key of Object.keys(value))
     if (!allowed.includes(key)) throw invalid(`${field}.${key}`);
 }
-
 function bool(field: string, value: unknown): boolean {
   if (typeof value !== 'boolean') throw invalid(field);
   return value;
 }
-
-/** Validate a complete state document (the stored form: no nulls). */
 export function validateWritingWorkspaceState(value: unknown): WritingWorkspaceState {
   if (!isRecord(value)) throw invalid('state');
   onlyKeys(
@@ -157,10 +130,8 @@ export function validateWritingWorkspaceState(value: unknown): WritingWorkspaceS
   }
   return out;
 }
-
 export class WorkspaceStateService {
   constructor(private readonly registryDb: Database.Database) {}
-
   getWriting(projectId: string, storyId: string): WritingWorkspaceView {
     const row = this.registryDb
       .prepare(
@@ -175,12 +146,9 @@ export class WorkspaceStateService {
         updatedAt: row.updated_at,
       };
     } catch {
-      // A damaged or outdated document is only a lost preference: start from the defaults.
       return { storyId, state: {}, updatedAt: null };
     }
   }
-
-  /** Merge the patch into the stored state; `null` removes a key. Nothing is stored when it is invalid. */
   setWriting(projectId: string, storyId: string, patch: unknown): WritingWorkspaceView {
     if (!isRecord(patch)) throw invalid('state');
     const merged: Record<string, unknown> = { ...this.getWriting(projectId, storyId).state };
@@ -215,7 +183,6 @@ export class WorkspaceStateService {
       .run(projectId, storyId, json, now);
     return { storyId, state, updatedAt: now };
   }
-
   clearWriting(projectId: string, storyId: string): void {
     this.registryDb
       .prepare(
@@ -223,8 +190,6 @@ export class WorkspaceStateService {
       )
       .run(projectId, storyId);
   }
-
-  /** When a project is deleted its device-local state goes with it. */
   deleteForProject(projectId: string): void {
     this.registryDb.prepare('DELETE FROM t_workspace_state WHERE project_id = ?').run(projectId);
   }

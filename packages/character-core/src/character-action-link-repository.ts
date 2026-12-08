@@ -1,15 +1,7 @@
-/**
- * Character Action Link Repository (M14 C-1)
- *
- * Data access for `t_char_action_link`: the actions of the 动作库 a character state uses, each with
- * the snapshot taken when it was linked. Validation happens before anything is written.
- */
-
 import type Database from 'better-sqlite3';
 import { CHARACTER_ERROR_CODES, HairuiboError } from '@hairuibo/error-codes';
 import { generateUuid, nowIso } from '@hairuibo/database';
 import type { CharacterActionLink, CharacterActionLinkInput } from '@hairuibo/shared-types';
-
 const LIMITS = {
   actionId: 100,
   name: 200,
@@ -17,7 +9,6 @@ const LIMITS = {
   bodyRegion: 100,
   promptDescription: 1000,
 } as const;
-
 export interface NormalizedActionLinkPatch {
   readonly add: readonly {
     readonly actionId: string;
@@ -28,25 +19,21 @@ export interface NormalizedActionLinkPatch {
   }[];
   readonly remove: readonly string[];
 }
-
 function invalid(reason: string): HairuiboError {
   return new HairuiboError(
     CHARACTER_ERROR_CODES.CHARACTER_ACTION_LINK_INVALID,
     `动作联动不符合要求：${reason}`,
   );
 }
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
-
 function required(value: unknown, label: string, limit: number): string {
   if (typeof value !== 'string' || value.trim() === '') throw invalid(`缺少${label}`);
   const text = value.trim();
   if (Array.from(text).length > limit) throw invalid(`${label}最多 ${limit} 个字符`);
   return text;
 }
-
 function optional(value: unknown, label: string, limit: number): string | null {
   if (value === undefined || value === null) return null;
   if (typeof value !== 'string') throw invalid(`${label}必须是文字`);
@@ -55,8 +42,6 @@ function optional(value: unknown, label: string, limit: number): string | null {
   if (Array.from(text).length > limit) throw invalid(`${label}最多 ${limit} 个字符`);
   return text;
 }
-
-/** Validates a raw patch; anything unexpected is refused as a whole. */
 export function normalizeActionLinkPatch(raw: unknown): NormalizedActionLinkPatch {
   if (!isRecord(raw)) throw invalid('必须是对象');
   const unknown = Object.keys(raw).filter((key) => key !== 'add' && key !== 'remove');
@@ -82,17 +67,10 @@ export function normalizeActionLinkPatch(raw: unknown): NormalizedActionLinkPatc
   }
   return { add, remove };
 }
-
 export class CharacterActionLinkRepository {
   constructor(private readonly db: Database.Database) {}
-
-  /** The links of a state in the order they were added, or null when it has none. */
-  list(stateId: string): readonly CharacterActionLink[] | null {
-    const rows = this.db
-      .prepare('SELECT * FROM t_char_action_link WHERE state_id = ? ORDER BY created_at, rowid')
-      .all(stateId) as Record<string, unknown>[];
-    if (rows.length === 0) return null;
-    return rows.map((row) => ({
+  private mapRow(row: Record<string, unknown>): CharacterActionLink {
+    return {
       id: row['id'] as string,
       stateId: row['state_id'] as string,
       actionId: row['action_id'] as string,
@@ -101,10 +79,31 @@ export class CharacterActionLinkRepository {
       bodyRegion: (row['body_region'] as string | null) ?? null,
       promptDescription: (row['prompt_description'] as string | null) ?? null,
       createdAt: row['created_at'] as string,
-    }));
+    };
   }
-
-  /** Applies a validated patch. An action that is already linked keeps its first snapshot. */
+  list(stateId: string): readonly CharacterActionLink[] | null {
+    const rows = this.db
+      .prepare('SELECT * FROM t_char_action_link WHERE state_id = ? ORDER BY created_at, rowid')
+      .all(stateId) as Record<string, unknown>[];
+    if (rows.length === 0) return null;
+    return rows.map((row) => this.mapRow(row));
+  }
+  listMapByProject(projectId: string): Map<string, CharacterActionLink[]> {
+    const rows = this.db
+      .prepare('SELECT * FROM t_char_action_link WHERE project_id = ? ORDER BY created_at, rowid')
+      .all(projectId) as Record<string, unknown>[];
+    const result = new Map<string, CharacterActionLink[]>();
+    for (const row of rows) {
+      const item = this.mapRow(row);
+      let list = result.get(item.stateId);
+      if (!list) {
+        list = [];
+        result.set(item.stateId, list);
+      }
+      list.push(item);
+    }
+    return result;
+  }
   apply(projectId: string, stateId: string, patch: NormalizedActionLinkPatch): void {
     const now = nowIso();
     const insert = this.db.prepare(
@@ -128,8 +127,6 @@ export class CharacterActionLinkRepository {
     const remove = this.db.prepare('DELETE FROM t_char_action_link WHERE id = ? AND state_id = ?');
     for (const id of patch.remove) remove.run(id, stateId);
   }
-
-  /** Gives a copied state its own copy of the links (independent rows). */
   copy(sourceStateId: string, newStateId: string, newProjectId: string): void {
     const links = this.list(sourceStateId);
     if (!links) return;
@@ -145,5 +142,4 @@ export class CharacterActionLinkRepository {
     });
   }
 }
-
 export type { CharacterActionLinkInput };

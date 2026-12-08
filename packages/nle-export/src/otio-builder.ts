@@ -8,7 +8,6 @@ import type {
   NleMediaRef,
 } from './types';
 import { filePathToRfc3986Uri } from './uri';
-
 function otioMarkerColor(severity: NleIssueMarker['severity']): string {
   switch (severity) {
     case 'BLOCKER':
@@ -19,7 +18,6 @@ function otioMarkerColor(severity: NleIssueMarker['severity']): string {
       return 'CYAN';
   }
 }
-
 function buildOtioMarkers(
   markers: readonly NleIssueMarker[] | undefined,
   sourceStartFrames: number,
@@ -52,7 +50,6 @@ function buildOtioMarkers(
     };
   });
 }
-
 function makeOtioGap(frames: number, fps: NleFrameRate): Record<string, unknown> {
   return {
     OTIO_SCHEMA: 'Gap.1',
@@ -67,7 +64,6 @@ function makeOtioGap(frames: number, fps: NleFrameRate): Record<string, unknown>
     metadata: {},
   };
 }
-
 function makeOtioTrackChildren(
   items: readonly (NleClip | NleAudioClip)[],
   mediaById: ReadonlyMap<string, NleMediaRef>,
@@ -76,7 +72,6 @@ function makeOtioTrackChildren(
   const sorted = items.slice().sort((a, b) => a.timelineOffsetMs - b.timelineOffsetMs);
   const children: Record<string, unknown>[] = [];
   let cursorFrames = 0;
-
   for (const item of sorted) {
     const startFrames = Math.max(cursorFrames, msToFrameCount(item.timelineOffsetMs, fps));
     if (startFrames > cursorFrames) {
@@ -86,7 +81,6 @@ function makeOtioTrackChildren(
     const durationFrames = Math.max(1, msToFrameCount(item.durationMs, fps));
     const media = mediaById.get(item.mediaId);
     const clipItem = item as NleClip;
-
     children.push({
       OTIO_SCHEMA: 'Clip.1',
       name: item.name,
@@ -134,14 +128,11 @@ function makeOtioTrackChildren(
     });
     cursorFrames = startFrames + durationFrames;
   }
-
   return children;
 }
-
 export function buildOtioObject(project: NleExportProject): Record<string, unknown> {
   const { fps } = project;
   const mediaById = new Map<string, NleMediaRef>(project.media.map((m) => [m.id, m]));
-
   const clipsByLane = new Map<number, NleClip[]>();
   for (const clip of project.clips) {
     const bucket = clipsByLane.get(clip.lane) ?? [];
@@ -150,7 +141,6 @@ export function buildOtioObject(project: NleExportProject): Record<string, unkno
   }
   const sortedLanes = [...clipsByLane.keys()].sort((a, b) => a - b);
   if (sortedLanes.length === 0) sortedLanes.push(0);
-
   const videoTracks = sortedLanes.map((lane) => ({
     OTIO_SCHEMA: 'Track.1',
     name: lane === 0 ? 'V1 (Main / Master)' : `V${lane + 1} (Coverage Lane ${lane})`,
@@ -173,7 +163,6 @@ export function buildOtioObject(project: NleExportProject): Record<string, unkno
         : [],
     metadata: {},
   }));
-
   const audioByLane = new Map<number, NleAudioClip[]>();
   for (const clip of project.audioClips ?? []) {
     const laneKey = clip.lane < 0 ? Math.abs(clip.lane) : Math.max(1, clip.lane + 1);
@@ -192,7 +181,6 @@ export function buildOtioObject(project: NleExportProject): Record<string, unkno
       markers: [],
       metadata: {},
     }));
-
   return {
     OTIO_SCHEMA: 'Timeline.1',
     name: project.sequenceName,
@@ -214,7 +202,6 @@ export function buildOtioObject(project: NleExportProject): Record<string, unkno
     },
   };
 }
-
 export function buildOtio(project: NleExportProject): string {
   return `${JSON.stringify(buildOtioObject(project), null, 2)}\n`;
 }

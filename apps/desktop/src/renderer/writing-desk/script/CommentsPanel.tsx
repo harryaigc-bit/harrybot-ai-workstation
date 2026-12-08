@@ -1,7 +1,3 @@
-/**
- * 评论 / 备注 beside the script: the Work's comments and notes (Writing Desk notes of kind COMMENT
- * and NOTE). A new one is anchored to the scene being read; a comment can be marked resolved.
- */
 import { useState } from 'react';
 import type { WorkDto, WritingNoteDto } from '@hairuibo/ipc-contracts';
 import { useFeedback } from '../../shell/FeedbackProvider';
@@ -10,15 +6,12 @@ import { useWritingDesk } from '../WritingDeskProvider';
 import { stripNumber } from '../outline/outline-model';
 import { useLoaded } from '../tabs/use-loaded';
 import type { OutlineScene } from './sheet-layout';
-
 const KIND_LABEL: Readonly<Record<string, string>> = { COMMENT: '评论', NOTE: '备注' };
-
 const timeText = (iso: string): string => {
   const date = new Date(iso);
   const two = (value: number): string => String(value).padStart(2, '0');
   return `${two(date.getMonth() + 1)}-${two(date.getDate())} ${two(date.getHours())}:${two(date.getMinutes())}`;
 };
-
 export function CommentsPanel({
   work,
   activeScene,
@@ -42,11 +35,9 @@ export function CommentsPanel({
   const [kind, setKind] = useState<'COMMENT' | 'NOTE'>('COMMENT');
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
-
   const fail = (reason: unknown): void =>
     toast(reason instanceof Error ? reason.message : describeIpcError(reason));
   const scene = scenes.find((item) => item.id === activeScene);
-
   const add = (): void => {
     const text = body.trim();
     if (text === '') return;
@@ -67,10 +58,8 @@ export function CommentsPanel({
       .catch(fail)
       .finally(() => setBusy(false));
   };
-
   const replace = (note: WritingNoteDto): void =>
     setData((current) => (current ?? []).map((item) => (item.id === note.id ? note : item)));
-
   const toggleResolved = (note: WritingNoteDto): void => {
     trackSave(
       window.hairuiboAPI.updateWritingNote({
@@ -82,19 +71,16 @@ export function CommentsPanel({
       .then(replace)
       .catch(fail);
   };
-
   const remove = (note: WritingNoteDto): void => {
     trackSave(window.hairuiboAPI.deleteWritingNote({ projectId, noteId: note.id }))
       .then(() => setData((current) => (current ?? []).filter((item) => item.id !== note.id)))
       .catch(fail);
   };
-
   const titleOf = (note: WritingNoteDto): string => {
     const anchored = note.anchorId ? scenes.find((item) => item.id === note.anchorId) : undefined;
     const where = anchored ? `场 · ${stripNumber(anchored.title)}` : '整部作品';
     return `${where} · ${KIND_LABEL[note.kind] ?? '备注'}`;
   };
-
   return (
     <aside className="cmt" id="cmt" data-od-id="script-comments">
       <h3 className="h-sect">评论 / 备注</h3>

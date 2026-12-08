@@ -3,14 +3,11 @@ import { withSemanticEnvelopeGuidance } from '@hairuibo/prompt-engine';
 import { HairuiboError, PROMPT_ERROR_CODES } from '@hairuibo/error-codes';
 import type { PromptCallEvent } from '../ipc/prompt-call-log';
 import type { CodexRpc } from './codex-rpc';
-
 const object = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
 const text = (value: unknown): string => (typeof value === 'string' ? value : '');
 const failure = (message: string): HairuiboError =>
   new HairuiboError(PROMPT_ERROR_CODES.PROMPT_DIRECTOR_REJECTED, message);
-
-/** Only fixed descriptions cross the UI boundary, never raw account/provider errors. */
 function safeFailure(raw: unknown): HairuiboError {
   if (raw instanceof HairuiboError) return raw;
   const value = raw instanceof Error ? raw.message : JSON.stringify(raw);
@@ -20,7 +17,6 @@ function safeFailure(raw: unknown): HairuiboError {
     return failure('Codex 登录不可用，请在软件助手中连接并登录 Codex 后重试。');
   return failure('Codex 规划未完成，请检查助手登录、网络和所选模型后重试。');
 }
-
 interface Ports {
   launch(): CodexRpc;
   cwd: string;
@@ -28,8 +24,6 @@ interface Ports {
   preferredModel?: string | null;
   onEvent?: (event: PromptCallEvent) => void;
 }
-
-/** A separate, ephemeral inference session; Director Core remains the planner and validator. */
 export async function createCodexPlanningAdapter(
   ports: Ports,
 ): Promise<PromptModelAdapter & { dispose(): void }> {
@@ -47,7 +41,6 @@ export async function createCodexPlanningAdapter(
   const abort = (): void => dispose();
   ports.signal.addEventListener('abort', abort, { once: true });
   rpc.onClose = () => rejectRun?.(failure('Codex 规划连接已断开，请重新生成。'));
-  // Planning has no application tools, shell, image generation or web access.
   rpc.onRequest = () => {
     rejectRun?.(failure('Codex 规划请求了额外工具，当前步骤只接受 Skill 的结构化响应。'));
     dispose();
@@ -171,7 +164,6 @@ export async function createCodexPlanningAdapter(
           };
         });
         say('info', '：已发送，等待本机已登录账号返回…');
-        // Observe both promises immediately: completion/abort can precede the start acknowledgement.
         const [output] = await Promise.all([
           result,
           rpc

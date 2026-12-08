@@ -1,28 +1,3 @@
-/**
- * World Map Integration Service — Pre-M14 World Map integration reservation
- *
- * The read/bind surface a future 3D renderer and the M14 UI use to attach to the ONE
- * canonical World Map data model. It adds no second map store: every answer is derived
- * from t_world_map / t_terrain / t_place / t_location rows that already exist, plus the
- * Pre-M14 tables (terrain versions, pinned sources, work links).
- *
- * Operations:
- * - loadRendererView     WorldMapId    → map + frames + terrain metadata + capabilities
- * - getTerrainDescriptor TerrainId     → terrain metadata, placement, versions, provenance
- * - validateTerrain      WorldMapId    → INVALID_SOURCE / MISSING_ASSET / VERSION_CONFLICT /
- *                                         UNSUPPORTED_STATE (optionally re-reading files)
- * - setTerrainPlacement  TerrainId     → store / clear the map ↔ terrain transform
- * - resolveFeature       MapFeatureId  → canonical Place + relations (B09: Place IS the feature)
- * - getLocationTransform LocationId    → every map anchor of a Location, in both frames
- * - link / unlink / list Portfolio work ↔ World Map
- * - getAssetTerrainUsage AssetId       → which terrain versions pin which asset versions
- *
- * BOUNDARY: metadata only. No renderer, no mesh, no geometry sampling, no terrain editing.
- * terrainEditing3d is always NOT_IMPLEMENTED; view3d is the single Main-owned constant
- * VIEW3D_READONLY_PREVIEW below (the read-only preview, CR-06c). Errors are HairuiboError with a
- * Chinese message; a cross-project id answers NOT_FOUND without revealing the owner.
- */
-
 import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import {
@@ -94,36 +69,21 @@ import {
   StoragePathAssetContentReader,
   type AssetContentReader,
 } from './map-3d-asset-content-reader';
-
-/**
- * Main-owned capability: the read-only 3D terrain preview inside the World Map page (CR-06c, DEC-09b).
- * 'NOT_IMPLEMENTED' hides the preview switch in the Renderer; 'READY' offers it. This is the single place
- * that decides; it is never computed from, or exported to, the Renderer. Rollback = set it back.
- */
 const VIEW3D_READONLY_PREVIEW: WorldMapRendererCapabilities['view3d'] = 'READY';
-
 export interface WorldMapIntegrationServiceOptions {
-  /** Project root: required to re-read source files (validateTerrain verifyContent). */
   readonly projectRoot?: string;
-  /** Content reader (default: StoragePathAssetContentReader bounded to projectRoot). */
   readonly contentReader?: AssetContentReader;
 }
-
 export interface ValidateTerrainOptions {
-  /** Re-read every source file and verify size + SHA-256 (needs a project root). */
   readonly verifyContent: boolean;
 }
-
-/** Asset lifecycle states that mean "gone". */
 const GONE_LIFECYCLE_STATES = new Set(['PURGED', 'FORCE_DELETED']);
-
 interface ContentLocation {
   readonly assetId: string;
   readonly storagePath: string;
   readonly sizeBytes: number;
   readonly expectedHash: string;
 }
-
 function notFound(
   code: HairuiboErrorCode,
   message: string,
@@ -131,7 +91,6 @@ function notFound(
 ): HairuiboError {
   return new HairuiboError(code, message, context);
 }
-
 export class WorldMapIntegrationService {
   private readonly db: Database.Database;
   private readonly worldMaps: WorldMapRepository;
@@ -144,7 +103,6 @@ export class WorldMapIntegrationService {
   private readonly areas: SpatialAreaRepository;
   private readonly workLinks: WorldMapWorkLinkRepository;
   private readonly contentReader: AssetContentReader | null;
-
   constructor(db: Database.Database, options: WorldMapIntegrationServiceOptions = {}) {
     this.db = db;
     this.worldMaps = new WorldMapRepository(db);
@@ -162,10 +120,6 @@ export class WorldMapIntegrationService {
         ? new StoragePathAssetContentReader({ projectRoot: options.projectRoot })
         : null);
   }
-
-  // ---- Renderer load / terrain ----------------------------------------------------
-
-  /** Everything a renderer needs to load one World Map (record-level validation only). */
   loadRendererView(projectId: string, worldMapId: string): WorldMapRendererLoad {
     const worldMap = this.requireWorldMap(projectId, worldMapId);
     const terrainRow = this.terrains.findByWorldMapId(worldMapId, projectId);
@@ -188,21 +142,9 @@ export class WorldMapIntegrationService {
       workId: this.liveWorkIdOf(projectId, worldMapId),
     };
   }
-
-  /** Terrain metadata (never mesh data) with placement, versions and provenance. */
   getTerrainDescriptor(projectId: string, terrainId: string): TerrainIntegrationDescriptor {
     return this.describeTerrain(this.requireTerrain(projectId, terrainId));
   }
-
-  /**
-   * CR-02a: read-only description of ONE exact TerrainVersion (HISTORICAL_VERSION view).
-   *
-   * It uses only that version's own records: its pinned sources, its stored SamplingRecipe and its
-   * stored Placement snapshot. It never reads the live Placement, the live ElevationMapping or the
-   * Asset's current version, never moves the current-version pointer, and never writes. What is not
-   * recorded is reported (SAMPLING_RECIPE_MISSING, HISTORICAL_SNAPSHOT_MISSING, ...), not replaced.
-   * CURRENT_LIVE is the unchanged getTerrainDescriptor.
-   */
   getTerrainVersionHistoricalView(
     projectId: string,
     terrainId: string,
@@ -220,7 +162,6 @@ export class WorldMapIntegrationService {
     }
     const sources = row.sources.map((source) => this.historicalSourceState(projectId, source));
     const hasHeightmap = row.sources.some((source) => source.sourceType === 'HEIGHTMAP');
-
     let placement: TerrainHistoricalPlacement;
     try {
       const snapshot = this.snapshots.findPlacementSnapshot(row.id, projectId);
@@ -235,7 +176,6 @@ export class WorldMapIntegrationService {
         errorCode: error instanceof HairuiboError ? error.code : 'UNKNOWN_ERROR',
       };
     }
-
     let samplingRecipe: TerrainHistoricalSamplingRecipe;
     if (!hasHeightmap) {
       samplingRecipe = { status: 'NOT_APPLICABLE' };
@@ -276,7 +216,6 @@ export class WorldMapIntegrationService {
         };
       }
     }
-
     const blockers = new Set<TerrainHistoricalBlocker>();
     for (const source of sources) {
       if (source.availability === 'SOURCE_VERSION_GONE') blockers.add('SOURCE_VERSION_GONE');
@@ -286,7 +225,6 @@ export class WorldMapIntegrationService {
     if (samplingRecipe.status === 'INTEGRITY_FAILED') blockers.add('HISTORICAL_INTEGRITY_FAILED');
     if (placement.status === 'MISSING') blockers.add('HISTORICAL_SNAPSHOT_MISSING');
     if (placement.status === 'INTEGRITY_FAILED') blockers.add('HISTORICAL_INTEGRITY_FAILED');
-
     const geometryInputsReady =
       (samplingRecipe.status === 'RECORDED' || samplingRecipe.status === 'NOT_APPLICABLE') &&
       sources.every((source) => source.availability === 'AVAILABLE');
@@ -306,8 +244,6 @@ export class WorldMapIntegrationService {
       },
     };
   }
-
-  /** Record-level check of one pinned source (bytes are verified by the exact-version byte API). */
   private historicalSourceState(
     projectId: string,
     source: TerrainVersionSourceRow,
@@ -339,12 +275,6 @@ export class WorldMapIntegrationService {
       version['size_bytes'] === source.fileSizeBytes;
     return { ...base, availability: same ? 'AVAILABLE' : 'SOURCE_RECORD_MISMATCH' };
   }
-
-  /**
-   * Validate the terrain data of a World Map. With verifyContent the source FILES are
-   * re-read (pinned version files; the Asset file for legacy sources) and their size and
-   * SHA-256 checked; without a project root that is impossible and the call is refused.
-   */
   validateTerrain(
     projectId: string,
     worldMapId: string,
@@ -362,11 +292,6 @@ export class WorldMapIntegrationService {
     const terrain = terrainRow !== null ? this.describeTerrain(terrainRow) : null;
     return this.evaluate(worldMap.id, terrainRow, terrain, options.verifyContent);
   }
-
-  /**
-   * Store the terrain placement (map frame ↔ terrain frame). null clears it (identity
-   * placement). The 2D map data is never touched: placement only describes the terrain.
-   */
   setTerrainPlacement(
     projectId: string,
     terrainId: string,
@@ -395,10 +320,6 @@ export class WorldMapIntegrationService {
     this.terrains.updatePlacementJson(terrain.id, projectId, JSON.stringify(canonical));
     return this.describeTerrain(terrain);
   }
-
-  // ---- Features / locations ----------------------------------------------------------
-
-  /** Resolve a selected feature to its canonical Place and related entities. */
   resolveFeature(projectId: string, featureId: string): MapFeatureResolution {
     const place = this.places.findByIdAndProject(featureId, projectId);
     if (place === null || this.worldMaps.findByIdAndProject(place.worldMapId, projectId) === null) {
@@ -443,8 +364,6 @@ export class WorldMapIntegrationService {
       relations,
     };
   }
-
-  /** Every map anchor of a Location (Place.location_id and Location.spatial_area_id). */
   getLocationTransform(projectId: string, locationId: string): LocationMapTransform {
     const location = this.locations.findByIdAndProject(locationId, projectId);
     if (location === null) {
@@ -494,14 +413,6 @@ export class WorldMapIntegrationService {
       anchors,
     };
   }
-
-  // ---- Portfolio work ↔ World Map -----------------------------------------------------
-
-  /**
-   * Link a World Map to a Portfolio work (a t_story row). Linking the same work again is a
-   * no-op; a map already linked to ANOTHER work is refused (clear it first) so a link can
-   * never move silently.
-   */
   linkWorldMapToWork(projectId: string, worldMapId: string, workId: string): WorldMapWorkLink {
     this.requireWorldMap(projectId, worldMapId);
     this.requireWork(projectId, workId);
@@ -516,14 +427,10 @@ export class WorldMapIntegrationService {
     const link = existing ?? this.workLinks.create(projectId, worldMapId, workId);
     return { worldMapId: link.worldMapId, workId: link.workId, linkedAt: link.createdAt };
   }
-
-  /** Remove the work link of a map. `removed` is false when it had none. */
   unlinkWorldMapFromWork(projectId: string, worldMapId: string): { readonly removed: boolean } {
     this.requireWorldMap(projectId, worldMapId);
     return { removed: this.workLinks.deleteByWorldMap(worldMapId, projectId) };
   }
-
-  /** Maps owned by a work (soft-deleted maps excluded). The map rows are never copied. */
   listWorldMapsByWork(projectId: string, workId: string): readonly WorldMap[] {
     this.requireWork(projectId, workId);
     const maps: WorldMap[] = [];
@@ -531,7 +438,6 @@ export class WorldMapIntegrationService {
       const map = this.worldMaps.findByIdAndProject(link.worldMapId, projectId);
       if (map !== null) maps.push(map);
     }
-    // Deterministic map order (sort order, creation, id), independent of link timing / ids.
     return maps.sort(
       (a, b) =>
         a.sortOrder - b.sortOrder ||
@@ -539,10 +445,6 @@ export class WorldMapIntegrationService {
         a.id.localeCompare(b.id),
     );
   }
-
-  // ---- Asset side -----------------------------------------------------------------------
-
-  /** Which terrain versions pin which versions of an Asset (any terrain version, oldest first). */
   getAssetTerrainUsage(projectId: string, assetId: string): readonly TerrainAssetUsage[] {
     const usages: TerrainAssetUsage[] = [];
     const versionCache = new Map<string, readonly TerrainVersionRow[]>();
@@ -567,9 +469,6 @@ export class WorldMapIntegrationService {
     }
     return usages;
   }
-
-  // ---- Helpers: lookups ----------------------------------------------------------------
-
   private requireWorldMap(projectId: string, worldMapId: string): WorldMapRow {
     const map = this.worldMaps.findByIdAndProject(worldMapId, projectId);
     if (map === null) {
@@ -577,7 +476,6 @@ export class WorldMapIntegrationService {
     }
     return map;
   }
-
   private requireTerrain(projectId: string, terrainId: string): TerrainRow {
     const terrain = this.terrains.findById(terrainId);
     if (terrain === null || terrain.projectId !== projectId) {
@@ -585,8 +483,6 @@ export class WorldMapIntegrationService {
     }
     return terrain;
   }
-
-  /** A Portfolio work IS a live t_story row of the project (PortfolioWork). */
   private requireWork(projectId: string, workId: string): void {
     const row = this.db
       .prepare(`SELECT 1 FROM t_story WHERE id = ? AND project_id = ? AND deleted_at IS NULL`)
@@ -595,8 +491,6 @@ export class WorldMapIntegrationService {
       throw notFound(WORLD_MAP_ERROR_CODES.WORLD_MAP_WORK_NOT_FOUND, '作品不存在', { workId });
     }
   }
-
-  /** The linked work, reported only while that work is alive (a soft-deleted story hides it). */
   private liveWorkIdOf(projectId: string, worldMapId: string): string | null {
     const link = this.workLinks.findByWorldMap(worldMapId, projectId);
     if (link === null) return null;
@@ -605,7 +499,6 @@ export class WorldMapIntegrationService {
       .get(link.workId, projectId);
     return alive === undefined ? null : link.workId;
   }
-
   private scenesAtLocation(
     projectId: string,
     locationId: string,
@@ -616,7 +509,6 @@ export class WorldMapIntegrationService {
       )
       .all(locationId, projectId) as Array<{ id: string; title: string | null }>;
   }
-
   private liveWaypointsOfPlace(
     projectId: string,
     placeId: string,
@@ -627,15 +519,10 @@ export class WorldMapIntegrationService {
       )
       .all(placeId, projectId) as Array<{ id: string; routeId: string }>;
   }
-
-  // ---- Helpers: coordinates -------------------------------------------------------------
-
   private placePoint(place: PlaceRow): MapFramePoint | null {
     if (place.position === null) return null;
     return { x: place.position.x, y: place.position.y, elevation: place.position.z ?? null };
   }
-
-  /** Placement of the map's terrain: null when there is no terrain or the stored value is invalid. */
   private placementOf(
     projectId: string,
     worldMapId: string,
@@ -647,7 +534,6 @@ export class WorldMapIntegrationService {
     );
     return { terrainId: terrain.id, placement: parsed.ok ? parsed.placement : null };
   }
-
   private toTerrainPoint(
     projectId: string,
     worldMapId: string,
@@ -656,7 +542,6 @@ export class WorldMapIntegrationService {
     const placed = this.placementOf(projectId, worldMapId);
     return placed?.placement ? mapPointToTerrain(point, placed.placement) : null;
   }
-
   private anchor(
     projectId: string,
     source: LocationMapAnchor['source'],
@@ -679,9 +564,6 @@ export class WorldMapIntegrationService {
         mapPoint !== null && placement !== null ? mapPointToTerrain(mapPoint, placement) : null,
     };
   }
-
-  // ---- Helpers: terrain description + validation -----------------------------------------
-
   private describeTerrain(terrain: TerrainRow): TerrainIntegrationDescriptor {
     const parsed = parseStoredTerrainPlacement(
       this.terrains.findPlacementJson(terrain.id, terrain.projectId),
@@ -711,7 +593,6 @@ export class WorldMapIntegrationService {
       sources,
     };
   }
-
   private toVersion(
     row: TerrainVersionRow,
     presence: ReadonlyMap<string, VersionRecordPresence>,
@@ -737,7 +618,6 @@ export class WorldMapIntegrationService {
       historical,
     };
   }
-
   private toPinnedProvenance(row: TerrainVersionSourceRow): TerrainSourceProvenance {
     return {
       terrainSourceId: row.id,
@@ -754,8 +634,6 @@ export class WorldMapIntegrationService {
       createdAt: row.createdAt,
     };
   }
-
-  /** Terrains normalized before pinning existed (or imported from B14): explicitly unpinned. */
   private legacySources(terrain: TerrainRow): TerrainSourceProvenance[] {
     return this.terrainSources
       .findByTerrainIdAndProject(terrain.id, terrain.projectId)
@@ -774,7 +652,6 @@ export class WorldMapIntegrationService {
         createdAt: s.createdAt,
       }));
   }
-
   private evaluate(
     worldMapId: string,
     terrainRow: TerrainRow | null,
@@ -786,7 +663,6 @@ export class WorldMapIntegrationService {
     const assets = new Map<string, TerrainValidationAssetFacts>();
     const assetVersions = new Map<string, TerrainValidationAssetVersionFacts>();
     const locations = new Map<string, ContentLocation>();
-
     for (const source of sources) {
       const asset = this.db
         .prepare(
@@ -805,7 +681,6 @@ export class WorldMapIntegrationService {
           : null,
         hashSha256: assetExists ? (asset['hash_sha256'] as string) : null,
       });
-
       if (source.assetVersionId !== null) {
         const version = this.db
           .prepare(
@@ -834,7 +709,6 @@ export class WorldMapIntegrationService {
         });
       }
     }
-
     return evaluateTerrainIntegration({
       worldMapId,
       terrain: terrain === null ? null : { terrainId: terrain.terrainId, status: terrain.status },
@@ -846,7 +720,6 @@ export class WorldMapIntegrationService {
       contentChecks: verifyContent ? this.checkContent(locations) : null,
     });
   }
-
   private currentBindings(projectId: string, worldMapId: string): TerrainValidationBinding[] {
     const placeholders = WORLD_MAP_3D_SOURCE_ROLES.map(() => '?').join(', ');
     const rows = this.db
@@ -865,8 +738,6 @@ export class WorldMapIntegrationService {
       sourceType: r.role === 'MODEL_3D_SOURCE' ? 'MODEL' : 'HEIGHTMAP',
     }));
   }
-
-  /** Re-read each source file through the project-root bounded reader. */
   private checkContent(
     locations: ReadonlyMap<string, ContentLocation>,
   ): Map<string, TerrainSourceContentCheck> {

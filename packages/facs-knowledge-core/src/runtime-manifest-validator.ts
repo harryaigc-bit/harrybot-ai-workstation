@@ -1,8 +1,3 @@
-/**
- * RUNTIME_BUNDLE_MANIFEST.json validation: shape, versions, and module
- * declarations checked against the code-defined catalogue.
- */
-
 import { HairuiboError, FACS_KNOWLEDGE_ERROR_CODES } from '@hairuibo/error-codes';
 import {
   RUNTIME_BUNDLE_TYPE,
@@ -13,11 +8,8 @@ import { JsonSchemaValidator } from './json-schema-validator';
 import { CONTRACT_SCHEMA_IDS, MODULE_DEFINITIONS, contractSchemaPath } from './module-definitions';
 import type { RuntimeBundleManifest } from './runtime-bundle.types';
 import { assertSupportedVersions } from './version-rules';
-
 const HEX64 = '^[0-9a-f]{64}$';
 const STR = { type: 'string', minLength: 1, maxLength: 200 };
-
-/** Code-defined schema of the runtime manifest. */
 export const RUNTIME_MANIFEST_SCHEMA = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
   type: 'object',
@@ -85,7 +77,6 @@ export const RUNTIME_MANIFEST_SCHEMA = {
     },
   },
 } as const;
-
 function invalid(message: string, context?: Record<string, unknown>): never {
   throw new HairuiboError(
     FACS_KNOWLEDGE_ERROR_CODES.KNOWLEDGE_PACK_MANIFEST_INVALID,
@@ -93,8 +84,6 @@ function invalid(message: string, context?: Record<string, unknown>): never {
     context,
   );
 }
-
-/** Validate shape and versions. Returns the typed manifest. */
 export function validateRuntimeManifest(value: unknown): RuntimeBundleManifest {
   const validator = new JsonSchemaValidator();
   validator.register('runtime-manifest', RUNTIME_MANIFEST_SCHEMA);
@@ -104,11 +93,6 @@ export function validateRuntimeManifest(value: unknown): RuntimeBundleManifest {
   assertSupportedVersions(manifest);
   return manifest;
 }
-
-/**
- * Check module declarations against the catalogue.
- * Returns the ids of optional modules that are not declared (→ DEGRADED).
- */
 export function checkModuleDeclarations(manifest: RuntimeBundleManifest): string[] {
   const seen = new Set<string>();
   for (const declared of manifest.modules) {
@@ -146,7 +130,6 @@ export function checkModuleDeclarations(manifest: RuntimeBundleManifest): string
   const declaredSchemas = manifest.schemas.map((schema) => `${schema.id}=${schema.path}`).sort();
   if (expectedSchemas.join('|') !== declaredSchemas.join('|'))
     invalid('Schema list differs from the application catalogue');
-
   const declaredFiles = new Set<string>([SEALED_MANIFEST_FILE, SEALED_CHECKSUMS_FILE]);
   for (const declared of manifest.modules)
     for (const path of declared.files) declaredFiles.add(path);
@@ -156,7 +139,6 @@ export function checkModuleDeclarations(manifest: RuntimeBundleManifest): string
     integrityPaths.length === declaredFiles.size &&
     integrityPaths.every((path) => declaredFiles.has(path));
   if (!covered) invalid('Integrity list must cover exactly the declared files');
-
   return MODULE_DEFINITIONS.filter(
     (definition) => !definition.required && !seen.has(definition.id),
   ).map((d) => d.id);

@@ -27,17 +27,11 @@ import {
   resolveCharacterStateMaterials,
   resolveSegmentSceneAndPropAssets,
 } from './segment-material-resolver';
-
-/**
- * Publishes compiled Director prompt results into existing Portfolio segments, honoring `director.portfolioFill`
- * clip-to-segment boundaries and automatically binding segment characters and ComfyUI / MiniMax H3 visual materials.
- */
 export class PortfolioPromptFillService {
   constructor(
     private readonly db: Database.Database,
     private readonly beforeCommit?: () => void,
   ) {}
-
   async fill(
     projectId: string,
     revision: number,
@@ -64,7 +58,6 @@ export class PortfolioPromptFillService {
     );
     if (!isActiveDirectorResult && matchingHistoryVersions.length === 0)
       conflict('当前生成结果或来源已变化，未保存；请切回对应的提示词结果。');
-
     const latestHistoryVersion = matchingHistoryVersions.at(-1);
     const latestOrigin = latestHistoryVersion
       ? prompts.state.history.origins[latestHistoryVersion.id]
@@ -77,12 +70,10 @@ export class PortfolioPromptFillService {
       : historyIR?.legacy?.segments;
     if (!legacyClips?.length)
       conflict('当前版本的导演片段结构不可用，未保存。');
-
     const resultContext = isActiveDirectorResult ? director!.context : prompts.state.context;
     const resultSourceFingerprint = isActiveDirectorResult
       ? director!.sourceFingerprint
       : (latestOrigin?.sourceFingerprint ?? prompts.state.sourceFactsFingerprint ?? '');
-
     const repository = new PortfolioProductionRepository(this.db),
       saved = repository.load(projectId);
     if (!saved || saved.revision !== revision) conflict('作品集已变化，请刷新后重新保存。');
@@ -95,7 +86,6 @@ export class PortfolioPromptFillService {
         (item.kind === 'SCENE' || item.kind === 'EPISODE'),
     );
     if (!unit) conflict('请选择当前作品中的场次，不能选择整幕。');
-
     const library = new CharacterService(this.db)
       .listCharacters(projectId)
       .filter((item) => item.archiveStatus === 'ACTIVE');
@@ -117,7 +107,6 @@ export class PortfolioPromptFillService {
         preferred.includes(character.id) ||
         contextIds.includes(character.id),
     );
-
     const clipItems = legacyClips.map((clip) => {
       const items = clip.shots.map((shot) => {
         const version = prompts.state.history.core.versions
@@ -153,7 +142,6 @@ export class PortfolioPromptFillService {
       });
       return { clip, items };
     });
-
     const allShotItems = clipItems.flatMap((entry) => entry.items);
     if (
       !allShotItems.length ||
@@ -161,7 +149,6 @@ export class PortfolioPromptFillService {
       versionIds.some((id) => !allShotItems.some((row) => row.version.id === id))
     )
       conflict('保存版本与当前完整生成结果不一致，未保存。');
-
     const rawFill = isActiveDirectorResult ? director!.portfolioFill : latestOrigin?.portfolioFill;
     const fillPlan =
       rawFill?.workId === workId &&
@@ -175,7 +162,6 @@ export class PortfolioPromptFillService {
       fillPlan.every((target) => target.coreSegmentIds.every((id) => clipById.has(id))) &&
       fillPlan.flatMap((target) => target.coreSegmentIds).length === clipItems.length &&
       new Set(fillPlan.flatMap((target) => target.coreSegmentIds)).size === clipItems.length;
-
     const rawPlanned = isActiveDirectorResult
       ? director!.plannedSegments
       : latestOrigin?.plannedSegments;
@@ -186,7 +172,6 @@ export class PortfolioPromptFillService {
       plannedList.every((target) => target.coreSegmentIds.every((id) => clipById.has(id))) &&
       plannedList.flatMap((target) => target.coreSegmentIds).length === clipItems.length &&
       new Set(plannedList.flatMap((target) => target.coreSegmentIds)).size === clipItems.length;
-
     const groups = (
       planCoversAllClips
         ? fillPlan.map((target) => {
@@ -238,7 +223,6 @@ export class PortfolioPromptFillService {
               items: entry.items,
             }))
     ).filter((group) => group.items.length > 0);
-
     const isScriptMode = prompts.state.input.kind === 'SCRIPT';
     const scriptId = prompts.state.selection.scriptId;
     const headingBlockId =
@@ -318,7 +302,6 @@ export class PortfolioPromptFillService {
           .turnaroundAssetIds;
       }),
     );
-
     const enrichedGroups = groups.map((group) => {
       const typedIds = [...new Set(group.items.flatMap((item) => item.shot.subjectIds))];
       const typedChars = cast.filter((character) => typedIds.includes(character.id));
@@ -372,7 +355,6 @@ export class PortfolioPromptFillService {
           }
         }
       }
-
       const characterSpecs = groupCharacters.map((character) => {
         const selected = prompts.state.selection.characters.find(
           (item) => item.characterId === character.id,
@@ -432,7 +414,6 @@ export class PortfolioPromptFillService {
           role: [lib?.roleLabel, lib?.identity].filter(Boolean).join(' · ') || '出场角色',
         };
       });
-
       const hasPlannedEntities =
         group.plannedCharacters !== undefined ||
         group.plannedScenes !== undefined ||
@@ -463,10 +444,8 @@ export class PortfolioPromptFillService {
       ]);
       const segmentAssetIds =
         resolvedGroupAssets.length > 0 || hasPlannedEntities ? resolvedGroupAssets : fallbackAssets;
-
       return { ...group, characterSpecs, segmentAssetIds };
     });
-
     const groupSegmentsIfPlaced = enrichedGroups.map((group) => {
       if (!group.items.every((item) => item.oldShot)) return null;
       const distinctIds = [...new Set(group.items.map((item) => item.oldShot!.segmentId))];
@@ -475,7 +454,6 @@ export class PortfolioPromptFillService {
     const alreadyPlaced =
       groupSegmentsIfPlaced.every((id) => id !== null) &&
       new Set(groupSegmentsIfPlaced).size === enrichedGroups.length;
-
     if (
       alreadyPlaced &&
       enrichedGroups.every((group, idx) => {
@@ -533,9 +511,6 @@ export class PortfolioPromptFillService {
       })
     )
       return saved;
-
-    // Only the previous automatic placement of this exact result may be rearranged.
-    // Other bindings, user-confirmed shots, assets and downstream media are never displaced.
     const owned = new Set(
       alreadyPlaced
         ? []
@@ -571,7 +546,6 @@ export class PortfolioPromptFillService {
       )
         conflict('原保存段已有其他制作内容，未移动或覆盖。');
     }
-
     const { placed, inPlaceUpdate } = resolveSceneFillTargets({
       state,
       workId,
@@ -584,7 +558,6 @@ export class PortfolioPromptFillService {
       plannedCoversAllClips,
       mode,
     });
-
     let globalShotCounter = 0;
     return this.db.transaction(() => {
       this.beforeCommit?.();
@@ -600,7 +573,6 @@ export class PortfolioPromptFillService {
         )
           delete segment.adoptedPromptBindingId;
       }
-
       for (const group of placed) {
         const { target, items, characterSpecs, segmentAssetIds } = group;
         const placedShots: string[] = [];
@@ -642,7 +614,6 @@ export class PortfolioPromptFillService {
             reservedShotIds.add(placedId);
           }
         }
-
         if (inPlaceUpdate) {
           const active = state.shots.filter((s) => s.segmentId === target.id && s.state === 'ACTIVE');
           for (const existing of active.sort((a, b) => a.order - b.order)) {
@@ -660,7 +631,6 @@ export class PortfolioPromptFillService {
           const order = new Map(placedShots.map((id, index) => [id, index]));
           for (const existing of active) existing.order = order.get(existing.shotId) ?? existing.order;
         }
-
         if (isScriptMode || group.plannedCharacters !== undefined || group.items.length > 0) {
           const keepIds = new Set(characterSpecs.map((spec) => spec.character.id));
           for (const existing of state.characterBindings) {
@@ -674,7 +644,6 @@ export class PortfolioPromptFillService {
             }
           }
         }
-
         for (const spec of characterSpecs) {
           const existing = state.characterBindings.find(
             (binding) =>
@@ -701,7 +670,6 @@ export class PortfolioPromptFillService {
             ...(spec.stateId ? { stateId: spec.stateId } : {}),
           });
         }
-
         const effectivePlannedCharacters =
           Array.isArray(group.plannedCharacters) &&
           group.plannedCharacters.length === 0 &&
@@ -715,7 +683,6 @@ export class PortfolioPromptFillService {
           ...(group.plannedScenes !== undefined ? { scenes: group.plannedScenes } : {}),
           ...(group.plannedProps !== undefined ? { props: group.plannedProps } : {}),
         });
-
         if (segmentAssetIds.length > 0) {
           if (isScriptMode) {
             target.linkedAssetIds = [...segmentAssetIds];
@@ -736,7 +703,6 @@ export class PortfolioPromptFillService {
           target.linkedAssetIds = [];
         }
       }
-
       return repository.save(
         projectId,
         state,

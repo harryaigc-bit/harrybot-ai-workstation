@@ -5,7 +5,6 @@ import type { WorldMapSaveRequest, WorldMapStorageAuthority } from '@hairuibo/sh
 import { authority, fixture, request } from './fixtures.test-support';
 import { RevisionStore } from './revision-store';
 import { hashBytes, MAX_SNAPSHOT_BYTES } from './contracts';
-
 const fixtures: ReturnType<typeof fixture>[] = [];
 const setup = () => {
   const f = fixture();
@@ -15,7 +14,6 @@ const setup = () => {
 afterEach(() => {
   for (const f of fixtures.splice(0)) if (f.db.open) f.close();
 });
-
 describe('WorldMap V2 Main authority and guarded filesystem', () => {
   it.each([
     { projectId: '00000000-0000-4000-8000-000000000099' },

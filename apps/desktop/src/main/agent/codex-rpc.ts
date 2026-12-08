@@ -2,7 +2,6 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { AgentError } from './contracts';
-
 export type RpcId = string | number;
 export interface CodexRpc {
   call(method: string, params: unknown): Promise<unknown>;
@@ -39,8 +38,6 @@ export function findCodexCommand(
 ): { command: string; args: string[]; env: Record<string, string | undefined> } {
   const directories = (env['PATH'] ?? env['Path'] ?? '').split(delimiter);
   if (env['APPDATA']) directories.push(join(env['APPDATA'], 'npm'));
-  // The desktop-managed native executable can be newer than a global npm shim.
-  // Inspect the complete PATH before falling back to wrappers.
   for (const directory of directories.filter(Boolean)) {
     const native = join(directory, process.platform === 'win32' ? 'codex.exe' : 'codex');
     if (existsSync(native) && (process.platform === 'win32' || !existsSync(`${native}.cmd`)))
@@ -56,7 +53,6 @@ export function findCodexCommand(
   }
   throw new AgentError('CODEX_NOT_INSTALLED', '未找到本机 Codex，请先安装并登录 Codex。');
 }
-/** JSON-RPC only. Provider stderr and raw RPC errors never enter application logs/UI. */
 export class CodexProcess implements CodexRpc {
   onNotification: CodexRpc['onNotification'] = () => undefined;
   onRequest: CodexRpc['onRequest'] = () => undefined;
@@ -177,7 +173,6 @@ export class CodexProcess implements CodexRpc {
 export function launchCodex(runtime: string, cwd: string, planningOnly = false): CodexRpc {
   const invocation = findCodexCommand(runtime);
   delete invocation.env['NODE_OPTIONS'];
-  // Child-only overrides: account/model settings are inherited; unrelated integrations are not loaded.
   const child = spawn(
     invocation.command,
     [

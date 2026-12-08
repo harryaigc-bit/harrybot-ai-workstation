@@ -1,8 +1,3 @@
-/**
- * Shell-level feedback shared by every module: transient toasts and the custom context menu host.
- * Class names (.toast, .menu) come from the frozen design system; the native browser context menu is
- * never shown outside editable fields.
- */
 import {
   createContext,
   useCallback,
@@ -13,54 +8,42 @@ import {
   useState,
 } from 'react';
 import type { ReactNode } from 'react';
-
 export interface ContextMenuItem {
   readonly label: string;
   readonly run?: () => void;
   readonly disabled?: boolean;
   readonly danger?: boolean;
-  /** Shortcut hint shown at the right edge. */
   readonly shortcut?: string;
 }
-
 export interface ContextMenuSeparator {
   readonly separator: true;
 }
-
 export type ContextMenuEntry = ContextMenuItem | ContextMenuSeparator;
-
 export interface FeedbackApi {
   readonly toast: (message: string) => void;
   readonly showMenu: (x: number, y: number, entries: readonly ContextMenuEntry[]) => void;
   readonly closeMenu: () => void;
 }
-
 interface ToastEntry {
   readonly id: number;
   readonly message: string;
 }
-
 interface OpenMenu {
   readonly x: number;
   readonly y: number;
   readonly entries: readonly ContextMenuEntry[];
 }
-
 const TOAST_MILLISECONDS = 3200;
 const MENU_WIDTH_ESTIMATE = 220;
 const MENU_ROW_HEIGHT = 32;
-
 const FeedbackContext = createContext<FeedbackApi | null>(null);
-
 function isSeparator(entry: ContextMenuEntry): entry is ContextMenuSeparator {
   return 'separator' in entry;
 }
-
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   return target.isContentEditable || target.matches('input, textarea, select');
 }
-
 export function FeedbackProvider({
   children,
 }: {
@@ -70,7 +53,6 @@ export function FeedbackProvider({
   const [menu, setMenu] = useState<OpenMenu | null>(null);
   const nextId = useRef(1);
   const timers = useRef(new Set<number>());
-
   const toast = useCallback((message: string): void => {
     const id = nextId.current++;
     setToasts((current) => [...current, { id, message }]);
@@ -80,9 +62,7 @@ export function FeedbackProvider({
     }, TOAST_MILLISECONDS);
     timers.current.add(timer);
   }, []);
-
   const closeMenu = useCallback((): void => setMenu(null), []);
-
   const showMenu = useCallback(
     (x: number, y: number, entries: readonly ContextMenuEntry[]): void => {
       const height = entries.length * MENU_ROW_HEIGHT + 12;
@@ -94,7 +74,6 @@ export function FeedbackProvider({
     },
     [],
   );
-
   useEffect(() => {
     const pendingTimers = timers.current;
     return () => {
@@ -102,7 +81,6 @@ export function FeedbackProvider({
       pendingTimers.clear();
     };
   }, []);
-
   useEffect(() => {
     const blockNativeMenu = (event: MouseEvent): void => {
       if (!isEditableTarget(event.target)) event.preventDefault();
@@ -110,7 +88,6 @@ export function FeedbackProvider({
     document.addEventListener('contextmenu', blockNativeMenu);
     return () => document.removeEventListener('contextmenu', blockNativeMenu);
   }, []);
-
   useEffect(() => {
     if (!menu) return undefined;
     const dismiss = (event: Event): void => {
@@ -131,9 +108,7 @@ export function FeedbackProvider({
       window.removeEventListener('resize', closeMenu);
     };
   }, [menu, closeMenu]);
-
   const api = useMemo(() => ({ toast, showMenu, closeMenu }), [toast, showMenu, closeMenu]);
-
   return (
     <FeedbackContext.Provider value={api}>
       {children}
@@ -174,12 +149,9 @@ export function FeedbackProvider({
     </FeedbackContext.Provider>
   );
 }
-
-/** The feedback API, or null outside the shell (component tests, static renders). */
 export function useOptionalFeedback(): FeedbackApi | null {
   return useContext(FeedbackContext);
 }
-
 export function useFeedback(): FeedbackApi {
   const value = useContext(FeedbackContext);
   if (!value) throw new Error('useFeedback must be used inside FeedbackProvider');

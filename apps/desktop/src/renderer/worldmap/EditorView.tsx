@@ -1,4 +1,3 @@
-/** The map editor: top bar, tool rail, the real 2D / 3D stage, camera controls, floor bar, status bar and dock. */
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../shell/Icon';
 import { ConfirmDialog as ConfirmLazy } from '../shell/DialogKit';
@@ -23,9 +22,7 @@ import { ContextPanel } from './ContextPanels';
 import { Dock } from './Dock';
 import { WmIcon, useEditorState } from './wm-ui';
 import { useWorldMap } from './WorldMapProvider';
-
 void PANEL_TITLE;
-
 function saveText(s: EditorState): { text: string; err: boolean } {
   if (s.readOnly) return { text: '只读地图', err: false };
   if (s.saving) return { text: '保存中…', err: false };
@@ -36,7 +33,6 @@ function saveText(s: EditorState): { text: string; err: boolean } {
   if (s.dirty) return { text: '有未保存更改', err: false };
   return { text: '已保存', err: false };
 }
-
 function Crumbs({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactElement {
   const h = s.hierarchy;
   const name = (id: string | null): string | null =>
@@ -81,7 +77,6 @@ function Crumbs({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactElem
     </div>
   );
 }
-
 function TopBar({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactElement {
   const w = useWorldMap();
   const { showMenu } = useFeedback();
@@ -92,8 +87,11 @@ function TopBar({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactElem
   return (
     <div className="wm-top">
       <button
-        className="btn btn-ghost sm"
+        type="button"
+        className="u3-back-btn"
         data-wm-ctl="ENTRY-BACK"
+        aria-label="返回地图库"
+        title="返回地图库"
         onClick={() =>
           w.guard(() => {
             w.closeEditor();
@@ -101,8 +99,7 @@ function TopBar({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactElem
           })
         }
       >
-        <Icon name="chevL" size={15} />
-        <span className="lbl">地图库</span>
+        <Icon name="chevL" size={18} />
       </button>
       <Crumbs ed={ed} s={s} />
       {unsaved && !s.readOnly && <span className="wm-dirty" title="有未保存的更改" />}
@@ -340,7 +337,6 @@ function TopBar({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactElem
     </div>
   );
 }
-
 function Banner({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactElement | null {
   const w = useWorldMap();
   const [confirmDiscard, setConfirmDiscard] = useState(false);
@@ -448,7 +444,6 @@ function Banner({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactElem
     </>
   );
 }
-
 function DiscardConfirm({
   ed,
   onClose,
@@ -466,7 +461,6 @@ function DiscardConfirm({
     />
   );
 }
-
 function Rail({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactElement {
   const tools: [ToolId, WmIconName2, string, string, string][] = [
     ['select', 'select', '选择', 'TOOL-SELECT', '点击选中物体（右键拖拽旋转）'],
@@ -544,7 +538,6 @@ function Rail({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactElemen
   );
 }
 type WmIconName2 = Parameters<typeof WmIcon>[0]['name'];
-
 function ViewOptions({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactElement {
   return (
     <div className="wm-viewopts wm-glass">
@@ -594,7 +587,6 @@ function ViewOptions({ ed, s }: { ed: WorldEditor; s: EditorState }): React.Reac
     </div>
   );
 }
-
 function CameraCluster({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactElement {
   const hasFocus = s.selection.kind === 'object' || s.region !== null;
   return (
@@ -678,7 +670,6 @@ function CameraCluster({ ed, s }: { ed: WorldEditor; s: EditorState }): React.Re
     </div>
   );
 }
-
 function Hud({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactElement {
   return (
     <div className="wm-hud-r">
@@ -717,7 +708,6 @@ function Hud({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactElement
     </div>
   );
 }
-
 function FloorBar({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactElement | null {
   const { showMenu, toast } = useFeedback();
   const h = s.hierarchy;
@@ -818,7 +808,6 @@ function FloorBar({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactEl
     </div>
   );
 }
-
 function StatusBar({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactElement {
   const { showMenu } = useFeedback();
   const st = saveText(s);
@@ -873,7 +862,6 @@ function StatusBar({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactE
     </div>
   );
 }
-
 function toolGuideText(s: EditorState): string {
   switch (s.tool) {
     case 'move':
@@ -906,7 +894,6 @@ function toolGuideText(s: EditorState): string {
       return '左键拖拽平移地图 · 右键拖拽旋转 · 滚轮朝鼠标缩放 · 双击建筑进室内 · WASD 自由漫游';
   }
 }
-
 function Stage({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactElement {
   const w = useWorldMap();
   const [welcomeDismissed, setWelcomeDismissed] = useState(false);
@@ -1110,7 +1097,6 @@ function Stage({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactEleme
     </div>
   );
 }
-
 function importBuildingModel(ed: WorldEditor): void {
   const input = document.createElement('input');
   input.type = 'file';
@@ -1127,7 +1113,6 @@ function importBuildingModel(ed: WorldEditor): void {
   };
   input.click();
 }
-
 export function EditorView({ ed }: { ed: WorldEditor }): React.ReactElement {
   const s = useEditorState(ed);
   void closePanel;

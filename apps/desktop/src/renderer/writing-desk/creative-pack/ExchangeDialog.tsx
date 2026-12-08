@@ -17,9 +17,7 @@ import { charactersFromResponse } from '../legacy-story-shapes';
 import { loadOutline } from '../outline/outline-loader';
 import type { Outline } from '../outline/outline-model';
 import './exchange-dialog.css';
-
 type Citation = ExchangePreview['citations'][number];
-
 const TASKS: Record<ExchangeTask['taskType'], string> = {
   work_brief: '作品简介',
   outline_and_scenes: '大纲与分场',
@@ -50,11 +48,9 @@ const STRATEGIES: Readonly<Record<Strategy, string>> = {
   'keep-local': '保留本地内容',
   overwrite: '以回执覆盖勾选的冲突项',
 };
-
 function toggle<T>(selected: readonly T[], item: T): T[] {
   return selected.includes(item) ? selected.filter((current) => current !== item) : [...selected, item];
 }
-
 function CitationCard({ citation, loadImage }: { citation: Citation; loadImage: boolean }): React.ReactElement {
   const [detail, setDetail] = useState<ReferenceEntryDetail | null>(null);
   useEffect(() => {
@@ -81,7 +77,6 @@ function CitationCard({ citation, loadImage }: { citation: Citation; loadImage: 
     </li>
   );
 }
-
 export function ExchangeDialog({ projectId, work, mode, readOnly, droppedPath, initialCandidate, onBusyChange, onClose, onSaved }: {
   readonly projectId: string;
   readonly work?: WorkDto;
@@ -124,7 +119,6 @@ export function ExchangeDialog({ projectId, work, mode, readOnly, droppedPath, i
   const storyId = work?.storyId;
   const candidateStoryId = initialCandidate?.storyId ?? storyId ?? lastTargetStoryId;
   const collectionId = work?.collectionId;
-
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -132,11 +126,9 @@ export function ExchangeDialog({ projectId, work, mode, readOnly, droppedPath, i
       onBusyChange?.(false);
     };
   }, [onBusyChange]);
-
   useEffect(() => {
     onBusyChange?.(busy);
   }, [busy, onBusyChange]);
-
   useEffect(() => {
     if (exporting || !candidateStoryId || !api?.listCandidates) return;
     let live = true;
@@ -154,7 +146,6 @@ export function ExchangeDialog({ projectId, work, mode, readOnly, droppedPath, i
     });
     return () => { live = false; off?.(); };
   }, [api, exporting, projectId, candidateStoryId]);
-
   useEffect(() => {
     if (!exporting || !storyId) return;
     let live = true;
@@ -178,7 +169,6 @@ export function ExchangeDialog({ projectId, work, mode, readOnly, droppedPath, i
     });
     return () => { live = false; };
   }, [exporting, projectId, collectionId, storyId]);
-
   const run = async (action: () => Promise<void>): Promise<void> => {
     if (pending.current) return;
     pending.current = true;
@@ -193,7 +183,6 @@ export function ExchangeDialog({ projectId, work, mode, readOnly, droppedPath, i
       if (mounted.current) setBusy(false);
     }
   };
-
   const chooseReply = (path?: string): void => {
     if (!api) return;
     void run(async () => {
@@ -210,12 +199,10 @@ export function ExchangeDialog({ projectId, work, mode, readOnly, droppedPath, i
       setStrategy('non-conflicting');
     });
   };
-
   useEffect(() => {
     if (!droppedPath || exporting) return;
     chooseReply(droppedPath);
   }, [droppedPath, exporting]);
-
   const showCandidate = (targetStoryId: string, candidateId: string): void => {
     if (!api) return;
     void run(async () => {
@@ -227,11 +214,9 @@ export function ExchangeDialog({ projectId, work, mode, readOnly, droppedPath, i
       setSelected(next.items.filter(({ conflict }) => !conflict).map(({ id }) => id));
     });
   };
-
   useEffect(() => {
     if (initialCandidate && !exporting) showCandidate(initialCandidate.storyId, initialCandidate.id);
   }, [initialCandidate, exporting]);
-
   const submitExport = (): void => {
     if (!api || !storyId) return;
     void run(async () => {
@@ -247,12 +232,10 @@ export function ExchangeDialog({ projectId, work, mode, readOnly, droppedPath, i
       if (output && mounted.current) setExported(output);
     });
   };
-
   const eligible = preview?.items.filter((item) =>
     selected.includes(item.id) && (strategy === 'overwrite' || !item.conflict),
   ) ?? [];
   const holdLocal = !preview?.candidateOnly && preview?.status === 'conflict' && strategy === 'keep-local';
-
   const apply = (applyCreativeResult = false): void => {
     if (!api || !preview || readOnly || preview.status === 'new-project' || !eligible.length) return;
     void run(async () => {
@@ -280,7 +263,6 @@ export function ExchangeDialog({ projectId, work, mode, readOnly, droppedPath, i
       }
     });
   };
-
   const shortDrama = work?.category === 'SHORT_DRAMA';
   const unitName = shortDrama ? '集' : '幕';
   const scopeCount =

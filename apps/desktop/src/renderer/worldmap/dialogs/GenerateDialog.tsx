@@ -1,4 +1,3 @@
-/** Scene generation: the engine's deterministic offline generator, previewed before anything is applied. */
 import { useEffect, useRef, useState } from 'react';
 import type { TerrainIndexBounds } from '@hairuibo/shared-types';
 import { Dialog } from '../../shell/Dialog';
@@ -14,14 +13,11 @@ import {
 import type { WorldEditor } from '../editor/WorldEditor';
 import { Note, fmtLen } from '../wm-ui';
 import { useWorldMap } from '../WorldMapProvider';
-
 type Stage = 'setup' | 'running' | 'fail' | 'preview';
-
 export function GenerateDialog(): React.ReactElement | null {
   const w = useWorldMap();
   return w.editor ? <GenerateInner ed={w.editor} /> : null;
 }
-
 function regionFromSelection(ed: WorldEditor): TerrainIndexBounds | null {
   const sel = ed.exportSelection.selection();
   if (!sel?.length) return null;
@@ -35,7 +31,6 @@ function regionFromSelection(ed: WorldEditor): TerrainIndexBounds | null {
     maxY: Math.ceil(Math.max(...ys)),
   };
 }
-
 function GenerateInner({ ed }: { ed: WorldEditor }): React.ReactElement {
   const w = useWorldMap();
   const { toast } = useFeedback();
@@ -58,7 +53,6 @@ function GenerateInner({ ed }: { ed: WorldEditor }): React.ReactElement {
   const tooBig = cells.x > MAX_GENERATION_CELLS || cells.y > MAX_GENERATION_CELLS;
   const spacing = ed.document.describe().coordinates.spacingEast;
   const readOnly = ed.readOnly;
-
   const start = async (): Promise<void> => {
     if (!prompt.trim()) {
       setError('请先写下想要的场景（描述只会记录在来源信息里）');
@@ -82,7 +76,6 @@ function GenerateInner({ ed }: { ed: WorldEditor }): React.ReactElement {
       setStage(result.message === '已取消' ? 'setup' : 'fail');
     }
   };
-
   if (stage === 'running') {
     return (
       <Dialog
@@ -213,7 +206,6 @@ function GenerateInner({ ed }: { ed: WorldEditor }): React.ReactElement {
       </Dialog>
     );
   }
-
   return (
     <Dialog
       title="生成场景"

@@ -1,11 +1,4 @@
-/**
- * Module host. Every module is mounted once, on first visit, and only hidden afterwards, so
- * scroll position, input and selection survive switching U1 (workspace-memory design §2).
- * Modules with `keepMounted: false` (ComfyUI, whose native view must disappear) mount only while
- * visible. The host is keyed by the project session by the caller, so no project-scoped state of a
- * previous project survives opening another one.
- */
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import { useShellProject } from './ProjectProvider';
 import { useOptionalTheme } from './ThemeProvider';
@@ -17,19 +10,15 @@ import type {
   ShellModuleId,
   ShellProject,
 } from './shell-types';
-
 export interface ModuleHostProps {
   readonly modules: readonly ShellModuleDefinition[];
   readonly active: ShellModuleId;
-  /** Modules visited since the current project session started. */
   readonly mounted: ReadonlySet<ShellModuleId>;
-  /** Last sub-route of every module; a module keeps its sub-view while hidden. */
   readonly subRoutes: Readonly<Partial<Record<ShellModuleId, string | null>>>;
   readonly project: ShellProject | null;
   readonly navigate: ModuleSlotProps['navigate'];
   readonly onActiveU2CollapsedChange?: (collapsed: boolean) => void;
 }
-
 function NoProjectState({
   module,
 }: {
@@ -57,7 +46,6 @@ function NoProjectState({
     </div>
   );
 }
-
 const MODULE_STUDIO_TAG: Readonly<Record<ShellModuleId, string>> = {
   workflow: 'WORKFLOW',
   writing: 'WRITING',
@@ -68,7 +56,6 @@ const MODULE_STUDIO_TAG: Readonly<Record<ShellModuleId, string>> = {
   comfyui: 'COMFYUI',
   settings: 'SETTINGS',
 };
-
 function ThemeGlyph({ theme }: { readonly theme: 'light' | 'dark' }): React.ReactElement {
   if (theme === 'dark') {
     return (
@@ -84,7 +71,6 @@ function ThemeGlyph({ theme }: { readonly theme: 'light' | 'dark' }): React.Reac
     </svg>
   );
 }
-
 function ModuleFrame({
   module,
   slot,
@@ -129,11 +115,11 @@ function ModuleFrame({
                 {collapsible && (
                   <button
                     type="button"
-                    className="u2-arc-chip is-icon"
+                    className="u2-arc-chip is-icon u2-collapse-trigger"
                     data-od-id="u1-u2-toggle"
-                    aria-label="收起二级侧边栏"
+                    aria-label="收起侧边栏"
                     aria-pressed={false}
-                    title="收起二级侧边栏"
+                    title="收起侧边栏"
                     onClick={() => u2Collapse.toggle(module.id)}
                   >
                     <Icon name="sidebar" size={14} />
@@ -155,29 +141,27 @@ function ModuleFrame({
           </div>
         </aside>
       )}
-      {U2 && u2Collapsed && collapsible && (
-        <div className="u2-collapsed-dock" data-od-id="u2-collapsed-dock">
+      <main className="u3" data-od-id={`${module.id}-u3`}>
+        {U2 && u2Collapsed && collapsible && (
           <button
             type="button"
-            className="icon-btn u2-collapse-btn on"
+            className="u3-u2-restore"
             data-od-id="u1-u2-toggle"
-            aria-label="展开二级侧边栏"
+            aria-label="展开侧边栏"
             aria-pressed={true}
-            title="展开二级侧边栏"
+            title="展开侧边栏"
             onClick={() => u2Collapse.toggle(module.id)}
           >
             <Icon name="sidebar" size={15} />
           </button>
-        </div>
-      )}
-      <main className="u3" data-od-id={`${module.id}-u3`}>
+        )}
         {blocked ? <NoProjectState module={module} /> : <U3 {...slot} />}
       </main>
     </div>
   );
-  return Provider && !blocked ? <Provider {...slot}>{frame}</Provider> : frame;
+  const inner = Provider && !blocked ? <Provider {...slot}>{frame}</Provider> : frame;
+  return <Suspense fallback={null}>{inner}</Suspense>;
 }
-
 const ModuleViewSlot = memo(function ModuleViewSlot({
   module,
   project,
@@ -219,9 +203,7 @@ const ModuleViewSlot = memo(function ModuleViewSlot({
     </section>
   );
 });
-
 const NARROW_VIEWPORT_BREAKPOINT = 960;
-
 export function ModuleHost({
   modules,
   active,
@@ -238,7 +220,6 @@ export function ModuleHost({
   );
   const [narrowExpanded, setNarrowExpanded] = useState<ReadonlySet<ShellModuleId>>(() => new Set());
   const prevCollapsedRef = useRef(collapsedModules);
-
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
     const onResize = (): void => {
@@ -251,7 +232,6 @@ export function ModuleHost({
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
-
   useEffect(() => {
     const prev = prevCollapsedRef.current;
     prevCollapsedRef.current = collapsedModules;
@@ -264,16 +244,13 @@ export function ModuleHost({
       });
     }
   }, [active, collapsedModules, narrowViewport]);
-
   const activeU2Collapsed =
     narrowViewport && isU2Collapsible(active)
       ? !narrowExpanded.has(active)
       : collapsedModules.has(active);
-
   useEffect(() => {
     onActiveU2CollapsedChange?.(activeU2Collapsed);
   }, [activeU2Collapsed, onActiveU2CollapsedChange]);
-
   return (
     <div className="shell-views" data-od-id="module-views">
       {modules.map((module) => {

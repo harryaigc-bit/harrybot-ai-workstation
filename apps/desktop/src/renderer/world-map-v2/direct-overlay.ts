@@ -4,8 +4,6 @@ import { Vector3 } from 'three';
 import type { SceneSessionPort as WorldMapDocumentSession } from './scene-session-port';
 import type { Terrain2DView, Terrain3DView } from './terrain-views';
 import { displayOrigin } from './contour-settings';
-
-/** Disposable engineering handles. World points remain the sole persistent coordinates. */
 export class DirectOverlay {
   private overlays: HTMLCanvasElement[] = [];
   constructor(

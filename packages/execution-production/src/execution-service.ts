@@ -1,11 +1,3 @@
-/* global AbortController, AbortSignal */
-/**
- * M13 execution lifecycle. A "Generate" action creates a persisted task (CREATED); the service then
- * validates it against every source owner, Director Core and the runtime (VALIDATING → READY),
- * submits it (RUNNING), polls the runtime and collects outputs (PROCESSING_OUTPUT → COMPLETED).
- * Every status change is recorded; every failure is recorded with code, stage and retry information.
- * Film and short drama use exactly the same path.
- */
 import { randomUUID } from 'node:crypto';
 import {
   ExecutionFailureError,
@@ -23,9 +15,7 @@ import { ExecutionRecorder, executionRequestError, isStaleExecution } from './ex
 import { collectTaskOutputs, pollRunningTask } from './execution-polling';
 import type { PollingContext } from './execution-polling';
 import type { ExecutionServiceOptions, ExecutionTaskDetail } from './execution-service.types';
-
 export type { ExecutionServiceOptions, ExecutionTaskDetail } from './execution-service.types';
-
 export class ExecutionService {
   readonly repository: ExecutionRepository;
   private readonly recorder: ExecutionRecorder;
@@ -34,7 +24,6 @@ export class ExecutionService {
   private readonly newId: () => string;
   private readonly busy = new Set<string>();
   private readonly controllers = new Map<string, AbortController>();
-
   constructor(private readonly options: ExecutionServiceOptions) {
     this.repository = new ExecutionRepository(options.db);
     this.recorder = new ExecutionRecorder(
@@ -54,15 +43,12 @@ export class ExecutionService {
       unknown: new Map(),
     };
   }
-
   listSources(projectId: string): ExecutionSourceGroupView[] {
     return this.sources.list(projectId);
   }
-
   list(projectId: string, offset = 0, limit = 50): ExecutionTask[] {
     return this.repository.list(projectId, { offset, limit });
   }
-
   detail(projectId: string, taskId: string): ExecutionTaskDetail {
     return {
       task: this.recorder.require(projectId, taskId),
@@ -70,8 +56,6 @@ export class ExecutionService {
       results: this.repository.results(projectId, taskId),
     };
   }
-
-  /** The "Generate" action: a persisted CREATED task for one workflow package unit. */
   async create(
     projectId: string,
     request: { workflowRecordId: string; generationSegmentId: string },
@@ -111,8 +95,6 @@ export class ExecutionService {
     this.recorder.emit(task);
     return task;
   }
-
-  /** CREATED → VALIDATING → READY → RUNNING. Never rejects: failures are recorded on the task. */
   async start(projectId: string, taskId: string): Promise<ExecutionTask | null> {
     return this.exclusive(taskId, async () => {
       const recorder = this.recorder;
@@ -155,7 +137,6 @@ export class ExecutionService {
         });
       } catch (error) {
         if (isStaleExecution(error) || controller.signal.aborted) {
-          // Cancelled meanwhile: make sure nothing keeps running in the runtime.
           if (submittedId)
             await this.options.runtime
               .cancel(submittedId, AbortSignal.timeout(20_000))
@@ -168,8 +149,6 @@ export class ExecutionService {
       }
     });
   }
-
-  /** One polling step for a submitted task. Never rejects: failures are recorded on the task. */
   async advance(projectId: string, taskId: string): Promise<ExecutionTask | null> {
     return this.exclusive(taskId, async () => {
       const task = this.recorder.require(projectId, taskId);
@@ -188,15 +167,6 @@ export class ExecutionService {
       }
     });
   }
-
-  /**
-   * Cancel without ever affecting other work or misreporting the outcome. Before submission the
-   * task is cancelled locally. A submitted task is marked CANCELLED only when ComfyUI confirms that
-   * THIS execution was removed/interrupted or no longer exists; when ComfyUI cannot be reached,
-   * cannot stop only this task, or has already finished it, the task keeps its state and a Chinese
-   * error explains why. An unconfirmed targeted stop returns the still-running task; polling then
-   * records the interruption.
-   */
   async cancel(projectId: string, taskId: string): Promise<ExecutionTask> {
     this.recorder.guard();
     let task = this.recorder.require(projectId, taskId);
@@ -259,8 +229,6 @@ export class ExecutionService {
       }
     }
   }
-
-  /** Re-execute a finished task as a NEW task; the old one stays unchanged as history. */
   async retry(projectId: string, taskId: string): Promise<ExecutionTask> {
     const task = this.recorder.require(projectId, taskId);
     const allowed =
@@ -278,12 +246,6 @@ export class ExecutionService {
       task,
     );
   }
-
-  /**
-   * After restart or reopen: never-started tasks resume; tasks interrupted while validating or
-   * submitting fail as INTERRUPTED (submission may or may not have reached the runtime); submitted
-   * tasks keep RUNNING/PROCESSING_OUTPUT and are polled again.
-   */
   async recover(projectId: string): Promise<{ resumed: number; interrupted: number }> {
     let interrupted = 0;
     let resumed = 0;
@@ -305,8 +267,6 @@ export class ExecutionService {
     }
     return { resumed, interrupted };
   }
-
-  /** Drive every active task one step; resolves when the launched steps finish. */
   async tick(projectId: string): Promise<void> {
     const work: Promise<unknown>[] = [];
     for (const task of this.repository.listActive(projectId)) {
@@ -317,19 +277,15 @@ export class ExecutionService {
     }
     await Promise.all(work);
   }
-
   dispose(): void {
     for (const controller of this.controllers.values()) controller.abort();
   }
-
-  /** One in-flight step per task. Errors that could not be recorded are reported, not hidden. */
   private async exclusive<T>(taskId: string, work: () => Promise<T>): Promise<T | null> {
     if (this.busy.has(taskId)) return null;
     this.busy.add(taskId);
     try {
       return await work();
     } catch (error) {
-      // Typically the project session closed mid-step; recovery on the next open handles the task.
       this.options.onError?.(error);
       return null;
     } finally {

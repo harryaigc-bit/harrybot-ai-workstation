@@ -23,7 +23,6 @@ import {
   readCharacterProjection,
 } from './character-source';
 import { WorkCharacterSnapshotRepository } from './character-snapshot-repository';
-
 export class PortfolioCharacterBindingService {
   private readonly production: PortfolioProductionService;
   private readonly snapshots: WorkCharacterSnapshotRepository;
@@ -45,7 +44,6 @@ export class PortfolioCharacterBindingService {
       appendPortfolioCharacterBinding(this.db, state, segmentId, characterId, options);
     });
   }
-
   remove(
     projectId: string,
     revision: number,

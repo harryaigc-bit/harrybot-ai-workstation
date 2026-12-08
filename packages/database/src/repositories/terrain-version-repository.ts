@@ -1,18 +1,7 @@
-/**
- * Terrain Version Repository — Pre-M14 World Map integration reservation
- *
- * Immutable terrain versions (t_terrain_version) and their asset-version pinned source
- * provenance (t_terrain_version_source). Rows are only ever INSERTED: a new
- * normalization appends version N+1 and never rewrites an older version, so every
- * reference to an older version (and to the asset version it pinned) stays valid.
- */
-
 import type Database from 'better-sqlite3';
 import type { TerrainCanonicalBounds } from '@hairuibo/world-map-core';
 import { generateUuid } from './uuid';
 import { nowIso } from './timestamp';
-
-/** One pinned source of a terrain version. */
 export interface TerrainVersionSourceRow {
   readonly id: string;
   readonly projectId: string;
@@ -28,8 +17,6 @@ export interface TerrainVersionSourceRow {
   readonly normalizationVersion: string;
   readonly createdAt: string;
 }
-
-/** One immutable terrain version with its sources. */
 export interface TerrainVersionRow {
   readonly id: string;
   readonly projectId: string;
@@ -41,7 +28,6 @@ export interface TerrainVersionRow {
   readonly createdAt: string;
   readonly sources: readonly TerrainVersionSourceRow[];
 }
-
 export interface CreateTerrainVersionSourceInput {
   readonly sourceAssetId: string;
   readonly assetVersionId: string;
@@ -51,7 +37,6 @@ export interface CreateTerrainVersionSourceInput {
   readonly sourceHashSha256: string;
   readonly fileSizeBytes: number;
 }
-
 export interface CreateTerrainVersionInput {
   readonly projectId: string;
   readonly terrainId: string;
@@ -60,7 +45,6 @@ export interface CreateTerrainVersionInput {
   readonly canonicalBoundsJson: string | null;
   readonly sources: readonly CreateTerrainVersionSourceInput[];
 }
-
 function parseBounds(text: unknown): TerrainCanonicalBounds | null {
   if (typeof text !== 'string' || text === '') return null;
   try {
@@ -69,18 +53,11 @@ function parseBounds(text: unknown): TerrainCanonicalBounds | null {
     return null;
   }
 }
-
 export class TerrainVersionRepository {
   private readonly db: Database.Database;
-
   constructor(db: Database.Database) {
     this.db = db;
   }
-
-  /**
-   * Append the next version of a terrain with its pinned sources.
-   * Callers run this inside their own transaction (no nested transaction here).
-   */
   create(input: CreateTerrainVersionInput): TerrainVersionRow {
     const row = this.db
       .prepare(
@@ -127,8 +104,6 @@ export class TerrainVersionRepository {
     if (created === undefined) throw new Error(`Terrain version ${id} was not persisted`);
     return created;
   }
-
-  /** Every version of a terrain within a project, oldest first, each with its sources. */
   listByTerrain(terrainId: string, projectId: string): TerrainVersionRow[] {
     const versions = this.db
       .prepare(
@@ -159,14 +134,10 @@ export class TerrainVersionRepository {
       sources: byVersion.get(v['id'] as string) ?? [],
     }));
   }
-
-  /** Latest version of a terrain, or null when it has none (legacy / never normalized). */
   findCurrent(terrainId: string, projectId: string): TerrainVersionRow | null {
     const versions = this.listByTerrain(terrainId, projectId);
     return versions[versions.length - 1] ?? null;
   }
-
-  /** Version sources (any version) that pin an Asset, for asset-side usage checks. */
   listSourcesByAsset(assetId: string, projectId: string): TerrainVersionSourceRow[] {
     const rows = this.db
       .prepare(
@@ -175,7 +146,6 @@ export class TerrainVersionRepository {
       .all(assetId, projectId) as Record<string, unknown>[];
     return rows.map((r) => this.mapSource(r));
   }
-
   private mapSource(row: Record<string, unknown>): TerrainVersionSourceRow {
     return {
       id: row['id'] as string,

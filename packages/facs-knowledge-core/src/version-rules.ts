@@ -1,13 +1,3 @@
-/**
- * Version compatibility rules (ARCH-v001 §12).
- *
- * formatVersion  — must be in SUPPORTED_FORMAT_VERSIONS         → else FORMAT_UNSUPPORTED
- * schemaVersion  — must be in SUPPORTED_SCHEMA_VERSIONS         → else SCHEMA_UNSUPPORTED
- * contentVersion — valid semver, same major as supported, and
- *                  not older than MIN_CONTENT_VERSION           → else CONTENT_INCOMPATIBLE
- * Checked in this order, before any module is read.
- */
-
 import { HairuiboError, FACS_KNOWLEDGE_ERROR_CODES } from '@hairuibo/error-codes';
 import { compareSemver, parseSemver } from './bundle.utils';
 import {
@@ -16,13 +6,11 @@ import {
   SUPPORTED_FORMAT_VERSIONS,
   SUPPORTED_SCHEMA_VERSIONS,
 } from './facs-knowledge.constants';
-
 export interface BundleVersions {
   readonly formatVersion: number;
   readonly schemaVersion: number;
   readonly contentVersion: string;
 }
-
 export function assertSupportedVersions(versions: BundleVersions): void {
   if (!SUPPORTED_FORMAT_VERSIONS.includes(versions.formatVersion)) {
     throw new HairuiboError(

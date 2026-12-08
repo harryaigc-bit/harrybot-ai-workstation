@@ -11,10 +11,10 @@ import {
   type CharacterProfileTier,
 } from '@hairuibo/shared-types';
 import { WritingNoteService } from '@hairuibo/story-engine';
+import type { VideoPreparationView } from '@hairuibo/ipc-contracts';
 import type { ExchangeResumeContext } from '../../shared/gemini-exchange';
 import { readVideoPreparation } from '../ipc/video-preparation';
 import { readExchangeSnapshot, type ExchangeSnapshot } from './export-creative-pack';
-
 type StageId = typeof EXCHANGE_SOP_STAGES[number];
 type StageStatus = 'complete' | 'incomplete' | 'pending' | 'blocked';
 export interface SopStageEvidence {
@@ -29,15 +29,12 @@ export interface SopEvidence {
   readonly earliestIncompleteSopStage: StageId | null;
   readonly missingSlotsToFill: string[];
 }
-
 const textValue = (value: unknown): string | null =>
   typeof value === 'string' ? value.trim().slice(0, 4000) || null : null;
-
 function meaningful(value: unknown): boolean {
   const text = textValue(value);
   return text !== null && !/^(?:待定|待填写|待确认|未知|未确定|TBD|N\/A)$/iu.test(text);
 }
-
 function record(raw: unknown): Readonly<Record<string, unknown>> {
   if (typeof raw === 'string') {
     try { return record(JSON.parse(raw) as unknown); } catch { return {}; }
@@ -45,11 +42,9 @@ function record(raw: unknown): Readonly<Record<string, unknown>> {
   return raw !== null && typeof raw === 'object' && !Array.isArray(raw)
     ? raw as Readonly<Record<string, unknown>> : {};
 }
-
 function missingFields(fields: Readonly<Record<string, unknown>>, prefix: string): string[] {
   return Object.entries(fields).flatMap(([field, value]) => meaningful(value) ? [] : [`${prefix}·${field}`]);
 }
-
 const SCENE_ASSET_FIELDS = ['doorWindowOrientation', 'keyLightPosition', 'landmarkProps', 'colorAndMaterial'];
 const PROP_ASSET_FIELDS = ['holderCharacterName', 'styleAndEra', 'material', 'scaleProportion', 'physicalState'];
 export interface SopAssetPlan {
@@ -60,7 +55,6 @@ export interface SopAssetPlan {
   readonly sceneIds: string[];
   readonly media: { assetId: string; role: string; type: string; source: string | null; upscaleStatus: string | null }[];
 }
-
 export function readSopAssetPlans(db: Database.Database, projectId: string, storyId: string): SopAssetPlan[] {
   const entries = db.prepare(`SELECT id, library_key AS kind, name, fields_json AS data FROM t_work_entry
     WHERE project_id = ? AND work_id = ? AND library_key IN ('SCENE', 'PROP') ORDER BY id`)
@@ -102,12 +96,10 @@ export function readSopAssetPlans(db: Database.Database, projectId: string, stor
       media: linkedMedia.all(projectId, entry.id) as SopAssetPlan['media'] };
   });
 }
-
 function stage(id: StageId, missingSlots: string[], evidenceIds: string[], state?: StageStatus): SopStageEvidence {
   return { id, status: state ?? (missingSlots.length ? 'incomplete' : 'complete'),
     missingSlots, evidenceIds: [...new Set(evidenceIds)] };
 }
-
 function summarize(stages: SopStageEvidence[]): SopEvidence {
   return {
     stages,
@@ -116,7 +108,6 @@ function summarize(stages: SopStageEvidence[]): SopEvidence {
     missingSlotsToFill: stages.flatMap(({ missingSlots }) => missingSlots).slice(0, 512),
   };
 }
-
 export function scriptScenes(snapshot: ExchangeSnapshot) {
   const scenes = snapshot.outline.acts.flatMap((act, actIndex) => {
     let sceneOrder = 0;
@@ -151,8 +142,7 @@ export function scriptScenes(snapshot: ExchangeSnapshot) {
   }
   return { scenes, authored, main: main?.documentId ?? null, unlinked };
 }
-
-const CORE_PROFILE_DETAIL_KEYS = [
+export const CORE_APPEARANCE_8_KEYS = [
   'height',
   'bodyType',
   'skinTone',
@@ -161,25 +151,31 @@ const CORE_PROFILE_DETAIL_KEYS = [
   'face',
   'features',
   'bodyTraits',
-  'topWear',
-  'bottomWear',
-  'shoes',
-  'accessories',
-  'props',
+] as const;
+export const CORE_PERSONALITY_5_KEYS = [
   'strengths',
   'weaknesses',
   'fears',
   'desires',
   'motives',
+] as const;
+const CORE_PROFILE_DETAIL_KEYS = [
+  'gender',
+  ...CORE_APPEARANCE_8_KEYS,
+  'topWear',
+  'bottomWear',
+  'shoes',
+  'accessories',
+  'props',
+  ...CORE_PERSONALITY_5_KEYS,
   'speechPace',
   'catchphrase',
   'voiceTimbre',
   'emotionActions',
   'signatureActions',
 ] as const;
-
+const CORE_EVIDENCE_DIRECT_KEYS = new Set(['gender', 'voiceTimbre', 'speechPace', 'catchphrase']);
 const SUPPORT_VISUAL_KEYS = ['face', 'hairStyle', 'topWear'] as const;
-
 export function missingCharacterProfileFieldKeys(
   profileFields: Readonly<Record<string, string | undefined>> | null | undefined,
   tier: CharacterProfileTier,
@@ -194,7 +190,6 @@ export function missingCharacterProfileFieldKeys(
   const keys = tier === 'SUPPORT' ? SUPPORT_VISUAL_KEYS : CORE_PROFILE_DETAIL_KEYS;
   return keys.filter((key) => !meaningful(fields[key]));
 }
-
 function characterEvidence(db: Database.Database, snapshot: ExchangeSnapshot) {
   const { projectId } = snapshot;
   const service = new CharacterService(db);
@@ -248,6 +243,10 @@ function characterEvidence(db: Database.Database, snapshot: ExchangeSnapshot) {
       'voiceProfile.timbre': voice['timbre'] ?? fields['voiceTimbre'], 'voiceProfile.pace': voice['pace'] ?? fields['speechPace'],
       'voiceProfile.habitualTone': voice['habitualTone'], 'voiceProfile.catchphrase': voice['catchphrase'] ?? fields['catchphrase'],
     }, prefix));
+    for (const key of missingCharacterProfileFieldKeys(fields, 'CORE')) {
+      if (CORE_EVIDENCE_DIRECT_KEYS.has(key)) continue;
+      missing.push(`${prefix}·profileFields.${key}`);
+    }
     if (!entry.characterBehaviors.length) missing.push(`${prefix}·characterBehaviors`);
     if (!events.some((event) => event.id === entry.characterId)) missing.push(`${prefix}·timelineEvents`);
     const wardrobe = states.filter((state) => record(state.metadata)['geminiExchangeLook']);
@@ -267,7 +266,6 @@ function characterEvidence(db: Database.Database, snapshot: ExchangeSnapshot) {
   }
   return { stage: stage('SOP-04', missing, evidence), looks };
 }
-
 function stage02to03(snapshot: ExchangeSnapshot) {
   const brief = snapshot.brief;
   const synopsis = textValue(brief.synopsis);
@@ -288,7 +286,6 @@ function stage02to03(snapshot: ExchangeSnapshot) {
     stage('SOP-03', missingWorld, snapshot.worldBible.sections.flatMap((section) => section.entryId ? [section.entryId] : [])),
   ];
 }
-
 function stage05to07(db: Database.Database, snapshot: ExchangeSnapshot, scripts: ReturnType<typeof scriptScenes>) {
   const { scenes, authored, main, unlinked } = scripts;
   const meta = new Map(snapshot.sopContext.scenes.map((scene) => [scene.sceneId, scene]));
@@ -329,7 +326,6 @@ function stage05to07(db: Database.Database, snapshot: ExchangeSnapshot, scripts:
     }, `outlinePatch·${label}`));
     if (scene.beats.filter((beat) => meaningful(beat.content) || meaningful(beat.title)).length < 3)
       outlineMissing.push(`outlinePatch·${label}·至少 3 条已保存节拍`);
-
     const script = authored.get(scene.sceneId);
     if (script?.headingBlockId && script.narrative.length) scriptEvidence.push(script.headingBlockId);
     else scriptMissing.push(`screenplayPatches·${label}·绑定正文`);
@@ -347,7 +343,6 @@ function stage05to07(db: Database.Database, snapshot: ExchangeSnapshot, scripts:
       characterGoals: checks['characterGoals'], previousSceneCarryover: checks['previousSceneCarryover'],
       informationBoundary: checks['informationBoundary'],
     }, `screenplayPatches·${label}·连续性`));
-
     const assetPlans = snapshot.assetPlans.filter((plan) => plan.sceneIds.includes(scene.sceneId));
     if (meaningful(scene.location) && !assetPlans.some((plan) => plan.kind === 'SCENE'))
       plansMissing.push(`assetPlanPatches·${label}·场景设计卡`);
@@ -381,15 +376,15 @@ function stage05to07(db: Database.Database, snapshot: ExchangeSnapshot, scripts:
     stage('SOP-07', plansMissing, plansEvidence),
   ];
 }
-
 function stage08to10(
   db: Database.Database,
   snapshot: ExchangeSnapshot,
   looks: ReturnType<typeof characterEvidence>['looks'],
   scripts: ReturnType<typeof scriptScenes>,
+  preparedWork?: VideoPreparationView['work'] | null,
 ) {
   const { projectId, storyId, assetPlans } = snapshot;
-  const prepared = readVideoPreparation(db, projectId, storyId).work;
+  const prepared = preparedWork !== undefined ? preparedWork : readVideoPreparation(db, projectId, storyId).work;
   const savedMedia = db.prepare(`SELECT a.id AS assetId, r.role, a.type,
     CASE WHEN json_valid(r.context) THEN json_extract(r.context, '$.source') END AS source,
     CASE WHEN json_valid(r.context) THEN json_extract(r.context, '$.upscale.status') END AS upscaleStatus
@@ -470,13 +465,21 @@ function stage08to10(
       [...tasks.map((task) => task.id), ...results.map((row) => row.resultId)], results.length ? undefined : queued.length ? 'pending' : 'blocked'),
   ];
 }
-
-/** Recomputes all ten statuses from saved rows; supplied package claims do not count as evidence. */
-export function readSopEvidence(db: Database.Database, projectId: string, storyId: string): SopEvidence {
-  return db.transaction(() => evidenceFromSnapshot(db, readExchangeSnapshot(db, projectId, storyId).snapshot))();
+export function readSopEvidence(
+  db: Database.Database,
+  projectId: string,
+  storyId: string,
+  preparedWork?: VideoPreparationView['work'] | null,
+): SopEvidence {
+  return db.transaction(() =>
+    evidenceFromSnapshot(db, readExchangeSnapshot(db, projectId, storyId).snapshot, preparedWork),
+  )();
 }
-
-function evidenceFromSnapshot(db: Database.Database, snapshot: ExchangeSnapshot): SopEvidence {
+function evidenceFromSnapshot(
+  db: Database.Database,
+  snapshot: ExchangeSnapshot,
+  preparedWork?: VideoPreparationView['work'] | null,
+): SopEvidence {
   const scripts = scriptScenes(snapshot);
   const characters = characterEvidence(db, snapshot);
   return summarize([
@@ -484,15 +487,13 @@ function evidenceFromSnapshot(db: Database.Database, snapshot: ExchangeSnapshot)
     ...stage02to03(snapshot),
     characters.stage,
     ...stage05to07(db, snapshot, scripts),
-    ...stage08to10(db, snapshot, characters.looks, scripts),
+    ...stage08to10(db, snapshot, characters.looks, scripts, preparedWork),
   ]);
 }
-
 function oneValue<T>(values: readonly (T | null)[]): T | null {
   const nonNull = new Set(values.filter((item): item is T => item !== null));
   return nonNull.size === 1 ? [...nonNull][0] ?? null : null;
 }
-
 function cursorFromSave(
   db: Database.Database, snapshot: ExchangeSnapshot, evidence: SopEvidence, context?: ExchangeResumeContext,
 ): BreakpointCursor {
@@ -586,7 +587,6 @@ function cursorFromSave(
     },
   };
 }
-
 export function readBreakpointCursor(
   db: Database.Database, projectId: string, storyId: string, context?: ExchangeResumeContext,
 ): BreakpointCursor {
@@ -595,7 +595,6 @@ export function readBreakpointCursor(
     return cursorFromSave(db, snapshot, evidenceFromSnapshot(db, snapshot), context);
   })();
 }
-
 export function initialBreakpointCursor(): BreakpointCursor {
   return {
     sopVersion: EXCHANGE_SOP_VERSION,

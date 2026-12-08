@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { AppUpdateApi, AppUpdateStatus } from '../../shared/app-update';
 import { Dialog } from '../shell/Dialog';
-
 const MIRROR_PREFERENCE = 'hairuibo.updates.useMirror';
-
 export function GitHubUpdateControls(): React.ReactElement {
   const api = window.hairuiboPreferences?.updates;
   const [state, setState] = useState<AppUpdateStatus | null>(null);
@@ -14,11 +12,9 @@ export function GitHubUpdateControls(): React.ReactElement {
   const [failed, setFailed] = useState(false);
   const [authorizing, setAuthorizing] = useState(false);
   const [token, setToken] = useState('');
-
   const phase = state?.phase;
   const inProgress = phase === 'checking' || phase === 'downloading' || phase === 'installing';
   const locked = busy || inProgress;
-
   useEffect(() => {
     if (!api) return;
     let active = true;
@@ -39,12 +35,10 @@ export function GitHubUpdateControls(): React.ReactElement {
       clearInterval(timer);
     };
   }, [api, locked]);
-
   const closeAuthorization = (): void => {
     setAuthorizing(false);
     setToken('');
   };
-
   const run = (action: (api: AppUpdateApi) => Promise<AppUpdateStatus>): void => {
     if (!api || locked) return;
     setBusy(true);
@@ -58,7 +52,6 @@ export function GitHubUpdateControls(): React.ReactElement {
       .catch(() => setFailed(true))
       .finally(() => setBusy(false));
   };
-
   const canUpdate = state?.supported === true && (phase === 'available' || phase === 'ready');
   const label =
     phase === 'checking'
@@ -79,7 +72,6 @@ export function GitHubUpdateControls(): React.ReactElement {
   if (phase === 'downloading') message = '正在下载 ' + percent + '%';
   if (phase === 'ready') message = '已下载，等待安装';
   if (state && !state.checkSupported) message = '当前版本暂不支持检查更新';
-
   return (
     <div className="item set-update-row">
       <span className="t">

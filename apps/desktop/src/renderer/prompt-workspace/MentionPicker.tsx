@@ -1,16 +1,9 @@
-/**
- * Categorized, searchable `@` mention popover for 创作需求. Keeps long entity lists (such as many
- * characters) tidy by grouping items into category tabs, capping the `全部` overview preview per
- * group, and offering instant search filtering + direct 资料库 search.
- */
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../shell/Icon';
 import type { MentionTarget } from './mention';
-
 const ALL_TAB = '__ALL__';
 const ALL_PREVIEW_LIMIT = 8;
-
 export interface MentionPickerProps {
   readonly anchor: { readonly left: number; readonly top: number; readonly bottom?: number };
   readonly targets: readonly MentionTarget[];
@@ -18,7 +11,6 @@ export interface MentionPickerProps {
   readonly onOpenLibrary: () => void;
   readonly onClose: () => void;
 }
-
 export function MentionPicker({
   anchor,
   targets,
@@ -28,7 +20,6 @@ export function MentionPicker({
 }: MentionPickerProps): React.ReactElement {
   const [query, setQuery] = useState('');
   const [activeGroup, setActiveGroup] = useState<string>(ALL_TAB);
-
   useEffect(() => {
     const onPointerDown = (event: PointerEvent): void => {
       if (event.target instanceof Element && event.target.closest('[data-od-id="mention-picker"]')) {
@@ -51,7 +42,6 @@ export function MentionPicker({
       window.removeEventListener('resize', onClose);
     };
   }, [onClose]);
-
   const groups = useMemo(() => {
     const map = new Map<MentionTarget['group'], MentionTarget[]>();
     for (const target of targets) {
@@ -61,9 +51,7 @@ export function MentionPicker({
     }
     return [...map.entries()].map(([name, items]) => ({ name, items }));
   }, [targets]);
-
   const trimmedQuery = query.trim().toLowerCase();
-
   const visibleSections = useMemo(() => {
     return groups
       .filter((group) => activeGroup === ALL_TAB || group.name === activeGroup)
@@ -79,9 +67,7 @@ export function MentionPicker({
       })
       .filter((section) => section.items.length > 0);
   }, [groups, activeGroup, trimmedQuery]);
-
   const firstVisible = visibleSections[0]?.items[0] ?? null;
-
   const left = Math.max(12, Math.min(anchor.left, window.innerWidth - 412));
   const openAbove = anchor.top > window.innerHeight * 0.45;
   const positionStyle: React.CSSProperties = openAbove
@@ -93,7 +79,6 @@ export function MentionPicker({
           Math.min(anchor.bottom ? anchor.bottom + 8 : anchor.top + 44, window.innerHeight - 436),
         ),
       };
-
   return createPortal(
     <div
       className="pw-mention-picker"
@@ -133,7 +118,6 @@ export function MentionPicker({
           </button>
         )}
       </div>
-
       {groups.length > 1 && (
         <div className="pw-mention-tabs" role="tablist" aria-label="引用分类">
           <button
@@ -163,7 +147,6 @@ export function MentionPicker({
           ))}
         </div>
       )}
-
       <div className="pw-mention-body">
         {visibleSections.length === 0 ? (
           <div className="pw-mention-empty">
@@ -179,7 +162,6 @@ export function MentionPicker({
               groups.length > 1 &&
               section.items.length > ALL_PREVIEW_LIMIT;
             const shown = capped ? section.items.slice(0, ALL_PREVIEW_LIMIT) : section.items;
-
             return (
               <section
                 key={section.name}
@@ -223,7 +205,6 @@ export function MentionPicker({
           })
         )}
       </div>
-
       <div className="pw-mention-foot">
         <button
           type="button"

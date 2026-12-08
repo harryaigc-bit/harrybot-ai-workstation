@@ -1,13 +1,11 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { basename, extname, join, resolve } from 'node:path';
-
 export interface BuiltinLutPreset {
   readonly id: string;
   readonly name: string;
   readonly description: string;
   readonly fileName: string;
 }
-
 export const BUILTIN_LUT_PRESETS: readonly BuiltinLutPreset[] = [
   {
     id: 'neutral-rec709',
@@ -34,18 +32,15 @@ export const BUILTIN_LUT_PRESETS: readonly BuiltinLutPreset[] = [
     fileName: 'noir-high-contrast.cube',
   },
 ];
-
 export interface ResolvedLutEntry extends BuiltinLutPreset {
   readonly absPath: string;
   readonly isBuiltin: true;
 }
-
 export interface ResolveLutDirOptions {
   readonly resourcesPath?: string;
   readonly appPath?: string;
   readonly cwd?: string;
 }
-
 export function resolveLutResourcesDirectory(options: ResolveLutDirOptions = {}): string | null {
   const proc =
     typeof process !== 'undefined'
@@ -53,7 +48,6 @@ export function resolveLutResourcesDirectory(options: ResolveLutDirOptions = {})
       : undefined;
   const resourcesPath = options.resourcesPath ?? proc?.resourcesPath;
   const cwd = options.cwd ?? proc?.cwd?.();
-
   const candidates = [
     ...(resourcesPath
       ? [
@@ -66,13 +60,11 @@ export function resolveLutResourcesDirectory(options: ResolveLutDirOptions = {})
     resolve(__dirname, '../../resources/luts'),
     ...(cwd ? [resolve(cwd, 'apps/desktop/resources/luts'), resolve(cwd, 'resources/luts')] : []),
   ];
-
   for (const dir of candidates) {
     if (existsSync(dir)) return dir;
   }
   return null;
 }
-
 export function listBuiltinLuts(options: ResolveLutDirOptions = {}): ResolvedLutEntry[] {
   const dir = resolveLutResourcesDirectory(options);
   if (!dir) return [];
@@ -85,7 +77,6 @@ export function listBuiltinLuts(options: ResolveLutDirOptions = {}): ResolvedLut
   }
   return entries;
 }
-
 export function resolveLutFilePath(
   lutPresetId?: string | null,
   customLutPath?: string | null,
@@ -100,14 +91,11 @@ export function resolveLutFilePath(
   if (!lutPresetId || !lutPresetId.trim()) return null;
   const dir = resolveLutResourcesDirectory(options);
   if (!dir) return null;
-
   const known = BUILTIN_LUT_PRESETS.find((p) => p.id === lutPresetId || p.fileName === lutPresetId);
   if (known) {
     const abs = join(dir, known.fileName);
     return existsSync(abs) ? abs : null;
   }
-
-  // Also check any custom .cube placed directly inside resources/luts
   const files = readdirSync(dir);
   const match = files.find(
     (f) => extname(f).toLowerCase() === '.cube' && basename(f, '.cube') === lutPresetId,

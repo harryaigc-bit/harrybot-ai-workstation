@@ -1,24 +1,3 @@
-/**
- * Reference library facts in the Core context. Main retrieves the entries of the delivered database package that the
- * brief names (and the ones the author referenced with `@`); this module only places them where the Director Core
- * expects host-retrieved data:
- *
- *   - `databaseContext` — the Core's channel for what the host retrieved (its planning stages see it as `databaseHits`;
- *     the semantic parse of the author's request does not, so the request stays the author's words): expressions as
- *     FACS references (AU recipe + visible effects), dialogue lines and film cases as dialogue cases, slang as idioms,
- *     and actions, scenes, shots, props, visual styles, sounds and costumes as actions (the array the storyboard stage
- *     also receives), each labelled with its library, marked `selected` and told to be used; when the brief asks for a
- *     line without quoting it ("台词：引用《教父》里…的第一句话"), the retrieved dialogue entry carries that line as
- *     `requiredLine`, with the instruction to write it verbatim;
- *   - `userConstraints.required` — a line the brief itself quotes (the author's own words), so the Core's validator
- *     holds the plan to it.
- *
- * Retrieved data is deliberately kept out of `creationText` and `userConstraints`, the two fields the Core's semantic
- * parse reads: there the parser takes a film's line or an entry's details for content attributed to a named source,
- * or for the author's premises and observable evidence, and the Core's safety audit refuses the request
- * (SOURCE_ATTRIBUTED_CONTEXT_ONLY / PARSE_REQUIRED).
- * No retrieval happens here and nothing is invented: an entry contributes only the values the package holds.
- */
 import type { GenerateDirectorPlanRequest } from '@prompt-skills/h3-prompt-director';
 import type {
   PromptCharacterArchetypeAnchor,
@@ -27,13 +6,11 @@ import type {
   PromptStoryBeatAnchor,
   PromptTransitionGrammarAnchor,
 } from '@hairuibo/prompt-domain';
-
 export interface PromptReferenceProductionRules {
   promptZh?: string;
   negative?: string;
   combination?: string;
 }
-
 export interface PromptScenePack {
   id: number;
   code: string;
@@ -43,74 +20,45 @@ export interface PromptScenePack {
   specs: Record<string, string>;
   negative: string;
 }
-
-/** One retrieved entry, as Main read it from the package. */
 export interface PromptLibraryFact {
-  /** `reflib:<table>:<id>` — stable within one package version. */
   sourceId: string;
-  /** The library key (ACTION, EXPRESSION, SCENE, SHOT, LIGHTING, COSTUME, PROP, SOUND, IDIOM, DIALOGUE). */
   library: string;
-  /** The library's name (动作库 …). */
   libraryLabel: string;
   table: string;
   id: number;
   title: string;
   subtitle?: string;
-  /** How it was found: its name is in the brief, the full-text index matched a phrase, or `@`. */
   via: 'name' | 'full-text' | 'reference';
-  /** The brief's words that led to it. */
   matched: string;
-  /** The entry's own fields (label → value), already bounded. */
   facts: { label: string; value: string }[];
-  /** FACS recipe of an expression entry (AU code + intensity letter A–E). */
   auRecipe?: { au: string; intensity: string }[];
-  /** Spoken lines of a dialogue entry, in order (translated line first when the package has one). */
   dialogueLines?: string[];
-  /** v2.0.0 distilled atomic prompt pair (zh / en), prioritized over legacy bloated prompt fields. */
   distilledPrompt?: { zh?: string; en?: string };
-  /** v2.0.0 structured FACS payload (from director_facs_json or director_facs_catalog.payload_json). */
   directorFacs?: Record<string, unknown>;
-  /** v2.1.0 de-templated acting guide for dialogues. */
   actingGuide?: string;
-  /** v2.1.0 disambiguated name (props.distinct_name_zh / scenes.distinct_location_zh). */
   distinctName?: string;
-  /** v2.1.0 incremental costume state change prompt (for r2v / continuity). */
   incrementalStatePromptEn?: string;
   productionRules?: PromptReferenceProductionRules;
   etiquetteScope?: string;
 }
-
 export interface PromptLibraryContext {
-  /** Package version the entries come from (null: unknown). */
   packageVersion: string | null;
   entries: PromptLibraryFact[];
   scenePacks?: PromptScenePack[];
-  /** Matched structured FACS catalog entries from v2.0.0 `director_facs_catalog` (zero-conversion for FACSExpressionResolver). */
   facsCatalog?: Record<string, unknown>[];
-  /** v2.1.0 matched target-model gold exemplars. */
   goldExemplars?: PromptGoldExemplarAnchor[];
-  /** v2.1.0 matched curated lighting + soundscape audiovisual recipes. */
   sensoryRecipes?: PromptSensoryRecipeAnchor[];
-  /** v3.0.0 matched screenwriting story beats & dramatic reversals. */
   storyBeats?: PromptStoryBeatAnchor[];
-  /** v3.0.0 matched character archetypes & FACS restraint anchors. */
   characterArchetypes?: PromptCharacterArchetypeAnchor[];
-  /** v3.0.0 matched montage & continuity transition grammars. */
   transitionGrammars?: PromptTransitionGrammarAnchor[];
-  /** v3.0.0 dynasty / worldview anti-anachronism wardrobe & prop anchors. */
   wardrobeAndPropAnchors?: string[];
-  /** v3.0.0 spatial scene framing & environmental anchors. */
   spatialSceneAnchors?: string[];
 }
-
-/** Told to the planning model with every retrieved entry. */
 const USE =
   '宿主从用户资料库（数据库）检索到的条目：规划与生成时采用其中的具体内容，落实到对应的主体动作、表情、环境、镜头、光影或声音，不要用泛泛的常识替代，也不要编造条目里没有的细节。';
 const USE_PRODUCTION_RULES =
   '仅在参考资料与本场已确认的时代、题材和素材相符时落实其防穿帮禁令。已确认的剧本和绑定素材优先，保留人物、地点、对白和剧情，仅取适用的制作细节。';
-
 const LETTER: Record<string, number> = { A: 1, B: 2, C: 3, D: 4, E: 5 };
-
 function stripBareAuCodes(raw: string): string {
   const cleaned = raw
     .replace(/[（(]\s*(?:AU|M)\s*0*\d{1,2}(?:\s*[+＋,，/／&]\s*(?:AU|M)\s*0*\d{1,2})*\s*[）)]/giu, '')
@@ -120,7 +68,6 @@ function stripBareAuCodes(raw: string): string {
     .trim();
   return cleaned || raw.trim();
 }
-
 function stringList(value: unknown, stripAu = false): string[] {
   const rawList: string[] = Array.isArray(value)
     ? value.flatMap((item) => (typeof item === 'string' ? [item] : []))
@@ -139,7 +86,6 @@ function stringList(value: unknown, stripAu = false): string[] {
   }
   return out;
 }
-
 function normalizeUnitList(value: unknown): Record<string, unknown>[] {
   if (!Array.isArray(value)) return [];
   const units: Record<string, unknown>[] = [];
@@ -188,7 +134,6 @@ function normalizeUnitList(value: unknown): Record<string, unknown>[] {
   }
   return units;
 }
-
 function normalizeDirectorFacs(
   raw: Record<string, unknown>,
   fallback?: { sourceId: string; label: string; matched?: string; subtitle?: string },
@@ -238,7 +183,6 @@ function normalizeDirectorFacs(
     selected: true,
   };
 }
-
 function pickDistilledPrompt(
   fact: PromptLibraryFact,
   outputLanguage?: 'zh' | 'en',
@@ -248,7 +192,6 @@ function pickDistilledPrompt(
   if (outputLanguage === 'en') return en || zh || undefined;
   return zh || en || undefined;
 }
-
 function value(fact: PromptLibraryFact, ...labels: string[]): string | undefined {
   for (const label of labels) {
     const hit = fact.facts.find((item) => item.label === label || item.label.includes(label));
@@ -256,8 +199,6 @@ function value(fact: PromptLibraryFact, ...labels: string[]): string | undefined
   }
   return undefined;
 }
-
-/** The AU codes of an entry: its recipe, else an `AU<n>` in its title (the FACS action-unit table). */
 function actionUnits(
   fact: PromptLibraryFact,
 ): { code: string; intensity?: number; name?: string }[] {
@@ -271,7 +212,6 @@ function actionUnits(
   const code = /\bAU\s*0*(\d{1,2})\b/i.exec(fact.title);
   return code ? [{ code: `AU${Number(code[1])}`, name: fact.subtitle ?? fact.title }] : [];
 }
-
 function plainEntry(
   fact: PromptLibraryFact,
   outputLanguage?: 'zh' | 'en',
@@ -328,12 +268,6 @@ function plainEntry(
     retrieved: true,
   };
 }
-
-/**
- * The Core's `databaseContext` arrays filled with every retrieved entry: expressions (FACS references), dialogue
- * cases (dialogue lines and film cases), idioms (slang) and actions (actions and the staging libraries — scenes, shots,
- * props, visual styles, sounds, costumes — which have no array of their own).
- */
 export function libraryDatabaseContext(
   library: PromptLibraryContext,
   brief = '',
@@ -434,8 +368,6 @@ export function libraryDatabaseContext(
   }
   return { expressions, actions, dialogueCases, idioms };
 }
-
-/** Lines the brief itself quotes after 台词 / 对白 / 说 — the author's own words. */
 export function quotedDialogue(brief: string): string[] {
   const lines: string[] = [];
   const quoted =
@@ -446,11 +378,6 @@ export function quotedDialogue(brief: string): string[] {
   }
   return [...new Set(lines)];
 }
-
-/**
- * The dialogue entry whose line the brief asks for without quoting it ("台词：引用《教父》里…的第一句话"): the first
- * retrieved dialogue entry with lines, and its first line.
- */
 export function retrievedDialogue(
   brief: string,
   library: PromptLibraryContext | undefined,
@@ -463,17 +390,12 @@ export function retrievedDialogue(
   const line = dialogue?.dialogueLines?.[0]?.trim();
   return dialogue && line ? { sourceId: dialogue.sourceId, line } : null;
 }
-
-/** The required-constraint text of a line the brief quotes. */
 export function dialogueConstraint(line: string): string {
   return `本片对白（写入提示词，一字不改）：${line}`;
 }
-
-/** Told to the planning model with the retrieved line the brief asks for. */
 export function requiredLineNote(line: string): string {
   return `用户要求的台词就是这一句：成片对白中必须一字不改地写出「${line}」。`;
 }
-
 export type SupportedTargetModelId =
   | 'minimax_h3'
   | 'seedance_2_0'
@@ -481,10 +403,7 @@ export type SupportedTargetModelId =
   | 'kling_3_0'
   | 'veo_3_1'
   | 'google_omni_flash_1_2';
-
 export type SupportedGenerationMode = 't2v' | 'i2v' | 'fl2v' | 'r2v' | 'v2v' | 'rv2v';
-
-/** v4.0.0 unified macro-dynasty & macro-genre taxonomy names (zero fragmented single-item nodes). */
 export const V4_UNIFIED_TAXONOMY = {
   costumesTraditionalDynasties: [
     '唐代',
@@ -535,7 +454,6 @@ export const V4_UNIFIED_TAXONOMY = {
     '现代商战短剧·仙侠与科幻语汇',
   ] as const,
 } as const;
-
 export const V6_SCENE_WORLDS = [
   '中国历史·唐代',
   '中国历史·明代',
@@ -548,14 +466,12 @@ export const V6_SCENE_WORLDS = [
   '传统武侠与江湖胜景',
   '中式民俗与志怪诡境',
 ] as const;
-
 export interface BetterSqliteLike {
   prepare(sql: string): {
     all(...params: unknown[]): Record<string, unknown>[];
     get(...params: unknown[]): Record<string, unknown> | undefined;
   };
 }
-
 export interface LibraryV3QueryInput {
   genre?: string;
   dynastyOrWorldview?: string;
@@ -564,7 +480,6 @@ export interface LibraryV3QueryInput {
   generationMode: SupportedGenerationMode;
   maxExemplars?: number;
 }
-
 export interface LibraryV3PromptAugmentation {
   databaseContext: {
     idioms: Array<{ term: string; meaning: string; context?: string; era?: string }>;
@@ -611,7 +526,6 @@ export interface LibraryV3PromptAugmentation {
     spatialSceneAnchors: string[];
   };
 }
-
 function resolveGoldModelColumn(targetModel: SupportedTargetModelId): string {
   switch (targetModel) {
     case 'minimax_h3':
@@ -627,11 +541,6 @@ function resolveGoldModelColumn(targetModel: SupportedTargetModelId): string {
       return 'prompt_google_omni_1_2';
   }
 }
-
-/**
- * Searches `search_index` using FTS5 `MATCH` for queries >= 3 chars,
- * and automatically falls back to `LIKE` for < 3 char Chinese terms (e.g. `唐代`, `鱼符`, `旗袍`, `法槌`).
- */
 export function searchReferenceIndex(
   db: BetterSqliteLike,
   rawTerm: string,
@@ -640,7 +549,6 @@ export function searchReferenceIndex(
 ): Array<{ ref_table: string; ref_id: number; title: string }> {
   const term = rawTerm.trim();
   if (!term) return [];
-
   const chars = Array.from(term);
   if (chars.length >= 3) {
     const safeFts = `"${term.replace(/"/g, '""')}"`;
@@ -652,7 +560,6 @@ export function searchReferenceIndex(
       : db.prepare(sql).all(safeFts, limit);
     return rows as Array<{ ref_table: string; ref_id: number; title: string }>;
   }
-
   const escaped = `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
   const sql = refTable
     ? `SELECT ref_table, ref_id, title FROM search_index WHERE ref_table = ? AND (title LIKE ? ESCAPE '\\' OR tags LIKE ? ESCAPE '\\' OR body LIKE ? ESCAPE '\\') LIMIT ?`
@@ -662,10 +569,6 @@ export function searchReferenceIndex(
     : db.prepare(sql).all(escaped, escaped, escaped, limit);
   return rows as Array<{ ref_table: string; ref_id: number; title: string }>;
 }
-
-/**
- * Builds complete v3.0.0 multi-department film-crew prompt augmentation from sqlite `database.db`.
- */
 export function buildLibraryV3PromptAugmentation(
   db: BetterSqliteLike,
   input: LibraryV3QueryInput,
@@ -674,7 +577,6 @@ export function buildLibraryV3PromptAugmentation(
   const genreLike = input.genre ? `%${input.genre}%` : '%%';
   const eraLike = input.dynastyOrWorldview ? `%${input.dynastyOrWorldview}%` : '%%';
   const exemplarLimit = Math.max(1, input.maxExemplars ?? 2);
-
   const exemplarRows = db
     .prepare(
       `SELECT exemplar_code, title_zh, genre, dramatic_beat, generation_mode, ${goldCol} AS target_prompt
@@ -684,7 +586,6 @@ export function buildLibraryV3PromptAugmentation(
        LIMIT ?`,
     )
     .all(genreLike, genreLike, eraLike, eraLike, input.generationMode, exemplarLimit);
-
   const kwSet = (input.keywords ?? []).filter(Boolean);
   const facsRows = db
     .prepare(
@@ -705,7 +606,6 @@ export function buildLibraryV3PromptAugmentation(
       return kwSet.some((k) => text.includes(k));
     })
     .slice(0, 6);
-
   const beatRows = db
     .prepare(
       `SELECT director_prompt_seed_zh FROM director_story_beats
@@ -715,7 +615,6 @@ export function buildLibraryV3PromptAugmentation(
     .all(genreLike, genreLike, genreLike, eraLike)
     .map((r) => String(r['director_prompt_seed_zh'] ?? ''))
     .filter(Boolean);
-
   const archetypeRows = db
     .prepare(
       `SELECT archetype_name_zh, restraint_index, signature_behavior_habit, acting_anchor_zh
@@ -730,7 +629,6 @@ export function buildLibraryV3PromptAugmentation(
       behaviorHabit: String(r['signature_behavior_habit'] ?? ''),
       actingAnchorZh: String(r['acting_anchor_zh'] ?? ''),
     }));
-
   const sensoryRows = db
     .prepare(
       `SELECT name_zh, lighting_prompt_zh, lighting_prompt_en, soundscape_prompt_zh, soundscape_prompt_en
@@ -746,7 +644,6 @@ export function buildLibraryV3PromptAugmentation(
       soundZh: String(r['soundscape_prompt_zh'] ?? ''),
       soundEn: String(r['soundscape_prompt_en'] ?? ''),
     }));
-
   const transitionRows = db
     .prepare(
       `SELECT name_zh, visual_bridge_rule, sound_bridge_rule, prompt_instruction_en
@@ -759,7 +656,6 @@ export function buildLibraryV3PromptAugmentation(
       soundRule: String(r['sound_bridge_rule'] ?? ''),
       promptEn: String(r['prompt_instruction_en'] ?? ''),
     }));
-
   const wardrobeAnchors = db
     .prepare(
       `SELECT name_zh, description, incremental_state_prompt_en
@@ -772,7 +668,6 @@ export function buildLibraryV3PromptAugmentation(
       (r) =>
         `【服饰考据·${String(r['name_zh'] ?? '')}】${String(r['description'] ?? '')}${r['incremental_state_prompt_en'] ? ` (${String(r['incremental_state_prompt_en'])})` : ''}`,
     );
-
   const propAnchors = db
     .prepare(
       `SELECT COALESCE(distinct_name_zh, name) AS pname, COALESCE(prompt_zh, applicable_scene) AS pdesc
@@ -782,7 +677,6 @@ export function buildLibraryV3PromptAugmentation(
     )
     .all(eraLike, eraLike, eraLike, eraLike, eraLike, eraLike)
     .map((r) => `【道具考据·${String(r['pname'] ?? '')}】${String(r['pdesc'] ?? '')}`);
-
   const sceneAnchors = db
     .prepare(
       `SELECT COALESCE(distinct_location_zh, location_tag) AS sname, COALESCE(spatial_anchor_prompt_zh, environment) AS sanchor
@@ -792,7 +686,6 @@ export function buildLibraryV3PromptAugmentation(
     )
     .all(eraLike, eraLike, eraLike, eraLike, eraLike, eraLike)
     .map((r) => `【场景空间·${String(r['sname'] ?? '')}】${String(r['sanchor'] ?? '')}`);
-
   const idiomRows = db
     .prepare(
       `SELECT term, meaning, context, era FROM slang
@@ -806,7 +699,6 @@ export function buildLibraryV3PromptAugmentation(
       ...(r['context'] ? { context: String(r['context']) } : {}),
       ...(r['era'] ? { era: String(r['era']) } : {}),
     }));
-
   const actionRows = db
     .prepare(
       `SELECT action_name, category, COALESCE(video_atomic_prompt_zh, prompt) AS p_zh, COALESCE(video_atomic_prompt_en, '') AS p_en
@@ -821,7 +713,6 @@ export function buildLibraryV3PromptAugmentation(
       atomicPromptZh: String(r['p_zh'] ?? ''),
       atomicPromptEn: String(r['p_en'] ?? ''),
     }));
-
   const dialogueRows = db
     .prepare(
       `SELECT movie_title_zh, genre, dialogue_zh, COALESCE(distilled_prompt_zh, prompt) AS d_zh, COALESCE(corrected_acting_guide, micro_expression) AS act_g
@@ -837,7 +728,6 @@ export function buildLibraryV3PromptAugmentation(
       distilledPromptZh: String(r['d_zh'] ?? ''),
       actingGuide: String(r['act_g'] ?? ''),
     }));
-
   return {
     databaseContext: {
       idioms: idiomRows,

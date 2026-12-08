@@ -1,10 +1,3 @@
-/**
- * Asset Repository
- *
- * Data access layer for Asset entities in project.db.
- * Provides CRUD, filtering, and lifecycle state queries.
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, ASSET_ERROR_CODES } from '@hairuibo/error-codes';
 import { generateUuid, nowIso } from '@hairuibo/database';
@@ -15,19 +8,12 @@ import type {
   AssetListFilter,
   AssetQueryResult,
 } from './types';
-
-// ---- Asset Repository ----
-
 export class AssetRepository {
   private readonly db: Database.Database;
   private readonly tableName = 't_asset';
-
   constructor(db: Database.Database) {
     this.db = db;
   }
-
-  // ---- Mapping ----
-
   private mapRow(row: Record<string, unknown>): Asset {
     return {
       id: row['id'] as string,
@@ -54,22 +40,17 @@ export class AssetRepository {
       updatedAt: row['updated_at'] as string,
     };
   }
-
-  // ---- Find ----
-
   findById(id: string): Asset | null {
     const row = this.db.prepare(`SELECT * FROM ${this.tableName} WHERE id = ?`).get(id) as
       Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   findByIdAndProject(id: string, projectId: string, includeDeleted = false): Asset | null {
     const row = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE id = ? AND project_id = ? AND (? OR deleted_at IS NULL)`)
       .get(id, projectId, includeDeleted ? 1 : 0) as Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   findByHash(hashSha256: string, projectId: string): Asset | null {
     const row = this.db
       .prepare(
@@ -78,7 +59,6 @@ export class AssetRepository {
       .get(hashSha256, projectId) as Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   list(
     projectId: string,
     filter?: AssetListFilter,
@@ -87,7 +67,6 @@ export class AssetRepository {
   ): AssetQueryResult<Asset> {
     const conditions: string[] = ['project_id = ?', 'deleted_at IS NULL'];
     const params: unknown[] = [projectId];
-
     if (filter?.type) {
       conditions.push('type = ?');
       params.push(filter.type);
@@ -114,39 +93,32 @@ export class AssetRepository {
       );
       params.push(filter.tag);
     }
-
     const whereClause = conditions.join(' AND ');
     const countSql = `SELECT COUNT(*) as total FROM ${this.tableName} WHERE ${whereClause}`;
     const dataSql = `SELECT * FROM ${this.tableName} WHERE ${whereClause} ORDER BY updated_at DESC LIMIT ? OFFSET ?`;
-
     const countRow = this.db.prepare(countSql).get(...params) as { total: number };
     const rows = this.db.prepare(dataSql).all(...params, limit, offset) as Record<
       string,
       unknown
     >[];
-
     return {
       records: rows.map((row) => this.mapRow(row)),
       total: countRow.total,
     };
   }
-
   listRecycled(projectId: string, limit = 100, offset = 0): AssetQueryResult<Asset> {
     const countSql = `SELECT COUNT(*) as total FROM ${this.tableName} WHERE project_id = ? AND deleted_at IS NULL AND lifecycle_state = 'RECYCLED'`;
     const dataSql = `SELECT * FROM ${this.tableName} WHERE project_id = ? AND deleted_at IS NULL AND lifecycle_state = 'RECYCLED' ORDER BY recycled_at DESC LIMIT ? OFFSET ?`;
-
     const countRow = this.db.prepare(countSql).get(projectId) as { total: number };
     const rows = this.db.prepare(dataSql).all(projectId, limit, offset) as Record<
       string,
       unknown
     >[];
-
     return {
       records: rows.map((row) => this.mapRow(row)),
       total: countRow.total,
     };
   }
-
   listByHealth(
     projectId: string,
     healthState: string,
@@ -156,32 +128,25 @@ export class AssetRepository {
     const where = 'project_id = ? AND health_state = ? AND deleted_at IS NULL';
     const countSql = `SELECT COUNT(*) as total FROM ${this.tableName} WHERE ${where}`;
     const dataSql = `SELECT * FROM ${this.tableName} WHERE ${where} ORDER BY updated_at DESC LIMIT ? OFFSET ?`;
-
     const countRow = this.db.prepare(countSql).get(projectId, healthState) as { total: number };
     const rows = this.db.prepare(dataSql).all(projectId, healthState, limit, offset) as Record<
       string,
       unknown
     >[];
-
     return {
       records: rows.map((row) => this.mapRow(row)),
       total: countRow.total,
     };
   }
-
   countActiveReferences(assetId: string): number {
     const row = this.db
       .prepare(`SELECT COUNT(*) as count FROM t_asset_reference WHERE asset_id = ?`)
       .get(assetId) as { count: number };
     return row.count;
   }
-
-  // ---- Create ----
-
   create(input: CreateAssetInput): Asset {
     const id = generateUuid();
     const now = nowIso();
-
     try {
       this.db
         .prepare(
@@ -236,7 +201,6 @@ export class AssetRepository {
         },
       );
     }
-
     const created = this.findById(id);
     if (!created) {
       throw new HairuiboError(ASSET_ERROR_CODES.ASSET_NOT_FOUND, `Created asset not found: ${id}`, {
@@ -245,19 +209,14 @@ export class AssetRepository {
     }
     return created;
   }
-
-  // ---- Update ----
-
   update(id: string, input: UpdateAssetInput): Asset {
     const existing = this.findById(id);
     if (!existing) {
       throw new HairuiboError(ASSET_ERROR_CODES.ASSET_NOT_FOUND, `Asset not found: ${id}`, { id });
     }
-
     const now = nowIso();
     const sets: string[] = ['updated_at = ?'];
     const params: unknown[] = [now];
-
     if (input.name !== undefined) {
       sets.push('name = ?');
       params.push(input.name);
@@ -326,10 +285,8 @@ export class AssetRepository {
       sets.push('deleted_at = ?');
       params.push(input.deletedAt);
     }
-
     const sql = `UPDATE ${this.tableName} SET ${sets.join(', ')} WHERE id = ?`;
     params.push(id);
-
     const result = this.db.prepare(sql).run(...params);
     if (result.changes === 0) {
       throw new HairuiboError(
@@ -338,7 +295,6 @@ export class AssetRepository {
         { id },
       );
     }
-
     const updated = this.findById(id);
     if (!updated) {
       throw new HairuiboError(ASSET_ERROR_CODES.ASSET_NOT_FOUND, `Updated asset not found: ${id}`, {
@@ -347,9 +303,6 @@ export class AssetRepository {
     }
     return updated;
   }
-
-  // ---- Transaction ----
-
   transaction<T>(fn: () => T): T {
     const txn = this.db.transaction(fn);
     return txn();

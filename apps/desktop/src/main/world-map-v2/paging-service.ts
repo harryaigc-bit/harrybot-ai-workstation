@@ -14,8 +14,6 @@ import {
   assertResource,
   type DraftJournalValue,
 } from '../../../../../packages/database/src/world-map-v2/draft-resource-types';
-
-/** Main owns roots and capabilities. Renderer messages contain no paths or roots. */
 export class PagingService {
   private grantScope: DraftPageScope | null = null;
   private alive = true;

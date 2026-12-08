@@ -1,18 +1,3 @@
-/**
- * Location Repository — M08-A20
- *
- * Project-scoped repository for t_location CRUD operations.
- * Extends RepositoryBase with Location-specific queries:
- * - findByProjectId: list locations for a project
- * - findByArchiveStatus: filter by ACTIVE/ARCHIVED
- * - archive/restoreFromArchive: soft lifecycle transitions
- * - reorder: batch sort_order update
- *
- * JSON columns: dimensions_json, scale_metadata_json,
- *   visual_traits_json, cover_asset_ref_json, base_environment_json
- * are stored as TEXT and serialized/deserialized here.
- */
-
 import type Database from 'better-sqlite3';
 import { RepositoryBase, type BaseEntity } from './repository-base';
 import { nowIso } from './timestamp';
@@ -28,8 +13,6 @@ import {
   LOCATION_ARCHIVE_STATUSES,
 } from '@hairuibo/shared-types';
 import { HairuiboError, DB_ERROR_CODES, LOCATION_ERROR_CODES } from '@hairuibo/error-codes';
-
-/** Location entity (extends BaseEntity with Location-specific fields) */
 export interface LocationRow extends BaseEntity {
   readonly projectId: string;
   readonly name: string;
@@ -47,8 +30,6 @@ export interface LocationRow extends BaseEntity {
   readonly spatialAreaId: string | null;
   readonly sortOrder: number;
 }
-
-/** Options for findByProjectId */
 export interface FindByProjectOptions {
   readonly query?: string;
   readonly includeArchived?: boolean;
@@ -56,19 +37,13 @@ export interface FindByProjectOptions {
   readonly limit?: number;
   readonly offset?: number;
 }
-
-/** Result of findByProjectId */
 export interface FindByProjectResult {
   readonly records: readonly LocationRow[];
   readonly total: number;
 }
-
-/** Validate archive status */
 function isValidArchiveStatus(status: string): status is LocationArchiveStatus {
   return LOCATION_ARCHIVE_STATUSES.includes(status as LocationArchiveStatus);
 }
-
-/** Safely parse JSON, return null on failure */
 function safeParseJson<T>(text: string | null | undefined): T | null {
   if (text === null || text === undefined || text === '') return null;
   try {
@@ -77,26 +52,15 @@ function safeParseJson<T>(text: string | null | undefined): T | null {
     return null;
   }
 }
-
-/**
- * Location Repository
- *
- * Manages t_location rows in the Project database.
- * JSON columns are serialized/deserialized transparently.
- */
 export class LocationRepository extends RepositoryBase<
   LocationRow,
   CreateLocationInput,
   UpdateLocationInput
 > {
   protected readonly tableName = 't_location';
-
   constructor(db: Database.Database) {
     super(db);
   }
-
-  // ---- Row mapping ----
-
   protected mapRow(row: Record<string, unknown>): LocationRow {
     return {
       id: row['id'] as string,
@@ -125,7 +89,6 @@ export class LocationRepository extends RepositoryBase<
       deletedAt: (row['deleted_at'] as string | null) ?? null,
     };
   }
-
   protected mapCreateInput(
     input: CreateLocationInput,
     id: string,
@@ -155,10 +118,8 @@ export class LocationRepository extends RepositoryBase<
       updated_at: now,
     };
   }
-
   protected mapUpdateInput(input: UpdateLocationInput, now: string): Record<string, unknown> {
     const values: Record<string, unknown> = { ['updated_at']: now };
-
     if (input.name !== undefined) values['name'] = input.name;
     if (input.type !== undefined) values['type'] = input.type;
     if (input.indoorOutdoor !== undefined) values['indoor_outdoor'] = input.indoorOutdoor;
@@ -204,13 +165,8 @@ export class LocationRepository extends RepositoryBase<
     }
     if (input.sortOrder !== undefined) values['sort_order'] = input.sortOrder;
     if (input.spatialAreaId !== undefined) values['spatial_area_id'] = input.spatialAreaId ?? null;
-
     return values;
   }
-
-  // ---- Location-specific queries ----
-
-  /** Find all locations for a project */
   findByProjectId(projectId: string, options: FindByProjectOptions = {}): FindByProjectResult {
     const {
       includeArchived = false,
@@ -218,7 +174,6 @@ export class LocationRepository extends RepositoryBase<
       limit = 100,
       offset = 0,
     } = options;
-
     const orderTerm =
       /^(?:id|project_id|name|type|indoor_outdoor|description|architecture_summary|archive_status|archived_at|spatial_area_id|sort_order|created_at|updated_at)(?:\s+(?:ASC|DESC))?$/i;
     if (
@@ -235,7 +190,6 @@ export class LocationRepository extends RepositoryBase<
         'Invalid Location query parameters',
       );
     }
-
     const conditions = ['project_id = ?', 'deleted_at IS NULL'];
     const params: (string | number)[] = [projectId];
     if (!includeArchived) conditions.push("archive_status = 'ACTIVE'");
@@ -250,34 +204,26 @@ export class LocationRepository extends RepositoryBase<
     const where = conditions.join(' AND ');
     const countSql = `SELECT COUNT(*) as total FROM ${this.tableName} WHERE ${where}`;
     const dataSql = `SELECT * FROM ${this.tableName} WHERE ${where} ORDER BY ${orderBy} LIMIT ? OFFSET ?`;
-
     const countRow = this.db.prepare(countSql).get(...params) as { total: number };
     const rows = this.db.prepare(dataSql).all(...params, limit, offset) as Record<
       string,
       unknown
     >[];
-
     return {
       records: rows.map((row) => this.mapRow(row)),
       total: countRow.total,
     };
   }
-
-  /** Find a location by ID within a specific project (FK safety check) */
   findByIdAndProject(id: string, projectId: string): LocationRow | null {
     const sql = `SELECT * FROM ${this.tableName} WHERE id = ? AND project_id = ? AND deleted_at IS NULL`;
     const row = this.db.prepare(sql).get(id, projectId) as Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
-  /** Find locations by archive status within a project */
   findByArchiveStatus(projectId: string, archiveStatus: LocationArchiveStatus): LocationRow[] {
     const sql = `SELECT * FROM ${this.tableName} WHERE project_id = ? AND archive_status = ? AND deleted_at IS NULL ORDER BY sort_order ASC`;
     const rows = this.db.prepare(sql).all(projectId, archiveStatus) as Record<string, unknown>[];
     return rows.map((row) => this.mapRow(row));
   }
-
-  /** Archive a location (set archiveStatus=ARCHIVED, archivedAt=now) */
   archive(id: string): LocationRow {
     const existing = this.findById(id);
     if (existing === null) {
@@ -300,8 +246,6 @@ export class LocationRepository extends RepositoryBase<
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
     return this.findById(id)!;
   }
-
-  /** Restore an archived location (set archiveStatus=ACTIVE, archivedAt=null) */
   restoreFromArchive(id: string): LocationRow {
     const existing = this.findById(id);
     if (existing === null) {
@@ -324,19 +268,8 @@ export class LocationRepository extends RepositoryBase<
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
     return this.findById(id)!;
   }
-
-  /**
-   * Reorder locations within a project (batch update sort_order).
-   *
-   * Validates project isolation before applying changes:
-   * - All IDs must exist and belong to the specified project
-   * - Throws LOCATION_NOT_FOUND if any ID is missing or soft-deleted
-   * - Throws LOCATION_PROJECT_MISMATCH if any ID belongs to a different project
-   * - Entire operation runs in a transaction; validation failure rolls back all changes
-   */
   reorder(projectId: string, orderedIds: readonly string[]): void {
     const txn = this.db.transaction(() => {
-      // Phase 1: Validate project isolation — all IDs must belong to the specified project
       const checkSql = `SELECT id, project_id FROM ${this.tableName} WHERE id = ? AND deleted_at IS NULL`;
       const now = nowIso();
       for (const id of orderedIds) {
@@ -356,8 +289,6 @@ export class LocationRepository extends RepositoryBase<
           );
         }
       }
-
-      // Phase 2: All validations passed — perform the batch sort_order update
       const updateSql = `UPDATE ${this.tableName} SET sort_order = ?, updated_at = ? WHERE id = ? AND project_id = ? AND deleted_at IS NULL`;
       for (let i = 0; i < orderedIds.length; i++) {
         this.db.prepare(updateSql).run(i, now, orderedIds[i], projectId);
@@ -365,10 +296,6 @@ export class LocationRepository extends RepositoryBase<
     });
     txn();
   }
-
-  // ---- Spatial Area Binding (B02) ----
-
-  /** Bind a Location to a SpatialArea (set spatial_area_id) */
   bindSpatialArea(locationId: string, spatialAreaId: string): void {
     const now = nowIso();
     const sql = `UPDATE ${this.tableName} SET spatial_area_id = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL`;
@@ -381,8 +308,6 @@ export class LocationRepository extends RepositoryBase<
       );
     }
   }
-
-  /** Unbind a Location from its SpatialArea (set spatial_area_id = NULL) */
   unbindSpatialArea(locationId: string): void {
     const now = nowIso();
     const sql = `UPDATE ${this.tableName} SET spatial_area_id = NULL, updated_at = ? WHERE id = ? AND deleted_at IS NULL`;
@@ -395,29 +320,21 @@ export class LocationRepository extends RepositoryBase<
       );
     }
   }
-
-  /** Find all Locations bound to a specific SpatialArea within a project */
   findBySpatialAreaId(spatialAreaId: string, projectId: string): LocationRow[] {
     const sql = `SELECT * FROM ${this.tableName} WHERE spatial_area_id = ? AND project_id = ? AND deleted_at IS NULL ORDER BY sort_order ASC, created_at ASC`;
     const rows = this.db.prepare(sql).all(spatialAreaId, projectId) as Record<string, unknown>[];
     return rows.map((row) => this.mapRow(row));
   }
-
-  /** Count Locations bound to a specific SpatialArea (for delete guard) */
   countBySpatialAreaId(spatialAreaId: string): number {
     const sql = `SELECT COUNT(*) as count FROM ${this.tableName} WHERE spatial_area_id = ? AND deleted_at IS NULL`;
     const row = this.db.prepare(sql).get(spatialAreaId) as { count: number };
     return row.count;
   }
-
-  /** Count ALL Locations bound to a SpatialArea including soft-deleted (for delete guard integrity) */
   countBySpatialAreaIdIncludeDeleted(spatialAreaId: string): number {
     const sql = `SELECT COUNT(*) as count FROM ${this.tableName} WHERE spatial_area_id = ?`;
     const row = this.db.prepare(sql).get(spatialAreaId) as { count: number };
     return row.count;
   }
-
-  /** Find a Location by ID within a project, including soft-deleted (for restore guard) */
   findByIdAndProjectIncludeDeleted(id: string, projectId: string): LocationRow | null {
     const sql = `SELECT * FROM ${this.tableName} WHERE id = ? AND project_id = ?`;
     const row = this.db.prepare(sql).get(id, projectId) as Record<string, unknown> | undefined;

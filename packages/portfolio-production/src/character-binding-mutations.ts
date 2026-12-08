@@ -10,7 +10,6 @@ import { activePortfolioSegment } from './prompt-binding-mutations';
 import { assertPortfolioAssets, assertCharacterState } from './character-source';
 import { WorkCharacterSnapshotRepository } from './character-snapshot-repository';
 import { conflict } from './production-mutations';
-/** Run inside the caller's transaction, including immutable work portrait/profile capture. */
 export function appendPortfolioCharacterBinding(
   db: Database.Database,
   state: PortfolioProductionState,
@@ -64,7 +63,6 @@ export function appendPortfolioCharacterBinding(
   state.characterBindings.push(binding);
   return binding;
 }
-
 function mergeUniqueAssetIds(
   existing: readonly string[] | undefined,
   incoming: readonly string[],
@@ -79,8 +77,6 @@ function mergeUniqueAssetIds(
   }
   return merged;
 }
-
-/** Updates state lookup, primary appearance assets, costume assets, and prop assets on an active binding. */
 export function syncPortfolioCharacterBinding(
   db: Database.Database,
   state: PortfolioProductionState,
@@ -103,7 +99,6 @@ export function syncPortfolioCharacterBinding(
   if (patch.propAssetIds?.length) {
     assertPortfolioAssets(db, state.projectId, patch.propAssetIds);
   }
-
   let changed = false;
   let stateChanged = false;
   if (patch.stateId && binding.stateId !== patch.stateId) {
@@ -118,7 +113,6 @@ export function syncPortfolioCharacterBinding(
     changed = true;
     stateChanged = true;
   }
-
   const nextSelected = mergeUniqueAssetIds(
     binding.selectedAssetIds,
     patch.selectedAssetIds,
@@ -131,7 +125,6 @@ export function syncPortfolioCharacterBinding(
     binding.selectedAssetIds = nextSelected;
     changed = true;
   }
-
   const nextCostumes = mergeUniqueAssetIds(
     binding.costumeAssetIds,
     patch.costumeAssetIds ?? [],
@@ -144,7 +137,6 @@ export function syncPortfolioCharacterBinding(
     binding.costumeAssetIds = nextCostumes;
     changed = true;
   }
-
   const nextProps = mergeUniqueAssetIds(
     binding.propAssetIds,
     patch.propAssetIds ?? [],
@@ -157,6 +149,5 @@ export function syncPortfolioCharacterBinding(
     binding.propAssetIds = nextProps;
     changed = true;
   }
-
   return changed;
 }

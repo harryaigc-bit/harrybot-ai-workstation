@@ -19,7 +19,6 @@ export function validateContours(c: ContourSettings): void {
       'Contour settings require a finite increasing range and at most 257 global levels',
     );
 }
-/** One global range/interval for all tiles; explicit controls may override auto selection. */
 export function autoContours(reader: TerrainReader): ContourSettings {
   const b = reader.describe().bounds;
   let minimum = Infinity,

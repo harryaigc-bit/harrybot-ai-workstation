@@ -1,4 +1,3 @@
-/** Click handlers of the select, precision and place tools. */
 import { sampleHeight } from '@hairuibo/world-map-core';
 import type { MapPoint } from '../../world-map-v2/terrain-brush';
 import type { WorldEditor } from './WorldEditor';
@@ -9,9 +8,7 @@ import {
   selectObject,
   selectTerrainAt,
 } from './ops-scene';
-
 export { placeAt } from './ops-scene';
-
 export function pickAt(
   ed: WorldEditor,
   point: MapPoint | null,
@@ -24,7 +21,6 @@ export function pickAt(
     if (point) selectTerrainAt(ed, point);
     return;
   }
-  // Inside a building a click on a room enters it, and a click on furniture selects it in its room.
   if (ed.ui.hierarchy.level !== 'world') {
     const objects = ed.scene()?.objects ?? [];
     const object = objects.find((o) => o.id === id);
@@ -54,12 +50,9 @@ export function pickAt(
   }
   selectObject(ed, id);
 }
-
 export function stampBuildingAt(ed: WorldEditor, point: MapPoint): Promise<void> {
   return placeBuildingPreset(ed, point).then(() => undefined);
 }
-
-/** Control points of the numeric elevation tool and the two ends of its slope line (drafts only). */
 export function precisionClick(ed: WorldEditor, point: MapPoint): void {
   const tool = ed.ui.tool;
   const p = ed.ui.precision;

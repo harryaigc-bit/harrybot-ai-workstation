@@ -172,7 +172,7 @@ test('node editing ripples later segments and display settings preserve timing a
   });
   assert.deepEqual(next.state.nodes, original);
   assert.throws(() =>
-    service.editNode(fixture.projectId, next.revision, middle.id, { timeSeconds: 4.9 }),
+    service.editNode(fixture.projectId, next.revision, middle.id, { timeSeconds: 2.9 }),
   );
   assert.throws(() =>
     service.editNode(fixture.projectId, next.revision, middle.id, {

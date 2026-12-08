@@ -4,7 +4,6 @@ import { join } from 'node:path';
 import { readFile, stat } from 'node:fs/promises';
 import { z } from 'zod';
 import type { WorkflowImageTask } from '../../shared/workflow-image-task';
-
 const projects = new Map<string, Map<string, WorkflowImageTask>>();
 const listeners = new Set<(projectId: string) => void>();
 const historySchema = z
@@ -22,17 +21,14 @@ const historySchema = z
   .max(200);
 let historyDirectory: string | null = null;
 const legacyImages = new Map<string, Promise<WorkflowImageTask[]>>();
-
 export function configureImageTaskHistory(directory: string): void {
   historyDirectory = directory;
 }
-
 function historyFile(projectId: string): string | null {
   return historyDirectory && /^[a-z0-9-]{1,64}$/iu.test(projectId)
     ? join(historyDirectory, `${projectId}.json`)
     : null;
 }
-
 function projectTasks(projectId: string): Map<string, WorkflowImageTask> {
   const existing = projects.get(projectId);
   if (existing) return existing;
@@ -59,12 +55,9 @@ function projectTasks(projectId: string): Map<string, WorkflowImageTask> {
   projects.set(projectId, tasks);
   return tasks;
 }
-
 export function listImageTasks(projectId: string): WorkflowImageTask[] {
   return [...projectTasks(projectId).values()];
 }
-
-/** Retain existing successful GPT Image results from the project's saved conversation. */
 export async function listImageTaskFeed(
   projectId: string,
   userData: string,
@@ -79,7 +72,6 @@ export async function listImageTaskFeed(
   const captured = new Set(current.map((item) => item.imageId));
   return [...current, ...oldImages.filter((item) => !captured.has(item.imageId))];
 }
-
 async function readCodexImages(file: string): Promise<WorkflowImageTask[]> {
   try {
     if ((await stat(file)).size > 4 * 1024 * 1024) return [];
@@ -105,12 +97,10 @@ async function readCodexImages(file: string): Promise<WorkflowImageTask[]> {
     return [];
   }
 }
-
 export function onImageTasksChanged(listener: (projectId: string) => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
-
 export function recordImageTask(
   projectId: string,
   task: Omit<WorkflowImageTask, 'updatedAt'>,
@@ -142,7 +132,6 @@ export function recordImageTask(
     }
   }
 }
-
 export async function trackImageWork<T extends { sheetAssetId?: string; assetId?: string }>(
   projectId: string,
   title: string,

@@ -1,11 +1,7 @@
-/* Icon nodes of the frozen M14 design (workstation.html, shared icon table, 24x24 stroke icons).
- * Generated from the design source; rendered as React SVG elements by Icon.tsx. */
-
 export interface IconNode {
   readonly tag: 'circle' | 'ellipse' | 'path' | 'rect';
   readonly attrs: Readonly<Record<string, string>>;
 }
-
 export const ICON_NODES = {
   prompt: [
     { tag: 'path', attrs: { d: 'M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z' } },
@@ -93,6 +89,14 @@ export const ICON_NODES = {
   ],
   download: [{ tag: 'path', attrs: { d: 'M12 4v12M7 11l5 5 5-5M4.5 19.5h15' } }],
   play: [{ tag: 'path', attrs: { d: 'M8 5.5v13l11-6.5z', fill: 'currentColor' } }],
+  pause: [
+    { tag: 'rect', attrs: { x: '6.5', y: '5', width: '3.8', height: '14', rx: '1.2', fill: 'currentColor' } },
+    { tag: 'rect', attrs: { x: '13.7', y: '5', width: '3.8', height: '14', rx: '1.2', fill: 'currentColor' } },
+  ],
+  skip: [
+    { tag: 'path', attrs: { d: 'M5.5 6v12l9-6z', fill: 'currentColor' } },
+    { tag: 'path', attrs: { d: 'M17.5 6v12' } },
+  ],
   image: [
     { tag: 'rect', attrs: { x: '3.5', y: '4.5', width: '17', height: '15', rx: '2.5' } },
     { tag: 'circle', attrs: { cx: '9', cy: '10', r: '1.6' } },
@@ -224,6 +228,12 @@ export const ICON_NODES = {
       attrs: { d: 'M12 4l2.4 5 5.4.7-4 3.7 1 5.4L12 16.3 7.2 18.8l1-5.4-4-3.7 5.4-.7z' },
     },
   ],
+  starFill: [
+    {
+      tag: 'path',
+      attrs: { d: 'M12 4l2.4 5 5.4.7-4 3.7 1 5.4L12 16.3 7.2 18.8l1-5.4-4-3.7 5.4-.7z', fill: 'currentColor' },
+    },
+  ],
   map: [
     { tag: 'path', attrs: { d: 'M9 4.5l-5.5 2v13l5.5-2 6 2 5.5-2v-13l-5.5 2z' } },
     { tag: 'path', attrs: { d: 'M9 4.5v13M15 6.5v13' } },
@@ -266,5 +276,4 @@ export const ICON_NODES = {
     },
   ],
 } as const satisfies Record<string, readonly IconNode[]>;
-
 export type IconName = keyof typeof ICON_NODES;

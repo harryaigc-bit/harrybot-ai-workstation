@@ -1,6 +1,5 @@
 import type { PortfolioSegmentScope } from '@hairuibo/portfolio-domain';
 import type { PromptWorkspaceState } from '@hairuibo/prompt-domain';
-
 export type JsonValue =
   null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
 export type DeepReadonly<T> = T extends readonly (infer U)[]
@@ -75,7 +74,6 @@ export interface WorkflowExportSnapshot {
   segments: WorkflowSegmentSnapshot[];
   skipped: WorkflowSkippedSegment[];
 }
-/** Transfer snapshots contain no filesystem read authority or raw media bytes. */
 export type ImmutableWorkflowExportSnapshot = DeepReadonly<WorkflowExportSnapshot>;
 export interface WorkflowSourceCatalog {
   revision: number;

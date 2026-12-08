@@ -9,10 +9,7 @@ import type {
   IpcResponseMap,
 } from '@hairuibo/ipc-contracts';
 import type { ComfyConnectionView, ComfyImportProgress } from '@hairuibo/workflow-domain';
-
 type Subscribe = (channel: string, listener: (payload: unknown) => void) => () => void;
-
-/** M12 ComfyUI mirror, workflow import and Colab compute API for the main renderer. */
 export function createComfyUiApi(
   invokeChannel: <T extends IpcChannel>(
     channel: T,

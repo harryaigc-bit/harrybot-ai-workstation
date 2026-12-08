@@ -48,7 +48,6 @@ export function directCreationVertex(
     );
   return input.type === 'UP' ? { vertex: null, pointer: null } : { vertex, pointer };
 }
-
 export function directGestureCurrent(
   session: import('./scene-session-port').SceneSessionPort,
   gesture: import('@hairuibo/shared-types').TerrainSessionToken | null,

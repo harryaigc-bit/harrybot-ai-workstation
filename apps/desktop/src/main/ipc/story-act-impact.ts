@@ -1,9 +1,3 @@
-/**
- * What depends on one act / episode — the read-only impact of removing it, across the libraries that share
- * the work-owned hierarchy (Story Engine scenes and beats, 剧本 blocks, 角色库 scene appearances, 写作台 links,
- * 作品集 production content). Also the main-side rule: a unit that other libraries depend on is only removed
- * after the user confirmed that impact; the production content of the 作品集 is kept, never discarded.
- */
 import type Database from 'better-sqlite3';
 import { HairuiboError, STORY_ERROR_CODES } from '@hairuibo/error-codes';
 import type { StoryActImpact } from '@hairuibo/ipc-contracts';
@@ -13,10 +7,7 @@ import {
   divisionContent,
 } from '@hairuibo/portfolio-production';
 import { StoryService } from '@hairuibo/story-engine';
-
 type Db = Database.Database;
-
-/** One COUNT(*); a table an older project does not have yet counts as nothing. */
 function count(db: Db, sql: string, ...params: unknown[]): number {
   try {
     const row = db.prepare(sql).get(...params) as { n: number } | undefined;
@@ -25,11 +16,9 @@ function count(db: Db, sql: string, ...params: unknown[]): number {
     return 0;
   }
 }
-
 const sceneIdsOfAct = `SELECT s.id FROM t_story_scene s
   JOIN t_story_sequence q ON q.id = s.sequence_id
   WHERE q.act_id = ? AND s.deleted_at IS NULL AND q.deleted_at IS NULL`;
-
 export function readActImpact(db: Db, projectId: string, actId: string): StoryActImpact {
   const act = new StoryService(db).getAct(actId, projectId);
   const scenes = count(db, `SELECT COUNT(*) AS n FROM (${sceneIdsOfAct})`, actId);
@@ -65,7 +54,6 @@ export function readActImpact(db: Db, projectId: string, actId: string): StoryAc
       `SELECT COUNT(*) AS n FROM t_wd_arc_point WHERE scene_id IN (${sceneIdsOfAct})`,
       actId,
     );
-
   let inPortfolio = false;
   let content: Readonly<Record<string, number>> = {};
   try {
@@ -111,8 +99,6 @@ export function readActImpact(db: Db, projectId: string, actId: string): StoryAc
     needsConfirmation: portfolioContent || cast > 0 || scriptBlocks > 0 || writingLinks > 0,
   };
 }
-
-/** Refuses the removal of a unit other libraries depend on unless the user confirmed its impact. */
 export function assertActImpactConfirmed(
   db: Db,
   projectId: string,
@@ -127,8 +113,6 @@ export function assertActImpactConfirmed(
       { actId },
     );
 }
-
-/** A work the 作品集 holds is not removed from the Story directly (its production history would be orphaned). */
 export function assertWorkNotInPortfolio(db: Db, projectId: string, storyId: string): void {
   const held = ((): boolean => {
     try {
@@ -148,12 +132,6 @@ export function assertWorkNotInPortfolio(db: Db, projectId: string, storyId: str
       { storyId },
     );
 }
-
-/**
- * Removes an act (幕 / 集) after the user confirmed its impact. In ONE transaction: the unit the 作品集 holds
- * for it is first marked detached when it has production content (the history stays, archived and labelled
- * with the title it had), then the act and its scenes are removed. A unit without content leaves with the act.
- */
 export function deleteActKeepingHistory(
   db: Db,
   projectId: string,
@@ -169,12 +147,6 @@ export function deleteActKeepingHistory(
   })();
   syncPortfolioStructure(db, projectId);
 }
-
-/**
- * Brings the 作品集 index in step with the acts after a structure change in the Story (create, rename-free
- * order change, delete). Best effort by design: the Story write already succeeded and the 作品集 also
- * reconciles itself whenever it loads, so a failure here never fails the user's action.
- */
 export function syncPortfolioStructure(db: Db, projectId: string): void {
   try {
     new PortfolioStructureSync(db).reconcile(projectId);

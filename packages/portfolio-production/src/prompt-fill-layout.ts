@@ -1,6 +1,5 @@
 import type { PortfolioProductionState } from '@hairuibo/portfolio-domain';
 import { conflict } from './production-mutations';
-
 export interface PortfolioFillTarget {
   segmentId: string;
   sourceRevision: number;
@@ -63,7 +62,6 @@ export function planEmptyPortfolioSegments(
       startSeconds: state.nodes.find((node) => node.id === item.startNodeId)?.timeSeconds ?? 0,
     }));
 }
-/** Every clip stays inside its existing production segment; allow several clips per segment. */
 export function assignPortfolioClips<T extends PortfolioFillTarget>(
   targets: readonly T[],
   clips: readonly { id: string; durationSeconds: number }[],
@@ -87,12 +85,6 @@ export function assignPortfolioClips<T extends PortfolioFillTarget>(
   if (index !== clips.length) conflict('模型返回了目标制作段以外的内容，未保存。');
   return result;
 }
-
-/**
- * Maps planned Core clips onto host Portfolio target segments.
- * Uses exact boundary matching first (`assignPortfolioClips`) and falls back to order-preserving
- * proportional grouping when the model slightly drifts clip timings while still covering every slot.
- */
 export function mapClipsToPortfolioTargets<T extends PortfolioFillTarget>(
   targets: readonly T[],
   clips: readonly { id: string; durationSeconds: number }[],

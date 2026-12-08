@@ -1,14 +1,7 @@
-/**
- * The custom protocol the package's images are served through: `hairuibo-reflib://library/images/...`.
- *
- * Read-only and narrow: only files under the package's images/ directory, only picture file types, no path that leaves
- * it. The renderer never gets a file path or a `file:` URL.
- */
 import { extname, join, resolve, sep } from 'node:path';
 import { realpathSync, statSync } from 'node:fs';
 import { REFERENCE_LIBRARY_PROTOCOL } from '@hairuibo/ipc-contracts';
 import { IMAGES_DIRECTORY, safeImagePath } from './reference-library';
-
 export const IMAGE_TYPES: Readonly<Record<string, string>> = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
@@ -16,8 +9,6 @@ export const IMAGE_TYPES: Readonly<Record<string, string>> = {
   '.webp': 'image/webp',
   '.gif': 'image/gif',
 };
-
-/** The package file a protocol URL names, or null when the URL is not a package image. */
 export function resolveReferenceImage(
   url: string,
   directory: string,

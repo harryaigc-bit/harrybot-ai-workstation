@@ -1,17 +1,14 @@
-/** 故事事件: the axis (1 to 7 events) and the editable event rows with their scene links. */
 import type { WritingEventDto } from '@hairuibo/ipc-contracts';
 import { Icon } from '../../shell/Icon';
 import { LinkChips } from './LinkChips';
 import { RowText } from './RowText';
 import { AXIS_MAX_EVENTS, axisPosition } from './timeline-model';
 import type { EventsApi } from './use-events';
-
 function sceneLinks(event: WritingEventDto): { id: string; name: string }[] {
   return event.links
     .filter((link) => link.sceneId !== null)
     .map((link) => ({ id: link.id, name: link.sceneTitle ?? '（场景已删除）' }));
 }
-
 function Axis({
   events,
 }: {
@@ -48,7 +45,6 @@ function Axis({
     </div>
   );
 }
-
 export function EventsPane({
   api,
   readOnly,

@@ -1,6 +1,3 @@
-/** Artistic physiological response, separate from the user's canonical AU values.
- * Coefficients are editable rig tuning, not measured physiological constants.
- */
 export interface AUSides {
   left: number;
   right: number;
@@ -30,7 +27,6 @@ export const smoothRange = (low: number, high: number, value: number): number =>
   const t = Math.max(0, Math.min(1, (value - low) / (high - low)));
   return t * t * (3 - 2 * t);
 };
-
 export function resolveFacialResponse(
   authored: Readonly<Record<string, Readonly<AUSides>>>,
   explicit: ReadonlySet<string>,
@@ -46,8 +42,6 @@ export function resolveFacialResponse(
       },
     ]),
   );
-  // Resolve tension before deriving secondary muscles. Canonical slider values
-  // remain untouched; full eye closure always wins over the levator.
   for (const side of ['left', 'right'] as const) {
     const smile = result['AU12']?.[side] ?? 0,
       depress = result['AU15']?.[side] ?? 0;
@@ -65,7 +59,6 @@ export function resolveFacialResponse(
   const derived = new Set<string>();
   if (options.secondaryCoupling)
     for (const rule of SECONDARY_RESPONSE) {
-      // Explicit zero, unilateral edits and preview mutes remain authoritative.
       if (explicit.has(rule.target) || !result[rule.target]) continue;
       for (const side of ['left', 'right'] as const) {
         const source = authored[rule.source]?.[side] ?? 0;
@@ -78,8 +71,6 @@ export function resolveFacialResponse(
       }
       if (bilateral.has(rule.source)) derived.add(rule.target);
     }
-  // Deterministic 6% response difference: no frame-to-frame randomness, no drift,
-  // no asymmetric closure gap. Explicit side commands retain their exact values.
   if (!options.symmetryLocked)
     for (const id of new Set([...bilateral, ...derived])) {
       if (!result[id] || ['AU43', 'AU45', 'AU46', 'AU26', 'AU27'].includes(id)) continue;

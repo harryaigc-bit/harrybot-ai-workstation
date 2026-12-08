@@ -3,7 +3,6 @@ import type {
   AsyncTerrainResources,
   AsyncTerrainScope,
 } from '@hairuibo/world-map-core';
-
 export const RECOVERY_CHUNK_BYTES = 256 * 1024;
 export const RECOVERY_TOTAL_BYTES = 64 * 1024 * 1024;
 const MAX_CHUNKS = 4096;
@@ -40,7 +39,6 @@ function record(value: unknown): Record<string, unknown> {
     throw new Error('INVALID_RECOVERY_BUNDLE');
   return value as Record<string, unknown>;
 }
-/** Prepare all descriptors and enforce the total budget before the first storage mutation. */
 export async function prepareRecovery(value: unknown): Promise<PreparedRecovery> {
   const bytes = new Map<string, Uint8Array>();
   const buffers: BlobReference[] = [];
@@ -122,7 +120,6 @@ export async function publishRecovery(
       throw new Error('UNIFIED_RECOVERY_RESOURCE_ACK');
   }
 }
-/** Validate every length/count before allocation; reads and full reassembly are independently hashed. */
 export async function readRecovery(
   input: unknown,
   context: RecoveryResourceContext,

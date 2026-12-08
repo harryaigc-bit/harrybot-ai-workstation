@@ -6,7 +6,6 @@ import type {
   WorldMapStorageAuthority,
   WorldMapSaveRequest,
 } from '@hairuibo/shared-types';
-
 export const MAX_CHUNK_BYTES = 327_680;
 export const MAX_SNAPSHOT_BYTES = 5_242_880;
 export const MAX_SPARSE_SNAPSHOT_BYTES = 41_943_040;

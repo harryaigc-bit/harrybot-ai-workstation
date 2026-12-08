@@ -3,16 +3,13 @@ import { GEMINI_STEP_WAIT_NOTICE_MS } from '../../shared/gemini-creative-run';
 import type { GeminiRunControl, GeminiRunPhase, GeminiRunStatus } from '../../shared/gemini-creative-run';
 import { ConfirmDialog } from '../shell/DialogKit';
 import { creativeDriverLabels } from './CreativeAutoDialog';
-
 const phases: readonly [GeminiRunPhase, string][] = [
   ['foundation', '简介与世界观'], ['cast', '角色建档'], ['outline', '分场大纲'],
   ['scene', '剧本正文'], ['audit', '连戏审校'],
 ];
-
 function hasGeminiRunRecovery(job: GeminiRunStatus): boolean {
   return job.status === 'stopped' && job.recovery?.revision !== undefined;
 }
-
 export function GeminiCreativeRuns({ runs, group, disabled, control, onOpen, onResume, onTakeOver }: {
   readonly runs: readonly GeminiRunStatus[];
   readonly group: 'current' | 'history';
@@ -41,7 +38,6 @@ export function GeminiCreativeRuns({ runs, group, disabled, control, onOpen, onR
     </>
   );
 }
-
 function RunCard({ job, disabled, control, onOpen, onResume, onTakeOver }: {
   job: GeminiRunStatus;
   disabled: boolean;
@@ -82,7 +78,6 @@ function RunCard({ job, disabled, control, onOpen, onResume, onTakeOver }: {
   const step = phases.findIndex(([id]) => id === normalizedPhase);
   const written = job.scenes.filter(({ written: saved }) => saved);
   const resumeInstruction = `继续《${job.title}》的 Gemini MCP 创作任务，任务 ID 为 ${job.id}。使用 gemini_creative_run 的 next 读取此任务的原断点。若返回批次检查点，使用返回的 continue 参数继续。只提交返回的当前步骤，沿用其 operationId，保留已保存的内容。`;
-
   async function copyResumeInstruction(): Promise<void> {
     setMessage('');
     setCopyManually(false);
@@ -93,7 +88,6 @@ function RunCard({ job, disabled, control, onOpen, onResume, onTakeOver }: {
       setCopyManually(true);
     }
   }
-
   async function run(command: GeminiRunControl): Promise<void> {
     if (blocked) return;
     setBusy(true);
@@ -117,7 +111,6 @@ function RunCard({ job, disabled, control, onOpen, onResume, onTakeOver }: {
       setBusy(false);
     }
   }
-
   return (
     <article className="wf-mcp-run-card">
       <header className="wf-mcp-panel-head">

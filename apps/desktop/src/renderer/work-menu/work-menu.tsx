@@ -1,14 +1,3 @@
-/**
- * The right-click of a 作品 row — ONE menu and ONE set of dialogs for the 写作台, the 角色库 and the 作品集.
- *
- * A 作品 is one container: its Story (写作台), its 作品集 entry and its bound 角色库合集. So the menu is the same
- * everywhere (打开 · 重命名 · 删除作品…) and does the same thing everywhere:
- *   - 重命名 renames the work; the bound collection and the 作品集 work follow (WorkLinkService.rename).
- *   - 删除作品… always asks for a destructive confirmation (取消 / 确认删除) that lists what goes together (写作台
- *     content, 作品集 production content, 角色库 characters, 数据库 entries) and deletes only after it — all of it in
- *     one transaction, never one side only. A work is never refused: content only makes the warning longer.
- * A module only says what "打开" means for it and what to re-read afterwards.
- */
 import { useEffect, useState } from 'react';
 import type { WorkDeleteAssessmentDto } from '@hairuibo/ipc-contracts';
 import { ConfirmDialog, TextPromptDialog } from '../shell/DialogKit';
@@ -17,7 +6,6 @@ import type { ContextMenuEntry } from '../shell/FeedbackProvider';
 import { describeIpcError } from '../shell/ipc-error';
 import { emitStructureChanged } from '../shell/structure-events';
 import type { StructureChange } from '../shell/structure-events';
-
 const CONTENT_LABELS: Readonly<Record<string, string>> = {
   segments: '段',
   shots: '镜头',
@@ -30,18 +18,15 @@ const CONTENT_LABELS: Readonly<Record<string, string>> = {
   generationSegments: '生成段',
   packageBindings: '执行包',
 };
-
 const describeContent = (content: Readonly<Record<string, number>>): string =>
   Object.entries(content)
     .map(([key, count]) => `${count} 个${CONTENT_LABELS[key] ?? key}`)
     .join('、');
-
 export const WORK_MENU_LABELS = {
   open: '打开',
   rename: '重命名',
   remove: '删除作品…',
 } as const;
-
 function DeleteWorkDialog({
   projectId,
   workId,
@@ -57,7 +42,6 @@ function DeleteWorkDialog({
 }): React.ReactElement | null {
   const [check, setCheck] = useState<WorkDeleteAssessmentDto | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-
   useEffect(() => {
     let alive = true;
     window.hairuiboAPI
@@ -72,7 +56,6 @@ function DeleteWorkDialog({
       alive = false;
     };
   }, [projectId, workId]);
-
   if (problem !== null)
     return (
       <ConfirmDialog
@@ -84,8 +67,6 @@ function DeleteWorkDialog({
       />
     );
   if (check === null) return null;
-
-  // Nothing blocks a delete: what hangs on the work is listed here, and goes with it once the author confirms.
   const items: React.ReactElement[] = [];
   if (check.acts > 0 || check.scenes > 0)
     items.push(
@@ -111,7 +92,6 @@ function DeleteWorkDialog({
         数据库：作品集里属于它的 {check.libraryEntries} 个条目
       </li>,
     );
-
   return (
     <ConfirmDialog
       title={`确认删除作品「${title}」？`}
@@ -151,25 +131,19 @@ function DeleteWorkDialog({
     />
   );
 }
-
 export interface WorkMenuInput {
   readonly projectId: string;
-  /** Which module this is, so it does not re-read its own change. */
   readonly source: NonNullable<StructureChange['source']>;
   readonly disabled: boolean;
   readonly titleOf: (workId: string) => string;
-  /** What 打开 means here (select the work / enter its 合集 / show it in the 作品集); omitted: no 打开 entry. */
   readonly open?: (workId: string) => void;
-  /** After the stored change: this module re-reads and moves away from what no longer exists. */
   readonly onChanged: (change: {
     readonly kind: 'renamed' | 'deleted';
     readonly workId: string;
     readonly title: string;
   }) => Promise<void> | void;
 }
-
 export function useWorkMenu(input: WorkMenuInput): {
-  /** `withOpen: false` for a row that has nothing to open (a work without a 合集 in the 角色库). */
   readonly menuFor: (event: React.MouseEvent, workId: string, withOpen?: boolean) => void;
   readonly dialogs: React.ReactElement | null;
 } {
@@ -179,7 +153,6 @@ export function useWorkMenu(input: WorkMenuInput): {
     readonly kind: 'rename' | 'delete';
     readonly workId: string;
   } | null>(null);
-
   const menuFor = (event: React.MouseEvent, workId: string, withOpen = true): void => {
     if (!feedback) return;
     event.preventDefault();
@@ -200,7 +173,6 @@ export function useWorkMenu(input: WorkMenuInput): {
     ];
     feedback.showMenu(event.clientX, event.clientY, entries);
   };
-
   let dialogs: React.ReactElement | null = null;
   if (dialog?.kind === 'rename') {
     const target = dialog.workId;
@@ -230,7 +202,6 @@ export function useWorkMenu(input: WorkMenuInput): {
         workId={target}
         title={title}
         onDeleted={async () => {
-          // the other modules re-read their lists; this one re-reads its own and moves away
           emitStructureChanged({ projectId, storyId: target, scope: 'work', source });
           await onChanged({ kind: 'deleted', workId: target, title });
           feedback?.toast(`已删除作品「${title}」及其角色库合集`);

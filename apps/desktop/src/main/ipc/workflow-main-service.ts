@@ -84,7 +84,6 @@ function safePath(path: string, file: boolean): string {
     throw new WorkflowContractError('UNSAFE_OUTPUT', '文件或目录位置已变化。');
   return absolute;
 }
-/** Session-owned Main capability store; no raw graph, bytes or filesystem authority in Renderer DTOs. */
 export class WorkflowMainService {
   private readonly imports = new Map<string, PendingImport>();
   private readonly sources = new Map<string, ResolvedWorkflowSource>();

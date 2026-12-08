@@ -1,16 +1,9 @@
-/**
- * Test-only: richer repository fixture built on the IMPLEMENT-A fixture
- * bundle (via its `mutate` hook; the IMPLEMENT-A helper is unchanged).
- */
-
 import { KnowledgePackLoader } from '../knowledge-pack-loader';
 import type { KnowledgeModuleId } from '../runtime-bundle.types';
 import { createMemoryPackSource } from '../pack-file-source';
 import { asRecord, createFixtureBundle } from './fixture-bundle';
 import type { FixtureBundle } from './fixture-bundle';
-
 type Doc = Record<string, unknown>;
-
 const field = (
   knowledgeId: string,
   code: string,
@@ -34,7 +27,6 @@ const field = (
   provenanceRefs: ['S01', 'S03'],
   licenseRefs: ['DERIVED_FACT_ONLY'],
 });
-
 const seed = (id: string, zh: string, en: string, emotional: string, tier: string): Doc => ({
   expressionId: id,
   name: { zh, en },
@@ -53,13 +45,11 @@ const seed = (id: string, zh: string, en: string, emotional: string, tier: strin
   context: {},
   provenance: ['S14'],
 });
-
 export interface RepositoryFixtureOptions {
   readonly contentVersion?: string;
   readonly omitModules?: readonly KnowledgeModuleId[];
   readonly expressionLabelSuffix?: string;
 }
-
 export function repositoryFixtureBundle(options: RepositoryFixtureOptions = {}): FixtureBundle {
   const suffix = options.expressionLabelSuffix ?? '';
   return createFixtureBundle({
@@ -254,8 +244,6 @@ export function repositoryFixtureBundle(options: RepositoryFixtureOptions = {}):
     },
   });
 }
-
-/** Load a fixture bundle into a fresh loader (asserting success). */
 export function loadedFixtureLoader(options: RepositoryFixtureOptions = {}): KnowledgePackLoader {
   const bundle = repositoryFixtureBundle(options);
   const loader = new KnowledgePackLoader({ trustedSourcePacks: bundle.trusted });

@@ -1,31 +1,15 @@
-/**
- * Story Cast Service — Pre-M14 G-11
- *
- * The characters a story uses, with the author's 故事定位 (positioning) and 在故事中的目标 (goal)
- * for each (t_cast_member). The library character stays the single source of the name and the
- * 身份标签 (role label); 关联场次 is derived from the scene-character references of the story's
- * own scenes, never copied.
- *
- * Rules: the story and the character belong to the SAME Project; a character is cast once per
- * story; removing a cast member never touches the character or the scene references.
- */
-
 import type Database from 'better-sqlite3';
 import { generateUuid, nowIso } from '@hairuibo/database';
 import { CHARACTER_ERROR_CODES, HairuiboError, STORY_ERROR_CODES } from '@hairuibo/error-codes';
 import { characterTagMetaFromMetadata, type CharacterTagMeta } from '@hairuibo/shared-types';
-
 export const CAST_TEXT_MAX = 2000;
-
 export interface CastScene {
   readonly sceneId: string;
   readonly title: string | null;
   readonly location: string | null;
   readonly timeOfDay: string | null;
-  /** 1-based position among the story's scenes. */
   readonly order: number;
 }
-
 export interface CastMember {
   readonly id: string;
   readonly projectId: string;
@@ -41,12 +25,10 @@ export interface CastMember {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
 export interface CastFields {
   readonly positioning?: string | null;
   readonly goal?: string | null;
 }
-
 interface CastRow {
   id: string;
   project_id: string;
@@ -61,13 +43,11 @@ interface CastRow {
   default_identity?: string | null;
   default_state_metadata?: string | null;
 }
-
 function invalid(field: string): HairuiboError {
   return new HairuiboError(STORY_ERROR_CODES.STORY_PROFILE_INVALID, '故事资料不符合要求', {
     field,
   });
 }
-
 function cleanText(field: string, value: unknown): string | null {
   if (value === null) return null;
   if (typeof value !== 'string') throw invalid(field);
@@ -75,12 +55,9 @@ function cleanText(field: string, value: unknown): string | null {
   if (trimmed.length > CAST_TEXT_MAX) throw invalid(field);
   return trimmed === '' ? null : trimmed;
 }
-
 export class StoryCastService {
   private tableSchemaCache: { readonly hasState: boolean; readonly hasProfile: boolean } | null = null;
-
   constructor(private readonly db: Database.Database) {}
-
   private selectClause(): string {
     if (this.tableSchemaCache === null) {
       const rows = this.db
@@ -104,7 +81,6 @@ export class StoryCastService {
         hasState ? ' LEFT JOIN t_character_state ds ON ds.id = c.default_state_id' : ''
       }${hasProfile ? ' LEFT JOIN t_char_profile dp ON dp.state_id = c.default_state_id' : ''}`;
   }
-
   private boundCollectionCharacters(
     projectId: string,
     storyId: string,
@@ -149,11 +125,6 @@ export class StoryCastService {
       default_state_metadata?: string | null;
     }>;
   }
-
-  /**
-   * Ensures every active character in the Story's bound 角色库 collection (`t_work_link.collection_id`)
-   * has a corresponding row in `t_cast_member` so 写作台「人物」count stays aligned with 角色库.
-   */
   syncBoundCollection(projectId: string, storyId: string): number {
     if (this.db.readonly) return 0;
     const candidates = this.boundCollectionCharacters(projectId, storyId);
@@ -179,11 +150,6 @@ export class StoryCastService {
     }
     return inserted;
   }
-
-  /**
-   * Mirrors a newly created, copied, or moved character into the Story bound to `collectionId`
-   * via `t_work_link`. Standalone collections without a bound work are unaffected.
-   */
   syncCharacterToBoundWork(projectId: string, collectionId: string, characterId: string): boolean {
     if (this.db.readonly) return false;
     const tables = this.db
@@ -214,7 +180,6 @@ export class StoryCastService {
       .run(generateUuid(), projectId, link.story_id, characterId, now, now);
     return true;
   }
-
   list(
     projectId: string,
     storyId: string,
@@ -257,7 +222,6 @@ export class StoryCastService {
     }
     return members;
   }
-
   add(
     projectId: string,
     storyId: string,
@@ -294,7 +258,6 @@ export class StoryCastService {
       .run(id, projectId, storyId, characterId, positioning, goal, now, now);
     return this.get(projectId, id);
   }
-
   update(projectId: string, castId: string, fields: CastFields): CastMember {
     const row = this.row(projectId, castId);
     const positioning =
@@ -309,20 +272,17 @@ export class StoryCastService {
       .run(positioning, goal, nowIso(), castId, projectId);
     return this.get(projectId, castId);
   }
-
   remove(projectId: string, castId: string): void {
     this.row(projectId, castId);
     this.db
       .prepare('DELETE FROM t_cast_member WHERE id = ? AND project_id = ?')
       .run(castId, projectId);
   }
-
   private get(projectId: string, castId: string): CastMember {
     const row = this.row(projectId, castId);
     const scenes = this.scenesByCharacter(projectId, row.story_id);
     return this.toMember(row, scenes.get(row.character_id) ?? []);
   }
-
   private row(projectId: string, castId: string): CastRow {
     const row = this.db
       .prepare(`${this.selectClause()} WHERE m.id = ? AND m.project_id = ?`)
@@ -334,7 +294,6 @@ export class StoryCastService {
     }
     return row;
   }
-
   private requireStory(projectId: string, storyId: string): void {
     const story = this.db
       .prepare('SELECT id FROM t_story WHERE id = ? AND project_id = ? AND deleted_at IS NULL')
@@ -343,8 +302,6 @@ export class StoryCastService {
       throw new HairuiboError(STORY_ERROR_CODES.STORY_NOT_FOUND, '故事不存在', { storyId });
     }
   }
-
-  /** characterId → the story's scenes that reference it, in story order. */
   private scenesByCharacter(projectId: string, storyId: string): Map<string, CastScene[]> {
     const ordered = this.db
       .prepare(
@@ -386,7 +343,6 @@ export class StoryCastService {
     for (const list of result.values()) list.sort((a, b) => a.order - b.order);
     return result;
   }
-
   private toMember(row: CastRow, scenes: readonly CastScene[]): CastMember {
     const identity =
       typeof row.default_identity === 'string' ? row.default_identity.trim() || null : null;

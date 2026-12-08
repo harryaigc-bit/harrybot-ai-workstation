@@ -1,7 +1,3 @@
-/**
- * The 角色库 dialogs: add / rename a 合集 or 角色, delete a 合集 (only when empty) and delete a 角色
- * (after the engine's reference check; a referenced character needs an explicit second confirmation).
- */
 import { useEffect, useState } from 'react';
 import type { CharacterDeleteGuardResult } from '@hairuibo/shared-types';
 import { describeIpcError } from '../shell/ipc-error';
@@ -15,10 +11,8 @@ import { AddCharacterDialog } from './AddCharacterDialog';
 import { CollectFromWorkDialog } from './CollectFromWorkDialog';
 import { CharacterAvatarDialog } from './CharacterAvatarDialog';
 import { CharacterTagDialog } from './CharacterTagDialog';
-
 const NAME_LIMIT = 100;
 const COLLECTION_NAME_LIMIT = 200;
-
 function DeleteCharacterDialog({
   id,
   characters,
@@ -32,7 +26,6 @@ function DeleteCharacterDialog({
   const target = characters.characters.find((item) => item.id === id);
   const [guard, setGuard] = useState<CharacterDeleteGuardResult | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-
   useEffect(() => {
     let live = true;
     characters
@@ -48,7 +41,6 @@ function DeleteCharacterDialog({
     };
     // The check runs once per opened dialog.
   }, [id]);
-
   const name = target?.name ?? '该角色';
   if (guard === null) {
     return (
@@ -103,20 +95,17 @@ function DeleteCharacterDialog({
     />
   );
 }
-
 export function CharacterDialogs(): React.ReactElement | null {
   const characters = useCharacters();
   const { toast } = useFeedback();
   const { dialog, closeDialog } = characters;
   if (dialog === null) return null;
-
   const nameRule =
     (limit: number, what: string) =>
     (value: string): string | null => {
       if (value === '') return `请填写${what}。`;
       return [...value].length > limit ? `${what}最多 ${limit} 个字符。` : null;
     };
-
   switch (dialog.kind) {
     case 'avatar': {
       const target = characters.characters.find((item) => item.id === dialog.id);
@@ -180,7 +169,6 @@ export function CharacterDialogs(): React.ReactElement | null {
       ].find((item) => item.id === dialog.id);
       const count = characters.workCharactersOf(dialog.id).length;
       const bound = characters.workOf(dialog.id);
-      // a collection can always be deleted: what is in it only makes the warning longer
       return (
         <ConfirmDialog
           title={`确认删除合集「${target?.name ?? ''}」？`}

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { sanitizeCompiledPromptText } from './sanitize-compiled-prompt';
-
 describe('[FIX-6a] sanitizeCompiledPromptText', () => {
   it('strips leaked HOST DP LOCK tags, raw axis/meter keys, and AU tokens while keeping natural prose', () => {
     const raw =

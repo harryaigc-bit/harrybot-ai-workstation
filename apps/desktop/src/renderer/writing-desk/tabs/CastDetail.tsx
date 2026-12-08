@@ -1,8 +1,3 @@
-/**
- * The selected person of 人物: the story-side notes (故事定位, 在故事中的目标) autosave to the Work's
- * cast; name and 身份标签 belong to the 角色库 and are shown, not edited; 关联场次 comes from the
- * scenes that reference the character and leads to them in the 大纲.
- */
 import { formatCharacterTagSummary, resolveCharacterTags } from '@hairuibo/shared-types';
 import type { CastMemberDto } from '@hairuibo/ipc-contracts';
 import { characterWorkRoute } from '../../characters/selection-store';
@@ -13,18 +8,15 @@ import { useAutosaveText } from '../use-autosave-text';
 import { stripNumber } from '../outline/outline-model';
 import { Avatar } from './Avatar';
 import type { CastApi } from './use-cast';
-
 const nullable = (value: string): string | null => (value.trim() === '' ? null : value.trim());
 const tooLong = (value: string): string | null =>
   value.trim().length > 2000 ? '最多 2000 个字符。' : null;
-
 export interface CastDetailProps {
   readonly member: CastMemberDto;
   readonly cast: CastApi;
   readonly readOnly: boolean;
   readonly onOpenScene: (sceneId: string) => void;
 }
-
 export function CastDetail({
   member,
   cast,
@@ -39,7 +31,6 @@ export function CastDetail({
   const goal = useAutosaveText(member.goal ?? '', (value) =>
     cast.update(member.id, { goal: nullable(value) }),
   );
-
   return (
     <div className="col" data-od-id="cast-detail">
       <div className="row-flex" style={{ gap: 16 }}>

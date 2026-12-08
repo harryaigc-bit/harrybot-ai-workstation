@@ -1,7 +1,6 @@
 import type { TerrainReader } from '@hairuibo/shared-types';
 import type { TileProjection } from './tile-projection';
 import { rasterTriangle } from './triangle-raster';
-
 export type TerrainRasterMode = 'contour' | 'hillshade';
 interface RasterTile {
   source: TileProjection;
@@ -18,8 +17,6 @@ export interface RasterMetrics {
   rasterMs: number;
   compositeMs: number;
 }
-
-/** Raster pixels are derived display data; unchanged tile buffers retain their cache. */
 export class TileRasterCache {
   private readonly tiles = new Map<string, RasterTile>();
   private key = '';
@@ -131,7 +128,6 @@ export class TileRasterCache {
       pixels[i + 2] = 37;
       pixels[i + 3] = 255;
     }
-    // Keep map order at shared edges and leave missing triangles as background.
     for (const id of tiles.keys()) {
       const tile = this.tiles.get(id);
       if (!tile) continue;

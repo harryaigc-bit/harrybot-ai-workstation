@@ -1,11 +1,3 @@
-/**
- * BlockingPreset Service - M08-A23-4
- *
- * Business logic layer for BlockingPreset CRUD operations.
- * Wraps BlockingPresetRepository with project-scoped access control,
- * location validation, child cross-reference validation, and lifecycle rules.
- */
-
 import {
   BlockingPresetRepository,
   type BlockingPresetRow,
@@ -28,7 +20,6 @@ import {
 } from '@hairuibo/shared-types';
 import { HairuiboError, LOCATION_ERROR_CODES, type HairuiboErrorCode } from '@hairuibo/error-codes';
 import { generateUuid } from '../repositories/uuid';
-
 export interface BlockingPresetSummary {
   readonly id: string;
   readonly projectId: string;
@@ -42,12 +33,10 @@ export interface BlockingPresetSummary {
   readonly isDefault: boolean;
   readonly deletedAt: string | null;
 }
-
 export interface BlockingPresetServiceDeps {
   readonly repo: BlockingPresetRepository;
   readonly locationRepo: LocationRepository;
 }
-
 function fieldToErrorCode(field: string): HairuiboErrorCode {
   if (field.includes('slotId') || field.includes('slot_id'))
     return LOCATION_ERROR_CODES.BLOCKING_PRESET_SLOT_NOT_FOUND;
@@ -55,19 +44,15 @@ function fieldToErrorCode(field: string): HairuiboErrorCode {
     return LOCATION_ERROR_CODES.BLOCKING_PRESET_CAMERA_SLOT_DUPLICATE;
   return LOCATION_ERROR_CODES.BLOCKING_PRESET_INVALID_STRUCTURE;
 }
-
 export class BlockingPresetService {
   private readonly repo: BlockingPresetRepository;
   private readonly locationRepo: LocationRepository;
-
   constructor(deps: BlockingPresetServiceDeps) {
     this.repo = deps.repo;
     this.locationRepo = deps.locationRepo;
   }
-
   createBlockingPreset(input: CreateBlockingPresetInput): BlockingPresetDetail {
     const { projectId, locationId } = input;
-    // Normalize first: generate UUIDs so shared validator sees non-empty presetId
     const ni = this.normalizeCreateInput(input);
     const vr = validateBlockingPresetCreateInput(ni);
     if (!vr.valid) {
@@ -90,7 +75,6 @@ export class BlockingPresetService {
     this.validateCameraSlotUniqueness(ni.cameraSetups);
     return this.repo.createWithChildren(ni);
   }
-
   getBlockingPreset(id: string, projectId: string): BlockingPresetRow {
     const p = this.repo.findByIdAndProject(id, projectId);
     if (p === null)
@@ -101,7 +85,6 @@ export class BlockingPresetService {
       );
     return p;
   }
-
   getBlockingPresetDetail(id: string, projectId: string): BlockingPresetDetail {
     const d = this.repo.getDetail(id, projectId);
     if (d === null)
@@ -112,17 +95,14 @@ export class BlockingPresetService {
       );
     return d;
   }
-
   listByLocation(locationId: string, projectId: string): BlockingPresetRow[] {
     this.validateLocationProject(locationId, projectId);
     return this.repo.findByLocationId(locationId, projectId);
   }
-
   getBlockingPresetSummary(id: string, projectId: string): BlockingPresetSummary {
     const d = this.getBlockingPresetDetail(id, projectId);
     return this.buildSummary(d);
   }
-
   updateBlockingPreset(
     id: string,
     projectId: string,
@@ -135,7 +115,6 @@ export class BlockingPresetService {
         'BlockingPreset not found: ' + id,
         { id, projectId },
       );
-    // Normalize first: generate UUIDs so shared validator sees non-empty presetId
     const ni = this.normalizeUpdateInput(input, ed);
     const vr = validateBlockingPresetUpdateInput(ni);
     if (!vr.valid) {
@@ -151,7 +130,6 @@ export class BlockingPresetService {
     this.validateCameraSlotUniqueness(ec);
     return this.repo.updateWithChildren(id, projectId, ni);
   }
-
   deleteBlockingPreset(id: string, projectId: string): void {
     const e = this.repo.findByIdAndProject(id, projectId);
     if (e === null)
@@ -168,7 +146,6 @@ export class BlockingPresetService {
       );
     this.repo.softDelete(id);
   }
-
   restoreBlockingPreset(id: string, projectId: string): void {
     const e = this.repo.findById(id, true);
     if (e === null)
@@ -192,7 +169,6 @@ export class BlockingPresetService {
     this.validateLocationProject(e.locationId, projectId);
     this.repo.restore(id);
   }
-
   private validateLocationProject(locationId: string, projectId: string): LocationRow {
     const loc = this.locationRepo.findByIdAndProject(locationId, projectId);
     if (loc === null)
@@ -209,7 +185,6 @@ export class BlockingPresetService {
       );
     return loc;
   }
-
   private validateChildCrossRefs(
     slots: readonly BlockingParticipantSlot[] | undefined,
     marks: readonly BlockingActorMark[] | undefined,
@@ -256,7 +231,6 @@ export class BlockingPresetService {
       }
     }
   }
-
   private validateChildCrossRefsForUpdate(
     input: UpdateBlockingPresetInput,
     existing: BlockingPresetDetail,
@@ -304,7 +278,6 @@ export class BlockingPresetService {
       }
     }
   }
-
   private validateCameraSlotUniqueness(cameras: readonly BlockingCameraSetup[] | undefined): void {
     const seen = new Set<string>();
     for (const c of cameras ?? []) {
@@ -317,7 +290,6 @@ export class BlockingPresetService {
       seen.add(c.cameraSlot);
     }
   }
-
   private normalizeCreateInput(input: CreateBlockingPresetInput): CreateBlockingPresetInput {
     const pid = generateUuid();
     return {
@@ -354,7 +326,6 @@ export class BlockingPresetService {
       })),
     };
   }
-
   private normalizeUpdateInput(
     input: UpdateBlockingPresetInput,
     existing: BlockingPresetDetail,
@@ -400,7 +371,6 @@ export class BlockingPresetService {
       })),
     };
   }
-
   private buildSummary(detail: BlockingPresetDetail): BlockingPresetSummary {
     return {
       id: detail.id,

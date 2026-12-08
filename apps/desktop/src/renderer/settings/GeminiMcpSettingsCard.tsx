@@ -2,7 +2,6 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { GEMINI_MCP_LOCAL_PORT, type AgentStatus, type HairuiboAgentApi } from '../../shared/agent';
 import { Dialog } from '../shell/Dialog';
 import { Icon } from '../shell/Icon';
-
 function isValidHttpsUrl(raw: string): boolean {
   try {
     const parsed = new URL(raw.trim());
@@ -19,11 +18,9 @@ function isValidHttpsUrl(raw: string): boolean {
     return false;
   }
 }
-
 function sameProjectAddress(config: AgentStatus['geminiMcp'], projectId?: string | null): string | undefined {
   return config && (!config.running || config.projectId === projectId) ? config.address : undefined;
 }
-
 export function GeminiMcpSettingsCard({
   api,
   status,
@@ -57,7 +54,6 @@ export function GeminiMcpSettingsCard({
   const restarting = Boolean(config?.running && sameProject &&
     address.trim() === config.address && production === config.production);
   const effectiveBusy = busy || disabled;
-
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -65,13 +61,11 @@ export function GeminiMcpSettingsCard({
       onBusyChange?.(false);
     };
   }, [onBusyChange]);
-
   useEffect(() => {
     if (configuredAddress) setAddress(configuredAddress);
     else if (detectedAddress) setAddress((current) => current || detectedAddress);
   }, [configuredAddress, detectedAddress]);
   useEffect(() => { setProduction(configuredProduction ?? false); }, [configuredProduction]);
-
   const activeApprovals = (config?.approvals ?? []).filter((item) => item.expiresAt > now);
   useEffect(() => {
     if (!config?.approvals?.length) return undefined;
@@ -79,7 +73,6 @@ export function GeminiMcpSettingsCard({
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [config?.approvals]);
-
   async function run(action: () => Promise<void>): Promise<void> {
     if (effectiveBusy) return;
     setBusy(true);
@@ -98,7 +91,6 @@ export function GeminiMcpSettingsCard({
       onBusyChange?.(false);
     }
   }
-
   const badgeText = !config
     ? '未启用'
     : !config.running
@@ -126,7 +118,6 @@ export function GeminiMcpSettingsCard({
     </span>
   );
   const funnelCmd = `tailscale funnel --bg ${GEMINI_MCP_LOCAL_PORT}`;
-
   const triggerStartOrRestart = (): void => {
     const trimmed = address.trim();
     if (!isValidHttpsUrl(trimmed)) {
@@ -143,7 +134,6 @@ export function GeminiMcpSettingsCard({
       }
     });
   };
-
   const fullBody = (
     <>
       <div className="wf-mcp-step-body">
@@ -188,7 +178,6 @@ export function GeminiMcpSettingsCard({
             {address && <output className="gmcp-address">{address}</output>}
           </li>
         </ol>
-
         <div className="wf-mcp-row">
           <label className="wf-mcp-tool-check">
             <input
@@ -200,7 +189,6 @@ export function GeminiMcpSettingsCard({
             <span>允许生成提示词、图片和声纹</span>
           </label>
         </div>
-
         <div className="wf-cli-actions">
           <button
             className="btn btn-primary sm"
@@ -212,7 +200,6 @@ export function GeminiMcpSettingsCard({
               ? (sameProject ? '保存连接' : '切换到当前项目')
               : '启用 Gemini MCP'}
           </button>
-
           {config?.running && sameProject && (
             <button
               type="button"
@@ -229,7 +216,6 @@ export function GeminiMcpSettingsCard({
               复制 Gemini 地址
             </button>
           )}
-
           {api.testGeminiMcp && config?.running && sameProject && (
             <button type="button" className="btn btn-secondary sm" disabled={effectiveBusy}
               onClick={() => void run(async () => {
@@ -238,7 +224,6 @@ export function GeminiMcpSettingsCard({
                 setMessage(result.message);
               })}>测试连通性</button>
           )}
-
           {config && (
             <button
               className="btn btn-secondary sm gmcp-stop-btn"
@@ -255,7 +240,6 @@ export function GeminiMcpSettingsCard({
           )}
         </div>
       </div>
-
       {config?.running && sameProject && activeApprovals.length > 0 && (
         <div className="set-alert warn" role="status">
           <div className="set-alert-body">
@@ -288,7 +272,6 @@ export function GeminiMcpSettingsCard({
           </div>
         </div>
       )}
-
       {config?.running && sameProject && activeApprovals.length === 0 && (
         <div className="set-alert info" role="status">
           <div className="set-alert-body">
@@ -302,7 +285,6 @@ export function GeminiMcpSettingsCard({
           </div>
         </div>
       )}
-
       {config?.running && !sameProject && (
         <div className="set-alert warn" role="status">
           <div className="set-alert-body">
@@ -312,7 +294,6 @@ export function GeminiMcpSettingsCard({
           </div>
         </div>
       )}
-
       {config?.startupError && (
         <div className="set-alert bad" role="alert">
           <div className="set-alert-body">
@@ -320,7 +301,6 @@ export function GeminiMcpSettingsCard({
           </div>
         </div>
       )}
-
       {!status?.projectId && !config && (
         <div className="set-alert info">
           <div className="set-alert-body">
@@ -328,7 +308,6 @@ export function GeminiMcpSettingsCard({
           </div>
         </div>
       )}
-
       {message && (
         <div className={`set-alert ${messageTone === 'bad' ? 'bad' : 'info'}`} role={messageTone === 'bad' ? 'alert' : 'status'}>
           <div className="set-alert-body">
@@ -336,7 +315,6 @@ export function GeminiMcpSettingsCard({
           </div>
         </div>
       )}
-
       <details className="set-disclosure gmcp-guide">
         <summary>
           <span className="set-disclosure-chev" aria-hidden="true">
@@ -377,7 +355,6 @@ export function GeminiMcpSettingsCard({
       </details>
     </>
   );
-
   if (compact) {
     const compactSummary = config?.startupError
       ? config.startupError
@@ -390,7 +367,6 @@ export function GeminiMcpSettingsCard({
         : tailscale?.funnelUrl
           ? 'Tailscale HTTPS 通道已就绪，点击「配置向导」启用并复制地址。'
           : '通过 Tailscale HTTPS 安全授权 Gemini 桌面端访问当前项目。';
-
     return (
       <>
         <section className="wf-cli-card" aria-label="Gemini 桌面端" data-od-id="set-mcp-gemini-card">
@@ -487,7 +463,6 @@ export function GeminiMcpSettingsCard({
             )}
           </div>
         </section>
-
         {wizardOpen && (
           <Dialog
             title="Gemini 桌面端 MCP 配置"
@@ -513,18 +488,15 @@ export function GeminiMcpSettingsCard({
       </>
     );
   }
-
   return (
     <section className="wf-mcp-step gmcp-card" aria-label="Gemini 桌面端">
       <div className="wf-mcp-step-head gmcp-head">
         <span className="wf-cli-dot" data-provider="gemini" aria-hidden="true" />
         <div className="gmcp-head-copy">
           <h3>Gemini 桌面端</h3>
-
         </div>
         <span className={`wf-cli-badge ${badgeOn ? 'on' : 'off'}`}>{badgeText}</span>
       </div>
-
       {fullBody}
     </section>
   );

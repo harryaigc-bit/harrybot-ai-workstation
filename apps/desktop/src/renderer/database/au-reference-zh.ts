@@ -1,20 +1,5 @@
-/**
- * Chinese display text of the FACS Action Units for the 表情库 › 2D 资料 page.
- *
- * The Global database (t_facs_unit) and the FACS knowledge pack hold the AU facts in English only, so the page
- * needs this display table for the Chinese name, face-region tag and description of each card. It is DISPLAY
- * TEXT: it never replaces or edits the stored AU records, and an AU that is not in the table is still shown (with
- * its English name and the stored description).
- *
- * - The first 14 AUs carry the full text of the frozen design (workstation.html, AUINFO / D.au / REG).
- * - The other AUs have only a Chinese name, a region and a one-line description, translated from the stored English
- *   description of the unit; they have no design text yet. AU21 (颈部) has no region in the design and gets
- *   the extra region `neck`.
- */
 export type AuRegion = 'brow' | 'eye' | 'nose' | 'mouth' | 'neck';
-
 export const AU_REGIONS: readonly AuRegion[] = ['brow', 'eye', 'nose', 'mouth', 'neck'];
-
 export const AU_REGION_LABEL: Readonly<Record<AuRegion, string>> = {
   brow: '眉 / 额头',
   eye: '眼 / 眼睑',
@@ -22,19 +7,16 @@ export const AU_REGION_LABEL: Readonly<Record<AuRegion, string>> = {
   mouth: '口 / 唇 / 下颌',
   neck: '颈部',
 };
-
 export interface AuText {
   readonly name: string;
   readonly region: AuRegion;
   readonly brief: string;
-  /** Long-form text of the design (only the 14 AUs the design describes). */
   readonly muscle?: string;
   readonly motion?: string;
   readonly change?: string;
   readonly laterality?: string;
   readonly note?: string;
 }
-
 export const AU_TEXT: Readonly<Record<number, AuText>> = {
   1: {
     name: '内眉上扬',
@@ -176,7 +158,6 @@ export const AU_TEXT: Readonly<Record<number, AuText>> = {
     laterality: '通常双侧；下颌左右偏移不属于此 AU。',
     note: '惊讶时常见；说话时随音节变化。',
   },
-  // ---- no design text: name, region and one line translated from the stored English description ----
   10: { name: '上唇提升', region: 'mouth', brief: '上唇向上提起。' },
   11: { name: '鼻唇沟加深', region: 'nose', brief: '鼻唇沟加深。' },
   13: {
@@ -199,8 +180,6 @@ export const AU_TEXT: Readonly<Record<number, AuText>> = {
   45: { name: '眨眼', region: 'eye', brief: '编码一次眨眼过程（可选编码，手册不分强度等级）。' },
   46: { name: '单眼眨眼', region: 'eye', brief: '编码单侧眨眼（可选编码，手册不分强度等级）。' },
 };
-
-/** The text of a stored unit (`AU12`, `12`), or undefined for an AU the table does not know. */
 export function auTextOf(auNumber: string): AuText | undefined {
   const digits = /\d+/u.exec(auNumber)?.[0];
   return digits === undefined ? undefined : AU_TEXT[Number(digits)];

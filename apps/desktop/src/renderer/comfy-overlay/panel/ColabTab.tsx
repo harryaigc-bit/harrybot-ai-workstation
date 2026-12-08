@@ -1,8 +1,3 @@
-/**
- * Colab 算力: manage `google-colab-cli` installation, OAuth2 / ADC login, compute unit balance,
- * GPU selection (T4 / L4 / A100 / H100 / G4 / CPU), remote ComfyUI launch, SSH tunnel mapping,
- * and automatic connection into the workstation's ComfyUI mirror.
- */
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type {
   ColabConfig,
@@ -13,7 +8,6 @@ import type {
 import { DEFAULT_COLAB_CONFIG } from '@hairuibo/ipc-contracts';
 import { Icon } from '../../shell/Icon';
 import type { ColabStore } from '../colab-store';
-
 const VIDEO_PRESET_OPTIONS: readonly {
   readonly id: ColabVideoPresetId;
   readonly label: string;
@@ -27,7 +21,6 @@ const VIDEO_PRESET_OPTIONS: readonly {
   { id: 'minimax_h3_compact', label: 'MiniMax H3 轻量低显存（约 32.7 GB）' },
   { id: 'none', label: '不自动检查预设模型' },
 ];
-
 const MODEL_CATEGORY_OPTIONS: readonly {
   readonly id: ColabModelCategory;
   readonly label: string;
@@ -39,7 +32,6 @@ const MODEL_CATEGORY_OPTIONS: readonly {
   { id: 'checkpoints', label: 'checkpoints（大模型）' },
   { id: 'controlnet', label: 'controlnet（控制网）' },
 ];
-
 const GPU_OPTIONS: readonly {
   readonly id: ColabGpuType;
   readonly label: string;
@@ -52,12 +44,10 @@ const GPU_OPTIONS: readonly {
   { id: 'G4', label: 'G4', hint: '24G' },
   { id: 'CPU', label: 'CPU', hint: '仅环境调试' },
 ];
-
 function formatClock(iso: string): string {
   const idx = iso.indexOf('T');
   return idx === -1 ? iso : iso.slice(idx + 1, idx + 9);
 }
-
 export function ColabTab({ store }: { readonly store: ColabStore }): React.ReactElement {
   const { view, loading, pending, error, dismissedError } = useSyncExternalStore(
     store.subscribe,
@@ -77,9 +67,7 @@ export function ColabTab({ store }: { readonly store: ColabStore }): React.React
   const [hfFileDraft, setHfFileDraft] = useState('');
   const [hfCatDraft, setHfCatDraft] = useState<ColabModelCategory>('loras');
   const [configSavedNote, setConfigSavedNote] = useState(false);
-
   const cfg: ColabConfig = view?.config ?? DEFAULT_COLAB_CONFIG;
-
   useEffect(() => {
     setSessionDraft(cfg.sessionName);
     setDirDraft(cfg.remoteComfyDir);
@@ -99,7 +87,6 @@ export function ColabTab({ store }: { readonly store: ColabStore }): React.React
     cfg.driveModelsDir,
     cfg.localModelsDir,
   ]);
-
   if (!view && loading) {
     return (
       <>
@@ -112,7 +99,6 @@ export function ColabTab({ store }: { readonly store: ColabStore }): React.React
       </>
     );
   }
-
   if (!view) {
     return (
       <div className="box bad" role="alert">
@@ -126,7 +112,6 @@ export function ColabTab({ store }: { readonly store: ColabStore }): React.React
       </div>
     );
   }
-
   const {
     environment: env,
     auth,
@@ -151,7 +136,6 @@ export function ColabTab({ store }: { readonly store: ColabStore }): React.React
   const suggestedGpu = errorGuide?.suggestedGpu;
   const canSwitchGpu = Boolean(suggestedGpu && suggestedGpu !== cfg.gpu);
   const canRetryLaunch = env.cliInstalled && env.sshAvailable && auth.loggedIn;
-
   const collectDirtyConfigPatch = (): Partial<ColabConfig> | null => {
     const patch: {
       sessionName?: string;
@@ -204,7 +188,6 @@ export function ColabTab({ store }: { readonly store: ColabStore }): React.React
     }
     return dirty ? patch : null;
   };
-
   const handleSaveAdvanced = async (): Promise<void> => {
     const parsedPort = Number.parseInt(portDraft.trim(), 10);
     const saved = await store.saveConfig({
@@ -224,7 +207,6 @@ export function ColabTab({ store }: { readonly store: ColabStore }): React.React
     setConfigSavedNote(true);
     setTimeout(() => setConfigSavedNote(false), 1800);
   };
-
   const handleDownloadCustomModel = async (): Promise<void> => {
     const repoId = hfRepoDraft.trim();
     const remoteFile = hfFileDraft.trim();
@@ -235,7 +217,6 @@ export function ColabTab({ store }: { readonly store: ColabStore }): React.React
       category: hfCatDraft,
     });
   };
-
   const handleLaunch = async (targetSession?: string): Promise<void> => {
     const dirtyPatch = collectDirtyConfigPatch();
     if (dirtyPatch) {
@@ -244,14 +225,12 @@ export function ColabTab({ store }: { readonly store: ColabStore }): React.React
     }
     await store.launchAndConnect(targetSession);
   };
-
   const handleSwitchGpuAndRetry = async (nextGpu: ColabGpuType): Promise<void> => {
     const patch = collectDirtyConfigPatch() ?? {};
     const saved = await store.saveConfig({ ...patch, gpu: nextGpu });
     if (!saved) return;
     await store.launchAndConnect();
   };
-
   const handleRelogin = async (): Promise<void> => {
     if (auth.loggedIn) {
       const loggedOut = await store.logout();
@@ -259,17 +238,14 @@ export function ColabTab({ store }: { readonly store: ColabStore }): React.React
     }
     await store.startLogin();
   };
-
   const handleSubmitCode = async (event: React.FormEvent): Promise<void> => {
     event.preventDefault();
     if (!authCode.trim()) return;
     const res = await store.submitAuthCode(authCode);
     if (res?.auth.loggedIn) setAuthCode('');
   };
-
   const hasTunnelActive = Boolean(tunnel.active && tunnel.mappedUrl);
   const showCollapsedGuide = auth.loggedIn && hasTunnelActive;
-
   return (
     <div className="colab-wrap" data-od-id="colab-panel">
       {hasTunnelActive && (
@@ -331,7 +307,6 @@ export function ColabTab({ store }: { readonly store: ColabStore }): React.React
           </div>
         </div>
       )}
-
       {showCollapsedGuide ? (
         <details className="tech colab-guide-collapsed">
           <summary>三步开始云端生视频 · 云端环境已就绪，点击查看使用说明</summary>
@@ -441,7 +416,6 @@ export function ColabTab({ store }: { readonly store: ColabStore }): React.React
           </div>
         </div>
       )}
-
       {showError && !errorGuide && displayError !== null && (
         <div className="banner err" role="alert" data-od-id="colab-error">
           <Icon name="alert" size={15} />
@@ -456,7 +430,6 @@ export function ColabTab({ store }: { readonly store: ColabStore }): React.React
           </button>
         </div>
       )}
-
       {/* 1. CLI & Account Authentication */}
       <div className="colab-card" data-od-id="colab-auth-card">
         <div className="colab-row">
@@ -482,7 +455,6 @@ export function ColabTab({ store }: { readonly store: ColabStore }): React.React
                 : '未安装'}
           </span>
         </div>
-
         {!env.cliInstalled ? (
           <div className="colab-subblock">
             <p className="hintp" style={{ margin: '4px 0 8px' }}>
@@ -638,7 +610,6 @@ export function ColabTab({ store }: { readonly store: ColabStore }): React.React
             )}
           </div>
         )}
-
         {!env.sshAvailable && env.cliInstalled && (
           <div className="box warn" style={{ margin: '8px 0 0' }}>
             <b>缺少 OpenSSH 客户端</b>
@@ -646,7 +617,6 @@ export function ColabTab({ store }: { readonly store: ColabStore }): React.React
           </div>
         )}
       </div>
-
       {/* 2. Compute Units Balance & Billing */}
       {env.cliInstalled && auth.loggedIn && (
         <div className="colab-card" data-od-id="colab-usage-card">
@@ -691,14 +661,12 @@ export function ColabTab({ store }: { readonly store: ColabStore }): React.React
           </div>
         </div>
       )}
-
       {/* 3. GPU Selection & ComfyUI Tunnel Launch */}
       <div className="colab-card" data-od-id="colab-gpu-card">
         <div className="colab-row">
           <b>准备云端视频环境</b>
           <span className="colab-meta">远程 :{cfg.remotePort}</span>
         </div>
-
         <div className="colab-gpu-grid" role="group" aria-label="选择 GPU 类型">
           {GPU_OPTIONS.map((opt) => (
             <button
@@ -715,7 +683,6 @@ export function ColabTab({ store }: { readonly store: ColabStore }): React.React
             </button>
           ))}
         </div>
-
         <div className="colab-toggles">
           <label className="colab-check" title="L4 与 CPU 仅提供一种内存规格，将自动忽略高内存开关">
             <input
@@ -736,7 +703,6 @@ export function ColabTab({ store }: { readonly store: ColabStore }): React.React
             <span>挂载 Google Drive</span>
           </label>
         </div>
-
         <details className="tech" style={{ marginTop: 8 }}>
           <summary>高级启动配置（实例名 / 远程路径 / 端口 / 启动前脚本）</summary>
           <div className="colab-adv">
@@ -844,7 +810,6 @@ export function ColabTab({ store }: { readonly store: ColabStore }): React.React
             </div>
           </div>
         </details>
-
         {stage === 'WAITING_DRIVE_AUTH' && (
           <div className="box warn" data-od-id="colab-drive-auth" style={{ marginTop: 10 }}>
             <b>等待 Google Drive 授权</b>
@@ -873,7 +838,6 @@ export function ColabTab({ store }: { readonly store: ColabStore }): React.React
             </div>
           </div>
         )}
-
         {busy && stage !== 'WAITING_DRIVE_AUTH' && (
           <div className="box" data-od-id="colab-progress" style={{ marginTop: 10 }}>
             <div className="row">
@@ -890,7 +854,6 @@ export function ColabTab({ store }: { readonly store: ColabStore }): React.React
             </div>
           </div>
         )}
-
         {!tunnel.active && !busy && (
           <button
             type="button"
@@ -909,7 +872,6 @@ export function ColabTab({ store }: { readonly store: ColabStore }): React.React
           </button>
         )}
       </div>
-
       {/* 3.5 Video Model Warehouse (Drive <-> Local NVMe SSD) */}
       <div className="colab-card" data-od-id="colab-models-card">
         <div className="colab-row">
@@ -922,7 +884,6 @@ export function ColabTab({ store }: { readonly store: ColabStore }): React.React
             <span className="colab-meta">Drive 持久化 · 本地高速运行</span>
           )}
         </div>
-
         <label className="colab-field" style={{ marginTop: 8 }}>
           <span>生视频模型方案</span>
           <select
@@ -942,7 +903,6 @@ export function ColabTab({ store }: { readonly store: ColabStore }): React.React
             ))}
           </select>
         </label>
-
         <div className="colab-toggles" style={{ marginTop: 8 }}>
           <label
             className="colab-check"
@@ -973,7 +933,6 @@ export function ColabTab({ store }: { readonly store: ColabStore }): React.React
             </span>
           </label>
         </div>
-
         <div className="tk-acts" style={{ marginTop: 8 }}>
           <button
             type="button"
@@ -994,14 +953,12 @@ export function ColabTab({ store }: { readonly store: ColabStore }): React.React
             拉取 / 补齐模型
           </button>
         </div>
-
         {!hasActiveSession && (
           <div className="colab-meta" style={{ marginTop: 6 }}>
             点击“一键准备云端”后会自动完成。已有模型会复用；关闭 Drive
             挂载时，模型仅保存在临时实例内。
           </div>
         )}
-
         {models && (
           <>
             <div className="colab-meta" style={{ marginTop: 6 }}>
@@ -1031,7 +988,6 @@ export function ColabTab({ store }: { readonly store: ColabStore }): React.React
             )}
           </>
         )}
-
         <details className="tech" style={{ marginTop: 8 }}>
           <summary>手动下载 Hugging Face 模型到 Google Drive</summary>
           <div className="colab-adv">
@@ -1086,7 +1042,6 @@ export function ColabTab({ store }: { readonly store: ColabStore }): React.React
           </div>
         </details>
       </div>
-
       {/* 4. Active Colab Sessions */}
       {sessions.length > 0 && (
         <div className="colab-card" data-od-id="colab-sessions-card">
@@ -1153,7 +1108,6 @@ export function ColabTab({ store }: { readonly store: ColabStore }): React.React
           </ul>
         </div>
       )}
-
       {/* 5. Collapsible Execution Logs */}
       <details className="tech">
         <summary>技术排查日志（{logs.length} 条，一般无需查看）</summary>

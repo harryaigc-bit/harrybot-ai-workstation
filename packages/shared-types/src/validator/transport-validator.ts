@@ -1,24 +1,11 @@
-/**
- * Transport Validator — M08-B12
- *
- * Pure validation for transport speed input. Speeds are meters per second:
- * finite and strictly positive. Zero, negative, NaN and Infinity are rejected
- * (a zero speed would make every ETA infinite).
- */
-
 import { TRANSPORT_MODES } from '../index';
 import type { WorldMapValidationError, WorldMapValidationResult } from './world-map-validator';
-
 function err(field: string, message: string, value?: unknown): WorldMapValidationError {
   return { field, message, value };
 }
-
-/** True when `speed` is a finite number strictly greater than zero. */
 export function isValidTransportSpeed(speed: unknown): speed is number {
   return typeof speed === 'number' && Number.isFinite(speed) && speed > 0;
 }
-
-/** Validate SetTransportSpeedInput. */
 export function validateSetTransportSpeedInput(input: unknown): WorldMapValidationResult {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) {
     return { valid: false, errors: [err('input', 'Input must be an object', input)] };

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { WorkEntryDto } from '@hairuibo/ipc-contracts';
 import type { DuplicateChoice, DuplicateQuestion } from '../characters/use-state-assets';
-
 export interface WorkEntryImageItem {
   readonly referenceId: string;
   readonly assetId: string;
@@ -16,23 +15,18 @@ export interface WorkEntryImageItem {
   readonly note: string | null;
   readonly displayStateLabel: string;
 }
-
 const WORK_ENTRY_ASSETS_EVENT = 'hairuibo:work-entry-assets-changed';
 const VISUAL_LIBRARIES = new Set(['SCENE', 'PROP', 'COSTUME', 'SOUND']);
-
 const GENERIC_ASSET_SUFFIX_RE =
   /(?:\s*·\s*(?:场景设定参考图|场景设定图|道具设定参考图|道具设定图|服装造型设计图|服装设定图|作品库参考图|设定参考图|参考图|主图))+$/gi;
-
 export function isVisualWorkLibrary(libraryKey: string): boolean {
   return VISUAL_LIBRARIES.has(libraryKey);
 }
-
 export function emitWorkEntryAssetsChanged(): void {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(WORK_ENTRY_ASSETS_EVENT));
   }
 }
-
 export function parseSceneNumberList(input: string): number[] {
   const matches = input.match(/\d+/g);
   if (!matches) return [];
@@ -44,12 +38,10 @@ export function parseSceneNumberList(input: string): number[] {
     ),
   ].sort((a, b) => a - b);
 }
-
 export function formatWorkEntryScenes(scenes: readonly number[]): string {
   if (scenes.length === 0) return '';
   return `第 ${scenes.join('、')} 场`;
 }
-
 export function parseWorkEntryImageContext(raw: string | null | undefined): {
   readonly stage: string | null;
   readonly scenes: number[];
@@ -91,7 +83,6 @@ export function parseWorkEntryImageContext(raw: string | null | undefined): {
   }
   return { stage: trimmed, scenes: [], note: null };
 }
-
 function parseRawContextRecord(raw: string | null | undefined): Record<string, unknown> | undefined {
   const trimmed = (raw ?? '').trim();
   if (!trimmed) return undefined;
@@ -107,7 +98,6 @@ function parseRawContextRecord(raw: string | null | undefined): Record<string, u
   }
   return { stage: trimmed };
 }
-
 export function serializeWorkEntryImageContext(
   patch: {
     readonly stage: string;
@@ -131,7 +121,6 @@ export function serializeWorkEntryImageContext(
   else delete next['note'];
   return Object.keys(next).length > 0 ? next : undefined;
 }
-
 export function deriveDisplayStateLabel(
   assetName: string,
   role: string,
@@ -164,14 +153,11 @@ export function deriveDisplayStateLabel(
   if (role === 'COVER') return '默认主图';
   return assetName.trim() || '状态图';
 }
-
 const SKIP_FIELD_KEYS = new Set([
   'syncedGlobalEntryId',
   'syncedGlobalRecordId',
   'syncedGlobalAt',
 ]);
-
-/** Builds a structured Codex image generation task referencing exact workEntryId & attributes. */
 export function composeWorkEntryImagePrompt(entry: WorkEntryDto, workTitle: string): string {
   const kindLabel =
     entry.libraryKey === 'SCENE'
@@ -189,7 +175,6 @@ export function composeWorkEntryImagePrompt(entry: WorkEntryDto, workTitle: stri
         : entry.libraryKey === 'SOUND'
           ? '若本条目关联角色，优先调用 generate_character_voiceprint(projectId, characterId, stateId) 直接生成声纹频谱图与语音样本并同步绑定到这里。'
           : '请生成干净纯色/中性棚拍背景下该道具的高清多角度设定图（正面与细节特写，突出材质质感、比例结构与磨损细节，不加多余文字水印）。';
-
   const details: string[] = [];
   if (entry.description?.trim()) details.push(`简介：${entry.description.trim()}`);
   for (const [key, value] of Object.entries(entry.fields)) {
@@ -197,7 +182,6 @@ export function composeWorkEntryImagePrompt(entry: WorkEntryDto, workTitle: stri
     details.push(`${key}: ${value.trim()}`);
   }
   const detailText = details.length > 0 ? details.join('；') : '（请结合剧本上下文补全材质与视觉细节）';
-
   return (
     `请为作品《${workTitle}》的数据库条目「${entry.name}」（workEntryId=${entry.id}，类型=${entry.libraryKey}）生成并入库「${kindLabel}」。` +
     `1) 先用 agent_context 与 read_writing 查看本作品画风、时代背景与该条目出现的场次描写；` +
@@ -205,14 +189,12 @@ export function composeWorkEntryImagePrompt(entry: WorkEntryDto, workTitle: stri
     `3) 生成完成后，调用 save_generated_image，并直接传入 workEntryId="${entry.id}"（name 可填 "${entry.name}"）将成图入库并绑为该条目的主图；完成后用 read_project_image 复核成图质量。`
   );
 }
-
 interface WorkEntryRefRecord {
   readonly referenceId: string;
   readonly assetId: string;
   readonly role: string;
   readonly context: string | null;
 }
-
 function readWorkEntryRefs(
   references: readonly {
     readonly referenceId: string;
@@ -234,8 +216,6 @@ function readWorkEntryRefs(
       : [],
   );
 }
-
-/** Loads COVER-sorted active IMAGE references attached to `t_work_entry` IDs. */
 export function useWorkEntryImages(
   projectId: string | null,
   entryIds: readonly string[],
@@ -249,7 +229,6 @@ export function useWorkEntryImages(
   const namesKey = entryNamesById
     ? entryIds.map((id) => entryNamesById[id] ?? '').join('|')
     : '';
-
   const reload = useCallback(async (): Promise<void> => {
     const api = window.hairuiboAPI;
     if (
@@ -261,7 +240,6 @@ export function useWorkEntryImages(
       setImagesByEntry({});
       return;
     }
-
     const refsByEntry = await Promise.all(
       entryIds.map(async (entryId) => {
         try {
@@ -276,7 +254,6 @@ export function useWorkEntryImages(
         }
       }),
     );
-
     const uniqueAssetIds = [
       ...new Set(refsByEntry.flatMap(([, refs]) => refs.map((ref) => ref.assetId))),
     ];
@@ -306,7 +283,6 @@ export function useWorkEntryImages(
         }
       }),
     );
-
     const nextMap: Record<string, readonly WorkEntryImageItem[]> = {};
     for (const [entryId, refs] of refsByEntry) {
       const sorted = refs
@@ -349,11 +325,9 @@ export function useWorkEntryImages(
     }
     setImagesByEntry(nextMap);
   }, [projectId, entryKey, namesKey]);
-
   useEffect(() => {
     void reload();
   }, [reload]);
-
   useEffect(() => {
     const refresh = (): void => void reload();
     const unsubAgent = window.hairuiboAgent?.onAssetsChanged?.(refresh);
@@ -363,10 +337,8 @@ export function useWorkEntryImages(
       window.removeEventListener(WORK_ENTRY_ASSETS_EVENT, refresh);
     };
   }, [reload]);
-
   return { imagesByEntry, reload };
 }
-
 export interface WorkEntryAudioItem {
   readonly referenceId: string;
   readonly assetId: string;
@@ -377,8 +349,6 @@ export interface WorkEntryAudioItem {
   readonly mimeType: string | null;
   readonly note: string | null;
 }
-
-/** Loads active AUDIO references attached to a single `t_work_entry`. */
 export function useWorkEntryAudio(
   projectId: string | null,
   entryId: string | null,
@@ -387,7 +357,6 @@ export function useWorkEntryAudio(
   readonly reload: () => Promise<void>;
 } {
   const [audioItems, setAudioItems] = useState<readonly WorkEntryAudioItem[]>([]);
-
   const reload = useCallback(async (): Promise<void> => {
     const api = window.hairuiboAPI;
     if (
@@ -447,11 +416,9 @@ export function useWorkEntryAudio(
       setAudioItems([]);
     }
   }, [projectId, entryId]);
-
   useEffect(() => {
     void reload();
   }, [reload]);
-
   useEffect(() => {
     const refresh = (): void => void reload();
     const unsubAgent = window.hairuiboAgent?.onAssetsChanged?.(refresh);
@@ -461,10 +428,8 @@ export function useWorkEntryAudio(
       window.removeEventListener(WORK_ENTRY_ASSETS_EVENT, refresh);
     };
   }, [reload]);
-
   return { audioItems, reload };
 }
-
 export async function importAndAttachWorkEntryAudio(
   projectId: string,
   entryId: string,
@@ -490,7 +455,6 @@ export async function importAndAttachWorkEntryAudio(
   await attachExistingAssetToWorkEntry(projectId, entryId, result.assetId, 'REFERENCE');
   return { imported: true, assetId: result.assetId };
 }
-
 export async function attachExistingAssetToWorkEntry(
   projectId: string,
   entryId: string,
@@ -508,14 +472,12 @@ export async function attachExistingAssetToWorkEntry(
       })
     ).references,
   );
-
   let fallbackTargetCtx: Record<string, unknown> | undefined;
   for (const ref of existing) {
     if (ref.assetId === assetId && !fallbackTargetCtx) {
       fallbackTargetCtx = parseRawContextRecord(ref.context);
     }
   }
-
   if (role === 'COVER') {
     for (const ref of existing) {
       if (ref.role === 'COVER' && ref.assetId !== assetId) {
@@ -535,7 +497,6 @@ export async function attachExistingAssetToWorkEntry(
       }
     }
   }
-
   const alreadyHasRole = existing.some(
     (ref) => ref.assetId === assetId && ref.role === role,
   );
@@ -553,7 +514,6 @@ export async function attachExistingAssetToWorkEntry(
   }
   emitWorkEntryAssetsChanged();
 }
-
 export async function setWorkEntryCoverImage(
   projectId: string,
   entryId: string,
@@ -580,7 +540,6 @@ export async function setWorkEntryCoverImage(
   }
   await attachExistingAssetToWorkEntry(projectId, entryId, assetId, 'COVER', preservedContext);
 }
-
 export async function updateWorkEntryImageState(
   projectId: string,
   entryId: string,
@@ -623,12 +582,10 @@ export async function updateWorkEntryImageState(
   }
   emitWorkEntryAssetsChanged();
 }
-
 export async function detachWorkEntryImage(projectId: string, referenceId: string): Promise<void> {
   await window.hairuiboAPI.detachAssetReference({ projectId, referenceId });
   emitWorkEntryAssetsChanged();
 }
-
 export async function importAndAttachWorkEntryImage(
   projectId: string,
   entryId: string,

@@ -1,6 +1,4 @@
-/** Shared graph helpers and the import error type for M12 ComfyUI imports. */
 import type { ComfyImportFailureCode, JsonValue } from '@hairuibo/workflow-domain';
-
 export class ComfyImportError extends Error {
   constructor(
     readonly code: ComfyImportFailureCode,
@@ -10,10 +8,8 @@ export class ComfyImportError extends Error {
     this.name = 'ComfyImportError';
   }
 }
-
 const isRecord = (value: unknown): value is Record<string, JsonValue> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
-
 export function collectSubgraphIds(graph: Record<string, JsonValue>): string[] {
   const definitions = graph['definitions'];
   const subgraphs = isRecord(definitions) ? definitions['subgraphs'] : undefined;
@@ -23,7 +19,6 @@ export function collectSubgraphIds(graph: Record<string, JsonValue>): string[] {
       )
     : [];
 }
-
 export function graphNodeSummary(graph: Record<string, JsonValue>): {
   ids: string[];
   types: string[];

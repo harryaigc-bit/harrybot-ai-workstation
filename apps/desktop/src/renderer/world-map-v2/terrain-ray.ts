@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import type { TerrainReader } from '@hairuibo/shared-types';
 import type { MapPoint } from './terrain-brush';
-/** Inclusive shared edges: roundoff at a vertex must not turn a near hit into a distant face. */
 function triangleHit(
   ray: THREE.Ray,
   a: THREE.Vector3,

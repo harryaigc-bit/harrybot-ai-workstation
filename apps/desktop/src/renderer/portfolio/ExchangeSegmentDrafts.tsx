@@ -10,13 +10,11 @@ import { describeIpcError } from '../shell/ipc-error';
 import { scenesFromResponse, sequencesFromResponse } from '../writing-desk/legacy-story-shapes';
 import { PortfolioConfirmModal } from './portfolio-modal';
 import { divisionScope, portfolioDisabled, type PortfolioViewProps } from './portfolio-view-props';
-
 interface SceneDraftGroup {
   readonly sceneId: string;
   readonly title: string;
   readonly items: { readonly noteId: string; readonly item: SegmentAndPromptPatchItem }[];
 }
-
 async function loadDrafts(
   projectId: string,
   workId: string,
@@ -55,7 +53,6 @@ async function loadDrafts(
   for (const group of groups) group.items.sort((a, b) => a.item.segmentIndex - b.item.segmentIndex);
   return groups;
 }
-
 function confirmedDurations(group?: SceneDraftGroup): number[] {
   if (!group || group.items.length > 180) return [];
   const first = group.items[0]?.item.segmentIndex;
@@ -65,7 +62,6 @@ function confirmedDurations(group?: SceneDraftGroup): number[] {
     ? group.items.map(({ item: part }) => Math.round(part.durationSec * 10) / 10)
     : [];
 }
-
 export function ExchangeSegmentDrafts({ state, store }: PortfolioViewProps): React.ReactElement | null {
   const feedback = useOptionalFeedback();
   const projectId = state.project?.projectId;
@@ -108,7 +104,6 @@ export function ExchangeSegmentDrafts({ state, store }: PortfolioViewProps): Rea
     });
     return () => { live = false; liveRef.current = false; unsubscribe?.(); };
   }, [projectId, sessionId, actOrEpisodeId, workId, kind]);
-
   if (!groups.length && !problem) return null;
   const durations = scene && groups[0]?.sceneId === actOrEpisodeId
     ? confirmedDurations(groups[0])
@@ -143,7 +138,6 @@ export function ExchangeSegmentDrafts({ state, store }: PortfolioViewProps): Rea
     }
     feedback?.toast('已创建分段，可继续绑定素材和角色。');
   };
-
   return (
     <section className="pf-scene-outline pf-exchange-drafts" aria-label="Gemini 分段草稿">
       <details>

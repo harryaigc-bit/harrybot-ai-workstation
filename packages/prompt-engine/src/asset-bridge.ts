@@ -3,7 +3,6 @@ import { assertPromptSourceId, type PromptSourceProvenance } from '@hairuibo/pro
 import type { AssetContext, PromptMaterialAsset } from '@prompt-skills/h3-prompt-director';
 import { loadDirectorCore, type DirectorCorePublicApi } from './core-loader';
 import type { PromptSourceFacts } from './fact-contract';
-
 import type { PromptAssetSelection } from '@hairuibo/prompt-domain';
 export type { PromptAssetSelection } from '@hairuibo/prompt-domain';
 export interface PromptAssetBridge {
@@ -11,7 +10,6 @@ export interface PromptAssetBridge {
   sourceProvenance: PromptSourceProvenance[];
   materials: PromptMaterialAsset[];
 }
-
 function invalid(): never {
   throw new HairuiboError(
     PROMPT_ERROR_CODES.PROMPT_INVALID_SELECTION,
@@ -21,7 +19,6 @@ function invalid(): never {
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
-
 function validateSelection(
   value: unknown,
   core: DirectorCorePublicApi,
@@ -60,7 +57,6 @@ function validateSelection(
     }
   }
 }
-
 function extractAssetMetadataDescription(metadata: unknown): string | null {
   let obj: Record<string, unknown> | null = null;
   if (typeof metadata === 'string') {
@@ -88,8 +84,6 @@ function extractAssetMetadataDescription(metadata: unknown): string | null {
   }
   return null;
 }
-
-/** Resolves only observed existing owners; no file library, model labels or invented entities. */
 export async function resolvePromptAssets(
   facts: PromptSourceFacts,
   selections: unknown,

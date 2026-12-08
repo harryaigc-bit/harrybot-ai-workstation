@@ -2,8 +2,6 @@ import { WorkflowContractError } from '@hairuibo/workflow-domain';
 import type { WorkflowTemplate, WorkflowTargetCapability } from '@hairuibo/workflow-domain';
 import { recognizeWorkflowInputs } from './mapping-analysis';
 import { approveWorkflowMapping } from './mapping-validation';
-
-// Audited byte identities of actual external graphs, not a product template catalogue.
 const auditedModes: Readonly<Record<string, string>> = {
   '05d8f0b9da13f0630f5941b48036103fd0d68737c65279693f8b87e57c9a6832': 't2v',
   '5394ff4415bf1a61245b1a10ad9b72356c4840ca4c521f0d37cfe7185e53c76a': 'i2v',
@@ -15,7 +13,6 @@ export function inspectTemplateCapability(
   if (analysis.sourceHashSha256 !== template.analysis.sourceHashSha256) return null;
   const mode = auditedModes[analysis.sourceHashSha256];
   if (!mode || analysis.format !== 'COMFYUI_UI' || !template.mappings.length) return null;
-  // Audited capability covers exactly the recognized bindings, not unrelated user widgets.
   const approved = approveWorkflowMapping(analysis, []);
   if (
     approved.length !== template.mappings.length ||

@@ -5,14 +5,11 @@ import { DEFAULT_ANTIGRAVITY_PLANNING_MODEL_ID } from '../../shared/prompt-plann
 import type { PromptCallEvent } from '../ipc/prompt-call-log';
 import type { GeminiRpc } from './gemini-rpc';
 import { resizeImageBase64 } from './image-resize';
-
 const IDLE_TIMEOUT_MS = 900_000;
 const object = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
 const fail = (message: string): HairuiboError =>
   new HairuiboError(PROMPT_ERROR_CODES.PROMPT_DIRECTOR_REJECTED, message);
-
-/** Dedicated ACP sessions, without app tools or the user's ongoing assistant conversation. */
 export async function createAntigravityPlanningAdapter(ports: {
   launch(): GeminiRpc;
   cwd: string;
@@ -94,7 +91,6 @@ export async function createAntigravityPlanningAdapter(ports: {
         if (typeof sessionId !== 'string' || !sessionId)
           throw fail('Antigravity 未返回独立规划会话。');
         ports.signal.throwIfAborted();
-
         const modelsObj = object(session['models']);
         const currentModelId =
           typeof modelsObj['currentModelId'] === 'string' && modelsObj['currentModelId'].trim()
@@ -103,7 +99,6 @@ export async function createAntigravityPlanningAdapter(ports: {
         const availableModels = (
           Array.isArray(modelsObj['availableModels']) ? modelsObj['availableModels'] : []
         ).map(object);
-
         if (availableModels.length > 0) {
           const matched = availableModels.find((m) => m['modelId'] === requestedModelId);
           if (matched) {
@@ -135,7 +130,6 @@ export async function createAntigravityPlanningAdapter(ports: {
         } else if (currentModelId) {
           activeModelLabel = currentModelId;
         }
-
         let output = '';
         rpc.onNotification = (method, params) => {
           if (method !== 'session/update' || params['sessionId'] !== sessionId) return;

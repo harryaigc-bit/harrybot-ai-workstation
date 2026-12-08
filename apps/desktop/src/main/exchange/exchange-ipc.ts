@@ -33,7 +33,6 @@ import { allowsNewResumeCharacters, allowsResumeOverwrite, resolveExchangeResume
 import { readBreakpointCursor } from './sop-evidence';
 import { creativeEntityRevisions } from './creative-pack-contract';
 import { listCreativeCandidates, undoCreativeCandidate } from './creative-candidates';
-
 const storyId = z.string().min(1).max(200);
 const exportInput = z.object({
   storyId,
@@ -71,20 +70,17 @@ const applyInput = z.object({
 }).strict();
 const showInput = z.object({ requestId: z.string().min(1).max(100) }).strict();
 const storyInput = z.object({ storyId }).strict();
-
 function session() {
   const owner = getSharedProjectSession();
   const context = owner.getCurrentContext();
   if (!context) throw new Error('请先打开作品项目。');
   return { db: owner.getDb(), context };
 }
-
 function assertSameSession(sessionId: string) {
   const active = session();
   if (active.context.sessionId !== sessionId) throw new Error('当前项目已经切换，请重新操作。');
   return active;
 }
-
 function on<T extends z.ZodTypeAny>(
   channel: string,
   schema: T,
@@ -107,12 +103,10 @@ function on<T extends z.ZodTypeAny>(
     }
   });
 }
-
 function defaultFileName(title: string, taskType: string): string {
   const slug = title.replace(/[<>:"/\\|?*\x00-\x1f]/gu, '-').trim().slice(0, 70) || 'harrybot';
   return `${slug}-${taskType}-request.hbpack.zip`;
 }
-
 function selectedMaterials(paths: readonly string[]) {
   if (paths.length > 12) throw new Error('最多可选 12 个参考素材。');
   let total = 0;
@@ -141,7 +135,6 @@ function selectedMaterials(paths: readonly string[]) {
     }
   });
 }
-
 export function registerGeminiExchange(): void {
   const exports = new WeakMap<WebContents, { requestId: string; file: string }>();
   const reviews = new WeakMap<WebContents, { sessionId: string; value: ExchangeReview }>();
@@ -188,13 +181,11 @@ export function registerGeminiExchange(): void {
     exports.set(event.sender, { requestId, file });
     return { fileName: file.split(/[\\/]/u).at(-1) ?? name, requestId, baseRevision: 0 };
   });
-
   on(EXCHANGE_CHANNELS.resolveResume, resumeInput, (_event, input) => {
     const { db, context } = session();
     if (context.projectId !== input.projectId) throw new Error('当前项目已切换，请重新导出创作包。');
     return resolveExchangeResume(db, input);
   });
-
   on(EXCHANGE_CHANNELS.exportRequest, exportInput, async (event, input) => {
     const start = session();
     const first = readExchangeSnapshot(start.db, start.context.projectId, input.storyId);
@@ -261,13 +252,11 @@ export function registerGeminiExchange(): void {
     exports.set(event.sender, { requestId, file });
     return { fileName: file.split(/[\\/]/u).at(-1) ?? name, requestId, baseRevision, breakpoint };
   });
-
   on(EXCHANGE_CHANNELS.showExport, showInput, (event, { requestId }) => {
     const exported = exports.get(event.sender);
     if (!exported || exported.requestId !== requestId) throw new Error('请先导出创作包。');
     shell.showItemInFolder(exported.file);
   });
-
   on(EXCHANGE_CHANNELS.previewReply, previewInput, async (event, input) => {
     const start = session();
     let path = input.path;
@@ -293,7 +282,6 @@ export function registerGeminiExchange(): void {
     reviews.set(event.sender, { sessionId: context.sessionId, value: review });
     return review.preview;
   });
-
   on(EXCHANGE_CHANNELS.applyReply, applyInput, (event, input) => {
     const preview = reviews.get(event.sender);
     if (!preview) throw new Error('请先预览要导入的回执。');
@@ -311,7 +299,6 @@ export function registerGeminiExchange(): void {
     publishWritingChange(db, context.projectId, result);
     return result;
   });
-
   function publishWritingChange(db: ReturnType<typeof session>['db'], projectId: string,
     result: ReturnType<typeof applyReviewedExchange>): void {
     if (result.saved && result.storyId && !result.candidateId) {

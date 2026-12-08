@@ -6,12 +6,10 @@ import type {
 } from '@prompt-skills/h3-prompt-director';
 import { HairuiboError, PROMPT_ERROR_CODES } from '@hairuibo/error-codes';
 import { loadDirectorCore, type DirectorCorePublicApi } from './core-loader';
-
 export type WorkspaceProviderCapability = Parameters<
   InstanceType<DirectorCorePublicApi['CapabilityRegistry']>['register']
 >[0];
 export type WorkspaceProviderResolver = InstanceType<DirectorCorePublicApi['ProviderResolver']>;
-
 export async function createWorkspaceProviderBridge(
   definitions: ProviderDefinition[],
   capabilities: WorkspaceProviderCapability[],
@@ -32,8 +30,6 @@ export async function createWorkspaceProviderBridge(
     );
   }
 }
-
-/** Synchronous public provider boundary; an async SDK must not be cast into this contract. */
 export async function createWorkspaceExecutionAdapter(
   provider: ExecutionProvider,
   resolver: WorkspaceProviderResolver,
@@ -47,7 +43,6 @@ export async function createWorkspaceExecutionAdapter(
     );
   return new core.DefaultExecutionAdapter(provider, now, resolver);
 }
-
 export function resolveWorkspaceProvider(
   resolver: WorkspaceProviderResolver,
   pkg: GenerationExecutionPackage,

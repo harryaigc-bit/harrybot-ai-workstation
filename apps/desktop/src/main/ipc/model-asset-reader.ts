@@ -1,47 +1,23 @@
-/**
- * Model Asset Reader (F01 Head Preview)
- *
- * Main-process only. Reads an existing project Asset's glTF/GLB file plus the relative
- * resources it references, and returns bytes only — never filesystem paths.
- *
- * Boundaries:
- * - the model file must resolve (after symlink/junction resolution) inside the project root
- * - relative resources must resolve inside the model's own directory
- * - external URLs, absolute paths, drive letters, UNC paths and `..` traversal are rejected
- * - total bytes are capped so a preview cannot exhaust main-process memory
- */
-
 import { open, realpath } from 'node:fs/promises';
 import { dirname, extname, isAbsolute, relative, resolve, sep } from 'node:path';
 import type { AssetReadModelFailure, AssetReadModelResponse } from '@hairuibo/ipc-contracts';
-
-/** Upper bound for model + resources in one preview read. */
 export const MODEL_PREVIEW_MAX_BYTES = 64 * 1024 * 1024;
-
-/** Maximum number of buffers/images a preview document may declare. */
 const MAX_DECLARED_RESOURCES = 256;
-
-/** Embedded data URIs that GLTFLoader can consume without touching the filesystem. */
 const EMBEDDED_DATA_URI =
   /^data:(application\/(octet-stream|gltf-buffer)|image\/(png|jpeg|webp|ktx2));base64,/i;
-
-/** Internal failure carrying a response status; never serialized with its message. */
 class ModelReadFailure extends Error {
   constructor(readonly status: AssetReadModelFailure) {
     super(status);
     this.name = 'ModelReadFailure';
   }
 }
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
-
 function isContained(root: string, path: string): boolean {
   const child = relative(root, path);
   return child !== '' && child !== '..' && !child.startsWith(`..${sep}`) && !isAbsolute(child);
 }
-
 function isMissingFileError(error: unknown): boolean {
   if (!isRecord(error)) {
     return false;
@@ -49,17 +25,10 @@ function isMissingFileError(error: unknown): boolean {
   const code = error['code'];
   return code === 'ENOENT' || code === 'ENOTDIR';
 }
-
-/** An allowed directory, both as addressed (lexical) and after link resolution (real). */
 interface AllowedRoot {
   readonly lexical: string;
   readonly real: string;
 }
-
-/**
- * Read a file that must stay inside `root`: lexically (no `..` escape) and after
- * symlink/junction resolution (no link escape).
- */
 async function readContained(
   path: string,
   root: AllowedRoot,
@@ -84,7 +53,6 @@ async function readContained(
     if (!stat.isFile() || stat.size === 0 || stat.size > budget) {
       throw new ModelReadFailure('invalid-model');
     }
-    // Read exactly stat.size bytes; a file that grows after stat() is still capped.
     const bytes = new Uint8Array(stat.size);
     let offset = 0;
     while (offset < bytes.length) {
@@ -99,18 +67,16 @@ async function readContained(
     await file.close();
   }
 }
-
-/** Parse the glTF JSON document from a .gltf file or the JSON chunk of a .glb file. */
 function readModelDocument(bytes: ArrayBuffer, extension: string): Record<string, unknown> {
   let json = new Uint8Array(bytes);
   if (extension === '.glb') {
     const header = new DataView(bytes);
     if (
       bytes.byteLength < 20 ||
-      header.getUint32(0, true) !== 0x46546c67 || // 'glTF'
+      header.getUint32(0, true) !== 0x46546c67 ||
       header.getUint32(4, true) !== 2 ||
       header.getUint32(8, true) !== bytes.byteLength ||
-      header.getUint32(16, true) !== 0x4e4f534a || // 'JSON'
+      header.getUint32(16, true) !== 0x4e4f534a ||
       header.getUint32(12, true) > bytes.byteLength - 20
     ) {
       throw new ModelReadFailure('invalid-model');
@@ -128,8 +94,6 @@ function readModelDocument(bytes: ArrayBuffer, extension: string): Record<string
   }
   return parsed;
 }
-
-/** Decode and validate a relative resource URI; returns null when it is an embedded data URI. */
 function resolveResourceUri(uri: string): string | null {
   if (EMBEDDED_DATA_URI.test(uri)) {
     return null;
@@ -140,8 +104,6 @@ function resolveResourceUri(uri: string): string | null {
   } catch {
     throw new ModelReadFailure('invalid-model');
   }
-  // Any scheme (http:, file:, data: with other types, C:), backslashes, query/fragment,
-  // NUL, absolute or UNC paths and parent segments are outside the preview boundary.
   if (
     /[:\\?#\0]/.test(decoded) ||
     decoded.startsWith('/') ||
@@ -151,11 +113,6 @@ function resolveResourceUri(uri: string): string | null {
   }
   return decoded;
 }
-
-/**
- * Main-only file reading. Renderer cannot supply paths to this function: callers pass the
- * storage path of an Asset record resolved from the current project session.
- */
 export async function readModelFiles(
   storagePath: string,
   projectRoot: string,
@@ -180,10 +137,8 @@ export async function readModelFiles(
       'missing-asset',
     );
     const document = readModelDocument(bytes, extension);
-    // Relative resources may only come from the model's own directory (or below it).
     const lexicalFolder = dirname(modelPath);
     const folder: AllowedRoot = { lexical: lexicalFolder, real: await realpath(lexicalFolder) };
-
     const resources: { uri: string; bytes: ArrayBuffer }[] = [];
     let budget = MODEL_PREVIEW_MAX_BYTES - bytes.byteLength;
     let declared = 0;
@@ -205,7 +160,7 @@ export async function readModelFiles(
         }
         const uri = entry['uri'];
         if (uri === undefined) {
-          continue; // GLB BIN chunk or bufferView-backed image
+          continue;
         }
         if (typeof uri !== 'string') {
           return { status: 'invalid-model' };
@@ -229,7 +184,6 @@ export async function readModelFiles(
     if (error instanceof ModelReadFailure) {
       return { status: error.status };
     }
-    // Unexpected I/O failure: report without leaking paths or system error text.
     return { status: isMissingFileError(error) ? 'missing-asset' : 'invalid-model' };
   }
 }

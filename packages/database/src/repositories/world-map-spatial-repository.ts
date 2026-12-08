@@ -1,16 +1,3 @@
-/**
- * WorldMap Spatial Repository — CR-07
- *
- * Persistence of the live spatial scene of ONE WorldMap (t_world_map_spatial_object +
- * t_world_map_spatial_scene). The only write is `replaceScene`: one transaction that upserts the given
- * objects (parents first), deletes the objects that are no longer present and advances the scene
- * revision. Every read re-validates what it returns (schema, hierarchy, representation): a damaged row
- * is a structured WORLD_MAP_SPATIAL_INTEGRITY_FAILED, never silently dropped or repaired.
- *
- * Ids are globally unique (primary key): an id that already belongs to another map or project is a
- * conflict, never an overwrite.
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, WORLD_MAP_ERROR_CODES } from '@hairuibo/error-codes';
 import {
@@ -24,7 +11,6 @@ import {
 } from '@hairuibo/shared-types';
 import { nowIso } from './timestamp';
 import { generateUuid } from './uuid';
-
 interface ObjectRow {
   id: string;
   project_id: string;
@@ -45,7 +31,6 @@ interface ObjectRow {
   sort_order: number;
   schema_version: number;
 }
-
 function integrity(worldMapId: string, reason: string): HairuiboError {
   return new HairuiboError(
     WORLD_MAP_ERROR_CODES.WORLD_MAP_SPATIAL_INTEGRITY_FAILED,
@@ -53,7 +38,6 @@ function integrity(worldMapId: string, reason: string): HairuiboError {
     { worldMapId, reason },
   );
 }
-
 function rowToObject(row: ObjectRow): SpatialObject {
   let representation: SpatialRepresentation;
   try {
@@ -78,10 +62,8 @@ function rowToObject(row: ObjectRow): SpatialObject {
     schemaVersion: row.schema_version as typeof SPATIAL_SCHEMA_VERSION,
   };
 }
-
 export class WorldMapSpatialRepository {
   constructor(private readonly db: Database.Database) {}
-
   getRevision(projectId: string, worldMapId: string): number {
     const row = this.db
       .prepare(
@@ -90,8 +72,6 @@ export class WorldMapSpatialRepository {
       .get(worldMapId, projectId) as { revision: number } | undefined;
     return row?.revision ?? 0;
   }
-
-  /** The scene in deterministic order (parents before children). Re-validated on every read. */
   loadObjects(projectId: string, worldMapId: string): SpatialObject[] {
     const rows = this.db
       .prepare(
@@ -106,17 +86,10 @@ export class WorldMapSpatialRepository {
     if (first) throw integrity(worldMapId, `${first.code}: ${first.message}`);
     return sceneToArray(sceneFromObjects(objects));
   }
-
-  /**
-   * Replace the scene. Caller validated the objects and the expected revision; this runs everything in
-   * one transaction and returns the new revision.
-   */
   replaceScene(projectId: string, worldMapId: string, objects: readonly SpatialObject[]): number {
     const run = this.db.transaction((): number => {
       const now = nowIso();
       const keep = new Set(objects.map((o) => o.id));
-
-      // ids that exist but belong to another map/project can never be overwritten
       const existing = this.db.prepare(
         'SELECT id, project_id, world_map_id, created_at FROM t_world_map_spatial_object WHERE id = ?',
       );
@@ -134,8 +107,6 @@ export class WorldMapSpatialRepository {
           created.set(o.id, e.created_at);
         }
       }
-
-      // Parents are inserted before children; a changed parent link is applied by the upsert.
       const upsert = this.db.prepare(
         `INSERT INTO t_world_map_spatial_object
            (id, project_id, world_map_id, parent_id, kind, name, pos_x, pos_y, pos_z, rot_yaw, rot_pitch, rot_roll,
@@ -179,9 +150,6 @@ export class WorldMapSpatialRepository {
           updatedAt: now,
         });
       }
-
-      // Delete what is gone only AFTER the upserts: a kept child that moved to a new parent is already
-      // detached from a removed old parent, so the subtree cascade can never remove a kept row.
       const current = this.db
         .prepare(
           'SELECT id FROM t_world_map_spatial_object WHERE world_map_id = ? AND project_id = ?',
@@ -189,7 +157,6 @@ export class WorldMapSpatialRepository {
         .all(worldMapId, projectId) as { id: string }[];
       const del = this.db.prepare('DELETE FROM t_world_map_spatial_object WHERE id = ?');
       for (const { id } of current) if (!keep.has(id)) del.run(id);
-
       const revision = this.getRevision(projectId, worldMapId) + 1;
       this.db
         .prepare(

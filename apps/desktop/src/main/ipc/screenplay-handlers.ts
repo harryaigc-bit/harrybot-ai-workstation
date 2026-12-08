@@ -1,26 +1,3 @@
-/**
- * Screenplay (写作台 剧本) IPC handlers — Pre-M14 G-06.
- *
- * Thin handlers over the EXISTING Screenplay Engine (ScriptService, ScriptVersionService,
- * SceneBindingService, StoryScriptSyncService, SceneNavigatorService, SearchReplaceService,
- * ScriptMetricsService, ScriptImportExportService). There is no second engine.
- *
- * Added here (the engine alone does not guarantee them for an IPC caller):
- * - sender / open-Project / project-id / read-only checks and exact request schemas
- *   (project-scoped-ipc.ts);
- * - ownership: search, replace and metrics take a document id the engine does not check against
- *   the Project, so the document is resolved through the Project first; references are checked
- *   through their document;
- * - reference targets must really exist in the Project (character / location / asset / scene);
- *   offsets must lie inside the block text;
- * - a stale single-match replace is refused (the caller states the text it saw);
- * - sync-apply re-evaluates in Main — a Renderer-supplied evaluation is never trusted;
- * - import takes TEXT (≤ 5 MiB) and export returns TEXT: no file path crosses.
- *
- * Not served (see ipc-contracts/screenplay.ts): script:autosave-* and the aiwriting operations
- * other than get-capabilities.
- */
-
 import {
   FountainExportAdapter,
   FountainImportAdapter,
@@ -74,7 +51,6 @@ import {
   type ProjectDatabase,
   type ProjectScopedDeps,
 } from './project-scoped-ipc';
-
 const DOCUMENT_TYPES = ['MAIN', 'ALTERNATE_DRAFT', 'REVISION_DRAFT', 'EPISODE_SCRIPT', 'CUSTOM'];
 const BLOCK_TYPES = [
   'SCENE_HEADING',
@@ -90,7 +66,6 @@ const ENTITY_TYPES = ['CHARACTER', 'LOCATION', 'ASSET', 'PROP', 'SCENE'];
 const FORMATS = ['json', 'fountain', 'plain_text'];
 const SCOPES = ['CURRENT_SCENE', 'CURRENT_SCRIPT', 'ALL_SCRIPTS'] as const;
 const MAX_IMPORT_CHARS = 5 * 1024 * 1024;
-
 const silentLogger: ILogger = {
   trace: () => undefined,
   debug: () => undefined,
@@ -98,15 +73,12 @@ const silentLogger: ILogger = {
   warn: () => undefined,
   error: () => undefined,
 };
-
-/** Hash of the serialized blocks: the checksum scheme the version service verifies on restore. */
 const versionCodec = {
   serializeBlocks: (blocks: ScriptBlock[]): string =>
     screenplayDocumentCodec.serializeBlocks(blocks),
   computeChecksum: (data: string): string =>
     createHash('sha256').update(data, 'utf8').digest('hex'),
 };
-
 function invalid(message: string, field?: string): HairuiboError {
   return new HairuiboError(
     SCRIPT_ERROR_CODES.SCRIPT_BLOCK_INVALID_TYPE,
@@ -114,7 +86,6 @@ function invalid(message: string, field?: string): HairuiboError {
     field ? { field } : undefined,
   );
 }
-
 function summary(version: ScriptVersion): ScriptVersionSummaryDto {
   let blockCount: number;
   try {
@@ -134,7 +105,6 @@ function summary(version: ScriptVersion): ScriptVersionSummaryDto {
     createdAt: version.createdAt,
   };
 }
-
 function fileNameHint(title: string, format: string): string {
   const base =
     title
@@ -146,8 +116,6 @@ function fileNameHint(title: string, format: string): string {
   const extension = format === 'fountain' ? 'fountain' : format === 'json' ? 'json' : 'txt';
   return `${base}${format === 'douyin_submission' ? ' - 抖音送审稿' : ''}.${extension}`;
 }
-
-/** Does the entity exist in this Project? (soft references are validated here, not in the engine) */
 function entityExists(
   db: ProjectDatabase,
   entityType: string,
@@ -164,14 +132,11 @@ function entityExists(
   if (sql === undefined) return false;
   return db.prepare(sql).get(entityId, projectId) !== undefined;
 }
-
-/** Register the screenplay channels. Returns a disposer (tests). */
 export function registerScreenplayHandlers(
   deps: ProjectScopedDeps = defaultProjectScopedDeps(),
 ): () => void {
   const registrar = createProjectScopedRegistrar(deps);
   const writes = new Set<string>(SCREENPLAY_WRITE_CHANNELS);
-
   const handle = <TRequest, TResponse>(
     channel: string,
     schema: Schema,
@@ -181,13 +146,6 @@ export function registerScreenplayHandlers(
       run(call, new ScriptService(call.db)),
     );
   };
-
-  /**
-   * Version restore and import replace every block of a document with NEW block ids, and the
-   * block-anchored references cascade-delete with the old blocks. Capture them first and re-attach
-   * the ones whose block (same position, same type, identical text) is unchanged, in one
-   * transaction; report how many were kept and dropped instead of losing them silently.
-   */
   const preservingReferences = <T>(
     db: ProjectDatabase,
     script: ScriptService,
@@ -228,7 +186,6 @@ export function registerScreenplayHandlers(
       }
       return { result, kept, dropped: anchored.length - kept };
     })();
-
   const versionServiceFor = (script: ScriptService): ScriptVersionService =>
     new ScriptVersionService(
       script.getVersionRepository(),
@@ -237,9 +194,6 @@ export function registerScreenplayHandlers(
       script.getReferenceRepository(),
       versionCodec,
     );
-
-  // ---- Documents ----
-
   handle(C.DOCUMENT_LIST, { optional: { storyId: id } }, ({ request }, script) => {
     const r = request as unknown as { projectId: string; storyId?: string };
     const records =
@@ -248,12 +202,10 @@ export function registerScreenplayHandlers(
         : script.listDocumentsByStory(r.projectId, r.storyId);
     return { records: records.filter((d) => d.status !== 'DELETED') };
   });
-
   handle(C.DOCUMENT_GET, { required: { documentId: id } }, ({ request }, script) => {
     const r = request as unknown as { projectId: string; documentId: string };
     return script.getDocumentFull(r.documentId, r.projectId);
   });
-
   handle(
     C.DOCUMENT_CREATE,
     {
@@ -277,7 +229,6 @@ export function registerScreenplayHandlers(
           ...(r.metadata !== undefined ? { metadata: r.metadata } : {}),
         });
       } catch (error) {
-        // UNIQUE(project, story, type) also counts a deleted document of that type.
         if ((error as { code?: unknown }).code === 'SQLITE_CONSTRAINT_UNIQUE') {
           throw new HairuiboError(
             SCRIPT_ERROR_CODES.SCRIPT_DOCUMENT_ALREADY_EXISTS,
@@ -289,7 +240,6 @@ export function registerScreenplayHandlers(
       }
     },
   );
-
   handle(
     C.DOCUMENT_UPDATE,
     {
@@ -329,7 +279,6 @@ export function registerScreenplayHandlers(
       }
     },
   );
-
   handle(
     C.DOCUMENT_DELETE,
     { required: { documentId: id, confirm: bool } },
@@ -339,9 +288,6 @@ export function registerScreenplayHandlers(
       return { unboundBlocks: script.deleteDocument(r.documentId, r.projectId) };
     },
   );
-
-  // ---- Blocks ----
-
   handle(
     C.BLOCK_ADD,
     {
@@ -360,7 +306,6 @@ export function registerScreenplayHandlers(
       return script.addBlock(projectId, input as never);
     },
   );
-
   handle(
     C.BLOCK_UPDATE,
     {
@@ -384,13 +329,11 @@ export function registerScreenplayHandlers(
       return script.updateBlock(blockId, projectId, input);
     },
   );
-
   handle(C.BLOCK_REMOVE, { required: { blockId: id } }, ({ request }, script) => {
     const r = request as unknown as { projectId: string; blockId: string };
     script.removeBlock(r.blockId, r.projectId);
     return { removed: true };
   });
-
   handle(
     C.BLOCK_REORDER,
     { required: { documentId: id, orderedBlockIds: listOf(id) } },
@@ -418,9 +361,6 @@ export function registerScreenplayHandlers(
       return { blocks: script.listBlocks(r.documentId) };
     },
   );
-
-  // ---- References ----
-
   const checkReferenceShape = (
     script: ScriptService,
     projectId: string,
@@ -458,7 +398,6 @@ export function registerScreenplayHandlers(
       }
     }
   };
-
   handle(
     C.REFERENCE_ADD,
     {
@@ -500,7 +439,6 @@ export function registerScreenplayHandlers(
       return script.addReference(projectId, input as never);
     },
   );
-
   const referenceOf = (
     script: ScriptService,
     projectId: string,
@@ -510,17 +448,15 @@ export function registerScreenplayHandlers(
     if (reference === null) {
       throw new HairuiboError(DB_ERROR_CODES.RECORD_NOT_FOUND, '引用不存在', { referenceId });
     }
-    script.getDocument(reference.documentId, projectId); // the document must belong to this Project
+    script.getDocument(reference.documentId, projectId);
     return reference;
   };
-
   handle(C.REFERENCE_REMOVE, { required: { referenceId: id } }, ({ request }, script) => {
     const r = request as unknown as { projectId: string; referenceId: string };
     referenceOf(script, r.projectId, r.referenceId);
     script.removeReference(r.referenceId);
     return { removed: true };
   });
-
   handle(
     C.REFERENCE_UPDATE,
     {
@@ -551,9 +487,6 @@ export function registerScreenplayHandlers(
       return script.updateReference(referenceId, input);
     },
   );
-
-  // ---- Versions ----
-
   handle(
     C.VERSION_CHECKPOINT,
     { required: { documentId: id }, optional: { label: str(120) } },
@@ -564,7 +497,6 @@ export function registerScreenplayHandlers(
       );
     },
   );
-
   handle(
     C.VERSION_RESTORE,
     { required: { documentId: id, versionId: id } },
@@ -582,14 +514,10 @@ export function registerScreenplayHandlers(
       };
     },
   );
-
   handle(C.VERSION_LIST, { required: { documentId: id } }, ({ request }, script) => {
     const r = request as unknown as { projectId: string; documentId: string };
     return { records: script.listVersions(r.documentId, r.projectId).map(summary) };
   });
-
-  // ---- Scene binding / sync / navigator ----
-
   handle(
     C.SCENE_BIND,
     { required: { blockId: id, sceneId: id }, optional: { rebind: bool } },
@@ -606,40 +534,30 @@ export function registerScreenplayHandlers(
         : binding.bind(r.blockId, r.sceneId, r.projectId);
     },
   );
-
   handle(C.SCENE_UNBIND, { required: { blockId: id } }, ({ request, db }) => {
     const r = request as unknown as { projectId: string; blockId: string };
     return new SceneBindingService(db).unbind(r.blockId, r.projectId);
   });
-
   handle(C.SCENE_GET_BINDING, { required: { sceneId: id } }, ({ request, db }) => {
     const r = request as unknown as { projectId: string; sceneId: string };
     return new SceneBindingService(db).getSceneBindingSummary(r.sceneId, r.projectId);
   });
-
   handle(C.SYNC_EVALUATE, { required: { storyId: id } }, ({ request, db }) => {
     const r = request as unknown as { projectId: string; storyId: string };
     return new StoryScriptSyncService(db).evaluateSync(r.projectId, r.storyId);
   });
-
-  // Re-evaluate and apply in Main: the Renderer never supplies the actions to apply.
   handle(C.SYNC_APPLY, { required: { storyId: id } }, ({ request, db }) => {
     const r = request as unknown as { projectId: string; storyId: string };
     return new StoryScriptSyncService(db).sync(r.projectId, r.storyId);
   });
-
   handle(C.NAVIGATOR_GET_ITEMS, { required: { storyId: id } }, ({ request, db }) => {
     const r = request as unknown as { projectId: string; storyId: string };
     return new SceneNavigatorService(db).getNavigation(r.projectId, r.storyId);
   });
-
   handle(C.NAVIGATOR_NAVIGATE, { required: { sceneId: id } }, ({ request, db }) => {
     const r = request as unknown as { projectId: string; sceneId: string };
     return { item: new SceneNavigatorService(db).getSceneNavigation(r.sceneId, r.projectId) };
   });
-
-  // ---- Search / replace / metrics (document ownership checked first) ----
-
   handle(
     C.SEARCH,
     {
@@ -672,7 +590,6 @@ export function registerScreenplayHandlers(
       return { records };
     },
   );
-
   handle(
     C.REPLACE,
     {
@@ -753,7 +670,6 @@ export function registerScreenplayHandlers(
       throw invalid('替换方式无效', 'target');
     },
   );
-
   handle(
     C.METRICS_GET,
     { required: { documentId: id }, optional: { currentSceneId: id } },
@@ -770,9 +686,6 @@ export function registerScreenplayHandlers(
       );
     },
   );
-
-  // ---- Import / export (text only) ----
-
   const importExportFor = (script: ScriptService): ScriptImportExportService =>
     new ScriptImportExportService(
       script.getBlockRepository(),
@@ -782,7 +695,6 @@ export function registerScreenplayHandlers(
       versionServiceFor(script),
       silentLogger,
     );
-
   handle(
     C.IMPORT,
     {
@@ -805,7 +717,6 @@ export function registerScreenplayHandlers(
       return { ...result, referencesKept: kept, referencesDropped: dropped };
     },
   );
-
   handle(
     C.EXPORT,
     { required: { documentId: id, format: oneOf([...FORMATS, 'douyin_submission']) } },
@@ -838,15 +749,11 @@ export function registerScreenplayHandlers(
       };
     },
   );
-
-  // ---- AI writing: honest capability answer ----
-
   handle(C.AI_WRITING_GET_CAPABILITIES, {}, () => ({
     available: false as const,
     reasonCode: 'NOT_IMPLEMENTED' as const,
     reason: '剧本 AI 写作功能暂未开放，当前不会生成或修改任何内容',
     operations: [] as never[],
   }));
-
   return () => registrar.dispose();
 }

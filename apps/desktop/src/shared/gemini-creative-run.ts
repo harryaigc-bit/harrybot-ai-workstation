@@ -27,7 +27,6 @@ export interface GeminiRunStatus {
   readonly sceneCount: number;
   readonly completedScenes: number;
   readonly stepLabel?: string;
-  /** When the current unfinished web step was last issued to Gemini. */
   readonly waitingSince?: number;
   readonly auditNote?: string;
   readonly queuedNotes: number;

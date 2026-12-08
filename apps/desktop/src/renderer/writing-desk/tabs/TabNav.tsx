@@ -1,8 +1,6 @@
-/** In-tab navigation pane (页内导航) shared by the Writing Desk tabs: a header, rows and an optional footer note. */
 import type { ReactNode } from 'react';
 import { Icon } from '../../shell/Icon';
 import type { IconName } from '../../shell/icons.data';
-
 export function TabNav({
   title,
   footer,
@@ -22,7 +20,6 @@ export function TabNav({
     </aside>
   );
 }
-
 export function NavRow({
   icon,
   label,
@@ -52,7 +49,6 @@ export function NavRow({
     </button>
   );
 }
-
 export function AddRow({
   label,
   onClick,

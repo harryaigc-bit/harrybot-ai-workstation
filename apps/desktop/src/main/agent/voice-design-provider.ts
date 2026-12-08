@@ -7,9 +7,7 @@ import { estimateFundamentalFreqHz, parseWavPcmSamples } from './voiceprint-gene
 import { resolveFfmpegRuntime } from '../post-production/ffmpeg-runtime';
 import type { CloudVoiceDesignCredentials, VoiceDesignCandidate } from '../voice-engine/types';
 import { applySpeedAndPitchWav, isValidRiffWave, measureWavDurationMs } from '../voice-engine/wav-dsp';
-
 const execFileAsync = promisify(execFile);
-
 function extFromMimeOrMagic(bytes: Buffer, mimeType?: string | null): string {
   const lower = (mimeType ?? '').toLowerCase();
   if (lower.includes('mp3') || lower.includes('mpeg')) return '.mp3';
@@ -21,8 +19,6 @@ function extFromMimeOrMagic(bytes: Buffer, mimeType?: string | null): string {
   if (bytes.length >= 8 && bytes.toString('ascii', 4, 8) === 'ftyp') return '.m4a';
   return '.audio';
 }
-
-/** Converts encoded audio (MP3/M4A/OGG) into 24kHz mono PCM WAV via FFmpeg when available. */
 export async function convertAudioBufferToWavIfNeeded(
   bytes: Buffer,
   options: {
@@ -61,19 +57,17 @@ export async function convertAudioBufferToWavIfNeeded(
     rmSync(workDir, { recursive: true, force: true });
   }
 }
-
-function decodeEncodedAudioPayload(raw: string): Buffer {
+function decodeEncodedAudioPayload(raw: string, encoding: 'hex' | 'base64'): Buffer {
   const cleaned = raw.trim();
   if (!cleaned) {
     throw new Error('音色设计接口未返回音频数据。');
   }
-  if (/^[0-9a-fA-F]+$/.test(cleaned) && cleaned.length % 2 === 0 && cleaned.length >= 64) {
+  if (encoding === 'hex') {
     return Buffer.from(cleaned, 'hex');
   }
   const stripped = cleaned.replace(/^data:audio\/[a-z0-9.+-]+;base64,/i, '');
   return Buffer.from(stripped, 'base64');
 }
-
 function defaultCloudEndpoint(kind: CloudVoiceDesignCredentials['providerKind']): string {
   if (kind === 'elevenlabs_voice_design') {
     return 'https://api.elevenlabs.io/v1/text-to-voice/create-previews';
@@ -83,7 +77,6 @@ function defaultCloudEndpoint(kind: CloudVoiceDesignCredentials['providerKind'])
   }
   return 'https://api.minimaxi.com/v1/voice_design';
 }
-
 function measureWavF0AndDuration(
   wavBytes: Buffer,
   gender: 'male' | 'female',
@@ -98,14 +91,11 @@ function measureWavF0AndDuration(
     durationMs: measureWavDurationMs(wavBytes),
   };
 }
-
 const DESIGN_VARIANTS = [
   { tag: '自然贴合', append: '声音自然贴合人设，吐字清晰真实' },
   { tag: '低沉质感', append: '声线更沉稳厚重，略带呼吸颗粒与压迫感' },
   { tag: '清冷克制', append: '情绪克制有张力，咬字干净利落' },
 ] as const;
-
-/** Synthesizes 3 unique character voice design candidates via MiniMax / ElevenLabs / OpenAI Audio. */
 export async function designVoiceByCloudProvider(
   config: CloudVoiceDesignCredentials,
   params: {
@@ -127,14 +117,12 @@ export async function designVoiceByCloudProvider(
   if (!apiKey) {
     throw new Error('请先在「总设置 → API 管理 → 角色音色设计引擎」填写 API Key。');
   }
-
   const endpoint = (config.endpoint.trim() || defaultCloudEndpoint(config.providerKind)).replace(
     /\/+$/,
     '',
   );
   const speedRatio = Math.max(0.7, Math.min(1.4, params.speedRatio));
   const pitchShiftSemitones = Math.max(-4, Math.min(4, params.pitchShiftSemitones));
-
   if (config.providerKind === 'minimax_voice_design') {
     const reqUrl = config.groupId?.trim()
       ? `${endpoint}${endpoint.includes('?') ? '&' : '?'}GroupId=${encodeURIComponent(config.groupId.trim())}`
@@ -178,7 +166,7 @@ export async function designVoiceByCloudProvider(
         throw new Error('MiniMax Voice Design 未返回 trial_audio 试听音频。');
       }
       const voiceId = json.voice_id ?? json.data?.voice_id;
-      const decoded = decodeEncodedAudioPayload(trialRaw);
+      const decoded = decodeEncodedAudioPayload(trialRaw, 'hex');
       let wavBytes = await convertAudioBufferToWavIfNeeded(decoded, {
         mimeType: 'audio/mp3',
         userDataPath: params.userDataPath,
@@ -208,7 +196,6 @@ export async function designVoiceByCloudProvider(
     }
     return out;
   }
-
   if (config.providerKind === 'elevenlabs_voice_design') {
     const timeout = AbortSignal.timeout(45_000);
     const signal = params.signal ? AbortSignal.any([params.signal, timeout]) : timeout;
@@ -242,7 +229,7 @@ export async function designVoiceByCloudProvider(
       const preview = previews[i]!;
       const b64 = preview.audio_base_64;
       if (!b64) continue;
-      const decoded = decodeEncodedAudioPayload(b64);
+      const decoded = decodeEncodedAudioPayload(b64, 'base64');
       let wavBytes = await convertAudioBufferToWavIfNeeded(decoded, {
         mimeType: 'audio/mp3',
         userDataPath: params.userDataPath,
@@ -276,8 +263,6 @@ export async function designVoiceByCloudProvider(
     }
     return out;
   }
-
-  // OpenAI-compatible /v1/audio/speech (supports instructions-capable models e.g. gpt-4o-mini-tts)
   const voices = params.gender === 'male' ? ['onyx', 'echo', 'ash'] : ['nova', 'shimmer', 'coral'];
   const out: VoiceDesignCandidate[] = [];
   for (let i = 0; i < voices.length; i += 1) {
@@ -335,7 +320,6 @@ export async function designVoiceByCloudProvider(
   }
   return out;
 }
-
 export async function testCloudVoiceDesignConnection(
   config: CloudVoiceDesignCredentials | undefined,
   fetchImpl: typeof fetch = fetch,
@@ -373,7 +357,6 @@ export async function testCloudVoiceDesignConnection(
       }
       return { ok: true, message: 'MiniMax Voice Design 音色设计接口连通正常。' };
     }
-
     const res = await fetchImpl(endpoint, {
       method: 'OPTIONS',
       signal: AbortSignal.timeout(8_000),

@@ -1,6 +1,5 @@
 import { HairuiboError, PORTFOLIO_ERROR_CODES } from '@hairuibo/error-codes';
 import { assertPromptSourceId } from '@hairuibo/prompt-domain';
-
 export function invalid(): never {
   throw new HairuiboError(
     PORTFOLIO_ERROR_CODES.PORTFOLIO_INVALID_CONTRACT,

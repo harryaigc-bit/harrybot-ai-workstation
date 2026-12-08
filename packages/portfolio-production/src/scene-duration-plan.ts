@@ -12,14 +12,7 @@ import type { PortfolioRemoveSegmentStitch } from './production-history';
 import { conflict, hasSegmentBindings, markSegmentStale } from './production-mutations';
 import { captureSceneSnapshotInState } from './scene-snapshots';
 import { roundTimelineSeconds } from './timeline-precision';
-
-/** MiniMax H3 native clip ceiling in seconds (matches Director Core H3 skill limit). */
 export const H3_MAX_SEGMENT_SECONDS = 15;
-
-/**
- * Splits `totalSeconds` into sequential segment durations inside `[5.0, maxSegmentSeconds]`
- * whose sum matches `totalSeconds` at exact 0.1s precision.
- */
 export function planH3SegmentDurations(
   totalSeconds: number,
   maxSegmentSeconds = H3_MAX_SEGMENT_SECONDS,
@@ -45,7 +38,6 @@ export function planH3SegmentDurations(
   if (rem >= minTicks) {
     return [...Array.from({ length: full }, () => maxTicks / 10), rem / 10];
   }
-  // Balance the last full chunk with the remainder so every chunk is >= 5.0s and <= maxSegmentSeconds.
   const combined = maxTicks + rem;
   const firstTail = Math.ceil(combined / 2);
   const secondTail = combined - firstTail;
@@ -55,13 +47,11 @@ export function planH3SegmentDurations(
     secondTail / 10,
   ];
 }
-
 export interface PlannedSegmentEntities {
   readonly characters?: readonly string[];
   readonly scenes?: readonly string[];
   readonly props?: readonly string[];
 }
-
 function sanitizeEntityArray(raw: readonly string[] | undefined): string[] | undefined {
   if (raw === undefined) return undefined;
   const out: string[] = [];
@@ -72,8 +62,6 @@ function sanitizeEntityArray(raw: readonly string[] | undefined): string[] | und
   }
   return out;
 }
-
-/** Writes normalized planned entities onto a segment and returns true when anything changed. */
 export function applyPlannedEntitiesToSegment(
   segment: PortfolioSegment,
   entities: PlannedSegmentEntities | undefined,
@@ -95,7 +83,6 @@ export function applyPlannedEntitiesToSegment(
   }
   return changed;
 }
-
 function appendPlannedSegments(
   state: PortfolioProductionState,
   scope: PortfolioScope,
@@ -145,7 +132,6 @@ function appendPlannedSegments(
   }
   return created;
 }
-
 function reindexActiveTimeline(state: PortfolioProductionState, timelineId: string): number {
   const activeNodes = state.nodes
     .filter((node) => node.timelineId === timelineId && node.state === 'ACTIVE')
@@ -175,23 +161,12 @@ function reindexActiveTimeline(state: PortfolioProductionState, timelineId: stri
   if (timeline) timeline.totalDurationSeconds = finalTime;
   return finalTime;
 }
-
 export interface AlignSceneDurationOptions {
-  /** Maximum segment duration in seconds (defaults to 15s when no custom plan is supplied). */
   maxSegmentSeconds?: number;
-  /** Whether trailing empty segments exceeding target duration should be trimmed. Defaults to true. */
   replaceEmptySegments?: boolean;
-  /** Optional explicit per-segment durations (Story-Beat plan) to write onto the scene timeline. */
   segmentDurations?: readonly number[];
-  /** Optional per-segment planned entity breakdown (characters / scenes / props). */
   segmentEntities?: readonly PlannedSegmentEntities[];
 }
-
-/**
- * Aligns a scene or episode timeline to `targetDurationSeconds` using either `options.segmentDurations`
- * or planned chunks `<= maxSegmentSeconds`, archiving replaced empty nodes/segments and never removing
- * or overwriting occupied segments. Returns `false` when the timeline already matches without changes.
- */
 export function alignSceneTimelineInState(
   state: PortfolioProductionState,
   workId: string,
@@ -207,7 +182,6 @@ export function alignSceneTimelineInState(
       (item.kind === 'SCENE' || item.kind === 'EPISODE'),
   );
   if (!division) conflict('所选作品集场次不可用或已归档，无法对齐时长。');
-
   const rawExplicit = options.segmentDurations?.filter(
     (value) => typeof value === 'number' && Number.isFinite(value) && value > 0,
   );
@@ -241,7 +215,6 @@ export function alignSceneTimelineInState(
   const maxSegTicks = Math.round(maxAllowed * 10);
   const sourceSceneId = division.kind === 'SCENE' ? division.id : undefined;
   const scope: PortfolioScope = { projectId: state.projectId, workId, actOrEpisodeId };
-
   let timeline = state.timelines.find((item) => item.actOrEpisodeId === actOrEpisodeId);
   if (!timeline) {
     timeline = {
@@ -274,17 +247,14 @@ export function alignSceneTimelineInState(
     reindexActiveTimeline(state, timeline.id);
     return true;
   }
-
   const activeSegments = state.segments
     .filter((segment) => segment.timelineId === timeline.id && segment.state === 'ACTIVE')
     .sort((a, b) => a.order - b.order);
   const activeNodes = state.nodes
     .filter((node) => node.timelineId === timeline.id && node.state === 'ACTIVE')
     .sort((a, b) => a.order - b.order);
-
   const occupiedFlags = activeSegments.map((segment) => !portfolioSegmentIsEmpty(state, segment.id));
   const lastOccupiedIdx = occupiedFlags.lastIndexOf(true);
-
   if (lastOccupiedIdx < 0) {
     const currentTicks = Math.round((activeNodes.at(-1)?.timeSeconds ?? 0) * 10);
     const allWithinLimit =
@@ -347,10 +317,7 @@ export function alignSceneTimelineInState(
     reindexActiveTimeline(state, timeline.id);
     return true;
   }
-
   let changed = false;
-
-  // Step 1: Split any empty segment wider than maxAllowed without moving any occupied segment.
   for (const segment of activeSegments) {
     if (!portfolioSegmentIsEmpty(state, segment.id)) continue;
     const segTicks = Math.round(segment.durationSeconds * 10);
@@ -395,10 +362,7 @@ export function alignSceneTimelineInState(
     }
     changed = true;
   }
-
   if (changed) reindexActiveTimeline(state, timeline.id);
-
-  // Step 2: Re-evaluate trailing duration relative to targetTicks.
   const updatedSegments = state.segments
     .filter((segment) => segment.timelineId === timeline.id && segment.state === 'ACTIVE')
     .sort((a, b) => a.order - b.order);
@@ -413,7 +377,6 @@ export function alignSceneTimelineInState(
   if (!endNode) conflict('时间线缺少结束节点。');
   const currentTicks = Math.round(endNode.timeSeconds * 10);
   const minGapTicks = Math.round(MIN_TIMELINE_NODE_GAP_SECONDS * 10);
-
   if (currentTicks < targetTicks) {
     const gapTicks = targetTicks - currentTicks;
     if (gapTicks >= minGapTicks) {
@@ -504,18 +467,11 @@ export function alignSceneTimelineInState(
     }
     changed = true;
   }
-
   const prevTotalTicks = Math.round(timeline.totalDurationSeconds * 10);
   const finalTime = reindexActiveTimeline(state, timeline.id);
   if (Math.round(finalTime * 10) !== prevTotalTicks) changed = true;
   return changed;
 }
-
-/**
- * Ensures active Portfolio segments match `groupDurations` when saving generated prompt results:
- * - On an empty or cleared scene, archives empty test segments and creates exact segments from 0s.
- * - On a scene with occupied segments, preserves every occupied segment and appends new segments after them.
- */
 export function ensureSceneSegmentsForFill(
   state: PortfolioProductionState,
   workId: string,
@@ -539,7 +495,6 @@ export function ensureSceneSegmentsForFill(
   );
   const sourceSceneId = division.kind === 'SCENE' ? division.id : undefined;
   const scope: PortfolioScope = { projectId: state.projectId, workId, actOrEpisodeId };
-
   let timeline = state.timelines.find((item) => item.actOrEpisodeId === actOrEpisodeId);
   if (!timeline) {
     timeline = {
@@ -550,19 +505,16 @@ export function ensureSceneSegmentsForFill(
     };
     state.timelines.push(timeline);
   }
-
   const activeSegments = state.segments
     .filter((segment) => segment.timelineId === timeline.id && segment.state === 'ACTIVE')
     .sort((a, b) => a.order - b.order);
   const activeNodes = state.nodes
     .filter((node) => node.timelineId === timeline.id && node.state === 'ACTIVE')
     .sort((a, b) => a.order - b.order);
-
   const lastOccupiedIdx = activeSegments.reduce(
     (best, segment, idx) => (!portfolioSegmentIsEmpty(state, segment.id) ? idx : best),
     -1,
   );
-
   if (lastOccupiedIdx < 0) {
     let startNode = activeNodes[0];
     if (!startNode) {
@@ -599,7 +551,6 @@ export function ensureSceneSegmentsForFill(
     reindexActiveTimeline(state, timeline.id);
     return created;
   }
-
   const lockedSegment = activeSegments[lastOccupiedIdx]!;
   const lockedEndNode = activeNodes.find((node) => node.id === lockedSegment.endNodeId);
   if (!lockedEndNode) conflict('已占制作段的结束节点缺失，无法追加制作段。');
@@ -611,7 +562,6 @@ export function ensureSceneSegmentsForFill(
     markSegmentStale(state, segment.id);
   }
   for (const node of trailingNodes) node.state = 'ARCHIVED';
-
   const created = appendPlannedSegments(
     state,
     scope,
@@ -624,11 +574,6 @@ export function ensureSceneSegmentsForFill(
   reindexActiveTimeline(state, timeline.id);
   return created;
 }
-
-/**
- * Removes an active segment from the timeline by archiving it and compacting subsequent node timestamps
- * (whereas legacy `deleteSegment` leaves an empty slot of identical duration in place).
- */
 export function removeSegmentInState(
   state: PortfolioProductionState,
   segmentId: string,
@@ -638,39 +583,32 @@ export function removeSegmentInState(
   if (!target) conflict('制作段不存在或已归档。');
   if (!confirmArchive && hasSegmentBindings(state, target.id))
     conflict('该制作段已有绑定内容，请确认归档移除。');
-
   const timeline = state.timelines.find((item) => item.id === target.timelineId);
   if (!timeline) conflict('所属时间线缺失。');
-
   const activeSegments = state.segments
     .filter((item) => item.timelineId === timeline.id && item.state === 'ACTIVE')
     .sort((a, b) => a.order - b.order);
   const activeNodes = state.nodes
     .filter((item) => item.timelineId === timeline.id && item.state === 'ACTIVE')
     .sort((a, b) => a.order - b.order);
-
   const idx = activeSegments.findIndex((item) => item.id === target.id);
   const startNode = activeNodes.find((item) => item.id === target.startNodeId);
   const endNode = activeNodes.find((item) => item.id === target.endNodeId);
   if (idx < 0 || !startNode || !endNode) conflict('时间线节点状态异常，无法移除此段。');
-
   const deltaTicks = Math.round(endNode.timeSeconds * 10) - Math.round(startNode.timeSeconds * 10);
   target.state = 'ARCHIVED';
   markSegmentStale(state, target.id);
-
   if (activeSegments.length === 1) {
     startNode.state = 'ARCHIVED';
     endNode.state = 'ARCHIVED';
     timeline.totalDurationSeconds = 0;
     return undefined;
   }
-
   if (idx === activeSegments.length - 1) {
     endNode.state = 'ARCHIVED';
     timeline.totalDurationSeconds = roundTimelineSeconds(startNode.timeSeconds);
     return undefined;
   }
-
   if (idx === 0) {
     startNode.state = 'ARCHIVED';
     const remainingNodes = activeNodes.filter((item) => item.id !== startNode.id);
@@ -683,7 +621,6 @@ export function removeSegmentInState(
     timeline.totalDurationSeconds = roundTimelineSeconds(remainingNodes.at(-1)?.timeSeconds ?? 0);
     return undefined;
   }
-
   const nextSegment = activeSegments[idx + 1]!;
   const endOrder = endNode.order;
   endNode.state = 'ARCHIVED';
@@ -704,10 +641,6 @@ export function removeSegmentInState(
     newStartNodeId: target.startNodeId,
   };
 }
-
-/**
- * Archives every active segment and active node in a scene or episode timeline so it becomes empty (0 segments).
- */
 export function clearSceneSegmentsInState(
   state: PortfolioProductionState,
   workId: string,
@@ -722,10 +655,8 @@ export function clearSceneSegmentsInState(
       (item.kind === 'SCENE' || item.kind === 'EPISODE'),
   );
   if (!division) conflict('所选作品集场次不可用或已归档。');
-
   const timeline = state.timelines.find((item) => item.actOrEpisodeId === actOrEpisodeId);
   if (!timeline) return false;
-
   const activeSegments = state.segments.filter(
     (item) => item.timelineId === timeline.id && item.state === 'ACTIVE',
   );
@@ -733,10 +664,8 @@ export function clearSceneSegmentsInState(
     (item) => item.timelineId === timeline.id && item.state === 'ACTIVE',
   );
   if (activeSegments.length === 0 && activeNodes.length === 0) return false;
-
   if (!confirmArchive && activeSegments.some((segment) => hasSegmentBindings(state, segment.id)))
     conflict('本场有制作段包含绑定内容，请确认归档清空全部制作段。');
-
   captureSceneSnapshotInState(state, workId, actOrEpisodeId, '清空前自动备份');
   for (const segment of activeSegments) {
     segment.state = 'ARCHIVED';

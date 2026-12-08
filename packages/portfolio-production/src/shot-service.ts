@@ -22,7 +22,6 @@ import {
   assertProjectCharacterIds,
   hashCoverageSetupSpec,
 } from './coverage-service';
-
 export class PortfolioShotService {
   private readonly production: PortfolioProductionService;
   private readonly prompts: PromptWorkspaceRepository;

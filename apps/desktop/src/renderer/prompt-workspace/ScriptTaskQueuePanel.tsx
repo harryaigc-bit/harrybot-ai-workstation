@@ -12,20 +12,16 @@ import {
   type ScriptConversionTask,
 } from './script-task-queue';
 import type { useScriptScenePicker } from './useScriptScenePicker';
-
 export interface PortfolioJumpTarget {
   readonly workId: string;
   readonly divisionId?: string;
   readonly segmentId?: string;
 }
-
 export interface ScriptTaskQueuePanelProps {
   readonly picker: ReturnType<typeof useScriptScenePicker>;
   readonly onOpenPortfolio: (target?: PortfolioJumpTarget) => void;
 }
-
 type TransferTab = 'pending' | 'done';
-
 const LOG_STATUS: Readonly<Record<PromptCallLogState['status'], string>> = {
   idle: '尚未开始',
   running: '传输中',
@@ -33,12 +29,10 @@ const LOG_STATUS: Readonly<Record<PromptCallLogState['status'], string>> = {
   failed: '失败',
   cancelled: '已停止',
 };
-
 function clock(iso: string): string {
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? '' : date.toLocaleTimeString('zh-CN', { hour12: false });
 }
-
 function elapsedText(task: ScriptConversionTask): string | null {
   if (!task.startedAt || !task.finishedAt) return null;
   const start = new Date(task.startedAt).getTime();
@@ -50,11 +44,6 @@ function elapsedText(task: ScriptConversionTask): string | null {
   const s = sec % 60;
   return s > 0 ? `${m}分${s}秒` : `${m}分钟`;
 }
-
-/**
- * Quark-Drive-style transfer panel placed under 剧本与场次 in Focus Mode + Script-to-Prompt +
- * auto-import mode. Separates active/queued items (`待生成`) from Portfolio upload receipts (`已生成`).
- */
 export function ScriptTaskQueuePanel({
   picker,
   onOpenPortfolio,
@@ -64,11 +53,9 @@ export function ScriptTaskQueuePanel({
   const [activeTab, setActiveTab] = useState<TransferTab>('pending');
   const [unreadDoneCount, setUnreadDoneCount] = useState(0);
   const [logOpen, setLogOpen] = useState(false);
-
   const { tasks, running, pauseAfterCurrent, continueOnError } = taskQueue.state;
   const readOnly = state.project?.readOnly === true;
   const busy = state.busy || running;
-
   const seenDoneIdsRef = useRef<Set<string> | null>(null);
   useEffect(() => {
     const doneTasks = tasks.filter((item) => item.status === 'done');
@@ -92,29 +79,24 @@ export function ScriptTaskQueuePanel({
       setUnreadDoneCount((n) => n + newlyDone);
     }
   }, [activeTab, tasks, toast]);
-
   const { pendingGroup, doneGroup, pendingCount, failedCount, pendingRankById } = useMemo(() => {
     const runningRows: ScriptConversionTask[] = [];
     const pendingRows: ScriptConversionTask[] = [];
     const failedRows: ScriptConversionTask[] = [];
     const doneRows: ScriptConversionTask[] = [];
-
     for (const item of tasks) {
       if (item.status === 'running') runningRows.push(item);
       else if (item.status === 'pending') pendingRows.push(item);
       else if (item.status === 'failed' || item.status === 'cancelled') failedRows.push(item);
       else if (item.status === 'done') doneRows.push(item);
     }
-
     const rankMap = new Map<string, number>();
     pendingRows.forEach((item, idx) => rankMap.set(item.id, idx + 1));
-
     doneRows.sort((a, b) => {
       const ta = a.finishedAt ?? a.createdAt;
       const tb = b.finishedAt ?? b.createdAt;
       return ta < tb ? 1 : ta > tb ? -1 : 0;
     });
-
     return {
       pendingGroup: [...runningRows, ...pendingRows, ...failedRows],
       doneGroup: doneRows,
@@ -123,7 +105,6 @@ export function ScriptTaskQueuePanel({
       pendingRankById: rankMap,
     };
   }, [tasks]);
-
   const firstPendingId = useMemo(
     () => tasks.find((item) => item.status === 'pending')?.id ?? null,
     [tasks],
@@ -134,7 +115,6 @@ export function ScriptTaskQueuePanel({
     }
     return null;
   }, [tasks]);
-
   const blockedReason = useMemo(() => {
     const draft = state.draft;
     if (!draft) return '提示词工作区尚未载入。';
@@ -159,12 +139,10 @@ export function ScriptTaskQueuePanel({
     };
     return promptGenerationBlockedReason(state, probeDraft, availabilityOpts);
   }, [pendingCount, picker, state]);
-
   const liveProgress = useMemo(
     () => parseScriptTransferProgress(state.callLog.lines),
     [state.callLog.lines],
   );
-
   const handleLocateTaskScene = (task: ScriptConversionTask): void => {
     if (picker.selectedId === task.scriptId) {
       picker.setHeadingId(task.sceneHeadingBlockId);
@@ -197,9 +175,7 @@ export function ScriptTaskQueuePanel({
       });
     }
   };
-
   const hasClearablePending = pendingGroup.some((item) => item.status !== 'running');
-
   return (
     <section
       className="panel script-task-panel"
@@ -239,7 +215,6 @@ export function ScriptTaskQueuePanel({
             )}
           </button>
         </div>
-
         <div className="row-flex transfer-head-actions" style={{ gap: 8, flexWrap: 'wrap' }}>
           {activeTab === 'pending' ? (
             <>
@@ -332,7 +307,6 @@ export function ScriptTaskQueuePanel({
           )}
         </div>
       </div>
-
       {activeTab === 'pending' ? (
         <>
           {pendingGroup.length === 0 ? (
@@ -357,7 +331,6 @@ export function ScriptTaskQueuePanel({
                 const isRunning = task.status === 'running';
                 const isFailed = task.status === 'failed';
                 const isCancelled = task.status === 'cancelled';
-
                 return (
                   <li
                     key={task.id}
@@ -378,7 +351,6 @@ export function ScriptTaskQueuePanel({
                           <Icon name="film" size={16} />
                         )}
                       </div>
-
                       <div className="transfer-main">
                         <div className="transfer-title-line">
                           <button
@@ -410,7 +382,6 @@ export function ScriptTaskQueuePanel({
                         </div>
                       </div>
                     </div>
-
                     {isRunning && (
                       <>
                         <div
@@ -435,7 +406,6 @@ export function ScriptTaskQueuePanel({
                         </div>
                       </>
                     )}
-
                     <div className="transfer-row-foot">
                       {isRunning ? (
                         <div className="script-task-sub muted">
@@ -454,7 +424,6 @@ export function ScriptTaskQueuePanel({
                           等待生成 · 排队第 {pendingRank ?? 1} 位
                         </div>
                       )}
-
                       <div className="script-task-row-actions">
                         {isRunning ? (
                           <>
@@ -576,7 +545,6 @@ export function ScriptTaskQueuePanel({
             const elapsed = elapsedText(task);
             const doneAt = task.finishedAt ? clock(task.finishedAt) : '';
             const divisionId = task.portfolioUnit?.id ?? task.sceneId;
-
             return (
               <li
                 key={task.id}
@@ -589,7 +557,6 @@ export function ScriptTaskQueuePanel({
                   <div className="transfer-tile is-done" aria-hidden="true">
                     <Icon name="check" size={16} />
                   </div>
-
                   <div className="transfer-main">
                     <div className="transfer-title-line">
                       <button
@@ -607,7 +574,6 @@ export function ScriptTaskQueuePanel({
                     </div>
                   </div>
                 </div>
-
                 <div className="transfer-row-foot">
                   <div className="script-task-sub is-done">
                     已导入作品集
@@ -615,7 +581,6 @@ export function ScriptTaskQueuePanel({
                     {doneAt ? ` · ${doneAt}` : ''}
                     {elapsed ? ` · 用时 ${elapsed}` : ''}
                   </div>
-
                   <div className="script-task-row-actions">
                     <button
                       type="button"
@@ -679,7 +644,6 @@ export function ScriptTaskQueuePanel({
           })}
         </ol>
       )}
-
       <div className="script-task-log" data-od-id="script-task-call-log">
         <button
           type="button"

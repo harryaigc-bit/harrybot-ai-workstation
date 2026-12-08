@@ -4,10 +4,8 @@ import { Icon } from '../../shell/Icon';
 import { useDatabase } from '../DatabaseProvider';
 import { LIBRARIES, LIBRARY_BY_KEY } from '../library-meta';
 import { useReferenceLibrary } from './ReferenceLibraryProvider';
-
 const RECENT_KEY = 'hairuibo.database.recentSearches';
 const MAX_RECENT = 5;
-
 function readRecent(): string[] {
   try {
     const parsed: unknown = JSON.parse(localStorage.getItem(RECENT_KEY) ?? 'null');
@@ -19,7 +17,6 @@ function readRecent(): string[] {
   }
   return [];
 }
-
 function saveRecent(query: string): string[] {
   const clean = query.trim();
   if (!clean) return readRecent();
@@ -31,14 +28,12 @@ function saveRecent(query: string): string[] {
   }
   return next;
 }
-
 function libraryOfTable(libraries: readonly ReferenceLibraryDefinition[], table: ReferenceTable): string {
   for (const lib of libraries) {
     if (lib.views.some((v) => v.table === table)) return lib.id;
   }
   return 'SHOT';
 }
-
 function highlightMatch(text: string, query: string): React.ReactNode {
   const q = query.trim();
   if (!q) return text;
@@ -52,7 +47,6 @@ function highlightMatch(text: string, query: string): React.ReactNode {
     </>
   );
 }
-
 export function ReferenceGlobalSearch({
   open,
   onClose,
@@ -70,7 +64,6 @@ export function ReferenceGlobalSearch({
   const [recent, setRecent] = useState<string[]>(readRecent);
   const inputRef = useRef<HTMLInputElement>(null);
   const ticketRef = useRef(0);
-
   useEffect(() => {
     if (!open) return;
     setQuery('');
@@ -80,7 +73,6 @@ export function ReferenceGlobalSearch({
     setRecent(readRecent());
     window.setTimeout(() => inputRef.current?.focus(), 10);
   }, [open]);
-
   useEffect(() => {
     if (!open) return;
     const text = query.trim();
@@ -108,7 +100,6 @@ export function ReferenceGlobalSearch({
     }, 180);
     return () => window.clearTimeout(timer);
   }, [open, query]);
-
   const grouped = useMemo(() => {
     const groups = new Map<string, { meta: (typeof LIBRARIES)[number] | undefined; items: ReferenceSearchHit[] }>();
     for (const hit of hits) {
@@ -122,9 +113,7 @@ export function ReferenceGlobalSearch({
     }
     return [...groups.entries()];
   }, [hits, ref.libraries]);
-
   const flatHits = useMemo(() => grouped.flatMap(([, g]) => g.items), [grouped]);
-
   const chooseHit = (hit: ReferenceSearchHit): void => {
     setRecent(saveRecent(query));
     const libId = libraryOfTable(ref.libraries, hit.table) as (typeof LIBRARIES)[number]['key'];
@@ -144,7 +133,6 @@ export function ReferenceGlobalSearch({
       ref.openEntry(hit.table, hit.id);
     }, 0);
   };
-
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent): void => {
@@ -166,9 +154,7 @@ export function ReferenceGlobalSearch({
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   });
-
   if (!open) return null;
-
   return (
     <div
       className="backdrop open ref-cmdk-backdrop"
@@ -198,7 +184,6 @@ export function ReferenceGlobalSearch({
           )}
           <kbd className="ref-cmdk-esc">Esc</kbd>
         </div>
-
         <div className="ref-cmdk-body">
           {query.trim() === '' ? (
             recent.length > 0 ? (

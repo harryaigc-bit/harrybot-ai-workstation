@@ -3,7 +3,6 @@ import type { AgentStatus } from '../../shared/agent';
 import { Dialog } from './Dialog';
 import { useFeedback } from './FeedbackProvider';
 import type { ShellProject } from './shell-types';
-
 export function GeminiMcpApprovalDialog({ project, onOpenSettings }: {
   project: ShellProject | null;
   onOpenSettings(): void;

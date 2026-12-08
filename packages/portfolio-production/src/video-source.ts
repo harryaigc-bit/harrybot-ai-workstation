@@ -5,14 +5,12 @@ import { createHash } from 'node:crypto';
 import { closeSync, openSync, readSync, realpathSync, statSync } from 'node:fs';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { HairuiboError, PORTFOLIO_ERROR_CODES } from '@hairuibo/error-codes';
-
 function gap(): never {
   throw new HairuiboError(
     PORTFOLIO_ERROR_CODES.PORTFOLIO_SOURCE_GAP,
     'Video asset Version or local file is unavailable.',
   );
 }
-/** Resolve the exact asset Version, never silently substitute the latest version or another file. */
 export function readPortfolioVideoSource(
   db: Database.Database,
   root: string,

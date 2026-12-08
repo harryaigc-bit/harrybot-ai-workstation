@@ -4,7 +4,6 @@ import type { Tool } from '@modelcontextprotocol/sdk/types.js';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { createAgentServer, type AgentInvoke } from './server';
 import type { AgentPrincipal } from './settings';
-/** The embedded Codex uses the same SDK schemas and validated handlers as external MCP clients. */
 export interface CodexTools {
   definitions: {
     type: 'function';

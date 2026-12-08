@@ -1,7 +1,5 @@
 import type { WorkflowImageTask } from './workflow-image-task';
 import type { CreativeAutoDriver, CreativeRunBrief, GeminiRunControl, GeminiRunStatus } from './gemini-creative-run';
-
-/** The agent entry is additive; existing provider and workspace contracts stay unchanged. */
 export const AGENT_TOOLS = [
   'agent_context',
   'query_reference_db',
@@ -53,7 +51,7 @@ export const GEMINI_CREATIVE_TOOLS = [
   'report_creative_progress', 'agent_context', 'list_creative_actions', 'execute_creative_action', 'gemini_creative_run',
 ] as const satisfies readonly (AgentTool | 'report_creative_progress' | 'gemini_creative_run')[];
 export const GEMINI_PRODUCTION_TOOLS = [
-  'generate_prompt', 'generate_three_view', 'generate_character_voiceprint',
+  'generate_prompt', 'generate_three_view',
   'generate_work_reference', 'refine_production_image',
 ] as const satisfies readonly AgentTool[];
 export const AGENT_SETTINGS_CHANGED = 'hairuibo:agent:settings-changed';
@@ -66,7 +64,6 @@ export interface TailscaleEnvStatus {
   funnelEnableUrl?: string;
   detail?: string;
 }
-
 export interface TailscaleFunnelResult {
   ok: boolean;
   needsFunnelConsent?: boolean;
@@ -74,7 +71,6 @@ export interface TailscaleFunnelResult {
   funnelUrl?: string;
   message: string;
 }
-
 export type AgentSettingsChange = Partial<Pick<AgentStatus, 'assistantApi' | 'image' | 'nanoRefine' | 'voiceEngine' | 'geminiMcp' | 'tailscale'>>;
 export const AGENT_CHANNEL = 'hairuibo:agent:control';
 export const GEMINI_MCP_LOCAL_PORT = 43128;
@@ -168,7 +164,6 @@ export type VoiceprintAudioSource =
   | 'windows-sapi'
   | 'uploaded-audio'
   | 'formant-synth';
-
 export type CharacterVoiceProvider =
   | 'minimax_voice_design'
   | 'elevenlabs_voice_design'
@@ -178,7 +173,6 @@ export type CharacterVoiceProvider =
   | 'indextts_local'
   | 'kokoro_local'
   | 'uploaded_seed';
-
 export type PreferredVoiceEngineMode =
   | 'auto'
   | 'minimax_voice_design'
@@ -188,15 +182,12 @@ export type PreferredVoiceEngineMode =
   | 'cosyvoice2_local'
   | 'indextts_local'
   | 'kokoro_local';
-
 export type CloudVoiceDesignKind =
   | 'minimax_voice_design'
   | 'elevenlabs_voice_design'
   | 'openai_audio_cloud';
-
 export type OpenSourceVoiceEngineKind = 'cosyvoice2' | 'indextts' | 'f5tts';
 export type OpenSourceVoiceApiMode = 'cosyvoice' | 'openai_audio' | 'comfyui';
-
 export interface CharacterVoiceIdentity {
   readonly provider: CharacterVoiceProvider;
   readonly designPrompt: string;
@@ -215,7 +206,6 @@ export interface CharacterVoiceIdentity {
   readonly isPlaceholder?: boolean;
   readonly lockedAt?: string;
 }
-
 export interface VoiceEngineStatusView {
   readonly preferredProvider: PreferredVoiceEngineMode;
   readonly cloudVoiceDesign?: {
@@ -242,7 +232,6 @@ export interface VoiceEngineStatusView {
     readonly apiMode: OpenSourceVoiceApiMode;
   };
 }
-
 export interface SaveVoiceEngineInput {
   readonly preferredProvider?: PreferredVoiceEngineMode;
   readonly cloudVoiceDesign?: {
@@ -269,13 +258,11 @@ export interface SaveVoiceEngineInput {
     readonly apiMode?: OpenSourceVoiceApiMode;
   };
 }
-
 export interface VoiceEngineTestResult {
   readonly ok: boolean;
   readonly target: 'cloud_design' | 'volcengine' | 'opensource';
   readonly message: string;
 }
-
 export interface VoiceDesignPreviewInput {
   readonly projectId: string;
   readonly characterId: string;
@@ -290,7 +277,6 @@ export interface VoiceDesignPreviewInput {
   readonly providerOverride?: PreferredVoiceEngineMode;
   readonly externalVoiceId?: string;
 }
-
 export interface VoiceDesignPreviewCandidateDto {
   readonly candidateId: string;
   readonly label: string;
@@ -311,7 +297,6 @@ export interface VoiceDesignPreviewCandidateDto {
   readonly voiceGender: 'male' | 'female';
   readonly warning?: string;
 }
-
 export interface VoiceDesignPreviewResult {
   readonly previewToken: string;
   readonly designPrompt: string;
@@ -319,7 +304,6 @@ export interface VoiceDesignPreviewResult {
   readonly voiceGender: 'male' | 'female';
   readonly candidates: readonly VoiceDesignPreviewCandidateDto[];
 }
-
 export interface VoiceLockCharacterSeedInput {
   readonly projectId: string;
   readonly characterId: string;
@@ -337,18 +321,15 @@ export interface VoiceLockCharacterSeedInput {
   readonly gender?: 'male' | 'female';
   readonly ageGroup?: VoiceAgeGroup;
 }
-
 export interface ExportVoiceSampleInput {
   readonly projectId: string;
   readonly assetId: string;
   readonly suggestedFileName?: string;
 }
-
 export interface ExportVoiceSampleResult {
   readonly cancelled: boolean;
   readonly fileName?: string;
 }
-
 export interface VoiceLockCharacterSeedResult extends VoiceprintResult {
   readonly voiceIdentity: CharacterVoiceIdentity;
 }

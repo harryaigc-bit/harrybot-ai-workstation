@@ -1,10 +1,3 @@
-/**
- * Character Repository
- *
- * Data access layer for Character entities in project.db.
- * Provides CRUD, filtering, archive, and lifecycle queries.
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, CHARACTER_ERROR_CODES } from '@hairuibo/error-codes';
 import { generateUuid, nowIso } from '@hairuibo/database';
@@ -15,16 +8,13 @@ import type {
   CharacterListFilter,
 } from './types';
 import { assertDefined, characterTagMetaFromMetadata } from '@hairuibo/shared-types';
-
 export class CharacterRepository {
   private readonly db: Database.Database;
   private readonly tableName = 't_character';
   private tableSchemaCache: { readonly hasState: boolean; readonly hasProfile: boolean } | null = null;
-
   constructor(db: Database.Database) {
     this.db = db;
   }
-
   private getJoinedSelect(): string {
     if (this.tableSchemaCache === null) {
       const rows = this.db
@@ -45,9 +35,6 @@ export class CharacterRepository {
       hasState ? ' LEFT JOIN t_character_state ds ON ds.id = c.default_state_id' : ''
     }${hasProfile ? ' LEFT JOIN t_char_profile dp ON dp.state_id = c.default_state_id' : ''}`;
   }
-
-  // ---- Mapping ----
-
   private mapRow(row: Record<string, unknown>): Character {
     const rawIdentity = row['default_identity'];
     const identity = typeof rawIdentity === 'string' ? rawIdentity.trim() || null : null;
@@ -71,36 +58,29 @@ export class CharacterRepository {
       updatedAt: row['updated_at'] as string,
     };
   }
-
-  // ---- Find ----
-
   findById(id: string): Character | null {
     const row = this.db.prepare(`${this.getJoinedSelect()} WHERE c.id = ?`).get(id) as
       Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   findByIdAndProject(id: string, projectId: string): Character | null {
     const row = this.db
       .prepare(`${this.getJoinedSelect()} WHERE c.id = ? AND c.project_id = ?`)
       .get(id, projectId) as Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   findByCollection(collectionId: string): Character[] {
     const rows = this.db
       .prepare(`${this.getJoinedSelect()} WHERE c.collection_id = ? ORDER BY c.name ASC`)
       .all(collectionId) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
   findByProject(projectId: string): Character[] {
     const rows = this.db
       .prepare(`${this.getJoinedSelect()} WHERE c.project_id = ? ORDER BY c.name ASC`)
       .all(projectId) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
   findArchivedByProject(projectId: string): Character[] {
     const rows = this.db
       .prepare(
@@ -109,11 +89,9 @@ export class CharacterRepository {
       .all(projectId) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
   list(filter: CharacterListFilter & { projectId: string }): Character[] {
     const conditions: string[] = ['c.project_id = ?'];
     const params: unknown[] = [filter.projectId];
-
     if (filter.collectionId) {
       conditions.push('c.collection_id = ?');
       params.push(filter.collectionId);
@@ -130,10 +108,8 @@ export class CharacterRepository {
       conditions.push('c.role_label = ?');
       params.push(filter.roleLabel);
     }
-
     const where = conditions.join(' AND ');
     let sql = `${this.getJoinedSelect()} WHERE ${where} ORDER BY c.name ASC`;
-
     if (filter.limit !== undefined) {
       sql += ' LIMIT ?';
       params.push(filter.limit);
@@ -142,11 +118,9 @@ export class CharacterRepository {
         params.push(filter.offset);
       }
     }
-
     const rows = this.db.prepare(sql).all(...params) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
   countByProject(projectId: string): number {
     const row = this.db
       .prepare(`SELECT COUNT(*) as cnt FROM ${this.tableName} WHERE project_id = ?`)
@@ -154,7 +128,6 @@ export class CharacterRepository {
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     return (row?.['cnt'] as number) ?? 0;
   }
-
   countByCollection(collectionId: string): number {
     const row = this.db
       .prepare(`SELECT COUNT(*) as cnt FROM ${this.tableName} WHERE collection_id = ?`)
@@ -162,31 +135,23 @@ export class CharacterRepository {
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     return (row?.['cnt'] as number) ?? 0;
   }
-
   search(projectId: string, query: string, includeArchived: boolean, limit?: number): Character[] {
     const conditions = ['c.project_id = ?', "c.name LIKE '%' || ? || '%'"];
     const params: unknown[] = [projectId, query];
-
     if (!includeArchived) {
       conditions.push("c.archive_status = 'ACTIVE'");
     }
-
     let sql = `${this.getJoinedSelect()} WHERE ${conditions.join(' AND ')} ORDER BY c.name ASC`;
     if (limit) {
       sql += ' LIMIT ?';
       params.push(limit);
     }
-
     const rows = this.db.prepare(sql).all(...params) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
-  // ---- Create ----
-
   create(input: CreateCharacterInput, defaultStateId: string): Character {
     const id = generateUuid();
     const now = nowIso();
-
     try {
       this.db
         .prepare(
@@ -214,15 +179,11 @@ export class CharacterRepository {
       }
       throw error;
     }
-
     return assertDefined(
       this.findById(id),
       'Expected defined value (this.findById(id)) in character-repository.ts',
     );
   }
-
-  // ---- Update ----
-
   update(id: string, projectId: string, input: UpdateCharacterInput): Character {
     const existing = this.findByIdAndProject(id, projectId);
     if (!existing) {
@@ -231,10 +192,8 @@ export class CharacterRepository {
         `Character not found: ${id}`,
       );
     }
-
     const sets: string[] = [];
     const params: unknown[] = [];
-
     if (input.name !== undefined) {
       sets.push('name = ?');
       params.push(input.name);
@@ -247,40 +206,31 @@ export class CharacterRepository {
       sets.push('role_label = ?');
       params.push(input.roleLabel);
     }
-
     if (sets.length === 0) {
       return existing;
     }
-
     sets.push('updated_at = ?');
     params.push(nowIso());
     params.push(id);
     params.push(projectId);
-
     this.db
       .prepare(`UPDATE ${this.tableName} SET ${sets.join(', ')} WHERE id = ? AND project_id = ?`)
       .run(...params);
-
     return assertDefined(
       this.findByIdAndProject(id, projectId),
       'Expected defined value (this.findByIdAndProject(id, projectId)) in character-repository.ts',
     );
   }
-
-  // ---- Lifecycle ----
-
   updateDefaultStateId(id: string, defaultStateId: string): void {
     this.db
       .prepare(`UPDATE ${this.tableName} SET default_state_id = ?, updated_at = ? WHERE id = ?`)
       .run(defaultStateId, nowIso(), id);
   }
-
   updateCollectionId(id: string, collectionId: string): void {
     this.db
       .prepare(`UPDATE ${this.tableName} SET collection_id = ?, updated_at = ? WHERE id = ?`)
       .run(collectionId, nowIso(), id);
   }
-
   archive(id: string, projectId: string): Character {
     const now = nowIso();
     this.db
@@ -293,7 +243,6 @@ export class CharacterRepository {
       'Expected defined value (this.findByIdAndProject(id, projectId)) in character-repository.ts',
     );
   }
-
   restore(id: string, projectId: string): Character {
     this.db
       .prepare(
@@ -305,7 +254,6 @@ export class CharacterRepository {
       'Expected defined value (this.findByIdAndProject(id, projectId)) in character-repository.ts',
     );
   }
-
   deleteById(id: string, projectId: string): boolean {
     const result = this.db
       .prepare(`DELETE FROM ${this.tableName} WHERE id = ? AND project_id = ?`)

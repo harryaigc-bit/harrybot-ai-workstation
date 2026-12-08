@@ -28,13 +28,9 @@ import type {
   AsyncTerrainScope,
   AsyncTerrainStore,
 } from './async-paged-terrain-types';
-
 function arrayValue(value: unknown): boolean {
   return Array.isArray(value);
 }
-
-/** The mutable authority is the bounded resident dirty set plus immutable disk
- * pages. Unloaded samples are explicitly PENDING, never fabricated as NoData. */
 export class AsyncPagedTerrain implements EditableTerrainDocument {
   private queue: Promise<void> = Promise.resolve();
   private queued = 0;
@@ -42,7 +38,6 @@ export class AsyncPagedTerrain implements EditableTerrainDocument {
   private constructor(state: AsyncPagedTerrainState) {
     this.#state = state;
   }
-
   static async create(
     input: unknown,
     scope: AsyncTerrainScope,
@@ -128,7 +123,6 @@ export class AsyncPagedTerrain implements EditableTerrainDocument {
       state.revision = nextRevision;
     });
   }
-  /** Complete validated document publication; supports scene metadata and structural undo. */
   async publishSnapshot(
     snapshot: TerrainSnapshot,
     revision: number,

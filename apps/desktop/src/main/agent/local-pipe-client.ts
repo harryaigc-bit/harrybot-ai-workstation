@@ -3,7 +3,6 @@ import { createConnection, type Socket } from 'node:net';
 import { lstatSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-
 export function agentPipePath(profile: string): string {
   const identity = process.platform === 'win32' ? profile.replaceAll('/', '\\') : profile;
   const id = createHash('sha256')
@@ -19,7 +18,6 @@ export function agentPipePath(profile: string): string {
     throw new Error('Unsafe local agent directory');
   return join(directory, id + '.sock');
 }
-
 export function readHandshakeLine(socket: Socket): Promise<string> {
   return new Promise((resolve, reject) => {
     let value = '';
@@ -54,10 +52,8 @@ export function readHandshakeLine(socket: Socket): Promise<string> {
     socket.resume();
   });
 }
-
 export const handshakeNonce = (): string => randomBytes(32).toString('hex');
 export const validHandshakeNonce = (value: string): boolean => /^[a-f0-9]{64}$/.test(value);
-
 export function handshakeProof(
   key: string,
   role: 'server' | 'client',
@@ -66,7 +62,6 @@ export function handshakeProof(
 ): string {
   return createHmac('sha256', key).update([role, first, second].join(':')).digest('hex');
 }
-
 export function matchesHandshakeProof(expected: string, received: string): boolean {
   return (
     validHandshakeNonce(received) &&
@@ -74,7 +69,6 @@ export function matchesHandshakeProof(expected: string, received: string): boole
     timingSafeEqual(Buffer.from(expected), Buffer.from(received))
   );
 }
-
 export async function connectLocalAgent(profile: string, token: string): Promise<Socket> {
   const socket = createConnection(agentPipePath(profile));
   let stage = 'CONNECT';

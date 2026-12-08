@@ -1,9 +1,3 @@
-/**
- * 提示词 state shared by U2 and U3: one workspace store per open-project session, the creative
- * platform (电影台 / 短剧台, each with its own brief and reference materials), the role memory of the
- * reference materials and the output tab. The draft is saved in the background a moment after the
- * author stops changing it, so the page has no "save workspace" button.
- */
 import {
   createContext,
   useCallback,
@@ -23,7 +17,6 @@ import type { PromptUiState } from './promptWorkspaceStore';
 import { draftFor, emptySlice, readMemory, sliceOf, writeMemory } from './platform-memory';
 import type { PlatformMemory, PlatformSlice } from './platform-memory';
 import {
-  defaultMaxSegmentSecondsForModel,
   platformOf,
 } from './prompt-model';
 import type { PromptPlatform } from './prompt-model';
@@ -52,11 +45,8 @@ import {
   readPromptSegmentationPrefs,
   resolveEffectiveMaxSegmentSeconds,
 } from '../settings/settings-preferences';
-
 const AUTOSAVE_MILLISECONDS = 1200;
-
 export type OutputTab = PlatformSlice['tab'];
-
 export interface ActiveScriptSceneMeta {
   readonly storyId: string;
   readonly scriptId: string;
@@ -76,7 +66,6 @@ export interface ActiveScriptSceneMeta {
   readonly policy: ScriptTaskPolicy;
   readonly direction: string;
 }
-
 export interface ScriptTaskQueueController {
   readonly state: ScriptTaskQueueState;
   readonly enqueue: (items: readonly ScriptTaskDraftInput[]) => {
@@ -101,7 +90,6 @@ export interface ScriptTaskQueueController {
   readonly togglePauseAfterCurrent: () => void;
   readonly stopImmediately: () => Promise<void>;
 }
-
 export interface PromptValue {
   readonly store: PromptWorkspaceStore;
   readonly state: PromptUiState;
@@ -110,16 +98,12 @@ export interface PromptValue {
   readonly tab: OutputTab;
   readonly setTab: (tab: OutputTab) => void;
   readonly switchPlatform: (next: PromptPlatform) => void;
-  /** Replaces the draft (and, with it, the role memory of the reference materials). */
   readonly change: (draft: PromptWorkspaceDraft, roles?: RoleMemory) => void;
-  /** Generates; the platform is written into the configuration first so the result belongs to it. */
   readonly generate: () => Promise<void>;
   readonly taskQueue: ScriptTaskQueueController;
   readonly setActiveScriptSceneMeta: (meta: ActiveScriptSceneMeta | null) => void;
 }
-
 const PromptContext = createContext<PromptValue | null>(null);
-
 export function PromptProvider({ project, children }: ModuleProviderProps): React.ReactElement {
   const sessionId = project?.sessionId ?? null;
   const projectId = project?.projectId ?? '';
@@ -129,7 +113,6 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
   const [tab, setTabState] = useState<OutputTab>('final');
   const memory = useRef<PlatformMemory>({});
   const loadedFor = useRef<string | null>(null);
-
   useEffect(() => {
     const prepare = (event: Event): void => {
       const detail = (
@@ -159,23 +142,19 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
       unsubscribe?.();
     };
   }, [store, projectId]);
-
   useEffect(() => {
     void store.init();
     return () => {
       void store.dispose();
     };
   }, [store]);
-
   const platform = state.draft ? platformOf(state.draft) : 'MOVIE';
   const storyId = state.draft?.selection.storyId ?? '';
-
   const [tasks, setTasks] = useState<readonly ScriptConversionTask[]>([]);
   const [queueRunning, setQueueRunning] = useState(false);
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
   const [pauseAfterCurrent, setPauseAfterCurrent] = useState(false);
   const [continueOnError, setContinueOnErrorState] = useState(true);
-
   const tasksRef = useRef<readonly ScriptConversionTask[]>(tasks);
   const runningRef = useRef(false);
   const pauseAfterCurrentRef = useRef(false);
@@ -189,7 +168,6 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
     platform,
   });
   scopeRef.current = { projectId, storyId, platform };
-
   const commitTasks = useCallback((next: readonly ScriptConversionTask[]): void => {
     tasksRef.current = next;
     setTasks(next);
@@ -198,18 +176,15 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
       writeStoredScriptTasks(scope.projectId, scope.storyId, scope.platform, next);
     }
   }, []);
-
   const updateTasks = useCallback(
     (updater: (prev: readonly ScriptConversionTask[]) => readonly ScriptConversionTask[]): void => {
       commitTasks(updater(tasksRef.current));
     },
     [commitTasks],
   );
-
   const setActiveScriptSceneMeta = useCallback((meta: ActiveScriptSceneMeta | null): void => {
     activeScriptSceneMetaRef.current = meta;
   }, []);
-
   const loadedScopeRef = useRef('');
   useEffect(() => {
     const nextScope = projectId && storyId ? `${projectId}:${storyId}:${platform}` : '';
@@ -226,15 +201,12 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
     tasksRef.current = restored;
     setTasks(restored);
   }, [projectId, storyId, platform]);
-
   useEffect(() => {
     return () => {
       runTokenRef.current += 1;
       stopImmediateRef.current = true;
     };
   }, [sessionId]);
-
-  // Listen to explicit Portfolio upload receipts (e.g. manual 保存到作品集) so 已生成 shows feedback.
   useEffect(() => {
     const onImported = (event: Event): void => {
       const detail = (event as CustomEvent<PortfolioPromptImportedDetail>).detail;
@@ -283,8 +255,6 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
     window.addEventListener(PORTFOLIO_PROMPT_IMPORTED_EVENT, onImported);
     return () => window.removeEventListener(PORTFOLIO_PROMPT_IMPORTED_EVENT, onImported);
   }, [store, updateTasks]);
-
-  // The first time a project's draft arrives: bring back the device-local memory of this platform.
   useEffect(() => {
     if (!state.draft || loadedFor.current === store.getState().project?.sessionId) return;
     loadedFor.current = store.getState().project?.sessionId ?? null;
@@ -293,21 +263,16 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
     setRoles(remembered?.roles ?? {});
     setTabState(remembered?.tab ?? 'final');
   }, [state.draft, store, projectId, platform]);
-
-  // Keep the current platform's slice up to date on this device.
   useEffect(() => {
     if (!state.draft || projectId === '' || loadedFor.current === null) return;
     memory.current = { ...memory.current, [platform]: sliceOf(state.draft, roles, tab) };
     writeMemory(projectId, memory.current);
   }, [state.draft, roles, tab, platform, projectId]);
-
-  // Background save a moment after the last change.
   useEffect(() => {
     if (!state.dirty || state.busy) return undefined;
     const timer = window.setTimeout(() => void store.autosave(), AUTOSAVE_MILLISECONDS);
     return () => window.clearTimeout(timer);
   }, [state.dirty, state.busy, state.draft, store]);
-
   const change = useCallback(
     (draft: PromptWorkspaceDraft, nextRoles?: RoleMemory): void => {
       store.setDraft(draft);
@@ -315,7 +280,6 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
     },
     [store],
   );
-
   const switchPlatform = useCallback(
     (next: PromptPlatform): void => {
       const draft = store.getState().draft;
@@ -329,7 +293,6 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
     },
     [store, platform, roles, tab, projectId],
   );
-
   const enqueue = useCallback(
     (
       items: readonly ScriptTaskDraftInput[],
@@ -342,7 +305,6 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
     },
     [commitTasks],
   );
-
   useEffect(() => {
     if (!projectId) return;
     return registerPromptQueueBridge({
@@ -365,7 +327,6 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
       },
     });
   }, [enqueue, projectId, store]);
-
   const enqueueCurrentScene = useCallback((): {
     readonly addedCount: number;
     readonly skippedCount: number;
@@ -413,7 +374,6 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
     ]);
     return { ...res, sceneTitle: meta.sceneTitle };
   }, [enqueue]);
-
   const removeTask = useCallback(
     (taskId: string): void => {
       updateTasks((prev) =>
@@ -422,21 +382,18 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
     },
     [updateTasks],
   );
-
   const moveTask = useCallback(
     (taskId: string, direction: 'up' | 'down'): void => {
       updateTasks((prev) => moveScriptTask(prev, taskId, direction));
     },
     [updateTasks],
   );
-
   const moveTaskToTop = useCallback(
     (taskId: string): void => {
       updateTasks((prev) => moveScriptTaskToTop(prev, taskId));
     },
     [updateTasks],
   );
-
   const retryTask = useCallback(
     (taskId: string): void => {
       updateTasks((prev) =>
@@ -455,7 +412,6 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
     },
     [updateTasks],
   );
-
   const retryAllFailed = useCallback((): void => {
     updateTasks((prev) =>
       prev.map((item) =>
@@ -471,42 +427,34 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
       ),
     );
   }, [updateTasks]);
-
   const clearDone = useCallback((): void => {
     updateTasks((prev) => prev.filter((item) => item.status !== 'done'));
   }, [updateTasks]);
-
   const clearPending = useCallback((): void => {
     updateTasks((prev) => clearPendingScriptTasks(prev));
   }, [updateTasks]);
-
   const clearAll = useCallback((): void => {
     updateTasks((prev) => prev.filter((item) => item.status === 'running'));
   }, [updateTasks]);
-
   const setContinueOnError = useCallback((value: boolean): void => {
     continueOnErrorRef.current = value;
     setContinueOnErrorState(value);
   }, []);
-
   const togglePauseAfterCurrent = useCallback((): void => {
     const next = !pauseAfterCurrentRef.current;
     pauseAfterCurrentRef.current = next;
     setPauseAfterCurrent(next);
   }, []);
-
   const stopImmediately = useCallback(async (): Promise<void> => {
     stopImmediateRef.current = true;
     pauseAfterCurrentRef.current = false;
     setPauseAfterCurrent(false);
     await store.cancel();
   }, [store]);
-
   const startQueue = useCallback(async (): Promise<void> => {
     const initialState = store.getState();
     if (runningRef.current || initialState.busy || initialState.project?.readOnly) return;
     if (!tasksRef.current.some((item) => item.status === 'pending')) return;
-
     const token = ++runTokenRef.current;
     const lockedPlatform = platform;
     runningRef.current = true;
@@ -514,12 +462,10 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
     stopImmediateRef.current = false;
     setQueueRunning(true);
     setPauseAfterCurrent(false);
-
     try {
       while (runTokenRef.current === token && !stopImmediateRef.current) {
         const nextTask = tasksRef.current.find((item) => item.status === 'pending');
         if (!nextTask) break;
-
         const currentState = store.getState();
         const baseDraft = currentState.draft;
         const proj = currentState.project;
@@ -538,7 +484,6 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
           );
           break;
         }
-
         let portfolio: PortfolioLoadView | null = null;
         if (typeof window.hairuiboAPI.portfolio?.LOAD === 'function') {
           portfolio = await window.hairuiboAPI.portfolio
@@ -551,7 +496,6 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
             .catch(() => null);
         }
         if (runTokenRef.current !== token || stopImmediateRef.current) break;
-
         const taskDraft = buildDraftForScriptTask(baseDraft, nextTask, {
           platform: lockedPlatform,
           models: currentState.models,
@@ -559,7 +503,6 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
           portfolio,
           segPrefs: readPromptSegmentationPrefs(),
         });
-
         const resolvedUnitId =
           taskDraft.input.kind === 'SCRIPT'
             ? (taskDraft.input.portfolioUnit?.id ?? taskDraft.selection.sceneId)
@@ -594,7 +537,6 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
           }
           break;
         }
-
         setActiveTaskId(nextTask.id);
         updateTasks((prev) =>
           prev.map((item) =>
@@ -609,16 +551,13 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
               : item,
           ),
         );
-
         store.setDraft(taskDraft);
         try {
           await store.generate(false);
         } catch {
           /* Failure state and message are recorded in store.getState(). */
         }
-
         if (runTokenRef.current !== token) break;
-
         const after = store.getState();
         const finishedAt = new Date().toISOString();
         if (stopImmediateRef.current || after.callLog.status === 'cancelled') {
@@ -630,7 +569,6 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
           window.dispatchEvent(new Event(PROMPT_WORKSPACE_EXTERNAL_EVENT));
           break;
         }
-
         if (after.error !== null || after.callLog.status === 'failed') {
           const message = after.error ?? '生成未完成';
           updateTasks((prev) =>
@@ -663,7 +601,6 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
           );
           window.dispatchEvent(new Event(PROMPT_WORKSPACE_EXTERNAL_EVENT));
         }
-
         if (pauseAfterCurrentRef.current) break;
       }
     } finally {
@@ -676,7 +613,6 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
       }
     }
   }, [platform, store, updateTasks]);
-
   const generate = useCallback(async (): Promise<void> => {
     const draft = store.getState().draft;
     if (draft) {
@@ -686,18 +622,12 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
       });
       if (draft.input.kind === 'SCRIPT') {
         const segPrefs = readPromptSegmentationPrefs();
-        const modelCap = defaultMaxSegmentSecondsForModel(
-          draft.configuration.targetModel,
-          store.getState().models,
-          draft.configuration.generationMode,
-        );
         store.setControls({
           segmentationMode: segPrefs.segmentationMode,
-          maxSegmentSeconds: resolveEffectiveMaxSegmentSeconds(segPrefs, modelCap),
+          maxSegmentSeconds: resolveEffectiveMaxSegmentSeconds(segPrefs),
         });
       }
     }
-
     const latestDraft = store.getState().draft;
     const shouldTrackSingle = Boolean(
       latestDraft &&
@@ -707,12 +637,10 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
         !runningRef.current &&
         projectId,
     );
-
     if (!shouldTrackSingle || !latestDraft || latestDraft.input.kind !== 'SCRIPT') {
       await store.generate();
       return;
     }
-
     const meta = activeScriptSceneMetaRef.current;
     const draftRangeKey = (latestDraft.input.portfolioSegmentIds ?? []).join(',');
     const metaRangeKey = (meta?.portfolioSegmentIds ?? []).join(',');
@@ -722,7 +650,6 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
       meta.sceneHeadingBlockId === latestDraft.input.sceneHeadingBlockId &&
       meta.portfolioSegmentId === latestDraft.input.portfolioSegmentId &&
       metaRangeKey === draftRangeKey;
-
     const sceneLabel =
       (metaMatches ? meta.sceneTitle : undefined) ??
       store.getState().sources?.scenes.find((s) => s.id === latestDraft.selection.sceneId)?.label ??
@@ -737,7 +664,6 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
       : latestDraft.controls.overwriteExistingSegments
         ? 'overwrite'
         : 'reuse';
-
     const trackedId = crypto.randomUUID();
     const nowIso = new Date().toISOString();
     const trackedTask: ScriptConversionTask = {
@@ -781,13 +707,11 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
       createdAt: nowIso,
       startedAt: nowIso,
     };
-
     const runScopeProject = projectId;
     const runScopeStory = latestDraft.selection.storyId ?? '';
     stopImmediateRef.current = false;
     setActiveTaskId(trackedId);
     updateTasks((prev) => [...prev, trackedTask]);
-
     try {
       await store.generate(false);
     } finally {
@@ -840,7 +764,6 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
       }
     }
   }, [projectId, store, platform, startQueue, updateTasks]);
-
   const taskQueue = useMemo<ScriptTaskQueueController>(
     () => ({
       state: {
@@ -887,7 +810,6 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
       stopImmediately,
     ],
   );
-
   const value = useMemo<PromptValue>(
     () => ({
       store,
@@ -917,7 +839,6 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
   );
   return <PromptContext.Provider value={value}>{children}</PromptContext.Provider>;
 }
-
 export function usePrompt(): PromptValue {
   const value = useContext(PromptContext);
   if (!value) throw new Error('usePrompt must be used inside PromptProvider');

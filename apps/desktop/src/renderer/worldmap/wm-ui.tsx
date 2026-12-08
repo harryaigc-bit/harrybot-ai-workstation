@@ -1,10 +1,7 @@
-/** Small shared pieces of the world-map UI: icons, an editor-state hook, a data-URL thumbnail, form atoms. */
 import { useMemo, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import type { WorldEditor } from './editor/WorldEditor';
 import type { EditorState } from './editor/types';
-
-/** The design's world-map icon set (24×24 stroke icons). Static markup only. */
 const WI = {
   select: '<path d="M5 3l6 16 2.4-6.6L20 10z"/>',
   pan: '<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',
@@ -37,9 +34,7 @@ const WI = {
   furniture: '<path d="M4 18v-6a2 2 0 012-2h12a2 2 0 012 2v6M4 18h16M7 10V7h10v3"/>',
   model: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
 } as const;
-
 export type WmIconName = keyof typeof WI;
-
 export function WmIcon({
   name,
   size = 18,
@@ -63,18 +58,15 @@ export function WmIcon({
     />
   );
 }
-
 export function useEditorState(editor: WorldEditor): EditorState {
   return useSyncExternalStore(editor.subscribe, editor.getState);
 }
-
 function toDataUrl(bytes: Uint8Array): string {
   let binary = '';
   for (let i = 0; i < bytes.length; i += 0x8000)
     binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return `data:image/png;base64,${btoa(binary)}`;
 }
-
 export function Thumb({ bytes }: { bytes: Uint8Array | null }): React.ReactElement {
   const url = useMemo(() => (bytes && bytes.length ? toDataUrl(bytes) : null), [bytes]);
   return url ? (
@@ -83,7 +75,6 @@ export function Thumb({ bytes }: { bytes: Uint8Array | null }): React.ReactEleme
     <div className="wm-thumb" aria-hidden="true" />
   );
 }
-
 export function Seg<T extends string>({
   items,
   value,
@@ -113,7 +104,6 @@ export function Seg<T extends string>({
     </div>
   );
 }
-
 export function Slider({
   id,
   label,
@@ -155,8 +145,6 @@ export function Slider({
     </div>
   );
 }
-
-/** Number input that keeps what the user typed until it is committed on change/blur. */
 export function NumberField({
   id,
   value,
@@ -202,7 +190,6 @@ export function NumberField({
     />
   );
 }
-
 export function Note({
   warn,
   children,
@@ -212,7 +199,6 @@ export function Note({
 }): React.ReactElement {
   return <div className={`wm-note${warn ? ' warn' : ''}`}>{children}</div>;
 }
-
 export function fmtLen(meters: number): string {
   return meters >= 1000 ? `${(meters / 1000).toFixed(2)} km` : `${meters.toFixed(0)} m`;
 }

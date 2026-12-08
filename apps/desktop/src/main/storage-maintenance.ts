@@ -1,7 +1,3 @@
-/**
- * Storage path inventory and safe cache maintenance for the workstation. Never deletes projects,
- * workspace databases, character/global libraries, credentials, or reference library assets.
- */
 import { existsSync, mkdirSync } from 'node:fs';
 import { lstat, open, readdir, realpath, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -24,7 +20,6 @@ import {
   isStaleDirectorCoreTemp,
   type DirectorCoreTempTiming,
 } from './director-core-temp';
-
 export const CHROMIUM_CACHE_DIRS = [
   'Cache',
   'GPUCache',
@@ -32,9 +27,7 @@ export const CHROMIUM_CACHE_DIRS = [
   'DawnWebGPUCache',
   'DawnGraphiteCache',
 ] as const;
-
 export const DATABASE_SUBDIRS = ['data', 'registry', 'general-library', 'world-map-v2'] as const;
-
 export const CREATABLE_STORAGE_KEYS: readonly StoragePathKey[] = [
   'userData',
   'workspaces',
@@ -43,13 +36,11 @@ export const CREATABLE_STORAGE_KEYS: readonly StoragePathKey[] = [
   'databases',
   'logs',
 ];
-
 export interface PathStats {
   readonly exists: boolean;
   readonly sizeBytes: number;
   readonly fileCount: number;
 }
-
 export interface StorageMaintenanceDeps {
   readonly mode: StorageMode;
   readonly softwareDir: string;
@@ -59,8 +50,6 @@ export interface StorageMaintenanceDeps {
   readonly directorTempTiming?: DirectorCoreTempTiming;
   readonly clearSessionCache?: () => Promise<void>;
 }
-
-/** Measures recursive regular-file size and count under `targetPath`, optionally skipping subtrees. */
 export async function measurePath(
   targetPath: string,
   options: { excludePaths?: readonly string[] } = {},
@@ -99,7 +88,6 @@ export async function measurePath(
   await walk(resolvedTarget);
   return { exists: true, sizeBytes, fileCount };
 }
-
 function combineStats(items: readonly PathStats[]): PathStats {
   let exists = false;
   let sizeBytes = 0;
@@ -111,7 +99,6 @@ function combineStats(items: readonly PathStats[]): PathStats {
   }
   return { exists, sizeBytes, fileCount };
 }
-
 async function measureDirectorTemp(tempDir: string): Promise<PathStats> {
   let names: string[];
   try {
@@ -133,14 +120,11 @@ async function measureDirectorTemp(tempDir: string): Promise<PathStats> {
   }
   return combineStats(matched);
 }
-
-/** Inspects all workstation storage paths and cache categories without mutating anything. */
 export async function buildStorageOverview(deps: StorageMaintenanceDeps): Promise<StorageOverview> {
   const userDataDir = resolve(deps.userDataDir);
   const softwareDir = resolve(deps.softwareDir);
   const referenceLibraryDir = resolve(deps.referenceLibraryDir);
   const tempDir = resolve(deps.tempDir ?? tmpdir());
-
   const workspacesPath = join(userDataDir, 'workspaces');
   const codexAssistantPath = join(userDataDir, 'codex-assistant');
   const voiceprintTtsPath = join(userDataDir, 'voiceprint-tts');
@@ -148,7 +132,6 @@ export async function buildStorageOverview(deps: StorageMaintenanceDeps): Promis
   const logsPath = join(userDataDir, 'logs');
   const chromiumPath = join(userDataDir, 'Cache');
   const codexImagesPath = join(codexAssistantPath, 'images');
-
   const [
     userDataStats,
     workspacesStats,
@@ -178,7 +161,6 @@ export async function buildStorageOverview(deps: StorageMaintenanceDeps): Promis
     measurePath(codexImagesPath),
     measureDirectorTemp(tempDir),
   ]);
-
   const locations: readonly StorageLocationItem[] = [
     {
       key: 'userData',
@@ -237,7 +219,6 @@ export async function buildStorageOverview(deps: StorageMaintenanceDeps): Promis
       ...softwareStats,
     },
   ];
-
   const caches: readonly CacheCategoryItem[] = [
     {
       key: 'chromium',
@@ -264,7 +245,6 @@ export async function buildStorageOverview(deps: StorageMaintenanceDeps): Promis
       fileCount: directorTempStats.fileCount,
     },
   ];
-
   return {
     mode: deps.mode,
     softwareDir,
@@ -274,8 +254,6 @@ export async function buildStorageOverview(deps: StorageMaintenanceDeps): Promis
     caches,
   };
 }
-
-/** Removes contents inside `targetDir` while keeping `targetDir` itself intact; counts locked files as skipped. */
 async function clearDirectoryContents(
   targetDir: string,
 ): Promise<{ removedFiles: number; freedBytes: number; skippedFiles: number }> {
@@ -283,7 +261,6 @@ async function clearDirectoryContents(
   let removedFiles = 0;
   let freedBytes = 0;
   let skippedFiles = 0;
-
   const cleanDir = async (dir: string, removeSelf: boolean): Promise<void> => {
     let entries;
     try {
@@ -320,12 +297,9 @@ async function clearDirectoryContents(
       }
     }
   };
-
   await cleanDir(targetDir, false);
   return { removedFiles, freedBytes, skippedFiles };
 }
-
-/** Clears a specific cache category safely, skipping files actively held open by the OS or Chromium. */
 export async function clearCacheCategory(
   key: CacheCategoryKey,
   deps: StorageMaintenanceDeps,
@@ -335,7 +309,6 @@ export async function clearCacheCategory(
   let removedFiles = 0;
   let freedBytes = 0;
   let skippedFiles = 0;
-
   if (key === 'chromium') {
     try {
       await deps.clearSessionCache?.();
@@ -385,18 +358,13 @@ export async function clearCacheCategory(
       }
     }
   }
-
   return { key, removedFiles, freedBytes, skippedFiles };
 }
-
-/** Ensures creatable directories exist before opening in OS explorer. */
 export function ensureCreatableDirectory(key: StoragePathKey, targetPath: string): void {
   if (CREATABLE_STORAGE_KEYS.includes(key) && !existsSync(targetPath)) {
     mkdirSync(targetPath, { recursive: true });
   }
 }
-
-/** Lists regular log files inside `logsDir`, ordered newest-first. */
 export async function listLogFiles(logsDir: string): Promise<readonly LogFileItem[]> {
   const resolved = resolve(logsDir);
   if (!existsSync(resolved)) return [];
@@ -426,8 +394,6 @@ export async function listLogFiles(logsDir: string): Promise<readonly LogFileIte
   items.sort((a, b) => b.mtimeMs - a.mtimeMs);
   return items.map((entry) => entry.item);
 }
-
-/** Safely reads the tail lines of a single-segment log file inside `logsDir`. */
 export async function readLogTail(
   logsDir: string,
   fileName: string,
@@ -485,8 +451,6 @@ export async function readLogTail(
     await handle.close();
   }
 }
-
-/** Safely deletes log files inside `logsDir` while keeping the directory intact. */
 export async function clearLogFiles(logsDir: string): Promise<LogsClearResult> {
   return clearDirectoryContents(resolve(logsDir));
 }

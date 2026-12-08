@@ -4,20 +4,16 @@ export {
   type SanitizeCompiledPromptTextOptions,
 } from '@hairuibo/shared-types';
 import { loadDirectorCore } from './core-loader';
-
 export interface SanitizeMappedTarget {
   readonly coreSegmentIds: readonly string[];
   readonly characters?: readonly string[];
 }
-
 export interface SanitizeContextCharacter {
   readonly characterId: string;
   readonly displayName: string;
 }
-
 const SKIP_ACTION_KEYS = new Set(['id', 'actorId', 'targetId', 'objectId']);
 const SUBJECT_TAG_RE = /<Subject\s+(\d+)>/gi;
-
 function collectActionStrings(value: unknown, out: string[]): void {
   if (typeof value === 'string') {
     if (value.trim()) out.push(value);
@@ -34,7 +30,6 @@ function collectActionStrings(value: unknown, out: string[]): void {
     }
   }
 }
-
 function resolveSubjectTagsInValue(
   value: unknown,
   resolveText: (text: string) => string,
@@ -54,12 +49,6 @@ function resolveSubjectTagsInValue(
   }
   return value;
 }
-
-/**
- * Strips hallucinated / backfilled off-screen cast `subjectIds` from pre-compile Director IR
- * when Portfolio targets declare explicit per-segment `characters`, and resolves literal
- * `<Subject N>` tags leaked into IR continuity fields before target compilation runs.
- */
 export async function sanitizeBatchDirectorSubjects(
   planning: DirectorPlanningResult,
   mappedTargets: readonly SanitizeMappedTarget[],
@@ -85,12 +74,10 @@ export async function sanitizeBatchDirectorSubjects(
     };
     [key: string]: unknown;
   };
-
   const legacy = clone.directorIR.legacy;
   const nameById = new Map<string, string>();
   const sceneCharacterIds = new Set<string>();
   const sceneCharacterNames = new Set<string>();
-
   for (const ch of contextCharacters) {
     const trimmed = ch.displayName.trim();
     if (trimmed) {
@@ -114,43 +101,36 @@ export async function sanitizeBatchDirectorSubjects(
       if (trimmed) sceneCharacterNames.add(trimmed);
     }
   }
-
   const nameBySubjectTag = new Map<number, string>();
   legacy.subjects.forEach((subject, index) => {
     const resolved = (subject.identity?.name ?? nameById.get(subject.id) ?? '').trim();
     if (resolved) nameBySubjectTag.set(index + 1, resolved);
   });
-
   const resolveSubjectTags = (text: string): string =>
     text.replace(SUBJECT_TAG_RE, (_match, rawNum: string) => {
       return nameBySubjectTag.get(Number(rawNum)) ?? '';
     });
-
   const targetByCoreSegmentId = new Map<string, SanitizeMappedTarget>();
   for (const target of mappedTargets) {
     for (const segId of target.coreSegmentIds) {
       targetByCoreSegmentId.set(segId, target);
     }
   }
-
   for (const segment of legacy.segments) {
     const target = targetByCoreSegmentId.get(segment.id);
     const hasDeclaredCast = target !== undefined && target.characters !== undefined;
     const allowedNames = new Set(
       (target?.characters ?? []).map((name) => name.trim()).filter(Boolean),
     );
-
     for (const shot of segment.shots) {
       if (typeof shot.endState === 'string' && shot.endState.length > 0) {
         shot.endState = resolveSubjectTags(shot.endState);
       }
       if (!hasDeclaredCast) continue;
-
       const actionParts: string[] = [];
       collectActionStrings(shot.actions, actionParts);
       const dialogueParts = shot.sound?.dialogue?.map((line) => line.line) ?? [];
       const prose = [...actionParts, ...dialogueParts, shot.endState ?? ''].join('\n');
-
       if (allowedNames.size === 0) {
         shot.subjectIds = shot.subjectIds.filter((subjectId) => {
           const name = nameById.get(subjectId) ?? '';
@@ -170,7 +150,6 @@ export async function sanitizeBatchDirectorSubjects(
       }
     }
   }
-
   for (const scene of clone.directorIR.scenes) {
     for (const shot of scene.shots) {
       if (shot.continuity && typeof shot.continuity === 'object') {
@@ -181,7 +160,6 @@ export async function sanitizeBatchDirectorSubjects(
       }
     }
   }
-
   const { metadata: legacyMeta, ...legacyBody } = legacy;
   const nextContentFingerprint = core.directorIRContentFingerprint(
     legacyBody as unknown as Parameters<typeof core.directorIRContentFingerprint>[0],
@@ -193,7 +171,6 @@ export async function sanitizeBatchDirectorSubjects(
       contentFingerprint: nextContentFingerprint,
     },
   } as unknown as DirectorPlanningResult['directorIR']['legacy'];
-
   const nextPlanning = {
     ...clone,
     directorIR: {
@@ -205,6 +182,5 @@ export async function sanitizeBatchDirectorSubjects(
       contentFingerprint: nextContentFingerprint,
     },
   };
-
   return core.deepFreezeDirectorIR(nextPlanning) as unknown as DirectorPlanningResult;
 }

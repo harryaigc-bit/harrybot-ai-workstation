@@ -14,7 +14,6 @@ import {
   type CreativeReplyPatches,
   type ExchangeReplyManifest,
 } from '@hairuibo/shared-types';
-
 const MiB = 1024 * 1024;
 const maxReplyBytes = 32 * MiB;
 const entryLimits: ReadonlyMap<string, number> = new Map([
@@ -25,19 +24,16 @@ const entryLimits: ReadonlyMap<string, number> = new Map([
   ['assistant_autofill_plan.json', 0.5 * MiB],
   ['missing-items.json', 0.5 * MiB],
 ]);
-
 const crcTable = Uint32Array.from({ length: 256 }, (_, value) => {
   let crc = value;
   for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
   return crc >>> 0;
 });
-
 function crc32(data: Buffer): number {
   let crc = 0xffffffff;
   for (const byte of data) crc = (crc >>> 8) ^ crcTable[(crc ^ byte) & 255]!;
   return (crc ^ 0xffffffff) >>> 0;
 }
-
 export interface ExchangeReply {
   readonly manifest: ExchangeReplyManifest;
   readonly patches: CreativeReplyPatches;
@@ -47,7 +43,6 @@ export interface ExchangeReply {
   readonly creative?: CreativeResult;
   readonly missing?: CreativeMissing;
 }
-
 function readReplyFile(file: string): Buffer {
   const fd = openSync(file, 'r');
   try {
@@ -65,8 +60,6 @@ function readReplyFile(file: string): Buffer {
     closeSync(fd);
   }
 }
-
-/** No archive entries are written to disk. Preflight every entry before inflating any of them. */
 export function decodeReplyArchive(bytes: Buffer): ExchangeReply {
   if (bytes.length < 22 || bytes.length > maxReplyBytes)
     throw new Error('回执文件大小无效，最大为 32 MiB。');
@@ -95,7 +88,6 @@ export function decodeReplyArchive(bytes: Buffer): ExchangeReply {
       (header.method !== 0 && header.method !== 8) ||
       (header.flags & 0x2041) !== 0
     ) throw new Error('回执压缩包含有非法路径、文件类型或超出大小限制。');
-
     const offset = header.offset;
     if (offset < 0 || offset > bytes.length - 30 || bytes.readUInt32LE(offset) !== 0x04034b50)
       throw new Error('回执压缩包文件头无效。');
@@ -107,7 +99,6 @@ export function decodeReplyArchive(bytes: Buffer): ExchangeReply {
       throw new Error('回执压缩包内的文件名或格式不一致。');
     names.add(name);
   }
-
   const decoder = new TextDecoder('utf-8', { fatal: true });
   const decoded = new Map<string, Buffer>();
   const read = (name: string): string => {
@@ -130,7 +121,6 @@ export function decodeReplyArchive(bytes: Buffer): ExchangeReply {
   };
   return decodeReplyEntries(names, read, decoded);
 }
-
 function decodeReplyEntries(
   names: ReadonlySet<string>, read: (name: string) => string, decoded: ReadonlyMap<string, Buffer>,
 ): ExchangeReply {
@@ -182,7 +172,6 @@ function decodeReplyEntries(
   return { manifest: manifest.data, patches: patches.data, previewMarkdown, submissionMarkdown, autofillPlan: plan?.data,
     creative: envelope.creative, missing };
 }
-
 const replyJsonSchema = z.object({
   'manifest.json': z.record(z.unknown()),
   'patches.json': z.record(z.unknown()),
@@ -191,8 +180,6 @@ const replyJsonSchema = z.object({
   'assistant_autofill_plan.json': z.record(z.unknown()).optional(),
   'missing-items.json': z.record(z.unknown()).optional(),
 }).strict();
-
-/** JSON uses the same field validation as ZIP, without requiring Gemini to execute a script. */
 export function decodeReplyJson(bytes: Buffer): ExchangeReply {
   if (bytes.length < 1 || bytes.length > maxReplyBytes)
     throw new Error('回执文件大小无效，最大为 32 MiB。');
@@ -225,7 +212,6 @@ export function decodeReplyJson(bytes: Buffer): ExchangeReply {
     return decoder.decode(data);
   }, entries);
 }
-
 export function readReplyArchive(path: string): ExchangeReply {
   if (/\.hbreply\.json$/iu.test(path)) return decodeReplyJson(readReplyFile(path));
   if (!/\.hbreply\.zip$/iu.test(path)) throw new Error('请选择 .hbreply.zip 或 .hbreply.json 回执。');

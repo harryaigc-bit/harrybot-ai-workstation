@@ -1,15 +1,11 @@
-/** Toolbar, find / replace bar and status bar of the 剧本 tab. */
 import { useSyncExternalStore } from 'react';
 import { Icon } from '../../shell/Icon';
 import { comboText, scriptShortcuts } from '../../shared/script-shortcuts';
 import { KIND_LABELS, KIND_ORDER, isBlockKind } from './script-kinds';
 import type { BlockKind } from './script-kinds';
-
-/** The element shortcuts as they are right now (总设置 can change them while the editor is open). */
 function useShortcuts(): Readonly<Record<string, string>> {
   return useSyncExternalStore(scriptShortcuts.subscribe, scriptShortcuts.assignments);
 }
-
 export interface ScriptToolbarProps {
   readonly kind: BlockKind | null;
   readonly readOnly: boolean;
@@ -27,7 +23,6 @@ export interface ScriptToolbarProps {
   readonly onExportSubmission?: () => void;
   readonly exportDisabled?: boolean;
 }
-
 export function ScriptToolbar(props: ScriptToolbarProps): React.ReactElement {
   const shortcuts = useShortcuts();
   return (
@@ -132,7 +127,6 @@ export function ScriptToolbar(props: ScriptToolbarProps): React.ReactElement {
     </div>
   );
 }
-
 export interface FindBarProps {
   readonly query: string;
   readonly replacement: string;
@@ -147,7 +141,6 @@ export interface FindBarProps {
   readonly onReplaceAll: () => void;
   readonly onClose: () => void;
 }
-
 export function FindBar(props: FindBarProps): React.ReactElement {
   return (
     <div className="findbar" id="find" data-od-id="script-find">
@@ -207,8 +200,6 @@ export function FindBar(props: FindBarProps): React.ReactElement {
     </div>
   );
 }
-
-/** 字数 and the estimated running time, from the script text (250 characters per minute). */
 export function ScriptStatus({ characters }: { readonly characters: number }): React.ReactElement {
   const seconds = Math.round((characters / 250) * 60);
   return (

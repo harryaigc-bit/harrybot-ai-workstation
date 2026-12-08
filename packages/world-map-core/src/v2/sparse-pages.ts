@@ -1,7 +1,4 @@
 import { SPARSE_LIMITS } from './sparse-validation';
-
-/** A future disk adapter must implement atomic commit: throw before any changes,
- * or publish all immutable page replacements. Reads always return detached bytes. */
 export interface TerrainPageBacking {
   read(id: string): Uint8Array | undefined;
   commit(pages: ReadonlyMap<string, Uint8Array>): void;
@@ -27,8 +24,6 @@ export class MemoryTerrainPageBacking implements TerrainPageBacking {
     this.#pages = next;
   }
 }
-/** Bounded mutable residency. Backing bytes remain authoritative across eviction;
- * commits publish to backing atomically before any resident cache is invalidated. */
 export class TerrainPageCache {
   readonly #resident = new Map<string, Uint8Array>();
   #loads = 0;
@@ -51,8 +46,6 @@ export class TerrainPageCache {
     while (this.#resident.size >= this.capacity) {
       const oldest = this.#resident.keys().next().value;
       if (oldest === undefined) break;
-      // Every edit already commits to immutable backing before invalidation.
-      // Evicting a clean derived copy must not write the same page again.
       this.#resident.delete(oldest);
       this.#evictions++;
     }

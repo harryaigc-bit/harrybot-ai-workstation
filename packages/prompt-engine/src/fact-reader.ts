@@ -7,8 +7,6 @@ import { HairuiboError, PROMPT_ERROR_CODES } from '@hairuibo/error-codes';
 import type { M08PromptFactReaders, PromptSourceFacts } from './fact-contract';
 import { assertPromptOwnership, missingPromptSource, promptSnapshot } from './fact-validation';
 import { projectPromptFacts } from './fact-projection';
-
-/** Synchronous M08 getters complete in one event-loop turn; no planning runs here. */
 export async function readPromptFacts(
   projectId: string,
   input: PromptFactSelection,
@@ -17,8 +15,6 @@ export async function readPromptFacts(
 ): Promise<PromptSourceFacts> {
   return readPromptFactsSync(projectId, input, readers, options);
 }
-
-/** The same scoped read, also available inside a synchronous commit guard. */
 export function readPromptFactsSync(
   projectId: string,
   input: PromptFactSelection,
@@ -91,7 +87,6 @@ export function readPromptFactsSync(
       );
     }
     const dpLock = readers.sceneDpLock?.(scene.id, projectId) ?? null;
-    // [FIX-3a] Omit `dpLock` key entirely when absent or disabled so legacy project hashes never drift.
     if (dpLock && dpLock.enabled) {
       assertPromptOwnership(dpLock.sceneId, dpLock.projectId, scene.id, projectId);
       facts.dpLock = promptSnapshot('SceneDpLock', dpLock.id, projectId, dpLock.updatedAt, dpLock);
@@ -259,5 +254,4 @@ export function readPromptFactsSync(
     );
   return facts;
 }
-
 export { projectPromptFacts } from './fact-projection';

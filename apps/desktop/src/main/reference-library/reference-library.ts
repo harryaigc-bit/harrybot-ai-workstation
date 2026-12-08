@@ -1,16 +1,5 @@
-/**
- * The reference library: a STRICTLY READ-ONLY reader of the delivered package (database.db + images/ + manifest.json).
- *
- * - The database is opened `readonly` with `query_only`: no statement of this module can change it, and nothing here
- *   creates, moves or deletes a file of the package.
- * - Rows are mapped by column name through the catalog; columns the package lacks are left out, columns the catalog does
- *   not know are shown as extra fields. Table and column names in SQL come only from the catalog (identifier-checked);
- *   every value is a bound parameter.
- * - Lists are paged and never carry the long-text columns (only a short extract); the detail fetches the whole entry.
- * - Pictures: thumbnail first, the full image as fallback; a remote address stays a link; a file that is not in the
- *   package is skipped without a trace.
- */
 import Database from 'better-sqlite3';
+import { instrumentPreparedStatementCache } from '@hairuibo/database';
 import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -58,19 +47,15 @@ import {
   type EtiquetteEntry,
 } from './etiquette-retrieval';
 import { selectScenePacks } from './scene-packs';
-
 export const DATABASE_FILE = 'database.db';
 export const MANIFEST_FILE = 'manifest.json';
 export const IMAGES_DIRECTORY = 'images';
 export const SEARCH_TABLE = 'search_index';
-
 export const MAX_PAGE_SIZE = 100;
 const DEFAULT_PAGE_SIZE = 40;
 const SNIPPET_CHARS = 160;
 const SEARCH_RANK_LIMIT = 5000;
-/** The tables whose presence says "this is the reference library", not the app's own database. */
 const SIGNATURE_TABLES = ['actions', 'face_references', 'costumes', 'scenes'];
-
 export class ReferenceLibraryError extends Error {
   constructor(
     readonly reason: 'missing' | 'invalid',
@@ -80,7 +65,6 @@ export class ReferenceLibraryError extends Error {
     this.name = 'ReferenceLibraryError';
   }
 }
-
 export interface ReferenceManifest {
   package?: string;
   version?: string;
@@ -91,30 +75,22 @@ export interface ReferenceManifest {
   total_rows?: number;
   fts?: { table?: string; total_rows?: number; per_ref_table?: Record<string, number> };
 }
-
 type Row = Record<string, unknown>;
-
 function inTrack(value: unknown, track: ReferenceFormatTrack | undefined): boolean {
   return track === undefined || value == null || value === 'universal' || value === track;
 }
-
-/** One entry's title parts, for matching a creative brief against the package (see titleParts). */
 export interface TitleParts {
   readonly table: ReferenceTable;
   readonly id: number;
   readonly title: string;
   readonly parts: readonly string[];
-  /** The title joins several columns (景别 · 运镜): all parts must be present. */
   readonly joined: boolean;
 }
-
 const text = (value: unknown): string | null => {
   if (value === null || value === undefined) return null;
   const result = typeof value === 'string' ? value : String(value);
   return result.trim() === '' ? null : result;
 };
-
-/** A package-relative image path that stays inside images/ (no absolute path, no drive, no `..`). */
 export function safeImagePath(value: string): string | null {
   if (value.length === 0 || value.length > 500 || value.includes('\0')) return null;
   if (value.includes('\\') || value.startsWith('/') || /^[A-Za-z]:/.test(value)) return null;
@@ -124,16 +100,12 @@ export function safeImagePath(value: string): string | null {
     return null;
   return value;
 }
-
-/** The URL the renderer loads a package image from (served read-only by the main process). */
 export function imageUrl(path: string): string {
   return `${REFERENCE_LIBRARY_PROTOCOL}://library/${path.split('/').map(encodeURIComponent).join('/')}`;
 }
-
 const likePattern = (token: string): string => `%${token.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 const ftsPhrase = (token: string): string => `"${token.replaceAll('"', '""')}"`;
 const length = (value: string): number => Array.from(value).length;
-
 function tokensOf(query: string): string[] {
   return query
     .split(/\s+/u)
@@ -141,7 +113,6 @@ function tokensOf(query: string): string[] {
     .filter((token) => token !== '')
     .slice(0, 8);
 }
-
 function parseJson(value: unknown): unknown {
   const raw = text(value);
   if (raw === null) return null;
@@ -153,29 +124,20 @@ function parseJson(value: unknown): unknown {
 }
 const isRecord = (value: unknown): value is Row =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
-
 const FRAME_STAGES = ['起始', '转折', '终点'];
-
 const CATEGORY_COLUMNS = ['cat_primary', 'cat_secondary', 'cat_tertiary'] as const;
-
-/** Rows of one package table that sit at one category path of one library. */
 interface TaxonomyGroup {
   readonly library: ReferenceLibraryId;
   readonly path: readonly string[];
-  /** null: a category the product seeds that the package has no rows for yet. */
   readonly table: ReferenceTable | null;
   readonly count: number;
   readonly order: number;
-  /** false: the rows have a page of their own (the FACS units on 2D 资料) and are not part of the category tree. */
   readonly browsable: boolean;
 }
-
-/** Which rows a list is restricted to: a library and a category path inside it. */
 interface Scope {
   readonly library: ReferenceLibraryId;
   readonly category: readonly string[];
 }
-
 const BREAKDOWN_FIELDS: readonly FieldDefinition[] = [
   { column: 'start_pose', label: '起始姿势', long: true },
   { column: 'end_pose', label: '结束姿势', long: true },
@@ -208,7 +170,6 @@ const BREAKDOWN_FIELDS: readonly FieldDefinition[] = [
   { column: 'breakdown_source', label: '拆解依据' },
   { column: 'note', label: '备注', long: true },
 ];
-
 export interface ReferencePromptEnhancements {
   distilledPrompt?: { zh?: string; en?: string };
   directorFacs?: Record<string, unknown>;
@@ -221,7 +182,6 @@ export interface ReferencePromptEnhancements {
   phoneticFix?: string;
   productionRules?: PromptReferenceProductionRules;
 }
-
 export class ReferenceLibrary {
   private readonly db: Database.Database;
   private readonly tableColumns = new Map<string, Set<string>>();
@@ -232,9 +192,7 @@ export class ReferenceLibrary {
   readonly manifest: ReferenceManifest | null;
   readonly searchAvailable: boolean;
   readonly imagesAvailable: boolean;
-  /** size + mtime of database.db when it was opened: a replaced package is noticed by comparing it. */
   readonly signature: string;
-
   private constructor(
     readonly directory: string,
     db: Database.Database,
@@ -259,8 +217,6 @@ export class ReferenceLibrary {
     this.searchAvailable = this.tableColumns.has(SEARCH_TABLE);
     this.imagesAvailable = existsSync(join(directory, IMAGES_DIRECTORY));
   }
-
-  /** The file signature of a package directory (null when there is no database.db). */
   static signatureOf(directory: string): string | null {
     try {
       const stats = statSync(join(directory, DATABASE_FILE));
@@ -269,7 +225,6 @@ export class ReferenceLibrary {
       return null;
     }
   }
-
   static open(directory: string): ReferenceLibrary {
     const file = join(directory, DATABASE_FILE);
     const signature = ReferenceLibrary.signatureOf(directory);
@@ -277,12 +232,15 @@ export class ReferenceLibrary {
       throw new ReferenceLibraryError('missing', `在这个目录里没有找到 ${DATABASE_FILE}。`);
     let db: Database.Database;
     try {
-      db = new Database(file, { readonly: true, fileMustExist: true });
+      db = instrumentPreparedStatementCache(new Database(file, { readonly: true, fileMustExist: true }));
     } catch {
       throw new ReferenceLibraryError('invalid', `${DATABASE_FILE} 无法以只读方式打开。`);
     }
     try {
       db.pragma('query_only = ON');
+      db.pragma('temp_store = MEMORY');
+      db.pragma('cache_size = -65536');
+      db.pragma('mmap_size = 268435456');
       const names = new Set(
         (
           db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as {
@@ -304,13 +262,9 @@ export class ReferenceLibrary {
       throw error;
     }
   }
-
   close(): void {
     if (this.db.open) this.db.close();
   }
-
-  // ---------------------------------------------------------------- structure
-
   private columnsOf(table: string): Set<string> {
     return this.tableColumns.get(table) ?? new Set<string>();
   }
@@ -327,16 +281,9 @@ export class ReferenceLibrary {
     if (!this.tableExists(table) || !IDENTIFIER.test(table)) return 0;
     return (this.db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n;
   }
-
-  /** The package carries the ten-library taxonomy (lib_key / cat_* on its list tables, library_entries). */
   get hasTaxonomy(): boolean {
     return this.tableExists('library_entries') && this.has('actions', 'lib_key');
   }
-
-  /**
-   * Where every package row sits: library → category path → table, with row counts and the order of the product's
-   * category tree. Without the taxonomy (a plain v1.9 package) each table is one category of its own library.
-   */
   private taxonomyGroups(): TaxonomyGroup[] {
     if (this.groupCache !== null) return this.groupCache;
     const known = new Set<string>(REFERENCE_LIBRARY_IDS);
@@ -404,7 +351,6 @@ export class ReferenceLibrary {
         }),
       );
     }
-    // the product's own order first (library_taxonomy.sort_order); rows it does not list: bigger categories first
     groups.sort(
       (a, b) =>
         a.order - b.order ||
@@ -415,12 +361,9 @@ export class ReferenceLibrary {
     this.groupCache = groups;
     return groups;
   }
-
-  /** The tables that hold rows of a library (or of one category path of it), in catalog order. */
   private tablesOf(
     library: ReferenceLibraryId,
     category: readonly string[] = [],
-    /** only the rows of the category tree (not the ones that have a page of their own) */
     browsableOnly = false,
   ): ReferenceTable[] {
     const found = new Set<ReferenceTable>();
@@ -435,7 +378,6 @@ export class ReferenceLibrary {
         found.add(group.table);
     return TABLES.map((def) => def.table).filter((table) => found.has(table));
   }
-
   catalog(): ReferenceLibraryDefinition[] {
     return REFERENCE_LIBRARY_IDS.map((id) => ({
       id,
@@ -458,8 +400,6 @@ export class ReferenceLibrary {
       }),
     }));
   }
-
-  /** One category tree per library (the package's part; the user's own entries are merged in by the federation). */
   tree(): ReferenceLibraryTree[] {
     const groups = this.taxonomyGroups();
     const rank = new Map(TABLES.map((def, index) => [def.table, index]));
@@ -511,13 +451,9 @@ export class ReferenceLibrary {
       };
     });
   }
-
   libraryOf(table: ReferenceTable): ReferenceLibraryId {
     return (TABLE_BY_KEY.get(table) as TableDefinition).library;
   }
-
-  // ---------------------------------------------------------------- images
-
   resolveImage(value: unknown): ReferenceImage | null {
     const raw = text(value);
     if (raw === null) return null;
@@ -549,11 +485,8 @@ export class ReferenceLibrary {
         }
       }
     }
-    // not in the package (e.g. the grey-model pictures the package leaves out): skipped without a trace
     return null;
   }
-
-  /** Thumbnail first, then the full-image fields in order; a remote address counts as a (link-only) image. */
   private listImage(def: TableDefinition, row: Row): ReferenceImage | null {
     if (def.listImageFromPhases === true) {
       const phases = parseJson(row['phases']);
@@ -575,9 +508,6 @@ export class ReferenceLibrary {
     }
     return remote;
   }
-
-  // ---------------------------------------------------------------- text helpers
-
   private spec(spec: TextSpec | undefined, row: Row): string | null {
     if (!spec) return null;
     if ('first' in spec) {
@@ -596,9 +526,7 @@ export class ReferenceLibrary {
     if (!spec) return [];
     return 'first' in spec ? spec.first : spec.join;
   }
-
   private readonly trackByTable = new Map<ReferenceTable, Map<number, unknown>>();
-
   isInTrack(table: ReferenceTable, id: number, track?: ReferenceFormatTrack): boolean {
     if (track === undefined || !this.has(table, 'format_track')) return true;
     let tracks = this.trackByTable.get(table);
@@ -610,8 +538,6 @@ export class ReferenceLibrary {
     }
     return tracks.has(id) && inTrack(tracks.get(id), track);
   }
-
-  /** Exact text-only projections for the external creative exchange; calls use fixed column allowlists. */
   exchangeTextRows(
     table: ReferenceTable | 'action_breakdowns' | 'douyin_short_drama_rules',
     columns: readonly string[],
@@ -635,12 +561,7 @@ export class ReferenceLibrary {
       `SELECT ${['rowid AS id', ...selected].join(', ')} FROM ${table} ${where} ORDER BY rowid`,
     ).all(...bindings) as (Row & { id: number })[];
   }
-
   private titlePartCache: TitleParts[] | null = null;
-  /**
-   * Every entry's title parts (the values of its title columns), for finding the entries a creative brief names.
-   * Built once per opened package; `joined` titles (e.g. 景别 · 运镜) need all their parts present.
-   */
   titleParts(tables: ReadonlySet<ReferenceTable>): readonly TitleParts[] {
     if (this.titlePartCache === null) {
       const all: TitleParts[] = [];
@@ -666,7 +587,6 @@ export class ReferenceLibrary {
     }
     return this.titlePartCache.filter((entry) => tables.has(entry.table));
   }
-
   private tags(def: TableDefinition, row: Row): string[] {
     const seen = new Set<string>();
     for (const column of def.tagColumns) {
@@ -675,9 +595,6 @@ export class ReferenceLibrary {
     }
     return [...seen];
   }
-
-  // ---------------------------------------------------------------- list
-
   private summaryColumns(def: TableDefinition): string[] {
     const wanted = new Set<string>([
       ...this.specColumns(def.title),
@@ -690,7 +607,6 @@ export class ReferenceLibrary {
     ]);
     return this.present(def.table, [...wanted]);
   }
-
   private summarize(def: TableDefinition, row: Row): ReferenceEntrySummary {
     const id = Number(row['_id']);
     return {
@@ -706,8 +622,6 @@ export class ReferenceLibrary {
       image: this.listImage(def, row),
     };
   }
-
-  /** Short rows (no long text) for the given ids, in the given order. */
   private summaries(def: TableDefinition, ids: readonly number[]): ReferenceEntrySummary[] {
     if (ids.length === 0) return [];
     const columns = this.summaryColumns(def);
@@ -727,7 +641,6 @@ export class ReferenceLibrary {
       return row ? [this.summarize(def, row)] : [];
     });
   }
-
   private filterSql(
     def: TableDefinition,
     filters: readonly ReferenceFilterSelection[] | undefined,
@@ -749,8 +662,6 @@ export class ReferenceLibrary {
     }
     return { sql: clauses.join(' AND '), params };
   }
-
-  /** The SQL of a library + category restriction (nothing when the table has no taxonomy columns). */
   private scopeSql(table: string, scope: Scope | undefined): { sql: string; params: string[] } {
     if (scope === undefined || !this.has(table, 'lib_key')) return { sql: '', params: [] };
     const clauses = ['lib_key = ?'];
@@ -763,8 +674,6 @@ export class ReferenceLibrary {
     });
     return { sql: clauses.join(' AND '), params };
   }
-
-  /** The library of each row (the package's taxonomy), or the table's own library without one. */
   private rowLibraries(
     table: ReferenceTable,
     ids: readonly number[],
@@ -795,8 +704,6 @@ export class ReferenceLibrary {
     }
     return result;
   }
-
-  /** The ids a keyword matches in one table, best first (FTS5 when the query allows it, else LIKE). */
   private matchIds(
     def: TableDefinition,
     query: string,
@@ -821,7 +728,6 @@ export class ReferenceLibrary {
       .all(...params) as { id: number }[];
     return { ids: rows.map((row) => row.id), mode: 'like' };
   }
-
   private ftsIds(
     tokens: readonly string[],
     refs: readonly string[],
@@ -836,8 +742,6 @@ export class ReferenceLibrary {
     }
     return { ids, mode: tokens.every((token) => length(token) >= 3) ? 'full-text' : 'like' };
   }
-
-  /** search_index rows, best first. A trigram index holds 3-character pieces only: shorter words fall back to LIKE. */
   private ftsRows(
     tokens: readonly string[],
     refs: readonly string[],
@@ -865,16 +769,13 @@ export class ReferenceLibrary {
       )
       .all(...refs, ...params) as { ref_table: string; ref_id: number }[];
   }
-
   list(request: {
     table: ReferenceTable;
     query?: string;
     filters?: readonly ReferenceFilterSelection[];
     page?: number;
     pageSize?: number;
-    /** Overrides `page × pageSize` (the federated list starts the package's part in the middle of a page). */
     offset?: number;
-    /** Restrict to a library and a category path (rows carry them with the package's taxonomy). */
     scope?: Scope;
   }): ReferenceListPage {
     const def = TABLE_BY_KEY.get(request.table);
@@ -884,7 +785,6 @@ export class ReferenceLibrary {
     const start = Math.max(request.offset ?? page * pageSize, 0);
     if (!this.tableExists(def.table))
       return { table: def.table, total: 0, page, pageSize, entries: [] };
-
     const structured = this.filterSql(def, request.filters);
     const scoped = this.scopeSql(def.table, request.scope);
     const filter = {
@@ -893,7 +793,6 @@ export class ReferenceLibrary {
     };
     const query = request.query?.trim() ?? '';
     const where = filter.sql === '' ? '' : `WHERE ${filter.sql}`;
-
     if (query === '') {
       const total = (
         this.db
@@ -918,8 +817,6 @@ export class ReferenceLibrary {
         ),
       };
     }
-
-    // a keyword: the matching ids come best-first; the filters narrow them; the page is cut from that order
     const matched = this.matchIds(def, query).ids;
     if (matched.length === 0) return { table: def.table, total: 0, page, pageSize, entries: [] };
     const allowed = this.db
@@ -939,11 +836,6 @@ export class ReferenceLibrary {
       entries: this.summaries(def, ordered.slice(start, start + pageSize)),
     };
   }
-
-  /**
-   * One page of a library or of one of its categories: the rows of every package table that sit there, table after table
-   * (the user's own entries are put in front of them by the federation).
-   */
   listEntries(request: {
     library: ReferenceLibraryId;
     category?: readonly string[];
@@ -993,7 +885,6 @@ export class ReferenceLibrary {
       entries,
     };
   }
-
   facets(table: ReferenceTable, scope?: Scope): ReferenceFacet[] {
     const def = TABLE_BY_KEY.get(table);
     if (!def || !this.tableExists(table)) return [];
@@ -1022,9 +913,6 @@ export class ReferenceLibrary {
         };
       });
   }
-
-  // ---------------------------------------------------------------- detail
-
   private fieldValue(field: FieldDefinition, raw: unknown): ReferenceDetailField | null {
     const value = text(raw);
     if (value === null) return null;
@@ -1036,7 +924,6 @@ export class ReferenceLibrary {
       kind: link ? 'link' : field.long === true ? 'long' : 'text',
     };
   }
-
   private fieldsBlock(
     title: string | null,
     fields: readonly FieldDefinition[],
@@ -1047,7 +934,6 @@ export class ReferenceLibrary {
       .filter((field): field is ReferenceDetailField => field !== null);
     return out.length === 0 ? null : { kind: 'fields', title, fields: out };
   }
-
   private recipe(value: unknown): { au: string; intensity: string }[] {
     const parsed = parseJson(value);
     if (!Array.isArray(parsed)) return [];
@@ -1057,7 +943,6 @@ export class ReferenceLibrary {
         : [],
     );
   }
-
   get(table: ReferenceTable, id: number): ReferenceEntryDetail | null {
     const def = TABLE_BY_KEY.get(table);
     if (!def || !this.tableExists(table) || !Number.isSafeInteger(id)) return null;
@@ -1065,7 +950,6 @@ export class ReferenceLibrary {
       .prepare(`SELECT rowid AS _rowid, * FROM ${table} WHERE rowid = ?`)
       .get(id) as Row | undefined;
     if (!row) return null;
-
     const images: ReferenceDetailImage[] = [];
     for (const slot of def.detailImages) {
       const image = this.resolveImage(row[slot.column]);
@@ -1076,7 +960,6 @@ export class ReferenceLibrary {
         image,
       });
     }
-
     const blocks: ReferenceDetailBlock[] = [];
     const main = this.fieldsBlock(null, def.fields, row);
     if (main) blocks.push(main);
@@ -1085,7 +968,6 @@ export class ReferenceLibrary {
     this.addSpecialBlocks(def, row, id, blocks);
     const extra = this.extraFields(def, row);
     if (extra) blocks.push(extra);
-
     const column = (name: string | undefined): string | null =>
       name === undefined ? null : text(row[name]);
     return {
@@ -1110,8 +992,6 @@ export class ReferenceLibrary {
       restricted: def.restricted === true,
     };
   }
-
-  /** Columns a newer package appended that this catalog does not know yet: shown as plain fields. */
   private extraFields(def: TableDefinition, row: Row): ReferenceDetailBlock | null {
     const known = new Set<string>([
       '_rowid',
@@ -1144,7 +1024,6 @@ export class ReferenceLibrary {
     }
     return fields.length === 0 ? null : { kind: 'fields', title: '其他字段', fields };
   }
-
   private addSpecialBlocks(
     def: TableDefinition,
     row: Row,
@@ -1235,8 +1114,6 @@ export class ReferenceLibrary {
       if (frames.length > 0) blocks.push({ kind: 'frames', title: '三帧序列', frames });
     }
   }
-
-  /** The ordered frames of a dynamic expression (起始 / 转折 / 终点). A frame whose picture is not in the package keeps its text. */
   private frames(value: unknown): ReferenceDetailFrame[] {
     const parsed = parseJson(value);
     if (!Array.isArray(parsed)) return [];
@@ -1256,9 +1133,6 @@ export class ReferenceLibrary {
       credit: text(phase['image_credit']),
     }));
   }
-
-  // ---------------------------------------------------------------- search
-
   search(request: {
     query: string;
     keywords?: readonly string[];
@@ -1298,7 +1172,6 @@ export class ReferenceLibrary {
       seen.add(key);
       found.push({ table, id });
     };
-    // 1. the indexed tables, best first across all of them
     const refs = [...new Set(defs.flatMap((def) => def.ftsRefTables))];
     const fullText = terms.every(({ tokens }) => tokens.every((token) => length(token) >= 3));
     if (this.searchAvailable && refs.length > 0)
@@ -1306,13 +1179,10 @@ export class ReferenceLibrary {
         const table = FTS_REF_TO_TABLE.get(row.ref_table);
         if (table) push(table, row.ref_id);
       }
-    // 2. the tables the index does not hold: a LIKE search of their own columns
     for (const def of defs)
       if (def.ftsRefTables.length === 0 || !this.searchAvailable)
         for (const { value } of terms)
           for (const id of this.matchIds(def, value).ids) push(def.table, id);
-
-    // a table can hold rows of several libraries (镜头技法 → 镜头库 / 光影库 / 声音库): keep the rows of the asked library
     const libraries = new Map<string, ReferenceLibraryId>();
     for (const table of new Set(found.map((hit) => hit.table)))
       for (const [id, library] of this.rowLibraries(
@@ -1322,7 +1192,6 @@ export class ReferenceLibrary {
         libraries.set(`${table}:${id}`, library);
     if (request.library !== undefined)
       found = found.filter((hit) => libraries.get(`${hit.table}:${hit.id}`) === request.library);
-
     const perTable = defs
       .map((def) => ({
         table: def.table,
@@ -1353,7 +1222,6 @@ export class ReferenceLibrary {
             });
         }
     }
-    // keep the relevance order of the slice
     const position = new Map(slice.map((hit, index) => [`${hit.table}:${hit.id}`, index]));
     hits.sort(
       (a, b) =>
@@ -1369,10 +1237,6 @@ export class ReferenceLibrary {
       perTable,
     };
   }
-
-  // ---------------------------------------------------------------- v2.0.0 prompt & FACS enhancements
-
-  /** Read v2.0.0 distilled prompt columns and per-row structured FACS payload directly by column name. */
   promptEnhancements(table: ReferenceTable, id: number): ReferencePromptEnhancements | null {
     const def = TABLE_BY_KEY.get(table);
     if (!def || !this.tableExists(table) || !Number.isSafeInteger(id)) return null;
@@ -1380,7 +1244,6 @@ export class ReferenceLibrary {
       .prepare(`SELECT * FROM ${table} WHERE rowid = ?`)
       .get(id) as Row | undefined;
     if (!row) return null;
-
     let zh: string | null = null;
     let en: string | null = null;
     switch (table) {
@@ -1429,7 +1292,6 @@ export class ReferenceLibrary {
       default:
         break;
     }
-
     const parsedFacs = parseJson(row['director_facs_json']);
     const directorFacs = isRecord(parsedFacs) ? parsedFacs : undefined;
     const actingGuide = table === 'dialogues' ? text(row['corrected_acting_guide']) : null;
@@ -1449,7 +1311,6 @@ export class ReferenceLibrary {
     const promptZh = text(row['foolproof_prompt_zh']);
     const negative = text(row['anti_hallucination_ban']);
     const combination = text(row['recommended_combo']);
-
     if (
       zh === null &&
       en === null &&
@@ -1487,7 +1348,6 @@ export class ReferenceLibrary {
         : {}),
     };
   }
-
   etiquetteEntries(): readonly EtiquetteEntry[] {
     if (this.etiquetteCache !== null) return this.etiquetteCache;
     const entries: EtiquetteEntry[] = [];
@@ -1506,7 +1366,6 @@ export class ReferenceLibrary {
     this.etiquetteCache = entries;
     return entries;
   }
-
   matchScenePacks(
     brief: string,
     explicitIds: readonly number[] = [],
@@ -1516,8 +1375,6 @@ export class ReferenceLibrary {
     this.scenePackCache ??= this.db.prepare('SELECT * FROM foolproof_scene_packs ORDER BY id').all() as Row[];
     return selectScenePacks(this.scenePackCache.filter((row) => inTrack(row['format_track'], track)), brief, explicitIds);
   }
-
-  /** Match v2.1.0 curated five-model gold prompt exemplars for few-shot style anchoring. */
   matchGoldExemplars(options: {
     brief: string;
     generationMode?: string;
@@ -1553,7 +1410,6 @@ export class ReferenceLibrary {
       .prepare('SELECT * FROM gold_prompt_exemplars ORDER BY id')
       .all() as Row[];
     if (rows.length === 0) return [];
-
     const THEME_HINTS: readonly [RegExp, readonly string[]][] = [
       [/商战|协议|会议室|总裁|股权|谈判/u, ['GS001', 'GS008']],
       [/雨夜|透明伞|重逢|红眼|伞下/u, ['GS002']],
@@ -1610,7 +1466,6 @@ export class ReferenceLibrary {
       .map((s) => s.trim())
       .filter((s) => s.length >= 2);
     const mode = options.generationMode?.trim().toLowerCase();
-
     const scored = rows
       .map((row, index) => {
         const prompt = text(row[promptColumn]);
@@ -1622,7 +1477,6 @@ export class ReferenceLibrary {
         const beat = text(row['dramatic_beat']) ?? '';
         const summary = text(row['scene_brief_zh']) ?? '';
         const haystack = `${title} ${genre} ${beat} ${summary}`;
-
         let score = 0;
         if (mode && rowMode === mode) score += 12;
         if (hintedCodes.has(code)) score += 14;
@@ -1655,12 +1509,9 @@ export class ReferenceLibrary {
         };
       })
       .filter((item): item is NonNullable<typeof item> => item !== null && item.score > 0);
-
     scored.sort((a, b) => b.score - a.score || a.index - b.index);
     return scored.slice(0, limit).map((item) => item.anchor);
   }
-
-  /** Match v2.1.0 curated lighting + soundscape audiovisual recipes. */
   matchSensoryRecipes(
     brief: string,
     limit = 2,
@@ -1714,7 +1565,6 @@ export class ReferenceLibrary {
         const sZh = text(row['soundscape_prompt_zh']) ?? '';
         const sEn = text(row['soundscape_prompt_en']) ?? '';
         if (!name || !lZh || !sZh) return null;
-
         let score = 0;
         const trigger = TRIGGERS[code];
         if (trigger?.test(query)) score += 12;
@@ -1740,8 +1590,6 @@ export class ReferenceLibrary {
     scored.sort((a, b) => b.score - a.score || a.index - b.index);
     return scored.slice(0, Math.max(1, limit)).map((item) => item.recipe);
   }
-
-  /** Match v3.0.0 screenwriting story beats & dramatic reversals. */
   matchStoryBeats(brief: string, limit = 3, track?: ReferenceFormatTrack): {
     beatCode: string;
     beatNameZh: string;
@@ -1805,8 +1653,6 @@ export class ReferenceLibrary {
     scored.sort((a, b) => b.score - a.score || a.index - b.index);
     return scored.slice(0, Math.max(1, limit)).map((x) => x.item);
   }
-
-  /** Match v3.0.0 character archetypes & FACS restraint anchors. */
   matchCharacterArchetypes(brief: string, limit = 3): {
     archetypeCode: string;
     archetypeNameZh: string;
@@ -1867,8 +1713,6 @@ export class ReferenceLibrary {
     scored.sort((a, b) => b.score - a.score || a.index - b.index);
     return scored.slice(0, Math.max(1, limit)).map((x) => x.item);
   }
-
-  /** Match v3.0.0 montage & continuity transition grammars. */
   matchTransitionGrammars(brief: string, limit = 2): {
     transitionCode: string;
     nameZh: string;
@@ -1918,8 +1762,6 @@ export class ReferenceLibrary {
     scored.sort((a, b) => b.score - a.score || a.index - b.index);
     return scored.slice(0, Math.max(1, limit)).map((x) => x.item);
   }
-
-  /** Match v3.0.0 dynasty & genre wardrobe, prop & spatial scene anti-anachronism anchors. */
   matchEraAnchors(brief: string, track?: ReferenceFormatTrack): {
     wardrobeAndPropAnchors: string[];
     spatialSceneAnchors: string[];
@@ -1948,7 +1790,6 @@ export class ReferenceLibrary {
       if (pat.test(query)) eraTerms.push(...terms);
     }
     if (eraTerms.length === 0) return { wardrobeAndPropAnchors: [], spatialSceneAnchors: [] };
-
     const wardrobeAndPropAnchors: string[] = [];
     const seenWp = new Set<string>();
     const addWp = (line: string): void => {
@@ -2005,7 +1846,6 @@ export class ReferenceLibrary {
         }
       }
     }
-
     const spatialSceneAnchors: string[] = [];
     const seenSc = new Set<string>();
     if (this.tableExists('scenes')) {
@@ -2069,8 +1909,6 @@ export class ReferenceLibrary {
     }
     return { wardrobeAndPropAnchors, spatialSceneAnchors };
   }
-
-  /** Read and cache all structured entries from v2.0.0 `director_facs_catalog` when present. */
   facsCatalog(): Record<string, unknown>[] {
     if (this.facsCatalogCache !== null) return this.facsCatalogCache;
     if (!this.tableExists('director_facs_catalog') || !this.has('director_facs_catalog', 'payload_json')) {
@@ -2091,8 +1929,6 @@ export class ReferenceLibrary {
     this.facsCatalogCache = items;
     return items;
   }
-
-  /** Match top `director_facs_catalog` entries whose label or keywords occur in the brief. */
   matchFacsCatalog(brief: string, limit = 6): Record<string, unknown>[] {
     const query = brief.trim();
     const catalog = this.facsCatalog();
@@ -2131,10 +1967,6 @@ export class ReferenceLibrary {
     scored.sort((a, b) => b.score - a.score || a.index - b.index);
     return scored.slice(0, limit).map((entry) => entry.item);
   }
-
-  // ---------------------------------------------------------------- verification
-
-  /** Read-only integrity check: PRAGMA integrity_check, the row counts of the manifest, and the database hash. */
   async verify(): Promise<ReferenceLibraryVerification> {
     const integrity = this.db.pragma('integrity_check') as { integrity_check: string }[];
     const integrityMessage = integrity.map((row) => row.integrity_check).join('; ');
@@ -2162,10 +1994,8 @@ export class ReferenceLibrary {
     return { integrityOk, integrityMessage, databaseHashOk, tables, searchIndexOk, ok };
   }
 }
-
 const httpOnly = (value: string | null): string | null =>
   value !== null && /^https?:\/\//i.test(value) ? value : null;
-
 function readManifest(directory: string): ReferenceManifest | null {
   try {
     const parsed: unknown = JSON.parse(readFileSync(join(directory, MANIFEST_FILE), 'utf8'));
@@ -2174,7 +2004,6 @@ function readManifest(directory: string): ReferenceManifest | null {
     return null;
   }
 }
-
 async function sha256File(path: string): Promise<string> {
   const hash = createHash('sha256');
   await new Promise<void>((resolve, reject) => {

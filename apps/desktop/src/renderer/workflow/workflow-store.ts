@@ -67,7 +67,6 @@ export function workflowMessage(error: unknown): string {
     return error.message;
   return '工作流操作未完成，请检查项目和源内容后重试。';
 }
-/** Ephemeral view state over Preload; no project facts, paths or durable browser storage. */
 export class WorkflowStore {
   private state = empty();
   private epoch = 0;
@@ -153,7 +152,6 @@ export class WorkflowStore {
       this.update({ error: workflowMessage(error) });
     }
   }
-  /** Re-reads the catalog and the templates after another module changed them; keeps the selections that still exist. */
   async refreshContext(): Promise<void> {
     if (!this.state.project || this.busy) return;
     const epoch = this.epoch;
@@ -169,7 +167,6 @@ export class WorkflowStore {
       if (epoch === this.epoch) this.update({ error: workflowMessage(error) });
     }
   }
-  /** Reads one template's details without touching the page state (used to label the template cards). */
   inspectQuietly(templateId: string): Promise<WorkflowTemplateInspection> {
     return this.api.workflow.INSPECT_TEMPLATE({ ...this.scope(), templateId });
   }

@@ -1,21 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import type { DatabasePackageEntry } from './types';
-
 type Row = Record<string, unknown>;
-
 function record(value: unknown): Row {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid domain record.');
   return value as Row;
 }
-
 function rows(value: unknown): Row[] {
   if (value === undefined) return [];
   if (!Array.isArray(value)) throw new Error('Invalid domain collection.');
   return value.map(record);
 }
-
-/** Called inside the import transaction. Parent links come from the current tree. */
 export function installDomainPayload(db: Database.Database, entry: DatabasePackageEntry, entryId: string, fork: boolean): void {
   const transport = record(JSON.parse(entry.domainPayload!));
   const payload = record(transport['payload'] ?? transport);
@@ -30,8 +25,6 @@ export function installDomainPayload(db: Database.Database, entry: DatabasePacka
     if (!ids.has(source)) ids.set(source, fork ? randomUUID() : source);
     return mapped(source);
   }
-
-  // Table names are fixed at the call sites. Only database-declared column names enter SQL.
   function insert(table: string, row: Row, owner: Row): string {
     if (row['isBuiltIn'] || row['sourceIdentity'] === 'OFFICIAL') throw new Error('Cannot import protected content.');
     const id = allocate(row['id']);

@@ -3,7 +3,6 @@ import { CHARACTER_SHEET_PROMPT } from '../../shared/character-sheet';
 export type View = 'front' | 'side' | 'back';
 type ImageConnection = { baseUrl: string; model: string; secret: string };
 const MAX_IMAGE_BYTES = 24 * 1024 * 1024;
-/** Separate image adapter. Never changes the existing text/video provider routing. */
 export async function generateImageView(
   connection: ImageConnection,
   input: {
@@ -29,7 +28,6 @@ export async function generateImageView(
     fetchImpl,
   );
 }
-
 export function generateProductionReference(
   connection: ImageConnection,
   input: { kind: 'SCENE' | 'PROP'; description: string; signal: AbortSignal },
@@ -51,7 +49,6 @@ ${input.description}`,
     fetchImpl,
   );
 }
-
 async function requestPng(
   connection: ImageConnection,
   input: { prompt: string; size: string; references: readonly Uint8Array[]; signal: AbortSignal },
@@ -72,7 +69,6 @@ async function requestPng(
     for (const [i, bytes] of input.references.entries()) {
       if (bytes.byteLength > MAX_IMAGE_BYTES)
         throw new AgentError('IMAGE_REFERENCE_TOO_LARGE', '参考图片超过 24 MiB。');
-      // Inputs are normalized to PNG by the desktop adapter before this boundary.
       form.append(
         'image[]',
         new Blob([new Uint8Array(bytes)], { type: 'image/png' }),

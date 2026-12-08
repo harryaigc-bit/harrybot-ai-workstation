@@ -1,9 +1,3 @@
-/**
- * 角色库 state shared by U2 (功能 → 合集 → 角色) and U3: the project's collections and characters, the
- * selection (remembered per project on this device), the selected character's default state and the
- * real save status. Everything is read and written through the Character Engine; the platform of a
- * collection (电影台 / 短剧台) comes from the engine, never from the page.
- */
 import {
   createContext,
   useCallback,
@@ -59,18 +53,17 @@ import {
 import { onCharacterAssetsChanged } from './asset-events';
 import type { FieldDef } from './profile-sections';
 import { LABEL_MAX } from './profile-sections';
+import { normalizeCharacterGenderZh } from './character-gender';
 import { describeSync, syncCharacterExpressions } from './character-sync';
 import { transferCharacter } from './general-transfer';
 import { withIpCastingFit } from './general-profile-meta';
 import { withCharacterLookNotes, type CharacterIpSameNameStrategy } from '@hairuibo/shared-types';
 import { publishCharacterPage } from '../codex/page-context';
-
 export type SaveStatus = 'saved' | 'saving' | 'failed';
 export type CharacterWorkTarget = CharacterCollection & {
   readonly packName: string | null;
   readonly displayName: string;
 };
-
 export interface CreateCharacterInitialInfo {
   readonly roleLabel?: string;
   readonly gender?: string;
@@ -85,13 +78,10 @@ export interface CreateCharacterInitialInfo {
   readonly appearanceNotes?: string;
   readonly castingFit?: string;
 }
-
 export const PLATFORM_LABELS: Readonly<Record<CharacterPlatform, string>> = {
   MOVIE: '电影台',
   SHORT_DRAMA: '短剧台',
 };
-
-/** The dialog U2 / U3 ask for; one `CharacterDialogs` renders it. */
 export type CharacterDialogRequest =
   | { readonly kind: 'add-collection' }
   | { readonly kind: 'rename-collection'; readonly id: string }
@@ -104,32 +94,23 @@ export type CharacterDialogRequest =
   | { readonly kind: 'collect-from-work' }
   | { readonly kind: 'avatar'; readonly id: string }
   | { readonly kind: 'label'; readonly id: string };
-
 export interface CharactersValue {
-  /** The project the page reads and writes: the open 作品, or the 通用角色库 while `general` is on. */
   readonly projectId: string;
   readonly readOnly: boolean;
-  /** Current U3 workspace view: empty onboarding | 通用角色库 | 合集影片墙 | 单部作品角色墙. */
   readonly view: CharacterU3View;
-  /** True while the 通用角色库 (the global store of the author's own character IPs) is shown instead of the 作品. */
   readonly general: boolean;
-  /** Current U2 list platform tab (电影台 / 短剧台); switching it never changes U3. */
   readonly u2Platform: CharacterPlatform;
   readonly setU2Platform: (platform: CharacterPlatform) => void;
-  /** The open 作品 (what a general character is imported into), whether or not the general library is shown. */
   readonly workProjectId: string;
   readonly workReadOnly: boolean;
   readonly returnGeneralCharacterId: string | null;
   readonly openGeneral: () => void;
   readonly closeGeneral: () => void;
   readonly returnToGeneralMaster: () => void;
-  /** The 合集 of the open 作品 a general character can be imported into. */
   readonly workCollections: () => Promise<readonly CharacterWorkTarget[]>;
   readonly openIpAppearance: (entry: CharacterIpAppearance) => void;
   readonly showGeneralOverview: () => void;
-  /** Pulls a work character's IP persona (appearance/voice) into 通用角色库 (smart-merging by name). */
   readonly collectFromWork: (workCharacterId: string) => Promise<string>;
-  /** Imports a general character into a 作品 合集 as an independent copy; resolves with the name it got. */
   readonly importCharacter: (
     characterId: string,
     targetCollectionId: string | readonly string[],
@@ -151,7 +132,6 @@ export interface CharactersValue {
   readonly collection: CharacterCollection | null;
   readonly character: Character | null;
   readonly section: CharacterSection;
-  /** The selected character's default state: where its 基础资料 are stored. */
   readonly state: CharacterState | null;
   readonly states: readonly CharacterState[];
   readonly selectState: (id: string) => void;
@@ -161,11 +141,8 @@ export interface CharactersValue {
   readonly dialog: CharacterDialogRequest | null;
   readonly openDialog: (request: CharacterDialogRequest) => void;
   readonly closeDialog: () => void;
-  /** Bumped by every 一键同步, so tabs showing synced data read it again. */
   readonly syncVersion: number;
-  /** Runs 一键同步 for the selected character and returns the sentence to tell the author. */
   readonly syncSelected: () => Promise<string>;
-  /** The 作品 a collection is bound to (one-to-one), or null. */
   readonly workOf: (collectionId: string) => WorkDto | null;
   readonly collectionsOf: (platform: CharacterPlatform) => readonly CharacterCollection[];
   readonly platformCount: (platform: CharacterPlatform) => number;
@@ -179,13 +156,9 @@ export interface CharactersValue {
   readonly goUp: () => void;
   readonly setSection: (section: CharacterSection) => void;
   readonly reload: () => Promise<void>;
-  /** Adds a 作品 under the selected platform: its Story, 作品集 work and this collection are made together. */
   readonly createCollection: (name: string) => Promise<void>;
-  /** Adds a 作品 in the current work project and refreshes U2 without altering the current U3 view. */
   readonly createWorkForPlatform: (title: string, category?: CharacterPlatform) => Promise<WorkDto>;
-  /** 作品 of a platform that have no 角色库 collection yet (made before works were created whole). */
   readonly unboundWorksOf: (platform: CharacterPlatform) => readonly WorkDto[];
-  /** Explicit user action: completes such a work with its own collection; returns the bound collectionId if found. */
   readonly bindWork: (storyId: string) => Promise<string | null>;
   readonly renameCollection: (collectionId: string, name: string) => Promise<void>;
   readonly deleteCollection: (collectionId: string) => Promise<void>;
@@ -200,28 +173,17 @@ export interface CharactersValue {
       readonly tagMeta?: CharacterTagMeta | null;
     },
   ) => Promise<void>;
-  /**
-   * 复制为独立副本. In a 作品 the copy is saved into the 通用角色库 (resolves with the name it got there); in the
-   * 通用角色库 it is a copy beside the original. Either way it is independent of its source.
-   */
   readonly copyCharacter: (characterId: string) => Promise<string>;
   readonly checkDelete: (characterId: string) => Promise<CharacterDeleteGuardResult>;
   readonly deleteCharacter: (characterId: string, force: boolean) => Promise<void>;
-  /** Writes one 基础资料 field of the selected character; the save indicator follows the write. */
   readonly saveField: (field: FieldDef, value: string) => Promise<void>;
-  /** Adds or removes 动作联动 of the selected character's state. */
   readonly saveActionLinks: (patch: CharacterActionLinkPatch) => Promise<void>;
-  /** Updates metadata on the selected character's current state (e.g. characterBehaviors / sceneLooks). */
   readonly saveStateMetadata: (metadata: string) => Promise<void>;
-  /** Updates metadata on a specific state id (used for canonical character-level behavior storage). */
   readonly saveStateMetadataById: (targetStateId: string, metadata: string) => Promise<void>;
   readonly navigate: ModuleProviderProps['navigate'];
   readonly trackSave: <T>(write: Promise<T>) => Promise<T>;
 }
-
 const CharactersContext = createContext<CharactersValue | null>(null);
-
-/** The 通用角色库's one 合集, made the first time the library is used. */
 async function ensureGeneralCollection(): Promise<CharacterCollection> {
   const api = window.hairuiboAPI;
   const listed = collectionsFrom(
@@ -237,7 +199,6 @@ async function ensureGeneralCollection(): Promise<CharacterCollection> {
     }),
   );
 }
-
 export function CharactersProvider({
   project,
   active,
@@ -249,7 +210,6 @@ export function CharactersProvider({
   const workProjectId = project?.projectId ?? '';
   const [view, setView] = useState<CharacterU3View>('empty');
   const general = view === 'general';
-  // the 通用角色库 is addressed by its own id and is always writable; a 作品 keeps its own project id
   const projectId = general ? GENERAL_LIBRARY_PROJECT_ID : workProjectId;
   const readOnly = general ? false : workReadOnly;
   const [u2Platform, setU2PlatformState] = useState<CharacterPlatform>('MOVIE');
@@ -291,7 +251,6 @@ export function CharactersProvider({
   const [dialog, setDialog] = useState<CharacterDialogRequest | null>(null);
   const [syncVersion, setSyncVersion] = useState(0);
   const pending = useRef(0);
-
   const trackSave = useCallback(async <T,>(write: Promise<T>): Promise<T> => {
     pending.current += 1;
     setSaveStatus('saving');
@@ -306,7 +265,6 @@ export function CharactersProvider({
       throw new Error(describeIpcError(error), { cause: error });
     }
   }, []);
-
   const reloadWork = useCallback(async (): Promise<void> => {
     if (!workProjectId) return;
     try {
@@ -327,7 +285,6 @@ export function CharactersProvider({
       setMessage(describeIpcError(error));
     }
   }, [workProjectId]);
-
   const reloadGeneral = useCallback(async (): Promise<void> => {
     try {
       const api = window.hairuiboAPI;
@@ -346,13 +303,10 @@ export function CharactersProvider({
       setMessage(describeIpcError(error));
     }
   }, []);
-
   const reload = useCallback(async (): Promise<void> => {
     await reloadWork();
     if (general) await reloadGeneral();
   }, [reloadWork, reloadGeneral, general]);
-
-  // A new project (or a re-opened one) starts from what this device remembers for it.
   useEffect(
     () =>
       window.hairuiboAgent?.onCreativeChanged?.((change) => {
@@ -372,7 +326,6 @@ export function CharactersProvider({
       }),
     [workProjectId, reloadWork, reloadGeneral],
   );
-
   useEffect(() => {
     const remembered = readSelection(workProjectId);
     setU2PlatformState(remembered.u2Platform);
@@ -393,7 +346,6 @@ export function CharactersProvider({
       void workLoad.then(() => reloadGeneral());
     }
   }, [workProjectId, project?.sessionId, reloadWork, reloadGeneral]);
-
   useEffect(() => {
     const target = active ? characterWorkRouteTarget(subRoute) : null;
     if (!target || !workProjectId) return;
@@ -428,7 +380,6 @@ export function CharactersProvider({
     workProjectId,
     works,
   ]);
-
   useEffect(() => {
     if (
       !appearanceTarget ||
@@ -461,7 +412,6 @@ export function CharactersProvider({
     phase,
     workProjectId,
   ]);
-
   useEffect(() => {
     if (!pendingGeneralCharacterId || !general || !generalLoaded) {
       return;
@@ -476,8 +426,6 @@ export function CharactersProvider({
     }
     setPendingGeneralCharacterId(null);
   }, [pendingGeneralCharacterId, general, generalLoaded, generalCollections, generalCharacters]);
-
-  // A work made, renamed or completed in the 写作台 or the 作品集 is listed here at once (nothing is recreated).
   useEffect(
     () =>
       onStructureChanged((change) => {
@@ -490,8 +438,6 @@ export function CharactersProvider({
       }),
     [workProjectId, reloadWork],
   );
-
-  // Selection that no longer exists (deleted elsewhere) falls back to the nearest valid level.
   useEffect(() => {
     if (appearanceTarget || pendingGeneralCharacterId) return;
     if (phase !== 'ready' || workLoadedProjectId !== workProjectId) return;
@@ -586,7 +532,6 @@ export function CharactersProvider({
     collectionId,
     characterId,
   ]);
-
   useEffect(() => {
     if (workProjectId && phase === 'ready' && workLoadedProjectId === workProjectId) {
       writeSelection(workProjectId, {
@@ -611,7 +556,6 @@ export function CharactersProvider({
     characterId,
     section,
   ]);
-
   const character = useMemo(() => {
     if (view === 'general') {
       return generalCharacters.find((item) => item.id === characterId) ?? null;
@@ -621,7 +565,6 @@ export function CharactersProvider({
     }
     return null;
   }, [view, generalCharacters, workCharacters, characterId]);
-
   const collection = useMemo(() => {
     if (view === 'general') {
       return (
@@ -633,7 +576,6 @@ export function CharactersProvider({
     }
     return null;
   }, [view, generalCollections, workCollectionsList, collectionId]);
-
   const defaultStateId = character?.defaultStateId ?? null;
   const selectedStateId =
     stateChoice?.characterId === characterId ? stateChoice.stateId : defaultStateId;
@@ -698,16 +640,13 @@ export function CharactersProvider({
       live = false;
     };
   }, [projectId, selectedStateId, syncVersion]);
-
   const syncSelected = useCallback(async (): Promise<string> => {
     if (characterId === null) return '请先选择角色';
     const summary = await trackSave(syncCharacterExpressions(characterId));
     setSyncVersion((current) => current + 1);
     return describeSync(summary);
   }, [characterId, trackSave]);
-
   const closeDialog = useCallback((): void => setDialog(null), []);
-
   const workOf = useCallback(
     (id: string): WorkDto | null => works.find((work) => work.collectionId === id) ?? null,
     [works],
@@ -729,15 +668,12 @@ export function CharactersProvider({
     (id: string): readonly Character[] => workCharacters.filter((item) => item.collectionId === id),
     [workCharacters],
   );
-
   const setU2Platform = useCallback((which: CharacterPlatform): void => {
     setU2PlatformState(which);
   }, []);
-
   const selectPlatform = useCallback((which: CharacterPlatform): void => {
     setU2PlatformState(which);
   }, []);
-
   const selectPack = useCallback((which: CharacterPlatform, packName: string): void => {
     setReturnGeneralCharacterId(null);
     setAppearanceTarget(null);
@@ -747,7 +683,6 @@ export function CharactersProvider({
     setCollectionId(null);
     setCharacterId(null);
   }, []);
-
   const selectCollection = useCallback(
     (id: string, fromPackName?: string | null): void => {
       const target = workCollectionsList.find((item) => item.id === id);
@@ -789,7 +724,6 @@ export function CharactersProvider({
       setCharacterId(null);
     }
   }, [characterId, view, activePackName]);
-
   const announceWork = useCallback(
     (storyId?: string): void =>
       emitStructureChanged({
@@ -800,11 +734,9 @@ export function CharactersProvider({
       }),
     [workProjectId],
   );
-
   const createWorkForPlatform = useCallback(
     async (title: string, category?: CharacterPlatform): Promise<WorkDto> => {
       const targetCategory = category ?? u2Platform;
-      // One work identity: a collection added here is a 作品 (Story + 作品集 work + this collection).
       const made = await trackSave(
         window.hairuiboAPI.createWork({
           projectId: workProjectId,
@@ -818,20 +750,17 @@ export function CharactersProvider({
     },
     [workProjectId, u2Platform, trackSave, reloadWork, announceWork],
   );
-
   const createCollection = useCallback(
     async (name: string): Promise<void> => {
       await createWorkForPlatform(name, u2Platform);
     },
     [createWorkForPlatform, u2Platform],
   );
-
   const unboundWorksOf = useCallback(
     (which: CharacterPlatform): readonly WorkDto[] =>
       works.filter((item) => item.category === which && item.collectionId === null),
     [works],
   );
-
   const bindWork = useCallback(
     async (storyId: string): Promise<string | null> => {
       const target = works.find((item) => item.storyId === storyId);
@@ -859,7 +788,6 @@ export function CharactersProvider({
     },
     [workProjectId, works, trackSave, announceWork],
   );
-
   const renameCollection = useCallback(
     async (id: string, name: string): Promise<void> => {
       const updated = collectionFrom(
@@ -872,7 +800,6 @@ export function CharactersProvider({
         ),
       );
       setWorkCollectionsList((current) => current.map((item) => (item.id === id ? updated : item)));
-      // A bound collection renames its 作品 in the database; read the works again and tell the other modules.
       void window.hairuiboAPI
         .listWorks({ projectId: workProjectId })
         .then((answer) => {
@@ -883,10 +810,8 @@ export function CharactersProvider({
     },
     [workProjectId, trackSave, announceWork],
   );
-
   const deleteCollection = useCallback(
     async (id: string): Promise<void> => {
-      // the author confirmed the warning, which lists the characters in it: they go with the collection
       await trackSave(
         window.hairuiboAPI.deleteCharacterCollection({
           projectId: workProjectId,
@@ -910,7 +835,6 @@ export function CharactersProvider({
     },
     [workProjectId, view, collectionId, trackSave, announceWork],
   );
-
   const createCharacter = useCallback(
     async (name: string, initial?: CreateCharacterInitialInfo): Promise<void> => {
       const targetCollectionId = collection?.id ?? collectionId;
@@ -920,7 +844,6 @@ export function CharactersProvider({
         await trackSave(api.createCharacter({ projectId, collectionId: targetCollectionId, name })),
       );
       let nextCharacter = created.character;
-
       const cleanRoleLabel = !general ? (initial?.roleLabel?.trim() ?? '') : '';
       if (cleanRoleLabel) {
         const updated = characterFrom(
@@ -934,7 +857,6 @@ export function CharactersProvider({
         );
         nextCharacter = updated;
       }
-
       const cleanAge = initial?.ageLabel?.trim() ?? '';
       const cleanBio = !general ? (initial?.biography?.trim() ?? '') : '';
       const cleanPersonality = !general ? (initial?.personality?.trim() ?? '') : '';
@@ -967,7 +889,6 @@ export function CharactersProvider({
         Boolean(cleanPersonality) ||
         Boolean(metadataPatch) ||
         Object.keys(profileFieldspatch).length > 0;
-
       if (hasStatePatch && nextCharacter.defaultStateId) {
         await trackSave(
           api.updateCharacterState({
@@ -986,7 +907,6 @@ export function CharactersProvider({
       if (cleanIdentity) {
         nextCharacter = { ...nextCharacter, identity: cleanIdentity };
       }
-
       if (general) setGeneralCharacters((current) => [...current, nextCharacter]);
       else setWorkCharacters((current) => [...current, nextCharacter]);
       setCharacterId(nextCharacter.id);
@@ -994,7 +914,6 @@ export function CharactersProvider({
     },
     [general, projectId, collection, collectionId, trackSave],
   );
-
   const renameCharacter = useCallback(
     async (id: string, name: string): Promise<void> => {
       const renamed = characterFrom(
@@ -1014,12 +933,10 @@ export function CharactersProvider({
     },
     [general, projectId, trackSave],
   );
-
   const copyCharacter = useCallback(
     async (id: string): Promise<string> => {
       const source = characters.find((item) => item.id === id);
       if (general) {
-        // inside the 通用角色库: an independent copy beside the original
         const copy = copiedFrom(
           await trackSave(
             window.hairuiboAPI.copyCharacter({
@@ -1033,7 +950,6 @@ export function CharactersProvider({
         setCharacterId(copy.id);
         return copy.name;
       }
-      // from a 作品: the copy is saved into the 通用角色库 (the 作品's own characters stay as they are)
       const target = await ensureGeneralCollection();
       const taken = charactersFrom(
         await window.hairuiboAPI.listCharactersByProject({ projectId: GENERAL_LIBRARY_PROJECT_ID }),
@@ -1065,7 +981,6 @@ export function CharactersProvider({
     },
     [general, projectId, characters, trackSave],
   );
-
   const workCollections = useCallback(async (): Promise<readonly CharacterWorkTarget[]> => {
     const api = window.hairuiboAPI;
     const [answer, workAnswer] = await Promise.all([
@@ -1091,7 +1006,6 @@ export function CharactersProvider({
         left.displayName.localeCompare(right.displayName, 'zh-CN', { numeric: true }),
       );
   }, [workProjectId]);
-
   const importCharacter = useCallback(
     async (
       id: string,
@@ -1151,14 +1065,12 @@ export function CharactersProvider({
           takenNames: taken,
         }),
       );
-      // the other modules read the 作品's characters when they open; nothing is recreated here
       emitStructureChanged({ projectId: workProjectId, scope: 'work', source: 'characters' });
       void reloadWork();
       return made.name;
     },
     [workProjectId, trackSave, general, refreshStates, reloadWork],
   );
-
   const collectFromWork = useCallback(
     async (workCharacterId: string): Promise<string> => {
       if (!workProjectId) throw new Error('请先打开一个项目。');
@@ -1199,7 +1111,6 @@ export function CharactersProvider({
     },
     [workProjectId, trackSave, reloadGeneral, refreshStates],
   );
-
   const openGeneral = useCallback((): void => {
     setAppearanceTarget(null);
     setReturnGeneralCharacterId(null);
@@ -1263,7 +1174,6 @@ export function CharactersProvider({
     setView('general');
     void reloadGeneral();
   }, [returnGeneralCharacterId, reloadGeneral]);
-
   const checkDelete = useCallback(
     async (id: string): Promise<CharacterDeleteGuardResult> =>
       deleteGuardFrom(
@@ -1271,7 +1181,6 @@ export function CharactersProvider({
       ),
     [projectId],
   );
-
   const deleteCharacter = useCallback(
     async (id: string, force: boolean): Promise<void> => {
       await trackSave(window.hairuiboAPI.deleteCharacter({ projectId, characterId: id, force }));
@@ -1284,7 +1193,6 @@ export function CharactersProvider({
     },
     [general, projectId, trackSave],
   );
-
   const updateRoleLabel = useCallback(
     async (characterId: string, value: string): Promise<void> => {
       if (readOnly) return;
@@ -1307,7 +1215,6 @@ export function CharactersProvider({
     },
     [general, projectId, readOnly, trackSave],
   );
-
   const updateCharacterTags = useCallback(
     async (
       targetCharacterId: string,
@@ -1331,10 +1238,8 @@ export function CharactersProvider({
           }),
         ),
       );
-
       let nextIdentity: string | null | undefined = updated.identity;
       let nextTagMeta: CharacterTagMeta | null | undefined = updated.tagMeta;
-
       const shouldWriteState = input.identity !== undefined || input.tagMeta !== undefined;
       if (shouldWriteState && target?.defaultStateId) {
         let baseState =
@@ -1356,12 +1261,10 @@ export function CharactersProvider({
         const existingMeta = characterTagMetaFromMetadata(baseState?.metadata ?? null);
         const existingIdentity =
           baseState?.profileFields?.['identity']?.trim() || target.identity || null;
-
         const metadataChanged =
           normalizedMeta !== undefined &&
           JSON.stringify(normalizedMeta) !== JSON.stringify(existingMeta);
         const identityChanged = identityPatch !== undefined && identityPatch !== existingIdentity;
-
         if (metadataChanged || identityChanged) {
           const stateUpdate = await trackSave(
             api.updateCharacterState({
@@ -1385,7 +1288,6 @@ export function CharactersProvider({
           if (normalizedMeta !== undefined) nextTagMeta = normalizedMeta;
         }
       }
-
       updated = {
         ...updated,
         ...(nextIdentity ? { identity: nextIdentity } : {}),
@@ -1399,7 +1301,6 @@ export function CharactersProvider({
         const { tagMeta: _dropped, ...rest } = updated;
         updated = rest;
       }
-
       const applyCharUpdate = (
         updater: (current: readonly Character[]) => readonly Character[],
       ) => {
@@ -1412,10 +1313,8 @@ export function CharactersProvider({
     },
     [characters, general, projectId, readOnly, state, states, trackSave],
   );
-
   const saveField = useCallback(
     async (field: FieldDef, value: string): Promise<void> => {
-      // A read-only project is never written to (the main process refuses as well).
       if (readOnly || character === null || state === null) return;
       const api = window.hairuiboAPI;
       const text = value.trim();
@@ -1424,14 +1323,45 @@ export function CharactersProvider({
         await renameCharacter(character.id, text);
         return;
       }
+      if (store.kind === 'aliases') {
+        const nextAliases = text === '' ? null : text;
+        const next = stateFrom(
+          await trackSave(
+            api.updateCharacterState({ projectId, stateId: state.id, aliasesOverride: nextAliases }),
+          ),
+        );
+        setState(next);
+        setStates((items) => items.map((item) => (item.id === next.id ? next : item)));
+        if (next.id === character.defaultStateId) {
+          const updated = characterFrom(
+            await trackSave(
+              api.updateCharacter({ projectId, characterId: character.id, aliases: nextAliases }),
+            ),
+          );
+          if (general) {
+            setGeneralCharacters((current) =>
+              current.map((item) => (item.id === updated.id ? updated : item)),
+            );
+          } else {
+            setWorkCharacters((current) =>
+              current.map((item) => (item.id === updated.id ? updated : item)),
+            );
+          }
+        }
+        return;
+      }
       if (store.kind === 'label') {
         await updateRoleLabel(character.id, text);
         return;
       }
+      const resolvedText =
+        store.kind === 'profile' && store.key === 'gender'
+          ? normalizeCharacterGenderZh(text)
+          : text;
       const patch =
         store.kind === 'state'
-          ? { [store.key]: text === '' ? null : text }
-          : { profileFields: { [store.key]: text === '' ? null : text } };
+          ? { [store.key]: resolvedText === '' ? null : resolvedText }
+          : { profileFields: { [store.key]: resolvedText === '' ? null : resolvedText } };
       const next = stateFrom(
         await trackSave(api.updateCharacterState({ projectId, stateId: state.id, ...patch })),
       );
@@ -1456,7 +1386,6 @@ export function CharactersProvider({
     },
     [general, projectId, readOnly, character, state, trackSave, renameCharacter, updateRoleLabel],
   );
-
   const saveActionLinks = useCallback(
     async (patch: CharacterActionLinkPatch): Promise<void> => {
       if (state === null) return;
@@ -1474,7 +1403,6 @@ export function CharactersProvider({
     },
     [projectId, state, trackSave],
   );
-
   const saveStateMetadataById = useCallback(
     async (targetStateId: string, metadata: string): Promise<void> => {
       const next = stateFrom(
@@ -1491,7 +1419,6 @@ export function CharactersProvider({
     },
     [projectId, trackSave],
   );
-
   const saveStateMetadata = useCallback(
     async (metadata: string): Promise<void> => {
       if (state === null) return;
@@ -1499,7 +1426,6 @@ export function CharactersProvider({
     },
     [state, saveStateMetadataById],
   );
-
   const value = useMemo<CharactersValue>(
     () => ({
       projectId,
@@ -1643,10 +1569,8 @@ export function CharactersProvider({
       trackSave,
     ],
   );
-
   return <CharactersContext.Provider value={value}>{children}</CharactersContext.Provider>;
 }
-
 export function useCharacters(): CharactersValue {
   const value = useContext(CharactersContext);
   if (!value) throw new Error('useCharacters must be used inside CharactersProvider');

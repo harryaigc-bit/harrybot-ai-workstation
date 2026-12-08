@@ -1,13 +1,7 @@
-/**
- * Minimise / maximise-restore / close, drawn by the shell (the main window is frameless).
- * Buttons act on the real window through the `hairuiboWindow` preload bridge; without the bridge
- * (a plain browser, component tests) nothing is rendered rather than showing buttons that do nothing.
- */
 import { useCallback, useEffect, useState } from 'react';
 import { Icon } from './Icon';
 import { describeIpcError } from './ipc-error';
 import { useFeedback } from './FeedbackProvider';
-
 function RestoreGlyph(): React.ReactElement {
   return (
     <svg
@@ -26,12 +20,10 @@ function RestoreGlyph(): React.ReactElement {
     </svg>
   );
 }
-
 export function WindowControls(): React.ReactElement | null {
   const bridge = window.hairuiboWindow;
   const { toast } = useFeedback();
   const [maximized, setMaximized] = useState(false);
-
   useEffect(() => {
     if (!bridge) return undefined;
     let alive = true;
@@ -47,14 +39,12 @@ export function WindowControls(): React.ReactElement | null {
       stop();
     };
   }, [bridge]);
-
   const run = useCallback(
     (action: () => Promise<unknown>): void => {
       action().catch((reason: unknown) => toast(describeIpcError(reason)));
     },
     [toast],
   );
-
   if (!bridge) return null;
   return (
     <div className="ctl" data-od-id="window-controls">

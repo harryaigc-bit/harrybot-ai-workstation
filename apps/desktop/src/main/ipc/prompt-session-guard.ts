@@ -1,7 +1,6 @@
 import { assertPromptSourceId } from '@hairuibo/prompt-domain';
 import { HairuiboError, PROMPT_ERROR_CODES } from '@hairuibo/error-codes';
 import type { PromptRequestScope } from '@hairuibo/ipc-contracts';
-
 export interface PromptActiveSession {
   projectId: string;
   sessionId: string;
@@ -13,13 +12,10 @@ export interface PromptOperationToken {
   exclusive: boolean;
   epoch: number;
 }
-
-/** Reads the existing shared owner; never owns or creates a ProjectSessionService. */
 export class PromptSessionGuard {
   private pending: PromptOperationToken | null = null;
   private epoch = 0;
   constructor(private readonly current: () => PromptActiveSession | null) {}
-
   begin(scope: PromptRequestScope, write: boolean): PromptOperationToken {
     assertPromptSourceId(scope.projectId, 'projectId');
     assertPromptSourceId(scope.requestId, 'requestId');
@@ -48,7 +44,6 @@ export class PromptSessionGuard {
     }
     return token;
   }
-
   check(token: PromptOperationToken): void {
     this.assertScope(token.scope, token.exclusive);
     if (
@@ -70,7 +65,6 @@ export class PromptSessionGuard {
     this.pending?.controller.abort();
     this.pending = null;
   }
-
   private assertScope(scope: PromptRequestScope, write: boolean): void {
     const active = this.current();
     if (!active || active.sessionId !== scope.sessionId) this.stale();

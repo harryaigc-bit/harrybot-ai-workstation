@@ -1,5 +1,4 @@
 import type { WorkspacePromptContext } from './context-adapter';
-
 const CINEMATOGRAPHY_STAGES: ReadonlySet<string> = new Set([
   'quick_generate',
   'director_plan',
@@ -7,17 +6,11 @@ const CINEMATOGRAPHY_STAGES: ReadonlySet<string> = new Set([
   'storyboard_plan',
   'repair',
 ]);
-
-/**
- * [FIX-6a] Injects Scene DP Lock optical/color/axis constraints and single-setup specs into
- * Core planning stages while forbidding internal host labels from leaking into final prompts.
- */
 export function buildSceneDpLockGuidanceText(context: WorkspacePromptContext): string | undefined {
   const dp = context.sceneDpLock;
   const setup = context.setupSpec;
   const hasDp = Boolean(dp?.enabled);
   if (!hasDp && !setup) return undefined;
-
   const lines: string[] = [];
   if (dp?.enabled) {
     const dpSpecs: string[] = [];
@@ -37,7 +30,6 @@ export function buildSceneDpLockGuidanceText(context: WorkspacePromptContext): s
       lines.push(`场次摄影指导基调（Scene Photography Continuity）：${dpSpecs.join('；')}。`);
     }
   }
-
   if (setup) {
     const setupSpecs: string[] = [`机位「${setup.label}」`];
     if (setup.coverageRole) setupSpecs.push(`机位功能=${setup.coverageRole}`);
@@ -52,13 +44,11 @@ export function buildSceneDpLockGuidanceText(context: WorkspacePromptContext): s
     if (setup.notes) setupSpecs.push(`补充说明=${setup.notes}`);
     lines.push(`本条单机位拍摄规格（Coverage Setup）：${setupSpecs.join('，')}。`);
   }
-
   lines.push(
     '表达规范：请将上述摄影指导与机位参数自然转译为符合目标视频模型的电影光学、构图与光线描写；严禁在输出中原文照搬任何内部工程标签或键名（禁止出现 `[HOST SCENE DP LOCK]`、`axisSide:`、`xMeters:`、`yMeters:`、`zMeters:`、`AU` 编号或 JSON 键值）。',
   );
   return lines.join('\n');
 }
-
 export function withSceneDpLockGuidance<
   T extends {
     purpose: string;

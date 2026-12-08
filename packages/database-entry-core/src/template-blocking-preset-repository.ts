@@ -1,10 +1,3 @@
-/**
- * Template Blocking Preset Repository (M08-A25)
- *
- * Data access layer for TemplateBlockingPreset and its sub-collections
- * in database.db (GLOBAL scope). Generic participant slots - no Character.id.
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, DATABASE_ENTRY_ERROR_CODES } from '@hairuibo/error-codes';
 import { generateUuid, nowIso } from '@hairuibo/database';
@@ -13,15 +6,12 @@ import type {
   CreateTemplateBlockingPresetInput,
   UpdateTemplateBlockingPresetInput,
 } from './types';
-
 export class TemplateBlockingPresetRepository {
   private readonly db: Database.Database;
   private readonly tableName = 't_template_blocking_preset';
-
   constructor(db: Database.Database) {
     this.db = db;
   }
-
   private mapRow(row: Record<string, unknown>): TemplateBlockingPreset {
     return {
       id: row['id'] as string,
@@ -34,20 +24,17 @@ export class TemplateBlockingPresetRepository {
       updatedAt: row['updated_at'] as string,
     };
   }
-
   findByTemplateId(templateId: string): TemplateBlockingPreset[] {
     const rows = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE template_id = ? ORDER BY sort_order ASC`)
       .all(templateId) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
   findById(id: string): TemplateBlockingPreset | null {
     const row = this.db.prepare(`SELECT * FROM ${this.tableName} WHERE id = ?`).get(id) as
       Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   create(input: CreateTemplateBlockingPresetInput): TemplateBlockingPreset {
     const id = generateUuid();
     const now = nowIso();
@@ -69,7 +56,6 @@ export class TemplateBlockingPresetRepository {
     if (!created) throw new Error(`Not found after create: ${id}`);
     return created;
   }
-
   update(id: string, input: UpdateTemplateBlockingPresetInput): TemplateBlockingPreset {
     const existing = this.findById(id);
     if (!existing)
@@ -105,7 +91,6 @@ export class TemplateBlockingPresetRepository {
     if (!created) throw new Error(`Not found after create: ${id}`);
     return created;
   }
-
   deleteByTemplateId(templateId: string): void {
     this.db.prepare(`DELETE FROM ${this.tableName} WHERE template_id = ?`).run(templateId);
   }

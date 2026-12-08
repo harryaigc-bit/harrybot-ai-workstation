@@ -13,7 +13,6 @@ import {
 } from '@hairuibo/world-map-core';
 import { type BrushSettings, type MapPoint } from './terrain-brush';
 import type { UnifiedWorldSession } from './unified-world-session';
-
 export async function proposeWorld(
   session: UnifiedWorldSession,
   token: TerrainSessionToken,

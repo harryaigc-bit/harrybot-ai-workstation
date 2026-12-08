@@ -4,7 +4,6 @@ import type { WorkflowImageTask } from '../../shared/workflow-image-task';
 import type { ShellProject } from '../shell/shell-types';
 import { onWorkflowTasks } from '../shell/workflow-task-events';
 import { executionRow, imageRow, readLocalTasks } from './workflow-tasks';
-
 export function useWorkflowTasks(project: ShellProject | null, active: boolean) {
   const projectId = project?.projectId;
   const sessionId = project?.sessionId;
@@ -16,7 +15,6 @@ export function useWorkflowTasks(project: ShellProject | null, active: boolean) 
   const [errors, setErrors] = useState({ execution: false, images: false });
   const [reading, setReading] = useState(false);
   const [pages, more] = useReducer((n: number) => n + 1, 1);
-
   useEffect(() => {
     if (!active || !projectId) return;
     refreshLocal();
@@ -30,7 +28,6 @@ export function useWorkflowTasks(project: ShellProject | null, active: boolean) 
       window.removeEventListener('storage', storageChanged);
     };
   }, [active, projectId]);
-
   useEffect(() => {
     if (!active || !projectId || !sessionId) return;
     const agent = window.hairuiboAgent;
@@ -92,9 +89,7 @@ export function useWorkflowTasks(project: ShellProject | null, active: boolean) 
       offImages?.();
     };
   }, [active, pages, projectId, sessionId, revision]);
-
   const local = useMemo(() => {
-    // Use live queues only for the active project's task center.
     void localRevision;
     void revision;
     return active && projectId ? readLocalTasks(projectId) : [];

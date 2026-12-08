@@ -1,14 +1,8 @@
-/**
- * A project fact is what a project holds after a library entry was used: a binding to the Global
- * entry plus a snapshot of it. The snapshot is the project's own copy; this reads it for display.
- */
 import type { LibraryKeyDto, WorkScopeBindResponse } from '@hairuibo/ipc-contracts';
 import { libraryOfEntryType } from './library-meta';
-
 export interface ProjectFact {
   readonly bindingId: string;
   readonly sourceEntryId: string;
-  /** CURRENT, UPDATE_AVAILABLE, SOURCE_MISSING, DISCONNECTED or LOCAL_FORK. */
   readonly status: string;
   readonly relationship: string;
   readonly library: LibraryKeyDto | null;
@@ -17,11 +11,9 @@ export interface ProjectFact {
   readonly entryType: string;
   readonly fields: Readonly<Record<string, unknown>>;
 }
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
-
 function parseJson(value: unknown): unknown {
   if (typeof value !== 'string') return null;
   try {
@@ -30,12 +22,9 @@ function parseJson(value: unknown): unknown {
     return null;
   }
 }
-
-/** Reads one binding record; a snapshot that cannot be read still yields a fact with a placeholder name. */
 export function factOf(record: WorkScopeBindResponse): ProjectFact {
   const snapshot = isRecord(record.snapshot) ? record.snapshot : null;
   const entry = snapshot ? parseJson(snapshot['snapshotPayload']) : null;
-  // The snapshot carries the serialized entry as `entryRecord` (older snapshots hold it flat).
   const nested = isRecord(entry) && isRecord(entry['entryRecord']) ? entry['entryRecord'] : null;
   const entryRecord = nested ?? (isRecord(entry) ? entry : null);
   const content = entryRecord ? parseJson(entryRecord['contentJson']) : null;
@@ -70,7 +59,6 @@ export function factOf(record: WorkScopeBindResponse): ProjectFact {
     fields,
   };
 }
-
 export const STATUS_LABELS: Readonly<Record<string, string>> = {
   CURRENT: '与通用库一致',
   UPDATE_AVAILABLE: '通用库有更新',

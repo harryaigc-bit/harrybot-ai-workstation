@@ -18,11 +18,8 @@ import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { promisify } from 'node:util';
 import type { VoiceprintEngineStatus } from '../../shared/agent';
-
 const execFileAsync = promisify(execFile);
-
 export const SHERPA_ONNX_NODE_VERSION = '2.0.3';
-// SHA-512 values from npm registry metadata for the pinned 2.0.3 tarballs.
 const runtimeHashes: Readonly<Record<string, string>> = {
   'sherpa-onnx-node': 'aReA35w32vyoFvX6W1D7nfcN2E7ITOSvs7IU8hjSIN2GaiqIJnjpGhTECC+TwL37DqCTWHqWAMVCQdyBgIC2CA==',
   'sherpa-onnx-win-x64': 'UDPUCNmuhWWC0oNMphHjgdRE0M8bVbUFXk9AyyJUuOtubmxhQBLz2sd2v6RWIAXSDh/7GwPbImLqAWI51ITTNQ==',
@@ -35,9 +32,7 @@ const runtimeHashes: Readonly<Record<string, string>> = {
 };
 export const VOICEPRINT_ENGINE_NAME = 'sherpa-onnx-kokoro-v1.1-zh' as const;
 export const VOICEPRINT_ENGINE_LABEL = 'Kokoro v1.1-zh 本地开源真人语音（免费离线）';
-
 const KOKORO_EN_SPEAKERS = ['af_maple', 'af_sol', 'bf_vale'] as const;
-
 const KOKORO_ZH_FEMALE_SPEAKERS = [
   'zf_001',
   'zf_002',
@@ -95,7 +90,6 @@ const KOKORO_ZH_FEMALE_SPEAKERS = [
   'zf_094',
   'zf_099',
 ] as const;
-
 const KOKORO_ZH_MALE_SPEAKERS = [
   'zm_009',
   'zm_010',
@@ -143,19 +137,15 @@ const KOKORO_ZH_MALE_SPEAKERS = [
   'zm_098',
   'zm_100',
 ] as const;
-
-/** Exact speaker catalog order baked into sherpa-onnx kokoro-v1.1-zh `voices.bin` (0..102). */
 export const KOKORO_V1_1_ZH_SPEAKERS: readonly string[] = [
   ...KOKORO_EN_SPEAKERS,
   ...KOKORO_ZH_FEMALE_SPEAKERS,
   ...KOKORO_ZH_MALE_SPEAKERS,
 ];
-
-const FEMALE_SID_START = KOKORO_EN_SPEAKERS.length; // 3
-const FEMALE_SID_END = FEMALE_SID_START + KOKORO_ZH_FEMALE_SPEAKERS.length - 1; // 57
-const MALE_SID_START = FEMALE_SID_END + 1; // 58
-const MALE_SID_END = KOKORO_V1_1_ZH_SPEAKERS.length - 1; // 102
-
+const FEMALE_SID_START = KOKORO_EN_SPEAKERS.length;
+const FEMALE_SID_END = FEMALE_SID_START + KOKORO_ZH_FEMALE_SPEAKERS.length - 1;
+const MALE_SID_START = FEMALE_SID_END + 1;
+const MALE_SID_END = KOKORO_V1_1_ZH_SPEAKERS.length - 1;
 const REQUIRED_KOKORO_AUX_FILES = [
   'voices.bin',
   'tokens.txt',
@@ -165,10 +155,7 @@ const REQUIRED_KOKORO_AUX_FILES = [
   'date-zh.fst',
   'number-zh.fst',
 ] as const;
-
 const MODEL_DOWNLOAD_FILES = ['model.int8.onnx', ...REQUIRED_KOKORO_AUX_FILES] as const;
-
-// Digests from the upstream GitHub release and the immutable Hugging Face revision.
 const KOKORO_REVISION = '1355334be009ccce397060ee639a874137a128fa';
 const KOKORO_ARCHIVE_HASH = '259c9c8bc906d6078e4e0570421885dabb68b539c2f970fcbb890a58eeaf3e9c';
 const KOKORO_FILES: Record<(typeof MODEL_DOWNLOAD_FILES)[number], string> = {
@@ -181,14 +168,12 @@ const KOKORO_FILES: Record<(typeof MODEL_DOWNLOAD_FILES)[number], string> = {
   'phone-zh.fst': '1ac2b6fa56b1442320c4de7db08353bab8963a2b57f365eebcdd3a2d3562f8d7',
   'number-zh.fst': '743f402181fcfebf76cc2f0546b71fa26476e626fbe4e460fb7b4c3a7a8bd5bd',
 };
-
 const DOWNLOAD_HOSTS = new Set([
   'github.com', 'release-assets.githubusercontent.com', 'objects.githubusercontent.com',
   'registry.npmmirror.com', 'registry.npmjs.org', 'registry-cdn.npmmirror.com',
   'huggingface.co', 'hf-mirror.com', 'cas-bridge.xethub.hf.co',
   'cdn-lfs.huggingface.co', 'cdn-lfs-us-1.huggingface.co', 'cdn-lfs-eu-1.huggingface.co',
 ]);
-
 async function fetchVoiceprintDownload(input: string, signal: AbortSignal): Promise<Response> {
   let url = new URL(input);
   for (let hop = 0; hop <= 5; hop++) {
@@ -203,17 +188,14 @@ async function fetchVoiceprintDownload(input: string, signal: AbortSignal): Prom
   }
   throw new Error('无法跟随语音包下载地址。');
 }
-
 interface InstallProgressState {
   installing: boolean;
   stage: string | null;
   progressPct: number | null;
   error: string | null;
 }
-
 const installProgressByRoot = new Map<string, InstallProgressState>();
 const inFlightInstalls = new Map<string, Promise<VoiceprintEngineStatus>>();
-
 function updateProgress(ttsRoot: string, patch: Partial<InstallProgressState>): void {
   const prev = installProgressByRoot.get(ttsRoot) ?? {
     installing: false,
@@ -223,26 +205,21 @@ function updateProgress(ttsRoot: string, patch: Partial<InstallProgressState>): 
   };
   installProgressByRoot.set(ttsRoot, { ...prev, ...patch });
 }
-
 function platformBinaryPackage(): string {
   const plat = process.platform === 'win32' ? 'win' : process.platform;
   return `sherpa-onnx-${plat}-${process.arch}`;
 }
-
 export function resolveVoiceprintTtsRoot(userDataPath?: string | null): string | null {
   const envDir = process.env['HAIRUIBO_VOICEPRINT_TTS_DIR']?.trim();
   if (envDir) return envDir;
   const base = userDataPath?.trim();
   return base ? join(base, 'voiceprint-tts') : null;
 }
-
 function speakerGenderFromName(name: string): 'male' | 'female' {
   return name.startsWith('zm_') || name.startsWith('am_') || name.startsWith('bm_')
     ? 'male'
     : 'female';
 }
-
-/** Picks a gender-locked Kokoro speaker ID and display label. Never crosses gender unless explicitly forced. */
 export function resolveKokoroSpeaker(params: {
   readonly gender: 'male' | 'female';
   readonly seed: number;
@@ -281,7 +258,6 @@ export function resolveKokoroSpeaker(params: {
       }
     }
   }
-
   const start = params.gender === 'male' ? MALE_SID_START : FEMALE_SID_START;
   const end = params.gender === 'male' ? MALE_SID_END : FEMALE_SID_END;
   const count = end - start + 1;
@@ -294,7 +270,6 @@ export function resolveKokoroSpeaker(params: {
     label: `Kokoro 开源${params.gender === 'male' ? '男声' : '女声'} (${name})`,
   };
 }
-
 function hasNonEmptyFile(filePath: string): boolean {
   try {
     return existsSync(filePath) && statSync(filePath).isFile() && statSync(filePath).size > 0;
@@ -302,7 +277,6 @@ function hasNonEmptyFile(filePath: string): boolean {
     return false;
   }
 }
-
 export interface VoiceprintEngineInspection {
   readonly installed: boolean;
   readonly runtimeEntry: string | null;
@@ -311,7 +285,6 @@ export interface VoiceprintEngineInspection {
   readonly modelFile: string | null;
   readonly missing: readonly string[];
 }
-
 export function inspectVoiceprintEngine(ttsRoot: string | null): VoiceprintEngineInspection {
   if (!ttsRoot) {
     return {
@@ -331,19 +304,16 @@ export function inspectVoiceprintEngine(ttsRoot: string | null): VoiceprintEngin
   const nativeAddon = join(nativeAddonDir, 'sherpa-onnx.node');
   if (!hasNonEmptyFile(runtimeEntry)) missing.push('runtime/sherpa-onnx-node');
   if (!hasNonEmptyFile(nativeAddon)) missing.push(`runtime/${binPkg}`);
-
   const modelDir = join(ttsRoot, 'models', 'kokoro-v1_1-zh');
   const int8Path = join(modelDir, 'model.int8.onnx');
   const fp32Path = join(modelDir, 'model.onnx');
   const modelFile = hasNonEmptyFile(int8Path) ? int8Path : hasNonEmptyFile(fp32Path) ? fp32Path : null;
   if (!modelFile) missing.push('model.int8.onnx');
-
   for (const rel of REQUIRED_KOKORO_AUX_FILES) {
     if (!hasNonEmptyFile(join(modelDir, rel))) {
       missing.push(rel);
     }
   }
-
   return {
     installed: missing.length === 0,
     runtimeEntry: hasNonEmptyFile(runtimeEntry) ? runtimeEntry : null,
@@ -353,7 +323,6 @@ export function inspectVoiceprintEngine(ttsRoot: string | null): VoiceprintEngin
     missing,
   };
 }
-
 export function getVoiceprintEngineStatus(ttsRoot: string | null): VoiceprintEngineStatus {
   const inspection = inspectVoiceprintEngine(ttsRoot);
   const progress = ttsRoot ? installProgressByRoot.get(ttsRoot) : undefined;
@@ -373,7 +342,6 @@ export function getVoiceprintEngineStatus(ttsRoot: string | null): VoiceprintEng
     error: progress?.error ?? null,
   };
 }
-
 async function downloadFileWithMirrors(
   urls: readonly string[],
   destPath: string,
@@ -424,7 +392,6 @@ async function downloadFileWithMirrors(
   }
   throw lastError instanceof Error ? lastError : new Error('下载文件失败。');
 }
-
 async function extractTarArchive(archivePath: string, destDir: string, stripComponents = 1): Promise<void> {
   mkdirSync(destDir, { recursive: true });
   const tarBin = process.platform === 'win32' ? 'tar.exe' : 'tar';
@@ -438,13 +405,11 @@ async function extractTarArchive(archivePath: string, destDir: string, stripComp
   ];
   await execFileAsync(tarBin, flags, { timeout: 120_000, windowsHide: true });
 }
-
 function replaceDirectoryAtomic(srcDir: string, destDir: string): void {
   mkdirSync(dirname(destDir), { recursive: true });
   rmSync(destDir, { recursive: true, force: true });
   renameSync(srcDir, destDir);
 }
-
 const KOKORO_WORKER_SCRIPT = `
 const fs = require('node:fs');
 const chunks = [];
@@ -491,7 +456,6 @@ process.stdin.on('end', () => {
   }
 });
 `;
-
 async function runKokoroWorker(params: {
   readonly runtimeEntry: string;
   readonly nativeAddonDir: string | null;
@@ -511,14 +475,12 @@ async function runKokoroWorker(params: {
     join(params.modelDir, 'number-zh.fst'),
   ].join(',');
   const lengthScale = params.speechRate === 'slow' ? 1.14 : params.speechRate === 'fast' ? 0.9 : 1.0;
-
   let processClosed: Promise<void> | undefined;
   try {
     const existingPath = process.env['PATH'] ?? process.env['Path'] ?? '';
     const nextPath = params.nativeAddonDir
       ? `${params.nativeAddonDir}${delimiter}${existingPath}`
       : existingPath;
-
     const payload = JSON.stringify({
       runtimeEntry: params.runtimeEntry,
       modelFile: params.modelFile,
@@ -532,7 +494,6 @@ async function runKokoroWorker(params: {
       sid: params.sid,
       outPath,
     });
-
     await new Promise<void>((resolve, reject) => {
       let settled = false;
       const child = spawn(process.execPath, ['-e', KOKORO_WORKER_SCRIPT], {
@@ -549,14 +510,12 @@ async function runKokoroWorker(params: {
       child.stdout.resume();
       const stderrChunks: Buffer[] = [];
       child.stderr.on('data', (chunk: Buffer) => stderrChunks.push(chunk));
-
       const timer = setTimeout(() => {
         if (settled) return;
         settled = true;
         child.kill();
         reject(new Error('Kokoro 语音合成超时（超过 45 秒）。'));
       }, 45_000);
-
       const onAbort = (): void => {
         if (settled) return;
         settled = true;
@@ -565,7 +524,6 @@ async function runKokoroWorker(params: {
         reject(new Error('语音合成已取消。'));
       };
       params.signal?.addEventListener('abort', onAbort, { once: true });
-
       child.once('error', (err) => {
         if (settled) return;
         settled = true;
@@ -573,7 +531,6 @@ async function runKokoroWorker(params: {
         params.signal?.removeEventListener('abort', onAbort);
         reject(err);
       });
-
       child.once('exit', (code) => {
         if (settled) return;
         settled = true;
@@ -586,11 +543,9 @@ async function runKokoroWorker(params: {
         const errText = Buffer.concat(stderrChunks).toString('utf8').trim();
         reject(new Error(errText || `Kokoro worker exited with code ${code ?? 'unknown'}`));
       });
-
       child.stdin.write(payload, 'utf8');
       child.stdin.end();
     });
-
     const bytes = readFileSync(outPath);
     if (
       bytes.length <= 256 ||
@@ -608,7 +563,6 @@ async function runKokoroWorker(params: {
     }).catch(() => undefined);
   }
 }
-
 export async function synthesizeWithKokoro(params: {
   readonly ttsRoot: string;
   readonly text: string;
@@ -631,7 +585,6 @@ export async function synthesizeWithKokoro(params: {
     signal: params.signal,
   });
 }
-
 function cleanupStaleStaging(ttsRoot: string): void {
   if (!existsSync(ttsRoot)) return;
   for (const entry of readdirSync(ttsRoot, { withFileTypes: true })) {
@@ -640,14 +593,12 @@ function cleanupStaleStaging(ttsRoot: string): void {
     }
   }
 }
-
 export async function installVoiceprintEngine(
   ttsRoot: string,
   signal?: AbortSignal,
 ): Promise<VoiceprintEngineStatus> {
   const existing = inFlightInstalls.get(ttsRoot);
   if (existing) return existing;
-
   const task = (async (): Promise<VoiceprintEngineStatus> => {
     mkdirSync(ttsRoot, { recursive: true });
     cleanupStaleStaging(ttsRoot);
@@ -656,7 +607,6 @@ export async function installVoiceprintEngine(
     const runtimeStaging = join(stagingDir, 'runtime');
     const modelStaging = join(stagingDir, 'models', 'kokoro-v1_1-zh');
     const archivesDir = join(stagingDir, 'archives');
-
     try {
       updateProgress(ttsRoot, {
         installing: true,
@@ -664,7 +614,6 @@ export async function installVoiceprintEngine(
         progressPct: 8,
         error: null,
       });
-
       const nodeTgz = join(archivesDir, `sherpa-onnx-node-${SHERPA_ONNX_NODE_VERSION}.tgz`);
       await downloadFileWithMirrors(
         [
@@ -681,7 +630,6 @@ export async function installVoiceprintEngine(
         join(runtimeStaging, 'node_modules', 'sherpa-onnx-node'),
         1,
       );
-
       updateProgress(ttsRoot, {
         stage: `正在下载平台原生加速组件（${binPkg}）…`,
         progressPct: 18,
@@ -698,12 +646,10 @@ export async function installVoiceprintEngine(
         { hash: runtimeHashes[binPkg]!, algorithm: 'sha512', encoding: 'base64' },
       );
       await extractTarArchive(binTgz, join(runtimeStaging, 'node_modules', binPkg), 1);
-
       updateProgress(ttsRoot, {
         stage: '正在下载 Kokoro v1.1-zh 开源中文语音模型（约 140 MB）…',
         progressPct: 24,
       });
-
       let modelReady = false;
       const modelArchive = join(archivesDir, 'kokoro-int8-multi-lang-v1_1.tar.bz2');
       try {
@@ -729,7 +675,6 @@ export async function installVoiceprintEngine(
         if (signal?.aborted) throw new Error('语音包下载已取消。');
         modelReady = false;
       }
-
       if (!modelReady) {
         updateProgress(ttsRoot, {
           stage: '正在从镜像节点逐个下载 Kokoro 模型文件…',
@@ -753,19 +698,16 @@ export async function installVoiceprintEngine(
           });
         }
       }
-
       const stagedInspection = inspectVoiceprintEngine(stagingDir);
       if (!stagedInspection.installed || !stagedInspection.runtimeEntry || !stagedInspection.modelFile) {
         throw new Error(
           `语音包文件校验不完整（缺少：${stagedInspection.missing.join(', ')}）。`,
         );
       }
-
       updateProgress(ttsRoot, {
         stage: '正在进行本地试音自检…',
         progressPct: 90,
       });
-
       const smokeWav = await runKokoroWorker({
         runtimeEntry: stagedInspection.runtimeEntry,
         nativeAddonDir: stagedInspection.nativeAddonDir,
@@ -779,15 +721,12 @@ export async function installVoiceprintEngine(
       if (smokeWav.length < 2048) {
         throw new Error('开源语音包试音自检失败（输出音频过短）。');
       }
-
       updateProgress(ttsRoot, {
         stage: '正在完成本地安装…',
         progressPct: 96,
       });
-
       replaceDirectoryAtomic(runtimeStaging, join(ttsRoot, 'runtime'));
       replaceDirectoryAtomic(modelStaging, join(ttsRoot, 'models', 'kokoro-v1_1-zh'));
-
       updateProgress(ttsRoot, {
         installing: false,
         stage: null,
@@ -809,7 +748,6 @@ export async function installVoiceprintEngine(
       inFlightInstalls.delete(ttsRoot);
     }
   })();
-
   inFlightInstalls.set(ttsRoot, task);
   return task;
 }

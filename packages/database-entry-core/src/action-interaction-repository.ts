@@ -1,33 +1,15 @@
-/**
- * Action Interaction Repository (M08-A15)
- *
- * Data access layer for ActionInteractionPoint entities.
- * Interaction points describe structured interactions between participants
- * on the shared timeline of an ActionSequence.
- *
- * HARD CONSTRAINTS (enforced by Service, not Repository):
- * - sourceSlotId != targetSlotId
- * - Both slots must belong to the same ActionSequence
- * - 0 <= time <= ActionSequence.duration
- * - distance >= 0 (null = unspecified)
- * - targetBodyPart must be valid ActionBodyPart
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, DATABASE_ENTRY_ERROR_CODES } from '@hairuibo/error-codes';
 import { generateUuid, nowIso } from '@hairuibo/database';
 import type { ActionInteractionPoint } from '@hairuibo/shared-types';
 import type { CreateActionInteractionPointInput, UpdateActionInteractionPointInput } from './types';
 import { assertDefined } from '@hairuibo/shared-types';
-
 export class ActionInteractionRepository {
   private readonly db: Database.Database;
   private readonly tableName = 't_action_interaction_point';
-
   constructor(db: Database.Database) {
     this.db = db;
   }
-
   private mapRow(row: Record<string, unknown>): ActionInteractionPoint {
     return {
       id: row['id'] as string,
@@ -46,20 +28,17 @@ export class ActionInteractionRepository {
       updatedAt: row['updated_at'] as string,
     };
   }
-
   findById(id: string): ActionInteractionPoint | null {
     const row = this.db.prepare(`SELECT * FROM ${this.tableName} WHERE id = ?`).get(id) as
       Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   findBySequenceId(sequenceId: string): ActionInteractionPoint[] {
     const rows = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE sequence_id = ? ORDER BY time ASC, id ASC`)
       .all(sequenceId) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
   findBySequenceIdAndSlotId(sequenceId: string, slotId: string): ActionInteractionPoint[] {
     const rows = this.db
       .prepare(
@@ -68,7 +47,6 @@ export class ActionInteractionRepository {
       .all(sequenceId, slotId, slotId) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
   existsBySequenceIdAndSlotId(sequenceId: string, slotId: string): boolean {
     const row = this.db
       .prepare(
@@ -77,14 +55,12 @@ export class ActionInteractionRepository {
       .get(sequenceId, slotId, slotId);
     return row !== undefined;
   }
-
   countBySequenceId(sequenceId: string): number {
     const row = this.db
       .prepare(`SELECT COUNT(*) as cnt FROM ${this.tableName} WHERE sequence_id = ?`)
       .get(sequenceId) as Record<string, unknown>;
     return (row['cnt'] as number | null) ?? 0;
   }
-
   create(input: CreateActionInteractionPointInput): ActionInteractionPoint {
     const id = generateUuid();
     const now = nowIso();
@@ -113,7 +89,6 @@ export class ActionInteractionRepository {
       'Expected defined value (this.findById(id)) in action-interaction-repository.ts',
     );
   }
-
   update(id: string, input: UpdateActionInteractionPointInput): ActionInteractionPoint {
     const existing = this.findById(id);
     if (!existing)
@@ -166,11 +141,9 @@ export class ActionInteractionRepository {
       'Expected defined value (this.findById(id)) in action-interaction-repository.ts',
     );
   }
-
   delete(id: string): void {
     this.db.prepare(`DELETE FROM ${this.tableName} WHERE id = ?`).run(id);
   }
-
   deleteBySequenceId(sequenceId: string): void {
     this.db.prepare(`DELETE FROM ${this.tableName} WHERE sequence_id = ?`).run(sequenceId);
   }

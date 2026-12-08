@@ -6,8 +6,6 @@ import { sparsePageIds, SPARSE_LIMITS } from './sparse-validation';
 import { checkPagedState, pagingMetadata, stateFromManifest } from './async-paged-terrain-state';
 import type { AsyncPagedTerrainState, AsyncTerrainPageWrite } from './async-paged-terrain-types';
 import { pagedElevationRange } from './paged-elevation-range';
-
-/** Detached, bounded proposal. No persistent authority changes until one head CAS. */
 export async function publishPagedSnapshot(
   state: AsyncPagedTerrainState,
   source: TerrainSnapshot,
@@ -71,8 +69,6 @@ export async function publishPagedSnapshot(
     signal,
     metadata,
   );
-  // Publication is the commit point. Do not reject a successfully acknowledged
-  // commit merely because cancellation arrived immediately after the atomic rename.
   const next = stateFromManifest(manifest, state.scope, state.store, {
     residentPages: state.capacity,
   });

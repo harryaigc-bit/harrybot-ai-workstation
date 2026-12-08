@@ -11,13 +11,11 @@ import { Dialog } from '../shell/Dialog';
 import { Icon } from '../shell/Icon';
 import type { LocalTaskStatus } from '../shell/workflow-task-events';
 import { ProductionPreparation } from './ProductionPreparation';
-import { GeminiMcpPanel, useGeminiActivity } from './GeminiMcpProgress';
 import { useWorkflow } from './WorkflowProvider';
 import { useWorkflowTasks } from './use-workflow-tasks';
 import { taskStatusLabels, type TaskKind, type WorkflowTaskRow } from './workflow-tasks';
 import '../comfy-overlay/panel/panel-design.css';
 import './task-center.css';
-
 const KINDS = [
   { id: 'prompt', label: '提示词', icon: 'prompt' },
   { id: 'video', label: '视频', icon: 'film' },
@@ -29,12 +27,10 @@ const DATE = new Intl.DateTimeFormat('zh-CN', {
   hour: '2-digit',
   minute: '2-digit',
 });
-
 function timestamp(value: string): string {
   const date = new Date(value);
   return Number.isFinite(date.getTime()) ? DATE.format(date) : '—';
 }
-
 function EmbeddedExecutionPanel(): React.ReactElement {
   const canExecute =
     typeof window.hairuiboAPI?.execution?.LIST === 'function' &&
@@ -49,7 +45,6 @@ function EmbeddedExecutionPanel(): React.ReactElement {
     void store.init();
     return () => store.dispose();
   }, [store]);
-
   if (!store) {
     return (
       <div className="wf-task-empty" data-od-id="wf-execution-unavailable">
@@ -64,15 +59,16 @@ function EmbeddedExecutionPanel(): React.ReactElement {
     </div>
   );
 }
-
 export function TaskCenter(): React.ReactElement {
-  const { project, active, navigate, setView, taskSection: section, setTaskSection: setSection } = useWorkflow();
-  const mcp = useGeminiActivity(active);
-  const attention = mcp?.entries.some(({ status }) => status === 'review' || status === 'partial')
-    ? 'review' : mcp?.entries.some(({ status }) => status === 'running') ||
-      mcp?.runs?.some(({ status, autoRunning }) => status === 'active' && autoRunning) ? 'running' :
-        mcp?.runs?.some(({ status, driver }) => status === 'active' && (!driver || driver === 'gemini_mcp')) ? 'waiting' : undefined;
-  const feed = useWorkflowTasks(project, active && section === 'activity');
+  const {
+    project,
+    active,
+    preparation,
+    navigate,
+    productionTab,
+    setProductionTab,
+  } = useWorkflow();
+  const feed = useWorkflowTasks(project, active && productionTab === 'activity');
   const [kind, setKind] = useState<TaskKind | 'all'>('all');
   const [status, setStatus] = useState<LocalTaskStatus | 'all'>('all');
   const [limit, setLimit] = useState(30);
@@ -99,7 +95,6 @@ export function TaskCenter(): React.ReactElement {
       }),
     [feed.rows],
   );
-
   function openSource(task: WorkflowTaskRow): void {
     if (task.kind === 'prompt') {
       const script = task.script;
@@ -126,86 +121,80 @@ export function TaskCenter(): React.ReactElement {
     } else if (task.executionId) navigate('comfyui');
     else navigate(task.imageId ? 'database' : 'characters');
   }
-
   return (
-    <div className="wf-tasks" data-od-id="wf-task-center">
-      <header className="wf-page-head wf-tasks-page-head is-two-row">
-        <div className="wf-tasks-head-top">
-          <div className="wf-page-head-main">
-            <div className="wf-page-head-title">
-              <h1>任务中心</h1>
-            </div>
-            <p>统筹剧本与素材制作准备、AI 生成运行记录及 ComfyUI 生成任务队列</p>
-          </div>
-          <div className="wf-tasks-actions">
-            <button
-              className="btn btn-secondary sm"
-              type="button"
-              onClick={() => setView('colab')}
-            >
-              <Icon name="cube" size={14} /> Colab 算力
-            </button>
-            <button
-              className="btn btn-secondary sm"
-              type="button"
-              onClick={() => navigate('comfyui')}
-            >
-              <Icon name="monitor" size={14} /> 打开 ComfyUI
-            </button>
-          </div>
-        </div>
-        <div className="wf-tasks-head-nav">
-          <div className="wf-underline-tabs" role="tablist" aria-label="任务视图">
+    <div className="wf-deck-subpage" data-od-id="wf-task-center">
+      <header className="wf-deck-subbar">
+        <div className="wf-deck-subbar-left">
+          <h1>生产执行</h1>
+          <div className="wf-deck-seg" role="tablist" aria-label="生产执行视图">
             <button
               type="button"
               role="tab"
-              aria-selected={section === 'overview'}
+              aria-selected={productionTab === 'preparation'}
               data-od-id="wf-task-tab-overview"
-              onClick={() => setSection('overview')}
+              onClick={() => setProductionTab('preparation')}
             >
-              生视频准备
+              分场生视频准备
             </button>
             <button
               type="button"
               role="tab"
-              aria-selected={section === 'activity'}
-              onClick={() => setSection('activity')}
+              aria-selected={productionTab === 'activity'}
+              onClick={() => setProductionTab('activity')}
             >
-              运行记录
+              生成运行记录
             </button>
             <button
               type="button"
               role="tab"
-              aria-selected={section === 'execution'}
+              aria-selected={productionTab === 'execution'}
               data-od-id="wf-task-tab-execution"
-              onClick={() => setSection('execution')}
+              onClick={() => setProductionTab('execution')}
             >
-              ComfyUI 生成任务
-            </button>
-            <button type="button" role="tab" aria-selected={section === 'mcp'}
-              data-od-id="wf-task-tab-mcp" onClick={() => setSection('mcp')}>
-              MCP 协作 {attention && <span className="wf-mcp-tab-dot" data-status={attention}
-                aria-label={attention === 'review' ? '有待审修订' : attention === 'waiting' ? '等待 Gemini' : '运行中'} />}
+              ComfyUI 队列
             </button>
           </div>
-          {section === 'activity' && (
-            <button
-              className="btn btn-secondary sm"
-              type="button"
-              onClick={feed.refresh}
-              disabled={!project}
+          {preparation.works.length > 0 && (
+            <select
+              className="wf-hero-work-select"
+              aria-label="切换作品"
+              value={preparation.selectedWorkId || preparation.work?.id || ''}
+              onChange={(event) => preparation.selectWork(event.target.value)}
             >
-              <Icon name="refresh" size={14} /> 刷新
-            </button>
+              {preparation.works.map((item) => (
+                <option key={item.id} value={item.id}>
+                  《{item.title}》
+                </option>
+              ))}
+            </select>
           )}
+        </div>
+        <div className="wf-deck-subbar-right">
+          <button
+            className="wf-deck-btn"
+            type="button"
+            onClick={() => {
+              preparation.refresh();
+              feed.refresh();
+            }}
+            disabled={!project}
+          >
+            <Icon name="refresh" size={14} /> 刷新
+          </button>
+          <button
+            className="wf-deck-btn"
+            type="button"
+            onClick={() => navigate('comfyui')}
+          >
+            <Icon name="monitor" size={14} /> 打开 ComfyUI
+          </button>
         </div>
       </header>
       <div className="wf-tasks-scroll">
         <div className="wf-tasks-content">
-        {section === 'overview' && <ProductionPreparation />}
-        {section === 'execution' && <EmbeddedExecutionPanel />}
-        {section === 'mcp' && <GeminiMcpPanel activity={mcp} />}
-        {section === 'activity' && (
+        {productionTab === 'preparation' && <ProductionPreparation />}
+        {productionTab === 'execution' && <EmbeddedExecutionPanel />}
+        {productionTab === 'activity' && (
           <>
         <div className="wf-task-filter-strip" role="group" aria-label="按任务类型查看">
           <button
@@ -247,7 +236,6 @@ export function TaskCenter(): React.ReactElement {
             </button>
           ))}
         </div>
-
         {(feed.errors.execution || feed.errors.images) && (
           <p className="wf-task-warning" role="status">
             部分任务暂时无法更新。可点击「刷新」重试。
@@ -412,7 +400,6 @@ export function TaskCenter(): React.ReactElement {
     </div>
   );
 }
-
 function TaskStatus({ task }: { task: WorkflowTaskRow }): React.ReactElement {
   return (
     <span className="wf-task-status" data-status={task.status}>
@@ -421,7 +408,6 @@ function TaskStatus({ task }: { task: WorkflowTaskRow }): React.ReactElement {
     </span>
   );
 }
-
 function TaskDetails({
   task,
   projectId,

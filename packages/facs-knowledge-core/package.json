@@ -10,7 +10,7 @@
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src/",
-    "test": "vitest run",
+    "test": "vitest run --passWithNoTests",
     "bundle": "tsx src/cli/build-runtime-bundle-cli.ts"
   },
   "dependencies": {

@@ -10,19 +10,19 @@ import { charactersFrom } from './character-shapes';
 import { useCharacters } from './CharactersProvider';
 import { IpImportModeFields } from './ImportToWorkDialog';
 import { LABEL_MAX, NAME_MAX } from './profile-sections';
+import {
+  CHARACTER_GENDER_OPTIONS,
+  normalizeCharacterGenderZh,
+  validateCharacterGenderZh,
+} from './character-gender';
 import { IP_CASTING_FIT_PRESETS, togglePresetToken } from './general-profile-meta';
-
 export type AddCharacterMode = 'manual' | 'import';
-
 export interface AddCharacterDialogProps {
   readonly collectionId?: string | null;
   readonly initialMode?: AddCharacterMode;
   readonly onClose: () => void;
 }
-
 const ROLE_LABEL_PRESETS = ['男主', '女主', '主角', '配角', '反派'] as const;
-const GENDER_PRESETS = ['男', '女', '其他'] as const;
-
 export function AddCharacterDialog({
   collectionId,
   initialMode = 'manual',
@@ -35,12 +35,9 @@ export function AddCharacterDialog({
     !characters.general &&
     Boolean(targetCollectionId) &&
     Boolean(window.hairuiboAPI.listCharactersByProject);
-
   const [mode, setMode] = useState<AddCharacterMode>(
     canImportFromGeneral ? initialMode : 'manual',
   );
-
-  // Manual creation state
   const [name, setName] = useState('');
   const [roleLabel, setRoleLabel] = useState('');
   const [gender, setGender] = useState('');
@@ -48,30 +45,23 @@ export function AddCharacterDialog({
   const [identity, setIdentity] = useState('');
   const [biography, setBiography] = useState('');
   const [personality, setPersonality] = useState('');
-
-  // General IP persona fields (no story/personality/tags)
   const [face, setFace] = useState('');
   const [voiceTimbre, setVoiceTimbre] = useState('');
   const [castingFit, setCastingFit] = useState('');
   const [appearanceNotes, setAppearanceNotes] = useState('');
-
-  // Import-from-general state
   const [search, setSearch] = useState('');
   const [chosen, setChosen] = useState<string[]>([]);
   const [importMode, setImportMode] = useState<CharacterIpMode>('skeleton_link');
   const [imported, setImported] = useState<string[]>([]);
   const [failures, setFailures] = useState<string[]>([]);
-
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
   const { data: actors, error: actorsError } = useLoaded(async () => {
     if (!canImportFromGeneral || !window.hairuiboAPI.listCharactersByProject) return [];
     return charactersFrom(
       await window.hairuiboAPI.listCharactersByProject({ projectId: GENERAL_LIBRARY_PROJECT_ID }),
     ).filter(({ archivedAt }) => !archivedAt);
   }, `${GENERAL_LIBRARY_PROJECT_ID}:${canImportFromGeneral ? '1' : '0'}`);
-
   const filteredActors = useMemo(() => {
     if (!actors) return null;
     const q = search.trim().toLocaleLowerCase();
@@ -82,14 +72,12 @@ export function AddCharacterDialog({
       ),
     );
   }, [actors, search]);
-
   const handleModeChange = (nextMode: AddCharacterMode): void => {
     if (nextMode === mode || submitting) return;
     setMode(nextMode);
     setError(null);
     setFailures([]);
   };
-
   const handleManualSubmit = async (): Promise<void> => {
     const cleanName = name.trim();
     if (!cleanName) {
@@ -105,7 +93,12 @@ export function AddCharacterDialog({
       setError(`角色标签最多 ${LABEL_MAX} 个字符。`);
       return;
     }
-
+    const genderError = validateCharacterGenderZh(gender);
+    if (genderError) {
+      setError(genderError);
+      return;
+    }
+    const normalizedGender = normalizeCharacterGenderZh(gender);
     setSubmitting(true);
     setError(null);
     try {
@@ -113,7 +106,7 @@ export function AddCharacterDialog({
         cleanName,
         characters.general
           ? {
-              ...(gender.trim() ? { gender: gender.trim() } : {}),
+              ...(normalizedGender ? { gender: normalizedGender } : {}),
               ...(ageLabel.trim() ? { ageLabel: ageLabel.trim() } : {}),
               ...(face.trim() ? { face: face.trim() } : {}),
               ...(voiceTimbre.trim() ? { voiceTimbre: voiceTimbre.trim() } : {}),
@@ -122,7 +115,7 @@ export function AddCharacterDialog({
             }
           : {
               ...(cleanLabel ? { roleLabel: cleanLabel } : {}),
-              ...(gender.trim() ? { gender: gender.trim() } : {}),
+              ...(normalizedGender ? { gender: normalizedGender } : {}),
               ...(ageLabel.trim() ? { ageLabel: ageLabel.trim() } : {}),
               ...(identity.trim() ? { identity: identity.trim() } : {}),
               ...(biography.trim() ? { biography: biography.trim() } : {}),
@@ -137,7 +130,6 @@ export function AddCharacterDialog({
       setSubmitting(false);
     }
   };
-
   const handleImportSubmit = async (): Promise<void> => {
     if (!targetCollectionId) return;
     setSubmitting(true);
@@ -164,7 +156,6 @@ export function AddCharacterDialog({
       setSubmitting(false);
     }
   };
-
   return (
     <Dialog
       title={characters.general ? '新建通用人物' : '添加角色'}
@@ -252,7 +243,6 @@ export function AddCharacterDialog({
           </button>
         </div>
       )}
-
       <div className="char-create-panel-scroll" role="tabpanel">
         {mode === 'manual' ? (
           <div className="char-create-form" data-od-id="char-manual-form">
@@ -275,7 +265,6 @@ export function AddCharacterDialog({
                   }}
                 />
               </div>
-
               {!characters.general ? (
                 <div className="field">
                   <label htmlFor="char-create-role">角色标签（选填）</label>
@@ -322,7 +311,6 @@ export function AddCharacterDialog({
                 </div>
               )}
             </div>
-
             <div className="char-create-row-2">
               <div className="field">
                 <label htmlFor="char-create-gender">性别（选填）</label>
@@ -336,20 +324,21 @@ export function AddCharacterDialog({
                   onChange={(event) => setGender(event.target.value)}
                 />
                 <div className="char-create-chips" aria-label="性别快选">
-                  {GENDER_PRESETS.map((preset) => (
+                  {CHARACTER_GENDER_OPTIONS.map((preset) => (
                     <button
                       key={preset}
                       type="button"
-                      className={`char-create-chip${gender === preset ? ' is-active' : ''}`}
+                      className={`char-create-chip${normalizeCharacterGenderZh(gender) === preset ? ' is-active' : ''}`}
                       disabled={submitting}
-                      onClick={() => setGender((current) => (current === preset ? '' : preset))}
+                      onClick={() =>
+                        setGender((current) => (normalizeCharacterGenderZh(current) === preset ? '' : preset))
+                      }
                     >
                       {preset}
                     </button>
                   ))}
                 </div>
               </div>
-
               {characters.general ? (
                 <div className="field">
                   <label htmlFor="char-create-voice">声线音色（选填）</label>
@@ -378,7 +367,6 @@ export function AddCharacterDialog({
                 </div>
               )}
             </div>
-
             {characters.general ? (
               <>
                 <div className="field">
@@ -393,7 +381,6 @@ export function AddCharacterDialog({
                     onChange={(event) => setFace(event.target.value)}
                   />
                 </div>
-
                 <div className="field">
                   <label htmlFor="char-create-casting-fit">适合出演题材 / 戏路适配（选填）</label>
                   <input
@@ -419,7 +406,6 @@ export function AddCharacterDialog({
                     ))}
                   </div>
                 </div>
-
                 <div className="field">
                   <label htmlFor="char-create-appearance-notes">外貌与体态描述（选填）</label>
                   <textarea
@@ -448,7 +434,6 @@ export function AddCharacterDialog({
                     onChange={(event) => setIdentity(event.target.value)}
                   />
                 </div>
-
                 <div className="field">
                   <label htmlFor="char-create-bio">角色简介（选填）</label>
                   <textarea
@@ -462,7 +447,6 @@ export function AddCharacterDialog({
                     onChange={(event) => setBiography(event.target.value)}
                   />
                 </div>
-
                 <div className="field">
                   <label htmlFor="char-create-personality">核心性格（选填）</label>
                   <textarea
@@ -478,11 +462,9 @@ export function AddCharacterDialog({
                 </div>
               </>
             )}
-
             <div className="char-create-note">
               仅「角色名称」为必填项；其余基础信息均为选填，提交后会自动保存到该角色的「基础资料」，后续可随时补充修改。
             </div>
-
             {error && (
               <div className="char-create-error" role="alert">
                 {error}
@@ -503,7 +485,6 @@ export function AddCharacterDialog({
                 onChange={(event) => setSearch(event.target.value)}
               />
             </div>
-
             {actorsError ? (
               <p role="alert">{actorsError}</p>
             ) : filteredActors === null ? (
@@ -552,11 +533,9 @@ export function AddCharacterDialog({
                 ))}
               </div>
             )}
-
             {actors?.length ? (
               <IpImportModeFields mode={importMode} onChange={setImportMode} disabled={submitting} />
             ) : null}
-
             {failures.length > 0 && (
               <ul role="alert" className="pstate bad">
                 {failures.map((message, index) => (

@@ -1,6 +1,4 @@
 import type { TerrainPatch, TerrainReader, TerrainSnapshot } from '@hairuibo/shared-types';
-
-/** One bit per saved logical sample; exact Float32 comparison across storage layouts. */
 export class UnifiedDirtyTracker {
   private bits: Uint8Array;
   private count = 0;

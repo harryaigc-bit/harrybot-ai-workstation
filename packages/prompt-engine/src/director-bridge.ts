@@ -17,26 +17,16 @@ import { withCharacterBehaviorGuidance } from './character-behavior-guidance';
 import { withGoldStyleAnchorGuidance } from './gold-style-guidance';
 import { withDirectingTrack } from './dual-track-guidance';
 import { withSceneDpLockGuidance } from './scene-dp-lock-guidance';
-
 import type { WorkspaceDirectorResult } from '@hairuibo/prompt-domain';
 export type { WorkspaceDirectorResult } from '@hairuibo/prompt-domain';
 export interface WorkspaceDirectorOptions {
   signal?: globalThis.AbortSignal;
   planningModel?: GenerateDirectorPlanRequest['planningModel'];
   maxRepairAttempts?: number;
-  /** 智能分段 ON: the stages that own segment boundaries are asked for Story-Beat-aligned ones. */
   segmentation?: SmartSegmentation;
-  /** Skip raw character-sheet image attachments (keeping text looks & non-character reference images). */
   skipCharacterSheetImages?: boolean;
-  /** The reply selected knowledge decisions the request did not offer; they were dropped (see knowledge-selection.ts). */
   onIgnoredKnowledgeSelections?: (count: number) => void;
 }
-
-/**
- * What the planning service itself said (key, model, address, balance, network, reply). The Core
- * wraps whatever its adapter throws in its own error, so the bridge keeps the first of these and
- * reports it instead of one generic transport failure.
- */
 const providerFailureCodes = (): ReadonlySet<string> =>
   new Set<string>([
     PROMPT_ERROR_CODES.PROMPT_CREDENTIAL_UNAVAILABLE,
@@ -48,15 +38,9 @@ const providerFailureCodes = (): ReadonlySet<string> =>
     PROMPT_ERROR_CODES.PROMPT_PROVIDER_BAD_REPLY,
     PROMPT_ERROR_CODES.PROMPT_PROVIDER_TIMEOUT,
   ]);
-
 const SAFE_TOKEN = /^[A-Z0-9_-]{3,40}$/;
 const token = (value: unknown): string =>
   typeof value === 'string' && SAFE_TOKEN.test(value) ? value : '';
-
-/**
- * The Core's rejection of request understanding or completed planning: which check and rule failed.
- * Only fixed text, whitelisted rule tokens and schema field paths are used.
- */
 function directorRejection(error: unknown): HairuiboError | null {
   const e = error as {
     name?: unknown;
@@ -77,7 +61,6 @@ function directorRejection(error: unknown): HairuiboError | null {
       const { code, path } = issue as { code?: unknown; path?: unknown };
       const rule = token(code);
       if (!rule) return [];
-      // Field paths only, never the model's free-form error message or other exception text.
       const location =
         typeof path === 'string' &&
         path.length <= 180 &&
@@ -100,7 +83,6 @@ function directorRejection(error: unknown): HairuiboError | null {
       `导演方案校验没有通过：${reasons.join('；') || '规划结果不符合导演引擎规则'}。${issues.length > 8 ? `共 ${issues.length} 项错误，显示前 8 项。` : ''}请检查这些字段的时间、角色或约束后重试。`,
     );
   }
-  // A bare Error whose message is one rule token (KNOWLEDGE_SELECTION_INVALID …): the Core refused the reply itself.
   const bare = e?.name === 'Error' ? token(e.message) : '';
   if (bare)
     return new HairuiboError(
@@ -124,8 +106,6 @@ function directorRejection(error: unknown): HairuiboError | null {
           : `导演引擎没有接受模型对创作需求的理解结果${code ? `（${code}）` : ''}。${retry}`;
   return new HairuiboError(PROMPT_ERROR_CODES.PROMPT_DIRECTOR_REJECTED, text);
 }
-
-/** The one execution bridge: public model-neutral Core planning, without target compilation. */
 export async function generateWorkspaceDirector(
   context: WorkspacePromptContext,
   adapter: PromptModelAdapter,

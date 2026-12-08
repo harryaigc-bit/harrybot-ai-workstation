@@ -9,7 +9,6 @@ import {
   type CharacterBehaviorScriptSceneSummary,
 } from '@hairuibo/shared-types';
 const MARKER = '角色状态参考：';
-/** Rebuild automatic references on every scene/state change; keep explicit user materials. */
 export function withCharacterReferenceAssets(
   projectId: string,
   draft: PromptWorkspaceDraft,
@@ -24,7 +23,6 @@ export function withCharacterReferenceAssets(
   const isScript = draft.input.kind === 'SCRIPT';
   const old = draft.assetSelections.filter((item) => item.role.purpose?.startsWith(MARKER)),
     oldIds = new Set(old.map((item) => item.id)),
-    // 剧本转提示词模式完全不使用左侧手动上传/选择的参考素材，改为按分段自动匹配人物三视图、场景与道具
     selections = isScript
       ? []
       : structuredClone(draft.assetSelections.filter((item) => !old.includes(item))),

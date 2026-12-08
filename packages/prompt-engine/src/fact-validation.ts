@@ -1,13 +1,11 @@
 import { HairuiboError, PROMPT_ERROR_CODES } from '@hairuibo/error-codes';
 import type { PromptSourceSnapshot } from '@hairuibo/prompt-domain';
-
 export function missingPromptSource(owner: string): never {
   throw new HairuiboError(
     PROMPT_ERROR_CODES.PROMPT_MISSING_SOURCE,
     `Selected ${owner} source is unavailable.`,
   );
 }
-
 export function assertPromptOwnership(
   actualId: string,
   actualProject: string,
@@ -21,7 +19,6 @@ export function assertPromptOwnership(
     );
   }
 }
-
 export function promptSnapshot<T>(
   owner: string,
   sourceId: string,

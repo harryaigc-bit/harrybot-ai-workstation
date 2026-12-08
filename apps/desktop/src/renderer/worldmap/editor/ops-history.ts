@@ -1,7 +1,3 @@
-/**
- * Undo / redo (one session history), manual Save (immutable revisions, never automatic), the saved-history
- * browser and restoring saved content into the current draft.
- */
 import {
   previewSelectiveRestore,
   restoreTerrain,
@@ -14,14 +10,12 @@ import { getWorldMapV2Api } from './host';
 import { explain, messageOf } from './explain';
 import { LAYER_CATEGORY, type LayerKey } from './types';
 import { makeThumbnailPng } from './thumbnail';
-
 export async function undoOp(ed: WorldEditor): Promise<boolean> {
   return history(ed, true);
 }
 export async function redoOp(ed: WorldEditor): Promise<boolean> {
   return history(ed, false);
 }
-
 async function history(ed: WorldEditor, undo: boolean): Promise<boolean> {
   const s = ed.session.state();
   if (ed.readOnly || (undo ? s.undoDepth : s.redoDepth) === 0) return false;
@@ -32,8 +26,6 @@ async function history(ed: WorldEditor, undo: boolean): Promise<boolean> {
     return undefined;
   });
 }
-
-/** Manual Save: a new immutable revision. A failed Save keeps every change and the exact retry payload. */
 export async function saveOp(ed: WorldEditor): Promise<boolean> {
   if (ed.readOnly || ed.ui.saving) return false;
   const s = ed.session.state();
@@ -64,8 +56,6 @@ export async function saveOp(ed: WorldEditor): Promise<boolean> {
     ed.notify();
   }
 }
-
-/** Card facts for the entry page after a verified Save. Failing here never fails the Save itself. */
 async function recordSaved(ed: WorldEditor, revision: number): Promise<void> {
   try {
     const scene = ed.scene();
@@ -85,13 +75,9 @@ async function recordSaved(ed: WorldEditor, revision: number): Promise<void> {
     /* the card shows a placeholder until the next Save */
   }
 }
-
-// ---- saved history -----------------------------------------------------------------------------------
-
 export interface RevisionRow extends WorldMapSavedRevision {
   readonly label: string;
 }
-
 export async function listRevisions(ed: WorldEditor): Promise<RevisionRow[]> {
   const token = ed.session.token();
   await ed.host.connect(token);
@@ -106,19 +92,15 @@ export async function listRevisions(ed: WorldEditor): Promise<RevisionRow[]> {
     }))
     .reverse();
 }
-
 export function loadRevision(ed: WorldEditor, revision: number): Promise<TerrainSnapshot> {
   return ed.session.loadSaved(revision);
 }
-
 export type RestoreScope = 'whole' | 'object' | 'layer' | 'region';
-
 export interface RestorePlan {
   readonly ok: boolean;
   readonly text: string;
   readonly selection: SelectiveRestoreSelection | null;
 }
-
 function regionBounds(ed: WorldEditor) {
   const region = ed.exportSelection.selection();
   if (!region?.length) return null;
@@ -132,7 +114,6 @@ function regionBounds(ed: WorldEditor) {
     maxY: Math.ceil(Math.max(...ys)),
   };
 }
-
 function diffScenes(a: WorldMapScene | undefined, b: WorldMapScene | undefined) {
   const cur = new Map((a?.objects ?? []).map((o) => [o.id, JSON.stringify(o)]));
   const old = new Map((b?.objects ?? []).map((o) => [o.id, JSON.stringify(o)]));
@@ -146,8 +127,6 @@ function diffScenes(a: WorldMapScene | undefined, b: WorldMapScene | undefined) 
   for (const id of cur.keys()) if (!old.has(id)) removed++;
   return { restored, reverted, removed };
 }
-
-/** What restoring the chosen scope would change, computed by the engine's own preview (nothing is applied). */
 export async function planRestore(
   ed: WorldEditor,
   revision: number,
@@ -198,8 +177,6 @@ export async function planRestore(
     return { ok: false, selection: null, text: explain(error, '读取历史版本失败') };
   }
 }
-
-/** The saved content becomes the CURRENT DRAFT (one undo entry); saved history itself never changes. */
 export async function restoreRevision(
   ed: WorldEditor,
   revision: number,
@@ -215,8 +192,6 @@ export async function restoreRevision(
   ed.notify();
   return ok;
 }
-
-/** DRAFT-DISCARD: the draft goes back to the latest saved content. */
 export async function discardToSaved(ed: WorldEditor): Promise<boolean> {
   const ok = await ed.execute('放弃草稿', async () => {
     const saved = await ed.session.loadSaved();
@@ -229,8 +204,6 @@ export async function discardToSaved(ed: WorldEditor): Promise<boolean> {
   ed.notify();
   return ok;
 }
-
-/** Renders a saved revision into a small canvas as a hypsometric hillshade (no state is touched). */
 export function paintRevisionPreview(snapshot: TerrainSnapshot, canvas: HTMLCanvasElement): void {
   const restored = restoreTerrain(snapshot);
   const g = canvas.getContext('2d');

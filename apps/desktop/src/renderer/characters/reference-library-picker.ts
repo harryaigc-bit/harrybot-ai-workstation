@@ -1,18 +1,12 @@
-/**
- * Reads built-in expressions and actions from the delivered Reference Library package so
- * 角色库 → 表情联动 / 动作联动 can pick from the full catalog even before user entries exist.
- */
 import type {
   ReferenceEntryDetail,
   ReferenceEntrySummary,
   ReferenceLibraryId,
   ReferenceTable,
 } from '@hairuibo/ipc-contracts';
-
 const PAGE_SIZE = 100;
 const ACTION_PROMPT_MAX = 1000;
 const ACTION_META_MAX = 100;
-
 export interface BuiltinReferenceAction {
   readonly id: string;
   readonly refTable: ReferenceTable;
@@ -22,7 +16,6 @@ export interface BuiltinReferenceAction {
   readonly bodyRegion: string | null;
   readonly promptDescription: string | null;
 }
-
 export interface BuiltinReferenceExpression {
   readonly id: string;
   readonly refTable: ReferenceTable;
@@ -32,13 +25,11 @@ export interface BuiltinReferenceExpression {
   readonly description: string | null;
   readonly imageUrl: string | null;
 }
-
 function clip(value: string | null | undefined, max: number): string | null {
   const clean = value?.trim() ?? '';
   if (!clean) return null;
   return Array.from(clean).slice(0, max).join('');
 }
-
 async function fetchAllBuiltinEntries(
   library: ReferenceLibraryId,
 ): Promise<readonly ReferenceEntrySummary[]> {
@@ -59,7 +50,6 @@ async function fetchAllBuiltinEntries(
     return [];
   }
 }
-
 async function fetchDetail(
   table: ReferenceTable,
   id: number,
@@ -72,7 +62,6 @@ async function fetchDetail(
     return null;
   }
 }
-
 function fieldValue(detail: ReferenceEntryDetail | null, labels: readonly string[]): string | null {
   if (!detail) return null;
   for (const label of labels) {
@@ -84,7 +73,6 @@ function fieldValue(detail: ReferenceEntryDetail | null, labels: readonly string
   }
   return null;
 }
-
 export function refSourceOf(metadata: string | null | undefined): string | null {
   if (!metadata) return null;
   try {
@@ -98,7 +86,6 @@ export function refSourceOf(metadata: string | null | undefined): string | null 
   }
   return null;
 }
-
 export async function loadBuiltinReferenceActions(): Promise<readonly BuiltinReferenceAction[]> {
   const entries = await fetchAllBuiltinEntries('ACTION');
   return entries.map((entry) => {
@@ -114,7 +101,6 @@ export async function loadBuiltinReferenceActions(): Promise<readonly BuiltinRef
     };
   });
 }
-
 export async function resolveBuiltinActionSnapshot(item: BuiltinReferenceAction): Promise<{
   readonly name: string;
   readonly category: string | null;
@@ -135,7 +121,6 @@ export async function resolveBuiltinActionSnapshot(item: BuiltinReferenceAction)
     promptDescription,
   };
 }
-
 export async function loadBuiltinReferenceExpressions(): Promise<
   readonly BuiltinReferenceExpression[]
 > {
@@ -150,7 +135,6 @@ export async function loadBuiltinReferenceExpressions(): Promise<
     imageUrl: entry.image?.kind === 'local' ? entry.image.url : null,
   }));
 }
-
 export async function extractBuiltinExpressionPayload(
   item: BuiltinReferenceExpression,
 ): Promise<{
@@ -185,7 +169,6 @@ export async function extractBuiltinExpressionPayload(
     codes.size > 0
       ? JSON.stringify([...codes].map((auNumber) => ({ auNumber })))
       : undefined;
-
   return {
     name: detail?.title?.trim() || item.name,
     category: item.category,

@@ -1,15 +1,8 @@
-/**
- * The fields of an entry a 作品 owns in a library (数据库 › 作品集). The generic libraries use the fields of their
- * Library Catalog definition; the three dedicated ones (动作 / 表情 / 场景 — their general content is authored with their own
- * tools) get a small set of notes of their own. All are short texts; a list field is one item per line.
- */
 import { LIBRARY_BY_KEY } from './library-meta';
-
 export interface WorkFieldMeta {
   readonly key: string;
   readonly label: string;
 }
-
 const DEDICATED: Readonly<Record<string, readonly WorkFieldMeta[]>> = {
   EXPRESSION: [
     { key: 'triggers', label: '触发词（剧本自动命中，逗号分隔）' },
@@ -29,7 +22,6 @@ const DEDICATED: Readonly<Record<string, readonly WorkFieldMeta[]>> = {
     { key: 'promptDescription', label: 'Prompt 描述' },
   ],
 };
-
 export function workFieldsOf(libraryKey: string): readonly WorkFieldMeta[] {
   const dedicated = DEDICATED[libraryKey];
   if (dedicated !== undefined) return dedicated;

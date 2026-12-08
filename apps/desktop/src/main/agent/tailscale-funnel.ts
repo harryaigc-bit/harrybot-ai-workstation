@@ -3,34 +3,27 @@ import { existsSync } from 'node:fs';
 import { delimiter, dirname, isAbsolute, join } from 'node:path';
 import { shell } from 'electron';
 import { GEMINI_MCP_LOCAL_PORT, type TailscaleEnvStatus, type TailscaleFunnelResult } from '../../shared/agent';
-
 type CommandOutput = { ok: boolean; stdout: string; stderr: string };
 function command(binary: string, args: string[], timeout = 2_500, env?: NodeJS.ProcessEnv): Promise<CommandOutput> {
   return new Promise((resolve) => execFile(binary, args, { windowsHide: true, timeout, maxBuffer: 1024 * 1024, env },
     (error, stdout, stderr) => resolve({ ok: !error, stdout, stderr })));
 }
-
 const windows = process.platform === 'win32';
 const programFiles = process.env['ProgramFiles'] ?? 'C:/Program Files';
 const tailscaleDir = join(programFiles, 'Tailscale');
 const proxy = 'http://127.0.0.1:' + GEMINI_MCP_LOCAL_PORT;
 const dnsPattern = /^[a-z0-9-]+\.[a-z0-9-]+\.ts\.net$/iu;
-
 function findOnPath(name: string, first: readonly string[] = []): string | undefined {
   const dirs = [...first, ...(process.env['PATH'] ?? process.env['Path'] ?? '').split(delimiter)];
   return dirs.filter(isAbsolute).map((dir) => join(dir, name)).find(existsSync);
 }
-
 const findTailscale = () => findOnPath(windows ? 'tailscale.exe' : 'tailscale', windows ? [tailscaleDir] : []);
-
 function record(input: unknown): Record<string, unknown> {
   return input && typeof input === 'object' && !Array.isArray(input) ? input as Record<string, unknown> : {};
 }
-
 function readJson(output: string): Record<string, unknown> {
   try { return record(JSON.parse(output)); } catch { return {}; }
 }
-
 export function parseTailscaleStatus(statusJson: string, funnelJson: string): TailscaleEnvStatus {
   const status = readJson(statusJson);
   const rawName = record(status['Self'])['DNSName'];
@@ -49,13 +42,11 @@ export function parseTailscaleStatus(statusJson: string, funnelJson: string): Ta
     detail: !loggedIn ? '请登录 Tailscale。' : funnelReady ? 'HTTPS 通道已就绪。' : '等待开启 HTTPS 通道。',
   };
 }
-
 function funnelConsentUrl(output: string, complete: boolean): string | undefined {
   const match = /https:\/\/login\.tailscale\.com\/f\/funnel[^\s"'<>]*/u.exec(output);
   if (match && (complete || match.index + match[0].length < output.length)) return match[0];
   return undefined;
 }
-
 function runFunnel(binary: string): Promise<{ ok: boolean; enableUrl?: string }> {
   return new Promise((resolve) => {
     const child = spawn(binary, ['funnel', '--bg', String(GEMINI_MCP_LOCAL_PORT)], {
@@ -72,13 +63,11 @@ function runFunnel(binary: string): Promise<{ ok: boolean; enableUrl?: string }>
     const timer = setTimeout(() => finish({ ok: false }, true), 15_000);
     child.once('error', () => finish({ ok: false }));
     child.once('close', (code) => finish({ ok: code === 0 }));
-
     for (const stream of [child.stdout, child.stderr]) {
       let tail = '';
       stream.setEncoding('utf8');
       stream.on('data', (chunk: string) => {
         const output = tail + chunk;
-        // Streams can split the URL at any byte. Wait for its delimiter.
         const enableUrl = funnelConsentUrl(output, false);
         if (enableUrl) finish({ ok: false, enableUrl }, true);
         tail = output.slice(-16_384);
@@ -90,7 +79,6 @@ function runFunnel(binary: string): Promise<{ ok: boolean; enableUrl?: string }>
     }
   });
 }
-
 async function probe(binary = findTailscale()): Promise<{ status: TailscaleEnvStatus; funnel?: CommandOutput }> {
   if (!binary) return { status: { installed: false, loggedIn: false, funnelReady: false, detail: '请先安装 Tailscale。' } };
   const [login, funnel] = await Promise.all([
@@ -99,11 +87,9 @@ async function probe(binary = findTailscale()): Promise<{ status: TailscaleEnvSt
   ]);
   return { status: parseTailscaleStatus(login.stdout, funnel.stdout), funnel };
 }
-
 export async function detectTailscale(): Promise<TailscaleEnvStatus> {
   return (await probe()).status;
 }
-
 export async function enableTailscaleFunnel(): Promise<TailscaleFunnelResult & { environment: TailscaleEnvStatus }> {
   const binary = findTailscale();
   const before = await probe(binary);
@@ -115,7 +101,6 @@ export async function enableTailscaleFunnel(): Promise<TailscaleFunnelResult & {
   const host = status.dnsName + ':443';
   const handlers = record(record(record(config['Web'])[host])['Handlers']);
   const rootTarget = record(handlers['/'])['Proxy'];
-  // Enabling Funnel makes all routes on this HTTPS listener public.
   if (Object.keys(handlers).some((mount) => mount !== '/') ||
       (Object.hasOwn(handlers, '/') && rootTarget !== proxy && rootTarget !== proxy + '/') ||
       (Object.hasOwn(record(config['TCP']), '443') && !Object.hasOwn(handlers, '/'))) {
@@ -133,7 +118,6 @@ export async function enableTailscaleFunnel(): Promise<TailscaleFunnelResult & {
     message: result.ok ? 'HTTPS 通道尚未就绪，请重新检测。' : '未能开启 HTTPS 通道，请检查 Tailscale 权限后重试。',
   };
 }
-
 function launch(binary: string, args: string[]): Promise<boolean> {
   return new Promise((resolve) => {
     const child = spawn(binary, args, { detached: true, stdio: 'ignore' });
@@ -141,7 +125,6 @@ function launch(binary: string, args: string[]): Promise<boolean> {
     child.once('spawn', () => { child.unref(); resolve(true); });
   });
 }
-
 export async function installTailscale() {
   const localAppData = process.env['LOCALAPPDATA'];
   const appAliases = localAppData ? [join(localAppData, 'Microsoft', 'WindowsApps')] : [];
@@ -151,7 +134,6 @@ export async function installTailscale() {
       '& $env:HARRYBOT_TAILSCALE_WINGET install -e --id Tailscale.Tailscale --accept-source-agreements --accept-package-agreements',
       'utf16le',
     ).toString('base64');
-    // The launcher has no console. Start-Process gives the installer its own visible window and standard streams.
     const script = "Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -WindowStyle Normal -ErrorAction Stop " +
       "-ArgumentList '-NoLogo -NoProfile -NoExit -EncodedCommand " + install + "'";
     const powershell = join(process.env['SystemRoot'] ?? 'C:/Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
@@ -163,7 +145,6 @@ export async function installTailscale() {
   await shell.openExternal(windows ? 'https://tailscale.com/download/windows' : 'https://tailscale.com/download');
   return { launched: true, method: 'browser' as const, message: '已打开官方下载页，安装后请重新检测。' };
 }
-
 export async function loginTailscale() {
   const binary = findTailscale();
   if (!binary) return { launched: false, message: '请先安装 Tailscale。' };

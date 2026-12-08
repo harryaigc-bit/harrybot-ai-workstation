@@ -1,8 +1,3 @@
-/** Audited display/authoring inventory from reference DB v1.9.2 expressions (86 rows).
- * Keeps reference aliases (AU19 = AD19, etc.) for saved expressions. It does not
- * expand the sealed 31-AU canonical muscle inventory or assert medical calibration.
- * A behavior/annotation is deliberately not a fake morph slider.
- */
 export interface FacsAuthoringAction {
   readonly code: string;
   readonly name: string;

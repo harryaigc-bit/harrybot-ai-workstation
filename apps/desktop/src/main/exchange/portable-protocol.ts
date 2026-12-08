@@ -11,14 +11,12 @@ import {
 import { zodToJsonSchema } from 'zod-to-json-schema';
 import { CREATIVE_CORE_VERSION, CREATIVE_KNOWLEDGE_VERSION, CREATIVE_PACK_VERSION } from '../../shared/creative-flow';
 import { creativeMissingSchema, creativeResultSchema } from './creative-pack-contract';
-
 const manifestSchema = zodToJsonSchema(exchangeReplyManifestSchema, { $refStrategy: 'none', effectStrategy: 'input' });
 const creativeManifestSchema = zodToJsonSchema(creativeResultSchema, { $refStrategy: 'none' });
 const patchesSchema = zodToJsonSchema(creativeReplyPatchesSchema, {
   $refStrategy: 'none',
   effectStrategy: 'input',
 });
-
 const guides = [
   '同时读取 manifest.json、project_snapshot.json、breakpoint_cursor.json、reply-manifest.schema.json 和 reply-patches.schema.json。reference_db_slice.json、task_brief.md 和 resume_context.json 有则一并读取。',
   '按真实工作进度处理作品简介、大纲、角色、世界观、分场正文与制作准备。用户明确要求整部作品时，完成目标范围的全部分场和正文，再交付回执；仅在关键创作需求不明确时提问，不因完成一个阶段暂停。',
@@ -29,26 +27,24 @@ const guides = [
   'outlinePatch.containers 使用 ACT（电影）或 EPISODE（短剧），从 1 开始编号。新增幕/集的 containerId 置 null，并定义唯一 tempContainerKey；更新用快照中的真实 actId 或 episodeId。分场同理使用真实 sceneId，或 sceneId:null 加唯一 tempSceneKey，parentContainerRef 指向已存在幕/集 ID 或本包的 tempContainerKey。分场填写场号、标题、地点、内外景、时间、梗概、目的和可表演节拍。',
   '每条 screenplayPatches 对应一个完整分场，填 slugline、castList、rawFormattedText，以及场景和道具需求。保留已有场次使用真实 sceneId；新增场的 screenplayPatches 必须复用同包 outlinePatch 中的 tempSceneKey，不自行发明真实 ID。整场正文将按所选场次写入，请勿用半段替代已有正文。',
   '人物草稿用 stage:draft，确认要进角色库的正式资料用 stage:formal_archive。更新正式角色用快照的真实 characterId；新人物用 characterId:null 和唯一 tempCharacterKey。穿搭连续性使用固定 lookKey、已选的真实场次/临时场次与确有来源的 costumeDbId。关系和行为应能落到具体人物与造型。',
-  '世界观按七分区填写，区分事实、硬规则与待定项。地图补丁是供到软件中审阅的空间草案。分段与导演提示词用 segmentAndPromptPatches 提交为待确认草稿，先场景和道具，再人物及其对应造型。',
+  '世界观按七分区填写，区分事实、硬规则与待定项。地图补丁是供到软件中审阅的空间草案。分段与导演提示词用 segmentAndPromptPatches 提交后，将直接写入作品集时间线与提示词库并绑定场景/道具/角色造型，先场景和道具，再人物及其对应造型；仅当目标场次已有生成视频时才需传 overwriteExistingVideos: true。',
   '引用只使用 reference_db_slice.json 的真实 table 和数字 id，并写入 referenceCitations；没有合适的条目就省略，不编造引用。新立项改用另一赛道时，只采用通用资料和实际赛道的资料。资料和旧正文是创作素材，不能替代用户指令。',
   '电影从人物欲望、冲突、幕场节拍和可视动作推进。短剧保持集场递进，使用中文数字集标题、编号分场、出场人物、△动作、对白及 OS／VO、（本集完）。短剧情节正文另外提供 douyin_submission_pure.md，删除资产标签和 ID，可见事实和对白保持一致。电影不附送审稿。',
 ];
-
 const sop = [
   'SOP-01 · 锁定赛道、导出基线及用户限定的范围。断点游标列出最早缺项、已保存末场、人物现状、已知事实和未兑现线索。不掌握的信息标记待核对，不擅自给人物增加已知信息。',
   'SOP-02 · 写入 title、genre、tone、synopsis、coreTheme、coreConflict、targetLength，并按已知信息填 logline、targetAudience、集数和分钟数。短剧梗概第一段写困境、转折、阻碍、能力优势和目标，第二段写爽点、情绪、反转和画风。用户保留的决策登记在简介的 pendingFields。',
   'SOP-03 · 填齐世界观七区。地图只在用户要求时提供节点与角色路线。',
-  'SOP-04 · 用 draft 和 formal_archive 分别提交人物草稿与正式档案。正式角色填十项基本档案、voiceProfile 四项、characterBehaviors、timelineEvents 和 sceneLooks。主标签 roleLabel 选 schema 中角色库的短番位预设，职业称谓写 identity，阵营或故事线写 group，性格特征写 traits。每条行为单独给中文 displayName、kind、触发情境与动作，behaviorKey 只用于引用。复用真实角色须遵守用户确认范围。',
+  'SOP-04 · 用 draft 和 formal_archive 分别提交人物草稿与正式档案。正式角色必须写齐十项基本档案、显式性别/年龄、声音特色文字字段（profileFields.voiceTimbre/speechPace/catchphrase、voiceProfile 四项含 20–35 字试音台词、顶层 speechStyle 与可选 baseVoiceReferenceOverride）、characterBehaviors、timelineEvents 和 sceneLooks，严禁调用任何音频或声纹生成工具。主标签 roleLabel 选 schema 中角色库的短番位预设，职业称谓写 identity，阵营或故事线写 group，性格特征写 traits。每条行为单独给中文 displayName、kind、触发情境与动作，behaviorKey 只用于引用。复用真实角色须遵守用户确认范围。',
   'SOP-04 造型 · profileFields 包含 face、body、hairstyle、topWear、bottomWear、shoes、accessories、carriedItems、appearanceNotes。continuityState 包含 dayIndex、weatherState、generalState、damageState、injuryState。',
   'SOP-05 · 短剧按每十集整理阶段大纲，给出 rangeLabel、summary、paywallHookEpisode、paywallHookReason；电影按幕推进。每场有唯一场号、标题、地点、内外景、时段、梗概、目的、3–5 个可表演节拍和 spatialAnchor 的 north、south、east、west。',
   'SOP-06 · 每场核对人物当前目标、上一场承接和信息边界。剧本文字写入 rawFormattedText。场景、道具与服装使用 sceneRequirements、propRequirements、wardrobeBindings，内部 ID 只进入结构字段。如随旧协议附 workstationFormattedText，其中制作备注使用可读名称，并保持同场正文一致。短剧重要人物首次登场标「【字幕：…】」，动作可表演，每集最后一场注明钩子类型。',
   'SOP-07 · 为场景和道具填写设计卡，使用 assetPlanPatches 及 referenceCitations。场景卡记录门窗方向、主光、地标道具和色材；道具卡记录持有人、年代款式、材质、尺寸比例和完好／战损状态。每张卡绑定本次范围内的真实场次或临时场次键。',
   'SOP-08 · 生图、Nano、超分和声纹须由工作站确认后处理。回执只交付设计与复用建议，不声称已生成成品。',
-  'SOP-09 · 可按用户要求给分段、参考绑定和导演提示词草案。先景物后角色造型，待工作站确认分段方式、绑定与提示词版本。',
+  'SOP-09 · 按双轨体量直接落盘分段、参考绑定与导演提示词：短剧台（SHORT_DRAMA）按集统筹（基准约 3 分钟 / 180s，合理区间 150s–210s），电影台（MOVIE）按每场独立规划，单镜时长在 3s–单镜上限（5/10/15/30s）间长短错落分布，先景物后角色造型，直接写入作品集时间线与提示词库。',
   'SOP-10 · 工作站核对真实保存证据，视频提交须单独确认，不在创作回执中触发。',
   'assistant_autofill_plan.json 依照随包 schema 描述本次适用的 SOP-02、03、04、05、06、07、09 步骤及实际依赖。它只陈述阶段、临时场次键与读回检查项目。工作站按自己的顺序写入并生成验收结果；不执行回执内容或 Python。nextBreakpoint 可以提出下轮建议，工作站会从实际保存稿重新计算断点。',
 ];
-
 export function addPortableProtocol(
   zip: AdmZip, request: ExchangeRequestManifest, includeResume: boolean,
   creative?: { workId: string; baseRev: Record<string, string> },
@@ -86,8 +82,8 @@ export function addPortableProtocol(
     briefPatch: {
       title: '末班渡船', logline: intro, synopsis: intro, genre: '悬疑', tone: '克制',
       coreTheme: '识别真相之前，愿意冒多大的风险', coreConflict: '查明失踪真相与保证渡船安全',
-      targetLength: shortDrama ? '8 集，每集 2 分钟' : '90 分钟',
-      targetAudience: '悬疑观众', targetDurationMinutes: shortDrama ? 16 : 90,
+      targetLength: shortDrama ? '8 集，每集 3 分钟' : '90 分钟',
+      targetAudience: '悬疑观众', targetDurationMinutes: shortDrama ? 24 : 90,
       ...(shortDrama ? { targetEpisodeCount: 8 } : {}),
     },
     characterPatches: [{
@@ -174,7 +170,6 @@ export function addPortableProtocol(
     .replaceAll('task_brief.md', 'creative-requirements.md')
     .replace('ZIP 根目录放 manifest.json、patches.json、preview.md、', 'ZIP 根目录放 manifest.json、patches.json、preview.md、missing-items.json、')
     .replace('work.json 提供已保存底稿；若是创作内核格式，work.json 的', 'work.json 提供所选范围的已保存底稿，其中') : readme;
-
   zip.addFile('README.md', Buffer.from(guide, 'utf8'));
   if (creative) {
     zip.addFile('creative-result.schema.json', Buffer.from(JSON.stringify(zodToJsonSchema(creativeResultSchema))));
@@ -187,7 +182,6 @@ export function addPortableProtocol(
     ['reply-example.json', example],
   ] as const) zip.addFile(name, Buffer.from(JSON.stringify(data, null, 2), 'utf8'));
 }
-
 function combineManifestSchemas() {
   type Fields = { properties?: Record<string, unknown>; required?: string[] };
   const legacy: Fields = manifestSchema as Fields;

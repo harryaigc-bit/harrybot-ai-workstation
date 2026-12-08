@@ -2,7 +2,6 @@ import type { TerrainSnapshot, TerrainV2Result } from '@hairuibo/shared-types';
 import { planSceneCommand, type SceneCommand } from './scene-commands';
 import { buildingInteriors } from './scene-construction';
 import { failure } from './terrain-validation';
-/** Preserve existing floor/room/furniture identities; removing upper subtrees is explicit. */
 export function previewBuildingFloorCount(
   snapshot: TerrainSnapshot,
   id: string,

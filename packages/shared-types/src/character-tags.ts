@@ -1,32 +1,19 @@
-/**
- * Structured, backward-compatible character tag helpers (tier + identity + faction/group + traits).
- *
- * `Character.roleLabel` stores only the short primary role/tier badge (e.g. "核心", "男主", "反派"),
- * `identity` syncs with the default state's `t_char_profile.identity` (e.g. "退伍修表匠"), and
- * `tagMeta` is stored under `characterTags` inside the default state's `metadata` JSON.
- */
-
 export type CharacterTagTier = 'LEAD' | 'MAIN' | 'SUPPORT' | 'MINOR';
-
 export type CharacterTagPresetMode = 'ENSEMBLE' | 'PROTAGONIST';
-
 export interface CharacterTagMeta {
   readonly tier: CharacterTagTier | null;
   readonly group: string | null;
   readonly traits: readonly string[];
 }
-
 export interface CharacterTagPreset {
   readonly label: string;
   readonly tier: CharacterTagTier;
 }
-
 export interface LegacyRoleLabelSplit {
   readonly roleText: string;
   readonly identity: string;
   readonly tier: CharacterTagTier | null;
 }
-
 export interface ResolvedCharacterTags {
   readonly tier: CharacterTagTier | null;
   readonly tierLabel: string | null;
@@ -36,28 +23,23 @@ export interface ResolvedCharacterTags {
   readonly traits: readonly string[];
   readonly legacySplit: LegacyRoleLabelSplit | null;
 }
-
 export const CHARACTER_TAG_TIERS: readonly CharacterTagTier[] = ['LEAD', 'MAIN', 'SUPPORT', 'MINOR'];
-
 export const CHARACTER_TAG_TIER_LABELS: Readonly<Record<CharacterTagTier, string>> = {
   LEAD: '核心领衔',
   MAIN: '主要角色',
   SUPPORT: '配角支线',
   MINOR: '客串群演',
 };
-
 export const CHARACTER_TAG_TIER_SHORT_LABELS: Readonly<Record<CharacterTagTier, string>> = {
   LEAD: '核心',
   MAIN: '主要',
   SUPPORT: '配角',
   MINOR: '客串',
 };
-
 export const CHARACTER_TAG_PRESET_MODE_LABELS: Readonly<Record<CharacterTagPresetMode, string>> = {
   ENSEMBLE: '群像向',
   PROTAGONIST: '主角向',
 };
-
 export const CHARACTER_TAG_PRESETS: Readonly<
   Record<CharacterTagPresetMode, readonly CharacterTagPreset[]>
 > = {
@@ -90,42 +72,35 @@ export const CHARACTER_TAG_PRESETS: Readonly<
     { label: '群演', tier: 'MINOR' },
   ],
 };
-
 export const CHARACTER_ROLE_RECOMMENDED_MAX = 4;
 export const CHARACTER_GROUP_MAX = 20;
 export const CHARACTER_TRAIT_MAX = 12;
 export const CHARACTER_TRAITS_MAX_COUNT = 5;
-
 const TIER_SORT_WEIGHT: Readonly<Record<CharacterTagTier, number>> = {
   LEAD: 0,
   MAIN: 1,
   SUPPORT: 2,
   MINOR: 3,
 };
-
 const TIER_PATTERNS: readonly (readonly [CharacterTagTier, RegExp])[] = [
   ['LEAD', /^(?:双?[男女]主|主角|核心|领衔|主线|一番|群像核心|核心群像|protagonist)/iu],
   ['MAIN', /^(?:[男女][二三]|反派|对手|主力|要角|主演|antagonist)/iu],
   ['SUPPORT', /^(?:配角|纽带|盟友|导师|支线|线人|supporting)/iu],
   ['MINOR', /^(?:客串|龙套|群演|路人|背景|特出|minor)/iu],
 ];
-
 const TIER_CONTAINS_PATTERNS: readonly (readonly [CharacterTagTier, RegExp])[] = [
   ['LEAD', /(?:双?[男女]主|主角|核心|领衔|一番|protagonist)/iu],
   ['MAIN', /(?:[男女][二三]|反派|对手|主力|要角|antagonist)/iu],
   ['SUPPORT', /(?:配角|纽带|盟友|导师|支线|supporting)/iu],
   ['MINOR', /(?:客串|龙套|群演|路人|背景|minor)/iu],
 ];
-
 function capChars(text: string, maxChars: number): string {
   const chars = Array.from(text.trim());
   return chars.length <= maxChars ? chars.join('') : chars.slice(0, maxChars).join('');
 }
-
 export function isCharacterTagTier(value: unknown): value is CharacterTagTier {
   return value === 'LEAD' || value === 'MAIN' || value === 'SUPPORT' || value === 'MINOR';
 }
-
 export function inferCharacterTagTier(roleLabel: string | null | undefined): CharacterTagTier | null {
   const clean = typeof roleLabel === 'string' ? roleLabel.trim() : '';
   if (!clean) return null;
@@ -137,7 +112,6 @@ export function inferCharacterTagTier(roleLabel: string | null | undefined): Cha
   }
   return null;
 }
-
 export function splitLegacyRoleLabel(
   roleLabel: string | null | undefined,
 ): LegacyRoleLabelSplit | null {
@@ -156,7 +130,6 @@ export function splitLegacyRoleLabel(
     tier: inferCharacterTagTier(normalizedRole) ?? inferCharacterTagTier(rawRole),
   };
 }
-
 export function normalizeCharacterTagMeta(
   input:
     | {
@@ -186,7 +159,6 @@ export function normalizeCharacterTagMeta(
   if (tier === null && group === null && traits.length === 0) return null;
   return { tier, group, traits };
 }
-
 export function characterTagMetaFromMetadata(
   metadata: string | null | undefined,
 ): CharacterTagMeta | null {
@@ -209,7 +181,6 @@ export function characterTagMetaFromMetadata(
       : [],
   });
 }
-
 export function withCharacterTagMeta(
   metadata: string | null | undefined,
   tagMeta: CharacterTagMeta | null,
@@ -239,7 +210,6 @@ export function withCharacterTagMeta(
   }
   return JSON.stringify(base);
 }
-
 export function resolveCharacterTags(input: {
   readonly roleLabel?: string | null;
   readonly identity?: string | null;
@@ -265,11 +235,9 @@ export function resolveCharacterTags(input: {
     legacySplit,
   };
 }
-
 export function tierSortWeight(tier: CharacterTagTier | null): number {
   return tier ? TIER_SORT_WEIGHT[tier] : 4;
 }
-
 export function formatCharacterTagSummary(resolved: ResolvedCharacterTags): string {
   const parts: string[] = [];
   if (resolved.roleLabel) parts.push(resolved.roleLabel);

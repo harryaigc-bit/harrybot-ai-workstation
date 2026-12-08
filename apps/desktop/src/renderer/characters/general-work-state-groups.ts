@@ -2,14 +2,12 @@ import { characterLookNotes, type CharacterState } from '@hairuibo/shared-types'
 import type { LinkedWorkCardSnapshot } from './GeneralWorksDialogs';
 import { parseJsonRecord, readVisualMetadata } from './character-visual-meta';
 import { summarizeWorkLook } from './general-profile-meta';
-
 export interface BoundWorkStateMember {
   readonly snapshot: LinkedWorkCardSnapshot;
   readonly look: CharacterState;
   readonly isDefault: boolean;
   readonly summary: string;
 }
-
 export interface BoundWorkStateGroup {
   readonly groupKey: string;
   readonly bindKey: string | null;
@@ -18,18 +16,15 @@ export interface BoundWorkStateGroup {
   readonly members: readonly BoundWorkStateMember[];
   readonly isDefaultAny: boolean;
 }
-
 export interface GeminiExchangeLook {
   readonly visualPromptZh?: string;
   readonly profileFields?: Readonly<Record<string, string>>;
 }
-
 export function readStateBindKey(metadata: string | null | undefined): string | null {
   const rec = parseJsonRecord(metadata ?? null);
   const raw = rec?.['ipStateBindKey'];
   return typeof raw === 'string' && raw.trim() !== '' ? raw.trim() : null;
 }
-
 export function withStateBindKey(
   metadata: string | null | undefined,
   bindKey: string | null,
@@ -41,11 +36,9 @@ export function withStateBindKey(
   else delete next['ipStateBindKey'];
   return JSON.stringify(next);
 }
-
 export function normalizeStateBindName(name: string): string {
   return name.trim().replace(/\s+/gu, ' ').toLocaleLowerCase();
 }
-
 export function resolveStateGroupKey(look: CharacterState): string {
   const bindKey = readStateBindKey(look.metadata);
   if (bindKey) {
@@ -54,7 +47,6 @@ export function resolveStateGroupKey(look: CharacterState): string {
   }
   return `name:${normalizeStateBindName(look.name || '未命名状态')}`;
 }
-
 export function readGeminiExchangeLook(
   metadata: string | null | undefined,
 ): GeminiExchangeLook | null {
@@ -80,7 +72,6 @@ export function readGeminiExchangeLook(
   if (!visualPromptZh && !profileFields) return null;
   return { visualPromptZh, profileFields };
 }
-
 export function mergeVisualMetadata(
   raw: string | null | undefined,
   patch: Readonly<Record<string, string>>,
@@ -94,7 +85,6 @@ export function mergeVisualMetadata(
   }
   return Object.keys(next).length > 0 ? JSON.stringify(next) : null;
 }
-
 function richnessScore(look: CharacterState): number {
   let score = 0;
   if (characterLookNotes(look.metadata)?.trim()) score += 4;
@@ -111,13 +101,11 @@ function richnessScore(look: CharacterState): number {
   if (look.ageLabel?.trim()) score += 1;
   return score;
 }
-
 export function buildBoundWorkStateGroups(
   linkedList: readonly LinkedWorkCardSnapshot[],
 ): readonly BoundWorkStateGroup[] {
   const bucketMap = new Map<string, BoundWorkStateMember[]>();
   const orderedKeys: string[] = [];
-
   for (const snapshot of linkedList) {
     for (const look of snapshot.workStates) {
       const isDefault = look.id === snapshot.workCharacter?.defaultStateId;
@@ -136,7 +124,6 @@ export function buildBoundWorkStateGroups(
       });
     }
   }
-
   const groups: BoundWorkStateGroup[] = [];
   for (const groupKey of orderedKeys) {
     const members = bucketMap.get(groupKey);
@@ -161,13 +148,11 @@ export function buildBoundWorkStateGroups(
       isDefaultAny: members.some((item) => item.isDefault),
     });
   }
-
   return groups.sort((a, b) => {
     if (a.isDefaultAny !== b.isDefaultAny) return a.isDefaultAny ? -1 : 1;
     return 0;
   });
 }
-
 export function findGroupForState(
   groups: readonly BoundWorkStateGroup[],
   stateId: string,

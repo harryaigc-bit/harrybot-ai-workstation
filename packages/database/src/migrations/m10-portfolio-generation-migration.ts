@@ -14,5 +14,4 @@ export const M10_PORTFOLIO_GENERATION_MIGRATION: MigrationDefinition = {
     fingerprint TEXT NOT NULL,
     plan_json TEXT NOT NULL CHECK (json_valid(plan_json))
   );`,
-  down: 'DROP TABLE IF EXISTS t_portfolio_generation_plan;',
 };

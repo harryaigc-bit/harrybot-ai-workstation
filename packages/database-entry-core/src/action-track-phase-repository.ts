@@ -1,25 +1,15 @@
-/**
- * Action Track Phase Repository (M08-A14)
- *
- * Data access layer for ActionTrackPhase entities.
- * Per-participant per-phase action data — the core structured data cell.
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, DATABASE_ENTRY_ERROR_CODES } from '@hairuibo/error-codes';
 import { generateUuid, nowIso } from '@hairuibo/database';
 import type { ActionTrackPhase } from '@hairuibo/shared-types';
 import type { CreateActionTrackPhaseInput, UpdateActionTrackPhaseInput } from './types';
 import { assertDefined } from '@hairuibo/shared-types';
-
 export class ActionTrackPhaseRepository {
   private readonly db: Database.Database;
   private readonly tableName = 't_action_track_phase';
-
   constructor(db: Database.Database) {
     this.db = db;
   }
-
   private mapRow(row: Record<string, unknown>): ActionTrackPhase {
     return {
       id: row['id'] as string,
@@ -35,34 +25,29 @@ export class ActionTrackPhaseRepository {
       updatedAt: row['updated_at'] as string,
     };
   }
-
   findById(id: string): ActionTrackPhase | null {
     const row = this.db.prepare(`SELECT * FROM ${this.tableName} WHERE id = ?`).get(id) as
       Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   findByTrackId(trackId: string): ActionTrackPhase[] {
     const rows = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE track_id = ?`)
       .all(trackId) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
   findByPhaseId(phaseId: string): ActionTrackPhase[] {
     const rows = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE phase_id = ?`)
       .all(phaseId) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
   findByTrackIdAndPhaseId(trackId: string, phaseId: string): ActionTrackPhase | null {
     const row = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE track_id = ? AND phase_id = ?`)
       .get(trackId, phaseId) as Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   create(input: CreateActionTrackPhaseInput): ActionTrackPhase {
     const id = generateUuid();
     const now = nowIso();
@@ -88,7 +73,6 @@ export class ActionTrackPhaseRepository {
       'Expected defined value (this.findById(id)) in action-track-phase-repository.ts',
     );
   }
-
   update(id: string, input: UpdateActionTrackPhaseInput): ActionTrackPhase {
     const existing = this.findById(id);
     if (!existing)
@@ -133,15 +117,12 @@ export class ActionTrackPhaseRepository {
       'Expected defined value (this.findById(id)) in action-track-phase-repository.ts',
     );
   }
-
   delete(id: string): void {
     this.db.prepare(`DELETE FROM ${this.tableName} WHERE id = ?`).run(id);
   }
-
   deleteByTrackId(trackId: string): void {
     this.db.prepare(`DELETE FROM ${this.tableName} WHERE track_id = ?`).run(trackId);
   }
-
   deleteByPhaseId(phaseId: string): void {
     this.db.prepare(`DELETE FROM ${this.tableName} WHERE phase_id = ?`).run(phaseId);
   }

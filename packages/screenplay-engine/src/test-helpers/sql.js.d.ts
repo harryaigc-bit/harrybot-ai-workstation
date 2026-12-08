@@ -1,23 +1,29 @@
 declare module 'sql.js' {
-  export interface SqlJsStatic {
-    Database: new (data?: ArrayLike<number>) => SqlJsDatabase;
-  }
-  export interface SqlJsDatabase {
-    run(sql: string, params?: unknown[]): SqlJsDatabase;
-    exec(sql: string, params?: unknown[]): { columns: string[]; values: unknown[][] }[];
-    prepare(sql: string): SqlJsStatement;
-    getRowsModified(): number;
-    close(): void;
-  }
   export interface SqlJsStatement {
-    bind(params?: unknown[]): boolean;
+    bind(params?: unknown[] | Record<string, unknown>): boolean;
     step(): boolean;
     get(): unknown[] | null;
     getAsObject(): Record<string, unknown>;
     getColumn(index: number): unknown;
     free(): boolean;
+    reset?(): void;
   }
-  export default function initSqlJs(config?: {
-    locateFile?: (file: string) => string;
-  }): Promise<SqlJsStatic>;
+  export interface Statement extends SqlJsStatement {}
+  export interface QueryExecResult {
+    columns: string[];
+    values: unknown[][];
+  }
+  export interface SqlJsDatabase {
+    run(sql: string, params?: unknown[] | Record<string, unknown>): SqlJsDatabase;
+    exec(sql: string, params?: unknown[] | Record<string, unknown>): QueryExecResult[];
+    prepare(sql: string, params?: unknown[]): SqlJsStatement;
+    getRowsModified(): number;
+    export(): Uint8Array;
+    close(): void;
+  }
+  export interface Database extends SqlJsDatabase {}
+  export interface SqlJsStatic {
+    Database: new (data?: ArrayLike<number> | Buffer | null) => SqlJsDatabase;
+  }
+  export default function initSqlJs(config?: unknown): Promise<SqlJsStatic>;
 }

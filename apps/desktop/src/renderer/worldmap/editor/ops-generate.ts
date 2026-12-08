@@ -1,8 +1,3 @@
-/**
- * Scene generation. Only the engine's deterministic OFFLINE generator exists; the live provider route is
- * NOT_CONFIGURED and is shown disabled with that reason. A generation is a PREVIEW (a validated plan) until
- * the user accepts it, and accepting is one undoable draft operation — never a Save.
- */
 import { validateGenerateSceneRequest, validateScenePlan } from '@hairuibo/world-map-core';
 import type {
   GenerateSceneElement,
@@ -16,8 +11,6 @@ import { offlineSceneWorkerExecutor } from '../../world-map-v2/scene-generation-
 import type { WorldEditor } from './WorldEditor';
 import { explain, messageOf } from './explain';
 import { KIND_NAME } from './types';
-
-/** The generation categories offered by the design, mapped onto engine object kinds. */
 export const GENERATION_CATEGORIES: readonly {
   readonly key: string;
   readonly name: string;
@@ -31,18 +24,13 @@ export const GENERATION_CATEGORIES: readonly {
   { key: 'obstacles', name: '障碍物与围栏', elements: ['OBSTACLE', 'FENCE'] },
   { key: 'furn', name: '家具', elements: ['FURNITURE'] },
 ];
-
-/** What the engine cannot do, shown disabled by the dialog with these reasons. */
 export const GENERATION_UNAVAILABLE = {
   live: '在线生成（模型服务）尚未配置，目前只能使用离线的确定性生成。',
   rivers: '“河流”暂不能单独生成：河流需要沿地形走向，当前离线生成器只提供湖泊。',
   naturalLanguage:
     '自然语言描述暂不会被理解：离线生成器只按类别与种子生成，描述仅记录在来源信息里。',
 } as const;
-
 export const MAX_GENERATION_CELLS = 127;
-
-/** The offline generator names its objects in English ("Offline building 1"); the map shows Chinese names. */
 export function localizedName(kind: SceneObjectKind, name: string): string {
   const n = /(\d+)\s*$/.exec(name)?.[1];
   if (!n) return name;
@@ -50,17 +38,14 @@ export function localizedName(kind: SceneObjectKind, name: string): string {
   if (kind === 'ROOM') return `房间 ${n}`;
   return `${KIND_NAME[kind]} ${n}`;
 }
-
 export interface GenerationSpec {
   readonly categories: readonly string[];
   readonly seed: string;
   readonly prompt: string;
   readonly mode: 'ADD' | 'REPLACE_REGION' | 'NEW_MAP';
   readonly replaceConfirmed: boolean;
-  /** Index bounds of the area to generate in; null = the largest centred window the engine allows. */
   readonly region: TerrainIndexBounds | null;
 }
-
 export interface GenerationPreview {
   readonly plan: ScenePlan;
   readonly request: GenerateSceneRequest;
@@ -68,7 +53,6 @@ export interface GenerationPreview {
   readonly replaced: number;
   readonly total: number;
 }
-
 export function defaultRegion(ed: WorldEditor): TerrainIndexBounds {
   const b = ed.document.describe().bounds;
   const cx = Math.round((b.minX + b.maxX) / 2),
@@ -81,34 +65,26 @@ export function defaultRegion(ed: WorldEditor): TerrainIndexBounds {
     maxY: Math.min(b.maxY, cy + half),
   };
 }
-
 export class GenerationJob {
   private abort: AbortController | null = null;
   private preview: GenerationPreview | null = null;
   private disposed = false;
-
   constructor(private readonly ed: WorldEditor) {}
-
   current(): GenerationPreview | null {
     return this.preview;
   }
-
   cancel(): void {
     this.abort?.abort();
     this.abort = null;
   }
-
   discard(): void {
     this.cancel();
     this.preview = null;
   }
-
   dispose(): void {
     this.disposed = true;
     this.discard();
   }
-
-  /** Runs the offline generator in a worker and validates the plan. Nothing is applied. */
   async generate(spec: GenerationSpec): Promise<{ ok: true } | { ok: false; message: string }> {
     const ed = this.ed;
     this.discard();
@@ -196,8 +172,6 @@ export class GenerationJob {
       if (this.abort === abort) this.abort = null;
     }
   }
-
-  /** Accept: the plan becomes the draft in one undo entry, with its provenance recorded in the scene. */
   async accept(): Promise<boolean> {
     const preview = this.preview;
     if (!preview) return false;

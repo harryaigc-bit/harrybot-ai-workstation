@@ -52,10 +52,8 @@ import {
   PortfolioProductionRepository,
   type PersistedPortfolioProduction,
 } from './production-repository';
-
 import { conflict, hasSegmentBindings, markSegmentStale } from './production-mutations';
 import { insertTimelineNode, removeTimelineNode } from './production-nodes';
-
 function missing(): never {
   throw new HairuiboError(
     PORTFOLIO_ERROR_CODES.PORTFOLIO_INVALID_PARENT,
@@ -88,7 +86,6 @@ function resizeSegmentInState(
   segment.sourceRevision += 1;
   markSegmentStale(state, segment.id);
 }
-
 export class PortfolioProductionService {
   readonly repository: PortfolioProductionRepository;
   private readonly stories: StoryService;
@@ -130,10 +127,6 @@ export class PortfolioProductionService {
       return this.repository.save(projectId, next, revision, this.beforeCommit);
     })();
   }
-  /**
-   * What hangs on a work besides its divisions (segments, shots, bindings … — everything that names the work):
-   * counts per kind of production content. Empty when the work is only a name and its units.
-   */
   workContent(projectId: string, storyId: string): Readonly<Record<string, number>> {
     const counts: Record<string, number> = {};
     for (const [key, value] of Object.entries(this.state(projectId))) {
@@ -145,14 +138,6 @@ export class PortfolioProductionService {
     }
     return counts;
   }
-  /**
-   * Purges a work from the 作品集: the work, its divisions and EVERYTHING that names it — timelines, nodes, segments,
-   * prompt / character bindings, shots, generation segments, package bindings and results — together with the rows
-   * the work owns in the side tables (character snapshots, director revisions, generation plans, segment drafts,
-   * execution tasks with their transitions and results). The archival rule does not apply: the caller is deleting
-   * the whole work after the author confirmed it. Runs inside the caller's transaction; the Story is not touched
-   * here. Returns null when the work is not in the 作品集 (nothing to purge).
-   */
   purgeWork(projectId: string, storyId: string): PersistedPortfolioProduction | null {
     const existing = this.repository.load(projectId);
     if (existing === null || !existing.state.works.some((work) => work.id === storyId)) return null;
@@ -203,7 +188,6 @@ export class PortfolioProductionService {
           `UPDATE t_execution_task SET retry_of_task_id = NULL WHERE retry_of_task_id IN (${tasks})`,
         )
         .run(projectId, generations, storyId);
-      // transitions and results of a task go with it (ON DELETE CASCADE)
       this.db
         .prepare(
           `DELETE FROM t_execution_task WHERE id IN (${tasks})`,
@@ -221,12 +205,6 @@ export class PortfolioProductionService {
       return saved;
     })();
   }
-  /**
-   * Domain-level creation of a 作品集 work together with its Story. NOT an entry point of the application: it
-   * writes no 角色库 collection and no work-link row, so a work made this way is an orphan. Every user-facing
-   * path creates works through `WorkLinkService.create` (then `setCategory`); this stays for fixtures that
-   * need production state only.
-   */
   createWork(
     projectId: string,
     revision: number,
@@ -238,10 +216,6 @@ export class PortfolioProductionService {
       state.works.push({ id: story.id, projectId, kind });
     });
   }
-  /**
-   * Add an existing story to the portfolio as a work of the given kind (the writing desk locks
-   * the 作品类别 after the story exists). The work id is the story id.
-   */
   adoptStoryAsWork(
     projectId: string,
     storyId: string,
@@ -279,7 +253,7 @@ export class PortfolioProductionService {
   ): PersistedPortfolioProduction {
     durationSeconds = roundTimelineSeconds(durationSeconds);
     if (!Number.isFinite(durationSeconds) || durationSeconds < MIN_TIMELINE_NODE_GAP_SECONDS)
-      conflict('每段时长至少为 5 秒。');
+      conflict(`每段时长至少为 ${MIN_TIMELINE_NODE_GAP_SECONDS} 秒。`);
     return this.mutate(projectId, revision, (state) => {
       const division = state.divisions.find((item) => item.id === divisionId) ?? missing();
       const scope: PortfolioScope = {
@@ -379,7 +353,6 @@ export class PortfolioProductionService {
       state.segments.push(replacement);
     });
   }
-  /** Actually removes the segment from the active timeline while preserving archived history. */
   removeSegment(
     projectId: string,
     revision: number,
@@ -406,7 +379,6 @@ export class PortfolioProductionService {
       );
     })();
   }
-  /** Archives every active segment and active node in a scene or episode timeline (0 active segments). */
   clearSceneSegments(
     projectId: string,
     revision: number,
@@ -429,7 +401,6 @@ export class PortfolioProductionService {
       return this.repository.save(projectId, next, revision, this.beforeCommit);
     })();
   }
-  /** Snapshots existing active segments of a scene/episode and overwrites with brand-new segments. */
   overwriteSceneSegments(
     projectId: string,
     revision: number,
@@ -464,7 +435,6 @@ export class PortfolioProductionService {
       return this.repository.save(projectId, next, revision, this.beforeCommit);
     })();
   }
-  /** Restores a captured scene snapshot back to active state while preserving full production history. */
   restoreSceneSnapshot(
     projectId: string,
     revision: number,
@@ -538,7 +508,6 @@ export class PortfolioProductionService {
       removeTimelineNode(state, nodeId, confirmArchive),
     );
   }
-  /** Ripple the active boundaries in one transaction, retaining segment identities and history. */
   resizeSegment(
     projectId: string,
     revision: number,
@@ -546,14 +515,13 @@ export class PortfolioProductionService {
     durationSeconds: number,
   ): PersistedPortfolioProduction {
     if (!Number.isFinite(durationSeconds) || durationSeconds < MIN_TIMELINE_NODE_GAP_SECONDS)
-      conflict('每段时长至少为 5 秒。');
+      conflict(`每段时长至少为 ${MIN_TIMELINE_NODE_GAP_SECONDS} 秒。`);
     const ticks = Math.round(durationSeconds * 10);
     if (!Number.isSafeInteger(ticks)) conflict('时长超出可用范围。');
     return this.mutate(projectId, revision, (state) =>
       resizeSegmentInState(state, segmentId, ticks),
     );
   }
-
   setSegmentAssets(
     projectId: string,
     revision: number,
@@ -575,7 +543,6 @@ export class PortfolioProductionService {
       }
     });
   }
-
   editNode(
     projectId: string,
     revision: number,
@@ -602,11 +569,10 @@ export class PortfolioProductionService {
         !Number.isSafeInteger(ticks) ||
         ticks < MIN_TIMELINE_NODE_GAP_SECONDS * 10
       )
-        conflict('每段时长至少为 5 秒。');
+        conflict(`每段时长至少为 ${MIN_TIMELINE_NODE_GAP_SECONDS} 秒。`);
       resizeSegmentInState(state, segment.id, ticks);
     });
   }
-
   setTimelineSettings(
     projectId: string,
     revision: number,
@@ -620,11 +586,6 @@ export class PortfolioProductionService {
       if (patch.displayScale !== undefined) timeline.displayScale = patch.displayScale;
     });
   }
-
-  /**
-   * Aligns a scene or episode timeline to `targetDurationSeconds` using segments <= 15s (MiniMax H3 limit).
-   * Preserves all occupied segments cleanly; returns unchanged persisted state when already aligned.
-   */
   alignSceneDuration(
     projectId: string,
     revision: number,
@@ -662,11 +623,6 @@ export class PortfolioProductionService {
       return this.repository.save(projectId, next, revision, this.beforeCommit);
     })();
   }
-
-  /**
-   * Backfills missing character bindings and visual reference assets (`segment.linkedAssetIds` &
-   * `characterBinding.selectedAssetIds`) across every active segment of a scene/episode.
-   */
   async syncSceneAssets(
     projectId: string,
     revision: number,
@@ -689,7 +645,6 @@ export class PortfolioProductionService {
         (item.kind === 'SCENE' || item.kind === 'EPISODE'),
     );
     if (!division) conflict('所选作品集场次不可用或已归档，无法补齐素材。');
-
     const prompts = await new PromptWorkspaceRepository(this.db).load(projectId);
     const versionById = new Map(
       (prompts?.state.history.core.versions ?? []).map((item) => [item.id, item]),
@@ -697,7 +652,6 @@ export class PortfolioProductionService {
     const library = new CharacterService(this.db)
       .listCharacters(projectId)
       .filter((item) => item.archiveStatus === 'ACTIVE');
-
     let divisionTitle = '';
     if (division.kind === 'SCENE') {
       try {
@@ -706,7 +660,6 @@ export class PortfolioProductionService {
         divisionTitle = '';
       }
     }
-
     let scriptId = prompts?.state.selection.scriptId;
     let scriptScene: ReturnType<typeof promptScriptScenes>[number] | undefined;
     try {
@@ -739,7 +692,6 @@ export class PortfolioProductionService {
     } catch {
       /* Optional script lookup fallback. */
     }
-
     const activeLibraryIds = new Set(library.map((item) => item.id));
     const sceneCastIds: string[] = [];
     const pushSceneCast = (characterId: string): void => {
@@ -780,7 +732,6 @@ export class PortfolioProductionService {
       ...promptSelectedIds.filter((id) => !sceneCastIds.includes(id)),
     ];
     const fallbackCastIds = sceneCastIds.length > 0 ? sceneCastIds : promptSelectedIds;
-
     const promptUnitId =
       prompts?.state.input.kind === 'SCRIPT' ? prompts.state.input.portfolioUnit?.id : undefined;
     const matchesPromptUnit = !promptUnitId || promptUnitId === actOrEpisodeId;
@@ -789,7 +740,6 @@ export class PortfolioProductionService {
         ? prompts?.state.selection.characters.find((item) => item.characterId === characterId)
             ?.stateId
         : undefined;
-
     const sceneCatalog = loadSceneMaterialCatalog(this.db, projectId, workId, actOrEpisodeId);
     const sceneHeadingText = [divisionTitle, scriptScene?.title, sceneCatalog.sceneContextText]
       .filter(Boolean)
@@ -814,7 +764,6 @@ export class PortfolioProductionService {
           .turnaroundAssetIds;
       }),
     );
-
     const nonTurnaroundCharAssetIds = listNonTurnaroundCharacterAssetIds(this.db, projectId);
     const originByVersionId = prompts?.state.history.origins ?? {};
     const isNaturalInput = prompts?.state.input.kind === 'NATURAL_LANGUAGE';
@@ -880,7 +829,6 @@ export class PortfolioProductionService {
           ),
         ])
       : [];
-
     const allActiveSegments = next.segments
       .filter(
         (item) =>
@@ -895,7 +843,6 @@ export class PortfolioProductionService {
     if (targetSegmentId && activeSegments.length === 0) {
       conflict('未找到要对齐素材的目标制作段。');
     }
-
     const behaviorCuesForCharacter = (
       characterId: string,
     ): { name: string; matched?: string; targetStateId?: string }[] =>
@@ -906,7 +853,6 @@ export class PortfolioProductionService {
           matched: cue.matched,
           ...(cue.targetStateId ? { targetStateId: cue.targetStateId } : {}),
         }));
-
     let changed = false;
     return this.db.transaction(() => {
       this.beforeCommit?.();
@@ -1003,7 +949,6 @@ export class PortfolioProductionService {
             changed = true;
           }
         };
-
         const hasExplicitSegmentCast =
           segment.plannedCharacters !== undefined || promptText.trim().length > 0;
         const prunedCharacterIds: string[] = [];
@@ -1053,7 +998,6 @@ export class PortfolioProductionService {
             ensureCharacterBindingsForSegment(fallbackCastIds, '本场出场');
           }
         }
-
         const segBindings = next.characterBindings.filter(
           (item) => item.segmentId === segment.id && item.state !== 'ARCHIVED',
         );
@@ -1115,7 +1059,6 @@ export class PortfolioProductionService {
             if (!segCharAssetIds.includes(tid)) segCharAssetIds.push(tid);
           }
         }
-
         const hasPlannedEntities =
           segment.plannedCharacters !== undefined ||
           segment.plannedScenes !== undefined ||
@@ -1188,12 +1131,6 @@ export class PortfolioProductionService {
       return this.repository.save(projectId, next, revision, this.beforeCommit);
     })();
   }
-
-  /**
-   * Reconciles active segments that have a bound/adopted prompt acting a character
-   * (e.g., `[街道办干事]: ...`) when no character binding row (including ARCHIVED manual removals)
-   * exists yet for `(segment.id, character.id)`. Zero writes when already consistent.
-   */
   async reconcileMissingPromptCharacters(
     projectId: string,
     revision: number,
@@ -1206,17 +1143,14 @@ export class PortfolioProductionService {
     const existing = this.repository.load(projectId);
     if (!existing) return null;
     if (existing.revision !== revision) return existing;
-
     const prompts = await new PromptWorkspaceRepository(this.db).load(projectId);
     const versions = prompts?.state.history.core.versions ?? [];
     if (versions.length === 0) return existing;
     const versionById = new Map(versions.map((item) => [item.id, item]));
-
     const library = new CharacterService(this.db)
       .listCharacters(projectId)
       .filter((item) => item.archiveStatus === 'ACTIVE');
     if (library.length === 0) return existing;
-
     const next = structuredClone(existing.state);
     const activeDivisions = new Map(
       next.divisions
@@ -1230,11 +1164,9 @@ export class PortfolioProductionService {
         .map((unit) => [unit.id, unit]),
     );
     if (activeDivisions.size === 0) return existing;
-
     const existingPairKeys = new Set(
       next.characterBindings.map((item) => `${item.segmentId}:${item.characterId}`),
     );
-
     const parsedScriptCache = new Map<
       string,
       { scriptId: string; scenes: ReturnType<typeof promptScriptScenes> } | null
@@ -1274,7 +1206,6 @@ export class PortfolioProductionService {
         return null;
       }
     };
-
     const scriptSceneForDivision = (
       workId: string,
       division: { readonly id: string; readonly kind: string },
@@ -1295,14 +1226,12 @@ export class PortfolioProductionService {
         ...(matched?.headingBlockId ? { headingBlockId: matched.headingBlockId } : {}),
       };
     };
-
     let changed = false;
     for (const segment of next.segments) {
       if (segment.state !== 'ACTIVE') continue;
       if (options?.segmentId && segment.id !== options.segmentId) continue;
       const division = activeDivisions.get(segment.actOrEpisodeId);
       if (!division) continue;
-
       const adoptedBinding = segment.adoptedPromptBindingId
         ? next.promptBindings.find(
             (item) => item.id === segment.adoptedPromptBindingId && item.state !== 'ARCHIVED',
@@ -1311,19 +1240,15 @@ export class PortfolioProductionService {
             .filter((item) => item.segmentId === segment.id && item.state !== 'ARCHIVED')
             .at(-1);
       if (!adoptedBinding) continue;
-
       const promptText = versionById.get(adoptedBinding.promptVersionId)?.prompt ?? '';
       const activeText = extractActivePromptCharacterText(promptText);
       if (!activeText) continue;
-
       const matchedChars = matchCharacterNames(activeText, library).characters;
       if (matchedChars.length === 0) continue;
-
       const missingChars = matchedChars.filter(
         (char) => !existingPairKeys.has(`${segment.id}:${char.id}`),
       );
       if (missingChars.length === 0) continue;
-
       const scriptMeta = scriptSceneForDivision(division.workId, division);
       for (const char of missingChars) {
         const stateSelection = resolveCharacterStateForSegment(this.db, projectId, char.id, {
@@ -1361,7 +1286,6 @@ export class PortfolioProductionService {
         changed = true;
       }
     }
-
     if (!changed) return existing;
     return this.db.transaction(() => {
       this.beforeCommit?.();

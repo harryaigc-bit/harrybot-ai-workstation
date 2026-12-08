@@ -1,7 +1,6 @@
 export const CREATIVE_CORE_VERSION = '1.0';
 export const CREATIVE_KNOWLEDGE_VERSION = 'batch1-0.1.2+batch2a-0.1.0+batch2b-0.1.0';
 export const CREATIVE_PACK_VERSION = 'harrybot-creative/1';
-
 export const CREATIVE_STAGES = [
   ['C01', '意图', [], ['K01'], '目标、范围和硬约束'],
   ['C02', '概念', ['C01'], ['K01', 'K02'], '创作方向与选择代价'],
@@ -22,10 +21,8 @@ export const CREATIVE_STAGES = [
   ['C17', '生成', ['C16'], ['K10', 'K13', 'K15'], '生成小段与输入预检'],
   ['C18', '制作验收', ['C17'], ['K14', 'K15', 'K16'], '真实媒体与证据复核'],
 ] as const;
-
 export type CreativeStageId = typeof CREATIVE_STAGES[number][0];
 export type StageStatus = 'SIMULATED' | 'PENDING' | 'FAILED' | 'CANCELLED';
-
 export interface CreativeStageResult {
   readonly id: CreativeStageId;
   readonly status: StageStatus;
@@ -34,7 +31,6 @@ export interface CreativeStageResult {
   readonly artifact: string | null;
   readonly gaps: readonly string[];
 }
-
 export interface CreativeFlowStatus {
   readonly baseRevision: number;
   readonly platform: 'MOVIE' | 'SHORT_DRAMA';
@@ -44,7 +40,6 @@ export interface CreativeFlowStatus {
   readonly stale: boolean;
   readonly running: boolean;
 }
-
 export interface CreativeCliProbe {
   readonly version: string;
   readonly mode: 'probe-only';

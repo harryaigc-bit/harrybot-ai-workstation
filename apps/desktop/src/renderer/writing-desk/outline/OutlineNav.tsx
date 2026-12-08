@@ -1,9 +1,7 @@
-/** In-tab navigation (页内导航) of the outline: 幕/集 and scenes as a tree, with expand / collapse all. */
 import { Icon } from '../../shell/Icon';
 import { stripNumber, unitLabel } from './outline-model';
 import type { Outline } from './outline-model';
 import type { WorkDto } from '@hairuibo/ipc-contracts';
-
 export interface OutlineNavProps {
   readonly work: WorkDto;
   readonly outline: Outline;
@@ -18,7 +16,6 @@ export interface OutlineNavProps {
   readonly onCollapseAll: () => void;
   readonly onContext: (id: string, x: number, y: number) => void;
 }
-
 export function OutlineNav(props: OutlineNavProps): React.ReactElement {
   const { work, outline, node, open, collapsed, readOnly } = props;
   return (

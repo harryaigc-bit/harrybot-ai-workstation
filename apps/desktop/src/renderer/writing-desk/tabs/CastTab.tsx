@@ -1,8 +1,3 @@
-/**
- * 人物 tab: the people of the Work in the in-tab navigation (with 添加人物) and the selected
- * person's story-side page. People are 角色库 characters; adding one only records that the Work uses
- * them. Removing a person from the Work never touches the library character or the scenes.
- */
 import { useState } from 'react';
 import type { CastMemberDto, WorkDto } from '@hairuibo/ipc-contracts';
 import { ConfirmDialog } from '../../shell/DialogKit';
@@ -18,11 +13,9 @@ import type { LibraryCharacter } from './library-characters';
 import { useCast } from './use-cast';
 import { buildCharacterSections, useCharacterListPreferences } from '../../characters/character-list-order';
 import { Icon } from '../../shell/Icon';
-
 type CastDialog =
   | { readonly kind: 'add'; readonly candidates: readonly LibraryCharacter[] }
   | { readonly kind: 'remove'; readonly member: CastMemberDto };
-
 export function CastTab({ work }: { readonly work: WorkDto }): React.ReactElement {
   const { projectId, readOnly, patchWorkspace, setTab } = useWritingDesk();
   const { toast, showMenu } = useFeedback();
@@ -31,11 +24,9 @@ export function CastTab({ work }: { readonly work: WorkDto }): React.ReactElemen
   const members = buildCharacterSections(cast.members, listGroupMode).flatMap(({ rows }) => rows);
   const [chosen, setChosen] = useState<string | null>(null);
   const [dialog, setDialog] = useState<CastDialog | null>(null);
-
   const fail = (error: unknown): void =>
     toast(error instanceof Error ? error.message : describeIpcError(error));
   const selected = members.find(({ item }) => item.id === chosen)?.item ?? members[0]?.item ?? null;
-
   const openAddDialog = (): void => {
     loadLibraryCharacters(projectId, work.category)
       .then((library) => {
@@ -47,12 +38,10 @@ export function CastTab({ work }: { readonly work: WorkDto }): React.ReactElemen
       })
       .catch(fail);
   };
-
   const openScene = (sceneId: string): void => {
     patchWorkspace({ nodeId: sceneId });
     setTab('outline');
   };
-
   return (
     <>
       <TabNav title="人物" footer="人物来自角色库，正式角色资产在角色库中管理。">

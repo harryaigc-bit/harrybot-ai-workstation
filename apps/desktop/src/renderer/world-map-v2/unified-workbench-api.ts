@@ -30,7 +30,6 @@ import type { UnifiedPlanningPort } from './unified-planning-port';
 import type { SceneObject } from '@hairuibo/shared-types';
 import { pagingAdapter } from './paging-adapter';
 import { cleanupPromotionRecovery } from './unified-promotion';
-
 export function unifiedSceneActions(
   editor: SceneEditor,
   planning: UnifiedPlanningPort,
@@ -53,7 +52,6 @@ export function unifiedSceneActions(
       }),
   };
 }
-
 export function projectUnifiedPoint(
   reader: TerrainReader,
   camera: Camera,
@@ -75,7 +73,6 @@ export function projectUnifiedPoint(
     y: rect.top + ((1 - point.y) / 2) * rect.height,
   };
 }
-
 export function createUnifiedWorkbenchOperations(
   session: UnifiedWorldSession,
   document: AsyncPagedTerrain,
@@ -175,5 +172,4 @@ export function createUnifiedWorkbenchOperations(
   };
   return { raw, api };
 }
-
 export type UnifiedWorkbenchOperations = ReturnType<typeof createUnifiedWorkbenchOperations>['api'];

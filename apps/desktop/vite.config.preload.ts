@@ -19,8 +19,8 @@ export default defineConfig({
     },
     outDir: resolve(__dirname, 'dist/preload'),
     emptyOutDir: false,
-    minify: false,
-    sourcemap: true,
+    minify: 'esbuild',
+    sourcemap: false,
     rollupOptions: {
       external: ['electron', ...builtinModules, ...builtinModules.map((m) => `node:${m}`)],
     },

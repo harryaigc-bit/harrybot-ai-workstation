@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative, sep } from 'node:path';
 import { AgentError } from './contracts';
-
 const MAX_IMAGE_BYTES = 32 * 1024 * 1024;
 export interface GeneratedImage {
   readonly bytes: Buffer;
@@ -16,7 +15,6 @@ function mime(bytes: Buffer): string | null {
     return 'image/webp';
   return null;
 }
-/** Only managed Codex output can be imported; renderer receives opaque IDs, never file access. */
 export class CodexImages {
   constructor(
     private readonly directory: string,

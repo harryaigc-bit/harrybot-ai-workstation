@@ -33,6 +33,7 @@ import {
   keepOnlyWorkspacePromptVersions,
   createWorkspaceExecutionHandoff,
   buildWorkspaceExecutionPackage,
+  normalizeMaxSegmentSeconds,
   resolveModelModeMaxSegmentSeconds,
   planSegmentation,
   planCoverageSheet,
@@ -51,8 +52,8 @@ import {
   planH3SegmentDurations,
   portfolioSegmentIsEmpty,
 } from '@hairuibo/portfolio-production';
+import { MIN_TIMELINE_NODE_GAP_SECONDS } from '@hairuibo/portfolio-domain';
 import { PromptCallLog } from './prompt-call-log';
-/** Main-owned working snapshot. Canonical facts and all planning remain in their existing owners. */
 export class PromptWorkspaceService {
   private view: PromptWorkspaceView | null = null;
   private readonly calls = new PromptCallLog();
@@ -69,7 +70,6 @@ export class PromptWorkspaceService {
     this.deps.guard.check(token);
     return result;
   }
-  /** Rechecked by cross-module publication immediately before its transaction commits. */
   async sourceGuard(request: PromptRequestScope): Promise<() => void> {
     const token = this.deps.guard.begin(request, false);
     await this.ensure(token, false);
@@ -96,16 +96,21 @@ export class PromptWorkspaceService {
       await this.ensure(token, false);
       const state = await this.build(token, request.draft);
       if (!state.context) return this.missing();
-      const maxSegmentSeconds = resolveModelModeMaxSegmentSeconds(
-        state.configuration.targetModel,
-        state.configuration.generationMode,
-        request.maxSegmentSeconds ?? state.controls.maxSegmentSeconds,
-      );
+      const isScriptMode = state.input.kind === 'SCRIPT';
+      const requestedMaxRaw = request.maxSegmentSeconds ?? state.controls.maxSegmentSeconds;
+      const maxSegmentSeconds =
+        isScriptMode || typeof request.maxSegmentSeconds === 'number'
+          ? normalizeMaxSegmentSeconds(requestedMaxRaw)
+          : resolveModelModeMaxSegmentSeconds(
+              state.configuration.targetModel,
+              state.configuration.generationMode,
+              requestedMaxRaw,
+            );
       const sceneTarget = this.resolveSceneTargetDuration(state);
       const explicitFromControls =
         typeof state.controls.targetDuration === 'number' &&
         Number.isFinite(state.controls.targetDuration) &&
-        state.controls.targetDuration >= 5
+        state.controls.targetDuration >= MIN_TIMELINE_NODE_GAP_SECONDS
           ? Math.round(state.controls.targetDuration * 10) / 10
           : undefined;
       const explicitSeconds =
@@ -117,13 +122,22 @@ export class PromptWorkspaceService {
         request.antigravityModelId,
       );
       this.fresh(token, state);
+      const timelineMinSeconds =
+        request.syncToPortfolio !== false && state.input.kind === 'SCRIPT'
+          ? MIN_TIMELINE_NODE_GAP_SECONDS
+          : 3;
+      const minSegmentSeconds =
+        typeof request.minSegmentSeconds === 'number' && Number.isFinite(request.minSegmentSeconds)
+          ? Math.min(maxSegmentSeconds, Math.max(timelineMinSeconds, Math.round(request.minSegmentSeconds)))
+          : timelineMinSeconds;
       const entityCatalog = this.loadSegmentationEntityCatalog(state);
       const plan = await planSegmentation(adapter, {
         creationText: state.context.coreContext.creationText,
+        inputKind: state.input.kind,
         ...(state.configuration.creativeProfile ? { creativeProfile: state.configuration.creativeProfile } : {}),
         ...(explicitSeconds !== undefined ? { explicitSeconds } : {}),
         maxSegmentSeconds,
-        minSegmentSeconds: 5,
+        minSegmentSeconds,
         ...(entityCatalog ? { entityCatalog } : {}),
         signal: token.controller.signal,
       });
@@ -290,8 +304,6 @@ export class PromptWorkspaceService {
           }
         }
       }
-      // 智能分段 ON: the API-called model decides the total duration and the segments (a duration stated in the
-      // brief is honored; the user's own target wins); the app uses its answer as it is
       let segmentation: SmartSegmentation | undefined;
       const scriptHeadingBlockId =
         state.input.kind === 'SCRIPT' ? state.input.sceneHeadingBlockId : undefined;
@@ -307,11 +319,14 @@ export class PromptWorkspaceService {
         requestedSegmentIds?.length === 1 ? requestedSegmentIds[0] : undefined;
       const isScriptScene = Boolean(scriptHeadingBlockId);
       const sceneTargetDuration = this.resolveSceneTargetDuration(state);
-      const maxSegmentSeconds = resolveModelModeMaxSegmentSeconds(
-        state.configuration.targetModel,
-        state.configuration.generationMode,
-        state.controls.maxSegmentSeconds,
-      );
+      const isScriptMode = state.input.kind === 'SCRIPT';
+      const maxSegmentSeconds = isScriptMode
+        ? normalizeMaxSegmentSeconds(state.controls.maxSegmentSeconds)
+        : resolveModelModeMaxSegmentSeconds(
+            state.configuration.targetModel,
+            state.configuration.generationMode,
+            state.controls.maxSegmentSeconds,
+          );
       const segmentationMode = state.controls.segmentationMode ?? 'story_beat';
       const overwriteExisting = state.controls.overwriteExistingSegments === true;
       const resumeFromBreakpoint = state.controls.resumeFromBreakpoint === true;
@@ -322,7 +337,6 @@ export class PromptWorkspaceService {
       const existingPortfolio = this.resolveExistingPortfolioSegments(state);
       let finalRevision = token.scope.revision;
       let portfolioStreamed = false;
-
       if (
         isScriptScene ||
         confirmedPlan !== undefined ||
@@ -354,7 +368,6 @@ export class PromptWorkspaceService {
           | undefined;
         let resumeFullSceneDuration: number | undefined;
         let initialPreviousBatchEnding = '';
-
         if (targetSegmentId !== undefined) {
           const segIndex =
             existingPortfolio?.segments.findIndex((seg) => seg.segmentId === targetSegmentId) ?? -1;
@@ -563,9 +576,10 @@ export class PromptWorkspaceService {
             try {
               const durationPlan = await planSegmentation(adapter, {
                 creationText: state.context.coreContext.creationText,
+                inputKind: state.input.kind,
                 ...(state.configuration.creativeProfile ? { creativeProfile: state.configuration.creativeProfile } : {}),
                 maxSegmentSeconds,
-                minSegmentSeconds: 5,
+                minSegmentSeconds: isScriptScene ? MIN_TIMELINE_NODE_GAP_SECONDS : 3,
                 ...(entityCatalog ? { entityCatalog } : {}),
                 signal: token.controller.signal,
               });
@@ -608,12 +622,13 @@ export class PromptWorkspaceService {
           try {
             const autoPlan = await planSegmentation(adapter, {
               creationText: state.context.coreContext.creationText,
+              inputKind: state.input.kind,
               ...(state.configuration.creativeProfile ? { creativeProfile: state.configuration.creativeProfile } : {}),
               ...(sceneTargetDuration !== undefined
                 ? { explicitSeconds: sceneTargetDuration }
                 : {}),
               maxSegmentSeconds,
-              minSegmentSeconds: 5,
+              minSegmentSeconds: isScriptScene ? MIN_TIMELINE_NODE_GAP_SECONDS : 3,
               ...(entityCatalog ? { entityCatalog } : {}),
               signal: token.controller.signal,
             });
@@ -641,7 +656,6 @@ export class PromptWorkspaceService {
             );
           }
         }
-
         const effectiveTotalDuration =
           Math.round(planItems.reduce((sum, item) => sum + item.seconds, 0) * 10) / 10;
         const effectiveMaxSeconds = Math.min(
@@ -678,7 +692,6 @@ export class PromptWorkspaceService {
           batchSum = Math.round((batchSum + item.durationSeconds) * 10) / 10;
         }
         if (currentBatch.length > 0) batches.push(currentBatch);
-
         state.context = {
           ...state.context,
           coreContext: { ...state.context.coreContext, targetDuration: effectiveTotalDuration },
@@ -720,7 +733,6 @@ export class PromptWorkspaceService {
               say('ok', `每段素材实体识别：${entityNotes.join('；')}`);
             }
           }
-
           const synced = await this.syncPortfolioSegments(state, planItems, effectiveMaxSeconds, {
             overwriteExisting,
             ...(overwriteExisting ? { snapshotReason: '剧本重新生成覆盖前自动备份' } : {}),
@@ -747,7 +759,6 @@ export class PromptWorkspaceService {
             }));
           }
         }
-
         step = '生成提示词方案与方案校验';
         let selectedAdapter = adapter;
         const batchPlannings: Awaited<ReturnType<typeof generateWorkspaceDirector>>['planning'][] = [];
@@ -827,7 +838,6 @@ export class PromptWorkspaceService {
             ...(portfolioFill ? { portfolioFill } : {}),
           };
         };
-
         for (const [batchIndex, batchTargets] of batches.entries()) {
           this.fresh(token, state);
           const batchStart = batchTargets[0]!.startSeconds;
@@ -842,7 +852,6 @@ export class PromptWorkspaceService {
             pctScaleTotal > 0 ? Math.round((batchStart / pctScaleTotal) * 100) : 0;
           const pctEnd =
             pctScaleTotal > 0 ? Math.min(100, Math.round((batchEnd / pctScaleTotal) * 100)) : 100;
-
           if (singleSegmentInfo) {
             say(
               'info',
@@ -857,7 +866,6 @@ export class PromptWorkspaceService {
             say('info', `导演目标总时长：${effectiveTotalDuration} 秒`);
             say('info', '开始导演规划：导演引擎会依次调用规划模型，每一步见下方');
           }
-
           const layoutMeta = {
             fullSceneDurationSeconds: pctScaleTotal,
             batchWindowSeconds: [batchStart, batchEnd],
@@ -906,7 +914,6 @@ export class PromptWorkspaceService {
               ? ' Respect each target characters list strictly: only assign characters listed for that segment (plus minor unnamed extras explicitly acting in that slice) to shot subjectIds and visual descriptions; if a target has characters:[], do NOT place off-screen main cast characters in its shots.'
               : '') +
             ' The batch output timeline starts at zero and concatenates these targets in order. Keep character identity, costumes, props and continuation states coherent. Use human character display names in prose descriptions and dialogue; use internal character IDs only in typed reference fields. Never embed script-character IDs or UUIDs in human-facing prose.';
-
           const batchContext = {
             ...state.context,
             coreContext: { ...state.context.coreContext, targetDuration: batchDuration },
@@ -924,7 +931,6 @@ export class PromptWorkspaceService {
               err.code === PROMPT_ERROR_CODES.PROMPT_CAPABILITY_UNAVAILABLE
             );
           };
-
           let batchDirector!: Awaited<ReturnType<typeof generateWorkspaceDirector>>;
           for (let attempt = 0; ; attempt += 1) {
             try {
@@ -1019,7 +1025,6 @@ export class PromptWorkspaceService {
               this.fresh(token, state);
             }
           }
-
           const lastClip = batchDirector.planning.directorIR.legacy.segments.at(-1);
           if (lastClip) {
             const nameBySubjectId = new Map(
@@ -1042,7 +1047,6 @@ export class PromptWorkspaceService {
               .trim()
               .slice(-200);
           }
-
           if (shouldStreamToPortfolio) {
             try {
               const mergedSoFar = await mergeBatchedDirectorPlans(batchPlannings, directorContext, {
@@ -1136,7 +1140,6 @@ export class PromptWorkspaceService {
             }
           }
         }
-
         if (!streamedFinalBatch) {
           const merged = await mergeBatchedDirectorPlans(batchPlannings, directorContext, {
             forceBatchNumbering: batches.length > 1,
@@ -1159,9 +1162,11 @@ export class PromptWorkspaceService {
           const entityCatalog = this.loadSegmentationEntityCatalog(state);
           const plan = await planSegmentation(adapter, {
             creationText: state.context.coreContext.creationText,
+            inputKind: state.input.kind,
             ...(state.configuration.creativeProfile ? { creativeProfile: state.configuration.creativeProfile } : {}),
             ...(explicit !== undefined ? { explicitSeconds: explicit } : {}),
             maxSegmentSeconds,
+            minSegmentSeconds: 3,
             ...(entityCatalog ? { entityCatalog } : {}),
             signal: token.controller.signal,
           });
@@ -1176,7 +1181,6 @@ export class PromptWorkspaceService {
                 : ''
             }`,
           );
-          // the Core plans `targetDuration ?? 10`: the plan's total is the model's (or the user's own)
           state.context = {
             ...state.context,
             coreContext: { ...state.context.coreContext, targetDuration: plan.totalSeconds },
@@ -1232,7 +1236,6 @@ export class PromptWorkspaceService {
       adapter?.dispose?.();
     }
   }
-  /** The call log of one generation, for the result page's progress box. */
   callLog(request: PromptCallLogRequest): PromptCallLogView {
     this.deps.guard.begin(request, false);
     return this.calls.read(request.logRequestId);
@@ -1461,13 +1464,11 @@ export class PromptWorkspaceService {
     this.fresh(token, state);
     return this.publish(token, state);
   }
-  /** 清除: keep only the given versions (of their platform); the rest are deleted and the kept ones renumbered from 1. */
   async clearVersions(request: PromptClearVersionsRequest): Promise<PromptWorkspaceView> {
     const token = this.deps.guard.begin(request, true);
     await this.ensure(token);
     const state = this.snapshot().state;
     this.fresh(token, state);
-    // versions something refers to stay: a Portfolio prompt binding, an execution package of this workspace
     const referenced = new Set<string>([
       ...(this.deps.referencedVersionIds?.(request.projectId) ?? []),
       ...state.executionPackages.map((item) => item.promptVersion.id),
@@ -1479,7 +1480,6 @@ export class PromptWorkspaceService {
     );
     state.history = cleared.history;
     this.fresh(token, state);
-    // the persisted history is immutable, so the Main process itself writes the compaction (a normal save refuses it)
     const saved = await this.deps.repository.save(
       request.projectId,
       state,
@@ -1610,13 +1610,6 @@ export class PromptWorkspaceService {
       this.fresh(token, state),
     );
   }
-  /**
-   * A workspace saved by a build that counted the project's `lastOpenedAt` in the source fingerprint (it changed on
-   * every app open, so after a restart the saved plan was "out of date" and its shots could not be compiled). If the
-   * saved fingerprint is exactly that old fingerprint of the facts as they were when it was saved (the project then had
-   * the open time its saved provenance remembers), nothing authored changed: it is re-stated in the current form.
-   * Anything else keeps its saved fingerprint and is judged as before.
-   */
   private rebaseLegacyFingerprint(state: PromptWorkspaceState): void {
     if (!state.sourceFactsFingerprint) return;
     try {
@@ -1687,14 +1680,14 @@ export class PromptWorkspaceService {
     if (
       typeof state.controls.targetDuration === 'number' &&
       Number.isFinite(state.controls.targetDuration) &&
-      state.controls.targetDuration >= 5
+      state.controls.targetDuration >= MIN_TIMELINE_NODE_GAP_SECONDS
     ) {
       return Math.round(state.controls.targetDuration * 10) / 10;
     }
     if (
       typeof state.context?.coreContext.targetDuration === 'number' &&
       Number.isFinite(state.context.coreContext.targetDuration) &&
-      state.context.coreContext.targetDuration >= 5
+      state.context.coreContext.targetDuration >= MIN_TIMELINE_NODE_GAP_SECONDS
     ) {
       return Math.round(state.context.coreContext.targetDuration * 10) / 10;
     }
@@ -1704,7 +1697,11 @@ export class PromptWorkspaceService {
         const parsedDur = promptScriptScenes(doc.blocks).find(
           (item) => item.headingBlockId === scriptHeadingBlockId,
         )?.estimatedDurationSeconds;
-        if (typeof parsedDur === 'number' && Number.isFinite(parsedDur) && parsedDur >= 5) {
+        if (
+          typeof parsedDur === 'number' &&
+          Number.isFinite(parsedDur) &&
+          parsedDur >= MIN_TIMELINE_NODE_GAP_SECONDS
+        ) {
           return Math.round(parsedDur * 10) / 10;
         }
       } catch {

@@ -1,8 +1,3 @@
-/**
- * Prompt API: ONE language-model configuration (address, optional key, one model name), independent of
- * the Video API. The real connection test is bound to the SAVED configuration, so 测试连接 saves what
- * is filled in first. The key travels to the main process exactly once and is never read back.
- */
 import { useState } from 'react';
 import { Dialog } from '../shell/Dialog';
 import { describeIpcError } from '../shell/ipc-error';
@@ -11,12 +6,10 @@ import { ApiStatus } from './ApiStatus';
 import { defaultModelOf, isLocalAddress, sameApiOrigin, statusHint } from './api-status';
 import type { SettingsConnectionStatus } from '@hairuibo/ipc-contracts';
 import './api-settings.css';
-
 interface TestResult {
   readonly status: SettingsConnectionStatus;
   readonly label: string;
 }
-
 export function PromptApiDialog({
   onClose,
   sourceControls,
@@ -37,15 +30,12 @@ export function PromptApiDialog({
   const [error, setError] = useState('');
   const [result, setResult] = useState<TestResult | null>(null);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
-
   const dirty =
     base.trim() !== (prompt?.baseUrl ?? '') || model.trim() !== savedModel || key !== '';
   const hasKey = prompt?.credential.configured === true &&
     sameApiOrigin(prompt.baseUrl ?? undefined, base);
   const busy = testing || saving;
   const shown: TestResult | null = result ?? (!dirty && prompt ? prompt.connection : null);
-
-  /** Validates the form and stores it; resolves the provider id of the saved configuration. */
   const persist = async (): Promise<string | null> => {
     if (!base.trim()) {
       setError('请先填写 API 地址');
@@ -65,11 +55,9 @@ export function PromptApiDialog({
       await api.setAiCredential({ providerId: view.providerId, secret: key });
       setKey('');
     }
-    // A pasted call address (…/chat/completions) is stored as its Base URL: show what was kept.
     if (view.baseUrl) setBase(view.baseUrl);
     return view.providerId;
   };
-
   const save = (): void => {
     setError('');
     setSavedAt(null);
@@ -83,7 +71,6 @@ export function PromptApiDialog({
       .catch((reason: unknown) => setError(describeIpcError(reason)))
       .finally(() => setSaving(false));
   };
-
   const test = (): void => {
     setError('');
     setTesting(true);
@@ -97,11 +84,8 @@ export function PromptApiDialog({
       .catch((reason: unknown) => setError(describeIpcError(reason)))
       .finally(() => setTesting(false));
   };
-
   const keyPlaceholder = hasKey ? '已保存（留空则保持不变）' : '粘贴 API Key；本地语言模型可不填';
   const failed = shown && !testing && shown.status !== 'CONNECTED' && shown.status !== 'UNTESTED';
-
-  /** Whether the configuration is stored — independent of any connection test. */
   const saveState: {
     readonly tone: 'ok' | 'idle' | 'bad';
     readonly text: string;
@@ -127,7 +111,6 @@ export function PromptApiDialog({
               note: `${hasKey ? 'API Key 已保存在本机系统凭据库' : '未保存 API Key'}；是否连得通请看下面的连接状态。`,
             }
           : { tone: 'idle', text: '尚未保存', note: '填写后点“保存”。' };
-
   return (
     <Dialog
       title={sourceControls ? '生成来源' : '调用 Prompt API'}

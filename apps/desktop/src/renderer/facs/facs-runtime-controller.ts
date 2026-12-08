@@ -13,12 +13,10 @@ import {
   supplementalHeadPose,
   supplementalEyePose,
 } from './procedural-actions';
-
 interface AUState {
   left: number;
   right: number;
 }
-// Static performance shortcuts use canonical AUs already present in the production head.
 const LIPS_AU: Readonly<Record<string, string>> = {
   PRESSED: 'AU24',
   PARTED: 'AU25',
@@ -26,7 +24,6 @@ const LIPS_AU: Readonly<Record<string, string>> = {
   SMILING: 'AU12',
 };
 const JAW_AU: Readonly<Record<string, string>> = { TIGHT: 'AU31', DROPPED: 'AU26' };
-// glTF pivot axes: +Y yaw toward the character's left; -X pitch upward.
 const GAZE_ANGLES: Readonly<Record<string, readonly [number, number]>> = {
   LEFT: [0, 25],
   RIGHT: [0, -25],
@@ -38,8 +35,6 @@ const intensity = (value: number): number => {
     throw new FacsRuntimeError('FACS_INVALID_VALUE', 'Expected finite intensity in [0,1]');
   return value;
 };
-
-/** Single morph writer. Preview owns model/GPU lifetime; this controller owns facial state only. */
 export class FacsRuntimeController implements FacialPreviewDriver {
   readonly kind = 'FACS3D';
   readonly deforms = true;
@@ -59,15 +54,12 @@ export class FacsRuntimeController implements FacialPreviewDriver {
   private headRoot: { node: Object3D; rest: Quaternion; position: Vector3 } | null = null;
   private listeners = new Set<() => void>();
   constructor(private readonly onChange: () => void = () => undefined) {}
-
-  /** Observe state written by any caller, including expression playback. */
   subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
     return () => {
       this.listeners.delete(listener);
     };
   }
-
   loadHead(scene: Object3D, contract: FacsRuntimeContract): void {
     const discovery = discoverMorphs(scene, contract);
     this.unloadHead();
@@ -83,7 +75,6 @@ export class FacsRuntimeController implements FacialPreviewDriver {
     this.meshes = discovery.meshes;
     this.manifest = discovery.manifest;
     this.surfaceSolver = new FacialSurfaceSolver(this.meshes);
-    // Jaw and smile-with-jaw correctives, baked through the same weight resolution as every frame.
     const ids = this.contract.aus.map((au) => au.id);
     this.surfaceSolver.bakeCorrectives((levels) => {
       const states = Object.fromEntries(
@@ -97,7 +88,6 @@ export class FacsRuntimeController implements FacialPreviewDriver {
       const node = scene.getObjectByName(`FACS_EyePivot_${side}`);
       return node ? [{ node, rest: node.quaternion.clone() }] : [];
     });
-    // Older assets have head-origin eyeballs. Never rotate those or guess an eye center.
     this.eyePivots = pivots.length === 2 ? pivots : [];
     this.resetAll();
   }
@@ -229,7 +219,6 @@ export class FacsRuntimeController implements FacialPreviewDriver {
     };
   }
   applyFacialState(state: FacialPreviewState): void {
-    // Validate the whole expression before replacing any live state.
     const next = Object.fromEntries(
       this.requireLoaded().aus.map((au) => [au.id, { left: 0, right: 0 }]),
     );
@@ -258,10 +247,6 @@ export class FacsRuntimeController implements FacialPreviewDriver {
           throw new FacsRuntimeError('FACS_SIDE_UNSUPPORTED', action.code);
       }
     }
-    // Explicit AU presence owns both sides, including zero. Performance metadata only fills
-    // an absent AU, at its authored intensity (default 50% when unspecified), without scaling.
-    // Neutral/relaxed and descriptive-only states add no deformation. Blink is temporal data,
-    // so a frequency must never be interpreted as a static eye-closure weight.
     for (const [performance, mapping] of [
       [state.lips, LIPS_AU],
       [state.jaw, JAW_AU],
@@ -294,7 +279,6 @@ export class FacsRuntimeController implements FacialPreviewDriver {
     if (!au) throw new FacsRuntimeError('FACS_UNKNOWN_AU', String(id));
     return au;
   }
-  /** Morph weights and effective (coupled) AU levels for a set of AU states. */
   private resolve(
     states: Readonly<Record<string, AUState>>,
     explicit: ReadonlySet<string>,
@@ -331,8 +315,6 @@ export class FacsRuntimeController implements FacialPreviewDriver {
       weights[rule.target] = (weights[rule.multiply[0]] ?? 0) * (weights[rule.multiply[1]] ?? 0);
     return { weights, effective };
   }
-  /** The weights as drawn on the head: the canonical ones with the resting lid height folded into the eye closures
-   * (see restingLidWeights) and every corrective re-multiplied on the result. getMorphState keeps the canonical ones. */
   private drawn(
     weights: Readonly<Record<string, number>>,
     effective: ReturnType<typeof resolveFacialResponse>,

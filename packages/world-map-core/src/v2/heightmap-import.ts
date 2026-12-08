@@ -14,19 +14,15 @@ import {
   validateBlankTerrain,
   validElevation,
 } from './terrain-validation';
-
 export type ImportSourceUnit = 'METER' | 'CENTIMETER' | 'FOOT';
 export interface HeightmapImportOptions {
-  /** Target bounds and horizontal coordinates are explicitly in meters. */
   readonly terrain: BlankTerrainInput;
   readonly width: number;
   readonly height: number;
   readonly bitDepth: 8 | 16;
   readonly samples: Uint8Array | Uint16Array;
   readonly sourceUnit: ImportSourceUnit;
-  /** Row zero is the southern edge for EAST_NORTH, northern for EAST_SOUTH. */
   readonly axis: 'EAST_NORTH' | 'EAST_SOUTH';
-  /** Elevation meters = (offset + raw × scale) × source-unit meters. */
   readonly elevationOffset: number;
   readonly elevationScale: number;
   readonly noData: number | null;
@@ -34,8 +30,6 @@ export interface HeightmapImportOptions {
 export function importUnitMeters(unit: unknown): number | null {
   return unit === 'METER' ? 1 : unit === 'CENTIMETER' ? 0.01 : unit === 'FOOT' ? 0.3048 : null;
 }
-
-/** Internal staging utility: bounded patches only touch a newly owned document. */
 export function stageTerrainImport(
   terrain: BlankTerrainInput,
   sample: (x: number, y: number) => { valid: boolean; elevation: number },
@@ -75,8 +69,6 @@ export function stageTerrainImport(
   }
   return { ok: true, value: captureTerrain(document) };
 }
-
-/** Raw unsigned raster samples; encoded PNG bytes use the desktop safe PNG adapter. */
 export function importHeightmap(input: unknown): TerrainV2Result<TerrainSnapshot> {
   if (!isRecord(input)) return failure('INVALID_CONTRACT', 'Raster interpretation is required');
   const checked = validateBlankTerrain(input['terrain']);
@@ -116,7 +108,6 @@ export function importHeightmap(input: unknown): TerrainV2Result<TerrainSnapshot
     );
   const offset = input['elevationOffset'],
     scale = input['elevationScale'];
-  // The same unit mapping applies to offset and scaled sample values.
   for (const raw of samples)
     if (raw !== sentinel && !validElevation((offset + raw * scale) * unit))
       return failure(

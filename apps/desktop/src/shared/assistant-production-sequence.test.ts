@@ -2,12 +2,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ASSISTANT_PRODUCTION_SEQUENCE } from './assistant-production-sequence';
-
 const skillRoot = resolve(
   __dirname,
   '../../resources/skills/hairuibo-creative-production',
 );
-
 const expectedSkillFiles = [
   'SKILL.md',
   'agents/openai.yaml',
@@ -31,20 +29,17 @@ const expectedSkillFiles = [
   'knowledge/candidates-v0.1.json',
   'knowledge/PROVENANCE.txt',
 ];
-
 describe('hairuibo-creative-production skill & ASSISTANT_PRODUCTION_SEQUENCE', () => {
   it('contains all bundled skill files in apps/desktop/resources/skills', () => {
     for (const relPath of expectedSkillFiles) {
       const fullPath = join(skillRoot, relPath);
       expect(existsSync(fullPath), `Missing skill file: ${relPath}`).toBe(true);
     }
-
     const skillMd = readFileSync(join(skillRoot, 'SKILL.md'), 'utf8');
     expect(skillMd).toContain('creative-core-1.0');
     expect(skillMd).toContain('C01–C18');
     expect(skillMd).toContain('09-Google-Flow与Omni视频提示词规范.md');
     expect(skillMd).toContain('references/10-电影台与抖音短剧台.md');
-
     const promptHandoff = readFileSync(
       join(skillRoot, 'references/07-导演提示词与视频交接.md'),
       'utf8',
@@ -60,14 +55,12 @@ describe('hairuibo-creative-production skill & ASSISTANT_PRODUCTION_SEQUENCE', (
     expect(promptHandoff).toContain('短剧台');
     expect(promptHandoff).toContain('09-Google-Flow与Omni视频提示词规范.md');
     expect(promptHandoff).toContain('10-电影台与抖音短剧台.md');
-
     const flowSpec = readFileSync(
       join(skillRoot, 'references/09-Google-Flow与Omni视频提示词规范.md'),
       'utf8',
     );
     expect(flowSpec).toContain('Google Flow');
     expect(flowSpec).toContain('Omni');
-
     const outlineRef = readFileSync(
       join(skillRoot, 'references/02-简介大纲剧本.md'),
       'utf8',
@@ -77,7 +70,6 @@ describe('hairuibo-creative-production skill & ASSISTANT_PRODUCTION_SEQUENCE', (
     expect(outlineRef).toContain('10-电影台与抖音短剧台.md');
     expect(outlineRef).not.toContain('作为可选开关存在');
   });
-
   it('aligns ASSISTANT_PRODUCTION_SEQUENCE with P0 rules, gates, MCP rules, and real modes', () => {
     expect(ASSISTANT_PRODUCTION_SEQUENCE).toContain('创作内核 1.0');
     expect(ASSISTANT_PRODUCTION_SEQUENCE).toContain('C18 制作验收');

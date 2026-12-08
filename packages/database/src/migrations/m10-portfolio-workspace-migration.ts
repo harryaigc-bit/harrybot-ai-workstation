@@ -1,6 +1,5 @@
 import { DATABASE_SCOPES } from '../contexts/database-scope';
 import type { MigrationDefinition } from './migration-types';
-
 export const M10_PORTFOLIO_WORKSPACE_MIGRATION: MigrationDefinition = {
   id: 'm10_a03_portfolio_workspace',
   scope: DATABASE_SCOPES.PROJECT,
@@ -25,5 +24,4 @@ export const M10_PORTFOLIO_WORKSPACE_MIGRATION: MigrationDefinition = {
       UNIQUE(project_id, segment_id)
     );
   `,
-  down: 'DROP TABLE IF EXISTS t_portfolio_draft; DROP TABLE IF EXISTS t_portfolio_workspace;',
 };

@@ -1,8 +1,6 @@
 import { HairuiboError, PROMPT_ERROR_CODES } from '@hairuibo/error-codes';
 import type { DirectorCorePublicApi } from '@hairuibo/prompt-engine';
 import type { PromptWorkspaceState } from './workspace-state';
-
-/** Only Core Prompt Version subtrees may contain Core's recognized model reference tokens. */
 export function assertWorkspaceCredentialBoundary(
   state: PromptWorkspaceState,
   core: DirectorCorePublicApi,

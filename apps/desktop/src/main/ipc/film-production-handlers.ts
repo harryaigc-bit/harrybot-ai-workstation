@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, extname, join } from 'node:path';
 import { app, BrowserWindow, dialog, shell } from 'electron';
 import { initCutFromDailies } from '@hairuibo/assembly-domain';
@@ -80,24 +80,20 @@ import {
   type ProjectScopedDeps,
 } from './project-scoped-ipc';
 import { bool, int, listOf, nullable, obj, oneOf, str, text, type FieldCheck } from './request-schema';
-
 const refId: FieldCheck = {
   label: '标识',
   test: (v) => typeof v === 'string' && /^[A-Za-z0-9_.:-]{1,255}$/.test(v),
 };
-
 const num = (min: number, max: number): FieldCheck => ({
   label: '数值',
   test: (v) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max,
 });
-
 const DOF_STYLES = ['SHALLOW', 'MEDIUM', 'DEEP'] as const;
 const ASPECT_RATIOS = ['21:9', '2.39:1', '1.85:1', '16:9', '9:16'] as const;
 const DAILIES_SCOPES = ['SETUP', 'SEGMENT', 'RANGE', 'SCENE'] as const;
 const DAILIES_SOURCES = ['GENERATED', 'IMPORTED', 'COMPOSED'] as const;
 const ISSUE_SEVERITIES = ['NOTE', 'ARTIFACT', 'BLOCKER'] as const;
 const ISSUE_CATEGORIES = ['HAND', 'FACE', 'PHYSICS', 'CONTINUITY', 'AUDIO', 'OTHER'] as const;
-
 function invalidField(message: string, field?: string): never {
   throw new HairuiboError(
     PROJECT_ERROR_CODES.PROJECT_REQUEST_INVALID,
@@ -105,7 +101,6 @@ function invalidField(message: string, field?: string): never {
     field ? { field } : undefined,
   );
 }
-
 function validateIssueMarkers(raw: unknown): DailiesIssueMarker[] {
   if (!Array.isArray(raw)) invalidField('问题标记必须是数组', 'issueMarkers');
   return raw.map((item, idx) => {
@@ -148,7 +143,6 @@ function validateIssueMarkers(raw: unknown): DailiesIssueMarker[] {
     };
   });
 }
-
 function validateLegacyClips(raw: unknown): LegacyVideoClipInput[] {
   if (!Array.isArray(raw)) invalidField('待迁移视频切片列表无效', 'clips');
   return raw.map((item, idx) => {
@@ -202,7 +196,6 @@ function validateLegacyClips(raw: unknown): LegacyVideoClipInput[] {
     };
   });
 }
-
 function assertSceneAllowsDpLock(
   db: ProjectDatabase,
   projectId: string,
@@ -234,14 +227,12 @@ function assertSceneAllowsDpLock(
   }
   return { storyId: row.storyId, location: row.location, timeOfDay: row.timeOfDay };
 }
-
 function isShortDramaWork(db: ProjectDatabase, projectId: string, workId: string): boolean {
   const row = db
     .prepare('SELECT category FROM t_work_link WHERE project_id = ? AND story_id = ?')
     .get(projectId, workId) as { category: string | null } | undefined;
   return row?.category === 'SHORT_DRAMA';
 }
-
 function isShortDramaDivision(db: ProjectDatabase, projectId: string, divisionId: string): boolean {
   const actRow = db
     .prepare(
@@ -262,7 +253,6 @@ function isShortDramaDivision(db: ProjectDatabase, projectId: string, divisionId
     .get(divisionId, projectId) as { category: string | null } | undefined;
   return sceneRow?.category === 'SHORT_DRAMA';
 }
-
 function assertMovieWork(
   db: ProjectDatabase,
   projectId: string,
@@ -276,7 +266,6 @@ function assertMovieWork(
     );
   }
 }
-
 function assertDpLockRefsInProject(
   db: ProjectDatabase,
   projectId: string,
@@ -310,7 +299,6 @@ function assertDpLockRefsInProject(
     }
   }
 }
-
 function inferKelvinFromTimeOfDay(timeOfDay: string | null): number | null {
   if (!timeOfDay) return null;
   const normalized = timeOfDay.trim().toUpperCase();
@@ -321,7 +309,6 @@ function inferKelvinFromTimeOfDay(timeOfDay: string | null): number | null {
   if (/(INDOOR|INTERIOR|内景)/.test(normalized)) return 4500;
   return null;
 }
-
 function parseLeadingFocalMm(lensRef: string | null | undefined): number | null {
   if (!lensRef) return null;
   const match = /(\d{2,3})\s*mm/i.exec(lensRef) ?? /^(\d{2,3})$/.exec(lensRef.trim());
@@ -329,7 +316,6 @@ function parseLeadingFocalMm(lensRef: string | null | undefined): number | null 
   const focal = Number(match[1]);
   return Number.isInteger(focal) && focal >= 12 && focal <= 300 ? focal : null;
 }
-
 const NLE_SCOPES = ['WORK', 'SCENE'] as const;
 const NLE_FORMATS = ['FCPXML', 'OTIO'] as const;
 const NLE_TRANSFER_MODES = ['copy', 'hardlink', 'reference'] as const;
@@ -337,7 +323,6 @@ const nleFpsCheck: FieldCheck = {
   label: '帧率',
   test: (v) => v === 24 || v === 23.976 || v === 25 || v === 30,
 };
-
 export interface FilmProductionHandlerOptions {
   readonly chooseExportDirectory?: () => Promise<string | null>;
   readonly chooseSaveVideoFile?: (suggestedName: string) => Promise<string | null>;
@@ -345,7 +330,6 @@ export interface FilmProductionHandlerOptions {
   readonly openPath?: (dirPath: string) => Promise<string>;
   readonly getVoiceCredentials?: () => VoiceEngineCredentials | undefined;
 }
-
 function broadcastRenderProgress(payload: FilmRenderProgressEvent): void {
   try {
     const windows = BrowserWindow.getAllWindows();
@@ -358,8 +342,6 @@ function broadcastRenderProgress(payload: FilmRenderProgressEvent): void {
     /* headless unit test environment without BrowserWindow */
   }
 }
-
-/** Register M18/M19/M20 Film Production (Scene DP Lock + Dailies + NLE + Assembly Cut) IPC channels. */
 export function registerFilmProductionHandlers(
   deps: ProjectScopedDeps = defaultProjectScopedDeps(),
   options: FilmProductionHandlerOptions = {},
@@ -367,7 +349,6 @@ export function registerFilmProductionHandlers(
   const registrar = createProjectScopedRegistrar(deps);
   const write = (channel: string): boolean => FILM_PRODUCTION_WRITE_CHANNELS.includes(channel);
   const activeRenders = new Map<string, AbortController>();
-
   registrar.handle(
     C.DP_LOCK_GET,
     { required: { sceneId: refId } },
@@ -377,7 +358,6 @@ export function registerFilmProductionHandlers(
       return { dpLock: new SceneDpLockRepository(db).findBySceneId(r.projectId, r.sceneId) };
     },
   );
-
   registrar.handle(
     C.DP_LOCK_UPSERT,
     {
@@ -423,7 +403,6 @@ export function registerFilmProductionHandlers(
       return { dpLock };
     },
   );
-
   registrar.handle(
     C.DP_LOCK_COPY,
     {
@@ -434,7 +413,6 @@ export function registerFilmProductionHandlers(
     ({ request, db }) => {
       const r = request as unknown as CopySceneDpLockRequest;
       assertSceneAllowsDpLock(db, r.projectId, r.toSceneId);
-      // [FIX-5] Spatial anchors and blocking preset default to NOT copying across scenes.
       const dpLock = new SceneDpLockRepository(db).copyFromScene(
         r.projectId,
         r.fromSceneId,
@@ -450,7 +428,6 @@ export function registerFilmProductionHandlers(
       return { dpLock };
     },
   );
-
   registrar.handle(
     C.DP_LOCK_SYNC_FROM_SCENE,
     { required: { sceneId: refId } },
@@ -460,7 +437,6 @@ export function registerFilmProductionHandlers(
       const sceneMeta = assertSceneAllowsDpLock(db, r.projectId, r.sceneId);
       const repo = new SceneDpLockRepository(db);
       const existing = repo.findBySceneId(r.projectId, r.sceneId);
-
       const locationRow = sceneMeta.location?.trim()
         ? (db
             .prepare(
@@ -470,7 +446,6 @@ export function registerFilmProductionHandlers(
             )
             .get(r.projectId, sceneMeta.location) as { id: string } | undefined)
         : undefined;
-
       const blockingRow = locationRow
         ? (db
             .prepare(
@@ -481,7 +456,6 @@ export function registerFilmProductionHandlers(
             )
             .get(r.projectId, locationRow.id) as { id: string } | undefined)
         : undefined;
-
       const cameraRow = blockingRow
         ? (db
             .prepare(
@@ -492,7 +466,6 @@ export function registerFilmProductionHandlers(
             )
             .get(blockingRow.id) as { lensRef: string | null } | undefined)
         : undefined;
-
       const anchorAssetIds = new Set<string>();
       if (locationRow) {
         const locAssets = db
@@ -521,7 +494,6 @@ export function registerFilmProductionHandlers(
           .all(r.projectId, sceneMeta.storyId, sceneMeta.location) as Array<{ assetId: string }>;
         for (const item of workEntryAssets) anchorAssetIds.add(item.assetId);
       }
-
       const inferredKelvin = inferKelvinFromTimeOfDay(sceneMeta.timeOfDay);
       const inferredFocal = parseLeadingFocalMm(cameraRow?.lensRef);
       const dpLock = repo.upsert({
@@ -552,7 +524,6 @@ export function registerFilmProductionHandlers(
       return { dpLock };
     },
   );
-
   registrar.handle(
     C.DAILIES_LIST,
     {
@@ -598,7 +569,6 @@ export function registerFilmProductionHandlers(
       );
     },
   );
-
   registrar.handle(
     C.DAILIES_CREATE,
     {
@@ -635,6 +605,12 @@ export function registerFilmProductionHandlers(
     ({ request, db }) => {
       const r = request as unknown as CreateDailiesTakeRequest;
       assertMovieWork(db, r.projectId, r.workId, '场记选片室（Dailies）');
+      const assetRow = db
+        .prepare('SELECT id FROM t_asset WHERE id = ? AND project_id = ? AND deleted_at IS NULL')
+        .get(r.assetId, r.projectId);
+      if (!assetRow) {
+        throw new HairuiboError(DB_ERROR_CODES.RECORD_NOT_FOUND, `找不到有效素材记录：${r.assetId}`);
+      }
       const markers = r.issueMarkers !== undefined ? validateIssueMarkers(r.issueMarkers) : undefined;
       const dailiesRepo = new DailiesTakeRepository(db);
       const shouldCircle =
@@ -673,7 +649,6 @@ export function registerFilmProductionHandlers(
       return { take };
     },
   );
-
   registrar.handle(
     C.DAILIES_SET_CIRCLE,
     { required: { takeId: refId } },
@@ -688,7 +663,6 @@ export function registerFilmProductionHandlers(
       return { take: repo.setCircleTake(r.projectId, r.takeId) };
     },
   );
-
   registrar.handle(
     C.DAILIES_UPDATE_REVIEW,
     {
@@ -719,7 +693,6 @@ export function registerFilmProductionHandlers(
       };
     },
   );
-
   registrar.handle(
     C.DAILIES_ARCHIVE,
     { required: { takeId: refId } },
@@ -734,7 +707,6 @@ export function registerFilmProductionHandlers(
       return { take: repo.archive(r.projectId, r.takeId) };
     },
   );
-
   registrar.handle(
     C.DAILIES_MIGRATE_LEGACY,
     {
@@ -757,7 +729,6 @@ export function registerFilmProductionHandlers(
       );
     },
   );
-
   registrar.handle(
     C.NLE_EXPORT_PREVIEW,
     {
@@ -779,7 +750,6 @@ export function registerFilmProductionHandlers(
       return previewNleExport(db, project.projectRoot, r);
     },
   );
-
   registrar.handle(
     C.NLE_EXPORT_RUN,
     {
@@ -806,7 +776,6 @@ export function registerFilmProductionHandlers(
       if (r.formats.length === 0) {
         invalidField('请至少选择一种 NLE 工程格式（FCPXML 或 OTIO）', 'formats');
       }
-
       const chooseDir =
         options.chooseExportDirectory ??
         (async () => {
@@ -817,7 +786,6 @@ export function registerFilmProductionHandlers(
           });
           return result.canceled ? null : (result.filePaths[0] ?? null);
         });
-
       const exportParentDir = await chooseDir();
       if (!exportParentDir) {
         return {
@@ -832,7 +800,6 @@ export function registerFilmProductionHandlers(
           warnings: [],
         };
       }
-
       const result = await runNleExport(db, project.projectRoot, exportParentDir, r);
       if (r.openFolderAfterExport !== false) {
         const openFolder = options.openPath ?? ((dir: string) => shell.openPath(dir));
@@ -841,8 +808,6 @@ export function registerFilmProductionHandlers(
       return result.response;
     },
   );
-
-  // ---- M20 Four-Track Assembly Cut, Audio-First & Unified FFmpeg DI Pipeline ----
   registrar.handle(
     C.ASSEMBLY_CUT_LIST,
     { required: { workId: refId }, optional: { includeArchived: bool } },
@@ -859,7 +824,6 @@ export function registerFilmProductionHandlers(
       };
     },
   );
-
   registrar.handle(
     C.ASSEMBLY_CUT_GET,
     { required: { cutId: refId } },
@@ -870,7 +834,6 @@ export function registerFilmProductionHandlers(
       return data ? { cut: data.cut, clips: data.clips } : { cut: null, clips: [] };
     },
   );
-
   registrar.handle(
     C.ASSEMBLY_CUT_CREATE,
     {
@@ -903,7 +866,6 @@ export function registerFilmProductionHandlers(
       return { cut };
     },
   );
-
   registrar.handle(
     C.ASSEMBLY_CUT_INIT_FROM_DAILIES,
     {
@@ -930,10 +892,8 @@ export function registerFilmProductionHandlers(
         )
         .slice()
         .sort((a, b) => a.order - b.order);
-
       const takes = new DailiesTakeRepository(db).listByWorkId(r.projectId, cut.workId);
       const shotById = new Map((state?.shots ?? []).map((sh) => [sh.shotId, sh]));
-
       const v1Clips = initCutFromDailies({
         segments: segments.map((s) => {
           const masterShot = (state?.shots ?? []).find(
@@ -970,7 +930,6 @@ export function registerFilmProductionHandlers(
         idFactory: () => randomUUID(),
         ...(r.fallbackToLatest !== undefined ? { fallbackToLatest: r.fallbackToLatest } : {}),
       });
-
       const existingClips = repo.getCutWithClips(r.projectId, r.cutId)?.clips ?? [];
       const preservedNonV1 = existingClips
         .filter((c) => c.trackId !== 'V1')
@@ -1000,7 +959,6 @@ export function registerFilmProductionHandlers(
           hasAudio: c.hasAudio,
           metadata: c.metadata,
         }));
-
       return repo.replaceClips(r.projectId, r.cutId, [
         ...preservedNonV1,
         ...v1Clips.map((c) => ({
@@ -1031,7 +989,6 @@ export function registerFilmProductionHandlers(
       ]);
     },
   );
-
   registrar.handle(
     C.ASSEMBLY_CUT_UPDATE,
     {
@@ -1060,7 +1017,6 @@ export function registerFilmProductionHandlers(
       return { cut };
     },
   );
-
   registrar.handle(
     C.ASSEMBLY_CUT_REPLACE_CLIPS,
     {
@@ -1077,7 +1033,6 @@ export function registerFilmProductionHandlers(
       return repo.replaceClips(r.projectId, r.cutId, r.clips);
     },
   );
-
   registrar.handle(
     C.ASSEMBLY_CUT_ARCHIVE,
     { required: { cutId: refId } },
@@ -1092,7 +1047,6 @@ export function registerFilmProductionHandlers(
       return { cut: repo.archiveCut(r.projectId, r.cutId) };
     },
   );
-
   registrar.handle(
     C.LUT_LIST,
     {},
@@ -1121,7 +1075,6 @@ export function registerFilmProductionHandlers(
       return { luts: [...builtin, ...custom] };
     },
   );
-
   registrar.handle(
     C.LUT_IMPORT_CUSTOM,
     {},
@@ -1137,9 +1090,12 @@ export function registerFilmProductionHandlers(
           });
           return result.canceled ? null : (result.filePaths[0] ?? null);
         });
-
       const srcPath = await chooseFile();
       if (!srcPath) return { cancelled: true };
+      const lutSize = statSync(srcPath).size;
+      if (lutSize > 16 * 1024 * 1024) {
+        invalidField('自定义 .cube LUT 文件体积不能超过 16MB', 'lutFile');
+      }
       const textBody = readFileSync(srcPath, 'utf8');
       if (!/LUT_3D_SIZE\s+\d+/i.test(textBody)) {
         invalidField('所选文件缺少有效 LUT_3D_SIZE 头，非标准 .cube LUT', 'lutFile');
@@ -1149,7 +1105,6 @@ export function registerFilmProductionHandlers(
       const destDir = join(project.projectRoot, 'assets', 'luts');
       mkdirSync(destDir, { recursive: true });
       copyFileSync(srcPath, join(destDir, destFileName));
-
       return {
         cancelled: false,
         lut: {
@@ -1161,7 +1116,6 @@ export function registerFilmProductionHandlers(
       };
     },
   );
-
   registrar.handle(
     C.FFMPEG_STATUS,
     { optional: { customPath: nullable(str(1000)) } },
@@ -1175,7 +1129,6 @@ export function registerFilmProductionHandlers(
       return { found: runtime.found, source: runtime.source };
     },
   );
-
   registrar.handle(
     C.ASSEMBLY_CUT_RENDER,
     {
@@ -1215,8 +1168,11 @@ export function registerFilmProductionHandlers(
           activeAudioStreamCount: 0,
         };
       }
-
       const renderKey = r.renderKey ?? r.cutId;
+      const existingRender = activeRenders.get(renderKey);
+      if (existingRender) {
+        existingRender.abort();
+      }
       const abort = new AbortController();
       activeRenders.set(renderKey, abort);
       try {
@@ -1241,8 +1197,13 @@ export function registerFilmProductionHandlers(
             const copyRel = `assets/composed/${copyName}`;
             const copyAbs = join(project.projectRoot, copyRel);
             copyFileSync(outPath, copyAbs);
-            const bytes = readFileSync(copyAbs);
-            const sha = createHash('sha256').update(bytes).digest('hex');
+            const sha = await new Promise<string>((resolveHash, rejectHash) => {
+              const hash = createHash('sha256');
+              const rs = createReadStream(copyAbs);
+              rs.on('data', (chunk) => hash.update(chunk));
+              rs.on('end', () => resolveHash(hash.digest('hex')));
+              rs.on('error', rejectHash);
+            });
             const asset = new AssetRepository(db).create({
               projectId: r.projectId,
               type: 'VIDEO',
@@ -1294,11 +1255,12 @@ export function registerFilmProductionHandlers(
           activeAudioStreamCount: res.activeAudioStreamCount,
         };
       } finally {
-        activeRenders.delete(renderKey);
+        if (activeRenders.get(renderKey) === abort) {
+          activeRenders.delete(renderKey);
+        }
       }
     },
   );
-
   registrar.handle(
     C.ASSEMBLY_CUT_CANCEL_RENDER,
     { required: { renderKey: refId } },
@@ -1312,7 +1274,6 @@ export function registerFilmProductionHandlers(
       return { cancelled: true };
     },
   );
-
   registrar.handle(
     C.AUDIO_FIRST_SYNTHESIZE,
     {
@@ -1336,7 +1297,6 @@ export function registerFilmProductionHandlers(
       });
     },
   );
-
   registrar.handle(
     C.AUDIO_SCENE_INSPECT,
     { required: { workId: refId, divisionId: refId } },
@@ -1347,7 +1307,6 @@ export function registerFilmProductionHandlers(
       return inspectSceneDialogue(db, r.projectId, r.workId, r.divisionId, project.projectRoot);
     },
   );
-
   registrar.handle(
     C.AUDIO_RESYNTHESIZE_LINE,
     {
@@ -1372,7 +1331,6 @@ export function registerFilmProductionHandlers(
       });
     },
   );
-
   registrar.handle(
     C.AUDIO_REPLACE_LINE_ASSET,
     {
@@ -1392,20 +1350,20 @@ export function registerFilmProductionHandlers(
       return replaceDialogueLineAsset(db, project.projectRoot, r);
     },
   );
-
   registrar.handle(
     C.FFMPEG_INSTALL,
-    { optional: { downloadUrl: text(1000) } },
+    {},
     { write: write(C.FFMPEG_INSTALL) },
     async ({ request }) => {
       const r = request as unknown as InstallFfmpegRequest;
+      if (r.downloadUrl) {
+        throw new HairuiboError(DB_ERROR_CODES.INVALID_QUERY_PARAMS, '不允许通过渲染层指定 FFmpeg 下载地址。');
+      }
       return installPortableFfmpeg({
         userDataPath: app.getPath('userData'),
-        ...(r.downloadUrl ? { downloadUrl: r.downloadUrl } : {}),
       });
     },
   );
-
   registrar.handle(
     C.CONCAT_SCENES_PREVIEW,
     { required: { workId: refId } },
@@ -1416,7 +1374,6 @@ export function registerFilmProductionHandlers(
       return previewConcatSceneVideos(db, r.projectId, r.workId);
     },
   );
-
   registrar.handle(
     C.CONCAT_SCENES_EXPORT,
     {
@@ -1449,7 +1406,6 @@ export function registerFilmProductionHandlers(
       return result;
     },
   );
-
   registrar.handle(
     C.SCENE_COMPOSE_VIDEO,
     {
@@ -1534,11 +1490,12 @@ export function registerFilmProductionHandlers(
           height: res.height,
         };
       } finally {
-        activeRenders.delete(renderKey);
+        if (activeRenders.get(renderKey) === abort) {
+          activeRenders.delete(renderKey);
+        }
       }
     },
   );
-
   return () => {
     for (const ctrl of activeRenders.values()) {
       ctrl.abort();

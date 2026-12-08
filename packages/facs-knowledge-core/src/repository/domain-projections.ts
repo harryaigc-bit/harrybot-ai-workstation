@@ -1,8 +1,3 @@
-/**
- * Project a committed LoadedKnowledgePack into typed, indexed, deep-frozen
- * domain collections. Runs once per repository snapshot.
- */
-
 import { deepFreeze } from '../bundle.utils';
 import type { LoadedKnowledgePack } from '../loader.types';
 import type {
@@ -18,7 +13,6 @@ import type {
 } from './knowledge-repository.types';
 import { asRecord, asRecordList, bool, reqStr, slug, str, strList } from './json-read.utils';
 import type { JsonRecord } from './json-read.utils';
-
 function doc(
   pack: LoadedKnowledgePack,
   module: keyof LoadedKnowledgePack['modules'],
@@ -27,7 +21,6 @@ function doc(
   const files = pack.modules[module];
   return files ? asRecord(files[path]) : null;
 }
-
 export function projectSafeKnowledge(pack: LoadedKnowledgePack): SafeKnowledgeField[] | null {
   const source = doc(pack, 'facs-knowledge', 'facs-knowledge/facs-safe-knowledge.json');
   if (!source) return null;
@@ -48,7 +41,6 @@ export function projectSafeKnowledge(pack: LoadedKnowledgePack): SafeKnowledgeFi
     licenseRefs: strList(field['licenseRefs']),
   }));
 }
-
 export function projectAnatomy(pack: LoadedKnowledgePack): AnatomyProfile[] | null {
   const source = doc(pack, 'anatomy', 'anatomy/anatomy-safe.json');
   if (!source) return null;
@@ -64,7 +56,6 @@ export function projectAnatomy(pack: LoadedKnowledgePack): AnatomyProfile[] | nu
     provenanceRefs: strList(profile['provenanceRefs']),
   }));
 }
-
 export function projectObservation(pack: LoadedKnowledgePack): ObservationModelDefinition | null {
   const source = doc(pack, 'observation', 'observation/observation-model.json');
   if (!source) return null;
@@ -79,7 +70,6 @@ export function projectObservation(pack: LoadedKnowledgePack): ObservationModelD
     intensityRules: asRecord(source['intensityRules']),
   };
 }
-
 function evidence(list: unknown): PerformanceEvidence[] {
   return asRecordList(list).map((item) => ({
     field: reqStr(item['field']),
@@ -89,7 +79,6 @@ function evidence(list: unknown): PerformanceEvidence[] {
     universal: typeof item['universal'] === 'boolean' ? item['universal'] : null,
   }));
 }
-
 export function projectPerformance(
   pack: LoadedKnowledgePack,
 ): { profiles: PerformanceProfile[]; model: JsonRecord } | null {
@@ -109,7 +98,6 @@ export function projectPerformance(
     }),
   };
 }
-
 export function projectExpressions(pack: LoadedKnowledgePack): BuiltInExpression[] | null {
   const source = doc(pack, 'expression', 'expression/expression-seeds.json');
   if (!source) return null;
@@ -132,7 +120,6 @@ export function projectExpressions(pack: LoadedKnowledgePack): BuiltInExpression
     };
   });
 }
-
 export function projectRuntime(pack: LoadedKnowledgePack): RuntimeProviderCapability[] | null {
   const source = doc(pack, 'runtime-reference', 'runtime-reference/runtime-reference.json');
   if (!source) return null;
@@ -158,7 +145,6 @@ export function projectRuntime(pack: LoadedKnowledgePack): RuntimeProviderCapabi
     };
   });
 }
-
 export function projectF02(
   pack: LoadedKnowledgePack,
 ): { entries: F02ReferenceEntry[]; conflicts: F02MappingConflict[] } | null {
@@ -198,12 +184,10 @@ export function projectF02(
     }),
   };
 }
-
 export interface ProvenanceTables {
   readonly sources: Map<string, JsonRecord>;
   readonly licenses: Map<string, JsonRecord>;
 }
-
 export function projectProvenance(pack: LoadedKnowledgePack): ProvenanceTables | null {
   const sources = doc(pack, 'provenance', 'provenance/source-registry.json');
   const licenses = doc(pack, 'provenance', 'provenance/license-registry.json');
@@ -212,8 +196,6 @@ export function projectProvenance(pack: LoadedKnowledgePack): ProvenanceTables |
     new Map(asRecordList(list).map((record) => [reqStr(record['sourceId']), record] as const));
   return { sources: byId(sources['sources']), licenses: byId(licenses['sources']) };
 }
-
-/** Freeze a freshly built projection (loader data is already frozen). */
 export function frozen<TValue>(value: TValue): TValue {
   return deepFreeze(value);
 }

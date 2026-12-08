@@ -4,7 +4,6 @@ import { emptyScene, resolveObject } from '@hairuibo/world-map-core';
 import { clipGeometry, polygonsIntersect } from './export-clipping';
 import { directFootprint } from './direct-geometry';
 import { sceneObjectGeometry } from './scene-geometry';
-
 export interface DirectSelectionPreview {
   includedObjectIds: readonly string[];
   retainedBuildingIds: readonly string[];
@@ -14,8 +13,6 @@ export interface DirectSelectionPreview {
     retainedWhole: boolean;
   }[];
 }
-
-/** Mirrors export's complete-building dependency policy, using its actual path clipping geometry. */
 export function directSelectionPreview(
   snapshot: Pick<TerrainSnapshot, 'scene'>,
   terrain: TerrainReader,

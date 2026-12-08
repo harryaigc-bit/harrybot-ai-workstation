@@ -1,22 +1,17 @@
 export type SegmentFrameSlot = 'first' | 'last';
-
 export interface SegmentFrameRef {
   readonly assetId: string;
   readonly assetVersionId?: string;
   readonly label: string;
   readonly updatedAt: string;
 }
-
 export interface SegmentFramePair {
   readonly first?: SegmentFrameRef;
   readonly last?: SegmentFrameRef;
 }
-
 export type SceneSegmentFramesMap = Readonly<Record<string, SegmentFramePair>>;
-
 const storageKey = (projectId: string, divisionId: string): string =>
   `hairuibo.portfolio.segmentFrames.v1.${projectId}.${divisionId}`;
-
 function isValidFrameRef(value: unknown): value is SegmentFrameRef {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const rec = value as Record<string, unknown>;
@@ -28,7 +23,6 @@ function isValidFrameRef(value: unknown): value is SegmentFrameRef {
   }
   return true;
 }
-
 function sanitizeFrameRef(raw: SegmentFrameRef): SegmentFrameRef {
   return {
     assetId: raw.assetId,
@@ -37,7 +31,6 @@ function sanitizeFrameRef(raw: SegmentFrameRef): SegmentFrameRef {
     ...(raw.assetVersionId !== undefined ? { assetVersionId: raw.assetVersionId } : {}),
   };
 }
-
 function normalizePair(value: unknown): SegmentFramePair | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const rec = value as Record<string, unknown>;
@@ -49,12 +42,9 @@ function normalizePair(value: unknown): SegmentFramePair | null {
     ...(last ? { last } : {}),
   };
 }
-
 function hasLocalStorage(): boolean {
   return typeof window !== 'undefined' && typeof window.localStorage !== 'undefined';
 }
-
-/** Loads the per-segment first/last frame map for a division from localStorage. */
 export function loadSceneSegmentFrames(
   projectId: string,
   divisionId: string,
@@ -76,8 +66,6 @@ export function loadSceneSegmentFrames(
     return {};
   }
 }
-
-/** Persists the per-segment first/last frame map for a division to localStorage. */
 export function saveSceneSegmentFrames(
   projectId: string,
   divisionId: string,
@@ -90,8 +78,6 @@ export function saveSceneSegmentFrames(
     /* Persistence in localStorage is best-effort. */
   }
 }
-
-/** Sets or clears a segment's first or last frame reference and persists the division map. */
 export function setSegmentFrame(
   projectId: string,
   divisionId: string,
@@ -104,7 +90,6 @@ export function setSegmentFrame(
   const existing = current[segmentId] ?? {};
   const nextFirst = slot === 'first' ? (ref ? sanitizeFrameRef(ref) : undefined) : existing.first;
   const nextLast = slot === 'last' ? (ref ? sanitizeFrameRef(ref) : undefined) : existing.last;
-
   const nextMap: Record<string, SegmentFramePair> = { ...current };
   if (!nextFirst && !nextLast) {
     delete nextMap[segmentId];
@@ -117,8 +102,6 @@ export function setSegmentFrame(
   saveSceneSegmentFrames(projectId, divisionId, nextMap);
   return nextMap;
 }
-
-/** Swaps the first and last frame references for a segment and persists the division map. */
 export function swapSegmentFrames(
   projectId: string,
   divisionId: string,
@@ -128,7 +111,6 @@ export function swapSegmentFrames(
   if (!segmentId) return current;
   const existing = current[segmentId];
   if (!existing || (!existing.first && !existing.last)) return current;
-
   const nextMap: Record<string, SegmentFramePair> = { ...current };
   nextMap[segmentId] = {
     ...(existing.last ? { first: sanitizeFrameRef(existing.last) } : {}),
@@ -137,37 +119,27 @@ export function swapSegmentFrames(
   saveSceneSegmentFrames(projectId, divisionId, nextMap);
   return nextMap;
 }
-
 export type FrameAspectPresetId = '21:9' | '16:9';
-
 export const FRAME_ASPECT_PRESETS: readonly FrameAspectPresetId[] = ['21:9', '16:9'];
-
 export interface WorkFrameAspectSetting {
   readonly preset: FrameAspectPresetId;
 }
-
 export interface AspectRatioSpec {
   readonly cssRatio: string;
   readonly numeric: number;
   readonly label: FrameAspectPresetId;
 }
-
 export interface ResolvedFrameAspect extends AspectRatioSpec {
   readonly mode: 'fixed';
   readonly orientation: 'landscape';
 }
-
 const VALID_PRESETS = new Set<FrameAspectPresetId>(FRAME_ASPECT_PRESETS);
-
 const PRESET_SPECS: Readonly<Record<FrameAspectPresetId, AspectRatioSpec>> = {
   '21:9': { cssRatio: '21 / 9', numeric: 21 / 9, label: '21:9' },
   '16:9': { cssRatio: '16 / 9', numeric: 16 / 9, label: '16:9' },
 };
-
 const aspectStorageKey = (projectId: string, scopeKey: string): string =>
   `hairuibo.portfolio.frameAspect.v1.${projectId}.${scopeKey}`;
-
-/** Parses `W:H`, `W：H`, or `W/H` (decimals allowed) within `[0.25, 4.5]`. */
 export function parseAspectRatioValue(raw: string): {
   readonly cssRatio: string;
   readonly numeric: number;
@@ -188,8 +160,6 @@ export function parseAspectRatioValue(raw: string): {
     label: `${w}:${h}`,
   };
 }
-
-/** Resolves the work/platform default frame aspect ratio (restricted to `21:9` or `16:9`). */
 export function resolveWorkDefaultAspectRatio(
   workKind: 'MOVIE' | 'SHORT_DRAMA' | undefined,
   promptAspectRatio?: string,
@@ -203,8 +173,6 @@ export function resolveWorkDefaultAspectRatio(
   }
   return PRESET_SPECS['21:9'];
 }
-
-/** Resolves the active UI aspect ratio for the first/last frame section (`21:9` or `16:9`). */
 export function resolveEffectiveFrameAspect(
   setting: WorkFrameAspectSetting,
   defaultRatio?: AspectRatioSpec,
@@ -216,8 +184,6 @@ export function resolveEffectiveFrameAspect(
     orientation: 'landscape',
   };
 }
-
-/** Loads the per-work aspect-ratio preference (`21:9` | `16:9`) from localStorage, migrating legacy presets. */
 export function loadWorkFrameAspect(
   projectId: string,
   scopeKey: string,
@@ -242,8 +208,6 @@ export function loadWorkFrameAspect(
     return { preset: fallbackPreset };
   }
 }
-
-/** Saves the per-work aspect-ratio preference (`21:9` | `16:9`) to localStorage. */
 export function saveWorkFrameAspect(
   projectId: string,
   scopeKey: string,

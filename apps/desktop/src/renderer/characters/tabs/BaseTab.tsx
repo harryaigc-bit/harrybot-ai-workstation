@@ -1,4 +1,3 @@
-/** Saved profile summaries, with a separate draft editor for each section. */
 import { useState } from 'react';
 import {
   collectCharacterBehaviors,
@@ -14,10 +13,10 @@ import { describeIpcError } from '../../shell/ipc-error';
 import { lookColor } from '../../shell/look-color';
 import { useCharacters } from '../CharactersProvider';
 import { parseJsonRecord, readVisualMetadata } from '../character-visual-meta';
+import { CHARACTER_GENDER_OPTIONS, normalizeCharacterGenderZh } from '../character-gender';
 import { readField, SECTIONS, validateField } from '../profile-sections';
 import type { FieldDef, SectionDef, SectionId } from '../profile-sections';
 import { StoryExtras } from './StoryExtras';
-
 interface ExtraFieldEntry {
   readonly key: string;
   readonly label: string;
@@ -25,7 +24,6 @@ interface ExtraFieldEntry {
   readonly isInherited: boolean;
   readonly long: boolean;
 }
-
 const ASSET_ROLE_LABELS: Readonly<Record<string, string>> = {
   clothing: '代表服装',
   OUTFIT_DETAIL: '代表服装',
@@ -33,7 +31,6 @@ const ASSET_ROLE_LABELS: Readonly<Record<string, string>> = {
   PROP: '随身物品',
   ACCESSORY: '饰品',
 };
-
 function readAssetBriefs(metadata: string | null): readonly {
   readonly id: string;
   readonly label: string;
@@ -59,7 +56,6 @@ function readAssetBriefs(metadata: string | null): readonly {
   }
   return items;
 }
-
 function resolveExtra(
   key: string,
   label: string,
@@ -79,7 +75,6 @@ function resolveExtra(
     long,
   };
 }
-
 function buildSectionExtras(
   sectionId: SectionId,
   state: CharacterState,
@@ -91,7 +86,6 @@ function buildSectionExtras(
   const baseVm =
     !isDefaultLook && defaultState ? readVisualMetadata(defaultState.visualMetadata) : {};
   const list: (ExtraFieldEntry | null)[] = [];
-
   if (sectionId === 'base') {
     list.push(
       resolveExtra(
@@ -107,13 +101,6 @@ function buildSectionExtras(
         false,
         state.birthplaceOverride ?? '',
         !isDefaultLook && defaultState ? (defaultState.birthplaceOverride ?? '') : '',
-      ),
-      resolveExtra(
-        'aliases',
-        '别名 / 绰号',
-        false,
-        state.aliasesOverride ?? '',
-        !isDefaultLook && defaultState ? (defaultState.aliasesOverride ?? '') : '',
       ),
     );
   } else if (sectionId === 'look') {
@@ -204,7 +191,6 @@ function buildSectionExtras(
   }
   return list.filter((entry): entry is ExtraFieldEntry => entry !== null);
 }
-
 interface ProfileProps {
   readonly character: Character;
   readonly state: CharacterState;
@@ -215,7 +201,6 @@ interface ProfileProps {
   readonly save: (field: FieldDef, value: string) => Promise<void>;
   readonly openBehaviors: () => void;
 }
-
 function ProfileEditor({
   section,
   character,
@@ -236,13 +221,15 @@ function ProfileEditor({
 }): React.ReactElement {
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(
-      section.fields.map((field) => [field.id, behaviorValues[field.id] ?? readField(field, character, state)]),
+      section.fields.map((field) => {
+        const raw = behaviorValues[field.id] ?? readField(field, character, state);
+        return [field.id, field.id === 'gender' ? normalizeCharacterGenderZh(raw) : raw];
+      }),
     ),
   );
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
-
   const submit = async (): Promise<void> => {
     if (saving || readOnly) return;
     setSubmitted(true);
@@ -251,7 +238,8 @@ function ProfileEditor({
     setProblem(null);
     try {
       for (const field of section.fields) {
-        const value = values[field.id] ?? '';
+        const rawValue = values[field.id] ?? '';
+        const value = field.id === 'gender' ? normalizeCharacterGenderZh(rawValue) : rawValue;
         if (value !== readField(field, character, state)) await save(field, value);
       }
       onClose();
@@ -298,12 +286,14 @@ function ProfileEditor({
         <div className="grid2">
           {section.fields.map((field) => {
             const value = values[field.id] ?? '';
-            const inheritedVal =
+            const rawInheritedVal =
               !isDefaultLook &&
               defaultState &&
-              (field.store.kind === 'state' || field.store.kind === 'profile')
+              (field.store.kind === 'aliases' || field.store.kind === 'state' || field.store.kind === 'profile')
                 ? readField(field, character, defaultState).trim()
                 : '';
+            const inheritedVal =
+              field.id === 'gender' ? normalizeCharacterGenderZh(rawInheritedVal) : rawInheritedVal;
             const error = submitted ? validateField(field, value) : null;
             const id = `profile-${field.id}`;
             const input = {
@@ -315,7 +305,13 @@ function ProfileEditor({
               'data-bind': `c-${field.id}`,
               'aria-invalid': error ? (true as const) : undefined,
               'aria-describedby': error ? `${id}-error` : undefined,
-              placeholder: inheritedVal ? `继承：${inheritedVal}` : '未填写',
+              placeholder: inheritedVal
+                ? `继承：${inheritedVal}`
+                : field.id === 'gender'
+                  ? '请选择或输入，如：男 / 女'
+                  : field.id === 'aliases'
+                    ? '多个别名可用逗号或顿号分隔'
+                    : '未填写',
               onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
                 if (!readOnly)
                   setValues((current) => ({ ...current, [field.id]: event.target.value }));
@@ -332,6 +328,26 @@ function ProfileEditor({
                   />
                 ) : (
                   <input className="input" type="text" {...input} />
+                )}
+                {field.id === 'gender' && !readOnly && (
+                  <div className="char-create-chips" aria-label="性别快选">
+                    {CHARACTER_GENDER_OPTIONS.map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        className={`char-create-chip${normalizeCharacterGenderZh(value) === option ? ' is-active' : ''}`}
+                        disabled={saving}
+                        onClick={() =>
+                          setValues((current) => ({
+                            ...current,
+                            [field.id]: normalizeCharacterGenderZh(current[field.id]) === option ? '' : option,
+                          }))
+                        }
+                      >
+                        {option}
+                      </button>
+                    ))}
+                  </div>
                 )}
                 {error && (
                   <span className="character-profile-error" id={`${id}-error`} role="alert">
@@ -359,7 +375,6 @@ function ProfileEditor({
     </Dialog>
   );
 }
-
 function ProfileCards(props: ProfileProps): React.ReactElement {
   const { character, state, states, defaultState, isDefaultLook, readOnly } = props;
   const [editing, setEditing] = useState<SectionDef | null>(null);
@@ -391,13 +406,16 @@ function ProfileCards(props: ProfileProps): React.ReactElement {
       <div className="character-profile-cards">
         {SECTIONS.map((section) => {
           const entries = section.fields.map((field) => {
-            const own = readField(field, character, state).trim();
-            const inherited =
+            const rawOwn = readField(field, character, state).trim();
+            const rawInherited =
               !isDefaultLook &&
               defaultState &&
-              (field.store.kind === 'state' || field.store.kind === 'profile')
+              (field.store.kind === 'aliases' || field.store.kind === 'state' || field.store.kind === 'profile')
                 ? readField(field, character, defaultState).trim()
                 : '';
+            const own = field.id === 'gender' ? normalizeCharacterGenderZh(rawOwn) : rawOwn;
+            const inherited =
+              field.id === 'gender' ? normalizeCharacterGenderZh(rawInherited) : rawInherited;
             const effective = section.id === 'act' ? behaviorValues[field.id] ?? '' : own || inherited;
             return { field, own, inherited, effective };
           });
@@ -510,7 +528,6 @@ function ProfileCards(props: ProfileProps): React.ReactElement {
     </div>
   );
 }
-
 export function BaseTab(): React.ReactElement | null {
   const { character, state, states, stateError, readOnly, saveField, setSection } = useCharacters();
   if (character === null) return null;

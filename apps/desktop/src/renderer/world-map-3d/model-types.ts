@@ -1,4 +1,3 @@
-/** Display-module inputs only; future AssetVersion adapter supplies authorized bytes. */
 export interface ModelInput {
   readonly data: ArrayBuffer;
   readonly resources?: ReadonlyMap<string, ArrayBuffer>;

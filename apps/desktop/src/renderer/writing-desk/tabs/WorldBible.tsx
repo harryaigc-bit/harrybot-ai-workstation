@@ -13,7 +13,6 @@ import {
 } from '../../../shared/world-bible';
 import type { WorldSection } from '../../../shared/world-bible';
 import type { WorldApi } from './use-world';
-
 function fieldsOf(
   entry: WorldEntryDto | undefined,
   section: WorldSection,
@@ -25,7 +24,6 @@ function fieldsOf(
     return {};
   }
 }
-
 export function WorldBibleCards({
   world,
   onOpen,
@@ -69,7 +67,6 @@ export function WorldBibleCards({
     </div>
   );
 }
-
 export function WorldBibleDialog({
   section,
   entry,

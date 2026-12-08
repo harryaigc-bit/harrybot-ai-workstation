@@ -1,25 +1,12 @@
-/**
- * Start-up check of the native database addon (better-sqlite3).
- *
- * The addon is compiled for ONE runtime: the Node ABI (tests, tooling) or Electron's. When it was built for the
- * other one, every database open fails with the same generic "数据库连接失败" and nothing in the Main process
- * says why. This check loads the addon once at start-up and, when it cannot be loaded, writes the real reason
- * (including both ABI numbers) to the console and to `<logs>/startup-diagnostics.log`, so the cause is
- * visible without a debugger. It changes nothing and never touches any user data (an in-memory database only).
- */
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { isNativeModuleMismatch } from '@hairuibo/database';
-
 export interface NativeDatabaseStatus {
   readonly ok: boolean;
-  /** The addon's own error text (English, as thrown). */
   readonly detail: string | null;
   readonly mismatch: boolean;
-  /** `NODE_MODULE_VERSION` numbers found in the error text: [built for, required by this runtime]. */
   readonly abi: readonly number[];
 }
-
 export function checkNativeDatabase(load: () => void = defaultLoad): NativeDatabaseStatus {
   try {
     load();
@@ -30,14 +17,11 @@ export function checkNativeDatabase(load: () => void = defaultLoad): NativeDatab
     return { ok: false, detail, mismatch: isNativeModuleMismatch(detail), abi };
   }
 }
-
 function defaultLoad(): void {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const Database = require('better-sqlite3') as new (file: string) => { close(): void };
   new Database(':memory:').close();
 }
-
-/** One readable line (plus the raw text) for the diagnostics log. */
 export function describeNativeStatus(status: NativeDatabaseStatus, runtime: string): string {
   if (status.ok) return `database addon OK (${runtime})`;
   const built = status.abi[0];
@@ -48,7 +32,6 @@ export function describeNativeStatus(status: NativeDatabaseStatus, runtime: stri
     : 'The better-sqlite3 addon could not be loaded.';
   return `${hint}\n  runtime: ${runtime}\n  raw: ${status.detail ?? ''}`;
 }
-
 export function reportNativeDatabase(
   logsDir: string,
   status: NativeDatabaseStatus,

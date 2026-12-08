@@ -5,11 +5,9 @@ import { useFeedback } from '../shell/FeedbackProvider';
 import { describeIpcError } from '../shell/ipc-error';
 import { useLoaded } from '../writing-desk/tabs/use-loaded';
 import { useCharacters } from './CharactersProvider';
-
 function optionKey(option: CharacterLookReuseOption): string {
   return option.source + ':' + option.stateId;
 }
-
 export function CharacterLookReuseDialog({ characterId, onClose }: {
   readonly characterId: string;
   readonly onClose: () => void;

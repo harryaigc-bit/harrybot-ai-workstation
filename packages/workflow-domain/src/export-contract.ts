@@ -12,7 +12,6 @@ import type {
   WorkflowGraphFormat,
   WorkflowTarget,
 } from './template-contract';
-
 export interface WorkflowIssue {
   severity: 'BLOCKING' | 'WARNING';
   code: string;

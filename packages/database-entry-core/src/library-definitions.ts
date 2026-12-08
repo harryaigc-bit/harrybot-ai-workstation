@@ -1,15 +1,3 @@
-/**
- * Professional library registry — Pre-M14 G-07.
- *
- * The approved database design (M14 数据库模块 Open Design UI 设计指令 v1.0) fixes TEN libraries.
- * This registry is code, not data: it names them, says which entry types belong to each, and
- * for the six libraries without a dedicated M08 domain model it declares the exact set of
- * professional fields an entry may carry. It contains no professional knowledge content.
- *
- * Dedicated libraries keep their M08 domain models (Action / Expression / Scene template /
- * Dialogue); they are only organised by the category tree here, never re-modelled.
- */
-
 export const LIBRARY_KEYS = [
   'ACTION',
   'EXPRESSION',
@@ -23,38 +11,27 @@ export const LIBRARY_KEYS = [
   'DIALOGUE',
 ] as const;
 export type LibraryKey = (typeof LIBRARY_KEYS)[number];
-
-/** DEDICATED = has its own M08 domain model; GENERIC = validated professional fields. */
 export type LibraryKind = 'DEDICATED' | 'GENERIC';
-
-/** How a generic field is shaped. */
 export type LibraryFieldKind = 'text' | 'textList' | 'parts' | 'expressionRefs' | 'actionRefs';
-
 export interface LibraryFieldDefinition {
   readonly key: string;
   readonly label: string;
   readonly kind: LibraryFieldKind;
 }
-
 export interface LibraryDefinition {
   readonly key: LibraryKey;
   readonly nameZh: string;
   readonly kind: LibraryKind;
-  /** t_database_entry.entry_type values that belong to this library. */
   readonly entryTypes: readonly string[];
-  /** 通用库 + 各作品: entries are used by a work through a project-local snapshot. */
   readonly hasWorkGroups: boolean;
-  /** Generic libraries only: the professional fields an entry may carry. */
   readonly fields: readonly LibraryFieldDefinition[];
 }
-
 const text = (key: string, label: string): LibraryFieldDefinition => ({ key, label, kind: 'text' });
 const list = (key: string, label: string): LibraryFieldDefinition => ({
   key,
   label,
   kind: 'textList',
 });
-
 export const LIBRARY_DEFINITIONS: readonly LibraryDefinition[] = [
   {
     key: 'ACTION',
@@ -174,19 +151,13 @@ export const LIBRARY_DEFINITIONS: readonly LibraryDefinition[] = [
     fields: [],
   },
 ];
-
 const BY_KEY = new Map<string, LibraryDefinition>(LIBRARY_DEFINITIONS.map((d) => [d.key, d]));
-
 export function getLibraryDefinition(key: string): LibraryDefinition | undefined {
   return BY_KEY.get(key);
 }
-
-/** Which library an entry belongs to, from its entry type (undefined = not part of the ten). */
 export function libraryOfEntryType(entryType: string): LibraryDefinition | undefined {
   return LIBRARY_DEFINITIONS.find((d) => d.entryTypes.includes(entryType));
 }
-
-/** Limits shared by every generic field. */
 export const LIBRARY_LIMITS = {
   CATEGORY_MAX_DEPTH: 3,
   CATEGORY_NAME_MAX: 40,

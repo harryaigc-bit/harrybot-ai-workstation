@@ -9,9 +9,6 @@ import { restoreTerrain } from '@hairuibo/world-map-core';
 import type { SceneSessionPort } from './scene-session-port';
 import type { UnifiedWorldSession } from './unified-world-session';
 import { fullInvalidation } from './session-history';
-
-/** A disposable proposal boundary for existing synchronous scene controllers.
- * No renderer or persistent edit reads heights from this detached planning copy. */
 export class UnifiedPlanningPort implements SceneSessionPort {
   private proposalBase: TerrainSnapshot | null = null;
   private reader: TerrainReader | null = null;
@@ -99,8 +96,6 @@ export class UnifiedPlanningPort implements SceneSessionPort {
         this.committing = null;
         this.release();
       });
-    // This receipt acknowledges a queued proposal only. Consumers invalidate
-    // renderers exclusively through the committed callback after disk publication.
     return {
       ok: true,
       value: {

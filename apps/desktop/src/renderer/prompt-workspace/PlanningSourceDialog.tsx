@@ -14,7 +14,6 @@ import {
   FALLBACK_ANTIGRAVITY_PLANNING_MODELS,
   isCliPlanning,
 } from '../../shared/prompt-planning';
-
 export function PlanningSourceDialog({ onClose }: { onClose(): void }): React.ReactElement {
   const { store, state } = usePrompt();
   const id = state.planningModelId;

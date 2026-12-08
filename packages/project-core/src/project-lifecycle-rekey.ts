@@ -1,6 +1,4 @@
 import type Database from 'better-sqlite3';
-
-/** Never delete the original parent while an unhandled owner still references it. */
 export function finalizeProjectRekey(
   db: Database.Database,
   sourceId: string,

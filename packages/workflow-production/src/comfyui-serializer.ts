@@ -10,7 +10,6 @@ import type {
 import { validateWorkflowGraph, isObject } from './graph-validation';
 import { recognizeWorkflowInputs } from './mapping-analysis';
 import { inspectTemplateCapability } from './template-resolution';
-
 const extensions: Readonly<Record<string, string>> = {
   'image/png': 'png',
   'image/jpeg': 'jpg',
@@ -81,7 +80,6 @@ export function serializeComfyUIUnit(
   )
     fail('INVALID_GRAPH', '时长转换链未经验证。');
   const pkg = unit.package;
-  // Official nodes_math.py binds Python round (ties to even).
   const rawFrames = pkg.duration * 24;
   const lower = Math.floor(rawFrames);
   const rounded = rawFrames - lower === 0.5 ? lower + (lower % 2) : Math.round(rawFrames);

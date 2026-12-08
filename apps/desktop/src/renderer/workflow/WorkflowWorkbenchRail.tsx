@@ -8,11 +8,8 @@ import { RailProgress } from './RailProgress';
 import { RailWorkflow } from './RailWorkflow';
 import { WorkflowRailSettings } from './WorkflowRailSettings';
 import { useWorkflow } from './WorkflowProvider';
-
 type RailTab = 'progress' | 'colab' | 'workflow' | 'settings';
-
 const RAIL_CLI_PLATFORMS: readonly CliProviderId[] = ['codex', 'antigravity', 'claude', 'qwen'];
-
 export function WorkflowWorkbenchRail(): React.ReactElement {
   const { setView, navigate, preparation } = useWorkflow();
   const [tab, setTab] = useState<RailTab>('progress');
@@ -25,12 +22,10 @@ export function WorkflowWorkbenchRail(): React.ReactElement {
   const [agentStatus, setAgentStatus] = useState<AgentStatus | null>(null);
   const [colabState, setColabState] = useState<ColabStateView | null>(null);
   const [comfyConnection, setComfyConnection] = useState<ComfyConnectionView | null>(null);
-
   const selectTab = (next: RailTab): void => {
     setResetSignals((prev) => ({ ...prev, [next]: prev[next] + 1 }));
     setTab(next);
   };
-
   const agentStatusRequest = useRef(0);
   const refreshAgentStatus = useCallback((): void => {
     const agentApi = window.hairuiboAgent;
@@ -43,7 +38,6 @@ export function WorkflowWorkbenchRail(): React.ReactElement {
       })
       .catch(() => undefined);
   }, []);
-
   useEffect(() => {
     refreshAgentStatus();
     const comfy = window.hairuiboAPI?.comfyui;
@@ -87,7 +81,6 @@ export function WorkflowWorkbenchRail(): React.ReactElement {
       for (const off of offs) off();
     };
   }, [refreshAgentStatus]);
-
   const installedCliCount = RAIL_CLI_PLATFORMS.filter(
     (id) => agentStatus?.cli?.[id]?.installed,
   ).length;
@@ -114,7 +107,6 @@ export function WorkflowWorkbenchRail(): React.ReactElement {
     comfyConnection && comfyConnection.status !== 'CONNECTED',
   );
   const cliNeedsAttention = Boolean(agentStatus && installedCliCount === 0);
-
   return (
     <div className="wf-workbench-rail" data-od-id="wf-workbench-rail">
       <div className="wf-rail-tabs" role="tablist" aria-label="工作台右侧边栏">
@@ -163,21 +155,18 @@ export function WorkflowWorkbenchRail(): React.ReactElement {
           {cliNeedsAttention && <span className="wf-tab-dot warn" aria-hidden="true" />}
         </button>
       </div>
-
       {tab === 'progress' && (
         <RailProgress
           resetSignal={resetSignals.progress}
           onSwitchToColab={() => selectTab('colab')}
         />
       )}
-
       {tab === 'colab' && (
         <RailColab
           resetSignal={resetSignals.colab}
           onExpand={() => setView('colab')}
         />
       )}
-
       {tab === 'workflow' && (
         <RailWorkflow
           resetSignal={resetSignals.workflow}
@@ -186,7 +175,6 @@ export function WorkflowWorkbenchRail(): React.ReactElement {
           onOpenView={(next) => setView(next)}
         />
       )}
-
       {tab === 'settings' && (
         <WorkflowRailSettings
           resetSignal={resetSignals.settings}

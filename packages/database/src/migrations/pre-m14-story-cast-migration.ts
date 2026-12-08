@@ -1,22 +1,5 @@
 import { DATABASE_SCOPES } from '../contexts/database-scope';
 import type { MigrationDefinition } from './migration-types';
-
-/**
- * Pre-M14 G-11: the story's cast (writing desk 人物 tab).
- *
- * The approved writing desk lists, per story, the characters taken from the character library and
- * lets the author write each one's 故事定位 and 在故事中的目标. That is a story-side fact about a
- * (story, character) pair, not part of the character profile, so it is stored once, owned by the
- * Project, and the library character stays the single source of its name and 身份标签.
- *
- * Backward compatibility: one new table, no existing column, constraint or row changes. The table
- * is named `t_cast_member` on purpose: the sealed M05 / M06 down-migration checks look at the
- * `t_character%` and `t_story%` families.
- *
- * Integrity: the story and the character belong to the same Project (checked by the service, and
- * both foreign keys cascade, so deleting a character or a story removes only its cast rows). A
- * character is cast once per story.
- */
 export const PRE_M14_STORY_CAST_MIGRATION: MigrationDefinition = {
   id: 'pre_m14_g11_story_cast',
   scope: DATABASE_SCOPES.PROJECT,
@@ -36,8 +19,5 @@ export const PRE_M14_STORY_CAST_MIGRATION: MigrationDefinition = {
     CREATE INDEX idx_cast_member_project ON t_cast_member(project_id);
     CREATE INDEX idx_cast_member_story ON t_cast_member(story_id);
     CREATE INDEX idx_cast_member_character ON t_cast_member(character_id);
-  `,
-  down: `
-    DROP TABLE IF EXISTS t_cast_member;
   `,
 };

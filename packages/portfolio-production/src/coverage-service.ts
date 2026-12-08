@@ -22,7 +22,6 @@ import {
 } from './prompt-binding-mutations';
 import { overwriteSceneSegmentsInState } from './scene-snapshots';
 import { appendPortfolioShot, markPortfolioShotStale, scopedPortfolioShot } from './shot-mutations';
-
 export interface CoverageSetupInput {
   readonly label: string;
   readonly notes?: string;
@@ -37,7 +36,6 @@ export interface CoverageSetupInput {
   readonly coverageStartOffsetSec?: number;
   readonly coverageDurationSec?: number;
 }
-
 export interface CoverageBeatInput {
   readonly sourceBeatId?: string;
   readonly durationSeconds: number;
@@ -46,23 +44,19 @@ export interface CoverageBeatInput {
   readonly plannedProps?: readonly string[];
   readonly setups: readonly CoverageSetupInput[];
 }
-
 export interface CoverageSheetApplyInput {
   readonly reason?: string;
   readonly maxSegmentSeconds?: number;
   readonly beats: readonly CoverageBeatInput[];
 }
-
 export interface ShotPromptBatchBindingInput {
   readonly segmentId: string;
   readonly shotId: string;
   readonly promptVersionId: string;
 }
-
 export function hashCoverageSetupSpec(shot: Partial<SegmentShotBinding>): string {
   return createHash('sha256').update(coverageSetupSpecKey(shot)).digest('hex');
 }
-
 export function assertProjectCharacterIds(
   db: Database.Database,
   projectId: string,
@@ -83,7 +77,6 @@ export function assertProjectCharacterIds(
     }
   }
 }
-
 export function assertProjectBlockingCameraSetup(
   db: Database.Database,
   projectId: string,
@@ -104,7 +97,6 @@ export function assertProjectBlockingCameraSetup(
     );
   }
 }
-
 function assertMovieWork(state: PortfolioProductionState, workId: string): void {
   const work = state.works.find((item) => item.id === workId);
   if (!work) {
@@ -117,11 +109,9 @@ function assertMovieWork(state: PortfolioProductionState, workId: string): void 
     conflict('仅电影台作品支持多机位实拍（Coverage）模式，短剧台固定为线性分段。');
   }
 }
-
 export class PortfolioCoverageService {
   private readonly production: PortfolioProductionService;
   private readonly prompts: PromptWorkspaceRepository;
-
   constructor(
     private readonly db: Database.Database,
     beforeCommit?: () => void,
@@ -129,7 +119,6 @@ export class PortfolioCoverageService {
     this.production = new PortfolioProductionService(db, beforeCommit);
     this.prompts = new PromptWorkspaceRepository(db);
   }
-
   setSegmentProductionMode(
     projectId: string,
     revision: number,
@@ -144,7 +133,6 @@ export class PortfolioCoverageService {
       segment.productionMode = mode;
     });
   }
-
   applyCoverageSheet(
     projectId: string,
     revision: number,
@@ -155,7 +143,6 @@ export class PortfolioCoverageService {
     if (sheet.beats.length === 0) {
       conflict('拆机位方案至少需要包含 1 个戏剧节拍（Beat）。');
     }
-
     const beatStmt = this.db.prepare(
       'SELECT id FROM t_story_beat WHERE id = ? AND project_id = ? AND deleted_at IS NULL',
     );
@@ -189,7 +176,6 @@ export class PortfolioCoverageService {
         }
       }
     }
-
     return this.production.mutate(projectId, revision, (state) => {
       assertMovieWork(state, workId);
       const { segments } = overwriteSceneSegmentsInState(
@@ -204,7 +190,6 @@ export class PortfolioCoverageService {
             : {}),
         },
       );
-
       for (const [idx, segment] of segments.entries()) {
         const beat = sheet.beats[idx]!;
         segment.productionMode = 'COVERAGE';
@@ -218,7 +203,6 @@ export class PortfolioCoverageService {
         if (beat.plannedProps !== undefined) {
           segment.plannedProps = [...beat.plannedProps];
         }
-
         for (const setup of beat.setups) {
           const shot = appendPortfolioShot(state, segment.id, setup.label);
           if (setup.notes !== undefined) shot.notes = setup.notes;
@@ -244,11 +228,6 @@ export class PortfolioCoverageService {
       }
     });
   }
-
-  /**
-   * [FIX-4] Atomically binds & adopts prompt versions for multiple setups in a single
-   * portfolio revision increment so batch multi-cam prompt runs never suffer optimistic-lock races.
-   */
   async adoptShotPromptsBatch(
     projectId: string,
     revision: number,
@@ -265,7 +244,6 @@ export class PortfolioCoverageService {
       }
       return existing;
     }
-
     const seenShots = new Set<string>();
     for (const item of bindings) {
       if (seenShots.has(item.shotId)) {
@@ -273,7 +251,6 @@ export class PortfolioCoverageService {
       }
       seenShots.add(item.shotId);
     }
-
     const canonical = await this.prompts.load(projectId);
     if (!canonical) {
       throw new HairuiboError(
@@ -284,9 +261,7 @@ export class PortfolioCoverageService {
     for (const item of bindings) {
       canonicalPromptVersion(canonical.state, item.promptVersionId);
     }
-
     const confirmReplace = options?.confirmReplace ?? false;
-
     return this.production.mutate(projectId, revision, (state) => {
       for (const item of bindings) {
         const shot = scopedPortfolioShot(state, item.segmentId, item.shotId);
@@ -301,7 +276,6 @@ export class PortfolioCoverageService {
         if (shot.coreShotId && version.shotId !== shot.coreShotId) {
           conflict('Prompt Version belongs to another Core Shot.');
         }
-
         let shotPromptBinding = state.shotPromptBindings.find(
           (row) => row.shotId === item.shotId && row.promptBindingId === segmentPromptBinding.id,
         );
@@ -312,7 +286,6 @@ export class PortfolioCoverageService {
         ) {
           conflict('Shot already adopts another Prompt. Confirm replacement.');
         }
-
         const setupSpecHash = hashCoverageSetupSpec(shot);
         if (!shotPromptBinding) {
           shotPromptBinding = {
@@ -338,7 +311,6 @@ export class PortfolioCoverageService {
         } else {
           shotPromptBinding.setupSpecHash = setupSpecHash;
         }
-
         if (shot.adoptedShotPromptBindingId !== shotPromptBinding.id) {
           shot.adoptedShotPromptBindingId = shotPromptBinding.id;
           markPortfolioShotStale(state, shot.shotId);

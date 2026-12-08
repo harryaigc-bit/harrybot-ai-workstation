@@ -1,7 +1,6 @@
 import { request } from 'node:http';
 import { z } from 'zod';
 import { AgentError } from './contracts';
-
 const localFields = z.object({
   remote_host: z.string().nullish(),
   remote_model: z.string().nullish(),
@@ -19,7 +18,6 @@ const localModel = localFields.extend({
 const modelIsRemote = (model: { remote_host?: string | null; remote_model?: string | null }) =>
   Boolean(model.remote_host || model.remote_model);
 const cloudName = /(?:[/:.-]cloud(?:[/:.-]|$)|^cloud[/:.-])/i;
-
 const toolCall = z.object({
   function: z.object({
     name: z.string().max(100),
@@ -33,7 +31,6 @@ const reply = z.object({
   }),
   done_reason: z.string().optional(),
 });
-
 export type OllamaToolCall = z.infer<typeof toolCall>;
 export type OllamaMessage = {
   role: 'system' | 'user' | 'assistant' | 'tool';
@@ -41,14 +38,11 @@ export type OllamaMessage = {
   tool_name?: string;
   tool_calls?: OllamaToolCall[];
 };
-
 export type OllamaRequest = (
   path: 'api/tags' | 'api/show' | 'api/chat',
   body: object | undefined,
   signal: AbortSignal,
 ) => Promise<unknown>;
-
-/** A direct IPv4 loopback socket. No proxy, DNS, redirect, credentials or remote URL. */
 export function requestOllama(port = 11434): OllamaRequest {
   return (path, value, signal) => new Promise((resolve, reject) => {
     const body = value ? JSON.stringify(value) : undefined;
@@ -97,10 +91,8 @@ export function requestOllama(port = 11434): OllamaRequest {
     req.end(body);
   });
 }
-
 export class OllamaClient {
   constructor(private readonly requestLocal: OllamaRequest = requestOllama()) {}
-
   async models(signal: AbortSignal): Promise<string[]> {
     const result = z.object({ models: z.array(z.unknown()) }).safeParse(
       await this.requestLocal('api/tags', undefined, AbortSignal.any([signal, AbortSignal.timeout(5000)])),
@@ -115,7 +107,6 @@ export class OllamaClient {
         : [];
     }))].sort();
   }
-
   async assertLocalModel(model: string, signal: AbortSignal): Promise<void> {
     if (!(await this.models(signal)).includes(model))
       throw new AgentError('OLLAMA_MODEL_MISSING', '请选择已安装的本机模型。');
@@ -129,7 +120,6 @@ export class OllamaClient {
     if (metadata.data.capabilities && !metadata.data.capabilities.includes('tools'))
       throw new AgentError('OLLAMA_TOOLS_UNSUPPORTED', '所选模型不支持工具调用，请换一个本机模型。');
   }
-
   async chat(model: string, messages: readonly OllamaMessage[], tools: readonly object[], signal: AbortSignal, json: boolean | object = false) {
     const response = reply.safeParse(await this.requestLocal('api/chat', {
       model, messages, ...(tools.length ? { tools } : {}), stream: false, think: false,

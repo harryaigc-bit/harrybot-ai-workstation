@@ -1,19 +1,14 @@
 import type { SheetBlock } from './sheet-model';
-
-/** Remove only a scene-number prefix; keep the author's title intact. */
 export function sceneName(title: string): string {
   return title
     .replace(/^\s*(?:第\s*\d+\s*场|场\s*\d+|\d+(?=[\s.、:：]))\s*[·・.、:：]?\s*/, '')
     .trim();
 }
-
 const numberOf = (title: string): number | null => {
   const match = /^\s*(?:第\s*(\d+)\s*场|场\s*(\d+)|([0-9]+)(?=[\s.、:：]))/.exec(title);
   const value = match?.[1] ?? match?.[2] ?? match?.[3];
   return value ? Number(value) : null;
 };
-
-/** Read-only navigation for legacy generated headings that lack scene IDs. Never rebind data. */
 export function navigationTargets(
   scenes: readonly { id: string; title: string }[],
   blocks: readonly SheetBlock[],

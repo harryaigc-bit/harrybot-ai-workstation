@@ -5,11 +5,6 @@ import type {
 } from './production-dataset';
 import { CANONICAL_FACS_MORPH_WEIGHT_CONTRACT } from './canonical-facs-control-contract';
 import { deriveOfficialFACSShapeKeyNames } from './official-dataset-validator';
-
-/** Adapt the existing official inventory to the existing database seed contract.
- * No AU definitions live here. Detailed regions and side capabilities stay in
- * unitSource; the legacy database region is only a broad search category.
- */
 export function buildProductionCanonicalPackage(
   units: readonly OfficialFACSInventoryItem[],
   eyeContract: OfficialFACSSharedCoreMorphContract,

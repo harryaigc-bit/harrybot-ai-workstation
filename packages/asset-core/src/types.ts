@@ -1,12 +1,3 @@
-/**
- * Asset Engine Entity Types (M04)
- *
- * Domain types for the Asset Engine.
- * These types represent the core entities stored in project.db.
- */
-
-// ---- Asset ----
-
 export interface Asset {
   readonly id: string;
   readonly projectId: string;
@@ -31,7 +22,6 @@ export interface Asset {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
 export interface CreateAssetInput {
   readonly projectId: string;
   readonly type: string;
@@ -48,7 +38,6 @@ export interface CreateAssetInput {
   readonly lifecycleState?: string;
   readonly healthState?: string;
 }
-
 export interface UpdateAssetInput {
   readonly name?: string;
   readonly description?: string | null;
@@ -68,9 +57,6 @@ export interface UpdateAssetInput {
   readonly purgeAfter?: string | null;
   readonly deletedAt?: string | null;
 }
-
-// ---- Asset Version ----
-
 export interface AssetVersion {
   readonly id: string;
   readonly assetId: string;
@@ -86,7 +72,6 @@ export interface AssetVersion {
   readonly metadataSnapshot: string | null;
   readonly createdAt: string;
 }
-
 export interface CreateAssetVersionInput {
   readonly assetId: string;
   readonly versionNumber: number;
@@ -100,9 +85,6 @@ export interface CreateAssetVersionInput {
   readonly createdByOperation: string;
   readonly metadataSnapshot?: string;
 }
-
-// ---- Asset Reference ----
-
 export interface AssetReference {
   readonly id: string;
   readonly projectId: string;
@@ -115,7 +97,6 @@ export interface AssetReference {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
 export interface CreateAssetReferenceInput {
   readonly projectId: string;
   readonly assetId: string;
@@ -125,9 +106,6 @@ export interface CreateAssetReferenceInput {
   readonly role: string;
   readonly context?: string;
 }
-
-// ---- Asset Tag ----
-
 export interface AssetTag {
   readonly id: string;
   readonly assetId: string;
@@ -135,15 +113,11 @@ export interface AssetTag {
   readonly name: string;
   readonly createdAt: string;
 }
-
 export interface CreateAssetTagInput {
   readonly assetId: string;
   readonly namespace: string;
   readonly name: string;
 }
-
-// ---- Generation Provenance ----
-
 export interface GenerationProvenance {
   readonly id: string;
   readonly assetId: string;
@@ -165,7 +139,6 @@ export interface GenerationProvenance {
   readonly providerRequestId: string | null;
   readonly createdAt: string;
 }
-
 export interface CreateGenerationProvenanceInput {
   readonly assetId: string;
   readonly projectId: string;
@@ -185,9 +158,6 @@ export interface CreateGenerationProvenanceInput {
   readonly sourceAssetIds?: string;
   readonly providerRequestId?: string;
 }
-
-// ---- Temporary Asset Result ----
-
 export interface TemporaryAssetResult {
   readonly id: string;
   readonly projectId: string;
@@ -203,7 +173,6 @@ export interface TemporaryAssetResult {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
 export interface CreateTemporaryAssetResultInput {
   readonly projectId: string;
   readonly tempPath: string;
@@ -214,14 +183,10 @@ export interface CreateTemporaryAssetResultInput {
   readonly generationProvenanceDraft?: string;
   readonly expiresAt: string;
 }
-
 export interface UpdateTemporaryAssetResultInput {
   readonly status?: string;
   readonly promotedAssetId?: string | null;
 }
-
-// ---- External Asset Link ----
-
 export interface ExternalAssetLink {
   readonly id: string;
   readonly projectId: string;
@@ -238,7 +203,6 @@ export interface ExternalAssetLink {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
 export interface CreateExternalAssetLinkInput {
   readonly projectId: string;
   readonly localAssetId: string;
@@ -248,16 +212,12 @@ export interface CreateExternalAssetLinkInput {
   readonly externalVersionId?: string;
   readonly relationshipType: string;
 }
-
 export interface UpdateExternalAssetLinkInput {
   readonly linkState?: string;
   readonly lastSyncedLocalHash?: string | null;
   readonly lastSyncedExternalHash?: string | null;
   readonly lastSyncedAt?: string | null;
 }
-
-// ---- Asset List Filter ----
-
 export interface AssetListFilter {
   readonly type?: string;
   readonly lifecycleState?: string;
@@ -266,9 +226,6 @@ export interface AssetListFilter {
   readonly nameContains?: string;
   readonly hashSha256?: string;
 }
-
-// ---- Asset Query Result ----
-
 export interface AssetQueryResult<T> {
   readonly records: readonly T[];
   readonly total: number;

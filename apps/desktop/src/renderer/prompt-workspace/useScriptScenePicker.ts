@@ -14,25 +14,21 @@ import {
   type PromptSegmentationPrefs,
 } from '../settings/settings-preferences';
 import { usePrompt } from './PromptProvider';
-import { defaultMaxSegmentSecondsForModel, modelDisplayLabel } from './prompt-model';
+import { modelDisplayLabel } from './prompt-model';
 import { matchScriptSceneToPortfolioUnit } from './script-scene-match';
 import {
   roundScriptSeconds,
   summarizeScenePortfolioStatus,
   type ExistingScriptSegmentSummary,
 } from './script-task-queue';
-
 export { roundScriptSeconds, type ExistingScriptSegmentSummary };
-
 export interface UseScriptScenePickerOptions {
   projectId: string;
   storyId: string;
   refreshTick?: number;
   enabled?: boolean;
-  /** Lazily warm script & portfolio data in Focus Mode before switching to 剧本转提示词. */
   prefetch?: boolean;
 }
-
 interface ScriptStoryCacheEntry {
   documents: readonly ScriptDocumentDto[] | null;
   fullByDocId: Map<string, ScriptDocumentFullResponse>;
@@ -45,9 +41,7 @@ interface ScriptStoryCacheEntry {
   docRefreshTickByDocId: Map<string, number>;
   portfolioRefreshTick: number;
 }
-
 const PORTFOLIO_REVALIDATE_TTL_MS = 15_000;
-
 function createEmptyCacheEntry(): ScriptStoryCacheEntry {
   return {
     documents: null,
@@ -62,8 +56,6 @@ function createEmptyCacheEntry(): ScriptStoryCacheEntry {
     portfolioRefreshTick: -1,
   };
 }
-
-/** Shared script document / scene / Portfolio-segment state for both inline panels and the legacy dialog. */
 export function useScriptScenePicker({
   projectId,
   storyId,
@@ -85,16 +77,12 @@ export function useScriptScenePicker({
         ? (state.draft.input.portfolioSegmentIds?.at(-1) ?? state.draft.input.portfolioSegmentId)
         : undefined,
   });
-
   const activeDraft = store.getState().draft ?? state.draft;
   const targetModel = activeDraft?.configuration.targetModel ?? 'minimax_h3';
-  const modelDefaultCap = defaultMaxSegmentSecondsForModel(targetModel, state.models);
   const modelLabel = modelDisplayLabel(targetModel);
-
   const [segPrefs, setSegPrefs] = useState<PromptSegmentationPrefs>(readPromptSegmentationPrefs);
   useEffect(() => subscribePromptSegmentationPrefs(setSegPrefs), []);
-  const effectiveMaxCap = resolveEffectiveMaxSegmentSeconds(segPrefs, modelDefaultCap);
-
+  const effectiveMaxCap = resolveEffectiveMaxSegmentSeconds(segPrefs);
   const [documents, setDocuments] = useState<readonly ScriptDocumentDto[] | null>(null);
   const [selectedId, setSelectedIdState] = useState('');
   const [full, setFull] = useState<ScriptDocumentFullResponse | null>(null);
@@ -107,15 +95,12 @@ export function useScriptScenePicker({
   const [existingChoice, setExistingChoice] = useState<'resume' | 'reuse' | 'overwrite'>(() =>
     segPrefs.existingSegmentPolicy === 'overwrite' ? 'overwrite' : 'reuse',
   );
-
   const cacheRef = useRef<Map<string, ScriptStoryCacheEntry>>(new Map());
   const activeScopeKeyRef = useRef('');
   const enabledRef = useRef(enabled);
   enabledRef.current = enabled;
-
   const shouldLoad = Boolean((enabled || prefetch) && projectId && storyId);
   const cacheKey = projectId && storyId ? `${projectId}:${storyId}` : '';
-
   const setSelectedId = useCallback(
     (next: string | ((prev: string) => string)): void => {
       setSelectedIdState((prev) => {
@@ -131,7 +116,6 @@ export function useScriptScenePicker({
     },
     [],
   );
-
   const setHeadingId = useCallback(
     (next: string | ((prev: string) => string)): void => {
       setHeadingIdState((prev) => {
@@ -147,10 +131,8 @@ export function useScriptScenePicker({
     },
     [],
   );
-
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- Old renderer test/host surfaces may lack these modules.
   const hasPortfolio = typeof window.hairuiboAPI.portfolio?.LOAD === 'function';
-
   const loadPortfolio = useCallback(async (): Promise<void> => {
     if (!projectId || !storyId || !hasPortfolio || !state.project) return;
     if (!enabledRef.current && !prefetch) return;
@@ -178,7 +160,6 @@ export function useScriptScenePicker({
       /* Portfolio inspection is best-effort for reuse/overwrite choices. */
     }
   }, [hasPortfolio, prefetch, projectId, refreshTick, state.project, state.view?.revision, storyId]);
-
   useEffect(() => {
     if (!projectId || !storyId) {
       setPortfolio(null);
@@ -195,7 +176,6 @@ export function useScriptScenePicker({
     if (!portfolioStale) return;
     void loadPortfolio();
   }, [cacheKey, enabled, loadPortfolio, projectId, refreshTick, shouldLoad, state.view?.revision, storyId]);
-
   useEffect(() => {
     if (!projectId || !storyId) {
       activeScopeKeyRef.current = '';
@@ -208,20 +188,16 @@ export function useScriptScenePicker({
       setError(null);
       return;
     }
-
     const scopeChanged = activeScopeKeyRef.current !== cacheKey;
     activeScopeKeyRef.current = cacheKey;
-
     if (!shouldLoad) return;
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- Some non-script fixtures omit script APIs.
     if (typeof window.hairuiboAPI.listScriptDocuments !== 'function') return;
-
     let entry = cacheRef.current.get(cacheKey);
     if (!entry) {
       entry = createEmptyCacheEntry();
       cacheRef.current.set(cacheKey, entry);
     }
-
     const currentDraft = store.getState().draft;
     const targetScriptId = currentDraft?.selection.scriptId ?? initial.current.scriptId;
     const targetSegStart =
@@ -236,7 +212,6 @@ export function useScriptScenePicker({
           currentDraft.input.portfolioSegmentId ??
           '')
         : (initial.current.segmentEndId ?? '');
-
     if (scopeChanged) {
       setError(null);
       setSegmentRangeStart(targetSegStart);
@@ -273,10 +248,8 @@ export function useScriptScenePicker({
         setPortfolio(null);
       }
     }
-
     const needFetchDocs = entry.documents === null || entry.docsRefreshTick !== refreshTick;
     if (!needFetchDocs) return;
-
     let alive = true;
     const scopedEntry = entry;
     void window.hairuiboAPI
@@ -314,15 +287,12 @@ export function useScriptScenePicker({
       alive = false;
     };
   }, [cacheKey, projectId, refreshTick, shouldLoad, store, storyId]);
-
   useEffect(() => {
     if (!shouldLoad || !projectId || !storyId || !selectedId) return;
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- Some non-script fixtures omit script APIs.
     if (typeof window.hairuiboAPI.getScriptDocument !== 'function') return;
-
     const entry = cacheRef.current.get(cacheKey);
     const cachedFull = entry?.fullByDocId.get(selectedId) ?? null;
-
     if (cachedFull) {
       setError(null);
       setFull((prev) => (prev === cachedFull ? prev : cachedFull));
@@ -350,7 +320,6 @@ export function useScriptScenePicker({
         return;
       }
     }
-
     let alive = true;
     setError(null);
     void window.hairuiboAPI
@@ -374,7 +343,6 @@ export function useScriptScenePicker({
         scopedEntry.fullByDocId.set(selectedId, result);
         scopedEntry.docRefreshTickByDocId.set(selectedId, refreshTick);
         scopedEntry.lastSelectedId = selectedId;
-
         setFull(result);
         const loadedScenes = promptScriptScenes(result.blocks);
         const currentDraft = store.getState().draft;
@@ -410,22 +378,18 @@ export function useScriptScenePicker({
       alive = false;
     };
   }, [cacheKey, projectId, refreshTick, selectedId, shouldLoad, store, storyId]);
-
   const current = full?.document.id === selectedId ? full : null;
   const scenes = useMemo(() => (current ? promptScriptScenes(current.blocks) : []), [current]);
   const selectedScene = scenes.find((item) => item.headingBlockId === headingId);
-
   const matchedUnit = useMemo(
     () => matchScriptSceneToPortfolioUnit(selectedScene, storyId, portfolio),
     [portfolio, selectedScene, storyId],
   );
-
   const actTitle = useMemo(() => {
     const parentActId = matchedUnit?.parentActId;
     if (!parentActId) return undefined;
     return portfolio?.sources.divisions.find((div) => div.id === parentActId)?.title;
   }, [matchedUnit?.parentActId, portfolio?.sources.divisions]);
-
   const statusSummary = useMemo(
     () => summarizeScenePortfolioStatus(matchedUnit?.id, portfolio),
     [matchedUnit?.id, portfolio],
@@ -435,11 +399,9 @@ export function useScriptScenePicker({
   const filledPromptCount = statusSummary.filledPrompts;
   const missingPromptCount = statusSummary.missingPrompts;
   const canResumeBreakpoint = statusSummary.canResumeBreakpoint;
-
   useEffect(() => {
     setUserPickedChoice(false);
   }, [matchedUnit?.id, segPrefs.existingSegmentPolicy]);
-
   useEffect(() => {
     if (userPickedChoice) return;
     if (segPrefs.existingSegmentPolicy === 'overwrite') {
@@ -462,14 +424,11 @@ export function useScriptScenePicker({
     hasAnyRealContent,
     canResumeBreakpoint,
   ]);
-
   const existingTotalSeconds = statusSummary.existingTotalSeconds;
-
   const setSegmentRange = useCallback((nextStart: string, nextEnd: string): void => {
     setSegmentRangeStart(nextStart);
     setSegmentRangeEnd(nextStart ? nextEnd || nextStart : '');
   }, []);
-
   const setSegmentScope = useCallback((raw: string): void => {
     if (!raw) {
       setSegmentRangeStart('');
@@ -485,7 +444,6 @@ export function useScriptScenePicker({
     setSegmentRangeStart(raw);
     setSegmentRangeEnd(raw);
   }, []);
-
   useEffect(() => {
     const validStart = existingUnitSegments.some((seg) => seg.id === segmentRangeStart);
     const validEnd = !segmentRangeEnd || existingUnitSegments.some((seg) => seg.id === segmentRangeEnd);
@@ -494,7 +452,6 @@ export function useScriptScenePicker({
       setSegmentRangeEnd('');
     }
   }, [existingUnitSegments, segmentRangeStart, segmentRangeEnd]);
-
   const selectedSegments = useMemo<readonly ExistingScriptSegmentSummary[]>(() => {
     if (!segmentRangeStart) return [];
     const idxA = existingUnitSegments.findIndex((seg) => seg.id === segmentRangeStart);
@@ -507,7 +464,6 @@ export function useScriptScenePicker({
     const hi = Math.max(idxA, idxB);
     return existingUnitSegments.slice(lo, hi + 1);
   }, [existingUnitSegments, segmentRangeStart, segmentRangeEnd]);
-
   const selectedSegment = selectedSegments.length === 1 ? selectedSegments[0] : undefined;
   const isRangeSelected = selectedSegments.length > 1;
   const segmentScope =
@@ -516,7 +472,6 @@ export function useScriptScenePicker({
       : selectedSegments.length === 1
         ? selectedSegments[0]!.id
         : `${selectedSegments[0]!.id}..${selectedSegments.at(-1)!.id}`;
-
   const parsedEstimatedSeconds = useMemo(() => {
     if (selectedScene?.estimatedDurationSeconds != null)
       return selectedScene.estimatedDurationSeconds;
@@ -526,7 +481,6 @@ export function useScriptScenePicker({
         ?.estimatedDurationSeconds ?? null
     );
   }, [selectedScene?.estimatedDurationSeconds, portfolio?.sources.divisions, matchedUnit]);
-
   const buildSceneDraft = useCallback(
     (directionOverride?: string): PromptWorkspaceDraft | null => {
       const draft = store.getState().draft ?? state.draft;
@@ -544,7 +498,6 @@ export function useScriptScenePicker({
       } else if (matchedUnit?.kind === 'SCENE') {
         selection.sceneId = matchedUnit.id;
       }
-
       const controls = { ...draft.controls };
       delete controls.segmentPlan;
       delete controls.overwriteExistingSegments;
@@ -555,10 +508,8 @@ export function useScriptScenePicker({
       } else {
         controls.smartSegmentation = true;
       }
-
       controls.maxSegmentSeconds = effectiveMaxCap;
       controls.segmentationMode = segPrefs.segmentationMode;
-
       if (selectedSegments.length > 1) {
         const sumSeconds = roundScriptSeconds(
           selectedSegments.reduce((sum, seg) => sum + seg.seconds, 0),
@@ -578,14 +529,12 @@ export function useScriptScenePicker({
           }
         }
       }
-
       const resolvedDirection =
         directionOverride !== undefined
           ? directionOverride
           : draft.input.kind === 'SCRIPT'
             ? (draft.input.direction ?? '')
             : draft.input.text;
-
       return {
         ...draft,
         controls,
@@ -623,12 +572,10 @@ export function useScriptScenePicker({
       storyId,
     ],
   );
-
   const selectExistingChoice = useCallback((choice: 'resume' | 'reuse' | 'overwrite') => {
     setUserPickedChoice(true);
     setExistingChoice(choice);
   }, []);
-
   return {
     segPrefs,
     effectiveMaxCap,

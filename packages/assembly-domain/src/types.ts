@@ -1,6 +1,5 @@
 export type AssemblyTrackId = 'V1' | 'V2' | 'A1' | 'A2';
 export type AssemblyTransitionKind = 'cut' | 'fade' | 'black';
-
 export interface AssemblyIssueMarker {
   readonly id: string;
   readonly timeMs: number;
@@ -9,7 +8,6 @@ export interface AssemblyIssueMarker {
   readonly category: 'HAND' | 'FACE' | 'PHYSICS' | 'CONTINUITY' | 'AUDIO' | 'OTHER';
   readonly note: string;
 }
-
 export interface AssemblyClip {
   readonly id: string;
   readonly trackId: AssemblyTrackId;
@@ -37,7 +35,6 @@ export interface AssemblyClip {
   readonly sourceDurationMs?: number | null;
   readonly metadata?: Readonly<Record<string, unknown>>;
 }
-
 export interface DailiesSeedTake {
   readonly takeId: string;
   readonly assetId: string;
@@ -55,7 +52,6 @@ export interface DailiesSeedTake {
   readonly hasAudio: boolean;
   readonly issueMarkers?: readonly AssemblyIssueMarker[];
 }
-
 export interface SegmentInitSpec {
   readonly segmentId: string;
   readonly divisionId: string;
@@ -63,14 +59,12 @@ export interface SegmentInitSpec {
   readonly defaultDurationMs: number;
   readonly preferredMasterShotId?: string | null;
 }
-
 export interface InitCutFromDailiesInput {
   readonly segments: readonly SegmentInitSpec[];
   readonly takes: readonly DailiesSeedTake[];
   readonly idFactory: () => string;
   readonly fallbackToLatest?: boolean;
 }
-
 export interface TrimClipEdgeOptions {
   readonly edge: 'IN' | 'OUT';
   readonly deltaMs: number;
@@ -78,7 +72,6 @@ export interface TrimClipEdgeOptions {
   readonly minDurationMs?: number;
   readonly maxSourceDurationMs?: number;
 }
-
 export interface ArtifactCutawaySuggestion {
   readonly v1ClipId: string;
   readonly segmentId: string;
@@ -89,13 +82,11 @@ export interface ArtifactCutawaySuggestion {
   readonly patchDurationMs: number;
   readonly candidateTake: DailiesSeedTake;
 }
-
 export interface K16PropBeatSpec {
   readonly segmentId: string;
   readonly beatLabel?: string;
   readonly propNames: readonly string[];
 }
-
 export interface K16PropContinuityWarning {
   readonly segmentId: string;
   readonly propNames: readonly string[];

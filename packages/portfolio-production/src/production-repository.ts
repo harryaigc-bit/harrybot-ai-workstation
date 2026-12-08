@@ -15,20 +15,13 @@ import { PortfolioDirectorRevisionRepository } from './director-revision-reposit
 import { assertGenerationBindings } from './generation-binding-validation';
 import {
   assertPortfolioProductionState,
-  createEmptyPortfolioProduction,
   type PortfolioProductionState,
 } from '@hairuibo/portfolio-domain';
-
-/** Captured closure, not mutable prepared JSON. Can join M09's existing beforeCommit transaction. */
 export type PortfolioPreparedCommit = (beforeCommit?: () => void) => PersistedPortfolioProduction;
 export interface PortfolioSaveOptions {
-  /** Skip the archival rule: only for removing a whole work with everything that hangs on it. */
   readonly discardHistory?: boolean;
-  /** Explicitly repair only this automatic prompt result within the same work and scene. */
   readonly relocatePromptResult?: { resultId: string; versionIds: readonly string[] };
-  /** Explicitly authorize stitching the next segment startNodeId when removing a middle segment. */
   readonly removeSegmentStitch?: PortfolioRemoveSegmentStitch;
-  /** Explicitly authorize restoring snapshotted nodes/segments from ARCHIVED -> ACTIVE. */
   readonly restoreSceneSnapshot?: PortfolioRestoreSceneSnapshot;
 }
 function persistence(): never {
@@ -46,16 +39,45 @@ function stale(): never {
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
+const portfolioCache = new WeakMap<Database.Database, Map<string, PersistedPortfolioProduction>>();
+function getCachedPortfolio(db: Database.Database, projectId: string): PersistedPortfolioProduction | undefined {
+  return portfolioCache.get(db)?.get(projectId);
+}
+function setCachedPortfolio(db: Database.Database, projectId: string, value: PersistedPortfolioProduction | null): void {
+  let map = portfolioCache.get(db);
+  if (value === null) {
+    map?.delete(projectId);
+    return;
+  }
+  if (!map) {
+    map = new Map();
+    portfolioCache.set(db, map);
+  }
+  map.set(projectId, value);
+}
 
 export class PortfolioProductionRepository {
   constructor(private readonly db: Database.Database) {}
 
-  load(projectId: string): PersistedPortfolioProduction | null {
-    createEmptyPortfolioProduction(projectId);
+  loadReadOnly(projectId: string): PersistedPortfolioProduction | null {
+    const revRow: unknown = this.db
+      .prepare('SELECT revision FROM t_portfolio_production WHERE project_id=?')
+      .get(projectId);
+    if (revRow === undefined) {
+      setCachedPortfolio(this.db, projectId, null);
+      return null;
+    }
+    const cached = getCachedPortfolio(this.db, projectId);
+    if (record(revRow) && typeof revRow['revision'] === 'number' && cached && cached.revision === revRow['revision']) {
+      return cached;
+    }
     const row: unknown = this.db
       .prepare('SELECT * FROM t_portfolio_production WHERE project_id=?')
       .get(projectId);
-    if (row === undefined) return null;
+    if (row === undefined) {
+      setCachedPortfolio(this.db, projectId, null);
+      return null;
+    }
     if (
       !record(row) ||
       typeof row['id'] !== 'string' ||
@@ -76,16 +98,22 @@ export class PortfolioProductionRepository {
     }
     assertPortfolioProductionState(state, projectId);
     if (row['production_schema'] !== state.schemaVersion) persistence();
-    return globalThis.structuredClone({
+    const persisted: PersistedPortfolioProduction = {
       id: row['id'],
       projectId,
       revision: row['revision'],
       createdAt: row['created_at'],
       updatedAt: row['updated_at'],
       state,
-    });
+    };
+    setCachedPortfolio(this.db, projectId, persisted);
+    return persisted;
   }
 
+  load(projectId: string): PersistedPortfolioProduction | null {
+    const persisted = this.loadReadOnly(projectId);
+    return persisted ? globalThis.structuredClone(persisted) : null;
+  }
   private assertSourceParents(state: PortfolioProductionState): void {
     assertGenerationBindings(this.db, state);
     const directors = new PortfolioDirectorRevisionRepository(this.db);
@@ -134,7 +162,6 @@ export class PortfolioProductionRepository {
       }
     }
     for (const division of state.divisions) {
-      // a detached (archived) unit has no act any more by design; its history is read-only
       if (division.detachedAt !== undefined) continue;
       try {
         let actId = division.id;
@@ -158,7 +185,6 @@ export class PortfolioProductionRepository {
           error.code === PORTFOLIO_ERROR_CODES.PORTFOLIO_INVALID_PARENT
         )
           throw error;
-        // the act was removed in the 写作台: its production content stays and shows 来源已删除 (never blocks saving)
         if (error instanceof HairuiboError && (error.code === STORY_ERROR_CODES.STORY_ACT_NOT_FOUND ||
           error.code === STORY_ERROR_CODES.STORY_SCENE_NOT_FOUND ||
           error.code === STORY_ERROR_CODES.STORY_SEQUENCE_NOT_FOUND))
@@ -170,7 +196,6 @@ export class PortfolioProductionRepository {
       }
     }
   }
-
   prepareSave(
     projectId: string,
     value: unknown,
@@ -181,9 +206,8 @@ export class PortfolioProductionRepository {
     if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) persistence();
     const state = globalThis.structuredClone(value);
     this.assertSourceParents(state);
-    const previous = this.load(projectId);
+    const previous = this.loadReadOnly(projectId);
     if ((previous?.revision ?? 0) !== expectedRevision) stale();
-    // removing a whole work is the one write that may drop history: the work and all it owned go together
     if (previous && options.discardHistory !== true)
       assertPortfolioHistory(
         previous.state,
@@ -224,6 +248,7 @@ export class PortfolioProductionRepository {
             )
             .run(result.id, projectId, state.schemaVersion, encoded, timestamp, timestamp);
       })();
+      setCachedPortfolio(this.db, projectId, result);
       return globalThis.structuredClone(result);
     };
   }

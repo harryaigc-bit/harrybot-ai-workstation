@@ -1,9 +1,7 @@
-/** 角色状态变化: one lane per character with its state nodes in order. */
 import type { ArcPointDto } from '@hairuibo/ipc-contracts';
 import { Icon } from '../../shell/Icon';
 import { DIMENSION_LABELS } from './timeline-model';
 import type { Lane } from './timeline-model';
-
 export function StatesPane({
   lanes,
   readOnly,

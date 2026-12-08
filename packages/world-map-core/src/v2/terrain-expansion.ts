@@ -11,7 +11,6 @@ import { failure } from './terrain-validation';
 import { generationProvenance, terrainNoise } from './terrain-generation';
 import { SPARSE_LIMITS, validateSparseInput } from './sparse-validation';
 import { restoreTerrain } from './terrain-snapshot';
-
 export interface TerrainExpansionOptions {
   readonly mode: 'FLAT' | 'NATURAL';
   readonly seed?: string;
@@ -71,8 +70,6 @@ function continuation(
     },
   };
 }
-/** Pure topology planning. Original anchor/parameters persist through every
- * expansion so north→east and east→north produce identical new terrain. */
 export function planTerrainExpansion(
   reader: TerrainReader,
   target: TerrainIndexBounds,

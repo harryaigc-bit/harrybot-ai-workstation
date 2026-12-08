@@ -1,14 +1,5 @@
 import { DATABASE_SCOPES } from '../contexts/database-scope';
 import type { MigrationDefinition } from './migration-types';
-
-/**
- * M18 Film Coverage & Dailies Migration
- *
- * Adds:
- * - t_scene_dp_lock: 1:1 scene-level DP Lock (lighting, color/LUT, lens/DOF, aspect ratio, blocking/axis)
- * - t_dailies_take: persistent dailies & take log replacing renderer localStorage, supporting
- *   multi-cam SETUP takes alongside linear SEGMENT / RANGE / SCENE clips.
- */
 export const M18_FILM_COVERAGE_DAILIES_MIGRATION: MigrationDefinition = {
   id: 'm18_film_coverage_dailies',
   scope: DATABASE_SCOPES.PROJECT,
@@ -37,7 +28,6 @@ export const M18_FILM_COVERAGE_DAILIES_MIGRATION: MigrationDefinition = {
     );
     CREATE INDEX IF NOT EXISTS idx_scene_dp_lock_project
       ON t_scene_dp_lock(project_id, scene_id);
-
     CREATE TABLE IF NOT EXISTS t_dailies_take (
       id TEXT PRIMARY KEY NOT NULL,
       project_id TEXT NOT NULL REFERENCES t_project(id) ON DELETE CASCADE,
@@ -72,21 +62,14 @@ export const M18_FILM_COVERAGE_DAILIES_MIGRATION: MigrationDefinition = {
       ON t_dailies_take(project_id, division_id, archived_at);
     CREATE INDEX IF NOT EXISTS idx_dailies_take_setup
       ON t_dailies_take(project_id, segment_id, shot_id, archived_at);
-
     CREATE UNIQUE INDEX IF NOT EXISTS idx_dailies_circle_setup
       ON t_dailies_take(project_id, segment_id, shot_id)
       WHERE is_circle_take = 1 AND archived_at IS NULL AND scope = 'SETUP' AND shot_id IS NOT NULL;
-
     CREATE UNIQUE INDEX IF NOT EXISTS idx_dailies_circle_segment
       ON t_dailies_take(project_id, segment_id)
       WHERE is_circle_take = 1 AND archived_at IS NULL AND scope = 'SEGMENT' AND shot_id IS NULL AND segment_id IS NOT NULL;
-
     CREATE UNIQUE INDEX IF NOT EXISTS idx_dailies_circle_scene
       ON t_dailies_take(project_id, division_id)
       WHERE is_circle_take = 1 AND archived_at IS NULL AND scope = 'SCENE';
-  `,
-  down: `
-    DROP TABLE IF EXISTS t_dailies_take;
-    DROP TABLE IF EXISTS t_scene_dp_lock;
   `,
 };

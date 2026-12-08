@@ -6,7 +6,6 @@ import {
   readRecovery,
   type RecoveryResourceContext,
 } from './unified-resources';
-
 export interface UnifiedRecovery {
   version: 1;
   sessionId: string;
@@ -24,7 +23,6 @@ async function digest(text: string): Promise<string> {
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('');
 }
-/** Recovery is a temporary draft, with independently verified exact AssetVersion bytes. */
 export async function encodeUnifiedRecovery(
   value: UnifiedRecovery,
   context?: RecoveryResourceContext,
@@ -64,7 +62,6 @@ export async function decodeUnifiedRecovery(
     if (!context) throw new Error('UNIFIED_RECOVERY_RESOURCES_REQUIRED');
     const decoded = (await readRecovery(descriptor.bundle, context)) as
       (Omit<UnifiedRecovery, 'version'> & { version: unknown }) | null;
-    // Reuse the v1 envelope/scene checks without embedding large asset bytes in JSON.
     if (
       decoded?.version !== 1 ||
       typeof decoded.sessionId !== 'string' ||

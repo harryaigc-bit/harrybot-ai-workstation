@@ -1,15 +1,8 @@
-/**
- * A tooltip-style popup that cannot be clipped. It is rendered in a portal on `document.body` with fixed
- * coordinates, so no parent `overflow` or stacking context can cut it off, and its side (above / below /
- * sideways) is chosen from the room the viewport really has (`placePopup`). It keeps the design's `.pop`
- * look; hovering the popup itself keeps it open through the callbacks of the caller.
- */
 import { useLayoutEffect, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { placePopup } from './anchored-pop';
 import type { PopPlacement } from './anchored-pop';
-
 export interface AnchoredPopProps {
   readonly anchor: RefObject<HTMLElement | null>;
   readonly open: boolean;
@@ -19,7 +12,6 @@ export interface AnchoredPopProps {
   readonly onPointerLeave?: () => void;
   readonly children: ReactNode;
 }
-
 export function AnchoredPop({
   anchor,
   open,
@@ -31,7 +23,6 @@ export function AnchoredPop({
 }: AnchoredPopProps): React.ReactElement | null {
   const [element, setElement] = useState<HTMLSpanElement | null>(null);
   const [placement, setPlacement] = useState<PopPlacement | null>(null);
-
   useLayoutEffect(() => {
     if (!open || !element) {
       setPlacement(null);
@@ -57,7 +48,6 @@ export function AnchoredPop({
       window.removeEventListener('scroll', place, true);
     };
   }, [open, element, anchor, children]);
-
   if (!open) return null;
   return createPortal(
     <span
@@ -73,7 +63,6 @@ export function AnchoredPop({
         left: placement?.left ?? 0,
         right: 'auto',
         bottom: 'auto',
-        // measured first, shown once placed
         visibility: placement ? 'visible' : 'hidden',
       }}
       onMouseEnter={onPointerEnter}

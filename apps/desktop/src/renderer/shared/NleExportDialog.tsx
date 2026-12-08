@@ -12,7 +12,6 @@ import type {
 import { Dialog } from '../shell/Dialog';
 import { useOptionalFeedback } from '../shell/FeedbackProvider';
 import { describeIpcError } from '../shell/ipc-error';
-
 export interface NleExportDialogProps {
   readonly projectId: string;
   readonly workId: string;
@@ -20,19 +19,16 @@ export interface NleExportDialogProps {
   readonly divisionId?: string | undefined;
   readonly onClose: () => void;
 }
-
 function getOptionalFilmApi(): Partial<FilmProductionApi> | undefined {
   return (globalThis as unknown as { hairuiboAPI?: { film?: Partial<FilmProductionApi> } })
     .hairuiboAPI?.film;
 }
-
 const FPS_OPTIONS: readonly { value: NleExportFrameRate; label: string }[] = [
   { value: 24, label: '24 fps（电影标准）' },
   { value: 23.976, label: '23.976 fps（NTSC 影视）' },
   { value: 25, label: '25 fps（PAL 广电）' },
   { value: 30, label: '30 fps（网络/短剧）' },
 ];
-
 const ASPECT_OPTIONS: readonly { value: '' | SceneDpLockAspectRatio; label: string }[] = [
   { value: '', label: '自动（沿用摄影锁 DP Lock）' },
   { value: '2.39:1', label: '2.39:1 变形宽银幕 (2048×858)' },
@@ -41,20 +37,17 @@ const ASPECT_OPTIONS: readonly { value: '' | SceneDpLockAspectRatio; label: stri
   { value: '16:9', label: '16:9 高清横屏 (1920×1080)' },
   { value: '9:16', label: '9:16 竖屏成片 (1080×1920)' },
 ];
-
 const TRANSFER_OPTIONS: readonly { value: NleMediaTransferMode; label: string }[] = [
   { value: 'copy', label: '拷贝媒体文件到导出包（独立便携，推荐跨盘）' },
   { value: 'hardlink', label: '硬链接媒体（省空间，跨盘符时自动降级拷贝）' },
   { value: 'reference', label: '仅引用项目内原路径（零拷贝，不可移动原工程）' },
 ];
-
 function formatDurationMs(ms: number): string {
   const sec = Math.max(0, Math.round(ms / 1000));
   const min = Math.floor(sec / 60);
   const rem = sec % 60;
   return min > 0 ? `${min} 分 ${rem} 秒` : `${rem} 秒`;
 }
-
 export function NleExportDialog({
   projectId,
   workId,
@@ -72,13 +65,11 @@ export function NleExportDialog({
   const [includeAlternateTakes, setIncludeAlternateTakes] = useState(false);
   const [fallbackToLatestTake, setFallbackToLatestTake] = useState(true);
   const [openFolderAfterExport, setOpenFolderAfterExport] = useState(true);
-
   const [preview, setPreview] = useState<NleExportPreviewResponse | null>(null);
   const [previewing, setPreviewing] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [result, setResult] = useState<NleExportRunResponse | null>(null);
-
   useEffect(() => {
     const filmApi = getOptionalFilmApi();
     if (!filmApi || typeof filmApi.previewNleExport !== 'function') return;
@@ -120,13 +111,11 @@ export function NleExportDialog({
     includeAlternateTakes,
     fallbackToLatestTake,
   ]);
-
   const toggleFormat = (fmt: NleExportFormat): void => {
     setFormats((prev) =>
       prev.includes(fmt) ? prev.filter((item) => item !== fmt) : [...prev, fmt],
     );
   };
-
   const handleRunExport = async (): Promise<void> => {
     if (exporting || formats.length === 0) return;
     const filmApi = getOptionalFilmApi();
@@ -165,7 +154,6 @@ export function NleExportDialog({
       setExporting(false);
     }
   };
-
   return (
     <Dialog
       title="导出专业非编工程（FCPXML 1.10 / OTIO）"
@@ -213,7 +201,6 @@ export function NleExportDialog({
               {divisionId && <option value="SCENE">仅当前场次 / 分集</option>}
             </select>
           </label>
-
           <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
             <span>时间基帧率</span>
             <select
@@ -228,7 +215,6 @@ export function NleExportDialog({
               ))}
             </select>
           </label>
-
           <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
             <span>画幅尺寸</span>
             <select
@@ -243,7 +229,6 @@ export function NleExportDialog({
               ))}
             </select>
           </label>
-
           <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
             <span>媒体文件打包方式</span>
             <select
@@ -259,7 +244,6 @@ export function NleExportDialog({
             </select>
           </label>
         </div>
-
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, fontSize: 12 }}>
           <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <input
@@ -316,7 +300,6 @@ export function NleExportDialog({
             导出后打开目录
           </label>
         </div>
-
         <div
           data-testid="nle-export-preview"
           style={{
@@ -350,13 +333,11 @@ export function NleExportDialog({
             </ul>
           )}
         </div>
-
         {errorMsg && (
           <div role="alert" style={{ color: 'var(--danger, #e5534b)', fontSize: 12 }}>
             {errorMsg}
           </div>
         )}
-
         {result && (
           <div
             data-testid="nle-export-result"

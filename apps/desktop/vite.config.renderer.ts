@@ -31,12 +31,20 @@ export default defineConfig({
   base: './',
   build: {
     outDir: resolve(__dirname, 'dist/renderer'),
-    emptyDirFirst: true,
+    emptyOutDir: true,
+    sourcemap: false,
     rollupOptions: {
       // M12: the ComfyUI import overlay is a separate workstation-owned page in its own view.
       input: {
         main: resolve(__dirname, 'src/renderer/index.html'),
         'comfy-overlay': resolve(__dirname, 'src/renderer/comfy-overlay.html'),
+      },
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/three') || id.includes('node_modules\\three')) {
+            return 'vendor-three';
+          }
+        },
       },
     },
   },
@@ -48,7 +56,6 @@ export default defineConfig({
     alias: {
       '@hairuibo/shared-types': resolve(__dirname, '../../packages/shared-types/src'),
       '@hairuibo/ipc-contracts': resolve(__dirname, '../../packages/ipc-contracts/src'),
-      '@hairuibo/ui': resolve(__dirname, '../../packages/ui/src'),
     },
   },
 });

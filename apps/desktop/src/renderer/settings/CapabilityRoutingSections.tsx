@@ -1,7 +1,3 @@
-/**
- * Separate Studio Settings sections & reusable selector control for the four capability domains:
- * AI 助手, 提示词, 视频生成, 图片生成.
- */
 import { useCallback, useEffect, useState } from 'react';
 import type { ColabStateView } from '@hairuibo/ipc-contracts';
 import type { ComfyConnectionView } from '@hairuibo/workflow-domain';
@@ -32,9 +28,7 @@ import {
   type CapabilityRouteSources,
   type CapabilityRoutingPrefs,
 } from './capability-routing';
-
 const PROMPT_SOURCE_PREFIX = 'hairuibo.prompt.source.';
-
 interface DomainSectionMeta {
   readonly id: CapabilityDomainId;
   readonly sectionId: string;
@@ -46,7 +40,6 @@ interface DomainSectionMeta {
   readonly controlHelp: string;
   readonly ariaLabel: string;
 }
-
 const DOMAIN_SECTIONS: readonly DomainSectionMeta[] = [
   {
     id: 'assistant',
@@ -58,6 +51,17 @@ const DOMAIN_SECTIONS: readonly DomainSectionMeta[] = [
     controlLabel: 'AI 助手调用渠道（CLI / API / MCP）',
     controlHelp: '下拉选择已配置好的本机 CLI、直连 API 或外部 MCP 客户端。',
     ariaLabel: 'AI 助手默认渠道',
+  },
+  {
+    id: 'portfolio',
+    sectionId: 's-cap-portfolio',
+    odId: 'set-cap-portfolio',
+    icon: 'layers',
+    title: '作品集分镜规划',
+    lead: '作品集按剧本自动拆解镜头与生成分镜提示词时使用的规划模型渠道。',
+    controlLabel: '作品集规划渠道（默认跟随 AI 助手）',
+    controlHelp: '默认跟随当前「AI 助手」渠道；也可单独指定为本机 CLI、直连 API 或外部 MCP。',
+    ariaLabel: '作品集规划默认渠道',
   },
   {
     id: 'prompt',
@@ -93,7 +97,6 @@ const DOMAIN_SECTIONS: readonly DomainSectionMeta[] = [
     ariaLabel: '图片生成默认渠道',
   },
 ];
-
 export function useCapabilityRouteSources(
   projectId: string | null = null,
   externalAgentStatus?: AgentStatus | null,
@@ -109,9 +112,7 @@ export function useCapabilityRouteSources(
   const [agentStatus, setAgentStatus] = useState<AgentStatus | null>(null);
   const [colab, setColab] = useState<ColabStateView | null>(null);
   const [comfy, setComfy] = useState<ComfyConnectionView | null>(null);
-
   useEffect(() => subscribeCapabilityRouting(setRouting), []);
-
   useEffect(() => {
     const onAssistantProvider = (): void => {
       const current = readCapabilityRouting().assistant;
@@ -125,7 +126,6 @@ export function useCapabilityRouteSources(
     window.addEventListener(ASSISTANT_PROVIDER_EVENT, onAssistantProvider);
     return () => window.removeEventListener(ASSISTANT_PROVIDER_EVENT, onAssistantProvider);
   }, []);
-
   useEffect(() => {
     if (externalAgentStatus !== undefined) return undefined;
     const agent = (
@@ -154,7 +154,6 @@ export function useCapabilityRouteSources(
       unsub?.();
     };
   }, [externalAgentStatus]);
-
   useEffect(() => {
     const comfyApi = (
       globalThis as unknown as {
@@ -187,11 +186,9 @@ export function useCapabilityRouteSources(
       alive = false;
     };
   }, [externalColab]);
-
   const effectiveStatus =
     externalAgentStatus !== undefined ? externalAgentStatus : agentStatus;
   const effectiveColab = externalColab !== undefined ? externalColab : colab;
-
   const sources: CapabilityRouteSources = {
     agentStatus: effectiveStatus,
     promptProvider: apiSettings?.prompt ?? null,
@@ -202,14 +199,12 @@ export function useCapabilityRouteSources(
       (globalThis as unknown as { hairuiboOllama?: unknown }).hairuiboOllama,
     ),
   };
-
   const selectRoute = useCallback(
     async (domain: CapabilityDomainId, rawValue: string): Promise<void> => {
       const parsed: CapabilityRouteSelection | null = decodeCapabilityRouteValue(rawValue);
       if (!parsed) return;
       writeCapabilityRoute(domain, parsed);
       setRouting(readCapabilityRouting());
-
       if (domain === 'assistant') {
         if (parsed.channel === 'cli') {
           if (parsed.targetId === 'codex') writeDefaultAssistantProvider('codex');
@@ -219,7 +214,6 @@ export function useCapabilityRouteSources(
           writeDefaultAssistantProvider('ollama');
         }
       }
-
       if (domain === 'prompt' && projectId) {
         try {
           if (parsed.channel === 'cli' && parsed.targetId === 'codex') {
@@ -239,7 +233,6 @@ export function useCapabilityRouteSources(
           // ignore storage unavailability
         }
       }
-
       if (
         domain === 'video' &&
         parsed.channel === 'api' &&
@@ -264,16 +257,13 @@ export function useCapabilityRouteSources(
           }
         }
       }
-
       const title = DOMAIN_SECTIONS.find((item) => item.id === domain)?.title ?? domain;
       feedback?.toast(`已更新${title}默认渠道`);
     },
     [apiSettings, feedback, projectId],
   );
-
   return { sources, routing, selectRoute };
 }
-
 export function CapabilityRouteSelect({
   domain,
   ariaLabel,
@@ -291,7 +281,6 @@ export function CapabilityRouteSelect({
 }): React.ReactElement {
   const groups = buildCapabilityRouteGroups(domain, sources);
   const selectedValue = resolveSelectedRouteValue(selection, groups);
-
   return (
     <span className="select-wrap" style={{ width: 'min(290px, 100%)', maxWidth: '100%' }}>
       <select
@@ -316,7 +305,6 @@ export function CapabilityRouteSelect({
     </span>
   );
 }
-
 export function CapabilityRoutingSections({
   projectId,
   onJumpSection,
@@ -325,7 +313,6 @@ export function CapabilityRoutingSections({
   readonly onJumpSection?: (sectionId: string) => void;
 }): React.ReactElement {
   const { sources, routing, selectRoute } = useCapabilityRouteSources(projectId);
-
   return (
     <>
       {DOMAIN_SECTIONS.map((sec, index) => (

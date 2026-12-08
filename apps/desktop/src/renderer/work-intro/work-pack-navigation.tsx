@@ -2,22 +2,17 @@ import { useState } from 'react';
 import { readWorkPackPart } from '../../shared/work-pack';
 import { Icon } from '../shell/Icon';
 import { chineseNumber } from '../writing-desk/outline/outline-model';
-
 interface WorkRow<T> {
   readonly kind: 'work';
   readonly item: T;
   readonly label: string;
 }
-
 interface WorkPack<T> {
   readonly kind: 'pack';
   readonly name: string;
   readonly members: (WorkRow<T> & { readonly ordinal: number })[];
 }
-
 type WorkPackRow<T> = WorkRow<T> | WorkPack<T>;
-
-/** Derive navigation from the existing work names so every module can use the same story IDs. */
 export function useWorkPackNavigation<T>(
   scope: string,
   items: readonly T[],
@@ -43,7 +38,6 @@ export function useWorkPackNavigation<T>(
     const label = `第${chineseNumber(part.ordinal)}部${part.subtitle ? `·${part.subtitle}` : ''}`;
     pack.members.push({ kind: 'work', item, label, ordinal: part.ordinal });
   }
-
   for (const pack of byName.values()) {
     pack.members.sort((a, b) => a.ordinal - b.ordinal || a.label.localeCompare(b.label, 'zh-CN'));
   }
@@ -57,7 +51,6 @@ export function useWorkPackNavigation<T>(
     close: () => controlled ? controlled.setName(null) : setSelection(null),
   };
 }
-
 export function WorkPackRows<T>({
   rows,
   open,

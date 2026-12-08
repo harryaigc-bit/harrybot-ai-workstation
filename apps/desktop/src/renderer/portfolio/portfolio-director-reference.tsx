@@ -5,14 +5,11 @@ import { emotionCurves } from '../prompt-workspace/emotion-arc';
 import { EmotionCurveChart } from '../prompt-workspace/EmotionCurveChart';
 import { partitionSegmentPromptBindings } from './portfolio-prompt-panel';
 import type { PortfolioUiState } from './portfolio-ui-state';
-
-/** Resolves the Director IR for any segment in the scene (either active segmentView or stored history). */
 export function resolveSegmentDirectorIR(
   state: PortfolioUiState,
   segmentId: string | null | undefined,
 ): unknown {
   if (!segmentId) return undefined;
-
   if (
     state.segmentView &&
     state.segmentView.prompt.bindings.length > 0 &&
@@ -33,7 +30,6 @@ export function resolveSegmentDirectorIR(
         ?.sourceDirectorIR;
     if (activeIR) return activeIR;
   }
-
   const segment = state.production?.state.segments.find(
     (item) => item.id === segmentId && item.state === 'ACTIVE',
   );
@@ -48,7 +44,6 @@ export function resolveSegmentDirectorIR(
   );
   return version?.sourceDirectorIR;
 }
-
 export function PortfolioDirectorReference({
   state,
   segmentId,
@@ -73,7 +68,6 @@ export function PortfolioDirectorReference({
     primaryDimensions.length > 0 || !sourceIR
       ? primaryDimensions
       : directorDimensions(sourceIR, { language: 'zh', includeShotFallback: true });
-
   useEffect(() => {
     setSelectedSubject((cur) => {
       if (cur === '__ALL__') return cur;
@@ -81,12 +75,10 @@ export function PortfolioDirectorReference({
       return curves[0]?.subject ?? '';
     });
   }, [segmentId, curves]);
-
   const displayedCurves =
     selectedSubject === '__ALL__' || curves.length <= 1
       ? curves
       : curves.filter((item) => item.subject === (selectedSubject || curves[0]?.subject));
-
   const subjectSelector =
     view === 'arc' && curves.length > 1 ? (
       <div
@@ -121,7 +113,6 @@ export function PortfolioDirectorReference({
         </button>
       </div>
     ) : null;
-
   return (
     <section
       className={wide ? 'pf-director-ref is-wide' : 'pf-director-ref'}
@@ -157,7 +148,6 @@ export function PortfolioDirectorReference({
           </div>
         )}
       </header>
-
       <div className="pf-director-ref-body">
         {view === 'arc' ? (
           curves.length > 0 ? (

@@ -1,19 +1,3 @@
-/**
- * ExpressionKnowledgeService (IMPLEMENT-C) — "what to perform".
- *
- * Read-only access to:
- *   SYSTEM  built-in seeds  ← FACSKnowledgeRepository (never the pack files)
- *   USER    expressions     ← existing ExpressionService (via UserExpressionSource;
- *                             only read methods are called; no persistence logic
- *                             is duplicated)
- *   PROJECT                 ← no formal project Expression domain exists yet →
- *                             KNOWLEDGE_DOMAIN_UNAVAILABLE (not invented)
- *
- * No resolver behaviour: no PROJECT>USER>SYSTEM merge, no shadowing (the
- * existing schema has no safe "shadows built-in X" identity), no scene or
- * character reasoning, no timing resolution. Built-ins are never writable.
- */
-
 import type { ExpressionPhaseType } from '@hairuibo/shared-types';
 import { HairuiboError, FACS_KNOWLEDGE_ERROR_CODES } from '@hairuibo/error-codes';
 import { deepFreeze } from '../bundle.utils';
@@ -30,39 +14,28 @@ import type {
 } from './expression-knowledge.types';
 import { EXPRESSION_SCOPES } from './expression-knowledge.types';
 import { collectAuCodes, projectBuiltIn, projectUser } from './expression-projections';
-
 const E = FACS_KNOWLEDGE_ERROR_CODES;
-
 export interface ExpressionKnowledgeServiceDeps {
   readonly repository: FACSKnowledgeRepository;
-  /** Existing user Expression store (e.g. database-entry-core ExpressionService). */
   readonly userExpressions?: UserExpressionSource;
 }
-
 export class ExpressionKnowledgeService {
   private readonly repository: FACSKnowledgeRepository;
   private readonly userExpressions: UserExpressionSource | null;
-
   constructor(deps: ExpressionKnowledgeServiceDeps) {
     this.repository = deps.repository;
     this.userExpressions = deps.userExpressions ?? null;
   }
-
-  /** Scopes that can be queried in this runtime. */
   getAvailableScopes(): readonly ExpressionScope[] {
     const scopes: ExpressionScope[] = [];
     if (this.repository.isDomainAvailable('expression')) scopes.push('SYSTEM');
     if (this.userExpressions) scopes.push('USER');
     return Object.freeze(scopes);
   }
-
-  // ---- SYSTEM (built-in, read-only) ----
-
   getBuiltInExpression(id: string): ExpressionKnowledgeView {
     const seed = this.repository.getExpressionById(id);
     return projectBuiltIn(seed, this.repository.generation.contentVersion);
   }
-
   listBuiltInExpressions(tier?: string): readonly ExpressionSummary[] {
     const list = this.repository
       .listBuiltInExpressions()
@@ -75,9 +48,6 @@ export class ExpressionKnowledgeService {
       }));
     return deepFreeze(list);
   }
-
-  // ---- USER (existing store, read-only projection) ----
-
   getUserExpression(id: string): ExpressionKnowledgeView {
     assertIdQuery(id, 'expression id');
     const source = this.requireUserSource();
@@ -88,7 +58,6 @@ export class ExpressionKnowledgeService {
       });
     return projectUser(row, source.getAUComposition(id), source.getPhases(id));
   }
-
   listUserExpressions(): readonly ExpressionSummary[] {
     const list = this.requireUserSource()
       .list()
@@ -100,9 +69,6 @@ export class ExpressionKnowledgeService {
       }));
     return deepFreeze(list);
   }
-
-  // ---- PROJECT (not a formal domain yet) ----
-
   getProjectExpression(id: string): never {
     throw new HairuiboError(
       E.KNOWLEDGE_DOMAIN_UNAVAILABLE,
@@ -113,9 +79,6 @@ export class ExpressionKnowledgeService {
       },
     );
   }
-
-  // ---- Scope-explicit access (no merging) ----
-
   getExpression(ref: ExpressionRef): ExpressionKnowledgeView {
     switch (this.assertScope(ref.scope)) {
       case 'SYSTEM':
@@ -126,8 +89,6 @@ export class ExpressionKnowledgeService {
         return this.getProjectExpression(ref.id);
     }
   }
-
-  /** Lists one scope, or every available scope (each item keeps its own ref). */
   listExpressions(scope?: ExpressionScope): readonly ExpressionSummary[] {
     if (scope !== undefined) {
       const checked = this.assertScope(scope);
@@ -141,9 +102,6 @@ export class ExpressionKnowledgeService {
     ];
     return deepFreeze(all);
   }
-
-  // ---- Links (no resolution) ----
-
   getPerformanceLinks(ref: ExpressionRef): ExpressionPerformanceLinks {
     const view = this.getExpression(ref);
     const codes = view.builtIn
@@ -163,10 +121,6 @@ export class ExpressionKnowledgeService {
       phaseTypes,
     });
   }
-
-  // ---- Write policy (writes themselves go through existing services) ----
-
-  /** Throws KNOWLEDGE_BUILTIN_READONLY for system-owned knowledge. */
   assertWritable(ref: ExpressionRef): void {
     const view = this.getExpression(ref);
     if (!view.editable) {
@@ -180,8 +134,6 @@ export class ExpressionKnowledgeService {
       );
     }
   }
-
-  /** Clone proposal for a user copy of a built-in seed. Nothing is persisted. */
   createUserDraftFromBuiltIn(id: string): UserExpressionDraft {
     const view = this.getBuiltInExpression(id);
     const generation = this.repository.generation;
@@ -203,7 +155,6 @@ export class ExpressionKnowledgeService {
       derivedFromBuiltinId: view.id,
     });
   }
-
   private requireUserSource(): UserExpressionSource {
     if (!this.userExpressions) {
       throw new HairuiboError(
@@ -214,7 +165,6 @@ export class ExpressionKnowledgeService {
     }
     return this.userExpressions;
   }
-
   private assertScope(scope: string): ExpressionScope {
     const found = EXPRESSION_SCOPES.find((candidate) => candidate === scope);
     if (!found)

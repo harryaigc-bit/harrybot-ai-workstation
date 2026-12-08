@@ -1,27 +1,14 @@
-/**
- * Order of the 幕 / 集 of one work. The order is the Story acts' `sortOrder` — the one value the 写作台, the
- * 作品集 and the 角色库 all read — so a move in any module is just new sort orders for the acts, nothing else.
- */
 export interface OrderedUnit {
   readonly id: string;
   readonly sortOrder: number;
 }
-
 export interface SortOrderWrite {
   readonly id: string;
   readonly sortOrder: number;
 }
-
-/** Units in display order (sort order, then id — the same tie-break the 作品集 index uses). */
 export function inDisplayOrder<T extends OrderedUnit>(units: readonly T[]): T[] {
   return [...units].sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id));
 }
-
-/**
- * Moves one unit a place. Returns the sort-order writes that realise it (every unit that is not already at
- * its index gets that index, so the result is 0, 1, 2 …), or null when the unit is already first / last or
- * unknown. Identities never change; only the order does.
- */
 export function planUnitMove(
   units: readonly OrderedUnit[],
   id: string,

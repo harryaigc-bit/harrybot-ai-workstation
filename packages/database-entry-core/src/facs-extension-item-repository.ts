@@ -1,30 +1,15 @@
-/**
- * FACS Extension Item Repository (M08-A10)
- *
- * Data access layer for FACSExtensionItem entities in database.db (GLOBAL scope).
- * Provides CRUD and query operations for individual extension items within a set.
- *
- * Repository handles: CRUD, query, mapping
- * Repository does NOT handle: mode validation, Canonical AU existence check, delete business guard
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, DATABASE_ENTRY_ERROR_CODES } from '@hairuibo/error-codes';
 import { generateUuid, nowIso } from '@hairuibo/database';
 import type { FACSExtensionItem } from '@hairuibo/shared-types';
 import type { CreateFACSExtensionItemInput, UpdateFACSExtensionItemInput } from './types';
 import { assertDefined } from '@hairuibo/shared-types';
-
 export class FACSExtensionItemRepository {
   private readonly db: Database.Database;
   private readonly tableName = 't_facs_extension_item';
-
   constructor(db: Database.Database) {
     this.db = db;
   }
-
-  // ---- Mapping ----
-
   private mapRow(row: Record<string, unknown>): FACSExtensionItem {
     return {
       id: row['id'] as string,
@@ -46,22 +31,17 @@ export class FACSExtensionItemRepository {
       updatedAt: row['updated_at'] as string,
     };
   }
-
-  // ---- Find ----
-
   findById(id: string): FACSExtensionItem | null {
     const row = this.db.prepare(`SELECT * FROM ${this.tableName} WHERE id = ?`).get(id) as
       Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   findByExtensionSetId(extensionSetId: string): FACSExtensionItem[] {
     const rows = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE extension_set_id = ? ORDER BY created_at ASC`)
       .all(extensionSetId) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
   findByBaseAuNumber(extensionSetId: string, baseAuNumber: string): FACSExtensionItem | null {
     const row = this.db
       .prepare(
@@ -70,7 +50,6 @@ export class FACSExtensionItemRepository {
       .get(extensionSetId, baseAuNumber) as Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   findByCustomAuNumber(extensionSetId: string, customAuNumber: string): FACSExtensionItem | null {
     const row = this.db
       .prepare(
@@ -79,7 +58,6 @@ export class FACSExtensionItemRepository {
       .get(extensionSetId, customAuNumber) as Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   findOverridesBySet(extensionSetId: string): FACSExtensionItem[] {
     const rows = this.db
       .prepare(
@@ -88,7 +66,6 @@ export class FACSExtensionItemRepository {
       .all(extensionSetId) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
   findCustomsBySet(extensionSetId: string): FACSExtensionItem[] {
     const rows = this.db
       .prepare(
@@ -97,13 +74,9 @@ export class FACSExtensionItemRepository {
       .all(extensionSetId) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
-  // ---- Create ----
-
   create(input: CreateFACSExtensionItemInput): FACSExtensionItem {
     const id = generateUuid();
     const now = nowIso();
-
     this.db
       .prepare(
         `
@@ -135,15 +108,11 @@ export class FACSExtensionItemRepository {
         now,
         now,
       );
-
     return assertDefined(
       this.findById(id),
       'Expected defined value (this.findById(id)) in facs-extension-item-repository.ts',
     );
   }
-
-  // ---- Update ----
-
   update(id: string, input: UpdateFACSExtensionItemInput): FACSExtensionItem {
     const existing = this.findById(id);
     if (!existing) {
@@ -152,11 +121,9 @@ export class FACSExtensionItemRepository {
         `FACS Extension Item not found: ${id}`,
       );
     }
-
     const now = nowIso();
     const sets: string[] = [];
     const params: unknown[] = [];
-
     if (input.mode !== undefined) {
       sets.push('mode = ?');
       params.push(input.mode);
@@ -209,35 +176,24 @@ export class FACSExtensionItemRepository {
       sets.push('source_metadata = ?');
       params.push(input.sourceMetadata);
     }
-
     if (sets.length === 0) {
       return existing;
     }
-
     sets.push('updated_at = ?');
     params.push(now);
     params.push(id);
-
     this.db.prepare(`UPDATE ${this.tableName} SET ${sets.join(', ')} WHERE id = ?`).run(...params);
-
     return assertDefined(
       this.findById(id),
       'Expected defined value (this.findById(id)) in facs-extension-item-repository.ts',
     );
   }
-
-  // ---- Delete ----
-
   deleteById(id: string): void {
     this.db.prepare(`DELETE FROM ${this.tableName} WHERE id = ?`).run(id);
   }
-
   deleteByExtensionSetId(extensionSetId: string): void {
     this.db.prepare(`DELETE FROM ${this.tableName} WHERE extension_set_id = ?`).run(extensionSetId);
   }
-
-  // ---- Count ----
-
   countByExtensionSetId(extensionSetId: string): number {
     const row = this.db
       .prepare(`SELECT COUNT(*) as count FROM ${this.tableName} WHERE extension_set_id = ?`)

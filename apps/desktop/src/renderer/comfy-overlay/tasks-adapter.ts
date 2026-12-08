@@ -1,17 +1,10 @@
-/**
- * Gives the M13 `ExecutionStore` the same shape of API it gets in the main window, over the
- * overlay's single task channel. Scope (project, session) is added by Main, so the requests here
- * leave it out; the store, and therefore every rule about tasks, is the one the main window uses.
- */
 import type {
   ComfyOverlayApi,
   ComfyOverlayTasksRequest,
   ComfyOverlayTasksViewMap,
 } from '@hairuibo/ipc-contracts';
 import type { ExecutionPageApi } from '../execution/execution-store';
-
 type Api = Pick<ComfyOverlayApi, 'TASKS' | 'onTasksChanged'>;
-
 async function ask<Op extends keyof ComfyOverlayTasksViewMap>(
   api: Api,
   op: Op,
@@ -21,7 +14,6 @@ async function ask<Op extends keyof ComfyOverlayTasksViewMap>(
   if (view.op !== op) throw new Error('生成任务返回的内容不符，请重新打开面板。');
   return view.value as ComfyOverlayTasksViewMap[Op];
 }
-
 export function overlayExecutionApi(api: Api): ExecutionPageApi {
   return {
     getCurrentProjectContext: () => ask(api, 'PROJECT', { op: 'PROJECT' }),

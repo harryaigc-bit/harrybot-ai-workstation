@@ -1,4 +1,3 @@
-/** The floating tool panel at the top-left of the stage (terrain, numeric, water, road, building, object, expand). */
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { ConfirmDialog } from '../shell/DialogKit';
@@ -21,7 +20,6 @@ import {
   setObjectWidth,
 } from './editor/ops-scene';
 import { NumberField, Seg, Slider, fmtLen } from './wm-ui';
-
 const STATE_TEXT: Record<EditorState['status']['kind'], string> = {
   ready: 'ready',
   editing: 'editing',
@@ -31,7 +29,6 @@ const STATE_TEXT: Record<EditorState['status']['kind'], string> = {
   invalid: 'invalid',
   overbudget: 'overbudget',
 };
-
 function StateRow({ s }: { s: EditorState }): React.ReactElement {
   return (
     <div className={`wm-state ${STATE_TEXT[s.status.kind]}`}>
@@ -40,7 +37,6 @@ function StateRow({ s }: { s: EditorState }): React.ReactElement {
     </div>
   );
 }
-
 function Chips({ s }: { s: EditorState }): React.ReactElement {
   return (
     <div className="wm-chipline">
@@ -51,11 +47,9 @@ function Chips({ s }: { s: EditorState }): React.ReactElement {
     </div>
   );
 }
-
 function Hint({ err, children }: { err?: boolean; children: ReactNode }): React.ReactElement {
   return <div className={`wm-hint${err ? ' err' : ''}`}>{children}</div>;
 }
-
 function Actions({
   ed,
   s,
@@ -92,7 +86,6 @@ function Actions({
     </div>
   );
 }
-
 function drawBtn(
   ed: WorldEditor,
   s: EditorState,
@@ -111,9 +104,6 @@ function drawBtn(
     </button>
   );
 }
-
-// ---- terrain ---------------------------------------------------------------------------------
-
 function TerrainPanel({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactElement {
   const kinds = [
     ['RAISE', '抬高', 'BRUSH-RAISE'],
@@ -197,9 +187,6 @@ function TerrainPanel({ ed, s }: { ed: WorldEditor; s: EditorState }): React.Rea
     </>
   );
 }
-
-// ---- numeric ---------------------------------------------------------------------------------
-
 function PrecisionPanel({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactElement {
   const pr = s.precision;
   const sel = pr.points[pr.selected];
@@ -343,9 +330,6 @@ function PrecisionPanel({ ed, s }: { ed: WorldEditor; s: EditorState }): React.R
     </>
   );
 }
-
-// ---- water -----------------------------------------------------------------------------------
-
 function WaterPanel({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactElement {
   const w = s.water;
   const so = ed.getSelectedObject();
@@ -442,9 +426,6 @@ function WaterPanel({ ed, s }: { ed: WorldEditor; s: EditorState }): React.React
     </>
   );
 }
-
-// ---- road ------------------------------------------------------------------------------------
-
 function RoadPanel({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactElement {
   const r = s.road;
   const so = ed.getSelectedObject();
@@ -527,9 +508,6 @@ function RoadPanel({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactE
     </>
   );
 }
-
-// ---- building --------------------------------------------------------------------------------
-
 function BuildPanel({
   ed,
   s,
@@ -687,9 +665,6 @@ function BuildPanel({
     </>
   );
 }
-
-// ---- object ----------------------------------------------------------------------------------
-
 function ObjectPanel({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactElement {
   const o = s.object;
   const asset = ASSETS.find((a) => a.id === o.assetId) ?? ASSETS[0];
@@ -806,9 +781,6 @@ function ObjectPanel({ ed, s }: { ed: WorldEditor; s: EditorState }): React.Reac
     </>
   );
 }
-
-// ---- expand ----------------------------------------------------------------------------------
-
 function ExpandPanel({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactElement {
   const e = s.expand;
   const preview = previewExpansion(ed);
@@ -899,7 +871,6 @@ function ExpandPanel({ ed, s }: { ed: WorldEditor; s: EditorState }): React.Reac
     </>
   );
 }
-
 export function ContextPanel({
   ed,
   s,

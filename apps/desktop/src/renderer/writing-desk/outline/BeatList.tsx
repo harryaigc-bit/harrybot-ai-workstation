@@ -1,8 +1,3 @@
-/**
- * Beats of one scene (剧情节拍): optional — a scene can be written without them. A Beat card has a
- * title (stored beside the Beat, `setBeatTitle`) and its content (`updateBeat`); cards reorder by drag
- * and the Beat type is always CUSTOM because the approved card has no type.
- */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { StoryBeat } from '@hairuibo/shared-types';
 import { useFeedback } from '../../shell/FeedbackProvider';
@@ -11,12 +6,10 @@ import { describeIpcError } from '../../shell/ipc-error';
 import { useWritingDesk } from '../WritingDeskProvider';
 import { beatsFromResponse } from '../legacy-story-shapes';
 import { useAutosaveText } from '../use-autosave-text';
-
 interface BeatRow {
   readonly beat: StoryBeat;
   readonly title: string;
 }
-
 function useBeats(sceneId: string): {
   readonly rows: readonly BeatRow[];
   readonly phase: 'loading' | 'ready' | 'failed';
@@ -53,7 +46,6 @@ function useBeats(sceneId: string): {
   }, [reload]);
   return { rows, phase, message, reload };
 }
-
 function BeatCard({
   row,
   index,
@@ -150,8 +142,6 @@ function BeatCard({
     </div>
   );
 }
-
-/** Toggle (“剧情节拍（Beat）· N”) plus, when open, the Beat cards of the scene. */
 export function BeatSection({
   sceneId,
   open,
@@ -166,7 +156,6 @@ export function BeatSection({
   const { rows, phase, message, reload } = useBeats(sceneId);
   const dragging = useRef<string | null>(null);
   const api = window.hairuiboAPI;
-
   const run = (task: Promise<unknown>): void => {
     trackSave(task)
       .then(reload)
@@ -174,7 +163,6 @@ export function BeatSection({
         toast(error instanceof Error ? error.message : describeIpcError(error)),
       );
   };
-
   const drop = (targetId: string): void => {
     const dragId = dragging.current;
     dragging.current = null;
@@ -190,7 +178,6 @@ export function BeatSection({
       ),
     );
   };
-
   return (
     <div className="ob-beats">
       <button

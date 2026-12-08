@@ -8,20 +8,20 @@ import { useWorkflow, type McpFilter } from './WorkflowProvider';
 import { GeminiCreativeRuns } from './GeminiCreativeRuns';
 import { CreativeAutoDialog, creativeDriverOptions } from './CreativeAutoDialog';
 import type { GeminiRunStatus } from '../../shared/gemini-creative-run';
-
 const labels: Record<GeminiMcpActivityEntry['status'], string> = {
   running: '处理中', done: '调用完成', failed: '调用失败', review: '待审修订', saved: '已写入作品',
   partial: '部分已写入', reported: '进度上报',
 };
-const clock = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const clock = new Intl.DateTimeFormat('zh-CN', {
+  month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+});
+const PAGE_STEP = 30;
 const needsReview = (entry: GeminiMcpActivityEntry) => entry.status === 'review' || entry.status === 'partial';
-
 export function useGeminiActivity(enabled = true): GeminiMcpActivity | null {
   const { project, active } = useWorkflow();
   const projectId = project?.projectId;
   const api = window.hairuiboAgent;
   const [snapshot, setSnapshot] = useState<{ projectId: string; activity: GeminiMcpActivity | null }>();
-
   useEffect(() => {
     if (!enabled || !active || !projectId || !api?.geminiActivity) return;
     let revision = 0;
@@ -45,7 +45,6 @@ export function useGeminiActivity(enabled = true): GeminiMcpActivity | null {
   }, [active, api, enabled, projectId]);
   return enabled && snapshot?.projectId === projectId ? snapshot?.activity ?? null : null;
 }
-
 type Candidate = { projectId: string; storyId: string; id: string; archived?: boolean };
 function revisionFor(entry: GeminiMcpActivityEntry, projectId: string): Candidate | undefined {
   if (!entry.storyId) return undefined;
@@ -53,7 +52,6 @@ function revisionFor(entry: GeminiMcpActivityEntry, projectId: string): Candidat
   if (entry.revisionId) return { projectId, storyId: entry.storyId, id: entry.revisionId, archived: true };
   return undefined;
 }
-
 export function GeminiMcpProgress(): React.ReactElement | null {
   const { project, readOnly, setView, setTaskSection, setMcpFilter } = useWorkflow();
   const activity = useGeminiActivity();
@@ -93,20 +91,29 @@ export function GeminiMcpProgress(): React.ReactElement | null {
     </div>
   );
 }
-
 const filters = [
-  { key: 'all', label: '全部' },
+  { key: 'all', label: '全部记录' },
   { key: 'changes', label: '写入与修订' },
+  { key: 'reported', label: '进度上报' },
   { key: 'failed', label: '仅失败' },
 ] as const;
-
-export function GeminiMcpPanel({ activity }: { activity: GeminiMcpActivity | null }): React.ReactElement {
-  const { project, readOnly, navigate, mcpFilter, setMcpFilter } = useWorkflow();
+export function GeminiMcpPanel({
+  activity,
+  onOpenAutoDialog,
+}: {
+  activity: GeminiMcpActivity | null;
+  onOpenAutoDialog?: (job?: GeminiRunStatus) => void;
+}): React.ReactElement {
+  const { project, preparation, readOnly, navigate, mcpFilter, setMcpFilter } = useWorkflow();
   const [candidate, setCandidate] = useState<Candidate>();
   const [problem, setProblem] = useState('');
   const [status, setStatus] = useState<AgentStatus | null>(null);
   const [autoDialog, setAutoDialog] = useState<{ projectId: string; job?: GeminiRunStatus }>();
+  const [workScope, setWorkScope] = useState<'all' | 'current'>('all');
+  const [query, setQuery] = useState('');
+  const [visibleLimit, setVisibleLimit] = useState(PAGE_STEP);
   const projectId = project?.projectId;
+  const activeWorkId = preparation.work?.id;
   const api = window.hairuiboAgent;
   const control = api?.controlGeminiRun;
   const options = creativeDriverOptions(status);
@@ -118,15 +125,31 @@ export function GeminiMcpPanel({ activity }: { activity: GeminiMcpActivity | nul
     const off = api.onSettingsChanged?.(refresh);
     return () => { active = false; off?.(); };
   }, [api, projectId]);
-  const entries = activity?.entries ?? [];
+  const allEntries = activity?.entries ?? [];
+  const normalizedQuery = query.trim().toLowerCase();
+  const scopedEntries = allEntries.filter((entry) => {
+    if (workScope === 'current' && activeWorkId && entry.storyId !== activeWorkId) return false;
+    if (!normalizedQuery) return true;
+    const haystack = [entry.title, entry.tool ?? '', ...entry.details].join(' ').toLowerCase();
+    return haystack.includes(normalizedQuery);
+  });
   const filtered = {
-    all: entries,
-    changes: entries.filter((entry) => entry.status === 'saved' || needsReview(entry)),
-    failed: entries.filter((entry) => entry.status === 'failed'),
+    all: scopedEntries,
+    changes: scopedEntries.filter((entry) => entry.status === 'saved' || needsReview(entry)),
+    reported: scopedEntries.filter((entry) => entry.status === 'reported'),
+    failed: scopedEntries.filter((entry) => entry.status === 'failed'),
   };
   const visible = filtered[mcpFilter];
+  const shown = visible.slice(0, visibleLimit);
+  const remaining = Math.max(0, visible.length - shown.length);
+  const totalCount = activity?.totalEntries ?? allEntries.length;
   const stateLabel = activity?.state === 'linked' ? '已连接' :
     activity?.state === 'waiting-for-link' ? '等待授权' : '未启动';
+  const triggerAuto = (job?: GeminiRunStatus): void => {
+    if (!projectId) return;
+    if (onOpenAutoDialog) onOpenAutoDialog(job);
+    else setAutoDialog({ projectId, job });
+  };
   function openWork(storyId: string, script: boolean): void {
     if (!projectId) return;
     setProblem('');
@@ -134,53 +157,120 @@ export function GeminiMcpPanel({ activity }: { activity: GeminiMcpActivity | nul
       .then((route) => navigate('writing', route), () => setProblem('暂时无法打开作品。'));
   }
   return (
-    <section className="wf-mcp-workspace" aria-label="MCP 协作">
-      <header className="wf-mcp-panel-head">
-        <div><RailDot tone={activity?.state === 'linked' ? 'ok' : 'idle'} />Gemini MCP · {stateLabel}
-          <small>监听端口 {GEMINI_MCP_LOCAL_PORT}</small></div>
-        <div className="wf-mcp-row-actions">
-          {projectId && api?.startAutoCreativeRun && <button type="button" className="btn btn-primary sm" disabled={readOnly}
-            onClick={() => setAutoDialog({ projectId })}>+ 新建全自动创作</button>}
-          <button type="button" className="btn btn-secondary sm"
-            onClick={() => navigate('settings', 's-agent-mcp')}>前往 MCP 设置</button>
+    <div className="wf-deck-subpage" data-od-id="wf-mcp-log-page">
+      <header className="wf-deck-subbar">
+        <div className="wf-deck-subbar-left">
+          <h1>协作记录</h1>
+          <span className="wf-deck-track-pill">
+            <RailDot tone={activity?.state === 'linked' ? 'ok' : 'idle'} /> Gemini MCP · {stateLabel}
+          </span>
+          <span className="wf-head-pill">端口 {GEMINI_MCP_LOCAL_PORT} · 留存 {totalCount} 条</span>
+        </div>
+        <div className="wf-deck-subbar-right">
+          {projectId && api?.startAutoCreativeRun && (
+            <button
+              type="button"
+              className="wf-deck-btn is-primary"
+              disabled={readOnly}
+              onClick={() => triggerAuto()}
+            >
+              + 全自动创作
+            </button>
+          )}
+          <button
+            type="button"
+            className="wf-deck-btn"
+            onClick={() => navigate('settings', 's-agent-mcp')}
+          >
+            MCP 设置
+          </button>
         </div>
       </header>
+      <div className="wf-deck-subview-scroll">
+        <div className="wf-deck-subview-inner">
+          <section className="wf-mcp-workspace" aria-label="MCP 协作">
       {projectId && activity?.runs?.length && control ? <GeminiCreativeRuns
         runs={activity.runs} group="current" disabled={readOnly} control={(command) => control(projectId, command)}
         onResume={api?.resumeAutoCreativeRun ? (job) => api.resumeAutoCreativeRun!(projectId, job.id) : undefined}
         onTakeOver={api?.resumeAutoCreativeRun && options.some(({ ready }) => ready)
-          ? (job) => setAutoDialog({ projectId, job }) : undefined}
+          ? (job) => triggerAuto(job) : undefined}
         onOpen={(id) => openWork(id, true)} /> : null}
       <div className="wf-mcp-log">
         <header className="wf-mcp-panel-head">
-          <h2>调用记录</h2>
+          <div>
+            <h2>MCP 全量协作历史</h2>
+            <small>支持按状态、当前作品与关键词检索，最多本地持久化留存 1000 条记录</small>
+          </div>
           <div role="group" aria-label="筛选 MCP 调用记录">
             {filters.map(({ key, label }) => <button type="button" key={key} aria-pressed={mcpFilter === key}
               className={mcpFilter === key ? 'btn btn-primary sm' : 'btn btn-secondary sm'}
-              onClick={() => setMcpFilter(key)}>{label} ({filtered[key].length})</button>)}
+              onClick={() => { setMcpFilter(key); setVisibleLimit(PAGE_STEP); }}>{label} ({filtered[key].length})</button>)}
           </div>
         </header>
-        {visible.length ? <table>
-          <thead><tr><th>时间</th><th>状态</th><th>动作 / 作品</th><th>变更明细</th><th>操作</th></tr></thead>
-          <tbody>{visible.map((entry) => {
-            const revision = projectId && revisionFor(entry, projectId);
-            return <tr key={entry.id}>
-              <td>{clock.format(new Date(entry.updatedAt))}</td>
-              <td><span className="wf-mcp-status" data-status={entry.status}>{labels[entry.status]}</span></td>
-              <td>{entry.title}</td>
-              <td><div className="wf-mcp-tags">{entry.details.map((detail, index) => <span key={index}>{detail}</span>)}</div></td>
-              <td><div className="wf-mcp-row-actions">
-                {revision && <button type="button" className="btn btn-secondary sm" onClick={() => setCandidate(revision)}>
-                  {revision.archived ? '查看修订对比' : '审核待确认稿'}
-                </button>}
-                {projectId && entry.storyId && <button type="button" className="btn btn-ghost sm"
-                  onClick={() => openWork(entry.storyId!, entry.details.some((detail) => detail.includes('分场剧本')))}>去写作台</button>}
-              </div></td>
-            </tr>;
-          })}</tbody>
-        </table> : <p className="wf-mcp-empty">{mcpFilter === 'changes' && entries.length > 0
-          ? `暂无写入与修订记录。另有 ${entries.length} 条其他调用，切换到「全部」可查看只读调用和进度。`
-          : '暂无符合条件的调用记录'}</p>}
+        <div className="wf-mcp-toolbar">
+          <input
+            type="search"
+            className="wf-mcp-search"
+            value={query}
+            onChange={(event) => { setQuery(event.target.value); setVisibleLimit(PAGE_STEP); }}
+            placeholder="搜索作品名、工具名、场景名或变更明细…"
+            aria-label="搜索 MCP 协作记录"
+          />
+          {preparation.work && (
+            <div className="wf-mcp-scope-toggle" role="group" aria-label="按作品范围筛选">
+              <button
+                type="button"
+                className={workScope === 'all' ? 'btn btn-primary sm' : 'btn btn-secondary sm'}
+                onClick={() => { setWorkScope('all'); setVisibleLimit(PAGE_STEP); }}
+              >
+                全部作品
+              </button>
+              <button
+                type="button"
+                className={workScope === 'current' ? 'btn btn-primary sm' : 'btn btn-secondary sm'}
+                onClick={() => { setWorkScope('current'); setVisibleLimit(PAGE_STEP); }}
+              >
+                仅《{preparation.work.title}》
+              </button>
+            </div>
+          )}
+        </div>
+        {shown.length ? <>
+          <table>
+            <thead><tr><th>时间</th><th>状态</th><th>动作 / 作品</th><th>变更明细</th><th>操作</th></tr></thead>
+            <tbody>{shown.map((entry) => {
+              const revision = projectId && revisionFor(entry, projectId);
+              return <tr key={entry.id}>
+                <td>{clock.format(new Date(entry.updatedAt))}</td>
+                <td><span className="wf-mcp-status" data-status={entry.status}>{labels[entry.status]}</span></td>
+                <td>
+                  <div>{entry.title}</div>
+                  {entry.tool && <small className="wf-mcp-tool-name">{entry.tool}</small>}
+                </td>
+                <td><div className="wf-mcp-tags">{entry.details.map((detail, index) => <span key={index}>{detail}</span>)}</div></td>
+                <td><div className="wf-mcp-row-actions">
+                  {revision && <button type="button" className="btn btn-secondary sm" onClick={() => setCandidate(revision)}>
+                    {revision.archived ? '查看修订对比' : '审核待确认稿'}
+                  </button>}
+                  {projectId && entry.storyId && <button type="button" className="btn btn-ghost sm"
+                    onClick={() => openWork(entry.storyId!, entry.details.some((detail) => detail.includes('分场剧本')))}>去写作台</button>}
+                </div></td>
+              </tr>;
+            })}</tbody>
+          </table>
+          {remaining > 0 && (
+            <div className="wf-mcp-pagination">
+              <button type="button" className="btn btn-secondary sm" onClick={() => setVisibleLimit((prev) => prev + PAGE_STEP)}>
+                加载更多 {Math.min(PAGE_STEP, remaining)} 条（剩余 {remaining} 条）
+              </button>
+              <button type="button" className="btn btn-ghost sm" onClick={() => setVisibleLimit(visible.length)}>
+                展开全部 {visible.length} 条
+              </button>
+            </div>
+          )}
+        </> : <p className="wf-mcp-empty">{mcpFilter === 'changes' && scopedEntries.length > 0
+          ? `暂无写入与修订记录。另有 ${scopedEntries.length} 条其他调用，切换到「全部记录」可查看进度与只读调用。`
+          : '暂无符合条件的协作记录'}</p>}
       </div>
       {projectId && activity?.runs?.length && control ? <GeminiCreativeRuns
         runs={activity.runs} group="history"
@@ -194,6 +284,9 @@ export function GeminiMcpPanel({ activity }: { activity: GeminiMcpActivity | nul
           : api!.startAutoCreativeRun!(projectId, driver, brief)} />}
       {projectId && candidate?.projectId === projectId && <ExchangeDialog projectId={projectId} mode="import" readOnly={readOnly}
         initialCandidate={candidate} onClose={() => setCandidate(undefined)} onSaved={() => setCandidate(undefined)} />}
-    </section>
+          </section>
+        </div>
+      </div>
+    </div>
   );
 }

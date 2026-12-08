@@ -1,12 +1,3 @@
-/**
- * Native view composition for the ComfyUI page (M12).
- *
- * Two WebContentsViews are children of the main window: the untrusted mirror (real ComfyUI site)
- * and, stacked above it, the workstation-owned transparent overlay that hosts the single import
- * ball. React DOM cannot paint above a native child view, so the ball lives in its own view. The
- * overlay covers only its current frame (ball, or ball plus card), or the whole U3 as a transparent
- * mask while a drag or the menu is active; everywhere else, input reaches ComfyUI.
- */
 import { WebContentsView } from 'electron';
 import type { BrowserWindow, Session, WebContents } from 'electron';
 import { COMFYUI_OVERLAY_EVENTS } from '@hairuibo/ipc-contracts';
@@ -45,9 +36,9 @@ export interface ComfyViewHostOptions {
 }
 
 export type PreflightResult =
-  { ok: true } | { ok: false; status: 'UNREACHABLE' | 'ACCESS_DENIED'; message?: string };
+  | { ok: true }
+  | { ok: false; status: 'UNREACHABLE' | 'ACCESS_DENIED'; message?: string };
 
-/** Classify the endpoint from a real HTTP response (or its absence). */
 export function classifyPreflight(
   endpoint: ComfyEndpoint,
   response: { status: number; ok: boolean; url: string } | null,
@@ -65,12 +56,6 @@ export function classifyPreflight(
   return { ok: true };
 }
 
-/**
- * Verdict for a committed main-frame navigation of the mirror. The workstation's own initial
- * `about:blank` placeholder (committed at construction, possibly after an endpoint from the
- * environment was already selected) is not a ComfyUI navigation and is ignored; the page itself
- * can never navigate the main frame to `about:blank` (see `isMirrorNavigationAllowed`).
- */
 export function classifyMirrorNavigation(
   endpoint: ComfyEndpoint,
   url: string,
@@ -83,8 +68,8 @@ export function classifyMirrorNavigation(
 }
 
 export class ComfyViewHost {
-  readonly mirror: WebContentsView;
-  readonly overlay: WebContentsView;
+  private _mirror: WebContentsView | null = null;
+  private _overlay: WebContentsView | null = null;
   private visible = false;
   private overlayOnly = false;
   private u3: ComfyRect = { x: 0, y: 0, width: 0, height: 0 };
@@ -100,52 +85,89 @@ export class ComfyViewHost {
   constructor(
     private readonly window: BrowserWindow,
     private readonly connection: ComfyConnection,
-    options: ComfyViewHostOptions,
+    private readonly options: ComfyViewHostOptions,
   ) {
-    this.mirror = new WebContentsView({ webPreferences: { ...MIRROR_WEB_PREFERENCES } });
-    const endpoint = (): ComfyEndpoint | null => this.connection.endpoint;
-    applyMirrorSessionPolicy(this.mirror.webContents.session, endpoint);
-    applyMirrorContentsPolicy(this.mirror.webContents, endpoint);
-    this.watchMirror(this.mirror.webContents);
+    this.unsubscribe = this.connection.subscribe(() => {
+      this.applyVisibility();
+      this.sendContext();
+      this.syncModalTimer();
+    });
+  }
 
-    this.overlay = new WebContentsView({
+  get mirror(): WebContentsView {
+    this.ensureViews();
+    return this._mirror!;
+  }
+
+  get overlay(): WebContentsView {
+    this.ensureViews();
+    return this._overlay!;
+  }
+
+  private ensureViews(): void {
+    if (this.disposed || this._mirror) return;
+    const mirror = new WebContentsView({ webPreferences: { ...MIRROR_WEB_PREFERENCES } });
+    const endpoint = (): ComfyEndpoint | null => this.connection.endpoint;
+    applyMirrorSessionPolicy(mirror.webContents.session, endpoint);
+    applyMirrorContentsPolicy(mirror.webContents, endpoint);
+    this.watchMirror(mirror.webContents);
+
+    const overlay = new WebContentsView({
       webPreferences: {
         sandbox: true,
         contextIsolation: true,
         nodeIntegration: false,
         webviewTag: false,
         partition: COMFY_OVERLAY_PARTITION,
-        preload: options.overlayPreload,
+        preload: this.options.overlayPreload,
       },
     });
-    this.overlay.setBackgroundColor('#00000000');
-    applyOverlayContentsPolicy(this.overlay.webContents);
+    overlay.setBackgroundColor('#00000000');
+    applyOverlayContentsPolicy(overlay.webContents);
 
-    this.mirror.setVisible(false);
-    // The hidden mirror still needs a viewport so its canvas can initialize before opening ComfyUI.
-    this.mirror.setBounds({ x: 0, y: 0, width: 800, height: 600 });
-    this.overlay.setVisible(false);
-    // Start from a committed blank document so the mirror has a defined state before any endpoint.
-    void this.mirror.webContents.loadURL('about:blank').catch(() => undefined);
-    window.contentView.addChildView(this.mirror);
-    window.contentView.addChildView(this.overlay);
-    this.overlay.webContents.on('did-finish-load', () => this.sendContext());
-    void options.loadOverlay(this.overlay.webContents).catch(() => {
+    mirror.setVisible(false);
+    mirror.setBounds(
+      this.u3.width > 0 || this.u3.height > 0 ? this.u3 : { x: 0, y: 0, width: 800, height: 600 },
+    );
+    overlay.setVisible(false);
+
+    this._mirror = mirror;
+    this._overlay = overlay;
+
+    void mirror.webContents.loadURL('about:blank').catch(() => undefined);
+    this.window.contentView.addChildView(mirror);
+    this.window.contentView.addChildView(overlay);
+    overlay.webContents.on('did-finish-load', () => this.sendContext());
+    void this.options.loadOverlay(overlay.webContents).catch(() => {
       console.error('[ComfyUI] 导入悬浮球页面加载失败');
     });
-    this.unsubscribe = this.connection.subscribe(() => {
-      this.applyVisibility();
-      this.sendContext();
-    });
-    this.modalTimer = setInterval(() => void this.watchModal(), MODAL_INTERVAL_MS);
+    this.applyOverlayBounds();
+    this.applyVisibility();
+    this.syncModalTimer();
+  }
+
+  private syncModalTimer(): void {
+    const shouldPoll =
+      !this.disposed &&
+      this._mirror !== null &&
+      this.visible &&
+      !this.overlayOnly &&
+      this.connection.view().status === 'CONNECTED';
+    if (shouldPoll && this.modalTimer === null) {
+      this.modalTimer = setInterval(() => void this.watchModal(), MODAL_INTERVAL_MS);
+    } else if (!shouldPoll && this.modalTimer !== null) {
+      clearInterval(this.modalTimer);
+      this.modalTimer = null;
+    }
   }
 
   get mirrorSession(): Session {
-    return this.mirror.webContents.session;
+    this.ensureViews();
+    return this._mirror!.webContents.session;
   }
 
   mirrorUrl(): string {
-    return this.disposed ? '' : this.mirror.webContents.getURL();
+    return this.disposed || !this._mirror ? '' : this._mirror.webContents.getURL();
   }
 
   layout(request: ComfyLayoutRequest): void {
@@ -160,7 +182,8 @@ export class ComfyViewHost {
         { x: 0, y: 0, width: width ?? 0, height: height ?? 0 },
         0,
       );
-      this.mirror.setBounds(this.u3);
+      if (this.visible) this.ensureViews();
+      this._mirror?.setBounds(this.u3);
       if (
         this.frame.width === 0 ||
         this.frame.width > this.u3.width ||
@@ -168,9 +191,12 @@ export class ComfyViewHost {
       )
         this.frame = { x: 0, y: 0, width: 0, height: 0 };
       this.applyOverlayBounds();
+    } else if (this.visible) {
+      this.ensureViews();
     }
     this.applyVisibility();
     this.sendContext();
+    this.syncModalTimer();
   }
 
   setOverlayFrame(request: ComfyOverlayFrameRequest): ComfyOverlayFrameView {
@@ -194,10 +220,10 @@ export class ComfyViewHost {
     };
   }
 
-  /** Start (or restart) a top-level load of the configured endpoint. */
   load(): void {
     const endpoint = this.connection.endpoint;
     if (!endpoint || this.disposed) return;
+    this.ensureViews();
     this.stopProbe();
     const revision = this.connection.beginLoad();
     void this.preflightAndLoad(endpoint, revision);
@@ -211,28 +237,31 @@ export class ComfyViewHost {
   }
 
   sendProgress(progress: unknown): void {
-    if (!this.disposed) this.overlay.webContents.send(COMFYUI_OVERLAY_EVENTS.PROGRESS, progress);
+    if (!this.disposed && this._overlay && !this._overlay.webContents.isDestroyed())
+      this._overlay.webContents.send(COMFYUI_OVERLAY_EVENTS.PROGRESS, progress);
   }
 
-  /** A generation task changed: the unified panel in the overlay refreshes its list. */
   sendTasksChanged(event: unknown): void {
-    if (!this.disposed && !this.overlay.webContents.isDestroyed())
-      this.overlay.webContents.send(COMFYUI_OVERLAY_EVENTS.TASKS_CHANGED, event);
+    if (!this.disposed && this._overlay && !this._overlay.webContents.isDestroyed())
+      this._overlay.webContents.send(COMFYUI_OVERLAY_EVENTS.TASKS_CHANGED, event);
   }
 
-  /** Google Colab CLI / SSH tunnel status changed: push fresh snapshot to the overlay panel. */
   sendColabChanged(state: unknown): void {
-    if (!this.disposed && !this.overlay.webContents.isDestroyed())
-      this.overlay.webContents.send(COMFYUI_OVERLAY_EVENTS.COLAB_CHANGED, state);
+    if (!this.disposed && this._overlay && !this._overlay.webContents.isDestroyed())
+      this._overlay.webContents.send(COMFYUI_OVERLAY_EVENTS.COLAB_CHANGED, state);
   }
 
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
     this.stopProbe();
-    if (this.modalTimer) clearInterval(this.modalTimer);
+    if (this.modalTimer) {
+      clearInterval(this.modalTimer);
+      this.modalTimer = null;
+    }
     this.unsubscribe();
-    for (const view of [this.overlay, this.mirror]) {
+    for (const view of [this._overlay, this._mirror]) {
+      if (!view) continue;
       try {
         this.window.contentView.removeChildView(view);
       } catch {
@@ -240,6 +269,8 @@ export class ComfyViewHost {
       }
       view.webContents.close();
     }
+    this._overlay = null;
+    this._mirror = null;
   }
 
   private async preflightAndLoad(endpoint: ComfyEndpoint, revision: number): Promise<void> {
@@ -266,7 +297,6 @@ export class ComfyViewHost {
 
   private watchMirror(contents: WebContents): void {
     contents.on('did-start-navigation', (details) => {
-      // A page-initiated reload or navigation resets ComfyUI's frontend state: new revision.
       if (
         details.isMainFrame &&
         !details.isSameDocument &&
@@ -334,8 +364,8 @@ export class ComfyViewHost {
   }
 
   private applyOverlayBounds(): void {
-    // While ComfyUI shows a modal, the overlay takes no area at all (no paint, no input).
-    this.overlay.setBounds({
+    if (!this._overlay) return;
+    this._overlay.setBounds({
       x: this.u3.x + this.frame.x,
       y: this.u3.y + this.frame.y,
       width: this.modalOpen ? 0 : this.frame.width,
@@ -343,11 +373,10 @@ export class ComfyViewHost {
     });
   }
 
-  /** Hide the ball while the real page shows a modal dialog; restore it when the dialog closes. */
   private async watchModal(): Promise<void> {
     const connected = this.connection.view().status === 'CONNECTED';
     let open = false;
-    if (!this.disposed && this.visible && !this.overlayOnly && connected) {
+    if (!this.disposed && this._mirror && this.visible && !this.overlayOnly && connected) {
       try {
         open = parseModalProbe(await this.executeInMirror(MODAL_PROBE_SCRIPT));
       } catch {
@@ -363,14 +392,15 @@ export class ComfyViewHost {
   }
 
   private applyVisibility(): void {
-    if (this.disposed) return;
-    this.mirror.setVisible(this.visible && !this.overlayOnly && this.connection.view().status === 'CONNECTED');
-    // The native ComfyUI floating ball has been retired and integrated into the 工作流 module.
-    this.overlay.setVisible(false);
+    if (this.disposed || !this._mirror || !this._overlay) return;
+    this._mirror.setVisible(
+      this.visible && !this.overlayOnly && this.connection.view().status === 'CONNECTED',
+    );
+    this._overlay.setVisible(false);
   }
 
   private sendContext(): void {
-    if (!this.disposed)
-      this.overlay.webContents.send(COMFYUI_OVERLAY_EVENTS.CONTEXT_CHANGED, this.overlayContext());
+    if (!this.disposed && this._overlay && !this._overlay.webContents.isDestroyed())
+      this._overlay.webContents.send(COMFYUI_OVERLAY_EVENTS.CONTEXT_CHANGED, this.overlayContext());
   }
 }

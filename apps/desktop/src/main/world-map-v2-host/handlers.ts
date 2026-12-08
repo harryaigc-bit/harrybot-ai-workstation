@@ -1,11 +1,3 @@
-/**
- * IPC handlers of the WorldMap V2 host.
- *
- * Every request is checked in the same order: the sender is one of the application's own windows, a
- * project is open and it is the project the request names, the project is writable for writes, and only
- * then does an engine service run. The renderer supplies no path, root, authority or identity of its
- * own: Main compares tokens with its catalog and issues every grant.
- */
 import { app, BrowserWindow, dialog, ipcMain } from 'electron';
 import type { IpcMainInvokeEvent, WebContents } from 'electron';
 import { randomUUID, createHash } from 'node:crypto';
@@ -43,38 +35,30 @@ import { ProjectRuntime, type ActiveProject, type RuntimeDeps } from './runtime'
 import { cleanName } from './catalog';
 import { WorldMapV2ExitGuard } from './exit-guard';
 import { PENDING_DIR, isPendingFile, markAdopted, readPending } from './lifecycle';
-
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_PACKAGE_BYTES = 64 * 1024 * 1024;
-
 export interface HostHandlerDeps {
   readonly runtime: Omit<RuntimeDeps, 'sendProgress' | 'getActiveProject'>;
   readonly getActiveProject: () => ActiveProject | null;
   isTrustedSender(event: IpcMainInvokeEvent): boolean;
-  /** Native folder picker of the asking window; null = cancelled. */
   chooseFolder(event: IpcMainInvokeEvent): Promise<string | null>;
   sendToRenderer(contents: WebContents, channel: string, payload: unknown): void;
   readonly exitGuard?: WorldMapV2ExitGuard;
 }
-
 function record(value: unknown, channel: string): Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value))
     throw new Error(`${channel}: 请求无效`);
   return value as Record<string, unknown>;
 }
-
 function uuid(value: unknown, field: string): string {
   if (typeof value !== 'string' || !UUID.test(value)) throw new Error(`${field} 无效`);
   return value;
 }
-
 function bytes(value: unknown, field: string, max: number): Uint8Array {
   if (!(value instanceof Uint8Array) || value.length === 0 || value.length > max)
     throw new Error(`${field} 无效或过大`);
   return value;
 }
-
-/** Folder name for an export: the map's name with everything a file system refuses removed. */
 export function safeFolderLabel(label: unknown): string {
   const raw = typeof label === 'string' ? label : '';
   const cleaned = raw
@@ -86,11 +70,9 @@ export function safeFolderLabel(label: unknown): string {
     .slice(0, 60);
   return cleaned.length > 0 ? cleaned : '世界地图';
 }
-
 export function registerWorldMapV2Host(deps: HostHandlerDeps): () => void {
   let runtime: ProjectRuntime | null = null;
   const progressTargets = new Set<WebContents>();
-
   const runtimeDeps = (): RuntimeDeps => ({
     ...deps.runtime,
     getActiveProject: deps.getActiveProject,
@@ -100,7 +82,6 @@ export function registerWorldMapV2Host(deps: HostHandlerDeps): () => void {
           deps.sendToRenderer(contents, WORLD_MAP_V2_EVENTS.PORTABILITY_PROGRESS, value);
     },
   });
-
   const dropRuntime = (): void => {
     runtime?.dispose();
     runtime = null;
@@ -110,8 +91,6 @@ export function registerWorldMapV2Host(deps: HostHandlerDeps): () => void {
     deps.exitGuard?.reset();
     dropRuntime();
   });
-
-  /** Maps that arrived with a backup, export, import or duplicate become real maps of this project. */
   const adoptPending = async (rt: ProjectRuntime): Promise<void> => {
     const state = rt.storageState;
     if (rt.active.readOnly || state.kind !== 'READY') return;
@@ -128,7 +107,7 @@ export function registerWorldMapV2Host(deps: HostHandlerDeps): () => void {
       try {
         if (!isPendingFile(entry.file)) continue;
         if (state.catalog.get(rt.active.projectId, entry.worldMapId)) {
-          markAdopted(root, entry); // a restore into the same project: the map is already here
+          markAdopted(root, entry);
           continue;
         }
         const data = readFileSync(join(root, PENDING_DIR, entry.file));
@@ -171,8 +150,6 @@ export function registerWorldMapV2Host(deps: HostHandlerDeps): () => void {
       }
     }
   };
-
-  /** The runtime of the open project, rebuilt when the session changed. */
   const runtimeFor = (active: ActiveProject): ProjectRuntime => {
     if (runtime !== null && runtime.active.sessionId === active.sessionId) return runtime;
     dropRuntime();
@@ -182,7 +159,6 @@ export function registerWorldMapV2Host(deps: HostHandlerDeps): () => void {
     return runtime;
   };
   let adoption: Promise<void> = Promise.resolve();
-
   const gate = (
     event: IpcMainInvokeEvent,
     projectId: unknown,
@@ -196,18 +172,15 @@ export function registerWorldMapV2Host(deps: HostHandlerDeps): () => void {
     if (write && active.readOnly) throw new Error('当前项目为只读，无法修改世界地图');
     return { rt: runtimeFor(active), active };
   };
-
   const ready = (rt: ProjectRuntime) => {
     const state = rt.storageState;
     if (state.kind === 'REFUSED') throw new Error(state.reason);
     return state;
   };
-
   const handle = (
     channel: string,
     fn: (event: IpcMainInvokeEvent, raw: unknown) => unknown,
   ): void => ipcMain.handle(channel, async (event, raw: unknown) => fn(event, raw));
-
   handle(C.STATUS, async (event, raw) => {
     const r = record(raw, C.STATUS);
     const { rt, active } = gate(event, r['projectId'], false);
@@ -221,7 +194,6 @@ export function registerWorldMapV2Host(deps: HostHandlerDeps): () => void {
     };
     return view;
   });
-
   handle(C.CATALOG_LIST, async (event, raw) => {
     const r = record(raw, C.CATALOG_LIST) as unknown as WorldMapV2CatalogListRequest;
     const { rt } = gate(event, r.projectId, false);
@@ -230,7 +202,6 @@ export function registerWorldMapV2Host(deps: HostHandlerDeps): () => void {
     if (state.kind === 'EMPTY') return { maps: [] };
     return { maps: state.catalog.list(r.projectId, uuid(r.workId, '作品标识')) };
   });
-
   handle(C.CATALOG_CREATE, (event, raw) => {
     const r = record(raw, C.CATALOG_CREATE) as unknown as WorldMapV2CatalogCreateRequest;
     const { rt } = gate(event, r.projectId, true);
@@ -246,7 +217,6 @@ export function registerWorldMapV2Host(deps: HostHandlerDeps): () => void {
       r.note ?? '',
     );
   });
-
   handle(C.CATALOG_SAVED, (event, raw) => {
     const r = record(raw, C.CATALOG_SAVED) as unknown as WorldMapV2CatalogSavedRequest;
     const { rt } = gate(event, r.projectId, true);
@@ -261,7 +231,6 @@ export function registerWorldMapV2Host(deps: HostHandlerDeps): () => void {
     );
     return true;
   });
-
   handle(C.TEMPLATE_LIST, (event, raw) => {
     const r = record(raw, C.TEMPLATE_LIST);
     const { rt } = gate(event, r['projectId'], false);
@@ -274,8 +243,6 @@ export function registerWorldMapV2Host(deps: HostHandlerDeps): () => void {
       })),
     };
   });
-
-  /** A new map in the open project from a package or template: identity first, then the worker job. */
   const createFromJob = async (
     rt: ProjectRuntime,
     state: Extract<ReturnType<typeof ready>, { kind: 'READY' }>,
@@ -302,7 +269,6 @@ export function registerWorldMapV2Host(deps: HostHandlerDeps): () => void {
       throw error;
     }
   };
-
   handle(C.TEMPLATE_INSTANTIATE, async (event, raw) => {
     const r = record(
       raw,
@@ -322,7 +288,6 @@ export function registerWorldMapV2Host(deps: HostHandlerDeps): () => void {
       { kind: 'IMPORT_TEMPLATE', id: uuid(r.templateId, '模板标识') },
     );
   });
-
   handle(C.PACKAGE_IMPORT, async (event, raw) => {
     const r = record(raw, C.PACKAGE_IMPORT);
     const { rt, active } = gate(event, r['projectId'], true);
@@ -339,7 +304,6 @@ export function registerWorldMapV2Host(deps: HostHandlerDeps): () => void {
       { kind: 'IMPORT_PACKAGE', bytes: bytes(r['bytes'], '地图包', MAX_PACKAGE_BYTES) },
     );
   });
-
   handle(C.CONNECT, (event, raw) => {
     const r = record(raw, C.CONNECT);
     const token = record(r['token'], C.CONNECT);
@@ -360,18 +324,14 @@ export function registerWorldMapV2Host(deps: HostHandlerDeps): () => void {
     progressTargets.add(event.sender);
     return true;
   });
-
   handle(C.DISCONNECT, (event) => {
     if (!deps.isTrustedSender(event)) throw new Error('请求来源无效');
-    // Needs no open project (the connection must stay releasable after the project closed), but only the
-    // window that holds the connection can release it: a disconnect from any other window changes nothing.
     if (progressTargets.delete(event.sender)) {
       runtime?.router.revoke(event.sender.id);
       runtime?.releaseGrant();
     }
     return true;
   });
-
   const granted = (event: IpcMainInvokeEvent): ProjectRuntime => {
     if (!deps.isTrustedSender(event)) throw new Error('请求来源无效');
     const active = deps.getActiveProject();
@@ -379,7 +339,6 @@ export function registerWorldMapV2Host(deps: HostHandlerDeps): () => void {
       throw new Error('SENDER_REVOKED');
     return runtime;
   };
-
   handle(C.STORAGE, (event, raw) => {
     const rt = granted(event);
     const result = rt.router.dispatch(
@@ -400,27 +359,22 @@ export function registerWorldMapV2Host(deps: HostHandlerDeps): () => void {
       rt.storageState.catalog.touch(rt.currentMapId);
     return result;
   });
-
   handle(C.PAGING, async (event, raw) => granted(event).dispatchPaging(raw));
-
   handle(C.ARCHIVE_DRAFTS, (event, raw) => {
     const r = record(raw, C.ARCHIVE_DRAFTS);
     const { rt } = gate(event, r['projectId'], true);
     return rt.archiveDrafts();
   });
-
   handle(C.PORTABILITY, async (event, raw) => {
     const rt = granted(event);
     const result = await rt.portability.dispatch(raw);
     const kind = (raw as { kind?: unknown }).kind;
     if (kind === 'PUBLISH' && typeof result === 'object' && result !== null) {
-      // The renderer gets an artifact id and file facts, never a directory path.
       const published = result as { id: string; files: unknown };
       return { id: published.id, files: published.files };
     }
     return result;
   });
-
   handle(C.DELIVER, async (event, raw): Promise<WorldMapV2DeliverResponse> => {
     const r = record(raw, C.DELIVER) as unknown as WorldMapV2DeliverRequest;
     const { rt } = gate(event, r.projectId, false);
@@ -467,7 +421,6 @@ export function registerWorldMapV2Host(deps: HostHandlerDeps): () => void {
       folderName: target.split(/[\\/]/).pop() ?? folderName,
     };
   });
-
   handle(C.DIRTY_SET, (event, raw) => {
     if (!deps.isTrustedSender(event)) throw new Error('请求来源无效');
     const r = record(raw, C.DIRTY_SET);
@@ -479,21 +432,16 @@ export function registerWorldMapV2Host(deps: HostHandlerDeps): () => void {
     const r = record(raw, C.EXIT_DECISION);
     return deps.exitGuard?.decide(event.sender.id, r['allow'] === true) ?? false;
   });
-
   return () => {
     unsubscribeClose();
     dropRuntime();
     for (const channel of Object.values(C)) ipcMain.removeHandler(channel);
   };
 }
-
 let installedExitGuard: WorldMapV2ExitGuard | null = null;
-
-/** Holds the main window's close / quit while the open map has unsaved changes. */
 export function attachWorldMapV2ExitGuard(window: BrowserWindow): void {
   installedExitGuard?.attach(window);
 }
-
 export function defaultHostDeps(options: {
   workerFile: string;
 }): HostHandlerDeps & { exitGuard: WorldMapV2ExitGuard } {
@@ -504,7 +452,6 @@ export function defaultHostDeps(options: {
   return {
     exitGuard,
     runtime: {
-      // read when a project runtime is created, never while the IPC modules are composed
       get userDataPath(): string {
         return app.getPath('userData');
       },

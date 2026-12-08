@@ -1,8 +1,3 @@
-/**
- * Scene operations: selection, semantic layers, the property inspector, duplicate / delete / model
- * replacement, the world → building → floor → room → furniture hierarchy, and placing single objects.
- * Every change is one scene command through the engine's validated planners and one undo entry.
- */
 import {
   buildingInteriors,
   emptyScene,
@@ -27,19 +22,13 @@ import {
   type HierarchyLevel,
   type LayerKey,
 } from './types';
-
 type Outcome = { ok: boolean; message?: string };
-
 const outcome = (result: TerrainV2Result<unknown>): Outcome =>
   result.ok ? { ok: true } : { ok: false, message: result.error.message };
-
 export function layerIdFor(ed: WorldEditor, key: LayerKey): string | null {
   const scene = ed.scene();
   return scene?.layers.find((l) => l.category === LAYER_CATEGORY[key])?.id ?? null;
 }
-
-// ---- selection --------------------------------------------------------------------------------
-
 export function selectObject(
   ed: WorldEditor,
   id: string | null,
@@ -54,14 +43,12 @@ export function selectObject(
     ed.projection.selected = object?.id ?? null;
     ed.projection.refreshSelection();
   }
-  // The direct controller only ever holds an object the user may edit.
   const editable = object ? ed.layerEditable(KIND_LAYER[object.kind]).ok : false;
   if (object && editable) {
     const id = object.id;
     try {
       ed.direct.select(id);
     } catch {
-      // The planning snapshot is not ready yet (a command was just committed): select once it is.
       void ed.prepare().then(() => {
         if (ed.ui.selection.id === id) ed.direct.select(id);
       });
@@ -80,7 +67,6 @@ export function selectObject(
   }
   ed.redraw();
 }
-
 export function selectTerrainAt(ed: WorldEditor, point: MapPoint): void {
   ed.ui.selection = { kind: 'terrain', id: null };
   ed.sceneEditor.selected = null;
@@ -105,11 +91,9 @@ export function selectTerrainAt(ed: WorldEditor, point: MapPoint): void {
   );
   ed.redraw();
 }
-
 export function pickObjectAt(ed: WorldEditor, point: MapPoint): string | null {
   return ed.projection?.pick(point) ?? null;
 }
-
 export function focusObject(ed: WorldEditor, object: SceneObject): void {
   const scene = ed.scene();
   if (!scene) return;
@@ -134,16 +118,12 @@ export function focusObject(ed: WorldEditor, object: SceneObject): void {
     extent,
   );
 }
-
-// ---- layers --------------------------------------------------------------------------------------
-
 export function setActiveLayer(ed: WorldEditor, key: LayerKey): void {
   ed.ui.activeLayer = key;
   ed.sceneEditor.activeLayer = layerIdFor(ed, key);
   ed.direct.activeLayer = layerIdFor(ed, key);
   ed.setStatus('ready', `当前编辑图层：${LAYER_NAME[key]}`);
 }
-
 async function putLayer(
   ed: WorldEditor,
   key: LayerKey,
@@ -160,7 +140,6 @@ async function putLayer(
     { prepare: true },
   );
 }
-
 export function toggleLayerVisible(ed: WorldEditor, key: LayerKey): Promise<boolean> {
   const l = ed.getState().layers.find((x) => x.key === key);
   if (!l) return Promise.resolve(false);
@@ -171,7 +150,6 @@ export function toggleLayerVisible(ed: WorldEditor, key: LayerKey): Promise<bool
     `${l.visible ? '隐藏' : '显示'}图层「${LAYER_NAME[key]}」`,
   );
 }
-
 export function toggleLayerLock(ed: WorldEditor, key: LayerKey): Promise<boolean> {
   const l = ed.getState().layers.find((x) => x.key === key);
   if (!l) return Promise.resolve(false);
@@ -182,14 +160,9 @@ export function toggleLayerLock(ed: WorldEditor, key: LayerKey): Promise<boolean
     `${l.locked ? '解锁' : '锁定'}图层「${LAYER_NAME[key]}」`,
   );
 }
-
-/** For maps saved before they had semantic layers: creates the seven default layers, once. */
 export function initializeLayers(ed: WorldEditor): Promise<boolean> {
   return ed.execute('建立语义图层', () => outcome(ed.sceneEditor.initialize()), { prepare: true });
 }
-
-// ---- generic object edits --------------------------------------------------------------------
-
 async function putObject(
   ed: WorldEditor,
   label: string,
@@ -208,7 +181,6 @@ async function putObject(
     { prepare: true },
   );
 }
-
 export function renameObject(ed: WorldEditor, id: string, name: string): Promise<boolean> {
   const clean = name.trim();
   if (!clean || clean.length > 80) {
@@ -217,7 +189,6 @@ export function renameObject(ed: WorldEditor, id: string, name: string): Promise
   }
   return putObject(ed, '重命名对象', id, (o) => ({ ...o, name: clean }));
 }
-
 export function setObjectPosition(
   ed: WorldEditor,
   id: string,
@@ -247,7 +218,6 @@ export function setObjectPosition(
     transform: { ...o.transform, east, north },
   }));
 }
-
 export function setObjectRotation(ed: WorldEditor, id: string, degrees: number): Promise<boolean> {
   if (!Number.isFinite(degrees)) return Promise.resolve(false);
   return putObject(ed, '旋转对象', id, (o) => ({
@@ -255,7 +225,6 @@ export function setObjectRotation(ed: WorldEditor, id: string, degrees: number):
     transform: { ...o.transform, rotation: degrees },
   }));
 }
-
 export function setObjectColor(ed: WorldEditor, id: string, color: string): Promise<boolean> {
   const clean = color.trim();
   if (!/^#[0-9a-f]{6}$/i.test(clean)) {
@@ -264,7 +233,6 @@ export function setObjectColor(ed: WorldEditor, id: string, color: string): Prom
   }
   return putObject(ed, '修改颜色', id, (o) => ({ ...o, color: clean }));
 }
-
 export function setObjectDimensions(
   ed: WorldEditor,
   id: string,
@@ -320,7 +288,6 @@ export function setObjectDimensions(
     };
   });
 }
-
 export function moveObjectDelta(
   ed: WorldEditor,
   id: string,
@@ -331,7 +298,6 @@ export function moveObjectDelta(
   if (!object || !Number.isFinite(dEast) || !Number.isFinite(dNorth)) return Promise.resolve(false);
   return setObjectPosition(ed, id, object.transform.east + dEast, object.transform.north + dNorth);
 }
-
 export function setObjectHeight(ed: WorldEditor, id: string, height: number): Promise<boolean> {
   if (!Number.isFinite(height) || height <= 0) {
     ed.setStatus('invalid', '高度需要是大于 0 的数字');
@@ -339,7 +305,6 @@ export function setObjectHeight(ed: WorldEditor, id: string, height: number): Pr
   }
   return putObject(ed, '修改高度', id, (o) => ({ ...o, geometry: { ...o.geometry, height } }));
 }
-
 export function setObjectWidth(ed: WorldEditor, id: string, width: number): Promise<boolean> {
   if (!Number.isFinite(width) || width <= 0) {
     ed.setStatus('invalid', '宽度需要是大于 0 的数字');
@@ -347,12 +312,9 @@ export function setObjectWidth(ed: WorldEditor, id: string, width: number): Prom
   }
   return putObject(ed, '修改宽度', id, (o) => ({ ...o, geometry: { ...o.geometry, width } }));
 }
-
 export function setObjectCurved(ed: WorldEditor, id: string, curved: boolean): Promise<boolean> {
   return putObject(ed, '修改曲线', id, (o) => ({ ...o, geometry: { ...o.geometry, curved } }));
 }
-
-/** A lake's surface level: the lake becomes fixed at that world height. */
 export function setObjectLevel(ed: WorldEditor, id: string, level: number): Promise<boolean> {
   if (!Number.isFinite(level)) {
     ed.setStatus('invalid', '水面高程需要是数字');
@@ -364,7 +326,6 @@ export function setObjectLevel(ed: WorldEditor, id: string, level: number): Prom
     transform: { ...o.transform, up: level },
   }));
 }
-
 export function setObjectAnchor(ed: WorldEditor, id: string, follow: boolean): Promise<boolean> {
   return ed.execute(
     '修改高度策略',
@@ -387,7 +348,6 @@ export function setObjectAnchor(ed: WorldEditor, id: string, follow: boolean): P
     { prepare: true },
   );
 }
-
 export function deleteObject(ed: WorldEditor, id: string): Promise<boolean> {
   return ed.execute(
     '删除对象',
@@ -395,8 +355,6 @@ export function deleteObject(ed: WorldEditor, id: string): Promise<boolean> {
     { prepare: true },
   );
 }
-
-/** A copy next to the original; a building brings its floors, rooms and furniture with new identities. */
 export function duplicateObject(ed: WorldEditor, id: string): Promise<boolean> {
   return ed.execute(
     '复制对象',
@@ -440,8 +398,6 @@ export function duplicateObject(ed: WorldEditor, id: string): Promise<boolean> {
     { prepare: true },
   );
 }
-
-/** Replaces the simple look of an object with a detailed model; identity, position and children stay. */
 export async function replaceModelFromFile(
   ed: WorldEditor,
   id: string,
@@ -481,9 +437,6 @@ export async function replaceModelFromFile(
     return false;
   }
 }
-
-// ---- placing ------------------------------------------------------------------------------------
-
 export interface AssetDef {
   readonly id: string;
   readonly name: string;
@@ -496,7 +449,6 @@ export interface AssetDef {
   readonly roomOnly?: boolean;
   readonly fromFile?: boolean;
 }
-
 export interface BuildingPresetDef {
   readonly id: string;
   readonly label: string;
@@ -507,7 +459,6 @@ export interface BuildingPresetDef {
   readonly floors: number;
   readonly color: string;
 }
-
 export const COLOR_SWATCHES: readonly string[] = [
   '#e2e8f0',
   '#cbd5e1',
@@ -522,7 +473,6 @@ export const COLOR_SWATCHES: readonly string[] = [
   '#e598b2',
   '#7c2d12',
 ];
-
 export const BUILDING_PRESETS: readonly BuildingPresetDef[] = [
   { id: 'courtyard_main', label: '院落正房', hint: '12×9 m · 1层', width: 12, depth: 9, height: 4.8, floors: 1, color: '#9a3412' },
   { id: 'lane_row', label: '老街民居', hint: '14×7 m · 2层', width: 14, depth: 7, height: 7.2, floors: 2, color: '#64748b' },
@@ -531,8 +481,6 @@ export const BUILDING_PRESETS: readonly BuildingPresetDef[] = [
   { id: 'warehouse', label: '礼堂/厂房', hint: '22×16 m · 1层', width: 22, depth: 16, height: 8.5, floors: 1, color: '#475569' },
   { id: 'tower', label: '商业高楼', hint: '18×18 m · 8层', width: 18, depth: 18, height: 28, floors: 8, color: '#60a5fa' },
 ];
-
-/** Presets built on top of the engine's semantic kinds so non-GIS creators can build story sets visually. */
 export const ASSETS: readonly AssetDef[] = [
   { id: 'tree', name: '阔叶树', kind: 'TREE', defaultName: '树', width: 4.5, depth: 4.5, height: 6.5, color: '#4d7c4f' },
   { id: 'willow', name: '垂柳', kind: 'TREE', defaultName: '垂柳', width: 5.0, depth: 5.0, height: 6.8, color: '#5a8f52' },
@@ -555,7 +503,6 @@ export const ASSETS: readonly AssetDef[] = [
   { id: 'furniture', name: '家具（仅房间）', kind: 'FURNITURE', roomOnly: true },
   { id: 'model', name: '导入模型…', kind: 'OBSTACLE', fromFile: true },
 ];
-
 export const FURNITURE_NAMES: readonly string[] = [
   '床',
   '书桌',
@@ -568,7 +515,6 @@ export const FURNITURE_NAMES: readonly string[] = [
   '画架',
   '楼梯',
 ];
-
 function newObject(
   ed: WorldEditor,
   kind: SceneObjectKind,
@@ -604,7 +550,6 @@ function newObject(
     };
   return object;
 }
-
 export function placeBuildingPreset(
   ed: WorldEditor,
   point: MapPoint,
@@ -658,7 +603,6 @@ export function placeBuildingPreset(
     { prepare: true },
   );
 }
-
 export function placeAt(ed: WorldEditor, point: MapPoint): Promise<void> {
   const asset = ASSETS.find((a) => a.id === ed.ui.object.assetId) ?? ASSETS[0];
   if (!asset) return Promise.resolve();
@@ -708,8 +652,6 @@ export function placeAt(ed: WorldEditor, point: MapPoint): Promise<void> {
     )
     .then(() => undefined);
 }
-
-/** Places a model picked from a file as an independent object (a building model goes to the building layer). */
 export async function placeModelFromFile(
   ed: WorldEditor,
   file: File,
@@ -769,9 +711,6 @@ export async function placeModelFromFile(
     return false;
   }
 }
-
-// ---- building edits -------------------------------------------------------------------------------
-
 export function setBuildingFloors(
   ed: WorldEditor,
   id: string,
@@ -797,7 +736,6 @@ export function setBuildingFloors(
     { prepare: true },
   );
 }
-
 export function applyRoadTemplate(
   ed: WorldEditor,
   id: string,
@@ -809,23 +747,18 @@ export function applyRoadTemplate(
     { prepare: true },
   );
 }
-
-// ---- hierarchy ---------------------------------------------------------------------------------------
-
 export interface Ids {
   buildingId?: string | null;
   floorId?: string | null;
   roomId?: string | null;
   furnitureId?: string | null;
 }
-
 export function floorsOf(
   scene: ReturnType<WorldEditor['scene']>,
   buildingId: string,
 ): SceneObject[] {
   return (scene?.objects ?? []).filter((o) => o.parentId === buildingId && o.kind === 'FLOOR');
 }
-
 export function enterLevel(ed: WorldEditor, level: HierarchyLevel, ids: Ids = {}): void {
   const scene = ed.scene();
   const h = ed.ui.hierarchy;
@@ -884,7 +817,6 @@ export function enterLevel(ed: WorldEditor, level: HierarchyLevel, ids: Ids = {}
   void ed.projection?.draw();
   ed.redraw();
 }
-
 export function setCutaway(ed: WorldEditor, on: boolean): void {
   ed.ui.cutaway = on;
   const b = ed.ui.hierarchy.buildingId;
@@ -893,8 +825,6 @@ export function setCutaway(ed: WorldEditor, on: boolean): void {
   ed.redraw();
   ed.notify();
 }
-
-/** The engine shows one floor at a time: a second press on the same floor shows the whole building again. */
 export function soloFloor(ed: WorldEditor, floorId: string): void {
   const projection = ed.projection;
   if (!projection) return;
@@ -904,7 +834,6 @@ export function soloFloor(ed: WorldEditor, floorId: string): void {
   ed.redraw();
   ed.notify();
 }
-
 export function restoreFullBuilding(ed: WorldEditor): void {
   ed.ui.cutaway = false;
   if (ed.projection) {
@@ -917,8 +846,6 @@ export function restoreFullBuilding(ed: WorldEditor): void {
   ed.redraw();
   ed.notify();
 }
-
-/** Adds a subdivided interior room inside the currently active floor (strictly within floor bounds). */
 export function addRoomToCurrentFloor(
   ed: WorldEditor,
   name?: string,
@@ -1003,8 +930,6 @@ export function addRoomToCurrentFloor(
     { prepare: true },
   );
 }
-
-/** Adds a piece of furniture to the room currently open, at the room's centre. */
 export function addFurniture(ed: WorldEditor, name: string): Promise<boolean> {
   const roomId = ed.ui.hierarchy.roomId;
   const block = ed.layerEditable('furn');

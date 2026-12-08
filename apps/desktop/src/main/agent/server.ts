@@ -34,14 +34,12 @@ export function agentHosts(
   }
   return [...hosts];
 }
-
 export type AgentInvoke = (
   principal: AgentPrincipal,
   tool: string,
   input: Record<string, unknown>,
   signal: AbortSignal,
 ) => Promise<unknown>;
-
 function buildAgentTools(principal: AgentPrincipal) {
   const definitions = {
     agent_context: {
@@ -136,7 +134,6 @@ function buildAgentTools(principal: AgentPrincipal) {
     return { name, description, annotations, schema };
   });
 }
-
 export function createAgentServer(
   principal: AgentPrincipal,
   invoke: AgentInvoke,
@@ -165,7 +162,6 @@ export function createAgentServer(
     );
   }
   if (inlineInputSchemas && tools.length > 0) {
-    // Gemini needs each field's schema inline. The SDK still validates calls with Zod.
     server.server.setRequestHandler(ListToolsRequestSchema, () => ({
       tools: tools.map(({ schema, ...tool }) => ({
         ...tool,
@@ -178,23 +174,19 @@ export function createAgentServer(
   }
   return server;
 }
-
 function normalizeHostHeader(value: string | undefined, protocol: string): string {
   const lower = (value ?? '').trim().toLowerCase();
   if (protocol === 'https:') return lower.replace(/:443$/u, '');
   if (protocol === 'http:') return lower.replace(/:80$/u, '');
   return lower;
 }
-
 const gzipAsync = promisify(gzip);
-
 function acceptsGzip(header: string | undefined): boolean {
   return header?.split(',').some((entry) => {
     const [name, ...parameters] = entry.trim().toLowerCase().split(';');
     return name?.trim() === 'gzip' && !parameters.some((value) => /^\s*q\s*=\s*0(?:\.0*)?\s*$/u.test(value));
   }) ?? false;
 }
-
 async function handleCompressedMcp(
   transport: WebStandardStreamableHTTPServerTransport,
   req: IncomingMessage, res: ServerResponse, origin: URL, body: unknown,
@@ -218,7 +210,6 @@ async function handleCompressedMcp(
   }
   res.writeHead(response.status).end(output);
 }
-
 export async function startAgentHttp(options: {
   host: string;
   port: number;
@@ -231,8 +222,6 @@ export async function startAgentHttp(options: {
     ? { name: 'harrybot-workstation', title: 'Harrybot AI Workstation', version: '0.1.0' }
     : undefined;
   const running = new Set<McpServer>();
-  // Generic MCP tokens identify a client for cancellation routing. Gemini OAuth
-  // identifies a project connection shared by chats, so it uses each HTTP request's signal.
   const operations = new Map<string, AbortController>();
   const shutdownController = new AbortController();
   let address = '';

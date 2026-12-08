@@ -1,12 +1,9 @@
 import type { TerrainHeightResult, TerrainReader } from '@hairuibo/shared-types';
-
-/** Snap only when the world coordinate equals the reconstructed lattice coordinate exactly. */
 function lattice(world: number, origin: number, spacing: number): number {
   const value = (world - origin) / spacing,
     nearest = Math.round(value);
   return origin + nearest * spacing === world ? nearest : value;
 }
-/** Fixed SW-NE diagonal. World map north is the negative display-Z axis. */
 export function sampleHeight(
   document: TerrainReader,
   east: number,

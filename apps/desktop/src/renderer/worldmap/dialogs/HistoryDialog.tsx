@@ -1,4 +1,3 @@
-/** Saved history: list, preview and restore a whole map, an object, a layer or a terrain region into the draft. */
 import { useEffect, useRef, useState } from 'react';
 import { Dialog } from '../../shell/Dialog';
 import { useFeedback } from '../../shell/FeedbackProvider';
@@ -16,12 +15,10 @@ import {
 import type { WorldEditor } from '../editor/WorldEditor';
 import { Note, useEditorState } from '../wm-ui';
 import { useWorldMap } from '../WorldMapProvider';
-
 export function HistoryDialog(): React.ReactElement | null {
   const w = useWorldMap();
   return w.editor ? <HistoryInner ed={w.editor} /> : null;
 }
-
 function HistoryInner({ ed }: { ed: WorldEditor }): React.ReactElement {
   const w = useWorldMap();
   const { toast } = useFeedback();
@@ -34,7 +31,6 @@ function HistoryInner({ ed }: { ed: WorldEditor }): React.ReactElement {
   const [busy, setBusy] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
   const close = (): void => w.showDialog(null);
-
   useEffect(() => {
     let alive = true;
     void listRevisions(ed)
@@ -53,7 +49,6 @@ function HistoryInner({ ed }: { ed: WorldEditor }): React.ReactElement {
       alive = false;
     };
   }, [ed]);
-
   useEffect(() => {
     if (selected === null) return;
     const live = { ok: true };
@@ -72,7 +67,6 @@ function HistoryInner({ ed }: { ed: WorldEditor }): React.ReactElement {
       live.ok = false;
     };
   }, [ed, selected, scope]);
-
   const sel = s.selection.kind === 'object';
   const scopes: [RestoreScope, string, boolean][] = [
     ['whole', '整图', false],

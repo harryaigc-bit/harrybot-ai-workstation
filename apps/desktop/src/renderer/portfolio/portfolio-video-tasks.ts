@@ -1,11 +1,8 @@
 import type { PortfolioSegment } from '@hairuibo/portfolio-domain';
 import { notifyWorkflowTasks, taskStorageScopes } from '../shell/workflow-task-events';
 import type { VideoAspectRatio } from './portfolio-video-preview';
-
 export type PortfolioVideoTaskScope = 'SEGMENT' | 'RANGE' | 'SCENE' | 'SETUP';
-
 export type PortfolioVideoTaskStatus = 'pending' | 'running' | 'done' | 'failed' | 'cancelled';
-
 export interface PortfolioVideoTask {
   readonly id: string;
   readonly scope: PortfolioVideoTaskScope;
@@ -27,7 +24,6 @@ export interface PortfolioVideoTask {
   readonly shotId?: string;
   readonly workId?: string;
 }
-
 export interface PortfolioVideoTaskDraftInput {
   readonly scope: PortfolioVideoTaskScope;
   readonly segmentIds: readonly string[];
@@ -42,20 +38,17 @@ export interface PortfolioVideoTaskDraftInput {
   readonly shotId?: string;
   readonly workId?: string;
 }
-
 export interface EnqueueVideoTasksResult {
   readonly tasks: PortfolioVideoTask[];
   readonly addedCount: number;
   readonly skippedCount: number;
 }
-
 const taskPrefix = (projectId: string): string => `hairuibo.portfolio.videoTasks.v1.${projectId}.`;
 const storageKey = (projectId: string, divisionId: string): string =>
   `${taskPrefix(projectId)}${divisionId}`;
 const runningStages = new Map<string, string>();
 const stageKey = (projectId: string, divisionId: string, taskId: string): string =>
   `${storageKey(projectId, divisionId)}:${taskId}`;
-
 export function updateSceneVideoTaskStage(
   projectId: string,
   divisionId: string,
@@ -67,7 +60,6 @@ export function updateSceneVideoTaskStage(
   runningStages.set(key, stage);
   notifyWorkflowTasks(projectId);
 }
-
 export function listProjectVideoTasks(projectId: string) {
   return taskStorageScopes(taskPrefix(projectId)).flatMap((divisionId) =>
     loadSceneVideoTasks(projectId, divisionId).map((task) => ({
@@ -80,14 +72,12 @@ export function listProjectVideoTasks(projectId: string) {
     })),
   );
 }
-
 function createTaskId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
   }
   return `vtask_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 }
-
 function isValidTask(value: unknown): value is PortfolioVideoTask {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const rec = value as Record<string, unknown>;
@@ -114,8 +104,6 @@ function isValidTask(value: unknown): value is PortfolioVideoTask {
     typeof rec['updatedAt'] === 'string'
   );
 }
-
-/** Deterministic deduplication key so the same segment, range, or scene isn't queued twice while active. */
 export function videoTaskDedupeKey(
   scope: PortfolioVideoTaskScope,
   segmentIds: readonly string[],
@@ -126,8 +114,6 @@ export function videoTaskDedupeKey(
   const normalized = [...segmentIds].sort().join(',');
   return `${scope}:${normalized}`;
 }
-
-/** Formats segment scope + label concisely using portfolio segment ordering. */
 export function buildVideoTaskLabel(
   scope: PortfolioVideoTaskScope,
   segments: readonly PortfolioSegment[],
@@ -158,7 +144,6 @@ export function buildVideoTaskLabel(
   }
   return '多段合并视频';
 }
-
 export function loadSceneVideoTasks(projectId: string, divisionId: string): PortfolioVideoTask[] {
   if (!projectId || !divisionId || typeof window === 'undefined') return [];
   try {
@@ -171,7 +156,6 @@ export function loadSceneVideoTasks(projectId: string, divisionId: string): Port
     return [];
   }
 }
-
 export function saveSceneVideoTasks(
   projectId: string,
   divisionId: string,
@@ -185,7 +169,6 @@ export function saveSceneVideoTasks(
     /* Persistence in localStorage is best-effort. */
   }
 }
-
 export function enqueueSceneVideoTasks(
   projectId: string,
   divisionId: string,
@@ -201,7 +184,6 @@ export function enqueueSceneVideoTasks(
   const next = [...existing];
   let addedCount = 0;
   let skippedCount = 0;
-
   for (const input of inputs) {
     const key = videoTaskDedupeKey(input.scope, input.segmentIds, input.shotId);
     if (activeKeys.has(key)) {
@@ -237,11 +219,9 @@ export function enqueueSceneVideoTasks(
       updatedAt: now,
     });
   }
-
   saveSceneVideoTasks(projectId, divisionId, next);
   return { tasks: next, addedCount, skippedCount };
 }
-
 export function removeSceneVideoTask(
   projectId: string,
   divisionId: string,
@@ -252,8 +232,6 @@ export function removeSceneVideoTask(
   saveSceneVideoTasks(projectId, divisionId, next);
   return next;
 }
-
-/** Moves a pending task up or down relative to the adjacent pending task, preserving non-pending items. */
 export function moveSceneVideoTask(
   projectId: string,
   divisionId: string,
@@ -269,7 +247,6 @@ export function moveSceneVideoTask(
   if (pos < 0) return existing;
   const swapPos = direction === 'up' ? pos - 1 : pos + 1;
   if (swapPos < 0 || swapPos >= pendingIndices.length) return existing;
-
   const idxA = pendingIndices[pos]!;
   const idxB = pendingIndices[swapPos]!;
   const next = [...existing];
@@ -280,7 +257,6 @@ export function moveSceneVideoTask(
   saveSceneVideoTasks(projectId, divisionId, next);
   return next;
 }
-
 export function clearPendingSceneVideoTasks(
   projectId: string,
   divisionId: string,
@@ -290,7 +266,6 @@ export function clearPendingSceneVideoTasks(
   saveSceneVideoTasks(projectId, divisionId, next);
   return next;
 }
-
 export function clearDoneSceneVideoTasks(
   projectId: string,
   divisionId: string,
@@ -300,7 +275,6 @@ export function clearDoneSceneVideoTasks(
   saveSceneVideoTasks(projectId, divisionId, next);
   return next;
 }
-
 export function markSceneVideoTaskStatus(
   projectId: string,
   divisionId: string,

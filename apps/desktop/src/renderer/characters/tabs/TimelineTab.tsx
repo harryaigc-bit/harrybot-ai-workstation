@@ -1,4 +1,3 @@
-/** Character timeline: script appearance track, character looks, and life-stage timeline. */
 import { useCallback, useState } from 'react';
 import { CHARACTER_TIMELINE_EVENT_TYPES } from '@hairuibo/shared-types';
 import type { Character, CharacterTimelineEvent } from '@hairuibo/shared-types';
@@ -14,7 +13,6 @@ import { CharacterLifeline, EVENT_TYPE_LABELS, eventTypeTone } from '../Characte
 import { composeCharacterWardrobePrompt, dispatchAssistantPrompt } from '../wardrobe-prompts';
 import { usePortfolioCast } from '../use-portfolio-cast';
 import { useScriptScenes } from '../use-script-scenes';
-
 export function TimelineTab(): React.ReactElement | null {
   const { projectId, character, states, collection, workOf } = useCharacters();
   const work = collection ? workOf(collection.id) : null;
@@ -22,9 +20,7 @@ export function TimelineTab(): React.ReactElement | null {
   const cast = usePortfolioCast(projectId, work?.storyId ?? null, character?.id ?? null);
   const [lookDialogRequest, setLookDialogRequest] = useState<LookDialogRequest | null>(null);
   const clearDialogRequest = useCallback(() => setLookDialogRequest(null), []);
-
   if (!character) return null;
-
   const track = computeScriptTrackData(character, states, scenes, cast.divisions);
   const appearingSceneKeys = new Set(
     track.cells
@@ -39,7 +35,6 @@ export function TimelineTab(): React.ReactElement | null {
             .map(([id]) => id),
         )
       : undefined;
-
   return (
     <div className="col">
       <CharacterScriptTrack
@@ -76,7 +71,6 @@ export function TimelineTab(): React.ReactElement | null {
     </div>
   );
 }
-
 function TimelinePage({
   character,
   scriptStateIds,

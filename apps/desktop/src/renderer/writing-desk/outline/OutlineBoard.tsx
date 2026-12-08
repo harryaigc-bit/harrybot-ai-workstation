@@ -1,4 +1,3 @@
-/** The outline board: 幕/集 sections with their scene cards, as in the approved card-based outline. */
 import { Icon } from '../../shell/Icon';
 import { SceneCard } from './SceneCard';
 import type { DropMark } from './SceneCard';
@@ -6,8 +5,6 @@ import { metadataObject, unitAddLabel, unitLabel } from './outline-model';
 import type { OutlineUnit } from './outline-model';
 import type { OutlineApi } from './use-outline';
 import type { WorkDto } from '@hairuibo/ipc-contracts';
-
-/** A pre-existing Act the user has not confirmed as an episode (see `unitReadAs`). */
 export function isLegacyAct(unit: OutlineUnit, work: WorkDto): boolean {
   return (
     work.category === 'SHORT_DRAMA' &&
@@ -15,11 +12,9 @@ export function isLegacyAct(unit: OutlineUnit, work: WorkDto): boolean {
     !readsAsEpisode(unit)
   );
 }
-
 export function readsAsEpisode(unit: OutlineUnit): boolean {
   return metadataObject(unit.act.metadata)['ep'] === true;
 }
-
 export interface BoardHandlers {
   readonly onAddUnit: () => void;
   readonly onAddScene: (unitId?: string) => void;
@@ -38,7 +33,6 @@ export interface BoardHandlers {
   readonly onDrop: (sceneId: string, x: number, y: number, element: HTMLElement) => void;
   readonly onDragEnd: () => void;
 }
-
 export interface OutlineBoardProps extends BoardHandlers {
   readonly work: WorkDto;
   readonly outline: OutlineApi;
@@ -49,12 +43,10 @@ export interface OutlineBoardProps extends BoardHandlers {
   readonly dragId: string | null;
   readonly dropTarget: { readonly id: string; readonly mark: DropMark } | null;
 }
-
 export function OutlineBoard(props: OutlineBoardProps): React.ReactElement {
   const { work, outline, readOnly, open, collapsed, beatsOpen, dragId, dropTarget } = props;
   const unit = unitLabel(work.category);
   const add = unitAddLabel(work.category);
-
   return (
     <div className="col ob">
       <h1 className="h-page">{work.title} · 故事大纲</h1>

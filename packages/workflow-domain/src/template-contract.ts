@@ -1,5 +1,4 @@
 import type { JsonValue, WorkflowMaterialRole } from './source-contract';
-
 export type WorkflowTarget = 'COMFYUI';
 export type WorkflowGraphFormat = 'COMFYUI_UI' | 'COMFYUI_API';
 export type WorkflowBindingRole =
@@ -73,7 +72,6 @@ export interface WorkflowSerializer {
   readonly version: string;
   serialize(template: WorkflowTemplate, variables: Readonly<Record<string, JsonValue>>): JsonValue;
 }
-/** Explicit disabled extension point; not an execution queue or Provider replacement. */
 export interface FutureWorkflowExecutionHandoff {
   enabled: false;
   reason: 'NOT_IMPLEMENTED';

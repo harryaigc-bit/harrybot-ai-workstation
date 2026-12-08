@@ -1,13 +1,3 @@
-/**
- * FACS Knowledge IPC service facade.
- *
- * One method per channel. Each call: validate the raw Renderer request →
- * read from the Main runtime snapshot → map to a DTO → wrap in a stable
- * envelope. Read-only by construction: no method writes, and there is no path,
- * SQL, provider, F02 or canonical-authority input anywhere in the request
- * contract.
- */
-
 import { FACS_KNOWLEDGE_ERROR_CODES, HairuiboError } from '@hairuibo/error-codes';
 import type {
   FacsKnowledgeChannel,
@@ -40,33 +30,23 @@ import {
   validateRuntimeCapability,
   validateSearch,
 } from './validation';
-
 const E = FACS_KNOWLEDGE_ERROR_CODES;
-
-/** Research-internal domains are never reported to the Renderer. */
 const HIDDEN_DOMAINS: ReadonlySet<string> = new Set(['f02-reference']);
-
 type Handler<TChannel extends FacsKnowledgeChannel> = (
   request: unknown,
 ) => Promise<ExtractData<FacsKnowledgeResponseMap[TChannel]>>;
-
 type ExtractData<T> = T extends FacsKnowledgeResponse<infer D> ? D : never;
-
 function ok<T>(data: T): FacsKnowledgeResponse<T> {
   return { ok: true, data };
 }
-
 export interface FacsKnowledgeIpcLogger {
   (message: string, detail?: unknown): void;
 }
-
 export class FacsKnowledgeIpcService {
   constructor(
     private readonly runtime: FacsKnowledgeRuntime,
     private readonly log: FacsKnowledgeIpcLogger = (): void => undefined,
   ) {}
-
-  /** Entry point used by the Electron handler and by tests. */
   async handle<TChannel extends FacsKnowledgeChannel>(
     channel: TChannel,
     request: unknown,
@@ -82,7 +62,6 @@ export class FacsKnowledgeIpcService {
       return { ok: false, error: toErrorDto(error) } as FacsKnowledgeResponseMap[TChannel];
     }
   }
-
   private handlers(): { readonly [TKey in FacsKnowledgeChannel]: Handler<TKey> } {
     const channels = FACS_KNOWLEDGE_CHANNELS;
     return {
@@ -145,7 +124,6 @@ export class FacsKnowledgeIpcService {
       },
     };
   }
-
   private async getStatus(): Promise<FacsKnowledgeStatusDto> {
     const snapshot = await this.runtime.getSnapshot();
     const active = snapshot.loader?.active ?? null;
@@ -164,7 +142,6 @@ export class FacsKnowledgeIpcService {
       availableDomains: domains,
       expressionScopes: [
         ...(domains.includes('expression') ? (['SYSTEM'] as const) : []),
-        // The user store is wired on demand from the app's Global database.
         ...(usable ? (['USER'] as const) : []),
       ],
       canonicalStatus: 'NOT_READY',

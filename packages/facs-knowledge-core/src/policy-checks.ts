@@ -1,25 +1,11 @@
-/**
- * License / graduation policy checks (ARCH-v001 §04 step 6).
- *
- * These guard the invariants established by the Graduation Gate and the
- * Production Safe Pack: no canonical escalation, no F02 production mapping,
- * no research-only knowledge in the safe pack, restricted runtimes not
- * production-eligible, Hairuibo-proposed knowledge marked notFACSOfficial.
- */
-
 import { isJsonObject } from './bundle.utils';
-
-/** Graduation statuses allowed inside facs-safe-knowledge.json. */
 export const ALLOWED_SAFE_KNOWLEDGE_STATUSES: readonly string[] = [
   'PRODUCTION_ELIGIBLE',
   'PRODUCTION_AFTER_ATTRIBUTION',
   'DERIVED_FACT_ONLY',
   'HAIRUIBO_PROPOSED',
 ];
-
-/** Returns a violation description, or null when the document is compliant. */
 export type PolicyCheck = (path: string, document: Record<string, unknown>) => string | null;
-
 function findEscalation(value: unknown, depth = 0): string | null {
   if (depth > 64) return 'document nesting too deep';
   if (Array.isArray(value)) {
@@ -38,9 +24,7 @@ function findEscalation(value: unknown, depth = 0): string | null {
   }
   return null;
 }
-
 const noEscalation: PolicyCheck = (_path, document) => findEscalation(document);
-
 const safeKnowledgeStatuses: PolicyCheck = (path, document) => {
   if (path !== 'facs-knowledge/facs-safe-knowledge.json') return null;
   const fields = document['fields'];
@@ -54,7 +38,6 @@ const safeKnowledgeStatuses: PolicyCheck = (path, document) => {
   }
   return null;
 };
-
 const restrictedRuntimes: PolicyCheck = (path, document) => {
   if (path !== 'runtime-reference/runtime-reference.json') return null;
   const providers = document['providers'];
@@ -72,7 +55,6 @@ const restrictedRuntimes: PolicyCheck = (path, document) => {
   }
   return null;
 };
-
 const f02Unadjudicated: PolicyCheck = (path, document) => {
   if (path !== 'f02-reference/f02-conflicts.json') return null;
   const conflicts = document['conflicts'];
@@ -82,13 +64,11 @@ const f02Unadjudicated: PolicyCheck = (path, document) => {
   );
   return decided ? 'F02 conflicts must remain unadjudicated' : null;
 };
-
 const performanceModelOrigin: PolicyCheck = (path, document) => {
   if (path !== 'performance/performance-model.json') return null;
   const ok = document['notFACSOfficial'] === true && document['origin'] === 'HAIRUIBO_PROPOSED';
   return ok ? null : 'performance model must be HAIRUIBO_PROPOSED and notFACSOfficial';
 };
-
 export const POLICY_CHECKS: readonly PolicyCheck[] = [
   noEscalation,
   safeKnowledgeStatuses,
@@ -96,8 +76,6 @@ export const POLICY_CHECKS: readonly PolicyCheck[] = [
   f02Unadjudicated,
   performanceModelOrigin,
 ];
-
-/** Run every policy check; returns the first violation or null. */
 export function findPolicyViolation(
   path: string,
   document: Record<string, unknown>,

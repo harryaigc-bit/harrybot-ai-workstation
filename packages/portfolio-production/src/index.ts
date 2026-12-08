@@ -12,16 +12,17 @@ export {
   mergeStructure,
 } from './structure-sync';
 export type { ActRef } from './structure-sync';
-export { PortfolioProductionLifecycleContributor } from './production-lifecycle-contributor';
 export { PortfolioWorkspaceRepository } from './workspace-repository';
 export type { PersistedPortfolioWorkspace } from './workspace-repository';
 export type { PortfolioViewportBounds } from './workspace-restoration';
 export { PortfolioDraftRepository } from './draft-repository';
 export type { PersistedPortfolioDraft } from './draft-repository';
 export { PortfolioPromptBindingService } from './prompt-binding-service';
+export { bindPortfolioPrompt } from './prompt-binding-mutations';
 export type { PortfolioPromptBindOptions } from './prompt-binding-mutations';
 export type { PortfolioPromptView, PortfolioPromptBindingView } from './prompt-binding-view';
 export { PortfolioCharacterBindingService } from './character-binding-service';
+export { appendPortfolioCharacterBinding } from './character-binding-mutations';
 export type {
   PortfolioCharacterOptions,
   PortfolioCharacterPatch,
@@ -47,7 +48,6 @@ export { PortfolioExecutionService } from './execution-service';
 export type { PortfolioExecutionValidation, PortfolioExecutionView } from './execution-service';
 export { PortfolioVideoService } from './video-service';
 export type { PortfolioVideoInput, PortfolioVideoView } from './video-service';
-
 export { WorkLinkService, WORK_CATEGORIES, WORK_TITLE_MAX } from './work-link-service';
 export {
   planEmptyPortfolioSegments,

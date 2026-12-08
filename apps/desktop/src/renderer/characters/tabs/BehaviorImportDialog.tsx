@@ -17,9 +17,7 @@ import {
   type BuiltinReferenceExpression,
 } from '../reference-library-picker';
 import { useLoaded } from '../../writing-desk/tabs/use-loaded';
-
 type ImportSourceTab = 'work' | 'global' | 'builtin';
-
 interface ImportCandidate {
   readonly key: string;
   readonly sourceTab: ImportSourceTab;
@@ -35,12 +33,10 @@ interface ImportCandidate {
   readonly beats?: readonly CharacterBehaviorBeat[];
   readonly builtinAction?: BuiltinReferenceAction;
 }
-
 const nextId = (prefix: string): string =>
   typeof globalThis.crypto?.randomUUID === 'function'
     ? `${prefix}-${globalThis.crypto.randomUUID().slice(0, 8)}`
     : `${prefix}-${Date.now().toString(36)}`;
-
 function splitTags(raw: string | undefined, extra: readonly string[] = []): string[] {
   const out = new Set<string>();
   for (const tag of extra) {
@@ -55,7 +51,6 @@ function splitTags(raw: string | undefined, extra: readonly string[] = []): stri
   }
   return [...out];
 }
-
 function parseWorkBeats(raw: string | undefined): CharacterBehaviorBeat[] {
   if (!raw?.trim()) return [];
   try {
@@ -72,7 +67,6 @@ function parseWorkBeats(raw: string | undefined): CharacterBehaviorBeat[] {
     return [];
   }
 }
-
 export function BehaviorImportDialog({
   projectId,
   workId,
@@ -93,7 +87,6 @@ export function BehaviorImportDialog({
   const [targetKind, setTargetKind] = useState<CharacterBehaviorKind | 'AUTO'>('AUTO');
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-
   const { data, error: loadError } = useLoaded<{
     readonly workEntries: readonly WorkEntryDto[];
     readonly globalActions: readonly Action[];
@@ -123,11 +116,9 @@ export function BehaviorImportDialog({
       builtinExpressions,
     };
   }, `behavior-import:${projectId}:${workId ?? 'none'}`);
-
   const candidates = useMemo<ImportCandidate[]>(() => {
     if (!data) return [];
     const list: ImportCandidate[] = [];
-
     for (const entry of data.workEntries) {
       const beats = parseWorkBeats(entry.fields['beatsJson']);
       const kindField = entry.fields['behaviorKind'];
@@ -157,7 +148,6 @@ export function BehaviorImportDialog({
         ...(beats.length > 0 ? { beats } : {}),
       });
     }
-
     for (const action of data.globalActions) {
       list.push({
         key: `global-act:${action.id}`,
@@ -174,7 +164,6 @@ export function BehaviorImportDialog({
         ...(action.emotionContext ? { triggerContext: action.emotionContext } : {}),
       });
     }
-
     for (const expr of data.globalExpressions) {
       list.push({
         key: `global-expr:${expr.id}`,
@@ -190,7 +179,6 @@ export function BehaviorImportDialog({
         ...(expr.emotionContext ? { triggerContext: expr.emotionContext } : {}),
       });
     }
-
     for (const item of data.builtinActions) {
       list.push({
         key: `builtin-act:${item.id}`,
@@ -207,7 +195,6 @@ export function BehaviorImportDialog({
         builtinAction: item,
       });
     }
-
     for (const item of data.builtinExpressions) {
       list.push({
         key: `builtin-expr:${item.id}`,
@@ -222,10 +209,8 @@ export function BehaviorImportDialog({
         triggers: [],
       });
     }
-
     return list;
   }, [data, workTitle]);
-
   const trimmedQuery = query.trim().toLowerCase();
   const visible = useMemo(
     () =>
@@ -241,10 +226,8 @@ export function BehaviorImportDialog({
         .slice(0, 80),
     [candidates, sourceTab, trimmedQuery],
   );
-
   const countOf = (tab: ImportSourceTab): number =>
     candidates.filter((item) => item.sourceTab === tab).length;
-
   const choose = async (item: ImportCandidate, openEditor: boolean): Promise<void> => {
     if (busyKey || readOnly) return;
     setBusyKey(item.key);
@@ -279,7 +262,6 @@ export function BehaviorImportDialog({
       setBusyKey(null);
     }
   };
-
   return (
     <Dialog
       title="从库引入特征行为"
@@ -330,7 +312,6 @@ export function BehaviorImportDialog({
             内置资料库 · {countOf('builtin')}
           </button>
         </div>
-
         <div className="grid2">
           <div className="field">
             <label htmlFor="beh-import-search">搜索条目</label>
@@ -359,7 +340,6 @@ export function BehaviorImportDialog({
             </select>
           </div>
         </div>
-
         <div className="char-beh-import-list">
           {!data && <span className="muted">正在加载资料库…</span>}
           {data && visible.length === 0 && (

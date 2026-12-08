@@ -1,7 +1,3 @@
-/**
- * The approved 角色库 基础资料 fields stored beside the CharacterState (one typed row per state).
- * Shared so the Character Engine, the IPC layer and the 角色库 page agree on keys, labels and limits.
- */
 export const CHARACTER_PROFILE_FIELDS = [
   { key: 'gender', label: '性别', maxLength: 100 },
   { key: 'identity', label: '身份', maxLength: 200 },
@@ -29,10 +25,7 @@ export const CHARACTER_PROFILE_FIELDS = [
   { key: 'emotionActions', label: '情绪动作', maxLength: 500 },
   { key: 'signatureActions', label: '标志性动作', maxLength: 500 },
 ] as const;
-
-/** Key of an extended profile field. */
 export type CharacterProfileFieldKey = (typeof CHARACTER_PROFILE_FIELDS)[number]['key'];
-
 export const CHARACTER_LOOK_PROFILE_KEYS = [
   'height', 'bodyType', 'skinTone', 'hairStyle', 'hairColor', 'face', 'features', 'bodyTraits',
   'topWear', 'bottomWear', 'shoes', 'accessories', 'props',

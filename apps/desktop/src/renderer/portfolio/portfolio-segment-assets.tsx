@@ -17,9 +17,7 @@ import { PortfolioModal } from './portfolio-modal';
 import { selectedPortfolioScope } from './portfolio-ui-state';
 import type { PortfolioViewProps } from './portfolio-view-props';
 import { portfolioDisabled } from './portfolio-view-props';
-
 type PickerTab = 'ALL' | 'RECOMMENDED' | 'TURNAROUND' | 'SCENE' | 'PROP_COSTUME' | 'OTHER' | 'SELECTED';
-
 const KIND_LABELS: Readonly<Record<PortfolioAssetCategoryKind, string>> = {
   CHARACTER: '四视图',
   SCENE: '场景',
@@ -27,33 +25,27 @@ const KIND_LABELS: Readonly<Record<PortfolioAssetCategoryKind, string>> = {
   COSTUME: '服装',
   OTHER: '素材',
 };
-
 const MATCHED_KIND_LABELS: Readonly<Record<PortfolioMatchedMaterialEntry['kind'], string>> = {
   SCENE: '场景',
   PROP: '道具',
   COSTUME: '服装',
 };
-
 function isTurnaroundMeta(meta: PortfolioAssetMeta | undefined): boolean {
   return Boolean(meta?.isTurnaround || meta?.roleLabel === '四视图' || meta?.roleLabel === '三视图');
 }
-
 function isHiddenNonTurnaroundChar(meta: PortfolioAssetMeta | undefined): boolean {
   return meta?.kind === 'CHARACTER' && !isTurnaroundMeta(meta);
 }
-
 function materialKindBadge(meta: PortfolioAssetMeta | undefined): string {
   if (!meta) return KIND_LABELS.OTHER;
   if (isTurnaroundMeta(meta)) return '四视图';
   if (meta.kind === 'CHARACTER') return meta.roleLabel || '四视图';
   return KIND_LABELS[meta.kind];
 }
-
 function formatSceneNumbers(scenes: readonly number[] | undefined): string | null {
   if (!scenes || scenes.length === 0) return null;
   return `第${scenes.join('、')}场`;
 }
-
 function assetMetaSubtitle(meta: PortfolioAssetMeta | undefined): string | null {
   if (!meta) return null;
   const skipRole =
@@ -68,7 +60,6 @@ function assetMetaSubtitle(meta: PortfolioAssetMeta | undefined): string | null 
   ].filter((item): item is string => typeof item === 'string' && item.trim() !== '');
   return parts.length > 0 ? parts.join(' · ') : null;
 }
-
 function PickerThumb({
   store,
   id,
@@ -86,7 +77,6 @@ function PickerThumb({
     </div>
   );
 }
-
 interface SiblingStateOption {
   readonly assetId: string;
   readonly label: string;
@@ -95,7 +85,6 @@ interface SiblingStateOption {
   readonly note?: string;
   readonly recommended?: boolean;
 }
-
 function PortfolioAssetPreviewModal({
   state,
   store,
@@ -121,7 +110,6 @@ function PortfolioAssetPreviewModal({
   const inSegment = ids.includes(assetId);
   const sceneTag = formatSceneNumbers(meta?.sceneNumbers);
   const siblingIds = siblings.map((s) => s.assetId);
-
   return (
     <PortfolioModal wide title={asset?.label ?? '素材详情预览'} onClose={onClose}>
       <div className="pf-asset-preview-dialog" data-od-id="pf-asset-preview-modal">
@@ -150,7 +138,6 @@ function PortfolioAssetPreviewModal({
             </span>
           )}
           {meta?.stateNote && <p className="pf-asset-preview-note">{meta.stateNote}</p>}
-
           {siblings.length > 1 && (
             <div className="pf-preview-variants">
               <span className="pf-preview-variants-title">全部状态版本（点击切换本段使用状态）</span>
@@ -187,7 +174,6 @@ function PortfolioAssetPreviewModal({
               </div>
             </div>
           )}
-
           <div className="pf-asset-preview-actions">
             {siblings.length <= 1 && (
               <button
@@ -208,7 +194,6 @@ function PortfolioAssetPreviewModal({
     </PortfolioModal>
   );
 }
-
 function MaterialCard({
   state,
   store,
@@ -280,7 +265,6 @@ function MaterialCard({
     </article>
   );
 }
-
 export function PortfolioSegmentAssets({ state, store }: PortfolioViewProps): React.ReactElement {
   const feedback = useOptionalFeedback();
   const toast = (message: string): void => {
@@ -298,18 +282,15 @@ export function PortfolioSegmentAssets({ state, store }: PortfolioViewProps): Re
     readonly question: DuplicateQuestion;
     readonly answer: (choice: DuplicateChoice | null) => void;
   } | null>(null);
-
   const save = async (assetIds: string[]): Promise<void> => {
     if (scope && (await store.mutate({ action: 'set-segment-assets', ...scope, assetIds })))
       setEditing(null);
   };
-
   const matched = state.segmentView?.matchedMaterials;
   const matchedEntries = useMemo<readonly PortfolioMatchedMaterialEntry[]>(() => {
     if (!matched) return [];
     return [...matched.scenes, ...matched.props, ...matched.costumes];
   }, [matched]);
-
   const assetsList = state.sources?.assets ?? [];
   const assetMetaMap = state.sources?.assetMeta ?? {};
   const siblingsByEntryId = useMemo(() => {
@@ -347,7 +328,6 @@ export function PortfolioSegmentAssets({ state, store }: PortfolioViewProps): Re
   const legacyCropCount = ids.filter((id) => isHiddenNonTurnaroundChar(assetMetaMap[id])).length;
   const categoryOfAsset = (assetId: string): PortfolioAssetCategoryKind =>
     assetMetaMap[assetId]?.kind ?? 'OTHER';
-
   const recommendedAssetIds = useMemo(() => {
     const out = new Set<string>();
     for (const c of state.segmentView?.characters ?? []) {
@@ -360,7 +340,6 @@ export function PortfolioSegmentAssets({ state, store }: PortfolioViewProps): Re
     }
     return out;
   }, [state.segmentView?.characters, matchedEntries, assetMetaMap]);
-
   const tabCounts = useMemo(() => {
     let allCount = 0;
     let rec = 0;
@@ -389,7 +368,6 @@ export function PortfolioSegmentAssets({ state, store }: PortfolioViewProps): Re
       SELECTED: editing?.length ?? 0,
     };
   }, [assetsList, assetMetaMap, recommendedAssetIds, editing]);
-
   const filteredPickerAssets = useMemo(() => {
     const q = pickerQuery.trim().toLowerCase();
     return assetsList.filter((asset) => {
@@ -417,16 +395,13 @@ export function PortfolioSegmentAssets({ state, store }: PortfolioViewProps): Re
       return hay.includes(q);
     });
   }, [assetsList, assetMetaMap, pickerTab, pickerQuery, recommendedAssetIds, editing]);
-
   const openPicker = (): void => {
     setPickerTab('ALL');
     setPickerQuery('');
     setEditing([...ids]);
   };
-
   const askDuplicate = (question: DuplicateQuestion): Promise<DuplicateChoice | null> =>
     new Promise((resolve) => setDuplicate({ question, answer: resolve }));
-
   const refreshPortfolioSources = async (): Promise<void> => {
     try {
       const fresh = await store.api.portfolio.LOAD(store.scope());
@@ -435,7 +410,6 @@ export function PortfolioSegmentAssets({ state, store }: PortfolioViewProps): Re
       /* Sources refresh is best-effort. */
     }
   };
-
   const handleUploadInPicker = async (): Promise<void> => {
     if (!projectId || typeof window.hairuiboAPI?.importAsset !== 'function') return;
     try {
@@ -463,7 +437,6 @@ export function PortfolioSegmentAssets({ state, store }: PortfolioViewProps): Re
       toast(describeIpcError(error));
     }
   };
-
   const handleUploadForMatchedEntry = async (
     entry: PortfolioMatchedMaterialEntry,
   ): Promise<void> => {
@@ -509,7 +482,6 @@ export function PortfolioSegmentAssets({ state, store }: PortfolioViewProps): Re
       toast(describeIpcError(error));
     }
   };
-
   const handleCodexForMatchedEntry = (entry: PortfolioMatchedMaterialEntry): void => {
     if (!projectId) return;
     const workTitle =
@@ -540,7 +512,6 @@ export function PortfolioSegmentAssets({ state, store }: PortfolioViewProps): Re
     }
     toast(`已将「${entry.name}」参考图生成任务发送给 Codex 助手`);
   };
-
   const appendAssetIds = (addIds: readonly string[]): void => {
     if (!scope) return;
     const next = [...ids];
@@ -550,7 +521,6 @@ export function PortfolioSegmentAssets({ state, store }: PortfolioViewProps): Re
     if (next.length === ids.length) return;
     void store.mutate({ action: 'set-segment-assets', ...scope, assetIds: next });
   };
-
   const swapSiblingVariant = (siblingAssetIds: readonly string[], nextAssetId: string): void => {
     if (!scope) return;
     const siblingSet = new Set(siblingAssetIds);
@@ -559,7 +529,6 @@ export function PortfolioSegmentAssets({ state, store }: PortfolioViewProps): Re
     if (JSON.stringify(next) === JSON.stringify(ids)) return;
     void store.mutate({ action: 'set-segment-assets', ...scope, assetIds: next });
   };
-
   return (
     <section className="pf-panel" data-panel="MATERIAL">
       <div className="pf-panel-head">

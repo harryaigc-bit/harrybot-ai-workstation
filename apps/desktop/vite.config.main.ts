@@ -22,7 +22,6 @@ export default defineConfig({
       entry: {
         index: resolve(__dirname, 'src/main/index.ts'),
         'agent-stdio': resolve(__dirname, 'src/main/agent/stdio.ts'),
-        'gemini-exchange-cli': resolve(__dirname, 'src/main/exchange/exchange-cli.ts'),
         'world-map-v2-worker': resolve(
           __dirname,
           'src/main/world-map-v2-host/portability-worker.ts',
@@ -32,8 +31,9 @@ export default defineConfig({
       fileName: (_format, name) => `${name}.cjs`,
     },
     outDir: resolve(__dirname, 'dist/main'),
-    minify: false,
-    sourcemap: true,
+    emptyOutDir: true,
+    minify: 'esbuild',
+    sourcemap: false,
     rollupOptions: {
       external: [
         'electron',

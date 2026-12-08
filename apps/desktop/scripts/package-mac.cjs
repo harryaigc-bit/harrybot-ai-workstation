@@ -128,6 +128,9 @@ function verifyMacAppBundle(appBundleDir) {
     'Contents/Resources/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node',
     `Contents/Resources/facs-knowledge/runtime-bundle/${BUNDLE_MANIFEST}`,
     'Contents/Resources/luts/neutral-rec709.cube',
+    'Contents/Resources/luts/cinema-teal-orange.cube',
+    'Contents/Resources/luts/noir-high-contrast.cube',
+    'Contents/Resources/luts/warm-film-35mm.cube',
     'Contents/Resources/skills/hairuibo-creative-production/SKILL.md',
   ];
   const missing = required.filter(
@@ -202,6 +205,9 @@ function verifyArtifacts(artifactDir, version, arch) {
     /\.app\/Contents\/Resources\/app\/node_modules\/better-sqlite3\/build\/Release\/better_sqlite3\.node$/u,
     /\.app\/Contents\/Resources\/facs-knowledge\/runtime-bundle\/RUNTIME_BUNDLE_MANIFEST\.json$/u,
     /\.app\/Contents\/Resources\/luts\/neutral-rec709\.cube$/u,
+    /\.app\/Contents\/Resources\/luts\/cinema-teal-orange\.cube$/u,
+    /\.app\/Contents\/Resources\/luts\/noir-high-contrast\.cube$/u,
+    /\.app\/Contents\/Resources\/luts\/warm-film-35mm\.cube$/u,
     /\.app\/Contents\/Resources\/skills\/hairuibo-creative-production\/SKILL\.md$/u,
   ]) {
     if (!entries.some((entry) => pattern.test(entry)))

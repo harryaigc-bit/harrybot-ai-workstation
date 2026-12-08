@@ -1,12 +1,6 @@
-/**
- * Small dialogs every module needs, in the frozen design's style: a one-line text prompt
- * (`promptBox`) and a confirmation (`confirmBox`, optionally with an "I understand" checkbox for
- * irreversible actions).
- */
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { Dialog } from './Dialog';
-
 export interface TextPromptDialogProps {
   readonly title: string;
   readonly label: string;
@@ -14,12 +8,10 @@ export interface TextPromptDialogProps {
   readonly okLabel: string;
   readonly maxLength?: number;
   readonly placeholder?: string;
-  /** Returns an error text to keep the dialog open, or null when the value is accepted. */
   readonly validate?: (value: string) => string | null;
   readonly onSubmit: (value: string) => unknown;
   readonly onClose: () => void;
 }
-
 export function TextPromptDialog({
   title,
   label,
@@ -34,7 +26,6 @@ export function TextPromptDialog({
   const [value, setValue] = useState(initialValue);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-
   const submit = (event: FormEvent): void => {
     event.preventDefault();
     const trimmed = value.trim();
@@ -50,7 +41,6 @@ export function TextPromptDialog({
         setBusy(false);
       });
   };
-
   return (
     <Dialog
       title={title}
@@ -88,20 +78,16 @@ export function TextPromptDialog({
     </Dialog>
   );
 }
-
 export interface ConfirmDialogProps {
   readonly title: string;
   readonly body: ReactNode;
   readonly okLabel: string;
   readonly danger?: boolean;
-  /** When set, the confirm button stays disabled until this checkbox text is ticked. */
   readonly requireCheck?: string;
-  /** Keeps the confirm button disabled (for example while an impact check is still running). */
   readonly okDisabled?: boolean;
   readonly onConfirm: () => unknown;
   readonly onClose: () => void;
 }
-
 export function ConfirmDialog({
   title,
   body,
@@ -115,7 +101,6 @@ export function ConfirmDialog({
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-
   const confirm = (): void => {
     setBusy(true);
     Promise.resolve()
@@ -126,7 +111,6 @@ export function ConfirmDialog({
         setBusy(false);
       });
   };
-
   return (
     <Dialog
       title={title}
@@ -169,47 +153,37 @@ export function ConfirmDialog({
     </Dialog>
   );
 }
-
 export interface FormOption {
   readonly value: string;
   readonly label: string;
 }
-
 export interface FormField {
   readonly id: string;
   readonly label: string;
   readonly type?: 'text' | 'textarea' | 'select';
   readonly value?: string;
   readonly placeholder?: string;
-  /** Select options, fixed or derived from the other fields' current values. */
   readonly options?:
     readonly FormOption[] | ((values: Readonly<Record<string, string>>) => readonly FormOption[]);
 }
-
 export interface FormDialogProps {
   readonly title: string;
   readonly lead?: ReactNode;
   readonly fields: readonly FormField[];
   readonly okLabel: string;
-  /** False for an information dialog that only has the confirm button. */
   readonly cancellable?: boolean;
-  /** Field that receives focus and the error highlight (defaults to the first). */
   readonly errorField?: string;
   readonly note?: (values: Readonly<Record<string, string>>) => string;
-  /** Returns an error text to keep the dialog open, or null when the values are accepted. */
   readonly check?: (values: Readonly<Record<string, string>>) => string | null;
   readonly onSubmit: (values: Readonly<Record<string, string>>) => unknown;
   readonly onClose: () => void;
 }
-
 function optionsOf(
   field: FormField,
   values: Readonly<Record<string, string>>,
 ): readonly FormOption[] {
   return typeof field.options === 'function' ? field.options(values) : (field.options ?? []);
 }
-
-/** Initial values; a select starts at its field value when that is an option, else its first option. */
 function initialValues(fields: readonly FormField[]): Record<string, string> {
   const values: Record<string, string> = {};
   for (const field of fields) values[field.id] = field.value ?? '';
@@ -222,8 +196,6 @@ function initialValues(fields: readonly FormField[]): Record<string, string> {
   }
   return values;
 }
-
-/** The design's small form dialog: Enter confirms, Esc cancels, a failed check keeps it open and says why. */
 export function FormDialog({
   title,
   lead,
@@ -239,12 +211,10 @@ export function FormDialog({
   const [values, setValues] = useState<Record<string, string>>(() => initialValues(fields));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-
   const change = (id: string, next: string): void => {
     setError('');
     setValues((current) => {
       const merged = { ...current, [id]: next };
-      // Selects that depend on other fields keep their value only while it is still an option.
       for (const field of fields) {
         if (field.type !== 'select' || typeof field.options !== 'function') continue;
         const options = optionsOf(field, merged);
@@ -255,7 +225,6 @@ export function FormDialog({
       return merged;
     });
   };
-
   const submit = (): void => {
     if (busy) return;
     const problem = check ? check(values) : null;
@@ -273,7 +242,6 @@ export function FormDialog({
         setBusy(false);
       });
   };
-
   return (
     <Dialog
       title={title}

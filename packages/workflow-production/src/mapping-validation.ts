@@ -6,7 +6,6 @@ import type {
   WorkflowInputSlot,
 } from '@hairuibo/workflow-domain';
 import { recognizeWorkflowInputs } from './mapping-analysis';
-
 const roles: readonly WorkflowBindingRole[] = [
   'positive_prompt',
   'negative_prompt',

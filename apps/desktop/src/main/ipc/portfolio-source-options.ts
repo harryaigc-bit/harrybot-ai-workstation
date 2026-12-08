@@ -16,7 +16,6 @@ import {
   parseWorkEntryReferenceContext,
 } from '@hairuibo/portfolio-production';
 import { PromptWorkspaceRepository } from '@hairuibo/prompt-workspace';
-
 const CHAR_ROLE_LABELS: Readonly<Record<string, string>> = {
   TURNAROUND: '四视图',
   FACE_CLOSEUP: '面部特写',
@@ -32,7 +31,6 @@ const CHAR_ROLE_LABELS: Readonly<Record<string, string>> = {
   BACKGROUND: '背景',
   AVATAR: '头像',
 };
-
 export async function readPortfolioSources(
   db: ReturnType<DatabaseClient['getDb']>,
   state: PortfolioProductionState,
@@ -40,7 +38,6 @@ export async function readPortfolioSources(
   const scripts = new ScriptService(db),
     characters = new CharacterService(db),
     assetsRepo = new AssetRepository(db);
-
   const estimatedBySceneId = new Map<string, number>();
   const estimatedByWorkAndOrd = new Map<string, number>();
   for (const work of state.works) {
@@ -66,7 +63,6 @@ export async function readPortfolioSources(
       /* Missing/empty script for work leaves estimatedDurationSeconds null. */
     }
   }
-
   const assetRecords = [...assetsRepo.list(state.projectId, { lifecycleState: 'ACTIVE' }, 1000).records];
   const loadedAssetIds = new Set(assetRecords.map((item) => item.id));
   const referencedAssetIds = new Set<string>();
@@ -81,14 +77,12 @@ export async function readPortfolioSources(
   for (const shot of state.shots) {
     for (const id of shot.linkedAssetIds) referencedAssetIds.add(id);
   }
-
   const assetMeta: Record<string, PortfolioAssetMeta> = {};
   const setMeta = (assetId: string, nextMeta: PortfolioAssetMeta, overwrite = false): void => {
     if (!assetId) return;
     if (!overwrite && assetMeta[assetId]) return;
     assetMeta[assetId] = nextMeta;
   };
-
   type BulkRefRow = { assetId: string; targetType: string; targetId: string; role: string };
   const charStateRefsById = new Map<string, BulkRefRow[]>();
   const locationRefsById = new Map<string, BulkRefRow[]>();
@@ -119,7 +113,6 @@ export async function readPortfolioSources(
   } catch {
     /* Optional asset reference metadata. */
   }
-
   const characterList = characters.listCharacters(state.projectId).slice(0, 500);
   const statesByCharId = new Map<string, { id: string; label: string }[]>();
   const characterVoiceSeeds: Record<
@@ -205,7 +198,6 @@ export async function readPortfolioSources(
   } catch {
     /* Optional character asset metadata. */
   }
-
   try {
     const workEntryRows = db
       .prepare(
@@ -284,7 +276,6 @@ export async function readPortfolioSources(
   } catch {
     /* Optional work entry asset metadata. */
   }
-
   try {
     const locations = new LocationRepository(db).findByProjectId(state.projectId, {
       includeArchived: false,
@@ -311,7 +302,6 @@ export async function readPortfolioSources(
   } catch {
     /* Optional location asset metadata. */
   }
-
   const storyTitleById = new Map<string, string>();
   for (const row of db
     .prepare('SELECT id, title FROM t_story WHERE project_id = ? AND deleted_at IS NULL')
@@ -349,7 +339,6 @@ export async function readPortfolioSources(
   }[]) {
     sceneById.set(row.id, row);
   }
-
   for (const division of state.divisions) {
     if (division.kind !== 'SCENE' || division.detachedAt) continue;
     const refs = sceneRefsById.get(division.id) ?? [];
@@ -366,7 +355,6 @@ export async function readPortfolioSources(
       });
     }
   }
-
   for (const assetId of referencedAssetIds) {
     if (loadedAssetIds.has(assetId)) continue;
     const found = assetsRepo.findByIdAndProject(assetId, state.projectId);
@@ -375,7 +363,6 @@ export async function readPortfolioSources(
       loadedAssetIds.add(assetId);
     }
   }
-
   for (const asset of assetRecords) {
     if (assetMeta[asset.id]) continue;
     if (isCharacterSheetArtifactName(asset.name)) {
@@ -386,7 +373,6 @@ export async function readPortfolioSources(
       });
     }
   }
-
   const versionIdsByAsset = new Map<string, string[]>();
   const versionRows = db
     .prepare(
@@ -405,7 +391,6 @@ export async function readPortfolioSources(
     }
     list.push(row.id);
   }
-
   const canonical = await new PromptWorkspaceRepository(db).load(state.projectId);
   return {
     works: state.works.map((work) => {

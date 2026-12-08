@@ -1,5 +1,4 @@
 import type { CodexPageContext } from '../../shared/codex';
-
 let characterPage: CodexPageContext | null = null;
 let writingPage: CodexPageContext | null = null;
 let portfolioPage: CodexPageContext | null = null;

@@ -1,11 +1,9 @@
 import type { PromptScenePack } from '@hairuibo/prompt-engine';
 import { SCENE_PACK_SPEC_FIELDS } from './catalog';
-
 type Row = Record<string, unknown>;
 const words = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 const compact = (value: string): string =>
   value.replace(/【[^】]*】/gu, '').replace(/[^\p{L}\p{N}]/gu, '');
-
 const WORLDS: readonly [string, RegExp][] = [
   ['中国历史·先秦秦汉三国', /先秦|战国|秦代|秦朝|大秦|秦汉|汉代|西汉|东汉|楚汉|三国|咸阳宫/u],
   ['中国历史·魏晋南北朝', /魏晋|南北朝|兰亭|竹林七贤/u],
@@ -26,19 +24,15 @@ const V8_WORLDS: typeof WORLDS = [
 ];
 const MODERN = '现代';
 const MODERN_GENRE = /现代|都市|商战|豪门|刑侦|警匪|律政|医疗|医院|青春校园|职场|咖啡馆|董事会/u;
-
 function world(era: string): string {
   return era.startsWith(MODERN) ? MODERN : era;
 }
-
 function knownWorlds(value: string, worlds: typeof WORLDS): string[] {
   const exact = worlds.filter(([, pattern]) => pattern.test(value)).map(([era]) => era);
   return exact.length ? exact : MODERN_GENRE.test(value) ? [MODERN] : [];
 }
-
 const COMMON =
   /现代|古装|悬疑|仙侠|武侠|民俗|科幻|剧情|场景|一个|镜头|画面|故事|片段|男子|女子|少年/u;
-
 function overlap(title: string, brief: string): { pairs: number; triples: number } {
   const source = Array.from(compact(title));
   const common = (length: number) =>
@@ -50,7 +44,6 @@ function overlap(title: string, brief: string): { pairs: number; triples: number
     ).size;
   return { pairs: common(2), triples: common(3) };
 }
-
 export function selectScenePacks(
   rows: readonly Row[],
   brief: string,
@@ -72,7 +65,6 @@ export function selectScenePacks(
       const isExplicit = explicitIds.includes(id);
       const packWorld = world(era);
       const titleWorlds = knownWorlds(title + ' ' + genre, worlds);
-      // Some imported exemplar titles and era metadata disagree. Let the author select them explicitly.
       if (
         !isExplicit &&
         ((scopes.length > 0 && !scopes.includes(packWorld)) ||

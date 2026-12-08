@@ -1,16 +1,6 @@
-/**
- * Project AI Settings Repository
- *
- * Data access layer for ProjectAISettings in project.db.
- * 1:1 relationship with Project — each project has exactly one AI settings record.
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, DB_ERROR_CODES, PROJECT_ERROR_CODES } from '@hairuibo/error-codes';
 import { assertDefined } from '@hairuibo/shared-types';
-
-// ---- Entity Types ----
-
 export interface ProjectAISettings {
   readonly id: string;
   readonly projectId: string;
@@ -24,7 +14,6 @@ export interface ProjectAISettings {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
 export interface CreateProjectAISettingsInput {
   readonly projectId: string;
   readonly defaultTextModelProfileId?: string;
@@ -35,7 +24,6 @@ export interface CreateProjectAISettingsInput {
   readonly routingMode?: string;
   readonly metadata?: string;
 }
-
 export interface UpdateProjectAISettingsInput {
   readonly defaultTextModelProfileId?: string | null;
   readonly defaultImageModelProfileId?: string | null;
@@ -45,20 +33,13 @@ export interface UpdateProjectAISettingsInput {
   readonly routingMode?: string;
   readonly metadata?: string | null;
 }
-
-/** Valid routing modes */
 const VALID_ROUTING_MODES: readonly string[] = ['MANUAL', 'DEFAULT', 'AUTO_RESERVED'];
-
-// ---- Repository ----
-
 export class ProjectAISettingsRepository {
   private readonly db: Database.Database;
   private readonly tableName = 't_project_ai_settings';
-
   constructor(db: Database.Database) {
     this.db = db;
   }
-
   private mapRow(row: Record<string, unknown>): ProjectAISettings {
     return {
       id: row['id'] as string,
@@ -74,21 +55,16 @@ export class ProjectAISettingsRepository {
       updatedAt: row['updated_at'] as string,
     };
   }
-
-  /** Get AI settings by project ID */
   getByProjectId(projectId: string): ProjectAISettings | null {
     const row = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE project_id = ?`)
       .get(projectId) as Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
-  /** Create AI settings for a project */
   create(input: CreateProjectAISettingsInput): ProjectAISettings {
     const id = crypto.randomUUID();
     const now = new Date().toISOString();
     const routingMode = input.routingMode ?? 'DEFAULT';
-
     if (!VALID_ROUTING_MODES.includes(routingMode)) {
       throw new HairuiboError(
         PROJECT_ERROR_CODES.PROJECT_AI_SETTINGS_INVALID,
@@ -96,13 +72,11 @@ export class ProjectAISettingsRepository {
         { routingMode },
       );
     }
-
     const sql = `INSERT INTO ${this.tableName} (
       id, project_id, default_text_model_profile_id, default_image_model_profile_id,
       default_video_model_profile_id, default_vision_model_profile_id,
       default_audio_model_profile_id, routing_mode, metadata, created_at, updated_at
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
-
     try {
       this.db
         .prepare(sql)
@@ -141,7 +115,6 @@ export class ProjectAISettingsRepository {
         { projectId: input.projectId },
       );
     }
-
     const created = this.getByProjectId(input.projectId);
     if (created === null) {
       throw new HairuiboError(
@@ -152,8 +125,6 @@ export class ProjectAISettingsRepository {
     }
     return created;
   }
-
-  /** Update AI settings for a project */
   update(projectId: string, input: UpdateProjectAISettingsInput): ProjectAISettings {
     const existing = this.getByProjectId(projectId);
     if (existing === null) {
@@ -163,10 +134,8 @@ export class ProjectAISettingsRepository {
         { projectId },
       );
     }
-
     const now = new Date().toISOString();
     const values: Record<string, unknown> = { updated_at: now };
-
     if (input.defaultTextModelProfileId !== undefined)
       values['default_text_model_profile_id'] = input.defaultTextModelProfileId;
     if (input.defaultImageModelProfileId !== undefined)
@@ -188,20 +157,16 @@ export class ProjectAISettingsRepository {
       values['routing_mode'] = input.routingMode;
     }
     if (input.metadata !== undefined) values['metadata'] = input.metadata;
-
     const setClauses = Object.keys(values)
       .map((key) => `${key} = ?`)
       .join(', ');
     const sql = `UPDATE ${this.tableName} SET ${setClauses} WHERE project_id = ?`;
     this.db.prepare(sql).run(...Object.keys(values).map((key) => values[key]), projectId);
-
     return assertDefined(
       this.getByProjectId(projectId),
       'Expected defined value (this.getByProjectId(projectId)) in project-ai-settings-repository.ts',
     );
   }
-
-  /** Delete AI settings for a project (used during hard delete) */
   deleteByProjectId(projectId: string): void {
     const sql = `DELETE FROM ${this.tableName} WHERE project_id = ?`;
     this.db.prepare(sql).run(projectId);

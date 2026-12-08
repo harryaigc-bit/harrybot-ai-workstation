@@ -1,10 +1,3 @@
-/**
- * AssetVersionContentService + AssetVersionReadBudget — Pre-M14 CR-01 (native)
- *
- * A file-backed project database migrated by the production runner (real SQLite), real files
- * and the real StoragePathAssetContentReader; the content reader is replaced only where a test
- * needs to observe or hold a read (budget / limit logic).
- */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -24,12 +17,10 @@ import {
 } from './asset-version-content-service';
 import { AssetRepository } from './asset-repository';
 import { AssetVersionRepository } from './asset-version-repository';
-
 const TMP = resolve('../../.tmp/cr01/service-native');
 const E = ASSET_ERROR_CODES;
 const MiB = 1024 * 1024;
 const sha256 = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
-
 async function code(promise: Promise<unknown>): Promise<string> {
   try {
     await promise;
@@ -39,7 +30,6 @@ async function code(promise: Promise<unknown>): Promise<string> {
   }
   throw new Error('expected a rejection');
 }
-
 describe('AssetVersionReadBudget', () => {
   it('has the approved initial server-side limits', () => {
     expect(ASSET_VERSION_BYTES_LIMITS).toEqual({
@@ -48,7 +38,6 @@ describe('AssetVersionReadBudget', () => {
       maxInFlightBytes: 128 * MiB,
     });
   });
-
   it('admits two concurrent reads and refuses the third; release restores capacity', () => {
     const budget = new AssetVersionReadBudget();
     const a = budget.tryAcquire(10)!;
@@ -59,7 +48,6 @@ describe('AssetVersionReadBudget', () => {
     expect(budget.tryAcquire(10)).not.toBeNull();
     b();
   });
-
   it('refuses a read that would exceed the in-flight byte budget', () => {
     const budget = new AssetVersionReadBudget({ maxConcurrentReads: 8, maxInFlightBytes: 100 });
     const a = budget.tryAcquire(60)!;
@@ -70,7 +58,6 @@ describe('AssetVersionReadBudget', () => {
     expect(budget.tryAcquire(60)).not.toBeNull();
     b();
   });
-
   it('release is idempotent (a double release cannot inflate capacity)', () => {
     const budget = new AssetVersionReadBudget({ maxConcurrentReads: 1, maxInFlightBytes: 100 });
     const a = budget.tryAcquire(10)!;
@@ -81,7 +68,6 @@ describe('AssetVersionReadBudget', () => {
     expect(budget.tryAcquire(10)).toBeNull();
     b();
   });
-
   it('the production limits can never be exceeded by file size alone: 2 x 64 MiB = 128 MiB exactly', () => {
     const budget = new AssetVersionReadBudget();
     const a = budget.tryAcquire(64 * MiB)!;
@@ -92,14 +78,12 @@ describe('AssetVersionReadBudget', () => {
     b();
   });
 });
-
 describe('AssetVersionContentService (real SQLite + real files)', () => {
   const root = join(TMP, 'project');
   let client: DatabaseClient;
   let assets: AssetRepository;
   let versions: AssetVersionRepository;
   let counter = 0;
-
   beforeAll(() => {
     rmSync(TMP, { recursive: true, force: true });
     mkdirSync(join(root, 'objects'), { recursive: true });
@@ -121,8 +105,6 @@ describe('AssetVersionContentService (real SQLite + real files)', () => {
     client.dispose();
     rmSync(TMP, { recursive: true, force: true });
   });
-
-  /** An ACTIVE asset with version 1 whose file really exists under the project root */
   function makeAsset(
     projectId: string,
     bytes: Buffer,
@@ -158,7 +140,6 @@ describe('AssetVersionContentService (real SQLite + real files)', () => {
   const service = (
     options: Partial<ConstructorParameters<typeof AssetVersionContentService>[1]> = {},
   ) => new AssetVersionContentService(client.getDb(), { projectRoot: root, ...options });
-
   it('returns exactly the requested version with verified size and hash', async () => {
     const f = makeAsset('p1', Buffer.from('hello exact version'));
     const result = await service().readExactVersion({
@@ -175,10 +156,8 @@ describe('AssetVersionContentService (real SQLite + real files)', () => {
     });
     expect(Buffer.from(result.bytes).equals(f.bytes)).toBe(true);
   });
-
   it('does not use the asset row (current pointer, size, hash) as the content record', async () => {
     const f = makeAsset('p1', Buffer.from('version one'));
-    // an unrelated "current" content on the asset row: reading version 1 must ignore it
     assets.update(f.asset.id, { sizeBytes: 3, hashSha256: 'deadbeef' });
     const result = await service().readExactVersion({
       projectId: 'p1',
@@ -187,7 +166,6 @@ describe('AssetVersionContentService (real SQLite + real files)', () => {
     });
     expect(Buffer.from(result.bytes).equals(f.bytes)).toBe(true);
   });
-
   it('answers not-found / not-available without distinguishing foreign projects', async () => {
     const mine = makeAsset('p1', Buffer.from('mine'));
     const foreign = makeAsset('p2', Buffer.from('foreign'));
@@ -211,7 +189,6 @@ describe('AssetVersionContentService (real SQLite + real files)', () => {
       ),
     ).toBe(E.ASSET_VERSION_NOT_AVAILABLE);
   });
-
   it('refuses an oversize record before touching the reader or the budget', async () => {
     const reads: unknown[] = [];
     const reader: AssetVersionContentReader = {
@@ -234,7 +211,6 @@ describe('AssetVersionContentService (real SQLite + real files)', () => {
     expect(reads).toEqual([]);
     expect(budget.inFlight).toEqual({ reads: 0, bytes: 0 });
   });
-
   it('holds budget during the read, refuses beyond it, and releases on success and on failure', async () => {
     const limits = { maxFileBytes: 1000, maxConcurrentReads: 8, maxInFlightBytes: 150 };
     const budget = new AssetVersionReadBudget(limits);
@@ -262,14 +238,11 @@ describe('AssetVersionContentService (real SQLite + real files)', () => {
     });
     const first = s.readExactVersion(request(a));
     expect(budget.inFlight).toEqual({ reads: 1, bytes: 100 });
-    // 100 + 100 > 150: refused with BUSY, budget unchanged
     expect(await code(s.readExactVersion(request(b)))).toBe(E.ASSET_VERSION_BYTES_BUSY);
     expect(budget.inFlight).toEqual({ reads: 1, bytes: 100 });
     release();
     expect((await first).sizeBytes).toBe(100);
     expect(budget.inFlight).toEqual({ reads: 0, bytes: 0 });
-
-    // failure path: the reader throws → budget released
     const failing = service({
       budget,
       limits,
@@ -282,7 +255,6 @@ describe('AssetVersionContentService (real SQLite + real files)', () => {
     expect(await code(failing.readExactVersion(request(a)))).toBe(E.ASSET_FILE_MISSING);
     expect(budget.inFlight).toEqual({ reads: 0, bytes: 0 });
   });
-
   it('copies a result that is a view into a larger buffer (no foreign memory in the response)', async () => {
     const f = makeAsset('p1', Buffer.from('view-case'));
     const pool = new Uint8Array(4096).fill(7);
@@ -298,7 +270,6 @@ describe('AssetVersionContentService (real SQLite + real files)', () => {
     expect(result.bytes.buffer.byteLength).toBe(f.bytes.byteLength);
     expect(Buffer.from(result.bytes).equals(f.bytes)).toBe(true);
   });
-
   it('rejects a reader that returns the wrong number of bytes or content (defence in depth)', async () => {
     const f = makeAsset('p1', Buffer.from('defence'));
     const request = {
@@ -321,7 +292,6 @@ describe('AssetVersionContentService (real SQLite + real files)', () => {
       ),
     ).toBe(E.ASSET_HASH_MISMATCH);
   });
-
   it('accepts an upper-case recorded hash', async () => {
     const f = makeAsset('p1', Buffer.from('upper'), {
       recordedHash: sha256(Buffer.from('upper')).toUpperCase(),
@@ -333,7 +303,6 @@ describe('AssetVersionContentService (real SQLite + real files)', () => {
     });
     expect(result.hashSha256).toBe(sha256(Buffer.from('upper')));
   });
-
   it('maps an aborted read to SESSION_EXPIRED and releases the budget', async () => {
     const budget = new AssetVersionReadBudget();
     const f = makeAsset('p1', Buffer.from('abort-me'));
@@ -388,7 +357,6 @@ describe('AssetVersionContentService (real SQLite + real files)', () => {
         E.ASSET_VERSION_NOT_AVAILABLE,
       ],
     ];
-
     it.each(cases)(
       '%s while reading: nothing is delivered, budget released',
       async (_n, mutate, code_) => {

@@ -1,9 +1,3 @@
-/**
- * @hairuibo/logger
- *
- * Unified logging infrastructure for Harrybot AI Workstation.
- */
-
 export { LOG_MODULES } from './log-module';
 export type { LogModule } from './log-module';
 export { LOG_LEVELS, isLogLevelEnabled } from './log-level';

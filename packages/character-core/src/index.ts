@@ -1,11 +1,3 @@
-/**
- * @hairuibo/character-core
- *
- * Character Engine for Harrybot AI Workstation.
- * Collection, Character, State, Timeline, Profile, Lifecycle management.
- */
-
-// Types
 export type {
   CharacterCollection,
   Character,
@@ -15,7 +7,6 @@ export type {
   CharacterDeleteGuardResult,
   CharacterDeleteGuardReference,
 } from '@hairuibo/shared-types';
-
 export type {
   CreateCharacterCollectionInput,
   UpdateCharacterCollectionInput,
@@ -35,8 +26,6 @@ export type {
   CharacterInventoryManifest,
   CharacterIdRemapMap,
 } from './types';
-
-// Repositories
 export { CharacterCollectionRepository } from './character-collection-repository';
 export { CharacterRepository } from './character-repository';
 export { CharacterStateRepository } from './character-state-repository';
@@ -44,8 +33,6 @@ export {
   CharacterTimelineEventRepository,
   CharacterTimelineParticipantRepository,
 } from './character-timeline-repository';
-
-// Services
 export { CharacterService } from './character-service';
 export {
   CharacterAIProposalService,
@@ -75,22 +62,6 @@ export {
   CHARACTER_STATE_TARGET_TYPE,
 } from './character-asset-service';
 export type { CharacterAssetRole } from './character-asset-service';
-
-// ---- Project Lifecycle Contributors (M05-20) ----
-export {
-  CharacterCloneContributor,
-  CharacterBackupContributor,
-  CharacterRestoreContributor,
-  CharacterExportContributor,
-  CharacterImportContributor,
-  registerCharacterContributors,
-  verifyCharacterForeignKeyIntegrity,
-} from './character-project-lifecycle-contributor';
-export type {
-  CharacterInventoryManifestV2,
-  CharacterIdRemapMapV2,
-} from './character-project-lifecycle-contributor';
-
 export {
   APPROVED_PROFILE_FIELDS,
   PROFILE_FIELD_DEFINITIONS,

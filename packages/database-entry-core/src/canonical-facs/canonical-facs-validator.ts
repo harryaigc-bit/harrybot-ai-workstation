@@ -1,12 +1,3 @@
-/**
- * Canonical FACS Data Validator (structural).
- *
- * validateCanonicalFacsPackage: checks an input package before it may touch
- * the database. validateCanonicalFacsDatabase: checks database state against
- * the package it was seeded from. Neither hard-codes an AU count — the
- * verified dataset does not exist yet.
- */
-
 import type Database from 'better-sqlite3';
 import { FACSFACIAL_REGION_VALUES } from '../facs-standard-service';
 import {
@@ -22,31 +13,24 @@ import {
   type CanonicalFACSValidationIssue,
   type CanonicalFACSValidationResult,
 } from './canonical-facs-types';
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
-
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.trim() !== '';
 }
-
 function isPositiveInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value > 0;
 }
-
 function isOptionalString(value: unknown): boolean {
   return value === undefined || value === null || typeof value === 'string';
 }
-
 function isStringArray(value: unknown): boolean {
   return Array.isArray(value) && value.every((item) => typeof item === 'string');
 }
-
 function result(issues: CanonicalFACSValidationIssue[]): CanonicalFACSValidationResult {
   return { valid: issues.length === 0, issues };
 }
-
 function validateProvenance(
   provenance: unknown,
   datasetVersion: unknown,
@@ -75,7 +59,6 @@ function validateProvenance(
       message: 'internalDatasetVersion must equal datasetVersion',
     });
   }
-
   const status = provenance['verificationStatus'];
   if (!(CANONICAL_FACS_VERIFICATION_STATUSES as readonly unknown[]).includes(status)) {
     issues.push({
@@ -118,7 +101,6 @@ function validateProvenance(
       });
     }
   }
-
   if (!isNonEmptyString(provenance['sourceNote'])) {
     issues.push({
       path: 'provenance.sourceNote',
@@ -135,7 +117,6 @@ function validateProvenance(
     issues.push({ path: 'provenance.exclusions', message: 'exclusions must be a string array' });
   }
 }
-
 function validateUnit(
   unit: unknown,
   index: number,
@@ -149,7 +130,6 @@ function validateUnit(
     issues.push({ path, message: 'unit must be an object' });
     return;
   }
-
   const code = unit['auNumber'];
   if (typeof code !== 'string' || !CANONICAL_FACS_CODE_PATTERN.test(code)) {
     issues.push({
@@ -161,7 +141,6 @@ function validateUnit(
   } else {
     seen.add(code);
   }
-
   if (!isNonEmptyString(unit['name'])) {
     issues.push({ path: `${path}.name`, message: 'name must be a non-empty string' });
   }
@@ -227,14 +206,11 @@ function validateUnit(
     }
   }
 }
-
-/** Validate an input package before any database write. */
 export function validateCanonicalFacsPackage(pkg: unknown): CanonicalFACSValidationResult {
   const issues: CanonicalFACSValidationIssue[] = [];
   if (!isRecord(pkg)) {
     return result([{ path: '', message: 'package must be an object' }]);
   }
-
   const classification = pkg['classification'];
   if (!(CANONICAL_FACS_PACKAGE_CLASSIFICATIONS as readonly unknown[]).includes(classification)) {
     issues.push({
@@ -247,7 +223,6 @@ export function validateCanonicalFacsPackage(pkg: unknown): CanonicalFACSValidat
     issues.push({ path: 'datasetVersion', message: 'datasetVersion must be a positive integer' });
   }
   validateProvenance(pkg['provenance'], datasetVersion, classification, issues);
-
   const units = pkg['units'];
   if (!Array.isArray(units) || units.length === 0) {
     issues.push({ path: 'units', message: 'units must be a non-empty array' });
@@ -262,8 +237,6 @@ export function validateCanonicalFacsPackage(pkg: unknown): CanonicalFACSValidat
   }
   return result(issues);
 }
-
-/** Parse a row's source_metadata; null when absent or not canonical row metadata. */
 export function parseCanonicalRowSourceMetadata(
   raw: string | null,
 ): CanonicalFACSRowSourceMetadata | null {
@@ -280,15 +253,12 @@ export function parseCanonicalRowSourceMetadata(
   }
   return null;
 }
-
-/** Read the installed canonical dataset version, or null when never installed. */
 export function readInstalledCanonicalFacsVersion(db: Database.Database): number | null {
   const row = db
     .prepare('SELECT version FROM t_schema_version WHERE schema_name = ?')
     .get(CANONICAL_FACS_SCHEMA_NAME) as { version: number } | undefined;
   return row === undefined ? null : row.version;
 }
-
 interface CanonicalRow {
   readonly id: string;
   readonly au_number: string;
@@ -302,14 +272,11 @@ interface CanonicalRow {
   readonly source_metadata: string | null;
   readonly deleted_at: string | null;
 }
-
-/** Validate database state against the package it should reflect. */
 export function validateCanonicalFacsDatabase(
   db: Database.Database,
   pkg: CanonicalFACSDataPackage,
 ): CanonicalFACSValidationResult {
   const issues: CanonicalFACSValidationIssue[] = [];
-
   const installed = readInstalledCanonicalFacsVersion(db);
   if (installed !== pkg.datasetVersion) {
     issues.push({
@@ -317,7 +284,6 @@ export function validateCanonicalFacsDatabase(
       message: `installed canonical version ${String(installed)} does not match package ${pkg.datasetVersion}`,
     });
   }
-
   const rows = db
     .prepare(
       'SELECT id, au_number, name, description, muscle_group, facial_region, notes, sort_order, laterality, source_metadata, deleted_at FROM t_facs_unit WHERE is_built_in = 1',
@@ -327,14 +293,12 @@ export function validateCanonicalFacsDatabase(
   for (const row of rows.filter((r) => r.deleted_at !== null)) {
     issues.push({ path: `t_facs_unit[${row.au_number}]`, message: 'built-in row is soft-deleted' });
   }
-
   if (active.length !== pkg.units.length) {
     issues.push({
       path: 't_facs_unit',
       message: `database has ${active.length} built-in rows, package declares ${pkg.units.length}`,
     });
   }
-
   const counts = new Map<string, number>();
   for (const row of active) {
     counts.set(row.au_number, (counts.get(row.au_number) ?? 0) + 1);
@@ -344,7 +308,6 @@ export function validateCanonicalFacsDatabase(
       issues.push({ path: `t_facs_unit[${code}]`, message: `duplicate built-in rows (${count})` });
     }
   }
-
   const byCode = new Map(active.map((row) => [row.au_number, row]));
   for (const [index, unit] of pkg.units.entries()) {
     const row = byCode.get(unit.auNumber);
@@ -385,7 +348,6 @@ export function validateCanonicalFacsDatabase(
       });
     }
   }
-
   for (const row of active) {
     const path = `t_facs_unit[${row.au_number}]`;
     if (!CANONICAL_FACS_CODE_PATTERN.test(row.au_number)) {
@@ -413,11 +375,8 @@ export function validateCanonicalFacsDatabase(
       });
     }
   }
-
   return result(issues);
 }
-
-/** Compare JSON facts without treating object property ordering as data drift. */
 function equalJson(left: unknown, right: unknown): boolean {
   if (left === right) return true;
   if (Array.isArray(left) && Array.isArray(right)) {

@@ -1,6 +1,4 @@
-/** References shown as removable chips with an add button (faction members, the scenes of an event). */
 import { Icon } from '../../shell/Icon';
-
 export function LinkChips({
   entries,
   readOnly,

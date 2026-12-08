@@ -1,10 +1,7 @@
 import type { PortfolioLoadView } from '@hairuibo/ipc-contracts';
 import type { PortfolioProductionState } from '@hairuibo/portfolio-domain';
 import { parseSceneOrdinal, type PromptScriptScene } from '@hairuibo/prompt-domain';
-
 export type PortfolioDivisionUnit = PortfolioProductionState['divisions'][number];
-
-/** Maps one script scene to its corresponding active scene/episode unit in Portfolio. */
 export function matchScriptSceneToPortfolioUnit(
   scene: PromptScriptScene | undefined,
   storyId: string,

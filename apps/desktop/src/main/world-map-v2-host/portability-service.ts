@@ -1,26 +1,16 @@
-/**
- * Runs one portability job at a time in a worker thread. A job is either session-bound (the engine's
- * package export / template add / publication for the map the editor has open) or a system job that
- * creates a map from a package or template with an identity Main issued.
- */
 import { Worker } from 'node:worker_threads';
 import type { WorldMapStorageAuthority } from '@hairuibo/shared-types';
-
 export interface PortabilityWorkerPaths {
   filename: string;
   resources: string;
   libraryRoot: string;
   artifactRoot: string;
   workerFile: string;
-  /** Empty = the default native binding of the running application. */
   nativeBinding: string;
 }
-
 const scopeKey = (a: WorldMapStorageAuthority | null): string =>
   a ? JSON.stringify([a.projectId, a.worldMapId, a.documentId, a.sessionEpoch]) : '';
-
 const SESSION_KINDS = ['PACKAGE_EXPORT', 'TEMPLATE_ADD', 'PUBLISH'] as const;
-
 export class HostPortabilityService {
   #authority: WorldMapStorageAuthority | null = null;
   #job: { cancel: Int32Array; worker: Worker } | null = null;
@@ -42,7 +32,6 @@ export class HostPortabilityService {
   get busy(): boolean {
     return this.#job !== null;
   }
-  /** Session-bound request from the editor (engine protocol). */
   async dispatch(input: unknown): Promise<unknown> {
     const a = this.#authority;
     if (
@@ -69,7 +58,6 @@ export class HostPortabilityService {
       throw new Error('PACKAGE_ARCHIVE_BUDGET');
     return this.run(input, a, true);
   }
-  /** A job that writes a NEW map into the project; the authority is the identity Main just issued. */
   runSystemJob(
     input: Record<string, unknown>,
     authority: WorldMapStorageAuthority,

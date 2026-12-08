@@ -1,10 +1,3 @@
-/**
- * Professional library IPC handlers — Pre-M14 G-07.
- *
- * Thin handlers over LibraryCatalogService on the Global database. Every channel requires an
- * application window as sender and an exact request schema; errors leave as IpcRejectionError.
- */
-
 import { BrowserWindow, type IpcMainInvokeEvent } from 'electron';
 import { LibraryCatalogService, LIBRARY_KEYS } from '@hairuibo/database-entry-core';
 import {
@@ -33,14 +26,11 @@ import {
   type FieldCheck,
   type Schema,
 } from './request-schema';
-
 type GlobalDb = Awaited<ReturnType<typeof getGlobalDatabase>>;
-
 export interface LibraryIpcDeps {
   isTrustedSender(sender: unknown): boolean;
   getGlobalDb(): Promise<GlobalDb>;
 }
-
 function defaultDeps(): LibraryIpcDeps {
   return {
     isTrustedSender: (sender) =>
@@ -50,7 +40,6 @@ function defaultDeps(): LibraryIpcDeps {
     getGlobalDb: getGlobalDatabase,
   };
 }
-
 const libraryKey = oneOf(LIBRARY_KEYS);
 function isTagList(value: unknown): boolean {
   if (!Array.isArray(value) || value.length > 100) return false;
@@ -65,12 +54,8 @@ function isTagList(value: unknown): boolean {
   });
 }
 const tagList: FieldCheck = { label: '标签列表', test: isTagList };
-// ids are UUIDs or the fixed 'sys-…' category ids
 const categoryId: FieldCheck = id;
-
 type Channel = keyof LibraryIpcRequestMap & string;
-
-/** Register the library channels. Returns a disposer (tests). */
 export function registerLibraryHandlers(deps: LibraryIpcDeps = defaultDeps()): () => void {
   const handle = <TChannel extends Channel>(
     channel: TChannel,
@@ -93,7 +78,6 @@ export function registerLibraryHandlers(deps: LibraryIpcDeps = defaultDeps()): (
       }
     });
   };
-
   handle(C.OVERVIEW, {}, (service) => ({ libraries: service.overview() }));
   handle(C.CATEGORY_TREE, { required: { libraryKey } }, (service, r) => ({
     libraryKey: r.libraryKey,
@@ -116,7 +100,6 @@ export function registerLibraryHandlers(deps: LibraryIpcDeps = defaultDeps()): (
     service.deleteCategory(r.categoryId);
     return { removed: true };
   });
-
   handle(
     C.ENTRY_LIST,
     {
@@ -179,7 +162,6 @@ export function registerLibraryHandlers(deps: LibraryIpcDeps = defaultDeps()): (
     service.deleteEntry(r.entryId);
     return { removed: true };
   });
-
   return () => {
     for (const channel of Object.values(C)) ipcMain.removeHandler(channel);
   };

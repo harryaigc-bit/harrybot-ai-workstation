@@ -2,8 +2,6 @@ import { expect, it } from 'vitest';
 import { loadDirectorCore } from '@hairuibo/prompt-engine';
 import type { PromptWorkspaceState } from './workspace-state';
 import { assertWorkspaceCredentialBoundary } from './credential-boundary';
-
-// Scanner-only fixture; native public compilation/repository tests validate real archives.
 const state = (): PromptWorkspaceState =>
   ({
     controls: {},
@@ -24,7 +22,6 @@ const state = (): PromptWorkspaceState =>
     },
     executionPackages: [],
   }) as unknown as PromptWorkspaceState;
-
 it('recognizes reference syntax only within actual Prompt Version objects', async () => {
   const core = await loadDirectorCore();
   expect(() => assertWorkspaceCredentialBoundary(state(), core)).not.toThrow();

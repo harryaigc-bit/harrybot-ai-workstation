@@ -1,19 +1,9 @@
-/**
- * Generation Provenance Service
- *
- * Business logic for AI generation provenance tracking.
- * Read-only access to provenance records (created during asset import/promotion).
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, ASSET_ERROR_CODES } from '@hairuibo/error-codes';
 import type { ILogger } from '@hairuibo/logger';
 import { AssetRepository } from './asset-repository';
 import { GenerationProvenanceRepository } from './generation-provenance-repository';
 import type { GenerationProvenance } from './types';
-
-// ---- Provenance Info (IPC-aligned) ----
-
 export interface AssetProvenanceInfo {
   readonly provenanceId: string;
   readonly assetId: string;
@@ -27,23 +17,15 @@ export interface AssetProvenanceInfo {
   readonly sourceAssetIds: string[];
   readonly createdAt: string;
 }
-
-// ---- Generation Provenance Service ----
-
 export class GenerationProvenanceService {
   private readonly assetRepo: AssetRepository;
   private readonly provenanceRepo: GenerationProvenanceRepository;
   private readonly logger?: ILogger;
-
   constructor(db: Database.Database, logger?: ILogger) {
     this.assetRepo = new AssetRepository(db);
     this.provenanceRepo = new GenerationProvenanceRepository(db);
     this.logger = logger;
   }
-
-  /**
-   * Get provenance for an asset.
-   */
   get(projectId: string, assetId: string): AssetProvenanceInfo | null {
     const asset = this.assetRepo.findByIdAndProject(assetId, projectId);
     if (!asset) {
@@ -52,17 +34,12 @@ export class GenerationProvenanceService {
         `Asset not found: ${assetId} in project ${projectId}`,
       );
     }
-
     const provenance = this.provenanceRepo.findByAssetId(assetId);
     if (!provenance) {
       return null;
     }
-
     return this.mapProvenanceInfo(provenance);
   }
-
-  // ---- Helpers ----
-
   private mapProvenanceInfo(p: GenerationProvenance): AssetProvenanceInfo {
     let parameters: Record<string, unknown> | null = null;
     if (p.parameters) {
@@ -72,7 +49,6 @@ export class GenerationProvenanceService {
         this.logger?.warn('Failed to parse provenance parameters JSON', { provenanceId: p.id });
       }
     }
-
     let sourceAssetIds: string[] = [];
     if (p.sourceAssetIds) {
       try {
@@ -81,7 +57,6 @@ export class GenerationProvenanceService {
         this.logger?.warn('Failed to parse sourceAssetIds JSON', { provenanceId: p.id });
       }
     }
-
     return {
       provenanceId: p.id,
       assetId: p.assetId,

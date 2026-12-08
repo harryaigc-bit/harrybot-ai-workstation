@@ -11,7 +11,6 @@ import type {
 } from '@hairuibo/prompt-domain';
 import { validatePromptContextInput } from '@hairuibo/prompt-engine';
 import type { PromptWorkspaceIpcRequestMap } from '@hairuibo/ipc-contracts';
-
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
@@ -28,12 +27,9 @@ function id(value: unknown): void {
   if (typeof value !== 'string') invalid();
   assertPromptSourceId(value, 'request field');
 }
-// Core archive IDs are opaque identities; ownership is checked against Main's archive.
 function archiveId(value: unknown): void {
   if (typeof value !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,255}$/.test(value)) invalid();
 }
-
-/** Boundaries accept business selections, never a caller-supplied Director IR or saved state. */
 export function validatePromptRequest<TChannel extends keyof PromptWorkspaceIpcRequestMap>(
   channel: TChannel,
   value: unknown,

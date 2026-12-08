@@ -15,7 +15,6 @@ import {
   assertResource,
   type DraftResource,
 } from './draft-resource-types';
-
 export function isMissing(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT';
 }
@@ -68,8 +67,6 @@ export async function readBounded(filename: string, limit: number): Promise<Uint
   }
 }
 export async function syncDirectory(directory: string): Promise<void> {
-  // Node on Windows cannot fsync directory handles. File fsync + atomic rename
-  // provides process-crash safety; power-loss guarantees depend on the platform.
   if (process.platform === 'win32') return;
   const handle = await open(directory, 'r');
   try {
@@ -78,15 +75,12 @@ export async function syncDirectory(directory: string): Promise<void> {
     await handle.close();
   }
 }
-
-/** Dedicated draft root, supplied by trusted Main code; never a renderer path. */
 export class DraftPageFiles {
   readonly root: string;
   readonly pages: string;
   readonly staging: string;
   readonly resources: string;
   private readonly owner: string;
-
   constructor(root: string, scope: DraftPageScope) {
     if (!isAbsolute(root)) throw new Error('DRAFT_ROOT_MUST_BE_ABSOLUTE');
     this.root = resolve(root);
@@ -256,8 +250,6 @@ export class DraftPageFiles {
       throw new Error('INVALID_DRAFT_COLLECTION');
     }
     const names = await readdir(directory);
-    // Validate the entire directory before deleting any candidate. Only this
-    // dedicated temporary root is eligible; saved resources are never scanned.
     for (const name of names) {
       if (!/^[a-f0-9]{64}$/.test(name)) throw new Error('INVALID_DRAFT_PAGE_FILENAME');
       await plainStat(join(directory, name));

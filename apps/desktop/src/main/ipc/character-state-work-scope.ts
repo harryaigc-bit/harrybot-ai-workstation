@@ -4,16 +4,13 @@ import { CharacterAssetService, CharacterRepository, CharacterService, Character
 import { WorkLinkService } from '@hairuibo/portfolio-production';
 import { characterLookScenes, type CharacterState } from '@hairuibo/shared-types';
 import { AgentError } from '../agent/contracts';
-
 const workScopedActions = new Set([
   'createCharacterState', 'copyCharacterState', 'updateCharacterState',
   'setDefaultCharacterState', 'deleteCharacterState',
 ]);
-
 export function isWorkScopedCharacterStateAction(action: string): boolean {
   return workScopedActions.has(action);
 }
-
 interface StateMutation {
   readonly storyId?: string;
   readonly characterId?: unknown;
@@ -21,7 +18,6 @@ interface StateMutation {
   readonly sourceStateId?: unknown;
   readonly metadata?: unknown;
 }
-
 function readLookSceneIds(metadata: string | null) {
   const data = JSON.parse(metadata ?? 'null') as {
     geminiExchangeLook?: { boundSceneRefs?: unknown; pendingSceneRefs?: unknown };
@@ -32,7 +28,6 @@ function readLookSceneIds(metadata: string | null) {
     pending: Array.isArray(look?.pendingSceneRefs) ? look.pendingSceneRefs : [],
   };
 }
-
 function checkDeletion(db: Database.Database, projectId: string, state: CharacterState, subject: string): void {
   const reject = (reason: string): never => {
     throw new AgentError('CREATIVE_CHARACTER_STATE_REFERENCED', subject + reason + '，不能删除。');
@@ -41,7 +36,6 @@ function checkDeletion(db: Database.Database, projectId: string, state: Characte
   if (guard.references.some(({ sourceType }) => sourceType === 'DEFAULT_STATE')) reject('是默认状态');
   if (guard.references.some(({ sourceType }) => sourceType === 'LAST_STATE')) reject('是角色唯一的状态');
   if (!guard.canDelete) reject('仍被角色时间线引用');
-
   let references: ReturnType<typeof readLookSceneIds>;
   let scenes: ReturnType<typeof characterLookScenes>;
   try {
@@ -55,7 +49,6 @@ function checkDeletion(db: Database.Database, projectId: string, state: Characte
   const assets = new CharacterAssetService(db, new AssetReferenceService(db));
   if (assets.listStateReferences(projectId, state.id).total > 0) reject('仍有关联资产');
 }
-
 export function validateCharacterStateWorkScope(
   db: Database.Database, projectId: string, action: string, request: StateMutation,
 ): void {
@@ -71,7 +64,6 @@ export function validateCharacterStateWorkScope(
     (state && request.characterId !== undefined && request.characterId !== state.characterId))
     throw new AgentError('CREATIVE_CHARACTER_SCOPE',
       '《' + work.title + '》中找不到可修改的' + subject + '或造型。请使用本部角色和状态 ID；复用前作角色时先在本部建立独立档案。');
-
   if (typeof request.metadata === 'string') {
     const belongs = db.prepare(
       "SELECT 1 FROM t_script_block b JOIN t_script_document d ON d.id=b.document_id " +

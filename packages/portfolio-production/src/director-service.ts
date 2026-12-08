@@ -13,7 +13,6 @@ import {
 import { activePortfolioSegment } from './prompt-binding-mutations';
 import { appendPortfolioShot } from './shot-mutations';
 import { conflict } from './production-mutations';
-
 export class PortfolioDirectorService {
   private readonly production: PortfolioProductionService;
   private readonly revisions: PortfolioDirectorRevisionRepository;

@@ -1,16 +1,13 @@
 import manual from './workstation-help.md?raw';
-
 interface HelpChapter {
   readonly id: string;
   readonly title: string;
   readonly keywords: readonly string[];
   readonly markdown: string;
 }
-
 const headers = [
   ...manual.matchAll(/^<!-- id: ([\w-]+) \| module: [\w-]+ \| keywords: (.+) -->\n## ([^\n]+)\n/gm),
 ];
-
 export const workstationHelpChapters: readonly HelpChapter[] = headers.map((header, index) => ({
   id: header[1] ?? '',
   title: header[3] ?? '',
@@ -20,7 +17,6 @@ export const workstationHelpChapters: readonly HelpChapter[] = headers.map((head
     .trim()
     .replace(/\n---$/u, ''),
 }));
-
 const normalize = (text: string): string =>
   text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 const segmenter = new Intl.Segmenter('zh', { granularity: 'word' });
@@ -35,7 +31,6 @@ const index = workstationHelpChapters.map((chapter) => {
   }));
   return { chapter, title, terms, passages };
 });
-
 function searchTerms(query: string): string[] {
   const parts = [...segmenter.segment(query.normalize('NFKC'))]
     .filter((part) => part.isWordLike)
@@ -43,11 +38,9 @@ function searchTerms(query: string): string[] {
     .filter((term) => term.length >= 2 && !ignored.has(term));
   return [...new Set(parts)];
 }
-
 function relevance(text: string, terms: readonly string[]): number {
   return terms.reduce((score, term) => score + (text.includes(term) ? term.length : 0), 0);
 }
-
 function rank(query: string) {
   const phrase = normalize(query);
   const terms = searchTerms(query);
@@ -66,15 +59,12 @@ function rank(query: string) {
     .filter((item) => item.score > 0)
     .sort((a, b) => b.score - a.score);
 }
-
 export function searchWorkstationHelp(query: string): readonly HelpChapter[] {
   return query.trim() ? rank(query).map((item) => item.chapter) : workstationHelpChapters;
 }
-
 const HELP_QUESTION = /(?:在哪|哪儿|在哪儿|哪里|怎么(?:用|配置|设置|操作|找|打开|查看|检查|更新|升级|导出|保存|备份|切换|复制|绑定|关联|同步)|怎样|如何|为什么|能不能|可以吗|教程|帮助|使用说明|快捷键|找不到|不能点击|没反应|灰显)/u;
 const MCP_TOPIC = /(?:MCP|Tailscale|Funnel|反向代理|配对码)/iu;
 const MCP_QUESTION = /(?:注意事项|(?:攻击|风险|安全|封号|泄露|撤销|断开|关闭).{0,8}(?:吗|么|[？?]))/u;
-
 export function workstationHelpContext(input: string): string | null {
   if (!HELP_QUESTION.test(input) && !(MCP_TOPIC.test(input) && MCP_QUESTION.test(input))) return null;
   const matches = rank(input.slice(0, 400));

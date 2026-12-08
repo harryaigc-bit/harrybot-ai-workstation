@@ -1,9 +1,3 @@
-/**
- * Browser runtime for the Head Preview controller (F01).
- *
- * Kept separate from the controller so lifecycle tests can inject fakes without WebGL.
- */
-
 import {
   ACESFilmicToneMapping,
   Color,
@@ -22,10 +16,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { PreviewDependencies } from './head-preview-controller';
 import { loadPreviewModel } from './model-loader';
 import { configurePortraitMaterials } from './portrait-materials';
-
 export function createBrowserPreviewDependencies(): PreviewDependencies {
-  // Custom portrait studio softbox reflections give skin and hair cohesive wrap
-  // without RoomEnvironment's harsh industrial bands; eyes keep compact softbox catchlights.
   let eyeReflection: Texture | null = null;
   return {
     createRenderer: () => {
@@ -109,7 +100,7 @@ export function createBrowserPreviewDependencies(): PreviewDependencies {
       const controls = new OrbitControls(camera, domElement);
       controls.enableDamping = true;
       controls.dampingFactor = 0.12;
-      controls.enablePan = false; // F01: orbit + zoom + reset only
+      controls.enablePan = false;
       return controls;
     },
     readModel: (assetId) => window.hairuiboAPI.readModelAsset({ assetId }),

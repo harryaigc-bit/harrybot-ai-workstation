@@ -1,9 +1,3 @@
-/**
- * Creating a map: blank terrain, procedurally generated terrain (the engine's seeded value-noise
- * generator), a calibrated heightmap, or a model converted to a height field. Each of them yields a
- * proposal or a blank input; the map becomes a document only when the user opens it, and it enters the
- * work's list only after its first manual Save.
- */
 import { generateTerrain, proposeMeshConversion } from '@hairuibo/world-map-core';
 import type {
   BlankTerrainInput,
@@ -20,7 +14,6 @@ import { decodePngHeightSamples } from '../../world-map-3d/png-height-decoder';
 import type { WorldMapHost } from './host';
 import { openBlankWorld, type MapIdentity, type OpenedWorld } from './open';
 import type { DisplayUnit } from './types';
-
 export const RESOLUTIONS: readonly { value: number; label: string }[] = [
   { value: 96, label: '96 × 96（草图）' },
   { value: 128, label: '128 × 128（紧凑场景）' },
@@ -29,10 +22,8 @@ export const RESOLUTIONS: readonly { value: number; label: string }[] = [
   { value: 256, label: '256 × 256（精细）' },
   { value: 384, label: '384 × 384' },
 ];
-
 export const MIN_SIZE_METERS = 60;
 export const MAX_SIZE_METERS = 40000;
-
 export interface ScalePreset {
   readonly id: 'courtyard' | 'street' | 'town' | 'world';
   readonly label: string;
@@ -40,7 +31,6 @@ export interface ScalePreset {
   readonly resolution: number;
   readonly desc: string;
 }
-
 export const SCALE_PRESETS: readonly ScalePreset[] = [
   {
     id: 'courtyard',
@@ -71,15 +61,11 @@ export const SCALE_PRESETS: readonly ScalePreset[] = [
     desc: '大尺度地貌与跨区域路线（4km）',
   },
 ];
-
 export interface BlankSpec {
-  /** Edge length of the square map, metres. */
   readonly sizeMeters: number;
-  /** Number of lattice points per edge (cells = points − 1). */
   readonly resolution: number;
   readonly baseElevation: number;
 }
-
 export function blankTerrainInput(identity: MapIdentity, spec: BlankSpec): BlankTerrainInput {
   const cells = spec.resolution - 1;
   const spacing = spec.sizeMeters / cells;
@@ -99,7 +85,6 @@ export function blankTerrainInput(identity: MapIdentity, spec: BlankSpec): Blank
     baseElevation: spec.baseElevation,
   };
 }
-
 function identityOf(identity: MapIdentity): TerrainIdentity {
   return {
     projectId: identity.projectId,
@@ -107,8 +92,6 @@ function identityOf(identity: MapIdentity): TerrainIdentity {
     documentId: identity.documentId,
   };
 }
-
-/** Why a spec cannot be created, or null. */
 export function validateBlankSpec(spec: BlankSpec): string | null {
   if (
     !Number.isFinite(spec.sizeMeters) ||
@@ -121,14 +104,11 @@ export function validateBlankSpec(spec: BlankSpec): string | null {
   if (!Number.isSafeInteger(spec.resolution) || spec.resolution < 8) return '分辨率无效';
   return null;
 }
-
 export interface GeneratedSpec extends BlankSpec {
   readonly relief: number;
   readonly mountainDensity: number;
   readonly seed: number;
 }
-
-/** The engine generator takes a seed, an amplitude and a wavelength; the two design sliders map onto them. */
 export function generatedProposal(
   identity: MapIdentity,
   spec: GeneratedSpec,
@@ -141,27 +121,22 @@ export function generatedProposal(
     baseElevation: spec.baseElevation,
   });
 }
-
 export interface HeightmapInfo {
   readonly width: number;
   readonly height: number;
   readonly bitDepth: 8 | 16;
 }
-
-/** Reads only the header facts of an unsigned gray8 / gray16 PNG; anything else is refused with the reason. */
 export async function inspectHeightmap(file: File): Promise<HeightmapInfo> {
   if (file.size > 4 * 1024 * 1024) throw new Error('PNG 文件超过 4 MB 上限');
   const decoded = await decodePngHeightSamples(await file.arrayBuffer());
   return { width: decoded.width, height: decoded.height, bitDepth: decoded.bitDepth };
 }
-
 export interface HeightmapSpec {
   readonly sizeMeters: number;
   readonly minElevation: number;
   readonly maxElevation: number;
   readonly info: HeightmapInfo;
 }
-
 export async function heightmapProposal(
   identity: MapIdentity,
   file: File,
@@ -196,20 +171,16 @@ export async function heightmapProposal(
     noData: null,
   });
 }
-
 export interface ModelConversionSpec extends BlankSpec {
   readonly axis: 'Y_UP' | 'Z_UP';
   readonly sourceUnit: 'METER' | 'CENTIMETER' | 'FOOT';
   readonly intersection: 'HIGHEST' | 'LOWEST' | 'REJECT_MULTIPLE';
 }
-
 export interface ModelConversion {
   readonly snapshot: TerrainSnapshot;
   readonly warnings: readonly string[];
   readonly facts: readonly string[];
 }
-
-/** Converts a self-contained model to a height field (a proposal; the model itself is not kept as terrain). */
 export async function modelToTerrain(
   identity: MapIdentity,
   file: File,
@@ -249,8 +220,6 @@ export async function modelToTerrain(
     preview?.dispose();
   }
 }
-
-/** Opens a new paged world for a catalogued identity, optionally seeding it from a terrain proposal. */
 export async function createWorld(
   host: WorldMapHost,
   input: BlankTerrainInput,

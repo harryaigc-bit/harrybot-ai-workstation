@@ -1,10 +1,8 @@
 import { createHash } from 'node:crypto';
-
 export const DRAFT_PAGE_BYTES = 327_680;
 export const MAX_DRAFT_PAGES = 128;
 export const MAX_DRAFT_MANIFEST_BYTES = 1_048_576;
 export const MAX_DRAFT_DISK_BYTES = 268_435_456;
-
 export interface DraftPageScope {
   readonly projectId: string;
   readonly worldMapId: string;
@@ -61,7 +59,6 @@ export interface DraftPageStoreOptions {
   readonly active?: () => boolean;
   readonly fault?: (point: DraftPageFaultPoint) => void;
 }
-
 export function draftHash(bytes: Uint8Array | string): string {
   return createHash('sha256').update(bytes).digest('hex');
 }

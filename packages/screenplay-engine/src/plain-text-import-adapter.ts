@@ -1,22 +1,3 @@
-/**
- * Plain Text Import/Export Adapter (M07-18)
- *
- * Minimal plain-text format for screenplay content.
- * All blocks are treated as ACTION type by default.
- * Scene headings are detected by INT./EXT. prefix.
- *
- * Import Rules:
- * - Lines starting with INT. or EXT. → SCENE_HEADING
- * - Empty lines separate blocks
- * - Everything else → ACTION
- * - All scene headings are UNBOUND (sceneId: null)
- *
- * Export Rules:
- * - SCENE_HEADING → uppercase line
- * - All other types → plain text
- * - Blank line between blocks
- */
-
 import type {
   ImportAdapter,
   ExportAdapter,
@@ -27,38 +8,20 @@ import type {
 import type { ScriptBlock, ScriptBlockType, CreateScriptBlockInput } from './types';
 import { SCRIPT_BLOCK_TYPES } from './types';
 import { assertDefined } from '@hairuibo/shared-types';
-
-// ============================================================================
-// Constants
-// ============================================================================
-
-/** Regex for scene heading: starts with INT. or EXT. (case-insensitive) */
 const SCENE_HEADING_RE = /^(INT\.|EXT\.|INT\.\/EXT\.|I\/E\.)/i;
-
-// ============================================================================
-// Import Adapter
-// ============================================================================
-
 export class PlainTextImportAdapter implements ImportAdapter {
   readonly format = 'plain_text' as const;
-
   parse(content: string, documentId: string): ImportResult {
     const warnings: ImportWarning[] = [];
     const unboundScenes: UnboundSceneInfo[] = [];
     const blockTypeCounts: Record<string, number> = {};
-
-    // Initialize counts
     for (const type of SCRIPT_BLOCK_TYPES) {
       blockTypeCounts[type] = 0;
     }
-
     const lines = content.split(/\r?\n/);
     const blocks: CreateScriptBlockInput[] = [];
     let blockIndex = 0;
-
-    // Group non-empty lines into paragraphs (separated by blank lines)
     let currentParagraph: string[] = [];
-
     for (let i = 0; i <= lines.length; i++) {
       const line =
         i < lines.length
@@ -68,13 +31,9 @@ export class PlainTextImportAdapter implements ImportAdapter {
             )
           : '';
       const trimmed = line.trim();
-
       if (trimmed === '') {
-        // End of paragraph
         if (currentParagraph.length > 0) {
           const text = currentParagraph.join('\n');
-
-          // Check if this is a scene heading
           if (SCENE_HEADING_RE.test(text)) {
             const type: ScriptBlockType = 'SCENE_HEADING';
             blockTypeCounts[type] = (blockTypeCounts[type] ?? 0) + 1;
@@ -105,7 +64,6 @@ export class PlainTextImportAdapter implements ImportAdapter {
         currentParagraph.push(trimmed);
       }
     }
-
     return {
       blocks,
       report: {
@@ -119,17 +77,10 @@ export class PlainTextImportAdapter implements ImportAdapter {
     };
   }
 }
-
-// ============================================================================
-// Export Adapter
-// ============================================================================
-
 export class PlainTextExportAdapter implements ExportAdapter {
   readonly format = 'plain_text' as const;
-
   render(blocks: readonly ScriptBlock[]): string {
     const paragraphs: { readonly text: string; readonly isSceneBreak: boolean }[] = [];
-
     for (let index = 0; index < blocks.length; index++) {
       const block = assertDefined(
         blocks[index],
@@ -154,7 +105,6 @@ export class PlainTextExportAdapter implements ExportAdapter {
         isSceneBreak: index > 0 && block.type === 'SCENE_HEADING',
       });
     }
-
     return paragraphs
       .map((item, index) => (index === 0 ? item.text : `${item.isSceneBreak ? '\n\n\n\n\n\n' : '\n\n'}${item.text}`))
       .join('');

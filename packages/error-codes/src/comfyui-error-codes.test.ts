@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { COMFYUI_ERROR_CODES, ALL_ERROR_CODES, isHairuiboErrorCode } from './index';
-
 describe('COMFYUI_ERROR_CODES', () => {
   it('use the CFY module short code, are registered and never collide', () => {
     const codes = Object.values(COMFYUI_ERROR_CODES);

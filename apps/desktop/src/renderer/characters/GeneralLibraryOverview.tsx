@@ -6,7 +6,6 @@ import { statesFrom } from './character-shapes';
 import { useCharacters } from './CharactersProvider';
 import { summarizeIpAppearance } from './general-profile-meta';
 import { SaveBadge } from './SaveBadge';
-
 function IpActorCard({ actor }: { readonly actor: Character }): React.ReactElement {
   const { projectId, syncVersion, selectCharacter } = useCharacters();
   const { data: meta, error } = useLoaded(
@@ -52,7 +51,6 @@ function IpActorCard({ actor }: { readonly actor: Character }): React.ReactEleme
     </button>
   );
 }
-
 export function GeneralLibraryOverview(): React.ReactElement {
   const characters = useCharacters();
   const [search, setSearch] = useState('');
@@ -63,7 +61,6 @@ export function GeneralLibraryOverview(): React.ReactElement {
       !query ||
       [actor.name, actor.aliases].some((value) => value?.toLocaleLowerCase().includes(query)),
   );
-
   return (
     <>
       <div className="u3-top">

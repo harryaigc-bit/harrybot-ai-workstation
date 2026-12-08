@@ -5,8 +5,6 @@ import {
   isMissing,
 } from '../../../../../packages/database/src/world-map-v2/draft-page-files';
 import type { DraftPageScope } from '../../../../../packages/database/src/world-map-v2/draft-page-types';
-
-/** Persisted draft count bounds disk use across application restarts: 8 ×64 MiB. */
 export async function assertPagingQuota(root: string, scope: DraftPageScope): Promise<void> {
   const target = resolve(
     root,

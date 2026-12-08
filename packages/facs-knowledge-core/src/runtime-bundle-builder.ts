@@ -1,12 +1,3 @@
-/**
- * Runtime Integration Bundle builder (dev/build tool).
- *
- * Derives RUNTIME_BUNDLE_MANIFEST.json from a sealed Production Safe Pack.
- * Sealed files are copied byte-for-byte; nothing in the sealed pack is
- * rewritten. Only files needed at runtime are included (the pack's reports,
- * markdown and build scripts are excluded — the loader reads data only).
- */
-
 import { HairuiboError, FACS_KNOWLEDGE_ERROR_CODES } from '@hairuibo/error-codes';
 import { isJsonObject, parseJsonBytes, sha256Hex } from './bundle.utils';
 import {
@@ -23,7 +14,6 @@ import type {
   RuntimeBundleManifest,
   TrustedSourcePack,
 } from './runtime-bundle.types';
-
 export interface BuildRuntimeBundleInput {
   readonly sealedPack: PackFileSource;
   readonly formatVersion: number;
@@ -31,23 +21,18 @@ export interface BuildRuntimeBundleInput {
   readonly contentVersion: string;
   readonly generatedAt: string;
   readonly trustedSourcePacks?: readonly TrustedSourcePack[];
-  /** Optional modules to leave out (tests / reduced bundles). */
   readonly omitModules?: readonly KnowledgeModuleId[];
 }
-
 export interface BuiltRuntimeBundle {
   readonly manifest: RuntimeBundleManifest;
-  /** Relative path → bytes, including RUNTIME_BUNDLE_MANIFEST.json. */
   readonly files: ReadonlyMap<string, Uint8Array>;
 }
-
 function identityError(message: string): never {
   throw new HairuiboError(
     FACS_KNOWLEDGE_ERROR_CODES.KNOWLEDGE_PACK_SOURCE_IDENTITY_MISMATCH,
     message,
   );
 }
-
 export function buildRuntimeBundle(input: BuildRuntimeBundleInput): BuiltRuntimeBundle {
   const trusted = input.trustedSourcePacks ?? TRUSTED_SEALED_SOURCE_PACKS;
   const manifestBytes = input.sealedPack.readBytes(SEALED_MANIFEST_FILE);
@@ -70,7 +55,6 @@ export function buildRuntimeBundle(input: BuildRuntimeBundleInput): BuiltRuntime
     identityError('Sealed manifest does not match the pinned pack id');
   }
   const sealedHashes = sealed['sha256'];
-
   const files = new Map<string, Uint8Array>([
     [SEALED_MANIFEST_FILE, manifestBytes],
     [SEALED_CHECKSUMS_FILE, checksumBytes],
@@ -91,7 +75,6 @@ export function buildRuntimeBundle(input: BuildRuntimeBundleInput): BuiltRuntime
       files: definition.files.map((rule) => rule.path),
     };
   });
-
   const manifest: RuntimeBundleManifest = {
     bundleType: RUNTIME_BUNDLE_TYPE,
     formatVersion: input.formatVersion,

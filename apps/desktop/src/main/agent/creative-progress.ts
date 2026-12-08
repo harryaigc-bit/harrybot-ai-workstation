@@ -1,7 +1,5 @@
 const record = (value: unknown): Record<string, unknown> =>
   value !== null && typeof value === 'object' ? (value as Record<string, unknown>) : {};
-
-/** Summarize acknowledged business writes, never infer the model's private reasoning. */
 export class CreativeProgress {
   private readonly groups = new Map<string, Set<string>>();
   private count(group: string, id: string): number {

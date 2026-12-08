@@ -1,44 +1,3 @@
-/**
- * Project Location → Global Scene Template Service (M08-A27)
- *
- * "Save as Template" — copies a Project Location to a Global Scene Template.
- *
- * A27 Key Rules:
- * - COPY ONCE: each save operation produces an independent Global template.
- *   The same Project Location can be saved multiple times. Each save gets
- *   new UUIDs and is fully independent.
- * - Independent after save: no automatic sync between Project and Global
- * - New UUIDs for all entities (Entry, Template, Anchors, Presets, children)
- * - Provenance stored in GlobalSceneTemplate.metadata (NOT in t_asset_link)
- * - A26 provenance NOT propagated (§30): if source Location was created by
- *   A26 from a Global Template, that provenance is stripped from the new
- *   Global Template. The new template is a fresh independent entity.
- * - No Project ownership in Global payload (§29)
- * - No SceneEnvironmentState (§16)
- * - No Shot/Segment (§26)
- * - No StoryScene refs (§27)
- * - No ScriptReference (§28)
- * - No Character IDs in blocking (§20): only generic participant slots
- * - Atomic transaction: all Global DB writes succeed or all fail
- * - No IPC, no UI, no World Map, no M10 Shot
- *
- * Transaction Boundary (§44):
- * - PROJECT DB = READ SOURCE (snapshot read, no transaction needed)
- * - GLOBAL DB = WRITE DESTINATION (atomic transaction)
- * - No cross-DB transaction
- *
- * Source Truth (§3):
- * - Uses LocationRepository, SpatialAnchorRepository, BlockingPresetRepository
- *   from @hairuibo/database (Project scope)
- * - Does NOT create a second Location reader
- *
- * Destination Truth (§4):
- * - Uses DatabaseEntryRepository, GlobalSceneTemplateRepository,
- *   TemplateSpatialAnchorRepository, TemplateBlockingPresetRepository,
- *   and 7 child repos from database-entry-core (Global scope)
- * - Does NOT bypass DatabaseEntry
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, DATABASE_ENTRY_ERROR_CODES } from '@hairuibo/error-codes';
 import { generateUuid, nowIso } from '@hairuibo/database';
@@ -58,10 +17,6 @@ import { TemplateActionAxisRepository } from './template-action-axis-repository'
 import { TemplateCameraSetupRepository } from './template-camera-setup-repository';
 import { TemplateInteractionPointRepository } from './template-interaction-point-repository';
 import { TemplateImpactPointRepository } from './template-impact-point-repository';
-
-// ---- Source Snapshot Types (read from Project DB) ----
-
-/** Read from t_location in Project DB */
 interface LocationSnapshot {
   readonly id: string;
   readonly projectId: string;
@@ -78,8 +33,6 @@ interface LocationSnapshot {
   readonly archiveStatus: string;
   readonly sortOrder: number;
 }
-
-/** Read from t_spatial_anchor in Project DB */
 interface AnchorSnapshot {
   readonly id: string;
   readonly locationId: string;
@@ -99,8 +52,6 @@ interface AnchorSnapshot {
   readonly description: string | null;
   readonly sortOrder: number;
 }
-
-/** Read from t_blocking_preset in Project DB */
 interface PresetSnapshot {
   readonly id: string;
   readonly locationId: string;
@@ -109,8 +60,6 @@ interface PresetSnapshot {
   readonly isDefault: number;
   readonly sortOrder: number;
 }
-
-/** Read from t_blocking_participant_slot in Project DB */
 interface SlotSnapshot {
   readonly id: string;
   readonly presetId: string;
@@ -119,8 +68,6 @@ interface SlotSnapshot {
   readonly role: string | null;
   readonly sortOrder: number;
 }
-
-/** Read from t_blocking_actor_mark in Project DB */
 interface MarkSnapshot {
   readonly id: string;
   readonly presetId: string;
@@ -137,8 +84,6 @@ interface MarkSnapshot {
   readonly notes: string | null;
   readonly sortOrder: number;
 }
-
-/** Read from t_blocking_movement_path in Project DB */
 interface PathSnapshot {
   readonly id: string;
   readonly presetId: string;
@@ -151,8 +96,6 @@ interface PathSnapshot {
   readonly notes: string | null;
   readonly sortOrder: number;
 }
-
-/** Read from t_blocking_action_axis in Project DB */
 interface AxisSnapshot {
   readonly id: string;
   readonly presetId: string;
@@ -165,8 +108,6 @@ interface AxisSnapshot {
   readonly notes: string | null;
   readonly sortOrder: number;
 }
-
-/** Read from t_blocking_camera_setup in Project DB */
 interface CameraSnapshot {
   readonly id: string;
   readonly presetId: string;
@@ -184,8 +125,6 @@ interface CameraSnapshot {
   readonly notes: string | null;
   readonly sortOrder: number;
 }
-
-/** Read from t_blocking_interaction_point in Project DB */
 interface InteractionSnapshot {
   readonly id: string;
   readonly presetId: string;
@@ -197,8 +136,6 @@ interface InteractionSnapshot {
   readonly notes: string | null;
   readonly sortOrder: number;
 }
-
-/** Read from t_blocking_impact_point in Project DB */
 interface ImpactSnapshot {
   readonly id: string;
   readonly presetId: string;
@@ -210,8 +147,6 @@ interface ImpactSnapshot {
   readonly notes: string | null;
   readonly sortOrder: number;
 }
-
-/** Full aggregate snapshot of a Project Location */
 interface LocationAggregateSnapshot {
   readonly location: LocationSnapshot;
   readonly anchors: readonly AnchorSnapshot[];
@@ -224,33 +159,23 @@ interface LocationAggregateSnapshot {
   readonly interactions: Readonly<Record<string, readonly InteractionSnapshot[]>>;
   readonly impacts: Readonly<Record<string, readonly ImpactSnapshot[]>>;
 }
-
-// ---- Metadata whitelist for reusable fields (§31) ----
-
-/** Keys allowed in Global template metadata from Location metadata */
 const METADATA_WHITELIST: ReadonlySet<string> = new Set([
   // No project ownership, no sceneTemplateCopyProvenance, no scene refs
   // Add specific reusable keys here as needed in future
 ]);
-
-/** Base-environment keys that describe the STABLE baseline of a Location (A18 + A27 baseline). */
 const GENERIC_BASE_ENVIRONMENT_KEYS: ReadonlySet<string> = new Set([
-  // A18 LocationBaseEnvironment
   'architecturalStyle',
   'permanentFixtures',
   'structuralMaterials',
   'defaultAmbientLevel',
   'permanentAtmosphere',
   'customProperties',
-  // A27 baseline keys
   'ambientLightLevel',
   'ambientSoundLevel',
   'lightingType',
   'environmentType',
   'terrainType',
 ]);
-
-/** Scene-specific state that belongs to SceneEnvironmentState, never to a template (§14). */
 const TRANSIENT_ENVIRONMENT_KEYS: ReadonlySet<string> = new Set([
   'weather',
   'timeofday',
@@ -265,29 +190,13 @@ const TRANSIENT_ENVIRONMENT_KEYS: ReadonlySet<string> = new Set([
   'flood',
   'crowddensity',
 ]);
-
-// ---- Dependencies ----
-
-/**
- * Dependencies for ProjectLocationSaveService.
- *
- * Requires both Project DB (read source Location) and Global DB (write template).
- * This cross-database access is provided via dependency injection.
- */
 export interface ProjectLocationSaveServiceDeps {
-  /** Project DB connection (read-only for Location data) */
   readonly projectDb: Database.Database;
-  /** Global DB connection (read-write for creating template) */
   readonly globalDb: Database.Database;
 }
-
-// ---- Service ----
-
 export class ProjectLocationSaveService {
   private readonly projectDb: Database.Database;
   private readonly globalDb: Database.Database;
-
-  // Global repos (write destination)
   private readonly tagRepo: DatabaseEntryTagRepository;
   private readonly assetRefRepo: DatabaseEntryAssetRefRepository;
   private readonly anchorRepo: TemplateSpatialAnchorRepository;
@@ -299,11 +208,9 @@ export class ProjectLocationSaveService {
   private readonly cameraRepo: TemplateCameraSetupRepository;
   private readonly interactionRepo: TemplateInteractionPointRepository;
   private readonly impactRepo: TemplateImpactPointRepository;
-
   constructor(deps: ProjectLocationSaveServiceDeps) {
     this.projectDb = deps.projectDb;
     this.globalDb = deps.globalDb;
-
     this.tagRepo = new DatabaseEntryTagRepository(this.globalDb);
     this.assetRefRepo = new DatabaseEntryAssetRefRepository(this.globalDb);
     this.anchorRepo = new TemplateSpatialAnchorRepository(this.globalDb);
@@ -316,33 +223,7 @@ export class ProjectLocationSaveService {
     this.interactionRepo = new TemplateInteractionPointRepository(this.globalDb);
     this.impactRepo = new TemplateImpactPointRepository(this.globalDb);
   }
-
-  // ================================================================
-  // Public API
-  // ================================================================
-
-  /**
-   * Save a Project Location as a Global Scene Template.
-   *
-   * A27 Rules:
-   * - COPY ONCE: each save produces an independent Global template.
-   *   Same Location can be saved multiple times (§40).
-   * - Atomic: all Global DB writes wrapped in a transaction
-   * - New UUIDs: all entities get fresh UUIDs
-   * - Provenance: stored in GlobalSceneTemplate.metadata
-   * - A26 provenance NOT propagated (§30)
-   * - No Project ownership in Global payload (§29)
-   * - No SceneEnvironmentState (§16)
-   * - No Shot/Segment (§26)
-   * - No StoryScene refs (§27)
-   * - No ScriptReference (§28)
-   * - No Character IDs (§20)
-   *
-   * @param input - Save operation parameters
-   * @returns ProjectLocationSaveResult with new IDs and provenance
-   */
   saveAsTemplate(input: ProjectLocationSaveInput): ProjectLocationSaveResult {
-    // 1. Validate source Location exists and belongs to project (§7)
     const location = this.readLocation(input.locationId, input.projectId);
     if (!location) {
       throw new HairuiboError(
@@ -350,22 +231,14 @@ export class ProjectLocationSaveService {
         `Location not found: ${input.locationId} in project ${input.projectId}`,
       );
     }
-
-    // 1b. Reject archived source by default (§7)
     if (location.archiveStatus === 'ARCHIVED') {
       throw new HairuiboError(
         DATABASE_ENTRY_ERROR_CODES.PROJECT_LOCATION_SAVE_VALIDATION_FAILED,
         `Cannot save archived Location as template: ${input.locationId}`,
       );
     }
-
-    // 2. Read stable source snapshot from Project DB (§8)
     const snapshot = this.readSnapshot(location);
-
-    // 3. Sanitize metadata (§30, §31): strip A26 provenance and project ownership
     this.sanitizeMetadata(location.metadata);
-
-    // 4. Build provenance
     const savedAt = nowIso();
     const provenance: ProjectLocationSaveProvenance = {
       sourceScope: 'PROJECT',
@@ -375,14 +248,9 @@ export class ProjectLocationSaveService {
       savedAt,
       saveMode: 'COPY_ONCE',
     };
-
-    // 4b. Validate selectedAssets BEFORE transaction (§34-35)
-    // Validation must happen outside the transaction to preserve specific error codes (E_1503/E_1504).
-    // If thrown inside the transaction, they would be caught and re-thrown as E_1505.
     const validatedAssets: Array<{ assetRef: string; label?: string; assetEntryId: string }> = [];
     if (input.selectedAssets && input.selectedAssets.length > 0) {
       for (const selectedAsset of input.selectedAssets) {
-        // Validate: asset must exist in project t_asset table (§34)
         const assetRow = this.projectDb
           .prepare('SELECT id, lifecycle_state FROM t_asset WHERE id = ? AND project_id = ?')
           .get(selectedAsset.assetRef, input.projectId) as Record<string, unknown> | undefined;
@@ -395,10 +263,6 @@ export class ProjectLocationSaveService {
               input.projectId,
           );
         }
-
-        // Validate: asset must have an existing GLOBAL_DATABASE link (§35)
-        // Also capture external_entity_id (= Global DatabaseEntry ID for the asset)
-        // which is needed to write t_database_entry_asset_ref in Global DB
         const existingLink = this.projectDb
           .prepare(
             'SELECT id, external_entity_id FROM t_asset_link WHERE local_asset_id = ? AND project_id = ? AND external_scope = ? AND link_state = ?',
@@ -413,7 +277,6 @@ export class ProjectLocationSaveService {
               ' (no GLOBAL_DATABASE/LINKED entry in t_asset_link)',
           );
         }
-
         validatedAssets.push({
           assetRef: selectedAsset.assetRef,
           label: selectedAsset.label,
@@ -421,8 +284,6 @@ export class ProjectLocationSaveService {
         });
       }
     }
-
-    // 5. Allocate new IDs and execute in Global DB transaction
     const anchorIdMap: Record<string, string> = {};
     const presetIdMap: Record<string, string> = {};
     let entryId = '';
@@ -431,9 +292,7 @@ export class ProjectLocationSaveService {
     let presetCount = 0;
     let tagCount = 0;
     let assetCount = 0;
-
     const transaction = this.globalDb.transaction(() => {
-      // 5a. Create DatabaseEntry (§9, §10)
       entryId = generateUuid();
       const now = nowIso();
       this.globalDb
@@ -456,18 +315,13 @@ export class ProjectLocationSaveService {
           now,
           now,
         );
-
-      // 5b. Create GlobalSceneTemplate (§11)
       templateId = generateUuid();
       const templateNow = nowIso();
-
-      // Map Location fields → GlobalSceneTemplate (§11-15)
       const architecture = location.architectureSummary ?? null;
       const spatialStructureJson = this.buildSpatialStructureJson(snapshot);
       const baseEnvironmentJson = this.sanitizeBaseEnvironment(location.baseEnvironmentJson);
       const visualTraitsJson = location.visualTraitsJson ?? null;
       const locationHint = this.buildLocationHint(location.type, location.indoorOutdoor);
-
       this.globalDb
         .prepare(
           `INSERT INTO t_global_scene_template (id, name, description, entry_id, architecture, spatial_structure_json, base_environment_json, visual_traits_json, location_hint, time_of_day, scene_structure_json, is_built_in, sort_order, metadata, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -490,10 +344,7 @@ export class ProjectLocationSaveService {
           templateNow,
           templateNow,
         );
-
-      // 5c. Create TemplateSpatialAnchors (§17, §18)
       for (const anchor of snapshot.anchors) {
-        // Sanitize: strip project-only assetRef (§18)
         const sanitizedAssetRef = this.sanitizeAnchorAssetRef(anchor.assetRef);
         const created = this.anchorRepo.create({
           templateId,
@@ -516,8 +367,6 @@ export class ProjectLocationSaveService {
         anchorIdMap[anchor.id] = created.id;
         anchorCount++;
       }
-
-      // 5d. Create TemplateBlockingPresets with children (§19-25)
       for (const preset of snapshot.presets) {
         const createdPreset = this.presetRepo.create({
           templateId,
@@ -529,11 +378,8 @@ export class ProjectLocationSaveService {
         const newPresetId = createdPreset.id;
         presetIdMap[preset.id] = newPresetId;
         presetCount++;
-
-        // 5d-i. Participant Slots (§21): strip Character bindings, keep generic
         const slots = snapshot.slots[preset.id] ?? [];
         for (const slot of slots) {
-          // §20: Character IDs must be cleared — slot only has generic label/role
           this.slotRepo.create({
             presetId: newPresetId,
             slotId: slot.slotId, // generic slot ID (e.g., "主角", "对手")
@@ -542,8 +388,6 @@ export class ProjectLocationSaveService {
             sortOrder: slot.sortOrder,
           });
         }
-
-        // 5d-ii. Actor Marks (§22): remap slotId, presetId
         const marks = snapshot.marks[preset.id] ?? [];
         for (const mark of marks) {
           const newSlotId = this.remapSlotId(mark.slotId, slots, anchorIdMap);
@@ -563,8 +407,6 @@ export class ProjectLocationSaveService {
             sortOrder: mark.sortOrder,
           });
         }
-
-        // 5d-iii. Movement Paths (§23): remap slotId
         const paths = snapshot.paths[preset.id] ?? [];
         for (const path of paths) {
           const newSlotId = this.remapSlotId(path.slotId, slots, anchorIdMap);
@@ -580,8 +422,6 @@ export class ProjectLocationSaveService {
             sortOrder: path.sortOrder,
           });
         }
-
-        // 5d-iv. Action Axes (§24): no slot/preset remap needed (no slot ref)
         const axes = snapshot.axes[preset.id] ?? [];
         for (const axis of axes) {
           this.axisRepo.create({
@@ -596,8 +436,6 @@ export class ProjectLocationSaveService {
             sortOrder: axis.sortOrder,
           });
         }
-
-        // 5d-v. Camera Setups (§25): keep K1/K2/K3 labels, no Shot.id
         const cameras = snapshot.cameras[preset.id] ?? [];
         for (const camera of cameras) {
           this.cameraRepo.create({
@@ -617,8 +455,6 @@ export class ProjectLocationSaveService {
             sortOrder: camera.sortOrder,
           });
         }
-
-        // 5d-vi. Interaction Points (§24): remap participant slot IDs
         const interactions = snapshot.interactions[preset.id] ?? [];
         for (const interaction of interactions) {
           const remappedSlotIdsJson = this.remapParticipantSlotIdsJson(
@@ -636,8 +472,6 @@ export class ProjectLocationSaveService {
             sortOrder: interaction.sortOrder,
           });
         }
-
-        // 5d-vii. Impact Points (§24): remap participant slot IDs
         const impacts = snapshot.impacts[preset.id] ?? [];
         for (const impact of impacts) {
           const remappedSlotIdsJson = this.remapParticipantSlotIdsJson(
@@ -656,8 +490,6 @@ export class ProjectLocationSaveService {
           });
         }
       }
-
-      // 5e. Attach tags (§32)
       if (input.selectedTags && input.selectedTags.length > 0) {
         for (const tag of input.selectedTags) {
           this.tagRepo.create({
@@ -668,16 +500,8 @@ export class ProjectLocationSaveService {
           tagCount++;
         }
       }
-
-      // 5f. Attach selected reusable assets via t_database_entry_asset_ref (§36-37)
-      // A27 Blocker Fix: Write to Global DB t_database_entry_asset_ref instead of
-      // Project DB t_asset_link. This eliminates the cross-DB write inside
-      // globalDb.transaction() that violated "PROJECT DB = READ SOURCE" (§44).
-      // Validation already performed before transaction (see 4b above)
       if (validatedAssets.length > 0) {
         for (const va of validatedAssets) {
-          // Create asset reference: new global DatabaseEntry -> asset's Global DatabaseEntry (§36)
-          // No physical copy, no DB BLOB, no second Asset truth (§37)
           this.assetRefRepo.create({
             entryId,
             assetEntryId: va.assetEntryId,
@@ -693,7 +517,6 @@ export class ProjectLocationSaveService {
       // NOTE: No ScriptReference (§28)
       // NOTE: No automatic sync (§39)
     });
-
     try {
       transaction();
     } catch (error) {
@@ -702,7 +525,6 @@ export class ProjectLocationSaveService {
         `Save-as-template transaction failed: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
-
     return {
       entryId,
       templateId,
@@ -719,11 +541,6 @@ export class ProjectLocationSaveService {
       assetCount,
     };
   }
-
-  // ================================================================
-  // Private: Source Validation & Snapshot
-  // ================================================================
-
   private readLocation(locationId: string, projectId: string): LocationSnapshot | null {
     const row = this.projectDb
       .prepare(
@@ -748,9 +565,7 @@ export class ProjectLocationSaveService {
       sortOrder: (row['sort_order'] ?? 0) as number,
     };
   }
-
   private readSnapshot(location: LocationSnapshot): LocationAggregateSnapshot {
-    // Read SpatialAnchors (§8)
     const anchorRows = this.projectDb
       .prepare(
         `SELECT id, location_id, type, anchor_type, name, position_x, position_y, position_z, position_json, orientation_yaw, orientation_pitch, orientation_roll, dimensions_width, dimensions_height, dimensions_depth, fixed, asset_ref, description, sort_order FROM t_spatial_anchor WHERE location_id = ? AND deleted_at IS NULL ORDER BY sort_order ASC`,
@@ -764,7 +579,6 @@ export class ProjectLocationSaveService {
         locationId: r['location_id'] as string,
         type: (r['type'] ?? r['anchor_type'] ?? 'REFERENCE') as string,
         name: r['name'] as string,
-        // structured columns win; the legacy position_json is the fallback (as in the canonical repository)
         positionX: (structured ? r['position_x'] : (legacy?.x ?? null)) as number | null,
         positionY: (structured ? r['position_y'] : (legacy?.y ?? null)) as number | null,
         positionZ: (structured ? r['position_z'] : (legacy?.z ?? null)) as number | null,
@@ -780,8 +594,6 @@ export class ProjectLocationSaveService {
         sortOrder: (r['sort_order'] ?? 0) as number,
       };
     });
-
-    // Read BlockingPresets (§8)
     const presetRows = this.projectDb
       .prepare(
         `SELECT id, location_id, name, description, is_default, sort_order FROM t_blocking_preset WHERE location_id = ? AND deleted_at IS NULL ORDER BY sort_order ASC`,
@@ -795,8 +607,6 @@ export class ProjectLocationSaveService {
       isDefault: (r['is_default'] ?? 0) as number,
       sortOrder: (r['sort_order'] ?? 0) as number,
     }));
-
-    // Read children per preset
     const slots: Record<string, SlotSnapshot[]> = {};
     const marks: Record<string, MarkSnapshot[]> = {};
     const paths: Record<string, PathSnapshot[]> = {};
@@ -804,7 +614,6 @@ export class ProjectLocationSaveService {
     const cameras: Record<string, CameraSnapshot[]> = {};
     const interactions: Record<string, InteractionSnapshot[]> = {};
     const impacts: Record<string, ImpactSnapshot[]> = {};
-
     for (const preset of presets) {
       slots[preset.id] = this.readSlots(preset.id);
       marks[preset.id] = this.readMarks(preset.id);
@@ -814,7 +623,6 @@ export class ProjectLocationSaveService {
       interactions[preset.id] = this.readInteractions(preset.id);
       impacts[preset.id] = this.readImpacts(preset.id);
     }
-
     return {
       location,
       anchors,
@@ -828,7 +636,6 @@ export class ProjectLocationSaveService {
       impacts,
     };
   }
-
   private readSlots(presetId: string): SlotSnapshot[] {
     const rows = this.projectDb
       .prepare(
@@ -844,7 +651,6 @@ export class ProjectLocationSaveService {
       sortOrder: (r['sort_order'] ?? 0) as number,
     }));
   }
-
   private readMarks(presetId: string): MarkSnapshot[] {
     const rows = this.projectDb
       .prepare(
@@ -868,7 +674,6 @@ export class ProjectLocationSaveService {
       sortOrder: (r['sort_order'] ?? 0) as number,
     }));
   }
-
   private readPaths(presetId: string): PathSnapshot[] {
     const rows = this.projectDb
       .prepare(
@@ -888,7 +693,6 @@ export class ProjectLocationSaveService {
       sortOrder: (r['sort_order'] ?? 0) as number,
     }));
   }
-
   private readAxes(presetId: string): AxisSnapshot[] {
     const rows = this.projectDb
       .prepare(
@@ -908,7 +712,6 @@ export class ProjectLocationSaveService {
       sortOrder: (r['sort_order'] ?? 0) as number,
     }));
   }
-
   private readCameras(presetId: string): CameraSnapshot[] {
     const rows = this.projectDb
       .prepare(
@@ -933,7 +736,6 @@ export class ProjectLocationSaveService {
       sortOrder: (r['sort_order'] ?? 0) as number,
     }));
   }
-
   private readInteractions(presetId: string): InteractionSnapshot[] {
     const rows = this.projectDb
       .prepare(
@@ -952,7 +754,6 @@ export class ProjectLocationSaveService {
       sortOrder: (r['sort_order'] ?? 0) as number,
     }));
   }
-
   private readImpacts(presetId: string): ImpactSnapshot[] {
     const rows = this.projectDb
       .prepare(
@@ -971,32 +772,17 @@ export class ProjectLocationSaveService {
       sortOrder: (r['sort_order'] ?? 0) as number,
     }));
   }
-
-  // ================================================================
-  // Private: Sanitization & Mapping
-  // ================================================================
-
-  /**
-   * Sanitize Location metadata for Global template (§30, §31).
-   * Strip A26 provenance, project ownership, scene refs, sync state.
-   */
   private sanitizeMetadata(metadataJson: string | null): Record<string, unknown> {
     if (!metadataJson) return {};
     try {
       const parsed = JSON.parse(metadataJson) as Record<string, unknown>;
       const sanitized: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(parsed)) {
-        // §30: Strip A26 provenance
         if (key === 'sceneTemplateCopyProvenance') continue;
-        // §29: Strip project ownership
         if (key === 'projectId' || key === 'projectPath' || key === 'projectDbPath') continue;
-        // Strip scene refs
         if (key === 'sceneId' || key === 'sceneRefs') continue;
-        // Strip sync state
         if (key === 'syncState' || key === 'autoSync') continue;
-        // Strip local runtime/editor state
         if (key === 'editorState' || key === 'runtimeState') continue;
-        // Only keep whitelisted keys
         if (METADATA_WHITELIST.has(key)) {
           sanitized[key] = value;
         }
@@ -1006,21 +792,10 @@ export class ProjectLocationSaveService {
       return {};
     }
   }
-
-  /**
-   * Sanitize base environment (§14): only keep generic baseline.
-   * Strip scene-specific state (timeOfDay, weather, etc.)
-   *
-   * The generic baseline is the A18 LocationBaseEnvironment vocabulary (architecturalStyle,
-   * permanentFixtures, structuralMaterials, defaultAmbientLevel, permanentAtmosphere,
-   * customProperties) plus the baseline keys A27 always allowed. Transient keys are removed
-   * wherever they hide — also inside customProperties.
-   */
   private sanitizeBaseEnvironment(baseEnvJson: string | null): string | null {
     if (!baseEnvJson) return null;
     try {
       const parsed = JSON.parse(baseEnvJson) as Record<string, unknown>;
-      // §14: Only keep generic baseline fields
       const generic: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(parsed)) {
         if (!GENERIC_BASE_ENVIRONMENT_KEYS.has(key)) continue;
@@ -1036,8 +811,6 @@ export class ProjectLocationSaveService {
       return null;
     }
   }
-
-  /** Remove transient (scene-specific) keys from a free-form property bag; null when nothing is left. */
   private stripTransient(value: unknown): Record<string, unknown> | null {
     if (value === null || typeof value !== 'object' || Array.isArray(value)) return null;
     const kept: Record<string, unknown> = {};
@@ -1047,8 +820,6 @@ export class ProjectLocationSaveService {
     }
     return Object.keys(kept).length > 0 ? kept : null;
   }
-
-  /** position_json (pre-A22 rows) → x/y/z; null when absent or unusable. */
   private legacyPosition(
     positionJson: string | null,
   ): { x: number; y: number; z: number | null } | null {
@@ -1067,27 +838,13 @@ export class ProjectLocationSaveService {
     }
     return null;
   }
-
-  /**
-   * Sanitize anchor assetRef (§18): only keep if it's a valid reusable reference.
-   * Project-only asset IDs must not leak into Global.
-   */
   private sanitizeAnchorAssetRef(_assetRef: string | null): string | null {
-    // §18: assetRef must be a valid M04 reusable reference.
-    // For now, strip all project-scoped asset refs.
-    // A27 §34-37: only selected reusable assets are attached separately.
-    // Anchors in templates should not carry project-only asset refs.
     void _assetRef;
     return null;
   }
-
-  /**
-   * Build spatialStructureJson from Location dimensions/scale (§13).
-   */
   private buildSpatialStructureJson(snapshot: LocationAggregateSnapshot): string | null {
     const loc = snapshot.location;
     let spatial: Record<string, unknown> | null = null;
-
     if (loc.dimensionsJson) {
       try {
         spatial = JSON.parse(loc.dimensionsJson) as Record<string, unknown>;
@@ -1095,7 +852,6 @@ export class ProjectLocationSaveService {
         spatial = null;
       }
     }
-
     if (loc.scaleMetadataJson) {
       try {
         const scale = JSON.parse(loc.scaleMetadataJson) as Record<string, unknown>;
@@ -1104,22 +860,11 @@ export class ProjectLocationSaveService {
         // keep spatial without scale
       }
     }
-
     return spatial ? JSON.stringify(spatial) : null;
   }
-
-  /**
-   * Build locationHint from Location type/indoorOutdoor (§12).
-   */
   private buildLocationHint(type: string, indoorOutdoor: string): string {
     return `${type}:${indoorOutdoor}`;
   }
-
-  /**
-   * Remap slotId from Project to Template (§22).
-   * For generic slots (slotId is a semantic label like "主角"), keep as-is.
-   * For UUID-based slots, they should map to the new template slot IDs.
-   */
   private remapSlotId(
     slotId: string,
     _slots: readonly SlotSnapshot[],
@@ -1127,23 +872,13 @@ export class ProjectLocationSaveService {
   ): string {
     void _slots;
     void _anchorIdMap;
-    // In Project DB, slotId is typically a semantic label (e.g., "主角", "K1")
-    // In Template DB, slotId is also a semantic label
-    // So we keep it as-is — no remap needed for semantic slot IDs
     return slotId;
   }
-
-  /**
-   * Remap participant slot IDs in JSON arrays (§24).
-   * For interaction/impact points, participantSlotIdsJson contains slot IDs.
-   * Since slot IDs are semantic labels, they pass through unchanged.
-   */
   private remapParticipantSlotIdsJson(
     slotIdsJson: string,
     _slots: readonly SlotSnapshot[],
   ): string {
     void _slots;
-    // Slot IDs are semantic labels, not UUIDs — no remap needed
     return slotIdsJson;
   }
 }

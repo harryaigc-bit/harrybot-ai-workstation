@@ -1,17 +1,8 @@
-/**
- * Directory-backed PackFileSource (main process only).
- *
- * The root directory is supplied by main-process configuration (a packaged
- * resource location in production, a fixture directory in tests). It is
- * captured in a closure and never returned, logged or placed in errors.
- */
-
 import { lstatSync, readFileSync } from 'node:fs';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { HairuiboError, FACS_KNOWLEDGE_ERROR_CODES } from '@hairuibo/error-codes';
 import { assertSafeBundlePath } from './pack-file-source';
 import type { PackFileSource } from './pack-file-source';
-
 function resolveInside(root: string, relativePath: string): string {
   assertSafeBundlePath(relativePath);
   const target = resolve(root, ...relativePath.split('/'));
@@ -27,7 +18,6 @@ function resolveInside(root: string, relativePath: string): string {
   }
   return target;
 }
-
 function isRegularFile(fullPath: string): boolean {
   try {
     const stat = lstatSync(fullPath);
@@ -36,8 +26,6 @@ function isRegularFile(fullPath: string): boolean {
     return false;
   }
 }
-
-/** Create a read-only source over a bundle directory. */
 export function createDirectoryPackSource(rootDirectory: string): PackFileSource {
   const root = resolve(rootDirectory);
   return {

@@ -4,11 +4,9 @@ import {
   CREATIVE_AUTO_DRIVERS, type CreativeAutoDriver, type CreativeRunBrief,
 } from '../../shared/gemini-creative-run';
 import { Dialog } from '../shell/Dialog';
-
 export const creativeDriverLabels: Record<CreativeAutoDriver, string> = {
   assistant_api: '助手 API', antigravity: 'Antigravity CLI', codex: 'Codex CLI',
 };
-
 export function creativeDriverOptions(status: AgentStatus | null) {
   const api = status?.assistantApi;
   const local = api && /^https?:\/\/(?:127\.0\.0\.1|\[::1\]|localhost)(?::\d+)?(?:\/|$)/iu.test(api.baseUrl);
@@ -21,7 +19,6 @@ export function creativeDriverOptions(status: AgentStatus | null) {
       : status?.cli?.[driver]?.installed ? '已检测 · 使用本机 CLI 登录账号' : '未检测到',
   }));
 }
-
 export function CreativeAutoDialog({ options, jobTitle, onSave, onClose }: {
   options: ReturnType<typeof creativeDriverOptions>;
   jobTitle?: string;
@@ -38,7 +35,6 @@ export function CreativeAutoDialog({ options, jobTitle, onSave, onClose }: {
   const [working, setWorking] = useState(false);
   const [error, setError] = useState('');
   const allowed = options.some((option) => option.driver === driver && option.ready);
-
   async function save(): Promise<void> {
     if (working || !driver || !allowed) return;
     setWorking(true);
@@ -55,7 +51,6 @@ export function CreativeAutoDialog({ options, jobTitle, onSave, onClose }: {
       setWorking(false);
     }
   }
-
   return <Dialog title={jobTitle ? '改由工作站全自动续跑' : '新建全自动创作'} onClose={onClose} busy={working}
     dataOdId="wf-creative-auto-dialog" footer={<>
       <button type="button" className="btn btn-secondary" disabled={working} onClick={onClose}>取消</button>

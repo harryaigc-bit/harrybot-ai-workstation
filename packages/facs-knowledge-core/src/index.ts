@@ -1,10 +1,3 @@
-/**
- * @hairuibo/facs-knowledge-core
- *
- * FACS Knowledge Infrastructure — IMPLEMENT-A (Pack Loader & Validation).
- * Main-process only. No repository, services, resolver, IPC or preload here.
- */
-
 export { KnowledgePackLoader } from './knowledge-pack-loader';
 export type { KnowledgePackLoaderOptions } from './knowledge-pack-loader';
 export { buildRuntimeBundle } from './runtime-bundle-builder';
@@ -26,8 +19,6 @@ export {
 } from './facs-knowledge.constants';
 export type * from './runtime-bundle.types';
 export type * from './loader.types';
-
-// IMPLEMENT-B: knowledge repository (in-memory read model)
 export {
   FACSKnowledgeRepository,
   createRepositoryFromLoadedPack,
@@ -36,8 +27,6 @@ export {
 export { AU_CODE_PATTERN } from './repository/au-code';
 export { SEARCH_DEFAULT_LIMIT, SEARCH_MAX_LIMIT } from './repository/knowledge-search-index';
 export type * from './repository/knowledge-repository.types';
-
-// IMPLEMENT-C: expression & performance knowledge services
 export { ExpressionKnowledgeService } from './services/expression-knowledge-service';
 export type { ExpressionKnowledgeServiceDeps } from './services/expression-knowledge-service';
 export { EXPRESSION_SCOPES } from './services/expression-knowledge.types';
@@ -53,8 +42,6 @@ export type {
   TemporalModelView,
   PerformanceEvidenceQuery,
 } from './services/performance-knowledge-service';
-
-// IMPLEMENT-D: facial performance resolver (package/service level only; no IPC)
 export { FacialPerformanceResolver } from './services/facial-performance-resolver';
 export type { FacialPerformanceResolverDeps } from './services/facial-performance-resolver';
 export { RESOLUTION_MERGE_PRIORITY } from './services/facial-performance-resolver.types';

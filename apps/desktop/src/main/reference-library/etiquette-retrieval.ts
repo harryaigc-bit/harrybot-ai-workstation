@@ -1,14 +1,11 @@
 export const ETIQUETTE_ACTION_CATEGORY = '礼仪与阶层仪态';
 export const ETIQUETTE_IDIOM_CATEGORY = '中西社交礼仪与老钱防穿帮词典';
-
 export interface EtiquetteEntry {
   table: 'actions' | 'slang';
   id: number;
   title: string;
 }
-
 type SceneCue = readonly [setting: RegExp, beat: RegExp, entry: RegExp];
-
 const EARLY_CHINA = /先秦|周代|周秦|春秋|战国|秦代|秦朝|秦汉|汉代|西汉|东汉|汉魏|魏晋/u;
 const TANG_SONG = /隋唐|唐宋|唐代|大唐|盛唐|唐朝|两宋|北宋|南宋|宋代|大宋/u;
 const SONG = /两宋|北宋|南宋|宋代|大宋|汴京/u;
@@ -22,8 +19,6 @@ const KOREA = /韩国|韩方|韩式|朝鲜王朝|韩服|韩国财阀/u;
 const MIDDLE_EAST = /中东|阿拉伯|伊斯兰|海湾王室/u;
 const COURT = /朝堂|朝会|觐见|奏对|上奏|朝贺|上朝/u;
 const WEDDING = /大婚|婚礼|成婚|嫁娶|迎娶|成亲/u;
-
-/** Match a recorded practice only where both the setting and the action being staged apply. */
 const CUES: readonly SceneCue[] = [
   [EARLY_CHINA, /稽首|臣子觐见|朝臣行礼/u, /至高稽首/u],
   [EARLY_CHINA, /顿首|平辈致谢/u, /顿首礼/u],
@@ -76,7 +71,6 @@ const CUES: readonly SceneCue[] = [
   [/俄罗斯|俄方|斯拉夫/u, /迎宾|面包蘸盐/u, /斯拉夫最高迎宾礼/u],
   [/外交|国宾|国宴/u, /国宴|祝酒|敬酒|举杯/u, /外交国宴元首级祝酒/u],
 ];
-
 export function selectEtiquetteEntries(
   brief: string,
   entries: readonly EtiquetteEntry[],

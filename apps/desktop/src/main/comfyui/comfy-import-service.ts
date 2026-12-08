@@ -1,7 +1,3 @@
-/**
- * ComfyUI import orchestration (M12). Main-only: dialogs, file reads, verification, uploads and
- * graph loading. Success is reported only for graphs ComfyUI's own workflow store confirms.
- */
 import { readFile, stat } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { analyzeWorkflowJson, MAX_WORKFLOW_JSON_BYTES } from '@hairuibo/workflow-production';
@@ -37,10 +33,8 @@ import { preparePackage, setAt } from './comfy-package';
 import type { PackageUnit } from './comfy-package';
 import { ComfyUploadError, uploadAndVerifyInput } from './comfy-uploader';
 import type { ComfyFetch } from './comfy-uploader';
-
 export interface ComfyImportDependencies {
   connection: ComfyConnection;
-  /** Runs a fixed script in the mirror's main world and returns its JSON result. */
   executeInMirror: (script: string) => Promise<unknown>;
   mirrorUrl: () => string;
   fetcher: ComfyFetch;
@@ -49,9 +43,7 @@ export interface ComfyImportDependencies {
   onProgress: (progress: ComfyImportProgress) => void;
   onBusyChange: (busy: boolean) => void;
 }
-
 const UNSAFE_CODES = new Set(['UNSAFE_CONTENT', 'JSON_LIMIT', 'EXECUTABLE_NODE', 'JSON_NUMBER']);
-
 export function mapJsonAnalysisError(error: unknown): ComfyImportError {
   if (!(error instanceof WorkflowContractError)) return new ComfyImportError('INVALID_JSON');
   if (error.code === 'INVALID_JSON' || error.code === 'JSON_SIZE')
@@ -61,8 +53,6 @@ export function mapJsonAnalysisError(error: unknown): ComfyImportError {
     return new ComfyImportError('FILE_UNREADABLE', error.message);
   return new ComfyImportError('NOT_COMFYUI');
 }
-
-/** ComfyUI tab name from a file name: no path separators or control characters. */
 export function workflowNameFromFile(filename: string): string {
   const stem = basename(filename).replace(/\.json$/iu, '');
   const cleaned = Array.from(stem)
@@ -73,23 +63,18 @@ export function workflowNameFromFile(filename: string): string {
     .slice(0, 80);
   return cleaned || '导入的工作流';
 }
-
 export class ComfyImportService {
   private busy = false;
   private controller: AbortController | null = null;
-
   constructor(private readonly deps: ComfyImportDependencies) {}
-
   get importing(): boolean {
     return this.busy;
   }
-
   cancel(): boolean {
     if (!this.controller) return false;
     this.controller.abort();
     return true;
   }
-
   importJson(): Promise<ComfyImportOutcome> {
     return this.run('JSON', async (guard, step) => {
       step('PREPARING');
@@ -123,13 +108,11 @@ export class ComfyImportService {
         summary.ids,
         guard,
       );
-      // A user's own JSON opens like ComfyUI's native drop does; missing node types are reported.
       if (result.state === 'OPENED' && missing.length)
         result.warning = `ComfyUI 缺少 ${missing.length} 种节点：${missing.slice(0, 5).join('、')}，工作流已打开，但暂时无法运行。`;
       return [result];
     });
   }
-
   importPackage(): Promise<ComfyImportOutcome> {
     return this.run('PACKAGE', async (guard, step) => {
       step('PREPARING');
@@ -139,7 +122,6 @@ export class ComfyImportService {
       step('VERIFYING');
       const prepared = await preparePackage(directory);
       guard();
-      // Block every unit up front if the target lacks required node types.
       const allTypes = [...new Set(prepared.units.flatMap((unit) => unit.nodeTypes))];
       const missing = await this.missingNodes(allTypes, [], guard);
       if (missing.length)
@@ -185,7 +167,6 @@ export class ComfyImportService {
       return this.openUnits(prepared.exportId, prepared.units, guard);
     });
   }
-
   private async openUnits(
     exportId: string,
     units: PackageUnit[],
@@ -232,7 +213,6 @@ export class ComfyImportService {
       )
         return this.withRemaining(results, new ComfyImportError(result.failureCode));
     }
-    // Native multi-open check: every graph opened earlier must still be an open ComfyUI tab.
     if (opened.size > 0 && units.length > 1) {
       guard();
       const names = parseOpenWorkflows(await this.deps.executeInMirror(OPEN_WORKFLOWS_SCRIPT));
@@ -252,7 +232,6 @@ export class ComfyImportService {
     }
     return results;
   }
-
   private withRemaining(results: ComfyImportUnitResult[], error: unknown): ComfyImportUnitResult[] {
     const code: ComfyImportFailureCode =
       error instanceof ComfyImportError ? error.code : 'TARGET_LOAD_FAILED';
@@ -262,8 +241,6 @@ export class ComfyImportService {
         : result,
     );
   }
-
-  /** Opens one graph; returns OPENED only with confirmed read-back. Message holds the tab name. */
   private async openGraph(
     base: Pick<ComfyImportUnitResult, 'order' | 'label' | 'generationSegmentId'>,
     name: string,
@@ -286,7 +263,6 @@ export class ComfyImportService {
       message: COMFY_IMPORT_MESSAGES.TARGET_LOAD_FAILED,
     };
   }
-
   private async missingNodes(
     types: string[],
     subgraphIds: string[],
@@ -300,17 +276,14 @@ export class ComfyImportService {
     if (!missing) throw new ComfyImportError('TARGET_LOAD_UNSUPPORTED');
     return missing;
   }
-
   private signal(): AbortSignal {
     return (this.controller as AbortController).signal;
   }
-
   private liveEndpoint(): ComfyEndpoint {
     const endpoint = this.deps.connection.endpoint;
     if (!endpoint) throw new ComfyImportError('TARGET_CHANGED');
     return endpoint;
   }
-
   private async run(
     kind: ComfyImportKind,
     work: (

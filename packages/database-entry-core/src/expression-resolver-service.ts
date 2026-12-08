@@ -1,18 +1,3 @@
-/**
- * Expression Resolver Service (M08-A11)
- *
- * Resolves the runtime view of an Expression by merging:
- * 1. Expression base data (gaze, blink, lips, jaw, context)
- * 2. AU Composition → resolved through FACSResolverService
- * 3. Phase overrides → inherited from Expression base when null
- *
- * Key invariants:
- * - Expression NEVER copies Canonical FACS or Extension Set data
- * - Resolution is computed at runtime, NEVER persisted
- * - Phase null fields inherit from Expression base
- * - Phase AU overrides replace base AU intensity
- */
-
 import type Database from 'better-sqlite3';
 import type {
   Expression,
@@ -29,7 +14,6 @@ import { ExpressionPhaseAURepository } from './expression-phase-au-repository';
 import { FACSResolverService } from './facs-resolver-service';
 import { FACSUnitRepository } from './facs-unit-repository';
 import { HairuiboError, DATABASE_ENTRY_ERROR_CODES } from '@hairuibo/error-codes';
-
 export class ExpressionResolverService {
   private readonly exprRepo: ExpressionRepository;
   private readonly auRepo: ExpressionAURepository;
@@ -37,7 +21,6 @@ export class ExpressionResolverService {
   private readonly phaseAuRepo: ExpressionPhaseAURepository;
   private readonly facsResolver: FACSResolverService;
   private readonly facsUnitRepo: FACSUnitRepository;
-
   constructor(db: Database.Database) {
     this.exprRepo = new ExpressionRepository(db);
     this.auRepo = new ExpressionAURepository(db);
@@ -46,13 +29,6 @@ export class ExpressionResolverService {
     this.facsResolver = new FACSResolverService(db);
     this.facsUnitRepo = new FACSUnitRepository(db);
   }
-
-  /**
-   * Resolve the full runtime view of an Expression.
-   *
-   * For STATIC: returns base AU composition + context.
-   * For DYNAMIC: returns base + all phases with overrides.
-   */
   resolve(expressionId: string): ResolvedExpressionPerformance {
     const expression = this.exprRepo.findById(expressionId);
     if (!expression) {
@@ -61,13 +37,8 @@ export class ExpressionResolverService {
         `Expression not found: ${expressionId}`,
       );
     }
-
-    // Resolve base AU composition through FACSResolverService
     const baseAUs = this.resolveBaseAUs(expression);
-
-    // Resolve phases (DYNAMIC only)
     const phases = expression.mode === 'DYNAMIC' ? this.resolvePhases(expression) : [];
-
     return {
       expressionId: expression.id,
       mode: expression.mode,
@@ -92,17 +63,9 @@ export class ExpressionResolverService {
       promptDescription: expression.promptDescription,
     };
   }
-
-  /**
-   * Resolve base AU composition.
-   * If extensionSetId is set, resolve AU through FACSResolverService.
-   * Otherwise, use canonical FACS names.
-   */
   private resolveBaseAUs(expression: Expression): ResolvedAU[] {
     const auRows = this.auRepo.findByExpressionId(expression.id);
     const resolved: ResolvedAU[] = [];
-
-    // If extensionSetId is set, get resolved FACS units for AU name lookup
     let resolvedFACSMap: Map<string, { name: string | null; muscleGroup: string | null }> | null =
       null;
     if (expression.extensionSetId) {
@@ -112,15 +75,12 @@ export class ExpressionResolverService {
           resolvedUnits.map((u) => [u.auNumber, { name: u.name, muscleGroup: u.muscleGroup }]),
         );
       } catch {
-        // Extension Set may be archived but still resolvable
         resolvedFACSMap = null;
       }
     }
-
     for (const au of auRows) {
       let canonicalName: string | null = null;
       let canonicalMuscleGroup: string | null = null;
-
       if (resolvedFACSMap) {
         const resolvedUnit = resolvedFACSMap.get(au.auNumber);
         if (resolvedUnit) {
@@ -134,7 +94,6 @@ export class ExpressionResolverService {
           canonicalMuscleGroup = canonical.muscleGroup;
         }
       }
-
       resolved.push({
         auNumber: au.auNumber,
         intensity: au.intensity,
@@ -148,32 +107,19 @@ export class ExpressionResolverService {
         canonicalMuscleGroup,
       });
     }
-
     return resolved;
   }
-
-  /**
-   * Resolve DYNAMIC expression phases.
-   * Null override fields inherit from Expression base.
-   * Phase AU overrides replace base AU intensity.
-   */
   private resolvePhases(expression: Expression): ResolvedPhase[] {
     const phaseRows = this.phaseRepo.findByExpressionId(expression.id);
     const baseAUs = this.auRepo.findByExpressionId(expression.id);
-
     return phaseRows.map((phase) => {
-      // Get phase AU overrides
       const phaseAuRows = this.phaseAuRepo.findByPhaseId(phase.id);
-
-      // Build phase AU composition: override base AUs with phase overrides
       const phaseAUs = this.resolvePhaseAUs(baseAUs, phaseAuRows);
-
       return {
         phaseType: phase.phaseType,
         orderIndex: phase.orderIndex,
         duration: phase.duration,
         auComposition: phaseAUs,
-        // Inherit from Expression base when override is null
         gazeDirection: phase.gazeDirectionOverride ?? expression.gazeDirection,
         gazeIntensity: phase.gazeIntensityOverride ?? expression.gazeIntensity,
         blinkMode: phase.blinkModeOverride ?? expression.blinkMode,
@@ -186,12 +132,6 @@ export class ExpressionResolverService {
       };
     });
   }
-
-  /**
-   * Resolve phase AU composition.
-   * Base AUs are the starting point; phase overrides replace matching AUs.
-   * AUs only in phase overrides are added as 'override' source.
-   */
   private resolvePhaseAUs(
     baseAUs: ExpressionAU[],
     phaseAuOverrides: ExpressionPhaseAU[],
@@ -200,14 +140,10 @@ export class ExpressionResolverService {
     for (const pau of phaseAuOverrides) {
       overrideMap.set(pau.auNumber, pau);
     }
-
     const resolved: ResolvedAU[] = [];
-
-    // Process base AUs first
     for (const baseAu of baseAUs) {
       const override = overrideMap.get(baseAu.auNumber);
       if (override) {
-        // Override takes precedence
         resolved.push({
           auNumber: baseAu.auNumber,
           intensity: override.intensity,
@@ -222,7 +158,6 @@ export class ExpressionResolverService {
         });
         overrideMap.delete(baseAu.auNumber);
       } else {
-        // Base AU unchanged
         resolved.push({
           auNumber: baseAu.auNumber,
           intensity: baseAu.intensity,
@@ -237,8 +172,6 @@ export class ExpressionResolverService {
         });
       }
     }
-
-    // Add remaining phase-only AU overrides (not in base)
     for (const override of overrideMap.values()) {
       resolved.push({
         auNumber: override.auNumber,
@@ -253,7 +186,6 @@ export class ExpressionResolverService {
         canonicalMuscleGroup: null,
       });
     }
-
     return resolved;
   }
 }

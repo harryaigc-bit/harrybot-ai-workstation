@@ -1,14 +1,6 @@
-/**
- * Applies a device-workspace patch to the local copy at once, with the same rules the main process
- * applies when it stores it: a key that is not sent keeps its value, `null` removes a top-level key,
- * and `subView` / `scroll` merge key by key (the main process also accepts `null` inside them; the
- * typed patch does not express it, so the Renderer never sends it).
- */
 import type { WritingWorkspacePatchDto, WritingWorkspaceStateDto } from '@hairuibo/ipc-contracts';
-
 const asRecord = (value: unknown): Record<string, unknown> =>
   typeof value === 'object' && value !== null ? { ...value } : {};
-
 export function applyWorkspacePatch(
   current: WritingWorkspaceStateDto,
   patch: WritingWorkspacePatchDto,

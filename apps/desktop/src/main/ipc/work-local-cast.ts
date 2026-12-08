@@ -8,35 +8,28 @@ import {
 } from '@hairuibo/shared-types';
 import { StoryCastService, type CastFields } from '@hairuibo/story-engine';
 import { copyCharacterTimeline, portableCharacterStateMetadata } from './character-ip-transfer';
-
 function metadata(value: string | null | undefined): Record<string, unknown> {
   try {
     const parsed: unknown = value ? JSON.parse(value) : {};
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as Record<string, unknown> : {};
   } catch { return {}; }
 }
-
 function record(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 }
-
 function origins(state: CharacterState): string[] {
   const ids = metadata(state.metadata)['seriesSourceCharacterIds'];
   return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [];
 }
-
 function safeLookScenes(raw: string | null) {
   try { return characterLookScenes(raw); } catch { return []; }
 }
-
 function safeBehaviors(raw: string | null): CharacterBehavior[] {
   try { return characterBehaviors(raw); } catch { return []; }
 }
-
 function hasStrings(value: unknown): boolean {
   return Array.isArray(value) && value.some((item) => typeof item === 'string' && item.length > 0);
 }
-
 function ownedLookRefs(state: CharacterState, sceneIds: ReadonlySet<string>): string[] {
   const look = record(metadata(state.metadata)['geminiExchangeLook']);
   const refs = [
@@ -45,12 +38,10 @@ function ownedLookRefs(state: CharacterState, sceneIds: ReadonlySet<string>): st
   ];
   return refs.filter((id): id is string => typeof id === 'string' && sceneIds.has(id));
 }
-
 const workScenes = `SELECT s.id FROM t_story_scene s
   JOIN t_story_sequence q ON s.sequence_id=q.id JOIN t_story_act a ON q.act_id=a.id
   WHERE a.story_id=? AND a.project_id=?`;
 const workScripts = `SELECT id FROM t_script_document WHERE story_id=? AND project_id=? AND status='ACTIVE'`;
-
 export function localCastCollection(db: Database.Database, projectId: string, storyId: string, sourceId: string): string | null {
   const work = db.prepare(`SELECT l.collection_id FROM t_work_link l
     JOIN t_character c ON c.id=? AND c.project_id=l.project_id
@@ -63,8 +54,6 @@ export function localCastCollection(db: Database.Database, projectId: string, st
   const destination = characters.getCollection(projectId, work.collection_id);
   return previous.platform === destination.platform ? work.collection_id : null;
 }
-
-/** Promote an existing cast membership or cast a new local copy, in the caller's transaction. */
 export function castWorkLocalCharacter(
   db: Database.Database, projectId: string, storyId: string, collectionId: string, sourceId: string, fields: CastFields = {},
 ): { characterId: string; changed: boolean } {
@@ -80,7 +69,6 @@ export function castWorkLocalCharacter(
       if (oldMember && edited) cast.update(projectId, oldMember.id, fields);
       return { characterId: sourceId, changed: !oldMember || edited };
     }
-
     const candidates = characters.listCharacters(projectId, { collectionId, archiveFilter: 'ACTIVE' });
     const reused = candidates.find((actor) => origins(characters.getState(projectId, actor.defaultStateId)).includes(sourceId));
     const sameName = candidates.filter(({ name }) => normalizeWorkName(name) === normalizeWorkName(source.name));
@@ -156,7 +144,6 @@ export function castWorkLocalCharacter(
         const assetMap = new Map<string, string>();
         for (const ref of assets.listStateReferences(projectId, sourceState.id).references) {
           if (!isAssetAvailable.get(ref.assetId, projectId)) continue;
-          // The project's media is reused by value; each state owns its own attachment.
           const { workEntryId: _workEntryId, ...context } = metadata(ref.context);
           const attached = assets.bindAssetToState(projectId, ref.assetId, target.id, ref.role,
             { ...context, characterId: actor.id, stateId: target.id });
@@ -231,7 +218,6 @@ export function castWorkLocalCharacter(
     return { characterId: actor.id, changed: Boolean(createdNew || oldMember || changedFields || !originatedHere) };
   }).immediate();
 }
-
 function rebindBehaviorsFromRemovedStates(
   behaviors: readonly CharacterBehavior[],
   removedIds: ReadonlySet<string>,
@@ -262,8 +248,6 @@ function rebindBehaviorsFromRemovedStates(
   });
   return { changed, items };
 }
-
-/** One-time safe cleanup of previously cloned unbound, assetless sub-states on series sequel characters. */
 export function pruneUnboundCopiedSeriesLooks(db: Database.Database, projectId: string, collectionId?: string): number {
   if (db.readonly) return 0;
   const rows = db.prepare(`SELECT c.id, c.default_state_id, ds.metadata
@@ -279,7 +263,6 @@ export function pruneUnboundCopiedSeriesLooks(db: Database.Database, projectId: 
     return Array.isArray(src) && src.some((id) => typeof id === 'string') && meta['seriesUnboundLooksPruned'] !== true;
   });
   if (!candidates.length) return 0;
-
   return db.transaction(() => {
     const characters = new CharacterService(db);
     const hasAssetRef = db.prepare('SELECT 1 FROM t_asset_reference WHERE target_id=? LIMIT 1');
@@ -333,8 +316,6 @@ export function pruneUnboundCopiedSeriesLooks(db: Database.Database, projectId: 
     return pruned;
   }).immediate();
 }
-
-/** Upgrade previously shared cast rows, including works whose titles changed after linking. */
 export function localizeLegacyWorkCast(db: Database.Database, projectId: string, collectionId?: string): void {
   if (db.readonly) return;
   const rows = db.prepare(`SELECT l.story_id, l.collection_id, m.character_id

@@ -8,7 +8,6 @@ import { CHARACTER_AVATAR_ROLE } from './asset-slots';
 import { useCharacters } from './CharactersProvider';
 import { useStateAssets } from './use-state-assets';
 import type { DuplicateChoice, DuplicateQuestion } from './use-state-assets';
-
 export function CharacterAvatarDialog({
   character,
   onClose,

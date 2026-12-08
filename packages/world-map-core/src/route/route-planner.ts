@@ -1,25 +1,3 @@
-/**
- * AUTO route planner — M08-B11 (pure, deterministic, no persistence, no IO).
- *
- * Plans a path across a fictional/local LOGICAL_2D map (meters) that respects
- * terrain passability. It consumes obstacles derived from the B08 terrain
- * truth (region extents + semantics passability); it never stores or copies
- * passability itself.
- *
- *  - IMPASSABLE regions are never crossed (hard constraint).
- *  - RESTRICTED / SEASONAL / CUSTOM regions are traversable at a cost penalty,
- *    so the planner prefers PASSABLE ground but may still cross them.
- *  - If the endpoints cannot be connected the planner FAILS ('UNREACHABLE').
- *    It never returns a straight line pretending to be a valid AUTO route.
- *
- * Algorithm GRID_ASTAR_V1: conservative cell rasterisation (a cell touched by
- * an IMPASSABLE rectangle is blocked), 8-connected A* without corner cutting,
- * deterministic tie-breaking, line-of-sight simplification that never crosses
- * a blocker, and a precise (non-raster) final validation of every segment.
- *
- * No GIS, no online routing service, no 3D.
- */
-
 import type { Passability, SpatialPosition, WorldMapExtent } from '@hairuibo/shared-types';
 import {
   distance2D,
@@ -29,23 +7,10 @@ import {
   type PassabilityObstacle,
   type RouteRect,
 } from './route-geometry';
-
-/** Algorithm identifier recorded on AUTO routes. */
 export const AUTO_ROUTE_ALGORITHM = 'GRID_ASTAR_V1' as const;
-
-/** Default grid resolution: longest map side is divided into this many cells. */
 export const AUTO_ROUTE_TARGET_RESOLUTION = 256;
-
-/** Resource guard: maximum number of grid cells a single plan may allocate. */
 export const AUTO_ROUTE_MAX_CELLS = 262_144;
-
-/** Number of times the grid is halved when a coarse grid fails to connect the endpoints. */
 export const AUTO_ROUTE_MAX_REFINEMENTS = 2;
-
-/**
- * Cost multipliers for traversable-but-constrained regions (cost of crossing
- * a cell = distance × factor). IMPASSABLE is a hard block, PASSABLE is 1.
- */
 export const AUTO_ROUTE_COST_FACTORS: Readonly<
   Record<Exclude<Passability, 'IMPASSABLE' | 'PASSABLE'>, number>
 > = {
@@ -53,34 +18,25 @@ export const AUTO_ROUTE_COST_FACTORS: Readonly<
   SEASONAL: 2,
   CUSTOM: 1.5,
 };
-
 export type AutoRouteFailureReason =
   | 'INVALID_INPUT'
   | 'ENDPOINT_OUT_OF_EXTENT'
   | 'ENDPOINT_BLOCKED'
   | 'UNREACHABLE'
   | 'GRID_TOO_LARGE';
-
 export interface PlanAutoRouteParams {
   readonly from: SpatialPosition;
   readonly to: SpatialPosition;
-  /** Obstacles from terrain truth. Plain PASSABLE obstacles are ignored. */
   readonly obstacles: readonly PassabilityObstacle[];
-  /** World map extent; null = derive bounds from endpoints and obstacles. */
   readonly extent: WorldMapExtent | null;
-  /** Optional grid cell edge in meters (default: longest side / target resolution). */
   readonly cellSizeMeters?: number;
 }
-
 export type PlanAutoRouteResult =
   | {
       readonly ok: true;
-      /** Ordered path including both endpoints exactly as given. */
       readonly points: readonly SpatialPosition[];
       readonly distanceMeters: number;
-      /** 0 when the direct line was valid (no grid used). */
       readonly cellSizeMeters: number;
-      /** Sorted unique ids of constrained (non-IMPASSABLE) regions the path still crosses. */
       readonly restrictedRegionIds: readonly string[];
     }
   | {
@@ -88,17 +44,13 @@ export type PlanAutoRouteResult =
       readonly reason: AutoRouteFailureReason;
       readonly detail: string;
     };
-
 const SQRT2 = Math.SQRT2;
-
 function fail(reason: AutoRouteFailureReason, detail: string): PlanAutoRouteResult {
   return { ok: false, reason, detail };
 }
-
 function isFinitePoint(p: SpatialPosition): boolean {
   return Number.isFinite(p.x) && Number.isFinite(p.y);
 }
-
 function isValidRect(r: RouteRect): boolean {
   return (
     Number.isFinite(r.minX) &&
@@ -109,27 +61,20 @@ function isValidRect(r: RouteRect): boolean {
     r.minY <= r.maxY
   );
 }
-
 function byRegionId(a: PassabilityObstacle, b: PassabilityObstacle): number {
   return a.regionId < b.regionId ? -1 : a.regionId > b.regionId ? 1 : 0;
 }
-
 function costFactorOf(p: Passability): number {
   if (p === 'RESTRICTED' || p === 'SEASONAL' || p === 'CUSTOM') return AUTO_ROUTE_COST_FACTORS[p];
   return 1;
 }
-
-// ---- Binary min-heap keyed by (f, h, index) for deterministic A* ----
-
 class NodeHeap {
   private readonly f: number[] = [];
   private readonly h: number[] = [];
   private readonly idx: number[] = [];
-
   get size(): number {
     return this.idx.length;
   }
-
   private less(a: number, b: number): boolean {
     const fa = this.f[a] as number;
     const fb = this.f[b] as number;
@@ -139,7 +84,6 @@ class NodeHeap {
     if (ha !== hb) return ha < hb;
     return (this.idx[a] as number) < (this.idx[b] as number);
   }
-
   private swap(a: number, b: number): void {
     const f = this.f[a] as number;
     const h = this.h[a] as number;
@@ -151,7 +95,6 @@ class NodeHeap {
     this.h[b] = h;
     this.idx[b] = i;
   }
-
   push(f: number, h: number, index: number): void {
     this.f.push(f);
     this.h.push(h);
@@ -164,7 +107,6 @@ class NodeHeap {
       child = parent;
     }
   }
-
   pop(): number {
     const top = this.idx[0] as number;
     const lastF = this.f.pop() as number;
@@ -190,14 +132,10 @@ class NodeHeap {
     return top;
   }
 }
-
-// ---- Grid search ----
-
 interface GridSearchOk {
   readonly ok: true;
   readonly cells: readonly number[];
 }
-
 function searchGrid(
   bounds: RouteRect,
   cell: number,
@@ -211,7 +149,6 @@ function searchGrid(
   const total = nx * ny;
   const blocked = new Uint8Array(total);
   const factor = new Float32Array(total).fill(1);
-
   const cellRange = (
     lo: number,
     hi: number,
@@ -221,12 +158,11 @@ function searchGrid(
     if (hi < origin || lo > origin + count * cell) return null;
     let i0 = Math.floor((lo - origin) / cell);
     let i1 = Math.ceil((hi - origin) / cell) - 1;
-    if (i1 < i0) i1 = i0; // zero-width rectangle (a wall) still occupies one cell
+    if (i1 < i0) i1 = i0;
     i0 = Math.max(0, Math.min(count - 1, i0));
     i1 = Math.max(0, Math.min(count - 1, i1));
     return [i0, i1];
   };
-
   const apply = (o: PassabilityObstacle, fn: (cellIndex: number) => void): void => {
     const rx = cellRange(o.extent.minX, o.extent.maxX, bounds.minX, nx);
     const ry = cellRange(o.extent.minY, o.extent.maxY, bounds.minY, ny);
@@ -235,7 +171,6 @@ function searchGrid(
       for (let i = rx[0]; i <= rx[1]; i++) fn(j * nx + i);
     }
   };
-
   for (const o of weighted) {
     const f = costFactorOf(o.passability);
     apply(o, (c) => {
@@ -247,20 +182,15 @@ function searchGrid(
       blocked[c] = 1;
     });
   }
-
   const cellOf = (p: SpatialPosition): number => {
     const i = Math.max(0, Math.min(nx - 1, Math.floor((p.x - bounds.minX) / cell)));
     const j = Math.max(0, Math.min(ny - 1, Math.floor((p.y - bounds.minY) / cell)));
     return j * nx + i;
   };
-
   const start = cellOf(from);
   const goal = cellOf(to);
-  // Endpoints are verified precise-point-free of blockers by the caller; their
-  // (possibly partially overlapped) cells must stay enterable.
   blocked[start] = 0;
   blocked[goal] = 0;
-
   const gi = goal % nx;
   const gj = (goal - gi) / nx;
   const heuristic = (c: number): number => {
@@ -270,14 +200,12 @@ function searchGrid(
     const dy = Math.abs(cj - gj);
     return cell * (dx + dy + (SQRT2 - 2) * Math.min(dx, dy));
   };
-
   const g = new Float64Array(total).fill(Infinity);
   const parent = new Int32Array(total).fill(-1);
   const closed = new Uint8Array(total);
   const heap = new NodeHeap();
   g[start] = 0;
   heap.push(heuristic(start), heuristic(start), start);
-
   const DIRS: ReadonlyArray<readonly [number, number]> = [
     [1, 0],
     [-1, 0],
@@ -288,7 +216,6 @@ function searchGrid(
     [-1, 1],
     [-1, -1],
   ];
-
   while (heap.size > 0) {
     const cur = heap.pop();
     if (closed[cur] === 1) continue;
@@ -304,7 +231,6 @@ function searchGrid(
       if (blocked[next] === 1 || closed[next] === 1) continue;
       const diagonal = di !== 0 && dj !== 0;
       if (diagonal) {
-        // No corner cutting: both orthogonal neighbours must be enterable.
         if (blocked[cj * nx + ni] === 1 || blocked[nj * nx + ci] === 1) continue;
       }
       const step =
@@ -318,15 +244,12 @@ function searchGrid(
       }
     }
   }
-
   if (closed[goal] !== 1) return { ok: false };
   const cells: number[] = [];
   for (let c = goal; c !== -1; c = parent[c] as number) cells.push(c);
   cells.reverse();
   return { ok: true, cells };
 }
-
-/** True when the polyline's segments cross no IMPASSABLE rectangle (precise test). */
 function crossesNoBlocker(
   points: readonly SpatialPosition[],
   blockers: readonly PassabilityObstacle[],
@@ -342,8 +265,6 @@ function crossesNoBlocker(
   }
   return true;
 }
-
-/** Ids of weighted obstacles crossed by the segment a→b. */
 function weightedCrossings(
   a: SpatialPosition,
   b: SpatialPosition,
@@ -355,11 +276,6 @@ function weightedCrossings(
   }
   return ids;
 }
-
-/**
- * Line-of-sight simplification. A shortcut i→j is taken only when it crosses
- * no blocker AND crosses no constrained region the original sub-path avoided.
- */
 function simplify(
   points: readonly SpatialPosition[],
   blockers: readonly PassabilityObstacle[],
@@ -405,8 +321,6 @@ function simplify(
   }
   return out;
 }
-
-/** Plan an AUTO route. Pure and deterministic: same input → identical output. */
 export function planAutoRoute(params: PlanAutoRouteParams): PlanAutoRouteResult {
   const { from, to } = params;
   if (!isFinitePoint(from) || !isFinitePoint(to)) {
@@ -430,20 +344,16 @@ export function planAutoRoute(params: PlanAutoRouteParams): PlanAutoRouteResult 
       return fail('ENDPOINT_OUT_OF_EXTENT', 'Route endpoints must lie inside the map extent');
     }
   }
-
   const sorted = params.obstacles.slice().sort(byRegionId);
   const blockers = sorted.filter((o) => o.passability === 'IMPASSABLE');
   const weighted = sorted.filter(
     (o) => o.passability !== 'IMPASSABLE' && o.passability !== 'PASSABLE',
   );
-
   for (const b of blockers) {
     if (pointInRect(from, b.extent) || pointInRect(to, b.extent)) {
       return fail('ENDPOINT_BLOCKED', `Endpoint lies inside impassable region ${b.regionId}`);
     }
   }
-
-  // Direct line is optimal when it crosses nothing that blocks or penalises.
   const direct: SpatialPosition[] = [from, to];
   const directHitsBlocker = !crossesNoBlocker(direct, blockers);
   const directHitsWeighted = weighted.some((o) => segmentCrossesRect(from, to, o.extent));
@@ -456,8 +366,6 @@ export function planAutoRoute(params: PlanAutoRouteParams): PlanAutoRouteResult 
       restrictedRegionIds: [],
     };
   }
-
-  // Grid bounds: the map extent, or a padded box over everything involved.
   let bounds: RouteRect;
   if (params.extent !== null) {
     bounds = { ...params.extent };
@@ -477,7 +385,6 @@ export function planAutoRoute(params: PlanAutoRouteParams): PlanAutoRouteResult 
   }
   const width = Math.max(bounds.maxX - bounds.minX, 1e-6);
   const height = Math.max(bounds.maxY - bounds.minY, 1e-6);
-
   let cell = params.cellSizeMeters ?? Math.max(width, height) / AUTO_ROUTE_TARGET_RESOLUTION;
   for (let attempt = 0; attempt <= AUTO_ROUTE_MAX_REFINEMENTS; attempt++) {
     const nx = Math.max(1, Math.ceil(width / cell));
@@ -489,9 +396,8 @@ export function planAutoRoute(params: PlanAutoRouteParams): PlanAutoRouteResult 
           `Planner grid ${nx}x${ny} exceeds ${AUTO_ROUTE_MAX_CELLS} cells; use a larger cellSizeMeters`,
         );
       }
-      break; // refinement would exceed the guard — stop refining
+      break;
     }
-
     const found = searchGrid(bounds, cell, nx, ny, blockers, weighted, from, to);
     if (found.ok) {
       const interior = found.cells.slice(1, -1).map((c): SpatialPosition => {
@@ -524,8 +430,7 @@ export function planAutoRoute(params: PlanAutoRouteParams): PlanAutoRouteResult 
         };
       }
     }
-    cell /= 2; // finer grid: a coarse grid can wrongly seal a narrow gap
+    cell /= 2;
   }
-
   return fail('UNREACHABLE', 'No passable path connects the endpoints');
 }

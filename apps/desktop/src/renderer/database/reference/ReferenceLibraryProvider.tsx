@@ -1,9 +1,3 @@
-/**
- * The reference library's state, shared by its U2 rows and U3 pages: whether the delivered package is there, the ten
- * libraries with ONE category tree each (the package's categories and the user's own, merged), where the author is
- * (library → category path), the keyword, the filters and the page, the list, the facets of the category, the open entry
- * and the cross-library search. The Main process also installs the verified downloadable snapshot.
- */
 import {
   createContext,
   useCallback,
@@ -30,19 +24,14 @@ import type {
 } from '@hairuibo/ipc-contracts';
 import { describeIpcError } from '../../shell/ipc-error';
 import { useDatabase } from '../DatabaseProvider';
-
 export const PAGE_SIZE = 48;
 const NAV_KEY = 'hairuibo.database.reference.nav';
 const QUERY_DELAY = 250;
-
 export interface ReferenceNav {
   readonly library: ReferenceLibraryId | null;
-  /** The category path inside the library, first level first ([] = the whole library). */
   readonly category: readonly string[];
 }
 const HOME: ReferenceNav = { library: null, category: [] };
-
-/** The node of a library's tree at a category path (null for the root or an unknown path). */
 export function nodeAt(
   tree: ReferenceLibraryTree | null,
   path: readonly string[],
@@ -56,43 +45,29 @@ export function nodeAt(
   }
   return found;
 }
-
 export type ReferenceFilters = Readonly<Record<string, readonly (string | null)[]>>;
-
-/** The pill of a library: everything, the delivered package only, or the user's own entries only. */
 export type SourcePill = ReferenceListSource;
-
 type ReferenceUpdate =
   | { readonly state: 'idle' | 'checking' | 'current' | 'updated' }
   | { readonly state: 'available'; readonly version: string };
-
 export interface ReferenceLibraryValue {
   readonly active: boolean;
   readonly status: ReferenceLibraryStatus | null;
   readonly libraries: readonly ReferenceLibraryDefinition[];
-  /** One category tree per library: the package's categories and the user's own, merged. */
   readonly trees: readonly ReferenceLibraryTree[];
   readonly nav: ReferenceNav;
   readonly library: ReferenceLibraryDefinition | null;
   readonly tree: ReferenceLibraryTree | null;
-  /** The open category (null at the library's root). */
   readonly node: ReferenceCategoryNode | null;
-  /** What the list shows: the open category's table when it is one table, else a generic view over several. */
   readonly view: ReferenceViewDefinition | null;
-  /** Whether a package table's entries come with pictures. */
   readonly hasImages: (table: ReferenceTable) => boolean;
   readonly query: string;
   readonly source: SourcePill;
   readonly setSource: (source: SourcePill) => void;
-  /** The package rows behind a library, 0 without a package. */
   readonly builtinCount: (library: string) => number;
-  /** The package rows plus the user's own entries of a library. */
   readonly totalCount: (library: string) => number;
-  /** The category paths that are open (expanded) in the left tree, as `pathKey` keys. */
   readonly expanded: ReadonlySet<string>;
-  /** Click on a tree row: a new category is opened (and unfolded); the open one is folded / unfolded. */
   readonly selectNode: (path: readonly string[]) => void;
-  /** Fold / unfold a category without opening it (the chevron). */
   readonly toggleNode: (path: readonly string[]) => void;
   readonly filters: ReferenceFilters;
   readonly page: number;
@@ -126,15 +101,12 @@ export interface ReferenceLibraryValue {
   readonly reloadTree: () => void;
   readonly verify: () => Promise<void>;
 }
-
 const Context = createContext<ReferenceLibraryValue | null>(null);
-
 export function useReferenceLibrary(): ReferenceLibraryValue {
   const value = useContext(Context);
   if (value === null) throw new Error('useReferenceLibrary needs the ReferenceLibraryProvider');
   return value;
 }
-
 function readNav(): ReferenceNav {
   try {
     const raw = window.localStorage.getItem(NAV_KEY);
@@ -162,13 +134,9 @@ function writeNav(nav: ReferenceNav): void {
     // remembering the position is a convenience only
   }
 }
-
-/** The key of a category path in the set of open tree nodes. */
 export const pathKey = (path: readonly string[]): string => path.join('');
-
 const sameStatus = (a: ReferenceLibraryStatus | null, b: ReferenceLibraryStatus): boolean =>
   a !== null && JSON.stringify(a) === JSON.stringify(b);
-
 export function ReferenceLibraryProvider({
   active,
   children,
@@ -204,15 +172,11 @@ export function ReferenceLibraryProvider({
   const [epoch, setEpoch] = useState(0);
   const ticket = useRef(0);
   const statusFetchedAtRef = useRef(0);
-
   useEffect(() => writeNav(nav), [nav]);
-
   const fail = useCallback((error: unknown): void => {
     setMessage(describeIpcError(error));
     setLoading(false);
   }, []);
-
-  /** Ask for the status; a changed package (or directory) makes everything below load again. */
   const refreshStatus = useCallback(async (): Promise<ReferenceLibraryStatus | null> => {
     try {
       const next = await window.hairuiboAPI.referenceLibrary.STATUS({});
@@ -227,17 +191,13 @@ export function ReferenceLibraryProvider({
       return null;
     }
   }, [fail]);
-
   useEffect(() => {
     if (!active) return;
     if (statusFetchedAtRef.current === 0 || Date.now() - statusFetchedAtRef.current > 10_000) {
       void refreshStatus();
     }
   }, [active, refreshStatus]);
-
   const ready = status?.state === 'ready';
-
-  // the catalog (libraries, views, row counts) of the package that is there now
   useEffect(() => {
     if (!ready) {
       setLibraries([]);
@@ -252,12 +212,8 @@ export function ReferenceLibraryProvider({
       current = false;
     };
   }, [ready, epoch, fail]);
-
-  // the user's own entries come and go with the Library Catalog: the trees are read again when its overview changes
   const overview = db.overview;
   useEffect(() => setLocalStamp((value) => value + 1), [overview]);
-
-  // one category tree per library (package + the user's own categories)
   useEffect(() => {
     if (!ready) {
       setTrees([]);
@@ -272,7 +228,6 @@ export function ReferenceLibraryProvider({
       current = false;
     };
   }, [ready, epoch, localStamp, fail]);
-
   const library = useMemo(
     () => libraries.find((item) => item.id === nav.library) ?? null,
     [libraries, nav.library],
@@ -286,7 +241,6 @@ export function ReferenceLibraryProvider({
     () => (node !== null ? node.tables : (library?.views.map((item) => item.table) ?? [])),
     [node, library],
   );
-  /** One package table behind the open category: its columns are the filters of the page. */
   const singleTable = tables.length === 1 ? (tables[0] ?? null) : null;
   const view = useMemo<ReferenceViewDefinition | null>(() => {
     if (library === null) return null;
@@ -315,7 +269,6 @@ export function ReferenceLibraryProvider({
     [libraries],
   );
   const categoryKey = JSON.stringify(nav.category);
-  // a remembered category is shown opened in the tree
   useEffect(() => {
     if (nav.category.length === 0) return;
     setExpanded((current) => {
@@ -324,13 +277,10 @@ export function ReferenceLibraryProvider({
       return next;
     });
   }, [categoryKey]);
-
-  // a keyword is sent after a short pause
   useEffect(() => {
     const timer = window.setTimeout(() => setDebounced(query), QUERY_DELAY);
     return () => window.clearTimeout(timer);
   }, [query]);
-
   const filtersKey = JSON.stringify(filters);
   useEffect(() => {
     if (!ready || library === null) {
@@ -340,7 +290,6 @@ export function ReferenceLibraryProvider({
     }
     const mine = ++ticket.current;
     setLoading(true);
-    // structured filters need one package table; with one the user's own entries are left out (they have no such columns)
     const selection =
       singleTable === null
         ? []
@@ -380,7 +329,6 @@ export function ReferenceLibraryProvider({
     localStamp,
     fail,
   ]);
-
   useEffect(() => {
     if (!ready || library === null || singleTable === null) {
       setFacets([]);
@@ -399,8 +347,6 @@ export function ReferenceLibraryProvider({
       current = false;
     };
   }, [ready, library, categoryKey, singleTable, epoch, fail]);
-
-  // the open entry
   useEffect(() => {
     if (selected === null || !ready) {
       setDetail(null);
@@ -422,11 +368,8 @@ export function ReferenceLibraryProvider({
       current = false;
     };
   }, [selected, ready, epoch, fail]);
-
-  /** Open a library at a category path: the keyword, the filters and the page start over. */
   const open = useCallback((next: ReferenceLibraryId | null, category: readonly string[] = []) => {
     setNav({ library: next, category: next === null ? [] : [...category] });
-    // another library starts at 全部 again (the pill of the library left behind does not follow)
     setSourceState('all');
     setExpanded(new Set(category.map((_, index) => pathKey(category.slice(0, index + 1)))));
     setQueryState('');
@@ -437,7 +380,6 @@ export function ReferenceLibraryProvider({
   }, []);
   const setCategory = useCallback((category: readonly string[]) => {
     setNav((current) => ({ library: current.library, category: [...category] }));
-    // the category and its ancestors are open in the tree
     setExpanded((current) => {
       const next = new Set(current);
       category.forEach((_, index) => next.add(pathKey(category.slice(0, index + 1))));
@@ -449,8 +391,6 @@ export function ReferenceLibraryProvider({
     setPageState(0);
     setSelected(null);
   }, []);
-
-  // the library the author opened in the 数据库 decides which library's tree and list this provider shows
   const openKey = db.nav.key;
   useEffect(() => {
     if (openKey === null) {
@@ -459,12 +399,10 @@ export function ReferenceLibraryProvider({
     }
     if (nav.library !== openKey && libraries.some((item) => item.id === openKey)) open(openKey);
   }, [openKey, libraries, nav.library, open]);
-
   const setSource = useCallback((next: SourcePill) => {
     setSourceState(next);
     setPageState(0);
   }, []);
-
   const builtinCount = useCallback(
     (key: string): number => {
       const found = trees.find((item) => item.id === key);
@@ -495,7 +433,6 @@ export function ReferenceLibraryProvider({
     },
     [nav.category, setCategory, toggleNode],
   );
-
   const setQuery = useCallback((next: string) => {
     setQueryState(next);
     setPageState(0);
@@ -508,7 +445,6 @@ export function ReferenceLibraryProvider({
     setFilters({});
     setPageState(0);
   }, []);
-
   const runSearch = useCallback(
     (next: string) => {
       const ticket = ++searchTicketRef.current;
@@ -529,7 +465,6 @@ export function ReferenceLibraryProvider({
     },
     [fail],
   );
-
   const chooseDirectory = useCallback(async (): Promise<void> => {
     try {
       const next = await window.hairuiboAPI.referenceLibrary.CHOOSE_DIRECTORY({});
@@ -599,7 +534,6 @@ export function ReferenceLibraryProvider({
       fail(error);
     }
   }, [fail]);
-
   const value = useMemo<ReferenceLibraryValue>(
     () => ({
       active,
@@ -703,6 +637,5 @@ export function ReferenceLibraryProvider({
       verify,
     ],
   );
-
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

@@ -1,12 +1,3 @@
-/* global AbortSignal */
-/**
- * Result collection: every runtime output becomes a NEW project asset (Asset + AssetVersion 1 +
- * generation provenance) and an M13 result record that preserves project, work, segment, scene,
- * shot, generation task, generation package, workflow package, prompt version and model.
- *
- * Files are written below `assets/generated/<taskId>/` with exclusive creation, so no existing file
- * (and no original asset) is ever overwritten. Collection is idempotent per runtime output.
- */
 import type Database from 'better-sqlite3';
 import { createHash, randomUUID } from 'node:crypto';
 import { lstat, mkdir, realpath, unlink, writeFile } from 'node:fs/promises';
@@ -30,11 +21,8 @@ import type {
 } from '@hairuibo/execution-domain';
 import { ExecutionRepository } from './execution-repository';
 import type { ExecutionResultCollector } from './execution-polling';
-
 const ascii = (bytes: Uint8Array, start: number, text: string): boolean =>
   Array.from(text).every((character, index) => bytes[start + index] === character.charCodeAt(0));
-
-/** Magic-number check: the bytes must really be the media the file name claims. */
 export function matchesMediaSignature(bytes: Uint8Array, extension: string): boolean {
   switch (extension) {
     case 'png':
@@ -65,25 +53,20 @@ export function matchesMediaSignature(bytes: Uint8Array, extension: string): boo
       return false;
   }
 }
-
 export interface ExecutionAssetCollectorOptions {
   db: Database.Database;
   projectRoot: string;
   now?: () => string;
   newId?: () => string;
-  /** Throws when the owning project session is no longer current. */
   guard?: () => void;
 }
-
 export class ExecutionAssetCollector implements ExecutionResultCollector {
   private readonly now: () => string;
   private readonly newId: () => string;
-
   constructor(private readonly options: ExecutionAssetCollectorOptions) {
     this.now = options.now ?? ((): string => new Date().toISOString());
     this.newId = options.newId ?? randomUUID;
   }
-
   async collect(
     task: ExecutionTask,
     outputs: RuntimeOutputDescriptor[],
@@ -105,7 +88,6 @@ export class ExecutionAssetCollector implements ExecutionResultCollector {
     }
     return assetIds;
   }
-
   private async collectOne(
     task: ExecutionTask,
     output: RuntimeOutputDescriptor,
@@ -164,7 +146,6 @@ export class ExecutionAssetCollector implements ExecutionResultCollector {
       );
     }
   }
-
   private record(
     task: ExecutionTask,
     output: RuntimeOutputDescriptor,

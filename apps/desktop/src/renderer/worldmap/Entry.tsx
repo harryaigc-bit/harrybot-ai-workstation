@@ -1,11 +1,9 @@
-/** Entry page: this work's maps (cards) and the global template library. */
 import { useMemo } from 'react';
 import type { WorldMapV2CatalogMapView, WorldMapV2Origin } from '@hairuibo/ipc-contracts';
 import { Icon } from '../shell/Icon';
 import { useFeedback } from '../shell/FeedbackProvider';
 import { useWorldMap } from './WorldMapProvider';
 import { Thumb, fmtLen } from './wm-ui';
-
 const ORIGIN_LABEL: Record<WorldMapV2Origin, string> = {
   BLANK: '空白地形',
   GENERATED: '生成地形',
@@ -16,14 +14,12 @@ const ORIGIN_LABEL: Record<WorldMapV2Origin, string> = {
   SCENE_GENERATION: '场景生成',
   CONFLICT_COPY: '冲突副本',
 };
-
 function formatWhen(iso: string): string {
   const date = new Date(iso);
   return Number.isNaN(date.getTime())
     ? ''
     : date.toLocaleString('zh-CN', { hour12: false }).replace(/\//g, '-');
 }
-
 export function EntryPage(): React.ReactElement {
   const w = useWorldMap();
   const { showMenu } = useFeedback();
@@ -41,7 +37,6 @@ export function EntryPage(): React.ReactElement {
   const noWork = !w.workId;
   const list = w.tab === 'project' ? projectMaps : libs;
   const blocked = w.readOnly || Boolean(unavailable) || noWork;
-
   const openCardMenu = (event: React.MouseEvent, card: WorldMapV2CatalogMapView): void => {
     event.stopPropagation();
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
@@ -53,7 +48,6 @@ export function EntryPage(): React.ReactElement {
       },
     ]);
   };
-
   return (
     <>
       <div className="u3-top">

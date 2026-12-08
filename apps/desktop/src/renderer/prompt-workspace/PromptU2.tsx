@@ -1,9 +1,7 @@
-/** U2 of the 提示词: the creative platforms. 电影台 and 短剧台 are independent; the other two are coming soon. */
 import { Icon } from '../shell/Icon';
 import { PLATFORMS } from './prompt-model';
 import type { PromptPlatform } from './prompt-model';
 import { usePrompt } from './PromptProvider';
-
 const ROWS: readonly {
   readonly id: PromptPlatform;
   readonly icon: 'film' | 'video';
@@ -12,7 +10,6 @@ const ROWS: readonly {
   { id: 'MOVIE', icon: 'film', odId: 'platform-film' },
   { id: 'SHORT_DRAMA', icon: 'video', odId: 'platform-drama' },
 ];
-
 export function PromptU2(): React.ReactElement {
   const { platform, switchPlatform, state, taskQueue } = usePrompt();
   const ready = state.draft !== null && !state.busy && !taskQueue.state.running;

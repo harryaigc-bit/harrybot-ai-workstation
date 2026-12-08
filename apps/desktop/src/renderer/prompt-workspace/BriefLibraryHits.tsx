@@ -1,10 +1,3 @@
-/**
- * 数据库命中: shows every sourced entry the generation receives for the current brief / script scene:
- *   1. Character signature behaviors (触发词 / 常驻习惯)
- *   2. Active work library entries (`数据库 › 作品集`)
- *   3. Global custom actions & expressions (`通用总库`)
- *   4. Built-in Reference Library hits (`referenceLibrary.BRIEF_HITS`)
- */
 import { useEffect, useState } from 'react';
 import type { ReferenceBriefHits, ReferenceTable } from '@hairuibo/ipc-contracts';
 import { promptScriptScenes } from '@hairuibo/prompt-domain';
@@ -18,12 +11,9 @@ import {
 } from '../characters/behavior-lookup';
 import { LIBRARY_BY_KEY } from '../database/library-meta';
 import { usePrompt } from './PromptProvider';
-
 const libraryName = (key: string): string =>
   LIBRARY_BY_KEY.get(key as Parameters<typeof LIBRARY_BY_KEY.get>[0])?.name ?? key;
-
 const UNAVAILABLE: ReferenceBriefHits = { available: false, packageVersion: null, hits: [] };
-
 interface CustomHit {
   readonly id: string;
   readonly category: 'behavior' | 'work' | 'global';
@@ -31,7 +21,6 @@ interface CustomHit {
   readonly sourceTag: string;
   readonly tooltip: string;
 }
-
 export function BriefLibraryHits({
   onCountChange,
 }: {
@@ -64,8 +53,6 @@ export function BriefLibraryHits({
   );
   const creativeProfile = draft?.configuration.creativeProfile ?? 'MOVIE';
   const refsKey = JSON.stringify(draft?.selection.libraryRefs ?? []);
-
-  // Load selected scene text when in SCRIPT mode so triggers inside the screenplay itself are visible immediately.
   useEffect(() => {
     if (draft?.input.kind !== 'SCRIPT' || !scriptId || !projectId) {
       setScriptBody('');
@@ -135,10 +122,7 @@ export function BriefLibraryHits({
     state.view?.state.context?.script?.parsed.sourceText,
     state.view?.state.input,
   ]);
-
   const combinedText = [scriptBody, directionOrText].filter(Boolean).join('\n');
-
-  // Built-in reference library retrieval (debounced)
   useEffect(() => {
     const api = window.hairuiboAPI?.referenceLibrary as
       | (typeof window.hairuiboAPI.referenceLibrary & { BRIEF_HITS?: unknown })
@@ -166,8 +150,6 @@ export function BriefLibraryHits({
       window.clearTimeout(timer);
     };
   }, [combinedText, refsKey, creativeProfile, storyId]);
-
-  // Live hits from Character Behaviors + Work Library + Global Custom Library (debounced)
   useEffect(() => {
     if (!projectId || !combinedText.trim()) {
       setCustomHits([]);
@@ -191,8 +173,6 @@ export function BriefLibraryHits({
       void (async () => {
         const next: CustomHit[] = [];
         const lower = combinedText.toLowerCase();
-
-        // 1. Character signature behaviors resolved for selected look / scene timeline
         const charEntries = await loadProjectCharacterBehaviors(projectId);
         for (const entry of charEntries) {
           const isExplicit = selectedCharIds.includes(entry.character.id);
@@ -201,7 +181,6 @@ export function BriefLibraryHits({
             lower.includes(entry.character.name.trim().toLowerCase());
           if (selectedCharIds.length > 0 && !isExplicit && !nameMentioned) continue;
           if (selectedCharIds.length === 0 && !nameMentioned) continue;
-
           const effectiveBehaviors = effectiveBehaviorsForEntry(entry, {
             stateIdByCharacter,
             ...(activeScene ? { activeScene, scriptScenes } : {}),
@@ -226,8 +205,6 @@ export function BriefLibraryHits({
             });
           }
         }
-
-        // 2. Work Library entries (`数据库 › 作品集`)
         const api = window.hairuiboAPI as
           | (typeof window.hairuiboAPI & {
               listWorkEntries?: typeof window.hairuiboAPI.listWorkEntries;
@@ -271,8 +248,6 @@ export function BriefLibraryHits({
             // Optional live preview failure never blocks prompt editing
           }
         }
-
-        // 3. Global Custom Actions & Expressions (`通用总库`)
         if (typeof api?.listActions === 'function' && typeof api?.listExpressions === 'function') {
           try {
             const [actions, expressions] = await Promise.all([
@@ -313,7 +288,6 @@ export function BriefLibraryHits({
             // Optional live preview
           }
         }
-
         if (alive) setCustomHits(next);
       })();
     }, 350);
@@ -331,14 +305,11 @@ export function BriefLibraryHits({
     sceneHeadingBlockId,
     scriptScenes,
   ]);
-
   const builtinCount = hits?.available ? hits.hits.length : 0;
   const count = draft === null ? 0 : builtinCount + customHits.length;
-
   useEffect(() => {
     if (draft !== null) onCountChange?.(count);
   }, [draft, count, onCountChange]);
-
   if (draft === null) return null;
   return (
     <div className="dbhits" data-od-id="brief-library-hits">

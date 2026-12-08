@@ -7,7 +7,6 @@ import {
   loadDirectorCore,
 } from './index';
 import { usePromptFactFixture } from './testing/fact-fixture';
-
 const fixture = usePromptFactFixture();
 const legacy: PromptConfiguration = {
   professionalLevel: 'director',
@@ -17,7 +16,6 @@ const legacy: PromptConfiguration = {
   modelVersion: 'version-1',
   outputMode: 'hairuibo_native_h3',
 };
-
 it.each([
   ['MOVIE', 'quick', 'quality'],
   ['MOVIE', 'precision', 'balanced'],
@@ -44,7 +42,6 @@ it.each([
     expect(context.coreContext.characters).toEqual(baseline.coreContext.characters);
   },
 );
-
 it('uses the Core legacy path for an existing MOVIE-type project with no explicitly selected profile', async () => {
   const facts = await readPromptFacts(fixture.projectId, fixture.selection, fixture.readers);
   expect(facts.project.value.type).toBe('MOVIE');

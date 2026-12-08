@@ -12,7 +12,6 @@ import { PLATFORM_LABELS, useCharacters, type CharacterWorkTarget } from './Char
 import { statesFrom } from './character-shapes';
 import { isArchivedLegacyLook, readIpGrowthStage, sortGrowthStates } from './general-profile-meta';
 import { StateLookThumb } from './StateLookThumb';
-
 export function IpImportModeFields({ mode, onChange, disabled }: {
   readonly mode: CharacterIpMode;
   readonly onChange: (mode: CharacterIpMode) => void;
@@ -26,7 +25,6 @@ export function IpImportModeFields({ mode, onChange, disabled }: {
       onChange={() => onChange('full_copy')} /><span className="t"><b>完整复制</b><small>同步复制全部形象状态、视觉资产与声纹</small></span></label>
   </fieldset>;
 }
-
 export function ImportToWorkDialog({
   characterId,
   initialSourceStateId,
@@ -57,11 +55,9 @@ export function ImportToWorkDialog({
     if (batch) batch.push(item);
     else groups.set(item.packName, [item]);
   }
-
   const toggle = (ids: readonly string[], checked: boolean) => {
     setChosen((current) => checked ? [...new Set([...current, ...ids])] : current.filter((id) => !ids.includes(id)));
   };
-
   useEffect(() => {
     let alive = true;
     characters
@@ -105,7 +101,6 @@ export function ImportToWorkDialog({
     };
     // the list is read once when the dialog opens
   }, []);
-
   const submit = (): void => {
     if (!chosen.length || busy) return;
     setBusy(true);
@@ -142,7 +137,6 @@ export function ImportToWorkDialog({
         setBusy(false);
       });
   };
-
   return (
     <Dialog
       title="导入到作品"

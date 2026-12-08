@@ -38,10 +38,8 @@ import { initialBreakpointCursor, readSopAssetPlans } from './sop-evidence';
 import { CREATIVE_CORE_VERSION, CREATIVE_KNOWLEDGE_VERSION, CREATIVE_PACK_VERSION, type CreativeStageId } from '../../shared/creative-flow';
 import { creativeKnowledge, portableCreativeSkill } from './creative-knowledge';
 import { creativeEntityRevisions, summarizeCreativeFiles } from './creative-pack-contract';
-
 export const EXCHANGE_REQUEST_MAX_BYTES = 512 * 1024;
 const EXCHANGE_RESUME_MAX_BYTES = 8 * 1024 * 1024;
-
 function noteData(note: NoteView) {
   return {
     id: note.id,
@@ -52,11 +50,9 @@ function noteData(note: NoteView) {
     updatedAt: note.updatedAt,
   };
 }
-
 function noteGroup(notes: readonly NoteView[], prefix: string) {
   return notes.filter((note) => note.title?.startsWith(prefix)).map(noteData);
 }
-
 function sceneDetails(metadata: string | null) {
   try {
     const scene = JSON.parse(metadata ?? '{}') as {
@@ -80,7 +76,6 @@ function sceneDetails(metadata: string | null) {
     return { sceneCode: null, intExt: null, spatialAnchor: null };
   }
 }
-
 export function readExchangeLookDetails(metadata: string | null) {
   try {
     const { geminiExchangeLook: look } = JSON.parse(metadata ?? '{}') as {
@@ -111,7 +106,6 @@ export function readExchangeLookDetails(metadata: string | null) {
     return null;
   }
 }
-
 function readCast(db: Database.Database, projectId: string, storyId: string, collectionId: string | null) {
   const service = new CharacterService(db);
   const cast = new Map(new StoryCastService(db).list(projectId, storyId).map((member) => [member.characterId, member]));
@@ -175,7 +169,6 @@ function readCast(db: Database.Database, projectId: string, storyId: string, col
     };
   });
 }
-
 function makeSnapshot(
   db: Database.Database, projectId: string, storyId: string, formatTrack: ExchangeFormatTrack,
   collectionId: string | null,
@@ -296,9 +289,7 @@ function makeSnapshot(
     },
   };
 }
-
 export type ExchangeSnapshot = ReturnType<typeof makeSnapshot>;
-
 export function readExchangeSnapshot(db: Database.Database, projectId: string, storyId: string): {
   title: string; formatTrack: ExchangeFormatTrack; snapshot: ExchangeSnapshot;
 } {
@@ -313,7 +304,6 @@ export function readExchangeSnapshot(db: Database.Database, projectId: string, s
     };
   })();
 }
-
 function scopedBlocks(blocks: ExchangeSnapshot['screenplay']['documents'][number]['blocks'], relevant: Set<string>) {
   let headingScene: string | null = null;
   return blocks.filter((block) => {
@@ -322,7 +312,6 @@ function scopedBlocks(blocks: ExchangeSnapshot['screenplay']['documents'][number
     return scene !== null && relevant.has(scene);
   });
 }
-
 function transferableSnapshot(snapshot: ExchangeSnapshot, manifest: ExchangeRequestManifest) {
   const scope = manifest.task.targetScope;
   const { acts } = snapshot.outline;
@@ -342,11 +331,9 @@ function transferableSnapshot(snapshot: ExchangeSnapshot, manifest: ExchangeRequ
   const requestedActs = new Set(scope.actIds);
   const hasScope = requestedScenes.size > 0 || requestedActs.size > 0 || requestedEpisodes.size > 0;
   if (!hasScope) return { ...snapshot, screenplay: { ...snapshot.screenplay, contextScope: { targetSceneIds: [], adjacentSceneIds: [] } } };
-
   const targets = new Set<string>();
   const adjacent = new Set<string>();
   ordered.forEach((scene, index) => {
-    // Explicitly selected scenes narrow the export even if the same request also mentions acts or episodes.
     const selected = requestedScenes.size > 0 ? requestedScenes.has(scene.sceneId) :
       requestedActs.has(scene.actId) || (scene.episodeNumber !== undefined && requestedEpisodes.has(scene.episodeNumber));
     if (!selected) return;
@@ -366,7 +353,6 @@ function transferableSnapshot(snapshot: ExchangeSnapshot, manifest: ExchangeRequ
     },
   };
 }
-
 export function scopeCreativeSnapshot(snapshot: ExchangeSnapshot, manifest: ExchangeRequestManifest) {
   const scoped = transferableSnapshot(snapshot, manifest);
   const scope = manifest.task.targetScope;
@@ -415,7 +401,6 @@ export function scopeCreativeSnapshot(snapshot: ExchangeSnapshot, manifest: Exch
     assetFiles: [],
   };
 }
-
 const stagesForTask: Record<ExchangeTask['taskType'], readonly CreativeStageId[]> = {
   work_brief: ['C01', 'C02', 'C03', 'C07'],
   outline_and_scenes: ['C07', 'C08', 'C11'],
@@ -426,11 +411,9 @@ const stagesForTask: Record<ExchangeTask['taskType'], readonly CreativeStageId[]
   full_pipeline: ['C01', 'C02', 'C03', 'C04', 'C05', 'C06', 'C07', 'C08', 'C09', 'C10',
     'C11', 'C12', 'C13', 'C14', 'C15', 'C16', 'C17', 'C18'],
 };
-
 export interface CreativeExportOptions {
   readonly materials?: readonly { readonly name: string; readonly bytes: Buffer }[];
 }
-
 const columns = {
   scenes: ['name_zh', 'distinct_location_zh', 'location_tag', 'cat_secondary', 'overhead_layout_anchor',
     'lighting_notes', 'lighting', 'prompt_zh', 'spatial_anchor_prompt_zh', 'foolproof_prompt_zh'],
@@ -445,20 +428,17 @@ const columns = {
     'foolproof_prompt_zh', 'prompt', 'definition'],
   slang: ['term', 'cat_secondary', 'meaning', 'context', 'example', 'era', 'foolproof_prompt_zh'],
 } as const satisfies Partial<Record<ReferenceTable, readonly string[]>>;
-
 const actionBreakdown = ['action_id', 'start_pose', 'end_pose', 'phase_setup', 'phase_power',
   'phase_trajectory', 'phase_impact', 'phase_recovery', 'prompt_full', 'breakdown_source', 'breakdown_source_url'];
 const douyinRuleFields = ['rule_code', 'module_phase', 'channel_scope', 'rule_title', 'official_requirement',
   'wrong_example_bad', 'right_example_good', 'hard_regex_or_format_check', 'rejection_or_ban_level', 'source_doc', 'source_url'];
 const referenceProvenance = ['source', 'source_url', 'license', 'format_track'];
-
 type ReferenceSliceRow = { id: number } & Record<string, unknown>;
 export interface ReferenceSlice {
   readonly version: string;
   readonly formatTrack: ReferenceFormatTrack;
   readonly entries: Readonly<Record<string, readonly ReferenceSliceRow[]>>;
 }
-
 function nonEmpty(row: ReferenceSliceRow, ...keys: string[]): string | null {
   for (const key of keys) {
     const value = row[key];
@@ -466,7 +446,6 @@ function nonEmpty(row: ReferenceSliceRow, ...keys: string[]): string | null {
   }
   return null;
 }
-
 function phaseDetails(data: string | null) {
   if (data === null) return null;
   try {
@@ -487,7 +466,6 @@ function phaseDetails(data: string | null) {
     return null;
   }
 }
-
 function transferableReferenceRow(table: keyof typeof columns, row: ReferenceSliceRow): ReferenceSliceRow {
   const provenance = {
     source: nonEmpty(row, 'source'),
@@ -527,8 +505,6 @@ function transferableReferenceRow(table: keyof typeof columns, row: ReferenceSli
         era: nonEmpty(row, 'era'), prompt_zh: prompt };
   }
 }
-
-/** Recall existing index matches and serialize only the protocol's text fields. */
 export function exchangeReferenceSlice(
   library: ReferenceLibrary | null, manifest: ExchangeRequestManifest, snapshot: ExchangeSnapshot,
 ): ReferenceSlice | undefined {
@@ -559,7 +535,6 @@ export function exchangeReferenceSlice(
   ]));
   for (const query of phrases)
     for (const hit of library.search({ query, pageSize: 60, track }).hits) offer(hit.table, hit.id);
-
   const entries: Record<string, ReferenceSliceRow[]> = {};
   for (const [table, chosen] of ids) {
     const rows = new Map(library.exchangeTextRows(table, [...columns[table], ...referenceProvenance], [...chosen], track)
@@ -585,7 +560,6 @@ export function exchangeReferenceSlice(
   const slice: ReferenceSlice = { version: manifest.referenceDbVersion, formatTrack: track, entries };
   let size = Buffer.byteLength(JSON.stringify(slice), 'utf8');
   const candidates = Object.entries(entries).filter(([table]) => table !== 'douyin_short_drama_rules');
-  // Drop the tail of the largest remaining candidate list. The short-drama rule table stays intact.
   while (size >= EXCHANGE_REQUEST_MAX_BYTES) {
     const rows = candidates.reduce<ReferenceSliceRow[]>((largest, [, rows]) =>
       rows.length > largest.length ? rows : largest, []);
@@ -595,8 +569,6 @@ export function exchangeReferenceSlice(
   }
   return slice;
 }
-
-/** Compose a standard ZIP and publish it atomically after validation and the compressed limit check. */
 export function writeExchangeRequest(
   path: string, manifest: ExchangeRequestManifest, snapshot: ExchangeSnapshot,
   referenceData?: ReferenceSlice, taskBrief?: string, resumeContext?: ExchangeResumeContext,
@@ -694,7 +666,6 @@ export function writeExchangeRequest(
     rmSync(temp, { force: true });
   }
 }
-
 export function writeNewExchangeTemplate(path: string, options: {
   workstationVersion: string;
   formatTrack: ExchangeFormatTrack;

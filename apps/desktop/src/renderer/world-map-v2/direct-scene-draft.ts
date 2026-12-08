@@ -8,7 +8,6 @@ import type {
 import { makeSceneObject, resolveObject } from '@hairuibo/world-map-core';
 import { directLayerEditable, directLocalPoint } from './direct-geometry';
 import type { DirectCreationKind, DirectProperties } from './direct-scene-types';
-
 export function directSceneDraft(
   scene: WorldMapScene,
   kind: DirectCreationKind,
@@ -61,7 +60,6 @@ export function directSceneDraft(
   if (kind === 'BUILDING') object.geometry.height = floors * 3;
   return { ok: true, value: object };
 }
-
 export function directAppendPoint(
   scene: WorldMapScene,
   object: SceneObject,
@@ -83,7 +81,6 @@ export function directAppendPoint(
   if (!last || last.east !== local.east || last.north !== local.north)
     object.geometry.points = [...points, local];
 }
-
 export function directUpdateProperties(object: SceneObject, properties: DirectProperties): void {
   const { rotation, scale, up, ...geometry } = properties;
   object.geometry = { ...object.geometry, ...geometry };
@@ -94,7 +91,6 @@ export function directUpdateProperties(object: SceneObject, properties: DirectPr
     ...(up !== undefined ? { up } : {}),
   };
 }
-
 export function directConstructionAnchor(
   scene: WorldMapScene,
   object: SceneObject,

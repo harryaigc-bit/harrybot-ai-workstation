@@ -1,4 +1,3 @@
-/** U2 of the Writing Desk: 新建作品 and the work list. A work is a Story of the open project. */
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../shell/Icon';
@@ -10,9 +9,7 @@ import { CreateWorkDialog } from './CreateWorkDialog';
 import { useWritingDesk } from './WritingDeskProvider';
 import { CATEGORY_LABELS } from './writing-tabs';
 import './writing-desk.css';
-
 export { coverClass, firstChar } from '../work-intro/WorkCover';
-
 export function WritingU2(): React.ReactElement {
   const { projectId, works, work, readOnly, phase, message, selectWork, createWork, reload } =
     useWritingDesk();
@@ -45,17 +42,14 @@ export function WritingU2(): React.ReactElement {
       <Icon name="plus" size={14} />
     </button>
   );
-  // 右键 a work: the same menu and dialogs as the 角色库 and the 作品集 (打开 · 重命名 · 删除作品…)
   const workMenu = useWorkMenu({
     projectId,
     source: 'writing',
     disabled: readOnly,
     titleOf: (workId) => works.find((item) => item.storyId === workId)?.title ?? '',
     open: selectWork,
-    // the list is re-read; if the open work is gone the desk falls back to the next one
     onChanged: () => reload(),
   });
-
   return (
     <>
       {arcActionsSlot && createPortal(addWorkButton, arcActionsSlot)}
@@ -113,7 +107,6 @@ export function WritingU2(): React.ReactElement {
             {item.category ? (
               <span className="sub">{CATEGORY_LABELS[item.category]}</span>
             ) : (
-              // a work without a category exists only here until the author locks it: say so
               <span
                 className="sub"
                 data-od-id="work-unlocked"

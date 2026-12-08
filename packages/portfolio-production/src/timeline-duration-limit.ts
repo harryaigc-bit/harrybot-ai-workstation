@@ -5,8 +5,6 @@ import {
   type TimelineNode,
 } from '@hairuibo/portfolio-domain';
 import { markSegmentStale } from './production-mutations';
-
-/** Split editable legacy gaps without changing total time or discarding their original facts/bindings. */
 export function normalizeLongTimelineSegments(state: PortfolioProductionState): boolean {
   let changed = false;
   const editable = new Set(

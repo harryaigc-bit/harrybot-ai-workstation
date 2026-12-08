@@ -1,6 +1,4 @@
 import type { TerrainPatch, TerrainReader, TerrainSnapshot } from '@hairuibo/shared-types';
-
-/** Exact sample difference bits against the acknowledged Save; no lossy hashes. */
 export class DocumentDirtyTracker {
   private baseline: TerrainSnapshot;
   private bits = new Uint8Array();

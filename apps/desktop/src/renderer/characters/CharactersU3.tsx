@@ -1,12 +1,7 @@
-/**
- * U3 of the 角色库. Before a 角色 is chosen it explains the next step (and, for a 合集, shows its
- * 作品 binding); with a 角色 chosen it shows the header, the five tabs and the tab body.
- */
 import { useEffect, useRef } from 'react';
 import { useAvoidZoneRef } from '../codex/assistant-dock';
 import {
   characterTagMetaFromMetadata,
-  readCharacterIpOrigin,
   resolveCharacterTags,
 } from '@hairuibo/shared-types';
 import { useFeedback } from '../shell/FeedbackProvider';
@@ -28,14 +23,12 @@ import { TimelineTab } from './tabs/TimelineTab';
 import { CHARACTER_SECTIONS } from './selection-store';
 import type { CharacterSection } from './selection-store';
 import './characters.css';
-
 const SECTION_LABELS: Readonly<Record<CharacterSection, string>> = {
   base: '基础资料',
   assets: '角色资产',
   behavior: '特征行为',
   tl: '角色时间线',
 };
-
 function Placeholder({
   title,
   icon,
@@ -64,7 +57,6 @@ function Placeholder({
     </>
   );
 }
-
 function SectionBody({
   section,
   general,
@@ -83,7 +75,6 @@ function SectionBody({
       return general ? <GeneralPersonalInfoTab /> : <TimelineTab />;
   }
 }
-
 export function CharactersU3(): React.ReactElement {
   const characters = useCharacters();
   const { toast, showMenu } = useFeedback();
@@ -102,8 +93,6 @@ export function CharactersU3(): React.ReactElement {
   useEffect(() => {
     if (body.current) body.current.scrollTop = 0;
   }, [section, characterId]);
-
-  /** 复制为独立副本: from a 作品 it is saved into the 通用角色库, inside the 通用角色库 it is a copy beside the original. */
   const copy = (id: string, title: string): void => {
     characters
       .copyCharacter(id)
@@ -111,7 +100,7 @@ export function CharactersU3(): React.ReactElement {
         toast(
           general
             ? `已创建独立副本「${name}」`
-            : `已把「${title}」保存到通用角色库（名称：${name}）`,
+            : `已将「${title}」设为个人 IP 并保存到通用角色库（名称：${name}）`,
         ),
       )
       .catch((error: unknown) => toast(describeIpcError(error)));
@@ -122,7 +111,6 @@ export function CharactersU3(): React.ReactElement {
       .then(toast)
       .catch((error: unknown) => toast(describeIpcError(error)));
   };
-
   let content: React.ReactElement;
   if (view === 'general' && character === null) {
     content = <GeneralLibraryOverview />;
@@ -181,20 +169,6 @@ export function CharactersU3(): React.ReactElement {
           disabled: readOnly,
           run: () => characters.openDialog({ kind: 'rename-character', id: character.id }),
         },
-        {
-          label: general ? '复制为独立副本' : '复制为独立副本（保存到通用角色库）',
-          disabled: readOnly,
-          run: () => copy(character.id, character.name),
-        },
-        ...(general
-          ? [
-              {
-                label: '导入到作品…',
-                disabled: !canImport,
-                run: () => characters.openDialog({ kind: 'import-character', id: character.id }),
-              },
-            ]
-          : [{ label: '一键同步', disabled: readOnly, run: sync }]),
         { separator: true },
         {
           label: '删除角色',
@@ -207,7 +181,6 @@ export function CharactersU3(): React.ReactElement {
     const defaultState =
       characters.states.find((item) => item.id === character.defaultStateId) ??
       (characters.state?.id === character.defaultStateId ? characters.state : null);
-    const origin = readCharacterIpOrigin(defaultState?.metadata);
     const resolvedTags = !general
       ? resolveCharacterTags({
           roleLabel: character.roleLabel,
@@ -225,46 +198,27 @@ export function CharactersU3(): React.ReactElement {
       <>
         <div className="chead">
           <div className="top">
-            {!general && characters.returnGeneralCharacterId !== null && (
+            {!general && characters.returnGeneralCharacterId !== null ? (
               <button
                 type="button"
-                className="btn btn-secondary sm"
+                className="u3-back-btn"
                 data-od-id="return-to-general-master"
+                aria-label="返回通用角色库"
+                title="返回通用角色库"
                 onClick={characters.returnToGeneralMaster}
               >
-                ← 返回通用角色库
-              </button>
-            )}
-            {general ? (
-              <button
-                type="button"
-                className="general-back-chevron"
-                data-od-id="general-back-overview"
-                aria-label="返回总览"
-                title="返回总览"
-                onClick={characters.showGeneralOverview}
-              >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.9"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <polyline points="15 4 7 12 15 20" />
-                </svg>
+                <Icon name="chevL" size={18} />
               </button>
             ) : (
               <button
                 type="button"
-                className="btn btn-secondary sm character-ip-overview-back"
+                className="u3-back-btn"
+                data-od-id={general ? 'general-back-overview' : 'character-back-overview'}
+                aria-label={general ? '返回总览' : '返回角色卡片'}
+                title={general ? '返回总览' : '返回角色卡片'}
                 onClick={characters.showGeneralOverview}
               >
-                返回角色卡片
+                <Icon name="chevL" size={18} />
               </button>
             )}
             <button
@@ -287,92 +241,98 @@ export function CharactersU3(): React.ReactElement {
                 <Icon name="edit" size={12} />
               </span>
             </button>
-            <div className="grow">
-              <h1 style={{ fontSize: 28, lineHeight: 1.14 }}>{character.name}</h1>
-              {!general && resolvedTags ? (
-                <div className="chead-meta">
+            <h1 className="chead-name" title={character.name}>
+              {character.name}
+            </h1>
+            {!general && resolvedTags ? (
+              <div className="chead-tags-scroll" aria-label="角色标签">
+                <button
+                  type="button"
+                  className="tag character-role-label"
+                  data-od-id="character-label"
+                  data-tier={resolvedTags.tier ?? undefined}
+                  aria-label="编辑角色标签"
+                  disabled={readOnly}
+                  onClick={() => characters.openDialog({ kind: 'label', id: character.id })}
+                >
+                  <span title={resolvedTags.roleLabel ?? undefined}>
+                    {resolvedTags.roleLabel ?? '添加标签'}
+                  </span>
+                  <Icon name="edit" size={11} />
+                </button>
+                {resolvedTags.identity && (
                   <button
                     type="button"
-                    className="tag character-role-label"
-                    data-od-id="character-label"
-                    data-tier={resolvedTags.tier ?? undefined}
-                    aria-label="编辑角色标签"
+                    className="chead-identity"
                     disabled={readOnly}
+                    title="点击编辑标签与身份"
                     onClick={() => characters.openDialog({ kind: 'label', id: character.id })}
                   >
-                    <span title={resolvedTags.roleLabel ?? undefined}>
-                      {resolvedTags.roleLabel ?? '添加标签'}
-                    </span>
-                    <Icon name="edit" size={11} />
+                    {resolvedTags.identity}
                   </button>
-                  {resolvedTags.identity && (
-                    <button
-                      type="button"
-                      className="chead-identity"
-                      disabled={readOnly}
-                      title="点击编辑标签与身份"
-                      onClick={() => characters.openDialog({ kind: 'label', id: character.id })}
-                    >
-                      {resolvedTags.identity}
-                    </button>
-                  )}
-                  {resolvedTags.group && (
-                    <span className="tag chead-group" title="所属阵营 / 故事线">
-                      {resolvedTags.group}
-                    </span>
-                  )}
-                  {resolvedTags.traits.map((trait) => (
-                    <span key={trait} className="tag chead-trait">
-                      {trait}
-                    </span>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-            <SaveBadge status={characters.saveStatus} />
-            <button
-              type="button"
-              className="btn btn-secondary sm"
-              data-act="copy"
-              disabled={readOnly}
-              title={general ? undefined : '把这个角色作为独立副本保存到通用角色库'}
-              onClick={() => copy(character.id, character.name)}
-            >
-              <Icon name="copy" size={15} />
-              {general ? '复制为独立副本' : '设为个人 IP'}
-            </button>
-            {general && (
+                )}
+                {resolvedTags.group && (
+                  <span className="tag chead-group" title="所属阵营 / 故事线">
+                    {resolvedTags.group}
+                  </span>
+                )}
+                {resolvedTags.traits.map((trait) => (
+                  <span key={trait} className="tag chead-trait">
+                    {trait}
+                  </span>
+                ))}
+              </div>
+            ) : null}
+            <div className="chead-actions">
               <button
                 type="button"
                 className="btn btn-secondary sm"
-                data-act="import"
-                data-od-id="import-to-work"
-                disabled={!canImport}
-                title={importHint ?? '把这个角色作为独立副本导入到当前作品的一个合集'}
-                onClick={() =>
-                  characters.openDialog({ kind: 'import-character', id: character.id })
-                }
-              >
-                <Icon name="upload" size={15} />
-                导入到作品
-              </button>
-            )}
-            {!general && (
-              <button
-                ref={syncAvoidRef}
-                type="button"
-                className="btn btn-secondary sm"
-                data-act="sync"
+                data-act="copy"
                 disabled={readOnly}
-                onClick={sync}
+                title={general ? undefined : '将该角色作为个人 IP 保存到通用角色库'}
+                onClick={() => copy(character.id, character.name)}
               >
-                <Icon name="sync" size={15} />
-                一键同步
+                <Icon name="copy" size={15} />
+                {general ? '复制为独立副本' : '设为个人 IP'}
               </button>
-            )}
-            <button type="button" className="icon-btn" aria-label="更多操作" onClick={openMore}>
-              <Icon name="more" size={18} />
-            </button>
+              {general ? (
+                <div className="chead-sync-stack">
+                  <button
+                    type="button"
+                    className="btn btn-secondary sm"
+                    data-act="import"
+                    data-od-id="import-to-work"
+                    disabled={!canImport}
+                    title={importHint ?? '把这个角色作为独立副本导入到当前作品的一个合集'}
+                    onClick={() =>
+                      characters.openDialog({ kind: 'import-character', id: character.id })
+                    }
+                  >
+                    <Icon name="upload" size={15} />
+                    导入到作品
+                  </button>
+                  <SaveBadge status={characters.saveStatus} />
+                </div>
+              ) : (
+                <div className="chead-sync-stack">
+                  <button
+                    ref={syncAvoidRef}
+                    type="button"
+                    className="btn btn-secondary sm"
+                    data-act="sync"
+                    disabled={readOnly}
+                    onClick={sync}
+                  >
+                    <Icon name="sync" size={15} />
+                    一键同步
+                  </button>
+                  <SaveBadge status={characters.saveStatus} />
+                </div>
+              )}
+              <button type="button" className="icon-btn" aria-label="更多操作" onClick={openMore}>
+                <Icon name="more" size={18} />
+              </button>
+            </div>
           </div>
         </div>
         <div className="ctabs">
@@ -393,20 +353,6 @@ export function CharactersU3(): React.ReactElement {
           </div>
         </div>
         <div className="u3-body" ref={body} data-od-id={`char-sec-${activeSection}`}>
-          {!general && activeSection === 'base' && origin && (
-            <div className="group character-ip-summary">
-              <div className="item" data-od-id="character-ip-origin">
-                <span className="t">
-                  <b>个人 IP · {origin.generalCharacterName}</b>
-                  <small>
-                    {origin.mode === 'full_copy'
-                      ? '独立副本 · 完整复制'
-                      : '独立副本 · 外貌骨架复用'}
-                  </small>
-                </span>
-              </div>
-            </div>
-          )}
           <SectionBody
             key={JSON.stringify([characters.projectId, character.id])}
             section={activeSection}
@@ -416,7 +362,6 @@ export function CharactersU3(): React.ReactElement {
       </>
     );
   }
-
   return (
     <>
       {content}

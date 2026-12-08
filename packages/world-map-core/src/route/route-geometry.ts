@@ -1,44 +1,20 @@
-/**
- * Route geometry — M08-B11 (pure, no persistence, no IO).
- *
- * All coordinates are LOGICAL_2D meters (SpatialPosition). z is ignored for
- * distance and intersection: 3D extension points are reserved, not computed.
- */
-
 import type { Passability, SpatialPosition } from '@hairuibo/shared-types';
-
-/** Axis-aligned rectangle in map meters. */
 export interface RouteRect {
   readonly minX: number;
   readonly minY: number;
   readonly maxX: number;
   readonly maxY: number;
 }
-
-/**
- * A terrain region that constrains routing: an extent plus its passability.
- * Built from B08 TerrainEditRegion.extent + TerrainRegionSemantics.passability
- * (the terrain truth) — routes never keep their own copy of passability.
- */
 export interface PassabilityObstacle {
   readonly regionId: string;
   readonly terrainId: string;
   readonly extent: RouteRect;
   readonly passability: Passability;
 }
-
-/** Numeric tolerance for geometric comparisons (meters). */
 export const ROUTE_GEOMETRY_EPSILON = 1e-9;
-
-/** 2D Euclidean distance between two positions in meters (z ignored). */
 export function distance2D(a: SpatialPosition, b: SpatialPosition): number {
   return Math.hypot(b.x - a.x, b.y - a.y);
 }
-
-/**
- * Total route distance in meters: the sum of 2D segment lengths over the
- * ordered points. Fewer than 2 points → 0.
- */
 export function routeDistanceMeters(points: readonly SpatialPosition[]): number {
   let total = 0;
   for (let i = 1; i < points.length; i++) {
@@ -46,21 +22,12 @@ export function routeDistanceMeters(points: readonly SpatialPosition[]): number 
   }
   return total;
 }
-
-/** True when the point lies inside or on the boundary of the rectangle. */
 export function pointInRect(p: SpatialPosition, r: RouteRect): boolean {
   return p.x >= r.minX && p.x <= r.maxX && p.y >= r.minY && p.y <= r.maxY;
 }
-
-/** True when the rectangle has zero width or zero height (a wall/line). */
 function isDegenerate(r: RouteRect): boolean {
   return r.maxX - r.minX <= ROUTE_GEOMETRY_EPSILON || r.maxY - r.minY <= ROUTE_GEOMETRY_EPSILON;
 }
-
-/**
- * Liang–Barsky clip of segment a→b against the closed rectangle.
- * Returns the [t0, t1] parameter interval inside the rectangle, or null.
- */
 function clipSegment(
   a: SpatialPosition,
   b: SpatialPosition,
@@ -92,14 +59,6 @@ function clipSegment(
   }
   return t0 <= t1 + ROUTE_GEOMETRY_EPSILON ? [t0, t1] : null;
 }
-
-/**
- * True when segment a→b passes through the rectangle.
- *
- * - Positive-area rectangle: the segment must pass through the open interior
- *   (grazing an edge or touching a corner from outside is NOT a crossing).
- * - Degenerate rectangle (zero width/height, a wall): any contact is a crossing.
- */
 export function segmentCrossesRect(a: SpatialPosition, b: SpatialPosition, r: RouteRect): boolean {
   const clip = clipSegment(a, b, r);
   if (clip === null) return false;
@@ -114,18 +73,10 @@ export function segmentCrossesRect(a: SpatialPosition, b: SpatialPosition, r: Ro
     my < r.maxY - ROUTE_GEOMETRY_EPSILON
   );
 }
-
-/** One segment-vs-obstacle contact found by {@link findPassabilityContacts}. */
 export interface PassabilityContact {
-  /** Segment index: between points[segmentIndex] and points[segmentIndex + 1]. */
   readonly segmentIndex: number;
   readonly obstacle: PassabilityObstacle;
 }
-
-/**
- * Find every (segment, obstacle) contact for obstacles that are not plainly
- * PASSABLE. Deterministic order: by segment, then by regionId.
- */
 export function findPassabilityContacts(
   points: readonly SpatialPosition[],
   obstacles: readonly PassabilityObstacle[],

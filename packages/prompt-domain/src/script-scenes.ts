@@ -5,7 +5,6 @@ export interface PromptScriptBlock {
   text: string;
   sceneId?: string | null;
 }
-
 export interface PromptScriptScene {
   headingBlockId: string;
   title: string;
@@ -18,7 +17,6 @@ export interface PromptScriptScene {
   estimatedDurationSeconds: number | null;
   sceneNumber: number | null;
 }
-
 const CN_DIGIT: Readonly<Record<string, number>> = {
   零: 0,
   〇: 0,
@@ -33,7 +31,6 @@ const CN_DIGIT: Readonly<Record<string, number>> = {
   八: 8,
   九: 9,
 };
-
 function parseChineseOrArabicNumber(raw: string): number {
   const token = raw.trim();
   if (!token) return NaN;
@@ -59,13 +56,11 @@ function parseChineseOrArabicNumber(raw: string): number {
   }
   return seen ? total + current : NaN;
 }
-
 const NUM_TOKEN = '(?:\\d+(?:\\.\\d+)?|[零〇一二两三四五六七八九十百]+)';
 const DURATION_EXPR =
   `(?:(${NUM_TOKEN})\\s*(?:小时|时|hours?|hrs?|h(?![a-zA-Z]))\\s*)?` +
   `(?:(${NUM_TOKEN})\\s*(?:分钟|分|minutes?|mins?|m(?![a-zA-Z]))\\s*)?` +
   `(?:(${NUM_TOKEN})\\s*(?:秒钟|秒|seconds?|secs?|s(?![a-zA-Z])))?`;
-
 function computeDurationMatch(hours?: string, minutes?: string, seconds?: string): number | null {
   if (!hours && !minutes && !seconds) return null;
   let total = 0;
@@ -87,12 +82,9 @@ function computeDurationMatch(hours?: string, minutes?: string, seconds?: string
   const rounded = Math.round(total * 10) / 10;
   return Number.isFinite(rounded) && rounded > 0 ? rounded : null;
 }
-
-/** Parses authored estimated duration (e.g. `预计时长：8分钟`, `2分15秒`, `90秒`, `8min`) into seconds. */
 export function parseSceneEstimatedDurationSeconds(text: string): number | null {
   const normalized = text.trim();
   if (!normalized) return null;
-
   const labelledPatterns = [
     new RegExp(
       `(?:预计(?:视频)?(?:时长|时间)|本场(?:预计)?(?:时长|时间)|目标(?:时长|时间)|estimated|duration)\\s*[:：]?\\s*约?\\s*${DURATION_EXPR}`,
@@ -107,7 +99,6 @@ export function parseSceneEstimatedDurationSeconds(text: string): number | null 
       if (value !== null) return value;
     }
   }
-
   const standalonePattern = new RegExp(
     `(?:^|[\\s（(【\\[,，;；])约?\\s*${DURATION_EXPR}(?=$|[\\s）)】\\],，;；])`,
     'giu',
@@ -120,8 +111,6 @@ export function parseSceneEstimatedDurationSeconds(text: string): number | null 
   }
   return null;
 }
-
-/** Extracts an authored scene ordinal (`第1场` -> 1, `第十二场` -> 12, `Scene 3` -> 3) for fallback matching. */
 export function parseSceneOrdinal(text: string): number | null {
   const trimmed = text.trim();
   if (!trimmed) return null;
@@ -139,11 +128,145 @@ export function parseSceneOrdinal(text: string): number | null {
   }
   return null;
 }
-
 const EXPLICIT_DURATION_LINE =
   /(?:预计(?:视频)?(?:时长|时间)|本场(?:预计)?(?:时长|时间)|目标(?:时长|时间)|时长\s*[:：]|duration\s*[:：]|estimated\s*[:：])/iu;
-
-/** Authored block boundaries, not guessed outline ordinals or model-generated scene names. */
+const SETUP_LABELS =
+  '(?:场景需求|道具需求|美术需求|服装需求|化妆需求|音效需求|灯光需求|出场人物|人物|角色|制作备注|拍摄备注|导演备注|备注)';
+const NON_PERFORMABLE_HEADER_RE = new RegExp(
+  `^(?:[【〖\\[]\\s*${SETUP_LABELS}\\s*[】〗\\]]|${SETUP_LABELS}\\s*[：:])`,
+  'u',
+);
+const SETUP_BULLET_LINE_RE = /^(?:[-•·*]\s+|\d+[.、]\s+)/u;
+const NON_WORD_CHAR_RE = /[\s\p{P}\p{S}]/gu;
+export interface EstimatePerformableSceneOptions {
+  readonly workKind?: 'MOVIE' | 'SHORT_DRAMA';
+  readonly storedEstimatedDurationSeconds?: number | null;
+}
+function countVisibleChars(text: string): number {
+  return text.replace(NON_WORD_CHAR_RE, '').length;
+}
+function stripSetupLines(text: string): string {
+  const kept: string[] = [];
+  let inSetupList = false;
+  for (const rawLine of text.split(/\r?\n/)) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      inSetupList = false;
+      continue;
+    }
+    if (NON_PERFORMABLE_HEADER_RE.test(trimmed)) {
+      inSetupList = true;
+      continue;
+    }
+    if (inSetupList && SETUP_BULLET_LINE_RE.test(trimmed)) {
+      continue;
+    }
+    inSetupList = false;
+    kept.push(trimmed);
+  }
+  return kept.join('\n');
+}
+export function countPerformableSceneChars(
+  scene: Pick<PromptScriptScene, 'blocks' | 'text'>,
+): number {
+  if (scene.blocks && scene.blocks.length > 0) {
+    let chars = 0;
+    let inSetupBlock = false;
+    for (const block of scene.blocks) {
+      if (block.type === 'SCENE_HEADING' || block.type === 'NOTE') {
+        inSetupBlock = false;
+        continue;
+      }
+      const trimmed = block.text.trim();
+      if (!trimmed) {
+        inSetupBlock = false;
+        continue;
+      }
+      if (NON_PERFORMABLE_HEADER_RE.test(trimmed)) {
+        inSetupBlock = true;
+        continue;
+      }
+      if (inSetupBlock && SETUP_BULLET_LINE_RE.test(trimmed)) {
+        continue;
+      }
+      inSetupBlock = false;
+      const cleaned = stripSetupLines(trimmed);
+      if (block.type === 'CHARACTER') continue;
+      chars += countVisibleChars(cleaned);
+    }
+    return chars;
+  }
+  const lines = scene.text.split(/\r?\n/);
+  const body = lines.slice(1).join('\n');
+  return countVisibleChars(stripSetupLines(body));
+}
+export function estimatePerformableSceneSeconds(
+  scene: Pick<PromptScriptScene, 'blocks' | 'text' | 'estimatedDurationSeconds'>,
+  options?: EstimatePerformableSceneOptions,
+): number | null {
+  if (
+    typeof scene.estimatedDurationSeconds === 'number' &&
+    Number.isFinite(scene.estimatedDurationSeconds) &&
+    scene.estimatedDurationSeconds >= 5
+  ) {
+    return Math.round(scene.estimatedDurationSeconds * 10) / 10;
+  }
+  if (
+    typeof options?.storedEstimatedDurationSeconds === 'number' &&
+    Number.isFinite(options.storedEstimatedDurationSeconds) &&
+    options.storedEstimatedDurationSeconds >= 5
+  ) {
+    return Math.round(options.storedEstimatedDurationSeconds * 10) / 10;
+  }
+  const isShortDrama = options?.workKind === 'SHORT_DRAMA';
+  let rawSeconds = 0;
+  let performableChars = 0;
+  if (scene.blocks && scene.blocks.length > 0) {
+    let inSetupBlock = false;
+    for (const block of scene.blocks) {
+      if (block.type === 'SCENE_HEADING' || block.type === 'NOTE') {
+        inSetupBlock = false;
+        continue;
+      }
+      const trimmed = block.text.trim();
+      if (!trimmed) {
+        inSetupBlock = false;
+        continue;
+      }
+      if (NON_PERFORMABLE_HEADER_RE.test(trimmed)) {
+        inSetupBlock = true;
+        continue;
+      }
+      if (inSetupBlock && SETUP_BULLET_LINE_RE.test(trimmed)) {
+        continue;
+      }
+      inSetupBlock = false;
+      if (block.type === 'CHARACTER') {
+        rawSeconds += 0.35;
+        continue;
+      }
+      const cleaned = stripSetupLines(trimmed);
+      const chars = countVisibleChars(cleaned);
+      if (chars === 0) continue;
+      performableChars += chars;
+      if (block.type === 'DIALOGUE') {
+        rawSeconds += chars / (isShortDrama ? 5.0 : 4.2) + 0.4;
+      } else if (block.type === 'PARENTHETICAL') {
+        rawSeconds += Math.max(0.5, chars / 12);
+      } else {
+        rawSeconds += chars / (isShortDrama ? 10.0 : 8.0);
+      }
+    }
+  } else {
+    performableChars = countPerformableSceneChars(scene);
+    rawSeconds = performableChars / (isShortDrama ? 8.5 : 6.5);
+  }
+  if (performableChars === 0 || !Number.isFinite(rawSeconds) || rawSeconds <= 0) {
+    return null;
+  }
+  const snapped = Math.round(rawSeconds / 5) * 5;
+  return Math.min(1800, Math.max(10, snapped));
+}
 export function promptScriptScenes(blocks: readonly PromptScriptBlock[]): PromptScriptScene[] {
   const ordered = [...blocks].sort((left, right) => left.index - right.index);
   const starts = ordered.flatMap((block, index) => (block.type === 'SCENE_HEADING' ? [index] : []));
@@ -157,7 +280,11 @@ export function promptScriptScenes(blocks: readonly PromptScriptBlock[]): Prompt
       return [];
     let estimatedDurationSeconds = parseSceneEstimatedDurationSeconds(heading.text);
     if (estimatedDurationSeconds === null) {
-      for (const block of scene.slice(1, 4)) {
+      let inLeadingNotes = true;
+      for (let i = 1; i < scene.length; i += 1) {
+        const block = scene[i]!;
+        if (block.type !== 'NOTE') inLeadingNotes = false;
+        if (!inLeadingNotes && i >= 8) break;
         if (block.type === 'NOTE' || EXPLICIT_DURATION_LINE.test(block.text)) {
           estimatedDurationSeconds = parseSceneEstimatedDurationSeconds(block.text);
           if (estimatedDurationSeconds !== null) break;

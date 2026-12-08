@@ -1,16 +1,3 @@
-/**
- * Story IPC Handlers (M06)
- *
- * M06 Story Engine — registers all hairuibo:story:* IPC handlers.
- * Bridges the Renderer process to Story Engine services.
- *
- * Architecture (follows M05 Character handler pattern):
- * - Each handler gets the project DB from the current session
- * - Services are instantiated per-request with the current DB
- * - Errors are serialized for IPC boundary crossing
- * - Request types have flat fields (NOT nested .input/.filter)
- */
-
 import { legacyIpcMain as ipcMain } from './legacy-ipc-boundary';
 import { STORY_CHANNELS, toIpcRejection } from '@hairuibo/ipc-contracts';
 import type {
@@ -60,34 +47,16 @@ import {
   readActImpact,
   syncPortfolioStructure,
 } from './story-act-impact';
-
-// ---- Context ----
-
-/**
- * Holds DB access for Story IPC handlers via the single shared main-process
- * ProjectSessionService (project-session-access.ts), so story handlers see the
- * project the user opened — no private ProjectSessionService duplicate.
- */
 class StoryIpcContext {
   get sessionService(): ProjectSessionService {
     return getSharedProjectSession();
   }
-
-  /** Get the current project database */
   getProjectDb(): ReturnType<ProjectSessionService['getDb']> {
     return this.sessionService.getDb();
   }
 }
-
 const ctx = new StoryIpcContext();
-
-// ---- Registration ----
-
 export function registerStoryHandlers(): void {
-  // ========================================================================
-  // Story CRUD
-  // ========================================================================
-
   ipcMain.handle(STORY_CHANNELS.STORY_LIST, async (_event, request: StoryListRequest) => {
     try {
       const db = ctx.getProjectDb();
@@ -101,7 +70,6 @@ export function registerStoryHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
   ipcMain.handle(STORY_CHANNELS.STORY_GET, async (_event, request: StoryGetRequest) => {
     try {
       const db = ctx.getProjectDb();
@@ -112,7 +80,6 @@ export function registerStoryHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
   ipcMain.handle(STORY_CHANNELS.STORY_CREATE, async (_event, request: StoryCreateRequest) => {
     try {
       const db = ctx.getProjectDb();
@@ -132,7 +99,6 @@ export function registerStoryHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
   ipcMain.handle(STORY_CHANNELS.STORY_UPDATE, async (_event, request: StoryUpdateRequest) => {
     try {
       const db = ctx.getProjectDb();
@@ -151,7 +117,6 @@ export function registerStoryHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
   ipcMain.handle(STORY_CHANNELS.STORY_DELETE, async (_event, request: StoryDeleteRequest) => {
     try {
       const db = ctx.getProjectDb();
@@ -163,7 +128,6 @@ export function registerStoryHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
   ipcMain.handle(
     STORY_CHANNELS.STORY_DELETE_GUARD,
     async (_event, request: StoryDeleteGuardRequest) => {
@@ -176,11 +140,6 @@ export function registerStoryHandlers(): void {
       }
     },
   );
-
-  // ========================================================================
-  // Act CRUD
-  // ========================================================================
-
   ipcMain.handle(STORY_CHANNELS.ACT_LIST, async (_event, request: StoryActListRequest) => {
     try {
       const db = ctx.getProjectDb();
@@ -190,7 +149,6 @@ export function registerStoryHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
   ipcMain.handle(STORY_CHANNELS.ACT_GET, async (_event, request: StoryActGetRequest) => {
     try {
       const db = ctx.getProjectDb();
@@ -201,7 +159,6 @@ export function registerStoryHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
   ipcMain.handle(STORY_CHANNELS.ACT_CREATE, async (_event, request: StoryActCreateRequest) => {
     try {
       const db = ctx.getProjectDb();
@@ -214,14 +171,12 @@ export function registerStoryHandlers(): void {
         sortOrder: request.sortOrder,
         metadata: request.metadata,
       });
-      // one work-owned hierarchy: the 作品集 shows the new unit at once
       syncPortfolioStructure(db, request.projectId);
       return { act };
     } catch (error) {
       throw toIpcRejection(error);
     }
   });
-
   ipcMain.handle(STORY_CHANNELS.ACT_UPDATE, async (_event, request: StoryActUpdateRequest) => {
     try {
       const db = ctx.getProjectDb();
@@ -238,7 +193,6 @@ export function registerStoryHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
   ipcMain.handle(STORY_CHANNELS.ACT_IMPACT, async (_event, request: StoryActImpactRequest) => {
     try {
       return readActImpact(ctx.getProjectDb(), request.projectId, request.actId);
@@ -246,11 +200,8 @@ export function registerStoryHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
   ipcMain.handle(STORY_CHANNELS.ACT_DELETE, async (_event, request: StoryActDeleteRequest) => {
     try {
-      // content of other libraries hangs on the unit's scenes: nothing is removed before the user confirmed
-      // it, and 作品集 production history is detached (archived), never discarded
       deleteActKeepingHistory(
         ctx.getProjectDb(),
         request.projectId,
@@ -262,11 +213,6 @@ export function registerStoryHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
-  // ========================================================================
-  // Sequence CRUD
-  // ========================================================================
-
   ipcMain.handle(
     STORY_CHANNELS.SEQUENCE_LIST,
     async (_event, request: StorySequenceListRequest) => {
@@ -279,7 +225,6 @@ export function registerStoryHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(STORY_CHANNELS.SEQUENCE_GET, async (_event, request: StorySequenceGetRequest) => {
     try {
       const db = ctx.getProjectDb();
@@ -290,7 +235,6 @@ export function registerStoryHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
   ipcMain.handle(
     STORY_CHANNELS.SEQUENCE_CREATE,
     async (_event, request: StorySequenceCreateRequest) => {
@@ -311,7 +255,6 @@ export function registerStoryHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     STORY_CHANNELS.SEQUENCE_UPDATE,
     async (_event, request: StorySequenceUpdateRequest) => {
@@ -330,7 +273,6 @@ export function registerStoryHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     STORY_CHANNELS.SEQUENCE_DELETE,
     async (_event, request: StorySequenceDeleteRequest) => {
@@ -344,11 +286,6 @@ export function registerStoryHandlers(): void {
       }
     },
   );
-
-  // ========================================================================
-  // Scene CRUD (via SceneService)
-  // ========================================================================
-
   ipcMain.handle(STORY_CHANNELS.SCENE_LIST, async (_event, request: StorySceneListRequest) => {
     try {
       const db = ctx.getProjectDb();
@@ -358,7 +295,6 @@ export function registerStoryHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
   ipcMain.handle(STORY_CHANNELS.SCENE_GET, async (_event, request: StorySceneGetRequest) => {
     try {
       const db = ctx.getProjectDb();
@@ -369,13 +305,11 @@ export function registerStoryHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
   ipcMain.handle(STORY_CHANNELS.SCENE_CREATE, async (_event, request: StorySceneCreateRequest) => {
     try {
       const db = ctx.getProjectDb();
       const storyService = new StoryService(db);
       const sceneService = new SceneService(db);
-      // Validate parent sequence exists via StoryService
       void storyService.getSequence(request.sequenceId, request.projectId);
       const created = sceneService.createScene({
         projectId: request.projectId,
@@ -399,7 +333,6 @@ export function registerStoryHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
   ipcMain.handle(STORY_CHANNELS.SCENE_UPDATE, async (_event, request: StorySceneUpdateRequest) => {
     try {
       const db = ctx.getProjectDb();
@@ -428,7 +361,6 @@ export function registerStoryHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
   ipcMain.handle(STORY_CHANNELS.SCENE_DELETE, async (_event, request: StorySceneDeleteRequest) => {
     try {
       const db = ctx.getProjectDb();
@@ -439,11 +371,6 @@ export function registerStoryHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
-  // ========================================================================
-  // Beat CRUD (via SceneService)
-  // ========================================================================
-
   ipcMain.handle(STORY_CHANNELS.BEAT_LIST, async (_event, request: StoryBeatListRequest) => {
     try {
       const db = ctx.getProjectDb();
@@ -453,7 +380,6 @@ export function registerStoryHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
   ipcMain.handle(STORY_CHANNELS.BEAT_GET, async (_event, request: StoryBeatGetRequest) => {
     try {
       const db = ctx.getProjectDb();
@@ -464,12 +390,10 @@ export function registerStoryHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
   ipcMain.handle(STORY_CHANNELS.BEAT_CREATE, async (_event, request: StoryBeatCreateRequest) => {
     try {
       const db = ctx.getProjectDb();
       const sceneService = new SceneService(db);
-      // Validate parent scene exists
       void sceneService.getScene(request.sceneId, request.projectId);
       const beat = sceneService.createBeat({
         projectId: request.projectId,
@@ -484,7 +408,6 @@ export function registerStoryHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
   ipcMain.handle(STORY_CHANNELS.BEAT_UPDATE, async (_event, request: StoryBeatUpdateRequest) => {
     try {
       const db = ctx.getProjectDb();
@@ -500,7 +423,6 @@ export function registerStoryHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
   ipcMain.handle(STORY_CHANNELS.BEAT_DELETE, async (_event, request: StoryBeatDeleteRequest) => {
     try {
       const db = ctx.getProjectDb();
@@ -511,11 +433,6 @@ export function registerStoryHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
-  // ========================================================================
-  // Scene Character Reference (via SceneService)
-  // ========================================================================
-
   ipcMain.handle(
     STORY_CHANNELS.SCENE_CHARACTER_LIST,
     async (_event, request: StorySceneCharacterListRequest) => {
@@ -532,7 +449,6 @@ export function registerStoryHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     STORY_CHANNELS.SCENE_CHARACTER_ADD,
     async (_event, request: StorySceneCharacterAddRequest) => {
@@ -556,7 +472,6 @@ export function registerStoryHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     STORY_CHANNELS.SCENE_CHARACTER_UPDATE,
     async (_event, request: StorySceneCharacterUpdateRequest) => {
@@ -573,7 +488,6 @@ export function registerStoryHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     STORY_CHANNELS.SCENE_CHARACTER_REMOVE,
     async (_event, request: StorySceneCharacterRemoveRequest) => {
@@ -587,11 +501,6 @@ export function registerStoryHandlers(): void {
       }
     },
   );
-
-  // ========================================================================
-  // Scene Asset Reference (via SceneService)
-  // ========================================================================
-
   ipcMain.handle(
     STORY_CHANNELS.SCENE_ASSET_LIST,
     async (_event, request: StorySceneAssetListRequest) => {
@@ -605,7 +514,6 @@ export function registerStoryHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     STORY_CHANNELS.SCENE_ASSET_BIND,
     async (_event, request: StorySceneAssetBindRequest) => {
@@ -632,7 +540,6 @@ export function registerStoryHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     STORY_CHANNELS.SCENE_ASSET_UNBIND,
     async (_event, request: StorySceneAssetUnbindRequest) => {

@@ -1,14 +1,3 @@
-/**
- * Writing Desk — character arc points (Pre-M14 DEC-01 + G-11)
- *
- * 时间线 → 角色状态变化. An arc point is a DRAMATIC change of a character inside one story
- * (信任 → 怀疑, 目标 → 放弃, …). It is not the library's `CharacterState` (a full appearance /
- * profile snapshot) and has nothing to do with FACS facial-action intensity. Optional references
- * connect it to the event that caused it, the scene that shows it, the library state it
- * corresponds to and the G-08 relation that changes with it; each one is checked to belong to the
- * same Project (and to the same character where that applies).
- */
-
 import type Database from 'better-sqlite3';
 import { generateUuid, nowIso } from '@hairuibo/database';
 import { HairuiboError, STORY_ERROR_CODES } from '@hairuibo/error-codes';
@@ -29,7 +18,6 @@ import {
   type WdOrigin,
   type WdStatus,
 } from './writing-desk-common';
-
 export const ARC_DIMENSIONS = [
   'EMOTION',
   'GOAL',
@@ -40,7 +28,6 @@ export const ARC_DIMENSIONS = [
   'OTHER',
 ] as const;
 export type ArcDimension = (typeof ARC_DIMENSIONS)[number];
-
 export interface ArcPointView {
   readonly id: string;
   readonly projectId: string;
@@ -50,13 +37,11 @@ export interface ArcPointView {
   readonly dimension: ArcDimension;
   readonly label: string;
   readonly description: string | null;
-  /** Order inside the character's lane (author controlled). */
   readonly ordinal: number;
   readonly eventId: string | null;
   readonly eventTitle: string | null;
   readonly sceneId: string | null;
   readonly sceneTitle: string | null;
-  /** Outline position of the scene (or of the event's first scene); null when unlinked. */
   readonly narrativeOrder: number | null;
   readonly relationId: string | null;
   readonly characterStateId: string | null;
@@ -66,7 +51,6 @@ export interface ArcPointView {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
 export interface ArcPointCreate {
   readonly characterId: string;
   readonly label: unknown;
@@ -78,10 +62,8 @@ export interface ArcPointCreate {
   readonly relationId?: string | null;
   readonly characterStateId?: string | null;
   readonly status?: unknown;
-  /** Service-level only; the IPC layer never passes it (always USER). */
   readonly origin?: unknown;
 }
-
 export interface ArcPointPatch {
   readonly label?: unknown;
   readonly dimension?: unknown;
@@ -93,7 +75,6 @@ export interface ArcPointPatch {
   readonly characterStateId?: string | null;
   readonly status?: unknown;
 }
-
 interface ArcRow {
   id: string;
   project_id: string;
@@ -117,7 +98,6 @@ interface ArcRow {
   scene_title: string | null;
   live_scene_id: string | null;
 }
-
 const SELECT = `
   SELECT a.*, c.name AS character_name, e.title AS event_title, sc.title AS scene_title,
          sc.id AS live_scene_id
@@ -126,11 +106,8 @@ const SELECT = `
   JOIN t_story s ON s.id = a.story_id AND s.deleted_at IS NULL
   LEFT JOIN t_wd_event e ON e.id = a.event_id
   LEFT JOIN t_story_scene sc ON sc.id = a.scene_id AND sc.deleted_at IS NULL`;
-
 export class WritingArcService {
   constructor(private readonly db: Database.Database) {}
-
-  /** Lane order: by character (creation), then ordinal. */
   list(
     projectId: string,
     storyId: string,
@@ -156,12 +133,10 @@ export class WritingArcService {
     const order = storySceneOrder(this.db, projectId, storyId);
     return rows.map((row) => this.toView(row, order));
   }
-
   get(projectId: string, arcId: string): ArcPointView {
     const row = this.row(projectId, arcId);
     return this.toView(row, storySceneOrder(this.db, projectId, row.story_id));
   }
-
   create(projectId: string, storyId: string, input: ArcPointCreate): ArcPointView {
     requireLiveStory(this.db, projectId, storyId);
     requireCharacter(this.db, projectId, input.characterId);
@@ -219,7 +194,6 @@ export class WritingArcService {
     })();
     return this.get(projectId, id);
   }
-
   update(projectId: string, arcId: string, patch: ArcPointPatch): ArcPointView {
     const row = this.row(projectId, arcId);
     const label =
@@ -272,14 +246,12 @@ export class WritingArcService {
       );
     return this.get(projectId, arcId);
   }
-
   delete(projectId: string, arcId: string): void {
     this.row(projectId, arcId);
     this.db
       .prepare('DELETE FROM t_wd_arc_point WHERE id = ? AND project_id = ?')
       .run(arcId, projectId);
   }
-
   private checkReferences(
     projectId: string,
     storyId: string,
@@ -321,7 +293,6 @@ export class WritingArcService {
       if (state === undefined) throw targetInvalid('characterState');
     }
   }
-
   private row(projectId: string, arcId: string): ArcRow {
     const row = this.db
       .prepare(`${SELECT} WHERE a.id = ? AND a.project_id = ?`)
@@ -331,7 +302,6 @@ export class WritingArcService {
     }
     return row;
   }
-
   private toView(row: ArcRow, order: ReadonlyMap<string, number>): ArcPointView {
     let narrativeOrder: number | null =
       row.live_scene_id !== null ? (order.get(row.live_scene_id) ?? null) : null;

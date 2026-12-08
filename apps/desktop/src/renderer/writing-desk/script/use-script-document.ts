@@ -1,8 +1,3 @@
-/**
- * The Work's screenplay document: finds (or lazily creates) the MAIN document, loads its blocks into
- * the editor, and owns the writer that persists every change. A script that was never edited is
- * never created: the document appears in the project with the author's first edit.
- */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ScriptBlockDto, WorkDto } from '@hairuibo/ipc-contracts';
 import { registerLeaveGuard } from '../../shell/leave-guards';
@@ -14,18 +9,14 @@ import { SheetSync } from './sheet-sync';
 import { blankSheet, sheetFromBlocks } from './sheet-model';
 import type { SheetBlock } from './sheet-model';
 import { publishScriptDocument, registerWritingFlush } from '../../codex/page-context';
-
 export interface ScriptDocumentApi {
   readonly phase: 'loading' | 'ready' | 'failed';
   readonly message: string | null;
   readonly documentId: string | null;
   readonly sync: SheetSync;
-  /** The latest block list of the editor; it outlives the editor so a last write can still happen. */
   readonly latestBlocks: React.MutableRefObject<SheetBlock[]>;
-  /** Puts the engine's blocks into the editor (restored version) and takes them as saved. */
   readonly adoptFromEngine: (blocks: readonly ScriptBlockDto[]) => void;
 }
-
 export function useScriptDocument(
   work: WorkDto,
   editor: React.RefObject<ScriptEditorHandle>,
@@ -47,7 +38,6 @@ export function useScriptDocument(
   latestError.current = onSaveError;
   const title = useRef(work.title);
   title.current = work.title;
-
   const ensureDocument = useCallback((): Promise<string> => {
     if (!ready.current) return Promise.reject(new Error('请等剧本读取完成后再保存。'));
     if (known.current) return Promise.resolve(known.current);
@@ -69,7 +59,6 @@ export function useScriptDocument(
       });
     return creating.current;
   }, [projectId, work.storyId, trackSave]);
-
   const unsaved = useMemo(() => createUnsavedSource(), [projectId, work.storyId]);
   const sync = useMemo(
     () =>
@@ -112,7 +101,6 @@ export function useScriptDocument(
       }),
     [projectId, work.storyId, sync],
   );
-
   useEffect(() => {
     const life = { alive: true };
     ready.current = false;
@@ -153,8 +141,6 @@ export function useScriptDocument(
       life.alive = false;
     };
   }, [projectId, work.storyId, sync, editor, externalRevision]);
-
-  // Leaving the tab (or the Work) writes whatever is still pending.
   useEffect(
     () => {
       const off = registerLeaveGuard(() => sync.flush().then(() => true, () => false));
@@ -167,7 +153,6 @@ export function useScriptDocument(
     },
     [sync, unsaved],
   );
-
   const adoptFromEngine = useCallback(
     (blocks: readonly ScriptBlockDto[]): void => {
       sync.adopt(blocks);
@@ -176,6 +161,5 @@ export function useScriptDocument(
     },
     [sync, editor],
   );
-
   return { phase, message, documentId, sync, latestBlocks, adoptFromEngine };
 }

@@ -1,11 +1,9 @@
 import type { PromptWorkspaceDraft } from '@hairuibo/ipc-contracts';
 import { isCliPlanning } from '../../shared/prompt-planning';
 import type { PromptUiState } from './promptUiState';
-
 export interface PromptAvailabilityOptions {
   readonly scriptSceneHasTimeline?: boolean;
 }
-
 export function promptGenerationBlockedReason(
   state: PromptUiState,
   draft: PromptWorkspaceDraft | null = state.draft,

@@ -9,7 +9,6 @@ import {
   SceneDpLockRepository,
   getMigrationsForScope,
 } from '../index';
-
 describe('M20 Assembly Cut Migration & [FIX-5] Aspect Ratio Derivation', () => {
   const baseDir = resolve('../../.tmp/m20-db-tests');
   let root: string;
@@ -17,7 +16,6 @@ describe('M20 Assembly Cut Migration & [FIX-5] Aspect Ratio Derivation', () => {
   const projectId = 'proj-m20';
   const workId = 'work-m20';
   const sceneId = 'scene-m20';
-
   beforeEach(() => {
     mkdirSync(baseDir, { recursive: true });
     root = mkdtempSync(join(baseDir, 'case-'));
@@ -26,7 +24,6 @@ describe('M20 Assembly Cut Migration & [FIX-5] Aspect Ratio Derivation', () => {
     expect(
       new MigrationRunner().run(db, getMigrationsForScope(DATABASE_SCOPES.PROJECT)).errors,
     ).toEqual([]);
-
     const now = '2026-12-06T00:00:00.000Z';
     db.prepare(
       `INSERT INTO t_project (id, name, type, storage_path, created_at, updated_at)
@@ -48,7 +45,6 @@ describe('M20 Assembly Cut Migration & [FIX-5] Aspect Ratio Derivation', () => {
       `INSERT INTO t_story_scene (id, project_id, sequence_id, title, sort_order)
        VALUES (?, ?, 'seq-1', '第1场 茶室', 0)`,
     ).run(sceneId, projectId);
-
     const fakeVideo = join(root, 'clip.mp4');
     writeFileSync(fakeVideo, 'stub');
     db.prepare(
@@ -56,16 +52,12 @@ describe('M20 Assembly Cut Migration & [FIX-5] Aspect Ratio Derivation', () => {
        VALUES ('asset-v1', ?, 'VIDEO', 'clip.mp4', 'video/mp4', 'clip.mp4', 4, '0000', 'ACTIVE', 'OK', ?, ?)`,
     ).run(projectId, now, now);
   });
-
   afterEach(() => {
     db.close();
     rmSync(root, { recursive: true, force: true });
   });
-
   it('[FIX-5] initializes native aspect dimensions without forcing 1920x1080 and respects DP Lock', () => {
     const repo = new AssemblyCutRepository(db);
-
-    // Default MOVIE -> 21:9 (1920x822), letterboxTo16x9 = false
     const defaultMovieCut = repo.createCut({
       projectId,
       workId,
@@ -76,8 +68,6 @@ describe('M20 Assembly Cut Migration & [FIX-5] Aspect Ratio Derivation', () => {
     expect(defaultMovieCut.width).toBe(1920);
     expect(defaultMovieCut.height).toBe(822);
     expect(defaultMovieCut.diPreset.letterboxTo16x9).toBe(false);
-
-    // Enabled DP Lock 2.39:1 overrides platform default -> 1920x804
     new SceneDpLockRepository(db).upsert({
       projectId,
       sceneId,
@@ -94,8 +84,6 @@ describe('M20 Assembly Cut Migration & [FIX-5] Aspect Ratio Derivation', () => {
     expect(dpCut.aspectRatio).toBe('2.39:1');
     expect(dpCut.width).toBe(1920);
     expect(dpCut.height).toBe(804);
-
-    // Explicit 1.85:1 / 16:9 / 9:16
     expect(
       repo.createCut({ projectId, workId, name: 'Flat', aspectRatio: '1.85:1' }),
     ).toMatchObject({ width: 1998 - 78, height: 1038 });
@@ -106,7 +94,6 @@ describe('M20 Assembly Cut Migration & [FIX-5] Aspect Ratio Derivation', () => {
       repo.createCut({ projectId, workId, name: 'Drama V', aspectRatio: '9:16' }),
     ).toMatchObject({ width: 1080, height: 1920 });
   });
-
   it('persists four-track clips with J/L-cut fields and passes FK integrity checks', () => {
     const repo = new AssemblyCutRepository(db);
     const cut = repo.createCut({
@@ -115,7 +102,6 @@ describe('M20 Assembly Cut Migration & [FIX-5] Aspect Ratio Derivation', () => {
       name: '四轨序列',
       platform: 'MOVIE',
     });
-
     const updated = repo.replaceClips(projectId, cut.id, [
       {
         trackId: 'V1',
@@ -143,12 +129,10 @@ describe('M20 Assembly Cut Migration & [FIX-5] Aspect Ratio Derivation', () => {
         muted: true,
       },
     ]);
-
     expect(updated.clips).toHaveLength(2);
     expect(updated.clips[0]?.audioUnlinked).toBe(true);
     expect(updated.clips[0]?.audioOutMs).toBe(4800);
     expect(updated.clips[1]?.trackId).toBe('V2');
-
     const fkErrors = db.pragma('foreign_key_check') as unknown[];
     expect(fkErrors).toEqual([]);
   });

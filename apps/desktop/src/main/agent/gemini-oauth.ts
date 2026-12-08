@@ -1,7 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { GEMINI_ACCESS_TOKEN_LIMIT, GEMINI_GRANT_LIMIT, GEMINI_REDIRECT_LIMIT, type AgentPrincipal, type GeminiGrant } from './settings';
-
 const scope = 'harrybot:creative';
 const secret = (size = 32) => randomBytes(size).toString('base64url');
 const hash = (value: string) => createHash('sha256').update(value).digest('base64url');
@@ -13,7 +12,6 @@ const googleCallbacks = new Set([
   'oauth-redirect-sandbox.googleusercontent.com',
   'oauth-redirect-test.googleusercontent.com',
 ]);
-
 function googleRedirect(value: unknown): value is string {
   if (typeof value !== 'string' || value.length > 2048) return false;
   try {
@@ -24,7 +22,6 @@ function googleRedirect(value: unknown): value is string {
     return false;
   }
 }
-
 export function geminiHttpsOrigin(raw: string): string {
   const url = new URL(raw);
   if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash ||
@@ -33,11 +30,9 @@ export function geminiHttpsOrigin(raw: string): string {
     throw new Error('请输入 HTTPS 域名或以 /mcp 结尾的地址。');
   return url.origin;
 }
-
 function json(res: ServerResponse, status: number, data: unknown): void {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' }).end(JSON.stringify(data));
 }
-
 async function readBody(req: IncomingMessage, contentType: string): Promise<string> {
   if (req.headers['content-type']?.split(';')[0]?.trim().toLowerCase() !== contentType)
     throw new Error('content type');
@@ -50,26 +45,22 @@ async function readBody(req: IncomingMessage, contentType: string): Promise<stri
   }
   return new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks));
 }
-
 interface Timed { expires: number }
 interface Pending extends Timed { clientId: string; redirect: string; redirects?: string[]; challenge: string; state: string }
 interface Approval extends Pending { approved?: boolean; callback?: string; callbackExpires?: number }
 interface AuthorizationCode extends Pending { approvalId: string }
-
 function put<T extends Timed>(items: Map<string, T>, key: string, item: T): boolean {
   for (const [id, value] of items) if (value.expires <= Date.now()) items.delete(id);
   if (items.size >= 64) return false;
   items.set(key, item);
   return true;
 }
-
 function get<T extends Timed>(items: Map<string, T>, key: string): T | undefined {
   const item = items.get(key);
   if (item && item.expires > Date.now()) return item;
   items.delete(key);
   return undefined;
 }
-
 export function createGeminiOAuth(origin: string, principal: AgentPrincipal, storage?: {
   previous?: GeminiGrant[];
   save(grants: GeminiGrant[]): void;
@@ -84,7 +75,6 @@ export function createGeminiOAuth(origin: string, principal: AgentPrincipal, sto
   let expiryTimer: ReturnType<typeof setTimeout> | undefined;
   const registeredRedirects = (clientId: string) => get(clients, clientId)?.redirects ??
     grants.find((grant) => grant.clientId === clientId && grant.refreshExpires > Date.now())?.redirects;
-
   function scheduleExpiry(): void {
     if (expiryTimer) {
       clearTimeout(expiryTimer);
@@ -108,14 +98,12 @@ export function createGeminiOAuth(origin: string, principal: AgentPrincipal, sto
     }, Math.max(250, Math.min(earliest - now + 50, 60_000)));
     expiryTimer.unref();
   }
-
   function dispose(): void {
     if (expiryTimer) {
       clearTimeout(expiryTimer);
       expiryTimer = undefined;
     }
   }
-
   function authorizationStatus() {
     return {
       linked: grants.some((grant) => grant.refreshExpires > Date.now()),
@@ -124,7 +112,6 @@ export function createGeminiOAuth(origin: string, principal: AgentPrincipal, sto
         .map(([id, item]) => ({ id, expiresAt: item.expires })),
     };
   }
-
   function approve(id: string): boolean {
     const item = get(pending, id);
     if (!item || item.approved || !(item.redirects ?? registeredRedirects(item.clientId))) return false;
@@ -132,7 +119,6 @@ export function createGeminiOAuth(origin: string, principal: AgentPrincipal, sto
     scheduleExpiry();
     return true;
   }
-
   function approvalPage(res: ServerResponse, id: string): void {
     const url = '/authorize/continue?id=' + id;
     res.writeHead(200, {
@@ -154,7 +140,6 @@ a{display:inline-block;padding:.5rem .9rem;background:#173c80;color:white;border
 <code>${id.slice(-6)}</code><p>在工作站点击「确认允许连接」，保持此标签页打开即可自动返回 Gemini。</p>
 <a href="${url}">已确认，继续</a></main></html>`);
   }
-
   function authenticate(token: string): AgentPrincipal | null {
     const candidate = Buffer.from(hash(token));
     const now = Date.now();
@@ -165,7 +150,6 @@ a{display:inline-block;padding:.5rem .9rem;background:#173c80;color:white;border
       grant.earlierAccess?.some((access) => matches(access.hash, access.expires))
     )) ? principal : null;
   }
-
   async function handle(req: IncomingMessage, res: ServerResponse, url: URL): Promise<boolean> {
     const path = url.pathname;
     if (path === '/mcp') return false;
@@ -336,7 +320,6 @@ a{display:inline-block;padding:.5rem .9rem;background:#173c80;color:white;border
     res.writeHead(404).end();
     return true;
   }
-
   return { origin, address: resource, authenticate, handle, approve, authorizationStatus, dispose,
     challenge: 'Bearer realm="Harrybot", resource_metadata="' + origin + resourceMetadata + '"' };
 }

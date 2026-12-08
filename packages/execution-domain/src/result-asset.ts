@@ -1,24 +1,15 @@
-/**
- * M13 result assets. Every runtime output becomes a NEW project asset; original assets are never
- * overwritten. The record preserves the full source chain of the generation.
- */
 import { ExecutionContractError } from './execution-contract-error';
 import type { ExecutionTask } from './execution-task';
-
 export const EXECUTION_RESULT_SCHEMA = 'hairuibo-generation-execution-result/1' as const;
 export type ExecutionOutputKind = 'IMAGE' | 'VIDEO' | 'AUDIO';
-
-/** An output file reported by the runtime (location only, no bytes). */
 export interface RuntimeOutputDescriptor {
   nodeId: string;
   filename: string;
   subfolder: string;
-  /** ComfyUI storage type: only `output` files are collected as results. */
   storage: 'output';
   kind: ExecutionOutputKind;
   mimeType: string;
 }
-
 export interface ExecutionResultAsset {
   schemaVersion: typeof EXECUTION_RESULT_SCHEMA;
   id: string;
@@ -50,7 +41,6 @@ export interface ExecutionResultAsset {
   createdAt: string;
   originProjectId?: string;
 }
-
 const MEDIA_TYPES: Readonly<Record<string, { kind: ExecutionOutputKind; mimeType: string }>> = {
   png: { kind: 'IMAGE', mimeType: 'image/png' },
   jpg: { kind: 'IMAGE', mimeType: 'image/jpeg' },
@@ -67,8 +57,6 @@ const MEDIA_TYPES: Readonly<Record<string, { kind: ExecutionOutputKind; mimeType
   ogg: { kind: 'AUDIO', mimeType: 'audio/ogg' },
   m4a: { kind: 'AUDIO', mimeType: 'audio/mp4' },
 };
-
-/** Media classification by file extension; unsupported files are not results (returns null). */
 export function classifyOutputFile(
   filename: string,
 ): { kind: ExecutionOutputKind; mimeType: string; extension: string } | null {
@@ -77,7 +65,6 @@ export function classifyOutputFile(
   const media = extension ? MEDIA_TYPES[extension] : undefined;
   return media && extension ? { ...media, extension } : null;
 }
-
 export interface StoredGeneratedAsset {
   assetId: string;
   assetVersionId: string;
@@ -86,8 +73,6 @@ export interface StoredGeneratedAsset {
   sizeBytes: number;
   hashSha256: string;
 }
-
-/** Pure mapping from task + runtime output + newly stored asset to the persisted result record. */
 export function mapExecutionResultAsset(
   task: ExecutionTask,
   output: RuntimeOutputDescriptor,
@@ -133,8 +118,6 @@ export function mapExecutionResultAsset(
     createdAt,
   };
 }
-
-/** Stable identity of one runtime output, used to keep result collection idempotent. */
 export function runtimeOutputKey(output: RuntimeOutputDescriptor): string {
   return `${output.nodeId}\u0000${output.subfolder}\u0000${output.filename}`;
 }

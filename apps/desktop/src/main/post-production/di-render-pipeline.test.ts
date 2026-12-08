@@ -13,7 +13,6 @@ import {
   runFfmpegWithProgress,
 } from './ffmpeg-runtime';
 import { listBuiltinLuts, resolveLutFilePath } from './lut-catalog';
-
 function makeFakeClip(
   id: string,
   trackId: 'V1' | 'V2' | 'A1' | 'A2',
@@ -55,7 +54,6 @@ function makeFakeClip(
     },
   };
 }
-
 describe('M20 FFmpeg Runtime, Built-in LUTs & DI Render Pipeline', () => {
   it('ships 4 valid 17x17x17 Adobe .cube LUT files with 4913 RGB entries', () => {
     const luts = listBuiltinLuts();
@@ -73,12 +71,10 @@ describe('M20 FFmpeg Runtime, Built-in LUTs & DI Render Pipeline', () => {
     const resolved = resolveLutFilePath('cinema-teal-orange');
     expect(resolved).toContain('cinema-teal-orange.cube');
   });
-
   it('[FIX-7b] escapes Windows drive colons and single quotes in FFmpeg lut3d filter paths', () => {
     const escaped = escapeFfmpegFilterPath("C:\\Program Files\\Director's Cut\\cinema.cube");
     expect(escaped).toBe("C\\:/Program Files/Director'\\''s Cut/cinema.cube");
   });
-
   it('[FIX-8][FIX-5] injects anullsrc on silent V1, normalizes multi-fps timebase, and preserves 21:9 native canvas', () => {
     const plan = buildDiFilterGraph({
       width: 1920,
@@ -98,17 +94,14 @@ describe('M20 FFmpeg Runtime, Built-in LUTs & DI Render Pipeline', () => {
       audioClips: [],
       outputMp4Path: 'C:\\Out\\cut.mp4',
     });
-
     expect(plan.activeAudioStreamCount).toBe(0);
     expect(plan.filterComplex).toContain('settb=AVTB,setpts=PTS-STARTPTS');
     expect(plan.filterComplex).toContain('concat=n=2:v=1:a=0');
     expect(plan.filterComplex).toContain("lut3d=file='C\\:/Luts/cinema.cube'");
     expect(plan.filterComplex).toContain('anullsrc=channel_layout=stereo:sample_rate=48000');
     expect(plan.filterComplex).not.toContain('amix=inputs=0');
-    // Native 21:9 (1920x822) without forced 1920x1080 padding
     expect(plan.filterComplex).not.toContain('pad=1920:1080');
   });
-
   it('[FIX-8] upsamples single Kokoro 24kHz mono A1 clip to 48kHz stereo + loudnorm + aresample', () => {
     const plan = buildDiFilterGraph({
       width: 1920,
@@ -135,16 +128,13 @@ describe('M20 FFmpeg Runtime, Built-in LUTs & DI Render Pipeline', () => {
       ],
       outputMp4Path: '/tmp/out.mp4',
     });
-
     expect(plan.activeAudioStreamCount).toBe(1);
     expect(plan.filterComplex).toContain('aformat=sample_rates=48000:channel_layouts=stereo');
     expect(plan.filterComplex).toContain('adelay=250|250');
     expect(plan.filterComplex).toContain('loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a_out]');
     expect(plan.filterComplex).toContain('overlay=x=0:y=0');
-    // Explicit letterboxTo16x9: true pads 1920x822 to 1920x1080
     expect(plan.filterComplex).toContain('pad=1920:1080:0:(oh-ih)/2:black');
   });
-
   it('[FIX-8] mixes N >= 2 audio tracks via amix(normalize=0) + loudnorm + aresample=48000', () => {
     const plan = buildDiFilterGraph({
       width: 1920,
@@ -170,13 +160,11 @@ describe('M20 FFmpeg Runtime, Built-in LUTs & DI Render Pipeline', () => {
       ],
       outputMp4Path: '/tmp/mixed.mp4',
     });
-
     expect(plan.activeAudioStreamCount).toBe(2);
     expect(plan.filterComplex).toContain(
       '[a_0][a_1]amix=inputs=2:duration=longest:dropout_transition=0:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[a_out]',
     );
   });
-
   it('[FIX-7a] resolves userData managed ffmpeg binary and supports progress parsing + AbortController cancellation', async () => {
     const winBin = join('C:\\UserData', 'tools', 'ffmpeg', 'bin', 'ffmpeg.exe');
     expect(
@@ -186,11 +174,9 @@ describe('M20 FFmpeg Runtime, Built-in LUTs & DI Render Pipeline', () => {
         existsAndExecutable: (p) => p === winBin,
       }),
     ).toEqual({ found: true, path: winBin, source: 'bundled' });
-
     const progress = parseFfmpegProgressChunk('out_time_us=2500000\nspeed=2.0x\nprogress=continue\n', 5000);
     expect(progress?.pct).toBe(50);
     expect(progress?.speed).toBe('2.0x');
-
     const controller = new EventEmitter() as unknown as {
       stdout: EventEmitter;
       stderr: EventEmitter;
@@ -204,7 +190,6 @@ describe('M20 FFmpeg Runtime, Built-in LUTs & DI Render Pipeline', () => {
       killed = true;
       return true;
     };
-
     const abort = new AbortController();
     const runPromise = runFfmpegWithProgress({
       binPath: 'ffmpeg',
@@ -217,7 +202,6 @@ describe('M20 FFmpeg Runtime, Built-in LUTs & DI Render Pipeline', () => {
     await expect(runPromise).rejects.toThrow(/取消/);
     expect(killed).toBe(true);
   });
-
   it('mutes V1 audio and applies sidechaincompress BGM ducking when configured', () => {
     const plan = buildDiFilterGraph({
       width: 1920,
@@ -249,8 +233,6 @@ describe('M20 FFmpeg Runtime, Built-in LUTs & DI Render Pipeline', () => {
       ],
       outputMp4Path: '/tmp/ducked.mp4',
     });
-
-    // V1 audio was muted so only A1 + A2 remain (2 active audio streams)
     expect(plan.activeAudioStreamCount).toBe(2);
     expect(plan.filterComplex).toContain('asplit=2[a1_main][a1_sc]');
     expect(plan.filterComplex).toContain('sidechaincompress=');

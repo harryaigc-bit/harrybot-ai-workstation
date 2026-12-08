@@ -7,7 +7,6 @@ import type {
 } from '@hairuibo/portfolio-domain';
 import { activePortfolioSegment } from './prompt-binding-mutations';
 import { conflict } from './production-mutations';
-
 export function activePortfolioShots(
   state: PortfolioProductionState,
   segmentId: string,

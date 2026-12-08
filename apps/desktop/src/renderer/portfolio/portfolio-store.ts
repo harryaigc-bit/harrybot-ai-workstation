@@ -12,8 +12,6 @@ import { STORY_ERROR_CODES } from '@hairuibo/error-codes';
 import { decodeIpcError } from '@hairuibo/ipc-contracts';
 import { emitStructureChanged } from '../shell/structure-events';
 import type { PortfolioHost } from './portfolio-other-works';
-
-/** Returned views and write acknowledgements only; Project DB owns business facts. */
 export class PortfolioStore {
   private state = emptyPortfolioUi();
   private listeners = new Set<() => void>();
@@ -24,7 +22,6 @@ export class PortfolioStore {
   private contextTransitions: Promise<unknown> = Promise.resolve();
   workspaceRevision = 0;
   sourceVersion: string | undefined = undefined;
-  /** A refusal the author can act on (for example a taken name); shown instead of the generic save message. */
   private refusal: string | null = null;
   constructor(
     readonly api: PortfolioPageApi,
@@ -71,9 +68,6 @@ export class PortfolioStore {
       await this.init();
     });
   }
-  /**
-   * Single-workspace mode: cross-project work switching is disabled.
-   */
   async openOtherWork(_entry: ProjectWorkEntry): Promise<void> {
     return;
   }
@@ -104,7 +98,6 @@ export class PortfolioStore {
     if (this.retryAction) await this.operation(this.retryAction);
     else await this.init();
   }
-  /** Keeps a refusal the author can act on (a taken name, a work that did not bind) for the error line. */
   private noteRefusal(error: unknown): void {
     const decoded = decodeIpcError(error);
     if (decoded.code.startsWith('HAIRUIBO_PTF_') && /[\u4e00-\u9fff]/.test(decoded.message))
@@ -115,12 +108,6 @@ export class PortfolioStore {
     )
       this.refusal = decoded.message;
   }
-
-  /**
-   * Creates a work through the ONE creation entry (`work:create`, with the platform as its category): Story,
-   * 角色库 collection and 作品集 work are made together, then this module re-reads the production and the
-   * other modules are told. The 作品集 has no creation command of its own.
-   */
   async createWorkWithResult(
     kind: 'MOVIE' | 'SHORT_DRAMA',
     title: string,
@@ -150,7 +137,6 @@ export class PortfolioStore {
     });
     return ok ? created : null;
   }
-
   async createWork(kind: 'MOVIE' | 'SHORT_DRAMA', title: string): Promise<boolean> {
     return (await this.createWorkWithResult(kind, title)) !== null;
   }
@@ -165,8 +151,6 @@ export class PortfolioStore {
         } catch (error) {
           this.noteRefusal(error);
           if (!retryOnRevision) throw error;
-          // The stored structure moved on since this module last read it (a unit made elsewhere is stored
-          // before this module hears of it): read it again and, only if the revision really changed, retry once.
           const fresh = await this.api.portfolio.LOAD(this.scope());
           if (
             this.getState().project?.sessionId !== request.sessionId ||
@@ -185,7 +169,6 @@ export class PortfolioStore {
         acknowledged = true;
         if (this.getState().project?.sessionId !== request.sessionId) return;
         this.update({ production: saved });
-        // a unit made here is a Story act: the 写作台 outline shows it at once
         if (command.action === 'create-division')
           emitStructureChanged({
             projectId: request.projectId,
@@ -193,30 +176,35 @@ export class PortfolioStore {
             source: 'portfolio',
           });
       }
-      const loaded = await this.api.portfolio.LOAD(this.scope());
-      if (this.getState().project?.sessionId !== request.sessionId) return;
-      this.update({ sources: loaded.sources });
-      const nav = this.state.navigation;
-      if (nav) {
-        const restored = await this.api.portfolio.WORKSPACE_LOAD({
-          ...this.scope(),
-          ...(nav.workId ? { workId: nav.workId } : {}),
-          ...(nav.actOrEpisodeId ? { actOrEpisodeId: nav.actOrEpisodeId } : {}),
-        });
+      if (
+        command.action === 'create-division' ||
+        command.action === 'attach-result' ||
+        command.action === 'adopt-result' ||
+        command.action === 'sync-scene-assets' ||
+        command.action === 'sync-character' ||
+        command.action === 'import-director'
+      ) {
+        const loaded = await this.api.portfolio.LOAD(this.scope());
         if (this.getState().project?.sessionId !== request.sessionId) return;
-        if (restored) {
-          this.workspaceRevision = restored.revision;
-          this.update({ navigation: restored.state });
+        this.sourceVersion = loaded.sourceVersion;
+        this.update({ sources: loaded.sources });
+        const nav = this.state.navigation;
+        if (nav) {
+          const restored = await this.api.portfolio.WORKSPACE_LOAD({
+            ...this.scope(),
+            ...(nav.workId ? { workId: nav.workId } : {}),
+            ...(nav.actOrEpisodeId ? { actOrEpisodeId: nav.actOrEpisodeId } : {}),
+          });
+          if (this.getState().project?.sessionId !== request.sessionId) return;
+          if (restored) {
+            this.workspaceRevision = restored.revision;
+            this.update({ navigation: restored.state });
+          }
         }
       }
       await this.readSegment();
     });
   }
-  /**
-   * Re-reads the stored production and its source titles after the work's structure changed elsewhere (a
-   * unit created, renamed or removed in the 写作台). Skipped while this module is busy or has unsaved
-   * navigation work in flight; the store is the only view of the stored structure, never a second copy.
-   */
   async refreshStructureIfChanged(current: () => boolean): Promise<void> {
     const project = this.state.project;
     if (!project || this.state.busy) return;
@@ -227,7 +215,6 @@ export class PortfolioStore {
     }
     if (current()) await this.refreshStructure();
   }
-
   async refreshStructure(): Promise<void> {
     const project = this.state.project;
     if (!project || this.state.busy) return;
@@ -235,7 +222,6 @@ export class PortfolioStore {
     if (this.state.project?.sessionId !== project.sessionId) return;
     this.sourceVersion = loaded.sourceVersion;
     this.update({ production: loaded.production, sources: loaded.sources });
-    // the unit the author was in is gone (removed elsewhere, nothing hung on it): back to the work's overview
     const nav = this.state.navigation;
     const units = loaded.production?.state.divisions ?? [];
     if (nav?.actOrEpisodeId && !units.some((item) => item.id === nav.actOrEpisodeId)) {

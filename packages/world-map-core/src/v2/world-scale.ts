@@ -7,7 +7,6 @@ import type {
 import { validatedPreview } from './constraint-staging';
 import { failure, finite, isRecord, validElevation } from './terrain-validation';
 import { validateScene } from './scene-validation';
-
 export interface WorldScaleOptions {
   readonly factor: number;
   readonly externalReferences: boolean;
@@ -42,7 +41,6 @@ function scaleParameters(
     baseElevation: p.baseElevation * factor,
   };
 }
-/** Factor is applied to each local length once; dimensionless nested transform.scale is retained. */
 export function previewWorldScale(
   input: unknown,
   options: unknown,

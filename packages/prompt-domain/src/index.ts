@@ -30,8 +30,14 @@ export {
   promptScriptScenes,
   parseSceneEstimatedDurationSeconds,
   parseSceneOrdinal,
+  countPerformableSceneChars,
+  estimatePerformableSceneSeconds,
 } from './script-scenes';
-export type { PromptScriptBlock, PromptScriptScene } from './script-scenes';
+export type {
+  PromptScriptBlock,
+  PromptScriptScene,
+  EstimatePerformableSceneOptions,
+} from './script-scenes';
 export { updatePromptConfiguration } from './prompt-configuration';
 export { assertPromptConfiguration } from './configuration-validation';
 export type {
@@ -54,6 +60,5 @@ export type {
   PersistedPromptWorkspace,
   PromptProviderResolution,
 } from './workspace-contract';
-
 export { characterNames, matchCharacterNames } from './character-name-match';
 export type { CharacterNameCandidate } from './character-name-match';

@@ -1,17 +1,9 @@
-/**
- * 生成任务: the M13 tasks of the open project, through the same `ExecutionStore` the main window
- * uses (one task engine). It lists tasks and the workflow units that can be generated, creates a
- * task, cancels (with the "stop not confirmed yet" state), retries and opens the detail with the
- * results. Nothing here claims a task ran: every state is what the execution service reported.
- */
 import { useState, useSyncExternalStore } from 'react';
 import type { ExecutionTaskView } from '@hairuibo/ipc-contracts';
 import { Icon } from '../../shell/Icon';
 import type { ExecutionStore } from '../../execution/execution-store';
 import { MEDIA_KIND, WORK_KIND, runtimeHint, sizeText, statusClass, timeText } from './format';
-
 type Sub = 'tasks' | 'sources';
-
 function StatusChip({ task }: { readonly task: ExecutionTaskView }): React.ReactElement {
   return (
     <span className={`st ${statusClass(task.status)}`}>
@@ -20,13 +12,11 @@ function StatusChip({ task }: { readonly task: ExecutionTaskView }): React.React
     </span>
   );
 }
-
 export function TasksTab({ store }: { readonly store: ExecutionStore }): React.ReactElement {
   const state = useSyncExternalStore(store.subscribe, store.getState, store.getState);
   const [sub, setSub] = useState<Sub | null>(null);
   const readOnly = state.project?.readOnly === true || state.sources?.readOnly === true;
   const runtime = state.sources?.runtime;
-
   const rt = (
     <div className={`rt ${runtime?.available ? 'on' : ''}`} data-od-id="task-runtime">
       <i />
@@ -37,7 +27,6 @@ export function TasksTab({ store }: { readonly store: ExecutionStore }): React.R
       </span>
     </div>
   );
-
   if (!state.loaded) {
     return (
       <>
@@ -72,7 +61,6 @@ export function TasksTab({ store }: { readonly store: ExecutionStore }): React.R
       </>
     );
   }
-
   const banners = (
     <>
       {state.error !== null && (
@@ -111,7 +99,6 @@ export function TasksTab({ store }: { readonly store: ExecutionStore }): React.R
       )}
     </>
   );
-
   const actions = (task: ExecutionTaskView, inDetail: boolean): React.ReactElement => {
     const mine = state.pending[task.id];
     const disabled = state.busy || readOnly;
@@ -169,8 +156,6 @@ export function TasksTab({ store }: { readonly store: ExecutionStore }): React.R
       </>
     );
   };
-
-  // ---- detail
   const detail = state.detail;
   if (detail) {
     const { task, transitions, results } = detail;
@@ -306,8 +291,6 @@ export function TasksTab({ store }: { readonly store: ExecutionStore }): React.R
       </>
     );
   }
-
-  // ---- lists
   const groups = state.sources?.groups ?? [];
   const units = groups.reduce((total, group) => total + group.units.length, 0);
   const shown: Sub = sub ?? (state.tasks.length > 0 ? 'tasks' : 'sources');

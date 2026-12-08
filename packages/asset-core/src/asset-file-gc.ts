@@ -2,13 +2,10 @@ import { realpathSync, statSync, unlinkSync } from 'node:fs';
 import { resolve, relative, isAbsolute } from 'node:path';
 import type Database from 'better-sqlite3';
 import { ASSET_OBJECTS_DIR } from './asset-file-ingest';
-
 type StorageRow = { storage_path: string };
-
 function isFileBusy(error: unknown): boolean {
   return ['EPERM', 'EACCES', 'EBUSY'].includes((error as NodeJS.ErrnoException).code ?? '');
 }
-
 export function assetStoragePaths(db: Database.Database, assetId: string): string[] {
   const rows = db
     .prepare(
@@ -17,8 +14,6 @@ export function assetStoragePaths(db: Database.Database, assetId: string): strin
     .all(assetId, assetId) as StorageRow[];
   return rows.map((row) => row.storage_path);
 }
-
-/** Only collect managed objects; a fork or an older version may still own the same bytes. */
 export function removeUnusedAssetFiles(db: Database.Database, root: string, paths: string[]): void {
   if (paths.length === 0) return;
   const project = realpathSync(root);
@@ -50,7 +45,6 @@ export function removeUnusedAssetFiles(db: Database.Database, root: string, path
       try {
         pending.delete(key(realpathSync(file)));
       } catch (error) {
-        // An inaccessible reference may still resolve to a candidate through a link.
         if (isFileBusy(error)) return;
         if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
       }
@@ -60,7 +54,6 @@ export function removeUnusedAssetFiles(db: Database.Database, root: string, path
       try {
         if (key(realpathSync(file)) === key(file)) unlinkSync(file);
       } catch (error) {
-        // Metadata is already committed. An open preview can keep the object on disk on Windows.
         if ((error as NodeJS.ErrnoException).code !== 'ENOENT' && !isFileBusy(error)) throw error;
       }
     }

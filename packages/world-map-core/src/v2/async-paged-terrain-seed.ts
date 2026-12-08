@@ -25,11 +25,9 @@ import type {
   AsyncTerrainScope,
   AsyncTerrainStore,
 } from './async-paged-terrain-types';
-
 function supportedSnapshotVersion(version: unknown): boolean {
   return version === '2.1.0' || version === '2.2.0';
 }
-
 function blankPage(input: BlankTerrainInput, id: string): Uint8Array {
   const bytes = new Uint8Array(SPARSE_LIMITS.pageBytes),
     view = new DataView(bytes.buffer);
@@ -145,8 +143,6 @@ export async function seedSnapshotPagedTerrain(
     input.value,
   );
   if (!checkedLayout.ok) throw new Error('INVALID_PAGED_LAYOUT');
-  // The only full transient copy is at an explicit materialized import boundary
-  // (<=40 MiB). The resulting document retains no materialized source/backing.
   const source = Uint8Array.from(snapshot.samples),
     view = new DataView(source.buffer);
   for (let offset = 0; offset < source.length; offset += 5) {

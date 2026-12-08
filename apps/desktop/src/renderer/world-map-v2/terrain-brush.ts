@@ -4,7 +4,6 @@ import {
   type TerrainReader,
   type TerrainV2Result,
 } from '@hairuibo/shared-types';
-
 export interface MapPoint {
   east: number;
   north: number;
@@ -19,7 +18,6 @@ const reject = (message: string): TerrainV2Result<never> => ({
   ok: false,
   error: { code: 'INVALID_COMMAND', message },
 });
-
 function distance(p: MapPoint, a: MapPoint, b: MapPoint): number {
   const dx = b.east - a.east,
     dy = b.north - a.north;
@@ -29,8 +27,6 @@ function distance(p: MapPoint, a: MapPoint, b: MapPoint): number {
   );
   return Math.hypot(p.east - a.east - t * dx, p.north - a.north - t * dy);
 }
-
-/** Spatial swept-disc brush. Repeated/overlapping path segments never multiply strength. */
 export function planBrush(
   reader: TerrainReader,
   path: readonly MapPoint[],

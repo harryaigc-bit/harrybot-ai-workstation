@@ -6,7 +6,6 @@ import type {
 import { analyzeWorkflowJson } from './template-import';
 import { isObject, validateWorkflowGraph } from './graph-validation';
 import type { AnalyzedGraph, AnalyzedNode } from './graph-validation';
-
 function inputName(graph: AnalyzedGraph, link: AnalyzedGraph['links'][number]): string | null {
   if (typeof link.toSlot === 'string') return link.toSlot;
   const node = graph.nodes.find((item) => item.id === link.to);
@@ -56,7 +55,6 @@ function setRole(
   slot.required = required;
   slot.evidence = evidence;
 }
-/** Recognition reads preserved original JSON, never caller-provided candidate paths. */
 export function recognizeWorkflowInputs(analysis: TemplateImportAnalysis): TemplateImportAnalysis {
   const result = analyzeWorkflowJson(analysis.originalJson, analysis.sourceName);
   const graph = validateWorkflowGraph(result.graph);

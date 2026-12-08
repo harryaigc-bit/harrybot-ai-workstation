@@ -1,13 +1,3 @@
-/**
- * Canonical FACS seed engine — the only trusted write path for built-in
- * (is_built_in=1) FACS units.
- *
- * validate → transaction → version check → conflict check → insert/upgrade
- * → version record → post-write database validation. Any failure rolls the
- * whole transaction back. Never overwrites, restores, renames, or deletes
- * user (custom) FACS rows: a code collision is an explicit failure.
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, DATABASE_ENTRY_ERROR_CODES } from '@hairuibo/error-codes';
 import { generateUuid, nowIso } from '@hairuibo/database';
@@ -29,18 +19,14 @@ import {
   validateCanonicalFacsDatabase,
   validateCanonicalFacsPackage,
 } from './canonical-facs-validator';
-
 export interface SeedCanonicalFacsOptions {
-  /** Only tests may seed TEST_ONLY fixtures. Production never sets this. */
   readonly allowTestOnly?: boolean;
 }
-
 interface ExistingRow {
   readonly id: string;
   readonly is_built_in: number;
   readonly deleted_at: string | null;
 }
-
 function rowSourceMetadata(
   pkg: CanonicalFACSDataPackage,
   unit: CanonicalFACSUnitDefinition,
@@ -54,7 +40,6 @@ function rowSourceMetadata(
   };
   return JSON.stringify(metadata);
 }
-
 function findConflicts(
   db: Database.Database,
   pkg: CanonicalFACSDataPackage,
@@ -80,18 +65,12 @@ function findConflicts(
   }
   return conflicts;
 }
-
 function writeInstalledVersion(db: Database.Database, version: number): void {
   db.prepare(
     `INSERT INTO t_schema_version (id, schema_name, version, applied_at) VALUES (?, ?, ?, ?)
      ON CONFLICT(schema_name) DO UPDATE SET version = excluded.version, applied_at = excluded.applied_at`,
   ).run(generateUuid(), CANONICAL_FACS_SCHEMA_NAME, version, nowIso());
 }
-
-/**
- * Install or upgrade a Canonical FACS data package. Idempotent: the same
- * version is a no-op (after confirming database consistency).
- */
 export function seedCanonicalFacsPackage(
   db: Database.Database,
   input: unknown,
@@ -112,10 +91,8 @@ export function seedCanonicalFacsPackage(
       'TEST_ONLY FACS fixtures are not canonical and cannot be seeded outside tests.',
     );
   }
-
   const standard = new FACSStandardService(db);
   const repo = new FACSUnitRepository(db);
-
   const run = db.transaction((): CanonicalFACSSeedResult => {
     const installed = readInstalledCanonicalFacsVersion(db);
     if (installed !== null && installed > pkg.datasetVersion) {
@@ -142,7 +119,6 @@ export function seedCanonicalFacsPackage(
         updated: [],
       };
     }
-
     const conflicts = findConflicts(db, pkg);
     if (conflicts.length > 0) {
       throw new HairuiboError(
@@ -151,7 +127,6 @@ export function seedCanonicalFacsPackage(
         { conflicts },
       );
     }
-
     const packageCodes = new Set(pkg.units.map((unit) => unit.auNumber));
     const existingCanonical = standard.findAllCanonical();
     const removed = existingCanonical
@@ -164,7 +139,6 @@ export function seedCanonicalFacsPackage(
         { removed },
       );
     }
-
     const existingByCode = new Map(existingCanonical.map((u) => [u.auNumber, u]));
     const inserted: string[] = [];
     const updated: string[] = [];
@@ -193,14 +167,11 @@ export function seedCanonicalFacsPackage(
         });
         inserted.push(unit.auNumber);
       } else {
-        // Trusted seed path: the repository bypasses the user-facing read-only guard.
         repo.update(existing.id, fields);
         updated.push(unit.auNumber);
       }
     });
-
     writeInstalledVersion(db, pkg.datasetVersion);
-
     const after = validateCanonicalFacsDatabase(db, pkg);
     if (!after.valid) {
       throw new HairuiboError(
@@ -209,7 +180,6 @@ export function seedCanonicalFacsPackage(
         { issues: after.issues },
       );
     }
-
     return {
       action: installed === null ? 'INSTALLED' : 'UPGRADED',
       fromVersion: installed,
@@ -218,11 +188,8 @@ export function seedCanonicalFacsPackage(
       updated,
     };
   });
-
   return run();
 }
-
-/** Read installed canonical version, built-in count, and distinct provenance records. */
 export function readCanonicalFacsStatus(db: Database.Database): CanonicalFACSInstalledStatus {
   const rows = db
     .prepare('SELECT source_metadata FROM t_facs_unit WHERE is_built_in = 1 AND deleted_at IS NULL')

@@ -1,14 +1,7 @@
-/**
- * ComfyUI HTTP API used by the M13 runtime adapter: queue, history, interrupt, output download and
- * version. Requests go through the M12 mirror session fetcher (same origin and session as the
- * embedded ComfyUI). Responses are untrusted and parsed strictly; every failure maps to an M13
- * failure code.
- */
 import { ExecutionFailureError, classifyOutputFile } from '@hairuibo/execution-domain';
 import type { ExecutionFailureCode, RuntimeOutputDescriptor } from '@hairuibo/execution-domain';
 import type { ComfyEndpoint } from '@hairuibo/workflow-domain';
 import type { ComfyFetch } from './comfy-uploader';
-
 export const REQUEST_TIMEOUT_MS = 15_000;
 export const MAX_OUTPUT_BYTES = 1024 * 1024 * 1024;
 const SAFE_NAME = /^[^/\\\0]{1,255}$/u;
@@ -25,11 +18,9 @@ const MODEL_INPUTS = new Set([
   'control_net_name',
   'upscale_model',
 ]);
-
 type Json = Record<string, unknown>;
 const isRecord = (value: unknown): value is Json =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
-
 export interface ComfyHistoryEntry {
   state: 'SUCCEEDED' | 'FAILED' | 'CANCELLED';
   detail: string | null;
@@ -39,11 +30,9 @@ export interface ComfyQueueSnapshot {
   running: string[];
   pending: string[];
 }
-
 function timed(signal: AbortSignal, ms = REQUEST_TIMEOUT_MS): AbortSignal {
   return AbortSignal.any([signal, AbortSignal.timeout(ms)]);
 }
-
 async function request(
   fetcher: ComfyFetch,
   endpoint: ComfyEndpoint,
@@ -67,14 +56,11 @@ async function request(
     throw new ExecutionFailureError('PROVIDER_UNAVAILABLE', 'ComfyUI 拒绝访问。');
   return response;
 }
-
 async function readJson(response: Response, code: ExecutionFailureCode): Promise<unknown> {
   const value: unknown = await response.json().catch(() => undefined);
   if (value === undefined) throw new ExecutionFailureError(code, 'ComfyUI 返回了无效数据。');
   return value;
 }
-
-/** ComfyUI `/prompt` rejection body → failure code. Missing nodes or models are MODEL_MISSING. */
 export function classifyPromptRejection(body: unknown): {
   code: ExecutionFailureCode;
   detail: string;
@@ -104,8 +90,6 @@ export function classifyPromptRejection(body: unknown): {
   if (type === 'prompt_no_outputs' || details.length) return { code: 'WORKFLOW_INVALID', detail };
   return { code: 'RUNTIME_REJECTED', detail: detail || 'ComfyUI 拒绝了提交。' };
 }
-
-/** Fallback submission when the frontend exposes no queue API: POST `/prompt` from Main. */
 export async function postPrompt(
   fetcher: ComfyFetch,
   endpoint: ComfyEndpoint,
@@ -140,8 +124,6 @@ export async function postPrompt(
     throw new ExecutionFailureError('RUNTIME_REJECTED', 'ComfyUI 未返回执行编号。');
   return { promptId };
 }
-
-/** Recover an accepted submission even if the POST reply never reached the workstation. */
 export async function findTrackedVideoPrompt(
   fetcher: ComfyFetch, endpoint: ComfyEndpoint, trackingId: string, signal: AbortSignal,
 ): Promise<string | null> {
@@ -172,7 +154,6 @@ export async function findTrackedVideoPrompt(
   }
   return null;
 }
-
 export async function readQueue(
   fetcher: ComfyFetch,
   endpoint: ComfyEndpoint,
@@ -189,7 +170,6 @@ export async function readQueue(
   };
   return { running: ids('queue_running'), pending: ids('queue_pending') };
 }
-
 function outputsOf(entry: Json): RuntimeOutputDescriptor[] {
   const outputs = isRecord(entry['outputs']) ? entry['outputs'] : {};
   const found: RuntimeOutputDescriptor[] = [];
@@ -227,7 +207,6 @@ function outputsOf(entry: Json): RuntimeOutputDescriptor[] {
   }
   return found.slice(0, 64);
 }
-
 function failureDetail(messages: unknown[]): string | null {
   for (const message of messages) {
     if (!Array.isArray(message) || message[0] !== 'execution_error' || !isRecord(message[1]))
@@ -239,8 +218,6 @@ function failureDetail(messages: unknown[]): string | null {
   }
   return null;
 }
-
-/** History of one execution, or null while ComfyUI has not finished (or never knew) it. */
 export async function readHistory(
   fetcher: ComfyFetch,
   endpoint: ComfyEndpoint,
@@ -270,7 +247,6 @@ export async function readHistory(
   if (status && status['completed'] !== true) return null;
   return { state: 'SUCCEEDED', detail: null, outputs: outputsOf(entry) };
 }
-
 export async function deleteQueued(
   fetcher: ComfyFetch,
   endpoint: ComfyEndpoint,
@@ -292,15 +268,7 @@ export async function deleteQueued(
     throw new ExecutionFailureError('RUNTIME_REJECTED', 'ComfyUI 未能移除排队任务。');
   await response.body?.cancel().catch(() => undefined);
 }
-
-/**
- * First ComfyUI server version whose `/interrupt` handler was verified (server.py source) to honour
- * `prompt_id`: it interrupts only when that prompt is the one running and otherwise does nothing.
- * Older servers ignore the body and interrupt whatever runs, so they are never sent an interrupt.
- */
 export const TARGETED_INTERRUPT_MIN_VERSION = '0.33.0';
-
-/** Whether a reported server version is known to support targeted interruption. */
 export function supportsTargetedInterrupt(version: string | null): boolean {
   const parse = (value: string): number[] | null => {
     const match = /^v?(\d+)\.(\d+)\.(\d+)(?:$|[-+.])/u.exec(value);
@@ -316,8 +284,6 @@ export function supportsTargetedInterrupt(version: string | null): boolean {
   }
   return true;
 }
-
-/** Targeted interrupt (`prompt_id`); only call when `supportsTargetedInterrupt` holds. */
 export async function interruptRunning(
   fetcher: ComfyFetch,
   endpoint: ComfyEndpoint,
@@ -338,8 +304,6 @@ export async function interruptRunning(
   if (!response.ok) throw new ExecutionFailureError('RUNTIME_REJECTED', 'ComfyUI 未能中断任务。');
   await response.body?.cancel().catch(() => undefined);
 }
-
-/** Exact bytes of one output file, bounded. */
 export async function readOutputBytes(
   fetcher: ComfyFetch,
   endpoint: ComfyEndpoint,
@@ -389,8 +353,6 @@ export async function readOutputBytes(
   }
   return bytes;
 }
-
-/** Best-effort ComfyUI server version (`system_stats`); null when unavailable. */
 export async function readRuntimeVersion(
   fetcher: ComfyFetch,
   endpoint: ComfyEndpoint,

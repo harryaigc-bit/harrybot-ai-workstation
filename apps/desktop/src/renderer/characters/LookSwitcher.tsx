@@ -1,10 +1,7 @@
-/** Compact look (CharacterState) switcher shown under the character name; shared by every tab. */
 import type { CharacterState } from '@hairuibo/shared-types';
 import { lookColor } from '../shell/look-color';
 import './character-looks.css';
-
 const VISIBLE = 4;
-
 export function LookSwitcher({
   states,
   defaultId,
@@ -62,7 +59,6 @@ export function LookSwitcher({
     </div>
   );
 }
-
 export function StateLookSelect({
   states,
   defaultId,

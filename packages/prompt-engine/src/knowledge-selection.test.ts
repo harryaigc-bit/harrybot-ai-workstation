@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { keepOfferedKnowledgeSelections } from './knowledge-selection';
-
 const parse = (response: { text?: string; data?: unknown }): unknown =>
   response.data !== undefined ? response.data : JSON.parse(response.text ?? '');
 const offering = (...ids: string[]) => ({
   prompt: `Stage Context: ${JSON.stringify({ directingOptions: ids.map((decisionId) => ({ decisionId })) })}`,
 });
-
 describe('knowledgeDecisionIds of a planning reply', () => {
   it('keeps the selections the request offered and drops everything else', () => {
     const reply = {
@@ -28,7 +26,6 @@ describe('knowledgeDecisionIds of a planning reply', () => {
     });
     expect(result.response.usage).toEqual({ output: 3 });
   });
-
   it('the real failure: nothing offered, the reply lists reference library source ids', () => {
     const result = keepOfferedKnowledgeSelections(
       {
@@ -41,7 +38,6 @@ describe('knowledgeDecisionIds of a planning reply', () => {
     expect(result.dropped).toBe(2);
     expect(JSON.parse(result.response.text ?? '')).toEqual({ knowledgeDecisionIds: [] });
   });
-
   it('finds offered ids in an escaped (JSON-in-JSON) stage context and in the system prompt', () => {
     const escaped = { prompt: JSON.stringify(offering('decision:a').prompt) };
     const reply = { text: '{"knowledgeDecisionIds":["decision:a","decision:s"]}' };
@@ -54,7 +50,6 @@ describe('knowledgeDecisionIds of a planning reply', () => {
       ).response.text,
     ).toBe('{"knowledgeDecisionIds":["decision:s"]}');
   });
-
   it('leaves a reply alone when every selection was offered, when there is none, and when it is not JSON', () => {
     const request = offering('decision:a');
     for (const reply of [
@@ -69,7 +64,6 @@ describe('knowledgeDecisionIds of a planning reply', () => {
       expect(result.response).toBe(reply);
     }
   });
-
   it('cleans a structured (data) reply in place of its text', () => {
     const result = keepOfferedKnowledgeSelections(
       offering('decision:a'),

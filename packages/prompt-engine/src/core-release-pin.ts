@@ -1,4 +1,3 @@
-/** Product release and Skill implementation versions are separate provenance. */
 export const CORE_RELEASE_PIN = Object.freeze({
   productName: 'Hairuibo Director Core',
   packageName: '@prompt-skills/h3-prompt-director',

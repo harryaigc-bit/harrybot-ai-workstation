@@ -1,5 +1,4 @@
 export type LocalTaskStatus = 'pending' | 'running' | 'done' | 'failed' | 'cancelled';
-
 export interface PromptActivity {
   readonly id: string;
   readonly title: string;
@@ -7,11 +6,9 @@ export interface PromptActivity {
   readonly updatedAt: string;
   readonly detail: string;
 }
-
 const events = new EventTarget();
 const promptActivities = new Map<string, Map<string, PromptActivity>>();
 const historyKey = (projectId: string): string => `hairuibo.workflow.prompts.${projectId}.recent`;
-
 function projectPrompts(projectId: string): Map<string, PromptActivity> {
   const existing = promptActivities.get(projectId);
   if (existing) return existing;
@@ -38,11 +35,9 @@ function projectPrompts(projectId: string): Map<string, PromptActivity> {
   promptActivities.set(projectId, items);
   return items;
 }
-
 export function notifyWorkflowTasks(projectId: string): void {
   events.dispatchEvent(new CustomEvent<string>('change', { detail: projectId }));
 }
-
 export function onWorkflowTasks(projectId: string, listener: () => void): () => void {
   const update = (event: Event): void => {
     if ((event as CustomEvent<string>).detail === projectId) listener();
@@ -50,7 +45,6 @@ export function onWorkflowTasks(projectId: string, listener: () => void): () => 
   events.addEventListener('change', update);
   return () => events.removeEventListener('change', update);
 }
-
 export function taskStorageScopes(prefix: string): string[] {
   try {
     return Object.keys(window.localStorage)
@@ -60,7 +54,6 @@ export function taskStorageScopes(prefix: string): string[] {
     return [];
   }
 }
-
 export function publishPromptActivity(projectId: string, task: PromptActivity): void {
   const items = projectPrompts(projectId);
   const previous = items.get(task.id);
@@ -83,7 +76,6 @@ export function publishPromptActivity(projectId: string, task: PromptActivity): 
   }
   notifyWorkflowTasks(projectId);
 }
-
 export function readPromptActivities(projectId: string): PromptActivity[] {
   return [...projectPrompts(projectId).values()];
 }

@@ -7,7 +7,6 @@ import { WorkLinkService } from '@hairuibo/portfolio-production';
 import { ScriptService } from '@hairuibo/screenplay-engine';
 import { GENERAL_LIBRARY_PROJECT_ID } from '@hairuibo/ipc-contracts';
 import { useWorkspaceFixture } from '../../../../../packages/prompt-workspace/src/testing/workspace-fixture';
-
 vi.mock('electron', () => ({
   app: { isPackaged: true, getAppPath: () => process.cwd() },
   BrowserWindow: { getAllWindows: vi.fn(() => []) },
@@ -16,19 +15,16 @@ import { BrowserWindow } from 'electron';
 import { cleanCreativeErrorMessage, invokeCreative } from './creative-tools';
 import { geminiCreativeAction } from './creative-action-scope';
 import { GeminiMcpActivityLog } from './gemini-mcp-activity';
-
 describe('creative action catalog authorization', () => {
   const neverOpen = vi.fn(() => { throw new Error('Catalog reads require no open project'); });
   const signal = new AbortController().signal;
   const find = (action: string, projectId: string) =>
     invokeCreative('list_creative_actions', { action }, projectId, signal, neverOpen);
-
   it('exposes real general-library channels for the character library', async () => {
     expect(await find('createCharacter', GENERAL_LIBRARY_PROJECT_ID)).toMatchObject({ total: 1 });
     expect(await find('workScopeGetEntryWithAssetRefs', GENERAL_LIBRARY_PROJECT_ID)).toMatchObject({ total: 0 });
     expect(neverOpen).not.toHaveBeenCalled();
   });
-
   it('offers character creation for Gemini under the same action scope as AGY', async () => {
     expect(await invokeCreative('list_creative_actions', { action: 'createCharacter' },
       'scoped-project', signal, neverOpen, geminiCreativeAction)).toMatchObject({ total: 1 });
@@ -38,7 +34,6 @@ describe('creative action catalog authorization', () => {
       projectId: randomUUID(), action: 'createCharacter',
     }, randomUUID(), signal, neverOpen, geminiCreativeAction)).rejects.toMatchObject({ code: 'PROJECT_FORBIDDEN' });
   });
-
   it('excludes app-wide project listing and shared-library destructive or global-promotion actions from a project token', async () => {
     for (const action of ['listProjectWorks', 'deleteDbEntry', 'deleteLibraryEntry', 'deleteGlobalSceneTemplate', 'copyLocationToGlobal', 'copyWorldMapPlaceToGlobal']) {
       expect(await find(action, 'scoped-project')).toMatchObject({ total: 0 });
@@ -48,7 +43,6 @@ describe('creative action catalog authorization', () => {
     }
     expect(neverOpen).not.toHaveBeenCalled();
   });
-
   it('extracts human-readable Chinese messages from wrapped IpcRejectionError JSON payloads', () => {
     const raw =
       "Error invoking remote method 'hairuibo:writing:world-create': IpcRejectionError: " +
@@ -58,7 +52,6 @@ describe('creative action catalog authorization', () => {
     expect(cleaned).not.toContain('IpcRejectionError');
     expect(cleaned).not.toContain('{');
   });
-
   it('guides a model to reuse an existing state after a failed state copy', () => {
     const raw = "Error invoking remote method 'hairuibo:character:state-copy': IpcRejectionError: " +
       JSON.stringify({ code: 'HAIRUIBO_CHARACTER_E_0202', message: 'State name "雨夜造型" already exists for this character' });
@@ -66,10 +59,8 @@ describe('creative action catalog authorization', () => {
       .toMatch(/已有同名造型「雨夜造型」.*listCharacterStates.*stateId.*updateCharacterState/u);
   });
 });
-
 describe('creative action character profile field guidance', () => {
   const fixture = useWorkspaceFixture();
-
   it('requires a story for remote Gemini state writes and rejects another work’s same-name character and state', async () => {
     const { db, projectId, root } = fixture;
     const works = new WorkLinkService(db);
@@ -144,7 +135,6 @@ describe('creative action character profile field guidance', () => {
       vi.mocked(BrowserWindow.getAllWindows).mockReturnValue([]);
     }
   });
-
   it('names the role and exact unsupported field, then stores only valid fields from the returned schema', async () => {
     const { db, projectId, root } = fixture;
     const service = new CharacterService(db);

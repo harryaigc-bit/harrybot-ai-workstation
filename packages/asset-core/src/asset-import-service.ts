@@ -1,27 +1,3 @@
-/**
- * Asset Import Service — Pre-M14 G-05 (M04 §11 / §13 / §14 / §42)
- *
- * The real file pipeline behind asset import, replace, relink and temporary promotion:
- *
- *   external file (chosen in the main process) → validate (exists, regular file, no link,
- *   allowed type, size limit) → stream into temp/asset-staging while hashing → flush → re-read
- *   and re-hash the STORED copy → content signature vs. extension → duplicate decision →
- *   rename into assets/objects/<uuid>.<ext> → Asset + AssetVersion rows in ONE transaction
- *   → on any failure: remove the staged / final file (compensation), no record is written.
- *
- * Guarantees:
- * - The project owns a verified copy; the original path is never stored and never required
- *   again (only the original FILE NAME is kept as provenance in the version snapshot).
- * - A file is never overwritten: every stored object gets a fresh name, so replacing an Asset
- *   keeps every older version's bytes (including versions pinned by World Map terrains).
- * - Replace / relink never touch terrain bindings or pins.
- * - Multi-file 3D formats (GLTF, GLB, OBJ) report their external references and whether each
- *   one exists beside the source; dependencies are NOT imported implicitly. FBX is reported as
- *   NOT_INSPECTED. Geometry is never parsed or converted here.
- *
- * Errors are HairuiboError with Simplified Chinese messages.
- */
-
 import { basename, dirname, join, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -61,34 +37,24 @@ import {
   removeQuietly,
   type AssetIngestFileSystem,
 } from './asset-file-ingest';
-
-/** Header bytes read for signature / dimension checks. */
 const HEAD_BYTES = 256 * 1024;
-/** Text 3D sources larger than this are not inspected for references. */
 const DEPENDENCY_INSPECTION_MAX_BYTES = 64 * 1024 * 1024;
-
 export type AssetDuplicateDecision = 'SKIP' | 'KEEP_BOTH' | 'REPLACE';
 export const ASSET_DUPLICATE_DECISIONS: readonly AssetDuplicateDecision[] = [
   'SKIP',
   'KEEP_BOTH',
   'REPLACE',
 ];
-
-/** One external reference of a 3D source and whether it exists beside the source. */
 export interface AssetSourceDependency {
   readonly kind: string;
   readonly uri: string;
   readonly status: 'EMBEDDED' | 'PRESENT' | 'MISSING' | 'UNSAFE';
 }
-
 export interface AssetSourceDependencyReport {
-  /** SELF_CONTAINED / HAS_EXTERNAL_DEPENDENCIES (inspected), NOT_INSPECTED, NOT_APPLICABLE. */
   readonly completeness:
     'SELF_CONTAINED' | 'HAS_EXTERNAL_DEPENDENCIES' | 'NOT_INSPECTED' | 'NOT_APPLICABLE';
   readonly dependencies: readonly AssetSourceDependency[];
 }
-
-/** A verified copy waiting in temp/asset-staging. */
 export interface StagedAssetFile {
   readonly stagingId: string;
   readonly stagedPath: string;
@@ -100,7 +66,6 @@ export interface StagedAssetFile {
   readonly height: number | null;
   readonly dependencyReport: AssetSourceDependencyReport;
 }
-
 export interface StoredFileInfo {
   readonly storagePath: string;
   readonly versionId: string;
@@ -113,7 +78,6 @@ export interface StoredFileInfo {
   readonly originalName: string;
   readonly dependencyReport: AssetSourceDependencyReport;
 }
-
 export interface AssetSummary {
   readonly assetId: string;
   readonly projectId: string;
@@ -124,7 +88,6 @@ export interface AssetSummary {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
 export type AssetImportOutcome =
   | ({ readonly status: 'IMPORTED' | 'REPLACED_DUPLICATE' } & AssetSummary & {
         readonly storedFile: StoredFileInfo;
@@ -141,30 +104,23 @@ export type AssetImportOutcome =
       readonly originalName: string;
       readonly sizeBytes: number;
     };
-
 export type AssetReplaceOutcome =
   | ({ readonly status: 'REPLACED' } & AssetSummary & {
         readonly previousVersionId: string | null;
         readonly storedFile: StoredFileInfo;
       })
   | ({ readonly status: 'UNCHANGED' } & AssetSummary);
-
 export interface AssetImportOptions {
   readonly name?: string;
   readonly description?: string;
   readonly tags?: readonly string[];
   readonly duplicateDecision?: AssetDuplicateDecision;
 }
-
 export interface AssetImportServiceOptions {
-  /** Root of the OPEN project (every project-side path is contained in it). */
   readonly projectRoot: string;
-  /** File-system seam (fault injection in tests). */
   readonly fileSystem?: AssetIngestFileSystem;
-  /** Override every type's size limit (tests). */
   readonly maxBytesOverride?: number;
 }
-
 function summary(asset: Asset): AssetSummary {
   return {
     assetId: asset.id,
@@ -177,7 +133,6 @@ function summary(asset: Asset): AssetSummary {
     updatedAt: asset.updatedAt,
   };
 }
-
 function formatBytes(bytes: number): string {
   const units = ['B', 'KB', 'MB', 'GB'];
   let value = bytes;
@@ -188,7 +143,6 @@ function formatBytes(bytes: number): string {
   }
   return `${value.toFixed(unit === 0 ? 0 : 1)} ${units[unit]}`;
 }
-
 export class AssetImportService {
   private readonly db: Database.Database;
   private readonly root: string;
@@ -199,7 +153,6 @@ export class AssetImportService {
   private readonly tags: AssetTagRepository;
   private readonly temps: TemporaryAssetResultRepository;
   private readonly assetService: AssetService;
-
   constructor(db: Database.Database, options: AssetImportServiceOptions) {
     this.db = db;
     this.root = resolve(options.projectRoot);
@@ -211,13 +164,6 @@ export class AssetImportService {
     this.temps = new TemporaryAssetResultRepository(db);
     this.assetService = new AssetService(db);
   }
-
-  // ---- Staging ----------------------------------------------------------------
-
-  /**
-   * Copy an external file into project staging and verify the stored copy.
-   * Nothing is written to the database. The caller commits or discards the result.
-   */
   async stageExternalFile(sourcePath: string, originalName?: string): Promise<StagedAssetFile> {
     if (typeof sourcePath !== 'string' || sourcePath.length === 0 || sourcePath.includes('\0')) {
       throw ingestError(ASSET_ERROR_CODES.ASSET_PATH_UNSAFE, '文件路径无效');
@@ -246,7 +192,6 @@ export class AssetImportService {
         { sizeBytes: size, maxBytes: limit },
       );
     }
-
     const stagingDir = await ensureProjectDir(this.root, ASSET_STAGING_DIR);
     const staged = newStagingName(stagingDir);
     try {
@@ -297,22 +242,14 @@ export class AssetImportService {
       throw error;
     }
   }
-
-  /** Delete a staged copy (decision declined, session closed, ...). */
   async discardStaged(staged: StagedAssetFile): Promise<void> {
     await removeQuietly(containedPath(this.root, ASSET_STAGING_DIR, staged.stagedPath));
   }
-
-  /** Remove leftover staging files (an interrupted earlier run). Returns how many. */
   async cleanupStaging(): Promise<number> {
     const files = await listProjectFiles(this.root, ASSET_STAGING_DIR);
     for (const file of files) await removeQuietly(resolve(this.root, file));
     return files.length;
   }
-
-  // ---- Import -------------------------------------------------------------------
-
-  /** Stage + commit in one call (no pending duplicate decision is kept). */
   async importFile(
     projectId: string,
     sourcePath: string,
@@ -328,11 +265,6 @@ export class AssetImportService {
       throw error;
     }
   }
-
-  /**
-   * Commit a staged file as a new Asset (version 1), or resolve a duplicate by decision.
-   * On DUPLICATE_DECISION_REQUIRED the staged file is KEPT for a later decision.
-   */
   async importStaged(
     projectId: string,
     staged: StagedAssetFile,
@@ -373,7 +305,6 @@ export class AssetImportService {
         };
       }
     }
-
     const storagePath = await this.finalize(staged);
     try {
       const created = this.db.transaction(() =>
@@ -393,8 +324,6 @@ export class AssetImportService {
       );
     }
   }
-
-  /** Asset + AssetVersion 1 rows of a freshly imported file. Runs inside the caller's transaction. */
   private insertImportedRows(
     projectId: string,
     staged: StagedAssetFile,
@@ -431,15 +360,6 @@ export class AssetImportService {
     this.addTags(asset.id, options.tags);
     return { asset: updated, versionId: version.id };
   }
-
-  // ---- CR-04 B14: assets that travel inside a World Map package ------------------------
-
-  /**
-   * Stage in-memory bytes (an asset carried by a portable package) into project staging, with the
-   * same checks as an external file: allowed type, size limit, SHA-256 and size equal to what the
-   * package declared, the stored copy re-read and re-hashed, content signature vs. extension.
-   * Nothing is written to the database.
-   */
   async stageBytes(
     bytes: Uint8Array,
     originalName: string,
@@ -507,7 +427,6 @@ export class AssetImportService {
         hashSha256: verified.hashSha256,
         width: dims?.width ?? null,
         height: dims?.height ?? null,
-        // a package carries single files: sibling files cannot exist beside it
         dependencyReport: await this.inspectDependencies(media, staged, staged, verified.bytes),
       };
     } catch (error) {
@@ -515,20 +434,9 @@ export class AssetImportService {
       throw error;
     }
   }
-
-  /**
-   * Phase 1 of a package import: move a verified staged file to its final object path. Returns the
-   * storage path. No database row exists yet; `removePlacedFile` undoes this when the caller's
-   * transaction fails.
-   */
   async placeStagedFile(staged: StagedAssetFile): Promise<string> {
     return this.finalize(staged);
   }
-
-  /**
-   * Phase 2 (SYNCHRONOUS): create the Asset + AssetVersion rows of a placed file. Call it inside the
-   * caller's transaction so the asset rows commit or roll back together with the rest of the import.
-   */
   registerPlacedFile(
     projectId: string,
     staged: StagedAssetFile,
@@ -538,14 +446,9 @@ export class AssetImportService {
     const created = this.insertImportedRows(projectId, staged, storagePath, options);
     return { assetId: created.asset.id, assetVersionId: created.versionId };
   }
-
-  /** Remove a placed file whose rows were never committed (compensation). */
   async removePlacedFile(storagePath: string): Promise<void> {
     await removeQuietly(resolve(this.root, storagePath));
   }
-
-  // ---- Replace --------------------------------------------------------------------
-
   async replaceFromFile(
     projectId: string,
     assetId: string,
@@ -560,11 +463,6 @@ export class AssetImportService {
       throw error;
     }
   }
-
-  /**
-   * Replace an Asset's content with a staged file: a NEW version under a NEW object path.
-   * Older version rows and files are untouched; terrain bindings / pins are never changed.
-   */
   async replaceStaged(
     projectId: string,
     assetId: string,
@@ -612,21 +510,12 @@ export class AssetImportService {
       );
     }
   }
-
-  // ---- Relink ---------------------------------------------------------------------
-
-  /**
-   * Re-attach an Asset whose stored file went missing: the chosen file must have EXACTLY the
-   * recorded content (SHA-256 + size). A verified project-owned copy is made; the Asset (and
-   * its current version, when it pointed at the same file) is pointed at that copy.
-   */
   async relinkFromFile(
     projectId: string,
     assetId: string,
     sourcePath: string,
   ): Promise<AssetSummary> {
     const asset = this.requireActiveAsset(projectId, assetId);
-    // The Asset's own extension decides the media type (the file may have been renamed).
     const extension = fileExtension(asset.storagePath) || fileExtension(sourcePath);
     const staged = await this.stageExternalFile(sourcePath, `relink.${extension}`);
     if (
@@ -658,13 +547,6 @@ export class AssetImportService {
       throw this.dbFailure(ASSET_ERROR_CODES.ASSET_RELINK_FAILED, '重新链接失败，已回滚', error);
     }
   }
-
-  // ---- Temporary results ------------------------------------------------------------
-
-  /**
-   * Register a temporary result file. It must already be a regular file inside the project's
-   * temp/ folder (never staging); its size and SHA-256 are recorded.
-   */
   async registerTemporaryFile(
     projectId: string,
     tempPath: string,
@@ -673,12 +555,38 @@ export class AssetImportService {
     expiresAt?: string,
     provenanceDraft?: Record<string, unknown>,
   ): Promise<{ tempResultId: string; projectId: string; status: string; expiresAt: string }> {
+    const normalizedType = typeof type === 'string' ? type.trim() : '';
+    if (!/^[A-Z][A-Z0-9_]{1,31}$/.test(normalizedType)) {
+      throw ingestError(ASSET_ERROR_CODES.ASSET_TYPE_UNSUPPORTED, '临时资产类型无效');
+    }
+    let normalizedExpiresAt: string;
+    if (expiresAt !== undefined) {
+      const parsedMs = typeof expiresAt === 'string' ? Date.parse(expiresAt) : Number.NaN;
+      if (!Number.isFinite(parsedMs)) {
+        throw ingestError(ASSET_ERROR_CODES.ASSET_IMPORT_FAILED, '临时资产过期时间格式无效');
+      }
+      normalizedExpiresAt = new Date(parsedMs).toISOString();
+    } else {
+      normalizedExpiresAt = new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString();
+    }
     const absolute = containedPath(this.root, ASSET_TEMP_DIR, tempPath);
     containedPathOutside(this.root, ASSET_STAGING_DIR, absolute);
     await assertNoLinkComponents(this.root, absolute);
     const size = await regularFileSize(absolute);
     if (size === null) {
       throw ingestError(ASSET_ERROR_CODES.ASSET_FILE_MISSING, '临时结果文件不存在');
+    }
+    if (size === 0) {
+      throw ingestError(ASSET_ERROR_CODES.ASSET_IMPORT_FAILED, '临时结果文件为空');
+    }
+    const media = resolveAssetMediaType(tempPath);
+    const limit = this.maxBytesOverride ?? media?.maxBytes ?? 512 * 1024 * 1024;
+    if (size > limit) {
+      throw ingestError(
+        ASSET_ERROR_CODES.ASSET_FILE_TOO_LARGE,
+        `临时文件过大：${formatBytes(size)}，超过 ${formatBytes(limit)} 上限`,
+        { sizeBytes: size, maxBytes: limit },
+      );
     }
     const { hashSha256 } = await hashFile(absolute);
     const relative = absolute
@@ -688,12 +596,12 @@ export class AssetImportService {
     const created = this.temps.create({
       projectId,
       tempPath: relative,
-      type,
+      type: normalizedType,
       mime: mime ?? resolveAssetMediaType(relative)?.mimeType,
       size,
       hash: hashSha256,
       generationProvenanceDraft: provenanceDraft ? JSON.stringify(provenanceDraft) : undefined,
-      expiresAt: expiresAt ?? new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString(),
+      expiresAt: normalizedExpiresAt,
     });
     return {
       tempResultId: created.id,
@@ -702,8 +610,6 @@ export class AssetImportService {
       expiresAt: created.expiresAt,
     };
   }
-
-  /** Promote a temporary result into a formal Asset through the verified copy pipeline. */
   async promoteTemporary(
     projectId: string,
     tempResultId: string,
@@ -786,13 +692,6 @@ export class AssetImportService {
       );
     }
   }
-
-  // ---- Diagnostics ---------------------------------------------------------------------
-
-  /**
-   * Object files no Asset or AssetVersion row of the project refers to (left by a crash
-   * between the file move and the database commit). Diagnostic only: nothing is deleted.
-   */
   async listOrphanObjects(projectId: string): Promise<string[]> {
     const referenced = new Set(
       (
@@ -805,16 +704,12 @@ export class AssetImportService {
     );
     return (await listProjectFiles(this.root, ASSET_OBJECTS_DIR)).filter((f) => !referenced.has(f));
   }
-
-  // ---- Helpers ----------------------------------------------------------------------------
-
   private requireAsset(projectId: string, assetId: string): Asset {
     const asset = this.assets.findByIdAndProject(assetId, projectId);
     if (asset === null)
       throw ingestError(ASSET_ERROR_CODES.ASSET_NOT_FOUND, '素材不存在', { assetId });
     return asset;
   }
-
   private requireActiveAsset(projectId: string, assetId: string): Asset {
     const asset = this.requireAsset(projectId, assetId);
     if (asset.lifecycleState !== 'ACTIVE') {
@@ -829,8 +724,6 @@ export class AssetImportService {
     }
     return asset;
   }
-
-  /** Move a verified staged file to a fresh object path. Returns the posix storage path. */
   private async finalize(staged: StagedAssetFile): Promise<string> {
     const from = containedPath(this.root, ASSET_STAGING_DIR, staged.stagedPath);
     await ensureProjectDir(this.root, ASSET_OBJECTS_DIR);
@@ -854,8 +747,6 @@ export class AssetImportService {
     }
     return storagePath;
   }
-
-  /** "namespace:name" tags, as AssetService.import accepts them. */
   private addTags(assetId: string, tags: readonly string[] | undefined): void {
     for (const tag of tags ?? []) {
       const colon = tag.indexOf(':');
@@ -864,7 +755,6 @@ export class AssetImportService {
       }
     }
   }
-
   private snapshot(staged: StagedAssetFile, operation: string): string {
     return JSON.stringify({
       source: {
@@ -877,7 +767,6 @@ export class AssetImportService {
       },
     });
   }
-
   private storedFile(
     staged: StagedAssetFile,
     storagePath: string,
@@ -897,20 +786,16 @@ export class AssetImportService {
       dependencyReport: staged.dependencyReport,
     };
   }
-
   private dbFailure(
     code: (typeof ASSET_ERROR_CODES)[keyof typeof ASSET_ERROR_CODES],
     message: string,
     error: unknown,
   ): HairuiboError {
-    // Always a Chinese, rollback-explicit message; the underlying error stays in the context.
     return ingestError(code, message, {
       causeCode: error instanceof HairuiboError ? error.code : undefined,
       cause: error instanceof Error ? error.message : String(error),
     });
   }
-
-  /** Is `uri` (already classified RELATIVE) a regular file beside the source? */
   private async siblingExists(source: string, uri: string): Promise<boolean> {
     try {
       return (await regularFileSize(join(dirname(source), decodeURIComponent(uri)))) !== null;
@@ -918,8 +803,6 @@ export class AssetImportService {
       return false;
     }
   }
-
-  /** External references of a 3D source and whether each exists beside the ORIGINAL file. */
   private async inspectDependencies(
     media: AssetMediaType,
     source: string,
@@ -968,8 +851,6 @@ export class AssetImportService {
     };
   }
 }
-
-/** Require `absolute` to be OUTSIDE root/base (temp results may not live in staging). */
 function containedPathOutside(root: string, base: string, absolute: string): void {
   try {
     containedPath(root, base, absolute);

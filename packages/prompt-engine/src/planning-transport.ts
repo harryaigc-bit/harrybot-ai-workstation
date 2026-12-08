@@ -10,21 +10,17 @@ import { assertPromptSourceId } from '@hairuibo/prompt-domain';
 import { HairuiboError, PROMPT_ERROR_CODES } from '@hairuibo/error-codes';
 import { loadDirectorCore } from './core-loader';
 import { withSemanticEnvelopeGuidance } from './semantic-envelope-guidance';
-
 export interface DirectorPlanningTransportSource {
   provider: AIProviderProfile;
   model: AIModelProfile;
   credential: CredentialReference | null;
   projectId: string;
   gateway: AICapabilityGateway;
-  /** Host protocol may provide native JSON without enforcing a native JSON schema. */
   nativeStructuredOutput?: boolean;
 }
-
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
-
 function response(value: unknown): PromptModelResponse {
   if (
     !record(value) ||
@@ -57,8 +53,6 @@ function response(value: unknown): PromptModelResponse {
     ...(Object.keys(usage).length ? { usage } : {}),
   };
 }
-
-/** M02 configuration references → existing canonical Gateway → Core adapter. */
 export async function createDirectorPlanningAdapter(
   source: DirectorPlanningTransportSource,
 ): Promise<PromptModelAdapter> {
@@ -136,7 +130,6 @@ export async function createDirectorPlanningAdapter(
   core.assertNoCredentials(capability);
   return {
     capabilities: capability,
-    // Core emits and validates PRIMARY semantic_envelope when no host parser is supplied.
     generate: async (request) => {
       try {
         const result = await gateway.executeTask('PROMPT_GENERATION', {

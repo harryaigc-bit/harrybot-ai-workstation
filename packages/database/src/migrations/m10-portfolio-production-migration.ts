@@ -1,7 +1,5 @@
 import { DATABASE_SCOPES } from '../contexts/database-scope';
 import type { MigrationDefinition } from './migration-types';
-
-/** New business owner only. Workspace state gets its own later additive migration. */
 export const M10_PORTFOLIO_PRODUCTION_MIGRATION: MigrationDefinition = {
   id: 'm10_a02_portfolio_production',
   description: 'M10-A02: Project-owned portfolio production binding snapshots',
@@ -18,5 +16,4 @@ export const M10_PORTFOLIO_PRODUCTION_MIGRATION: MigrationDefinition = {
       FOREIGN KEY (project_id) REFERENCES t_project(id) ON DELETE CASCADE
     );
   `,
-  down: 'DROP TABLE IF EXISTS t_portfolio_production;',
 };

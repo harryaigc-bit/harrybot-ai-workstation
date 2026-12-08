@@ -1,16 +1,3 @@
-/**
- * ExpressionAction Repository (M08-Supplement)
- *
- * Data access layer for ExpressionAction relations in database.db (GLOBAL scope).
- * Provides CRUD, search by expression/action/relationType, and soft-delete operations.
- *
- * Design principles:
- * 1. ExpressionAction is a first-class relation — not a join table
- * 2. References Expression and Action by stable ID (no truth duplication)
- * 3. entryId links to DatabaseEntry(EXPRESSION_ACTION) for version/tag/category
- * 4. Soft-delete via deleted_at column
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, DATABASE_ENTRY_ERROR_CODES } from '@hairuibo/error-codes';
 import { generateUuid, nowIso } from '@hairuibo/database';
@@ -21,17 +8,12 @@ import type {
 } from '@hairuibo/shared-types';
 import type { CreateExpressionActionInput, UpdateExpressionActionInput } from './types';
 import { assertDefined } from '@hairuibo/shared-types';
-
 export class ExpressionActionRepository {
   private readonly db: Database.Database;
   private readonly tableName = 't_expression_action';
-
   constructor(db: Database.Database) {
     this.db = db;
   }
-
-  // ---- Mapping ----
-
   private mapRow(row: Record<string, unknown>): ExpressionAction {
     return {
       id: row['id'] as string,
@@ -52,23 +34,18 @@ export class ExpressionActionRepository {
       deletedAt: row['deleted_at'] as string | null,
     };
   }
-
-  // ---- CRUD ----
-
   findById(id: string): ExpressionAction | null {
     const row = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE id = ? AND deleted_at IS NULL`)
       .get(id) as Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   findByEntryId(entryId: string): ExpressionAction | null {
     const row = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE entry_id = ? AND deleted_at IS NULL`)
       .get(entryId) as Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   findByExpressionAndAction(expressionId: string, actionId: string): ExpressionAction | null {
     const row = this.db
       .prepare(
@@ -77,7 +54,6 @@ export class ExpressionActionRepository {
       .get(expressionId, actionId) as Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   findByExpressionId(expressionId: string): ExpressionAction[] {
     const rows = this.db
       .prepare(
@@ -86,7 +62,6 @@ export class ExpressionActionRepository {
       .all(expressionId) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
   findByActionId(actionId: string): ExpressionAction[] {
     const rows = this.db
       .prepare(
@@ -95,7 +70,6 @@ export class ExpressionActionRepository {
       .all(actionId) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
   findByRelationType(relationType: ExpressionActionRelationType): ExpressionAction[] {
     const rows = this.db
       .prepare(
@@ -104,7 +78,6 @@ export class ExpressionActionRepository {
       .all(relationType) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
   findAll(limit = 100, offset = 0): ExpressionAction[] {
     const rows = this.db
       .prepare(
@@ -113,21 +86,18 @@ export class ExpressionActionRepository {
       .all(limit, offset) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
   count(): number {
     const row = this.db
       .prepare(`SELECT COUNT(*) as cnt FROM ${this.tableName} WHERE deleted_at IS NULL`)
       .get() as Record<string, unknown>;
     return (row['cnt'] ?? 0) as number;
   }
-
   create(input: CreateExpressionActionInput): ExpressionAction {
     const id = generateUuid();
     const now = nowIso();
     const intensity = input.intensity ?? 1.0;
     const phaseAlignment = input.phaseAlignment ?? 'NONE';
     const sortOrder = input.sortOrder ?? 0;
-
     this.db
       .prepare(
         `INSERT INTO ${this.tableName} (
@@ -153,13 +123,11 @@ export class ExpressionActionRepository {
         now,
         now,
       );
-
     return assertDefined(
       this.findById(id),
       'Expected defined value (this.findById(id)) in expression-action-repository.ts',
     );
   }
-
   update(id: string, input: UpdateExpressionActionInput): ExpressionAction {
     const existing = this.findById(id);
     if (!existing) {
@@ -168,11 +136,9 @@ export class ExpressionActionRepository {
         `ExpressionAction not found: ${id}`,
       );
     }
-
     const now = nowIso();
     const sets: string[] = [];
     const params: unknown[] = [];
-
     if (input.relationType !== undefined) {
       sets.push('relation_type = ?');
       params.push(input.relationType);
@@ -209,27 +175,22 @@ export class ExpressionActionRepository {
       sets.push('metadata = ?');
       params.push(input.metadata);
     }
-
     if (sets.length === 0) {
       return existing;
     }
-
     sets.push('updated_at = ?');
     params.push(now);
     params.push(id);
-
     this.db
       .prepare(
         `UPDATE ${this.tableName} SET ${sets.join(', ')} WHERE id = ? AND deleted_at IS NULL`,
       )
       .run(...params);
-
     return assertDefined(
       this.findById(id),
       'Expected defined value (this.findById(id)) in expression-action-repository.ts',
     );
   }
-
   softDelete(id: string): void {
     const now = nowIso();
     const result = this.db
@@ -244,15 +205,9 @@ export class ExpressionActionRepository {
       );
     }
   }
-
   hardDelete(id: string): void {
     this.db.prepare(`DELETE FROM ${this.tableName} WHERE id = ?`).run(id);
   }
-
-  /**
-   * Check if any ExpressionAction references a given expression.
-   * Used for delete guard — prevents deleting Expression while referenced.
-   */
   existsByExpressionId(expressionId: string): boolean {
     const row = this.db
       .prepare(
@@ -261,21 +216,12 @@ export class ExpressionActionRepository {
       .get(expressionId);
     return row !== undefined;
   }
-
-  /**
-   * Check if any ExpressionAction references a given action.
-   * Used for delete guard — prevents deleting Action while referenced.
-   */
   existsByActionId(actionId: string): boolean {
     const row = this.db
       .prepare(`SELECT 1 FROM ${this.tableName} WHERE action_id = ? AND deleted_at IS NULL LIMIT 1`)
       .get(actionId);
     return row !== undefined;
   }
-
-  /**
-   * Check if a specific expression-action pair already exists (duplicate guard).
-   */
   existsPair(expressionId: string, actionId: string): boolean {
     const row = this.db
       .prepare(

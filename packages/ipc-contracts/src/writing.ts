@@ -1,16 +1,3 @@
-/**
- * Writing Desk IPC contracts — Pre-M14 DEC-01 + G-11.
- *
- * World (世界观), story events and character state changes (时间线), notes (资料, 评论 / 备注) and the
- * computed overview (分析) of one 作品 (a Story of the open Project). Design:
- * `docs/pre-m14/PRE_M14_WRITING_DESK_PROFESSIONAL_DESIGN.md`.
- *
- * Every request names the Project and must match the open Project; the sender must be an
- * application window; writes are refused for a read-only Project; errors are Chinese. The
- * Renderer can never set the `origin` of a record: everything written through these channels is
- * the author's own (`USER`), so no UI path can fabricate a model suggestion.
- */
-
 export const WRITING_CHANNELS = {
   WORLD_LIST: 'hairuibo:writing:world-list',
   WORLD_CREATE: 'hairuibo:writing:world-create',
@@ -36,7 +23,6 @@ export const WRITING_CHANNELS = {
   NOTE_DETACH_ASSET: 'hairuibo:writing:note-detach-asset',
   OVERVIEW_GET: 'hairuibo:writing:overview-get',
 } as const;
-
 export const WRITING_WRITE_CHANNELS: readonly string[] = [
   WRITING_CHANNELS.WORLD_CREATE,
   WRITING_CHANNELS.WORLD_UPDATE,
@@ -57,7 +43,6 @@ export const WRITING_WRITE_CHANNELS: readonly string[] = [
   WRITING_CHANNELS.NOTE_ATTACH_ASSET,
   WRITING_CHANNELS.NOTE_DETACH_ASSET,
 ];
-
 export type WritingStatusDto = 'CANONICAL' | 'DRAFT' | 'SUPERSEDED';
 export type WritingOriginDto = 'USER' | 'IMPORTED' | 'AI_SUGGESTION';
 export type WorldKindDto = 'RULE' | 'FACTION' | 'SETTING';
@@ -66,9 +51,6 @@ export type ArcDimensionDto =
 export type NoteKindDto = 'RESEARCH' | 'NOTE' | 'COMMENT' | 'CONTINUITY' | 'ANALYSIS';
 export type NoteAnchorTypeDto =
   'STORY' | 'SCENE' | 'BEAT' | 'CHARACTER' | 'WORLD_ENTRY' | 'EVENT' | 'SCRIPT_DOCUMENT';
-
-// ---- World ------------------------------------------------------------------------------
-
 export interface WorldLinkDto {
   readonly id: string;
   readonly characterId: string | null;
@@ -77,7 +59,6 @@ export interface WorldLinkDto {
   readonly locationName: string | null;
   readonly role: string | null;
 }
-
 export interface WorldEntryDto {
   readonly revision?: string;
   readonly id: string;
@@ -86,7 +67,6 @@ export interface WorldEntryDto {
   readonly kind: WorldKindDto;
   readonly title: string;
   readonly body: string | null;
-  /** FACTION: 性质; SETTING: category (社会, 文化, 科技, 历史 …). */
   readonly subtype: string | null;
   readonly status: WritingStatusDto;
   readonly origin: WritingOriginDto;
@@ -96,16 +76,13 @@ export interface WorldEntryDto {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
 export interface WritingWorldListRequest {
   readonly projectId: string;
   readonly storyId: string;
   readonly kind?: WorldKindDto;
   readonly status?: WritingStatusDto;
-  /** Superseded entries are history; they are listed only on request. */
   readonly includeSuperseded?: boolean;
 }
-
 export interface WritingWorldCreateRequest {
   readonly projectId: string;
   readonly storyId: string;
@@ -113,28 +90,21 @@ export interface WritingWorldCreateRequest {
   readonly title: string;
   readonly body?: string | null;
   readonly subtype?: string | null;
-  /** Default CANONICAL (the author's own entry). */
   readonly status?: WritingStatusDto;
 }
-
-/** Fields that are not sent keep their value; null clears text. */
 export interface WritingWorldUpdateRequest {
   readonly projectId: string;
   readonly entryId: string;
-  /** Required for structured world-bible settings; prevents overwriting a newer saved entry. */
   readonly expectedRevision?: string;
   readonly title?: string;
   readonly body?: string | null;
   readonly subtype?: string | null;
   readonly status?: WritingStatusDto;
 }
-
 export interface WritingWorldDeleteRequest {
   readonly projectId: string;
   readonly entryId: string;
 }
-
-/** Exactly one of characterId / locationId. */
 export interface WritingWorldLinkAddRequest {
   readonly projectId: string;
   readonly entryId: string;
@@ -142,22 +112,16 @@ export interface WritingWorldLinkAddRequest {
   readonly locationId?: string;
   readonly role?: string | null;
 }
-
 export interface WritingWorldLinkRemoveRequest {
   readonly projectId: string;
   readonly linkId: string;
 }
-
 export interface WritingWorldListResponse {
   readonly records: readonly WorldEntryDto[];
 }
-
 export interface WritingRemovedResponse {
   readonly removed: boolean;
 }
-
-// ---- Events -----------------------------------------------------------------------------
-
 export interface EventLinkDto {
   readonly id: string;
   readonly sceneId: string | null;
@@ -166,7 +130,6 @@ export interface EventLinkDto {
   readonly characterId: string | null;
   readonly characterName: string | null;
 }
-
 export interface WritingEventDto {
   readonly id: string;
   readonly projectId: string;
@@ -174,11 +137,8 @@ export interface WritingEventDto {
   readonly title: string;
   readonly description: string | null;
   readonly consequences: string | null;
-  /** 故事内时间 as the author writes it ("第三天夜", "三年前"); no date is invented. */
   readonly timeLabel: string | null;
-  /** Chronological story order key (author controlled). */
   readonly chronoOrder: number;
-  /** Narrative presentation order, derived from the linked scenes; null when unlinked. */
   readonly narrativeOrder: number | null;
   readonly status: WritingStatusDto;
   readonly origin: WritingOriginDto;
@@ -187,14 +147,12 @@ export interface WritingEventDto {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
 export interface WritingEventListRequest {
   readonly projectId: string;
   readonly storyId: string;
   readonly status?: WritingStatusDto;
   readonly includeSuperseded?: boolean;
 }
-
 export interface WritingEventCreateRequest {
   readonly projectId: string;
   readonly storyId: string;
@@ -202,11 +160,9 @@ export interface WritingEventCreateRequest {
   readonly description?: string | null;
   readonly consequences?: string | null;
   readonly timeLabel?: string | null;
-  /** Default: after the last event. */
   readonly chronoOrder?: number;
   readonly status?: WritingStatusDto;
 }
-
 export interface WritingEventUpdateRequest {
   readonly projectId: string;
   readonly eventId: string;
@@ -217,13 +173,10 @@ export interface WritingEventUpdateRequest {
   readonly chronoOrder?: number;
   readonly status?: WritingStatusDto;
 }
-
 export interface WritingEventDeleteRequest {
   readonly projectId: string;
   readonly eventId: string;
 }
-
-/** Exactly one of sceneId / beatId / characterId. */
 export interface WritingEventLinkAddRequest {
   readonly projectId: string;
   readonly eventId: string;
@@ -231,18 +184,13 @@ export interface WritingEventLinkAddRequest {
   readonly beatId?: string;
   readonly characterId?: string;
 }
-
 export interface WritingEventLinkRemoveRequest {
   readonly projectId: string;
   readonly linkId: string;
 }
-
 export interface WritingEventListResponse {
   readonly records: readonly WritingEventDto[];
 }
-
-// ---- Character state changes ---------------------------------------------------------------
-
 export interface ArcPointDto {
   readonly id: string;
   readonly projectId: string;
@@ -266,7 +214,6 @@ export interface ArcPointDto {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
 export interface WritingArcListRequest {
   readonly projectId: string;
   readonly storyId: string;
@@ -274,7 +221,6 @@ export interface WritingArcListRequest {
   readonly status?: WritingStatusDto;
   readonly includeSuperseded?: boolean;
 }
-
 export interface WritingArcCreateRequest {
   readonly projectId: string;
   readonly storyId: string;
@@ -285,13 +231,10 @@ export interface WritingArcCreateRequest {
   readonly ordinal?: number;
   readonly eventId?: string | null;
   readonly sceneId?: string | null;
-  /** A G-08 relation that involves this character. */
   readonly relationId?: string | null;
-  /** A library CharacterState of this character. */
   readonly characterStateId?: string | null;
   readonly status?: WritingStatusDto;
 }
-
 export interface WritingArcUpdateRequest {
   readonly projectId: string;
   readonly arcId: string;
@@ -305,18 +248,13 @@ export interface WritingArcUpdateRequest {
   readonly characterStateId?: string | null;
   readonly status?: WritingStatusDto;
 }
-
 export interface WritingArcDeleteRequest {
   readonly projectId: string;
   readonly arcId: string;
 }
-
 export interface WritingArcListResponse {
   readonly records: readonly ArcPointDto[];
 }
-
-// ---- Notes ------------------------------------------------------------------------------------
-
 export interface NoteAttachmentDto {
   readonly referenceId: string;
   readonly assetId: string;
@@ -325,7 +263,6 @@ export interface NoteAttachmentDto {
   readonly sizeBytes: number;
   readonly role: string;
 }
-
 export interface WritingNoteDto {
   readonly id: string;
   readonly projectId: string;
@@ -341,8 +278,6 @@ export interface WritingNoteDto {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
-/** At most one of the anchor ids. */
 export interface WritingNoteAnchorRequest {
   readonly sceneId?: string;
   readonly beatId?: string;
@@ -351,14 +286,12 @@ export interface WritingNoteAnchorRequest {
   readonly eventId?: string;
   readonly scriptDocumentId?: string;
 }
-
 export interface WritingNoteListRequest extends WritingNoteAnchorRequest {
   readonly projectId: string;
   readonly storyId: string;
   readonly kind?: NoteKindDto;
   readonly resolved?: boolean;
 }
-
 export interface WritingNoteCreateRequest extends WritingNoteAnchorRequest {
   readonly projectId: string;
   readonly storyId: string;
@@ -366,44 +299,34 @@ export interface WritingNoteCreateRequest extends WritingNoteAnchorRequest {
   readonly title?: string | null;
   readonly body?: string;
 }
-
 export interface WritingNoteUpdateRequest {
   readonly projectId: string;
   readonly noteId: string;
   readonly title?: string | null;
   readonly body?: string;
-  /** COMMENT / CONTINUITY only. */
   readonly resolved?: boolean;
 }
-
 export interface WritingNoteDeleteRequest {
   readonly projectId: string;
   readonly noteId: string;
 }
-
 export interface WritingNoteAttachAssetRequest {
   readonly projectId: string;
   readonly noteId: string;
   readonly assetId: string;
   readonly role?: 'REFERENCE' | 'ATTACHMENT';
 }
-
 export interface WritingNoteDetachAssetRequest {
   readonly projectId: string;
   readonly referenceId: string;
 }
-
 export interface WritingNoteListResponse {
   readonly records: readonly WritingNoteDto[];
 }
-
-// ---- Overview (computed, never stored) -------------------------------------------------------
-
 export interface WritingOverviewRequest {
   readonly projectId: string;
   readonly storyId: string;
 }
-
 export interface WritingOverviewDto {
   readonly storyId: string;
   readonly acts: number;
@@ -420,7 +343,6 @@ export interface WritingOverviewDto {
   readonly arcPoints: number;
   readonly openRemarks: number;
 }
-
 export interface WritingIpcRequestMap {
   'hairuibo:writing:world-list': WritingWorldListRequest;
   'hairuibo:writing:world-create': WritingWorldCreateRequest;
@@ -446,7 +368,6 @@ export interface WritingIpcRequestMap {
   'hairuibo:writing:note-detach-asset': WritingNoteDetachAssetRequest;
   'hairuibo:writing:overview-get': WritingOverviewRequest;
 }
-
 export interface WritingIpcResponseMap {
   'hairuibo:writing:world-list': WritingWorldListResponse;
   'hairuibo:writing:world-create': WorldEntryDto;

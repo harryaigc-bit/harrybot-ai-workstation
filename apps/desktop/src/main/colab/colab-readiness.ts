@@ -1,11 +1,9 @@
 import type { ColabVideoPresetId } from '@hairuibo/ipc-contracts';
 import { getPresetModelSpecs, isH3HdPreset } from './colab-models';
 import { COMFYUI_ERROR_CODES, HairuiboError } from '@hairuibo/error-codes';
-
 function readinessError(message: string): HairuiboError {
   return new HairuiboError(COMFYUI_ERROR_CODES.COMFYUI_OPERATION_FAILED, message);
 }
-
 const VIDEO_NODES = [
   'MiniMaxH3ImageToVideo',
   'UNETLoader',
@@ -21,8 +19,6 @@ const VIDEO_NODES = [
   'CreateVideo',
   'SaveVideo',
 ] as const;
-
-/** Check the actual endpoint before exposing it as ready to generate. */
 export async function verifyColabVideoEndpoint(
   fetcher: typeof fetch,
   baseUrl: string,

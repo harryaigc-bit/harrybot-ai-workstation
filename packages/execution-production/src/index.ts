@@ -1,10 +1,6 @@
 export { ExecutionRepository } from './execution-repository';
 export type { StoredExecutionTransition } from './execution-repository';
 export {
-  ExecutionLifecycleContributor,
-  closeCopiedActiveTasks,
-} from './execution-lifecycle-contributor';
-export {
   COMFYUI_PROVIDER,
   COMFYUI_EXECUTION_SCOPE,
   admitExecutionPackage,

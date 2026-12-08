@@ -17,9 +17,7 @@ import {
   type PlannedSegmentEntities,
 } from './scene-duration-plan';
 import { roundTimelineSeconds } from './timeline-precision';
-
 export const MAX_SCENE_SNAPSHOTS_PER_DIVISION = 20;
-
 function requireActiveDivision(
   state: PortfolioProductionState,
   workId: string,
@@ -35,7 +33,6 @@ function requireActiveDivision(
   if (!division) conflict('所选作品集场次不可用或已归档，无法修改分段。');
   return division.kind === 'SCENE' ? { sourceSceneId: division.id } : {};
 }
-
 function activeMatchesSnapshot(
   activeSegments: readonly PortfolioSegment[],
   activeShots: readonly PortfolioSceneSnapshotShot[],
@@ -55,11 +52,6 @@ function activeMatchesSnapshot(
   const snapShots = snapshot.shots ?? [];
   return JSON.stringify(activeShots) === JSON.stringify(snapShots);
 }
-
-/**
- * Captures the current active timeline nodes, segments, and shots of a scene/episode before destructive
- * overwrite/clear/rollback mutations so authors can always roll back losslessly.
- */
 export function captureSceneSnapshotInState(
   state: PortfolioProductionState,
   workId: string,
@@ -68,7 +60,6 @@ export function captureSceneSnapshotInState(
 ): PortfolioSceneSnapshot | null {
   const timeline = state.timelines.find((item) => item.actOrEpisodeId === actOrEpisodeId);
   if (!timeline || timeline.workId !== workId) return null;
-
   const activeSegments = state.segments
     .filter((segment) => segment.timelineId === timeline.id && segment.state === 'ACTIVE')
     .sort((a, b) => a.order - b.order);
@@ -76,7 +67,6 @@ export function captureSceneSnapshotInState(
     .filter((node) => node.timelineId === timeline.id && node.state === 'ACTIVE')
     .sort((a, b) => a.order - b.order);
   if (activeSegments.length === 0 || activeNodes.length < 2) return null;
-
   const segIdSet = new Set(activeSegments.map((seg) => seg.id));
   const shots: PortfolioSceneSnapshotShot[] = state.shots
     .filter((shot) => segIdSet.has(shot.segmentId))
@@ -90,7 +80,6 @@ export function captureSceneSnapshotInState(
         ? { adoptedShotPromptBindingId: shot.adoptedShotPromptBindingId }
         : {}),
     }));
-
   const snapshot: PortfolioSceneSnapshot = {
     id: randomUUID(),
     projectId: state.projectId,
@@ -124,7 +113,6 @@ export function captureSceneSnapshotInState(
     })),
     shots,
   };
-
   const existing = state.sceneSnapshots ?? [];
   const otherDivisions = existing.filter(
     (item) => item.workId !== workId || item.actOrEpisodeId !== actOrEpisodeId,
@@ -139,11 +127,6 @@ export function captureSceneSnapshotInState(
   state.sceneSnapshots = [...otherDivisions, ...trimmedSame];
   return snapshot;
 }
-
-/**
- * Snapshots existing active segments of a scene/episode, archives them (without `previousSegmentIds`
- * so lossless rollback can re-activate them later), and builds brand-new active segments matching `durations`.
- */
 export function overwriteSceneSegmentsInState(
   state: PortfolioProductionState,
   workId: string,
@@ -157,7 +140,6 @@ export function overwriteSceneSegmentsInState(
 ): { segments: PortfolioSegment[]; snapshot: PortfolioSceneSnapshot | null } {
   const { sourceSceneId } = requireActiveDivision(state, workId, actOrEpisodeId);
   if (durations.length === 0) conflict('覆盖分段失败：分段列表不能为空。');
-
   const maxAllowed = Math.min(
     MAX_TIMELINE_SEGMENT_SECONDS,
     Math.max(MIN_TIMELINE_NODE_GAP_SECONDS, options.maxSegmentSeconds ?? MAX_TIMELINE_SEGMENT_SECONDS),
@@ -172,7 +154,6 @@ export function overwriteSceneSegmentsInState(
     }
     return rounded;
   });
-
   const scope: PortfolioScope = { projectId: state.projectId, workId, actOrEpisodeId };
   let timeline = state.timelines.find((item) => item.actOrEpisodeId === actOrEpisodeId);
   if (!timeline) {
@@ -184,14 +165,12 @@ export function overwriteSceneSegmentsInState(
     };
     state.timelines.push(timeline);
   }
-
   const snapshot = captureSceneSnapshotInState(
     state,
     workId,
     actOrEpisodeId,
     options.reason ?? '覆盖生成前自动备份',
   );
-
   for (const segment of state.segments.filter(
     (item) => item.timelineId === timeline.id && item.state === 'ACTIVE',
   )) {
@@ -203,7 +182,6 @@ export function overwriteSceneSegmentsInState(
   )) {
     node.state = 'ARCHIVED';
   }
-
   let prevNode: TimelineNode = {
     id: randomUUID(),
     ...scope,
@@ -214,7 +192,6 @@ export function overwriteSceneSegmentsInState(
     state: 'ACTIVE',
   };
   state.nodes.push(prevNode);
-
   let cursorTicks = 0;
   const created: PortfolioSegment[] = [];
   for (const [idx, durationSeconds] of normalized.entries()) {
@@ -247,15 +224,9 @@ export function overwriteSceneSegmentsInState(
     created.push(segment);
     prevNode = endNode;
   }
-
   timeline.totalDurationSeconds = cursorTicks / 10;
   return { segments: created, snapshot };
 }
-
-/**
- * Losslessly restores a previously captured scene/episode snapshot back to `ACTIVE`, automatically
- * snapshotting the current active state first so authors can roll back and forth without losing work.
- */
 export function restoreSceneSnapshotInState(
   state: PortfolioProductionState,
   workId: string,
@@ -270,19 +241,15 @@ export function restoreSceneSnapshotInState(
       item.actOrEpisodeId === actOrEpisodeId,
   );
   if (!snapshot) conflict('未找到可回退的历史分段快照。');
-
   const timeline = state.timelines.find((item) => item.id === snapshot.timelineId);
   if (!timeline) conflict('所属时间线缺失，无法回退此快照。');
-
   const restoredSegIds = snapshot.segments.map((seg) => seg.id);
   const restoredNodeIds = snapshot.nodes.map((node) => node.id);
-
   for (const segId of restoredSegIds) {
     if (state.segments.some((other) => other.previousSegmentIds?.includes(segId))) {
       conflict('该历史分段已被后续合并或覆盖引用，无法直接回退。');
     }
   }
-
   const activeSegments = state.segments
     .filter((segment) => segment.timelineId === timeline.id && segment.state === 'ACTIVE')
     .sort((a, b) => a.order - b.order);
@@ -299,7 +266,6 @@ export function restoreSceneSnapshotInState(
         ? { adoptedShotPromptBindingId: shot.adoptedShotPromptBindingId }
         : {}),
     }));
-
   if (activeMatchesSnapshot(activeSegments, activeShots, snapshot)) {
     return {
       workId,
@@ -308,12 +274,9 @@ export function restoreSceneSnapshotInState(
       restoredSegmentIds: [],
     };
   }
-
   captureSceneSnapshotInState(state, workId, actOrEpisodeId, '回退前自动备份');
-
   const restoredNodeSet = new Set(restoredNodeIds);
   const restoredSegSet = new Set(restoredSegIds);
-
   for (const segment of activeSegments) {
     if (!restoredSegSet.has(segment.id)) {
       segment.state = 'ARCHIVED';
@@ -326,7 +289,6 @@ export function restoreSceneSnapshotInState(
       node.state = 'ARCHIVED';
     }
   }
-
   const nodeMap = new Map(state.nodes.map((node) => [node.id, node]));
   for (const snapNode of snapshot.nodes) {
     const node = nodeMap.get(snapNode.id);
@@ -336,7 +298,6 @@ export function restoreSceneSnapshotInState(
     node.label = snapNode.label;
     node.state = 'ACTIVE';
   }
-
   const segMap = new Map(state.segments.map((seg) => [seg.id, seg]));
   for (const snapSeg of snapshot.segments) {
     const seg = segMap.get(snapSeg.id);
@@ -384,7 +345,6 @@ export function restoreSceneSnapshotInState(
       }
     }
   }
-
   if (snapshot.shots) {
     const members = new Set(snapshot.shots.map((shot) => shot.shotId));
     for (const shot of state.shots) {
@@ -404,10 +364,8 @@ export function restoreSceneSnapshotInState(
       delete shot.adoptedShotPromptBindingId;
     }
   }
-
   const maxTime = Math.max(0, ...snapshot.nodes.map((node) => node.timeSeconds));
   timeline.totalDurationSeconds = roundTimelineSeconds(maxTime || snapshot.totalDurationSeconds);
-
   return {
     workId,
     actOrEpisodeId,
@@ -419,8 +377,6 @@ export function restoreSceneSnapshotInState(
       .map((seg) => seg.id),
   };
 }
-
-/** Deletes a stored scene snapshot that is no longer needed. */
 export function deleteSceneSnapshotInState(
   state: PortfolioProductionState,
   workId: string,

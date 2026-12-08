@@ -1,19 +1,5 @@
 import { DATABASE_SCOPES } from '../contexts/database-scope';
 import type { MigrationDefinition } from './migration-types';
-
-/**
- * M14 C-1 (owner decision, Option B): 角色库 动作联动. The approved page lists the actions of the
- * 数据库 动作库 a character uses, each as an independent copy ("正式使用后，动作会在 Project 中形成独立
- * 副本；Global 动作库更新不会自动覆盖已使用的数据"). One additive table holds those copies:
- * the action's id and the snapshot (name, 大类, body region, prompt description) taken when it was
- * linked.
- *
- * The action library lives in the global database, so `action_id` is a plain reference with no
- * foreign key: a deleted library entry leaves the snapshot readable (the same principle as the
- * expression snapshots). The link belongs to a character state (cascading foreign key), to the
- * project (cascading) and is unique per state and action. The name is not `t_character%` on purpose
- * (sealed M05 down-migration checks). Nothing existing changes and nothing is backfilled.
- */
 export const M14_CHARACTER_ACTION_LINK_MIGRATION: MigrationDefinition = {
   id: 'm14_c03_character_action_link',
   scope: DATABASE_SCOPES.PROJECT,
@@ -33,8 +19,5 @@ export const M14_CHARACTER_ACTION_LINK_MIGRATION: MigrationDefinition = {
     );
     CREATE INDEX idx_char_action_link_state ON t_char_action_link(state_id);
     CREATE INDEX idx_char_action_link_project ON t_char_action_link(project_id);
-  `,
-  down: `
-    DROP TABLE IF EXISTS t_char_action_link;
   `,
 };

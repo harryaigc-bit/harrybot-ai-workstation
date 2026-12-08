@@ -1,64 +1,21 @@
-/**
- * Renderer-safe IPC rejection transport for the legacy `ipcMain.handle` modules
- * (Project, Story, Character, Database Entry / Location, Asset) — Pre-M14 G-01.
- *
- * Why this exists: Electron only carries the STRING form of a rejected handler
- * across `ipcRenderer.invoke` ("Error invoking remote method '<ch>': <err>"). The
- * legacy handlers threw the plain object produced by `serializeIpcError`, so the
- * Renderer received "[object Object]" and lost the code, the message and the context.
- *
- * `toIpcRejection` turns any caught value into an `IpcRejectionError` whose message
- * is a JSON payload `{ code, message, context? }`:
- * - `code`    — the original business code (HairuiboError identity is preserved);
- *               non-domain failures use the IPC boundary codes below.
- * - `message` — Simplified Chinese, for display. Existing Chinese messages are kept;
- *               English developer messages are replaced by a code-derived message.
- * - `context` — bounded diagnostic context: primitives only, no paths, SQL, stacks
- *               or secrets.
- * Raw SQLite / filesystem messages and stack traces never cross the boundary.
- *
- * `decodeIpcError` is the Renderer counterpart: it recovers the payload from the
- * Electron error string (or from an in-process object in tests) and always yields a
- * displayable Chinese message.
- *
- * `serializeIpcError` (M09–M13 `{ ok:false, error }` envelopes) is intentionally left
- * unchanged.
- */
 import { ALL_ERROR_CODES, HairuiboError } from '@hairuibo/error-codes';
-
-/** Codes owned by the IPC boundary itself (not domain codes). */
 export const IPC_BOUNDARY_ERROR_CODES = {
-  /** Any non-domain failure (internal exception, non-Error throw). */
   UNKNOWN: 'UNKNOWN_ERROR',
-  /** The request argument is missing or is not an object. */
   REQUEST_INVALID: 'IPC_REQUEST_INVALID',
 } as const;
-
-/** Structured, renderer-safe error payload carried by an IPC rejection. */
 export interface IpcErrorPayload {
   readonly code: string;
   readonly message: string;
   readonly context?: Readonly<Record<string, IpcContextValue>>;
 }
-
-/** A context value allowed across the boundary. */
 export type IpcContextValue = string | number | boolean | null | readonly (string | number)[];
-
 const GENERIC_MESSAGE = '操作失败，请稍后重试';
 const INVALID_REQUEST_MESSAGE = '请求参数无效';
 const READ_ONLY_MESSAGE = '当前项目以只读方式打开，不能修改';
-
-/**
- * The Error thrown from a legacy handler. Its `message` is the JSON payload, which
- * is the only part Electron transports; `code` / `context` mirror it for in-process
- * callers and tests. The original value is kept as `cause` in the Main process only.
- */
 export class IpcRejectionError extends Error {
   readonly code: string;
   readonly context?: Readonly<Record<string, IpcContextValue>>;
-  /** Chinese display message (the same text as inside the JSON payload). */
   readonly userMessage: string;
-
   constructor(payload: IpcErrorPayload, cause?: unknown) {
     super(JSON.stringify(payload), cause === undefined ? undefined : { cause });
     this.name = 'IpcRejectionError';
@@ -66,8 +23,6 @@ export class IpcRejectionError extends Error {
     this.userMessage = payload.message;
     if (payload.context !== undefined) this.context = payload.context;
   }
-
-  /** The structured payload (what the Renderer decodes). */
   get payload(): IpcErrorPayload {
     return {
       code: this.code,
@@ -76,28 +31,10 @@ export class IpcRejectionError extends Error {
     };
   }
 }
-
-// ---- Main side ------------------------------------------------------------
-
-/**
- * Convert any value caught in a legacy IPC handler into a renderer-safe rejection.
- * Idempotent: an `IpcRejectionError` is returned unchanged.
- */
 export function toIpcRejection(error: unknown): IpcRejectionError {
   if (error instanceof IpcRejectionError) return error;
   return new IpcRejectionError(normalizeIpcError(error), error);
 }
-
-/** Rejection for a request argument that is missing or not an object. */
-/**
- * Pre-M14 G-01c. The M09 Prompt and M10 Portfolio handlers reject with the plain object made by
- * `serializeIpcError`, whose English `message` is pinned by sealed tests. Electron only carries the
- * `toString()` of a rejected value to the Renderer, so that object arrived as "[object Object]".
- * This keeps the object (same fields, same enumerable keys, same English `message`) and adds a
- * NON-enumerable `toString()` that returns the same JSON payload an `IpcRejectionError` carries
- * (code, Chinese message from the registered code, bounded context), which `decodeIpcError`
- * reads in the Renderer.
- */
 export function withRejectionTransport<T extends object>(envelope: T): T {
   const text = JSON.stringify(normalizeIpcError(envelope));
   Object.defineProperty(envelope, 'toString', {
@@ -108,7 +45,6 @@ export function withRejectionTransport<T extends object>(envelope: T): T {
   });
   return envelope;
 }
-
 export function invalidIpcRequest(channel: string): IpcRejectionError {
   return new IpcRejectionError({
     code: IPC_BOUNDARY_ERROR_CODES.REQUEST_INVALID,
@@ -116,8 +52,6 @@ export function invalidIpcRequest(channel: string): IpcRejectionError {
     context: { channel: boundString(channel) ?? '' },
   });
 }
-
-/** Normalize an unknown caught value into a renderer-safe payload. */
 export function normalizeIpcError(error: unknown): IpcErrorPayload {
   if (error instanceof HairuiboError) {
     return withContext(
@@ -131,7 +65,6 @@ export function normalizeIpcError(error: unknown): IpcErrorPayload {
   if (error instanceof Error) {
     return { code: IPC_BOUNDARY_ERROR_CODES.UNKNOWN, message: GENERIC_MESSAGE };
   }
-  // An already-structured error object (e.g. a serialized error re-thrown).
   if (isRecord(error) && typeof error['code'] === 'string') {
     const code = isSafeCode(error['code']) ? error['code'] : IPC_BOUNDARY_ERROR_CODES.UNKNOWN;
     const message = typeof error['message'] === 'string' ? error['message'] : undefined;
@@ -143,7 +76,6 @@ export function normalizeIpcError(error: unknown): IpcErrorPayload {
   }
   return { code: IPC_BOUNDARY_ERROR_CODES.UNKNOWN, message: GENERIC_MESSAGE };
 }
-
 function withContext(
   code: string,
   message: string,
@@ -151,13 +83,11 @@ function withContext(
 ): IpcErrorPayload {
   return context === undefined ? { code, message } : { code, message, context };
 }
-
 function sqliteCodeOf(error: unknown): string | null {
   if (!isRecord(error)) return null;
   const code = error['code'];
   return typeof code === 'string' && code.startsWith('SQLITE_') ? code : null;
 }
-
 function mapSqliteError(sqliteCode: string): IpcErrorPayload {
   const db = ALL_ERROR_CODES;
   if (sqliteCode.startsWith('SQLITE_READONLY')) {
@@ -180,9 +110,6 @@ function mapSqliteError(sqliteCode: string): IpcErrorPayload {
   }
   return { code: db.TRANSACTION_FAILED, message: '数据库操作失败，请稍后重试' };
 }
-
-// ---- Context sanitization ------------------------------------------------
-
 const MAX_CONTEXT_KEYS = 12;
 const MAX_STRING_LENGTH = 120;
 const MAX_ARRAY_ITEMS = 10;
@@ -190,12 +117,6 @@ const SAFE_KEY = /^[A-Za-z][A-Za-z0-9_]{0,47}$/;
 const SENSITIVE_KEY =
   /(path|dir|root|file|stack|sql|query|table|column|constraint|secret|token|password|credential|apikey|cause|errors?$)/i;
 const PATH_LIKE = /[A-Za-z]:[\\/]|^\\\\|^\/|file:\/\/|\\/i;
-
-/**
- * Keep only bounded primitive diagnostics: safe keys, short single-line strings that
- * do not look like filesystem paths, finite numbers, booleans, null, and short
- * arrays of such strings / numbers. Returns undefined when nothing survives.
- */
 export function sanitizeIpcErrorContext(
   context: unknown,
 ): Readonly<Record<string, IpcContextValue>> | undefined {
@@ -212,7 +133,6 @@ export function sanitizeIpcErrorContext(
   }
   return kept === 0 ? undefined : out;
 }
-
 function sanitizeValue(value: unknown): IpcContextValue | undefined {
   if (value === null || typeof value === 'boolean') return value;
   if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
@@ -230,22 +150,17 @@ function sanitizeValue(value: unknown): IpcContextValue | undefined {
   }
   return undefined;
 }
-
 function boundString(value: string): string | undefined {
   if (value.length > MAX_STRING_LENGTH || /[\r\n]/.test(value) || PATH_LIKE.test(value)) {
     return undefined;
   }
   return value;
 }
-
-// ---- Chinese messages ----------------------------------------------------
-
 const HAS_CJK = /[一-鿿]/;
 const PATH_IN_TEXT =
   /(?:(?<![A-Za-z])[A-Za-z]:[\\/](?!\/)|\\\\)(?:[^\s/\\:"'<>|,，。；：）()[\]\r\n]+(?: [^\s/\\:"'<>|,，。；：）()[\]\r\n]+)*[\\/])*[^\s/\\"'<>|,，。；：）()[\]\r\n]*|(?<![:/\w.])\/(?:[^\s/\\:"'<>|,，。；：）()[\]\r\n]+(?: [^\s/\\:"'<>|,，。；：）()[\]\r\n]+)*\/)+[^\s/\\"'<>|,，。；：）()[\]\r\n]*/g;
 const READ_ONLY_TEXT = /readonly database|read-only|read only/i;
 const MAX_MESSAGE_LENGTH = 200;
-
 let codeToName: Map<string, string> | null = null;
 function nameOfCode(code: string): string | undefined {
   if (codeToName === null) {
@@ -256,12 +171,6 @@ function nameOfCode(code: string): string | undefined {
   }
   return codeToName.get(code);
 }
-
-/**
- * The Chinese display message for an error code. A message that is already Chinese
- * is kept (with any filesystem path redacted); otherwise the message is derived
- * from the code.
- */
 export function localizeIpcErrorMessage(code: string, originalMessage?: string): string {
   if (originalMessage !== undefined && HAS_CJK.test(originalMessage)) {
     const cleaned = originalMessage.replace(PATH_IN_TEXT, '[路径]').replace(/[\r\n]+/g, ' ');
@@ -277,8 +186,6 @@ export function localizeIpcErrorMessage(code: string, originalMessage?: string):
   if (override !== undefined) return override;
   return derivedMessage(name, code) ?? `${domainLabel(code)}操作失败，请稍后重试`;
 }
-
-/** Hand-written messages for codes where the derived wording would be unclear. */
 const MESSAGE_OVERRIDES: Readonly<Record<string, string>> = {
   FACS_CANONICAL_DOWNGRADE_REFUSED: 'FACS 标准数据不能回退到较旧的版本',
   KNOWLEDGE_PACK_NOT_FOUND: '没有找到 FACS 知识包',
@@ -468,8 +375,6 @@ const MESSAGE_OVERRIDES: Readonly<Record<string, string>> = {
   FS_PATH_NOT_FOUND: '文件或文件夹不存在',
   FS_OPERATION_FAILED: '文件操作失败',
 };
-
-/** [code-name tokens, message template] — `{e}` is the entity label. */
 const OUTCOME_RULES: readonly (readonly [string, string])[] = [
   ['PROJECT_MISMATCH', '{e}不属于当前项目'],
   ['CROSS_PROJECT_REFERENCE', '{e}不能引用其他项目中的内容'],
@@ -525,11 +430,8 @@ const OUTCOME_RULES: readonly (readonly [string, string])[] = [
   ['EMPTY', '{e}不能为空'],
   ['HAS', '{e}仍有关联内容，不能删除'],
 ];
-
 function derivedMessage(name: string, code: string): string | undefined {
   const tokens = name.split('_');
-  // An outcome at the END of the name wins ("PROJECT_DUPLICATE_FAILED" is a failure,
-  // not a duplicate); among those, the longest one. Otherwise the earliest infix.
   let suffix: { index: number; template: string } | undefined;
   let infix: { index: number; template: string } | undefined;
   for (const [rule, template] of OUTCOME_RULES) {
@@ -546,13 +448,9 @@ function derivedMessage(name: string, code: string): string | undefined {
   const best = suffix ?? infix;
   if (best === undefined) return undefined;
   const entity = entityLabel(tokens.slice(0, best.index), code);
-  // "<action>失败" reads well only for an exact label ("创建项目失败"); a shortened
-  // label is a noun ("剧本"), so say "剧本操作失败".
   const template = best.template === '{e}失败' && !entity.exact ? '{e}操作失败' : best.template;
   return template.replace('{e}', entity.label);
 }
-
-/** Longest known entity prefix; falls back to the domain label. */
 function entityLabel(tokens: readonly string[], code: string): { label: string; exact: boolean } {
   for (let end = tokens.length; end > 0; end -= 1) {
     const label = ENTITY_LABELS[tokens.slice(0, end).join('_')];
@@ -560,7 +458,6 @@ function entityLabel(tokens: readonly string[], code: string): { label: string; 
   }
   return { label: domainLabel(code), exact: false };
 }
-
 const ENTITY_LABELS: Readonly<Record<string, string>> = {
   PROJECT: '项目',
   PROJECT_CREATE: '创建项目',
@@ -759,7 +656,6 @@ const ENTITY_LABELS: Readonly<Record<string, string>> = {
   AI_MODEL: 'AI 模型',
   AI_CREDENTIAL: 'AI 凭据',
 };
-
 const DOMAIN_LABELS: Readonly<Record<string, string>> = {
   DB: '数据库',
   AI: 'AI',
@@ -779,20 +675,11 @@ const DOMAIN_LABELS: Readonly<Record<string, string>> = {
   CFY: 'ComfyUI',
   EXE: '生成执行',
 };
-
 function domainLabel(code: string): string {
   const match = /^HAIRUIBO_([A-Z]+)_[EWI]_/.exec(code);
   const label = match?.[1] !== undefined ? DOMAIN_LABELS[match[1]] : undefined;
   return label ?? '';
 }
-
-// ---- Renderer side --------------------------------------------------------
-
-/**
- * Recover the structured error from anything an `ipcRenderer.invoke` call rejected
- * with (or an in-process rejection in tests). Always returns a displayable Chinese
- * message; never "[object Object]".
- */
 export function decodeIpcError(error: unknown): IpcErrorPayload {
   if (error instanceof IpcRejectionError) return error.payload;
   const message =
@@ -809,10 +696,7 @@ export function decodeIpcError(error: unknown): IpcErrorPayload {
   if (isRecord(error) && typeof error['code'] === 'string') return normalizeIpcError(error);
   return { code: IPC_BOUNDARY_ERROR_CODES.UNKNOWN, message: GENERIC_MESSAGE };
 }
-
-/** "Error invoking remote method '<channel>': <ErrorName>: " added by Electron. */
 const ELECTRON_INVOKE_PREFIX = /^Error invoking remote method '[^']*':\s*(?:[A-Za-z]*Error:\s*)?/;
-
 function parseEmbeddedPayload(message: string): IpcErrorPayload | null {
   const start = message.indexOf('{');
   if (start < 0) return null;
@@ -825,13 +709,9 @@ function parseEmbeddedPayload(message: string): IpcErrorPayload | null {
   if (!isRecord(parsed) || typeof parsed['code'] !== 'string') return null;
   return normalizeIpcError(parsed);
 }
-
-// ---- helpers --------------------------------------------------------------
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
-
 function isSafeCode(code: string): boolean {
   return /^[A-Z][A-Z0-9_]{0,63}$/.test(code);
 }

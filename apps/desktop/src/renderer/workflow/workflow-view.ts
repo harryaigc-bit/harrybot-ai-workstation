@@ -1,8 +1,3 @@
-/**
- * What the 工作流 page shows, derived from the real workflow views (catalog, source, check, records,
- * template inspection). Nothing here is invented: every label is either fixed text of the frozen design
- * or computed from a field the main process returned.
- */
 import type {
   WorkflowCheckView,
   WorkflowRecordView,
@@ -10,8 +5,13 @@ import type {
   WorkflowTemplateInspection,
 } from '@hairuibo/ipc-contracts';
 import type { WorkflowSourceCatalog } from '@hairuibo/workflow-domain';
-
 export type WorkflowViewId =
+  | 'overview'
+  | 'mcp-log'
+  | 'production'
+  | 'resources'
+  | 'comfy';
+export type LegacyWorkflowViewId =
   | 'assistant'
   | 'tasks'
   | 'colab'
@@ -19,35 +19,20 @@ export type WorkflowViewId =
   | 'export'
   | 'tpl'
   | 'rec';
-
+export type AnyWorkflowViewId = WorkflowViewId | LegacyWorkflowViewId;
 export const VIEW_ROWS: readonly {
   readonly id: WorkflowViewId;
   readonly label: string;
   readonly icon: 'chat' | 'workflow' | 'cube' | 'sliders' | 'download' | 'layers' | 'clock';
   readonly odId: string;
-  readonly group: 'workbench' | 'comfy-workflow';
+  readonly group: 'orchestrate' | 'resources';
 }[] = [
-  { id: 'assistant', label: 'AI 助手', icon: 'chat', odId: 'wf-nav-assistant', group: 'workbench' },
-  { id: 'tasks', label: '任务中心', icon: 'workflow', odId: 'wf-nav-tasks', group: 'workbench' },
-  { id: 'colab', label: 'Colab 算力', icon: 'cube', odId: 'wf-nav-colab', group: 'workbench' },
-  {
-    id: 'assistant-settings',
-    label: '助手设置',
-    icon: 'sliders',
-    odId: 'wf-nav-assistant-settings',
-    group: 'workbench',
-  },
-  {
-    id: 'export',
-    label: '工作流导出',
-    icon: 'download',
-    odId: 'wf-nav-export',
-    group: 'comfy-workflow',
-  },
-  { id: 'tpl', label: '工作流模板', icon: 'layers', odId: 'wf-nav-tpl', group: 'comfy-workflow' },
-  { id: 'rec', label: '导出记录', icon: 'clock', odId: 'wf-nav-rec', group: 'comfy-workflow' },
+  { id: 'overview', label: '全局总览', icon: 'workflow', odId: 'wf-nav-overview', group: 'orchestrate' },
+  { id: 'mcp-log', label: '协作记录', icon: 'clock', odId: 'wf-nav-mcp-log', group: 'orchestrate' },
+  { id: 'production', label: '生产执行', icon: 'layers', odId: 'wf-nav-production', group: 'orchestrate' },
+  { id: 'resources', label: '算力与接口', icon: 'sliders', odId: 'wf-nav-resources', group: 'resources' },
+  { id: 'comfy', label: 'ComfyUI 工作流', icon: 'cube', odId: 'wf-nav-comfy', group: 'resources' },
 ];
-
 export const MODE_NAMES: Readonly<Record<string, string>> = {
   t2v: '文生视频',
   i2v: '图生视频',
@@ -56,16 +41,12 @@ export const MODE_NAMES: Readonly<Record<string, string>> = {
   v2v: '视频转视频',
   rv2v: '综合参考',
 };
-
-/** The video models of the 工作流 design (the frozen 提示词 list without Seedance 2.0). */
 export const EXPORT_MODELS: readonly { readonly id: string; readonly label: string }[] = [
   { id: 'minimax_h3', label: 'MiniMax H3' },
   { id: 'seedance_2_5', label: 'Seedance 2.5' },
   { id: 'kling_3_0', label: 'Kling 3.0' },
   { id: 'veo_3_1', label: 'Veo 3.1' },
 ];
-
-/** 适配支持范围, as the frozen design shows it (from the M11 completion report's support matrix). */
 export const SUPPORT_MATRIX: readonly {
   readonly model: string;
   readonly mode: string;
@@ -123,7 +104,6 @@ export const SUPPORT_MATRIX: readonly {
     note: '没有可用的适配器',
   },
 ];
-
 export const PACKAGE_PARTS: readonly (readonly [string, string])[] = [
   ['工作流文件', 'workflows/<生成单元>/workflow.json'],
   ['Prompt 与 Negative Prompt', 'prompts/<生成单元>/'],
@@ -134,8 +114,6 @@ export const PACKAGE_PARTS: readonly (readonly [string, string])[] = [
   ['版本与来源', 'manifest.json'],
   ['完整性校验', 'checksums.json（SHA256）'],
 ];
-
-/** The folder layout the exporter writes (packages/workflow-production/src/package-files.ts). */
 export const PACKAGE_TREE = `工作流-<导出编号>/
 ├─ manifest.json        来源快照、版本、适配器、跳过的段
 ├─ README.txt           中文使用说明（素材放置、依赖、校验）
@@ -149,20 +127,16 @@ export const PACKAGE_TREE = `工作流-<导出编号>/
 ├─ segments.json        包含的段与生成单元、跳过的段及原因
 ├─ validation.json      检查结果（目标加载：未测试）
 └─ checksums.json       全部文件的大小与 SHA256`;
-
 export type CatalogWork = WorkflowSourceCatalog['works'][number];
 export type CatalogDivision = CatalogWork['divisions'][number];
-
 export const kindLabel = (kind: CatalogWork['kind']): string =>
   kind === 'MOVIE' ? '电影' : '短剧';
 export const divisionWord = (kind: CatalogWork['kind']): string => (kind === 'MOVIE' ? '幕' : '集');
-
 export function divisionTitle(work: CatalogWork, division: CatalogDivision): string {
   if (division.title !== null && division.title.trim() !== '') return division.title;
   const index = work.divisions.findIndex((item) => item.id === division.id);
   return `第 ${index + 1} ${divisionWord(work.kind)}`;
 }
-
 export interface SourceLabels {
   readonly work: CatalogWork | null;
   readonly division: CatalogDivision | null;
@@ -171,7 +145,6 @@ export interface SourceLabels {
   readonly word: string;
   readonly kind: CatalogWork['kind'];
 }
-
 export function sourceLabels(
   catalog: WorkflowSourceCatalog | null,
   selection: { readonly workId: string; readonly actOrEpisodeId: string },
@@ -188,13 +161,10 @@ export function sourceLabels(
     kind,
   };
 }
-
-/** `第 N 段` of a segment id, from the catalog's timeline order (the id when the catalog lost it). */
 export function segmentName(division: CatalogDivision | null, segmentId: string): string {
   const found = division?.segments.find((item) => item.id === segmentId);
   return found ? `第 ${found.order + 1} 段` : '所选段';
 }
-
 export interface SourceFacts {
   readonly segments: number;
   readonly skipped: number;
@@ -206,10 +176,8 @@ export interface SourceFacts {
   readonly audios: number;
   readonly models: readonly string[];
 }
-
 const IMAGE_ROLES = new Set(['input_image', 'first_frame', 'last_frame', 'reference_image']);
 const VIDEO_ROLES = new Set(['reference_video', 'source_video']);
-
 export function sourceFacts(
   source: WorkflowSourceView,
   modelName: (id: string) => string,
@@ -237,9 +205,7 @@ export function sourceFacts(
     models,
   };
 }
-
 export type CheckTone = 'ok' | 'warn' | 'bad';
-
 export interface CheckSummary {
   readonly passed: number;
   readonly warnings: number;
@@ -247,7 +213,6 @@ export interface CheckSummary {
   readonly tone: CheckTone;
   readonly label: string;
 }
-
 export function summarizeCheck(check: WorkflowCheckView): CheckSummary {
   const issues = check.readiness.issues;
   const blocking = issues.filter((issue) => issue.severity === 'BLOCKING').length;
@@ -262,38 +227,29 @@ export function summarizeCheck(check: WorkflowCheckView): CheckSummary {
     label: tone === 'bad' ? '导出被阻止' : tone === 'warn' ? '检查通过，有提醒' : '检查通过',
   };
 }
-
-/** The action the issue calls for, when the page can take the author there. */
 export function issueAction(code: string, message: string): 'portfolio' | null {
   return code === 'ADAPTATION_REQUIRED' || message.includes('需要重新适配') ? 'portfolio' : null;
 }
-
 export type TemplateAudit = 'ok' | 'unaudited' | 'api' | 'unknown';
-
 export const AUDIT_TEXT: Readonly<Record<TemplateAudit, string>> = {
   ok: '已审计 · 可用于导出',
   unaudited: '未通过适配审计 · 不能用于导出',
   api: '接口格式 · 可识别，不能导出',
   unknown: '正在读取导出可用性…',
 };
-
 export function auditOf(inspection: WorkflowTemplateInspection | null | undefined): TemplateAudit {
   if (!inspection) return 'unknown';
   if (inspection.capabilityVerified) return 'ok';
   return inspection.format === 'COMFYUI_API' ? 'api' : 'unaudited';
 }
-
 export const formatLabel = (format: WorkflowTemplateInspection['format']): string =>
   format === 'COMFYUI_UI' ? 'UI 格式' : 'API 格式';
-
 const pad = (value: number): string => String(value).padStart(2, '0');
-
 export function recordTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '—';
   return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
-
 export const LOCATION_TEXT: Readonly<Record<WorkflowRecordView['locationState'], string>> = {
   AVAILABLE: '已导出',
   MISSING: '文件夹缺失',

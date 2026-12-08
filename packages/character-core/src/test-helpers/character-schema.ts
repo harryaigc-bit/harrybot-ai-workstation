@@ -1,13 +1,4 @@
-/**
- * Character Test Schema
- *
- * DDL for all 5 character tables used in tests.
- * Mirrors the migration script for M05 Character Engine.
- */
-
 import type { BetterSqlite3Database } from './sqlite-adapter';
-
-/** Create all character tables in the test database */
 export function createCharacterTables(db: BetterSqlite3Database): void {
   db.exec(`
     CREATE TABLE IF NOT EXISTS t_character_collection (
@@ -19,10 +10,8 @@ export function createCharacterTables(db: BetterSqlite3Database): void {
       updated_at      TEXT NOT NULL DEFAULT (datetime('now')),
       UNIQUE (project_id, name)
     );
-
     CREATE INDEX IF NOT EXISTS idx_char_coll_project ON t_character_collection(project_id);
     CREATE INDEX IF NOT EXISTS idx_char_coll_sort ON t_character_collection(project_id, sort_order);
-
     CREATE TABLE IF NOT EXISTS t_character (
       id              TEXT PRIMARY KEY NOT NULL,
       project_id      TEXT NOT NULL,
@@ -38,14 +27,12 @@ export function createCharacterTables(db: BetterSqlite3Database): void {
       FOREIGN KEY (project_id) REFERENCES t_project(id) ON DELETE CASCADE,
       FOREIGN KEY (collection_id) REFERENCES t_character_collection(id) ON DELETE CASCADE
     );
-
     CREATE INDEX IF NOT EXISTS idx_char_project ON t_character(project_id);
     CREATE INDEX IF NOT EXISTS idx_char_collection ON t_character(collection_id);
     CREATE INDEX IF NOT EXISTS idx_char_archive ON t_character(archive_status);
     CREATE INDEX IF NOT EXISTS idx_char_project_collection ON t_character(project_id, collection_id);
     CREATE INDEX IF NOT EXISTS idx_char_project_archive ON t_character(project_id, archive_status);
     CREATE INDEX IF NOT EXISTS idx_char_name ON t_character(name);
-
     CREATE TABLE IF NOT EXISTS t_character_state (
       id              TEXT PRIMARY KEY NOT NULL,
       project_id      TEXT NOT NULL,
@@ -70,10 +57,8 @@ export function createCharacterTables(db: BetterSqlite3Database): void {
       FOREIGN KEY (character_id) REFERENCES t_character(id) ON DELETE CASCADE,
       UNIQUE (character_id, name)
     );
-
     CREATE INDEX IF NOT EXISTS idx_char_state_character ON t_character_state(character_id);
     CREATE INDEX IF NOT EXISTS idx_char_state_project ON t_character_state(project_id);
-
     -- M14 C-1 动作联动 (mirrors the migration)
     CREATE TABLE IF NOT EXISTS t_char_action_link (
       id TEXT PRIMARY KEY NOT NULL,
@@ -87,7 +72,6 @@ export function createCharacterTables(db: BetterSqlite3Database): void {
       created_at TEXT NOT NULL,
       UNIQUE (state_id, action_id)
     );
-
     -- M14 C-2 (mirrors the migration)
     CREATE TABLE IF NOT EXISTS t_char_collection_scope (
       id TEXT PRIMARY KEY NOT NULL,
@@ -96,7 +80,6 @@ export function createCharacterTables(db: BetterSqlite3Database): void {
       platform TEXT NOT NULL CHECK (platform IN ('MOVIE', 'SHORT_DRAMA')),
       created_at TEXT NOT NULL
     );
-
     -- M14 C-1 (mirrors the migration; the test schema has no project table, hence no project key)
     CREATE TABLE IF NOT EXISTS t_char_profile (
       id TEXT PRIMARY KEY NOT NULL,
@@ -130,7 +113,6 @@ export function createCharacterTables(db: BetterSqlite3Database): void {
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
-
     CREATE TABLE IF NOT EXISTS t_character_timeline_event (
       id              TEXT PRIMARY KEY NOT NULL,
       project_id      TEXT NOT NULL,
@@ -145,12 +127,10 @@ export function createCharacterTables(db: BetterSqlite3Database): void {
       updated_at      TEXT NOT NULL DEFAULT (datetime('now')),
       FOREIGN KEY (project_id) REFERENCES t_project(id) ON DELETE CASCADE
     );
-
     CREATE INDEX IF NOT EXISTS idx_timeline_project ON t_character_timeline_event(project_id);
     CREATE INDEX IF NOT EXISTS idx_timeline_type ON t_character_timeline_event(event_type);
     CREATE INDEX IF NOT EXISTS idx_timeline_project_type ON t_character_timeline_event(project_id, event_type);
     CREATE INDEX IF NOT EXISTS idx_timeline_order ON t_character_timeline_event(project_id, order_index);
-
     CREATE TABLE IF NOT EXISTS t_character_timeline_event_participant (
       id                TEXT PRIMARY KEY NOT NULL,
       project_id        TEXT NOT NULL,
@@ -164,15 +144,12 @@ export function createCharacterTables(db: BetterSqlite3Database): void {
       FOREIGN KEY (event_id) REFERENCES t_character_timeline_event(id) ON DELETE CASCADE,
       FOREIGN KEY (character_id) REFERENCES t_character(id) ON DELETE CASCADE
     );
-
     CREATE INDEX IF NOT EXISTS idx_participant_event ON t_character_timeline_event_participant(event_id);
     CREATE INDEX IF NOT EXISTS idx_participant_character ON t_character_timeline_event_participant(character_id);
     CREATE INDEX IF NOT EXISTS idx_participant_resulting_state ON t_character_timeline_event_participant(resulting_state_id);
     CREATE INDEX IF NOT EXISTS idx_participant_project ON t_character_timeline_event_participant(project_id);
   `);
 }
-
-/** Create minimal project table needed for FK constraints in tests */
 export function createProjectTable(db: BetterSqlite3Database): void {
   db.exec(`
     CREATE TABLE IF NOT EXISTS t_project (
@@ -187,8 +164,6 @@ export function createProjectTable(db: BetterSqlite3Database): void {
     );
   `);
 }
-
-/** Insert a test project row */
 export function insertTestProject(
   db: BetterSqlite3Database,
   projectId: string,

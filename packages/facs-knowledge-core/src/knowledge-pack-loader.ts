@@ -1,16 +1,3 @@
-/**
- * KnowledgePackLoader (ARCH-v001 §04, IMPLEMENT-A).
- *
- * Main-process only. Reads a Runtime Integration Bundle through a
- * PackFileSource, validates it completely in a staging context, and commits
- * the result in one assignment. A failed attempt never touches the committed
- * state: a previously validated bundle (Last Known Good) stays active; with
- * no previous bundle the loader reports ERROR and serves nothing.
- *
- * It never falls back to research files, third-party sources, the network or
- * any file not declared in the runtime manifest.
- */
-
 import { HairuiboError, FACS_KNOWLEDGE_ERROR_CODES } from '@hairuibo/error-codes';
 import { deepFreeze, parseJsonBytes } from './bundle.utils';
 import {
@@ -38,20 +25,15 @@ import type {
 } from './runtime-bundle.types';
 import { checkModuleDeclarations, validateRuntimeManifest } from './runtime-manifest-validator';
 import { verifySourceIdentity } from './source-identity';
-
 export interface KnowledgePackLoaderOptions {
-  /** Pinned sealed packs. Defaults to TRUSTED_SEALED_SOURCE_PACKS (tests may inject fixtures). */
   readonly trustedSourcePacks?: readonly TrustedSourcePack[];
-  /** Clock (tests). */
   readonly now?: () => Date;
 }
-
 interface CommittedBundle {
   readonly pack: LoadedKnowledgePack;
   readonly loadedAt: string;
   readonly loadDurationMs: number;
 }
-
 function toLoadError(error: unknown): KnowledgePackLoadError {
   if (error instanceof HairuiboError) {
     return {
@@ -65,20 +47,16 @@ function toLoadError(error: unknown): KnowledgePackLoadError {
     message: 'Unexpected validation failure',
   };
 }
-
 export class KnowledgePackLoader {
   private readonly trustedSourcePacks: readonly TrustedSourcePack[];
   private readonly now: () => Date;
   private committed: CommittedBundle | null = null;
   private validating = false;
   private lastAttempt: LoadAttemptInfo | null = null;
-
   constructor(options: KnowledgePackLoaderOptions = {}) {
     this.trustedSourcePacks = options.trustedSourcePacks ?? TRUSTED_SEALED_SOURCE_PACKS;
     this.now = options.now ?? ((): Date => new Date());
   }
-
-  /** Validate and atomically commit a bundle. Never throws. */
   load(source: PackFileSource): KnowledgePackLoadResult {
     const started = Date.now();
     this.validating = true;
@@ -103,13 +81,9 @@ export class KnowledgePackLoader {
       this.validating = false;
     }
   }
-
-  /** Load a (possibly new) bundle; on failure the current bundle stays active. */
   reload(source: PackFileSource): KnowledgePackLoadResult {
     return this.load(source);
   }
-
-  /** Full validation without committing anything. Never throws. */
   validate(source: PackFileSource): KnowledgePackValidationReport {
     try {
       const staged = this.stage(source);
@@ -122,17 +96,12 @@ export class KnowledgePackLoader {
       return { ok: false, error: toLoadError(error) };
     }
   }
-
-  /** Runtime manifest of the active bundle, or null. */
   getManifest(): RuntimeBundleManifest | null {
     return this.committed?.pack.manifest ?? null;
   }
-
-  /** Committed pack for the future repository layer (IMPLEMENT-B), or null. */
   getLoadedPack(): LoadedKnowledgePack | null {
     return this.committed?.pack ?? null;
   }
-
   getStatus(): KnowledgePackLoaderStatus {
     const committed = this.committed;
     const manifest = committed?.pack.manifest;
@@ -154,15 +123,12 @@ export class KnowledgePackLoader {
       servingLastKnownGood: committed !== null && this.lastAttempt !== null && !this.lastAttempt.ok,
     };
   }
-
   private currentState(): KnowledgePackLoaderState {
     if (this.validating && !this.committed) return 'VALIDATING';
     if (this.committed)
       return this.committed.pack.degradedModules.length > 0 ? 'DEGRADED' : 'READY';
     return this.lastAttempt && !this.lastAttempt.ok ? 'ERROR' : 'NOT_LOADED';
   }
-
-  /** Build a complete staged pack or throw. Touches no instance state. */
   private stage(source: PackFileSource): LoadedKnowledgePack {
     if (!source.exists(RUNTIME_BUNDLE_MANIFEST_FILE)) {
       throw new HairuiboError(
@@ -178,7 +144,6 @@ export class KnowledgePackLoader {
     const manifest = validateRuntimeManifest(manifestValue);
     const undeclaredOptional = checkModuleDeclarations(manifest);
     const sealedHashes = verifySourceIdentity(manifest, source, this.trustedSourcePacks);
-
     const degraded: DegradedModule[] = undeclaredOptional.map((id) => ({
       moduleId: id as KnowledgeModuleId,
       reason: 'optional module not present in bundle',
@@ -187,8 +152,6 @@ export class KnowledgePackLoader {
     const schemas = new JsonSchemaValidator();
     const context = { manifest, source, sealedHashes, schemas };
     const declaredIds = new Set(manifest.modules.map((module) => module.id));
-
-    // Contracts first: other modules validate their items against them.
     const ordered = [...MODULE_DEFINITIONS].sort(
       (left, right) => Number(right.id === 'contracts') - Number(left.id === 'contracts'),
     );

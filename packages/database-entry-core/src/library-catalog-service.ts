@@ -1,20 +1,3 @@
-/**
- * Library Catalog Service — Pre-M14 G-07
- *
- * Organises the Global Database into the ten approved professional libraries:
- * a category tree of at most three levels per library, and entries that point at one category.
- *
- * - The six libraries without an M08 domain model (镜头 / 光影 / 服装 / 道具 / 声音 / 俗语) get
- *   validated professional entries here; only the fields declared in library-definitions are
- *   accepted, with bounded sizes. Nothing is pre-filled with knowledge content.
- * - The four dedicated libraries (动作 / 表情 / 场景 / 对话) keep their M08 domain models; this
- *   service only lets their entries be placed in the tree.
- * - Entries are stored in the existing `t_database_entry` (+ tags, versions, source identity) so
- *   the existing Global → Project binding / copy (project-local snapshots, explicit sync) is how a
- *   work uses an entry. Global changes never silently rewrite a Project.
- * - OFFICIAL / built-in entries and SYSTEM categories are protected from user edits.
- */
-
 import type Database from 'better-sqlite3';
 import { DATABASE_ENTRY_ERROR_CODES, HairuiboError } from '@hairuibo/error-codes';
 import { generateUuid, nowIso } from '@hairuibo/database';
@@ -28,11 +11,7 @@ import {
   type LibraryDefinition,
   type LibraryKey,
 } from './library-definitions';
-
 const E = DATABASE_ENTRY_ERROR_CODES;
-
-// ---- Public types -------------------------------------------------------------------------------
-
 export interface LibraryOverview {
   readonly key: LibraryKey;
   readonly nameZh: string;
@@ -41,7 +20,6 @@ export interface LibraryOverview {
   readonly categoryCount: number;
   readonly entryCount: number;
 }
-
 export interface LibraryCategoryNode {
   readonly id: string;
   readonly libraryKey: LibraryKey;
@@ -50,18 +28,14 @@ export interface LibraryCategoryNode {
   readonly name: string;
   readonly origin: 'SYSTEM' | 'USER';
   readonly sortOrder: number;
-  /** Entries directly in this category. */
   readonly entryCount: number;
-  /** Entries in this category and everything below it. */
   readonly totalEntryCount: number;
   readonly children: readonly LibraryCategoryNode[];
 }
-
 export interface LibraryTag {
   readonly namespace: string;
   readonly tag: string;
 }
-
 export interface LibraryEntrySummary {
   readonly id: string;
   readonly libraryKey: LibraryKey;
@@ -73,35 +47,28 @@ export interface LibraryEntrySummary {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
 export interface LibraryRefView {
   readonly id: string;
   readonly name: string | null;
-  /** The referenced entry was deleted (or is not of the expected kind any more). */
   readonly missing: boolean;
 }
-
 export interface LibraryEntryDetail extends LibraryEntrySummary {
   readonly categoryPath: readonly string[];
-  /** Generic libraries: the validated professional fields. Dedicated libraries: {}. */
   readonly fields: Readonly<Record<string, unknown>>;
   readonly tags: readonly LibraryTag[];
   readonly expressionRefs: readonly LibraryRefView[];
   readonly actionRefs: readonly LibraryRefView[];
 }
-
 export interface LibraryEntryListQuery {
   readonly libraryKey: string;
   readonly categoryId?: string;
   readonly includeDescendants?: boolean;
   readonly query?: string;
-  /** Leave out the system's own (OFFICIAL) entries: only what the user made. */
   readonly excludeOfficial?: boolean;
   readonly tag?: string;
   readonly limit?: number;
   readonly offset?: number;
 }
-
 export interface CreateLibraryEntryInput {
   readonly libraryKey: string;
   readonly categoryId?: string | null;
@@ -110,7 +77,6 @@ export interface CreateLibraryEntryInput {
   readonly fields?: unknown;
   readonly tags?: readonly { namespace?: string; tag: string }[];
 }
-
 export interface UpdateLibraryEntryInput {
   readonly name?: string;
   readonly description?: string | null;
@@ -118,15 +84,11 @@ export interface UpdateLibraryEntryInput {
   readonly tags?: readonly { namespace?: string; tag: string }[];
   readonly categoryId?: string | null;
 }
-
-// ---- Errors ------------------------------------------------------------------------------------------
-
 const fail = (
   code: (typeof E)[keyof typeof E],
   message: string,
   context?: Record<string, unknown>,
 ): HairuiboError => new HairuiboError(code, message, context);
-
 function cleanName(
   value: unknown,
   label: string,
@@ -141,11 +103,9 @@ function cleanName(
   if (/[\u0000-\u001f\u007f]/.test(name)) throw fail(code, `${label}包含不允许的字符`);
   return name;
 }
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
-
 type CategoryRow = {
   id: string;
   library_key: LibraryKey;
@@ -155,27 +115,19 @@ type CategoryRow = {
   origin: 'SYSTEM' | 'USER';
   sort_order: number;
 };
-
-// ---- Service -------------------------------------------------------------------------------------------
-
 export class LibraryCatalogService {
   private readonly entries: DatabaseEntryRepository;
   private readonly tags: DatabaseEntryTagRepository;
-
   constructor(private readonly db: Database.Database) {
     this.entries = new DatabaseEntryRepository(db);
     this.tags = new DatabaseEntryTagRepository(db);
   }
-
-  // ---- Libraries ----
-
   requireLibrary(key: string): LibraryDefinition {
     const definition = getLibraryDefinition(key);
     if (definition === undefined)
       throw fail(E.LIBRARY_NOT_FOUND, '专业库不存在', { libraryKey: key });
     return definition;
   }
-
   overview(): LibraryOverview[] {
     return LIBRARY_DEFINITIONS.map((definition) => {
       const categoryCount = (
@@ -201,9 +153,6 @@ export class LibraryCatalogService {
       };
     });
   }
-
-  // ---- Categories ----
-
   private categoryRows(libraryKey: string): CategoryRow[] {
     return this.db
       .prepare(
@@ -211,7 +160,6 @@ export class LibraryCatalogService {
       )
       .all(libraryKey) as CategoryRow[];
   }
-
   private requireCategory(categoryId: string): CategoryRow {
     const row = this.db
       .prepare(
@@ -223,7 +171,6 @@ export class LibraryCatalogService {
     }
     return row;
   }
-
   private entryCountByCategory(libraryKey: string): Map<string, number> {
     const rows = this.db
       .prepare(
@@ -234,7 +181,6 @@ export class LibraryCatalogService {
       .all(libraryKey) as { id: string; n: number }[];
     return new Map(rows.map((r) => [r.id, r.n]));
   }
-
   categoryTree(libraryKey: string): LibraryCategoryNode[] {
     this.requireLibrary(libraryKey);
     const rows = this.categoryRows(libraryKey);
@@ -260,7 +206,6 @@ export class LibraryCatalogService {
         });
     return build(null);
   }
-
   private assertSiblingNameFree(
     libraryKey: string,
     parentId: string | null,
@@ -282,7 +227,6 @@ export class LibraryCatalogService {
       throw fail(E.LIBRARY_CATEGORY_ALREADY_EXISTS, '同一层级下已存在同名分类', { name });
     }
   }
-
   createCategory(input: {
     libraryKey: string;
     parentId?: string | null;
@@ -330,7 +274,6 @@ export class LibraryCatalogService {
       .run(id, input.libraryKey, parentId, depth, name, order, now, now);
     return this.nodeOf(id);
   }
-
   private nodeOf(categoryId: string): LibraryCategoryNode {
     const row = this.requireCategory(categoryId);
     const find = (nodes: readonly LibraryCategoryNode[]): LibraryCategoryNode | undefined => {
@@ -345,7 +288,6 @@ export class LibraryCatalogService {
     if (node === undefined) throw fail(E.LIBRARY_CATEGORY_NOT_FOUND, '分类不存在', { categoryId });
     return node;
   }
-
   renameCategory(categoryId: string, nameInput: string): LibraryCategoryNode {
     const row = this.requireCategory(categoryId);
     if (row.origin === 'SYSTEM') {
@@ -363,7 +305,6 @@ export class LibraryCatalogService {
       .run(name, nowIso(), categoryId);
     return this.nodeOf(categoryId);
   }
-
   moveCategory(categoryId: string, newParentId: string | null): LibraryCategoryNode {
     const row = this.requireCategory(categoryId);
     if (row.origin === 'SYSTEM') {
@@ -396,7 +337,6 @@ export class LibraryCatalogService {
     this.assertSiblingNameFree(row.library_key, newParentId, row.name, row.id);
     const now = nowIso();
     this.db.transaction(() => {
-      // parent and depth change together (the table CHECK ties them), then the descendants.
       this.db
         .prepare(
           'UPDATE t_library_category SET parent_id = ?, depth = ?, updated_at = ? WHERE id = ?',
@@ -411,7 +351,6 @@ export class LibraryCatalogService {
     })();
     return this.nodeOf(categoryId);
   }
-
   deleteCategory(categoryId: string): void {
     const row = this.requireCategory(categoryId);
     if (row.origin === 'SYSTEM') {
@@ -439,9 +378,6 @@ export class LibraryCatalogService {
     }
     this.db.prepare('DELETE FROM t_library_category WHERE id = ?').run(categoryId);
   }
-
-  // ---- Entries ----
-
   private descendantIds(categoryId: string): string[] {
     const out = [categoryId];
     for (let i = 0; i < out.length; i += 1) {
@@ -452,7 +388,6 @@ export class LibraryCatalogService {
     }
     return out;
   }
-
   private summaryOf(row: Record<string, unknown>): LibraryEntrySummary {
     const entryType = (row['entry_type'] as string | null) ?? (row['category'] as string);
     const definition = libraryOfEntryType(entryType);
@@ -468,7 +403,6 @@ export class LibraryCatalogService {
       updatedAt: row['updated_at'] as string,
     };
   }
-
   listEntries(query: LibraryEntryListQuery): { entries: LibraryEntrySummary[]; total: number } {
     const definition = this.requireLibrary(query.libraryKey);
     const conditions = [
@@ -515,7 +449,6 @@ export class LibraryCatalogService {
       .all(...params, limit, offset) as Record<string, unknown>[];
     return { entries: rows.map((row) => this.summaryOf(row)), total };
   }
-
   private requireEntryRow(entryId: string): Record<string, unknown> {
     const row = this.db
       .prepare('SELECT * FROM t_database_entry WHERE id = ? AND deleted_at IS NULL')
@@ -523,7 +456,6 @@ export class LibraryCatalogService {
     if (row === undefined) throw fail(E.LIBRARY_ENTRY_NOT_FOUND, '条目不存在', { entryId });
     return row;
   }
-
   private categoryPath(categoryId: string | null): string[] {
     const path: string[] = [];
     let current = categoryId;
@@ -537,7 +469,6 @@ export class LibraryCatalogService {
     }
     return path;
   }
-
   private refView(id: string, entryType: string): LibraryRefView {
     const row = this.db
       .prepare(
@@ -546,7 +477,6 @@ export class LibraryCatalogService {
       .get(id, entryType) as { name: string } | undefined;
     return { id, name: row?.name ?? null, missing: row === undefined };
   }
-
   getEntry(entryId: string): LibraryEntryDetail {
     const row = this.requireEntryRow(entryId);
     const summary = this.summaryOf(row);
@@ -578,9 +508,6 @@ export class LibraryCatalogService {
       actionRefs: idsOf('actionRefs').map((id) => this.refView(id, 'ACTION')),
     };
   }
-
-  // ---- Field validation (generic libraries) ----
-
   private cleanFields(definition: LibraryDefinition, value: unknown): Record<string, unknown> {
     const invalid = (message: string, field?: string): HairuiboError =>
       fail(E.LIBRARY_ENTRY_INVALID, message, field ? { field } : undefined);
@@ -676,7 +603,6 @@ export class LibraryCatalogService {
     }
     return out;
   }
-
   private cleanTags(tags: unknown): { namespace: string; tag: string }[] {
     if (tags === undefined) return [];
     const invalid = (message: string): HairuiboError =>
@@ -701,7 +627,6 @@ export class LibraryCatalogService {
       return { namespace, tag };
     });
   }
-
   private assertCategoryFor(
     definition: LibraryDefinition,
     categoryId: string | null | undefined,
@@ -712,7 +637,6 @@ export class LibraryCatalogService {
       throw fail(E.LIBRARY_CATEGORY_INVALID, '分类不属于该专业库');
     }
   }
-
   private assertEntryNameFree(
     definition: LibraryDefinition,
     categoryId: string | null,
@@ -732,13 +656,11 @@ export class LibraryCatalogService {
       throw fail(E.LIBRARY_ENTRY_ALREADY_EXISTS, '该分类下已存在同名条目', { name });
     }
   }
-
   private assertEditable(row: Record<string, unknown>): void {
     if (row['source_identity'] === 'OFFICIAL' || Number(row['is_built_in']) === 1) {
       throw fail(E.LIBRARY_ENTRY_PROTECTED, '官方条目不能修改或删除', { entryId: row['id'] });
     }
   }
-
   createEntry(input: CreateLibraryEntryInput): LibraryEntryDetail {
     const definition = this.requireLibrary(input.libraryKey);
     if (definition.kind === 'DEDICATED') {
@@ -762,7 +684,6 @@ export class LibraryCatalogService {
     const fields = this.cleanFields(definition, input.fields);
     const tags = this.cleanTags(input.tags);
     this.assertEntryNameFree(definition, categoryId, name);
-
     const entryType = definition.entryTypes[0] as string;
     return this.db.transaction(() => {
       const created = this.entries.create({
@@ -782,7 +703,6 @@ export class LibraryCatalogService {
       return this.getEntry(created.id);
     })();
   }
-
   private cleanDescription(value: unknown): string | null {
     if (value === undefined || value === null) return null;
     if (typeof value !== 'string')
@@ -795,7 +715,6 @@ export class LibraryCatalogService {
     }
     return text.length === 0 ? null : text;
   }
-
   updateEntry(entryId: string, input: UpdateLibraryEntryInput): LibraryEntryDetail {
     const row = this.requireEntryRow(entryId);
     this.assertEditable(row);
@@ -826,7 +745,6 @@ export class LibraryCatalogService {
     const fields =
       input.fields !== undefined ? this.cleanFields(definition, input.fields) : undefined;
     const tags = input.tags !== undefined ? this.cleanTags(input.tags) : undefined;
-
     return this.db.transaction(() => {
       this.entries.update(entryId, {
         name,
@@ -840,8 +758,6 @@ export class LibraryCatalogService {
       return this.getEntry(entryId);
     })();
   }
-
-  /** Place any library entry (dedicated or generic) in a category of its own library. */
   setEntryCategory(entryId: string, categoryId: string | null): LibraryEntryDetail {
     const row = this.requireEntryRow(entryId);
     const current = this.summaryOf(row);
@@ -855,7 +771,6 @@ export class LibraryCatalogService {
       .run(categoryId, nowIso(), entryId);
     return this.getEntry(entryId);
   }
-
   deleteEntry(entryId: string): void {
     const row = this.requireEntryRow(entryId);
     this.assertEditable(row);

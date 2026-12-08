@@ -1,11 +1,3 @@
-/**
- * WorldEditor: the one object that owns an open WorldMap V2 map.
- *
- * It composes the frozen engine (UnifiedWorldSession, the paged document, the unified viewport, the 2D and
- * 3D views, the scene editor and the direct controllers) and exposes plain state plus commands to React.
- * Rules it keeps for every command: one serialized queue, one undoable history, no automatic Save, no
- * camera-triggered terrain growth, nothing applied from a stale revision.
- */
 import { Vector3 } from 'three';
 import { MOUSE } from 'three';
 import { emptyScene, resolveObject, sampleHeight } from '@hairuibo/world-map-core';
@@ -71,14 +63,12 @@ import {
   selectObject,
   setObjectRotation,
 } from './ops-scene';
-
 export interface EditorDom {
   readonly two: HTMLCanvasElement;
   readonly three: HTMLCanvasElement;
   readonly overlay: HTMLCanvasElement;
   readonly stage: HTMLElement;
 }
-
 export interface CreateEditorOptions {
   readonly host: WorldMapHost;
   readonly info: MapInfo;
@@ -87,7 +77,6 @@ export interface CreateEditorOptions {
   readonly session: UnifiedWorldSession;
   readonly document: AsyncPagedTerrain;
 }
-
 interface UiState {
   view: ViewMode;
   shade: Shade2D;
@@ -126,13 +115,10 @@ interface UiState {
   phase: EditorState['phase'];
   failure: string | null;
   regionDraft: boolean;
-  /** The area / path / footprint outline is closed and waiting to be applied. */
   draftDone: boolean;
-  /** Region tool draws a rectangle (drag) instead of a polygon (clicks). */
   regionRect: boolean;
   rectDrag: { start: MapPoint; current: MapPoint } | null;
 }
-
 const WORLD_HIER: HierarchyState = {
   level: 'world',
   buildingId: null,
@@ -140,7 +126,6 @@ const WORLD_HIER: HierarchyState = {
   roomId: null,
   furnitureId: null,
 };
-
 export class WorldEditor {
   readonly host: WorldMapHost;
   readonly info: MapInfo;
@@ -155,14 +140,12 @@ export class WorldEditor {
   readonly ops: ReturnType<typeof createUnifiedWorkbenchOperations>;
   readonly events = new AbortController();
   readonly ui: UiState;
-
   two: Terrain2DView | null = null;
   three: Terrain3DView | null = null;
   projection: SceneProjection | null = null;
   viewport: UnifiedViewport | null = null;
   dom: EditorDom | null = null;
   overlay: OverlayPainter | null = null;
-
   private readonly listeners = new Set<() => void>();
   private snapshotCache: EditorState | null = null;
   private notifyQueued = false;
@@ -190,11 +173,8 @@ export class WorldEditor {
   private dpr = 1;
   private cssWidth = 800;
   private cssHeight = 500;
-  /** Set by the host page: called after each successful Save (card facts and thumbnail). */
   onSaved: ((revision: number) => void) | null = null;
-  /** The revision the shell-opened blank map started at; null for every other map. */
   private untouchedRevision: number | null = null;
-
   private constructor(options: CreateEditorOptions) {
     this.host = options.host;
     this.info = { ...options.info };
@@ -261,23 +241,13 @@ export class WorldEditor {
       this.host,
     );
   }
-
   static create(options: CreateEditorOptions): WorldEditor {
     return new WorldEditor(options);
   }
-
-  // ---- observable state ------------------------------------------------------------------------
-
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   };
-
-  /**
-   * A blank map the shell opened by itself and nothing has touched since: the draft is still at its
-   * starting revision with no undo or redo history, and it was never saved (the engine flags a new,
-   * never-saved document as dirty by itself, so that flag says nothing about edits here). Leaving it loses nothing, so it must not ask about saving.
-   */
   isUntouchedAutoMap(): boolean {
     if (this.untouchedRevision === null) return false;
     const s = this.getState();
@@ -289,18 +259,13 @@ export class WorldEditor {
       s.revision === this.untouchedRevision
     );
   }
-
-  /** Called once by the creator right after `create` for a shell-opened blank map. */
   markAutoOpened(): void {
     this.untouchedRevision = this.getState().revision;
   }
-
   getState = (): EditorState => {
     this.snapshotCache ??= this.buildState();
     return this.snapshotCache;
   };
-
-  /** Coalesces any number of changes in one task into a single React update. */
   notify(): void {
     this.snapshotCache = null;
     if (this.notifyQueued || this.disposed) return;
@@ -310,12 +275,10 @@ export class WorldEditor {
       for (const listener of [...this.listeners]) listener();
     });
   }
-
   setStatus(kind: StatusKind, text: string): void {
     this.ui.status = { kind, text };
     this.notify();
   }
-
   private buildState(): EditorState {
     const s = this.session.state();
     const d = this.document.describe();
@@ -425,7 +388,6 @@ export class WorldEditor {
       generation: { offline: true, live: 'NOT_CONFIGURED' },
     };
   }
-
   private draftView(): EditorState['draft'] {
     const s = this.direct.state();
     if (s.mode !== 'IDLE' && s.previewObject !== null) {
@@ -448,8 +410,6 @@ export class WorldEditor {
     }
     return null;
   }
-
-  /** Layers and objects of the current scene, recomputed only when the draft revision changes. */
   private sceneSummary(): NonNullable<typeof this.sceneCache> {
     const token = this.session.token();
     if (
@@ -490,12 +450,9 @@ export class WorldEditor {
     };
     return this.sceneCache;
   }
-
-  /** Detached full scene (use sparingly: it clones the whole scene). */
   scene(): WorldMapScene | undefined {
     return this.sceneSummary().scene;
   }
-
   getSelectedObject(): SelectedObject | null {
     const id = this.ui.selection.kind === 'object' ? this.ui.selection.id : null;
     const scene = this.scene();
@@ -546,10 +503,6 @@ export class WorldEditor {
       childCount: children.length,
     };
   }
-
-  // ---- serialized execution --------------------------------------------------------------------
-
-  /** Waits for in-flight derived work, then runs one operation; failures never break the queue. */
   run<T>(operation: () => Promise<T>): Promise<T> {
     const result = this.queue.then(async () => {
       if (this.disposed) throw new Error('UNIFIED_WORKBENCH_DISPOSED');
@@ -570,20 +523,15 @@ export class WorldEditor {
     );
     return result;
   }
-
   async idle(): Promise<void> {
     await this.viewport?.waitForIdle();
     await this.scenePending;
   }
-
-  /** Captures the detached planning snapshot the synchronous scene planners need. */
   prepare(): Promise<void> {
     return this.run(async () => {
       await this.planning.prepare();
     });
   }
-
-  /** Runs `fn` after the planning snapshot is ready and reports a rejected result as a status line. */
   async execute(
     label: string,
     fn: () =>
@@ -617,10 +565,6 @@ export class WorldEditor {
       return false;
     }
   }
-
-  // ---- derived views and coverage ----------------------------------------------------------------
-
-  /** Called by the host page once the canvases exist. */
   attach(dom: EditorDom): void {
     if (this.dom) return;
     this.dom = dom;
@@ -727,20 +671,17 @@ export class WorldEditor {
     this.notify();
     this.scheduleResize();
   }
-
   private sceneReader: {
     readSample: (x: number, y: number) => ReturnType<AsyncPagedTerrain['readSample']>;
   } = {
     readSample: (x, y) => this.document.readSample(x, y),
   };
-
   private stageRect(stage: HTMLElement): { width: number; height: number } {
     const box = stage.getBoundingClientRect();
     const width = box.width > 0 ? box.width : stage.clientWidth;
     const height = box.height > 0 ? box.height : stage.clientHeight;
     return { width, height };
   }
-
   private measure(stage: HTMLElement): boolean {
     this.dpr = Math.min(window.devicePixelRatio || 1, 3);
     const rect = this.stageRect(stage);
@@ -751,7 +692,6 @@ export class WorldEditor {
     }
     return false;
   }
-
   private sizeCanvases(): void {
     const dom = this.dom;
     if (!dom) return;
@@ -762,7 +702,6 @@ export class WorldEditor {
       if (canvas.height !== h) canvas.height = h;
     }
   }
-
   private scheduleResize(): void {
     if (this.resizeFrame || this.disposed) return;
     this.resizeFrame = requestAnimationFrame(() => {
@@ -770,11 +709,9 @@ export class WorldEditor {
       this.resize();
     });
   }
-
   private onWindowResize = (): void => {
     this.resize();
   };
-
   resize(force = false): void {
     const dom = this.dom;
     if (!dom || this.disposed) return;
@@ -811,8 +748,6 @@ export class WorldEditor {
     this.redraw();
     this.requestCoverage();
   }
-
-  /** A full, synchronous repaint of both derived displays from what is currently loaded. */
   redraw(): void {
     const two = this.two,
       viewport = this.viewport;
@@ -822,7 +757,6 @@ export class WorldEditor {
     this.three?.render();
     this.scheduleOverlay();
   }
-
   private applyExaggeration(): void {
     const three = this.three;
     if (!three) return;
@@ -830,7 +764,6 @@ export class WorldEditor {
     three.markShadowsDirty();
     three.render();
   }
-
   private applyContours(): void {
     const viewport = this.viewport;
     if (!viewport) return;
@@ -848,8 +781,6 @@ export class WorldEditor {
       this.setStatus('invalid', `等高线设置无效：${explain(error)}`);
     }
   }
-
-  /** Re-derives both views from the document after a display failure (the map data was never affected). */
   retryRender(): void {
     this.ui.sync = 'applying';
     this.ui.failure = null;
@@ -859,7 +790,6 @@ export class WorldEditor {
     this.redraw();
     this.notify();
   }
-
   updateCoverage(): void {
     const two = this.two,
       three = this.three,
@@ -870,7 +800,6 @@ export class WorldEditor {
     viewport.setCoverage(ids);
     this.notify();
   }
-
   requestCoverage(): void {
     if (this.coverageFrame || this.disposed) return;
     this.coverageFrame = requestAnimationFrame(() => {
@@ -881,8 +810,6 @@ export class WorldEditor {
     });
     this.redraw();
   }
-
-  /** The receipt of a committed document change: both views follow, nothing is saved. */
   changed(receipt: TerrainEditReceipt): void {
     this.planning.release();
     const two = this.two;
@@ -905,7 +832,6 @@ export class WorldEditor {
     this.pruneSelection();
     this.notify();
   }
-
   private pruneSelection(): void {
     const sel = this.ui.selection;
     if (sel.kind !== 'object' || sel.id === null) return;
@@ -920,9 +846,6 @@ export class WorldEditor {
     if (h.buildingId && !this.session.scene()?.objects.some((o) => o.id === h.buildingId))
       this.ui.hierarchy = { ...WORLD_HIER };
   }
-
-  // ---- view and camera ---------------------------------------------------------------------------
-
   setView(view: ViewMode): void {
     if (this.ui.view === view) return;
     this.ui.view = view;
@@ -932,34 +855,29 @@ export class WorldEditor {
     this.requestCoverage();
     this.notify();
   }
-
   setShade(shade: Shade2D): void {
     this.ui.shade = shade;
     if (this.two) this.two.mode = shade === 'contour' ? 'contour' : 'hillshade';
     this.redraw();
     this.notify();
   }
-
   setGrid(on: boolean): void {
     this.ui.grid = on;
     this.three?.setGridVisible(on);
     this.scheduleOverlay();
     this.notify();
   }
-
   setAtmosphere(preset: AtmospherePreset): void {
     this.ui.atmosphere = preset;
     this.three?.setAtmosphere(preset);
     this.scheduleOverlay();
     this.notify();
   }
-
   setShowLabels(on: boolean): void {
     this.ui.showLabels = on;
     this.scheduleOverlay();
     this.notify();
   }
-
   setBuildingPreset(presetId: string, preset?: { floors: number; height: number }): void {
     this.ui.build = {
       ...this.ui.build,
@@ -969,13 +887,11 @@ export class WorldEditor {
     this.scheduleOverlay();
     this.notify();
   }
-
   setMovePreview(preview: { id: string; east: number; north: number } | null): void {
     this.ui.movePreview = preview;
     this.scheduleOverlay();
     this.notify();
   }
-
   setCameraPreset(preset: 'aerial' | 'street' | 'top'): void {
     if (this.ui.view !== '3d') this.setView('3d');
     const three = this.three;
@@ -998,33 +914,27 @@ export class WorldEditor {
     }
     this.setTilt(42);
   }
-
   setInterval(value: number): void {
     this.ui.interval = value;
     this.applyContours();
     this.viewport?.invalidate();
     this.notify();
   }
-
   setVerticalExaggeration(value: number): void {
     this.ui.verticalExaggeration = Math.min(4, Math.max(1, value));
     this.applyExaggeration();
     this.scheduleOverlay();
     this.notify();
   }
-
   setDockOpen(open: boolean): void {
     this.ui.dockOpen = open;
     this.notify();
   }
-
   setDockTab(tab: DockTab): void {
     this.ui.dockTab = tab;
     this.ui.dockOpen = true;
     this.notify();
   }
-
-  /** The whole world (within the display budget), centred; otherwise a window at its centre. */
   fitWorld(): void {
     const two = this.two;
     if (!two) return;
@@ -1038,8 +948,6 @@ export class WorldEditor {
       two.setBounds({ minX: cx - 384, maxX: cx + 384, minY: cy - 384, maxY: cy + 384 });
     }
   }
-
-  /** Bounds that fit the world into the stage with its aspect ratio kept. */
   private paddedBounds(b: TerrainIndexBounds): TerrainIndexBounds {
     const aspect = this.cssWidth / this.cssHeight;
     const w = b.maxX - b.minX,
@@ -1052,7 +960,6 @@ export class WorldEditor {
     else sh = sw / aspect;
     return { minX: cx - sw / 2, maxX: cx + sw / 2, minY: cy - sh / 2, maxY: cy + sh / 2 };
   }
-
   setBounds2D(bounds: TerrainIndexBounds): void {
     const two = this.two;
     if (!two) return;
@@ -1063,7 +970,6 @@ export class WorldEditor {
     });
     this.requestCoverage();
   }
-
   indexToEast(x: number): number {
     const c = this.document.describe().coordinates;
     return c.originEast + x * c.spacingEast;
@@ -1072,7 +978,6 @@ export class WorldEditor {
     const c = this.document.describe().coordinates;
     return c.originNorth + y * c.spacingNorth;
   }
-
   resetCamera(): void {
     this.fitWorld();
     this.three?.resetCamera();
@@ -1080,7 +985,6 @@ export class WorldEditor {
     this.requestCoverage();
     this.notify();
   }
-
   zoomBy(factor: number): void {
     if (this.ui.view === '2d') {
       const two = this.two;
@@ -1105,7 +1009,6 @@ export class WorldEditor {
     this.requestCoverage();
     this.notify();
   }
-
   canZoom(direction: 'in' | 'out'): boolean {
     if (this.ui.view === '2d') {
       const b = this.two?.bounds();
@@ -1118,7 +1021,6 @@ export class WorldEditor {
     const d = three.camera.position.distanceTo(three.orbit.controls.target);
     return direction === 'in' ? d > 2.5 : d < 40000;
   }
-
   private currentPitch(): number {
     const three = this.three;
     if (!three) return this.ui.tilt;
@@ -1126,7 +1028,6 @@ export class WorldEditor {
     const length = offset.length() || 1;
     return Math.round((Math.asin(Math.min(1, Math.max(-1, offset.y / length))) * 180) / Math.PI);
   }
-
   setTilt(pitchDegrees: number): void {
     const three = this.three;
     if (!three) return;
@@ -1148,14 +1049,10 @@ export class WorldEditor {
     this.requestCoverage();
     this.notify();
   }
-
   private yaw = 0;
-
-  /** Compass bearing of the 3D camera, in whole degrees. */
   yawDegrees(): number {
     return this.yaw;
   }
-
   private onOrbitChange = (): void => {
     const pitch = this.currentPitch();
     const three = this.three;
@@ -1174,8 +1071,6 @@ export class WorldEditor {
     this.requestCoverage();
     this.scheduleOverlay();
   };
-
-  /** Camera navigation never edits terrain; left-drag pans freely across the map and right-drag rotates. */
   configureOrbit(): void {
     const three = this.three;
     if (!three) return;
@@ -1188,7 +1083,6 @@ export class WorldEditor {
       RIGHT: MOUSE.ROTATE,
     };
   }
-
   panCameraBy(forward: number, right: number): void {
     const three = this.three;
     if (!three || this.ui.view !== '3d') return;
@@ -1206,7 +1100,6 @@ export class WorldEditor {
     this.requestCoverage();
     this.scheduleOverlay();
   }
-
   rotateCameraYaw(degrees: number): void {
     const three = this.three;
     if (!three || this.ui.view !== '3d') return;
@@ -1227,12 +1120,9 @@ export class WorldEditor {
     this.scheduleOverlay();
     this.notify();
   }
-
   isEditTool(tool: ToolId): boolean {
     return tool !== 'select' && tool !== 'pan';
   }
-
-  /** Moves the camera (both views) to the selected object or the export region. */
   focusSelection(): void {
     const scene = this.scene();
     let point: MapPoint | null = null;
@@ -1264,7 +1154,6 @@ export class WorldEditor {
     if (!point) return;
     this.focusWorld(point, extent);
   }
-
   focusWorld(point: MapPoint, extent: number): void {
     const two = this.two,
       three = this.three;
@@ -1294,9 +1183,6 @@ export class WorldEditor {
     this.requestCoverage();
     this.notify();
   }
-
-  // ---- tools and panels ------------------------------------------------------------------------
-
   setTool(tool: ToolId): void {
     if (this.hasOpenDraft() && tool !== this.ui.tool) {
       this.cancelDrafts();
@@ -1307,7 +1193,6 @@ export class WorldEditor {
     this.scheduleOverlay();
     this.notify();
   }
-
   hasOpenDraft(): boolean {
     const direct = this.direct.state();
     return (
@@ -1317,13 +1202,8 @@ export class WorldEditor {
       this.areaDraft.length > 0
     );
   }
-
-  /** A model file chosen in the library; the next click on the map places it. */
   pendingModel: { file: File; kind: 'OBSTACLE' | 'BUILDING' } | null = null;
-
-  /** Points of the area / path arrangement being drawn (not yet generated). */
   areaDraft: MapPoint[] = [];
-
   cancelDrafts(): void {
     this.direct.cancel();
     this.exportSelection.cancel();
@@ -1332,7 +1212,6 @@ export class WorldEditor {
     this.scheduleOverlay();
     this.notify();
   }
-
   readonly cancelGestures = (): void => {
     this.pointer = null;
     this.brushStroke = null;
@@ -1340,11 +1219,9 @@ export class WorldEditor {
     this.planning.cancel();
     this.scheduleOverlay();
   };
-
   private onVisibility = (): void => {
     if (document.hidden) this.cancelGestures();
   };
-
   private onKeyDown = (event: KeyboardEvent): void => {
     if (!this.dom?.stage.isConnected || this.dom.stage.closest('[hidden], [inert]') || event.isComposing) return;
     const target = event.target as HTMLElement | null;
@@ -1437,8 +1314,6 @@ export class WorldEditor {
       }
     }
   };
-
-  // The domain operations live in sibling modules.
   readonly undo = (): Promise<boolean> => undoOp(this);
   readonly redo = (): Promise<boolean> => redoOp(this);
   readonly save = (): Promise<boolean> => saveOp(this);
@@ -1449,12 +1324,7 @@ export class WorldEditor {
   readonly finishRectDrag = (start: MapPoint | null, end: MapPoint | null): Promise<void> =>
     finishRectDrag(this, start, end);
   readonly noteHoverForDraft = (point: MapPoint | null): void => hoverDraft(this, point);
-  /** Called once an export region has been accepted (the page opens the export dialog from here). */
   onRegionDone: (() => void) | null = null;
-
-  // ---- pointer routing -----------------------------------------------------------------------
-
-  /** Authoritative terrain hit under the pointer, honouring the display-only vertical exaggeration. */
   async pointerHit3D(event: PointerEvent): Promise<MapPoint | null> {
     const ve = this.ui.verticalExaggeration;
     if (ve === 1) {
@@ -1467,7 +1337,6 @@ export class WorldEditor {
         this.events.signal,
       );
     }
-    // Undo the exaggeration on the ray, then let the exact paged ray test run.
     const three = this.three as Terrain3DView;
     const rect = three.canvas.getBoundingClientRect();
     const { Raycaster, Vector2 } = await import('three');
@@ -1488,17 +1357,14 @@ export class WorldEditor {
     const { pagedRayHit } = await import('../../world-map-v2/paged-ray');
     return pagedRayHit(this.document, raycaster.ray, this.events.signal);
   }
-
   private overStage(event: Event): boolean {
     const dom = this.dom;
     if (!dom) return false;
     const target = event.target as Element | null;
     return target === dom.two || target === dom.three || target === dom.overlay;
   }
-
   private onPointerDown = (event: PointerEvent): void => {
     if (this.disposed || !this.overStage(event)) return;
-    // Keyboard focus must not stay on a panel button: Enter / Space would press it again.
     const focused = document.activeElement;
     if (focused instanceof HTMLElement && focused !== document.body) focused.blur();
     this.gestures.onDown(event);
@@ -1521,7 +1387,7 @@ export class WorldEditor {
   };
   private onWheel = (event: WheelEvent): void => {
     if (this.disposed || !this.overStage(event)) return;
-    if (this.ui.view === '3d') return; // OrbitControls dollies; coverage follows its change event
+    if (this.ui.view === '3d') return;
     event.preventDefault();
     event.stopPropagation();
     const two = this.two;
@@ -1574,12 +1440,7 @@ export class WorldEditor {
       });
     }
   };
-
-  // Gesture state machine lives in its own module to keep this class readable.
   private readonly gestures: GestureHandler = new GestureHandler(this);
-
-  // ---- overlay --------------------------------------------------------------------------------
-
   scheduleOverlay(): void {
     if (this.frame || this.disposed) return;
     this.frame = requestAnimationFrame(() => {
@@ -1587,13 +1448,9 @@ export class WorldEditor {
       this.overlay?.paint();
     });
   }
-
   currentSize(): { width: number; height: number; dpr: number } {
     return { width: this.cssWidth, height: this.cssHeight, dpr: this.dpr };
   }
-
-  // ---- teardown ------------------------------------------------------------------------------
-
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
@@ -1624,19 +1481,13 @@ export class WorldEditor {
     this.session.dispose();
     this.listeners.clear();
   }
-
   isDisposed(): boolean {
     return this.disposed;
   }
-
-  // ---- shared helpers for the operation modules ----------------------------------------------
-
   async sampleAt(east: number, north: number): Promise<number | null> {
     const h = await this.ops.api.sample(east, north);
     return h.status === 'VALID' ? h.elevation : null;
   }
-
-  /** Cursor readout without awaiting page loads: loaded samples answer, others show nothing. */
   updateCursor(point: MapPoint | null): void {
     if (!point) {
       this.ui.cursor = null;
@@ -1653,29 +1504,22 @@ export class WorldEditor {
     this.scheduleOverlay();
     this.notify();
   }
-
-  /** Elevation from already-loaded pages only (null when the page is not resident). */
   sampleLoaded(east: number, north: number): number | null {
     const h = sampleHeight(this.document, east, north);
     return h.status === 'VALID' ? h.elevation : null;
   }
-
   hoverAllowed(): boolean {
     const now = performance.now();
     if (this.hoverBusy || now - this.hoverAt < 60) return false;
     this.hoverAt = now;
     return true;
   }
-
   setHoverBusy(value: boolean): void {
     this.hoverBusy = value;
   }
-
   layerKeyOf(object: SceneObject): LayerKey {
     return KIND_LAYER[object.kind];
   }
-
-  /** The object ids the user can currently edit; null means layers are not initialized yet. */
   layerEditable(key: LayerKey): { ok: boolean; reason: string } {
     if (this.readOnly) return { ok: false, reason: '这张地图是只读的，所有编辑都不可用' };
     const l = this.sceneSummary().layers.find((x) => x.key === key);
@@ -1691,13 +1535,10 @@ export class WorldEditor {
       };
     return { ok: true, reason: '' };
   }
-
   setPanel(panel: PanelId | null): void {
     this.ui.panel = panel;
     this.notify();
   }
-
-  /** Updates one group of tool settings (water / road / build / object / expand). */
   patch<K extends 'water' | 'road' | 'build' | 'object' | 'expand'>(
     key: K,
     patch: Partial<UiState[K]>,
@@ -1706,18 +1547,15 @@ export class WorldEditor {
     this.scheduleOverlay();
     this.notify();
   }
-
   setBrushPoint(patch: Partial<EditorState['brush']>): void {
     this.ui.brush = { ...this.ui.brush, ...patch };
     this.scheduleOverlay();
     this.notify();
   }
-
   setObjectMode(mode: ObjectMode): void {
     this.ui.object = { ...this.ui.object, mode };
     this.notify();
   }
-
   setPrecision(patch: {
     points?: PrecisionPoint[];
     selected?: number;
@@ -1732,14 +1570,12 @@ export class WorldEditor {
     this.notify();
   }
 }
-
 export interface BrushStroke {
   pointerId: number;
   token: ReturnType<UnifiedWorldSession['token']>;
   points: MapPoint[];
   settings: { kind: BrushKind; radius: number; strength: number; height: number };
 }
-
 export interface PointerGesture {
   id: number;
   mode: 'pan' | 'brush' | 'click' | 'rect' | 'move' | 'maybe-pan' | 'none';

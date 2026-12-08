@@ -5,17 +5,14 @@ export interface OllamaHardware {
   readonly systemRamMiB: number;
   readonly unifiedMemory?: boolean;
 }
-
 interface OllamaModelTier {
   readonly label: string;
   readonly models: readonly (readonly [id: string, role: string])[];
 }
-
 const LIGHT: OllamaModelTier = {
   label: '轻量档',
   models: [['qwen3.5:4b', '通用剧本'], ['gemma4:e2b', '轻量备用']],
 };
-
 const TIERS: readonly (OllamaModelTier & {
   readonly minimumMiB: number;
   readonly hybrid?: boolean;
@@ -73,10 +70,8 @@ const TIERS: readonly (OllamaModelTier & {
     ],
   },
 ];
-
 export function getOllamaModelTier(hardware?: OllamaHardware): OllamaModelTier {
   if (!hardware) return { ...LIGHT, label: '显存未识别 · 轻量建议' };
-
   const availablePoolMiB = hardware.unifiedMemory
     ? hardware.memoryMiB * 0.75
     : hardware.memoryMiB;

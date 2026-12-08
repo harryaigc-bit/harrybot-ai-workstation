@@ -10,7 +10,6 @@ import { useOptionalFeedback } from '../shell/FeedbackProvider';
 import { Icon } from '../shell/Icon';
 import { describeIpcError } from '../shell/ipc-error';
 import './voice-design.css';
-
 export interface VoiceDesignDialogProps {
   readonly projectId: string;
   readonly characterId: string;
@@ -26,14 +25,11 @@ export interface VoiceDesignDialogProps {
   readonly onLocked?: (result: VoiceLockCharacterSeedResult) => void;
   readonly onClose: () => void;
 }
-
 interface AudioAssetChoice {
   readonly assetId: string;
   readonly name: string;
 }
-
 const DEFAULT_SAMPLE_LINE = '“雾港的船今晚出不去，账本交出来，我留你一条生路。”';
-
 const AGE_OPTIONS: readonly { readonly id: VoiceAgeGroup; readonly label: string }[] = [
   { id: 'child', label: '幼童' },
   { id: 'teen', label: '少年' },
@@ -41,14 +37,12 @@ const AGE_OPTIONS: readonly { readonly id: VoiceAgeGroup; readonly label: string
   { id: 'middle', label: '中年' },
   { id: 'elder', label: '老年' },
 ];
-
 const TIMBRE_MODIFIERS: readonly { readonly label: string; readonly token: string }[] = [
   { label: '+ 沙哑烟嗓', token: '略带沙哑烟嗓颗粒' },
   { label: '+ 清冷疏离', token: '清冷疏离有克制感' },
   { label: '+ 温润醇厚', token: '温润醇厚有包裹感' },
   { label: '+ 阴鸷低语', token: '阴鸷低语带压迫感' },
 ];
-
 export function VoiceDesignDialog({
   projectId,
   characterId,
@@ -68,7 +62,6 @@ export function VoiceDesignDialog({
   const toast = feedback?.toast ?? (() => {});
   const agent = window.hairuiboAgent;
   const api = window.hairuiboAPI;
-
   const [mode, setMode] = useState<'ai_design' | 'uploaded_seed'>(
     initialVoiceIdentity?.provider === 'uploaded_seed' ? 'uploaded_seed' : 'ai_design',
   );
@@ -86,17 +79,14 @@ export function VoiceDesignDialog({
   const [sampleLine, setSampleLine] = useState(
     initialVoiceIdentity?.sampleLine || initialSampleLine.trim() || DEFAULT_SAMPLE_LINE,
   );
-
   const [previewToken, setPreviewToken] = useState<string | null>(null);
   const [candidates, setCandidates] = useState<readonly VoiceDesignPreviewCandidateDto[]>([]);
   const [selectedCandidateId, setSelectedCandidateId] = useState<string>('');
   const [playingId, setPlayingId] = useState<string | null>(null);
-
   const [audioChoices, setAudioChoices] = useState<readonly AudioAssetChoice[]>([]);
   const [uploadedAudioAssetId, setUploadedAudioAssetId] = useState<string>(
     initialAudioAssetId || initialVoiceIdentity?.seedAudioAssetId || '',
   );
-
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -104,7 +94,6 @@ export function VoiceDesignDialog({
   closeRef.current = onClose;
   const busyRef = useRef(busy);
   busyRef.current = busy;
-
   const stopPlayback = (): void => {
     if (audioRef.current) {
       try {
@@ -116,7 +105,6 @@ export function VoiceDesignDialog({
     }
     setPlayingId(null);
   };
-
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape' && !busyRef.current) {
@@ -131,7 +119,6 @@ export function VoiceDesignDialog({
       stopPlayback();
     };
   }, []);
-
   useEffect(() => {
     let alive = true;
     if (typeof api?.listAssets !== 'function') return undefined;
@@ -152,7 +139,6 @@ export function VoiceDesignDialog({
       alive = false;
     };
   }, [api, projectId]);
-
   const toggleModifier = (token: string): void => {
     setDesignPrompt((prev) => {
       const trimmed = prev.trim();
@@ -165,7 +151,6 @@ export function VoiceDesignDialog({
       return trimmed ? `${trimmed}，${token}` : token;
     });
   };
-
   const togglePlayCandidate = (cand: VoiceDesignPreviewCandidateDto): void => {
     if (playingId === cand.candidateId) {
       stopPlayback();
@@ -183,7 +168,6 @@ export function VoiceDesignDialog({
       setPlayingId(null);
     }
   };
-
   const handleGenerateCandidates = async (): Promise<void> => {
     if (!agent?.voiceDesignPreview || busy) return;
     if (!designPrompt.trim()) {
@@ -213,7 +197,6 @@ export function VoiceDesignDialog({
       setBusy(false);
     }
   };
-
   const handleUploadAudio = async (): Promise<void> => {
     if (typeof api?.importAsset !== 'function' || busy) return;
     setBusy(true);
@@ -242,7 +225,6 @@ export function VoiceDesignDialog({
       setBusy(false);
     }
   };
-
   const handleLockSeed = async (): Promise<void> => {
     if (!agent?.voiceLockCharacterSeed || busy) return;
     if (mode === 'ai_design' && (!previewToken || !selectedCandidateId)) {
@@ -288,13 +270,11 @@ export function VoiceDesignDialog({
       setBusy(false);
     }
   };
-
   const hasPlaceholderCandidate = candidates.some((c) => c.isPlaceholder);
   const canLock =
     mode === 'ai_design'
       ? Boolean(previewToken && selectedCandidateId)
       : Boolean(uploadedAudioAssetId.trim());
-
   const modal = (
     <div
       className="voice-design-backdrop"
@@ -325,7 +305,6 @@ export function VoiceDesignDialog({
             ×
           </button>
         </div>
-
         <div className="voice-design-body">
           <div className="voice-seg-tabs" role="tablist" aria-label="音色获取方式">
             <button
@@ -351,7 +330,6 @@ export function VoiceDesignDialog({
               导入参考音频
             </button>
           </div>
-
           {mode === 'ai_design' ? (
             <>
               <div className="voice-field-group">
@@ -376,7 +354,6 @@ export function VoiceDesignDialog({
                       </button>
                     ))}
                   </div>
-
                   <div className="voice-pill-group" role="group" aria-label="年龄段">
                     {AGE_OPTIONS.map((age) => (
                       <button
@@ -393,7 +370,6 @@ export function VoiceDesignDialog({
                   </div>
                 </div>
               </div>
-
               <div className="voice-field-group">
                 <span className="voice-field-label">2. 专属音色描述</span>
                 <textarea
@@ -421,7 +397,6 @@ export function VoiceDesignDialog({
                   })}
                 </div>
               </div>
-
               <div className="voice-field-group">
                 <span className="voice-field-label">3. 试音台词（建议 20～35 字）</span>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 8 }}>
@@ -444,13 +419,11 @@ export function VoiceDesignDialog({
                   </button>
                 </div>
               </div>
-
               {hasPlaceholderCandidate && (
                 <div className="voice-placeholder-banner" data-od-id="voice-placeholder-banner">
                   基础朗读占位 · 建议在「总设置 → API 管理 → 角色音色设计引擎」配置 MiniMax / 火山 / 本地 CosyVoice 2 生成专属声纹。
                 </div>
               )}
-
               {candidates.length > 0 && (
                 <div className="voice-candidates-list" data-od-id="voice-workshop-candidates">
                   {candidates.map((cand) => {
@@ -530,14 +503,12 @@ export function VoiceDesignDialog({
               </div>
             </div>
           )}
-
           {error && (
             <div className="pstate bad" role="alert">
               {error}
             </div>
           )}
         </div>
-
         <div className="voice-design-foot">
           <button
             type="button"
@@ -564,6 +535,5 @@ export function VoiceDesignDialog({
       </div>
     </div>
   );
-
   return typeof document !== 'undefined' ? createPortal(modal, document.body) : modal;
 }

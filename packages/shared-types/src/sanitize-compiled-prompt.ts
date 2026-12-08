@@ -2,7 +2,6 @@ export interface SanitizeCompiledPromptTextOptions {
   readonly allowedCharacterNames?: readonly string[];
   readonly subjectNameByIndex?: ReadonlyMap<number, string>;
 }
-
 const SUBJECT_TAG_RE = /<Subject\s+(\d+)>/gi;
 const SHOT_LINE_RE = /^(\[Shot\s+\d+\]\s+At\s+\d{2}:\d{2}\.\d{3},\s*)(.+)$/;
 const FACS_AU_LEAK_RE = /\bAU\s*0*\d{1,2}\b/gi;
@@ -10,14 +9,12 @@ const STRUCTURED_BLOCKING_RE = /（\s*结构化站位\s*\{[^}]*\}\s*）|\(\s*str
 const INTERNAL_CAPABILITY_RE = /〔(?:目标不支持|能力未验证)[^〕]*〕|\[(?:capability unverified|unsupported by target[^\]]*)\]/gi;
 const HOST_DP_LOCK_TAG_RE = /\[HOST(?:\s+SCENE\s+DP\s+LOCK)?[^\]]*\]/gi;
 const INTERNAL_DP_FIELD_RE = /\b(?:axisSide|xMeters|yMeters|zMeters|blockingCameraSetupId|dpLock)\s*[:：]\s*[^\s,;，；。\n]+/gi;
-
 function splitSubjectHead(head: string): string[] {
   return head
     .split(/\s*[；;]\s*/)
     .map((item) => item.trim())
     .filter(Boolean);
 }
-
 function sanitizeShotLine(
   prefix: string,
   body: string,
@@ -29,15 +26,12 @@ function sanitizeShotLine(
   if (body.startsWith('None in ')) {
     return `${prefix}Scene set in ${body.slice('None in '.length)}`;
   }
-
   if (allowedCharacterNames === undefined) {
     return `${prefix}${body}`;
   }
-
   const allowedSet = new Set(allowedCharacterNames.map((n) => n.trim()).filter(Boolean));
   const stripEndState = (text: string): string =>
     text.split(/[；;]\s*(?:镜头结束状态|Shot end state)/i)[0] ?? text;
-
   const zhIdx = body.indexOf('处于');
   if (zhIdx > 0) {
     const head = body.slice(0, zhIdx).trim();
@@ -67,7 +61,6 @@ function sanitizeShotLine(
       }
     }
   }
-
   const enIdx = body.indexOf(' in ');
   if (enIdx > 0) {
     const head = body.slice(0, enIdx).trim();
@@ -98,14 +91,8 @@ function sanitizeShotLine(
       }
     }
   }
-
   return `${prefix}${body}`;
 }
-
-/**
- * Cleans up leaked `<Subject N>` tags, empty-cast `无处于` / `None in ` heads, and
- * off-screen cast backfill lists inside compiled H3 prompts for display and copy.
- */
 export function sanitizeCompiledPromptText(
   prompt: string,
   options?: SanitizeCompiledPromptTextOptions,
@@ -122,7 +109,6 @@ export function sanitizeCompiledPromptText(
     .replace(INTERNAL_DP_FIELD_RE, '')
     .replace(/[ \t]{2,}/g, ' ')
     .replace(/[ \t]+\n/g, '\n');
-
   const allowedCharacterNames = options?.allowedCharacterNames;
   return sanitized
     .split('\n')

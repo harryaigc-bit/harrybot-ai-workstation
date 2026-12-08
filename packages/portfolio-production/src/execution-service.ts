@@ -22,9 +22,7 @@ import {
 } from './execution-scope';
 import { assertPortfolioAssets } from './character-source';
 import { conflict } from './production-mutations';
-
 export type PortfolioExecutionValidation = (pkg: PortfolioExecutionPackage) => Promise<void>;
-/** M09 is the sole canonical package owner; this service writes ID-only production bindings. */
 export class PortfolioExecutionService {
   private readonly production: PortfolioProductionService;
   private readonly prompts: PromptWorkspaceRepository;
@@ -75,8 +73,6 @@ export class PortfolioExecutionService {
     const core = await loadDirectorCore();
     const definition = core.createDefaultTargetPlatform().models.get(generation.targetModel);
     if (!definition) conflict('Execution model definition is missing.');
-    // Temporary public activation satisfies Core's selected-Version contract, without moving
-    // another segment's canonical active Version or copying/changing any Prompt content.
     const history = await activateWorkspacePromptVersion(canonical.state.history, version.id);
     const pkg = await buildWorkspaceExecutionPackage({
       history,

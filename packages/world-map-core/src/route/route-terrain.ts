@@ -1,24 +1,6 @@
-/**
- * Terrain → routing obstacle projection — M08-B11 (pure).
- *
- * Passability truth lives in B08 (TerrainEditRegion.extent +
- * TerrainRegionSemantics.passability). This module only PROJECTS that truth
- * into planner obstacles at query time; nothing is stored on the route.
- *
- * Coordinate assumption: B08 region extents are expressed in the same LOGICAL_2D
- * meter frame as WorldMap positions (the B07 canonical terrain frame).
- */
-
 import type { Passability } from '@hairuibo/shared-types';
 import type { EditableTerrainState } from '../schema/terrain-edit-schema';
 import type { PassabilityObstacle } from './route-geometry';
-
-/**
- * Build routing obstacles from editable terrain states. Regions without an
- * extent, without semantics, or with null/PASSABLE passability are not
- * obstacles. Soft-deleted regions are skipped. Output order is deterministic
- * (by regionId).
- */
 export function buildPassabilityObstacles(
   states: readonly EditableTerrainState[],
 ): PassabilityObstacle[] {

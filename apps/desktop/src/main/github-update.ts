@@ -3,8 +3,6 @@ import { createReadStream } from 'node:fs';
 import { lstat, open, rm } from 'node:fs/promises';
 import { isIP } from 'node:net';
 import type { AppUpdateRelease } from '../shared/app-update';
-
-// The repository ID keeps update checks working across repository renames.
 const API = 'https://api.github.com/repositories/1476678174';
 const RELEASE_PAGE = 'https://github.com/harryaigc-bit/harrybot-ai-workstation/releases/tag/';
 const CDN_HOSTS = new Set([
@@ -13,7 +11,6 @@ const CDN_HOSTS = new Set([
 ]);
 const MAX_INSTALLER_BYTES = 2 * 1024 * 1024 * 1024 - 1;
 const VERSION = /^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/u;
-
 export interface GitHubInstaller extends AppUpdateRelease {
   assetId: number;
   assetName: string;
@@ -22,12 +19,9 @@ export interface GitHubInstaller extends AppUpdateRelease {
   releaseMirror?: string;
   downloadUrl?: string;
 }
-
 export type InstallerTarget = 'windows-x64' | 'linux-x64' | 'macos-x64' | 'macos-arm64';
-
 export class UpdateError extends Error {}
 export class GitHubAccessError extends UpdateError {}
-
 function headers(token: string | null, accept = 'application/vnd.github+json'): HeadersInit {
   return {
     ...(token ? { Authorization: 'Bearer ' + token } : {}),
@@ -35,7 +29,6 @@ function headers(token: string | null, accept = 'application/vnd.github+json'): 
     'X-GitHub-Api-Version': '2022-11-28',
   };
 }
-
 export function normalizeMirror(value: string): string {
   try {
     const url = new URL(value);
@@ -57,7 +50,6 @@ export function normalizeMirror(value: string): string {
     throw new UpdateError('请输入公开镜像的 HTTPS 下载目录，地址中无需附加参数。');
   }
 }
-
 function explainStatus(status: number): never {
   if (status === 401) throw new GitHubAccessError('GitHub 授权已失效，请重新授权。');
   if (status === 403 || status === 404)
@@ -65,13 +57,11 @@ function explainStatus(status: number): never {
   if (status === 429) throw new UpdateError('GitHub 请求过于频繁，请稍后再试。');
   throw new UpdateError('GitHub 暂时无法提供更新，请稍后再试。');
 }
-
 function record(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : null;
 }
-
 export function isNewerVersion(candidate: string, current: string): boolean {
   if (!VERSION.test(candidate) || !VERSION.test(current)) return false;
   const parts = candidate.split('.').map(Number);
@@ -83,7 +73,6 @@ export function isNewerVersion(candidate: string, current: string): boolean {
   }
   return false;
 }
-
 function matchingAssetNames(target: InstallerTarget, version: string): readonly string[] {
   const stem = 'Harrybot-AI-Workstation-' + version;
   switch (target) {
@@ -102,7 +91,6 @@ function matchingAssetNames(target: InstallerTarget, version: string): readonly 
       return [stem + '-arm64.dmg'];
   }
 }
-
 function versionForTarget(
   tag: string,
   prerelease: boolean,
@@ -111,31 +99,27 @@ function versionForTarget(
   if (!tag.startsWith('v')) return null;
   const version = tag.slice(1);
   if (!prerelease && VERSION.test(version)) return version;
-  // Older Linux previews used a dedicated tag. Keep them visible to Linux only.
   if (target === 'linux-x64' && prerelease && version.endsWith('-linux')) {
     const previewVersion = version.slice(0, -'-linux'.length);
     if (VERSION.test(previewVersion)) return previewVersion;
   }
   return null;
 }
-
 export async function getLatestInstaller(
   token: string | null,
   current: string,
   request: typeof fetch = fetch,
   target: InstallerTarget = 'windows-x64',
 ): Promise<GitHubInstaller | null> {
-  const signal = AbortSignal.timeout(15_000);
   let authorization: string | null = null;
   let newest: GitHubInstaller | null = null;
   let invalidVersion: string | null = null;
-
   for (let page = 1; ; page += 1) {
     const read = () =>
       request(API + '/releases?per_page=100&page=' + page, {
         headers: headers(authorization),
         redirect: 'error',
-        signal,
+        signal: AbortSignal.timeout(15_000),
       });
     let response = await read();
     if (page === 1 && !response.ok && token && [401, 403, 404, 429].includes(response.status)) {
@@ -146,7 +130,6 @@ export async function getLatestInstaller(
     if (!response.ok) explainStatus(response.status);
     const releases: unknown = await response.json();
     if (!Array.isArray(releases)) throw new UpdateError('GitHub 发布列表格式无效。');
-
     for (const raw of releases) {
       const release = record(raw);
       const tag = release?.['tag_name'];
@@ -159,7 +142,6 @@ export async function getLatestInstaller(
         continue;
       const version = versionForTarget(tag, prerelease, target);
       if (!version || !isNewerVersion(version, newest?.version ?? current)) continue;
-
       const assets = Array.isArray(release['assets']) ? release['assets'].map(record) : [];
       const matches = matchingAssetNames(target, version)
         .map((name) => assets.filter((asset) => asset?.['name'] === name))
@@ -170,6 +152,11 @@ export async function getLatestInstaller(
       const bytes = asset?.['size'];
       const digest = asset?.['digest'];
       const assetName = asset?.['name'];
+      const safeAssetName =
+        typeof assetName === 'string' &&
+        assetName.length > 0 &&
+        !/[/\\]/.test(assetName) &&
+        !assetName.includes('..');
       if (
         asset?.['state'] !== 'uploaded' ||
         typeof id !== 'number' ||
@@ -181,12 +168,11 @@ export async function getLatestInstaller(
         bytes > MAX_INSTALLER_BYTES ||
         typeof digest !== 'string' ||
         !/^sha256:[0-9a-f]{64}$/u.test(digest) ||
-        typeof assetName !== 'string'
+        !safeAssetName
       ) {
         if (!invalidVersion || isNewerVersion(version, invalidVersion)) invalidVersion = version;
         continue;
       }
-
       const publiclyReadable = authorization === null;
       const body = release['body'];
       const mirrorMarker =
@@ -219,19 +205,15 @@ export async function getLatestInstaller(
             }),
       };
     }
-
     if (!/(?:^|,)\s*<[^>]+>;\s*rel="next"/u.test(response.headers.get('link') ?? '')) break;
   }
-
   if (!newest && invalidVersion)
     throw new UpdateError('本机的新版本安装包缺少有效的 SHA-256 校验。');
   return newest;
 }
-
 export function installerName(version: string): string {
   return 'Harrybot-AI-Workstation-Setup-' + version + '.exe';
 }
-
 export async function downloadInstaller(
   token: string | null,
   release: GitHubInstaller,
@@ -240,9 +222,11 @@ export async function downloadInstaller(
   request: typeof fetch = fetch,
   mirror: string | null = null,
 ): Promise<void> {
+  if (!release.assetName || /[/\\]/.test(release.assetName) || release.assetName.includes('..')) {
+    throw new UpdateError('更新包文件名无效。');
+  }
   if (mirror && release.publiclyReadable) {
     try {
-      // Only public filenames are sent to the mirror. The digest always comes from GitHub.
       const url = new URL(release.assetName, normalizeMirror(mirror));
       const response = await request(url, {
         redirect: 'error',
@@ -254,7 +238,6 @@ export async function downloadInstaller(
       progress(0);
     }
   }
-
   const signal = AbortSignal.timeout(20 * 60_000);
   let response = await request(API + '/releases/assets/' + release.assetId, {
     headers: headers(release.publiclyReadable ? null : token, 'application/octet-stream'),
@@ -277,7 +260,6 @@ export async function downloadInstaller(
   }
   await writeInstaller(response, release, destination, progress);
 }
-
 async function writeInstaller(
   response: Response,
   release: GitHubInstaller,
@@ -317,7 +299,6 @@ async function writeInstaller(
     if (!complete) await rm(destination, { force: true }).catch(() => undefined);
   }
 }
-
 export async function verifyInstaller(path: string, release: GitHubInstaller): Promise<void> {
   const info = await lstat(path);
   if (!info.isFile() || info.isSymbolicLink() || info.size !== release.bytes)

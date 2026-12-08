@@ -1,7 +1,3 @@
-/**
- * Application-level preferences and maintenance utilities that belong to the workstation rather
- * than an open project (storage overview, open directory, cache cleanup, and runtime logs).
- */
 export const APP_PREFERENCE_CHANNELS = {
   STORAGE_OVERVIEW_GET: 'hairuibo:app-preferences:storage-overview-get',
   STORAGE_OPEN_PATH: 'hairuibo:app-preferences:storage-open-path',
@@ -10,9 +6,7 @@ export const APP_PREFERENCE_CHANNELS = {
   LOGS_READ_FILE: 'hairuibo:app-preferences:logs-read-file',
   LOGS_CLEAR: 'hairuibo:app-preferences:logs-clear',
 } as const;
-
 export type StorageMode = 'portable' | 'system' | 'env';
-
 export const STORAGE_PATH_KEYS = [
   'userData',
   'workspaces',
@@ -23,21 +17,15 @@ export const STORAGE_PATH_KEYS = [
   'logs',
   'software',
 ] as const;
-
 export type StoragePathKey = (typeof STORAGE_PATH_KEYS)[number];
-
 export function isStoragePathKey(value: unknown): value is StoragePathKey {
   return typeof value === 'string' && STORAGE_PATH_KEYS.includes(value as StoragePathKey);
 }
-
 export const CACHE_CATEGORY_KEYS = ['chromium', 'codexImages', 'directorTemp'] as const;
-
 export type CacheCategoryKey = (typeof CACHE_CATEGORY_KEYS)[number];
-
 export function isCacheCategoryKey(value: unknown): value is CacheCategoryKey {
   return typeof value === 'string' && CACHE_CATEGORY_KEYS.includes(value as CacheCategoryKey);
 }
-
 export interface StorageLocationItem {
   readonly key: StoragePathKey;
   readonly label: string;
@@ -47,7 +35,6 @@ export interface StorageLocationItem {
   readonly sizeBytes: number;
   readonly fileCount: number;
 }
-
 export interface CacheCategoryItem {
   readonly key: CacheCategoryKey;
   readonly label: string;
@@ -57,7 +44,6 @@ export interface CacheCategoryItem {
   readonly sizeBytes: number;
   readonly fileCount: number;
 }
-
 export interface StorageOverview {
   readonly mode: StorageMode;
   readonly softwareDir: string;
@@ -66,26 +52,22 @@ export interface StorageOverview {
   readonly locations: readonly StorageLocationItem[];
   readonly caches: readonly CacheCategoryItem[];
 }
-
 export interface OpenStoragePathResult {
   readonly ok: boolean;
   readonly path: string;
   readonly error?: string;
 }
-
 export interface CacheClearResult {
   readonly key: CacheCategoryKey;
   readonly removedFiles: number;
   readonly freedBytes: number;
   readonly skippedFiles: number;
 }
-
 export interface LogFileItem {
   readonly name: string;
   readonly sizeBytes: number;
   readonly updatedAt: string;
 }
-
 export interface LogsOverview {
   readonly logsDir: string;
   readonly totalBytes: number;
@@ -106,20 +88,17 @@ export interface LogsOverview {
     readonly storageMode: StorageMode;
   };
 }
-
 export interface LogFileContent {
   readonly fileName: string;
   readonly content: string;
   readonly truncated: boolean;
   readonly sizeBytes: number;
 }
-
 export interface LogsClearResult {
   readonly removedFiles: number;
   readonly freedBytes: number;
   readonly skippedFiles: number;
 }
-
 export interface HairuiboPreferencesApi {
   readonly updates?: import('./app-update').AppUpdateApi;
   readonly getStorageOverview?: () => Promise<StorageOverview>;

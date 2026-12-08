@@ -1,16 +1,3 @@
-/**
- * Request validation for the FACS Knowledge IPC boundary.
- *
- * Main never trusts the Renderer: every request is checked against an exact
- * allow-list of keys, scalar types and domain ranges, and a NEW clean object is
- * rebuilt from the validated values (the Renderer object is never forwarded).
- * Unknown keys — including anything path-like (packPath, bundleDir, file, …),
- * raw SQL, provider objects, F02 mappings or canonical-authority claims — are
- * rejected, not ignored.
- *
- * Failures throw KNOWLEDGE_INVALID_QUERY with a short, content-free context.
- */
-
 import { FACS_KNOWLEDGE_ERROR_CODES, HairuiboError } from '@hairuibo/error-codes';
 import { AU_CODE_PATTERN, SEARCH_MAX_LIMIT } from '@hairuibo/facs-knowledge-core';
 import type {
@@ -29,9 +16,7 @@ import type {
   FacsPerformanceOverridesDto,
   FacsPhaseType,
 } from '@hairuibo/ipc-contracts';
-
 const INVALID = FACS_KNOWLEDGE_ERROR_CODES.KNOWLEDGE_INVALID_QUERY;
-
 export const MAX_SEARCH_QUERY_LENGTH = 100;
 const MAX_ID_LENGTH = 128;
 const MAX_TEXT_LENGTH = 512;
@@ -39,7 +24,6 @@ const MAX_LIST_ITEMS = 64;
 const MAX_NOTES = 32;
 const MAX_RECORD_KEYS = 16;
 const MAX_KEY_LENGTH = 64;
-
 const SCOPES = ['SYSTEM', 'USER', 'PROJECT'] as const;
 const LATERALITIES: readonly FacsLaterality[] = ['left', 'right', 'bilateral', 'unilateral'];
 const PHASES: readonly FacsPhaseType[] = ['ONSET', 'PEAK', 'HOLD', 'RECOVERY'];
@@ -47,28 +31,23 @@ const COORDINATION_SLOTS = ['gaze', 'blink', 'headPose', 'jaw', 'lips', 'asymmet
 const TIER_PATTERN = /^[A-Z][A-Z_]{0,63}$/;
 // eslint-disable-next-line no-control-regex
 const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
-
 function invalid(what: string, field?: string): never {
   throw new HairuiboError(INVALID, `Invalid ${what}`, field === undefined ? {} : { field });
 }
-
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
   const proto: unknown = Object.getPrototypeOf(value);
   return proto === Object.prototype || proto === null;
 }
-
 function record(value: unknown, what: string): Record<string, unknown> {
   if (!isPlainObject(value)) invalid(`${what} (object required)`);
   return value;
 }
-
 function exactKeys(value: Record<string, unknown>, allowed: readonly string[], what: string): void {
   for (const key of Object.keys(value)) {
     if (!allowed.includes(key)) invalid(`${what} (unknown field)`, key.slice(0, 32));
   }
 }
-
 function text(value: unknown, field: string, max = MAX_TEXT_LENGTH): string {
   if (
     typeof value !== 'string' ||
@@ -79,25 +58,19 @@ function text(value: unknown, field: string, max = MAX_TEXT_LENGTH): string {
     invalid('text value', field);
   return value;
 }
-
 function id(value: unknown, field: string): string {
   const parsed = text(value, field, MAX_ID_LENGTH);
   if (parsed.trim() !== parsed) invalid('identifier', field);
   return parsed;
 }
-
 function auCode(value: unknown, field: string): string {
   if (typeof value !== 'string' || !AU_CODE_PATTERN.test(value)) invalid('AU code', field);
   return value;
 }
-
 function finite(value: unknown, field: string): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) invalid('number', field);
   return value;
 }
-
-// ---- simple requests ----
-
 export function validateSearch(request: unknown): FacsKnowledgeSearchRequest {
   const body = record(request, 'search request');
   exactKeys(body, ['query', 'limit'], 'search request');
@@ -117,19 +90,16 @@ export function validateSearch(request: unknown): FacsKnowledgeSearchRequest {
     invalid('search limit', 'limit');
   return { query, limit };
 }
-
 export function validateAuRequest(request: unknown): FacsKnowledgeAuRequest {
   const body = record(request, 'AU request');
   exactKeys(body, ['auCode'], 'AU request');
   return { auCode: auCode(body['auCode'], 'auCode') };
 }
-
 export function validateExpressionId(request: unknown): FacsKnowledgeExpressionIdRequest {
   const body = record(request, 'expression request');
   exactKeys(body, ['id'], 'expression request');
   return { id: id(body['id'], 'id') };
 }
-
 export function validateListBuiltIns(request: unknown): FacsKnowledgeListBuiltInExpressionsRequest {
   if (request === undefined || request === null) return {};
   const body = record(request, 'list request');
@@ -139,13 +109,11 @@ export function validateListBuiltIns(request: unknown): FacsKnowledgeListBuiltIn
   if (typeof tier !== 'string' || !TIER_PATTERN.test(tier)) invalid('tier', 'tier');
   return { tier };
 }
-
 export function validateProfileRequest(request: unknown): FacsKnowledgePerformanceProfileRequest {
   const body = record(request, 'profile request');
   exactKeys(body, ['profileId'], 'profile request');
   return { profileId: auCode(body['profileId'], 'profileId') };
 }
-
 export function validateRuntimeCapability(request: unknown): FacsKnowledgeRuntimeCapabilityRequest {
   if (request === undefined || request === null) return {};
   const body = record(request, 'runtime capability request');
@@ -153,15 +121,11 @@ export function validateRuntimeCapability(request: unknown): FacsKnowledgeRuntim
   if (body['providerId'] === undefined) return {};
   return { providerId: id(body['providerId'], 'providerId') };
 }
-
 export function validateProvenanceRequest(request: unknown): FacsKnowledgeProvenanceRequest {
   const body = record(request, 'provenance request');
   exactKeys(body, ['knowledgeId'], 'provenance request');
   return { knowledgeId: id(body['knowledgeId'], 'knowledgeId') };
 }
-
-// ---- resolve ----
-
 function expressionRef(value: unknown): FacsExpressionRefDto {
   const body = record(value, 'expression ref');
   exactKeys(body, ['scope', 'id'], 'expression ref');
@@ -169,7 +133,6 @@ function expressionRef(value: unknown): FacsExpressionRefDto {
   if (scope === undefined) invalid('expression scope', 'scope');
   return { scope, id: id(body['id'], 'id') };
 }
-
 function coordination(value: unknown, field: string): FacsCoordinationOverrideDto {
   if (typeof value === 'string') return text(value, field);
   const body = record(value, field);
@@ -185,7 +148,6 @@ function coordination(value: unknown, field: string): FacsCoordinationOverrideDt
   }
   return out;
 }
-
 function auOverride(value: unknown, index: number): FacsAuOverrideDto {
   const field = `aus[${index}]`;
   const body = record(value, field);
@@ -214,7 +176,6 @@ function auOverride(value: unknown, index: number): FacsAuOverrideDto {
   if (body['weight'] !== undefined) out.weight = finite(body['weight'], `${field}.weight`);
   return out;
 }
-
 function overrides(value: unknown): FacsPerformanceOverridesDto {
   const body = record(value, 'overrides');
   exactKeys(
@@ -260,7 +221,6 @@ function overrides(value: unknown): FacsPerformanceOverridesDto {
   }
   return out;
 }
-
 export function validateResolve(request: unknown): FacsKnowledgeResolveRequest {
   const body = record(request, 'resolve request');
   exactKeys(body, ['expression', 'performanceProfileIds', 'overrides'], 'resolve request');

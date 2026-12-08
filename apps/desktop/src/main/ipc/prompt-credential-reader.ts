@@ -4,8 +4,6 @@ import { join, resolve, sep } from 'node:path';
 import { assertPromptSourceId } from '@hairuibo/prompt-domain';
 import type { CredentialReference } from '@hairuibo/database';
 import { HairuiboError, PROMPT_ERROR_CODES } from '@hairuibo/error-codes';
-
-/** Reads an OS-encrypted handle; secrets never enter Project DB, IPC or logs. */
 export async function readPromptCredential(
   reference: CredentialReference | null,
 ): Promise<string | null> {

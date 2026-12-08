@@ -1,12 +1,6 @@
-/**
- * The 基础资料 of the frozen 角色库 design: seven sections, 33 fields. Every field is bound to the
- * place that really stores it — the Character itself (姓名, 标签), a CharacterState column (年龄,
- * 简介, 核心性格, 说话方式, 动作习惯, 背景故事) or the M14 C-1 extended profile (the other 25).
- * Nothing is left out and nothing is stored twice.
- */
 import { CHARACTER_PROFILE_FIELDS } from '@hairuibo/shared-types';
 import type { CharacterProfileFieldKey, CharacterState } from '@hairuibo/shared-types';
-
+import { validateCharacterGenderZh } from './character-gender';
 export type StateFieldKey =
   | 'ageLabel'
   | 'coreBiographyOverride'
@@ -14,13 +8,12 @@ export type StateFieldKey =
   | 'baseSpeechStyleOverride'
   | 'baseBehaviorHabitsOverride'
   | 'backgroundStoryOverride';
-
 export type FieldStore =
   | { readonly kind: 'name' }
+  | { readonly kind: 'aliases' }
   | { readonly kind: 'label' }
   | { readonly kind: 'state'; readonly key: StateFieldKey }
   | { readonly kind: 'profile'; readonly key: CharacterProfileFieldKey };
-
 export interface FieldDef {
   readonly id: string;
   readonly label: string;
@@ -28,21 +21,17 @@ export interface FieldDef {
   readonly maxLength: number;
   readonly multiline: boolean;
 }
-
 export type SectionId = 'base' | 'look' | 'cloth' | 'pers' | 'lang' | 'act' | 'story';
-
 export interface SectionDef {
   readonly id: SectionId;
   readonly title: string;
   readonly fields: readonly FieldDef[];
 }
-
-/** Longest value of a CharacterState text column and of the name / label (the UI refuses more). */
 export const STATE_TEXT_MAX = 4000;
 export const NAME_MAX = 100;
+export const ALIASES_MAX = 200;
 export const LABEL_MAX = 50;
 export const AGE_MAX = 50;
-
 function profileField(key: CharacterProfileFieldKey): FieldDef {
   const definition = CHARACTER_PROFILE_FIELDS.find((item) => item.key === key);
   if (!definition) throw new Error(`unknown profile field ${key}`);
@@ -54,7 +43,6 @@ function profileField(key: CharacterProfileFieldKey): FieldDef {
     multiline: definition.maxLength > 200,
   };
 }
-
 function stateField(id: string, label: string, key: StateFieldKey, maxLength: number): FieldDef {
   return {
     id,
@@ -64,13 +52,13 @@ function stateField(id: string, label: string, key: StateFieldKey, maxLength: nu
     multiline: maxLength > 200,
   };
 }
-
 export const SECTIONS: readonly SectionDef[] = [
   {
     id: 'base',
     title: '基础资料',
     fields: [
       { id: 'name', label: '姓名', store: { kind: 'name' }, maxLength: NAME_MAX, multiline: false },
+      { id: 'aliases', label: '别名', store: { kind: 'aliases' }, maxLength: ALIASES_MAX, multiline: false },
       profileField('gender'),
       stateField('age', '年龄', 'ageLabel', AGE_MAX),
       profileField('identity'),
@@ -146,18 +134,27 @@ export const SECTIONS: readonly SectionDef[] = [
     fields: [stateField('background', '背景故事', 'backgroundStoryOverride', STATE_TEXT_MAX)],
   },
 ];
-
 export const ALL_FIELDS: readonly FieldDef[] = SECTIONS.flatMap((section) => section.fields);
-
-/** The text a field currently shows, taken from the character and its default state. */
 export function readField(
   field: FieldDef,
-  character: { readonly name: string; readonly roleLabel: string | null },
+  character: {
+    readonly name: string;
+    readonly aliases?: string | null;
+    readonly roleLabel: string | null;
+    readonly defaultStateId?: string;
+  },
   state: CharacterState,
 ): string {
   switch (field.store.kind) {
     case 'name':
       return character.name;
+    case 'aliases':
+      return (
+        state.aliasesOverride ??
+        (character.defaultStateId === undefined || state.id === character.defaultStateId
+          ? (character.aliases ?? '')
+          : '')
+      );
     case 'label':
       return character.roleLabel ?? '';
     case 'state':
@@ -166,10 +163,12 @@ export function readField(
       return state.profileFields?.[field.store.key] ?? '';
   }
 }
-
-/** A problem with a value, in Chinese, or null when it is acceptable. */
 export function validateField(field: FieldDef, value: string): string | null {
   if (field.store.kind === 'name' && value.trim() === '') return '角色姓名不能为空。';
+  if (field.id === 'gender') {
+    const genderError = validateCharacterGenderZh(value);
+    if (genderError) return genderError;
+  }
   if ([...value].length > field.maxLength) {
     return `「${field.label}」最多 ${field.maxLength} 个字符。`;
   }

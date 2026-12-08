@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { PromptInput, PromptInputControls } from '@hairuibo/prompt-domain';
 import type { PromptSourceFacts } from './fact-contract';
-
 const transportKeys = new Set([
   'storagePath',
   'projectRoot',
@@ -9,8 +8,6 @@ const transportKeys = new Set([
   'directoryPath',
   'createdAt',
   'updatedAt',
-  // the project row is touched every time the app opens it: not an authored fact (it used to be part of the
-  // fingerprint, so every restart made the saved plan "out of date" and refused to compile its shots)
   'lastOpenedAt',
 ]);
 const unorderedFamilies = new Set([
@@ -26,8 +23,6 @@ const unorderedFamilies = new Set([
   'routes',
   'requiredFacts',
 ]);
-
-/** Source observations retain timestamps separately; paths/clocks are not authored facts. */
 function sourceValue(
   value: unknown,
   key = '',
@@ -51,7 +46,6 @@ function sourceValue(
       .map(([field, entry]: [string, unknown]) => [field, sourceValue(entry, field, transport)]),
   );
 }
-
 export function createPromptSourceFingerprint(
   facts: PromptSourceFacts,
   input: PromptInput,
@@ -64,7 +58,6 @@ export function createPromptSourceFingerprint(
       ...(controls.targetDuration !== undefined ? { targetDuration: controls.targetDuration } : {}),
       required: controls.required ?? [],
       forbidden: controls.forbidden ?? [],
-      // only when on, so the fingerprints of everything made before the switch existed do not change
       ...(controls.smartSegmentation === true ? { smartSegmentation: true } : {}),
       ...(controls.maxSegmentSeconds !== undefined
         ? { maxSegmentSeconds: controls.maxSegmentSeconds }
@@ -79,11 +72,6 @@ export function createPromptSourceFingerprint(
   });
   return createHash('sha256').update(JSON.stringify(source)).digest('hex');
 }
-
-/**
- * The fingerprint as builds before the fix computed it (the project's `lastOpenedAt` counted). Only used to recognise a
- * workspace saved by such a build: see `rebaseLegacyFingerprint`.
- */
 export function createLegacyPromptSourceFingerprint(
   facts: PromptSourceFacts,
   input: PromptInput,

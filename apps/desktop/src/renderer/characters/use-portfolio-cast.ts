@@ -1,17 +1,10 @@
-/**
- * Read-only view of the 作品集 production for one character: per scene division, the ordered segments and
- * the look (stateId) the character's binding uses in each segment. Nothing is written here.
- */
 import { useEffect, useState } from 'react';
 import type { PortfolioProductionState } from '@hairuibo/portfolio-domain';
-
 export interface CastSegment {
   segmentId: string;
   order: number;
   seconds: number;
-  /** The character is bound to this segment. */
   bound: boolean;
-  /** stateId chosen on the segment binding itself (a segment-level look), if any. */
   stateId: string | null;
 }
 export interface CastDivision {
@@ -19,7 +12,6 @@ export interface CastDivision {
   title: string;
   segments: CastSegment[];
 }
-
 export function usePortfolioCast(
   projectId: string,
   workId: string | null,

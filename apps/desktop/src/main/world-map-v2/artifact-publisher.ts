@@ -7,7 +7,6 @@ export interface PublishedArtifact {
   directory: string;
   files: { name: string; bytes: number; sha256: string }[];
 }
-/** Trusted Main-owned directory. Input names cannot select paths. Publication is one rename. */
 export class ArtifactPublisher {
   readonly root: string;
   constructor(root: string) {

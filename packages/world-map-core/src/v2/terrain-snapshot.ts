@@ -8,8 +8,6 @@ import { TerrainDocument } from './terrain-document';
 import { SparseTerrain } from './sparse-terrain';
 import { failure, isRecord, validateBlankTerrain } from './terrain-validation';
 import { validateScene } from './scene-validation';
-
-/** Detached exact Float32/validity snapshot. Metadata is canonical and contains no paths. */
 export function captureTerrain(reader: TerrainReader): TerrainSnapshot {
   if (reader instanceof SparseTerrain) return reader.snapshot();
   const d = reader.describe(),
@@ -69,8 +67,6 @@ export function validateTerrainSnapshot(input: unknown): TerrainV2Result<Terrain
   const source = input['samples'];
   if (source.byteLength !== count * 5)
     return failure('ALLOCATION_LIMIT', 'Snapshot sample size does not match bounds');
-  // Buffer.slice() aliases and SharedArrayBuffer callers can race validation.
-  // Copy through typed-array internals BEFORE validation, without subclass slice().
   const bytes = new Uint8Array(source.byteLength);
   bytes.set(source);
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

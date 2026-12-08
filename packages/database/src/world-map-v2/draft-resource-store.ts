@@ -19,13 +19,10 @@ import {
   type DraftJournal,
   type DraftJournalValue,
 } from './draft-resource-types';
-
 interface UploadPin {
   readonly descriptor: DraftResource;
   readonly journalGeneration: number | null;
 }
-
-/** Shares the page authority's root queue, quota and revocable scope. */
 export class DraftResourceStore {
   constructor(
     private readonly files: DraftPageFiles,
@@ -37,7 +34,6 @@ export class DraftResourceStore {
     private readonly locked: <T>(operation: () => Promise<T>) => Promise<T>,
     private readonly head: () => Promise<DraftPageManifest | null>,
   ) {}
-
   async journal(): Promise<DraftJournal | null> {
     const raw = await this.files.readRecord('journal.json');
     return raw === null ? null : parseJournal(raw, this.identity);
@@ -142,7 +138,6 @@ export class DraftResourceStore {
         this.options.fault?.('resourcePublished');
       }
       await this.publishRecord('resource-pins.json', encoded, () => this.check(scope, signal));
-      // Publication of the durable pin is the acknowledgement boundary.
       this.options.fault?.('resourcePinned');
       return descriptor;
     });
@@ -271,7 +266,6 @@ export class DraftResourceStore {
       return next;
     });
   }
-  /** Only called while the shared root queue is held. Uploads cannot race GC. */
   async collect(
     head: DraftPageManifest | null,
     retained: readonly DraftPageManifest[],
@@ -293,8 +287,6 @@ export class DraftResourceStore {
     ];
     await this.verify(roots);
     if (releasePins) {
-      // A put acknowledged after this tombstone belongs to a newer upload. Its
-      // generation fence survives cleanup even before its next journal CAS.
       const keptPins = (await this.pins()).filter(
         (pin) =>
           expectedGeneration === null ||

@@ -19,11 +19,6 @@ import {
 import { GALAXY_PALETTES } from '../presets';
 import type { GalaxyNode, GalaxySettings } from '../types';
 import { createMatteSphereMaterial } from './planet-shaders';
-
-/**
- * Bakes a clean circular portrait avatar with 2px faction ring into a crisp 160x160 CanvasTexture
- * so avatars read razor sharp inside 3D view without blocking lines behind.
- */
 function loadCircularAvatarTexture(
   url: string,
   ringColorCss: string,
@@ -50,13 +45,11 @@ function loadCircularAvatarTexture(
       const dh = aspect > 1 ? 148 : 148 / aspect;
       ctx.drawImage(img, 80 - dw * 0.5, 80 - dh * 0.36, dw, dh);
       ctx.restore();
-
       ctx.beginPath();
       ctx.arc(80, 80, 72, 0, Math.PI * 2);
       ctx.lineWidth = 6;
       ctx.strokeStyle = ringColorCss;
       ctx.stroke();
-
       tex.needsUpdate = true;
       onReady();
     };
@@ -66,20 +59,16 @@ function loadCircularAvatarTexture(
     return null;
   }
 }
-
 export class PlanetInstancedLayer {
   readonly group = new Group();
-
   private readonly nodes: readonly GalaxyNode[];
   private readonly sphereGeom: IcosahedronGeometry;
   private readonly planetMat;
   private readonly planetMesh: InstancedMesh;
-
   private readonly baseColorAttr: InstancedBufferAttribute;
   private readonly accentColorAttr: InstancedBufferAttribute;
   private readonly focusAttr: InstancedBufferAttribute;
   private readonly selectedAttr: InstancedBufferAttribute;
-
   private readonly portraitGroup = new Group();
   private readonly portraitSprites: {
     readonly nodeIndex: number;
@@ -88,10 +77,8 @@ export class PlanetInstancedLayer {
   }[] = [];
   private readonly portraitTextures: Texture[] = [];
   private readonly onAvatarReady: () => void;
-
   private readonly focusTargets: Float32Array;
   private selectedIndex = -1;
-
   constructor(
     nodes: readonly GalaxyNode[],
     initialSettings: GalaxySettings,
@@ -101,41 +88,31 @@ export class PlanetInstancedLayer {
     this.onAvatarReady = onAvatarReady;
     const count = Math.max(1, nodes.length);
     this.focusTargets = new Float32Array(count);
-
-    // Clean high-segment icosahedron sphere (low poly count + smooth velvet normals)
     this.sphereGeom = new IcosahedronGeometry(1, 3);
-
     const baseColorArr = new Float32Array(count * 3);
     const accentColorArr = new Float32Array(count * 3);
     const focusArr = new Float32Array(count);
     const selectedArr = new Float32Array(count);
-
     nodes.forEach((_n, i) => {
       focusArr[i] = 1;
       selectedArr[i] = 0;
       this.focusTargets[i] = 1;
     });
-
     this.baseColorAttr = new InstancedBufferAttribute(baseColorArr, 3);
     this.accentColorAttr = new InstancedBufferAttribute(accentColorArr, 3);
     this.focusAttr = new InstancedBufferAttribute(focusArr, 1);
     this.selectedAttr = new InstancedBufferAttribute(selectedArr, 1);
     this.focusAttr.setUsage(DynamicDrawUsage);
     this.selectedAttr.setUsage(DynamicDrawUsage);
-
     this.sphereGeom.setAttribute('aBaseColor', this.baseColorAttr);
     this.sphereGeom.setAttribute('aAccentColor', this.accentColorAttr);
     this.sphereGeom.setAttribute('aFocusState', this.focusAttr);
     this.sphereGeom.setAttribute('aSelected', this.selectedAttr);
-
     this.planetMat = createMatteSphereMaterial();
     this.planetMesh = new InstancedMesh(this.sphereGeom, this.planetMat, count);
     this.planetMesh.count = nodes.length;
     this.planetMesh.frustumCulled = false;
-
     this.group.add(this.planetMesh, this.portraitGroup);
-
-    // Circular avatar overlays (automatically crisp for any node that has a face portrait)
     nodes.forEach((n, idx) => {
       if (!n.avatarUrl) return;
       const tex = loadCircularAvatarTexture(
@@ -156,18 +133,14 @@ export class PlanetInstancedLayer {
       this.portraitGroup.add(sprite);
       this.portraitSprites.push({ nodeIndex: idx, sprite, mat });
     });
-
     this.applySettings(initialSettings);
   }
-
   applySettings(settings: GalaxySettings): void {
     const palette = GALAXY_PALETTES[settings.paletteId];
     const isLight = settings.themeMode === 'ink-paper';
     this.planetMat.uniforms['uLightMode']!.value = isLight ? 1 : 0;
-
     const tmpBase = new Color();
     const tmpAccent = new Color();
-
     this.nodes.forEach((node, i) => {
       if (node.factionColor) {
         tmpBase.set(node.factionColor);
@@ -177,15 +150,12 @@ export class PlanetInstancedLayer {
         tmpBase.set(swatch.base);
       }
       tmpAccent.copy(tmpBase).lerp(new Color(0xffffff), 0.35);
-
       this.baseColorAttr.setXYZ(i, tmpBase.r, tmpBase.g, tmpBase.b);
       this.accentColorAttr.setXYZ(i, tmpAccent.r, tmpAccent.g, tmpAccent.b);
     });
-
     this.baseColorAttr.needsUpdate = true;
     this.accentColorAttr.needsUpdate = true;
   }
-
   setFocusState(
     focusedIds: ReadonlySet<string> | null,
     selectedId: string | null,
@@ -202,11 +172,6 @@ export class PlanetInstancedLayer {
     });
     this.selectedAttr.needsUpdate = true;
   }
-
-  /**
-   * Computes camera-compensated Screen-Space Clamped radii [12px, 34px] so zooming/panning in 3D
-   * NEVER blows up planets across the screen or hides connecting lines.
-   */
   updateMatrices(
     positions: Float32Array,
     camera: PerspectiveCamera,
@@ -218,19 +183,16 @@ export class PlanetInstancedLayer {
     const camX = camera.position.x;
     const camY = camera.position.y;
     const camZ = camera.position.z;
-
     const dummyMat = new Matrix4();
     const dummyPos = new Vector3();
     const dummyQuat = new Quaternion();
     const dummyScale = new Vector3();
-
     for (let i = 0; i < this.nodes.length; i += 1) {
       const node = this.nodes[i]!;
       const ix = i * 3;
       const px = positions[ix]!;
       const py = positions[ix + 1]!;
       const pz = positions[ix + 2]!;
-
       const dist = Math.max(12, Math.hypot(px - camX, py - camY, pz - camZ));
       const pxPerUnit = hSafe / (2 * dist * tanHalfFov);
       const desiredScreenPx = node.radius * 2.15 * pxPerUnit;
@@ -239,20 +201,15 @@ export class PlanetInstancedLayer {
       const clampedScreenPx =
         Math.max(11, Math.min(34, desiredScreenPx)) * (isSel ? 1.15 : isHov ? 1.07 : 1);
       const worldRadius = clampedScreenPx / Math.max(1e-4, pxPerUnit);
-
       this.focusAttr.setX(i, this.focusTargets[i]!);
-
       dummyPos.set(px, py, pz);
       dummyQuat.identity();
       dummyScale.setScalar(worldRadius);
       dummyMat.compose(dummyPos, dummyQuat, dummyScale);
       this.planetMesh.setMatrixAt(i, dummyMat);
     }
-
     this.focusAttr.needsUpdate = true;
     this.planetMesh.instanceMatrix.needsUpdate = true;
-
-    // Position & scale circular avatar sprites right in front of each node's sphere
     const camForward = new Vector3();
     camera.getWorldDirection(camForward);
     for (const item of this.portraitSprites) {
@@ -270,8 +227,6 @@ export class PlanetInstancedLayer {
       const clampedScreenPx =
         Math.max(11, Math.min(34, desiredScreenPx)) * (isSel ? 1.15 : isHov ? 1.07 : 1);
       const worldRadius = clampedScreenPx / Math.max(1e-4, pxPerUnit);
-
-      // Offset subtly toward camera so portrait circle renders cleanly in front of sphere core
       item.sprite.position.set(
         px - camForward.x * worldRadius * 1.05,
         py - camForward.y * worldRadius * 1.05,
@@ -281,13 +236,11 @@ export class PlanetInstancedLayer {
       item.mat.opacity = this.focusTargets[i]!;
     }
   }
-
   hitTest(raycaster: Raycaster): number {
     const hits = raycaster.intersectObject(this.planetMesh, false);
     const id = hits[0]?.instanceId;
     return typeof id === 'number' && id >= 0 && id < this.nodes.length ? id : -1;
   }
-
   dispose(): void {
     this.sphereGeom.dispose();
     this.planetMat.dispose();

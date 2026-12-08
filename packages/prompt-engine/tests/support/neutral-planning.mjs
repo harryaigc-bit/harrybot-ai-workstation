@@ -4,7 +4,7 @@ import * as core from '@prompt-skills/h3-prompt-director';
 import {
   context,
   DeterministicPlanningModel,
-} from '../../../../docs/m09/precheck/fixtures/h04-inputs.mjs';
+} from './h04-inputs.mjs';
 
 export async function createPublicNeutralFixture(mode = 't2v', projectId = randomUUID()) {
   const c = context(mode);

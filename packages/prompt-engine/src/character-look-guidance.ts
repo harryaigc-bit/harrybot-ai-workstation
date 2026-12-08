@@ -1,18 +1,13 @@
 import type { PromptModelRequest } from '@prompt-skills/h3-prompt-director';
 import type { WorkspacePromptContext } from './context-adapter';
-
-/** Bind saved appearance facts to the Core-selected media. Preserve its stage selection and
- * economy-mode attachment reuse; never replay every image into every inference stage. */
 export interface CharacterLookGuidanceOptions {
   readonly skipCharacterSheetImages?: boolean;
   readonly generationMode?: 't2v' | 'i2v' | 'fl2v' | 'r2v' | 'v2v' | 'rv2v';
 }
-
 const sameMediaInput = (
   a: { kind?: string; data?: string; url?: string; mimeType?: string },
   b: { kind?: string; data?: string; url?: string; mimeType?: string },
 ): boolean => a.kind === b.kind && a.data === b.data && a.url === b.url && a.mimeType === b.mimeType;
-
 export function withCharacterLookReferences(
   request: PromptModelRequest,
   context: WorkspacePromptContext,

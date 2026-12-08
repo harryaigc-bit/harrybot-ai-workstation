@@ -1,11 +1,6 @@
-/**
- * Preload bridge for the custom window controls (frameless main window).
- * Exposes exactly four commands and one event, never `ipcRenderer` itself.
- */
 import { ipcRenderer } from 'electron';
 import { WINDOW_CONTROL_CHANNELS, WINDOW_CONTROL_EVENTS } from '../shared/window-controls';
 import type { HairuiboWindowApi, WindowControlState } from '../shared/window-controls';
-
 export function createWindowControlsApi(): HairuiboWindowApi {
   return {
     minimize: async (): Promise<void> => {

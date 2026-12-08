@@ -6,7 +6,6 @@ import { Icon } from '../shell/Icon';
 import { useEffect, useId, useRef, useState } from 'react';
 import { divisionScope, portfolioDisabled } from './portfolio-view-props';
 import type { PortfolioViewProps } from './portfolio-view-props';
-
 export function PortfolioTimelineTotalDuration({
   state,
   store,
@@ -73,7 +72,6 @@ export function PortfolioTimelineTotalDuration({
     </form>
   );
 }
-
 export function PortfolioTimelineSettings({
   state,
   store,

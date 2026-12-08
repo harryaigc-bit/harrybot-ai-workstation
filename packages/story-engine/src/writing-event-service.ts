@@ -1,13 +1,3 @@
-/**
- * Writing Desk — story events (Pre-M14 DEC-01 + G-11)
- *
- * 时间线 → 故事事件. An event has a free story-time label and an author-controlled chronological
- * key (`chrono_order`); NO absolute date is invented. Its position in the narrative is DERIVED from
- * the outline order of the scenes it is linked to and is never stored. Links to scenes, beats and
- * characters are real foreign keys. The M05 character timeline and the 作品集 timeline Segments are
- * different things and are neither read nor written here.
- */
-
 import type Database from 'better-sqlite3';
 import { generateUuid, nowIso } from '@hairuibo/database';
 import { HairuiboError, STORY_ERROR_CODES } from '@hairuibo/error-codes';
@@ -28,7 +18,6 @@ import {
   type WdOrigin,
   type WdStatus,
 } from './writing-desk-common';
-
 export interface EventLinkView {
   readonly id: string;
   readonly sceneId: string | null;
@@ -37,7 +26,6 @@ export interface EventLinkView {
   readonly characterId: string | null;
   readonly characterName: string | null;
 }
-
 export interface EventView {
   readonly id: string;
   readonly projectId: string;
@@ -46,9 +34,7 @@ export interface EventView {
   readonly description: string | null;
   readonly consequences: string | null;
   readonly timeLabel: string | null;
-  /** Chronological story order key (author controlled). */
   readonly chronoOrder: number;
-  /** Narrative presentation order: smallest outline position of the linked scenes; null if none. */
   readonly narrativeOrder: number | null;
   readonly status: WdStatus;
   readonly origin: WdOrigin;
@@ -57,7 +43,6 @@ export interface EventView {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
 export interface EventCreate {
   readonly title: unknown;
   readonly description?: unknown;
@@ -65,10 +50,8 @@ export interface EventCreate {
   readonly timeLabel?: unknown;
   readonly chronoOrder?: unknown;
   readonly status?: unknown;
-  /** Service-level only; the IPC layer never passes it (always USER). */
   readonly origin?: unknown;
 }
-
 export interface EventPatch {
   readonly title?: unknown;
   readonly description?: unknown;
@@ -77,13 +60,11 @@ export interface EventPatch {
   readonly chronoOrder?: unknown;
   readonly status?: unknown;
 }
-
 export interface EventLinkInput {
   readonly sceneId?: string;
   readonly beatId?: string;
   readonly characterId?: string;
 }
-
 interface EventRow {
   id: string;
   project_id: string;
@@ -99,15 +80,11 @@ interface EventRow {
   created_at: string;
   updated_at: string;
 }
-
 function notFound(eventId: string): HairuiboError {
   return new HairuiboError(STORY_ERROR_CODES.WD_EVENT_NOT_FOUND, '故事事件不存在', { eventId });
 }
-
 export class WritingEventService {
   constructor(private readonly db: Database.Database) {}
-
-  /** Events in chronological order (ties by creation). */
   list(
     projectId: string,
     storyId: string,
@@ -125,12 +102,10 @@ export class WritingEventService {
     const order = storySceneOrder(this.db, projectId, storyId);
     return rows.map((row) => this.toView(row, order));
   }
-
   get(projectId: string, eventId: string): EventView {
     const row = this.row(projectId, eventId);
     return this.toView(row, storySceneOrder(this.db, projectId, row.story_id));
   }
-
   create(projectId: string, storyId: string, input: EventCreate): EventView {
     requireLiveStory(this.db, projectId, storyId);
     const title = requiredText('title', input.title, WD_LIMITS.title);
@@ -184,7 +159,6 @@ export class WritingEventService {
     })();
     return this.get(projectId, id);
   }
-
   update(projectId: string, eventId: string, patch: EventPatch): EventView {
     const row = this.row(projectId, eventId);
     const title =
@@ -229,14 +203,12 @@ export class WritingEventService {
       );
     return this.get(projectId, eventId);
   }
-
   delete(projectId: string, eventId: string): void {
     this.row(projectId, eventId);
     this.db
       .prepare('DELETE FROM t_wd_event WHERE id = ? AND project_id = ?')
       .run(eventId, projectId);
   }
-
   addLink(projectId: string, eventId: string, input: EventLinkInput): EventView {
     const event = this.row(projectId, eventId);
     const targets = [input.sceneId, input.beatId, input.characterId].filter(
@@ -273,7 +245,6 @@ export class WritingEventService {
     this.db.prepare('UPDATE t_wd_event SET updated_at = ? WHERE id = ?').run(now, eventId);
     return this.get(projectId, eventId);
   }
-
   removeLink(projectId: string, linkId: string): EventView {
     const link = this.db
       .prepare('SELECT event_id FROM t_wd_event_link WHERE id = ? AND project_id = ?')
@@ -287,7 +258,6 @@ export class WritingEventService {
       .run(nowIso(), link.event_id);
     return this.get(projectId, link.event_id);
   }
-
   private row(projectId: string, eventId: string): EventRow {
     const row = this.db
       .prepare(
@@ -299,7 +269,6 @@ export class WritingEventService {
     if (row === undefined) throw notFound(eventId);
     return row;
   }
-
   private toView(row: EventRow, order: ReadonlyMap<string, number>): EventView {
     const links = this.db
       .prepare(

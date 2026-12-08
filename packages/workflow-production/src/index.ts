@@ -11,4 +11,3 @@ export { workflowAssetPath } from './comfyui-serializer';
 export { writeWorkflowPackage } from './package-writer';
 export { verifyWorkflowPackage } from './package-verifier';
 export { WorkflowRepository, createWorkflowRecord } from './workflow-repository';
-export { WorkflowLifecycleContributor } from './workflow-lifecycle-contributor';

@@ -7,7 +7,6 @@ import {
 } from '@hairuibo/prompt-domain';
 import { withDirectingTrack } from './dual-track-guidance';
 import type { SegmentationEntityCatalog } from './smart-segmentation';
-
 export type CoverageSetupRole =
   | 'MASTER'
   | 'OTS'
@@ -17,9 +16,7 @@ export type CoverageSetupRole =
   | 'INSERT'
   | 'REACTION'
   | 'CUSTOM';
-
 export type CoverageAxisSide = 'LEFT' | 'RIGHT' | 'NEUTRAL';
-
 const VALID_ROLES: ReadonlySet<CoverageSetupRole> = new Set([
   'MASTER',
   'OTS',
@@ -30,13 +27,10 @@ const VALID_ROLES: ReadonlySet<CoverageSetupRole> = new Set([
   'REACTION',
   'CUSTOM',
 ]);
-
 const VALID_AXES: ReadonlySet<CoverageAxisSide> = new Set(['LEFT', 'RIGHT', 'NEUTRAL']);
-
 const MAX_TOTAL_SECONDS = 1800;
 const MAX_BEATS = 120;
 const MAX_REQUEST_CHARS = 30_000;
-
 export interface CoveragePlanSetup {
   readonly label: string;
   readonly coverageRole: CoverageSetupRole;
@@ -49,7 +43,6 @@ export interface CoveragePlanSetup {
   readonly coverageDurationSec: number;
   readonly notes?: string;
 }
-
 export interface CoveragePlanBeat {
   readonly sourceBeatId?: string;
   readonly durationSeconds: number;
@@ -59,20 +52,17 @@ export interface CoveragePlanBeat {
   readonly props?: readonly string[];
   readonly setups: readonly CoveragePlanSetup[];
 }
-
 export interface CoverageSheetPlan {
   readonly totalSeconds: number;
   readonly maxSetupSeconds: number;
   readonly beats: readonly CoveragePlanBeat[];
 }
-
 export interface BlockingCameraHint {
   readonly id: string;
   readonly cameraSlot: string;
   readonly shotSize: string | null;
   readonly lensRef: string | null;
 }
-
 export interface PlanCoverageInput {
   readonly creationText: string;
   readonly targetModel: string;
@@ -85,10 +75,8 @@ export interface PlanCoverageInput {
   readonly entityCatalog?: SegmentationEntityCatalog;
   readonly signal?: globalThis.AbortSignal;
 }
-
 const SYSTEM =
   'You are the film coverage & cinematography planner for an AI director studio. Reply with JSON only.';
-
 function resolveEffectiveSetupMaxSeconds(input: PlanCoverageInput): number {
   const modelCap = recommendedMaxSegmentSecondsForModelMode(
     input.targetModel,
@@ -100,7 +88,6 @@ function resolveEffectiveSetupMaxSeconds(input: PlanCoverageInput): number {
   }
   return modelCap;
 }
-
 function normalizeStringList(raw: unknown, maxItems: number): string[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const out: string[] = [];
@@ -113,7 +100,6 @@ function normalizeStringList(raw: unknown, maxItems: number): string[] | undefin
   }
   return out;
 }
-
 function buildCoveragePrompt(
   input: PlanCoverageInput,
   effectiveMaxSeconds: number,
@@ -135,7 +121,6 @@ function buildCoveragePrompt(
     '5. Respect 180-degree axis continuity: within the SAME Beat, NEVER combine contradictory "LEFT" and "RIGHT" axisSide values (use consistent LEFT, consistent RIGHT, or NEUTRAL).',
     '6. Optional "lensMm" must be an integer/number between 12 and 300.',
   ];
-
   if (input.explicitSeconds !== undefined) {
     lines.push(`7. totalSeconds MUST be ${input.explicitSeconds}s and beat durations must sum to ${input.explicitSeconds}s.`);
   }
@@ -157,7 +142,6 @@ function buildCoveragePrompt(
   if (input.entityCatalog?.characters?.length) {
     lines.push(`Candidate characters: ${input.entityCatalog.characters.slice(0, 30).join(', ')}`);
   }
-
   lines.push(
     '',
     'Return ONLY JSON matching:',
@@ -168,11 +152,9 @@ function buildCoveragePrompt(
   }
   return lines.join('\n');
 }
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
-
 function validateCoverageReply(
   value: unknown,
   effectiveMaxSeconds: number,
@@ -190,7 +172,6 @@ function validateCoverageReply(
   if (!Array.isArray(rawBeats) || rawBeats.length === 0 || rawBeats.length > MAX_BEATS) {
     return `beats must be an array of 1..${MAX_BEATS} items.`;
   }
-
   const beats: CoveragePlanBeat[] = [];
   for (const [beatIdx, item] of rawBeats.entries()) {
     if (!isRecord(item)) return `beat ${beatIdx + 1} must be an object.`;
@@ -202,11 +183,9 @@ function validateCoverageReply(
     if (!Array.isArray(rawSetups) || rawSetups.length < 2 || rawSetups.length > 4) {
       return `beat ${beatIdx + 1}: must contain 2 to 4 setups.`;
     }
-
     const setups: CoveragePlanSetup[] = [];
     const seenAxes = new Set<'LEFT' | 'RIGHT'>();
     let hasMasterCoverage = false;
-
     for (const [setupIdx, rawSetup] of rawSetups.entries()) {
       if (!isRecord(rawSetup)) return `beat ${beatIdx + 1} setup ${setupIdx + 1} must be an object.`;
       const label = typeof rawSetup['label'] === 'string' ? rawSetup['label'].trim() : '';
@@ -229,14 +208,12 @@ function validateCoverageReply(
       if (offset + dur > duration + 1e-6) {
         return `beat ${beatIdx + 1} setup ${setupIdx + 1}: offset+duration exceeds beat duration ${duration}s.`;
       }
-
       const lensMm = rawSetup['lensMm'];
       if (lensMm !== undefined) {
         if (typeof lensMm !== 'number' || !Number.isFinite(lensMm) || lensMm < 12 || lensMm > 300) {
           return `beat ${beatIdx + 1} setup ${setupIdx + 1}: lensMm must be between 12 and 300.`;
         }
       }
-
       const axisSide = rawSetup['axisSide'] as CoverageAxisSide | undefined;
       if (axisSide !== undefined) {
         if (!VALID_AXES.has(axisSide)) {
@@ -246,7 +223,6 @@ function validateCoverageReply(
           seenAxes.add(axisSide);
         }
       }
-
       if (
         (role === 'MASTER' || role === 'WIDE') &&
         offset <= 0.01 &&
@@ -254,7 +230,6 @@ function validateCoverageReply(
       ) {
         hasMasterCoverage = true;
       }
-
       const targetCharacterNames = normalizeStringList(rawSetup['targetCharacterNames'], 6);
       setups.push({
         label: label.slice(0, 120),
@@ -276,14 +251,12 @@ function validateCoverageReply(
           : {}),
       });
     }
-
     if (!hasMasterCoverage) {
       return `beat ${beatIdx + 1}: missing full-beat MASTER or WIDE setup starting at 0s.`;
     }
     if (seenAxes.has('LEFT') && seenAxes.has('RIGHT')) {
       return `beat ${beatIdx + 1}: setups violate 180-degree axis rule by mixing LEFT and RIGHT.`;
     }
-
     const chars = normalizeStringList(item['characters'], 6);
     const scenes = normalizeStringList(item['scenes'], 2);
     const props = normalizeStringList(item['props'], 4);
@@ -299,24 +272,16 @@ function validateCoverageReply(
       setups,
     });
   }
-
   const sum = beats.reduce((acc, b) => acc + b.durationSeconds, 0);
   if (Math.abs(sum - total) > 0.5) {
     return `beat durations sum to ${sum}, expected ${total}.`;
   }
-
   return {
     totalSeconds: Number(total.toFixed(3)),
     maxSetupSeconds: effectiveMaxSeconds,
     beats,
   };
 }
-
-/**
- * [FIX-6b] Plans a MOVIE multi-camera Coverage Sheet with up to 1 repair attempt,
- * enforcing per-model duration ceilings (veo_3_1 <= 8s, omni_flash fl2v <= 10s, kling_3_0 <= 10s),
- * master-shot coverage per beat, and 180-degree axis consistency.
- */
 export async function planCoverageSheet(
   adapter: PromptModelAdapter,
   input: PlanCoverageInput,
@@ -324,7 +289,6 @@ export async function planCoverageSheet(
   const { parseModelJson } = await import('@prompt-skills/h3-prompt-director');
   const effectiveMaxSeconds = resolveEffectiveSetupMaxSeconds(input);
   let problem: string | null = null;
-
   for (let attempt = 0; attempt < 2; attempt += 1) {
     if (input.signal?.aborted) {
       throw new HairuiboError(
@@ -332,7 +296,6 @@ export async function planCoverageSheet(
         'Coverage planning was cancelled.',
       );
     }
-
     const response = await adapter.generate(
       withDirectingTrack(
         {
@@ -345,7 +308,6 @@ export async function planCoverageSheet(
         input.creativeProfile ?? 'MOVIE',
       ),
     );
-
     let answer: CoverageSheetPlan | string;
     try {
       answer = validateCoverageReply(
@@ -359,7 +321,6 @@ export async function planCoverageSheet(
     if (typeof answer !== 'string') return answer;
     problem = answer;
   }
-
   throw new HairuiboError(
     PROMPT_ERROR_CODES.PROMPT_DIRECTOR_REJECTED,
     `多机位拆表未通过规则校验（${problem ?? ''}）。请重试或调整参数。`,

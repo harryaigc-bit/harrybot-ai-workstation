@@ -1,9 +1,3 @@
-/**
- * Test-only helpers for IMPLEMENT-C services: an in-memory UserExpressionSource
- * (typed with shared-types) and a repository whose performance knowledge
- * covers every evidence class. Earlier test helpers are reused, not changed.
- */
-
 import type {
   Expression,
   ExpressionAU,
@@ -16,9 +10,7 @@ import { createRepositoryFromLoader } from '../repository/knowledge-repository';
 import type { FACSKnowledgeRepository } from '../repository/knowledge-repository';
 import type { UserExpressionSource } from '../services/expression-knowledge.types';
 import { asRecord, createFixtureBundle } from './fixture-bundle';
-
 const NOW = '2026-09-30T00:00:00.000Z';
-
 export function userRow(id: string, name: string, isBuiltIn = 0): Expression {
   return {
     id,
@@ -54,7 +46,6 @@ export function userRow(id: string, name: string, isBuiltIn = 0): Expression {
     promptDescription: null,
   };
 }
-
 export function userAu(expressionId: string, auNumber: string, intensity: number): ExpressionAU {
   return {
     id: `${expressionId}-${auNumber}`,
@@ -68,7 +59,6 @@ export function userAu(expressionId: string, auNumber: string, intensity: number
     updatedAt: NOW,
   };
 }
-
 export function userPhase(
   expressionId: string,
   phaseType: ExpressionPhaseType,
@@ -94,13 +84,10 @@ export function userPhase(
     updatedAt: NOW,
   };
 }
-
-/** In-memory stand-in with the same read surface as ExpressionService. */
 export class MemoryUserExpressionSource implements UserExpressionSource {
   readonly rows = new Map<string, Expression>();
   readonly aus = new Map<string, ExpressionAU[]>();
   readonly phases = new Map<string, ExpressionPhase[]>();
-
   add(row: Expression, aus: ExpressionAU[] = [], phases: ExpressionPhase[] = []): this {
     this.rows.set(row.id, row);
     this.aus.set(row.id, aus);
@@ -120,8 +107,6 @@ export class MemoryUserExpressionSource implements UserExpressionSource {
     return this.phases.get(expressionId) ?? [];
   }
 }
-
-/** Repository whose performance profiles cover all evidence classes. */
 export function performanceClassesRepository(): FACSKnowledgeRepository {
   const bundle = createFixtureBundle({
     mutate: (docs) => {

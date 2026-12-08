@@ -22,7 +22,6 @@ import { portfolioPromptView, type PortfolioPromptView } from './prompt-binding-
 import { conflict } from './production-mutations';
 import { scopedPortfolioShot } from './shot-mutations';
 import { portfolioShotDirector } from './director-revision-repository';
-
 export class PortfolioPromptBindingService {
   private readonly production: PortfolioProductionService;
   private readonly prompts: PromptWorkspaceRepository;
@@ -133,7 +132,6 @@ export class PortfolioPromptBindingService {
     binding.state = 'ARCHIVED';
     return this.production.repository.save(projectId, saved.state, revision, this.beforeCommit);
   }
-  /** Existing M09 repository owns the outer transaction; both owners publish or neither. */
   private async publish(
     saved: PersistedPortfolioProduction,
     source: PersistedPromptWorkspace,

@@ -1,12 +1,4 @@
-/**
- * Stateful stand-in for the Preload methods the 提示词 page uses: the prompt workspace (load, build
- * context, generate, compile, save, adopt, edit), model and source options, the project context and
- * the file import. It keeps the rules the page relies on: versions belong to the configuration that
- * made them, an edit creates a new protected version, a read-only project refuses writes, a generation
- * needs a planning model. No model is called. Test support only.
- */
 import { vi } from 'vitest';
-
 export interface FakeVersion {
   configuration?: Record<string, unknown>;
   id: string;
@@ -15,24 +7,18 @@ export interface FakeVersion {
   stale: boolean;
   userEdited: boolean;
   profile: 'MOVIE' | 'SHORT_DRAMA' | undefined;
-  /** The variant (segment) the version belongs to; one shared key when omitted. */
   variantKey?: string;
-  /** The Core Shot this version was compiled from. */
   shotId?: string;
-  /** The plan it was compiled from (the Director IR it carries, as the real one does). */
   sourceDirectorIR?: {
     legacy: { metadata: { contentFingerprint: string }; [key: string]: unknown };
   };
 }
-
 export interface FakePromptOptions {
   readonly readOnly?: boolean;
-  /** No planning model configured (the default of a fresh install). */
   readonly planning?: boolean;
   readonly unavailableModels?: Readonly<Record<string, string>>;
   readonly registered?: readonly string[];
 }
-
 const REGISTERED = [
   'minimax_h3',
   'seedance_2_0',
@@ -42,7 +28,6 @@ const REGISTERED = [
   'google_omni_flash_1_2',
   'runway_gen_4_5',
 ];
-
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- test helper; the mock shape is the inferred type
 export function createFakePromptApi(options: FakePromptOptions = {}) {
   let counter = 0;
@@ -57,7 +42,6 @@ export function createFakePromptApi(options: FakePromptOptions = {}) {
     openedAt: '',
     projectFormatVersion: 1,
   };
-
   const state = {
     schemaVersion: 'hairuibo-prompt-workspace/1',
     projectId: 'p-1',
@@ -83,9 +67,7 @@ export function createFakePromptApi(options: FakePromptOptions = {}) {
   let needsRegeneration = false;
   let revision = 0;
   let planning = options.planning === true;
-  /** The saved Prompt API as the settings channel reports it (null = not configured). */
   let promptApi: unknown = null;
-  /** Reference library entries: hit when the brief contains `matched`, or when referenced with @. */
   const library: {
     table: string;
     id: number;
@@ -93,14 +75,12 @@ export function createFakePromptApi(options: FakePromptOptions = {}) {
     title: string;
     matched: string;
   }[] = [];
-  /** The user's own library items offered after @ (app database). */
   const own = {
     expressions: [] as { id: string; label: string }[],
     actionSequences: [] as { id: string; label: string }[],
     dialogueCases: [] as { id: string; label: string }[],
     idioms: [] as { id: string; label: string }[],
   };
-  // each generation makes a new plan; shot ids are positional, so a new plan reuses them
   let planNumber = 0;
   const planIR = (): NonNullable<FakeVersion['sourceDirectorIR']> => ({
     legacy: {
@@ -118,7 +98,6 @@ export function createFakePromptApi(options: FakePromptOptions = {}) {
   const scenes: { id: string; label: string }[] = [];
   const importQueue: { id: string; name: string; mimeType: string }[] = [];
   let duplicate = false;
-
   const view = (): unknown => ({
     revision,
     state: {
@@ -165,7 +144,6 @@ export function createFakePromptApi(options: FakePromptOptions = {}) {
       },
     },
   });
-
   const writable = (): void => {
     if (readOnly) throw new Error('当前项目以只读方式打开，不能修改');
   };
@@ -182,7 +160,6 @@ export function createFakePromptApi(options: FakePromptOptions = {}) {
         (state as Record<string, unknown>)[key] = structuredClone(draft[key]);
     }
   };
-
   const targets = (options.registered ?? REGISTERED).map((id) => ({
     definition: {
       id,
@@ -197,7 +174,6 @@ export function createFakePromptApi(options: FakePromptOptions = {}) {
     capabilityWarnings: [],
     capability: null,
   }));
-
   const promptWorkspace = {
     LOAD: vi.fn(async () => view()),
     BUILD_CONTEXT: vi.fn(async (request: { draft: Record<string, unknown> }) => {
@@ -338,7 +314,6 @@ export function createFakePromptApi(options: FakePromptOptions = {}) {
     COMPILE: vi.fn(async (request: { shotId?: string }) => {
       writable();
       if (request.shotId !== undefined) {
-        // a segment of a smart-segmented plan: its own variant, its own version
         const key = `v-${request.shotId}`;
         versions.push({
           id: next('ver'),
@@ -390,7 +365,6 @@ export function createFakePromptApi(options: FakePromptOptions = {}) {
       const keep = new Set(request.keepVersionIds);
       const platformOf = (item: FakeVersion): string => item.profile ?? 'MOVIE';
       const platforms = new Set(versions.filter((item) => keep.has(item.id)).map(platformOf));
-      // this platform's other versions go, the other platform's stay; per variant the kept ones come first, from 1
       const survivors = versions.filter(
         (item) => keep.has(item.id) || !platforms.has(platformOf(item)),
       );
@@ -437,7 +411,6 @@ export function createFakePromptApi(options: FakePromptOptions = {}) {
       entries: [],
     })),
   };
-
   return {
     promptWorkspace,
     project,
@@ -449,14 +422,12 @@ export function createFakePromptApi(options: FakePromptOptions = {}) {
     scenes,
     importQueue,
     own,
-    /** A reference library entry: found by BRIEF_HITS when the brief contains `matched`, and by SEARCH. */
     seedLibrary: (entry: (typeof library)[number]) => {
       library.push(entry);
     },
     setPlanning: (value: boolean) => {
       planning = value;
     },
-    /** Stores a Prompt API configuration, as a save in 总设置 does (pair with setPlanning). */
     setPromptApi: (baseUrl: string, modelId: string) => {
       promptApi = {
         providerId: 'prov',
@@ -586,5 +557,4 @@ export function createFakePromptApi(options: FakePromptOptions = {}) {
     },
   };
 }
-
 export type PromptFake = ReturnType<typeof createFakePromptApi>;

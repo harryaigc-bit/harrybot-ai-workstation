@@ -1,7 +1,6 @@
 import type { CanonicalFACSDataPackage } from './canonical-facs-types';
 import { buildProductionCanonicalPackage } from './production-package';
 import { CANONICAL_FACS_INTENSITY_CONTRACT } from './canonical-facs-control-contract';
-
 export type OfficialFACSCategory =
   | 'ACTION_UNIT'
   | 'ACTION_DESCRIPTOR'
@@ -10,14 +9,12 @@ export type OfficialFACSCategory =
   | 'HEAD_EYE_MOVEMENT'
   | 'HEAD_EYE_INTERACTION'
   | 'SCORING_SUPPORT';
-
 export type OfficialFACSSideSupport =
   | 'UNILATERAL_OR_BILATERAL'
   | 'UNILATERAL_ONLY'
   | 'DIRECTIONAL_CODE'
   | 'NOT_SPECIFIED'
   | 'NOT_APPLICABLE';
-
 export type OfficialFACSIntensitySupport =
   | 'A_TO_E_PER_CONTROL'
   | 'A_TO_E_OPTIONAL'
@@ -25,19 +22,15 @@ export type OfficialFACSIntensitySupport =
   | 'B_TO_E_POSITION_GRADES'
   | 'MOTION_RECORD_ONLY'
   | 'BASELINE_COMPARISON';
-
 export type OfficialFACSShapeKeyNaming =
   'SIDE_VARIANTS' | 'DIRECTION_VARIANTS' | 'BASE_ID' | 'SCORING_ONLY' | 'SHARED_CORE_MORPH';
-
 export type OfficialFACSCoreEyeMorphId = 'CORE_EYE_CLOSE_LEFT' | 'CORE_EYE_CLOSE_RIGHT';
 export type OfficialFACSEyeClosureTargetId =
   OfficialFACSCoreEyeMorphId | 'CORE_EYE_CLOSE_BILATERAL';
-
 export interface OfficialFACSEyeClosureMapping {
   readonly canonicalId: 'AU43' | 'AU45' | 'AU46';
   readonly officialCode: 'AU43' | 'AU45' | 'AU46';
   readonly side: 'LEFT' | 'RIGHT' | 'BILATERAL';
-  /** Bilateral is a logical composition target; only LEFT and RIGHT are physical Morphs. */
   readonly coreMorphId: OfficialFACSEyeClosureTargetId;
   readonly composedOfMorphIds?: readonly OfficialFACSCoreEyeMorphId[];
   readonly behaviorType: 'SUSTAINED_CLOSURE' | 'BLINK_EVENT' | 'WINK_EVENT';
@@ -47,7 +40,6 @@ export interface OfficialFACSEyeClosureMapping {
   readonly releaseSemantics: string;
   readonly sourcePage: OfficialFACSSourcePage;
 }
-
 export interface OfficialFACSSharedCoreMorphContract {
   readonly contractId: 'CF01_SHARED_EYE_CLOSURE_MORPH_V1';
   readonly mappingCardinality: 'MANY_CANONICAL_MAPPINGS_TO_SHARED_PHYSICAL_MORPHS';
@@ -62,18 +54,12 @@ export interface OfficialFACSSharedCoreMorphContract {
   }[];
   readonly canonicalMappings: readonly OfficialFACSEyeClosureMapping[];
 }
-
 export interface OfficialFACSSourcePage {
-  /** One-based physical page number in the archived PDF. */
   readonly pdfPage: number;
-  /** Printed Manual page number. */
   readonly printedPage: number;
 }
-
 export interface OfficialFACSInventoryItem {
-  /** Stable internal concept ID; independent of mutable UI labels. */
   readonly canonicalId: string;
-  /** Code as printed in the official FACS materials. */
   readonly officialCode: string;
   readonly officialName: string;
   readonly category: OfficialFACSCategory;
@@ -81,7 +67,6 @@ export interface OfficialFACSInventoryItem {
   readonly sideSupport: OfficialFACSSideSupport;
   readonly intensitySupport: OfficialFACSIntensitySupport;
   readonly facialRegion: string;
-  /** Short project-authored paraphrase, not copied Manual prose. */
   readonly summary: string;
   readonly sourceDocument: 'FACS_2002_MANUAL';
   readonly sourcePage: OfficialFACSSourcePage;
@@ -89,7 +74,6 @@ export interface OfficialFACSInventoryItem {
   readonly shapeKeyNaming: OfficialFACSShapeKeyNaming;
   readonly specialIntensityNote?: string;
 }
-
 export interface OfficialFACSSourceDocument {
   readonly sourceId: 'FACS_2002_MANUAL' | 'FACS_2002_INVESTIGATORS_GUIDE';
   readonly path: string;
@@ -102,12 +86,10 @@ export interface OfficialFACSSourceDocument {
   readonly verification: 'VERIFIED_LOCAL_OFFICIAL_SOURCE';
   readonly role: 'PRIMARY_INVENTORY' | 'EDITION_AND_METHOD_CORROBORATION';
 }
-
 const manualPage = (printedPage: number): OfficialFACSSourcePage => ({
   pdfPage: printedPage + 12,
   printedPage,
 });
-
 function au(
   number: number,
   name: string,
@@ -138,7 +120,6 @@ function au(
     shapeKeyNaming: [43, 45, 46].includes(number) ? 'SHARED_CORE_MORPH' : 'SIDE_VARIANTS',
   };
 }
-
 function descriptor(
   number: number,
   name: string,
@@ -165,7 +146,6 @@ function descriptor(
     shapeKeyNaming,
   };
 }
-
 function position(
   code: number,
   name: string,
@@ -191,7 +171,6 @@ function position(
     shapeKeyNaming: 'SCORING_ONLY',
   };
 }
-
 function headEyeCode(
   code: string,
   name: string,
@@ -217,7 +196,6 @@ function headEyeCode(
     shapeKeyNaming: 'SCORING_ONLY',
   };
 }
-
 function scoringCode(
   code: string,
   name: string,
@@ -241,7 +219,6 @@ function scoringCode(
     shapeKeyNaming: 'SCORING_ONLY',
   };
 }
-
 export const FACS_2002_SOURCE_DOCUMENTS: readonly OfficialFACSSourceDocument[] = [
   {
     sourceId: 'FACS_2002_MANUAL',
@@ -268,7 +245,6 @@ export const FACS_2002_SOURCE_DOCUMENTS: readonly OfficialFACSSourceDocument[] =
     role: 'EDITION_AND_METHOD_CORROBORATION',
   },
 ];
-
 export const FACS_2002_ACTION_UNITS: readonly OfficialFACSInventoryItem[] = [
   au(1, 'Inner Brow Raiser', 'BROW', 'Raises the inner portion of the eyebrows.', 20, 21),
   au(2, 'Outer Brow Raiser', 'BROW', 'Raises the outer portion of the eyebrows.', 22, 23),
@@ -339,8 +315,6 @@ export const FACS_2002_ACTION_UNITS: readonly OfficialFACSInventoryItem[] = [
     40,
   ),
 ];
-
-/** Shared eye closure geometry with FACS behavior kept in a separate data layer. */
 export const CF01_FACS_SHARED_CORE_MORPH_CONTRACT: OfficialFACSSharedCoreMorphContract = {
   contractId: 'CF01_SHARED_EYE_CLOSURE_MORPH_V1',
   mappingCardinality: 'MANY_CANONICAL_MAPPINGS_TO_SHARED_PHYSICAL_MORPHS',
@@ -463,7 +437,6 @@ export const CF01_FACS_SHARED_CORE_MORPH_CONTRACT: OfficialFACSSharedCoreMorphCo
     },
   ],
 };
-
 export const FACS_2002_ACTION_DESCRIPTORS: readonly OfficialFACSInventoryItem[] = [
   descriptor(
     19,
@@ -511,7 +484,6 @@ export const FACS_2002_ACTION_DESCRIPTORS: readonly OfficialFACSInventoryItem[] 
     'A_TO_E_OPTIONAL',
   ),
 ];
-
 export const FACS_2002_ACTION_UNIT_COMBINATIONS: readonly OfficialFACSInventoryItem[] = [
   {
     canonicalId: 'AU8_PLUS_AU25',
@@ -529,7 +501,6 @@ export const FACS_2002_ACTION_UNIT_COMBINATIONS: readonly OfficialFACSInventoryI
     shapeKeyNaming: 'BASE_ID',
   },
 ];
-
 export const FACS_2002_HEAD_EYE_POSITIONS: readonly OfficialFACSInventoryItem[] = [
   position(
     51,
@@ -639,7 +610,6 @@ export const FACS_2002_HEAD_EYE_POSITIONS: readonly OfficialFACSInventoryItem[] 
     false,
   ),
 ];
-
 export const FACS_2002_HEAD_EYE_MOVEMENTS: readonly OfficialFACSInventoryItem[] = [
   headEyeCode(
     'M55',
@@ -731,7 +701,6 @@ export const FACS_2002_HEAD_EYE_MOVEMENTS: readonly OfficialFACSInventoryItem[] 
     'HEAD_EYE_INTERACTION',
   ),
 ];
-
 export const FACS_2002_SCORING_SUPPORT_CODES: readonly OfficialFACSInventoryItem[] = [
   scoringCode('AU0', 'Neutral', 'Records no detectable action; it is not an intensity grade.', 350),
   scoringCode('40', 'Sniff', 'Gross-behavior context code.', 324),
@@ -778,7 +747,6 @@ export const FACS_2002_SCORING_SUPPORT_CODES: readonly OfficialFACSInventoryItem
     350,
   ),
 ];
-
 export const FACS_2002_OFFICIAL_INVENTORY = {
   actionUnits: FACS_2002_ACTION_UNITS,
   actionDescriptors: FACS_2002_ACTION_DESCRIPTORS,
@@ -787,7 +755,6 @@ export const FACS_2002_OFFICIAL_INVENTORY = {
   headEyeMovements: FACS_2002_HEAD_EYE_MOVEMENTS,
   scoringSupportCodes: FACS_2002_SCORING_SUPPORT_CODES,
 } as const;
-
 export interface CF01CanonicalFACSControlDataset {
   readonly datasetId: 'CF01';
   readonly standard: 'FACS';
@@ -856,8 +823,6 @@ export interface CF01CanonicalFACSControlDataset {
     readonly knowledgeOnlyAUBrowserEntries: number;
   };
 }
-
-/** Single authoritative, page-cited CF01 FACS 2002 inventory. */
 export const CF01_CANONICAL_FACS_CONTROL_DATASET: CF01CanonicalFACSControlDataset = {
   datasetId: 'CF01',
   standard: 'FACS',
@@ -957,7 +922,5 @@ export const CF01_CANONICAL_FACS_CONTROL_DATASET: CF01CanonicalFACSControlDatase
     knowledgeOnlyAUBrowserEntries: 32,
   },
 };
-
-/** The initializer installs this package; importing the inventory never writes a database. */
 export const PRODUCTION_CANONICAL_FACS_PACKAGE =
   CF01_CANONICAL_FACS_CONTROL_DATASET.productionPackage;

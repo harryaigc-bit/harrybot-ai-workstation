@@ -8,7 +8,6 @@ import { AgentError } from '../agent/contracts';
 import { deleteQueued, findTrackedVideoPrompt, postPrompt, readHistory, readOutputBytes } from './comfy-runtime-api';
 import { uploadAndVerifyInput, type ComfyFetch } from './comfy-uploader';
 import { createComfySheetUpscaler } from './character-sheet-upscaler';
-
 interface LocalConnection {
   endpoint: ComfyEndpoint | null;
   tunnelUrl: string | null;
@@ -18,7 +17,6 @@ export function registerLocalComfyConnection(get: () => LocalConnection): () => 
   connected = get;
   return () => { if (connected === get) connected = undefined; };
 }
-
 function endpoint(): ComfyEndpoint {
   const snapshot = connected?.();
   const url = snapshot?.endpoint ? new URL(snapshot.endpoint.baseUrl) : null;
@@ -33,9 +31,6 @@ function endpoint(): ComfyEndpoint {
   }
   return normalizeComfyEndpoint(target.href);
 }
-
-// Comfy endpoints in the rest of the application may use a proxy or a cloud mirror.
-// For local generation, open an HTTP socket only to the numeric loopback address.
 const localFetch: ComfyFetch = async (address, init) => {
   const url = new URL(address);
   if (url.protocol !== 'http:' || url.hostname !== '127.0.0.1' || url.username || url.password)
@@ -63,7 +58,6 @@ const localFetch: ComfyFetch = async (address, init) => {
     req.end(outgoing);
   });
 };
-
 export function localSheetUpscaler(signal: AbortSignal) {
   const target = endpoint();
   return createComfySheetUpscaler({
@@ -71,7 +65,6 @@ export function localSheetUpscaler(signal: AbortSignal) {
     get revision() { return endpoint().baseUrl === target.baseUrl ? 0 : 1; },
   }, localFetch)(signal);
 }
-
 export function checkpointsFromNodeInfo(body: unknown): string[] {
   const raw = (body as {
     CheckpointLoaderSimple?: { input?: { required?: { ckpt_name?: unknown[] } } };
@@ -83,7 +76,6 @@ export function checkpointsFromNodeInfo(body: unknown): string[] {
         typeof name === 'string' && name.length <= 255 && !/[\0\r\n]/u.test(name)))].sort()
     : [];
 }
-
 async function checkpoints(target: ComfyEndpoint, signal: AbortSignal): Promise<string[]> {
   try {
     const reply = await localFetch(new URL('api/object_info/CheckpointLoaderSimple', target.baseUrl).href, {
@@ -95,11 +87,9 @@ async function checkpoints(target: ComfyEndpoint, signal: AbortSignal): Promise<
   }
   throw new AgentError('LOCAL_COMFY_UNAVAILABLE', '请启动本机 ComfyUI，并安装可用的图像 checkpoint。');
 }
-
 export function listLocalImageModels(signal: AbortSignal): Promise<string[]> {
   return checkpoints(endpoint(), signal);
 }
-
 export interface LocalImageOptions {
   checkpoint: string;
   prompt: string;
@@ -109,7 +99,6 @@ export interface LocalImageOptions {
   seed?: number;
   reference?: Buffer;
 }
-
 export function localImageGraph(input: LocalImageOptions, id: string, reference?: string) {
   const { width, height } = input;
   return {
@@ -132,7 +121,6 @@ export function localImageGraph(input: LocalImageOptions, id: string, reference?
     '7': { class_type: 'SaveImage', inputs: { images: ['6', 0], filename_prefix: 'hairuibo-local-images/' + id } },
   };
 }
-
 export async function generateLocalImage(
   options: LocalImageOptions,
   signal: AbortSignal,

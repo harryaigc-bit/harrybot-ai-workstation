@@ -1,29 +1,40 @@
-/**
- * Module registry of the approved U1 order: 工作流 | 写作台 | 角色库 | 提示词 | 作品集 | 数据库 |
- * ComfyUI, with 总设置 pinned at the bottom. Modules without an approved production UI yet use the
- * honest PendingModule.
- */
-import { ComfyUiPage } from '../comfyui/ComfyUiPage';
-import { DatabaseModuleProvider } from '../database/reference/ReferenceNav';
-import { DatabaseU2 } from '../database/DatabaseU2';
-import { DatabaseU3 } from '../database/DatabaseU3';
-import { CharactersProvider } from '../characters/CharactersProvider';
-import { CharactersU2 } from '../characters/CharactersU2';
-import { CharactersU3 } from '../characters/CharactersU3';
-import { PromptProvider } from '../prompt-workspace/PromptProvider';
-import { PromptU2 } from '../prompt-workspace/PromptU2';
-import { PromptU3 } from '../prompt-workspace/PromptU3';
-import { PortfolioProvider } from '../portfolio/PortfolioProvider';
-import { PortfolioU2 } from '../portfolio/PortfolioU2';
-import { PortfolioU3 } from '../portfolio/PortfolioU3';
-import { SettingsPage } from '../settings/SettingsPage';
-import { WritingDeskProvider } from '../writing-desk/WritingDeskProvider';
-import { WritingU2 } from '../writing-desk/WritingU2';
-import { WritingU3 } from '../writing-desk/WritingU3';
+import { lazy } from 'react';
+import type { ComponentType } from 'react';
 import { WorkflowProvider } from '../workflow/WorkflowProvider';
 import { WorkflowU2 } from '../workflow/WorkflowU2';
 import { WorkflowU3 } from '../workflow/WorkflowU3';
 import type { ShellModuleDefinition } from './shell-types';
+
+function lazyNamed<TModule, TKey extends keyof TModule>(
+  loader: () => Promise<TModule>,
+  key: TKey,
+): TModule[TKey] {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return lazy(() => loader().then((mod) => ({ default: mod[key] as ComponentType<any> }))) as unknown as TModule[TKey];
+}
+
+const WritingDeskProvider = lazyNamed(() => import('../writing-desk/WritingDeskProvider'), 'WritingDeskProvider');
+const WritingU2 = lazyNamed(() => import('../writing-desk/WritingU2'), 'WritingU2');
+const WritingU3 = lazyNamed(() => import('../writing-desk/WritingU3'), 'WritingU3');
+
+const CharactersProvider = lazyNamed(() => import('../characters/CharactersProvider'), 'CharactersProvider');
+const CharactersU2 = lazyNamed(() => import('../characters/CharactersU2'), 'CharactersU2');
+const CharactersU3 = lazyNamed(() => import('../characters/CharactersU3'), 'CharactersU3');
+
+const PromptProvider = lazyNamed(() => import('../prompt-workspace/PromptProvider'), 'PromptProvider');
+const PromptU2 = lazyNamed(() => import('../prompt-workspace/PromptU2'), 'PromptU2');
+const PromptU3 = lazyNamed(() => import('../prompt-workspace/PromptU3'), 'PromptU3');
+
+const PortfolioProvider = lazyNamed(() => import('../portfolio/PortfolioProvider'), 'PortfolioProvider');
+const PortfolioU2 = lazyNamed(() => import('../portfolio/PortfolioU2'), 'PortfolioU2');
+const PortfolioU3 = lazyNamed(() => import('../portfolio/PortfolioU3'), 'PortfolioU3');
+
+const DatabaseModuleProvider = lazyNamed(() => import('../database/reference/ReferenceNav'), 'DatabaseModuleProvider');
+const DatabaseU2 = lazyNamed(() => import('../database/DatabaseU2'), 'DatabaseU2');
+const DatabaseU3 = lazyNamed(() => import('../database/DatabaseU3'), 'DatabaseU3');
+
+const ComfyUiPage = lazyNamed(() => import('../comfyui/ComfyUiPage'), 'ComfyUiPage');
+const SettingsPage = lazyNamed(() => import('../settings/SettingsPage'), 'SettingsPage');
 
 export const SHELL_MODULES: readonly ShellModuleDefinition[] = [
   {

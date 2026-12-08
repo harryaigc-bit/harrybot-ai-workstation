@@ -145,7 +145,6 @@ export function prepareModel(
     invalid('JSON');
   }
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) invalid('document');
-  // Reject every extension explicitly, including optional ones; never silently ignore a feature.
   const inspect = (value: unknown, depth = 0): void => {
     if (depth > 64) throw new Error('LIMIT: JSON nesting');
     if (value && typeof value === 'object')
@@ -227,7 +226,6 @@ export function prepareModel(
     return bytes.slice(0, b.byteLength);
   });
   for (const v of json.bufferViews) {
-    // GLTFLoader materializes bufferViews even when an accessor uses only a small part.
     allocate(v.byteLength);
     reference(v.buffer, buffers);
     integer(v.byteLength, 1);

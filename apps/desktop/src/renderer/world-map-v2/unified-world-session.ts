@@ -29,7 +29,6 @@ import { UnifiedDirtyTracker } from './unified-dirty';
 import { planPagedBrush } from './paged-brush-plan';
 import type { BrushSettings, MapPoint } from './terrain-brush';
 import type { RecoveryResourceContext } from './unified-resources';
-
 export class UnifiedWorldSession {
   readonly metrics = new OperationMetrics();
   readonly terrain: TerrainReader;
@@ -153,7 +152,6 @@ export class UnifiedWorldSession {
       expectedRevision: d.draftRevision,
     };
   }
-  /** Internal workbench ownership only; never exposed in the window inspection API. */
   authorityForWorkbench(): AsyncPagedTerrain {
     return this.document;
   }
@@ -448,8 +446,6 @@ export class UnifiedWorldSession {
       };
       await this.host.connect(token);
       this.check(token, signal);
-      // Persist the idempotency journal BEFORE calling immutable Save. A lost
-      // acknowledgement/process crash can then reconcile this exact operation.
       await this.document.publishExtension(
         await this.extension(this.sceneValue),
         token.expectedRevision,
@@ -471,7 +467,6 @@ export class UnifiedWorldSession {
         !/^[0-9a-f]{64}$/.test(ack.contentHash)
       )
         throw new Error('INVALID_SAVE_ACK');
-      // Explicit Save is already durable even if temporary recovery metadata later fails.
       this.head = ack.revision;
       this.saved = snapshot;
       this.dirty = false;
@@ -515,7 +510,6 @@ export class UnifiedWorldSession {
     this.document.close(discard);
     this.undoStack.length = this.redoStack.length = 0;
   }
-  /** Teardown revokes pending operations immediately; temporary/saved resources remain retained. */
   dispose(): void {
     this.closed = true;
     this.document.close(true);

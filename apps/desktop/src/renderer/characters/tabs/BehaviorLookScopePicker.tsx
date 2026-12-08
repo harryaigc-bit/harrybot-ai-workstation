@@ -8,7 +8,6 @@ import {
   orderCharacterStatesChronologically,
 } from '@hairuibo/shared-types';
 import { lookColor } from '../../shell/look-color';
-
 function encodeAnchorValue(binding: Extract<CharacterBehaviorLookBinding, { mode: 'FROM_TIMELINE' }>): string {
   if (binding.anchorKind === 'SCENE' && binding.fromScene) {
     return `scene:${binding.fromScene.scriptId}::${binding.fromScene.headingBlockId}`;
@@ -18,7 +17,6 @@ function encodeAnchorValue(binding: Extract<CharacterBehaviorLookBinding, { mode
   }
   return `state:${binding.fromStateId ?? ''}`;
 }
-
 export function defaultTimelineBindingForContext(
   context: CharacterBehaviorTimelineContext,
 ): CharacterBehaviorLookBinding {
@@ -57,7 +55,6 @@ export function defaultTimelineBindingForContext(
     anchorLabel: ordered[0]?.state.name ?? '默认形象',
   };
 }
-
 export function BehaviorLookScopePicker({
   value,
   onChange,
@@ -87,7 +84,6 @@ export function BehaviorLookScopePicker({
     lookBinding: value,
   } satisfies CharacterBehavior;
   const summary = describeBehaviorLookBinding(previewBehavior, context);
-
   const switchMode = (mode: 'ALL' | 'SPECIFIC' | 'FROM_TIMELINE'): void => {
     if (readOnly || value.mode === mode) return;
     if (mode === 'ALL') {
@@ -104,7 +100,6 @@ export function BehaviorLookScopePicker({
     }
     onChange(defaultTimelineBindingForContext(context));
   };
-
   const toggleSpecificState = (id: string): void => {
     if (readOnly || value.mode !== 'SPECIFIC') return;
     const exists = value.stateIds.includes(id);
@@ -113,7 +108,6 @@ export function BehaviorLookScopePicker({
       : [...value.stateIds, id];
     onChange({ mode: 'SPECIFIC', stateIds: nextIds });
   };
-
   const handleTimelineAnchorChange = (raw: string): void => {
     if (raw.startsWith('state:')) {
       const fromStateId = raw.slice('state:'.length);
@@ -154,9 +148,7 @@ export function BehaviorLookScopePicker({
       });
     }
   };
-
   const specificSet = new Set(value.mode === 'SPECIFIC' ? value.stateIds : []);
-
   return (
     <div
       className={`char-beh-scope-picker${compact ? ' is-compact' : ''}`}
@@ -194,13 +186,11 @@ export function BehaviorLookScopePicker({
           </button>
         </div>
       </div>
-
       {value.mode === 'ALL' && (
         <div className="char-beh-scope-hint">
           对角色当前及今后新增的所有形象生效（适合固有小动作、天生微表情等）。
         </div>
       )}
-
       {value.mode === 'SPECIFIC' && (
         <div className="char-beh-scope-chips" role="group" aria-label="选择适用形象">
           {ordered.map((item) => {
@@ -224,7 +214,6 @@ export function BehaviorLookScopePicker({
           })}
         </div>
       )}
-
       {value.mode === 'FROM_TIMELINE' && (
         <div className="char-beh-scope-timeline">
           <div className="char-beh-scope-selects">
@@ -268,7 +257,6 @@ export function BehaviorLookScopePicker({
                 </optgroup>
               )}
             </select>
-
             {value.anchorKind === 'TIMELINE_EVENT' && (summary.unresolvedAnchor || value.fromStateId) && (
               <select
                 className="select"
@@ -292,7 +280,6 @@ export function BehaviorLookScopePicker({
               </select>
             )}
           </div>
-
           <div
             className={`char-beh-scope-preview${summary.unresolvedAnchor ? ' is-warn' : ''}`}
             data-od-id="scope-timeline-preview"

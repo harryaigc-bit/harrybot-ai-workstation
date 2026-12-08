@@ -1,15 +1,12 @@
-/** Native assistant transport identities, not persisted API model profiles. */
 export const CODEX_PLANNING_MODEL_ID = 'c0de0000-0000-5000-8000-000000000001';
 export const CODEX_PLANNING_PROVIDER_ID = 'c0de0000-0000-5000-8000-000000000002';
 export const ANTIGRAVITY_PLANNING_MODEL_ID = 'c0de0000-0000-5000-8000-000000000003';
 export const ANTIGRAVITY_PLANNING_PROVIDER_ID = 'c0de0000-0000-5000-8000-000000000004';
 export const DEFAULT_ANTIGRAVITY_PLANNING_MODEL_ID = 'gemini-4-neon-medium';
-
 export interface AntigravityPlanningModelOption {
   readonly id: string;
   readonly label: string;
 }
-
 export const FALLBACK_ANTIGRAVITY_PLANNING_MODELS: readonly AntigravityPlanningModelOption[] = [
   { id: 'gemini-4-neon-medium', label: 'Gemini 4 Neon (Medium)' },
   { id: 'gemini-4-neon-low', label: 'Gemini 4 Neon (Low)' },
@@ -27,7 +24,6 @@ export const FALLBACK_ANTIGRAVITY_PLANNING_MODELS: readonly AntigravityPlanningM
   { id: 'claude-sonnet-5-5-low', label: 'Claude Sonnet 5.5 (Low)' },
   { id: 'claude-opus-5-5-medium', label: 'Claude Opus 5.5 (Medium)' },
 ];
-
 export function isCliPlanning(id: string): boolean {
   return id === CODEX_PLANNING_MODEL_ID || id === ANTIGRAVITY_PLANNING_MODEL_ID;
 }

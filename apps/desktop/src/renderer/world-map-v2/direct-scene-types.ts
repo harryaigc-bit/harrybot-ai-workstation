@@ -4,7 +4,6 @@ import type {
   TerrainEditReceipt,
   TerrainV2Result,
 } from '@hairuibo/shared-types';
-
 export interface DirectPointerInput {
   type: 'DOWN' | 'MOVE' | 'UP' | 'CANCEL';
   pointerId: number;

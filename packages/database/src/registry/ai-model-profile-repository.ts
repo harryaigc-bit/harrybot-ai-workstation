@@ -1,68 +1,49 @@
-/**
- * AI Model Profile Repository
- *
- * Manages AI model profiles in the AppRegistry database.
- * Each model belongs to a provider and declares its capabilities.
- *
- * Key design decisions:
- * - capabilities: JSON array of AIModelCapability strings (e.g., ["TEXT_GENERATION", "STREAMING"])
- * - parameterSchema: JSON AIParameterSchema for dynamic UI rendering
- * - M02 does NOT hardcode vendor-specific parameters
- * - Model ID is the vendor's model ID, not our business ID
- */
-
 import type Database from 'better-sqlite3';
 import { RepositoryBase, type BaseEntity, nowIso } from '../repositories';
 import { AI_MODEL_CAPABILITIES, type AIModelCapability } from '@hairuibo/shared-types';
 import { HairuiboError, AI_ERROR_CODES } from '@hairuibo/error-codes';
-
-/** AI Model Profile entity */
 export interface AIModelProfile extends BaseEntity {
   readonly providerId: string;
-  readonly modelId: string; // Vendor model ID (e.g., "gpt-4o", "MiniMax-Text-01")
+  readonly modelId: string;
   readonly displayName: string;
   readonly modelFamily: string | null;
   readonly enabled: boolean;
-  readonly capabilities: string; // JSON array of AIModelCapability strings
-  readonly parameterSchema: string | null; // JSON AIParameterSchema
-  readonly limits: string | null; // JSON: { maxTokens, contextWindow, rateLimits, ... }
-  readonly pricingMetadata: string | null; // JSON: pricing info (optional)
-  readonly qualityMetadata: string | null; // JSON: quality benchmarks (optional)
-  readonly routingMetadata: string | null; // JSON: routing hints (optional)
+  readonly capabilities: string;
+  readonly parameterSchema: string | null;
+  readonly limits: string | null;
+  readonly pricingMetadata: string | null;
+  readonly qualityMetadata: string | null;
+  readonly routingMetadata: string | null;
   readonly contextWindow: number | null;
   readonly maxOutputTokens: number | null;
   readonly supportsStreaming: boolean | null;
   readonly supportsTools: boolean | null;
   readonly supportsStructuredOutput: boolean | null;
 }
-
-/** Input for creating an AI model profile */
 export interface CreateAIModelProfileInput {
   readonly providerId: string;
   readonly modelId: string;
   readonly displayName: string;
   readonly modelFamily?: string;
   readonly enabled?: boolean;
-  readonly capabilities?: readonly AIModelCapability[]; // Will be JSON-serialized
-  readonly parameterSchema?: string; // JSON string
-  readonly limits?: string; // JSON string
-  readonly pricingMetadata?: string; // JSON string
-  readonly qualityMetadata?: string; // JSON string
-  readonly routingMetadata?: string; // JSON string
+  readonly capabilities?: readonly AIModelCapability[];
+  readonly parameterSchema?: string;
+  readonly limits?: string;
+  readonly pricingMetadata?: string;
+  readonly qualityMetadata?: string;
+  readonly routingMetadata?: string;
   readonly contextWindow?: number;
   readonly maxOutputTokens?: number;
   readonly supportsStreaming?: boolean;
   readonly supportsTools?: boolean;
   readonly supportsStructuredOutput?: boolean;
 }
-
-/** Input for updating an AI model profile */
 export interface UpdateAIModelProfileInput {
   readonly modelId?: string;
   readonly displayName?: string;
   readonly modelFamily?: string | null;
   readonly enabled?: boolean;
-  readonly capabilities?: readonly AIModelCapability[]; // Will be JSON-serialized
+  readonly capabilities?: readonly AIModelCapability[];
   readonly parameterSchema?: string | null;
   readonly limits?: string | null;
   readonly pricingMetadata?: string | null;
@@ -74,11 +55,7 @@ export interface UpdateAIModelProfileInput {
   readonly supportsTools?: boolean | null;
   readonly supportsStructuredOutput?: boolean | null;
 }
-
-/** Valid capabilities set for validation */
 const VALID_CAPABILITIES = new Set<string>(AI_MODEL_CAPABILITIES);
-
-/** Validate capabilities array */
 function validateCapabilities(capabilities: readonly string[]): void {
   for (const cap of capabilities) {
     if (!VALID_CAPABILITIES.has(cap)) {
@@ -90,19 +67,15 @@ function validateCapabilities(capabilities: readonly string[]): void {
     }
   }
 }
-
-/** AI Model Profile Repository */
 export class AIModelProfileRepository extends RepositoryBase<
   AIModelProfile,
   CreateAIModelProfileInput,
   UpdateAIModelProfileInput
 > {
   protected readonly tableName = 't_ai_model_profile';
-
   constructor(db: Database.Database) {
     super(db);
   }
-
   protected mapRow(row: Record<string, unknown>): AIModelProfile {
     return {
       id: row['id'] as string,
@@ -131,17 +104,13 @@ export class AIModelProfileRepository extends RepositoryBase<
       deletedAt: (row['deleted_at'] as string | null) ?? null,
     };
   }
-
   protected mapCreateInput(
     input: CreateAIModelProfileInput,
     id: string,
     now: string,
   ): Record<string, unknown> {
-    // Validate capabilities
     const caps = input.capabilities ?? [];
     validateCapabilities(caps);
-
-    // Validate parameterSchema is valid JSON if provided
     if (input.parameterSchema !== undefined) {
       try {
         JSON.parse(input.parameterSchema);
@@ -153,7 +122,6 @@ export class AIModelProfileRepository extends RepositoryBase<
         );
       }
     }
-
     return {
       id,
       provider_id: input.providerId,
@@ -183,7 +151,6 @@ export class AIModelProfileRepository extends RepositoryBase<
       deleted_at: null,
     };
   }
-
   protected mapUpdateInput(input: UpdateAIModelProfileInput, now: string): Record<string, unknown> {
     const values: Record<string, unknown> = { ['updated_at']: now };
     if (input.modelId !== undefined) {
@@ -247,8 +214,6 @@ export class AIModelProfileRepository extends RepositoryBase<
     }
     return values;
   }
-
-  /** Find models by provider ID */
   findByProviderId(providerId: string, includeDeleted = false): AIModelProfile[] {
     const sql = includeDeleted
       ? `SELECT * FROM ${this.tableName} WHERE provider_id = ? ORDER BY created_at DESC`
@@ -256,8 +221,6 @@ export class AIModelProfileRepository extends RepositoryBase<
     const rows = this.db.prepare(sql).all(providerId) as Record<string, unknown>[];
     return rows.map((row) => this.mapRow(row));
   }
-
-  /** Find a model by provider ID and model ID (unique constraint) */
   findByProviderAndModelId(
     providerId: string,
     modelId: string,
@@ -273,8 +236,6 @@ export class AIModelProfileRepository extends RepositoryBase<
     }
     return this.mapRow(row);
   }
-
-  /** Find models by model family */
   findByModelFamily(modelFamily: string, includeDeleted = false): AIModelProfile[] {
     const sql = includeDeleted
       ? `SELECT * FROM ${this.tableName} WHERE model_family = ? ORDER BY created_at DESC`
@@ -282,17 +243,12 @@ export class AIModelProfileRepository extends RepositoryBase<
     const rows = this.db.prepare(sql).all(modelFamily) as Record<string, unknown>[];
     return rows.map((row) => this.mapRow(row));
   }
-
-  /** Find all enabled models */
   findAllEnabled(): AIModelProfile[] {
     const sql = `SELECT * FROM ${this.tableName} WHERE enabled = 1 AND deleted_at IS NULL ORDER BY created_at DESC`;
     const rows = this.db.prepare(sql).all() as Record<string, unknown>[];
     return rows.map((row) => this.mapRow(row));
   }
-
-  /** Find models that have a specific capability */
   findByCapability(capability: AIModelCapability, includeDeleted = false): AIModelProfile[] {
-    // JSON array contains query — SQLite LIKE for JSON array of strings
     const searchPattern = `"${capability}"`;
     const sql = includeDeleted
       ? `SELECT * FROM ${this.tableName} WHERE capabilities LIKE ? ORDER BY created_at DESC`
@@ -300,8 +256,6 @@ export class AIModelProfileRepository extends RepositoryBase<
     const rows = this.db.prepare(sql).all(`%${searchPattern}%`) as Record<string, unknown>[];
     return rows.map((row) => this.mapRow(row));
   }
-
-  /** Parse capabilities JSON string to array */
   parseCapabilities(model: AIModelProfile): AIModelCapability[] {
     try {
       const parsed = JSON.parse(model.capabilities) as string[];
@@ -310,8 +264,6 @@ export class AIModelProfileRepository extends RepositoryBase<
       return [];
     }
   }
-
-  /** Set model enabled status */
   setEnabled(id: string, enabled: boolean): void {
     const now = nowIso();
     const sql = `UPDATE ${this.tableName} SET enabled = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL`;

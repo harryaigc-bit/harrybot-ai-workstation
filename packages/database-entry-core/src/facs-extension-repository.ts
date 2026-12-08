@@ -1,26 +1,14 @@
-/**
- * FACS Extension Repository
- *
- * Data access layer for FACSExtension entities in database.db (GLOBAL scope).
- * Provides CRUD and soft-delete operations for FACS extension definitions.
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, DATABASE_ENTRY_ERROR_CODES } from '@hairuibo/error-codes';
 import { generateUuid, nowIso } from '@hairuibo/database';
 import type { FACSExtension, CreateFACSExtensionInput, UpdateFACSExtensionInput } from './types';
 import { assertDefined } from '@hairuibo/shared-types';
-
 export class FACSExtensionRepository {
   private readonly db: Database.Database;
   private readonly tableName = 't_facs_extension';
-
   constructor(db: Database.Database) {
     this.db = db;
   }
-
-  // ---- Mapping ----
-
   private mapRow(row: Record<string, unknown>): FACSExtension {
     return {
       id: row['id'] as string,
@@ -35,16 +23,12 @@ export class FACSExtensionRepository {
       updatedAt: row['updated_at'] as string,
     };
   }
-
-  // ---- Find ----
-
   findById(id: string): FACSExtension | null {
     const row = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE id = ? AND deleted_at IS NULL`)
       .get(id) as Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   findByBaseAuNumber(baseAuNumber: string): FACSExtension[] {
     const rows = this.db
       .prepare(
@@ -53,20 +37,15 @@ export class FACSExtensionRepository {
       .all(baseAuNumber) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
   findAll(): FACSExtension[] {
     const rows = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE deleted_at IS NULL ORDER BY sort_order ASC`)
       .all() as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
-  // ---- Create ----
-
   create(input: CreateFACSExtensionInput): FACSExtension {
     const id = generateUuid();
     const now = nowIso();
-
     this.db
       .prepare(
         `
@@ -86,15 +65,11 @@ export class FACSExtensionRepository {
         now,
         now,
       );
-
     return assertDefined(
       this.findById(id),
       'Expected defined value (this.findById(id)) in facs-extension-repository.ts',
     );
   }
-
-  // ---- Update ----
-
   update(id: string, input: UpdateFACSExtensionInput): FACSExtension {
     const existing = this.findById(id);
     if (!existing) {
@@ -103,11 +78,9 @@ export class FACSExtensionRepository {
         `FACS Extension not found: ${id}`,
       );
     }
-
     const now = nowIso();
     const sets: string[] = [];
     const params: unknown[] = [];
-
     if (input.baseAuNumber !== undefined) {
       sets.push('base_au_number = ?');
       params.push(input.baseAuNumber);
@@ -136,25 +109,18 @@ export class FACSExtensionRepository {
       sets.push('metadata = ?');
       params.push(input.metadata);
     }
-
     if (sets.length === 0) {
       return existing;
     }
-
     sets.push('updated_at = ?');
     params.push(now);
     params.push(id);
-
     this.db.prepare(`UPDATE ${this.tableName} SET ${sets.join(', ')} WHERE id = ?`).run(...params);
-
     return assertDefined(
       this.findById(id),
       'Expected defined value (this.findById(id)) in facs-extension-repository.ts',
     );
   }
-
-  // ---- Soft Delete ----
-
   softDelete(id: string): void {
     const now = nowIso();
     this.db

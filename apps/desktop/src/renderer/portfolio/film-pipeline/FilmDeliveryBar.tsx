@@ -3,19 +3,16 @@ import type { ConcatScenesPreviewResponse, FilmProductionApi } from '@hairuibo/i
 import { useOptionalFeedback } from '../../shell/FeedbackProvider';
 import { Icon } from '../../shell/Icon';
 import { describeIpcError } from '../../shell/ipc-error';
-
 function getOptionalFilmApi(): Partial<FilmProductionApi> | undefined {
   return (globalThis as unknown as { hairuiboAPI?: { film?: Partial<FilmProductionApi> } })
     .hairuiboAPI?.film;
 }
-
 export interface FilmDeliveryBarProps {
   readonly projectId: string;
   readonly workId: string;
   readonly workTitle: string;
   readonly readOnly: boolean;
 }
-
 export function FilmDeliveryBar({
   projectId,
   workId,
@@ -26,7 +23,6 @@ export function FilmDeliveryBar({
   const [preview, setPreview] = useState<ConcatScenesPreviewResponse | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-
   const loadPreview = useCallback(async () => {
     const filmApi = getOptionalFilmApi();
     if (!projectId || !workId || typeof filmApi?.previewConcatScenes !== 'function') return;
@@ -37,13 +33,10 @@ export function FilmDeliveryBar({
       /* ignore preview errors in read-only or headless contexts */
     }
   }, [projectId, workId]);
-
   useEffect(() => {
     void loadPreview();
   }, [loadPreview]);
-
   if (!preview) return null;
-
   const handleConcatAll = async (): Promise<void> => {
     const filmApi = getOptionalFilmApi();
     if (readOnly || busy || typeof filmApi?.exportConcatScenes !== 'function') return;
@@ -67,24 +60,23 @@ export function FilmDeliveryBar({
       setBusy(false);
     }
   };
-
   return (
     <section
-      className="film-delivery-bar"
+      className="film-delivery-bar col"
       data-testid="film-delivery-bar"
       aria-label="全片成片交付总览"
     >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-        <div>
+      <div className="film-delivery-head">
+        <div className="film-delivery-title">
           <strong>电影台 · 全片交付总览</strong>
-          <span className="muted" style={{ marginLeft: 10, fontSize: 12 }}>
+          <span className="muted">
             已成片 {preview.readyScenes} / {preview.totalScenes} 场
             {preview.totalDurationMs > 0
               ? ` · 累计成片 ${(preview.totalDurationMs / 1000).toFixed(1)}s`
               : ''}
           </span>
         </div>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <div className="film-delivery-actions">
           <button
             type="button"
             className="btn btn-secondary sm"
@@ -105,9 +97,8 @@ export function FilmDeliveryBar({
           </button>
         </div>
       </div>
-
       {preview.scenes.length > 0 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        <div className="film-delivery-scenes">
           {preview.scenes.map((sc) => (
             <span
               key={sc.sceneId}
@@ -120,9 +111,8 @@ export function FilmDeliveryBar({
           ))}
         </div>
       )}
-
       {notice && (
-        <div role="status" style={{ fontSize: 12 }}>
+        <div role="status" className="film-delivery-notice">
           {notice}
         </div>
       )}

@@ -1,6 +1,4 @@
 import { exact, uuid, iso, text, order, invalid, invalidOwner } from './validation-primitives';
-
-/** Authorized narrow work projection; no biography, profiles or second character library. */
 export interface WorkCharacterSnapshot {
   schemaVersion: 'hairuibo-work-character/1';
   id: string;

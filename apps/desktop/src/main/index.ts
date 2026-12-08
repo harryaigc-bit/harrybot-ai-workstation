@@ -1,10 +1,3 @@
-/**
- * Electron Main Process Entry
- *
- * Harrybot AI Workstation - Desktop Application
- * Milestone 01: Engineering Shell
- */
-
 import { app, BrowserWindow, Menu, protocol } from 'electron';
 import { createMainWindow, revealMainWindow } from './browser-window';
 import { APP_USER_MODEL_ID } from './app-icon';
@@ -18,6 +11,7 @@ import {
   declareReferenceLibraryScheme,
   registerReferenceLibraryProtocol,
 } from './ipc/reference-library-handlers';
+import { registerAssetMediaProtocol } from './ipc/asset-media-protocol';
 import { attachWorldMapV2ExitGuard } from './world-map-v2-host/handlers';
 import { registerComfyHandlers } from './comfyui/comfy-handlers';
 import { registerExecutionHandlers } from './execution/execution-handlers';
@@ -26,11 +20,8 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { registerAgentEntry } from './agent/runtime';
 import { resolveAppUserDataPath, setActiveStorageLocation } from './storage-location';
-
-// Portable mode puts packaged app data under `<exeDir>/user-data`; env override isolates agent/test runs.
 const resolvedStorage = resolveAppUserDataPath({
   envUserData: process.env['HAIRUIBO_AGENT_USER_DATA'],
-  // Replacing a macOS .app also replaces its bundle contents.
   isPackaged: app.isPackaged && process.platform !== 'darwin',
   exePath: app.getPath('exe'),
   defaultUserData: app.getPath('userData'),
@@ -47,11 +38,6 @@ try {
 } catch {
   // Keep Electron's default logs folder if the target path cannot be created yet.
 }
-
-/**
- * M12: ComfyUI mirror + workstation-owned import overlay for the main window.
- * M13: generation execution through the same window's ComfyUI runtime bridge.
- */
 function attachComfyUi(window: BrowserWindow): void {
   attachWorldMapV2ExitGuard(window);
   const devServer = process.env['HAIRUIBO_ELECTRON_DEV_SERVER_URL'];
@@ -67,37 +53,26 @@ function attachComfyUi(window: BrowserWindow): void {
     (runtime, overlay) => registerExecutionHandlers(window, runtime, overlay),
   );
 }
-
-// The reference library serves its package images through its own read-only protocol (declared before ready).
 declareReferenceLibraryScheme(protocol);
-
-// Ensure single instance
 const gotTheLock = app.requestSingleInstanceLock();
 if (!gotTheLock) {
   app.quit();
 }
-
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
     app.quit();
   }
 });
-
 app.on('second-instance', () => {
   const win = BrowserWindow.getAllWindows()[0];
   if (win) revealMainWindow(win);
 });
-
-// Windows groups taskbar buttons by this id: one H button for the workstation, not an Electron one.
 if (process.platform === 'win32') app.setAppUserModelId(APP_USER_MODEL_ID);
-
 void app.whenReady().then(() => {
-  // A second instance is quitting (see above): it must not open the database or a window on its way out.
   if (!gotTheLock) return;
   registerReferenceLibraryProtocol(protocol);
-  // No application menu: the approved M14 shell is the only visible top-level chrome.
+  registerAssetMediaProtocol(protocol);
   Menu.setApplicationMenu(null);
-  // The real cause of a database that cannot open (wrong native ABI, ...) must be visible in the logs.
   reportNativeDatabase(
     app.getPath('logs'),
     checkNativeDatabase(),
@@ -116,15 +91,12 @@ void app.whenReady().then(() => {
     .catch(() => {
       console.error('[Agent] 入口未能启动，请检查应用设置与安全存储。');
     });
-  // Direct entry: with no project registered yet, one default workspace exists before the window asks.
   void ensureDefaultWorkspace(defaultWorkspaceDeps(app.getPath('userData')))
     .then((result) => {
       if (result.status === 'FAILED') console.error('[启动] 默认工作区未创建：', result.reason);
     })
     .finally(() => attachComfyUi(createMainWindow()));
-  // The Director Core leaves its unpacked knowledge packages in the temp folder; old ones go, in the background.
   void sweepDirectorCoreTemp();
-
   app.on('activate', () => {
     const win = BrowserWindow.getAllWindows()[0];
     if (win) revealMainWindow(win);

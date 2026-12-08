@@ -16,8 +16,6 @@ import { canonicalPromptVersion } from './prompt-binding-mutations';
 import { assertPortfolioAssets } from './character-source';
 import { conflict } from './production-mutations';
 import { portfolioShotDirector } from './director-revision-repository';
-
-/** Existing Core execution handoff owns timing and splitting; this owner persists scoped refs. */
 export class PortfolioGenerationService {
   private readonly production: PortfolioProductionService;
   private readonly repository: PortfolioGenerationPlanRepository;

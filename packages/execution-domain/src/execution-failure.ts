@@ -1,11 +1,6 @@
-/**
- * M13 failure model. Every failure records a code, a Chinese message, the stage (status) where it
- * happened and retry information. Nothing fails silently.
- */
 import { ExecutionContractError } from './execution-contract-error';
 import { isExecutionStatus } from './execution-status';
 import type { ExecutionStatus } from './execution-status';
-
 export const EXECUTION_FAILURE_CODES = [
   'WORKFLOW_INVALID',
   'MODEL_MISSING',
@@ -21,10 +16,7 @@ export const EXECUTION_FAILURE_CODES = [
   'INTERRUPTED',
 ] as const;
 export type ExecutionFailureCode = (typeof EXECUTION_FAILURE_CODES)[number];
-
-/** A task may be re-executed at most this many times in total (first run included). */
 export const MAX_EXECUTION_ATTEMPTS = 5;
-
 export const EXECUTION_FAILURE_MESSAGES: Readonly<Record<ExecutionFailureCode, string>> = {
   WORKFLOW_INVALID: '工作流无效或已被修改，无法执行。',
   MODEL_MISSING: 'ComfyUI 缺少执行所需的模型或节点。',
@@ -39,8 +31,6 @@ export const EXECUTION_FAILURE_MESSAGES: Readonly<Record<ExecutionFailureCode, s
   OUTPUT_INVALID: '输出文件无效，无法保存为素材。',
   INTERRUPTED: '执行过程被中断（应用或项目已关闭）。',
 };
-
-/** Whether running the same source again can reasonably succeed without changing the source. */
 const RETRYABLE: Readonly<Record<ExecutionFailureCode, boolean>> = {
   WORKFLOW_INVALID: false,
   MODEL_MISSING: true,
@@ -55,27 +45,19 @@ const RETRYABLE: Readonly<Record<ExecutionFailureCode, boolean>> = {
   OUTPUT_INVALID: true,
   INTERRUPTED: true,
 };
-
 export interface ExecutionRetryInfo {
-  /** The failure kind allows a retry and the attempt budget is not exhausted. */
   retryable: boolean;
-  /** 1-based attempt number of the failed task. */
   attempt: number;
   maxAttempts: number;
 }
-
 export interface ExecutionFailure {
   code: ExecutionFailureCode;
   message: string;
-  /** Status in which the failure happened. */
   stage: ExecutionStatus;
   retry: ExecutionRetryInfo;
-  /** Bounded technical detail (never credentials or raw media). */
   detail: string | null;
   occurredAt: string;
 }
-
-/** Thrown by runtime adapters and services; converted into a recorded ExecutionFailure. */
 export class ExecutionFailureError extends Error {
   constructor(
     readonly code: ExecutionFailureCode,
@@ -85,19 +67,15 @@ export class ExecutionFailureError extends Error {
     this.name = 'ExecutionFailureError';
   }
 }
-
 export function isExecutionFailureCode(value: unknown): value is ExecutionFailureCode {
   return (
     typeof value === 'string' && (EXECUTION_FAILURE_CODES as readonly string[]).includes(value)
   );
 }
-
 export function isRetryableFailureCode(code: ExecutionFailureCode): boolean {
   return RETRYABLE[code];
 }
-
 const MAX_DETAIL = 1000;
-
 export function boundedFailureDetail(detail: string | null | undefined): string | null {
   if (typeof detail !== 'string') return null;
   const cleaned = Array.from(detail)
@@ -106,7 +84,6 @@ export function boundedFailureDetail(detail: string | null | undefined): string 
     .trim();
   return cleaned ? cleaned.slice(0, MAX_DETAIL) : null;
 }
-
 export function createExecutionFailure(input: {
   code: ExecutionFailureCode;
   stage: ExecutionStatus;
@@ -131,8 +108,6 @@ export function createExecutionFailure(input: {
     occurredAt: input.occurredAt,
   };
 }
-
-/** Map any thrown value to a failure code; unknown errors are reported, never swallowed. */
 export function failureCodeOf(
   error: unknown,
   fallback: ExecutionFailureCode,

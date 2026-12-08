@@ -1,15 +1,5 @@
-/**
- * M13 execution through the REAL ComfyUI frontend in the M12 mirror.
- *
- * One fixed script opens the unit graph as a new native tab (same mechanism and read-back as the M12
- * import), lets ComfyUI's own `app.graphToPrompt()` convert it to the API prompt, and queues it
- * through ComfyUI's own frontend API (`api.queuePrompt`), which attaches the user's ComfyUI session
- * (for example account-based API nodes) without the workstation ever handling credentials. Data
- * goes in only as JSON literals; results are untrusted and parsed strictly.
- */
 import type { JsonValue } from '@hairuibo/workflow-domain';
 import { isConfirmedOpen } from './comfy-frontend-bridge';
-
 export function buildQueueScript(baseName: string, graph: JsonValue): string {
   return `(async () => {
   const app = window.app;
@@ -68,9 +58,7 @@ export function buildQueueScript(baseName: string, graph: JsonValue): string {
   }
 })()`;
 }
-
 export type ApiPrompt = Record<string, { class_type: string; inputs: Record<string, JsonValue> }>;
-
 export type QueueReadback =
   | {
       status: 'UNSUPPORTED' | 'LOAD_FAILED' | 'CONVERT_FAILED';
@@ -88,12 +76,9 @@ export type QueueReadback =
       rejection: unknown;
       detail: string | null;
     };
-
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 const MAX_NODES = 4096;
-
-/** Strict API-prompt shape: node id → { class_type, inputs }. */
 export function parseApiPrompt(value: unknown): ApiPrompt | null {
   if (!isRecord(value)) return null;
   const entries = Object.entries(value);
@@ -109,10 +94,8 @@ export function parseApiPrompt(value: unknown): ApiPrompt | null {
   }
   return prompt;
 }
-
 const text = (value: unknown, max = 500): string | null =>
   typeof value === 'string' && value.length <= max ? value : null;
-
 export function parseQueueReadback(
   value: unknown,
   sourceNodeIds: readonly string[],
@@ -157,8 +140,6 @@ export function parseQueueReadback(
     detail: text(record['detail']),
   };
 }
-
-/** The exact Prompt Version text must survive ComfyUI's own conversion as an input value. */
 export function apiPromptCarries(prompt: ApiPrompt, expected: string): boolean {
   return Object.values(prompt).some((node) =>
     Object.values(node.inputs).some((value) => value === expected),

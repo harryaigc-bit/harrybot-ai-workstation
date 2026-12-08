@@ -1,26 +1,3 @@
-/**
- * Map Edit Commands — M08-B13
- *
- * Builds reversible MapEditCommands over the existing Services. Every command
- * persists ONLY through a Service call (each Service call is one atomic
- * transaction), never through raw SQL and never from the renderer.
- *
- * Reversibility:
- *   - create    : undo = soft-delete, redo = restore the SAME id
- *   - update    : before values captured at execute time; undo re-applies them
- *   - delete    : undo = restore (soft delete only)
- *   - route structure edits (waypoints, replan, convert): whole-route
- *     before/after snapshots restored through RouteService.restoreRouteSnapshot,
- *     so waypoint ids stay stable across undo/redo
- *
- * Isolation: every entity touched must belong to the command's Project AND
- * WorldMap; otherwise MAP_EDIT_SCOPE_MISMATCH (checked at execute time, so a
- * failing check never records an undo step).
- *
- * Not undoable in V1 (by design): terrain region deletion (it cascades
- * operations/semantics) — use the Service directly.
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, WORLD_MAP_ERROR_CODES } from '@hairuibo/error-codes';
 import type {
@@ -51,13 +28,9 @@ import type {
   TerrainEditRegionRow,
   UpdateTerrainEditRegionInput,
 } from '../repositories/terrain-edit-region-repository';
-
-/** Keys of `patch` that are present (value may be null). */
 function presentKeys<T extends object>(patch: T): Array<keyof T> {
   return (Object.keys(patch) as Array<keyof T>).filter((k) => patch[k] !== undefined);
 }
-
-/** Copy the values of the patched keys from `source`. */
 function pickBefore<TSource extends object, TPatch extends object>(
   source: TSource,
   patch: TPatch,
@@ -68,7 +41,6 @@ function pickBefore<TSource extends object, TPatch extends object>(
   }
   return out as Partial<TPatch>;
 }
-
 export class MapEditCommandFactory {
   readonly scope: MapEditScope;
   private readonly places: PlaceService;
@@ -76,7 +48,6 @@ export class MapEditCommandFactory {
   private readonly terrain: TerrainEditingService;
   private readonly worldMaps: WorldMapService;
   private readonly terrainRepo: TerrainRepository;
-
   constructor(db: Database.Database, scope: MapEditScope) {
     this.scope = { projectId: scope.projectId, worldMapId: scope.worldMapId };
     this.places = new PlaceService(db);
@@ -85,9 +56,6 @@ export class MapEditCommandFactory {
     this.worldMaps = new WorldMapService(db);
     this.terrainRepo = new TerrainRepository(db);
   }
-
-  // ---- Scope guards ---------------------------------------------------------
-
   private mismatch(what: string, id: string): HairuiboError {
     return new HairuiboError(
       WORLD_MAP_ERROR_CODES.MAP_EDIT_SCOPE_MISMATCH,
@@ -95,19 +63,16 @@ export class MapEditCommandFactory {
       { entity: what, id, scope: this.scope },
     );
   }
-
   private placeInScope(placeId: string): PlaceRow {
     const place = this.places.getPlace(placeId, this.scope.projectId);
     if (place.worldMapId !== this.scope.worldMapId) throw this.mismatch('Place', placeId);
     return place;
   }
-
   private routeInScope(routeId: string): RouteRow {
     const { route } = this.routes.getRoute(routeId, this.scope.projectId);
     if (route.worldMapId !== this.scope.worldMapId) throw this.mismatch('Route', routeId);
     return route;
   }
-
   private terrainRegionInScope(regionId: string): TerrainEditRegionRow {
     const region = this.terrain.getEditRegion(regionId, this.scope.projectId);
     if (region === null) {
@@ -120,7 +85,6 @@ export class MapEditCommandFactory {
     this.terrainInScope(region.terrainId);
     return region;
   }
-
   private terrainInScope(terrainId: string): void {
     const terrain = this.terrainRepo.findById(terrainId);
     if (
@@ -131,7 +95,6 @@ export class MapEditCommandFactory {
       throw this.mismatch('Terrain', terrainId);
     }
   }
-
   private cmd<T>(
     kind: MapEditKind,
     label: string,
@@ -139,9 +102,6 @@ export class MapEditCommandFactory {
   ): MapEditCommand<T> {
     return { kind, label, scope: this.scope, ...impl };
   }
-
-  // ---- Places ---------------------------------------------------------------
-
   createPlace(input: Omit<CreatePlaceInput, 'projectId' | 'worldMapId'>): MapEditCommand<PlaceRow> {
     let created: PlaceRow | null = null;
     const need = (): string => (created as PlaceRow).id;
@@ -160,14 +120,12 @@ export class MapEditCommandFactory {
       },
     });
   }
-
   updatePlace(placeId: string, patch: UpdatePlaceInput): MapEditCommand<PlaceRow> {
     let before: UpdatePlaceInput | null = null;
     return this.cmd('PLACE_UPDATE', 'Edit place', {
       execute: () => {
         const current = this.placeInScope(placeId);
         const captured: Record<string, unknown> = { ...pickBefore(current, patch) };
-        // Location link and provenance travel together so undo restores the exact pair.
         if (patch.locationId !== undefined || patch.locationProvenance !== undefined) {
           captured['locationId'] = current.locationId;
           captured['locationProvenance'] = current.locationProvenance;
@@ -183,7 +141,6 @@ export class MapEditCommandFactory {
       },
     });
   }
-
   deletePlace(placeId: string): MapEditCommand<void> {
     return this.cmd('PLACE_DELETE', 'Delete place', {
       execute: () => {
@@ -196,9 +153,6 @@ export class MapEditCommandFactory {
       redo: () => this.places.deletePlace(placeId, this.scope.projectId),
     });
   }
-
-  // ---- Routes ---------------------------------------------------------------
-
   createHandDrawnRoute(
     input: Omit<CreateHandDrawnRouteInput, 'projectId' | 'worldMapId'>,
   ): MapEditCommand<RouteWriteResult> {
@@ -219,7 +173,6 @@ export class MapEditCommandFactory {
       },
     });
   }
-
   planAutoRoute(
     input: Omit<PlanAutoRouteInput, 'projectId' | 'worldMapId'>,
   ): MapEditCommand<RouteWriteResult> {
@@ -240,7 +193,6 @@ export class MapEditCommandFactory {
       },
     });
   }
-
   updateRoute(routeId: string, patch: UpdateRouteInput): MapEditCommand<RouteRow> {
     let before: UpdateRouteInput | null = null;
     return this.cmd('ROUTE_UPDATE', 'Edit route', {
@@ -257,7 +209,6 @@ export class MapEditCommandFactory {
       },
     });
   }
-
   deleteRoute(routeId: string): MapEditCommand<void> {
     return this.cmd('ROUTE_DELETE', 'Delete route', {
       execute: () => {
@@ -270,8 +221,6 @@ export class MapEditCommandFactory {
       redo: () => this.routes.deleteRoute(routeId, this.scope.projectId),
     });
   }
-
-  /** Route structure edit with whole-route before/after snapshots (stable waypoint ids). */
   private routeSnapshotCommand(
     kind: MapEditKind,
     label: string,
@@ -297,7 +246,6 @@ export class MapEditCommandFactory {
       },
     });
   }
-
   addWaypoint(
     routeId: string,
     input: WaypointInput,
@@ -312,7 +260,6 @@ export class MapEditCommandFactory {
       },
     );
   }
-
   updateWaypoint(
     waypointId: string,
     patch: UpdateWaypointInput,
@@ -326,7 +273,6 @@ export class MapEditCommandFactory {
       },
     );
   }
-
   removeWaypoint(waypointId: string): MapEditCommand<RouteWithWaypoints> {
     return this.routeSnapshotCommand(
       'WAYPOINT_EDIT',
@@ -337,7 +283,6 @@ export class MapEditCommandFactory {
       },
     );
   }
-
   reorderWaypoints(
     routeId: string,
     orderedWaypointIds: readonly string[],
@@ -351,7 +296,6 @@ export class MapEditCommandFactory {
       },
     );
   }
-
   replanAutoRoute(
     routeId: string,
     options: { readonly cellSizeMeters?: number } = {},
@@ -365,7 +309,6 @@ export class MapEditCommandFactory {
       },
     );
   }
-
   convertToHandDrawn(routeId: string): MapEditCommand<RouteWithWaypoints> {
     return this.routeSnapshotCommand(
       'ROUTE_UPDATE',
@@ -376,9 +319,6 @@ export class MapEditCommandFactory {
       },
     );
   }
-
-  // ---- Terrain edit regions / passability -------------------------------------
-
   createTerrainRegion(
     input: Omit<CreateTerrainEditRegionInput, 'projectId'>,
   ): MapEditCommand<TerrainEditRegionRow> {
@@ -396,7 +336,6 @@ export class MapEditCommandFactory {
       },
     });
   }
-
   updateTerrainRegion(
     regionId: string,
     patch: UpdateTerrainEditRegionInput,
@@ -420,8 +359,6 @@ export class MapEditCommandFactory {
       },
     });
   }
-
-  /** Set (or clear with null) the passability of a terrain edit region. */
   setRegionPassability(regionId: string, passability: Passability | null): MapEditCommand<void> {
     let existed: { readonly id: string; readonly passability: Passability | null } | null = null;
     const apply = (value: Passability | null): void => {
@@ -464,9 +401,6 @@ export class MapEditCommandFactory {
       redo: () => apply(passability),
     });
   }
-
-  // ---- World map settings -----------------------------------------------------
-
   updateWorldMapSettings(patch: UpdateWorldMapInput): MapEditCommand<void> {
     let before: UpdateWorldMapInput | null = null;
     return this.cmd('MAP_SETTINGS_UPDATE', 'Edit map settings', {

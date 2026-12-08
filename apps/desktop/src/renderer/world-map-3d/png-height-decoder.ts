@@ -1,4 +1,3 @@
-/** Controlled grayscale bytes only. No paths, requests, calibration or business state. */
 export interface PngHeightSamples {
   readonly width: number;
   readonly height: number;
@@ -34,13 +33,9 @@ function paeth(a: number, b: number, c: number): number {
 function byte(bytes: Uint8Array, index: number): number {
   return bytes[index] ?? fail('FILTER: internal byte boundary');
 }
-/** Native zlib streaming validates CMF/FLG, deflate, Adler and trailing input.
- * Read into a fixed destination; never accumulate unbounded decompressed chunks. */
 async function inflate(bytes: Uint8Array<ArrayBuffer>, size: number): Promise<Uint8Array> {
   if (typeof DecompressionStream !== 'function')
     fail('ENVIRONMENT: DecompressionStream unavailable');
-  // Small compressed pulls cap per-transform expansion (~1032:1 deflate maximum),
-  // including queued output on a hostile stream. Never feed a whole file at once.
   let inputOffset = 0;
   const source = new ReadableStream<BufferSource>({
     pull(controller) {
@@ -84,7 +79,6 @@ export async function decodePngHeightSamples(
   }
   if (!(input instanceof ArrayBuffer)) fail('INPUT: expected controlled ArrayBuffer');
   if (input.byteLength > limits.maxFileBytes) fail('BUDGET: file bytes');
-  // Bound snapshot allocation too, before trusting any header.
   if (input.byteLength * 3 + 1024 * 1024 > limits.maxWorkingBytes)
     fail('BUDGET: snapshot working memory');
   const bytes = new Uint8Array(input.slice(0)),

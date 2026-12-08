@@ -1,7 +1,3 @@
-/**
- * Reference library IPC handlers. Requests come from an application window and are validated before
- * installing the published snapshot or accessing the active reference library.
- */
 import { BrowserWindow, app, dialog, type IpcMainInvokeEvent, type Protocol } from 'electron';
 import { Readable } from 'node:stream';
 import { createReadStream } from 'node:fs';
@@ -51,19 +47,14 @@ import {
 import { LibraryCatalogService, type LibraryCategoryNode } from '@hairuibo/database-entry-core';
 import { getGlobalDatabase, getSharedProjectSession } from './project-session-access';
 import { trackForProfile, trackForWork } from '../reference-library/format-track';
-
 export interface ReferenceLibraryIpcDeps {
   isTrustedSender(sender: unknown): boolean;
   host(): ReferenceLibraryHost;
   resolveTrack?(scope: ReferenceWorkScope): ReferenceFormatTrack | undefined;
-  /** The user's own entries of the libraries (the Library Catalog of the app database). */
   localEntries(): Promise<LocalEntryPort | null>;
-  /** Ask for the directory of the package (null: cancelled). */
   pickDirectory(sender: unknown): Promise<string | null>;
 }
-
 let sharedHost: ReferenceLibraryHost | null = null;
-/** The one host of the running app: the directory is resolved from the app data and the environment. */
 export function getReferenceLibraryHost(): ReferenceLibraryHost {
   sharedHost ??= new ReferenceLibraryHost({
     userDataDirectory: app.getPath('userData'),
@@ -71,7 +62,6 @@ export function getReferenceLibraryHost(): ReferenceLibraryHost {
   });
   return sharedHost;
 }
-
 function defaultDeps(): ReferenceLibraryIpcDeps {
   return {
     isTrustedSender: (sender) =>
@@ -103,7 +93,6 @@ function defaultDeps(): ReferenceLibraryIpcDeps {
           const answer = service.listEntries({
             libraryKey: request.libraryKey,
             ...(request.categoryId !== undefined ? { categoryId: request.categoryId } : {}),
-            // the system's own expressions (the knowledge pack's 默认合集) are not entries of the user's: they never mix into the lists
             ...(request.libraryKey === 'EXPRESSION' ? { excludeOfficial: true } : {}),
             ...(request.query !== undefined ? { query: request.query } : {}),
             limit: request.limit,
@@ -134,7 +123,6 @@ function defaultDeps(): ReferenceLibraryIpcDeps {
     },
   };
 }
-
 const table = oneOf(REFERENCE_TABLES);
 const workScopeFields = { storyId: id, creativeProfile: oneOf(['MOVIE', 'SHORT_DRAMA']) };
 const categoryPath: FieldCheck = {
@@ -168,7 +156,6 @@ const filterList: FieldCheck = {
       );
     }),
 };
-
 const entryRefs: FieldCheck = {
   label: '引用条目',
   test: (value) =>
@@ -186,9 +173,7 @@ const entryRefs: FieldCheck = {
       );
     }),
 };
-
 type Channel = keyof ReferenceLibraryIpcRequestMap & string;
-
 function readerOf(host: ReferenceLibraryHost): ReferenceLibrary {
   const library = host.library();
   if (library === null) {
@@ -197,8 +182,6 @@ function readerOf(host: ReferenceLibraryHost): ReferenceLibrary {
   }
   return library;
 }
-
-/** Register the reference library channels. Returns a disposer. */
 export function registerReferenceLibraryHandlers(
   deps: ReferenceLibraryIpcDeps = defaultDeps(),
 ): () => void {
@@ -234,10 +217,8 @@ export function registerReferenceLibraryHandlers(
       }
     });
   };
-
   const trackOf = (scope: ReferenceWorkScope) =>
     deps.resolveTrack?.(scope) ?? trackForProfile(scope.creativeProfile);
-
   handle(C.STATUS, {}, (host) => host.status());
   handle(C.VERIFY, {}, (host) => readerOf(host).verify());
   handle(C.CHECK_UPDATE, {}, async (host) => {
@@ -350,7 +331,6 @@ export function registerReferenceLibraryHandlers(
       });
     },
   );
-  // the 提示词's 数据库命中: the entries a brief names (the same retrieval the prompt context uses); no package → none
   handle(
     C.BRIEF_HITS,
     { required: { brief: text(4000) }, optional: { refs: entryRefs, ...workScopeFields } },
@@ -361,14 +341,12 @@ export function registerReferenceLibraryHandlers(
     return chosen === null ? null : host.chooseDirectory(chosen);
   });
   handle(C.RESET_DIRECTORY, {}, (host) => host.resetDirectory());
-
   return () => {
     for (const channel of Object.values(C)) ipcMain.removeHandler(channel);
     sharedHost?.dispose();
   };
 }
-
-/** Must run before the app is ready: the image protocol has to be declared privileged. */
+import { registerAssetMediaProtocol, ASSET_MEDIA_PROTOCOL } from './asset-media-protocol';
 export function declareReferenceLibraryScheme(
   protocol: Pick<Protocol, 'registerSchemesAsPrivileged'>,
 ): void {
@@ -377,10 +355,13 @@ export function declareReferenceLibraryScheme(
       scheme: REFERENCE_LIBRARY_PROTOCOL,
       privileges: { standard: true, secure: true, supportFetchAPI: true },
     },
+    {
+      scheme: ASSET_MEDIA_PROTOCOL,
+      privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true },
+    },
   ]);
 }
-
-/** Serve the package's images (read-only, images/ only) once the app is ready. */
+export { registerAssetMediaProtocol };
 export function registerReferenceLibraryProtocol(
   protocol: Pick<Protocol, 'handle'>,
   host: () => ReferenceLibraryHost = getReferenceLibraryHost,

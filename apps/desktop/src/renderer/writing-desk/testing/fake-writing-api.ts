@@ -1,9 +1,3 @@
-/**
- * Stateful stand-in for the Writing Desk Preload methods used so far (work, story, story profile,
- * device workspace state), with the contract shapes and the main-process rules the UI relies on
- * (read-only projects refuse writes; the category locks once; titles are 1-200 characters).
- * Test support only.
- */
 import { vi } from 'vitest';
 import { createScriptFake } from './fake-script-api';
 import { createWritingExtras } from './fake-writing-extras';
@@ -13,17 +7,12 @@ import type {
   WorkDto,
   WritingWorkspaceStateDto,
 } from '@hairuibo/ipc-contracts';
-
 export function rejection(code: string, message: string): Error {
   return new Error(JSON.stringify({ code, message }));
 }
-
 const NOW = '2026-10-20T00:00:00.000Z';
-
 const asRecord = (value: unknown): Record<string, unknown> =>
   typeof value === 'object' && value !== null ? { ...value } : {};
-
-/** Patch semantics of the device workspace state: a key that is not sent keeps its value, null removes it, `subView` / `scroll` merge key by key. */
 function mergeWorkspace(
   current: WritingWorkspaceStateDto,
   patch: Record<string, unknown>,
@@ -42,7 +31,6 @@ function mergeWorkspace(
   }
   return merged;
 }
-
 export interface FakeAct {
   id: string;
   storyId: string;
@@ -73,7 +61,6 @@ export interface FakeBeat {
   content: string | null;
   sortOrder: number;
 }
-
 export interface FakeStory {
   title: string;
   logline: string | null;
@@ -81,7 +68,6 @@ export interface FakeStory {
   genre: string | null;
   tone: string | null;
 }
-
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- test helper; the mock shape is the inferred type
 export function createFakeWritingApi(options: { projectId: string; readOnly?: boolean }) {
   const readOnly = options.readOnly === true;
@@ -103,17 +89,13 @@ export function createFakeWritingApi(options: { projectId: string; readOnly?: bo
     id: string;
     name: string;
     roleLabel?: string | null;
-    /** Defaults to the collection bound to the first work (a character of that work's platform). */
     collectionId?: string;
   }[] = [];
-  /** Collections that belong to no work (for example the other platform's), by id. */
   const extraCollections: { id: string; name: string; platform: 'MOVIE' | 'SHORT_DRAMA' }[] = [];
-  /** sceneId -> script blocks bound to it (type, text) for the navigator. */
   const scriptBlocks = new Map<string, { type: string; text: string }[]>();
   const nextId = (prefix: string): string => `${prefix}-${++sequence}`;
   const ordered = <T extends { sortOrder: number }>(items: T[]): T[] =>
     [...items].sort((a, b) => a.sortOrder - b.sortOrder);
-
   const guardWrite = (): void => {
     if (readOnly) throw rejection('PROJECT_PATH_NOT_WRITABLE', '当前项目以只读方式打开，不能修改');
   };
@@ -126,7 +108,6 @@ export function createFakeWritingApi(options: { projectId: string; readOnly?: bo
     works[works.findIndex((item) => item.storyId === next.storyId)] = next;
     return next;
   };
-
   function seedWork(
     title: string,
     category: WorkCategoryDto | null = null,
@@ -165,7 +146,6 @@ export function createFakeWritingApi(options: { projectId: string; readOnly?: bo
     if (category) collections.add(title);
     return work;
   }
-
   const api = {
     listWorks: vi.fn(async () => ({ records: [...works] })),
     createWork: vi.fn(
@@ -184,7 +164,6 @@ export function createFakeWritingApi(options: { projectId: string; readOnly?: bo
       if (story) story.title = request.title;
       return replace({ ...work, title: request.title });
     }),
-    // 右键 删除作品: what would go (the bound deletion), and the deletion itself
     checkWorkDelete: vi.fn(async (request: { storyId: string }) => {
       const work = find(request.storyId);
       return {
@@ -228,7 +207,6 @@ export function createFakeWritingApi(options: { projectId: string; readOnly?: bo
     getStory: vi.fn(async (request: { storyId: string }) => {
       const story = stories.get(request.storyId);
       if (!story) throw rejection('STORY_NOT_FOUND', '作品不存在');
-      // The sealed handler answers `{ story }` (its declared type says `Story`).
       return {
         story: {
           id: request.storyId,
@@ -279,14 +257,12 @@ export function createFakeWritingApi(options: { projectId: string; readOnly?: bo
     })),
     setWritingWorkspaceState: vi.fn(
       async (request: { storyId: string; state: Record<string, unknown> }) => {
-        // Device-local state is allowed for a read-only project.
         const merged = mergeWorkspace(workspace.get(request.storyId) ?? {}, request.state);
         workspace.set(request.storyId, merged);
         return { storyId: request.storyId, state: merged, updatedAt: NOW };
       },
     ),
   };
-
   const script = createScriptFake({
     projectId: options.projectId,
     guardWrite,
@@ -329,7 +305,6 @@ export function createFakeWritingApi(options: { projectId: string; readOnly?: bo
       }
       return { act };
     }),
-    /** Read-only impact of removing a unit; tests set `actImpact` to describe other libraries' content. */
     getActImpact: vi.fn(async (request: { actId: string }) => ({
       actId: request.actId,
       title: acts.find((item) => item.id === request.actId)?.title ?? '',
@@ -509,7 +484,6 @@ export function createFakeWritingApi(options: { projectId: string; readOnly?: bo
       );
     }),
     listCharactersByProject: vi.fn(async () => ({
-      // The sealed handler nests the repository result: { characters: { records, total } }.
       characters: {
         records: characters.map((character) => ({
           ...character,
@@ -579,7 +553,6 @@ export function createFakeWritingApi(options: { projectId: string; readOnly?: bo
       conflictCount: 0,
     })),
   };
-  /** The story's scenes in reading order: act, sequence, then scene order. */
   const orderedScenes = (storyId: string): FakeScene[] =>
     ordered(acts.filter((act) => act.storyId === storyId)).flatMap((act) =>
       ordered(sequences.filter((item) => item.actId === act.id)).flatMap((item) =>
@@ -634,8 +607,6 @@ export function createFakeWritingApi(options: { projectId: string; readOnly?: bo
     },
   });
   const fullApi = { ...api, ...outlineApi, ...extras.api, ...script.api };
-
-  /** Seeds acts for a story; `scenes` go into one sequence, `sequences` into several. */
   function seedOutline(
     storyId: string,
     spec: {
@@ -680,7 +651,6 @@ export function createFakeWritingApi(options: { projectId: string; readOnly?: bo
       });
     });
   }
-
   return {
     api: fullApi,
     seedWork,

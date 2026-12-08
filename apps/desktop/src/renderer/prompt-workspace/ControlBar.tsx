@@ -1,9 +1,3 @@
-/**
- * 控制栏 (no visible labels, to keep the row short; the selects keep their accessible names): 视频模型 (the five models of the design; the real registry decides which can be chosen, the
- * others stay visible with their reason), 专业程度, 设置, 调用 API (the single Prompt API
- * configuration) and 生成提示词. Generation is offered only when a brief, an available planning model
- * and a compilable target model exist; otherwise the button says what is missing.
- */
 import { useState } from 'react';
 import { useAvoidZoneRef } from '../codex/assistant-dock';
 import { PlanningSourceDialog } from './PlanningSourceDialog';
@@ -17,7 +11,6 @@ import { PromptSettingsDialog } from './PromptSettingsDialog';
 import { CoverageSheetDialog } from './CoverageSheetDialog';
 import { isCliPlanning } from '../../shared/prompt-planning';
 import { promptGenerationBlockedReason } from './generation-availability';
-
 export interface ControlBarProps {
   readonly inComposer?: boolean;
   readonly showTaskQueue?: boolean;
@@ -27,7 +20,6 @@ export interface ControlBarProps {
   readonly openDialog?: 'settings' | 'api' | null;
   readonly onDialogChange?: (dialog: 'settings' | 'api' | null) => void;
 }
-
 export function ControlBar({
   inComposer = false,
   showTaskQueue = false,
@@ -55,7 +47,6 @@ export function ControlBar({
   const reason = promptGenerationBlockedReason(state, draft, {
     ...(scriptSceneHasTimeline !== undefined ? { scriptSceneHasTimeline } : {}),
   });
-
   const chooseModel = (id: string): void => {
     const selected = state.models?.targets.find((item) => item.definition.id === id);
     if (!selected) return;
@@ -81,7 +72,6 @@ export function ControlBar({
     : apiReady
       ? 'ok'
       : 'none';
-
   const generateLabel =
     draft.input.kind === 'SCRIPT'
       ? draft.input.portfolioSegmentIds && draft.input.portfolioSegmentIds.length > 1
@@ -92,7 +82,6 @@ export function ControlBar({
             ? '从断点继续生成'
             : '生成整场提示词'
       : '生成提示词';
-
   return (
     <section
       ref={avoidRef}

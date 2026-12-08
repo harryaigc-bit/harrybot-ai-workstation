@@ -1,10 +1,3 @@
-/**
- * Story profile IPC handlers — Pre-M14 G-11.
- *
- * Thin handlers over StoryProfileService. Sender, open-Project, project-id and read-only checks
- * plus exact request schemas come from the shared project-scoped registrar.
- */
-
 import {
   StoryCastService,
   StoryProfileService,
@@ -18,14 +11,11 @@ import {
   defaultProjectScopedDeps,
   type ProjectScopedDeps,
 } from './project-scoped-ipc';
-
-/** Register the story profile channels. Returns a disposer (tests). */
 export function registerStoryProfileHandlers(
   deps: ProjectScopedDeps = defaultProjectScopedDeps(),
 ): () => void {
   const registrar = createProjectScopedRegistrar(deps);
   const write = (channel: string): boolean => STORY_PROFILE_WRITE_CHANNELS.includes(channel);
-
   registrar.handle(
     C.GET,
     { required: { storyId: id } },
@@ -35,7 +25,6 @@ export function registerStoryProfileHandlers(
       return new StoryProfileService(db).getStoryProfile(r.projectId, r.storyId);
     },
   );
-
   registrar.handle(
     C.SET,
     {
@@ -57,7 +46,6 @@ export function registerStoryProfileHandlers(
       return new StoryProfileService(db).setStoryProfile(projectId, storyId, fields);
     },
   );
-
   registrar.handle(
     C.SCENE_PURPOSE_GET,
     { required: { sceneId: id } },
@@ -67,7 +55,6 @@ export function registerStoryProfileHandlers(
       return new StoryProfileService(db).getScenePurpose(r.projectId, r.sceneId);
     },
   );
-
   registrar.handle(
     C.SCENE_PURPOSE_SET,
     { required: { sceneId: id, purpose: nullable(text(5000)) } },
@@ -81,7 +68,6 @@ export function registerStoryProfileHandlers(
       return new StoryProfileService(db).setScenePurpose(r.projectId, r.sceneId, r.purpose);
     },
   );
-
   registrar.handle(
     C.BEAT_TITLE_LIST,
     { required: { sceneId: id } },
@@ -91,7 +77,6 @@ export function registerStoryProfileHandlers(
       return { records: new StoryProfileService(db).listBeatTitles(r.projectId, r.sceneId) };
     },
   );
-
   registrar.handle(
     C.BEAT_TITLE_SET,
     { required: { beatId: id, title: nullable(text(5000)) } },
@@ -101,7 +86,6 @@ export function registerStoryProfileHandlers(
       return new StoryProfileService(db).setBeatTitle(r.projectId, r.beatId, r.title);
     },
   );
-
   registrar.handle(
     C.CAST_LIST,
     { required: { storyId: id } },
@@ -115,7 +99,6 @@ export function registerStoryProfileHandlers(
       };
     },
   );
-
   registrar.handle(
     C.CAST_ADD,
     {
@@ -142,7 +125,6 @@ export function registerStoryProfileHandlers(
       return cast.list(r.projectId, r.storyId).find(({ characterId }) => characterId === local.characterId)!;
     },
   );
-
   registrar.handle(
     C.CAST_UPDATE,
     {
@@ -163,7 +145,6 @@ export function registerStoryProfileHandlers(
       });
     },
   );
-
   registrar.handle(
     C.CAST_REMOVE,
     { required: { castId: id } },
@@ -174,6 +155,5 @@ export function registerStoryProfileHandlers(
       return { removed: true };
     },
   );
-
   return () => registrar.dispose();
 }

@@ -34,13 +34,11 @@ import type { PortfolioViewProps } from './portfolio-view-props';
 import type { PortfolioUiState } from './portfolio-ui-state';
 import type { PortfolioStore } from './portfolio-store';
 import type { PortfolioSegmentSelection } from '@hairuibo/ipc-contracts';
-
 export interface PartitionedPromptBindings {
   readonly currentBindings: readonly PortfolioPromptBindingView[];
   readonly historyBindings: readonly PortfolioPromptBindingView[];
   readonly shotLabelByBindingId: ReadonlyMap<string, string>;
 }
-
 export function displayedSegmentPrompt(
   currentBindings: readonly PortfolioPromptBindingView[],
   allowedCharacterNames?: readonly string[],
@@ -53,8 +51,6 @@ export function displayedSegmentPrompt(
   });
   return merged.text || (currentBindings.length === 1 ? currentBindings[0]?.version?.prompt ?? '' : '');
 }
-
-/** Splits a segment's prompt bindings into active current-batch shots and superseded history versions. */
 export function partitionSegmentPromptBindings(
   bindings: readonly PortfolioPromptBindingView[],
   shots: readonly Pick<PortfolioShotView, 'shot' | 'promptBinding'>[],
@@ -77,10 +73,8 @@ export function partitionSegmentPromptBindings(
       });
     }
   }
-
   const indexByBindingId = new Map<string, number>();
   bindings.forEach((item, index) => indexByBindingId.set(item.binding.id, index));
-
   const shotLabelByBindingId = new Map<string, string>();
   const shotOrderByBindingId = new Map<string, number>();
   for (const [bindingId, meta] of shotByBindingId) {
@@ -97,7 +91,6 @@ export function partitionSegmentPromptBindings(
       shotOrderByBindingId.set(item.binding.id, meta.order);
     }
   }
-
   const currentIds = new Set<string>();
   if (shotByBindingId.size > 0) {
     for (const item of bindings) {
@@ -105,7 +98,6 @@ export function partitionSegmentPromptBindings(
         currentIds.add(item.binding.id);
       }
     }
-
     const activeShotBindings = bindings.filter((item) => shotByBindingId.has(item.binding.id));
     for (const activeItem of activeShotBindings) {
       const shotId = activeItem.version?.shotId;
@@ -131,7 +123,6 @@ export function partitionSegmentPromptBindings(
         }
       }
     }
-
     const byShotId = new Map<string, PortfolioPromptBindingView[]>();
     for (const item of bindings) {
       if (!currentIds.has(item.binding.id)) continue;
@@ -182,7 +173,6 @@ export function partitionSegmentPromptBindings(
       }
     }
   }
-
   const currentBindings = bindings
     .filter((item) => currentIds.has(item.binding.id))
     .sort((a, b) => {
@@ -195,7 +185,6 @@ export function partitionSegmentPromptBindings(
       if (orderA === undefined && orderB !== undefined) return 1;
       return (indexByBindingId.get(a.binding.id) ?? 0) - (indexByBindingId.get(b.binding.id) ?? 0);
     });
-
   const historyBindings = bindings
     .filter((item) => !currentIds.has(item.binding.id))
     .sort((a, b) => {
@@ -205,24 +194,15 @@ export function partitionSegmentPromptBindings(
         String(a.binding.provenance?.createdAt ?? ''),
       );
     });
-
   return { currentBindings, historyBindings, shotLabelByBindingId };
 }
-
 export type PromptVersionListItem = WorkspacePromptHistory['core']['versions'][number];
-
 export interface ScopedPromptVersionsResult {
   readonly scoped: readonly PromptVersionListItem[];
   readonly all: readonly PromptVersionListItem[];
   readonly hiddenByScopeCount: number;
   readonly tierById: ReadonlyMap<string, 0 | 1 | 2 | 3>;
 }
-
-/**
- * Classifies prompt versions into:
- * 0 = belongs to current segment, 1 = unscoped / general, 2 = other segment of current scene, 3 = other work/scene.
- * Defaults the dropdown list to tiers 0..1 (falling back to <=2 then all) so dozens of versions never flood the UI.
- */
 export function scopePortfolioPromptVersions(
   versions: readonly PromptVersionListItem[],
   origins: Readonly<Record<string, WorkspacePromptOrigin | undefined>> | undefined,
@@ -231,7 +211,6 @@ export function scopePortfolioPromptVersions(
 ): ScopedPromptVersionsResult {
   const tierById = new Map<string, 0 | 1 | 2 | 3>();
   const indexMap = new Map<string, number>();
-
   versions.forEach((v, idx) => {
     indexMap.set(v.id, idx);
     if (segmentBoundVersionIds.has(v.id)) {
@@ -263,7 +242,6 @@ export function scopePortfolioPromptVersions(
     }
     tierById.set(v.id, selection ? 3 : 1);
   });
-
   const all = [...versions].sort((a, b) => {
     const tierDiff = (tierById.get(a.id) ?? 1) - (tierById.get(b.id) ?? 1);
     if (tierDiff !== 0) return tierDiff;
@@ -271,7 +249,6 @@ export function scopePortfolioPromptVersions(
     if (verDiff !== 0) return verDiff;
     return (indexMap.get(b.id) ?? 0) - (indexMap.get(a.id) ?? 0);
   });
-
   let scoped = all.filter((v) => (tierById.get(v.id) ?? 1) <= 1);
   if (scoped.length === 0) {
     scoped = all.filter((v) => (tierById.get(v.id) ?? 1) <= 2);
@@ -279,7 +256,6 @@ export function scopePortfolioPromptVersions(
   if (scoped.length === 0) {
     scoped = all;
   }
-
   return {
     scoped,
     all,
@@ -287,8 +263,6 @@ export function scopePortfolioPromptVersions(
     tierById,
   };
 }
-
-/** Extracts a concise single-line preview of a prompt version for dropdown secondary hints. */
 export function summarizePromptVersionHint(prompt: string | undefined): string | undefined {
   if (!prompt) return undefined;
   const lines = prompt
@@ -307,7 +281,6 @@ export function summarizePromptVersionHint(prompt: string | undefined): string |
   const chars = Array.from(candidate);
   return chars.length > 28 ? `${chars.slice(0, 28).join('')}…` : candidate;
 }
-
 export interface PortfolioSegmentVersionSlot {
   readonly id: string;
   readonly number: number;
@@ -324,11 +297,6 @@ export interface PortfolioSegmentVersionSlot {
   readonly isStale: boolean;
   readonly isUserEdited: boolean;
 }
-
-/**
- * Builds chronological numbered version slots (`1`, `2`, ...) for the currently selected Portfolio segment,
- * merging active batch bindings, segment history bindings, and unbound segment-scoped generated versions.
- */
 export function buildPortfolioSegmentVersionSlots(input: {
   readonly currentBindings: readonly PortfolioPromptBindingView[];
   readonly historyBindings: readonly PortfolioPromptBindingView[];
@@ -340,13 +308,11 @@ export function buildPortfolioSegmentVersionSlots(input: {
   const { currentBindings, historyBindings, versions, origins, tierById, usedByShot } = input;
   const slots: (Omit<PortfolioSegmentVersionSlot, 'number'> & { readonly sortTime: number })[] = [];
   const representedVersionIds = new Set<string>();
-
   const toMillis = (iso: string | undefined): number => {
     if (!iso) return 0;
     const t = Date.parse(iso);
     return Number.isFinite(t) ? t : 0;
   };
-
   if (currentBindings.length > 0) {
     const primary = currentBindings.find((item) => item.adopted) ?? currentBindings[0]!;
     const vIds = currentBindings.map((item) => item.binding.promptVersionId);
@@ -373,8 +339,6 @@ export function buildPortfolioSegmentVersionSlots(input: {
       sortTime: minTime === Number.MAX_SAFE_INTEGER ? 0 : minTime,
     });
   }
-
-  // Group superseded bindings of this segment by resultId so multi-shot batches become one numbered version.
   const histGroups = new Map<string, PortfolioPromptBindingView[]>();
   for (const item of historyBindings) {
     representedVersionIds.add(item.binding.promptVersionId);
@@ -385,7 +349,6 @@ export function buildPortfolioSegmentVersionSlots(input: {
     histGroups.set(key, list);
   }
   for (const [key, rawGroup] of histGroups) {
-    // Keep chronological shot order inside a batch so primary & tooltip represent the first shot.
     const group = [...rawGroup].sort((a, b) =>
       String(a.binding.provenance?.createdAt ?? '').localeCompare(
         String(b.binding.provenance?.createdAt ?? ''),
@@ -420,8 +383,6 @@ export function buildPortfolioSegmentVersionSlots(input: {
       sortTime: minTime === Number.MAX_SAFE_INTEGER ? 0 : minTime,
     });
   }
-
-  // Include unbound segment-specific versions from promptHistory (tier === 0).
   const unboundGroups = new Map<string, PromptVersionListItem[]>();
   for (const ver of versions) {
     if (representedVersionIds.has(ver.id)) continue;
@@ -453,7 +414,6 @@ export function buildPortfolioSegmentVersionSlots(input: {
       sortTime: 0,
     });
   }
-
   slots.sort((a, b) => {
     if (a.sortTime > 0 && b.sortTime > 0 && a.sortTime !== b.sortTime) {
       return a.sortTime - b.sortTime;
@@ -462,7 +422,6 @@ export function buildPortfolioSegmentVersionSlots(input: {
     if (a.active !== b.active) return a.active ? 1 : -1;
     return a.id.localeCompare(b.id);
   });
-
   return slots.map((slot, index) => ({
     id: slot.id,
     number: index + 1,
@@ -480,7 +439,6 @@ export function buildPortfolioSegmentVersionSlots(input: {
     isUserEdited: slot.isUserEdited,
   }));
 }
-
 export async function bindPortfolioVersion(
   store: PortfolioStore,
   state: PortfolioUiState,
@@ -502,7 +460,6 @@ export async function bindPortfolioVersion(
     confirmReplace: replacing,
   });
 }
-
 export function PortfolioPromptPanel({
   state,
   store,
@@ -527,7 +484,6 @@ export function PortfolioPromptPanel({
   const [regeneratingSegment, setRegeneratingSegment] = useState(false);
   const [showLinkPicker, setShowLinkPicker] = useState(false);
   const [versionActionError, setVersionActionError] = useState<string | null>(null);
-
   const selection = selectedPortfolioScope(state),
     disabled = portfolioDisabled(state);
   const activeSegment = state.production?.state.segments.find(
@@ -562,7 +518,6 @@ export function PortfolioPromptPanel({
       ),
     [scopedVersionsResult, segmentBoundVersionIds],
   );
-
   useEffect(() => {
     setEditingId(null);
     setEditingHeight(null);
@@ -573,7 +528,6 @@ export function PortfolioPromptPanel({
     setShowLinkPicker(false);
     setVersionActionError(null);
   }, [selection?.segmentId]);
-
   useEffect(() => {
     if (!projectId) {
       setCharEntries([]);
@@ -587,10 +541,8 @@ export function PortfolioPromptPanel({
       alive = false;
     };
   }, [projectId]);
-
   const usedByShot = (id: string): string | undefined =>
     state.segmentView?.shots.find((row) => row.promptBinding?.promptBindingId === id)?.shot.label;
-
   const boundCharacterIds = (state.segmentView?.characters ?? []).map(
     (c) => c.binding.characterId,
   );
@@ -603,13 +555,11 @@ export function PortfolioPromptPanel({
     const bBound = boundCharacterIds.includes(b.character.id) ? 0 : 1;
     return aBound - bBound;
   });
-
   const cancelEditing = (): void => {
     setEditingId(null);
     setEditingHeight(null);
     setBehaviorMenuId(null);
   };
-
   const saveEditedPrompt = async (bindingId: string, nextText: string): Promise<void> => {
     if (!selection || !nextText.trim()) return;
     const ok = await store.mutate({
@@ -623,7 +573,6 @@ export function PortfolioPromptPanel({
       cancelEditing();
     }
   };
-
   const insertBehaviorIntoDraft = (
     entry: CharacterBehaviorEntry,
     behavior: CharacterBehavior,
@@ -644,7 +593,6 @@ export function PortfolioPromptPanel({
     setDraftText(expanded.expandedText);
     setBehaviorMenuId(null);
   };
-
   const autoExpandAllMatched = async (bindingId: string, currentPrompt: string): Promise<void> => {
     const inputs = buildBehaviorExpansionInputs(orderedEntries, currentPrompt, {
       includeAlwaysActive: false,
@@ -655,7 +603,6 @@ export function PortfolioPromptPanel({
       await saveEditedPrompt(bindingId, expanded.expandedText);
     }
   };
-
   const copyPrompt = (bindingId: string, prompt: string): void => {
     if (!prompt) return;
     void globalThis.navigator?.clipboard?.writeText(prompt).then(() => {
@@ -665,13 +612,11 @@ export function PortfolioPromptPanel({
       }, 1800);
     });
   };
-
   const { currentBindings, historyBindings, shotLabelByBindingId } = partitionSegmentPromptBindings(
     state.segmentView?.prompt.bindings ?? [],
     state.segmentView?.shots ?? [],
     state.sources?.promptHistory?.origins,
   );
-
   const boundCharacterNames = (state.segmentView?.characters ?? [])
     .map((c) => c.snapshot?.name?.trim())
     .filter((name): name is string => Boolean(name));
@@ -681,11 +626,9 @@ export function PortfolioPromptPanel({
       : activeSegment?.plannedCharacters !== undefined
         ? activeSegment.plannedCharacters
         : undefined;
-
   const displayedPrompt = displayedSegmentPrompt(
     currentBindings, allowedCharacterNames, activeSegment?.durationSeconds,
   );
-
   const renderMainPromptSurface = (
     displayPrompt: string,
     copyKey: string,
@@ -717,7 +660,6 @@ export function PortfolioPromptPanel({
       </div>
     </div>
   );
-
   const renderPromptCard = (
     item: PortfolioPromptBindingView,
     options: {
@@ -1082,7 +1024,6 @@ export function PortfolioPromptPanel({
       </article>
     );
   };
-
   const versionSlots = useMemo(
     () =>
       buildPortfolioSegmentVersionSlots({
@@ -1101,11 +1042,9 @@ export function PortfolioPromptPanel({
     Boolean(activeSlot) &&
     nonActiveSlots.length > 0 &&
     nonActiveSlots.every((slot) => Boolean(slot.lockedByShot) && slot.archivableBindingIds.length === 0);
-
   const loadPromptWorkspace = store.api?.promptWorkspace?.LOAD;
   const clearPromptVersions = store.api?.promptWorkspace?.CLEAR_VERSIONS;
   const canClearViaApi = Boolean(loadPromptWorkspace && clearPromptVersions);
-
   const clearableSlots = nonActiveSlots.filter(
     (slot) =>
       slot.archivableBindingIds.length > 0 ||
@@ -1120,7 +1059,6 @@ export function PortfolioPromptPanel({
       !regeneratingSegment &&
       clearableSlots.length > 0,
   );
-
   const switchToVersionSlot = async (slot: PortfolioSegmentVersionSlot): Promise<void> => {
     if (!selection || slot.active || disabled || clearingVersions || switchingVersionId || regeneratingSegment) {
       return;
@@ -1156,7 +1094,6 @@ export function PortfolioPromptPanel({
       setSwitchingVersionId(null);
     }
   };
-
   const clearOldSegmentVersions = async (): Promise<void> => {
     if (!selection || !activeSlot || disabled || clearingVersions) return;
     setClearingVersions(true);
@@ -1174,7 +1111,6 @@ export function PortfolioPromptPanel({
           return;
         }
       }
-
       const activeVersionIdSet = new Set(activeSlot.versionIds);
       const removeVersionIds = new Set<string>();
       for (const slot of clearableSlots) {
@@ -1185,7 +1121,6 @@ export function PortfolioPromptPanel({
           }
         }
       }
-
       if (removeVersionIds.size > 0 && state.project && loadPromptWorkspace && clearPromptVersions) {
         const loaded = await loadPromptWorkspace({
           projectId: state.project.projectId,
@@ -1229,7 +1164,6 @@ export function PortfolioPromptPanel({
           await store.refreshStructure();
         }
       }
-
       const lockedCount = nonActiveSlots.length - clearableSlots.length;
       toast(
         lockedCount > 0
@@ -1242,7 +1176,6 @@ export function PortfolioPromptPanel({
       setClearingVersions(false);
     }
   };
-
   const handleRegenerateSegment = async (): Promise<void> => {
     if (!state.project || !selection || !activeSegment || disabled || regeneratingSegment) return;
     setVersionActionError(null);
@@ -1251,7 +1184,6 @@ export function PortfolioPromptPanel({
     const divisionKind = platformKind === 'SHORT_DRAMA' ? 'EPISODE' : 'SCENE';
     const divisionTitle =
       state.sources?.divisions.find((div) => div.id === selection.actOrEpisodeId)?.title ?? '';
-
     if (isPromptQueueRunning(projectId)) {
       const taskInput = await resolvePortfolioSegmentScriptTask({
         projectId: state.project.projectId,
@@ -1276,7 +1208,6 @@ export function PortfolioPromptPanel({
       }
       return;
     }
-
     setRegeneratingSegment(true);
     setPortfolioSegmentRegenBusy(projectId, true);
     try {
@@ -1301,7 +1232,6 @@ export function PortfolioPromptPanel({
       setPortfolioSegmentRegenBusy(projectId, false);
     }
   };
-
   return (
     <section className="pf-panel" data-panel="PROMPT">
       <div className="pf-panel-head">

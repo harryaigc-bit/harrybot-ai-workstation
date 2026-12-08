@@ -1,11 +1,9 @@
-/** 分析 tab: the computed overview of the work (`getWritingOverview`), never stored. */
 import { useEffect } from 'react';
 import type { WorkDto, WritingOverviewDto } from '@hairuibo/ipc-contracts';
 import { Icon } from '../../shell/Icon';
 import { useWritingDesk } from '../WritingDeskProvider';
 import { unitAddLabel } from '../outline/outline-model';
 import { useLoaded } from './use-loaded';
-
 function statsOf(
   overview: WritingOverviewDto,
   unit: string,
@@ -23,7 +21,6 @@ function statsOf(
     ['故事事件', overview.events],
   ];
 }
-
 export function AnalysisTab({ work }: { readonly work: WorkDto }): React.ReactElement {
   const { projectId } = useWritingDesk();
   const { data, error, reload } = useLoaded(

@@ -3,7 +3,6 @@ import { SparseTerrain } from './sparse-terrain';
 import { captureTerrain, restoreTerrain, sameTerrainContent } from './terrain-snapshot';
 import { planTerrainCommand } from './terrain-commands';
 import { blank, command, value } from './fixtures.test-support';
-
 describe('bounded authoritative sparse terrain', () => {
   it('evicts mutable pages without losing edits, negative ownership or far outer-edge values', () => {
     const doc = value(

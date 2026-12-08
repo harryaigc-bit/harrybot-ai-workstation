@@ -14,11 +14,9 @@ export type SceneCommand =
   | { kind: 'DELETE_SUBTREE'; id: string }
   | { kind: 'BATCH'; commands: readonly Exclude<SceneCommand, { kind: 'BATCH' }>[] }
   | { kind: 'DISPLAY_UNIT'; unit: WorldMapScene['displayUnit']; abstractUnitsPerMeter: number };
-
 function locked(scene: WorldMapScene, id: string): boolean {
   return scene.layers.some((l) => l.id === id && l.locked);
 }
-/** Detached scene proposal; validates the complete final graph before returning. */
 export function planSceneCommand(
   current: TerrainSnapshot,
   command: SceneCommand,
@@ -31,7 +29,6 @@ export function planSceneCommand(
   for (const cmd of commands) {
     if (cmd.kind === 'PUT_LAYER') {
       const old = scene.layers.find((l) => l.id === cmd.layer.id);
-      // Unlock/visibility/order are layer controls; content remains protected separately.
       scene = {
         ...scene,
         layers: [...scene.layers.filter((l) => l.id !== old?.id), { ...cmd.layer }],

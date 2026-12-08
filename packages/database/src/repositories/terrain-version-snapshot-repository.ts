@@ -1,18 +1,3 @@
-/**
- * Terrain Version Snapshot Repository — Pre-M14 CR-02a
- *
- * Immutable children of a TerrainVersion: the SamplingRecipe (t_terrain_version_sampling_recipe)
- * and the Placement snapshot (t_terrain_version_placement_snapshot). Rows are only ever INSERTED
- * here; there is no update and no delete API (deletion is the foreign-key cascade of the project /
- * terrain / version). Callers insert inside the transaction that creates the version.
- *
- * Every read re-verifies the stored record: the recipe is parsed, strictly re-validated and its
- * recipeId / parametersId recomputed; the Placement columns are re-validated with the existing
- * TerrainPlacement validator and their hash recomputed. A mismatch is a structured
- * TERRAIN_HISTORICAL_INTEGRITY_FAILED — the stored value is never silently replaced or "repaired".
- * Returned objects are fresh copies; callers cannot mutate stored state through them.
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, WORLD_MAP_ERROR_CODES } from '@hairuibo/error-codes';
 import {
@@ -33,7 +18,6 @@ import {
 } from '../services/terrain-historical-records';
 import { generateUuid } from './uuid';
 import { nowIso } from './timestamp';
-
 export interface StoredSamplingRecipe {
   readonly id: string;
   readonly terrainVersionId: string;
@@ -43,29 +27,23 @@ export interface StoredSamplingRecipe {
   readonly recipeSchemaVersion: string;
   readonly createdAt: string;
 }
-
 export interface InsertPlacementSnapshotInput {
   readonly projectId: string;
   readonly terrainId: string;
   readonly terrainVersionId: string;
   readonly placement: TerrainPlacement;
-  /** true: no placement was stored, the identity placement applied. */
   readonly capturedAsDefaultIdentity: boolean;
 }
-
 export interface InsertSamplingRecipeInput {
   readonly projectId: string;
   readonly terrainId: string;
   readonly terrainVersionId: string;
   readonly recipe: SamplingRecipe;
 }
-
-/** Which historical records exist for a version. */
 export interface VersionRecordPresence {
   readonly placementSnapshot: boolean;
   readonly samplingRecipe: boolean;
 }
-
 function integrityFailure(what: string, terrainVersionId: string, reason: string): HairuiboError {
   return new HairuiboError(
     WORLD_MAP_ERROR_CODES.TERRAIN_HISTORICAL_INTEGRITY_FAILED,
@@ -73,17 +51,11 @@ function integrityFailure(what: string, terrainVersionId: string, reason: string
     { terrainVersionId, record: what, reason },
   );
 }
-
 export class TerrainVersionSnapshotRepository {
   private readonly db: Database.Database;
-
   constructor(db: Database.Database) {
     this.db = db;
   }
-
-  // ---- Placement snapshot -------------------------------------------------------------------
-
-  /** Insert the snapshot of a version (inside the version-creation transaction). */
   insertPlacementSnapshot(input: InsertPlacementSnapshotInput): void {
     const values = placementToSnapshotValues(input.placement);
     this.db
@@ -107,8 +79,6 @@ export class TerrainVersionSnapshotRepository {
         nowIso(),
       );
   }
-
-  /** The verified snapshot of one version, or null when none was recorded (legacy version). */
   findPlacementSnapshot(
     terrainVersionId: string,
     projectId: string,
@@ -152,10 +122,6 @@ export class TerrainVersionSnapshotRepository {
       capturedAt: row['created_at'] as string,
     };
   }
-
-  // ---- Sampling recipe ----------------------------------------------------------------------
-
-  /** Validate and insert the canonical recipe of a version (inside the version-creation transaction). */
   insertSamplingRecipe(input: InsertSamplingRecipeInput): StoredSamplingRecipe {
     const result = validateSamplingRecipe(input.recipe);
     if (!result.valid) {
@@ -193,8 +159,6 @@ export class TerrainVersionSnapshotRepository {
       createdAt: now,
     };
   }
-
-  /** The verified recipe of one version, or null when none was recorded. */
   findSamplingRecipe(terrainVersionId: string, projectId: string): StoredSamplingRecipe | null {
     const row = this.db
       .prepare(
@@ -236,10 +200,6 @@ export class TerrainVersionSnapshotRepository {
       createdAt: row['created_at'] as string,
     };
   }
-
-  // ---- Presence (cheap flags for version listings) ------------------------------------------
-
-  /** Presence of the two children for every version of a terrain (no payload, no verification). */
   presenceByTerrain(terrainId: string, projectId: string): Map<string, VersionRecordPresence> {
     const placements = this.db
       .prepare(

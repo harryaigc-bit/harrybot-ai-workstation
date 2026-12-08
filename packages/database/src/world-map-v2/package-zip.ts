@@ -6,7 +6,6 @@ export const NATIVE_PACKAGE_LIMITS = Object.freeze({
   manifestBytes: 4 * 1024 * 1024,
   entries: 2048,
 });
-// Electron 33 embeds Node 20, which lacks node:zlib.crc32.
 const CRC_TABLE = Uint32Array.from({ length: 256 }, (_, value) => {
   let crc = value;
   for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
@@ -27,8 +26,6 @@ interface Entry {
   end: number;
   data: number;
 }
-
-/** Restricted ZIP32 preflight completes for ALL headers before any inflation. */
 export function checkedZip(
   input: Uint8Array,
   cancelled: () => void,

@@ -4,7 +4,6 @@ import {
   CHARACTER_BEHAVIOR_AGENT_INSTRUCTIONS,
   CHARACTER_BEHAVIOR_GUIDE,
 } from './character-behaviors-guide';
-
 describe('CHARACTER_BEHAVIOR_GUIDE', () => {
   it('provides schema-valid examples across all three behavior kinds and lookBinding modes', () => {
     const metadataJson = JSON.stringify({
@@ -25,7 +24,6 @@ describe('CHARACTER_BEHAVIOR_GUIDE', () => {
       anchorLabel: '第5场 右腿骨折',
     });
   });
-
   it('instructs Antigravity / Codex on behavior-first authoring, FROM_TIMELINE inheritance, and screenwriting', () => {
     expect(CHARACTER_BEHAVIOR_AGENT_INSTRUCTIONS).toContain('createCharacter');
     expect(CHARACTER_BEHAVIOR_AGENT_INSTRUCTIONS).toContain('updateCharacterState');

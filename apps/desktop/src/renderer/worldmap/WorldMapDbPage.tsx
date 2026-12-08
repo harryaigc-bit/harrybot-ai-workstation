@@ -1,12 +1,9 @@
-/** 数据库 → 场景库 → 作品地图: browse and edit the maps of works in the current project. */
 import { useEffect, useState } from 'react';
 import type { WorkDto } from '@hairuibo/ipc-contracts';
 import { describeIpcError } from '../shell/ipc-error';
 import { onStructureChanged } from '../shell/structure-events';
 import { WorldMapSurface } from './WorldMapSurface';
-
 const KEY = 'hairuibo.worldmap.database.work';
-
 export function WorldMapDbPage({
   projectId,
   initialWorkId,

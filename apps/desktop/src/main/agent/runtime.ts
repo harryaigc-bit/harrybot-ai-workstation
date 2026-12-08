@@ -56,7 +56,6 @@ import { testCloudVoiceDesignConnection } from './voice-design-provider';
 import { configureImageTaskHistory, listImageTaskFeed, onImageTasksChanged } from './workflow-image-tasks';
 import { IMAGE_TASKS_CHANGED } from '../../shared/workflow-image-task';
 import { GEMINI_ACTIVITY_CHANGED, type GeminiMcpActivity } from '../../shared/gemini-mcp-activity';
-
 function hasBinary(names: readonly string[], extraDirs: readonly string[] = []): boolean {
   const dirs = [
     ...(process.env['PATH'] ?? process.env['Path'] ?? '').split(delimiter).filter(Boolean),
@@ -69,7 +68,6 @@ function hasBinary(names: readonly string[], extraDirs: readonly string[] = []):
   }
   return false;
 }
-
 export function detectCliStatus(): AgentCliStatus {
   let codex: AgentCliStatus['codex'];
   try {
@@ -97,7 +95,6 @@ export function detectCliStatus(): AgentCliStatus {
   } catch {
     codex = { installed: false, source: null, label: '未检测到本机 Codex CLI' };
   }
-
   let antigravity: AgentCliStatus['antigravity'];
   try {
     findGeminiCommand();
@@ -105,14 +102,12 @@ export function detectCliStatus(): AgentCliStatus {
   } catch {
     antigravity = { installed: false, label: '未检测到本机反重力 Antigravity CLI（agy）' };
   }
-
   const programFiles = process.env['ProgramFiles'] ?? '';
   const localAppData = process.env['LOCALAPPDATA'] ?? '';
   const appData = process.env['APPDATA'] ?? '';
   const userHome = process.env['USERPROFILE'] || process.env['HOME'] || homedir();
   const npmDir = appData ? join(appData, 'npm') : '';
   const localBin = join(userHome, '.local', 'bin');
-
   const detectGenericCli = (bin: string, displayName: string, extraDirs: string[] = []): AgentCliEntry => {
     const names = process.platform === 'win32' ? [`${bin}.exe`, `${bin}.cmd`, bin] : [bin];
     const installed = hasBinary(names, [npmDir, localBin, ...extraDirs]);
@@ -121,7 +116,6 @@ export function detectCliStatus(): AgentCliStatus {
       label: installed ? `已检测到本机 ${displayName}` : `未检测到本机 ${displayName}`,
     };
   };
-
   const claude = detectGenericCli(
     'claude',
     'Claude Code CLI',
@@ -140,7 +134,6 @@ export function detectCliStatus(): AgentCliStatus {
       : [],
   );
   const kimi = detectGenericCli('kimi', 'Kimi CLI');
-
   const npmAvailable = hasBinary(
     process.platform === 'win32' ? ['npm.cmd', 'npm'] : ['npm'],
     programFiles ? [join(programFiles, 'nodejs')] : [],
@@ -148,10 +141,8 @@ export function detectCliStatus(): AgentCliStatus {
   const wingetAvailable =
     process.platform === 'win32' &&
     hasBinary(['winget.exe'], localAppData ? [join(localAppData, 'Microsoft', 'WindowsApps')] : []);
-
   return { codex, antigravity, claude, qwen, opencode, cursor, kimi, npmAvailable, wingetAvailable };
 }
-
 async function launchTerminalCommand(script: string): Promise<void> {
   const child = spawn('powershell.exe', ['-NoProfile', '-NoExit', '-Command', script], {
     cwd: app.getPath('home'),
@@ -170,7 +161,6 @@ async function launchTerminalCommand(script: string): Promise<void> {
   });
   child.unref();
 }
-
 const NPM_CLI_META: Readonly<
   Record<
     Extract<CliProviderId, 'codex' | 'claude' | 'qwen' | 'opencode'>,
@@ -207,7 +197,6 @@ const NPM_CLI_META: Readonly<
     docsUrl: 'https://opencode.ai/docs',
   },
 };
-
 const DOCS_ONLY_CLI_META: Readonly<
   Record<
     Extract<CliProviderId, 'antigravity' | 'cursor' | 'kimi'>,
@@ -227,7 +216,6 @@ const DOCS_ONLY_CLI_META: Readonly<
     docsUrl: 'https://github.com/MoonshotAI/kimi-cli',
   },
 };
-
 async function runInstallCli(provider: CliProviderId): Promise<InstallCliResult> {
   if (provider === 'antigravity' || provider === 'cursor' || provider === 'kimi') {
     const docs = DOCS_ONLY_CLI_META[provider];
@@ -247,7 +235,6 @@ async function runInstallCli(provider: CliProviderId): Promise<InstallCliResult>
       message: `已打开 ${NPM_CLI_META[provider].title} 官方安装页面。`,
     };
   }
-
   const meta = NPM_CLI_META[provider];
   const cli = detectCliStatus();
   if (cli.npmAvailable) {
@@ -277,7 +264,6 @@ async function runInstallCli(provider: CliProviderId): Promise<InstallCliResult>
     message: `未检测到 npm 或 winget，已打开 ${meta.title} 官方安装指南。`,
   };
 }
-
 async function runAssistantApiTest(settings: AgentSettings): Promise<AssistantApiTestResult> {
   const conn = settings.assistantApiConnection();
   const headers: Record<string, string> = {};
@@ -318,13 +304,10 @@ async function runAssistantApiTest(settings: AgentSettings): Promise<AssistantAp
     };
   }
 }
-
 let activeAgentSettings: AgentSettings | null = null;
-
 export function getActiveVoiceEngineCredentials(): VoiceEngineCredentials | undefined {
   return activeAgentSettings?.voiceEngineCredentials();
 }
-
 export async function registerAgentEntry(): Promise<() => Promise<void>> {
   configureImageTaskHistory(join(app.getPath('userData'), 'workflow-image-tasks'));
   const repository = new AppSettingRepository(await getRegistryDatabase());
@@ -599,14 +582,22 @@ export async function registerAgentEntry(): Promise<() => Promise<void>> {
           const config = settings.geminiMcp();
           if (getActiveProjectRef()?.projectId !== command.projectId) return null;
           const { db } = agentProject(command.projectId);
-          if (!config || config.projectId !== command.projectId) return {
-            state: 'offline', entries: [], runs: creativeRunViews(db, command.projectId),
-          } satisfies GeminiMcpActivity;
+          if (!config || config.projectId !== command.projectId) {
+            const entries = offlineActivity.entriesForProject(db, command.projectId);
+            return {
+              state: 'offline',
+              entries,
+              totalEntries: entries.length,
+              runs: creativeRunViews(db, command.projectId),
+            } satisfies GeminiMcpActivity;
+          }
           const state: GeminiMcpActivity['state'] = !gemini ? 'offline' :
             gemini.authorizationStatus().linked ? 'linked' : 'waiting-for-link';
+          const entries = (gemini?.activity ?? offlineActivity).entries(db, config.projectId, config.id);
           return {
             state,
-            entries: (gemini?.activity ?? offlineActivity).entries(db, config.projectId, config.id),
+            entries,
+            totalEntries: entries.length,
             runs: creativeRunViews(db, config.projectId),
           } satisfies GeminiMcpActivity;
         }
@@ -884,7 +875,6 @@ export async function registerAgentEntry(): Promise<() => Promise<void>> {
       }
     } catch (error) {
       const safe = safeAgentError(error);
-      // Never attach raw provider/credential errors to an Electron IPC exception.
       // eslint-disable-next-line preserve-caught-error
       throw new Error(`${safe.code}：${safe.message}`);
     }

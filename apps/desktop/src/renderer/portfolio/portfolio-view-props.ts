@@ -4,7 +4,6 @@ export interface PortfolioViewProps {
   state: PortfolioUiState;
   store: PortfolioStore;
 }
-/** The unit the author is in was detached from its source: its production history is archived read-only. */
 export function selectedUnitDetached(state: PortfolioUiState): boolean {
   const unit = state.navigation?.actOrEpisodeId;
   return (
@@ -39,7 +38,6 @@ export function timeLabel(seconds: number): string {
       .padStart(remainder % 10 === 0 ? 2 : 4, '0')
   );
 }
-/** A segment length: seconds below one minute (38.0秒), timecode from one minute on (1:21.7). */
 export function durationLabel(seconds: number): string {
   return seconds < 60 ? `${seconds.toFixed(1)}秒` : timeLabel(seconds);
 }

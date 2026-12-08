@@ -1,17 +1,11 @@
 import { useEffect, useState } from 'react';
-import { readMedia } from '../../characters/AssetMedia';
+import { directAssetMediaUrl, readMedia } from '../../characters/AssetMedia';
 import { CHARACTER_AVATAR_ROLE } from '../../characters/asset-slots';
 import { referencesFrom } from '../../characters/character-shapes';
-
 export interface GraphAvatarTarget {
   readonly id: string;
   readonly defaultStateId?: string | null;
 }
-
-/**
- * Resolves portrait blob URLs for characters displayed inside 角色关系图.
- * Gracefully degrades to an empty map when asset APIs are unavailable (e.g. headless unit tests).
- */
 export function useGraphAvatars(
   projectId: string,
   targets: readonly GraphAvatarTarget[],
@@ -22,7 +16,6 @@ export function useGraphAvatars(
     .map((t) => `${t.id}:${t.defaultStateId ?? ''}`)
     .sort()
     .join('|');
-
   useEffect(() => {
     const api = window.hairuiboAPI;
     if (
@@ -34,10 +27,8 @@ export function useGraphAvatars(
       setUrls(new Map());
       return;
     }
-
     const controller = new AbortController();
     const createdUrls: string[] = [];
-
     void (async () => {
       const next = new Map<string, string>();
       await Promise.all(
@@ -68,6 +59,11 @@ export function useGraphAvatars(
             if (!assetId || controller.signal.aborted) return;
             const asset = await api.getAsset({ projectId, assetId });
             if (!asset.mimeType.startsWith('image/') || controller.signal.aborted) return;
+            const directUrl = directAssetMediaUrl(projectId, assetId, asset.currentVersionId);
+            if (directUrl !== null) {
+              next.set(target.id, directUrl);
+              return;
+            }
             const blob = await readMedia(projectId, assetId, asset.currentVersionId);
             if (controller.signal.aborted) return;
             const url = URL.createObjectURL(blob);
@@ -84,13 +80,11 @@ export function useGraphAvatars(
         for (const u of createdUrls) URL.revokeObjectURL(u);
       }
     })();
-
     return () => {
       controller.abort();
       for (const u of createdUrls) URL.revokeObjectURL(u);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `targetSignature` tracks the exact target set cleanly
   }, [projectId, targetSignature, refreshKey]);
-
   return urls;
 }

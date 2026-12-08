@@ -1,24 +1,5 @@
 import { DATABASE_SCOPES } from '../contexts/database-scope';
 import type { MigrationDefinition } from './migration-types';
-
-/**
- * Pre-M14 G-07: the professional library catalog (数据库 → 十个专业库 → ≤3 级分类 → 条目).
- *
- * The approved database design fixes ten libraries and a category tree of at most three levels
- * (the library name itself is not a level). `t_database_entry.category` is a flat TEXT column and
- * stays as it is (it names the entry's type); the tree is a separate table and each entry may
- * point at one category through a new nullable column. Nothing is backfilled: existing entries
- * simply have no category yet.
- *
- * Structure seeded here (no knowledge content): the approved spec FIXES the first-level cards of
- * 镜头库 (景别 / 焦段 / 运镜 / 构图 / 镜头目的) and 光影库 (布光方案 / 光位方向 / 光质 / 明暗关系 /
- * 色彩与色温 / 叙事光影). They are SYSTEM categories (cannot be renamed, moved or deleted; users
- * add their own sub-categories below). Every other library starts with an empty tree.
- *
- * The category table lives in the Global database next to the entries it organises. Entries a
- * work uses are still project-local snapshots (binding / copy), so a category change in Global
- * never rewrites a Project.
- */
 export const LIBRARY_KEYS = [
   'ACTION',
   'EXPRESSION',
@@ -31,9 +12,7 @@ export const LIBRARY_KEYS = [
   'IDIOM',
   'DIALOGUE',
 ] as const;
-
 const KEY_LIST = LIBRARY_KEYS.map((key) => `'${key}'`).join(', ');
-
 const SYSTEM_CATEGORIES: ReadonlyArray<readonly [string, string, string, number]> = [
   ['sys-shot-size', 'SHOT', '景别', 1],
   ['sys-shot-focal', 'SHOT', '焦段', 2],
@@ -47,13 +26,11 @@ const SYSTEM_CATEGORIES: ReadonlyArray<readonly [string, string, string, number]
   ['sys-light-color', 'LIGHTING', '色彩与色温', 5],
   ['sys-light-narrative', 'LIGHTING', '叙事光影', 6],
 ];
-
 const SEED = SYSTEM_CATEGORIES.map(
   ([id, key, name, order]) =>
     `INSERT INTO t_library_category (id, library_key, parent_id, depth, name, origin, sort_order, created_at, updated_at)
      VALUES ('${id}', '${key}', NULL, 1, '${name}', 'SYSTEM', ${order}, '2026-10-17T00:00:00.000Z', '2026-10-17T00:00:00.000Z');`,
 ).join('\n    ');
-
 export const PRE_M14_LIBRARY_CATALOG_MIGRATION: MigrationDefinition = {
   id: 'pre_m14_g07_library_catalog',
   scope: DATABASE_SCOPES.GLOBAL,
@@ -77,16 +54,9 @@ export const PRE_M14_LIBRARY_CATALOG_MIGRATION: MigrationDefinition = {
     CREATE UNIQUE INDEX idx_library_category_child_name
       ON t_library_category(parent_id, name) WHERE parent_id IS NOT NULL;
     CREATE INDEX idx_library_category_library ON t_library_category(library_key, parent_id);
-
     ALTER TABLE t_database_entry
       ADD COLUMN library_category_id TEXT REFERENCES t_library_category(id) ON DELETE SET NULL;
     CREATE INDEX idx_db_entry_library_category ON t_database_entry(library_category_id);
-
     ${SEED}
-  `,
-  down: `
-    DROP INDEX IF EXISTS idx_db_entry_library_category;
-    ALTER TABLE t_database_entry DROP COLUMN library_category_id;
-    DROP TABLE IF EXISTS t_library_category;
   `,
 };

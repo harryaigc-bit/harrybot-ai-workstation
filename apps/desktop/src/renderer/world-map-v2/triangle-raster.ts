@@ -1,4 +1,3 @@
-/** Pixel-centre barycentric rasterization avoids Canvas antialias cracks between triangles. */
 export function rasterTriangle(
   pixels: Uint8ClampedArray,
   width: number,

@@ -1,9 +1,3 @@
-/**
- * The sealed M08 story handlers answer in shapes that differ from their declared contract types
- * (found by the Electron runtime test): a single entity is wrapped (`{ act }`, `{ scene }`, …) and a
- * list is `{ records, total }` (character listing nests it under `characters`). The sealed channels
- * are not changed; the renderer reads both shapes through these guards and refuses anything else.
- */
 import type {
   Character,
   SceneCharacterReference,
@@ -13,17 +7,13 @@ import type {
   StoryScene,
   StorySequence,
 } from '@hairuibo/shared-types';
-
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
-
 export const isString = (value: unknown): value is string => typeof value === 'string';
-
 export function guardOf<T>(...keys: readonly string[]): (value: unknown) => value is T {
   return (value): value is T => isRecord(value) && keys.every((key) => isString(value[key]));
 }
-
 const isStory = guardOf<Story>('id', 'title');
 const isAct = guardOf<StoryAct>('id', 'storyId');
 const isSequence = guardOf<StorySequence>('id', 'actId');
@@ -31,7 +21,6 @@ const isScene = guardOf<StoryScene>('id', 'sequenceId');
 const isBeat = guardOf<StoryBeat>('id', 'sceneId');
 const isReference = guardOf<SceneCharacterReference>('id', 'sceneId', 'characterId');
 const isCharacter = guardOf<Character>('id', 'name');
-
 export function entityFrom<T>(
   response: unknown,
   key: string,
@@ -42,7 +31,6 @@ export function entityFrom<T>(
   if (guard(candidate)) return candidate;
   throw new Error(`无法读取${what}数据，请重试。`);
 }
-
 export function itemsFrom<T>(
   response: unknown,
   key: string,
@@ -66,7 +54,6 @@ export function itemsFrom<T>(
   }
   return items;
 }
-
 export const storyFromResponse = (response: unknown): Story =>
   entityFrom(response, 'story', isStory, '故事');
 export const actFromResponse = (response: unknown): StoryAct =>
@@ -75,7 +62,6 @@ export const sequenceFromResponse = (response: unknown): StorySequence =>
   entityFrom(response, 'sequence', isSequence, '序列');
 export const sceneFromResponse = (response: unknown): StoryScene =>
   entityFrom(response, 'scene', isScene, '场景');
-
 export const actsFromResponse = (response: unknown): readonly StoryAct[] =>
   itemsFrom(response, 'acts', isAct, '幕');
 export const sequencesFromResponse = (response: unknown): readonly StorySequence[] =>

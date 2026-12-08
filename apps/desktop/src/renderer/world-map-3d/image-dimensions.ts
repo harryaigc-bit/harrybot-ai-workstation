@@ -1,4 +1,3 @@
-/** Read bounded PNG/JPEG dimensions BEFORE invoking a browser decoder. */
 export function imageDimensions(
   bytes: ArrayBuffer,
   mime: string,

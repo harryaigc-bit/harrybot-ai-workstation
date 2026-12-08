@@ -1,9 +1,5 @@
 import type { BufferGeometry, BufferAttribute, InterleavedBufferAttribute } from 'three';
 import { smoothRange } from './facial-response';
-
-/** Load-time Jacobi Laplacian on the outer vermilion/skin transition. The
- * contact rims and oral walls are fixed; no proximity edges cross the mouth.
- * UV duplicates share a welded adjacency, but source topology/morphs are intact. */
 export function neutralLipCorrection(
   source: BufferGeometry,
   part?: BufferAttribute | InterleavedBufferAttribute,
@@ -11,7 +7,6 @@ export function neutralLipCorrection(
   const p = source.getAttribute('position'),
     count = p.count,
     index = source.index;
-  // Region weights use canonical rest coordinates (_FACS_SEMANTIC on a refitted head); smoothing moves the actual surface.
   const region = source.getAttribute('_facs_semantic') ?? p;
   const canonical = new Uint32Array(count),
     locations = new Map<string, number>();
@@ -45,7 +40,6 @@ export function neutralLipCorrection(
       (1 - smoothRange(0.002, 0.006, Math.abs(y - upperBorder))) *
       (1 - smoothRange(0.02, 0.029, ax)) *
       smoothRange(0.02, 0.026, z);
-    // Commissure folds sit deeper (12-15 mm) than the vermilion border; gate the corner term shallower.
     weight[i] = Math.max(
       Math.max(lower, upper) * smoothRange(0.01, 0.019, z),
       corner * smoothRange(0.008, 0.013, z),
@@ -88,9 +82,6 @@ export function neutralLipCorrection(
         for (let axis = 0; axis < 3; axis++) next[i * 3 + axis] = next[canonical[i]! * 3 + axis]!;
     [current, next] = [next, current];
   }
-  // A pinned commissure can make a neighbouring tiny triangle turn inside out.
-  // Backtrack only those proposed moves; already folded source faces remain
-  // free to unfold. This is a geometric guard, not a normal-only cover-up.
   for (let pass = 0; pass < 12; pass++) {
     let changed = false;
     for (let k = 0; k < (index?.count ?? count); k += 3) {
@@ -121,15 +112,10 @@ export function neutralLipCorrection(
       delta[i * 3 + axis] = current[i * 3 + axis]! - p.getComponent(i, axis);
   return delta;
 }
-
-/** CF01 rest-space envelope. Both colour and optical properties feather over
- * five millimetres; the attribute follows deformation rather than sliding. */
 export function lipTintWeight(x: number, y: number, z: number): number {
   const ax = Math.abs(x),
     t = Math.min(1, ax / 0.023),
     axMm = ax * 1000;
-  // Lower border: a round U (cubic toward the corners), as the reference's full lower lip; a parabola read as a V.
-  // Upper border (_FACS_SEMANTIC space, ~4.15 mm below rest POSITION): aligned to the 3D sculpted Cupid's bow ridge.
   const bowPeak = Math.exp(-(((axMm - 4.6) / 2.7) ** 2)),
     bowNotch = Math.exp(-((axMm / 2.0) ** 2)),
     lat = Math.min(1, Math.max(0, (axMm - 4.4) / 18.8));
@@ -138,10 +124,8 @@ export function lipTintWeight(x: number, y: number, z: number): number {
   const front =
     smoothRange(bottom - 0.0025, bottom + 0.0025, y) *
     (1 - smoothRange(top - 0.0025, top + 0.0025, y)) *
-    (1 - smoothRange(0.0225, 0.0265, ax)) * // to the commissure (24 mm): pale rim triangles showed beside it
+    (1 - smoothRange(0.0225, 0.0265, ax)) *
     smoothRange(0.013, 0.021, z);
-  // The vermilion turns inward at the commissure. A single frontal Z gate
-  // cut its colour off before the upper/lower rims joined, leaving a pale gap.
   const corner =
     smoothRange(0.016, 0.02, ax) *
     (1 - smoothRange(0.023, 0.027, ax)) *

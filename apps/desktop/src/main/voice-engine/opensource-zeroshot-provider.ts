@@ -5,17 +5,14 @@ import type {
 } from './types';
 import { applySpeedAndPitchWav, isValidRiffWave, measureWavDurationMs } from './wav-dsp';
 import { estimateFundamentalFreqHz, parseWavPcmSamples } from '../agent/voiceprint-generator';
-
 function normalizeBaseUrl(raw: string): string {
   return raw.trim().replace(/\/+$/, '') || 'http://127.0.0.1:9880';
 }
-
 function engineLabel(config: OpenSourceVoiceConfig): string {
   if (config.engine === 'indextts') return 'IndexTTS 1.5';
   if (config.engine === 'f5tts') return 'F5-TTS';
   return 'CosyVoice 2';
 }
-
 function audioSourceForEngine(
   config: OpenSourceVoiceConfig,
 ): VoiceDesignCandidate['audioSource'] {
@@ -23,7 +20,6 @@ function audioSourceForEngine(
   if (config.engine === 'f5tts') return 'f5tts-local';
   return 'cosyvoice2-local';
 }
-
 async function readWavResponse(res: Response): Promise<Buffer> {
   if (!res.ok) {
     throw new Error(`本地开源语音接口返回 HTTP ${res.status}。`);
@@ -44,7 +40,6 @@ async function readWavResponse(res: Response): Promise<Buffer> {
   }
   return buf;
 }
-
 export async function designVoiceByOpenSourcePrompt(
   config: OpenSourceVoiceConfig,
   params: {
@@ -63,24 +58,20 @@ export async function designVoiceByOpenSourcePrompt(
   const baseUrl = normalizeBaseUrl(config.baseUrl);
   const name = engineLabel(config);
   const src = audioSourceForEngine(config);
-
   const directions = [
     { suffix: '自然本真', instructAppend: '自然克制、呼吸感真实', dSpeed: 0, dPitch: 0, seedOffset: 11 },
     { suffix: '磁性低沉', instructAppend: '声音略低沉带微颗粒感，富有叙事张力', dSpeed: -0.05, dPitch: -0.6, seedOffset: 29 },
     { suffix: '清亮干脆', instructAppend: '吐字清晰干脆，情绪更有穿透力', dSpeed: 0.05, dPitch: 0.6, seedOffset: 47 },
   ];
-
   const candidates: VoiceDesignCandidate[] = [];
   for (let i = 0; i < directions.length; i += 1) {
     const dir = directions[i]!;
     const speed = Math.max(0.7, Math.min(1.4, Number((params.speedRatio + dir.dSpeed).toFixed(2))));
     const pitch = Math.max(-4, Math.min(4, Number((params.pitchShiftSemitones + dir.dPitch).toFixed(1))));
     const instructText = `${params.designPrompt}；${dir.instructAppend}`;
-
     let wavBytes: Buffer;
     const timeout = AbortSignal.timeout(45_000);
     const signal = params.signal ? AbortSignal.any([params.signal, timeout]) : timeout;
-
     if (config.apiMode === 'openai_audio') {
       const res = await fetchImpl(`${baseUrl}/v1/audio/speech`, {
         method: 'POST',
@@ -122,11 +113,9 @@ export async function designVoiceByOpenSourcePrompt(
       }
       wavBytes = await readWavResponse(res);
     }
-
     wavBytes = applySpeedAndPitchWav(wavBytes, { pitchShiftSemitones: pitch });
     const { samples, sampleRate } = parseWavPcmSamples(wavBytes, 15);
     const f0 = estimateFundamentalFreqHz(samples, sampleRate, params.gender === 'male' ? 122 : 208, params.gender);
-
     candidates.push({
       candidateId: `cand-${String.fromCharCode(65 + i)}`,
       label: `候选 ${String.fromCharCode(65 + i)} · ${dir.suffix}`,
@@ -146,7 +135,6 @@ export async function designVoiceByOpenSourcePrompt(
   }
   return candidates;
 }
-
 export async function cloneAndSynthesizeOpenSource(
   config: OpenSourceVoiceConfig,
   item: DialogueSynthesisItem,
@@ -161,7 +149,6 @@ export async function cloneAndSynthesizeOpenSource(
   const pitch = Math.max(-4, Math.min(4, item.pitchShiftSemitones ?? 0));
   const timeout = AbortSignal.timeout(45_000);
   const signal = item.signal ? AbortSignal.any([item.signal, timeout]) : timeout;
-
   let wavBytes: Buffer;
   if (config.apiMode === 'openai_audio') {
     const res = await fetchImpl(`${baseUrl}/v1/audio/speech`, {
@@ -217,14 +204,12 @@ export async function cloneAndSynthesizeOpenSource(
     });
     wavBytes = await readWavResponse(res);
   }
-
   wavBytes = applySpeedAndPitchWav(wavBytes, { pitchShiftSemitones: pitch });
   return {
     wavBytes,
     speakerLabel: item.seedAudioBytes ? `${name} 零样本克隆` : `${name} 提示词演绎`,
   };
 }
-
 export async function testOpenSourceVoiceConnection(
   config: OpenSourceVoiceConfig,
   fetchImpl: typeof fetch = fetch,

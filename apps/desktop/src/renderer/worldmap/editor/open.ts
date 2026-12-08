@@ -1,8 +1,3 @@
-/**
- * Opening a world: a new blank map, a saved map (reopened from its latest saved revision and promoted
- * into the paged session), or a map that starts from a terrain proposal. Every route ends in the same
- * UnifiedWorldSession the editor drives; none of them saves anything.
- */
 import { AsyncPagedTerrain, defaultLayers } from '@hairuibo/world-map-core';
 import type {
   BlankTerrainInput,
@@ -17,25 +12,20 @@ import { promoteWorldSession } from '../../world-map-v2/unified-promotion';
 import { encodeUnifiedRecovery } from '../../world-map-v2/unified-metadata';
 import type { WorldMapHost } from './host';
 import type { DisplayUnit } from './types';
-
 export interface MapIdentity {
   readonly projectId: string;
   readonly worldMapId: string;
   readonly documentId: string;
 }
-
 export interface OpenedWorld {
   readonly session: UnifiedWorldSession;
   readonly document: AsyncPagedTerrain;
 }
-
-/** A short-lived read grant for one map (listing saved revisions, saving it as a template). */
 export async function connectProbe(host: WorldMapHost, identity: MapIdentity): Promise<string> {
   const epoch = crypto.randomUUID();
   await host.connect(token(identity, crypto.randomUUID(), epoch));
   return epoch;
 }
-
 function token(identity: MapIdentity, sessionId: string, epoch: string): TerrainSessionToken {
   return {
     schemaVersion: '2.0.0',
@@ -47,8 +37,6 @@ function token(identity: MapIdentity, sessionId: string, epoch: string): Terrain
     expectedRevision: 0,
   };
 }
-
-/** A new, empty paged world with the default semantic layers. Saved head 0. */
 export async function openBlankWorld(
   host: WorldMapHost,
   input: BlankTerrainInput,
@@ -81,8 +69,6 @@ export async function openBlankWorld(
   });
   return { session, document: created.value };
 }
-
-/** The saved revisions of a map, oldest first, through the granted storage protocol. */
 export async function listSavedRevisions(
   host: WorldMapHost,
   identity: MapIdentity,
@@ -96,8 +82,6 @@ export async function listSavedRevisions(
   if (!Array.isArray(list)) throw new Error('INVALID_HISTORY');
   return list;
 }
-
-/** Reopens the latest saved revision (or the given one) and promotes it into the paged session. */
 export async function openSavedWorld(
   host: WorldMapHost,
   identity: MapIdentity,
@@ -121,7 +105,6 @@ export async function openSavedWorld(
   if (!source.ok) throw new Error(source.error.message);
   return { ...(await promote(host, source.value)), revision: wanted };
 }
-
 async function promote(host: WorldMapHost, source: WorldMapDocumentSession): Promise<OpenedWorld> {
   const t = source.state().token,
     scope = { ...t };

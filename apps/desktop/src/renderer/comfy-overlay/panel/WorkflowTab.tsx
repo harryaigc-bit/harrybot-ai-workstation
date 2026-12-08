@@ -1,7 +1,3 @@
-/**
- * 工作流管理: the two M12 import entries (a workflow JSON, a complete M11 package), their progress and
- * their result. Importing only opens workflows in ComfyUI; it never submits a generation task.
- */
 import { useSyncExternalStore } from 'react';
 import { Icon } from '../../shell/Icon';
 import {
@@ -13,7 +9,6 @@ import {
 } from '../overlay-model';
 import type { ImportController } from '../import-controller';
 import type { OverlayUi } from '../ui-store';
-
 export function WorkflowTab({
   ui,
   controller,

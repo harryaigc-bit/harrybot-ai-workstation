@@ -1,9 +1,3 @@
-/**
- * Stateful in-memory stand-in for the Preload methods the 数据库 uses: the Library Catalog, the
- * Global → Project use / compare / explicit sync, and the dedicated libraries' domain models. It
- * keeps the rules the page relies on (generic fields are replaced as a whole, a repeated use is
- * refused, a read-only project refuses writes). Test support only.
- */
 import { vi } from 'vitest';
 import type {
   LibraryCategoryDto,
@@ -19,9 +13,7 @@ import type {
   GlobalSceneTemplate,
 } from '@hairuibo/shared-types';
 import { LIBRARIES } from '../library-meta';
-
 const NOW = '2026-10-21T00:00:00.000Z';
-
 export interface FakeEntry {
   id: string;
   libraryKey: LibraryKeyDto;
@@ -33,7 +25,6 @@ export interface FakeEntry {
   fields: Record<string, unknown>;
   tags: { namespace: string; tag: string }[];
 }
-
 interface FakeBinding {
   bindingId: string;
   sourceEntryId: string;
@@ -45,7 +36,6 @@ interface FakeBinding {
     fields: Record<string, unknown>;
   };
 }
-
 const ENTRY_TYPE: Readonly<Record<LibraryKeyDto, string>> = {
   ACTION: 'ACTION',
   EXPRESSION: 'EXPRESSION',
@@ -58,7 +48,6 @@ const ENTRY_TYPE: Readonly<Record<LibraryKeyDto, string>> = {
   IDIOM: 'IDIOM',
   DIALOGUE: 'DIALOGUE',
 };
-
 export interface FakeWork {
   storyId: string;
   projectId: string;
@@ -83,7 +72,6 @@ export interface FakeWorkEntry {
   createdAt: string;
   updatedAt: string;
 }
-
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- test helper; the mock shape is the inferred type
 export function createFakeDatabaseApi(options: { readOnly: boolean }) {
   let counter = 0;
@@ -98,7 +86,6 @@ export function createFakeDatabaseApi(options: { readOnly: boolean }) {
   const sceneTemplates: GlobalSceneTemplate[] = [];
   const dialogues = new Map<string, DialogueTimelineDTO>();
   const facsUnits: FACSUnit[] = [];
-  // the work registry the shared modules read, and the entries a work owns in the libraries
   const works: FakeWork[] = [];
   const workEntries: FakeWorkEntry[] = [];
   const normalizeName = (value: string): string =>
@@ -125,14 +112,12 @@ export function createFakeDatabaseApi(options: { readOnly: boolean }) {
   >();
   const available = new Map<string, string[]>();
   let projectId = 'p-1';
-
   const refuse = (message: string): never => {
     throw new Error(message);
   };
   const writable = (): void => {
     if (options.readOnly) refuse('当前项目以只读方式打开，不能修改');
   };
-
   const seedCategory = (
     libraryKey: LibraryKeyDto,
     name: string,
@@ -151,7 +136,6 @@ export function createFakeDatabaseApi(options: { readOnly: boolean }) {
     categories.push(created);
     return created.id;
   };
-
   const seedEntry = (
     libraryKey: LibraryKeyDto,
     name: string,
@@ -172,7 +156,6 @@ export function createFakeDatabaseApi(options: { readOnly: boolean }) {
     entries.push(created);
     return created;
   };
-
   const summary = (
     entry: FakeEntry,
   ): Omit<
@@ -189,7 +172,6 @@ export function createFakeDatabaseApi(options: { readOnly: boolean }) {
     createdAt: NOW,
     updatedAt: NOW,
   });
-
   const pathOf = (categoryId: string | null): string[] => {
     const path: string[] = [];
     let current = categoryId;
@@ -201,7 +183,6 @@ export function createFakeDatabaseApi(options: { readOnly: boolean }) {
     }
     return path;
   };
-
   const refs = (
     value: unknown,
     libraryKey: LibraryKeyDto,
@@ -210,7 +191,6 @@ export function createFakeDatabaseApi(options: { readOnly: boolean }) {
       const found = entries.find((entry) => entry.id === id && entry.libraryKey === libraryKey);
       return { id, name: found?.name ?? null, missing: found === undefined };
     });
-
   const detail = (entry: FakeEntry): LibraryEntryDetailDto => ({
     ...summary(entry),
     categoryPath: pathOf(entry.categoryId),
@@ -219,7 +199,6 @@ export function createFakeDatabaseApi(options: { readOnly: boolean }) {
     expressionRefs: refs(entry.fields['expressionRefs'], 'EXPRESSION'),
     actionRefs: refs(entry.fields['actionRefs'], 'ACTION'),
   });
-
   const tree = (libraryKey: LibraryKeyDto): LibraryCategoryDto[] => {
     const build = (parentId: string | null): LibraryCategoryDto[] =>
       categories
@@ -237,7 +216,6 @@ export function createFakeDatabaseApi(options: { readOnly: boolean }) {
         });
     return build(null);
   };
-
   const record = (binding: FakeBinding): unknown => ({
     binding: {
       id: binding.bindingId,
@@ -248,7 +226,6 @@ export function createFakeDatabaseApi(options: { readOnly: boolean }) {
     workScope: { scopeType: 'PROJECT', scopeId: projectId },
     status: binding.status,
     snapshot: {
-      // The real snapshot serializes the entry as `entryRecord` (and repeats some of it flat).
       snapshotPayload: JSON.stringify({
         snapshotSchemaVersion: 'hairuibo-database-entry-snapshot/2',
         entryRecord: {
@@ -262,7 +239,6 @@ export function createFakeDatabaseApi(options: { readOnly: boolean }) {
       }),
     },
   });
-
   const api = {
     getLibraryOverview: vi.fn(async () => ({
       libraries: LIBRARIES.map((library) => ({
@@ -670,12 +646,10 @@ export function createFakeDatabaseApi(options: { readOnly: boolean }) {
     }),
     listFacsUnits: vi.fn(async () => [...facsUnits]),
     listFacsExtensionSets: vi.fn(async () => [...facsSets]),
-    // 表情库 › 3D 编辑 (the FACS authoring entry): user expressions and the read-only knowledge seeds
     facsKnowledgeListBuiltInExpressions: vi.fn(async () => ({ ok: true, data: [] })),
     getCurrentProjectId: vi.fn(async () => projectId),
     listAssets: vi.fn(async () => ({ assets: [], total: 0 })),
   };
-
   return {
     api,
     entries,
@@ -700,7 +674,6 @@ export function createFakeDatabaseApi(options: { readOnly: boolean }) {
       list: { field: string; changeType: string; sourceValue: unknown; targetValue: unknown }[],
     ) => differences.set(sourceEntryId, list),
     decisions: (sourceEntryId: string, list: string[]) => available.set(sourceEntryId, list),
-    /** A project fact that already exists (the entry was used earlier). */
     seedFact: (source: FakeEntry, status = 'CURRENT'): FakeBinding => {
       const created: FakeBinding = {
         bindingId: next('bind'),
@@ -718,5 +691,4 @@ export function createFakeDatabaseApi(options: { readOnly: boolean }) {
     },
   };
 }
-
 export type DatabaseFake = ReturnType<typeof createFakeDatabaseApi>;

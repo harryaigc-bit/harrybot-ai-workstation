@@ -1,6 +1,5 @@
 import { WorkflowContractError } from '@hairuibo/workflow-domain';
 import type { JsonValue, WorkflowGraphFormat } from '@hairuibo/workflow-domain';
-
 export function invalidGraph(): never {
   throw new WorkflowContractError('INVALID_GRAPH', '工作流图结构无效，无法确定节点与输入的连接。');
 }

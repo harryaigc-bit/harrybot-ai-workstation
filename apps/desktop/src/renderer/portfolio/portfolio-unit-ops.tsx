@@ -1,10 +1,3 @@
-/**
- * 重命名 / 上移 / 下移 / 移除 of a 幕 / 集 from the 作品集 sidebar (right-click on a unit). The units are the work's
- * own Story acts — the same records the 写作台 outline and the 角色库 list — so every action goes through the same
- * Story channels, dialogs and cross-library impact warning, keeps the unit's id, and is announced to the other
- * modules. Nothing of the 作品集's own production content is copied or changed; removing a unit that has
- * production keeps that history as an archived unit (see `deleteActKeepingHistory`).
- */
 import { useState } from 'react';
 import type { StoryAct } from '@hairuibo/shared-types';
 import { useOptionalFeedback } from '../shell/FeedbackProvider';
@@ -18,16 +11,13 @@ import type { Outline } from '../writing-desk/outline/outline-model';
 import { RemoveUnitDialog } from '../writing-desk/outline/RemoveUnitDialog';
 import type { PortfolioStore } from './portfolio-store';
 import type { PortfolioUiState } from './portfolio-ui-state';
-
 export interface PortfolioUnit {
   readonly id: string;
   readonly title: string;
 }
-
 type UnitDialog =
   | { readonly kind: 'rename'; readonly id: string }
   | { readonly kind: 'remove'; readonly id: string };
-
 export function usePortfolioUnitOps(input: {
   readonly state: PortfolioUiState;
   readonly store: PortfolioStore;
@@ -49,7 +39,6 @@ export function usePortfolioUnitOps(input: {
     await store.refreshStructure().catch(() => undefined);
   };
   const tell = (message: string): void => feedback?.toast(message);
-
   const move = async (unitId: string, direction: -1 | 1): Promise<void> => {
     if (!workId) return;
     try {
@@ -73,7 +62,6 @@ export function usePortfolioUnitOps(input: {
       await announce();
     }
   };
-
   const menuFor = (event: React.MouseEvent, unitId: string): void => {
     if (!feedback) return;
     event.preventDefault();
@@ -95,7 +83,6 @@ export function usePortfolioUnitOps(input: {
     ];
     feedback.showMenu(event.clientX, event.clientY, entries);
   };
-
   const target = dialog ? units.find((item) => item.id === dialog.id) : undefined;
   const outline: Outline = {
     units: units.map((item) => ({
@@ -127,7 +114,6 @@ export function usePortfolioUnitOps(input: {
         title={target.title}
         projectId={projectId}
         onRemove={async () => {
-          // the user confirmed the impact listed in the dialog (the main process enforces it)
           await window.hairuiboAPI.deleteAct({
             projectId,
             actId: target.id,
@@ -139,6 +125,5 @@ export function usePortfolioUnitOps(input: {
         onClose={close}
       />
     ) : null;
-
   return { menuFor, dialogs };
 }

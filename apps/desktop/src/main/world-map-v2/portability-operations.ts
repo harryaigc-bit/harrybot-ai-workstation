@@ -9,7 +9,6 @@ import {
 import { GlobalTemplateLibrary } from '../../../../../packages/database/src/world-map-v2/template-library';
 import type { NativePackageOptions } from '../../../../../packages/database/src/world-map-v2/package-validation';
 import { ArtifactPublisher } from './artifact-publisher';
-/** A separate isolated-host capability; never registered by the production Main entry. */
 export class PortabilityOperations {
   #authority: WorldMapStorageAuthority | null = null;
   readonly library: GlobalTemplateLibrary;

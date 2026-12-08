@@ -9,7 +9,6 @@ import {
 } from '@hairuibo/database';
 import { ProjectRepository, ProjectManifestService } from '@hairuibo/project-core';
 import type { PromptWorkspaceState } from '../workspace-state';
-
 export function useWorkspaceFixture(): {
   readonly root: string;
   readonly projectId: string;

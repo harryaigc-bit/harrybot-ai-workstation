@@ -10,7 +10,6 @@ import type {
 import type { PortfolioWorkspaceState, PortfolioEditDraft } from './workspace-contract';
 import type { WorkCharacterSnapshot } from './character-snapshot-contract';
 import type { PromptWorkspaceState, PromptConfiguration } from '@hairuibo/prompt-domain';
-/** One shared data contract; native services and IPC re-export these same types. */
 export interface PersistedPortfolioProduction {
   id: string;
   projectId: string;

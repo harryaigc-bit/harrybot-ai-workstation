@@ -1,13 +1,5 @@
 import { DATABASE_SCOPES } from '../contexts/database-scope';
 import type { MigrationDefinition } from './migration-types';
-
-/**
- * M20 Assembly Cut Migration
- *
- * Adds:
- * - t_assembly_cut: 4-track rough-cut timelines (V1 / V2 / A1 / A2) with [FIX-5] native aspect canvas
- * - t_assembly_clip: timeline clips with J/L-cut audio unlink, transitions, LUT/DI preset metadata
- */
 export const M20_ASSEMBLY_CUT_MIGRATION: MigrationDefinition = {
   id: 'm20_assembly_cut',
   scope: DATABASE_SCOPES.PROJECT,
@@ -29,10 +21,8 @@ export const M20_ASSEMBLY_CUT_MIGRATION: MigrationDefinition = {
       updated_at TEXT NOT NULL,
       archived_at TEXT
     );
-
     CREATE INDEX IF NOT EXISTS idx_assembly_cut_project_work
       ON t_assembly_cut(project_id, work_id, archived_at);
-
     CREATE TABLE IF NOT EXISTS t_assembly_clip (
       id TEXT PRIMARY KEY NOT NULL,
       project_id TEXT NOT NULL REFERENCES t_project(id) ON DELETE CASCADE,
@@ -63,18 +53,9 @@ export const M20_ASSEMBLY_CUT_MIGRATION: MigrationDefinition = {
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
-
     CREATE INDEX IF NOT EXISTS idx_assembly_clip_cut_track
       ON t_assembly_clip(cut_id, track_id, timeline_start_ms);
-
     CREATE INDEX IF NOT EXISTS idx_assembly_clip_asset
       ON t_assembly_clip(project_id, asset_id);
-  `,
-  down: `
-    DROP INDEX IF EXISTS idx_assembly_clip_asset;
-    DROP INDEX IF EXISTS idx_assembly_clip_cut_track;
-    DROP TABLE IF EXISTS t_assembly_clip;
-    DROP INDEX IF EXISTS idx_assembly_cut_project_work;
-    DROP TABLE IF EXISTS t_assembly_cut;
   `,
 };

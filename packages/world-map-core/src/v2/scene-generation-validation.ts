@@ -22,8 +22,6 @@ export {
   GENERATION_ELEMENTS,
   GENERATION_LIMITS,
 } from './scene-generation-request';
-
-/** Provider output is data only. Validation never invokes commands or mutates a session. */
 export function validateScenePlan(
   input: unknown,
   requestInput: unknown,

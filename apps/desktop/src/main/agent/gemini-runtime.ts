@@ -21,7 +21,6 @@ import {
 } from './conversation-store';
 import { GeminiSession } from './gemini-session';
 import { findGeminiCommand, launchGemini } from './gemini-rpc';
-
 export function registerGeminiAssistant(invoke: AgentInvoke): () => Promise<void> {
   let page: CodexPageContext | null = null;
   const directory = join(app.getPath('userData'), 'gemini-assistant');
@@ -29,8 +28,6 @@ export function registerGeminiAssistant(invoke: AgentInvoke): () => Promise<void
   const fileFor = (projectId: string): string =>
     projectId === 'general-character-library' ? historyFile : join(directory, `${projectId}.json`);
   const store = new ConversationStore(directory, fileFor);
-  // The CLI uses a relative subdirectory under ~/.gemini. Isolate policy and CLI
-  // conversations per app profile while leaving Google's shared login in its keyring.
   const cliDirectory = `hairuibo-chat-${createHash('sha256').update(directory).digest('hex').slice(0, 12)}`;
   const session = new GeminiSession({
     open: (projectId) => {
@@ -66,7 +63,7 @@ export function registerGeminiAssistant(invoke: AgentInvoke): () => Promise<void
       const principal = {
         id: 'embedded-antigravity',
         projectId: scope.projectId,
-        tools: [...AGENT_TOOLS],
+        tools: AGENT_TOOLS.filter((tool) => tool !== 'generate_character_voiceprint'),
       };
       const bridgeProfile = join(directory, 'mcp');
       const close = await startLocalAgent(

@@ -1,36 +1,23 @@
-/**
- * 资料: research notes of one Work. A file is an Asset of the project (imported through the main
- * process' own file dialog; the Renderer never sees a path) attached to a RESEARCH note; the
- * Asset itself is never changed or deleted from here.
- */
 import { useCallback, useMemo } from 'react';
 import type { WritingNoteDto } from '@hairuibo/ipc-contracts';
 import { useWritingDesk } from '../WritingDeskProvider';
 import { cardsOf } from './assets-model';
 import type { AssetCard } from './assets-model';
 import { useLoaded } from './use-loaded';
-
 export type DuplicateChoice = 'SKIP' | 'KEEP_BOTH';
-
 export interface DuplicateQuestion {
   readonly originalName: string;
   readonly existingAssetName: string;
 }
-
 export interface ResearchApi {
   readonly cards: readonly AssetCard[];
   readonly loaded: boolean;
   readonly error: string | null;
-  /**
-   * Opens the file dialog, imports the file and attaches it to a new research note.
-   * `decide` answers the duplicate question (null = stop); resolves false when nothing was added.
-   */
   readonly addFile: (
     decide: (question: DuplicateQuestion) => Promise<DuplicateChoice | null>,
   ) => Promise<boolean>;
   readonly remove: (card: AssetCard) => Promise<void>;
 }
-
 export function useResearch(storyId: string): ResearchApi {
   const { projectId, trackSave } = useWritingDesk();
   const { data, error, setData } = useLoaded(async () => {
@@ -41,7 +28,6 @@ export function useResearch(storyId: string): ResearchApi {
     });
     return response.records;
   }, `${projectId}:${storyId}`);
-
   const addFile = useCallback<ResearchApi['addFile']>(
     async (decide) => {
       const api = window.hairuiboAPI;
@@ -71,7 +57,6 @@ export function useResearch(storyId: string): ResearchApi {
         );
         setData((current) => [...(current ?? []), attached]);
       } catch (failure) {
-        // Do not leave an empty research note behind; the imported file stays in the project's assets.
         await api.deleteWritingNote({ projectId, noteId: note.id }).catch(() => undefined);
         throw failure;
       }
@@ -79,7 +64,6 @@ export function useResearch(storyId: string): ResearchApi {
     },
     [projectId, storyId, trackSave, setData],
   );
-
   const remove = useCallback(
     async (card: AssetCard): Promise<void> => {
       const api = window.hairuiboAPI;
@@ -97,7 +81,6 @@ export function useResearch(storyId: string): ResearchApi {
     },
     [projectId, trackSave, setData],
   );
-
   const cards = useMemo(() => cardsOf(data ?? []), [data]);
   return useMemo(
     () => ({ cards, loaded: data !== null, error, addFile, remove }),

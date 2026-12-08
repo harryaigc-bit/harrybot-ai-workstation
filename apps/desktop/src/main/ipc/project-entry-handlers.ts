@@ -1,22 +1,3 @@
-/**
- * Secure project entry IPC handlers — Pre-M14 G-02.
- *
- * `create-with-dialog`, `list` and `open-by-id` let the Renderer create, list and
- * reopen projects without sending or receiving a filesystem path:
- *
- * - Every request must come from an application window and match its exact shape.
- * - The parent folder of a new project is chosen with the native folder dialog on the
- *   requesting window and validated in the main process (absolute, existing directory,
- *   really writable, not inside another project). Cancel is `{ status: 'CANCELLED' }`.
- * - Creation goes through ProjectService.create (staging directory, production
- *   migrations, manifest, verification, atomic rename). If registering the new project
- *   fails, the created folder is removed again, so no orphan is left behind.
- * - Listing reads names from the existing project data (project database first,
- *   manifest cache as fallback) — nothing is duplicated into the App Registry.
- * - Reopening resolves the folder from the App Registry by project id.
- * - Errors leave as IpcRejectionError (code + Chinese message + bounded context).
- */
-
 import {
   accessSync,
   constants,
@@ -58,19 +39,14 @@ import {
 import { getRegistryDatabase, getSharedProjectSession } from './project-session-access';
 import { notifyProjectClosed } from './project-close-hooks';
 import { readWorksCatalog } from './project-works-catalog';
-
 type RegistryDb = Awaited<ReturnType<typeof getRegistryDatabase>>;
-
 const PROJECT_DB_FILE_NAME = 'project.db';
-
 export interface ProjectFolderDialogRequest {
   readonly title: string;
   readonly buttonLabel: string;
 }
-
 export interface ProjectEntryIpcDeps {
   isTrustedSender(sender: unknown): boolean;
-  /** Native folder selection on the requesting window; null = cancelled. */
   chooseParentFolder(
     event: IpcMainInvokeEvent,
     request: ProjectFolderDialogRequest,
@@ -78,10 +54,8 @@ export interface ProjectEntryIpcDeps {
   getRegistryDb(): Promise<RegistryDb>;
   getSession(): ProjectSessionService;
   createProjectService(): ProjectService;
-  /** Runs after the active project was closed (releases other modules' session state). */
   onProjectClosed(): void;
 }
-
 function defaultDeps(): ProjectEntryIpcDeps {
   return {
     isTrustedSender: (sender) =>
@@ -106,9 +80,6 @@ function defaultDeps(): ProjectEntryIpcDeps {
     onProjectClosed: notifyProjectClosed,
   };
 }
-
-// ---- Validation -----------------------------------------------------------
-
 function refuse(
   code: HairuiboErrorCode,
   message: string,
@@ -116,7 +87,6 @@ function refuse(
 ): HairuiboError {
   return new HairuiboError(code, message, context);
 }
-
 function invalidRequest(message: string, field?: string): HairuiboError {
   return refuse(
     PROJECT_ERROR_CODES.PROJECT_REQUEST_INVALID,
@@ -124,14 +94,12 @@ function invalidRequest(message: string, field?: string): HairuiboError {
     field ? { field } : undefined,
   );
 }
-
 function asRecord(value: unknown): Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     throw invalidRequest('请求参数无效：必须是对象');
   }
   return value as Record<string, unknown>;
 }
-
 function rejectUnknownKeys(request: Record<string, unknown>, allowed: readonly string[]): void {
   for (const key of Object.keys(request)) {
     if (!allowed.includes(key)) {
@@ -139,11 +107,8 @@ function rejectUnknownKeys(request: Record<string, unknown>, allowed: readonly s
     }
   }
 }
-
 // eslint-disable-next-line no-control-regex
 const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
-
-/** Project name rules shared by the secure flow and the legacy create channel. */
 export function validateProjectName(value: unknown): string {
   if (typeof value !== 'string') throw invalidRequest('项目名称必须是文字', 'name');
   const name = value.trim();
@@ -154,15 +119,12 @@ export function validateProjectName(value: unknown): string {
   if (CONTROL_CHARS.test(name)) throw invalidRequest('项目名称包含不允许的控制字符', 'name');
   return name;
 }
-
-/** Project type must be one of PROJECT_TYPES. */
 export function validateProjectType(value: unknown): string {
   if (typeof value !== 'string' || !(PROJECT_TYPES as readonly string[]).includes(value)) {
     throw invalidRequest('项目类型无效', 'type');
   }
   return value;
 }
-
 interface ValidatedCreate {
   readonly name: string;
   readonly type: string;
@@ -173,7 +135,6 @@ interface ValidatedCreate {
   readonly targetDurationSec?: number;
   readonly targetEpisodeCount?: number;
 }
-
 const CREATE_KEYS = [
   'name',
   'type',
@@ -184,7 +145,6 @@ const CREATE_KEYS = [
   'targetDurationSec',
   'targetEpisodeCount',
 ] as const;
-
 function optionalPositiveInt(r: Record<string, unknown>, field: string): number | undefined {
   const v = r[field];
   if (v === undefined) return undefined;
@@ -193,8 +153,6 @@ function optionalPositiveInt(r: Record<string, unknown>, field: string): number 
   }
   return v;
 }
-
-/** Shape + value validation of the create fields (the legacy channel reuses it). */
 export function validateProjectCreateFields(r: Record<string, unknown>): ValidatedCreate {
   const description = r['description'];
   if (description !== undefined) {
@@ -224,7 +182,6 @@ export function validateProjectCreateFields(r: Record<string, unknown>): Validat
     targetEpisodeCount: optionalPositiveInt(r, 'targetEpisodeCount'),
   };
 }
-
 function validateCreateRequest(request: unknown): ValidatedCreate & { openAfterCreate: boolean } {
   const r = asRecord(request);
   rejectUnknownKeys(r, [...CREATE_KEYS, 'openAfterCreate']);
@@ -234,21 +191,13 @@ function validateCreateRequest(request: unknown): ValidatedCreate & { openAfterC
   }
   return { ...validateProjectCreateFields(r), openAfterCreate: open !== false };
 }
-
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 function validateProjectId(value: unknown): string {
   if (typeof value !== 'string' || !UUID.test(value)) {
     throw invalidRequest('项目标识无效', 'projectId');
   }
   return value;
 }
-
-/**
- * Validate the folder chosen in the native dialog and return its canonical path.
- * Refuses relative paths, non-directories, read-only folders and folders inside an
- * existing project.
- */
 export function validateParentFolder(chosen: string): string {
   const bad = (message: string): HairuiboError =>
     refuse(PROJECT_ERROR_CODES.PROJECT_PATH_INVALID, message);
@@ -268,7 +217,6 @@ export function validateParentFolder(chosen: string): string {
   }
   try {
     accessSync(parent, constants.W_OK);
-    // A real write probe: W_OK alone does not see Windows ACLs.
     const probe = mkdtempSync(join(parent, '.hairuibo-write-probe-'));
     rmSync(probe, { recursive: true, force: true });
   } catch {
@@ -279,15 +227,11 @@ export function validateParentFolder(chosen: string): string {
   }
   return parent;
 }
-
-// ---- Project summaries -----------------------------------------------------
-
 const AVAILABILITY_MESSAGES: Record<Exclude<ProjectEntryAvailability, 'AVAILABLE'>, string> = {
   MISSING: '项目文件夹不存在或已被移动',
   MISMATCH: '该位置现在不是这个项目，可能已被移动或替换',
   UNREADABLE: '无法读取项目数据',
 };
-
 interface StoredProjectFacts {
   readonly availability: ProjectEntryAvailability;
   readonly name: string | null;
@@ -295,8 +239,8 @@ interface StoredProjectFacts {
   readonly createdAt: string | null;
   readonly lastOpenedAt: string | null;
 }
+const storedFactsCache = new Map<string, { readonly mtimeMs: number; readonly facts: StoredProjectFacts }>();
 
-/** Read the project's own data: database (source of truth), manifest as fallback. */
 export function readStoredProjectFacts(projectId: string, projectRoot: string): StoredProjectFacts {
   if (!existsSync(projectRoot)) {
     return { availability: 'MISSING', name: null, type: null, createdAt: null, lastOpenedAt: null };
@@ -311,6 +255,32 @@ export function readStoredProjectFacts(projectId: string, projectRoot: string): 
       lastOpenedAt: null,
     };
   }
+  const session = getSharedProjectSession();
+  if (session.getCurrentContext()?.projectId === projectId) {
+    try {
+      const project = new ProjectRepository(session.getDb()).findById(projectId);
+      if (project !== null) {
+        return {
+          availability: 'AVAILABLE',
+          name: project.name,
+          type: project.type,
+          createdAt: project.createdAt,
+          lastOpenedAt: project.lastOpenedAt,
+        };
+      }
+    } catch {
+      // Fall through to disk probe
+    }
+  }
+  const dbFile = join(projectRoot, PROJECT_DB_FILE_NAME);
+  let mtimeMs = -1;
+  try {
+    mtimeMs = statSync(dbFile).mtimeMs;
+    const cached = storedFactsCache.get(projectId);
+    if (cached && cached.mtimeMs === mtimeMs) return cached.facts;
+  } catch {
+    // Let DatabaseClient report unreadable
+  }
   let client: DatabaseClient | null = null;
   try {
     client = new DatabaseClient({
@@ -321,13 +291,15 @@ export function readStoredProjectFacts(projectId: string, projectRoot: string): 
     client.connect();
     const project = new ProjectRepository(client.getDb()).findById(projectId);
     if (project === null) throw new Error('project row missing');
-    return {
+    const facts: StoredProjectFacts = {
       availability: 'AVAILABLE',
       name: project.name,
       type: project.type,
       createdAt: project.createdAt,
       lastOpenedAt: project.lastOpenedAt,
     };
+    if (mtimeMs >= 0) storedFactsCache.set(projectId, { mtimeMs, facts });
+    return facts;
   } catch {
     return {
       availability: 'UNREADABLE',
@@ -340,7 +312,6 @@ export function readStoredProjectFacts(projectId: string, projectRoot: string): 
     client?.dispose();
   }
 }
-
 function summarize(
   projectId: string,
   facts: StoredProjectFacts,
@@ -360,15 +331,11 @@ function summarize(
     isCurrent: projectId === currentProjectId,
   };
 }
-
-// ---- Handlers --------------------------------------------------------------
-
 function requireTrusted(deps: ProjectEntryIpcDeps, event: IpcMainInvokeEvent): void {
   if (!deps.isTrustedSender(event.sender)) {
     throw refuse(PROJECT_ERROR_CODES.PROJECT_IPC_SENDER_INVALID, '请求来源无效');
   }
 }
-
 async function closeActive(deps: ProjectEntryIpcDeps): Promise<void> {
   const session = deps.getSession();
   if (session.getCurrentContext() !== null) {
@@ -376,13 +343,10 @@ async function closeActive(deps: ProjectEntryIpcDeps): Promise<void> {
     deps.onProjectClosed();
   }
 }
-
-/** Register the three secure project entry channels. Returns a disposer (tests). */
 export function registerProjectEntryHandlers(
   deps: ProjectEntryIpcDeps = defaultDeps(),
 ): () => void {
   const registry = new ProjectRegistryService();
-
   ipcMain.handle(
     PROJECT_CHANNELS.CREATE_WITH_DIALOG,
     async (
@@ -398,7 +362,6 @@ export function registerProjectEntryHandlers(
         });
         if (chosen === null) return { status: 'CANCELLED' };
         const storageParent = validateParentFolder(chosen);
-
         const created = await deps.createProjectService().create({
           name: input.name,
           type: input.type,
@@ -416,11 +379,9 @@ export function registerProjectEntryHandlers(
           registry.registerProject(projectId, created.projectRoot, registryDb);
           registry.updateRecentMetadata(projectId, registryDb);
         } catch (error) {
-          // Compensation: a project that cannot be listed or reopened must not stay.
           rmSync(created.projectRoot, { recursive: true, force: true });
           throw error;
         }
-
         let sessionId: string | null = null;
         if (input.openAfterCreate) {
           try {
@@ -462,7 +423,6 @@ export function registerProjectEntryHandlers(
       }
     },
   );
-
   ipcMain.handle(
     PROJECT_CHANNELS.LIST,
     async (event: IpcMainInvokeEvent, request: unknown): Promise<ProjectListResponse> => {
@@ -507,7 +467,6 @@ export function registerProjectEntryHandlers(
       }
     },
   );
-
   ipcMain.handle(
     PROJECT_CHANNELS.LIST_WORKS,
     async (event: IpcMainInvokeEvent, request: unknown): Promise<ProjectListWorksResponse> => {
@@ -516,8 +475,6 @@ export function registerProjectEntryHandlers(
         if (request !== undefined) rejectUnknownKeys(asRecord(request), []);
         const registryDb = await deps.getRegistryDb();
         const current = deps.getSession().getCurrentContext()?.projectId ?? null;
-        // Read-only: the open project is skipped (its works come from the live 作品集) and so is every
-        // project whose folder is not really that project; those are counted, never changed.
         const readable: { projectId: string; projectPath: string }[] = [];
         let unreadable = 0;
         for (const entry of registry.listRecentProjects(registryDb, {
@@ -538,7 +495,6 @@ export function registerProjectEntryHandlers(
       }
     },
   );
-
   ipcMain.handle(
     PROJECT_CHANNELS.OPEN_BY_ID,
     async (event: IpcMainInvokeEvent, request: unknown): Promise<ProjectOpenByIdResponse> => {
@@ -552,7 +508,6 @@ export function registerProjectEntryHandlers(
           throw invalidRequest('readOnly 必须是布尔值', 'readOnly');
         }
         const readOnly = readOnlyRaw === true;
-
         const registryDb = await deps.getRegistryDb();
         const registration = registry.getRegisteredProject(projectId, registryDb);
         if (registration === null) {
@@ -571,7 +526,6 @@ export function registerProjectEntryHandlers(
             { projectId, availability: facts.availability },
           );
         }
-
         const session = deps.getSession();
         const current = session.getCurrentContext();
         let sessionId: string;
@@ -605,7 +559,6 @@ export function registerProjectEntryHandlers(
       }
     },
   );
-
   return () => {
     ipcMain.removeHandler(PROJECT_CHANNELS.CREATE_WITH_DIALOG);
     ipcMain.removeHandler(PROJECT_CHANNELS.LIST);

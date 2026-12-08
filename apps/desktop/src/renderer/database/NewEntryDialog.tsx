@@ -1,14 +1,8 @@
-/**
- * 新增条目 for the generic libraries: asks for a name, creates the entry in the open category and opens it. A category
- * the package brings has no counterpart among the user's own categories yet: the missing levels are created first (same
- * names, same place in the tree), so the entry sits in the same category as the package's.
- */
 import { TextPromptDialog } from '../shell/DialogKit';
 import { describeIpcError } from '../shell/ipc-error';
 import { useDatabase } from './DatabaseProvider';
 import { LIBRARY_BY_KEY } from './library-meta';
 import { useReferenceLibrary } from './reference/ReferenceLibraryProvider';
-
 export function NewEntryDialog(): React.ReactElement | null {
   const db = useDatabase();
   const ref = useReferenceLibrary();
@@ -18,7 +12,6 @@ export function NewEntryDialog(): React.ReactElement | null {
   const libraryKey = nav.key;
   const unified =
     ref.status?.state === 'ready' && ref.tree?.id === libraryKey && nav.group !== 'project';
-  /** The user's category for the open category path (created level by level when it does not exist yet). */
   const categoryFor = async (): Promise<string | null> => {
     const tree = ref.tree;
     if (!unified || tree === null) return nav.categoryPath[nav.categoryPath.length - 1] ?? null;

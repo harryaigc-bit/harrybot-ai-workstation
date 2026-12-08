@@ -1,16 +1,3 @@
-/**
- * @hairuibo/location-core
- *
- * Location Engine for Harrybot AI Workstation — M08-A18/A34 Domain Contract.
- * Schema, validator, type definitions, and project lifecycle contributors
- * for Project Location entities.
- *
- * BOUNDARY: Schema/Contract/Validator + Project Lifecycle Contributors.
- * No repository, no service (those live in @hairuibo/database).
- */
-
-// ---- Types (re-export from @hairuibo/shared-types) ----
-
 export type {
   Location,
   LocationType,
@@ -30,9 +17,6 @@ export type {
   SpatialAnchor,
   BlockingPreset,
 } from '@hairuibo/shared-types';
-
-// ---- Constants (re-export from @hairuibo/shared-types) ----
-
 export {
   LOCATION_TYPES,
   INDOOR_OUTDOOR_TYPES,
@@ -40,11 +24,7 @@ export {
   LOCATION_OPERATION_TYPES,
   LOCATION_ASSET_ROLES,
 } from '@hairuibo/shared-types';
-
 export type { LocationAssetRole, LocationOperationType } from '@hairuibo/shared-types';
-
-// ---- Schema Contract (A18) ----
-
 export {
   BUILTIN_LOCATION_TYPES,
   BUILTIN_INDOOR_OUTDOOR_TYPES,
@@ -53,9 +33,6 @@ export {
   isBuiltInIndoorOutdoorType,
   createLocationFromInput,
 } from './schema/project-location-schema';
-
-// ---- Validator (A18) ----
-
 export {
   isFiniteNonNegative,
   validateDimensions,
@@ -67,10 +44,7 @@ export {
   validateUpdateInput,
   validateLocation,
 } from './validator/location-validator';
-
 export type { ValidationError, ValidationResult } from './validator/location-validator';
-
-// A22 SpatialAnchor types (re-export from shared-types)
 export type {
   SpatialAnchorType,
   SpatialPosition,
@@ -80,15 +54,6 @@ export type {
   UpdateSpatialAnchorInput,
 } from '@hairuibo/shared-types';
 export { SPATIAL_ANCHOR_TYPES } from '@hairuibo/shared-types';
-
-// A22 SpatialAnchor schema
-export {
-  isBuiltInSpatialAnchorType,
-  DEFAULT_CREATE_SPATIAL_ANCHOR,
-  createSpatialAnchorFromInput,
-} from './schema/spatial-anchor-schema';
-
-// A22 SpatialAnchor validator
 export {
   validateSpatialAnchorCreateInput,
   validateSpatialAnchorUpdateInput,
@@ -98,19 +63,3 @@ export type {
   SpatialAnchorValidationError,
   SpatialAnchorValidationResult,
 } from './validator/spatial-anchor-validator';
-
-// A34: Location Project Lifecycle Contributors
-export {
-  LocationCloneContributor,
-  LocationBackupContributor,
-  LocationRestoreContributor,
-  LocationExportContributor,
-  LocationImportContributor,
-  verifyLocationForeignKeyIntegrity,
-  registerLocationContributors,
-} from './location-project-lifecycle-contributor';
-
-export type {
-  LocationInventoryManifest,
-  LocationIdRemapMap,
-} from './location-project-lifecycle-contributor';

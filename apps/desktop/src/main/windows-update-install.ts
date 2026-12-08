@@ -4,8 +4,6 @@ import { existsSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-
-// Launch outside the Electron process job so the worker can outlive the app.
 const LAUNCH_SCRIPT = String.raw`
 $ErrorActionPreference = 'Stop'
 $shell = New-Object -ComObject Shell.Application
@@ -15,7 +13,6 @@ if (!$desktop) { throw 'The Windows desktop shell is unavailable' }
 $arguments = '-NoLogo -NoProfile -NonInteractive -EncodedCommand ' + $env:HAIRUIBO_UPDATE_COMMAND
 $desktop.Document.Application.ShellExecute($env:HAIRUIBO_UPDATE_SHELL, $arguments, $env:TEMP, 'open', 0)
 `;
-
 const INSTALL_SCRIPT = String.raw`
 $ErrorActionPreference = 'Stop'
 $config = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($encodedConfig)) | ConvertFrom-Json
@@ -61,7 +58,6 @@ try {
   if (Test-Path -LiteralPath $app -PathType Leaf) { Start-Process -FilePath $app -WorkingDirectory $directory }
 }
 `;
-
 export function windowsUpdateShell(): string | null {
   const shell = join(
     process.env['SystemRoot'] || 'C:\\Windows',
@@ -72,12 +68,10 @@ export function windowsUpdateShell(): string | null {
   );
   return existsSync(shell) ? shell : null;
 }
-
 export interface WindowsUpdateHandoff {
   commit(): void;
   cancel(): void;
 }
-
 export async function prepareWindowsUpdate(options: {
   shell: string;
   installer: string;

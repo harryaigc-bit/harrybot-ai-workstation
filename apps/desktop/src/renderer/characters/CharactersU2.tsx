@@ -1,9 +1,3 @@
-/**
- * U2 of the 角色库: flat switcher + work/pack list with zero multi-level drill-down.
- * - Top: full-width rectangular 通用角色库 card + same-row 电影台 / 短剧台 compact cards.
- * - Switching between 电影台 and 短剧台 updates only U2's list, leaving U3 untouched.
- * - Top-right `+` matches WritingU2 (portaled into `.u2-arc-bay-actions` when present) and opens CreateWorkDialog.
- */
 import { useState, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import type { WorkCategoryDto } from '@hairuibo/ipc-contracts';
@@ -18,16 +12,13 @@ import { useWorkMenu, WORK_MENU_LABELS } from '../work-menu/work-menu';
 import { CreateWorkDialog } from '../writing-desk/CreateWorkDialog';
 import { PLATFORM_LABELS, useCharacters } from './CharactersProvider';
 import './characters.css';
-
 const PLATFORMS: readonly CharacterPlatform[] = ['MOVIE', 'SHORT_DRAMA'];
 const READ_ONLY_HINT = '当前项目以只读方式打开，无法修改角色库。';
-
 export function CharactersU2(): React.ReactElement {
   const characters = useCharacters();
   const { showMenu, toast } = useFeedback();
   const arcActionsSlot = useU2ArcActionsSlot();
   const [createOpen, setCreateOpen] = useState(false);
-
   const { u2Platform, workReadOnly, workProjectId } = characters;
   const collections = characters.collectionsOf(u2Platform);
   const unboundWorks = characters.unboundWorksOf(u2Platform);
@@ -44,8 +35,6 @@ export function CharactersU2(): React.ReactElement {
     entries,
     (entry) => entry.title,
   );
-
-  // 右键 a work (a 合集 bound to one, or a work without a 合集 yet): the same menu and dialogs as the 写作台 and the 作品集
   const allWorkCollections = PLATFORMS.flatMap((which) => characters.collectionsOf(which));
   const collectionOfWork = (storyId: string): string | undefined =>
     allWorkCollections.find((item) => characters.workOf(item.id)?.storyId === storyId)?.id;
@@ -65,7 +54,6 @@ export function CharactersU2(): React.ReactElement {
     },
     onChanged: () => characters.reload(),
   });
-
   const collectionMenu = (event: MouseEvent, id: string): void => {
     const bound = characters.workOf(id);
     if (bound) {
@@ -90,7 +78,6 @@ export function CharactersU2(): React.ReactElement {
     ];
     showMenu(event.clientX, event.clientY, entriesList);
   };
-
   const addWorkButton = (
     <button
       type="button"
@@ -106,7 +93,6 @@ export function CharactersU2(): React.ReactElement {
       <Icon name="plus" size={14} />
     </button>
   );
-
   const renderWork = (entry: (typeof entries)[number], label: string): React.ReactElement => {
     if (entry.kind === 'collection') {
       const item = entry.item;
@@ -166,7 +152,6 @@ export function CharactersU2(): React.ReactElement {
       </div>
     );
   };
-
   const isLoose = (row: (typeof packs.rootRows)[number]): boolean =>
     row.kind === 'work' && row.item.kind === 'unbound';
   const loose = packs.rootRows.filter(isLoose);
@@ -175,7 +160,6 @@ export function CharactersU2(): React.ReactElement {
     characters.platform === u2Platform
       ? characters.activePackName
       : null;
-
   return (
     <>
       {arcActionsSlot && createPortal(addWorkButton, arcActionsSlot)}
@@ -187,7 +171,6 @@ export function CharactersU2(): React.ReactElement {
           </div>
         </div>
       )}
-
       <div className="char-u2-switcher" aria-label="角色库功能切换">
         <button
           type="button"
@@ -205,7 +188,6 @@ export function CharactersU2(): React.ReactElement {
           </span>
           <span className="tag">全局</span>
         </button>
-
         <div className="char-u2-platform-row" role="tablist" aria-label="作品台切换">
           {PLATFORMS.map((which) => (
             <button
@@ -224,7 +206,6 @@ export function CharactersU2(): React.ReactElement {
           ))}
         </div>
       </div>
-
       <div className="u2-scroll" aria-label={PLATFORM_LABELS[u2Platform]}>
         <div className="char-u2-list-head">
           <span className="u2-label">{PLATFORM_LABELS[u2Platform]} · 作品与合集</span>
@@ -260,7 +241,6 @@ export function CharactersU2(): React.ReactElement {
           </div>
         )}
       </div>
-
       {workMenu.dialogs}
       {createOpen && (
         <CreateWorkDialog

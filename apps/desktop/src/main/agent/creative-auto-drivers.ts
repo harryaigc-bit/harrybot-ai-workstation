@@ -11,9 +11,7 @@ import { AgentError } from './contracts';
 import type { CreativeAutoInference } from './creative-auto-runner';
 import { launchGemini } from './gemini-rpc';
 import type { AgentSettings } from './settings';
-
 type Connection = ReturnType<AgentSettings['assistantApiConnection']>;
-
 export async function inferCreativeWithApi(
   connection: Connection, request: CreativeAutoInference, send: typeof fetch = fetch,
 ): Promise<string> {
@@ -49,7 +47,6 @@ export async function inferCreativeWithApi(
     content.choices?.[0]?.message?.content;
   return typeof reply === 'string' ? reply : '';
 }
-
 export function createCreativeAutoInference(settings: AgentSettings, userData: string): (request: CreativeAutoInference) => Promise<string> {
   const antigravityProfile = 'hairuibo-creative-auto-' + createHash('sha256').update(userData).digest('hex').slice(0, 12);
   return async (request) => {
@@ -61,7 +58,6 @@ export function createCreativeAutoInference(settings: AgentSettings, userData: s
     let adapter: Awaited<ReturnType<typeof createCodexPlanningAdapter>> | undefined;
     try {
       const { signal, systemPrompt, prompt } = request;
-      // Both adapters cancel permissions. Codex also disables external tools and starts an ephemeral read-only thread.
       adapter = request.driver === 'codex' ? await createCodexPlanningAdapter({
         cwd, signal, preferredModel: preferredCodexModel(), launch: () => launchCodex(process.execPath, cwd, true),
       }) : await createAntigravityPlanningAdapter({

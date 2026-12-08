@@ -5,13 +5,11 @@ import { AppSelect } from '../../shell/AppSelect';
 import { Dialog } from '../../shell/Dialog';
 import { Icon } from '../../shell/Icon';
 import { describeIpcError } from '../../shell/ipc-error';
-
 export interface RelationPreset {
   readonly label: string;
   readonly tone: CharacterRelationToneDto;
   readonly reverseLabel: string;
 }
-
 export const RELATION_PRESETS: readonly RelationPreset[] = [
   { label: '同盟', tone: 'POSITIVE', reverseLabel: '同盟' },
   { label: '挚友', tone: 'POSITIVE', reverseLabel: '挚友' },
@@ -24,7 +22,6 @@ export const RELATION_PRESETS: readonly RelationPreset[] = [
   { label: '对立', tone: 'NEGATIVE', reverseLabel: '对立' },
   { label: '宿敌', tone: 'NEGATIVE', reverseLabel: '宿敌' },
 ];
-
 const TONE_OPTIONS: readonly {
   readonly value: CharacterRelationToneDto;
   readonly label: string;
@@ -33,14 +30,12 @@ const TONE_OPTIONS: readonly {
   { value: 'NEUTRAL', label: '中性' },
   { value: 'NEGATIVE', label: '对立' },
 ];
-
 export interface RelationEditorCandidate {
   readonly id: string;
   readonly name: string;
   readonly avatarUrl?: string;
   readonly factionColor?: string;
 }
-
 export interface RelationEditorDialogProps {
   readonly projectId: string;
   readonly candidates: readonly RelationEditorCandidate[];
@@ -54,10 +49,8 @@ export interface RelationEditorDialogProps {
   readonly onClose: () => void;
   readonly wrapSave?: <T>(promise: Promise<T>) => Promise<T>;
 }
-
 const LABEL_MAX = 40;
 const NOTE_MAX = 500;
-
 function CandidateAvatar({
   candidate,
   fallbackName,
@@ -80,7 +73,6 @@ function CandidateAvatar({
     </span>
   );
 }
-
 export function RelationEditorDialog({
   projectId,
   candidates,
@@ -97,7 +89,6 @@ export function RelationEditorDialog({
   const editing = initial !== null;
   const firstCandidate = candidates[0]?.id ?? '';
   const resolveSecond = (from: string): string => candidates.find((c) => c.id !== from)?.id ?? '';
-
   const initialFrom = initial
     ? initial.fromCharacterId
     : defaultFromId && candidates.some((c) => c.id === defaultFromId)
@@ -108,7 +99,6 @@ export function RelationEditorDialog({
     : defaultToId && defaultToId !== initialFrom && candidates.some((c) => c.id === defaultToId)
       ? defaultToId
       : resolveSecond(initialFrom);
-
   const [fromId, setFromId] = useState(initialFrom);
   const [toId, setToId] = useState(initialTo);
   const [unlockEndpoints, setUnlockEndpoints] = useState(!lockedEndpoints);
@@ -120,13 +110,11 @@ export function RelationEditorDialog({
   const [reverseEdited, setReverseEdited] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
   const candidateById = new Map(candidates.map((c) => [c.id, c]));
   const fromCandidate = candidateById.get(fromId);
   const toCandidate = candidateById.get(toId);
   const fromName = fromCandidate?.name ?? initial?.fromName ?? fromId;
   const toName = toCandidate?.name ?? initial?.toName ?? toId;
-
   const existingBetween =
     !editing && fromId && toId
       ? existingRelations.filter(
@@ -135,20 +123,17 @@ export function RelationEditorDialog({
             (r.fromCharacterId === toId && r.toCharacterId === fromId),
         )
       : [];
-
   const applyPreset = (preset: RelationPreset): void => {
     setLabel(preset.label);
     setTone(preset.tone);
     if (!reverseEdited) setReverseLabel(preset.reverseLabel);
     setError(null);
   };
-
   const handleLabelChange = (next: string): void => {
     setLabel(next);
     if (!reverseEdited) setReverseLabel(next);
     setError(null);
   };
-
   const handleFromChange = (nextFrom: string): void => {
     setFromId(nextFrom);
     if (toId === nextFrom) {
@@ -156,14 +141,12 @@ export function RelationEditorDialog({
     }
     setError(null);
   };
-
   const swapEndpoints = (): void => {
     if (editing || lockFromCharacter || !fromId || !toId) return;
     setFromId(toId);
     setToId(fromId);
     setError(null);
   };
-
   const submit = async (): Promise<void> => {
     const cleanLabel = label.trim();
     if (!cleanLabel) {
@@ -194,7 +177,6 @@ export function RelationEditorDialog({
       setError(`反向关系名称不能超过 ${LABEL_MAX} 个字符。`);
       return;
     }
-
     setSaving(true);
     setError(null);
     const run = wrapSave ?? (<T,>(p: Promise<T>): Promise<T> => p);
@@ -234,21 +216,18 @@ export function RelationEditorDialog({
       setSaving(false);
     }
   };
-
   const handleInputKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
     if (event.key === 'Enter' && !saving) {
       event.preventDefault();
       void submit();
     }
   };
-
   const toOptions = candidates
     .filter((c) => c.id !== fromId)
     .map((c) => ({ value: c.id, label: c.name }));
   const fromOptions = candidates.map((c) => ({ value: c.id, label: c.name }));
   const previewForward = label.trim() || '关系名称';
   const previewReverse = reverseLabel.trim() || previewForward;
-
   return (
     <Dialog
       title={editing ? '编辑人物关系' : '新增人物关系'}
@@ -313,7 +292,6 @@ export function RelationEditorDialog({
           </button>
         </div>
       )}
-
       {!editing && (!lockedEndpoints || unlockEndpoints) && (
         <div className="rg-endpoints-row">
           <div className="field">
@@ -363,7 +341,6 @@ export function RelationEditorDialog({
           </div>
         </div>
       )}
-
       {existingBetween.length > 0 && (
         <div className="rg-existing-hint" role="status">
           <Icon name="info" size={14} />
@@ -373,7 +350,6 @@ export function RelationEditorDialog({
           </span>
         </div>
       )}
-
       <div className="field">
         <span className="rg-presets-label">快捷关系预设</span>
         <div className="rg-preset-chips" role="group" aria-label="快捷关系预设">
@@ -393,7 +369,6 @@ export function RelationEditorDialog({
           ))}
         </div>
       </div>
-
       <div className="rg-label-tone-row">
         <div className="field">
           <label htmlFor="rg-rel-label">关系名称</label>
@@ -430,7 +405,6 @@ export function RelationEditorDialog({
           </div>
         </div>
       </div>
-
       {!editing && (
         <div className="rg-bidirectional-box">
           <label className="rg-check-row">
@@ -478,7 +452,6 @@ export function RelationEditorDialog({
           )}
         </div>
       )}
-
       <div className="field">
         <label htmlFor="rg-rel-note">备注</label>
         <textarea
@@ -492,7 +465,6 @@ export function RelationEditorDialog({
           onChange={(event) => setNote(event.target.value)}
         />
       </div>
-
       {error && (
         <p
           className="field-err"

@@ -1,4 +1,3 @@
-/** Export: GLB / glTF / OBJ geometry of the current draft, or the native .wmv2 package of the saved map. */
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Dialog } from '../../shell/Dialog';
 import { useFeedback } from '../../shell/FeedbackProvider';
@@ -10,9 +9,7 @@ import type { WorldEditor } from '../editor/WorldEditor';
 import { KIND_NAME } from '../editor/types';
 import { Note, useEditorState, fmtLen } from '../wm-ui';
 import { useWorldMap } from '../WorldMapProvider';
-
 type Format = 'native' | 'GLB' | 'GLTF' | 'OBJ';
-
 const FMT: Record<Format, [string, string]> = {
   native: [
     '原生可编辑 WorldMap 包',
@@ -22,19 +19,16 @@ const FMT: Record<Format, [string, string]> = {
   GLTF: ['glTF', '多文件：.gltf + .bin + 纹理图片。'],
   OBJ: ['OBJ', '不支持场景层级与 PBR 材质；图层以对象组表示，层级记录在 mapping.json。'],
 };
-
 type PackageState =
   | { phase: 'idle' }
   | { phase: 'running' }
   | { phase: 'ready'; id: string }
   | { phase: 'failed'; message: string }
   | { phase: 'delivered'; folder: string; files: readonly string[] };
-
 export function ExportDialog(): React.ReactElement | null {
   const w = useWorldMap();
   return w.editor ? <ExportInner ed={w.editor} /> : null;
 }
-
 function ExportInner({ ed }: { ed: WorldEditor }): React.ReactElement {
   const w = useWorldMap();
   const { toast } = useFeedback();
@@ -73,7 +67,6 @@ function ExportInner({ ed }: { ed: WorldEditor }): React.ReactElement {
     geometryOnly: mat === 'geom',
     range,
   };
-
   const start = async (): Promise<void> => {
     if (native) {
       setPkg({ phase: 'running' });
@@ -84,7 +77,6 @@ function ExportInner({ ed }: { ed: WorldEditor }): React.ReactElement {
     }
     await job.start(spec);
   };
-
   const deliver = async (): Promise<void> => {
     setDelivering(true);
     try {
@@ -105,7 +97,6 @@ function ExportInner({ ed }: { ed: WorldEditor }): React.ReactElement {
       setDelivering(false);
     }
   };
-
   const group = <T extends string>(
     name: string,
     ctl: string,
@@ -132,8 +123,6 @@ function ExportInner({ ed }: { ed: WorldEditor }): React.ReactElement {
       ))}
     </div>
   );
-
-  // ---- run / result views ----
   if (running) {
     return (
       <Dialog
@@ -257,7 +246,6 @@ function ExportInner({ ed }: { ed: WorldEditor }): React.ReactElement {
       </Dialog>
     );
   }
-
   return (
     <Dialog
       title="导出"

@@ -1,7 +1,3 @@
-/**
- * Pure parsers, command builders, bootstrap script generator, error translators, and strict IPC
- * validators for `google-colab-cli`. No child processes, network calls, or filesystem I/O here.
- */
 import { win32 } from 'node:path';
 import { COMFYUI_ERROR_CODES, HairuiboError } from '@hairuibo/error-codes';
 import {
@@ -21,22 +17,16 @@ import type {
   ComfyOverlayColabRequest,
 } from '@hairuibo/ipc-contracts';
 import { buildColabStarterWorkflows, type ColabStarterWorkflow } from './colab-starter-workflows';
-
-// Match CSI / OSC ANSI escape sequences that Typer or Rich may emit on stderr/stdout.
 // eslint-disable-next-line no-control-regex -- intentionally stripping terminal control escapes
 const ANSI_ESCAPE_RE = /\x1B(?:\[[0-?]*[ -/]*[@-~]|\][^\x07]*(?:\x07|\x1B\\))/gu;
-
 export function stripAnsi(text: string): string {
   return text.replace(ANSI_ESCAPE_RE, '');
 }
-
 function invalidColabRequest(message = 'Colab 请求无效。'): never {
   throw new HairuiboError(COMFYUI_ERROR_CODES.COMFYUI_CONTRACT, message);
 }
-
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
-
 function assertAllowedKeys(
   record: Record<string, unknown>,
   allowed: readonly string[],
@@ -44,7 +34,6 @@ function assertAllowedKeys(
 ): void {
   if (Object.keys(record).some((key) => !allowed.includes(key))) invalidColabRequest(message);
 }
-
 export function parseColabVersion(output: string): string | null {
   const clean = stripAnsi(output).trim();
   if (!clean) return null;
@@ -53,7 +42,6 @@ export function parseColabVersion(output: string): string | null {
   const semver = clean.match(/\b(\d+\.\d+\.\d+(?:[-+.\w]+)?)\b/u);
   return semver?.[1] ?? null;
 }
-
 export function parseWhoamiOutput(output: string): {
   authMode: ColabAuthMode;
   email: string | null;
@@ -63,23 +51,18 @@ export function parseWhoamiOutput(output: string): {
   const providerMatch = clean.match(/Auth provider:\s*(oauth2|adc)\b/iu);
   if (!providerMatch?.[1]) return null;
   const authMode = providerMatch[1].toLowerCase() as ColabAuthMode;
-
   const emailMatch = clean.match(/Email:\s*(.+)/iu);
   const rawEmail = emailMatch?.[1]?.trim() ?? '';
   const email =
     !rawEmail || rawEmail.startsWith('<') || rawEmail.toLowerCase() === 'none' ? null : rawEmail;
-
   const expiresMatch = clean.match(/Expires in:\s*(.+)/iu);
   const rawExpires = expiresMatch?.[1]?.trim() ?? '';
   const expiresIn = !rawExpires || rawExpires.startsWith('<') ? null : rawExpires;
-
   return { authMode, email, expiresIn };
 }
-
 function trimTrailingPunctuation(url: string): string {
   return url.replace(/[.,;:'")\]}>]+$/u, '');
 }
-
 export function extractOAuthUrl(text: string): string | null {
   const clean = stripAnsi(text);
   const match = clean.match(/https:\/\/accounts\.google\.com\/[^\s"'<>]+/iu);
@@ -92,7 +75,6 @@ export function extractOAuthUrl(text: string): string | null {
     return null;
   }
 }
-
 export function extractDriveAuthUrl(text: string): string | null {
   const clean = stripAnsi(text);
   const driveBlock = clean.match(
@@ -109,7 +91,6 @@ export function extractDriveAuthUrl(text: string): string | null {
   }
   return extractOAuthUrl(clean);
 }
-
 export function isDriveAuthPrompt(text: string): boolean {
   const clean = stripAnsi(text);
   return (
@@ -117,7 +98,6 @@ export function isDriveAuthPrompt(text: string): boolean {
     /Google Drive Authorization needed/iu.test(clean)
   );
 }
-
 export function parseUsageOutput(output: string): {
   balance: number;
   usageRatePerHour: number;
@@ -128,20 +108,16 @@ export function parseUsageOutput(output: string): {
   if (!balanceMatch?.[1]) return null;
   const balance = Number.parseFloat(balanceMatch[1]);
   if (!Number.isFinite(balance)) return null;
-
   const rateMatch = clean.match(/Usage rate:\s*([0-9]+(?:\.[0-9]+)?)/iu);
   const usageRatePerHour = rateMatch?.[1] ? Number.parseFloat(rateMatch[1]) : 0;
-
   const assignMatch = clean.match(/Active assignments:\s*(\d+)/iu);
   const activeAssignments = assignMatch?.[1] ? Number.parseInt(assignMatch[1], 10) : 0;
-
   return {
     balance,
     usageRatePerHour: Number.isFinite(usageRatePerHour) ? usageRatePerHour : 0,
     activeAssignments: Number.isFinite(activeAssignments) ? activeAssignments : 0,
   };
 }
-
 export function parseSessionsOutput(output: string): ColabSessionInfo[] {
   const clean = stripAnsi(output);
   if (/No active sessions found/iu.test(clean)) return [];
@@ -174,7 +150,6 @@ export function parseSessionsOutput(output: string): ColabSessionInfo[] {
   }
   return sessions;
 }
-
 export function extractColabAttachUrl(output: string): string | null {
   const clean = stripAnsi(output);
   const match = clean.match(/https:\/\/colab\.research\.google\.com\/[^\s"'<>]+/iu);
@@ -186,7 +161,6 @@ export function extractColabAttachUrl(output: string): string | null {
     return null;
   }
 }
-
 export function sanitizeSessionName(raw: string): string {
   const normalized = raw
     .trim()
@@ -195,11 +169,6 @@ export function sanitizeSessionName(raw: string): string {
     .slice(0, 32);
   return normalized || 'hairuibo-comfy';
 }
-
-/**
- * Quote one argument following Windows `subprocess.list2cmdline` rules so OpenSSH's
- * `ProxyCommand` handles paths containing spaces safely.
- */
 export function quoteWindowsArg(arg: string): string {
   if (arg === '') return '""';
   if (!/[\s\t"()]/u.test(arg)) return arg;
@@ -222,7 +191,6 @@ export function quoteWindowsArg(arg: string): string {
   if (backslashes > 0) result += '\\'.repeat(backslashes * 2);
   return result + '"';
 }
-
 export function buildWindowsProxyCommand(
   command: string,
   prefixArgs: readonly string[],
@@ -233,7 +201,6 @@ export function buildWindowsProxyCommand(
     throw new Error('Colab SSH 命令路径或参数含有不支持的字符。');
   }
   if (args.some((arg) => /[&!]/u.test(arg))) {
-    // Pass paths as data. Inherit the SSH byte streams without a PowerShell pipeline.
     const systemRoot = process.env['SystemRoot'] || 'C:\\Windows';
     if (!/^[a-z]:\\[\w\\ .-]+$/iu.test(systemRoot)) {
       throw new Error('无法定位系统 PowerShell。');
@@ -259,12 +226,9 @@ export function buildWindowsProxyCommand(
   }
   return args.map(quoteWindowsArg).join(' ');
 }
-
-/** Quote one argument for a POSIX shell using single quotes, escaping embedded single quotes. */
 export function quotePosixArg(arg: string): string {
   return `'${arg.replaceAll("'", "'\\''")}'`;
 }
-
 export function buildPosixProxyCommand(
   command: string,
   prefixArgs: readonly string[],
@@ -272,7 +236,6 @@ export function buildPosixProxyCommand(
 ): string {
   return [command, ...prefixArgs, ...proxyArgs].map((arg) => quotePosixArg(arg.replaceAll('%', '%%'))).join(' ');
 }
-
 export interface RemoteComfyBootstrapOptions {
   readonly remotePort: number;
   readonly remoteComfyDir: string;
@@ -283,13 +246,6 @@ export interface RemoteComfyBootstrapOptions {
   readonly forceRestart?: boolean;
   readonly starterWorkflows?: readonly ColabStarterWorkflow[];
 }
-
-/**
- * Generates a self-contained Python script executed on the Colab kernel via `colab exec`.
- * Runs ComfyUI on fast Colab local NVMe SSD (`/content/ComfyUI` by default), points
- * `extra_model_paths.yaml` to `localModelsDir` (`/content/local-models`), and seeds
- * built-in MiniMax H3 starter workflows. All options are embedded via JSON literal.
- */
 export function buildRemoteComfyBootstrapScript(opts: RemoteComfyBootstrapOptions): string {
   const starterWorkflows = opts.starterWorkflows ?? buildColabStarterWorkflows();
   const payloadLiteral = JSON.stringify({
@@ -303,7 +259,6 @@ export function buildRemoteComfyBootstrapScript(opts: RemoteComfyBootstrapOption
     forceRestart: opts.forceRestart === true,
     starterWorkflows,
   });
-
   return [
     'import hashlib, json, os, shlex, shutil, signal, subprocess, sys, time, urllib.request',
     '',
@@ -494,24 +449,17 @@ export function buildRemoteComfyBootstrapScript(opts: RemoteComfyBootstrapOption
     '    print(f"[hairuibo-colab] COMFYUI_READY port={PORT}", flush=True)',
   ].join('\n');
 }
-
 export interface ColabErrorContext {
   readonly timedOut?: boolean;
   readonly stage?: ColabConnectionStage;
   readonly gpu?: ColabGpuType;
 }
-
 const RAW_HTML_OR_CSS_LINE_RE =
   /^(?:<!doctype\b|<\/?(?:html|head|body|meta|style|title|p|a|ins|span|div|b|br|img)\b|\*\s*(?:>|,|[{])|@(?:media|import|keyframes)\b|(?:html|body|#logo)\s*[{])/iu;
 const TYPER_BORDER_LINE_RE =
   /^(?:[┌└╭╰][─═\s]*(?:error|warning)?[─═\s]*[┐┘╮╯]|[┌└╭╰┐┘╮╯│─═╔╗╚╝║\s]+)$/iu;
 const PYTHON_TRACEBACK_LINE_RE =
   /^(?:traceback \(most recent call last\):|file ".*", line \d+|[\^~\s]+$)/iu;
-
-/**
- * Removes unreadable HTML/CSS error pages, Typer borders, and raw Python traceback lines
- * from surfaced UI logs, while translating common CLI notices into plain Chinese.
- */
 export function sanitizeCliLogLine(rawLine: string): string | null {
   const clean = stripAnsi(rawLine).trim();
   if (!clean) return null;
@@ -523,11 +471,9 @@ export function sanitizeCliLogLine(rawLine: string): string | null {
   ) {
     return null;
   }
-
   if (/^HAIRUIBO_MODELS_(?:JSON|CHANGED)=/u.test(clean)) {
     return null;
   }
-
   const retryMatch = clean.match(/Assignment request failed;?\s*retrying in\s*(\d+)s/iu);
   if (retryMatch?.[1]) {
     return `Google Colab 服务器繁忙，将在 ${retryMatch[1]} 秒后自动重试…`;
@@ -548,14 +494,11 @@ export function sanitizeCliLogLine(rawLine: string): string | null {
   ) {
     return null;
   }
-
   return clean.length > 240 ? `${clean.slice(0, 239)}…` : clean;
 }
-
 function alternativeGpu(gpu?: ColabGpuType): ColabGpuType {
   return gpu === 'T4' ? 'L4' : 'T4';
 }
-
 function hasReadableChineseMessage(text: string): boolean {
   if (!/\p{Script=Han}/u.test(text)) return false;
   if (/<\/?(?:html|body|style|meta|div)|<!doctype|traceback \(most recent/iu.test(text)) {
@@ -564,11 +507,6 @@ function hasReadableChineseMessage(text: string): boolean {
   if (/error invoking remote method/iu.test(text)) return false;
   return true;
 }
-
-/**
- * Converts low-level CLI output, HTTP error pages, timeouts, and process errors into a
- * plain-Chinese guide with an actionable recovery step for non-technical users.
- */
 export function analyzeColabCliError(
   rawText: string,
   exitCode: number | null,
@@ -578,7 +516,6 @@ export function analyzeColabCliError(
   const lower = clean.toLowerCase();
   const gpu = context?.gpu;
   const altGpu = alternativeGpu(gpu);
-
   if (
     lower.includes('backend rejected accelerator') ||
     lower.includes('no quota or entitlement') ||
@@ -593,7 +530,6 @@ export function analyzeColabCliError(
       suggestedGpu: 'T4',
     };
   }
-
   if (
     lower.includes('too many active sessions') ||
     lower.includes('allocation refused') ||
@@ -609,7 +545,6 @@ export function analyzeColabCliError(
       ...(gpu === 'T4' ? {} : { suggestedGpu: 'T4' as const }),
     };
   }
-
   if (lower.includes('timed out waiting for comfyui') || lower.includes('comfyui exited early')) {
     if (lower.includes('comfyui exited early')) {
       return {
@@ -626,7 +561,6 @@ export function analyzeColabCliError(
       suggestion: '云端可能仍在准备环境中，可稍等片刻后点“重新尝试”，或先停止该实例再重试。',
     };
   }
-
   if (
     /(?:\b502\b|\b503\b|\b504\b)/u.test(lower) ||
     lower.includes('service unavailable') ||
@@ -646,7 +580,6 @@ export function analyzeColabCliError(
       suggestedGpu: altGpu,
     };
   }
-
   if (
     lower.includes('401') ||
     lower.includes('unauthorized') ||
@@ -663,7 +596,6 @@ export function analyzeColabCliError(
       suggestion: '请点击下方“重新登录 Google”完成授权后，再重新租用显卡。',
     };
   }
-
   if (
     lower.includes('429') ||
     lower.includes('ssh session limit') ||
@@ -677,7 +609,6 @@ export function analyzeColabCliError(
       suggestion: '请等待几秒后点击“重新尝试”，或先停止多余会话后再连接。',
     };
   }
-
   if (
     context?.timedOut ||
     lower.includes('readtimeout') ||
@@ -711,7 +642,6 @@ export function analyzeColabCliError(
       suggestion: '请检查网络与代理状态是否稳定，然后点击“重新尝试”。',
     };
   }
-
   if (
     lower.includes('proxyerror') ||
     lower.includes('sslerror') ||
@@ -734,7 +664,6 @@ export function analyzeColabCliError(
       suggestion: '请检查代理 / VPN 是否正常工作（能正常访问 Google），然后点击“重新尝试”。',
     };
   }
-
   if (
     lower.includes('unicodedecodeerror') ||
     lower.includes("codec can't decode") ||
@@ -748,7 +677,6 @@ export function analyzeColabCliError(
       noChargeLikely: true,
     };
   }
-
   if (
     lower.includes('enoent') ||
     lower.includes('is not recognized') ||
@@ -763,7 +691,6 @@ export function analyzeColabCliError(
       suggestion: '请点击“重新检测环境”检查本机环境状态后再试。',
     };
   }
-
   const singleLine = clean.replace(/\s+/gu, ' ').trim();
   const stripped = singleLine
     .replace(/^Error invoking remote method '[^']+':\s*/iu, '')
@@ -777,7 +704,6 @@ export function analyzeColabCliError(
       suggestion: '可点击“刷新状态”查看账号与实例情况，或直接点“重新尝试”。',
     };
   }
-
   return {
     kind: 'UNKNOWN',
     title: 'Colab 启动未能完成',
@@ -785,7 +711,6 @@ export function analyzeColabCliError(
     suggestion: '建议先点“重新尝试”，或改选 T4 显卡再试；也不会造成额外隐性扣费。',
   };
 }
-
 export function explainColabCliError(
   rawText: string,
   exitCode: number | null,
@@ -794,7 +719,6 @@ export function explainColabCliError(
   const guide = analyzeColabCliError(rawText, exitCode, context);
   return `${guide.title}：${guide.reason}`;
 }
-
 function parseRequiredSessionName(raw: unknown): string {
   if (typeof raw !== 'string') invalidColabRequest('请指定 Colab 实例名称。');
   const trimmed = raw.trim();
@@ -802,12 +726,10 @@ function parseRequiredSessionName(raw: unknown): string {
     invalidColabRequest('Colab 实例名称无效。');
   return trimmed;
 }
-
 function parseOptionalSessionName(raw: unknown): string | undefined {
   if (raw === undefined) return undefined;
   return parseRequiredSessionName(raw);
 }
-
 const CONFIG_KEYS = [
   'gpu',
   'highMem',
@@ -825,7 +747,6 @@ const CONFIG_KEYS = [
   'autoDownloadMissingModels',
   'syncModelsToLocalSsd',
 ] as const;
-
 function parsePartialConfig(raw: unknown): Partial<ColabConfig> {
   if (!isRecord(raw)) invalidColabRequest('Colab 配置格式无效。');
   assertAllowedKeys(raw, CONFIG_KEYS, 'Colab 配置包含不支持的字段。');
@@ -846,7 +767,6 @@ function parsePartialConfig(raw: unknown): Partial<ColabConfig> {
     autoDownloadMissingModels?: boolean;
     syncModelsToLocalSsd?: boolean;
   } = {};
-
   if (raw['gpu'] !== undefined) {
     if (typeof raw['gpu'] !== 'string' || !COLAB_GPU_TYPES.includes(raw['gpu'] as ColabGpuType))
       invalidColabRequest('不支持的 Colab GPU 类型。');
@@ -932,7 +852,6 @@ function parsePartialConfig(raw: unknown): Partial<ColabConfig> {
   }
   return patch;
 }
-
 const NO_ARG_OPS = new Set([
   'GET_STATE',
   'REFRESH',
@@ -949,7 +868,6 @@ const NO_ARG_OPS = new Set([
   'CANCEL_OPERATION',
   'CLEAR_LOGS',
 ]);
-
 export function parseColabRequest(value: unknown): ComfyOverlayColabRequest {
   if (!isRecord(value) || typeof value['op'] !== 'string') invalidColabRequest();
   const op = value['op'];

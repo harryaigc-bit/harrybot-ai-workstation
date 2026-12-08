@@ -1,10 +1,5 @@
-/**
- * Model-based automatic classification and platform presets for the Unified API Modal.
- */
 import type { AssistantApiProvider } from '../../shared/agent';
-
 export type ApiTargetKind = 'assistant' | 'prompt' | 'image' | 'video';
-
 export type ApiPlatformPresetId =
   | 'openai'
   | 'gemini'
@@ -12,14 +7,12 @@ export type ApiPlatformPresetId =
   | 'anthropic'
   | 'ollama'
   | 'custom';
-
 export interface ApiPlatformPreset {
   readonly label: string;
   readonly baseUrl: string;
   readonly modelHint: string;
   readonly isLocal?: boolean;
 }
-
 export const API_PLATFORM_PRESETS: Readonly<Record<ApiPlatformPresetId, ApiPlatformPreset>> = {
   openai: {
     label: 'OpenAI',
@@ -53,27 +46,20 @@ export const API_PLATFORM_PRESETS: Readonly<Record<ApiPlatformPresetId, ApiPlatf
     modelHint: '填写网关或兼容模型名',
   },
 };
-
 export interface ModelClassificationResult {
   readonly kind: ApiTargetKind;
   readonly confidence: 'high' | 'default';
   readonly reason: string;
 }
-
 const IMAGE_MODEL_RE =
   /(gpt-image|dall-?e|imagen|flux|sdxl|stable-diffusion|ideogram|midjourney|recraft|kolors|seedream|jimeng[-_]?image|wanx[-_]?.*image|qwen[-_]?image|nano[-_]?banana|cogview|hunyuan[-_]?image)/i;
-
 const VIDEO_MODEL_RE =
   /(veo|sora|kling|runway|gen-?[34]|luma|ray-?2|vidu|hailuo|minimax[-_]?video|wan[-_]?2|seedance|pika|cogvideo|google_omni|jimeng[-_]?video|hunyuan[-_]?video)/i;
-
 const LLM_MODEL_RE =
   /(gpt-|o[134](?:-|$)|claude|gemini|deepseek|qwen|llama|mistral|gemma|glm|kimi|moonshot|doubao|phi-|yi-)/i;
-
-/** Automatically classifies an API configuration by model name and endpoint URL. */
 export function classifyApiModel(model: string, baseUrl = ''): ModelClassificationResult {
   const m = model.trim();
   const u = baseUrl.trim().toLowerCase();
-
   if (m && IMAGE_MODEL_RE.test(m)) {
     return {
       kind: 'image',
@@ -103,8 +89,6 @@ export function classifyApiModel(model: string, baseUrl = ''): ModelClassificati
     reason: '默认归类为助手 API（可点击上方分类切换）',
   };
 }
-
-/** Infers the AssistantApiProvider enum from an API endpoint URL. */
 export function inferAssistantProvider(baseUrl: string): AssistantApiProvider {
   try {
     const host = new URL(baseUrl.trim()).hostname.toLowerCase();
@@ -117,7 +101,6 @@ export function inferAssistantProvider(baseUrl: string): AssistantApiProvider {
   }
   return 'custom';
 }
-
 export function inferPresetFromUrl(baseUrl: string): ApiPlatformPresetId {
   const lower = baseUrl.trim().toLowerCase();
   if (lower.includes('11434')) return 'ollama';

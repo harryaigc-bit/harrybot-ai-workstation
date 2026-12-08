@@ -11,9 +11,7 @@ import { DEFAULT_COLAB_CONFIG } from '@hairuibo/ipc-contracts';
 import { ColabStore } from '../comfy-overlay/colab-store';
 import { Icon } from '../shell/Icon';
 import { RailDot, RailRow, RailSection, RailSubHeader, RailView, useRailStack } from './RailStack';
-
 type ColabRoute = 'account' | 'gpu' | 'models' | 'sessions' | 'advanced';
-
 const FALLBACK_COLAB_VIEW: ColabStateView = {
   environment: {
     checked: false,
@@ -56,7 +54,6 @@ const FALLBACK_COLAB_VIEW: ColabStateView = {
   models: null,
   logs: [],
 };
-
 const GPU_OPTIONS: readonly {
   readonly id: ColabGpuType;
   readonly label: string;
@@ -69,7 +66,6 @@ const GPU_OPTIONS: readonly {
   { id: 'G4', label: 'G4', hint: '24G' },
   { id: 'CPU', label: 'CPU', hint: '仅调试' },
 ];
-
 const VIDEO_PRESET_OPTIONS: readonly {
   readonly id: ColabVideoPresetId;
   readonly short: string;
@@ -96,7 +92,6 @@ const VIDEO_PRESET_OPTIONS: readonly {
   { id: 'minimax_h3_compact', short: 'MiniMax H3 轻量', label: 'MiniMax H3 轻量低显存（约 32.7 GB）' },
   { id: 'none', short: '手动配置模型', label: '不自动检查预设模型' },
 ];
-
 const MODEL_CATEGORY_OPTIONS: readonly {
   readonly id: ColabModelCategory;
   readonly label: string;
@@ -108,12 +103,10 @@ const MODEL_CATEGORY_OPTIONS: readonly {
   { id: 'checkpoints', label: 'checkpoints（大模型）' },
   { id: 'controlnet', label: 'controlnet（控制网）' },
 ];
-
 function formatClock(iso: string): string {
   const idx = iso.indexOf('T');
   return idx === -1 ? iso : iso.slice(idx + 1, idx + 9);
 }
-
 export function RailColab({
   resetSignal,
   onExpand,
@@ -124,7 +117,6 @@ export function RailColab({
   const api = window.hairuiboAPI?.comfyui;
   const colabAvailable =
     typeof api?.COLAB === 'function' && typeof api?.onColabChanged === 'function';
-
   const store = useMemo(
     () =>
       new ColabStore({
@@ -135,7 +127,6 @@ export function RailColab({
       }),
     [api, colabAvailable],
   );
-
   useEffect(() => {
     const unlisten = store.listen();
     void store.ensureLoaded();
@@ -143,7 +134,6 @@ export function RailColab({
       unlisten();
     };
   }, [store]);
-
   const { view, loading, pending, error, dismissedError } = useSyncExternalStore(
     store.subscribe,
     store.getState,
@@ -156,7 +146,6 @@ export function RailColab({
   const [portDraft, setPortDraft] = useState(String(DEFAULT_COLAB_CONFIG.remotePort));
   const [argsDraft, setArgsDraft] = useState(DEFAULT_COLAB_CONFIG.extraLaunchArgs);
   const [savedNotice, setSavedNotice] = useState(false);
-
   const cfg: ColabConfig = view?.config ?? DEFAULT_COLAB_CONFIG;
   useEffect(() => {
     setSessionDraft(cfg.sessionName);
@@ -164,7 +153,6 @@ export function RailColab({
     setPortDraft(String(cfg.remotePort));
     setArgsDraft(cfg.extraLaunchArgs);
   }, [cfg.sessionName, cfg.remoteComfyDir, cfg.remotePort, cfg.extraLaunchArgs]);
-
   if (!colabAvailable) {
     return (
       <RailView viewKey="colab-unavail" direction={stack.direction} odId="wf-rail-panel-colab">
@@ -189,7 +177,6 @@ export function RailColab({
       </RailView>
     );
   }
-
   if (!view && loading) {
     return (
       <RailView viewKey="colab-loading" direction={stack.direction} odId="wf-rail-panel-colab">
@@ -202,7 +189,6 @@ export function RailColab({
       </RailView>
     );
   }
-
   if (!view) {
     return (
       <RailView viewKey="colab-err" direction={stack.direction} odId="wf-rail-panel-colab">
@@ -217,7 +203,6 @@ export function RailColab({
       </RailView>
     );
   }
-
   const {
     environment: env,
     auth,
@@ -243,7 +228,6 @@ export function RailColab({
   const gpuInfo = GPU_OPTIONS.find((item) => item.id === cfg.gpu) ?? GPU_OPTIONS[1]!;
   const presetInfo =
     VIDEO_PRESET_OPTIONS.find((item) => item.id === cfg.videoModelPreset) ?? VIDEO_PRESET_OPTIONS[0]!;
-
   const saveAdvanced = async (): Promise<void> => {
     const parsedPort = Number.parseInt(portDraft.trim(), 10);
     const saved = await store.saveConfig({
@@ -259,17 +243,13 @@ export function RailColab({
     setSavedNotice(true);
     window.setTimeout(() => setSavedNotice(false), 1800);
   };
-
   const handleSubmitCode = async (event: React.FormEvent): Promise<void> => {
     event.preventDefault();
     if (!authCode.trim()) return;
     const res = await store.submitAuthCode(authCode);
     if (res?.auth.loggedIn) setAuthCode('');
   };
-
   const route = stack.current;
-
-  // ── Level 2: Account ──
   if (route === 'account') {
     return (
       <RailView viewKey="colab-account" direction={stack.direction} odId="wf-rail-panel-colab">
@@ -386,8 +366,6 @@ export function RailColab({
       </RailView>
     );
   }
-
-  // ── Level 2: GPU Selection ──
   if (route === 'gpu') {
     return (
       <RailView viewKey="colab-gpu" direction={stack.direction} odId="wf-rail-panel-colab">
@@ -443,8 +421,6 @@ export function RailColab({
       </RailView>
     );
   }
-
-  // ── Level 2: Video Models ──
   if (route === 'models') {
     return (
       <RailView viewKey="colab-models" direction={stack.direction} odId="wf-rail-panel-colab">
@@ -531,8 +507,6 @@ export function RailColab({
       </RailView>
     );
   }
-
-  // ── Level 2: Sessions ──
   if (route === 'sessions') {
     return (
       <RailView viewKey="colab-sessions" direction={stack.direction} odId="wf-rail-panel-colab">
@@ -605,8 +579,6 @@ export function RailColab({
       </RailView>
     );
   }
-
-  // ── Level 2: Advanced & Logs ──
   if (route === 'advanced') {
     return (
       <RailView viewKey="colab-advanced" direction={stack.direction} odId="wf-rail-panel-colab">
@@ -700,8 +672,6 @@ export function RailColab({
       </RailView>
     );
   }
-
-  // ── Level 1: Root Overview ──
   const accountLabel = !env.checked ? '待检测' : auth.loggedIn ? auth.email ?? '已授权' : '未登录';
   const statusHeadline = hasTunnelActive
     ? `已连接 · ${cfg.gpu} · ${tunnel.sessionName ?? cfg.sessionName}`
@@ -714,13 +684,11 @@ export function RailColab({
           : auth.awaitingCode
             ? '等待粘贴 Google 授权码'
             : '未登录 Google 账号';
-
   const statusSub = !env.checked
     ? '检测本机 CLI 和 Google 登录状态'
     : usage.balance !== null
       ? `余额 ${usage.balance.toFixed(2)} CU${usage.usageRatePerHour !== null ? ` · ${usage.usageRatePerHour.toFixed(2)} CU/h` : ''}`
       : auth.email ?? '配置 Google Colab 后可一键拉起云端 ComfyUI';
-
   return (
     <RailView viewKey="colab-root" direction={stack.direction} odId="wf-rail-panel-colab">
       <RailSection first>
@@ -754,7 +722,6 @@ export function RailColab({
             <Icon name="expand" size={14} />
           </button>
         </div>
-
         {showError && (
           <div className="wf-insp-note is-bad" role="alert">
             <span>{errorGuide ? `${errorGuide.title}：${errorGuide.suggestion}` : displayError}</span>
@@ -763,7 +730,6 @@ export function RailColab({
             </button>
           </div>
         )}
-
         {stage === 'WAITING_DRIVE_AUTH' && (
           <div className="wf-insp-note is-warn">
             <span>请在浏览器授权 Google Drive 后点击继续。</span>
@@ -783,7 +749,6 @@ export function RailColab({
             </div>
           </div>
         )}
-
         {auth.awaitingCode && (
           <form className="wf-insp-form" style={{ marginTop: 10 }} onSubmit={(e) => void handleSubmitCode(e)}>
             <label>
@@ -815,7 +780,6 @@ export function RailColab({
             </div>
           </form>
         )}
-
         <div className="wf-insp-actions-row">
           {busy ? (
             <button
@@ -909,7 +873,6 @@ export function RailColab({
           ) : null}
         </div>
       </RailSection>
-
       <RailSection>
         <div className="wf-insp-list">
           <RailRow

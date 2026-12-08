@@ -1,15 +1,3 @@
-/**
- * Terrain Region Semantics Repository — M08-B08
- *
- * Project-scoped repository for t_terrain_region_semantics CRUD operations.
- * Tracks semantic layers per terrain edit region (water/vegetation/infra/passability).
- *
- * Design:
- * - 1:1 with t_terrain_edit_region (one semantics record per region)
- * - No soft delete — cascade deleted with region
- * - All fields nullable — region may have only some semantic layers
- */
-
 import type Database from 'better-sqlite3';
 import type {
   WaterType,
@@ -21,8 +9,6 @@ import type {
 import { generateUuid } from './uuid';
 import { nowIso } from './timestamp';
 import { assertDefined } from '@hairuibo/shared-types';
-
-/** Terrain region semantics entity row */
 export interface TerrainRegionSemanticsRow {
   readonly id: string;
   readonly projectId: string;
@@ -41,8 +27,6 @@ export interface TerrainRegionSemanticsRow {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
-/** Input for creating terrain region semantics */
 export interface CreateTerrainRegionSemanticsInput {
   readonly projectId: string;
   readonly terrainId: string;
@@ -58,8 +42,6 @@ export interface CreateTerrainRegionSemanticsInput {
   readonly passability?: Passability | null;
   readonly semanticType?: TerrainSemanticType | null;
 }
-
-/** Input for updating terrain region semantics */
 export interface UpdateTerrainRegionSemanticsInput {
   readonly waterType?: WaterType | null;
   readonly waterSurfaceElevationMeters?: number | null;
@@ -72,22 +54,12 @@ export interface UpdateTerrainRegionSemanticsInput {
   readonly passability?: Passability | null;
   readonly semanticType?: TerrainSemanticType | null;
 }
-
-/**
- * Terrain Region Semantics Repository
- *
- * Manages t_terrain_region_semantics rows in the Project database.
- * No soft delete — cascade deleted with region.
- */
 export class TerrainRegionSemanticsRepository {
   protected readonly db: Database.Database;
   protected readonly tableName = 't_terrain_region_semantics';
-
   constructor(db: Database.Database) {
     this.db = db;
   }
-
-  /** Create a terrain region semantics record */
   create(input: CreateTerrainRegionSemanticsInput): TerrainRegionSemanticsRow {
     const id = generateUuid();
     const now = nowIso();
@@ -125,49 +97,36 @@ export class TerrainRegionSemanticsRepository {
       'Expected defined value (this.findById(id)) in terrain-region-semantics-repository.ts',
     );
   }
-
-  /** Find semantics by ID */
   findById(id: string): TerrainRegionSemanticsRow | null {
     const sql = `SELECT * FROM ${this.tableName} WHERE id = ?`;
     const row = this.db.prepare(sql).get(id) as Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
-  /** Find semantics by region ID (1:1 relationship) */
   findByRegionId(regionId: string): TerrainRegionSemanticsRow | null {
     const sql = `SELECT * FROM ${this.tableName} WHERE region_id = ?`;
     const row = this.db.prepare(sql).get(regionId) as Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
-  /** Find semantics by region ID within a project (FK safety) */
   findByRegionIdAndProject(regionId: string, projectId: string): TerrainRegionSemanticsRow | null {
     const sql = `SELECT * FROM ${this.tableName} WHERE region_id = ? AND project_id = ?`;
     const row = this.db.prepare(sql).get(regionId, projectId) as
       Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
-  /** Find all semantics for a terrain */
   findByTerrainId(terrainId: string, projectId: string): TerrainRegionSemanticsRow[] {
     const sql = `SELECT * FROM ${this.tableName} WHERE terrain_id = ? AND project_id = ?`;
     const rows = this.db.prepare(sql).all(terrainId, projectId) as Record<string, unknown>[];
     return rows.map((row) => this.mapRow(row));
   }
-
-  /** Find all semantics for a project */
   findByProjectId(projectId: string): TerrainRegionSemanticsRow[] {
     const sql = `SELECT * FROM ${this.tableName} WHERE project_id = ?`;
     const rows = this.db.prepare(sql).all(projectId) as Record<string, unknown>[];
     return rows.map((row) => this.mapRow(row));
   }
-
-  /** Update semantics by ID */
   update(id: string, input: UpdateTerrainRegionSemanticsInput): TerrainRegionSemanticsRow | null {
     const now = nowIso();
     const setParts: string[] = ['updated_at = ?'];
     const params: unknown[] = [now];
-
     if (input.waterType !== undefined) {
       setParts.push('water_type = ?');
       params.push(input.waterType ?? null);
@@ -208,31 +167,23 @@ export class TerrainRegionSemanticsRepository {
       setParts.push('semantic_type = ?');
       params.push(input.semanticType ?? null);
     }
-
     params.push(id);
     const sql = `UPDATE ${this.tableName} SET ${setParts.join(', ')} WHERE id = ?`;
     this.db.prepare(sql).run(...params);
-
     return this.findById(id);
   }
-
-  /** Delete semantics by region ID */
   deleteByRegionId(regionId: string): number {
     const result = this.db
       .prepare(`DELETE FROM ${this.tableName} WHERE region_id = ?`)
       .run(regionId);
     return result.changes;
   }
-
-  /** Delete semantics by terrain ID */
   deleteByTerrainId(terrainId: string): number {
     const result = this.db
       .prepare(`DELETE FROM ${this.tableName} WHERE terrain_id = ?`)
       .run(terrainId);
     return result.changes;
   }
-
-  /** Row mapping */
   protected mapRow(row: Record<string, unknown>): TerrainRegionSemanticsRow {
     return {
       id: row['id'] as string,

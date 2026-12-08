@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { assertPortfolioProductionState, createEmptyPortfolioProduction } from './index';
 import { productionFixture, sourceId, first } from './testing/production-fixture';
-
 const projectId = sourceId(1);
 function second<T>(items: readonly T[]): T {
   return first(items.slice(1));
@@ -15,7 +14,6 @@ function rejected(value: unknown, code: string): void {
   }
   expect(thrown).toMatchObject({ code });
 }
-
 describe('A01 public portfolio identity and parent contracts', () => {
   it('exports the one reusable pure production validator and empty contract', () => {
     expect(assertPortfolioProductionState).toBeTypeOf('function');
@@ -147,7 +145,6 @@ describe('A01 public portfolio identity and parent contracts', () => {
     for (const node of validCleared.nodes) node.state = 'ARCHIVED';
     for (const seg of validCleared.segments) seg.state = 'ARCHIVED';
     expect(() => assertPortfolioProductionState(validCleared, projectId)).not.toThrow();
-
     const invalidCleared = productionFixture();
     first(invalidCleared.timelines).totalDurationSeconds = 10;
     for (const node of invalidCleared.nodes) node.state = 'ARCHIVED';
@@ -188,12 +185,10 @@ describe('A01 public portfolio identity and parent contracts', () => {
       },
     ];
     expect(() => assertPortfolioProductionState(valid, projectId)).not.toThrow();
-
     const badParent = structuredClone(valid);
     badParent.sceneSnapshots![0]!.nodes[0]!.id = '99999999-9999-4999-8999-999999999999';
     rejected(badParent, 'HAIRUIBO_PTF_E_0003');
   });
-
   it('validates optional plannedCharacters/plannedScenes/plannedProps string lists on segments and snapshots', () => {
     const valid = productionFixture();
     const div = first(valid.divisions);
@@ -231,12 +226,10 @@ describe('A01 public portfolio identity and parent contracts', () => {
       },
     ];
     expect(() => assertPortfolioProductionState(valid, projectId)).not.toThrow();
-
     const dup = structuredClone(valid);
     first(dup.segments).plannedCharacters = ['林之夏', '林之夏'];
     rejected(dup, 'HAIRUIBO_PTF_E_0001');
   });
-
   it('enforces M18 coverage mode, focal length bounds, and segment offset limits while keeping linear states valid', () => {
     const movieState = productionFixture();
     const movieSeg = first(movieState.segments);
@@ -251,20 +244,14 @@ describe('A01 public portfolio identity and parent contracts', () => {
     setupShot.coverageStartOffsetSec = 0;
     setupShot.coverageDurationSec = movieSeg.durationSeconds;
     expect(() => assertPortfolioProductionState(movieState, projectId)).not.toThrow();
-
-    // SHORT_DRAMA must never enter COVERAGE mode
     const shortDramaState = productionFixture();
     first(shortDramaState.works).kind = 'SHORT_DRAMA';
     first(shortDramaState.divisions).kind = 'EPISODE';
     first(shortDramaState.segments).productionMode = 'COVERAGE';
     rejected(shortDramaState, 'HAIRUIBO_PTF_E_0001');
-
-    // Lens out of [12, 300] rejected
     const badLens = structuredClone(movieState);
     first(badLens.shots).lensMm = 8;
     rejected(badLens, 'HAIRUIBO_PTF_E_0001');
-
-    // Coverage offset + duration exceeding Beat duration rejected
     const badWindow = structuredClone(movieState);
     first(badWindow.shots).coverageStartOffsetSec = 4;
     first(badWindow.shots).coverageDurationSec = movieSeg.durationSeconds;

@@ -1,17 +1,4 @@
-// ============================================================================
-// CR-07: unified spatial object model (WorldMap creative spatial editing)
-//
-// Pure data + pure functions, no Three.js and no I/O. Used by Main (authoritative validation on
-// save) and by the Renderer (the shared editing draft). See docs/cr07/CR07_SPATIAL_OBJECT_CONTRACT.md.
-//
-// Frame: the WorldMap frame, x EAST, y NORTH, z UP, meters, right-handed. Rotations are degrees in
-// intrinsic Z-X-Y order (yaw about up, pitch about the local east axis, roll about the local north
-// axis). Transforms are RIGID (rotation + translation): resizing an object changes its `size`, never
-// the world transform of its children.
-// ============================================================================
-
 export const SPATIAL_SCHEMA_VERSION = 1 as const;
-
 export const SPATIAL_KINDS = [
   'OBSTACLE',
   'MOUNTAIN',
@@ -22,7 +9,6 @@ export const SPATIAL_KINDS = [
   'FURNITURE',
 ] as const;
 export type SpatialKind = (typeof SPATIAL_KINDS)[number];
-
 export const SPATIAL_LIMITS = {
   maxObjectsPerMap: 5000,
   maxDepth: 4,
@@ -32,8 +18,6 @@ export const SPATIAL_LIMITS = {
   maxSize: 100_000,
   maxRiverPoints: 256,
 } as const;
-
-/** Allowed parent kind per kind (null = directly under the WorldMap). */
 export const SPATIAL_PARENT_RULES: Readonly<Record<SpatialKind, SpatialKind | null>> = {
   OBSTACLE: null,
   MOUNTAIN: null,
@@ -43,7 +27,6 @@ export const SPATIAL_PARENT_RULES: Readonly<Record<SpatialKind, SpatialKind | nu
   ROOM: 'FLOOR',
   FURNITURE: 'ROOM',
 };
-
 export interface Vec3 {
   readonly x: number;
   readonly y: number;
@@ -58,10 +41,8 @@ export interface SpatialTransform {
   readonly position: Vec3;
   readonly rotation: Rotation;
 }
-
 export const SPATIAL_PRIMITIVE_SHAPES = ['BOX', 'CYLINDER', 'CONE', 'ROOM_SHELL'] as const;
 export type SpatialPrimitiveShape = (typeof SPATIAL_PRIMITIVE_SHAPES)[number];
-
 export type SpatialRepresentation =
   | {
       readonly type: 'PRIMITIVE';
@@ -76,14 +57,12 @@ export type SpatialRepresentation =
       readonly color: string;
     }
   | {
-      /** Contract only: rendered as `fallbackShape` until a model loader is wired (CR-01 exact bytes). */
       readonly type: 'ASSET_MODEL';
       readonly assetId: string;
       readonly assetVersionId: string;
       readonly fallbackShape: SpatialPrimitiveShape;
       readonly color: string;
     };
-
 export interface SpatialObject {
   readonly id: string;
   readonly projectId: string;
@@ -91,25 +70,19 @@ export interface SpatialObject {
   readonly kind: SpatialKind;
   readonly name: string;
   readonly parentId: string | null;
-  /** Local to the parent (or to the WorldMap frame when parentId is null). */
   readonly transform: SpatialTransform;
-  /** Meters: x east extent, y north extent, z height of the footprint box at the local origin. */
   readonly size: Vec3;
   readonly representation: SpatialRepresentation;
   readonly sortOrder: number;
   readonly schemaVersion: typeof SPATIAL_SCHEMA_VERSION;
 }
-
-/** The scene of one WorldMap as persisted: objects plus the optimistic revision. */
 export interface SpatialSceneSnapshot {
   readonly projectId: string;
   readonly worldMapId: string;
   readonly revision: number;
   readonly objects: readonly SpatialObject[];
 }
-
 export type SpatialScene = ReadonlyMap<string, SpatialObject>;
-
 export const SPATIAL_ISSUE_CODES = [
   'SCHEMA',
   'ID_INVALID',
@@ -129,23 +102,16 @@ export const SPATIAL_ISSUE_CODES = [
   'READ_ONLY',
 ] as const;
 export type SpatialIssueCode = (typeof SPATIAL_ISSUE_CODES)[number];
-
 export interface SpatialIssue {
   readonly code: SpatialIssueCode;
   readonly id: string | null;
   readonly message: string;
 }
-
 export type SpatialResult<T> =
   { readonly ok: true; readonly value: T } | { readonly ok: false; readonly issue: SpatialIssue };
-
 const ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
 const COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
-
-// ---- small helpers ---------------------------------------------------------------------------------
-
 const fin = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
-/** Rounds away binary noise so equal edits compare equal and persist stably. */
 export const round6 = (n: number): number => {
   const r = Math.round(n * 1e6) / 1e6;
   return Object.is(r, -0) ? 0 : r;
@@ -167,18 +133,11 @@ const fail = <T>(code: SpatialIssueCode, id: string | null, message: string): Sp
   issue: issue(code, id, message),
 });
 const ok = <T>(value: T): SpatialResult<T> => ({ ok: true, value });
-
-// ---- rigid transform math (row-major 3x3 + translation) ----------------------------------------------
-
 export interface Rigid {
-  /** Row-major 3x3 rotation. */
   readonly r: readonly [number, number, number, number, number, number, number, number, number];
   readonly t: readonly [number, number, number];
 }
-
 export const RIGID_IDENTITY: Rigid = { r: [1, 0, 0, 0, 1, 0, 0, 0, 1], t: [0, 0, 0] };
-
-/** R = Rz(yaw) · Rx(pitch) · Ry(roll). */
 export function rotationMatrix(rot: Rotation): Rigid['r'] {
   const cy = Math.cos(rot.yaw * DEG),
     sy = Math.sin(rot.yaw * DEG),
@@ -198,11 +157,9 @@ export function rotationMatrix(rot: Rotation): Rigid['r'] {
     cp * cr,
   ];
 }
-
 export function rigidFromTransform(t: SpatialTransform): Rigid {
   return { r: rotationMatrix(t.rotation), t: [t.position.x, t.position.y, t.position.z] };
 }
-
 export function rigidMultiply(a: Rigid, b: Rigid): Rigid {
   const A = a.r,
     B = b.r;
@@ -220,7 +177,6 @@ export function rigidMultiply(a: Rigid, b: Rigid): Rigid {
   ];
   return { r: r as unknown as Rigid['r'], t };
 }
-
 export function rigidInverse(a: Rigid): Rigid {
   const R = a.r;
   const rt: Rigid['r'] = [R[0], R[3], R[6], R[1], R[4], R[7], R[2], R[5], R[8]];
@@ -233,7 +189,6 @@ export function rigidInverse(a: Rigid): Rigid {
     ],
   };
 }
-
 export function rigidApply(a: Rigid, p: Vec3): Vec3 {
   const R = a.r;
   return {
@@ -242,8 +197,6 @@ export function rigidApply(a: Rigid, p: Vec3): Vec3 {
     z: R[6] * p.x + R[7] * p.y + R[8] * p.z + a.t[2],
   };
 }
-
-/** Inverse of rotationMatrix (Z-X-Y). Gimbal lock at pitch ±90° resolves roll to 0. */
 export function eulerFromRotation(m: Rigid['r']): Rotation {
   const sp = Math.max(-1, Math.min(1, m[7]));
   const pitch = Math.asin(sp);
@@ -261,21 +214,16 @@ export function eulerFromRotation(m: Rigid['r']): Rotation {
     roll: normalizeAngle(roll / DEG),
   };
 }
-
 export function transformFromRigid(a: Rigid): SpatialTransform {
   return {
     position: { x: round6(a.t[0]), y: round6(a.t[1]), z: round6(a.t[2]) },
     rotation: eulerFromRotation(a.r),
   };
 }
-
-// ---- defaults ------------------------------------------------------------------------------------------
-
 export const ZERO_TRANSFORM: SpatialTransform = {
   position: { x: 0, y: 0, z: 0 },
   rotation: { yaw: 0, pitch: 0, roll: 0 },
 };
-
 export function defaultSize(kind: SpatialKind): Vec3 {
   switch (kind) {
     case 'OBSTACLE':
@@ -294,7 +242,6 @@ export function defaultSize(kind: SpatialKind): Vec3 {
       return { x: 1.2, y: 0.6, z: 0.8 };
   }
 }
-
 export function defaultRepresentation(kind: SpatialKind): SpatialRepresentation {
   switch (kind) {
     case 'OBSTACLE':
@@ -322,9 +269,6 @@ export function defaultRepresentation(kind: SpatialKind): SpatialRepresentation 
       return { type: 'PRIMITIVE', shape: 'BOX', color: '#a8553f' };
   }
 }
-
-// ---- validation -----------------------------------------------------------------------------------------
-
 export function validateRepresentation(rep: unknown, id: string | null): SpatialIssue | null {
   if (typeof rep !== 'object' || rep === null) return issue('REPRESENTATION', id, '缺少几何表示');
   const r = rep as Record<string, unknown>;
@@ -365,8 +309,6 @@ export function validateRepresentation(rep: unknown, id: string | null): Spatial
   }
   return issue('REPRESENTATION', id, '未知的几何表示类型');
 }
-
-/** What an untrusted object may look like before validation: every member can be missing or wrong. */
 interface RawSpatialObject {
   readonly id?: unknown;
   readonly schemaVersion?: unknown;
@@ -380,8 +322,6 @@ interface RawSpatialObject {
   readonly size?: Partial<Vec3> | null;
   readonly representation?: unknown;
 }
-
-/** Object-local checks (no scene context). The input is untrusted: it came from the UI, IPC or storage. */
 export function validateSpatialObject(input: unknown): SpatialIssue | null {
   if (typeof input !== 'object' || input === null) return issue('SCHEMA', null, '对象无效');
   const o = input as RawSpatialObject;
@@ -435,8 +375,6 @@ export function validateSpatialObject(input: unknown): SpatialIssue | null {
     return issue('REPRESENTATION', id, '只有河流可以使用路径表示');
   return null;
 }
-
-/** Parent-kind rule for one object (parent may be absent when parentId is null). */
 export function checkParentKind(
   o: SpatialObject,
   parent: SpatialObject | undefined,
@@ -452,8 +390,6 @@ export function checkParentKind(
     return issue('PARENT_KIND', o.id, `${o.kind} 不能放在 ${parent.kind} 内`);
   return null;
 }
-
-/** Full scene validation (used on save in Main and before save in the Renderer). */
 export function validateSpatialScene(
   objects: readonly SpatialObject[],
   ctx: { readonly projectId: string; readonly worldMapId: string },
@@ -481,7 +417,6 @@ export function validateSpatialScene(
     const pk = checkParentKind(o, parent);
     if (pk) issues.push(pk);
   }
-  // cycles and depth (walk up with a hop budget)
   for (const o of byId.values()) {
     let hops = 0;
     let cur: SpatialObject | undefined = o;
@@ -501,19 +436,14 @@ export function validateSpatialScene(
   }
   return issues;
 }
-
-// ---- scene helpers --------------------------------------------------------------------------------------
-
 export function sceneFromObjects(objects: readonly SpatialObject[]): SpatialScene {
   return new Map(objects.map((o) => [o.id, o]));
 }
-
 export function childrenOf(scene: SpatialScene, id: string | null): SpatialObject[] {
   const out: SpatialObject[] = [];
   for (const o of scene.values()) if (o.parentId === id) out.push(o);
   return out.sort((a, b) => a.sortOrder - b.sortOrder || (a.id < b.id ? -1 : 1));
 }
-
 export function descendantsOf(scene: SpatialScene, id: string): SpatialObject[] {
   const out: SpatialObject[] = [];
   const stack = [id];
@@ -526,8 +456,6 @@ export function descendantsOf(scene: SpatialScene, id: string): SpatialObject[] 
   }
   return out;
 }
-
-/** Deterministic order: parents before children, then sortOrder, then id. */
 export function sceneToArray(scene: SpatialScene): SpatialObject[] {
   const out: SpatialObject[] = [];
   const walk = (parent: string | null, depth: number): void => {
@@ -538,7 +466,6 @@ export function sceneToArray(scene: SpatialScene): SpatialObject[] {
     }
   };
   walk(null, 0);
-  // anything unreachable (should not happen in a valid scene) is appended deterministically
   if (out.length !== scene.size) {
     const seen = new Set(out.map((o) => o.id));
     for (const o of [...scene.values()].sort((a, b) => (a.id < b.id ? -1 : 1)))
@@ -546,7 +473,6 @@ export function sceneToArray(scene: SpatialScene): SpatialObject[] {
   }
   return out;
 }
-
 export function scenesEqual(a: readonly SpatialObject[], b: readonly SpatialObject[]): boolean {
   if (a.length !== b.length) return false;
   const bm = new Map(b.map((o) => [o.id, o]));
@@ -556,7 +482,6 @@ export function scenesEqual(a: readonly SpatialObject[], b: readonly SpatialObje
   }
   return true;
 }
-
 function canonical(o: SpatialObject): unknown {
   return {
     id: o.id,
@@ -579,10 +504,6 @@ function canonical(o: SpatialObject): unknown {
     v: o.schemaVersion,
   };
 }
-
-// ---- world transforms --------------------------------------------------------------------------------------
-
-/** World rigid transform of an object (composition of its ancestors' local transforms). */
 export function worldRigid(scene: SpatialScene, id: string): Rigid {
   const chain: SpatialObject[] = [];
   let cur = scene.get(id);
@@ -595,17 +516,13 @@ export function worldRigid(scene: SpatialScene, id: string): Rigid {
   for (const link of chain.reverse()) acc = rigidMultiply(acc, rigidFromTransform(link.transform));
   return acc;
 }
-
 export function worldPose(scene: SpatialScene, id: string): SpatialTransform | null {
   return scene.has(id) ? transformFromRigid(worldRigid(scene, id)) : null;
 }
-
 export interface FootprintPoint {
   readonly x: number;
   readonly y: number;
 }
-
-/** Plan-view footprint in world coordinates: a rectangle (4 points) or the river polyline. */
 export function worldFootprint(scene: SpatialScene, id: string): FootprintPoint[] {
   const o = scene.get(id);
   if (!o) return [];
@@ -624,9 +541,6 @@ export function worldFootprint(scene: SpatialScene, id: string): FootprintPoint[
     return { x: round6(q.x), y: round6(q.y) };
   });
 }
-
-// ---- edit operations (pure; each returns a NEW scene) -------------------------------------------------------
-
 export interface CreateSpatialInput {
   readonly id: string;
   readonly projectId: string;
@@ -638,7 +552,6 @@ export interface CreateSpatialInput {
   readonly size?: Vec3;
   readonly representation?: SpatialRepresentation;
 }
-
 const KIND_LABEL: Readonly<Record<SpatialKind, string>> = {
   OBSTACLE: '障碍物',
   MOUNTAIN: '山体',
@@ -649,13 +562,11 @@ const KIND_LABEL: Readonly<Record<SpatialKind, string>> = {
   FURNITURE: '家具',
 };
 export const spatialKindLabel = (kind: SpatialKind): string => KIND_LABEL[kind];
-
 function withObject(scene: SpatialScene, o: SpatialObject): SpatialScene {
   const next = new Map(scene);
   next.set(o.id, o);
   return next;
 }
-
 function depthOf(scene: SpatialScene, parentId: string | null): number {
   let d = 0;
   let cur = parentId === null ? undefined : scene.get(parentId);
@@ -665,7 +576,6 @@ function depthOf(scene: SpatialScene, parentId: string | null): number {
   }
   return d;
 }
-
 export function createSpatialObject(
   scene: SpatialScene,
   input: CreateSpatialInput,
@@ -693,7 +603,6 @@ export function createSpatialObject(
   if (checked) return { ok: false, issue: checked };
   return ok(withObject(scene, o));
 }
-
 function normalizeTransform(t: SpatialTransform): SpatialTransform {
   return {
     position: { x: round6(t.position.x), y: round6(t.position.y), z: round6(t.position.z) },
@@ -704,7 +613,6 @@ function normalizeTransform(t: SpatialTransform): SpatialTransform {
     },
   };
 }
-
 function checkAgainstScene(scene: SpatialScene, o: SpatialObject): SpatialIssue | null {
   const local = validateSpatialObject(o);
   if (local) return local;
@@ -717,7 +625,6 @@ function checkAgainstScene(scene: SpatialScene, o: SpatialObject): SpatialIssue 
     return issue('CROSS_PROJECT', o.id, '父对象属于其他项目/地图');
   const pk = checkParentKind(o, parent);
   if (pk) return pk;
-  // cycle: the new parent must not be the object itself or one of its descendants
   let cur = parent;
   let hops = 0;
   while (cur) {
@@ -729,7 +636,6 @@ function checkAgainstScene(scene: SpatialScene, o: SpatialObject): SpatialIssue 
     return issue('DEPTH', o.id, '层级过深');
   return null;
 }
-
 function replace(
   scene: SpatialScene,
   id: string,
@@ -742,7 +648,6 @@ function replace(
   if (checked) return { ok: false, issue: checked };
   return ok(withObject(scene, next));
 }
-
 export function renameSpatialObject(
   scene: SpatialScene,
   id: string,
@@ -750,8 +655,6 @@ export function renameSpatialObject(
 ): SpatialResult<SpatialScene> {
   return replace(scene, id, (o) => ({ ...o, name }));
 }
-
-/** Local transform patch. Fields not mentioned (including z, pitch, roll) are preserved. */
 export function setLocalTransform(
   scene: SpatialScene,
   id: string,
@@ -765,8 +668,6 @@ export function setLocalTransform(
     }),
   }));
 }
-
-/** Resize. For a river the path is scaled with the plan size so its shape follows the footprint. */
 export function setSpatialSize(
   scene: SpatialScene,
   id: string,
@@ -790,8 +691,6 @@ export function setSpatialSize(
     return { ...o, size, representation };
   });
 }
-
-/** World-space move: components not given keep their current world value (so 2D moves keep z). */
 export function moveWorld(
   scene: SpatialScene,
   id: string,
@@ -811,8 +710,6 @@ export function moveWorld(
     transform: normalizeTransform({ position: local.position, rotation: cur.transform.rotation }),
   }));
 }
-
-/** World-space rotation: only the given angles change in WORLD terms; the rest of the world pose is kept. */
 export function rotateWorld(
   scene: SpatialScene,
   id: string,
@@ -832,8 +729,6 @@ export function rotateWorld(
     transform: normalizeTransform({ position: cur.transform.position, rotation: local.rotation }),
   }));
 }
-
-/** Change the parent. `keepWorld` (default) recomputes the local transform so the object does not jump. */
 export function reparentSpatialObject(
   scene: SpatialScene,
   id: string,
@@ -855,8 +750,6 @@ export function reparentSpatialObject(
   const sortOrder = siblings.length === 0 ? 0 : Math.max(...siblings.map((s) => s.sortOrder)) + 1;
   return replace(scene, id, (cur) => ({ ...cur, parentId: newParentId, transform, sortOrder }));
 }
-
-/** Deletes the object and its whole subtree. */
 export function deleteSpatialSubtree(scene: SpatialScene, id: string): SpatialResult<SpatialScene> {
   if (!scene.has(id)) return fail('NOT_FOUND', id, '对象不存在');
   const next = new Map(scene);
@@ -864,8 +757,6 @@ export function deleteSpatialSubtree(scene: SpatialScene, id: string): SpatialRe
   for (const d of descendantsOf(scene, id)) next.delete(d.id);
   return ok(next);
 }
-
-/** Geometry substitution: identity, kind, parent, transform and size are preserved. */
 export function replaceRepresentation(
   scene: SpatialScene,
   id: string,
@@ -873,8 +764,6 @@ export function replaceRepresentation(
 ): SpatialResult<SpatialScene> {
   return replace(scene, id, (o) => ({ ...o, representation }));
 }
-
-/** River path editing (replaces the points; the footprint size follows the new extent). */
 export function setRiverPath(
   scene: SpatialScene,
   id: string,
@@ -902,8 +791,6 @@ export function setRiverPath(
     },
   }));
 }
-
-/** Valid parents for an object of `kind` in this scene (for the inspector's parent picker). */
 export function allowedParents(
   scene: SpatialScene,
   kind: SpatialKind,

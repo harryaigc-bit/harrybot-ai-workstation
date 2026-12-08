@@ -1,15 +1,3 @@
-/**
- * 作品简介 — THE page that describes a 作品, shown by both entrances: the 写作台 (tab 作品简介) and the 作品集
- * (作品总览 › 作品简介). Both mount this component, which reads and writes the same stored data (the Story's columns,
- * its profile and the poster Asset), so there is exactly one page and one source of truth. What one entrance saves
- * is announced (events.ts) and the other re-reads it.
- *
- * Layout (the design's 作品简介, completed with the story modules): the poster on the left; to its right 作品名,
- * 类型 / 题材, 基调, 目标集数, 总时长, 目标观众, 主题, 核心冲突; below, 完整简介 (故事梗概). The Logline is not shown here
- * (its stored value is untouched). The title goes through
- * `renameWork` (which keeps the bound 角色库合集 and 作品集作品 in step); the other fields autosave and the host's
- * save indicator shows the real outcome.
- */
 import { useEffect, useRef, useState } from 'react';
 import type { StoryProfileDto, WorkCategoryDto } from '@hairuibo/ipc-contracts';
 import type { Story } from '@hairuibo/shared-types';
@@ -23,30 +11,22 @@ import { useAutosaveText } from '../writing-desk/use-autosave-text';
 import { emitIntroChanged, onIntroChanged } from './events';
 import { useWorkPoster } from './use-work-poster';
 import './work-intro.css';
-
 export interface WorkIntroProps {
-  /** Which entrance shows the page (a change it saves is not re-read by itself). */
   readonly host: 'writing' | 'portfolio';
   readonly projectId: string;
   readonly storyId: string;
   readonly category?: WorkCategoryDto | null;
   readonly readOnly: boolean;
-  /** Runs one write and reports its outcome on the host's save indicator. */
   readonly trackSave: <T>(write: Promise<T>) => Promise<T>;
-  /** Renames the work (the host also refreshes what it shows of the title). */
   readonly renameWork: (title: string) => Promise<unknown>;
-  /** Only the 作品集 offers it: the same page, opened in the 写作台. */
   readonly onOpenWriting?: () => void;
 }
-
 interface Loaded {
   readonly story: Story;
   readonly profile: StoryProfileDto;
 }
-
 const MAX_MINUTES = 100_000;
 const MAX_EPISODES = 10_000;
-
 function integerBetween(max: number, unit: string): (value: string) => string | null {
   return (value) => {
     if (value.trim() === '') return null;
@@ -57,12 +37,9 @@ function integerBetween(max: number, unit: string): (value: string) => string | 
     return null;
   };
 }
-
-/** Empty text clears the field (null); anything else is sent trimmed. */
 const textOrNull = (value: string): string | null => (value.trim() === '' ? null : value.trim());
 const integerOrNull = (value: string): number | null =>
   value.trim() === '' ? null : Number(value);
-
 function TitleField({
   title,
   readOnly,
@@ -75,7 +52,6 @@ function TitleField({
   const { toast } = useFeedback();
   const [value, setValue] = useState(title);
   useEffect(() => setValue(title), [title]);
-
   const commit = (): void => {
     const next = value.trim();
     if (!next) {
@@ -92,7 +68,6 @@ function TitleField({
       toast(error instanceof Error ? error.message : describeIpcError(error));
     });
   };
-
   return (
     <div className="field">
       <label htmlFor="wf-title">作品名（中文）</label>
@@ -121,7 +96,6 @@ function TitleField({
     </div>
   );
 }
-
 function PosterBox({
   projectId,
   storyId,
@@ -166,7 +140,6 @@ function PosterBox({
     </div>
   );
 }
-
 function IntroForm({
   props,
   data,
@@ -180,13 +153,11 @@ function IntroForm({
 }): React.ReactElement {
   const { host, projectId, storyId, readOnly, trackSave, onOpenWriting } = props;
   const api = window.hairuiboAPI;
-  /** One write, tracked on the host's indicator, then announced to the other entrance. */
   const save = <T,>(write: Promise<T>): Promise<T> =>
     trackSave(write).then((value) => {
       emitIntroChanged({ kind: 'fields', projectId, storyId, source: host });
       return value;
     });
-
   const story = (column: 'genre' | 'tone' | 'synopsis') => (value: string) =>
     save(api.updateStory({ projectId, storyId, [column]: textOrNull(value) }));
   const profile =
@@ -197,7 +168,6 @@ function IntroForm({
     (key: 'targetDurationMinutes' | 'targetEpisodeCount') =>
     (value: string): Promise<unknown> =>
       save(api.setStoryProfile({ projectId, storyId, [key]: integerOrNull(value) }));
-
   const genre = useAutosaveText(data.story.genre ?? '', story('genre'));
   const tone = useAutosaveText(data.story.tone ?? '', story('tone'));
   const synopsis = useAutosaveText(data.story.synopsis ?? '', story('synopsis'));
@@ -213,7 +183,6 @@ function IntroForm({
   );
   const audience = useAutosaveText(data.profile.targetAudience ?? '', profile('targetAudience'));
   const field = { readOnly };
-
   return (
     <div className="col work-intro-col" data-od-id="work-intro">
       <div className="intro">
@@ -320,16 +289,13 @@ function IntroForm({
     </div>
   );
 }
-
 export function WorkIntroPage(props: WorkIntroProps): React.ReactElement {
   const { host, projectId, storyId, renameWork } = props;
   const [data, setData] = useState<Loaded | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [title, setTitle] = useState('');
-  // bumps when the other entrance (or the 角色库) changed this work: the page then reads it again
   const [version, setVersion] = useState(0);
   const loadedScope = useRef<string | null>(null);
-
   useEffect(() => {
     const again = (storyOfChange: string | undefined, source: unknown): void => {
       if (source !== host && (storyOfChange === undefined || storyOfChange === storyId)) {
@@ -340,7 +306,6 @@ export function WorkIntroPage(props: WorkIntroProps): React.ReactElement {
       if (change.kind === 'fields' && change.projectId === projectId)
         again(change.storyId, change.source);
     });
-    // a rename from the other entrance, or from the bound 角色库合集, is announced as a work change
     const stopWork = onStructureChanged((change) => {
       if (change.scope === 'work' && change.projectId === projectId)
         again(change.storyId, change.source);
@@ -350,12 +315,9 @@ export function WorkIntroPage(props: WorkIntroProps): React.ReactElement {
       stopWork();
     };
   }, [host, projectId, storyId]);
-
   useEffect(() => {
     let alive = true;
     const scopeKey = `${projectId}:${storyId}`;
-    // Clear previous work's data when switching works/projects, but preserve form across same-work live reloads
-    // so unmount autosave never overwrites incoming external edits.
     if (loadedScope.current !== scopeKey) {
       setData(null);
       loadedScope.current = scopeKey;
@@ -376,7 +338,6 @@ export function WorkIntroPage(props: WorkIntroProps): React.ReactElement {
       alive = false;
     };
   }, [projectId, storyId, version]);
-
   if (problem !== null) {
     return (
       <div className="col">

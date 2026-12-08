@@ -1,10 +1,7 @@
-/** A scene card of the outline board: compact (title, place, summary, cast) or opened for in-place editing. */
 import { SceneEdit } from './SceneEdit';
 import type { SceneEditProps } from './SceneEdit';
 import { sceneNumber, stripNumber } from './outline-model';
-
 export type DropMark = 'before' | 'after' | 'no' | null;
-
 export interface SceneCardProps extends SceneEditProps {
   readonly open: boolean;
   readonly readOnly: boolean;
@@ -18,7 +15,6 @@ export interface SceneCardProps extends SceneEditProps {
   readonly onDrop: (clientX: number, clientY: number, element: HTMLElement) => void;
   readonly onDragEnd: () => void;
 }
-
 export function SceneCard(props: SceneCardProps): React.ReactElement {
   const { item, open, readOnly, dropMark, dragging, onToggle, onMore } = props;
   const { scene } = item;
@@ -32,7 +28,6 @@ export function SceneCard(props: SceneCardProps): React.ReactElement {
   ]
     .filter(Boolean)
     .join(' ');
-
   const head = (
     <div
       className="ob-ch"
@@ -63,7 +58,6 @@ export function SceneCard(props: SceneCardProps): React.ReactElement {
       </button>
     </div>
   );
-
   if (open) {
     return (
       <article
@@ -88,7 +82,6 @@ export function SceneCard(props: SceneCardProps): React.ReactElement {
       </article>
     );
   }
-
   return (
     <article
       className={classes}

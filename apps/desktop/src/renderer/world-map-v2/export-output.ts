@@ -3,8 +3,6 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { OBJExporter } from 'three/addons/exporters/OBJExporter.js';
 import type { GeometryExportOptions } from './scene-export';
 import type { WorldMapScene } from '@hairuibo/shared-types';
-
-/** Identity groups preserve layers/parents while mesh vertices remain in export coordinates. */
 export function organizeExport(root: THREE.Group, scene: WorldMapScene): void {
   const meshes = [...root.children],
     layers = new Map<string, THREE.Group>(),
@@ -31,8 +29,6 @@ export function organizeExport(root: THREE.Group, scene: WorldMapScene): void {
     if (id) objects.get(id)?.add(mesh);
   }
 }
-
-/** Formats are produced in memory; the caller publishes only after successful completion. */
 export async function serializeGeometry(
   root: THREE.Group,
   options: GeometryExportOptions,

@@ -1,10 +1,3 @@
-/**
- * Test-only helpers for the FACS Knowledge Main runtime / IPC tests.
- * Builds sealed fixture bundles in memory (reusing the facs-knowledge-core
- * fixture builder) and a real migrated sql.js Global database. No production
- * data; nothing here is imported by product code.
- */
-
 import { ExpressionService, initializeGlobalDatabase } from '@hairuibo/database-entry-core';
 import {
   createTestDatabase,
@@ -19,16 +12,13 @@ import {
 } from '@hairuibo/facs-knowledge-core/src/test-helpers/fixture-bundle';
 import type { FixtureOptions } from '@hairuibo/facs-knowledge-core/src/test-helpers/fixture-bundle';
 import type { FacsKnowledgeRuntimeDeps } from './runtime';
-
 type GlobalDb = Awaited<ReturnType<FacsKnowledgeRuntimeDeps['getGlobalDb']>>;
-
 const item = (
   value: string,
   fieldOrigin: string,
   evidenceState: string,
   refs: string[] = [],
 ): Record<string, unknown> => ({ value, fieldOrigin, evidenceState, provenanceRefs: refs });
-
 const SEEDS = [
   {
     expressionId: 'EXP-B01',
@@ -93,7 +83,6 @@ const SEEDS = [
     confidence: 'LOW-MEDIUM',
   },
 ];
-
 const PROFILES = {
   AU12: {
     facts: [
@@ -121,7 +110,6 @@ const PROFILES = {
     ],
   },
 };
-
 const MODEL = {
   packVersion: 'PACK-FIXTURE',
   phases: ['ONSET', 'PEAK', 'HOLD', 'RECOVERY'],
@@ -130,12 +118,10 @@ const MODEL = {
   rules: [],
   typicalDuration: 'unknown / dataset-specific',
 };
-
 export interface FixturePack {
   readonly source: PackFileSource;
   readonly createLoader: () => KnowledgePackLoader;
 }
-
 export function createFixturePack(options: Partial<FixtureOptions> = {}): FixturePack {
   const bundle = createFixtureBundle({
     ...options,
@@ -154,14 +140,11 @@ export function createFixturePack(options: Partial<FixtureOptions> = {}): Fixtur
     createLoader: () => new KnowledgePackLoader({ trustedSourcePacks: bundle.trusted }),
   };
 }
-
 export interface UserDb {
   readonly db: GlobalDb;
   readonly store: ExpressionService;
   close(): void;
 }
-
-/** Real migrated GLOBAL database on the sql.js test adapter. */
 export async function createUserDb(): Promise<UserDb> {
   await initSqlJsOnce();
   const raw: BetterSqlite3Database = createTestDatabase();

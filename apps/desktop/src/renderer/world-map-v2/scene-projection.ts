@@ -18,7 +18,6 @@ import {
 import { parseModelImport, type IndependentModelPreview } from './model-import';
 import { Box3, Group, Raycaster, Vector2 } from 'three';
 import { displayOrigin } from './contour-settings';
-
 export class SceneProjection {
   private root: ReturnType<typeof buildSemanticRoot> | null = null;
   cutaway: string | null = null;
@@ -26,13 +25,11 @@ export class SceneProjection {
   selected: string | null = null;
   private generation = 0;
   private previews: IndependentModelPreview[] = [];
-
   constructor(
     readonly session: WorldMapDocumentSession,
     readonly two: Terrain2DView,
     readonly three: Terrain3DView,
   ) {}
-
   async draw(): Promise<void> {
     const generation = ++this.generation,
       token = this.session.state().token;
@@ -112,8 +109,6 @@ export class SceneProjection {
       this.three.render();
     }
   }
-
-  /** Lightweight 3D selection highlight sync without reloading async 3D models. */
   refreshSelection(): void {
     if (!this.root) return;
     for (const topBox of this.root.children.filter((c) => Boolean(c.userData['selectionBoxFor']))) {
@@ -139,8 +134,6 @@ export class SceneProjection {
     }
     this.three.render();
   }
-
-  /** Raycasts directly against rendered 3D scene objects (roofs, walls, trees, props, rooms). */
   pick3D(clientX: number, clientY: number): string | null {
     if (!this.root || this.three.lost) return null;
     const scene = this.session.scene() ?? emptyScene();
@@ -166,7 +159,6 @@ export class SceneProjection {
     }
     return null;
   }
-
   draw2D(scene: WorldMapScene): void {
     const ctx = this.two.canvas.getContext('2d');
     if (!ctx) return;
@@ -217,7 +209,6 @@ export class SceneProjection {
       }
     }
   }
-
   pick(point: ScenePoint): string | null {
     const scene = this.session.scene() ?? emptyScene();
     let nearest: string | null = null,
@@ -234,7 +225,6 @@ export class SceneProjection {
     }
     return nearest;
   }
-
   dispose(): void {
     this.generation++;
     for (const p of this.previews) p.dispose();

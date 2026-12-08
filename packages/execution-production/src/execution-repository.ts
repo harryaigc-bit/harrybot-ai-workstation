@@ -1,8 +1,3 @@
-/**
- * Project-database persistence for M13 execution tasks, their recorded status transitions and the
- * generated result assets. Every status change is written together with its transition row in one
- * SQLite transaction, guarded by the task revision (compare-and-set).
- */
 import type Database from 'better-sqlite3';
 import { randomUUID } from 'node:crypto';
 import { EXECUTION_ERROR_CODES, HairuiboError } from '@hairuibo/error-codes';
@@ -20,11 +15,9 @@ import type {
   ExecutionTask,
   ExecutionTransition,
 } from '@hairuibo/execution-domain';
-
 export interface StoredExecutionTransition extends ExecutionTransition {
   failure: ExecutionFailure | null;
 }
-
 interface TaskRow {
   task_json: string;
 }
@@ -39,9 +32,7 @@ interface TransitionRow {
 interface ResultRow {
   result_json: string;
 }
-
 const TERMINAL_SQL = "('COMPLETED','FAILED','CANCELLED')";
-
 function persistence(message: string): never {
   throw new HairuiboError(EXECUTION_ERROR_CODES.EXECUTION_PERSISTENCE, message);
 }
@@ -55,10 +46,8 @@ function parseJson(text: string): unknown {
     return persistence('生成任务记录已损坏。');
   }
 }
-
 export class ExecutionRepository {
   constructor(private readonly db: Database.Database) {}
-
   create(task: ExecutionTask, transition: ExecutionTransition): void {
     assertExecutionTask(task);
     if (task.status !== 'CREATED' || transition.seq !== 1 || transition.to !== 'CREATED')
@@ -84,8 +73,6 @@ export class ExecutionRepository {
       this.insertTransition(task, transition);
     })();
   }
-
-  /** Persist a status change and its transition record atomically; refuses lost updates. */
   transition(previous: ExecutionTask, next: ExecutionTask, transition: ExecutionTransition): void {
     assertExecutionTask(next);
     if (
@@ -102,8 +89,6 @@ export class ExecutionRepository {
       this.insertTransition(next, transition);
     })();
   }
-
-  /** Persist runtime progress (queue position, phase, check time) without a status change. */
   saveProgress(previous: ExecutionTask, next: ExecutionTask): void {
     assertExecutionTask(next);
     if (
@@ -114,15 +99,12 @@ export class ExecutionRepository {
       persistence('执行进度记录不一致。');
     this.db.transaction(() => this.update(previous, next))();
   }
-
   get(projectId: string, taskId: string): ExecutionTask | null {
     const row = this.db
       .prepare('SELECT task_json FROM t_execution_task WHERE id=? AND project_id=?')
       .get(taskId, projectId) as TaskRow | undefined;
     return row ? this.parseTask(row, projectId) : null;
   }
-
-  /** Newest first; reads at most `limit` rows. */
   list(projectId: string, page: { offset: number; limit: number }): ExecutionTask[] {
     const limit = Math.min(Math.max(Math.trunc(page.limit), 1), 200);
     const offset = Math.max(Math.trunc(page.offset), 0);
@@ -135,8 +117,6 @@ export class ExecutionRepository {
         .all(projectId, limit, offset) as TaskRow[]
     ).map((row) => this.parseTask(row, projectId));
   }
-
-  /** Non-terminal tasks of the project, oldest first (recovery order). */
   listActive(projectId: string): ExecutionTask[] {
     return (
       this.db
@@ -147,14 +127,12 @@ export class ExecutionRepository {
         .all(projectId) as TaskRow[]
     ).map((row) => this.parseTask(row, projectId));
   }
-
   nextSeq(taskId: string): number {
     const row = this.db
       .prepare('SELECT MAX(seq) AS seq FROM t_execution_transition WHERE task_id=?')
       .get(taskId) as { seq: number | null } | undefined;
     return (row?.seq ?? 0) + 1;
   }
-
   transitions(projectId: string, taskId: string): StoredExecutionTransition[] {
     return (
       this.db
@@ -179,7 +157,6 @@ export class ExecutionRepository {
       };
     });
   }
-
   saveResult(result: ExecutionResultAsset): void {
     if (!EXECUTION_UUID.test(result.id)) persistence('结果记录无效。');
     const task = this.get(result.projectId, result.taskId);
@@ -200,7 +177,6 @@ export class ExecutionRepository {
         JSON.stringify(result),
       );
   }
-
   results(projectId: string, taskId: string): ExecutionResultAsset[] {
     return (
       this.db
@@ -211,8 +187,6 @@ export class ExecutionRepository {
         .all(taskId, projectId) as ResultRow[]
     ).map((row) => this.parseResult(row, projectId, taskId));
   }
-
-  /** Whether this runtime output of the task was already collected (idempotent collection). */
   hasResultFor(taskId: string, key: string): boolean {
     return (
       this.db
@@ -220,7 +194,6 @@ export class ExecutionRepository {
         .get(taskId, key) !== undefined
     );
   }
-
   private update(previous: ExecutionTask, next: ExecutionTask): void {
     const changed = this.db
       .prepare(
@@ -238,7 +211,6 @@ export class ExecutionRepository {
       ).changes;
     if (changed !== 1) stale();
   }
-
   private insertTransition(task: ExecutionTask, transition: ExecutionTransition): void {
     this.db
       .prepare(
@@ -257,7 +229,6 @@ export class ExecutionRepository {
         transition.to === 'FAILED' && task.failure ? JSON.stringify(task.failure) : null,
       );
   }
-
   private parseTask(row: TaskRow, projectId: string): ExecutionTask {
     const value = parseJson(row.task_json);
     try {
@@ -268,7 +239,6 @@ export class ExecutionRepository {
     if (value.source.projectId !== projectId) persistence('生成任务不属于当前项目。');
     return value;
   }
-
   private parseResult(row: ResultRow, projectId: string, taskId: string): ExecutionResultAsset {
     const value = parseJson(row.result_json);
     if (value === null || typeof value !== 'object' || Array.isArray(value))

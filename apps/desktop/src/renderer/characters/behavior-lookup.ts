@@ -13,7 +13,6 @@ import {
   resolveEffectiveBehaviorsForState,
 } from '@hairuibo/shared-types';
 import { charactersFrom, eventsFrom, statesFrom } from './character-shapes';
-
 export interface CharacterBehaviorEntry {
   readonly character: Character;
   readonly state: CharacterState;
@@ -21,7 +20,6 @@ export interface CharacterBehaviorEntry {
   readonly behaviors: readonly CharacterBehavior[];
   readonly timelineEvents?: readonly CharacterBehaviorTimelineEventSummary[];
 }
-
 export function summarizeLookState(state: CharacterState | undefined): string | null {
   if (!state) return null;
   const pf = state.profileFields ?? {};
@@ -35,11 +33,6 @@ export function summarizeLookState(state: CharacterState | undefined): string | 
   ].filter((part): part is string => typeof part === 'string' && part.trim() !== '');
   return parts.length > 0 ? parts.join('；') : null;
 }
-
-/**
- * Loads all active characters of a project along with their unified `characterBehaviors`
- * (preserving `lookBinding` and timeline event context). Gracefully returns `[]` in lightweight hosts.
- */
 export async function loadProjectCharacterBehaviors(
   projectId: string,
 ): Promise<readonly CharacterBehaviorEntry[]> {
@@ -77,7 +70,6 @@ export async function loadProjectCharacterBehaviors(
       if (!defaultState) continue;
       const collected = collectCharacterBehaviors(states, defaultState.id);
       if (collected.length === 0) continue;
-
       let timelineEvents: readonly CharacterBehaviorTimelineEventSummary[] | undefined;
       if (typeof api.listTimelineEvents === 'function') {
         try {
@@ -101,13 +93,11 @@ export async function loadProjectCharacterBehaviors(
     return [];
   }
 }
-
 export interface BehaviorResolutionOptions {
   readonly stateIdByCharacter?: Readonly<Record<string, string>>;
   readonly activeScene?: CharacterBehaviorSceneAnchor;
   readonly scriptScenes?: readonly CharacterBehaviorScriptSceneSummary[];
 }
-
 export function effectiveBehaviorsForEntry(
   entry: CharacterBehaviorEntry,
   options?: BehaviorResolutionOptions,
@@ -129,7 +119,6 @@ export function effectiveBehaviorsForEntry(
     },
   );
 }
-
 export function buildBehaviorExpansionInputs(
   entries: readonly CharacterBehaviorEntry[],
   promptText: string,

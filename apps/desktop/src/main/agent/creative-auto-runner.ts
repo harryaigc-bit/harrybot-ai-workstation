@@ -9,19 +9,16 @@ import {
   creativeRunResponseSchema, invokeCreativeRun, pauseLocalCreativeRun, resumeLocalCreativeRun,
   type CreativeRunStep,
 } from './gemini-creative-run';
-
 export interface CreativeAutoInference {
   driver: CreativeAutoDriver;
   systemPrompt: string;
   prompt: string;
   signal: AbortSignal;
 }
-
 type Project = { projectId: string; db: Database.Database; readOnly: boolean; check(): void };
 type Execution = { jobId: string; controller: AbortController; project: Project };
 const retryCodes = new Set(['GEMINI_RUN_INVALID', 'CREATIVE_VALIDATION_ERROR', 'CREATIVE_BINDING_INVALID', 'CREATIVE_CAST_UNBOUND']);
 const maxCorrections = 3;
-
 function tryParseJson(text: string): unknown {
   try {
     return JSON.parse(text) as unknown;
@@ -29,27 +26,22 @@ function tryParseJson(text: string): unknown {
     return undefined;
   }
 }
-
 function isJsonObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
-
 export function parseCreativeAutoResponse(text: string): Record<string, unknown> {
   if (text.length > 1_000_000) throw new SyntaxError('模型响应超过长度上限。');
   const trimmed = text.trim();
   const direct = tryParseJson(trimmed);
   if (isJsonObject(direct)) return direct;
   if (direct !== undefined) throw new SyntaxError('模型响应的 JSON 顶层必须是对象。');
-
   let firstObject: Record<string, unknown> | undefined;
   const fallback = trimmed.replace(/```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*```/giu, (block, content: string) => {
     const value = tryParseJson(content);
     if (isJsonObject(value)) firstObject ??= value;
-    // Do not rescue an object nested inside a fenced JSON array or string.
     return value === undefined ? block : '';
   });
   if (firstObject) return firstObject;
-
   const start = fallback.indexOf('{');
   const end = fallback.lastIndexOf('}');
   if (start >= 0 && end > start) {
@@ -58,7 +50,6 @@ export function parseCreativeAutoResponse(text: string): Record<string, unknown>
   }
   throw new SyntaxError('模型响应中没有可解析的 JSON 对象。');
 }
-
 function correctionFor(error: unknown): string | undefined {
   if (error instanceof SyntaxError) return '输出必须是一个完整的 JSON 对象。';
   if (error instanceof z.ZodError) return error.issues.slice(0, 8).map((issue) =>
@@ -66,7 +57,6 @@ function correctionFor(error: unknown): string | undefined {
   if (error instanceof AgentError && retryCodes.has(error.code)) return error.message.slice(0, 600);
   return undefined;
 }
-
 function pauseMessage(error: unknown, timedOut: boolean): string {
   if (timedOut) return '本次模型推理超时，已暂停。可继续重试这一阶段。';
   const code = error instanceof AgentError ? error.code : '';
@@ -78,7 +68,6 @@ function pauseMessage(error: unknown, timedOut: boolean): string {
     return '请在总设置填写并保存助手 API 地址、模型及所需密钥，再继续创作。';
   return '创作引擎暂时无法完成这一步。请检查网络、CLI 登录或接口额度后继续。';
 }
-
 function inferWithAbort(
   infer: (request: CreativeAutoInference) => Promise<string>, request: CreativeAutoInference,
 ): Promise<string> {
@@ -93,7 +82,6 @@ function inferWithAbort(
     }).then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
   });
 }
-
 function stepPrompt(step: CreativeRunStep, schema: z.ZodTypeAny, correction?: string): string {
   const { operationId: _operationId, ...data } = step;
   return [
@@ -105,17 +93,14 @@ function stepPrompt(step: CreativeRunStep, schema: z.ZodTypeAny, correction?: st
     ...(correction ? ['上一次校验失败。请按以下字段提示重新提交本步：', correction] : []),
   ].join('\n');
 }
-
 export class CreativeAutoRunner {
   private executions = new Map<string, Execution>();
-
   constructor(private readonly ports: {
     infer(request: CreativeAutoInference): Promise<string>;
     library(): ReferenceLibrary | null;
     changed(projectId: string, storyId?: string): void;
     stepTimeoutMs?: number;
   }) {}
-
   start(project: Project, driver: CreativeAutoDriver, brief: CreativeRunBrief): GeminiRunStatus {
     this.assertAvailable(project);
     const jobId = randomUUID();
@@ -123,24 +108,20 @@ export class CreativeAutoRunner {
       { ...brief, action: 'start', jobId }, undefined, driver);
     return this.launch(project, driver, job!);
   }
-
   resume(project: Project, jobId: string, driver?: CreativeAutoDriver): GeminiRunStatus {
     this.assertAvailable(project);
     const job = resumeLocalCreativeRun(project.db, project.projectId, jobId, driver);
     return this.launch(project, job.driver as CreativeAutoDriver, job);
   }
-
   isRunning(projectId: string, jobId: string): boolean {
     return this.executions.get(projectId)?.jobId === jobId;
   }
-
   abort(projectId: string, jobId: string): void {
     const entry = this.executions.get(projectId);
     if (!entry || entry.jobId !== jobId) return;
     this.executions.delete(projectId);
     entry.controller.abort();
   }
-
   stopAll(): void {
     for (const [projectId, entry] of this.executions) {
       this.abort(projectId, entry.jobId);
@@ -149,13 +130,11 @@ export class CreativeAutoRunner {
       } catch { /* A detached task can still be resumed when its project reopens. */ }
     }
   }
-
   private assertAvailable(project: Project): void {
     project.check();
     if (project.readOnly) throw new AgentError('PROJECT_READ_ONLY', '当前项目只读。');
     if (this.executions.has(project.projectId)) throw new AgentError('AGENT_BUSY', '当前项目已有一项全自动创作正在运行。');
   }
-
   private launch(project: Project, driver: CreativeAutoDriver, job: GeminiRunStatus): GeminiRunStatus {
     const entry = { jobId: job.id, controller: new AbortController(), project };
     this.executions.set(project.projectId, entry);
@@ -163,7 +142,6 @@ export class CreativeAutoRunner {
     queueMicrotask(() => { void this.run(entry, driver); });
     return { ...job, autoRunning: true };
   }
-
   private async run(entry: Execution, driver: CreativeAutoDriver): Promise<void> {
     const { jobId, project: { db, projectId, check }, controller: { signal } } = entry;
     const invoke = (input: Record<string, unknown>) => {

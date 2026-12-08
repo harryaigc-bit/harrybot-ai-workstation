@@ -9,7 +9,6 @@ import type {
   GalaxyPresetId,
   GalaxySettings,
 } from './types';
-
 export const GALAXY_PALETTES: Readonly<Record<GalaxyPaletteId, GalaxyPaletteDefinition>> = {
   hubble: {
     id: 'hubble',
@@ -138,7 +137,6 @@ export const GALAXY_PALETTES: Readonly<Record<GalaxyPaletteId, GalaxyPaletteDefi
     ],
   },
 };
-
 export const BASE_GALAXY_SETTINGS: GalaxySettings = {
   presetId: 'galaxy',
   repulsion: 185,
@@ -162,7 +160,6 @@ export const BASE_GALAXY_SETTINGS: GalaxySettings = {
   paletteId: 'hubble',
   showOrphans: true,
 };
-
 export const GALAXY_PRESETS: readonly GalaxyPresetDefinition[] = [
   {
     id: 'galaxy',
@@ -282,13 +279,11 @@ export const GALAXY_PRESETS: readonly GalaxyPresetDefinition[] = [
     },
   },
 ];
-
 export const GALAXY_PRESET_MAP: Readonly<Record<GalaxyPresetId, GalaxyPresetDefinition>> =
   Object.fromEntries(GALAXY_PRESETS.map((p) => [p.id, p])) as Record<
     GalaxyPresetId,
     GalaxyPresetDefinition
   >;
-
 export function loadGalaxySettings(storageKey: string): GalaxySettings {
   try {
     const raw = window.localStorage.getItem(storageKey);
@@ -320,7 +315,6 @@ export function loadGalaxySettings(storageKey: string): GalaxySettings {
     return BASE_GALAXY_SETTINGS;
   }
 }
-
 export function saveGalaxySettings(storageKey: string, settings: GalaxySettings): void {
   try {
     window.localStorage.setItem(storageKey, JSON.stringify(settings));
@@ -328,10 +322,6 @@ export function saveGalaxySettings(storageKey: string, settings: GalaxySettings)
     // Convenience persistence only.
   }
 }
-
-/**
- * BFS shortest path between two characters for the Connect Two cinematic tour.
- */
 export function computeShortestCharacterPath(
   nodes: readonly GalaxyNode[],
   links: readonly GalaxyLink[],
@@ -341,24 +331,20 @@ export function computeShortestCharacterPath(
   if (!fromId || !toId || fromId === toId) return null;
   const nodeById = new Map(nodes.map((n) => [n.id, n]));
   if (!nodeById.has(fromId) || !nodeById.has(toId)) return null;
-
   const adj = new Map<string, { neighborId: string; link: GalaxyLink }[]>();
   for (const link of links) {
     if (!nodeById.has(link.source) || !nodeById.has(link.target)) continue;
     const fList = adj.get(link.source) ?? [];
     fList.push({ neighborId: link.target, link });
     adj.set(link.source, fList);
-
     const rList = adj.get(link.target) ?? [];
     rList.push({ neighborId: link.source, link });
     adj.set(link.target, rList);
   }
-
   const visited = new Set<string>([fromId]);
   const parent = new Map<string, { prevId: string; link: GalaxyLink }>();
   const queue: string[] = [fromId];
   let found = false;
-
   while (queue.length > 0 && !found) {
     const cur = queue.shift()!;
     const neighbors = adj.get(cur) ?? [];
@@ -373,9 +359,7 @@ export function computeShortestCharacterPath(
       queue.push(neighborId);
     }
   }
-
   if (!found) return null;
-
   const nodeIds: string[] = [toId];
   const stepsReversed: GalaxyConnectTwoStep[] = [];
   let cursor = toId;
@@ -399,7 +383,6 @@ export function computeShortestCharacterPath(
     nodeIds.push(hop.prevId);
     cursor = hop.prevId;
   }
-
   nodeIds.reverse();
   stepsReversed.reverse();
   return { nodeIds, steps: stepsReversed };

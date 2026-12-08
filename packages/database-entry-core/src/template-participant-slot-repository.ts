@@ -1,17 +1,12 @@
-/**
- * TemplateParticipantSlot Repository (M08-A25)
- */
 import type Database from 'better-sqlite3';
 import { generateUuid } from '@hairuibo/database';
 import type { TemplateParticipantSlot, CreateTemplateParticipantSlotInput } from './types';
-
 export class TemplateParticipantSlotRepository {
   private readonly db: Database.Database;
   private readonly tableName = 't_template_participant_slot';
   constructor(db: Database.Database) {
     this.db = db;
   }
-
   private mapRow(row: Record<string, unknown>): TemplateParticipantSlot {
     return {
       id: row['id'] as string,
@@ -22,20 +17,17 @@ export class TemplateParticipantSlotRepository {
       sortOrder: row['sort_order'] as number,
     };
   }
-
   findByPresetId(presetId: string): TemplateParticipantSlot[] {
     const rows = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE preset_id = ? ORDER BY sort_order ASC`)
       .all(presetId) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
   findById(id: string): TemplateParticipantSlot | null {
     const row = this.db.prepare(`SELECT * FROM ${this.tableName} WHERE id = ?`).get(id) as
       Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   create(input: CreateTemplateParticipantSlotInput): TemplateParticipantSlot {
     const id = generateUuid();
     this.db
@@ -47,7 +39,6 @@ export class TemplateParticipantSlotRepository {
     if (!created) throw new Error(`Not found after create: ${id}`);
     return created;
   }
-
   deleteByPresetId(presetId: string): void {
     this.db.prepare(`DELETE FROM ${this.tableName} WHERE preset_id = ?`).run(presetId);
   }

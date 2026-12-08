@@ -22,7 +22,6 @@ import type {
   EffectiveCharacterProfile,
   CharacterTimelineEvent,
 } from '@hairuibo/character-core';
-
 export function safeSceneLooks(metadata: string | null): ReturnType<typeof characterLookScenes> {
   try {
     return characterLookScenes(metadata);
@@ -30,7 +29,6 @@ export function safeSceneLooks(metadata: string | null): ReturnType<typeof chara
     return [];
   }
 }
-
 function safeMetadataObject(metadata: string | null): Record<string, unknown> {
   if (!metadata) return {};
   try {
@@ -42,7 +40,6 @@ function safeMetadataObject(metadata: string | null): Record<string, unknown> {
     return {};
   }
 }
-
 export interface AgentCharacterContext {
   character: Pick<Character, 'id' | 'name' | 'roleLabel' | 'aliases' | 'identity' | 'tagMeta'>;
   tags: ResolvedCharacterTags;
@@ -63,7 +60,6 @@ export interface AgentCharacterContext {
     behaviors: CharacterBehavior[];
   }[];
 }
-
 export function readAgentCharacter(
   db: Database.Database,
   projectId: string,
@@ -162,7 +158,6 @@ export function readAgentCharacter(
     })),
   };
 }
-
 export function characterVisualDescription(
   context: NonNullable<ReturnType<typeof readAgentCharacter>>,
 ): string {

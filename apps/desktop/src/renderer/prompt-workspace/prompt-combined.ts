@@ -1,16 +1,6 @@
-/**
- * The complete prompt of a planned video: every Core Shot of every planned segment, in order.
- *
- * The workspace compiles one Core Shot per prompt version, so a plan with several segments / shots has several
- * versions. The prompt box shows them together — grouped by segment, shot after shot — and an edit made in the box is
- * split back into the versions it belongs to. Pure functions; the rendering and the store use them.
- */
-
 export interface CombinedShot {
   readonly shotId: string;
-  /** The version shown for this shot; null while it has not been compiled yet. */
   readonly versionId: string | null;
-  /** That version's prompt as stored. */
   readonly prompt: string;
 }
 export interface CombinedSegment {
@@ -20,39 +10,28 @@ export interface CombinedSegment {
   readonly reason: string;
   readonly shots: readonly CombinedShot[];
 }
-
-/** One version's slice of the combined text. */
 export interface CombinedPart {
   readonly shotId: string;
   readonly versionId: string | null;
-  /** The stored prompt's first line ("===== 提示词组 1 =====" and the blank line after it), restored on save. */
   readonly header: string;
-  /** What the box shows for this shot (the stored prompt without that first line). */
   readonly body: string;
-  /** The marker lines that precede this shot in the box. */
   readonly markers: readonly string[];
 }
-
 export interface Combined {
   readonly text: string;
   readonly parts: readonly CombinedPart[];
-  /** Where each segment starts in `text` (for jumping to it). */
   readonly segmentOffsets: readonly number[];
 }
-
 const GROUP_HEADER = /^={3,}\s*(?:提示词组|Prompt Group)\s*\d+\s*={3,}[ \t]*\r?\n+/;
 export const NOT_COMPILED =
   '（这个镜头的提示词还没有编译。如果创作来源已经变化，请点“生成提示词”重新生成。）';
-
 const seconds = (value: number): string => String(Math.round(value * 10) / 10);
-
 function splitHeader(prompt: string): { header: string; body: string } {
   const match = GROUP_HEADER.exec(prompt);
   return match
     ? { header: match[0], body: prompt.slice(match[0].length) }
     : { header: '', body: prompt };
 }
-
 export function combinePrompt(
   segments: readonly CombinedSegment[],
   language: 'zh' | 'en' = 'zh',
@@ -80,19 +59,12 @@ export function combinePrompt(
   }
   return { text: text.replace(/\s+$/, '') + '\n', parts, segmentOffsets: offsets };
 }
-
 export type SplitResult =
   | {
       readonly ok: true;
       readonly edits: readonly { readonly versionId: string; readonly text: string }[];
     }
   | { readonly ok: false; readonly reason: string };
-
-/**
- * Splits an edited combined text back into the versions it belongs to. Only parts whose text changed are returned,
- * with their stored first line restored. The marker lines must still be there, in order: they say where one shot
- * ends and the next begins.
- */
 export function splitCombined(text: string, parts: readonly CombinedPart[]): SplitResult {
   const found: { start: number; end: number }[] = [];
   let at = 0;

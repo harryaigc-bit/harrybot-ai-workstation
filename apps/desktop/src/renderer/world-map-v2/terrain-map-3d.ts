@@ -6,9 +6,7 @@ import type { TileProjection } from './tile-projection';
 import { displayOrigin } from './contour-settings';
 import { authoritativeRayHit } from './terrain-ray';
 import { sampleHeight } from '@hairuibo/world-map-core';
-
 export type AtmospherePreset = 'day' | 'dusk' | 'night';
-
 const ATMOSPHERE_CONFIG: Readonly<
   Record<
     AtmospherePreset,
@@ -63,7 +61,6 @@ const ATMOSPHERE_CONFIG: Readonly<
     fillIntensity: 0.4,
   },
 };
-
 export class Terrain3DView {
   readonly renderer: THREE.WebGLRenderer;
   readonly camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100000);
@@ -91,7 +88,6 @@ export class Terrain3DView {
   frameTimes: number[] = [];
   metrics = { rebuiltTiles: 0, reusedTiles: 0, uploadMs: 0, renderMs: 0 };
   private origin = { east: 0, north: 0 };
-
   constructor(
     readonly canvas: HTMLCanvasElement,
     private readonly reader: TerrainReader,
@@ -111,7 +107,6 @@ export class Terrain3DView {
     this.renderer.shadowMap.needsUpdate = true;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.04;
-
     const d = reader.describe(),
       b = d.bounds,
       c = d.coordinates;
@@ -127,10 +122,8 @@ export class Terrain3DView {
     );
     const baseY = centerSample.status === 'VALID' ? centerSample.elevation : 0;
     this.center = { x: cx, z: cz, size };
-
     this.hemiLight = new THREE.HemisphereLight(0xf4f8ff, 0x6f685c, 1.45);
     this.scene.add(this.hemiLight);
-
     this.sunLight = new THREE.DirectionalLight(0xfff5e4, 1.75);
     this.sunLight.castShadow = true;
     this.sunLight.shadow.mapSize.set(2048, 2048);
@@ -138,14 +131,11 @@ export class Terrain3DView {
     this.sunLight.shadow.normalBias = 0.04;
     this.scene.add(this.sunLight);
     this.scene.add(this.sunLight.target);
-
     this.fillLight = new THREE.DirectionalLight(0xbfd8f5, 0.45);
     this.scene.add(this.fillLight);
-
     this.updateLightRig();
     this.createGrid();
     this.applyAtmosphere('day');
-
     this.orbit = createOwnedOrbitControls(this.camera, canvas);
     this.orbit.controls.enableDamping = false;
     this.orbit.controls.screenSpacePanning = false;
@@ -156,7 +146,6 @@ export class Terrain3DView {
     this.orbit.controls.minDistance = 2.5;
     this.orbit.controls.maxDistance = Math.max(2400, size * 2.4);
     this.orbit.controls.maxPolarAngle = Math.PI * 0.495;
-
     if (size > 600) {
       this.camera.position.set(cx + size * 0.32, baseY + size * 0.24, cz + size * 0.38);
     } else {
@@ -170,7 +159,6 @@ export class Terrain3DView {
     canvas.addEventListener('webglcontextlost', this.contextLost);
     canvas.addEventListener('webglcontextrestored', this.contextRestored);
   }
-
   private updateLightRig(): void {
     const { x, z, size } = this.center;
     const cfg = ATMOSPHERE_CONFIG[this.atmosphere];
@@ -191,7 +179,6 @@ export class Terrain3DView {
     this.sunLight.shadow.camera.updateProjectionMatrix();
     this.fillLight.position.set(x - cfg.sunOffset[0] * dist * 0.6, dist * 0.45, z - cfg.sunOffset[2] * dist * 0.6);
   }
-
   private createGrid(): void {
     if (this.gridHelper) {
       this.gridHelper.geometry.dispose();
@@ -220,18 +207,15 @@ export class Terrain3DView {
     this.gridHelper = grid;
     this.scene.add(grid);
   }
-
   setGridVisible(visible: boolean): void {
     if (this.gridHelper) {
       this.gridHelper.visible = visible;
       this.render();
     }
   }
-
   getAtmosphere(): AtmospherePreset {
     return this.atmosphere;
   }
-
   setAtmosphere(preset: AtmospherePreset): void {
     if (this.atmosphere === preset) return;
     this.applyAtmosphere(preset);
@@ -239,7 +223,6 @@ export class Terrain3DView {
     this.markShadowsDirty();
     this.render();
   }
-
   private applyAtmosphere(preset: AtmospherePreset): void {
     this.atmosphere = preset;
     const cfg = ATMOSPHERE_CONFIG[preset];
@@ -253,7 +236,6 @@ export class Terrain3DView {
     this.fillLight.color.setHex(cfg.fillColor);
     this.fillLight.intensity = cfg.fillIntensity;
   }
-
   private contextLost = (event: Event): void => {
     event.preventDefault();
     this.lost = true;
@@ -262,13 +244,11 @@ export class Terrain3DView {
     this.material.dispose();
     this.onLoss();
   };
-
   private contextRestored = (): void => {
     if (this.closed) return;
     this.lost = false;
     this.onRestore();
   };
-
   update(tiles: ReadonlyMap<string, TileProjection>): boolean {
     if (this.lost || this.closed) return false;
     const started = performance.now();
@@ -330,7 +310,6 @@ export class Terrain3DView {
     this.render();
     return true;
   }
-
   resetCamera(): void {
     const d = this.reader.describe(),
       b = d.bounds,
@@ -359,8 +338,6 @@ export class Terrain3DView {
     this.orbit.controls.update();
     this.render();
   }
-
-  /** Rebase display coordinates before navigation after a structural restore. */
   synchronizeOrigin(): void {
     const origin = displayOrigin(this.reader),
       dx = this.origin.east - origin.east,
@@ -371,7 +348,6 @@ export class Terrain3DView {
     this.orbit.controls.target.z += dz;
     this.origin = origin;
   }
-
   focus(point: MapPoint): void {
     const d = this.reader.describe(),
       origin = displayOrigin(this.reader),
@@ -386,11 +362,9 @@ export class Terrain3DView {
     this.orbit.controls.update();
     this.render();
   }
-
   markShadowsDirty(): void {
     this.renderer.shadowMap.needsUpdate = true;
   }
-
   private scheduleRender = (): void => {
     if (this.lost || this.closed) return;
     if (typeof requestAnimationFrame !== 'function') {
@@ -403,7 +377,6 @@ export class Terrain3DView {
       this.render();
     });
   };
-
   render = (): void => {
     if (this.pendingRender && typeof cancelAnimationFrame === 'function') {
       cancelAnimationFrame(this.pendingRender);
@@ -416,8 +389,6 @@ export class Terrain3DView {
     this.frameTimes.push(this.metrics.renderMs);
     if (this.frameTimes.length > 256) this.frameTimes.shift();
   };
-
-  /** Exact ray/triangle hit against CURRENT authoritative samples, never cached GPU heights. */
   point(clientX: number, clientY: number): MapPoint | null {
     if (this.lost || this.closed) return null;
     const rect = this.canvas.getBoundingClientRect(),
@@ -434,7 +405,6 @@ export class Terrain3DView {
     raycaster.ray.origin.z -= origin.north;
     return authoritativeRayHit(this.reader, raycaster.ray);
   }
-
   private clear(): void {
     for (const { mesh } of this.tiles.values()) {
       mesh.geometry.dispose();
@@ -442,7 +412,6 @@ export class Terrain3DView {
     }
     this.tiles.clear();
   }
-
   dispose(): void {
     if (this.closed) return;
     this.closed = true;

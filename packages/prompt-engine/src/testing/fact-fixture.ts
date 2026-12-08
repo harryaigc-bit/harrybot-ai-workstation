@@ -16,8 +16,6 @@ import { AssetService, AssetVersionRepository } from '@hairuibo/asset-core';
 import type { LocationRow } from '@hairuibo/database';
 import type { PromptFactSelection } from '@hairuibo/prompt-domain';
 import type { M08PromptFactReaders } from '../fact-contract';
-
-/** Native fixture uses existing public services; never a second production fact owner. */
 export function usePromptFactFixture(): {
   readonly root: string;
   readonly projectId: string;
@@ -46,7 +44,6 @@ export function usePromptFactFixture(): {
   let scene: StoryScene;
   let readers: M08PromptFactReaders;
   let selection: PromptFactSelection;
-
   beforeEach(() => {
     mkdirSync(base, { recursive: true });
     root = mkdtempSync(join(base, 'case-'));
@@ -165,12 +162,10 @@ export function usePromptFactFixture(): {
       assets: [],
     };
   });
-
   afterEach(() => {
     client.disconnect();
     if (root && root.startsWith(base + sep)) rmSync(root, { recursive: true, force: true });
   });
-
   return {
     get root() {
       return root;

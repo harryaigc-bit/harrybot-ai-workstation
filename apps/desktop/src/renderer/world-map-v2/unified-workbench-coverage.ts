@@ -5,7 +5,6 @@ import {
   cameraVisibleTileIds,
   MAX_VIEWPORT_TILES,
 } from './unified-viewport-coverage';
-
 export function unifiedWorldCoverage(
   document: AsyncPagedTerrain,
   two: Terrain2DView,

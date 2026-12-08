@@ -1,5 +1,4 @@
 import { CANONICAL_FACS_CONTROL_REGIONS } from './canonical-facs-control-contract';
-
 const CATEGORIES_BY_ARRAY = {
   actionUnits: 'ACTION_UNIT',
   actionDescriptors: 'ACTION_DESCRIPTOR',
@@ -8,7 +7,6 @@ const CATEGORIES_BY_ARRAY = {
   headEyeMovements: ['HEAD_EYE_MOVEMENT', 'HEAD_EYE_INTERACTION'],
   scoringSupportCodes: 'SCORING_SUPPORT',
 } as const;
-
 const SIDE_SUPPORT = [
   'UNILATERAL_OR_BILATERAL',
   'UNILATERAL_ONLY',
@@ -16,7 +14,6 @@ const SIDE_SUPPORT = [
   'NOT_SPECIFIED',
   'NOT_APPLICABLE',
 ] as const;
-
 const INTENSITY_SUPPORT = [
   'A_TO_E_PER_CONTROL',
   'A_TO_E_OPTIONAL',
@@ -25,7 +22,6 @@ const INTENSITY_SUPPORT = [
   'MOTION_RECORD_ONLY',
   'BASELINE_COMPARISON',
 ] as const;
-
 const SHAPE_KEY_NAMING = [
   'SIDE_VARIANTS',
   'DIRECTION_VARIANTS',
@@ -33,7 +29,6 @@ const SHAPE_KEY_NAMING = [
   'SCORING_ONLY',
   'SHARED_CORE_MORPH',
 ] as const;
-
 const EXPECTED_EYE_CLOSURE_MAPPINGS = [
   'AU43:LEFT',
   'AU43:RIGHT',
@@ -44,7 +39,6 @@ const EXPECTED_EYE_CLOSURE_MAPPINGS = [
   'AU46:LEFT',
   'AU46:RIGHT',
 ] as const;
-
 const EXPECTED_EYE_BEHAVIOR = {
   AU43: {
     behaviorType: 'SUSTAINED_CLOSURE',
@@ -71,26 +65,21 @@ const EXPECTED_EYE_BEHAVIOR = {
     sourcePage: 40,
   },
 } as const;
-
 export interface OfficialFACSValidationIssue {
   readonly code: string;
   readonly path: string;
   readonly message: string;
 }
-
 export interface OfficialFACSValidationResult {
   readonly valid: boolean;
   readonly issues: readonly OfficialFACSValidationIssue[];
 }
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
-
 function nonEmpty(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
 }
-
 function validPage(value: unknown, pageCount: number): value is Record<string, number> {
   return (
     isRecord(value) &&
@@ -101,7 +90,6 @@ function validPage(value: unknown, pageCount: number): value is Record<string, n
     (value['printedPage'] as number) > 0
   );
 }
-
 function expectedCanonicalId(item: Record<string, unknown>): string | null {
   const code = item['officialCode'];
   if (typeof code !== 'string') return null;
@@ -122,7 +110,6 @@ function expectedCanonicalId(item: Record<string, unknown>): string | null {
       return null;
   }
 }
-
 export function deriveOfficialFACSShapeKeyNames(input: unknown): string[] {
   if (!isRecord(input)) return [];
   const item = input;
@@ -145,8 +132,6 @@ export function deriveOfficialFACSShapeKeyNames(input: unknown): string[] {
       return [];
   }
 }
-
-/** Validate the many-to-shared eye Morph implementation contract independently of official facts. */
 export function validateOfficialFACSMorphImplementationContract(
   input: unknown,
   officialActionUnits: readonly unknown[],
@@ -179,7 +164,6 @@ export function validateOfficialFACSMorphImplementationContract(
       'Shared morph contract identity and geometry/behavior separation must be stable.',
     );
   }
-
   const morphs = input['physicalMorphs'];
   const morphById = new Map<string, Record<string, unknown>>();
   const morphNames = new Set<string>();
@@ -223,7 +207,6 @@ export function validateOfficialFACSMorphImplementationContract(
       }
     });
   }
-
   const officialByCode = new Map<string, Record<string, unknown>>();
   for (const value of officialActionUnits) {
     if (isRecord(value) && typeof value['officialCode'] === 'string') {
@@ -265,7 +248,6 @@ export function validateOfficialFACSMorphImplementationContract(
         );
       }
       seenMappings.add(key);
-
       const official = officialByCode.get(code);
       const expectedBehavior =
         code === 'AU43'
@@ -308,7 +290,6 @@ export function validateOfficialFACSMorphImplementationContract(
           'Behavior profile or official Manual page does not match the verified contract.',
         );
       }
-
       const target = value['coreMorphId'];
       if (side === 'BILATERAL') {
         const components = value['composedOfMorphIds'];
@@ -365,11 +346,8 @@ export function validateOfficialFACSMorphImplementationContract(
       'Each side Morph must be shared by AU43, AU45 and AU46 and used by bilateral AU43/AU45 composition.',
     );
   }
-
   return { valid: issues.length === 0, issues };
 }
-
-/** Validate page-cited official FACS 2002 facts and their derived names. */
 export function validateOfficialFACS2002Dataset(input: unknown): OfficialFACSValidationResult {
   const issues: OfficialFACSValidationIssue[] = [];
   const add = (code: string, path: string, message: string): void => {
@@ -381,7 +359,6 @@ export function validateOfficialFACS2002Dataset(input: unknown): OfficialFACSVal
       issues: [{ code: 'DATASET_INVALID', path: '', message: 'Dataset must be an object.' }],
     };
   }
-
   if (
     input['datasetId'] !== 'CF01' ||
     input['standard'] !== 'FACS' ||
@@ -392,7 +369,6 @@ export function validateOfficialFACS2002Dataset(input: unknown): OfficialFACSVal
   if (input['status'] !== 'VERIFIED') {
     add('DATASET_NOT_VERIFIED', 'status', 'The official inventory must be marked VERIFIED.');
   }
-
   const sourceList = input['sourceDocuments'];
   const sources = new Map<string, Record<string, unknown>>();
   if (!Array.isArray(sourceList) || sourceList.length !== 2) {
@@ -451,19 +427,16 @@ export function validateOfficialFACS2002Dataset(input: unknown): OfficialFACSVal
       'Both verified local official documents must be registered.',
     );
   }
-
   const inventory = input['officialInventory'];
   if (!isRecord(inventory)) {
     add('INVENTORY_MISSING', 'officialInventory', 'Official inventory is required.');
     return { valid: issues.length === 0, issues };
   }
-
   const canonicalIds = new Set<string>();
   const officialCodes = new Set<string>();
   const shapeNames = new Set<string>();
   const morphNames = new Set<string>();
   let totalItems = 0;
-
   for (const [arrayName, expectedCategory] of Object.entries(CATEGORIES_BY_ARRAY)) {
     const entries = inventory[arrayName];
     if (!Array.isArray(entries) || entries.length === 0) {
@@ -481,7 +454,6 @@ export function validateOfficialFACS2002Dataset(input: unknown): OfficialFACSVal
         add('ITEM_INVALID', path, 'Inventory entry must be an object.');
         return;
       }
-
       const id = value['canonicalId'];
       const code = value['officialCode'];
       const category = value['category'];
@@ -635,7 +607,6 @@ export function validateOfficialFACS2002Dataset(input: unknown): OfficialFACSVal
           'Shape-key expansion must agree with documented side/direction support and item category.',
         );
       }
-
       const names = deriveOfficialFACSShapeKeyNames(value);
       for (const name of names) {
         if (shapeNames.has(name))
@@ -655,7 +626,6 @@ export function validateOfficialFACS2002Dataset(input: unknown): OfficialFACSVal
       }
     });
   }
-
   const expectedCounts = {
     verifiedActionUnits: (inventory['actionUnits'] as unknown[] | undefined)?.length,
     verifiedActionDescriptors: (inventory['actionDescriptors'] as unknown[] | undefined)?.length,
@@ -708,7 +678,6 @@ export function validateOfficialFACS2002Dataset(input: unknown): OfficialFACSVal
   }
   if (totalItems === 0)
     add('INVENTORY_EMPTY', 'officialInventory', 'Inventory must contain official items.');
-
   const intensity = input['intensityContract'];
   if (
     !isRecord(intensity) ||
@@ -818,6 +787,5 @@ export function validateOfficialFACS2002Dataset(input: unknown): OfficialFACSVal
       'Importing or validating a dataset must not itself install canonical rows.',
     );
   }
-
   return { valid: issues.length === 0, issues };
 }

@@ -41,7 +41,6 @@ export async function writeWorkflowPackage(
     const verified = verifyWorkflowPackageSync(staging);
     if (existsSync(final))
       throw new WorkflowContractError('OUTPUT_EXISTS', '导出包已存在，不会覆盖。');
-    // No async boundary between the final source witness, publication and record commit.
     renameSync(staging, final);
     published = true;
     const result = { ...verified, location: final };
@@ -49,7 +48,6 @@ export async function writeWorkflowPackage(
     commit(result);
     return result;
   } catch (error) {
-    // Cleanup only our own ordinary directory under the same verified parent.
     safePackageDirectory(parent, true);
     const owned = published ? final : staging;
     if (created && existsSync(owned)) {

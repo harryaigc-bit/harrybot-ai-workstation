@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_ANTIGRAVITY_PLANNING_MODEL_ID } from '../../shared/prompt-planning';
 import { parseAntigravityModelsOutput } from './antigravity-models';
-
 describe('parseAntigravityModelsOutput', () => {
   it('parses agy models output and puts Gemini 4 Neon (Medium) first', () => {
     const raw = `Fetching available models...
@@ -22,7 +21,6 @@ gemini-3.8-flash-medium\tGemini 3.8 Flash (Medium)
       'gemini-3.8-flash-medium',
     ]);
   });
-
   it('deduplicates repeated model IDs and skips malformed lines', () => {
     const parsed = parseAntigravityModelsOutput(`
 bad-line-no-tab

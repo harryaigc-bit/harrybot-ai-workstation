@@ -11,9 +11,7 @@ import {
   type WorkLibrarySelectableEntry,
 } from './related-asset-matcher';
 import type { SlotAsset } from './use-state-assets';
-
 type LibraryTab = 'ALL' | 'PROP' | 'SOUND' | 'SCENE' | 'COSTUME';
-
 const TAB_ITEMS: readonly { readonly id: LibraryTab; readonly label: string }[] = [
   { id: 'ALL', label: '全部' },
   { id: 'PROP', label: '道具' },
@@ -21,9 +19,7 @@ const TAB_ITEMS: readonly { readonly id: LibraryTab; readonly label: string }[] 
   { id: 'SCENE', label: '场景' },
   { id: 'COSTUME', label: '服装' },
 ];
-
 const MANAGED_LIBRARIES: readonly WorkEntryLibraryDto[] = ['PROP', 'SOUND', 'SCENE', 'COSTUME'];
-
 function libraryLabel(libraryKey: WorkEntryLibraryDto): string {
   switch (libraryKey) {
     case 'PROP':
@@ -38,7 +34,6 @@ function libraryLabel(libraryKey: WorkEntryLibraryDto): string {
       return libraryKey;
   }
 }
-
 function libraryIcon(libraryKey: WorkEntryLibraryDto): IconName {
   switch (libraryKey) {
     case 'PROP':
@@ -51,7 +46,6 @@ function libraryIcon(libraryKey: WorkEntryLibraryDto): IconName {
       return 'image';
   }
 }
-
 export interface RelatedAssetsManageDialogProps {
   readonly projectId: string;
   readonly workId: string | null | undefined;
@@ -64,7 +58,6 @@ export interface RelatedAssetsManageDialogProps {
   }) => Promise<void>;
   readonly onClose: () => void;
 }
-
 export function RelatedAssetsManageDialog({
   projectId,
   workId,
@@ -86,9 +79,7 @@ export function RelatedAssetsManageDialog({
   const [initialIds, setInitialIds] = useState<ReadonlySet<string>>(() => new Set());
   const snapshotRef = useRef({ cards, boundItems });
   snapshotRef.current = { cards, boundItems };
-
   const activeWorkId = (workId ?? pickedWorkId) || '';
-
   useEffect(() => {
     if (workId) {
       setPickedWorkId(workId);
@@ -120,7 +111,6 @@ export function RelatedAssetsManageDialog({
       alive = false;
     };
   }, [projectId, workId]);
-
   useEffect(() => {
     if (!activeWorkId) {
       setEntries([]);
@@ -170,7 +160,6 @@ export function RelatedAssetsManageDialog({
       alive = false;
     };
   }, [projectId, activeWorkId, workId]);
-
   const countsByTab = useMemo(() => {
     const counts: Record<LibraryTab, number> = {
       ALL: entries.length,
@@ -187,7 +176,6 @@ export function RelatedAssetsManageDialog({
     }
     return counts;
   }, [entries]);
-
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return entries.filter((entry) => {
@@ -201,7 +189,6 @@ export function RelatedAssetsManageDialog({
       );
     });
   }, [entries, tab, onlySelected, selectedIds, search]);
-
   const selectedBreakdown = useMemo(() => {
     const summary = { PROP: 0, SOUND: 0, SCENE: 0, COSTUME: 0 };
     for (const entry of entries) {
@@ -212,7 +199,6 @@ export function RelatedAssetsManageDialog({
     }
     return summary;
   }, [entries, selectedIds]);
-
   const addedEntries = useMemo(
     () => entries.filter((entry) => selectedIds.has(entry.entryId) && !initialIds.has(entry.entryId)),
     [entries, selectedIds, initialIds],
@@ -222,7 +208,6 @@ export function RelatedAssetsManageDialog({
     [initialIds, selectedIds],
   );
   const hasChanges = addedEntries.length > 0 || removedEntryIds.length > 0;
-
   const toggleEntry = (entryId: string): void => {
     if (saving) return;
     setSelectedIds((prev) => {
@@ -232,7 +217,6 @@ export function RelatedAssetsManageDialog({
       return next;
     });
   };
-
   const handleSave = (): void => {
     if (saving || !hasChanges || !activeWorkId) return;
     setSaving(true);
@@ -248,7 +232,6 @@ export function RelatedAssetsManageDialog({
       })
       .finally(() => setSaving(false));
   };
-
   return (
     <Dialog
       title="管理关联资产"
@@ -347,13 +330,11 @@ export function RelatedAssetsManageDialog({
               </button>
             </div>
           </div>
-
           {err && (
             <div className="pstate bad" role="alert">
               {err}
             </div>
           )}
-
           {loading ? (
             <div className="cmr-empty">
               <p>正在读取作品的道具、声音与场景资产…</p>

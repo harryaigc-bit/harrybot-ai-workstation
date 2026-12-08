@@ -6,15 +6,11 @@ import type {
   ExecutionTaskView,
   ProjectContextResponse,
 } from '@hairuibo/ipc-contracts';
-
-/** What the task views need to know about the open project (no paths). */
 export type ExecutionProject = Pick<ProjectContextResponse, 'projectId' | 'sessionId' | 'readOnly'>;
-
 export interface ExecutionPageApi {
   execution: ExecutionApi;
   getCurrentProjectContext(): Promise<ExecutionProject | null>;
 }
-
 export interface ExecutionUiState {
   project: ExecutionProject | null;
   sources: ExecutionSourcesView | null;
@@ -24,21 +20,14 @@ export interface ExecutionUiState {
   busy: boolean;
   error: string | null;
   notice: string | null;
-  /** True after the first read finished (successfully or not). */
   loaded: boolean;
-  /** The last read failed and nothing has been loaded since. */
   loadFailed: string | null;
   loadingMore: boolean;
   moreError: string | null;
-  /** Tasks with a cancel / retry request in flight. */
   pending: Readonly<Record<string, 'cancel' | 'retry'>>;
-  /** Cancel requested, ComfyUI has not confirmed the stop yet (the task is still RUNNING). */
   awaiting: Readonly<Record<string, true>>;
 }
-
 const PAGE_SIZE = 50;
-
-/** Chinese, path-free message for the user; anything else becomes a generic hint. */
 export function executionMessage(error: unknown): string {
   if (
     error &&
@@ -51,8 +40,6 @@ export function executionMessage(error: unknown): string {
     return error.message;
   return '生成任务操作未完成，请稍后重试。';
 }
-
-/** Ephemeral view state over Preload. All task facts live in the project database. */
 export class ExecutionStore {
   private state: ExecutionUiState = {
     project: null,
@@ -73,23 +60,18 @@ export class ExecutionStore {
   private readonly listeners = new Set<() => void>();
   private unsubscribe: (() => void) | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
-  /** How many pages the list shows (a refresh re-reads all of them). */
   private pages = 1;
   private refreshVersion = 0;
   private detailVersion = 0;
   private pageVersion = 0;
-
   constructor(private readonly api: ExecutionPageApi) {}
-
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
     return () => {
       this.listeners.delete(listener);
     };
   };
-
   getState = (): ExecutionUiState => this.state;
-
   async init(): Promise<void> {
     this.unsubscribe ??= this.api.execution.onChanged((event) => {
       if (event.projectId === this.state.project?.projectId) void this.refresh();
@@ -97,7 +79,6 @@ export class ExecutionStore {
     this.timer ??= setInterval(() => void this.refresh(), 5000);
     await this.refresh();
   }
-
   dispose(): void {
     this.refreshVersion++;
     this.detailVersion++;
@@ -107,8 +88,6 @@ export class ExecutionStore {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
   }
-
-  /** Re-read tasks, sources and ComfyUI availability (the connection can change at any time). */
   async refresh(): Promise<void> {
     const request = ++this.refreshVersion;
     try {
@@ -139,7 +118,6 @@ export class ExecutionStore {
         this.pageVersion++;
         this.detailVersion++;
       }
-      // Known from here on, so a failed read below is not reported as "no project open".
       if (this.state.project?.projectId !== project.projectId || changed)
         this.update({ project, ...(changed ? { sources: null, tasks: [], detail: null, loadingMore: false, moreError: null, awaiting: {}, hasMore: false } : {}) });
       const scope = this.scope(project);
@@ -158,7 +136,6 @@ export class ExecutionStore {
       if (request !== this.refreshVersion) return;
       if (pages !== this.pages) return this.refresh();
       const tasks = read.flatMap((page) => page.tasks);
-      // A requested stop stays "awaiting" only while the task is still running.
       const awaiting: Record<string, true> = {};
       for (const task of tasks)
         if (this.state.awaiting[task.id] === true && task.status === 'RUNNING')
@@ -180,13 +157,10 @@ export class ExecutionStore {
       this.update({
         error: message,
         loaded: true,
-        // Nothing read yet for this project: the page says so; otherwise the earlier list stays with a notice.
         loadFailed: this.state.sources === null ? message : null,
       });
     }
   }
-
-  /** Appends the next page of the list. */
   async loadMore(): Promise<void> {
     const project = this.state.project;
     if (!project || this.state.loadingMore || !this.state.hasMore) return;
@@ -209,7 +183,6 @@ export class ExecutionStore {
       this.update({ loadingMore: false, moreError: executionMessage(error) });
     }
   }
-
   generate(workflowRecordId: string, generationSegmentId: string): Promise<void> {
     return this.act(async (scope) => {
       const task = await this.api.execution.CREATE({
@@ -220,7 +193,6 @@ export class ExecutionStore {
       this.update({ notice: `已创建生成任务：${task.name}` });
     });
   }
-
   cancel(taskId: string): Promise<void> {
     return this.act(
       async (scope) => {
@@ -238,7 +210,6 @@ export class ExecutionStore {
       { taskId, kind: 'cancel' },
     );
   }
-
   retry(taskId: string): Promise<void> {
     return this.act(
       async (scope) => {
@@ -251,7 +222,6 @@ export class ExecutionStore {
       { taskId, kind: 'retry' },
     );
   }
-
   view(taskId: string): Promise<void> {
     const request = ++this.detailVersion;
     return this.act(async (scope) => {
@@ -263,22 +233,18 @@ export class ExecutionStore {
       }
     }, false);
   }
-
   closeDetail(): void {
     this.detailVersion++;
     this.update({ detail: null });
   }
-
   openResult(taskId: string, resultId: string): Promise<void> {
     return this.act(async (scope) => {
       await this.api.execution.OPEN_RESULT({ ...scope, taskId, resultId });
     }, false);
   }
-
   dismiss(which: 'error' | 'notice'): void {
     this.update(which === 'error' ? { error: null } : { notice: null });
   }
-
   private async act(
     work: (scope: ExecutionRequestScope) => Promise<void>,
     reload = true,
@@ -306,11 +272,9 @@ export class ExecutionStore {
       this.update({ busy: false, pending });
     }
   }
-
   private scope(project: ExecutionProject): ExecutionRequestScope {
     return { projectId: project.projectId, sessionId: project.sessionId };
   }
-
   private update(patch: Partial<ExecutionUiState>): void {
     this.state = { ...this.state, ...patch };
     for (const listener of this.listeners) listener();

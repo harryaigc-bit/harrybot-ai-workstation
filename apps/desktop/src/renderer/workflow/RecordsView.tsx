@@ -1,18 +1,12 @@
-/**
- * 导出记录: the project's export history, exactly the records the workflow service keeps. "已导出"
- * only says the local package was written and verified; it never claims anything ran in ComfyUI.
- */
 import type { WorkflowRecordView } from '@hairuibo/ipc-contracts';
 import { Icon } from '../shell/Icon';
 import { Ci } from './parts';
 import { useWorkflow } from './WorkflowProvider';
 import { LOCATION_TEXT, kindLabel, recordTime, sourceLabels } from './workflow-view';
-
 interface Props {
   readonly onDetail: (record: WorkflowRecordView) => void;
   readonly onAgain: (record: WorkflowRecordView) => void;
 }
-
 export function RecordsView({ onDetail, onAgain }: Props): React.ReactElement {
   const { state, store } = useWorkflow();
   const records = state.records;

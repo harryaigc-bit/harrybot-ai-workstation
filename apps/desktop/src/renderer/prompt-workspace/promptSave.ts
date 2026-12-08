@@ -5,8 +5,6 @@ import type {
   PromptRequestScope,
 } from '@hairuibo/ipc-contracts';
 import { draftFromView, compilationOnlyChange } from './promptUiState';
-
-/** Syncs user controls through typed Main operations; it does not interpret facts or IR. */
 export async function savePromptDraft(
   view: PromptWorkspaceView,
   draft: PromptWorkspaceDraft,

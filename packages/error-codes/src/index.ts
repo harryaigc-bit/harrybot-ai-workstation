@@ -1,10 +1,3 @@
-/**
- * @hairuibo/error-codes
- *
- * Unified error code definitions for Harrybot AI Workstation.
- * Zero external dependencies.
- */
-
 export { HairuiboError } from './hairuibo-error';
 export { PROMPT_ERROR_CODES } from './prompt-error-codes';
 export { PORTFOLIO_ERROR_CODES } from './portfolio-error-codes';

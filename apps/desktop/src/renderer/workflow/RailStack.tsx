@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Icon } from '../shell/Icon';
-
 export type RailDirection = 'root' | 'forward' | 'back';
-
 export interface RailStackController<T> {
   readonly current: T | null;
   readonly depth: number;
@@ -11,33 +9,26 @@ export interface RailStackController<T> {
   readonly pop: () => void;
   readonly reset: () => void;
 }
-
-/** Manages an in-rail navigation stack with push/pop direction metadata for transitions. */
 export function useRailStack<T>(resetSignal?: number): RailStackController<T> {
   const [state, setState] = useState<{
     readonly stack: readonly T[];
     readonly direction: RailDirection;
   }>({ stack: [], direction: 'root' });
-
   const push = useCallback((item: T) => {
     setState((prev) => ({ stack: [...prev.stack, item], direction: 'forward' }));
   }, []);
-
   const pop = useCallback(() => {
     setState((prev) => {
       if (prev.stack.length === 0) return prev;
       return { stack: prev.stack.slice(0, -1), direction: 'back' };
     });
   }, []);
-
   const reset = useCallback(() => {
     setState((prev) => (prev.stack.length === 0 ? prev : { stack: [], direction: 'root' }));
   }, []);
-
   useEffect(() => {
     if (resetSignal !== undefined && resetSignal > 0) reset();
   }, [resetSignal, reset]);
-
   return {
     current: state.stack[state.stack.length - 1] ?? null,
     depth: state.stack.length,
@@ -47,8 +38,6 @@ export function useRailStack<T>(resetSignal?: number): RailStackController<T> {
     reset,
   };
 }
-
-/** Animated container for each level in the in-rail navigation stack. */
 export function RailView({
   viewKey,
   direction,
@@ -66,8 +55,6 @@ export function RailView({
     </div>
   );
 }
-
-/** Sticky Level-2/Level-3 header with back navigation and optional full-page expand trigger. */
 export function RailSubHeader({
   backLabel,
   title,
@@ -87,12 +74,13 @@ export function RailSubHeader({
     <div className="wf-insp-subhead">
       <button
         type="button"
-        className="wf-insp-back"
+        className="u3-back-btn"
         data-od-id="wf-rail-back"
+        aria-label={backLabel}
+        title={backLabel}
         onClick={onBack}
       >
-        <Icon name="chevL" size={14} />
-        <span>{backLabel}</span>
+        <Icon name="chevL" size={18} />
       </button>
       <h3 className="wf-insp-subhead-title" title={title}>
         {title}
@@ -112,8 +100,6 @@ export function RailSubHeader({
     </div>
   );
 }
-
-/** Divider-separated section inside the minimalist Inspector rail. */
 export function RailSection({
   title,
   count,
@@ -152,8 +138,6 @@ export function RailSection({
     </section>
   );
 }
-
-/** Compact semantic status dot (only colored accents on neutral Inspector rows). */
 export function RailDot({
   tone = 'idle',
   pulse = false,
@@ -168,8 +152,6 @@ export function RailDot({
     />
   );
 }
-
-/** Vertical timeline marker (✓ done / ● active / ○ idle). */
 export function RailStepMark({
   state,
 }: {
@@ -184,8 +166,6 @@ export function RailStepMark({
   }
   return <span className={`wf-insp-step-mark is-${state}`} aria-hidden="true" />;
 }
-
-/** Full-row Inspector item; splits main click area from trailing controls to prevent nested buttons. */
 export function RailRow({
   leading,
   title,
@@ -225,7 +205,6 @@ export function RailRow({
         <Icon name="external" size={13} />
       </span>
     ) : null;
-
   const content = (
     <>
       {leading && <span className="wf-insp-row-lead">{leading}</span>}
@@ -238,7 +217,6 @@ export function RailRow({
       )}
     </>
   );
-
   if (onClick && trailing) {
     return (
       <div
@@ -261,7 +239,6 @@ export function RailRow({
       </div>
     );
   }
-
   if (onClick) {
     return (
       <button
@@ -277,7 +254,6 @@ export function RailRow({
       </button>
     );
   }
-
   return (
     <div
       className={`wf-insp-row${className ? ` ${className}` : ''}`}

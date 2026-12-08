@@ -2,7 +2,6 @@ import type { PortfolioPromptView } from '@hairuibo/portfolio-domain';
 export type { PortfolioPromptBindingView, PortfolioPromptView } from '@hairuibo/portfolio-domain';
 import type { PortfolioProductionState } from '@hairuibo/portfolio-domain';
 import type { PromptWorkspaceState } from '@hairuibo/prompt-domain';
-
 export function portfolioPromptView(
   state: PortfolioProductionState,
   canonical: PromptWorkspaceState | null,

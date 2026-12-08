@@ -17,7 +17,6 @@ import { PortfolioStructureSync, hashCoverageSetupSpec } from '@hairuibo/portfol
 import { parseSceneOrdinal, promptScriptScenes } from '@hairuibo/prompt-domain';
 import { ScriptService } from '@hairuibo/screenplay-engine';
 import { characterLookScenes } from '@hairuibo/shared-types';
-
 type Db = ReturnType<DatabaseClient['getDb']>;
 type Scene = { id: string; actId: string; title: string; location: string | null };
 type Cast = { id: string; name: string; defaultStateId: string | null };
@@ -30,7 +29,6 @@ type Material = {
   role: string | null;
   source: string | null;
 };
-
 const SHEET_VIEWS = [
   ['TURNAROUND', '四视图总图'],
   ['FACE_CLOSEUP', '面部特写'],
@@ -39,7 +37,6 @@ const SHEET_VIEWS = [
   ['BACK_VIEW', '背面'],
 ] as const;
 const normalize = (value: string): string => value.normalize('NFKC').trim().toLowerCase();
-
 function group<T>(rows: readonly T[], key: (row: T) => string): Map<string, T[]> {
   const result = new Map<string, T[]>();
   for (const row of rows) {
@@ -50,7 +47,6 @@ function group<T>(rows: readonly T[], key: (row: T) => string): Map<string, T[]>
   }
   return result;
 }
-
 function lookCovers(look: Look, scriptId: string, headingBlockId: string): boolean {
   try {
     return (
@@ -63,8 +59,6 @@ function lookCovers(look: Look, scriptId: string, headingBlockId: string): boole
     return false;
   }
 }
-
-/** Read only persisted project facts. The IPC result never includes prompt text or media bytes. */
 export function readVideoPreparation(
   db: Db,
   projectId: string,
@@ -79,7 +73,6 @@ export function readVideoPreparation(
     works.find((item) => item.id === requestedWorkId) ??
     (!requestedWorkId && works.length === 1 ? works[0] : undefined);
   if (!work) return { works, work: null };
-
   const workId = work.id;
   const state = new PortfolioStructureSync(db).view(projectId)?.state;
   const units =
@@ -117,8 +110,6 @@ export function readVideoPreparation(
   );
   const outlineByOrdinal = group(scenes, (scene) => String(parseSceneOrdinal(scene.title)));
   const scriptByOrdinal = group(headings, (heading) => String(heading.sceneNumber));
-  // Older scripts save the scene number in the heading without persisting a scene ID.
-  // An ordinal is evidence only when it identifies exactly one scene on both sides.
   for (const [ordinal, outline] of outlineByOrdinal) {
     if (ordinal === 'null' || outline.length !== 1) continue;
     const scene = outline[0]!;
@@ -129,7 +120,6 @@ export function readVideoPreparation(
       matchedHeadings.add(heading.headingBlockId);
     }
   }
-
   const segments = (state?.segments ?? []).filter(
     (part) =>
       part.workId === work.id && part.state === 'ACTIVE' && unitById.has(part.actOrEpisodeId),
@@ -212,7 +202,6 @@ export function readVideoPreparation(
         ).map((item) => [item.id, Boolean(item.stale)] as const)
       : [],
   );
-
   const assets = new Map(
     (
       db
@@ -276,7 +265,6 @@ export function readVideoPreparation(
     )
     .all(projectId, work.id) as Material[];
   const materialsByName = group(materials, (item) => `${item.kind}:${normalize(item.name)}`);
-
   function describeLook(characterId: string, sceneId: string, stateId?: string) {
     const character = cast.get(characterId);
     const heading = headingByScene.get(sceneId);
@@ -306,12 +294,10 @@ export function readVideoPreparation(
       imageIds: new Set(imageRefs.map((item) => item.assetId)),
     };
   }
-
   const matchingMaterial = (kind: Material['kind'], name: string) =>
     (materialsByName.get(`${kind}:${normalize(name)}`) ?? []).flatMap((item) =>
       item.assetId && assets.get(item.assetId) === 'IMAGE' ? [item.assetId] : [],
     );
-
   function segmentView(segment: PortfolioSegment, sceneId: string): VideoPreparationSegment {
     const segmentPrompts = bindings.get(segment.id) ?? [];
     const adopted = segmentPrompts.find((item) => item.id === segment.adoptedPromptBindingId);
@@ -465,7 +451,6 @@ export function readVideoPreparation(
       ...(setups ? { setups } : {}),
     };
   }
-
   const unitRows: VideoPreparationScene[] = scenes.map((scene) => {
     const division = unitById.get(scene.id) ?? unitById.get(scene.actId);
     const location = scene.location?.trim();
@@ -689,11 +674,11 @@ export function readVideoPreparation(
       materials: assetStages,
     };
   }
-
   return {
     works,
     work: {
       ...work,
+      formatTrack: workKind,
       authoredSceneCount: headings.length,
       profile: preparationProfile(),
       scenes: unitRows,

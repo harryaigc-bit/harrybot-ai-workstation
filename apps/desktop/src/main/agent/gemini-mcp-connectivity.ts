@@ -1,5 +1,4 @@
 const probeTimeoutMs = 20_000;
-
 export async function probeGeminiMcp(origin: string, request: typeof fetch = fetch): Promise<{ ok: boolean; message: string }> {
   const signal = AbortSignal.timeout(probeTimeoutMs);
   try {

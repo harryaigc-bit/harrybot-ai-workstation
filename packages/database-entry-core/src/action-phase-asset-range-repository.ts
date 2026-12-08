@@ -1,25 +1,15 @@
-/**
- * Action Phase Asset Range Repository (M08-A14)
- *
- * Data access layer for ActionPhaseAssetRange entities.
- * Links a phase to a source video time range via existing ActionAssetReference.
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, DATABASE_ENTRY_ERROR_CODES } from '@hairuibo/error-codes';
 import { generateUuid, nowIso } from '@hairuibo/database';
 import type { ActionPhaseAssetRange } from '@hairuibo/shared-types';
 import type { CreateActionPhaseAssetRangeInput, UpdateActionPhaseAssetRangeInput } from './types';
 import { assertDefined } from '@hairuibo/shared-types';
-
 export class ActionPhaseAssetRangeRepository {
   private readonly db: Database.Database;
   private readonly tableName = 't_action_phase_asset_range';
-
   constructor(db: Database.Database) {
     this.db = db;
   }
-
   private mapRow(row: Record<string, unknown>): ActionPhaseAssetRange {
     return {
       id: row['id'] as string,
@@ -32,20 +22,17 @@ export class ActionPhaseAssetRangeRepository {
       updatedAt: row['updated_at'] as string,
     };
   }
-
   findById(id: string): ActionPhaseAssetRange | null {
     const row = this.db.prepare(`SELECT * FROM ${this.tableName} WHERE id = ?`).get(id) as
       Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   findByPhaseId(phaseId: string): ActionPhaseAssetRange[] {
     const rows = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE phase_id = ?`)
       .all(phaseId) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
   create(input: CreateActionPhaseAssetRangeInput): ActionPhaseAssetRange {
     const id = generateUuid();
     const now = nowIso();
@@ -68,7 +55,6 @@ export class ActionPhaseAssetRangeRepository {
       'Expected defined value (this.findById(id)) in action-phase-asset-range-repository.ts',
     );
   }
-
   update(id: string, input: UpdateActionPhaseAssetRangeInput): ActionPhaseAssetRange {
     const existing = this.findById(id);
     if (!existing)
@@ -101,11 +87,9 @@ export class ActionPhaseAssetRangeRepository {
       'Expected defined value (this.findById(id)) in action-phase-asset-range-repository.ts',
     );
   }
-
   delete(id: string): void {
     this.db.prepare(`DELETE FROM ${this.tableName} WHERE id = ?`).run(id);
   }
-
   deleteByPhaseId(phaseId: string): void {
     this.db.prepare(`DELETE FROM ${this.tableName} WHERE phase_id = ?`).run(phaseId);
   }

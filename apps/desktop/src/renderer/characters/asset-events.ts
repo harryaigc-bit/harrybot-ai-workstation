@@ -1,9 +1,7 @@
 const CHANGED = 'hairuibo:character-assets-changed';
-
 export function emitCharacterAssetsChanged(projectId: string, stateId: string): void {
   window.dispatchEvent(new CustomEvent(CHANGED, { detail: { projectId, stateId } }));
 }
-
 export function onCharacterAssetsChanged(
   projectId: string,
   stateId: string,

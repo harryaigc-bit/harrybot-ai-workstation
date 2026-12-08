@@ -17,7 +17,6 @@ import {
 import { sameSample } from './terrain-document';
 import { sampleOwner } from './terrain-ownership';
 import { SPARSE_LIMITS } from './sparse-validation';
-
 function sample(input: unknown): input is TerrainSampleValue {
   return (
     isRecord(input) &&

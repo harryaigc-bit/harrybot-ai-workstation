@@ -1,13 +1,8 @@
 import { Float32BufferAttribute } from 'three';
 import type { BufferAttribute, BufferGeometry, InterleavedBufferAttribute } from 'three';
 import { smoothRange } from './facial-response';
-
 type Attribute = BufferAttribute | InterleavedBufferAttribute;
-
-/** Interpupillary distance of the CF01/MetaHuman head (eye pivot centres), the unit for anatomical limits. */
 export const HEAD_IPD = 0.0568;
-
-/** Peak displacement at 100 % for each AU, in IPD (anatomical scale; larger authored targets are scaled down). */
 export const AU_PEAK_IPD: Readonly<Record<number, number>> = {
   1: 0.08,
   2: 0.08,
@@ -21,9 +16,6 @@ export const AU_PEAK_IPD: Readonly<Record<number, number>> = {
   17: 0.1,
   20: 0.12,
 };
-
-/** Lifting/pulling AUs slide along the skull: only this fraction of an outward-normal component is kept.
- * Pucker, pressor, chin raiser, nostril and jaw AUs are deliberately absent (they do push tissue). */
 export const AU_OUTWARD_KEEP: Readonly<Record<number, number>> = {
   1: 0.25,
   2: 0.25,
@@ -41,60 +33,41 @@ export const AU_OUTWARD_KEEP: Readonly<Record<number, number>> = {
   20: 0.25,
   21: 0.25,
 };
-
-/** AUs whose motion spreads into surrounding soft tissue. */
 const MOUTH_FOLLOW = new Set([10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 22, 23, 24, 28]);
-// Not carried into the cheeks (their chin motion is still re-added over the mandible): chin raiser and pucker lifted
-// (AU17, 3.9 mm) or pushed (AU18, 2.4 mm) the alar base, which neither moves.
 const NO_CHEEK_FOLLOW = new Set([17, 18]);
 const BROW_FOLLOW = new Set([1, 2, 4]);
-/** Soft-tissue follow: Gaussian falloff (m) from the AU's moving area (~1.5x the area's own radius) and gain. */
 const FOLLOW_KERNEL = 0.008;
 const MOUTH_FOLLOW_SIGMA = 0.035,
   MOUTH_GAIN = 0.6,
   BROW_FOLLOW_SIGMA = 0.025,
   BROW_GAIN = 0.6;
-/** Eye closure: the lower lid rises this share of the aperture (the upper lid travels the rest). */
 export const LOWER_LID_RISE = 0.12;
-/** Lateral-canthus zipper: the outer share of each palpebral fissure is landed column by column at fine resolution. */
 const ZIPPER_SHARE = 0.25;
-/** Height above the eye centre (semantic, m) where the closing upper lid's motion has run out: the brow above stays. */
 const BROW_FENCE = 0.011;
-/** Re-weighting passes of the even unfolding (each one evens the stretch the previous solve left). */
 const UNFOLD_PASSES = 2;
-/** Taubin (shrink-free) iterations of the closed lid's lateral hood fairing. */
 const HOOD_FAIRING = 12;
-/** Load-time peak headroom over AU_PEAK_IPD; the per-frame soft limit (after coupling) brings it under the limit. */
 export const PEAK_HEADROOM = 1.2;
 const SOFT_KNEE = 0.6;
-
 export const auOf = (name: string): number | null => {
   const m = /^AU(\d+)_[BLR]$/.exec(name);
   return m ? Number(m[1]) : null;
 };
-/** Mouth AU targets: their chin motion slides over the rigid mandible instead of being discarded with it. */
 export const followsMouth = (name: string): boolean => {
   const au = auOf(name);
   return au !== null && MOUTH_FOLLOW.has(au);
 };
-
-/** Soft saturation of a displacement length: identity up to 60 % of the limit, then a tanh shoulder that approaches
- * (never reaches) it, C1 at the knee. */
 export function softLimit(length: number, limit: number): number {
   const knee = SOFT_KNEE * limit;
   return length <= knee
     ? length
     : knee + (limit - knee) * Math.tanh((length - knee) / (limit - knee));
 }
-
-/** Welded (UV-split duplicates merged) adjacency in CSR form; `canon[i]` is vertex i's welded id. */
 export interface WeldGraph {
   canon: Uint32Array;
   count: number;
   offsets: Uint32Array;
   neighbors: Uint32Array;
 }
-
 export function weldGraph(
   geometry: BufferGeometry,
   keep?: (a: number, b: number) => boolean,
@@ -131,8 +104,6 @@ export function weldGraph(
   for (let c = 0; c < count; c++) neighbors.set([...sets[c]!], offsets[c]!);
   return { canon, count, offsets, neighbors };
 }
-
-/** Jacobi diffusion of a per-welded-vertex vec3 field inside `inside` (others stay zero). */
 function diffuse(
   graph: WeldGraph,
   field: Float64Array,
@@ -168,9 +139,6 @@ function diffuse(
   }
   return a;
 }
-
-/** Scalar surface distance (m) from `sources` over the welded graph, exact up to `reach` (farther stays Infinity);
- * with `scale`, each edge's length counts times the mean scale of its ends. */
 function surfaceDistance(
   graph: WeldGraph,
   pos: Float64Array,
@@ -204,8 +172,6 @@ function surfaceDistance(
   }
   return dist;
 }
-
-/** A per-vertex weight relaxed over the welded graph (support grows by one ring per pass), back per vertex. */
 export function smoothWeight(graph: WeldGraph, weight: Float32Array, passes: number): Float32Array {
   const field = new Float64Array(graph.count * 3);
   for (let i = 0; i < weight.length; i++)
@@ -213,8 +179,6 @@ export function smoothWeight(graph: WeldGraph, weight: Float32Array, passes: num
   const out = diffuse(graph, field, new Uint8Array(graph.count).fill(1), passes);
   return Float32Array.from(weight, (_, i) => out[graph.canon[i]! * 3]!);
 }
-
-/** Welded rest positions (first raw vertex of each welded id). */
 export function weldedPositions(
   graph: WeldGraph,
   position: (i: number, k: number) => number,
@@ -231,9 +195,6 @@ export function weldedPositions(
   }
   return pos;
 }
-
-/** Soft pinning for the delta mush, per welded vertex: 1 on the seal (the oral fissure's contact line), 0.85 on the
- * lips and the rigid mandible core, fading to 0 over 8 mm (lips) / 12 mm (core) of surface distance. */
 export function softPins(
   graph: WeldGraph,
   pos: Float64Array,
@@ -250,9 +211,6 @@ export function softPins(
       : 0.85 * Math.max(1 - smoothRange(0, 0.008, dl[c]!), 1 - smoothRange(0, 0.012, dc[c]!));
   return pin;
 }
-
-/** UV mirror twins (MetaHuman UVs are left/right mirrored about u = 0.5); among UV-near candidates the one whose
- * semantic position best matches the mirrored one wins (lid layers overlap in UV). -1 without a good twin. */
 export function mirrorTwins(uv: Attribute, region: Attribute): Int32Array {
   const n = uv.count,
     cell = 1 / 512,
@@ -290,7 +248,6 @@ export function mirrorTwins(uv: Attribute, region: Attribute): Int32Array {
   }
   return twin;
 }
-
 export interface RefineInput {
   rest: Attribute;
   region: Attribute;
@@ -298,23 +255,15 @@ export interface RefineInput {
   relative: boolean;
   targets: readonly (readonly [string, Attribute])[];
   graph: WeldGraph;
-  /** Vertices whose own motion must not be blended into a follow field (vermilion, oral interior). */
   exclude: Float32Array;
-  /** Mirror twin per vertex (or -1): refined fields are made exactly left/right symmetric. */
   twins?: Int32Array;
-  /** Eyeball centres and radius: eye closure is rebuilt as a rotation about the globe. */
   eyes?: { centres: readonly (readonly [number, number, number])[]; radius: number };
-  /** Inversion guard of the posed mesh: every refined target is untangled at 100 % before use. */
   guard?: InversionGuard;
 }
 export interface RefineReport {
   scales: Record<string, number>;
   follow: Record<string, number>;
 }
-
-/** The nasolabial fold line (semantic, one side, |x|): a quadratic curve from the alar base (17, -45 mm) bowing
- * out through (27, -55) to 8 mm outside the mouth corner (32, -75). Returns the signed distance (m, + toward the
- * cheek: lateral and up) from it and how far along it the closest point is (0..1). */
 export function nasolabial(x: number, y: number): { s: number; t: number } {
   const ax = Math.abs(x);
   let best = Infinity,
@@ -338,17 +287,12 @@ export function nasolabial(x: number, y: number): { s: number; t: number } {
       ty = 2 * u * (-0.055 + 0.045) + 2 * t * (-0.075 + 0.055);
     }
   }
-  // Normal to the curve, toward the cheek (+x side of a downward-running line).
   const l = Math.hypot(tx, ty) || 1,
     nx = -ty / l,
     ny = tx / l,
     sign = nx * (ax - bx) + ny * (y - by) >= 0 ? 1 : -1;
   return { s: sign * Math.sqrt(best), t: bt };
 }
-
-/** AU12 shape (load time, one side or both): the mouth corner pulled further along the zygomatic line (a ~45 degree
- * up-and-out arc, wrapping back around the dental arch), and the nasolabial fold sculpted: a narrow sulcus pinched in
- * along the fold line and the malar roll above it raised. Along the smoothed surface normal; semantic regions. */
 function smileShape(d: Float64Array, name: string, input: RefineInput, normal: Float64Array): void {
   const { region, graph } = input,
     sides = name.endsWith('_L') ? [1] : name.endsWith('_R') ? [-1] : [1, -1];
@@ -360,19 +304,15 @@ function smileShape(d: Float64Array, name: string, input: RefineInput, normal: F
     if (!sides.includes(side) || z < -0.01) continue;
     const front = smoothRange(-0.004, 0.006, z),
       c = graph.canon[i]!;
-    // The cheek raiser owns the inner lower lid and the lateral orbital rim: there the smile's own lift would add onto
-    // it and fold the canthal skin, so it fades out (4-5 mm Gaussians).
     const ax = Math.abs(x),
       keep =
         (1 - Math.exp(-((ax - 0.0165) ** 2 + (y + 0.005) ** 2) / (2 * 0.004 ** 2))) *
         (1 - Math.exp(-((ax - 0.0485) ** 2 + (y + 0.0057) ** 2) / (2 * 0.005 ** 2)));
     for (let k = 0; k < 3; k++) d[i * 3 + k]! *= keep;
-    // Corner: Gaussian about the commissure (24, -68 mm), 9 mm.
     const w = Math.exp(-((Math.abs(x) - 0.024) ** 2 + (y + 0.068) ** 2) / (2 * 0.009 ** 2)) * front;
     d[i * 3]! += side * 0.005 * w;
     d[i * 3 + 1]! += 0.003 * w;
     d[i * 3 + 2]! -= 0.0012 * w;
-    // Fold: sulcus 0.7 mm in (1.6 mm wide), malar roll 1.4 mm out (3.5 mm wide, centred 5 mm on the cheek side).
     const { s, t } = nasolabial(x, y),
       along =
         smoothRange(0, 0.12, t) * (1 - smoothRange(0.85, 1, t)) * front * (1 - input.exclude[i]!);
@@ -389,8 +329,6 @@ function smileShape(d: Float64Array, name: string, input: RefineInput, normal: F
     d[i * 3 + 1]! += (push * ny) / nl;
     d[i * 3 + 2]! += (push * nz) / nl;
   }
-  // The corner's oral lining (inside the commissure, within 14 mm of it): the corner pull folded it into short edges, so
-  // its motion is relaxed toward its neighbours' (hidden tissue; the lips, skin and fold keep theirs).
   const lining = new Uint8Array(graph.count);
   for (let i = 0; i < region.count; i++)
     if (
@@ -430,14 +368,7 @@ function smileShape(d: Float64Array, name: string, input: RefineInput, normal: F
   }
 }
 const SMILE_LINING_RELAX = 8;
-
-/** Nasal framework (semantic): `core` 1 on the dorsum, tip and columella (|x| under 8-12 mm, from the subnasale up),
- * `ala` 1 on the alar wings around them (|x| 10-19 mm, 30-46 mm below the eye line), both feathered into the lip. Cartilage and bone: neither is
- * moved by the mouth or cheek muscles. */
 export function nasalFramework(x: number, y: number, z: number): { core: number; ala: number } {
-  // Feathered (C1): under the columella and nostril sills 14 mm down into the upper lip, so a rising lip neither shelves
-  // against the held nose nor closes the nostrils; at the alar base 8 mm up into the ala, where the cheek lifts; 3-6 mm
-  // into the cheek.
   const ax = Math.abs(x),
     front = smoothRange(-0.005, 0.005, z),
     sill = smoothRange(-0.06, -0.046, y),
@@ -452,9 +383,6 @@ export function nasalFramework(x: number, y: number, z: number): { core: number;
     front;
   return { core, ala };
 }
-
-/** Mouth and cheek AUs leave the nose as it is: their motion (authored and followed) on the dorsum, tip and columella
- * goes, and the alar wings keep 40 % (AU10, AU12, which flare them a little) or 15 % (the others). Not AU9. */
 function holdNose(d: Float64Array, au: number, input: RefineInput): void {
   const { region } = input,
     keepAla = au === 10 ? 0.4 : au === 12 ? 0.65 : 0.15;
@@ -464,10 +392,6 @@ function holdNose(d: Float64Array, au: number, input: RefineInput): void {
     if (keep < 1) for (let k = 0; k < 3; k++) d[i * 3 + k]! *= keep;
   }
 }
-
-/** Per-frame posed-space fairing of a zone (Taubin, `rounds` shrink-free pairs): each zone vertex's displacement moves
- * its posed position toward its neighbours' average, by `weight` times how far it has moved (0 below 0.3 mm, full from
- * 1.5 mm), so the rest shape never changes and only a moving surface is smoothed. In place on `field`. */
 export function fairMoving(
   graph: WeldGraph,
   base: Float64Array,
@@ -522,9 +446,6 @@ export function fairMoving(
     }
   }
 }
-
-/** AU4 corrugator & procerus: pulls medial brows in and down while sculpting real 3D corrugator ridges,
- * a subtle glabella pinch valley, and a soft procerus roll across the nasal root without touching the eyelids. */
 function browKnit(d: Float64Array, name: string, input: RefineInput, normal: Float64Array): void {
   const { region, graph } = input,
     sides = name.endsWith('_L') ? [1] : name.endsWith('_R') ? [-1] : [1, -1];
@@ -566,7 +487,6 @@ function browKnit(d: Float64Array, name: string, input: RefineInput, normal: Flo
     if (Math.abs(normalDisp) > 1e-9) addNormalOffset(d, i, c, normal, normalDisp);
   }
 }
-
 function addNormalOffset(
   d: Float64Array,
   i: number,
@@ -582,8 +502,6 @@ function addNormalOffset(
   d[i * 3 + 1]! += (amount * ny) / nl;
   d[i * 3 + 2]! += (amount * nz) / nl;
 }
-
-/** AU6 cheek raiser: subtle malar eminence pad lift kept strictly below the lower eyelid and canthal skin. */
 function cheekShape(d: Float64Array, name: string, input: RefineInput, normal: Float64Array): void {
   const { region, graph } = input,
     sides = name.endsWith('_L') ? [1] : name.endsWith('_R') ? [-1] : [1, -1];
@@ -607,8 +525,6 @@ function cheekShape(d: Float64Array, name: string, input: RefineInput, normal: F
     addNormalOffset(d, i, graph.canon[i]!, normal, 0.00075 * w);
   }
 }
-
-/** AU9 nose wrinkler: smooth nasal radix bunching and alar wing lift. */
 function noseWrinkleShape(
   d: Float64Array,
   name: string,
@@ -644,8 +560,6 @@ function noseWrinkleShape(
     }
   }
 }
-
-/** AU15 lip corner depressor: downward modiolus pull and subtle lower marionette trough. */
 function depressorShape(
   d: Float64Array,
   name: string,
@@ -674,8 +588,6 @@ function depressorShape(
     if (troughW > 0) addNormalOffset(d, i, c, normal, -0.00035 * troughW);
   }
 }
-
-/** AU17 chin raiser: soft mentalis pad elevation and labiomental sulcus tuck strictly below y = -0.078 m. */
 function chinShape(d: Float64Array, name: string, input: RefineInput, normal: Float64Array): void {
   const { region, graph } = input,
     sides = name.endsWith('_L') ? [1] : name.endsWith('_R') ? [-1] : [1, -1];
@@ -713,9 +625,6 @@ function chinShape(d: Float64Array, name: string, input: RefineInput, normal: Fl
     }
   }
 }
-
-/** 0..1 over q in [0, 1] with a constant slope between short eased ends (12 % of the range each): its steepest slope
- * is 1.14, close to the least a smooth ramp can have. */
 function evenRamp(q: number): number {
   const a = 0.12,
     x = Math.max(0, Math.min(1, q));
@@ -725,19 +634,6 @@ function evenRamp(q: number): number {
       ? 1 - (1 - x) ** 2 / (2 * a * (1 - a))
       : (x - a / 2) / (1 - a);
 }
-
-/** Eye closure as a spherical arc in each eye's own frame (its globe centre). The upper lid (every vertex the
- * authored closure carries down: skin, margin and conjunctival lining alike, plus the orbital skin above it up to the
- * brow) rotates about the eye's horizontal axis as one sheet: at each azimuth the margin lands on the lower margin
- * (both margin curves smoothed across azimuth, the angle continuous in it), and the angle runs out at the brow fence
- * (BROW_FENCE above the eye centre) evenly in surface distance, re-weighted by the stretch each row took, so every row
- * between the lashes and the brow shares the unfolding and the brow stays still. The lower lid rises LOWER_LID_RISE
- * of the aperture to meet it (easing off toward the cheek). Lateral-canthus zipper: over the outer ZIPPER_SHARE of the
- * fissure and one bin past it, single low vertices of the canthal pocket drag the smoothed margin down (the lid then
- * landed 1-2 mm short and the pocket stayed open), so there the margin strip lands by a 4x finer, median-filtered
- * margin, and the pocket between the lids collapses onto the seam in order. Rotation keeps every vertex's own radius
- * (globe + lid thickness); away from the globe the authored motion is kept. The closed lateral hood is then faired in
- * posed space (fairHood). */
 function sphericalClosure(d: Float64Array, input: RefineInput): Uint8Array | null {
   const { rest, eyes } = input;
   if (!eyes?.centres.length) return null;
@@ -761,8 +657,6 @@ function sphericalClosure(d: Float64Array, input: RefineInput): Uint8Array | nul
     fineS: new Float64Array(FINE).fill(Infinity),
     zone: [0, 0],
   }));
-  // Margin curves smoothed across azimuth (triangular kernel over 7 bins, empty bins ignored): the tarsal plate is
-  // rigid, so neighbouring columns must not land at different heights.
   const smooth = (v: Float64Array) =>
     Float64Array.from(v, (x, b) => {
       let sum = 0,
@@ -788,10 +682,8 @@ function sphericalClosure(d: Float64Array, input: RefineInput): Uint8Array | nul
       px = rest.getX(i) - c[0],
       py = rest.getY(i) - c[1],
       pz = rest.getZ(i) - c[2];
-    // Column: the angle off the rotation (+X) axis's equator, which the closing rotation leaves unchanged.
     const u = (Math.atan2(px, Math.hypot(py, pz)) / Math.PI + 0.5) * BINS,
       bin = Math.max(0, Math.min(BINS - 1, Math.floor(u)));
-    // w: the globe band (lids and canthi); reach: the upper sheet's, out to the brow (its unfolding runs out by itself).
     const inner = smoothRange(R - 0.002, R - 0.0005, r);
     return {
       u,
@@ -810,7 +702,7 @@ function sphericalClosure(d: Float64Array, input: RefineInput): Uint8Array | nul
     const c = eyes.centres[best]!,
       py = rest.getY(i) - c[1];
     const theta = Math.atan2(py + d[i * 3 + 1]!, pz + d[i * 3 + 2]!) - phi;
-    if (!(theta <= DOWN)) continue; // upper lid only (carried down)
+    if (!(theta <= DOWN)) continue;
     centre[i] = best;
     elevation[i] = phi;
     azimuth[i] = bin;
@@ -821,14 +713,12 @@ function sphericalClosure(d: Float64Array, input: RefineInput): Uint8Array | nul
     if (phi < m.phi[bin]!) m.phi[bin] = phi;
     if (phi < m.fine[fine]!) m.fine[fine] = phi;
   }
-  // Lower lid margin per azimuth: the highest globe-band vertex below the upper margin that stays put.
   for (let i = 0; i < count; i++) {
     if (centre[i]! >= 0) continue;
     const { best, w, phi, bin, pz } = bandOf(i),
       m = margin[best]!;
     if (w > 0.5 && pz > 0 && phi < m.phi[bin]! - 0.02 && phi > m.lower[bin]!) m.lower[bin] = phi;
   }
-  // Closure angle at the margin per azimuth: the strongest authored angle within 3 degrees of the margin, smoothed.
   for (let i = 0; i < count; i++) {
     if (centre[i]! < 0) continue;
     const m = margin[centre[i]!]!,
@@ -836,8 +726,6 @@ function sphericalClosure(d: Float64Array, input: RefineInput): Uint8Array | nul
     if (elevation[i]! - m.phi[bin]! < 0.05) m.theta[bin] = Math.min(m.theta[bin]!, authored[i]!);
   }
   margin.forEach((m, e) => {
-    // The fissure: the run of bins around the eye's front whose lids stand apart (> 0.1 rad). Its lateral end is the
-    // lateral canthus; the zipper takes its outer ZIPPER_SHARE (in bin units) and the bin past it.
     const open = (b: number) =>
       Number.isFinite(m.phi[b]!) && Number.isFinite(m.lower[b]!) && m.phi[b]! - m.lower[b]! > 0.1;
     let lo = BINS / 2,
@@ -846,7 +734,6 @@ function sphericalClosure(d: Float64Array, input: RefineInput): Uint8Array | nul
     while (hi < BINS - 1 && open(hi + 1)) hi++;
     const span = (hi + 1 - lo) * ZIPPER_SHARE;
     m.zone = eyes.centres[e]![0] >= 0 ? [hi + 1 - span, hi + 2] : [lo + span, lo - 1];
-    // Bins whose lower margin left the globe band (canthi) borrow the nearest bin's.
     const known = [...m.lower.keys()].filter((b) => Number.isFinite(m.lower[b]!));
     for (let b = 0; b < BINS; b++)
       if (!Number.isFinite(m.lower[b]!) && known.length)
@@ -864,15 +751,9 @@ function sphericalClosure(d: Float64Array, input: RefineInput): Uint8Array | nul
           n++;
         }
       m.theta[b] = n ? sum / n : 0;
-      // Contact, neither short of nor past the lower lid: the upper margin lands on the lower margin raised by its share
-      // of the aperture (the canthi taper to zero by themselves).
       if (n && Number.isFinite(lower[b]!) && Number.isFinite(m.upper[b]!))
         m.theta[b] = Math.min(0, (1 - LOWER_LID_RISE) * (lower[b]! - m.upper[b]!) + 0.005);
     }
-    // Zipper columns: the fine margin, empty columns filled linearly between their neighbours, then a 5-column median
-    // (single low vertices of the canthal pocket, or single high ones where a column misses the margin, must not pass
-    // for the margin of their column). Margin vertices land by it exactly; the skin above follows its smoothed version
-    // (triangular, +-1 bin), so neighbouring columns of the lid never shear.
     const f0 = Math.max(0, Math.floor(Math.min(...m.zone) * 4) - 12),
       f1 = Math.min(FINE - 1, Math.ceil(Math.max(...m.zone) * 4) + 12);
     let prev = -1;
@@ -902,7 +783,6 @@ function sphericalClosure(d: Float64Array, input: RefineInput): Uint8Array | nul
       m.fineS[f] = n ? sum / n : m.fine[f]!;
     }
   });
-  // Continuous in azimuth (linear between bin centres): a stepped angle would shear the thin margin triangles.
   const columnAt = (values: Float64Array, u: number) => {
     const b0 = Math.floor(u - 0.5),
       f = u - 0.5 - b0;
@@ -914,8 +794,6 @@ function sphericalClosure(d: Float64Array, input: RefineInput): Uint8Array | nul
         ? v0
         : v1;
   };
-  // Even unfolding: each vertex's share of the way from the upper margin (0) to the brow fence (1) by surface distance
-  // over the rest mesh, so equal lengths of lid skin take equal shares of the stretch, however deep the hood tucks them.
   const graph = input.graph,
     wpos = weldedPositions(graph, (i, k) => rest.getComponent(i, k));
   const marginSrc = new Uint8Array(graph.count),
@@ -926,8 +804,6 @@ function sphericalClosure(d: Float64Array, input: RefineInput): Uint8Array | nul
     if (input.region.getY(i) - eyes.centres[best]![1] >= BROW_FENCE) fenceSrc[c] = 1;
     else if (centre[i]! >= 0 && phi - columnAt(margin[best]!.upper, u) < 0.03) marginSrc[c] = 1;
   }
-  // Distances are re-weighted twice by the stretch the previous solve left (rows that took more than the mean count
-  // shorter), since a row's stretch per radian depends on how its skin runs (meridional, or forward under the brow).
   const authoredD = Float64Array.from(d),
     scale = new Float64Array(graph.count).fill(1),
     share = new Float64Array(graph.count);
@@ -945,8 +821,6 @@ function sphericalClosure(d: Float64Array, input: RefineInput): Uint8Array | nul
           ? 0
           : dm / Math.max(dm + df, 1e-12);
     }
-    // The sheet: every globe-band vertex from just under the (smoothed) upper margin up to the brow, the orbital skin
-    // included even where the authored closure leaves it, so the motion has no edge inside the lid.
     for (let i = 0; i < count; i++) {
       const { u, best, w, reach, phi, pz } = bandOf(i);
       if (reach <= 0 || pz < -0.002) continue;
@@ -955,7 +829,6 @@ function sphericalClosure(d: Float64Array, input: RefineInput): Uint8Array | nul
         at = (values: Float64Array) => columnAt(values, u);
       const py = rest.getY(i) - c[1],
         pz2 = rest.getZ(i) - c[2];
-      // Rotation about +X through the centre (radius preserved); x keeps its authored slide.
       const rotate = (t: number, keep: number, weight: number) => {
         const cos = Math.cos(t),
           sin = Math.sin(t);
@@ -965,8 +838,6 @@ function sphericalClosure(d: Float64Array, input: RefineInput): Uint8Array | nul
       const upper = at(m.upper),
         lowerS = at(m.lowerS),
         rise = phi - upper;
-      // Zipper weight: 0 inside the fissure, 1 over its outer share and one bin past the lateral canthus (the slit where
-      // the lids already nearly touch), fading out over the next bin.
       const [z0, z1] = m.zone as [number, number],
         s = Math.sign(z1 - z0);
       const lateral = smoothRange(0, 1, s * (u - z0)) * (1 - smoothRange(0, 1, s * (u - z1)));
@@ -975,14 +846,10 @@ function sphericalClosure(d: Float64Array, input: RefineInput): Uint8Array | nul
         riseF = phi - upperF;
       const upperFS = Number.isFinite(m.fineS[fine]!) ? m.fineS[fine]! : upperF,
         riseFS = phi - upperFS;
-      // Sheet angle: full at the margin, run out at the brow fence, the skin between taking even shares of the unfolding
-      // (constant slope in surface distance, eased ends); r is the elevation above the margin (soft lower edge).
       const sheetAngle = (theta: number, r: number) =>
         theta * (1 - evenRamp(share[graph.canon[i]!]!)) * smoothRange(-0.06, 0, r);
-      // The brow stays: nothing above the fence moves.
       const brow = 1 - smoothRange(BROW_FENCE, BROW_FENCE + 0.002, input.region.getY(i) - c[1]);
       const cheek = 1 - smoothRange(0.01, 0.016, c[1] - input.region.getY(i));
-      // Lower lid (never carried down): rises its share of the aperture at the margin, easing off toward the cheek.
       const lowerLid = (aperture: number): [number, number, number] | null => {
         const drop = lowerS - phi;
         if (
@@ -998,8 +865,6 @@ function sphericalClosure(d: Float64Array, input: RefineInput): Uint8Array | nul
           w,
         ];
       };
-      // [angle, share of the authored motion kept, weight], or null where the closure leaves the vertex as authored.
-      // Zipper sheet angle: exact landing at the margin, the smoothed margin's above it.
       const landing = (up: number) => Math.min(0, (1 - LOWER_LID_RISE) * (lowerS - up) + 0.005),
         atMargin = 1 - smoothRange(0.04, 0.2, riseF);
       const theta = at(m.theta),
@@ -1008,8 +873,6 @@ function sphericalClosure(d: Float64Array, input: RefineInput): Uint8Array | nul
         rise > -0.06 && rise < 1.42
           ? ([sheetAngle(theta, rise) * brow, 1 - reach, reach] as [number, number, number])
           : lowerLid(upper - lowerS);
-      // Zipper: the lid above the fine margin as a sheet; the canthal pocket between the lower margin and it collapses
-      // onto the seam in order (its height shrinks to 0.005 rad); the lower lid as above.
       const seam = lowerS + LOWER_LID_RISE * Math.max(0, upperF - lowerS);
       const zipped =
         !lateral || !Number.isFinite(upperF) || !Number.isFinite(lowerS)
@@ -1028,22 +891,18 @@ function sphericalClosure(d: Float64Array, input: RefineInput): Uint8Array | nul
                 ] as [number, number, number])
               : lowerLid(upperF - lowerS);
       if (!coarse && !zipped) continue;
-      // The zipper drives the margin strip (and the pocket and lower lid under it); the skin above it keeps the smooth
-      // field of the coarse columns, so the canthal drop of the margin never steps the lid skin over the canthus.
       const zip = lateral * (1 - smoothRange(0.05, 0.3, riseF));
       const [tc, kc, wc] = coarse ?? [0, 1, 0],
         [tz, kz, wz] = zipped ?? [0, 1, 0];
       const t = tc * (1 - zip) + tz * zip,
         full = theta * (1 - zip) + thetaF * zip;
-      // Frozen for the guard: the substantially rotated lid only (the canthi, rotated a little, stay repairable).
       if (w > 0.5 && t < 0 && Math.abs(t) > 0.5 * Math.abs(full) && Math.abs(t) > 0.15)
         sheet[input.graph.canon[i]!] = 1;
       const weight = wc * (1 - zip) + wz * zip;
       rotate(t, kc * (1 - zip) + kz * zip, weight);
-      d[i * 3] = d[i * 3]! * (1 - weight * (1 - brow)); // above the fence the authored sideways slide goes too
+      d[i * 3] = d[i * 3]! * (1 - weight * (1 - brow));
     }
     if (pass === UNFOLD_PASSES) break;
-    // Stretch per vertex of the unfolding skin: its longest edge, posed over rest.
     const posed = weldField(graph, d),
       excess = new Float64Array(graph.count).fill(NaN);
     let sum = 0,
@@ -1089,12 +948,6 @@ function sphericalClosure(d: Float64Array, input: RefineInput): Uint8Array | nul
   });
   return sheet;
 }
-
-/** Posed-space fairing of the closed lid's lateral hood: the rest mesh folds where the lateral end of the lid hood meets
- * the orbital skin beside it, and any smoothing of the displacement keeps that fold, so here the closed positions
- * themselves are Taubin-smoothed (shrink-free), weighted by `region` (lateral hood) and by the share of the way from the
- * margin seam (0) to the brow fence (1) that the unfolding gave each vertex: the seam, the pocket and the brow stay
- * pinned. Part of the closure target, so the open head is untouched and the fairing scales with the closure. */
 function fairHood(
   d: Float64Array,
   input: RefineInput,
@@ -1112,7 +965,6 @@ function fairHood(
       region(i) * smoothRange(0.06, 0.2, s) * (1 - smoothRange(0.8, 0.97, s)),
     );
   }
-  // Closed positions, welded.
   const p = weldedPositions(graph, (i, k) => rest.getComponent(i, k)),
     field = weldField(graph, d),
     q = new Float64Array(W * 3);
@@ -1148,18 +1000,6 @@ function fairHood(
     for (let k = 0; k < 3; k++) d[i * 3 + k]! += p[c * 3 + k]! - before[c * 3 + k]!;
   }
 }
-
-/**
- * Load-time refinement of authored AU morphs (rest shape untouched; linear, so per-frame cost is unchanged):
- * 1. tangent sliding — clamp the outward-normal component of lifting AUs; eye closure becomes a spherical arc;
- * 2. global soft-tissue follow — mouth/brow AU motion carried into the cheeks, alar base, chin / lids, glabella,
- *    forehead with a wide Gaussian falloff, never into the vermilion or the oral interior. A bilateral AU's two sides
- *    are followed separately and superposed, so on the midline the lateral pulls cancel while lift and tightening
- *    add up; the whole change is then relaxed over the mesh so neighbouring vertices never diverge;
- * 3. symmetry — bilateral fields are mirrored onto themselves and side pairs onto each other (UV twins);
- * 4. anatomical limits — scale each AU (all sides, their sum and its correctives alike) to PEAK_HEADROOM x
- *    AU_PEAK_IPD at 100 %; the per-frame soft limit (after coupling) takes it under AU_PEAK_IPD.
- */
 export function refineAuTargets(input: RefineInput): {
   refined: Map<string, Float32BufferAttribute>;
   report: RefineReport;
@@ -1169,7 +1009,6 @@ export function refineAuTargets(input: RefineInput): {
   const count = rest.count,
     W = graph.count;
   const sem = (i: number) => [region.getX(i), region.getY(i), region.getZ(i)] as const;
-  // Follow masks and the diffusion domain, per welded vertex (semantic coordinates).
   const mouthMask = new Float64Array(W),
     browMask = new Float64Array(W);
   for (let i = 0; i < count; i++) {
@@ -1202,10 +1041,7 @@ export function refineAuTargets(input: RefineInput): {
     );
   const work = new Map<string, Float64Array>(),
     report: RefineReport = { scales: {}, follow: {} };
-  /** Closure targets: the rigidly rotated lid sheet, which untangling must not smooth away. */
   const sheets = new Map<string, Uint8Array>();
-  // Smoothed (unnormalised) normal field: across thin folds (lid margin, commissure) opposite normals cancel, so
-  // the outward clamp fades there instead of pulling neighbouring vertices apart.
   const nf = new Float64Array(W * 3),
     all = new Uint8Array(W).fill(1),
     nn = new Float64Array(W);
@@ -1226,13 +1062,11 @@ export function refineAuTargets(input: RefineInput): {
     pos[i * 3] = x;
     pos[i * 3 + 1] = y;
     pos[i * 3 + 2] = z;
-    // Lid aperture: the per-frame spherical slide keeps this skin on the globe, so no normal clamp here.
     palpebral[i] =
       (1 - smoothRange(0.008, 0.016, Math.abs(y))) *
       smoothRange(0.004, 0.01, ax) *
       (1 - smoothRange(0.05, 0.058, ax));
   }
-  /** Follow field from one set of sources (Shepard-weighted near the sources, Gaussian falloff with distance). */
   const followFrom = (
     d: Float64Array,
     src: number[],
@@ -1246,7 +1080,6 @@ export function refineAuTargets(input: RefineInput): {
       S = src.filter((_, k) => k % stride === 0),
       n = S.length;
     if (!n) return;
-    // Sources as flat arrays: position, displacement and its length (the Shepard weight).
     const sp = new Float64Array(n * 3),
       sd = new Float64Array(n * 3),
       sl = new Float64Array(n),
@@ -1280,7 +1113,7 @@ export function refineAuTargets(input: RefineInput): {
         z = 0;
       for (let k = 0; k < n; k++) {
         const e = (d2[k]! - dmin) * kernel;
-        if (e > 30) continue; // exp(-30): no weight
+        if (e > 30) continue;
         const g = Math.exp(-e) * sl[k]!;
         w += g;
         x += g * sd[k * 3]!;
@@ -1293,7 +1126,6 @@ export function refineAuTargets(input: RefineInput): {
       add[i * 3 + 2]! += z * s;
     }
   };
-  /** Adds the follow field to d in place; returns the mean follow / peak over the masked skin. */
   const follow = (
     d: Float64Array,
     mask: Float64Array,
@@ -1361,9 +1193,6 @@ export function refineAuTargets(input: RefineInput): {
         mask === mouthMask
           ? follow(d, mask, MOUTH_FOLLOW_SIGMA, MOUTH_GAIN, name.endsWith('_B'))
           : follow(d, mask, BROW_FOLLOW_SIGMA, BROW_GAIN, name.endsWith('_B'));
-    // Keep the change continuous: lips and mouth interior move as authored, the rest of the change is relaxed (not
-    // the lid closure, a rigid rotation per column with soft edges of its own, which relaxing would shear across the
-    // folded lid layers).
     if (mask || (!closure && au !== null && AU_OUTWARD_KEEP[au] !== undefined)) {
       const mod = new Float64Array(W * 3),
         wn = new Float64Array(W);
@@ -1389,7 +1218,6 @@ export function refineAuTargets(input: RefineInput): {
     if (au === 4) browKnit(d, name, input, smoothN);
     work.set(name, d);
   }
-  // Exact mirror symmetry: X_B onto itself, X_L and X_R onto each other (x component flips).
   const mirror = (from: Float64Array, i: number, k: number) => {
     const j = twins![i]!;
     return j < 0 ? from[i * 3 + k]! : (k === 0 ? -1 : 1) * from[j * 3 + k]!;
@@ -1413,7 +1241,6 @@ export function refineAuTargets(input: RefineInput): {
   }
   if (input.guard)
     for (const [name, d] of work) {
-      // Load-time untangling at 100 % (generous budget; the per-frame guard only meets combination residues).
       const field = weldField(graph, d),
         before = Float64Array.from(field);
       const sheet = sheets.get(name),
@@ -1431,7 +1258,6 @@ export function refineAuTargets(input: RefineInput): {
       }
       if (twins && name.endsWith('_B')) symmetrize(d);
     }
-  // Anatomical peak per AU number, over the bilateral target, each side and both sides together.
   const scaleOf = new Map<number, number>(),
     peakOf = (d: Float64Array, e?: Float64Array) => {
       let peak = 0;
@@ -1473,13 +1299,10 @@ export function refineAuTargets(input: RefineInput): {
         out[i * 3 + k] = d[i * 3 + k]! * scale + (relative ? 0 : rest.getComponent(i, k));
     refined.set(name, new Float32BufferAttribute(out, 3));
   }
-  // Union of the closing lid sheets: the per-frame guard leaves them to the closure too.
   const sheet = new Uint8Array(W);
   for (const m of sheets.values()) for (let c = 0; c < W; c++) sheet[c] = sheet[c]! | m[c]!;
   return { refined, report, sheet };
 }
-
-/** Per-welded-vertex average of a per-vertex vec3 field (UV-split duplicates carry the same value). */
 export function weldField(graph: WeldGraph, disp: ArrayLike<number>): Float64Array {
   const W = graph.count,
     field = new Float64Array(W * 3),
@@ -1499,9 +1322,6 @@ export function weldField(graph: WeldGraph, disp: ArrayLike<number>): Float64Arr
     }
   return field;
 }
-
-/** Post-deformation delta mush on the welded dynamic displacement: Jacobi passes over moved vertices and their
- * 1-ring, then a soft-pin blend back to the input (pin 1 = untouched seal, 0.85 lips/mandible core, fading out). */
 export function deltaMush(
   graph: WeldGraph,
   field: Float64Array,
@@ -1550,12 +1370,7 @@ export function deltaMush(
       field[c * 3 + k] = a[c * 3 + k]! * (1 - p) + original[c * 3 + k]! * p;
   }
 }
-
-/** Triangle inversion guard on the welded mesh: rest area normals and edge lengths, vertex-to-triangle adjacency.
- * Only visible triangles are watched: oral mucosa and the palpebral conjunctiva face away from every view, and a
- * rotation of that lining relative to rest is legitimate, not a fold. */
 export interface InversionGuard {
-  /** Optional regional compression floor per welded vertex; defaults to 0.25. */
   minimumEdgeRatio?: Float32Array;
   tris: Uint32Array;
   normal: Float64Array;
@@ -1565,11 +1380,8 @@ export interface InversionGuard {
   offsets: Uint32Array;
   faces: Uint32Array;
   free: Uint8Array;
-  /** Welded mirror twin (or -1): a repair patch always takes both sides, so symmetric input stays symmetric. */
   mirror?: Int32Array;
 }
-
-/** `hidden` (per welded vertex): a triangle with two or more hidden corners is not watched. */
 export function inversionGuard(
   graph: WeldGraph,
   index: ArrayLike<number>,
@@ -1619,7 +1431,6 @@ export function inversionGuard(
   );
   return { tris, normal, area, edge, base, offsets, faces, free, mirror };
 }
-
 function triangleNormal(
   base: Float64Array,
   field: Float64Array | null,
@@ -1642,10 +1453,6 @@ function triangleNormal(
   out[o * 3 + 1] = uz * vx - ux * vz;
   out[o * 3 + 2] = ux * vy - uy * vx;
 }
-
-/** The guard's test: a watched triangle whose posed normal turns against its rest normal (cos < 0.05), or one of whose
- * edges is compressed below its regional floor (25% by default). A triangle none of whose corners moved 10 um (outside the dirty
- * region) cannot have flipped. */
 function inversionTest(guard: InversionGuard, field: Float64Array): (t: number) => boolean {
   const { tris, normal, area, edge, base } = guard,
     n1 = new Float64Array(3);
@@ -1681,15 +1488,6 @@ function inversionTest(guard: InversionGuard, field: Float64Array): (t: number) 
     return false;
   };
 }
-
-/**
- * Inversion guard: a triangle whose posed normal turns against its rest normal (cos < 0.05), or one of whose edges
- * is compressed below its regional floor, starts a repair patch (its vertices, feathered over two more rings)
- * whose displacement is relaxed toward the neighbourhood mean (Jacobi, so a fully relaxed patch is a translated rest
- * patch and cannot be inverted). Needle slivers, which a linear shear keeps inverted, get their apex put back on its
- * rest place along the opposite edge; everything around a moved vertex is rechecked. Returns the triangles still
- * inverted.
- */
 export function preventInversion(
   guard: InversionGuard,
   graph: WeldGraph,
@@ -1726,7 +1524,6 @@ export function preventInversion(
       }
     return out;
   };
-  // First pass over the dirty region only: the triangles around vertices that moved.
   const dirty: number[] = [];
   for (let c = 0; c < graph.count; c++)
     if (Math.abs(field[c * 3]!) + Math.abs(field[c * 3 + 1]!) + Math.abs(field[c * 3 + 2]!) > 1e-5)
@@ -1735,8 +1532,6 @@ export function preventInversion(
   if (!failing.length) return 0;
   for (let round = 0; round < rounds && failing.length; round++) {
     for (let it = 0; it < iterations && failing.length; it++) {
-      // Patch: the failing vertices plus a feathered margin that widens while they keep failing (a steep boundary
-      // gradient needs room to spread).
       const fresh: number[] = [],
         rings = Math.min(6, 2 + Math.floor(it / 6) + 2 * round);
       let front: number[] = [];
@@ -1791,8 +1586,6 @@ export function preventInversion(
         }
       failing = around(it % 4 === 3 ? patch : fresh);
     }
-    // Needle slivers survive smoothing (a linear shear has no Laplacian): put the apex opposite the longest rest edge
-    // back at its rest place along that edge, carried by the edge's own displacement; then recheck around it.
     const apexes = new Set<number>();
     for (const t of failing) {
       let j = 0;
@@ -1801,7 +1594,6 @@ export function preventInversion(
       const u = tris[t * 3 + j]!,
         v = tris[t * 3 + ((j + 1) % 3)]!,
         apex = tris[t * 3 + ((j + 2) % 3)]!;
-      // Needles only (apex within 0.25 mm of the opposite edge): the move stays sub-millimetre.
       if (!free[apex] || area[t]! / edge[t * 3 + j]! > 0.00025) continue;
       let dot = 0,
         len2 = 0;
@@ -1820,8 +1612,6 @@ export function preventInversion(
   residual?.push(...failing);
   return failing.length;
 }
-
-/** Watched triangles around `vertices` that are inverted or crushed (the guard's own test). */
 export function inversionsAround(
   guard: InversionGuard,
   field: Float64Array,
@@ -1839,17 +1629,11 @@ export function inversionsAround(
     }
   return count;
 }
-
-/** Contour zones (cheekbone to cheek apple, jaw angle to chin): welded ids, rest normals and zone weight. */
 export interface Contour {
   ids: Uint32Array;
   normal: Float32Array;
   weight: Float32Array;
 }
-
-/** Convex contours: a vertex whose displacement sinks along the normal below its neighbours' mean by more than
- * `tolerance` (a new local dent or a sharp kink) is lifted back to that bound, so the cheek and jaw lines keep a
- * smooth, outward-curving profile under any expression. Intended creases are outside the zones. */
 export function liftDents(
   graph: WeldGraph,
   field: Float64Array,
@@ -1881,16 +1665,12 @@ export function liftDents(
     }
   }
 }
-
-/** Eyelid skin over the globe: posed points keep their rest radius about their own eyeball centre (spherical
- * slide), so closure and lid raising never cut through the eye or lift off it. */
 export interface LidSphere {
   ids: Uint32Array;
   weight: Float32Array;
   center: Float32Array;
   radius: Float32Array;
 }
-
 export function lidSphere(
   rest: Attribute,
   region: Attribute,
@@ -1930,8 +1710,6 @@ export function lidSphere(
     radius: Float32Array.from(radius),
   };
 }
-
-/** Globe size per eye: the mean radius of the front hemisphere of its eyeball mesh about its centre. */
 export function globeRadius(
   points: ArrayLike<number>,
   centre: readonly [number, number, number],

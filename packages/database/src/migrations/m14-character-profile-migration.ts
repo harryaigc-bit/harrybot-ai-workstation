@@ -1,25 +1,5 @@
 import { DATABASE_SCOPES } from '../contexts/database-scope';
 import type { MigrationDefinition } from './migration-types';
-
-/**
- * M14 C-1 (owner decision, Option B): the approved 角色库 基础资料 fields that the Character
- * Engine had no place for.
- *
- * The frozen 角色库 shows 33 profile fields. Eight already exist and keep being used as they are
- * (姓名 = character name, 标签 = role label, 年龄 = state age label, 简介 / 核心性格 / 说话方式 /
- * 动作习惯 / 背景故事 = the state's core biography / personality / speech style / behaviour habits /
- * background story). The other 25 are stored here, once per character state, in typed columns:
- * 性别, 身份, 身高, 体型, 肤色, 发型, 发色, 面部, 五官, 身体特征, 上衣, 裤 / 裙, 鞋, 饰品, 道具, 优点,
- * 缺点, 恐惧, 欲望, 动机, 语速, 口头禅, 音色, 情绪动作, 标志性动作.
- *
- * Backward compatibility: one new table, no existing column, constraint or row changes (the sealed
- * M05 checks look at the `t_character%` family, hence the name). A state without a row simply has
- * no extended fields; nothing is backfilled or guessed and historical characters are untouched.
- *
- * Integrity: the row belongs to one state (cascading foreign key, one row per state) and to the
- * state's Project (checked by the service). Every column is bounded by a CHECK, so an oversized
- * value cannot be stored whatever the caller does.
- */
 export const M14_CHARACTER_PROFILE_MIGRATION: MigrationDefinition = {
   id: 'm14_c01_character_profile',
   scope: DATABASE_SCOPES.PROJECT,
@@ -58,8 +38,5 @@ export const M14_CHARACTER_PROFILE_MIGRATION: MigrationDefinition = {
       updated_at TEXT NOT NULL
     );
     CREATE INDEX idx_char_profile_project ON t_char_profile(project_id);
-  `,
-  down: `
-    DROP TABLE IF EXISTS t_char_profile;
   `,
 };

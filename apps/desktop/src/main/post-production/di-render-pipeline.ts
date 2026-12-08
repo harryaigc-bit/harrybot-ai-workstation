@@ -1,5 +1,14 @@
-import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { createHash, randomUUID } from 'node:crypto';
+import {
+  createReadStream,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import type Database from 'better-sqlite3';
 import { AssetRepository } from '@hairuibo/asset-core';
@@ -18,13 +27,11 @@ import {
   type FfmpegRenderProgress,
   type SpawnFfmpegLike,
 } from './ffmpeg-runtime';
-
 export interface ResolvedRenderClip {
   readonly clip: AssemblyClipRow;
   readonly absPath: string;
   readonly hasAudioStream: boolean;
 }
-
 export interface DiFilterGraphSpec {
   readonly width: number;
   readonly height: number;
@@ -36,7 +43,6 @@ export interface DiFilterGraphSpec {
   readonly audioClips: readonly ResolvedRenderClip[];
   readonly outputMp4Path: string;
 }
-
 export interface BuiltFfmpegRenderPlan {
   readonly args: readonly string[];
   readonly filterComplex: string;
@@ -44,29 +50,15 @@ export interface BuiltFfmpegRenderPlan {
   readonly totalDurationMs: number;
   readonly activeAudioStreamCount: number;
 }
-
-/**
- * [FIX-7b] Escapes arbitrary host paths (including Windows drive letters `C:\...`
- * and single quotes) for safe inclusion inside FFmpeg filtergraph arguments such as `lut3d=file='...'`.
- */
 export function escapeFfmpegFilterPath(filePath: string): string {
   return filePath
     .replace(/\\/g, '/')
     .replace(/:/g, '\\:')
     .replace(/'/g, "'\\''");
 }
-
 function sec(ms: number): string {
   return (Math.max(0, ms) / 1000).toFixed(3);
 }
-
-/**
- * Pure filtergraph + CLI args compiler implementing:
- * - [FIX-5] Native aspect canvas preservation + optional 16:9 cinema letterbox padding
- * - [FIX-7b] Windows-safe `lut3d=file='...'` escaping
- * - [FIX-8] Video `settb=AVTB,setpts=PTS-STARTPTS` normalization, zero-audio `anullsrc` fallback,
- *           24kHz->48kHz stereo upsampling, and `loudnorm` + `aresample=48000`
- */
 export function buildDiFilterGraph(spec: DiFilterGraphSpec): BuiltFfmpegRenderPlan {
   const { width, height, fps, diPreset } = spec;
   const v1 = spec.v1Clips
@@ -75,7 +67,6 @@ export function buildDiFilterGraph(spec: DiFilterGraphSpec): BuiltFfmpegRenderPl
   if (v1.length === 0) {
     throw new Error('粗剪序列 V1 主轨至少需要 1 个有效视频片段才可渲染出片');
   }
-
   const inputIndexByPath = new Map<string, number>();
   const inputFiles: string[] = [];
   const registerInput = (absPath: string): number => {
@@ -86,16 +77,13 @@ export function buildDiFilterGraph(spec: DiFilterGraphSpec): BuiltFfmpegRenderPl
     inputIndexByPath.set(absPath, idx);
     return idx;
   };
-
   for (const item of v1) registerInput(item.absPath);
   for (const item of spec.v2Clips) registerInput(item.absPath);
   for (const item of spec.audioClips) registerInput(item.absPath);
-
   const filters: string[] = [];
   const v1SegLabels: string[] = [];
   let cursorMs = 0;
   let segCounter = 0;
-
   for (const item of v1) {
     const { clip } = item;
     if (clip.timelineStartMs > cursorMs) {
@@ -107,7 +95,6 @@ export function buildDiFilterGraph(spec: DiFilterGraphSpec): BuiltFfmpegRenderPl
       v1SegLabels.push(gapLabel);
       cursorMs = clip.timelineStartMs;
     }
-
     const inIdx = registerInput(item.absPath);
     const durMs = Math.max(100, clip.sourceOutMs - clip.sourceInMs);
     const rawLabel = `[v1_${segCounter++}]`;
@@ -116,8 +103,6 @@ export function buildDiFilterGraph(spec: DiFilterGraphSpec): BuiltFfmpegRenderPl
       `fps=${fps},scale=${width}:${height}:force_original_aspect_ratio=decrease,` +
       `pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,format=yuv420p,` +
       `settb=AVTB,setpts=PTS-STARTPTS`;
-
-    // Optional per-clip transition fade-in/out on V1
     if (clip.transitionIn === 'fade' || clip.transitionIn === 'black') {
       const transSec = sec(Math.min(Math.floor(durMs / 2), clip.transitionMs > 0 ? clip.transitionMs : 400));
       filters.push(`${baseFilter},fade=t=in:st=0:d=${transSec}${rawLabel}`);
@@ -127,14 +112,11 @@ export function buildDiFilterGraph(spec: DiFilterGraphSpec): BuiltFfmpegRenderPl
     v1SegLabels.push(rawLabel);
     cursorMs += durMs;
   }
-
   let currentVideoLabel = v1SegLabels[0]!;
   if (v1SegLabels.length > 1) {
     filters.push(`${v1SegLabels.join('')}concat=n=${v1SegLabels.length}:v=1:a=0[v_base]`);
     currentVideoLabel = '[v_base]';
   }
-
-  // Track V2 synchronized cutaway / B-roll overlays
   spec.v2Clips.forEach((item, idx) => {
     const { clip } = item;
     const inIdx = registerInput(item.absPath);
@@ -142,7 +124,6 @@ export function buildDiFilterGraph(spec: DiFilterGraphSpec): BuiltFfmpegRenderPl
     const startMs = clip.timelineStartMs;
     const endMs = startMs + durMs;
     cursorMs = Math.max(cursorMs, endMs);
-
     const v2Label = `[v2_${idx}]`;
     const outLabel = `[vc_${idx}]`;
     filters.push(
@@ -156,8 +137,6 @@ export function buildDiFilterGraph(spec: DiFilterGraphSpec): BuiltFfmpegRenderPl
     );
     currentVideoLabel = outLabel;
   });
-
-  // Unified DI grading pass (eq -> lut3d -> filmGrain -> optional 16:9 cinema letterbox -> yuv420p)
   const diOps: string[] = [];
   const brightness = diPreset.exposure ?? 0;
   const contrast = diPreset.contrast ?? 1;
@@ -169,27 +148,21 @@ export function buildDiFilterGraph(spec: DiFilterGraphSpec): BuiltFfmpegRenderPl
   ) {
     diOps.push(`eq=brightness=${brightness.toFixed(3)}:contrast=${contrast.toFixed(3)}:saturation=${saturation.toFixed(3)}`);
   }
-
   if (spec.lutAbsPath) {
     const escapedLut = escapeFfmpegFilterPath(spec.lutAbsPath);
     diOps.push(`lut3d=file='${escapedLut}'`);
   }
-
   if (diPreset.filmGrain !== undefined && diPreset.filmGrain > 0) {
     const strength = Math.max(1, Math.min(25, Math.round(diPreset.filmGrain)));
     diOps.push(`noise=alls=${strength}:allf=t`);
   }
-
   if (diPreset.letterboxTo16x9 === true && width / height > 16 / 9) {
     const targetH = Math.max(height, Math.round((width * 9) / 16));
     const evenH = targetH % 2 === 0 ? targetH : targetH + 1;
     diOps.push(`pad=${width}:${evenH}:0:(oh-ih)/2:black`, 'setsar=1');
   }
-
   diOps.push('format=yuv420p');
   filters.push(`${currentVideoLabel}${diOps.join(',')}[v_out]`);
-
-  // [FIX-8] Audio bus: gather unmuted V1 clips with actual audio + A1/A2 unmuted clips
   interface AudioSegmentSpec {
     readonly inputIndex: number;
     readonly trackId: 'V1' | 'A1' | 'A2';
@@ -201,7 +174,6 @@ export function buildDiFilterGraph(spec: DiFilterGraphSpec): BuiltFfmpegRenderPl
     readonly volumeDb: number;
     readonly volumeRatio?: number;
   }
-
   const audioSpecs: AudioSegmentSpec[] = [];
   const muteV1 = diPreset.muteSourceVideoAudio === true;
   const v1VolumeRatio =
@@ -230,7 +202,6 @@ export function buildDiFilterGraph(spec: DiFilterGraphSpec): BuiltFfmpegRenderPl
     });
     cursorMs = Math.max(cursorMs, audioStart + (aOut - aIn));
   }
-
   for (const item of spec.audioClips) {
     const { clip } = item;
     if (clip.muted || !item.hasAudioStream) continue;
@@ -249,12 +220,9 @@ export function buildDiFilterGraph(spec: DiFilterGraphSpec): BuiltFfmpegRenderPl
     });
     cursorMs = Math.max(cursorMs, clip.timelineStartMs + (aOut - aIn));
   }
-
   const targetLufs = diPreset.targetLufs ?? -16;
   const totalDurationMs = Math.max(500, cursorMs);
-
   if (audioSpecs.length === 0) {
-    // [FIX-8] Pure-silent sequence fallback: NEVER pass amix=inputs=0
     filters.push(
       `anullsrc=channel_layout=stereo:sample_rate=48000,atrim=0:${sec(totalDurationMs)},asetpts=PTS-STARTPTS[a_out]`,
     );
@@ -294,7 +262,6 @@ export function buildDiFilterGraph(spec: DiFilterGraphSpec): BuiltFfmpegRenderPl
       else if (a.trackId === 'A2') a2AudioLabels.push(label);
       else v1AudioLabels.push(label);
     });
-
     if (diPreset.bgmDucking && a1AudioLabels.length > 0 && a2AudioLabels.length > 0) {
       let a1Group = a1AudioLabels[0]!;
       if (a1AudioLabels.length > 1) {
@@ -330,7 +297,6 @@ export function buildDiFilterGraph(spec: DiFilterGraphSpec): BuiltFfmpegRenderPl
       );
     }
   }
-
   const filterComplex = filters.join('; ');
   const args: string[] = [
     '-y',
@@ -363,7 +329,6 @@ export function buildDiFilterGraph(spec: DiFilterGraphSpec): BuiltFfmpegRenderPl
     '+faststart',
     spec.outputMp4Path,
   ];
-
   return {
     args,
     filterComplex,
@@ -372,7 +337,6 @@ export function buildDiFilterGraph(spec: DiFilterGraphSpec): BuiltFfmpegRenderPl
     activeAudioStreamCount: audioSpecs.length,
   };
 }
-
 function resolveProjectAssetFile(
   db: Database.Database,
   projectId: string,
@@ -401,7 +365,6 @@ function resolveProjectAssetFile(
         .get(assetId, projectId) as
         | { storage_path: string; deleted_at: string | null }
         | undefined);
-
   if (!row || row.deleted_at) {
     throw new HairuiboError(DB_ERROR_CODES.RECORD_NOT_FOUND, `找不到有效素材记录：${assetId}`);
   }
@@ -412,15 +375,27 @@ function resolveProjectAssetFile(
   const rel = relative(resolvedRoot, candidate);
   if (
     !rel ||
-    rel.startsWith('..') ||
+    rel === '..' ||
+    rel.startsWith(`..${sep}`) ||
     isAbsolute(rel) ||
     rel.split(sep).includes('..')
   ) {
     throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_PATH_INVALID, '素材路径超出项目根目录');
   }
+  if (existsSync(candidate)) {
+    const lstat = lstatSync(candidate);
+    if (lstat.isSymbolicLink()) {
+      throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_PATH_INVALID, '不允许引用符号链接素材');
+    }
+    const realRoot = realpathSync(resolvedRoot);
+    const realFile = realpathSync(candidate);
+    const realRel = relative(realRoot, realFile);
+    if (!realRel || realRel === '..' || realRel.startsWith(`..${sep}`) || isAbsolute(realRel)) {
+      throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_PATH_INVALID, '真实素材路径超出项目根目录');
+    }
+  }
   return candidate;
 }
-
 export interface RenderCutDeps {
   readonly customFfmpegPath?: string | null;
   readonly userDataPath?: string | null;
@@ -429,7 +404,6 @@ export interface RenderCutDeps {
   readonly probeMedia?: (absPath: string) => Promise<ProbedMediaInfo>;
   readonly spawnFn?: SpawnFfmpegLike;
 }
-
 export async function renderAssemblyCutToMp4(
   db: Database.Database,
   projectId: string,
@@ -449,7 +423,6 @@ export async function renderAssemblyCutToMp4(
   if (!data) {
     throw new HairuiboError(DB_ERROR_CODES.RECORD_NOT_FOUND, `找不到粗剪序列：${cutId}`);
   }
-
   const runtime = resolveFfmpegRuntime({
     ...(deps.customFfmpegPath !== undefined ? { customPath: deps.customFfmpegPath } : {}),
     ...(deps.userDataPath !== undefined ? { userDataPath: deps.userDataPath } : {}),
@@ -457,9 +430,24 @@ export async function renderAssemblyCutToMp4(
   if (!runtime.found || !runtime.path) {
     throw new Error('未检测到可用的 FFmpeg 可执行文件，请在「总设置」配置路径或先安装本地媒体组件');
   }
-
   const probe = deps.probeMedia ?? ((p: string) => probeMediaFile(p));
-  const probeCache = new Map<string, ProbedMediaInfo>();
+  const probeInFlight = new Map<string, Promise<ProbedMediaInfo>>();
+  const mapWithConcurrency = async <T, R>(
+    items: readonly T[],
+    concurrency: number,
+    fn: (item: T) => Promise<R>,
+  ): Promise<R[]> => {
+    const results = new Array<R>(items.length);
+    let cursor = 0;
+    const worker = async (): Promise<void> => {
+      while (cursor < items.length) {
+        const idx = cursor++;
+        results[idx] = await fn(items[idx]!);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, worker));
+    return results;
+  };
   const resolveAndProbe = async (clip: AssemblyClipRow): Promise<ResolvedRenderClip> => {
     const absPath = resolveProjectAssetFile(
       db,
@@ -468,24 +456,23 @@ export async function renderAssemblyCutToMp4(
       clip.assetId,
       clip.assetVersionId,
     );
-    let probed = probeCache.get(absPath);
-    if (!probed) {
-      probed = await probe(absPath);
-      probeCache.set(absPath, probed);
+    let pending = probeInFlight.get(absPath);
+    if (!pending) {
+      pending = probe(absPath);
+      probeInFlight.set(absPath, pending);
     }
+    const probed = await pending;
     return {
       clip,
       absPath,
       hasAudioStream: probed.hasAudio || clip.hasAudio || clip.trackId === 'A1' || clip.trackId === 'A2',
     };
   };
-
-  const resolvedAll = await Promise.all(data.clips.map(resolveAndProbe));
+  const resolvedAll = await mapWithConcurrency(data.clips, 4, resolveAndProbe);
   const lutAbsPath = resolveLutFilePath(
     data.cut.diPreset.lutPresetId,
     data.cut.diPreset.customLutPath,
   );
-
   const plan = buildDiFilterGraph({
     width: data.cut.width,
     height: data.cut.height,
@@ -497,7 +484,6 @@ export async function renderAssemblyCutToMp4(
     audioClips: resolvedAll.filter((r) => r.clip.trackId === 'A1' || r.clip.trackId === 'A2'),
     outputMp4Path,
   });
-
   mkdirSync(dirname(outputMp4Path), { recursive: true });
   deps.onProgress?.({
     pct: 0,
@@ -507,7 +493,6 @@ export async function renderAssemblyCutToMp4(
     phase: 'preparing',
     message: '准备启动 FFmpeg DI 渲染管线…',
   });
-
   await runFfmpegWithProgress({
     binPath: runtime.path,
     args: plan.args,
@@ -516,7 +501,6 @@ export async function renderAssemblyCutToMp4(
     ...(deps.onProgress ? { onProgress: deps.onProgress } : {}),
     ...(deps.spawnFn ? { spawnFn: deps.spawnFn } : {}),
   });
-
   return {
     outputMp4Path: join(dirname(outputMp4Path), outputMp4Path.split(/[\\/]/).pop()!),
     durationMs: plan.totalDurationMs,
@@ -525,14 +509,12 @@ export async function renderAssemblyCutToMp4(
     activeAudioStreamCount: plan.activeAudioStreamCount,
   };
 }
-
 export interface ComposeSceneClipInput {
   readonly assetId: string;
   readonly assetVersionId?: string | null;
   readonly label: string;
   readonly durationMs?: number;
 }
-
 export interface ComposeSceneClipsRequest {
   readonly workId: string;
   readonly divisionId: string;
@@ -542,7 +524,6 @@ export interface ComposeSceneClipsRequest {
   readonly clips: readonly ComposeSceneClipInput[];
   readonly diPreset?: AssemblyDiPreset;
 }
-
 export async function composeSceneClipsToMp4(
   db: Database.Database,
   projectId: string,
@@ -565,7 +546,6 @@ export async function composeSceneClipsToMp4(
     name: request.name ?? '场景一键合成',
     ...(request.diPreset ? { diPreset: request.diPreset } : {}),
   });
-
   const probe = deps.probeMedia ?? ((p: string) => probeMediaFile(p));
   let cursorMs = 0;
   const clipInputs = [];
@@ -596,7 +576,6 @@ export async function composeSceneClipsToMp4(
     });
     cursorMs += durMs;
   }
-
   repo.replaceClips(projectId, cut.id, clipInputs);
   const rendered = await renderAssemblyCutToMp4(
     db,
@@ -608,7 +587,6 @@ export async function composeSceneClipsToMp4(
   );
   return { cutId: cut.id, ...rendered };
 }
-
 export interface SceneConcatEntryStatus {
   readonly sceneId: string;
   readonly title: string;
@@ -618,7 +596,6 @@ export interface SceneConcatEntryStatus {
   readonly assetVersionId: string | null;
   readonly durationMs: number | null;
 }
-
 export interface ConcatScenesPreviewResult {
   readonly workId: string;
   readonly totalScenes: number;
@@ -627,7 +604,6 @@ export interface ConcatScenesPreviewResult {
   readonly totalDurationMs: number;
   readonly scenes: readonly SceneConcatEntryStatus[];
 }
-
 export function previewConcatSceneVideos(
   db: Database.Database,
   projectId: string,
@@ -641,12 +617,10 @@ export function previewConcatSceneVideos(
        ORDER BY order_index ASC`,
     )
     .all(projectId, workId) as Array<{ id: string; title: string | null; orderIndex: number }>;
-
   const entries: SceneConcatEntryStatus[] = [];
   const missingSceneIds: string[] = [];
   let readyScenes = 0;
   let totalDurationMs = 0;
-
   for (const scene of scenes) {
     const composedTake = db
       .prepare(
@@ -662,7 +636,6 @@ export function previewConcatSceneVideos(
       .get(projectId, workId, scene.id) as
       | { assetId: string; assetVersionId: string | null; durationMs: number | null }
       | undefined;
-
     const fallbackAsset = composedTake
       ? undefined
       : (db
@@ -677,7 +650,6 @@ export function previewConcatSceneVideos(
           .get(projectId, scene.id) as
           | { assetId: string; assetVersionId: string | null; durationMs: number | null }
           | undefined);
-
     const chosen = composedTake ?? fallbackAsset;
     const ready = Boolean(chosen?.assetId);
     if (ready) {
@@ -696,7 +668,6 @@ export function previewConcatSceneVideos(
       durationMs: chosen?.durationMs ?? null,
     });
   }
-
   return {
     workId,
     totalScenes: scenes.length,
@@ -706,14 +677,12 @@ export function previewConcatSceneVideos(
     scenes: entries,
   };
 }
-
 export interface ConcatScenesExportResult {
   readonly assetId: string;
   readonly storagePath: string;
   readonly durationMs: number;
   readonly sceneCount: number;
 }
-
 export async function concatSceneVideosToFilmMp4(
   db: Database.Database,
   projectId: string,
@@ -735,31 +704,27 @@ export async function concatSceneVideosToFilmMp4(
       '未检测到可用 FFmpeg 运行时，请先点击“一键安装 FFmpeg”或到设置页指定路径。',
     );
   }
-
   const preview = previewConcatSceneVideos(db, projectId, workId);
   const selected = options.sceneIds?.length
     ? preview.scenes.filter((s) => options.sceneIds!.includes(s.sceneId) && s.ready && s.assetId)
     : preview.scenes.filter((s) => s.ready && s.assetId);
-
   if (selected.length === 0) {
     throw new HairuiboError(
       DB_ERROR_CODES.RECORD_NOT_FOUND,
       '尚未检测到已成片的场次视频，请先完成至少一场“剪辑合片”渲染后再拼接全片。',
     );
   }
-
   const inputPaths = selected.map((s) =>
     resolveProjectAssetFile(db, projectId, projectRoot, s.assetId!, s.assetVersionId),
   );
   const exportsDir = join(projectRoot, 'assets', 'exports');
   mkdirSync(exportsDir, { recursive: true });
-  const stamp = Date.now();
+  const stamp = `${Date.now()}_${randomUUID().slice(0, 8)}`;
   const listPath = join(exportsDir, `film_concat_${stamp}.txt`);
   const listContent = inputPaths
     .map((p) => `file '${p.replace(/'/g, "'\\''")}'`)
     .join('\n');
   writeFileSync(listPath, listContent, 'utf8');
-
   const safeTitle = (options.title?.trim() || '全片成片')
     .replace(/[\\/:*?"<>|]/g, '_')
     .slice(0, 48);
@@ -769,77 +734,80 @@ export async function concatSceneVideosToFilmMp4(
     1000,
     selected.reduce((sum, s) => sum + (s.durationMs ?? 5000), 0),
   );
-
   try {
-    await runFfmpegWithProgress({
-      binPath: runtime.path,
-      args: [
-        '-y',
-        '-progress',
-        'pipe:1',
-        '-f',
-        'concat',
-        '-safe',
-        '0',
-        '-i',
-        listPath,
-        '-c',
-        'copy',
-        '-movflags',
-        '+faststart',
-        outputAbs,
-      ],
-      totalDurationMs,
-      ...(deps.signal ? { signal: deps.signal } : {}),
-      ...(deps.onProgress ? { onProgress: deps.onProgress } : {}),
-      ...(deps.spawnFn ? { spawnFn: deps.spawnFn } : {}),
-    });
-  } catch (err) {
-    if (deps.signal?.aborted) throw err;
-    await runFfmpegWithProgress({
-      binPath: runtime.path,
-      args: [
-        '-y',
-        '-progress',
-        'pipe:1',
-        '-f',
-        'concat',
-        '-safe',
-        '0',
-        '-i',
-        listPath,
-        '-c:v',
-        'libx264',
-        '-preset',
-        'veryfast',
-        '-crf',
-        '18',
-        '-c:a',
-        'aac',
-        '-b:a',
-        '192k',
-        '-movflags',
-        '+faststart',
-        outputAbs,
-      ],
-      totalDurationMs,
-      ...(deps.signal ? { signal: deps.signal } : {}),
-      ...(deps.onProgress ? { onProgress: deps.onProgress } : {}),
-      ...(deps.spawnFn ? { spawnFn: deps.spawnFn } : {}),
-    });
-  }
-
-  let sizeBytes = 0;
-  let sha256 = createHash('sha256').update(outputAbs).digest('hex');
-  try {
-    sizeBytes = statSync(outputAbs).size;
-    if (sizeBytes > 0 && sizeBytes <= 256 * 1024 * 1024) {
-      sha256 = createHash('sha256').update(readFileSync(outputAbs)).digest('hex');
+    try {
+      await runFfmpegWithProgress({
+        binPath: runtime.path,
+        args: [
+          '-y',
+          '-progress',
+          'pipe:1',
+          '-f',
+          'concat',
+          '-safe',
+          '0',
+          '-i',
+          listPath,
+          '-c',
+          'copy',
+          '-movflags',
+          '+faststart',
+          outputAbs,
+        ],
+        totalDurationMs,
+        ...(deps.signal ? { signal: deps.signal } : {}),
+        ...(deps.onProgress ? { onProgress: deps.onProgress } : {}),
+        ...(deps.spawnFn ? { spawnFn: deps.spawnFn } : {}),
+      });
+    } catch (err) {
+      if (deps.signal?.aborted) throw err;
+      await runFfmpegWithProgress({
+        binPath: runtime.path,
+        args: [
+          '-y',
+          '-progress',
+          'pipe:1',
+          '-f',
+          'concat',
+          '-safe',
+          '0',
+          '-i',
+          listPath,
+          '-c:v',
+          'libx264',
+          '-preset',
+          'veryfast',
+          '-crf',
+          '18',
+          '-c:a',
+          'aac',
+          '-b:a',
+          '192k',
+          '-movflags',
+          '+faststart',
+          outputAbs,
+        ],
+        totalDurationMs,
+        ...(deps.signal ? { signal: deps.signal } : {}),
+        ...(deps.onProgress ? { onProgress: deps.onProgress } : {}),
+        ...(deps.spawnFn ? { spawnFn: deps.spawnFn } : {}),
+      });
     }
-  } catch {
-    /* ignore stat/hash fallback */
+  } finally {
+    rmSync(listPath, { force: true });
   }
-
+  const outputStat = statSync(outputAbs);
+  if (!outputStat.isFile() || outputStat.size <= 0) {
+    throw new Error('全片拼接输出文件缺失或为空。');
+  }
+  const sizeBytes = outputStat.size;
+  const sha256 = await new Promise<string>((resolveHash, rejectHash) => {
+    const hash = createHash('sha256');
+    const rs = createReadStream(outputAbs);
+    rs.on('data', (chunk) => hash.update(chunk));
+    rs.on('end', () => resolveHash(hash.digest('hex')));
+    rs.on('error', rejectHash);
+  });
   const assetRepo = new AssetRepository(db);
   const created = assetRepo.create({
     projectId,
@@ -856,7 +824,6 @@ export async function concatSceneVideosToFilmMp4(
       sceneIds: selected.map((s) => s.sceneId),
     }),
   });
-
   return {
     assetId: created.id,
     storagePath: outputRel,

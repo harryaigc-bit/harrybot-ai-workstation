@@ -1,41 +1,26 @@
-/**
- * Writing Desk — 分析 overview (Pre-M14 DEC-01 + G-11)
- *
- * The 分析 tab of the approved design is a COMPUTED overview of the current 作品 ("分析项与自动检查的内容
- * 尚未冻结"). It is derived on every call from canonical data and is never stored; analysis the author
- * wants to keep is a `Note` of kind ANALYSIS.
- */
-
 import type Database from 'better-sqlite3';
 import { requireLiveStory } from './writing-desk-common';
-
 export interface WritingOverview {
   readonly storyId: string;
   readonly acts: number;
   readonly sequences: number;
   readonly scenes: number;
   readonly beats: number;
-  /** Characters (whitespace removed) of the MAIN screenplay document; 0 when there is none. */
   readonly scriptCharacters: number;
   readonly cast: number;
   readonly worldRules: number;
   readonly factions: number;
   readonly settings: number;
-  /** 资料: research notes. */
   readonly research: number;
   readonly events: number;
   readonly arcPoints: number;
-  /** Comments / continuity observations that are not resolved yet. */
   readonly openRemarks: number;
 }
-
 function count(db: Database.Database, sql: string, ...params: unknown[]): number {
   return (db.prepare(sql).get(...params) as { n: number }).n;
 }
-
 export class WritingOverviewService {
   constructor(private readonly db: Database.Database) {}
-
   get(projectId: string, storyId: string): WritingOverview {
     requireLiveStory(this.db, projectId, storyId);
     const db = this.db;

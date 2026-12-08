@@ -4,7 +4,6 @@ import { uploadAndVerifyInput, type ComfyFetch } from './comfy-uploader';
 import { postPrompt, readHistory, readOutputBytes, deleteQueued } from './comfy-runtime-api';
 import { registerSheetUpscaler, type SheetUpscaler } from '../agent/character-sheet';
 import { AgentError } from '../agent/contracts';
-
 export function installedUpscaleModels(body: unknown): string[] {
   const field = (
     body as { UpscaleModelLoader?: { input?: { required?: { model_name?: unknown[] } } } } | null
@@ -18,15 +17,12 @@ export function installedUpscaleModels(body: unknown): string[] {
     ? options.filter((name): name is string => typeof name === 'string' && !/[\\/\0]/.test(name))
     : [];
 }
-
-/** Reuses the user's connected ComfyUI session and installed SR weights; never a diffusion redraw. */
 export function registerComfySheetUpscaler(
   connection: ComfyConnection,
   fetcher: ComfyFetch,
 ): () => void {
   return registerSheetUpscaler(createComfySheetUpscaler(connection, fetcher));
 }
-
 export function createComfySheetUpscaler(
   connection: Pick<ComfyConnection, 'endpoint' | 'revision'>,
   fetcher: ComfyFetch,
@@ -127,7 +123,6 @@ export function createComfySheetUpscaler(
             });
           }
         } catch (error) {
-          // Only remove our own queued prompt; never interrupt another user's running work.
           await deleteQueued(fetcher, endpoint, promptId, AbortSignal.timeout(5000)).catch(
             () => undefined,
           );

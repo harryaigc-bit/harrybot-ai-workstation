@@ -4,7 +4,6 @@ import type { RuntimeOutputDescriptor } from './result-asset';
 import { applyExecutionTransition, createExecutionTask } from './execution-task';
 import { ExecutionContractError } from './execution-contract-error';
 import { fixtureTaskInput } from './testing/execution-fixtures';
-
 const HASH = 'a'.repeat(64);
 const output: RuntimeOutputDescriptor = {
   nodeId: '9',
@@ -14,7 +13,6 @@ const output: RuntimeOutputDescriptor = {
   kind: 'VIDEO',
   mimeType: 'video/mp4',
 };
-
 function submittedTask(): ReturnType<typeof createExecutionTask>['task'] {
   let task = createExecutionTask(fixtureTaskInput()).task;
   task = applyExecutionTransition(task, 'VALIDATING', task.createdAt, 2).task;
@@ -23,7 +21,6 @@ function submittedTask(): ReturnType<typeof createExecutionTask>['task'] {
     runtime: { executionId: 'prompt-1', phase: 'QUEUED' },
   }).task;
 }
-
 describe('result mapping', () => {
   it('classifies image, video and audio outputs and ignores everything else', () => {
     expect(classifyOutputFile('a.PNG')).toEqual({
@@ -41,7 +38,6 @@ describe('result mapping', () => {
     expect(classifyOutputFile('latent.latent')).toBeNull();
     expect(classifyOutputFile('no-extension')).toBeNull();
   });
-
   it('preserves the complete source chain on each result', () => {
     const task = submittedTask();
     const result = mapExecutionResultAsset(
@@ -79,7 +75,6 @@ describe('result mapping', () => {
     expect(result.runtimeOutput).toEqual(output);
     expect(result.runtimeOutput).not.toBe(output);
   });
-
   it('refuses results for unsubmitted tasks or inconsistent files', () => {
     const fresh = createExecutionTask(fixtureTaskInput()).task;
     const stored = {
@@ -101,7 +96,6 @@ describe('result mapping', () => {
       mapExecutionResultAsset(task, output, { ...stored, mimeType: 'image/png' }, 'id', 'at'),
     ).toThrow(ExecutionContractError);
   });
-
   it('identifies runtime outputs stably for idempotent collection', () => {
     expect(runtimeOutputKey(output)).toBe(runtimeOutputKey({ ...output }));
     expect(runtimeOutputKey(output)).not.toBe(

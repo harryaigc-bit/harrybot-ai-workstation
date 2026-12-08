@@ -8,18 +8,15 @@ import { useLoaded } from '../writing-desk/tabs/use-loaded';
 import { CharacterAvatar } from './CharacterAvatar';
 import { charactersFrom, statesFrom } from './character-shapes';
 import { useCharacters } from './CharactersProvider';
-
 interface WorkCharacterCandidate {
   readonly character: Character;
   readonly workTitle: string;
   readonly linkedMasterName: string | null;
   readonly matchedMasterName: string | null;
 }
-
 function normalizeName(value: string): string {
   return value.replace(/[\s·・()（）【】[\]_-]/gu, '').toLocaleLowerCase();
 }
-
 export function CollectFromWorkDialog({
   onClose,
 }: {
@@ -37,7 +34,6 @@ export function CollectFromWorkDialog({
     }
     return map;
   }, [characters.characters]);
-
   const { data: candidates, error } = useLoaded(async (): Promise<readonly WorkCharacterCandidate[]> => {
     if (!workProjectId) return [];
     const api = window.hairuiboAPI;
@@ -81,13 +77,11 @@ export function CollectFromWorkDialog({
       a.character.name.localeCompare(b.character.name, 'zh-CN'),
     );
   }, `${workProjectId}:${characters.characters.length}`);
-
   const [search, setSearch] = useState('');
   const [chosen, setChosen] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [failures, setFailures] = useState<string[]>([]);
   const [collected, setCollected] = useState<string[]>([]);
-
   const visible = useMemo(() => {
     if (!candidates) return null;
     const q = search.trim().toLocaleLowerCase();
@@ -98,7 +92,6 @@ export function CollectFromWorkDialog({
       ),
     );
   }, [candidates, search]);
-
   const submit = async (): Promise<void> => {
     if (!chosen.length || busy) return;
     setBusy(true);
@@ -124,7 +117,6 @@ export function CollectFromWorkDialog({
       setBusy(false);
     }
   };
-
   return (
     <Dialog
       title="从作品收录人物到通用角色库"

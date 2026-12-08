@@ -1,20 +1,8 @@
-/**
- * Bridge to the REAL ComfyUI frontend running in the mirror (M12).
- *
- * Main runs fixed scripts in the mirror page; data goes in only as JSON literals. Results are
- * treated as untrusted and parsed strictly. Graphs are opened only through ComfyUI's own
- * `app.loadGraphData(graph, clean, restoreView, workflowName)`, which in the audited frontend
- * (comfyui-frontend-package 1.45.21) creates a native temporary workflow and opens it as a new
- * native ComfyUI tab. "Opened" requires read-back from ComfyUI's own workflow store.
- */
 import type { JsonValue } from '@hairuibo/workflow-domain';
-
 export interface FrontendProbe {
   ready: boolean;
   version: string | null;
 }
-
-/** Detects the real ComfyUI app object and its native workflow store. */
 export const FRONTEND_PROBE_SCRIPT = `(() => {
   const app = window.app;
   const store = app && app.extensionManager && app.extensionManager.workflow;
@@ -24,7 +12,6 @@ export const FRONTEND_PROBE_SCRIPT = `(() => {
     version,
   };
 })()`;
-
 export function parseFrontendProbe(value: unknown): FrontendProbe {
   if (!value || typeof value !== 'object') return { ready: false, version: null };
   const record = value as Record<string, unknown>;
@@ -34,11 +21,6 @@ export function parseFrontendProbe(value: unknown): FrontendProbe {
       : null;
   return { ready: record['ready'] === true, version };
 }
-
-/**
- * Whether the real page currently shows a modal dialog (standard ARIA semantics, read-only). While
- * one is open the workstation's import ball steps aside so it never covers ComfyUI's dialog buttons.
- */
 export const MODAL_PROBE_SCRIPT = `(() => {
   const candidates = document.querySelectorAll('[role="dialog"][aria-modal="true"], [role="alertdialog"]');
   for (const element of candidates) {
@@ -48,12 +30,9 @@ export const MODAL_PROBE_SCRIPT = `(() => {
   }
   return false;
 })()`;
-
 export function parseModalProbe(value: unknown): boolean {
   return value === true;
 }
-
-/** Node types the frontend has not registered, ignoring subgraph instance ids from the graph. */
 export function buildMissingNodesScript(
   types: readonly string[],
   subgraphIds: readonly string[],
@@ -66,18 +45,12 @@ export function buildMissingNodesScript(
   return { ok: true, missing: types.filter((type) => !subgraphs.has(type) && !(type in registered)) };
 })()`;
 }
-
 export function parseMissingNodes(value: unknown): string[] | null {
   if (!value || typeof value !== 'object') return null;
   const record = value as Record<string, unknown>;
   if (record['ok'] !== true || !Array.isArray(record['missing'])) return null;
   return record['missing'].filter((item): item is string => typeof item === 'string').slice(0, 64);
 }
-
-/**
- * Open one graph as a new native ComfyUI tab under a unique workflow name, then read back the
- * active workflow and the node ids ComfyUI actually configured.
- */
 export function buildLoadScript(baseName: string, graph: JsonValue): string {
   return `(async () => {
   const app = window.app;
@@ -107,8 +80,6 @@ export function buildLoadScript(baseName: string, graph: JsonValue): string {
   };
 })()`;
 }
-
-/** Open the API graph actually submitted by the portfolio, without submitting a second job. */
 export function buildVideoWorkflowLoadScript(name: string, prompt: JsonValue): string {
   return `(async () => {
     const resolveApp = () => window.comfyAPI?.app?.app ?? window.app;
@@ -132,7 +103,6 @@ export function buildVideoWorkflowLoadScript(name: string, prompt: JsonValue): s
     return { ready: true, clientId: api && api.clientId, workflow: graph.serialize() };
   })()`;
 }
-
 export interface LoadReadback {
   status: 'LOADED' | 'UNSUPPORTED' | 'NAME_TAKEN' | 'FAILED';
   name: string | null;
@@ -141,7 +111,6 @@ export interface LoadReadback {
   openCountAfter: number;
   nodeIds: string[];
 }
-
 export function parseLoadReadback(value: unknown): LoadReadback {
   const failed: LoadReadback = {
     status: 'FAILED',
@@ -177,11 +146,6 @@ export function parseLoadReadback(value: unknown): LoadReadback {
     nodeIds: ids,
   };
 }
-
-/**
- * A graph counts as opened only when ComfyUI made it the active workflow under the requested
- * name, added exactly one workflow tab and configured exactly the source node ids.
- */
 export function isConfirmedOpen(readback: LoadReadback, sourceNodeIds: readonly string[]): boolean {
   if (readback.status !== 'LOADED' || !readback.name) return false;
   const expected = [...sourceNodeIds].sort();
@@ -194,13 +158,10 @@ export function isConfirmedOpen(readback: LoadReadback, sourceNodeIds: readonly 
     expected.every((id, index) => id === actual[index])
   );
 }
-
-/** Names of all native workflow tabs currently open in ComfyUI. */
 export const OPEN_WORKFLOWS_SCRIPT = `(() => {
   const store = window.app && window.app.extensionManager && window.app.extensionManager.workflow;
   return store && Array.isArray(store.openWorkflows) ? store.openWorkflows.map((w) => (w && typeof w.filename === 'string' ? w.filename : '')) : null;
 })()`;
-
 export function parseOpenWorkflows(value: unknown): string[] | null {
   if (!Array.isArray(value)) return null;
   return value.filter((item): item is string => typeof item === 'string').slice(0, 1000);

@@ -1,10 +1,3 @@
-/**
- * HeadPreview — F01 Three.js head model preview for an existing project Asset.
- *
- * The controller (scene/camera/renderer/controls) is created once per mount and disposed on
- * unmount; asset changes and ordinary React state updates never recreate it.
- */
-
 import { runtimeErrorZh } from './ui-contract/zh-messages';
 import { useEffect, useRef, useState } from 'react';
 import { HeadPreviewController } from './head-preview-controller';
@@ -14,25 +7,16 @@ import type { FacialPreviewState } from './authoring/facial-preview-driver';
 import { FacsWorkspaceController } from './ui-contract/workspace';
 import type { FacsCameraState } from './ui-contract/types';
 import { DEFAULT_FACIAL_SIMULATION } from './facial-response';
-
 export interface HeadPreviewProps {
   readonly authoring?: boolean;
   readonly initialCameraState?: FacsCameraState | null;
   readonly onCameraStateChange?: (state: FacsCameraState) => void;
-  /** Host handoff for M14 or minimal contract verification; no Three.js objects. */
   readonly onWorkspaceReady?: (workspace: FacsWorkspaceController) => void;
   readonly facialState?: FacialPreviewState;
-  /** Existing project Asset ID, or null for an empty preview. */
   readonly assetId: string | null;
-  /** Test seam; defaults to the WebGL/OrbitControls runtime. */
   readonly createDependencies?: () => PreviewDependencies;
-  /**
-   * Observer for the controller's state (additive; does not affect the controller lifecycle).
-   * Lets a shell learn loading / loaded / error without reaching into the controller.
-   */
   readonly onStateChange?: (state: PreviewState) => void;
 }
-
 function statusText(state: PreviewState): string | null {
   switch (state.status) {
     case 'idle':
@@ -45,7 +29,6 @@ function statusText(state: PreviewState): string | null {
       return state.message;
   }
 }
-
 export function HeadPreview({
   assetId,
   authoring = false,
@@ -70,8 +53,6 @@ export function HeadPreview({
   callbacks.current = { onCameraStateChange, onWorkspaceReady };
   const initialCamera = useRef(initialCameraState);
   const cameraRestored = useRef(false);
-
-  // Mount/unmount only: one controller per mounted preview.
   useEffect(() => {
     const container = containerRef.current;
     if (!container) {
@@ -102,12 +83,9 @@ export function HeadPreview({
       controller.dispose();
     };
   }, []);
-
-  // Asset replacement reuses the same controller; stale loads are dropped inside it.
   useEffect(() => {
     void controllerRef.current?.setAsset(assetId);
   }, [assetId]);
-
   useEffect(() => {
     if (state.status !== 'loaded' || cameraRestored.current) return;
     cameraRestored.current = true;
@@ -119,7 +97,6 @@ export function HeadPreview({
       }
     }
   }, [state]);
-
   useEffect(() => {
     const runtime = controllerRef.current?.facs;
     if (!runtime?.getCapabilities().loaded || !facialState) return;
@@ -130,14 +107,11 @@ export function HeadPreview({
       setDriverError(runtimeErrorZh(error));
     }
   }, [facialState, state]);
-
   useEffect(() => {
     controllerRef.current?.facs.setSimulationOptions(simulation);
   }, [simulation]);
-
   const text = statusText(state);
   const canReset = state.status === 'loaded';
-
   return (
     <div className="head-preview">
       <div className="head-preview-viewport" data-status={state.status}>
@@ -212,5 +186,4 @@ export function HeadPreview({
     </div>
   );
 }
-
 export default HeadPreview;

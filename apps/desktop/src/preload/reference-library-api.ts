@@ -6,7 +6,6 @@ import type {
   IpcChannel,
   IpcResponseMap,
 } from '@hairuibo/ipc-contracts';
-
 type Channel = keyof ReferenceLibraryIpcRequestMap;
 export function createReferenceLibraryApi(
   invokeChannel: <TChannel extends IpcChannel>(

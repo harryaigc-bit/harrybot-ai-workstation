@@ -1,10 +1,3 @@
-/**
- * Stateful stand-in for the Screenplay Engine Preload methods the Writing Desk uses: documents,
- * blocks (every command persists at once), versions. Rules mirrored from the engine: a block's
- * scene must exist, `index` is only a sort key (adding does not shift others), reordering needs
- * exactly the document's blocks, restoring a version keeps the current text as a new version first.
- * Test support only.
- */
 import { vi } from 'vitest';
 import type {
   ScriptBlockDto,
@@ -13,31 +6,25 @@ import type {
   ScriptDocumentTypeDto,
   ScriptVersionSummaryDto,
 } from '@hairuibo/ipc-contracts';
-
 const NOW = '2026-10-20T00:00:00.000Z';
-
 function reject(code: string, message: string): Error {
   return new Error(JSON.stringify({ code, message }));
 }
-
 export interface ScriptFakeContext {
   readonly projectId: string;
   readonly guardWrite: () => void;
   readonly nextId: (prefix: string) => string;
   readonly sceneExists: (sceneId: string) => boolean;
 }
-
 export interface StoredVersion {
   readonly summary: ScriptVersionSummaryDto;
   readonly blocks: readonly ScriptBlockDto[];
 }
-
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- test helper; the mock shape is the inferred type
 export function createScriptFake(context: ScriptFakeContext) {
   const docs: ScriptDocumentDto[] = [];
   const blocks: ScriptBlockDto[] = [];
   const versions: StoredVersion[] = [];
-
   const doc = (documentId: string): ScriptDocumentDto => {
     const found = docs.find((item) => item.id === documentId);
     if (!found) throw reject('SCRIPT_DOCUMENT_NOT_FOUND', '剧本不存在');
@@ -73,7 +60,6 @@ export function createScriptFake(context: ScriptFakeContext) {
     versions.push(stored);
     return stored;
   };
-
   const api = {
     listScriptDocuments: vi.fn(async (request: { storyId?: string }) => ({
       records: docs.filter(
@@ -211,8 +197,6 @@ export function createScriptFake(context: ScriptFakeContext) {
       };
     }),
   };
-
-  /** Adds a MAIN script with these blocks (the engine ids are assigned here). */
   function seedScript(
     storyId: string,
     seeds: readonly {
@@ -255,14 +239,12 @@ export function createScriptFake(context: ScriptFakeContext) {
     });
     return created;
   }
-
   return {
     api,
     docs,
     blocks,
     versions,
     seedScript,
-    /** Blocks bound to a scene, for the navigator. */
     boundBlocksOf: (sceneId: string): ScriptBlockDto[] =>
       blocks.filter((item) => item.sceneId === sceneId).sort((a, b) => a.index - b.index),
     blocksOf: sorted,

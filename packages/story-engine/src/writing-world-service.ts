@@ -1,11 +1,3 @@
-/**
- * Writing Desk — world entries (Pre-M14 DEC-01 + G-11)
- *
- * 世界观 tab: 世界规则 (RULE), 阵营 / 组织 (FACTION, members are Character links with a role) and
- * background setting (SETTING, free `subtype`). Locations and characters are linked, never copied.
- * Canon / draft / superseded and the origin of a record follow `writing-desk-common.ts`.
- */
-
 import type Database from 'better-sqlite3';
 import { generateUuid, nowIso } from '@hairuibo/database';
 import { HairuiboError, STORY_ERROR_CODES } from '@hairuibo/error-codes';
@@ -24,10 +16,8 @@ import {
   type WdOrigin,
   type WdStatus,
 } from './writing-desk-common';
-
 export const WORLD_KINDS = ['RULE', 'FACTION', 'SETTING'] as const;
 export type WorldKind = (typeof WORLD_KINDS)[number];
-
 export interface WorldLinkView {
   readonly id: string;
   readonly characterId: string | null;
@@ -36,7 +26,6 @@ export interface WorldLinkView {
   readonly locationName: string | null;
   readonly role: string | null;
 }
-
 export interface WorldEntryView {
   readonly id: string;
   readonly projectId: string;
@@ -53,30 +42,25 @@ export interface WorldEntryView {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
 export interface WorldEntryCreate {
   readonly kind: unknown;
   readonly title: unknown;
   readonly body?: unknown;
   readonly subtype?: unknown;
   readonly status?: unknown;
-  /** Service-level only; the IPC layer never passes it (always USER). */
   readonly origin?: unknown;
 }
-
 export interface WorldEntryPatch {
   readonly title?: unknown;
   readonly body?: unknown;
   readonly subtype?: unknown;
   readonly status?: unknown;
 }
-
 export interface WorldLinkInput {
   readonly characterId?: string;
   readonly locationId?: string;
   readonly role?: unknown;
 }
-
 interface EntryRow {
   id: string;
   project_id: string;
@@ -92,14 +76,11 @@ interface EntryRow {
   created_at: string;
   updated_at: string;
 }
-
 function notFound(entryId: string): HairuiboError {
   return new HairuiboError(STORY_ERROR_CODES.WD_ENTRY_NOT_FOUND, '世界观条目不存在', { entryId });
 }
-
 export class WritingWorldService {
   constructor(private readonly db: Database.Database) {}
-
   list(
     projectId: string,
     storyId: string,
@@ -119,11 +100,9 @@ export class WritingWorldService {
       .all(projectId, storyId, ...kinds, ...statuses) as EntryRow[];
     return rows.map((row) => this.toView(row));
   }
-
   get(projectId: string, entryId: string): WorldEntryView {
     return this.toView(this.row(projectId, entryId));
   }
-
   create(projectId: string, storyId: string, input: WorldEntryCreate): WorldEntryView {
     requireLiveStory(this.db, projectId, storyId);
     const kind = oneOfValue('kind', input.kind, WORLD_KINDS);
@@ -164,7 +143,6 @@ export class WritingWorldService {
     })();
     return this.get(projectId, id);
   }
-
   update(projectId: string, entryId: string, patch: WorldEntryPatch): WorldEntryView {
     const row = this.row(projectId, entryId);
     const title =
@@ -188,14 +166,12 @@ export class WritingWorldService {
       .run(title, body, subtype, canon.status, canon.confirmedAt, now, entryId, projectId);
     return this.get(projectId, entryId);
   }
-
   delete(projectId: string, entryId: string): void {
     this.row(projectId, entryId);
     this.db
       .prepare('DELETE FROM t_wd_world_entry WHERE id = ? AND project_id = ?')
       .run(entryId, projectId);
   }
-
   addLink(projectId: string, entryId: string, input: WorldLinkInput): WorldEntryView {
     const entry = this.row(projectId, entryId);
     const hasCharacter = typeof input.characterId === 'string';
@@ -234,7 +210,6 @@ export class WritingWorldService {
       .run(nowIso(), entry.id);
     return this.get(projectId, entryId);
   }
-
   removeLink(projectId: string, linkId: string): WorldEntryView {
     const link = this.db
       .prepare('SELECT entry_id FROM t_wd_world_link WHERE id = ? AND project_id = ?')
@@ -248,7 +223,6 @@ export class WritingWorldService {
       .run(nowIso(), link.entry_id);
     return this.get(projectId, link.entry_id);
   }
-
   private row(projectId: string, entryId: string): EntryRow {
     const row = this.db
       .prepare(
@@ -260,7 +234,6 @@ export class WritingWorldService {
     if (row === undefined) throw notFound(entryId);
     return row;
   }
-
   private toView(row: EntryRow): WorldEntryView {
     const links = this.db
       .prepare(

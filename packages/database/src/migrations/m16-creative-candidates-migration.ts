@@ -1,6 +1,5 @@
 import { DATABASE_SCOPES } from '../contexts/database-scope';
 import type { MigrationDefinition } from './migration-types';
-
 export const M16_CREATIVE_CANDIDATES_MIGRATION: MigrationDefinition = {
   id: 'm16_creative_candidates',
   scope: DATABASE_SCOPES.PROJECT,
@@ -18,5 +17,4 @@ export const M16_CREATIVE_CANDIDATES_MIGRATION: MigrationDefinition = {
       UNIQUE (story_id, request_id, reply_id)
     );
   `,
-  down: 'DROP TABLE IF EXISTS t_creative_exchange_candidate;',
 };

@@ -1,16 +1,4 @@
 import { normalizeTimelinePrecision } from './timeline-precision';
-/**
- * One work-owned hierarchy: the Story Engine's acts (幕 / 集) are the canonical units, the 作品集's `divisions`
- * are their production index. The 写作台, the 作品集 and the 角色库 therefore read the same units; this module
- * keeps the index in step with the acts instead of letting it drift:
- *
- *   - an act without a division gets one (same id — identity is never re-issued; kind follows the work);
- *   - divisions follow the acts' order;
- *   - a division whose act is gone is dropped only when it holds no production content at all; one that
- *     holds content stays (marked 来源已删除 by the sources reader) — production history is never discarded.
- *
- * Nothing here writes to the Story: the merge only reads acts. Idempotent, additive for existing data.
- */
 import type Database from 'better-sqlite3';
 import { StoryService } from '@hairuibo/story-engine';
 import type { PortfolioProductionState } from '@hairuibo/portfolio-domain';
@@ -18,16 +6,12 @@ import {
   PortfolioProductionRepository,
   type PersistedPortfolioProduction,
 } from './production-repository';
-
 export interface ActRef {
   readonly id: string;
   readonly sortOrder: number;
   readonly sceneIds?: readonly string[];
 }
-
 type Division = PortfolioProductionState['divisions'][number];
-
-/** Entries of production state that hang on one division (everything carrying `actOrEpisodeId`). */
 export function divisionContent(
   state: PortfolioProductionState,
   divisionId: string,
@@ -42,11 +26,8 @@ export function divisionContent(
   }
   return counts;
 }
-
 export const hasDivisionContent = (state: PortfolioProductionState, divisionId: string): boolean =>
   Object.keys(divisionContent(state, divisionId)).length > 0;
-
-/** Pure merge of the acts of every work into `state.divisions`; returns the new state and whether it changed. */
 export function mergeStructure(
   state: PortfolioProductionState,
   actsByWork: ReadonlyMap<string, readonly ActRef[]>,
@@ -83,8 +64,6 @@ export function mergeStructure(
         }
       }
     }
-    // a unit whose act is gone: kept only while it holds production content, and then always as an archived
-    // (detached) unit — a name of its own, never an unlabelled orphan (older data gets a neutral name)
     for (const item of own)
       if (!present.has(item.id) && hasDivisionContent(state, item.id))
         divisions.push(
@@ -99,13 +78,11 @@ export function mergeStructure(
               },
         );
   }
-  // divisions of an unknown work are left exactly as they are
   const workIds = new Set(state.works.map((work) => work.id));
   for (const item of state.divisions) if (!workIds.has(item.workId)) divisions.push(item);
   const changed = JSON.stringify(divisions) !== JSON.stringify(state.divisions);
   return { state: changed ? { ...state, divisions } : state, changed };
 }
-
 export class PortfolioStructureSync {
   private readonly repository: PortfolioProductionRepository;
   private readonly stories: StoryService;
@@ -113,7 +90,6 @@ export class PortfolioStructureSync {
     this.repository = new PortfolioProductionRepository(db);
     this.stories = new StoryService(db);
   }
-
   private merged(stored: PersistedPortfolioProduction): ReturnType<typeof mergeStructure> {
     const acts = new Map<string, ActRef[]>();
     const scenes = new Map<string, string[]>();
@@ -143,19 +119,12 @@ export class PortfolioStructureSync {
       );
     return mergeStructure(stored.state, acts);
   }
-
-  /** The stored production with its divisions merged in memory (nothing is written; for read-only sessions). */
   view(projectId: string): PersistedPortfolioProduction | null {
     const stored = this.repository.load(projectId);
     if (!stored) return null;
     const { state } = this.merged(stored);
     return state === stored.state ? stored : { ...stored, state };
   }
-
-  /**
-   * Capture the act and scene titles before cascade deletion. Only units with production history
-   * need archived entries. Empty units leave the index on the next reconciliation.
-   */
   detach(projectId: string, actId: string, title: string, at = new Date().toISOString()): boolean {
     const stored = this.repository.load(projectId);
     if (!stored) return false;
@@ -177,8 +146,6 @@ export class PortfolioStructureSync {
     this.repository.save(projectId, { ...stored.state, divisions }, stored.revision);
     return true;
   }
-
-  /** Writes the merge when it changes something (one revision step) and returns the current production. */
   reconcile(projectId: string): PersistedPortfolioProduction | null {
     const stored = this.repository.load(projectId);
     if (!stored) return null;

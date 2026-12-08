@@ -1,8 +1,3 @@
-/**
- * Test-only: minimal, legal fixture sealed pack + runtime bundle, in memory.
- * Not exported from the package index. No production data is copied.
- */
-
 import { sha256Hex } from '../bundle.utils';
 import { buildRuntimeBundle } from '../runtime-bundle-builder';
 import type {
@@ -10,7 +5,6 @@ import type {
   RuntimeBundleManifest,
   TrustedSourcePack,
 } from '../runtime-bundle.types';
-
 type Doc = Record<string, unknown>;
 const S = 'https://json-schema.org/draft/2020-12/schema';
 const obj = (required: string[], properties: Doc = {}): Doc => ({
@@ -19,9 +13,7 @@ const obj = (required: string[], properties: Doc = {}): Doc => ({
   required,
   properties,
 });
-
 export const FIXTURE_PACK_ID = 'PACK-FIXTURE';
-
 function contracts(): Record<string, Doc> {
   return {
     'contracts/facs-knowledge.schema.json': obj(
@@ -55,8 +47,6 @@ function contracts(): Record<string, Doc> {
     }),
   };
 }
-
-/** Fresh set of valid module documents (mutable copies). */
 export function fixtureDocuments(): Record<string, Doc> {
   const pv = { packVersion: FIXTURE_PACK_ID };
   return {
@@ -129,7 +119,6 @@ export function fixtureDocuments(): Record<string, Doc> {
     'director-hooks/director-knowledge-map.json': { ...pv, map: {} },
   };
 }
-
 export interface FixtureOptions {
   readonly mutate?: (documents: Record<string, Doc>) => void;
   readonly omitModules?: readonly KnowledgeModuleId[];
@@ -137,16 +126,12 @@ export interface FixtureOptions {
   readonly schemaVersion?: number;
   readonly contentVersion?: string;
 }
-
 export interface FixtureBundle {
   readonly files: Map<string, Uint8Array>;
   readonly manifest: RuntimeBundleManifest;
   readonly trusted: TrustedSourcePack[];
 }
-
 const encode = (text: string): Uint8Array => new TextEncoder().encode(text);
-
-/** Build a sealed fixture pack and derive a runtime bundle from it. */
 export function createFixtureBundle(options: FixtureOptions = {}): FixtureBundle {
   const documents = fixtureDocuments();
   options.mutate?.(documents);
@@ -186,8 +171,6 @@ export function createFixtureBundle(options: FixtureOptions = {}): FixtureBundle
   });
   return { files: new Map(built.files), manifest: built.manifest, trusted };
 }
-
-/** Replace RUNTIME_BUNDLE_MANIFEST.json with an edited copy. */
 export function editManifest(
   files: Map<string, Uint8Array>,
   edit: (manifest: Doc) => void,
@@ -200,8 +183,6 @@ export function editManifest(
   next.set('RUNTIME_BUNDLE_MANIFEST.json', encode(JSON.stringify(current)));
   return next;
 }
-
-/** Convert to the record shape accepted by createMemoryPackSource. */
 export function asRecord(files: Map<string, Uint8Array>): Record<string, Uint8Array> {
   return Object.fromEntries(files);
 }

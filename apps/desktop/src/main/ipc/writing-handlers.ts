@@ -1,11 +1,3 @@
-/**
- * Writing Desk IPC handlers — Pre-M14 DEC-01 + G-11.
- *
- * Thin handlers over the Writing Desk services of `@hairuibo/story-engine`. Sender, open-Project,
- * project-id and read-only checks plus exact request schemas come from the shared project-scoped
- * registrar. No schema accepts `origin`: whatever the Renderer writes is the author's own (USER).
- */
-
 import {
   WritingArcService,
   WritingEventService,
@@ -23,7 +15,6 @@ import {
   defaultProjectScopedDeps,
   type ProjectScopedDeps,
 } from './project-scoped-ipc';
-
 const STATUS = oneOf(['CANONICAL', 'DRAFT', 'SUPERSEDED']);
 const WORLD_KIND = oneOf(['RULE', 'FACTION', 'SETTING']);
 const NOTE_KIND = oneOf(['RESEARCH', 'NOTE', 'COMMENT', 'CONTINUITY', 'ANALYSIS']);
@@ -47,9 +38,7 @@ const ANCHORS = {
   eventId: id,
   scriptDocumentId: id,
 } as const;
-
 type Request<T> = { projectId: string } & T;
-
 function checkWorldSection(
   kind: string,
   subtype: string | null,
@@ -66,16 +55,12 @@ function checkWorldSection(
     );
   }
 }
-
-/** Register the Writing Desk channels. Returns a disposer (tests). */
 export function registerWritingHandlers(
   deps: ProjectScopedDeps = defaultProjectScopedDeps(),
 ): () => void {
   const registrar = createProjectScopedRegistrar(deps);
   const write = (channel: string): boolean => WRITING_WRITE_CHANNELS.includes(channel);
   const removed = { removed: true };
-
-  // ---- world ----
   registrar.handle(
     C.WORLD_LIST,
     {
@@ -209,8 +194,6 @@ export function registerWritingHandlers(
       return worldEntryWithRevision(new WritingWorldService(db).removeLink(r.projectId, r.linkId));
     },
   );
-
-  // ---- events ----
   registrar.handle(
     C.EVENT_LIST,
     { required: { storyId: id }, optional: { status: STATUS, includeSuperseded: bool } },
@@ -296,8 +279,6 @@ export function registerWritingHandlers(
       return new WritingEventService(db).removeLink(r.projectId, r.linkId);
     },
   );
-
-  // ---- character state changes ----
   registrar.handle(
     C.ARC_LIST,
     {
@@ -367,8 +348,6 @@ export function registerWritingHandlers(
       return removed;
     },
   );
-
-  // ---- notes ----
   registrar.handle(
     C.NOTE_LIST,
     { required: { storyId: id }, optional: { kind: NOTE_KIND, resolved: bool, ...ANCHORS } },
@@ -447,8 +426,6 @@ export function registerWritingHandlers(
       return new WritingNoteService(db).detachAsset(r.projectId, r.referenceId);
     },
   );
-
-  // ---- overview (computed) ----
   registrar.handle(
     C.OVERVIEW_GET,
     { required: { storyId: id } },
@@ -458,6 +435,5 @@ export function registerWritingHandlers(
       return new WritingOverviewService(db).get(r.projectId, r.storyId);
     },
   );
-
   return () => registrar.dispose();
 }

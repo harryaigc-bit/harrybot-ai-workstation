@@ -8,10 +8,7 @@ import type {
   IpcChannel,
   IpcResponseMap,
 } from '@hairuibo/ipc-contracts';
-
 type Subscribe = (channel: string, listener: (payload: unknown) => void) => () => void;
-
-/** M13 generation execution API: one method per channel plus the guarded change event. */
 export function createExecutionApi(
   invokeChannel: <T extends IpcChannel>(
     channel: T,

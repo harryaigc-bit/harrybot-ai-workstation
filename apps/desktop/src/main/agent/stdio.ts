@@ -1,9 +1,6 @@
-/** Windows Electron GUI processes close stdin. Use the bundled Node runtime for
- * this launcher; the regular application remains the sole database/vault owner. */
 import { spawn } from 'node:child_process';
 import { isAbsolute } from 'node:path';
 import { connectLocalAgent } from './local-pipe-client';
-/** No database access and no window in this child; stdout belongs exclusively to MCP. */
 async function runAgentStdio(): Promise<void> {
   process.stdin.once('end', () => process.exit(0));
   const token = process.env['HAIRUIBO_AGENT_TOKEN'];
@@ -53,7 +50,6 @@ async function runAgentStdio(): Promise<void> {
   if (!socket) throw new Error('unavailable');
   socket.on('error', () => process.exit(1));
   socket.on('end', () => process.exit(0));
-  // The parent owns the lifetime of this bridge.
   process.stdin.pipe(socket);
   socket.pipe(process.stdout);
   socket.resume();

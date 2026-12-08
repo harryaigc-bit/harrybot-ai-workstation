@@ -1,4 +1,3 @@
-/** Read only saved public Director IR fields; older plans can supply their shot-level decisions. */
 import type { PromptOutputLanguage } from '@hairuibo/prompt-domain';
 type RecordValue = Record<string, unknown>;
 const record = (value: unknown): RecordValue =>
@@ -10,8 +9,6 @@ const strings = (value: unknown): string[] =>
   (Array.isArray(value) ? value : [value]).flatMap((item) =>
     typeof item === 'string' && item.trim() ? [item.trim()] : [],
   );
-
-/** The host may have supplied the authored brief in a JSON envelope, rather than plain prose. */
 function authoredText(value: unknown): string[] {
   return strings(value).flatMap((text) => {
     const original = text.split('\n\nSourced Director Asset References:')[0] ?? '';
@@ -26,13 +23,11 @@ function authoredText(value: unknown): string[] {
     }
   });
 }
-
 export interface DirectorDimension {
   readonly id: string;
   readonly title: string;
   readonly fields: readonly { readonly label: string; readonly values: readonly string[] }[];
 }
-
 const ENGLISH_LABELS: Readonly<Record<string, string>> = {
   叙事: 'Narrative',
   空间: 'Space',

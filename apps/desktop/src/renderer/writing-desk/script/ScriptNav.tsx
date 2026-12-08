@@ -1,11 +1,9 @@
-/** A single ordered act/scene directory. Navigation never modifies screenplay text. */
 import { useEffect, useRef } from 'react';
 import type { WorkDto } from '@hairuibo/ipc-contracts';
 import { chineseNumber, unitLabel } from '../outline/outline-model';
 import type { Outline } from '../outline/outline-model';
 import type { SheetBlock } from './sheet-model';
 import { sceneName } from './navigation-targets';
-
 export interface ScriptNavProps {
   readonly work: WorkDto;
   readonly outline: Outline;
@@ -17,7 +15,6 @@ export interface ScriptNavProps {
   readonly canStartScene?: boolean;
   readonly onStartScene?: (sceneId: string, title: string) => void;
 }
-
 export function ScriptNav({
   work,
   outline,

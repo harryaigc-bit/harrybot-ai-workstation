@@ -1,10 +1,3 @@
-/**
- * Character Profile Repository (M14 C-1)
- *
- * Data access for `t_char_profile`: the extended 角色库 fields of one character state. A state with
- * no row (every historical character) has no extended fields.
- */
-
 import type Database from 'better-sqlite3';
 import { generateUuid, nowIso } from '@hairuibo/database';
 import {
@@ -13,15 +6,9 @@ import {
   type ProfileFields,
   type ProfileFieldsPatch,
 } from './character-profile-fields';
-
 export class CharacterProfileRepository {
   constructor(private readonly db: Database.Database) {}
-
-  /** The fields that are set, or null when the state has none. */
-  get(stateId: string): ProfileFields | null {
-    const row = this.db.prepare('SELECT * FROM t_char_profile WHERE state_id = ?').get(stateId) as
-      Record<string, unknown> | undefined;
-    if (!row) return null;
+  private mapRow(row: Record<string, unknown>): ProfileFields | null {
     const fields: Record<string, string> = {};
     for (const definition of PROFILE_FIELD_DEFINITIONS) {
       const value = row[definition.column];
@@ -29,8 +16,22 @@ export class CharacterProfileRepository {
     }
     return Object.keys(fields).length > 0 ? fields : null;
   }
-
-  /** Applies a validated patch; a row whose fields are all cleared is removed. */
+  get(stateId: string): ProfileFields | null {
+    const row = this.db.prepare('SELECT * FROM t_char_profile WHERE state_id = ?').get(stateId) as
+      Record<string, unknown> | undefined;
+    return row ? this.mapRow(row) : null;
+  }
+  getMapByProject(projectId: string): Map<string, ProfileFields> {
+    const rows = this.db
+      .prepare('SELECT * FROM t_char_profile WHERE project_id = ?')
+      .all(projectId) as Record<string, unknown>[];
+    const result = new Map<string, ProfileFields>();
+    for (const row of rows) {
+      const mapped = this.mapRow(row);
+      if (mapped) result.set(row['state_id'] as string, mapped);
+    }
+    return result;
+  }
   update(projectId: string, stateId: string, rawPatch: unknown): void {
     const patch: ProfileFieldsPatch = normalizeProfilePatch(rawPatch);
     const keys = Object.keys(patch);
@@ -60,8 +61,6 @@ export class CharacterProfileRepository {
       this.db.prepare('DELETE FROM t_char_profile WHERE state_id = ?').run(stateId);
     }
   }
-
-  /** Gives a copied state the same extended fields (independent row). */
   copy(sourceStateId: string, newStateId: string, newProjectId: string): void {
     const source = this.db
       .prepare('SELECT * FROM t_char_profile WHERE state_id = ?')

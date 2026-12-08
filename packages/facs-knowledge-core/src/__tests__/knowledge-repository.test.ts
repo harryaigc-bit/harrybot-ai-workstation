@@ -9,11 +9,9 @@ import {
 } from '../repository/knowledge-repository';
 import type { FACSKnowledgeRepository } from '../repository/knowledge-repository';
 import { loadedFixtureLoader } from '../test-helpers/repository-fixture';
-
 function repo(options = {}): FACSKnowledgeRepository {
   return createRepositoryFromLoader(loadedFixtureLoader(options));
 }
-
 function codeOf(action: () => unknown): string | undefined {
   try {
     action();
@@ -22,7 +20,6 @@ function codeOf(action: () => unknown): string | undefined {
     return error instanceof HairuiboError ? error.code : 'NOT_HAIRUIBO_ERROR';
   }
 }
-
 describe('FACSKnowledgeRepository — queries', () => {
   it('is created from a committed loader generation', () => {
     const repository = repo();
@@ -36,7 +33,6 @@ describe('FACSKnowledgeRepository — queries', () => {
       E.KNOWLEDGE_REPOSITORY_NOT_READY,
     );
   });
-
   it('knowledge by id / not found / invalid query', () => {
     const repository = repo();
     expect(repository.getKnowledgeById('K0010')).toMatchObject({
@@ -47,7 +43,6 @@ describe('FACSKnowledgeRepository — queries', () => {
     expect(codeOf(() => repository.getKnowledgeById('K9999'))).toBe(E.KNOWLEDGE_ITEM_NOT_FOUND);
     expect(codeOf(() => repository.getKnowledgeById(''))).toBe(E.KNOWLEDGE_INVALID_QUERY);
   });
-
   it('AU lookup follows the repo AU<n> convention (no silent normalization)', () => {
     const repository = repo();
     expect(repository.getFacialKnowledgeByAU('AU12').map((item) => item.knowledgeId)).toEqual([
@@ -61,7 +56,6 @@ describe('FACSKnowledgeRepository — queries', () => {
       E.KNOWLEDGE_ITEM_NOT_FOUND,
     );
   });
-
   it('anatomy / observation / performance lookups', () => {
     const repository = repo();
     expect(repository.getAnatomyByAU('AU12')).toMatchObject({
@@ -81,7 +75,6 @@ describe('FACSKnowledgeRepository — queries', () => {
       E.KNOWLEDGE_ITEM_NOT_FOUND,
     );
   });
-
   it('built-in expressions only (no user layer, no merging)', () => {
     const repository = repo();
     expect(repository.listBuiltInExpressions().map((item) => item.expressionId)).toEqual([
@@ -97,7 +90,6 @@ describe('FACSKnowledgeRepository — queries', () => {
       E.KNOWLEDGE_ITEM_NOT_FOUND,
     );
   });
-
   it('runtime providers: capability only, productionEligible preserved, nothing executable', () => {
     const repository = repo();
     const ids = repository.listRuntimeProviders().map((provider) => provider.providerId);
@@ -109,7 +101,6 @@ describe('FACSKnowledgeRepository — queries', () => {
     expect(openface.productionEligible).toBe(false);
     expect(Object.values(openface).some((value) => typeof value === 'function')).toBe(false);
   });
-
   it('F02 reference: mapping + unresolved conflicts, never adjudicated', () => {
     const repository = repo();
     const au26 = repository.getF02ReferenceByAU('AU26');
@@ -122,7 +113,6 @@ describe('FACSKnowledgeRepository — queries', () => {
     ]);
     expect(codeOf(() => repository.getF02ReferenceByAU('AU99'))).toBe(E.KNOWLEDGE_ITEM_NOT_FOUND);
   });
-
   it('provenance: summary and full projections keep traceability fields', () => {
     const repository = repo();
     expect(repository.getProvenanceByKnowledgeId('K0010')).toEqual({
@@ -141,7 +131,6 @@ describe('FACSKnowledgeRepository — queries', () => {
     expect('licenses' in full && full.licenses.length).toBe(1);
   });
 });
-
 describe('FACSKnowledgeRepository — DEGRADED domains', () => {
   it('missing optional domain → DOMAIN_UNAVAILABLE, not an empty result', () => {
     const repository = repo({ omitModules: ['f02-reference', 'runtime-reference'] });
@@ -154,7 +143,6 @@ describe('FACSKnowledgeRepository — DEGRADED domains', () => {
     expect(repository.getExpressionById('EXP-B03').expressionId).toBe('EXP-B03');
   });
 });
-
 describe('FACSKnowledgeRepository — immutability and snapshots', () => {
   it('callers cannot mutate returned objects or pollute later queries', () => {
     const repository = repo();
@@ -171,7 +159,6 @@ describe('FACSKnowledgeRepository — immutability and snapshots', () => {
     expect(repository.getAnatomyByAU('AU12').muscles).toEqual(['Zygomaticus major']);
     expect(repository.listBuiltInExpressions()).toHaveLength(3);
   });
-
   it('a snapshot stays on its generation across loader reloads', () => {
     const loader = loadedFixtureLoader({ contentVersion: '1.0.0' });
     const first = createRepositoryFromLoadedPack(loader.getLoadedPack() ?? (null as never));
@@ -182,7 +169,6 @@ describe('FACSKnowledgeRepository — immutability and snapshots', () => {
     expect(second.generation.contentVersion).toBe('1.1.0');
     expect(second.getExpressionById('EXP-B03').name['zh']).toBe('真诚的笑（新）');
   });
-
   it('repository sources never import filesystem or path modules', () => {
     const dir = fileURLToPath(new URL('../repository/', import.meta.url));
     for (const file of readdirSync(dir)) {

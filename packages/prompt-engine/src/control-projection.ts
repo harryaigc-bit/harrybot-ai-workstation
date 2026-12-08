@@ -1,7 +1,5 @@
 import type { PromptConfiguration } from '@hairuibo/prompt-domain';
 import type { GenerateDirectorPlanRequest } from '@prompt-skills/h3-prompt-director';
-
-/** Compiler selection stays outside model-neutral planning facts. */
 export function projectPromptControls(config: PromptConfiguration): {
   planning: Pick<GenerateDirectorPlanRequest, 'creativeProfile' | 'tokenMode'> & {
     skillId: PromptConfiguration['professionalLevel'];

@@ -2,7 +2,6 @@ import type Database from 'better-sqlite3';
 import { DB_ERROR_CODES, HairuiboError } from '@hairuibo/error-codes';
 import { nowIso } from './timestamp';
 import { generateUuid } from './uuid';
-
 export type DailiesTakeScope = 'SETUP' | 'SEGMENT' | 'RANGE' | 'SCENE';
 export type DailiesTakeSourceKind = 'GENERATED' | 'IMPORTED' | 'COMPOSED';
 export type DailiesIssueMarkerSeverity = 'NOTE' | 'ARTIFACT' | 'BLOCKER';
@@ -13,7 +12,6 @@ export type DailiesIssueMarkerCategory =
   | 'CONTINUITY'
   | 'AUDIO'
   | 'OTHER';
-
 export interface DailiesIssueMarker {
   readonly id: string;
   readonly timeMs: number;
@@ -22,7 +20,6 @@ export interface DailiesIssueMarker {
   readonly category: DailiesIssueMarkerCategory;
   readonly note: string;
 }
-
 export interface DailiesTakeRow {
   readonly id: string;
   readonly projectId: string;
@@ -53,7 +50,6 @@ export interface DailiesTakeRow {
   readonly updatedAt: string;
   readonly archivedAt: string | null;
 }
-
 export interface CreateDailiesTakeInput {
   readonly projectId: string;
   readonly workId: string;
@@ -81,14 +77,12 @@ export interface CreateDailiesTakeInput {
   readonly issueMarkers?: readonly DailiesIssueMarker[];
   readonly createdAt?: string;
 }
-
 export interface UpdateDailiesReviewInput {
   readonly rating?: number;
   readonly slateNote?: string;
   readonly issueMarkers?: readonly DailiesIssueMarker[];
   readonly label?: string;
 }
-
 export interface LegacyVideoClipInput {
   readonly id?: string;
   readonly scope: 'SEGMENT' | 'RANGE' | 'SCENE';
@@ -102,13 +96,11 @@ export interface LegacyVideoClipInput {
   readonly isCircleTake?: boolean;
   readonly createdAt: string;
 }
-
 export interface ImportLegacyClipsResult {
   readonly importedCount: number;
   readonly skippedInvalidAssets: number;
   readonly takes: readonly DailiesTakeRow[];
 }
-
 function parseStringArray(raw: unknown): string[] {
   if (typeof raw !== 'string' || !raw) return [];
   try {
@@ -119,7 +111,6 @@ function parseStringArray(raw: unknown): string[] {
     return [];
   }
 }
-
 function parseIssueMarkers(raw: unknown): DailiesIssueMarker[] {
   if (typeof raw !== 'string' || !raw) return [];
   try {
@@ -136,7 +127,6 @@ function parseIssueMarkers(raw: unknown): DailiesIssueMarker[] {
     return [];
   }
 }
-
 function mapDailiesTakeRow(row: Record<string, unknown>): DailiesTakeRow {
   return {
     id: row['id'] as string,
@@ -175,7 +165,6 @@ function mapDailiesTakeRow(row: Record<string, unknown>): DailiesTakeRow {
     archivedAt: (row['archived_at'] as string | null) ?? null,
   };
 }
-
 function assertValidRating(rating: number | undefined): void {
   if (rating === undefined) return;
   if (!Number.isInteger(rating) || rating < 0 || rating > 5) {
@@ -185,17 +174,14 @@ function assertValidRating(rating: number | undefined): void {
     );
   }
 }
-
 export class DailiesTakeRepository {
   constructor(private readonly db: Database.Database) {}
-
   findById(projectId: string, takeId: string): DailiesTakeRow | null {
     const row = this.db
       .prepare('SELECT * FROM t_dailies_take WHERE project_id = ? AND id = ?')
       .get(projectId, takeId) as Record<string, unknown> | undefined;
     return row ? mapDailiesTakeRow(row) : null;
   }
-
   listByDivision(
     projectId: string,
     divisionId: string,
@@ -211,7 +197,6 @@ export class DailiesTakeRepository {
       .all(projectId, divisionId) as Array<Record<string, unknown>>;
     return rows.map(mapDailiesTakeRow);
   }
-
   listByWorkId(
     projectId: string,
     workId: string,
@@ -227,7 +212,6 @@ export class DailiesTakeRepository {
       .all(projectId, workId) as Array<Record<string, unknown>>;
     return rows.map(mapDailiesTakeRow);
   }
-
   listBySetup(
     projectId: string,
     segmentId: string,
@@ -244,7 +228,6 @@ export class DailiesTakeRepository {
       .all(projectId, segmentId, shotId) as Array<Record<string, unknown>>;
     return rows.map(mapDailiesTakeRow);
   }
-
   listActiveByAssetId(projectId: string, assetId: string): DailiesTakeRow[] {
     const rows = this.db
       .prepare(
@@ -255,7 +238,6 @@ export class DailiesTakeRepository {
       .all(projectId, assetId) as Array<Record<string, unknown>>;
     return rows.map(mapDailiesTakeRow);
   }
-
   purgeArchivedByAssetId(projectId: string, assetId: string): number {
     const result = this.db
       .prepare(
@@ -265,7 +247,6 @@ export class DailiesTakeRepository {
       .run(projectId, assetId);
     return result.changes;
   }
-
   nextTakeNumber(
     projectId: string,
     divisionId: string,
@@ -298,7 +279,6 @@ export class DailiesTakeRepository {
     }
     return (row?.maxTake ?? 0) + 1;
   }
-
   private clearSlotCircleTake(
     projectId: string,
     slot: {
@@ -354,7 +334,6 @@ export class DailiesTakeRepository {
         .run(now, projectId, slot.divisionId, slot.segmentIdsJson);
     }
   }
-
   create(input: CreateDailiesTakeInput): DailiesTakeRow {
     assertValidRating(input.rating);
     const createdAt = input.createdAt ?? nowIso();
@@ -364,7 +343,6 @@ export class DailiesTakeRepository {
     const shotId = input.shotId ?? null;
     const segmentIds = input.segmentIds ?? (segmentId ? [segmentId] : []);
     const segmentIdsJson = JSON.stringify(segmentIds);
-
     return this.db.transaction(() => {
       if (input.isCircleTake) {
         this.clearSlotCircleTake(
@@ -379,11 +357,9 @@ export class DailiesTakeRepository {
           updatedAt,
         );
       }
-
       const takeNumber =
         input.takeNumber ??
         this.nextTakeNumber(input.projectId, input.divisionId, input.scope, segmentId, shotId);
-
       this.db
         .prepare(
           `INSERT INTO t_dailies_take (
@@ -424,7 +400,6 @@ export class DailiesTakeRepository {
           createdAt,
           updatedAt,
         );
-
       const saved = this.findById(input.projectId, id);
       if (!saved) {
         throw new HairuiboError(
@@ -435,11 +410,6 @@ export class DailiesTakeRepository {
       return saved;
     })();
   }
-
-  /**
-   * [FIX-1] Promotes one unarchived take to Circle Take atomically, demoting any sibling
-   * active Circle Take within the matching SETUP / SEGMENT / SCENE / RANGE slot first.
-   */
   setCircleTake(projectId: string, takeId: string): DailiesTakeRow {
     const now = nowIso();
     return this.db.transaction(() => {
@@ -456,7 +426,6 @@ export class DailiesTakeRepository {
           'Cannot mark an archived dailies take as Circle Take.',
         );
       }
-
       this.clearSlotCircleTake(
         projectId,
         {
@@ -468,7 +437,6 @@ export class DailiesTakeRepository {
         },
         now,
       );
-
       this.db
         .prepare(
           `UPDATE t_dailies_take
@@ -476,7 +444,6 @@ export class DailiesTakeRepository {
            WHERE project_id = ? AND id = ? AND archived_at IS NULL`,
         )
         .run(now, projectId, takeId);
-
       const updated = this.findById(projectId, takeId);
       if (!updated) {
         throw new HairuiboError(
@@ -487,7 +454,6 @@ export class DailiesTakeRepository {
       return updated;
     })();
   }
-
   updateReview(projectId: string, takeId: string, patch: UpdateDailiesReviewInput): DailiesTakeRow {
     assertValidRating(patch.rating);
     const now = nowIso();
@@ -507,7 +473,6 @@ export class DailiesTakeRepository {
         patch.label !== undefined && patch.label.trim().length > 0
           ? patch.label.trim()
           : existing.label;
-
       this.db
         .prepare(
           `UPDATE t_dailies_take
@@ -523,7 +488,6 @@ export class DailiesTakeRepository {
           projectId,
           takeId,
         );
-
       const updated = this.findById(projectId, takeId);
       if (!updated) {
         throw new HairuiboError(
@@ -534,7 +498,6 @@ export class DailiesTakeRepository {
       return updated;
     })();
   }
-
   archive(projectId: string, takeId: string): DailiesTakeRow {
     const now = nowIso();
     return this.db.transaction(() => {
@@ -552,7 +515,6 @@ export class DailiesTakeRepository {
            WHERE project_id = ? AND id = ?`,
         )
         .run(existing.archivedAt ?? now, now, projectId, takeId);
-
       const updated = this.findById(projectId, takeId);
       if (!updated) {
         throw new HairuiboError(
@@ -563,12 +525,6 @@ export class DailiesTakeRepository {
       return updated;
     })();
   }
-
-  /**
-   * [FIX-2] Idempotently migrates legacy renderer `localStorage` video clips into `t_dailies_take`.
-   * Filters out deleted/dangling `assetId`s and invalid `assetVersionId`s before inserting, and
-   * enforces at most 1 Circle Take per slot.
-   */
   importLegacyClipsIfEmpty(
     projectId: string,
     workId: string,
@@ -581,7 +537,6 @@ export class DailiesTakeRepository {
           'SELECT COUNT(*) AS count FROM t_dailies_take WHERE project_id = ? AND division_id = ?',
         )
         .get(projectId, divisionId) as { count: number } | undefined;
-
       if ((existingCountRow?.count ?? 0) > 0) {
         return {
           importedCount: 0,
@@ -589,11 +544,9 @@ export class DailiesTakeRepository {
           takes: this.listByDivision(projectId, divisionId),
         };
       }
-
       if (clips.length === 0) {
         return { importedCount: 0, skippedInvalidAssets: 0, takes: [] };
       }
-
       const uniqueAssetIds = [...new Set(clips.map((c) => c.assetId).filter(Boolean))];
       const validAssetIds = new Set<string>();
       if (uniqueAssetIds.length > 0) {
@@ -607,7 +560,6 @@ export class DailiesTakeRepository {
           .all(projectId, ...uniqueAssetIds) as Array<{ id: string }>;
         for (const row of assetRows) validAssetIds.add(row.id);
       }
-
       const uniqueVersionIds = [
         ...new Set(clips.map((c) => c.assetVersionId).filter((id): id is string => Boolean(id))),
       ];
@@ -619,11 +571,9 @@ export class DailiesTakeRepository {
           .all(...uniqueVersionIds) as Array<{ id: string; asset_id: string }>;
         for (const row of versionRows) validVersionById.set(row.id, row.asset_id);
       }
-
       let importedCount = 0;
       let skippedInvalidAssets = 0;
       const circleClaimedSlots = new Set<string>();
-
       for (const clip of clips) {
         if (!validAssetIds.has(clip.assetId)) {
           skippedInvalidAssets += 1;
@@ -640,16 +590,13 @@ export class DailiesTakeRepository {
               : scope === 'SCENE'
                 ? `SCENE:${divisionId}`
                 : `RANGE:${divisionId}:${JSON.stringify(clip.segmentIds)}`;
-
         const wantsCircle = clip.isCircleTake !== false;
         const isCircle = wantsCircle && !circleClaimedSlots.has(slotKey);
         if (isCircle) circleClaimedSlots.add(slotKey);
-
         const safeVersionId =
           clip.assetVersionId && validVersionById.get(clip.assetVersionId) === clip.assetId
             ? clip.assetVersionId
             : null;
-
         this.create({
           projectId,
           workId,
@@ -668,7 +615,6 @@ export class DailiesTakeRepository {
         });
         importedCount += 1;
       }
-
       return {
         importedCount,
         skippedInvalidAssets,

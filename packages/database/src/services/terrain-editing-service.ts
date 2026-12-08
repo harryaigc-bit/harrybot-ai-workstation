@@ -1,26 +1,3 @@
-/**
- * Terrain Editing Service — M08-B08
- *
- * Business logic layer for Terrain Edit Region, Edit Operations,
- * Region Semantics, and Elevation Mapping.
- *
- * Operations:
- * - Edit Region CRUD (create/read/list/update/delete)
- * - Edit Operation CRUD with parameter validation
- * - Region Semantics CRUD with type validation
- * - Elevation Mapping get/set with validation
- * - Editable Terrain State query (B09 handoff)
- *
- * Design:
- * - Transactional: multi-table writes are atomic
- * - Project-scoped: all methods require projectId for FK safety
- * - B07 base terrain remains IMMUTABLE
- * - ElevationMapping required before meter-based ops on heightmap
- * - Deterministic: same base + same ordered ops = same result
- *
- * BOUNDARY: No mesh mutation, no renderer, no Undo/Redo, no B09 entities.
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, WORLD_MAP_ERROR_CODES } from '@hairuibo/error-codes';
 import type { ElevationMapping } from '@hairuibo/shared-types';
@@ -54,16 +31,12 @@ import {
   type CreateTerrainRegionSemanticsInput,
   type UpdateTerrainRegionSemanticsInput,
 } from '../repositories/terrain-region-semantics-repository';
-
-// ---- Service ----
-
 export class TerrainEditingService {
   private readonly db: Database.Database;
   private readonly terrainRepo: TerrainRepository;
   private readonly regionRepo: TerrainEditRegionRepository;
   private readonly operationRepo: TerrainEditOperationRepository;
   private readonly semanticsRepo: TerrainRegionSemanticsRepository;
-
   constructor(db: Database.Database) {
     this.db = db;
     this.terrainRepo = new TerrainRepository(db);
@@ -71,10 +44,6 @@ export class TerrainEditingService {
     this.operationRepo = new TerrainEditOperationRepository(db);
     this.semanticsRepo = new TerrainRegionSemanticsRepository(db);
   }
-
-  // ---- Terrain Guard ----
-
-  /** Require terrain exists in project and is NORMALIZED */
   private requireNormalizedTerrain(terrainId: string, projectId: string): TerrainRow {
     const terrain = this.terrainRepo.findById(terrainId);
     if (terrain === null || terrain.projectId !== projectId) {
@@ -93,20 +62,12 @@ export class TerrainEditingService {
     }
     return terrain;
   }
-
-  // ---- Elevation Mapping ----
-
-  /** Get elevation mapping for a terrain */
   getElevationMapping(terrainId: string, projectId: string): ElevationMapping | null {
     const terrain = this.requireNormalizedTerrain(terrainId, projectId);
     return terrain.elevationMapping;
   }
-
-  /** Set elevation mapping for a terrain */
   setElevationMapping(terrainId: string, projectId: string, mapping: ElevationMapping): TerrainRow {
     this.requireNormalizedTerrain(terrainId, projectId);
-
-    // Validate mapping
     const result = validateElevationMapping(mapping);
     if (!result.valid) {
       throw new HairuiboError(
@@ -115,27 +76,18 @@ export class TerrainEditingService {
         { terrainId, projectId, errors: result.errors },
       );
     }
-
     return this.terrainRepo.update(terrainId, {
       elevationMappingJson: JSON.stringify(mapping),
     });
   }
-
-  /** Remove elevation mapping for a terrain */
   removeElevationMapping(terrainId: string, projectId: string): TerrainRow {
     this.requireNormalizedTerrain(terrainId, projectId);
     return this.terrainRepo.update(terrainId, {
       elevationMappingJson: null,
     });
   }
-
-  // ---- Edit Region CRUD ----
-
-  /** Create an edit region for a terrain */
   createEditRegion(input: CreateTerrainEditRegionInput): TerrainEditRegionRow {
     this.requireNormalizedTerrain(input.terrainId, input.projectId);
-
-    // Validate input
     const result = validateCreateTerrainEditRegionInput(input);
     if (!result.valid) {
       throw new HairuiboError(
@@ -144,22 +96,15 @@ export class TerrainEditingService {
         { errors: result.errors },
       );
     }
-
     return this.regionRepo.create(input);
   }
-
-  /** Get an edit region by ID within a project */
   getEditRegion(regionId: string, projectId: string): TerrainEditRegionRow | null {
     return this.regionRepo.findByIdAndProject(regionId, projectId);
   }
-
-  /** List all edit regions for a terrain */
   listEditRegions(terrainId: string, projectId: string): readonly TerrainEditRegionRow[] {
     this.requireNormalizedTerrain(terrainId, projectId);
     return this.regionRepo.findByTerrainId(terrainId, projectId);
   }
-
-  /** Update an edit region */
   updateEditRegion(
     regionId: string,
     projectId: string,
@@ -175,8 +120,6 @@ export class TerrainEditingService {
     }
     return this.regionRepo.update(regionId, input);
   }
-
-  /** Delete an edit region and its operations/semantics */
   deleteEditRegion(regionId: string, projectId: string): void {
     const region = this.regionRepo.findByIdAndProject(regionId, projectId);
     if (region === null) {
@@ -186,21 +129,12 @@ export class TerrainEditingService {
         { regionId, projectId },
       );
     }
-
     this.db.transaction(() => {
-      // Delete operations for this region
       this.operationRepo.deleteByRegionId(regionId);
-      // Delete semantics for this region
       this.semanticsRepo.deleteByRegionId(regionId);
-      // Soft-delete the region
       this.regionRepo.softDelete(regionId);
     })();
   }
-
-  /**
-   * Restore a soft-deleted edit region (same id). Intended for Undo/Redo of a
-   * region creation; operations/semantics removed by deleteEditRegion are NOT restored.
-   */
   restoreEditRegion(regionId: string, projectId: string): TerrainEditRegionRow {
     const region = this.regionRepo.findById(regionId, true);
     if (region === null) {
@@ -221,15 +155,9 @@ export class TerrainEditingService {
     this.regionRepo.restore(regionId);
     return this.regionRepo.findById(regionId) as TerrainEditRegionRow;
   }
-
-  // ---- Edit Operation CRUD ----
-
-  /** Create an edit operation */
   createEditOperation(input: CreateTerrainEditOperationInput): TerrainEditOperationRow {
     const { projectId, terrainId, regionId, operationType, parametersJson } = input;
     this.requireNormalizedTerrain(terrainId, projectId);
-
-    // Validate region if specified
     if (regionId !== null) {
       const region = this.regionRepo.findByIdAndProject(regionId, projectId);
       if (region === null) {
@@ -247,8 +175,6 @@ export class TerrainEditingService {
         );
       }
     }
-
-    // Validate operation type
     if (
       !Object.values(['ELEVATION_OFFSET', 'SET_ELEVATION', 'FLATTEN', 'SLOPE']).includes(
         operationType,
@@ -260,8 +186,6 @@ export class TerrainEditingService {
         { operationType },
       );
     }
-
-    // Validate parameters
     const paramError = validateOperationParameters(operationType, parametersJson);
     if (paramError !== null) {
       throw new HairuiboError(
@@ -270,8 +194,6 @@ export class TerrainEditingService {
         { operationType, error: paramError },
       );
     }
-
-    // Check elevation mapping requirement
     if (operationRequiresElevationMapping(operationType)) {
       const terrain = this.terrainRepo.findById(terrainId);
       if (terrain !== null && terrain.elevationMapping === null) {
@@ -282,8 +204,6 @@ export class TerrainEditingService {
         );
       }
     }
-
-    // Validate input structure
     const result = validateCreateTerrainEditOperationInput(input);
     if (!result.valid) {
       throw new HairuiboError(
@@ -292,22 +212,15 @@ export class TerrainEditingService {
         { errors: result.errors },
       );
     }
-
     return this.operationRepo.create(input);
   }
-
-  /** Get an edit operation by ID within a project */
   getEditOperation(operationId: string, projectId: string): TerrainEditOperationRow | null {
     return this.operationRepo.findByIdAndProject(operationId, projectId);
   }
-
-  /** List all edit operations for a terrain */
   listEditOperations(terrainId: string, projectId: string): readonly TerrainEditOperationRow[] {
     this.requireNormalizedTerrain(terrainId, projectId);
     return this.operationRepo.findByTerrainId(terrainId, projectId);
   }
-
-  /** List enabled edit operations for a terrain (for state computation) */
   listEnabledEditOperations(
     terrainId: string,
     projectId: string,
@@ -315,8 +228,6 @@ export class TerrainEditingService {
     this.requireNormalizedTerrain(terrainId, projectId);
     return this.operationRepo.findEnabledByTerrainId(terrainId, projectId);
   }
-
-  /** Update an edit operation */
   updateEditOperation(
     operationId: string,
     projectId: string,
@@ -330,12 +241,8 @@ export class TerrainEditingService {
         { operationId, projectId },
       );
     }
-
-    // If changing operation type or parameters, re-validate
     const newType = input.operationType ?? existing.operationType;
     const newParams = input.parametersJson ?? existing.parametersJson;
-
-    // Validate parameters for new type
     const paramError = validateOperationParameters(newType, newParams);
     if (paramError !== null) {
       throw new HairuiboError(
@@ -344,8 +251,6 @@ export class TerrainEditingService {
         { operationType: newType, error: paramError },
       );
     }
-
-    // Check elevation mapping if changing to a type that requires it
     if (
       input.operationType !== undefined &&
       operationRequiresElevationMapping(input.operationType)
@@ -359,8 +264,6 @@ export class TerrainEditingService {
         );
       }
     }
-
-    // If changing region, validate it belongs to the same terrain
     if (input.regionId !== undefined && input.regionId !== null) {
       const region = this.regionRepo.findByIdAndProject(input.regionId, projectId);
       if (region === null) {
@@ -378,12 +281,9 @@ export class TerrainEditingService {
         );
       }
     }
-
     const updated = this.operationRepo.update(operationId, input);
     return updated;
   }
-
-  /** Delete an edit operation (soft delete) */
   deleteEditOperation(operationId: string, projectId: string): void {
     const existing = this.operationRepo.findByIdAndProject(operationId, projectId);
     if (existing === null) {
@@ -395,15 +295,9 @@ export class TerrainEditingService {
     }
     this.operationRepo.softDelete(operationId);
   }
-
-  // ---- Region Semantics CRUD ----
-
-  /** Create or replace semantics for a region */
   createRegionSemantics(input: CreateTerrainRegionSemanticsInput): TerrainRegionSemanticsRow {
     const { projectId, terrainId, regionId } = input;
     this.requireNormalizedTerrain(terrainId, projectId);
-
-    // Validate region exists and belongs to terrain
     const region = this.regionRepo.findByIdAndProject(regionId, projectId);
     if (region === null) {
       throw new HairuiboError(
@@ -419,8 +313,6 @@ export class TerrainEditingService {
         { regionId, terrainId },
       );
     }
-
-    // Check if semantics already exist for this region
     const existing = this.semanticsRepo.findByRegionId(regionId);
     if (existing !== null) {
       throw new HairuiboError(
@@ -429,8 +321,6 @@ export class TerrainEditingService {
         { regionId },
       );
     }
-
-    // Validate input
     const result = validateCreateTerrainRegionSemanticsInput(input);
     if (!result.valid) {
       throw new HairuiboError(
@@ -439,22 +329,15 @@ export class TerrainEditingService {
         { errors: result.errors },
       );
     }
-
     return this.semanticsRepo.create(input);
   }
-
-  /** Get semantics for a region */
   getRegionSemantics(regionId: string, projectId: string): TerrainRegionSemanticsRow | null {
     return this.semanticsRepo.findByRegionIdAndProject(regionId, projectId);
   }
-
-  /** List all semantics for a terrain */
   listRegionSemantics(terrainId: string, projectId: string): readonly TerrainRegionSemanticsRow[] {
     this.requireNormalizedTerrain(terrainId, projectId);
     return this.semanticsRepo.findByTerrainId(terrainId, projectId);
   }
-
-  /** Update semantics for a region */
   updateRegionSemantics(
     semanticsId: string,
     projectId: string,
@@ -470,41 +353,21 @@ export class TerrainEditingService {
     }
     return this.semanticsRepo.update(semanticsId, input);
   }
-
-  /** Delete semantics for a region */
   deleteRegionSemantics(regionId: string, projectId: string): void {
     const existing = this.semanticsRepo.findByRegionIdAndProject(regionId, projectId);
     if (existing === null) {
-      return; // Idempotent
+      return;
     }
     this.semanticsRepo.deleteByRegionId(regionId);
   }
-
-  // ---- Editable Terrain State (B09 Handoff) ----
-
-  /**
-   * Get the complete editable terrain state.
-   * This is the stable query interface for B09 consumption.
-   *
-   * Returns:
-   * - B07 base terrain info (immutable)
-   * - B08 elevation mapping
-   * - B08 edit regions
-   * - B08 edit operations (ordered, enabled only)
-   * - B08 region semantics
-   *
-   * No mesh generation, no derived data.
-   */
   getEditableTerrainState(terrainId: string, projectId: string): EditableTerrainState | null {
     const terrain = this.terrainRepo.findById(terrainId);
     if (terrain === null || terrain.projectId !== projectId) {
       return null;
     }
-
     const regions = this.regionRepo.findByTerrainId(terrainId, projectId);
     const editOperations = this.operationRepo.findEnabledByTerrainId(terrainId, projectId);
     const regionSemantics = this.semanticsRepo.findByTerrainId(terrainId, projectId);
-
     return {
       terrainId: terrain.id,
       projectId: terrain.projectId,
@@ -516,20 +379,13 @@ export class TerrainEditingService {
       regionSemantics,
     };
   }
-
-  // ---- Delete Semantics (B08 Lifecycle Support) ----
-
-  /** Delete all B08 data for a terrain (for lifecycle contributors) */
   deleteTerrainEditData(terrainId: string, projectId: string): void {
     this.db.transaction(() => {
-      // Delete semantics for all regions of this terrain
       const regions = this.regionRepo.findByTerrainId(terrainId, projectId);
       for (const region of regions) {
         this.semanticsRepo.deleteByRegionId(region.id);
       }
-      // Delete operations for this terrain
       this.operationRepo.deleteByTerrainId(terrainId);
-      // Soft-delete all regions
       for (const region of regions) {
         this.regionRepo.softDelete(region.id);
       }

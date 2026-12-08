@@ -1,4 +1,3 @@
-/** Dispatcher for every modal dialog of the world-map module (all in the approved Chinese wording). */
 import { useRef, useState } from 'react';
 import { Dialog } from '../../shell/Dialog';
 import { ConfirmDialog } from '../../shell/DialogKit';
@@ -19,7 +18,6 @@ import { CreateDialog } from './CreateDialog';
 import { ExportDialog } from './ExportDialog';
 import { GenerateDialog } from './GenerateDialog';
 import { HistoryDialog } from './HistoryDialog';
-
 function LeaveDialog({
   state,
 }: {
@@ -95,7 +93,6 @@ function LeaveDialog({
     </Dialog>
   );
 }
-
 function LeaveError({ ed }: { ed: WorldEditor }): React.ReactElement | null {
   const s = useEditorState(ed);
   if (!s.saveError && !s.saveConflict) return null;
@@ -105,7 +102,6 @@ function LeaveError({ ed }: { ed: WorldEditor }): React.ReactElement | null {
     </div>
   );
 }
-
 function ConflictDialog(): React.ReactElement {
   const w = useWorldMap();
   const ed = w.editor;
@@ -161,7 +157,6 @@ function ConflictDialog(): React.ReactElement {
     </Dialog>
   );
 }
-
 function TemplateSaveDialog({ worldMapId }: { worldMapId: string | null }): React.ReactElement {
   const w = useWorldMap();
   const { toast } = useFeedback();
@@ -248,7 +243,6 @@ function TemplateSaveDialog({ worldMapId }: { worldMapId: string | null }): Reac
     </Dialog>
   );
 }
-
 function TemplateAddDialog({
   template,
 }: {
@@ -325,7 +319,6 @@ function TemplateAddDialog({
     </Dialog>
   );
 }
-
 function ReplaceDialog({ id }: { id: string }): React.ReactElement | null {
   const w = useWorldMap();
   const ed = w.editor;
@@ -387,7 +380,6 @@ function ReplaceDialog({ id }: { id: string }): React.ReactElement | null {
     </Dialog>
   );
 }
-
 function UnitsDialog(): React.ReactElement | null {
   const w = useWorldMap();
   const ed = w.editor;
@@ -588,9 +580,7 @@ function UnitsDialog(): React.ReactElement | null {
     </Dialog>
   );
 }
-
 void Seg;
-
 export function Dialogs(): React.ReactElement | null {
   const w = useWorldMap();
   const d = w.dialog;

@@ -1,23 +1,6 @@
-/**
- * Story Profile Service — Pre-M14 G-11
- *
- * Validated persistence for the approved writing-desk fields that the Story tables have no
- * column for:
- *   - Story: 主题 (theme), 核心冲突 (coreConflict), 目标时长 (targetDurationMinutes),
- *            目标集数 (targetEpisodeCount), 目标观众 (targetAudience)
- *   - Scene: 场景目的 (purpose)
- *   - Beat: Beat 标题 (title)
- *
- * They live in the existing `metadata` JSON column of t_story / t_story_scene under the keys
- * `profile` / `purpose` / `title`, so no migration is needed and every other key in `metadata` is kept
- * as written. A `metadata` value that is not a JSON object (legacy free text) is never
- * overwritten: the write is refused instead.
- */
-
 import type Database from 'better-sqlite3';
 import { nowIso } from '@hairuibo/database';
 import { HairuiboError, STORY_ERROR_CODES } from '@hairuibo/error-codes';
-
 export const STORY_PROFILE_LIMITS = {
   textMax: 2000,
   audienceMax: 200,
@@ -26,7 +9,6 @@ export const STORY_PROFILE_LIMITS = {
   purposeMax: 1000,
   beatTitleMax: 200,
 } as const;
-
 export interface StoryProfile {
   readonly storyId: string;
   readonly theme: string | null;
@@ -36,36 +18,30 @@ export interface StoryProfile {
   readonly targetAudience: string | null;
   readonly updatedAt: string;
 }
-
 export type StoryProfileFields = Partial<
   Pick<
     StoryProfile,
     'theme' | 'coreConflict' | 'targetDurationMinutes' | 'targetEpisodeCount' | 'targetAudience'
   >
 >;
-
 export interface ScenePurpose {
   readonly sceneId: string;
   readonly purpose: string | null;
   readonly updatedAt: string;
 }
-
 export interface BeatTitle {
   readonly beatId: string;
   readonly title: string | null;
   readonly updatedAt: string;
 }
-
 const PROFILE_KEY = 'profile';
 const PURPOSE_KEY = 'purpose';
 const TITLE_KEY = 'title';
-
 function invalid(field: string): HairuiboError {
   return new HairuiboError(STORY_ERROR_CODES.STORY_PROFILE_INVALID, '故事资料不符合要求', {
     field,
   });
 }
-
 function cleanText(field: string, value: unknown, max: number): string | null {
   if (value === null) return null;
   if (typeof value !== 'string') throw invalid(field);
@@ -73,7 +49,6 @@ function cleanText(field: string, value: unknown, max: number): string | null {
   if (trimmed.length > max) throw invalid(field);
   return trimmed === '' ? null : trimmed;
 }
-
 function cleanCount(field: string, value: unknown, max: number): number | null {
   if (value === null) return null;
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > max) {
@@ -81,7 +56,6 @@ function cleanCount(field: string, value: unknown, max: number): number | null {
   }
   return value;
 }
-
 function readObject(raw: string | null): Record<string, unknown> {
   if (raw === null || raw.trim() === '') return {};
   let parsed: unknown;
@@ -101,20 +75,16 @@ function readObject(raw: string | null): Record<string, unknown> {
   }
   return parsed as Record<string, unknown>;
 }
-
 function ownRecord(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : {};
 }
-
 const textOrNull = (value: unknown): string | null => (typeof value === 'string' ? value : null);
 const countOrNull = (value: unknown): number | null =>
   typeof value === 'number' && Number.isInteger(value) ? value : null;
-
 export class StoryProfileService {
   constructor(private readonly db: Database.Database) {}
-
   getStoryProfile(projectId: string, storyId: string): StoryProfile {
     const row = this.storyRow(projectId, storyId);
     const stored = ownRecord(readObject(row.metadata)[PROFILE_KEY]);
@@ -128,8 +98,6 @@ export class StoryProfileService {
       updatedAt: row.updated_at,
     };
   }
-
-  /** Merge the given fields (null clears one); fields not given keep their value. */
   setStoryProfile(projectId: string, storyId: string, fields: StoryProfileFields): StoryProfile {
     const row = this.storyRow(projectId, storyId);
     const metadata = readObject(row.metadata);
@@ -169,7 +137,6 @@ export class StoryProfileService {
       );
     return this.getStoryProfile(projectId, storyId);
   }
-
   getScenePurpose(projectId: string, sceneId: string): ScenePurpose {
     const row = this.sceneRow(projectId, sceneId);
     return {
@@ -178,7 +145,6 @@ export class StoryProfileService {
       updatedAt: row.updated_at,
     };
   }
-
   setScenePurpose(projectId: string, sceneId: string, purpose: string | null): ScenePurpose {
     const row = this.sceneRow(projectId, sceneId);
     const metadata = readObject(row.metadata);
@@ -197,8 +163,6 @@ export class StoryProfileService {
       );
     return this.getScenePurpose(projectId, sceneId);
   }
-
-  /** The titles of one scene's beats, in beat order. */
   listBeatTitles(projectId: string, sceneId: string): BeatTitle[] {
     this.sceneRow(projectId, sceneId);
     const rows = this.db
@@ -218,7 +182,6 @@ export class StoryProfileService {
       updatedAt: row.updated_at,
     }));
   }
-
   setBeatTitle(projectId: string, beatId: string, title: string | null): BeatTitle {
     const row = this.db
       .prepare(
@@ -245,7 +208,6 @@ export class StoryProfileService {
       );
     return { beatId, title: clean, updatedAt: now };
   }
-
   private storyRow(
     projectId: string,
     storyId: string,
@@ -260,7 +222,6 @@ export class StoryProfileService {
     }
     return row;
   }
-
   private sceneRow(
     projectId: string,
     sceneId: string,

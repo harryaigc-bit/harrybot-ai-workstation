@@ -10,7 +10,6 @@ import {
   provenance,
   invalid,
 } from './validation-primitives';
-
 type RowShape = {
   uuids: string[];
   archives?: string[];
@@ -186,7 +185,6 @@ const shapes: Record<string, RowShape> = {
   },
 };
 export const PRODUCTION_COLLECTIONS = Object.keys(shapes);
-
 function inspectStringList(value: unknown, maxItems = 64, maxLen = 128): void {
   if (!Array.isArray(value) || value.length > maxItems) invalid();
   const seen = new Set<string>();
@@ -196,7 +194,6 @@ function inspectStringList(value: unknown, maxItems = 64, maxLen = 128): void {
     seen.add(entry);
   }
 }
-
 function inspectSceneSnapshot(value: unknown): void {
   const snap = exact(value, [
     'id',
@@ -271,7 +268,6 @@ function inspectSceneSnapshot(value: unknown): void {
     }
   }
 }
-
 export function assertProductionShape(value: unknown): void {
   const root = exact(value, [
     'schemaVersion',

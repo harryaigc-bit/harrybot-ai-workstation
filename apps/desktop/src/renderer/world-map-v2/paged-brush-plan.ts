@@ -7,8 +7,6 @@ import type {
 } from '@hairuibo/shared-types';
 import { sampleOwner, type AsyncPagedTerrain } from '@hairuibo/world-map-core';
 import { planBrush, type BrushSettings, type MapPoint } from './terrain-brush';
-
-/** Plan one gesture from exact page samples without publishing terrain changes. */
 export async function planPagedBrush(
   document: AsyncPagedTerrain,
   token: TerrainSessionToken,
@@ -45,8 +43,6 @@ export async function planPagedBrush(
       return values.get(`${x},${y}`) ?? { status: 'PENDING', pageId: sampleOwner(x, y).tileId };
     },
   };
-  // Reuse the exact validation and candidate-area cap before allocating sample requests.
-  // An empty map deliberately returns PENDING for the first valid in-bounds candidate.
   const preflight = planBrush(reader, path, settings);
   if (preflight.ok || preflight.error.code !== 'PENDING') return preflight;
   const points = path.map((point) => ({ ...point })),
@@ -60,7 +56,6 @@ export async function planPagedBrush(
   const maxX = Math.min(b.maxX, Math.floor(Math.max(...xs) + brush.radius / c.spacingEast) + halo);
   const minY = Math.max(b.minY, Math.ceil(Math.min(...ys) - brush.radius / c.spacingNorth) - halo);
   const maxY = Math.min(b.maxY, Math.floor(Math.max(...ys) + brush.radius / c.spacingNorth) + halo);
-  // The worst valid candidate shape is 16384×1; a one-sample halo is 16386×3.
   if (Math.max(0, maxX - minX + 1) * Math.max(0, maxY - minY + 1) > 49158)
     throw new Error('PAGED_BRUSH_SAMPLE_BUDGET');
   const owners = new Map<string, { x: number; y: number }[]>();

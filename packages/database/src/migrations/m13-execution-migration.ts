@@ -43,5 +43,4 @@ export const M13_EXECUTION_MIGRATION: MigrationDefinition = {
     UNIQUE (task_id, output_key)
   );
   CREATE INDEX idx_execution_result_task ON t_execution_result(task_id);`,
-  down: 'DROP TABLE IF EXISTS t_execution_result; DROP TABLE IF EXISTS t_execution_transition; DROP TABLE IF EXISTS t_execution_task;',
 };

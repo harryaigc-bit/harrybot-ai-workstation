@@ -8,10 +8,8 @@ import type {
 import type { WorkspacePromptContext } from './context-adapter';
 import type { PromptAssetBridge } from './asset-bridge';
 import { loadDirectorCore } from './core-loader';
-
 import type { PromptMaterialPlacement } from '@hairuibo/prompt-domain';
 export type { PromptMaterialPlacement } from '@hairuibo/prompt-domain';
-
 export async function attachPromptAssets(
   context: WorkspacePromptContext,
   bridge: PromptAssetBridge,

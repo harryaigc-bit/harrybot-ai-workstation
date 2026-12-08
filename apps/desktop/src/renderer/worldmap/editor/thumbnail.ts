@@ -1,6 +1,4 @@
-/** Card thumbnail: the current 2D display, scaled down, as PNG bytes (≤ 64 KiB or nothing). */
 import type { WorldEditor } from './WorldEditor';
-
 export async function makeThumbnailPng(ed: WorldEditor): Promise<Uint8Array | null> {
   const source = ed.dom?.two;
   if (!source || source.width < 8 || source.height < 8) return null;

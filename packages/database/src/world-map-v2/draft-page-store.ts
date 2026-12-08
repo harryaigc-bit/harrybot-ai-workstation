@@ -22,11 +22,7 @@ import {
   type DraftPageMaintenance,
   type DraftPageMaintenanceResult,
 } from './draft-page-types';
-
-// Main owns the only writer process. Shared root queues also serialize separate
-// adapter instances; the persisted head remains the authoritative CAS value.
 const rootQueues = new Map<string, Promise<void>>();
-
 export class DraftPageDiskStore {
   private readonly files: DraftPageFiles;
   private readonly identity: string;
@@ -34,7 +30,6 @@ export class DraftPageDiskStore {
   private readonly maxDiskBytes: number;
   private initialized = false;
   readonly resources: DraftResourceStore;
-
   constructor(
     root: string,
     scope: DraftPageScope,
@@ -104,8 +99,6 @@ export class DraftPageDiskStore {
       return manifest;
     });
   }
-  /** Descriptors originate in trusted Main manifests/history, never renderer paths.
-   * Historical descriptors remain readable until explicit maintenance omits them. */
   async load(
     scope: DraftPageScope,
     descriptor: DraftPageDescriptor,
@@ -154,7 +147,6 @@ export class DraftPageDiskStore {
         throw new Error('INVALID_PAGE_VERSION');
       return { ...page, bytes: Uint8Array.from(page.bytes) };
     });
-    // Snapshot metadata before any asynchronous work, just like page bytes.
     const supplied = encodeManifest({
       schemaVersion: 1,
       scope: this.boundScope,
@@ -254,8 +246,6 @@ export class DraftPageDiskStore {
       await this.files.publish(stagedHead, join(this.files.root, 'head.json'), () =>
         this.check(scope, signal),
       );
-      // After the atomic head publication the operation committed. Cancellation
-      // cannot turn that acknowledgement into an apparent failed transaction.
       this.options.fault?.('afterHead');
       return next;
     });
@@ -272,13 +262,9 @@ export class DraftPageDiskStore {
       }
       this.check(scope, signal);
       const removedStaging = await this.files.cleanStaging(() => this.check(scope, signal));
-      // No page GC: undo/history may retain old immutable descriptors. Both
-      // retained and crash-orphaned pages count against the hard disk quota.
       return { removedStaging };
     });
   }
-  /** Explicit temporary-draft maintenance. Callers retain every manifest needed
-   * by undo/history. This never traverses the saved revision/resource store. */
   async maintain(
     scope: DraftPageScope,
     request: DraftPageMaintenance,
@@ -339,15 +325,11 @@ export class DraftPageDiskStore {
       for (const manifest of [...retained, ...(!discard && current ? [current] : [])]) {
         for (const descriptor of manifest.pages) keep.add(descriptor.hash);
       }
-      // Fail closed before any deletion if a retained resource is missing or
-      // corrupt, or the temporary root contains unexpected files/links.
       const beforeBytes = await this.files.usedBytes();
       for (const hash of keep) {
         this.check(scope, signal);
         await this.files.readPage(hash);
       }
-      // Keep the old head's resource roots until its removal is durable; a crash
-      // during collection must never leave that head pointing to missing bytes.
       await this.resources.collect(
         current,
         retained,
@@ -357,8 +339,6 @@ export class DraftPageDiskStore {
       );
       this.check(scope, signal);
       if (discard && current) {
-        // Remove the incomplete head first. A process crash then leaves a clean
-        // absent seed plus harmless orphan blobs, which maintenance can retry.
         await this.files.discardHead(() => this.check(scope, signal));
         this.options.fault?.('headDiscarded');
       }

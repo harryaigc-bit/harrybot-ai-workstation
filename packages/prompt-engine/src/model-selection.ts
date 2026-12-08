@@ -6,11 +6,8 @@ import type {
   TargetVideoModelDefinition,
 } from '@prompt-skills/h3-prompt-director';
 import { loadDirectorCore } from './core-loader';
-
 import type { WorkspaceModelOption } from '@hairuibo/prompt-domain';
 export type { WorkspaceModelOption } from '@hairuibo/prompt-domain';
-
-/** Registry facts only; compilation availability never implies provider execution readiness. */
 export async function listWorkspaceModels(): Promise<WorkspaceModelOption[]> {
   const platform = (await loadDirectorCore()).createDefaultTargetPlatform();
   return platform.models.list().map((definition) => {
@@ -29,7 +26,6 @@ export async function listWorkspaceModels(): Promise<WorkspaceModelOption[]> {
     });
   });
 }
-
 export async function createWorkspaceModelAdapter(
   config: PromptConfiguration,
   options: ModelAdapterOptions = {},

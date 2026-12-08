@@ -3,6 +3,12 @@ import type Database from 'better-sqlite3';
 import { SceneDpLockRepository } from '@hairuibo/database';
 import { CharacterService } from '@hairuibo/character-core';
 import { normalizeWorkName, WorkLinkService } from '@hairuibo/portfolio-production';
+import type { DirectorCorePublicApi } from '@hairuibo/prompt-engine';
+import {
+  applyDirectPortfolioSegmentsAndPrompts,
+  type PortfolioSegmentsApplySummary,
+  type ResolvedSegmentPromptPatch,
+} from './apply-portfolio-segments';
 import {
   ScriptService,
   ScriptVersionService,
@@ -50,22 +56,19 @@ import {
 } from './apply-character-details';
 import { episodeNumber } from '../ipc/douyin-screenplay-export';
 import { backfillCharacterBaseFields } from '../ipc/character-base-backfill';
-
+import { normalizeCharacterProfileFields } from './character-profile-normalize';
 type CharacterPatch = NonNullable<CreativeReplyPatches['characterPatches']>[number];
 type ScreenplayPatch = NonNullable<CreativeReplyPatches['screenplayPatches']>[number];
 type OutlinePatch = NonNullable<CreativeReplyPatches['outlinePatch']>;
 type ScriptLine = { readonly type: ScriptBlockType; readonly text: string };
-
 export class UnboundScreenplayCastError extends Error {
   constructor(scene: string, names: readonly string[]) {
     super(`「${scene}」的出场人物「${names.join('、')}」缺少唯一对应的正式角色。请先建档或在同次提交中附正式角色补丁，再保存本场。`);
   }
 }
-
 function invalid(message: string): never {
   throw new Error(message);
 }
-
 function metadata(raw: string | null): Record<string, unknown> {
   if (!raw) return {};
   try {
@@ -77,7 +80,6 @@ function metadata(raw: string | null): Record<string, unknown> {
   }
   return invalid('原有元数据无法合并，请先检查对应条目。');
 }
-
 function putNote(
   notes: WritingNoteService,
   projectId: string,
@@ -99,7 +101,6 @@ function putNote(
     });
   }
 }
-
 export function worldPatchFields(patch: NonNullable<CreativeReplyPatches['worldBiblePatch']>) {
   return [
     { id: 'time-place', key: 'era', value: patch.spacetimeBackground },
@@ -112,7 +113,6 @@ export function worldPatchFields(patch: NonNullable<CreativeReplyPatches['worldB
     { id: 'continuity', key: 'questions', value: patch.pendingItems?.join('\n') },
   ];
 }
-
 function applyWorld(
   world: WritingWorldService,
   projectId: string,
@@ -140,7 +140,6 @@ function applyWorld(
     });
   }
 }
-
 function applyOutline(
   stories: StoryService,
   profiles: StoryProfileService,
@@ -229,13 +228,11 @@ function applyOutline(
   }
   return tempScenes;
 }
-
 function sceneReference(ref: string, scenes: Map<string, string>, valid: Set<string>): string {
   const id = scenes.get(ref) ?? ref;
   if (!valid.has(id)) invalid('回执引用的分场不存在或不属于当前作品。请检查所选大纲和正文。');
   return id;
 }
-
 export function parseExchangeScene(input: ScreenplayPatch): ScriptLine[] {
   const title = input.slugline.trim();
   const source = input.workstationFormattedText ?? input.rawFormattedText;
@@ -264,6 +261,7 @@ export function parseExchangeScene(input: ScreenplayPatch): ScriptLine[] {
         return false;
       }
       if (line === input.episodeHeader?.trim().normalize('NFKC') || automaticSceneNote.test(line) ||
+          (!started && estimatedDurationNoteLine.test(line)) ||
           productionRequirement.test(line) || /^\((本集完|本集结束)\)$/u.test(line)) return false;
       const key = headingKey(line);
       if (canonical(line) === canonical(normalizedTitle) || (!started && key && key === titleKey)) return false;
@@ -273,12 +271,32 @@ export function parseExchangeScene(input: ScreenplayPatch): ScriptLine[] {
       return true;
     }).join('\n').trim();
   };
+  const extractLeadingDurationNote = (text: string): string | undefined => {
+    for (const raw of text.split(/\r?\n/u)) {
+      const line = cleanWorkstationLine(raw).normalize('NFKC');
+      if (!line || /^(?:```\w*|[-=*]{3,})$/u.test(line)) continue;
+      if (line === input.episodeHeader?.trim().normalize('NFKC') || numberedEpisode.test(line)) continue;
+      const key = headingKey(line);
+      if (canonical(line) === canonical(normalizedTitle) || (key && key === titleKey)) continue;
+      if (/^出场人物[：:]/u.test(line) || productionRequirement.test(line)) continue;
+      const durationMatch = estimatedDurationNoteLine.exec(line);
+      if (durationMatch?.[1] && durationMatch?.[2]) {
+        return `${durationMatch[1]}：${durationMatch[2].trim()}`;
+      }
+      break;
+    }
+    return undefined;
+  };
+  const sceneDurationNote =
+    extractLeadingDurationNote(source) ??
+    (source === input.rawFormattedText ? undefined : extractLeadingDurationNote(input.rawFormattedText));
   const body = narrative(source);
   const meaningfulLines = (text: string) => text.split('\n').map(cleanWorkstationLine).filter(Boolean).join('\n');
   if (input.workstationFormattedText && meaningfulLines(body) !== meaningfulLines(narrative(input.rawFormattedText)))
     invalid('同一分场的工作台本与纯净正文不一致，请统一正文后重新导出。');
   const lines: ScriptLine[] = [{ type: 'SCENE_HEADING', text: title }];
   if (input.castList.length) lines.push({ type: 'NOTE', text: '出场人物：' + input.castList.join('，') });
+  if (sceneDurationNote) lines.push({ type: 'NOTE', text: sceneDurationNote });
   const originalRequirements = source.split(/\r?\n/u).map(cleanWorkstationLine)
     .filter((line) => productionRequirement.test(line));
   for (const [label, values] of screenplayRequirements(input)) {
@@ -289,7 +307,6 @@ export function parseExchangeScene(input: ScreenplayPatch): ScriptLine[] {
     const notes = originals.length && !hasBindingIds ? originals : plain.length ? [label + '：' + plain.join('；')] : [];
     for (const text of notes) lines.push({ type: 'NOTE', text });
   }
-  // VO lines remain literal so the existing submission exporter can recognize effects and speakers.
   const parsed = parseChineseScreenplay(body).blocks;
   if (parsed.some((block) => block.type === 'SCENE_HEADING' || numberedScene.test(block.text)))
     invalid('一条正文补丁只能包含一个分场。');
@@ -302,14 +319,15 @@ export function parseExchangeScene(input: ScreenplayPatch): ScriptLine[] {
   }
   return lines;
 }
-
 const productionRequirement = /^(场景需求|道具需求|服装绑定)[：:]\s*(.*)$/u;
-const automaticSceneNote = /^(出场人物|服装绑定)[：:]/u;
-
+const estimatedDurationNotePrefix = /^(?:预计(?:视频)?时长|本场(?:预计)?时长|目标时长|视频时长)[：:]/u;
+const estimatedDurationNoteLine =
+  /^(?:(?:【备注】|注[：:])\s*)?(预计(?:视频)?时长|本场(?:预计)?时长|目标时长|视频时长)\s*[：:]\s*(.+)$/u;
+const automaticSceneNote =
+  /^(?:出场人物|服装绑定|预计(?:视频)?时长|本场(?:预计)?时长|目标时长|视频时长)[：:]/u;
 function cleanWorkstationLine(line: string): string {
   return line.trim().replace(/^#{1,6}\s+/u, '').replace(/^\*\*(.+)\*\*$/u, '$1');
 }
-
 function screenplayRequirements(input: ScreenplayPatch): [string, string[]][] {
   const values = [
     ['场景需求', [...(input.sceneRequirements ?? [])]],
@@ -327,9 +345,7 @@ function screenplayRequirements(input: ScreenplayPatch): [string, string[]][] {
   }
   return values.map(([label, items]) => [label, [...new Set(items.map((item) => item.trim()).filter(Boolean))]]);
 }
-
 const exchangeScreenplayVersion = 'Gemini 创作回执';
-
 function generatedSceneNotes(scripts: ScriptService, documentId: string, blocks: readonly ScriptBlock[]): Set<string> {
   const generated = new Set<string>();
   const legacy = new Map<string, string>();
@@ -344,8 +360,6 @@ function generatedSceneNotes(scripts: ScriptService, documentId: string, blocks:
     }
   }
   if (!legacy.size) return generated;
-  // Older builds omitted the marker. The two checkpoints identify exactly
-  // which note blocks the import created, including when authors use the same prefix.
   const versions = scripts.getVersionRepository().listByDocument(documentId);
   for (const [i, version] of versions.entries()) {
     if (!legacy.size) break;
@@ -366,7 +380,6 @@ function generatedSceneNotes(scripts: ScriptService, documentId: string, blocks:
   }
   return generated;
 }
-
 function applyScreenplays(
   scripts: ScriptService,
   projectId: string,
@@ -389,7 +402,6 @@ function applyScreenplays(
     if (desired.has(id)) invalid('同一分场不能收到两条正文补丁。');
     desired.set(id, parseExchangeScene(input));
   }
-
   const active = scripts.listDocumentsByStory(projectId, storyId)
     .filter((document) => document.documentType === 'MAIN' && document.status === 'ACTIVE');
   if (active.length > 1) invalid('此作品有多份主剧本，请先确认唯一的主剧本。');
@@ -404,7 +416,6 @@ function applyScreenplays(
     },
   );
   if (old.length) versions.createBeforeAiEditCheckpoint(document.id, projectId);
-
   type BlockPlan = { readonly block?: ScriptBlock; readonly input?: ScriptLine; readonly sceneId?: string };
   const plan: BlockPlan[] = [];
   const order = new Map(orderedScenes.map((id, index) => [id, index]));
@@ -413,12 +424,18 @@ function applyScreenplays(
   const kept = new Set<string>();
   const appendScene = (sceneId: string, heading?: ScriptBlock, priorNotes: readonly ScriptBlock[] = []): void => {
     const [first, ...body] = desired.get(sceneId)!;
+    const hasIncomingDurationNote = body.some(
+      (line) => line.type === 'NOTE' && estimatedDurationNotePrefix.test(line.text),
+    );
+    const filteredPrior = hasIncomingDurationNote
+      ? priorNotes.filter((note) => !estimatedDurationNotePrefix.test(note.text))
+      : priorNotes;
     plan.push({ ...(heading ? { block: heading } : {}), input: first!, sceneId });
-    for (const block of priorNotes) {
+    for (const block of filteredPrior) {
       kept.add(block.id);
       plan.push({ block });
     }
-    plan.push(...body.filter((line) => line.type !== 'NOTE' || !priorNotes.some((note) => note.text === line.text))
+    plan.push(...body.filter((line) => line.type !== 'NOTE' || !filteredPrior.some((note) => note.text === line.text))
       .map((input) => ({ input, sceneId })));
     unplaced.delete(sceneId);
     placed.add(sceneId);
@@ -460,7 +477,6 @@ function applyScreenplays(
     plan.push({ block });
   }
   insertBefore(Infinity);
-
   for (const [index, row] of plan.entries()) {
     if (row.block) {
       const updates = {
@@ -483,7 +499,18 @@ function applyScreenplays(
   return new Map(scripts.listBlocks(document.id).flatMap((block) => block.type === 'SCENE_HEADING' && block.sceneId
     ? [[block.sceneId, { scriptId: document.id, headingBlockId: block.id }] as const] : []));
 }
-
+const GENDER_ZH_MAP: Readonly<Record<string, string>> = {
+  male: '男', m: '男', man: '男', boy: '男', 男性: '男', 男: '男',
+  female: '女', f: '女', woman: '女', girl: '女', 女性: '女', 女: '女',
+  other: '其他', 'non-binary': '其他', nonbinary: '其他', nb: '其他', neutral: '其他', 中性: '其他', 无性别: '其他', 其他: '其他', 其它: '其他',
+  unknown: '未知', unspecified: '未知', none: '未知', 'n/a': '未知', na: '未知', 未定: '未知', 未知: '未知', 保密: '未知',
+};
+function normalizeGenderZh(raw: string | undefined): string | undefined {
+  if (raw === undefined) return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  return GENDER_ZH_MAP[trimmed.toLowerCase()] ?? trimmed;
+}
 function stageCharacter(
   notes: WritingNoteService,
   projectId: string,
@@ -492,13 +519,14 @@ function stageCharacter(
 ): void {
   const fields = [
     ['身份', input.identity],
-    ['性别', input.gender],
+    ['性别', normalizeGenderZh(input.gender)],
     ['年龄', input.age],
     ['背景', input.background],
     ['简介', input.biography],
     ['核心目标', input.coreGoal],
     ['性格', input.personality],
     ['语言风格', input.speechStyle],
+    ['配音参考覆盖', input.baseVoiceReferenceOverride],
     ['动作习惯', input.baseBehaviorHabitsOverride ?? input.behaviorHabits],
     ['人物关系', input.relationships?.map((item) => item.targetName + '：' + item.relation).join('；')],
     ['声音', input.voiceProfile && Object.values(input.voiceProfile).join('；')],
@@ -510,7 +538,6 @@ function stageCharacter(
   const body = [input.name, ...lines, '', JSON.stringify(input, null, 2)].join('\n');
   putNote(notes, projectId, storyId, '人物设定：' + input.name, body);
 }
-
 function stripUndefinedFields(
   record: Readonly<Record<string, unknown>> | undefined,
 ): Record<string, string> {
@@ -521,7 +548,6 @@ function stripUndefinedFields(
   }
   return out;
 }
-
 function wrapCharacterPatchError(
   index: number,
   input: CharacterPatch,
@@ -533,7 +559,6 @@ function wrapCharacterPatchError(
   const idLabel = input.characterId ?? input.tempCharacterKey ?? '未指定ID';
   throw new Error(`${prefix}（${input.name} / ${idLabel}）：${message}`);
 }
-
 function applyCharacter(
   characters: CharacterService,
   cast: StoryCastService,
@@ -571,9 +596,14 @@ function applyCharacter(
     }).character;
   const stateId = character.defaultStateId;
   const state = characters.getState(projectId, stateId);
-  const fields: Record<string, string> = {
-    ...stripUndefinedFields(input.profileFields),
-    ...(input.gender === undefined ? {} : { gender: input.gender }),
+  const rawProfileFields = stripUndefinedFields(input.profileFields);
+  if (rawProfileFields['gender']) {
+    rawProfileFields['gender'] = normalizeGenderZh(rawProfileFields['gender']) ?? rawProfileFields['gender'];
+  }
+  const normalizedInputGender = normalizeGenderZh(input.gender);
+  const rawFields: Record<string, string> = {
+    ...rawProfileFields,
+    ...(normalizedInputGender === undefined ? {} : { gender: normalizedInputGender }),
     ...(identity === undefined ? {} : { identity }),
     ...(input.voiceProfile ? {
       voiceTimbre: input.voiceProfile.timbre,
@@ -581,6 +611,10 @@ function applyCharacter(
       ...(input.voiceProfile.catchphrase === undefined ? {} : { catchphrase: input.voiceProfile.catchphrase }),
     } : {}),
   };
+  const fields = normalizeCharacterProfileFields(rawFields, {
+    isDefaultState: true,
+    existingFields: state.profileFields,
+  });
   const withVoice = input.voiceProfile
     ? JSON.stringify({ ...metadata(state.metadata), geminiVoiceProfile: input.voiceProfile }) : state.metadata;
   const tagged = role || input.group !== undefined || input.traits !== undefined;
@@ -617,7 +651,11 @@ function applyCharacter(
     ...(input.relationships === undefined ? {} : {
       baseRelationshipNotesOverride: input.relationships.map((item) => item.targetName + '：' + item.relation).join('\n'),
     }),
-    ...(input.voiceProfile ? { baseVoiceReferenceOverride: input.voiceProfile.habitualTone } : {}),
+    ...(input.baseVoiceReferenceOverride !== undefined
+      ? { baseVoiceReferenceOverride: input.baseVoiceReferenceOverride }
+      : input.voiceProfile
+        ? { baseVoiceReferenceOverride: input.voiceProfile.habitualTone }
+        : {}),
     ...(Object.keys(fields).length === 0 ? {} : { profileFields: fields }),
     ...(finalMetadata === state.metadata ? {} : { metadata: finalMetadata }),
   });
@@ -630,7 +668,6 @@ function applyCharacter(
   else if (Object.keys(castFields).length) cast.update(projectId, member.id, castFields);
   return character.id;
 }
-
 function applyLooksAndBehaviors(
   characters: CharacterService,
   scripts: ScriptService,
@@ -657,7 +694,6 @@ function applyLooksAndBehaviors(
       headings.set(block.sceneId, { scriptId: active.id, headingBlockId: block.id });
     }
   }
-
   const lookStates = new Map<string, string>();
   const statesById = new Map(states.map((state) => [state.id, state]));
   const statesByName = new Map<string, { id: string; lookKey?: string }>();
@@ -838,13 +874,19 @@ function applyLooksAndBehaviors(
       JSON.stringify(existing),
       Array.from(appearanceNotes).slice(0, 4000).join(''),
     );
-    const profileFields = incomingLookFields
+    const rawLookProfileFields = incomingLookFields
       ? Object.fromEntries(
           CHARACTER_LOOK_PROFILE_KEYS.flatMap((key) => {
             const value = incomingLookFields[key];
             return value === undefined ? [] : [[key, value] as const];
           }),
         )
+      : undefined;
+    const profileFields = rawLookProfileFields
+      ? normalizeCharacterProfileFields(rawLookProfileFields, {
+          isDefaultState: false,
+          existingFields: state.profileFields,
+        })
       : undefined;
     const mergedSceneLooks =
       stateIdForLook && look.boundSceneRefs.length === 0 && characterLookScenes(state.metadata).length > 0
@@ -888,7 +930,6 @@ function applyLooksAndBehaviors(
   });
   return lookStates;
 }
-
 export function exchangeBriefTargets(brief: NonNullable<CreativeReplyPatches['briefPatch']>, category: 'MOVIE' | 'SHORT_DRAMA') {
   const target = brief.targetLength?.trim();
   const legacy = /^(\d+)\s*(集|分钟)$/u.exec(target ?? '');
@@ -903,7 +944,6 @@ export function exchangeBriefTargets(brief: NonNullable<CreativeReplyPatches['br
     pendingTarget: episodes === undefined && minutes === undefined ? target : undefined,
   };
 }
-
 export function applyExchangePatches(
   db: Database.Database,
   projectId: string,
@@ -915,8 +955,15 @@ export function applyExchangePatches(
     preserveExistingAssetSceneLinks?: boolean;
     preserveExistingScreenplayNotes?: boolean;
     requireBoundCast?: boolean;
+    directorCore?: DirectorCorePublicApi | null;
   } = {},
-): { saved: true; scenes: Record<string, string>; pendingSegments: number; unboundCast?: { sceneId: string; names: string[] }[] } {
+): {
+  saved: true;
+  scenes: Record<string, string>;
+  pendingSegments: number;
+  portfolioSegmentsApplied?: PortfolioSegmentsApplySummary;
+  unboundCast?: { sceneId: string; names: string[] }[];
+} {
   return db.transaction(() => {
     const stories = new StoryService(db);
     const profiles = new StoryProfileService(db);
@@ -927,7 +974,6 @@ export function applyExchangePatches(
     const scripts = new ScriptService(db);
     const current = works.get(projectId, storyId);
     if (!current.category) invalid('先在写作台确认作品赛道，再导入创作回执。');
-
     const brief = patches.briefPatch;
     if (brief) {
       if (brief.title && brief.title !== current.title) works.rename(projectId, storyId, brief.title);
@@ -962,7 +1008,6 @@ export function applyExchangePatches(
         invalid('地图草案包含缺失或重复的空间节点。');
       putNote(notes, projectId, storyId, '空间地图草案：Gemini', JSON.stringify(patches.mapPatch, null, 2));
     }
-
     const formal = new Map<string, { index: number; input: CharacterPatch }>();
     for (const [index, input] of (patches.characterPatches ?? []).entries()) {
       if (input.stage === 'draft') {
@@ -978,7 +1023,6 @@ export function applyExchangePatches(
         }
       }
     }
-
     const tempScenes = new Map(Object.entries(priorScenes ?? {}));
     if (patches.outlinePatch) {
       for (const [key, id] of applyOutline(stories, profiles, projectId, storyId, patches.outlinePatch, current.category)) {
@@ -1065,6 +1109,7 @@ export function applyExchangePatches(
     if (patches.assetPlanPatches)
       applyExchangeAssetPlan(db, projectId, storyId, patches.assetPlanPatches, resolveScene, library, options.preserveExistingAssetSceneLinks);
     const segments = new Set<string>();
+    const resolvedSegmentEntries: ResolvedSegmentPromptPatch[] = [];
     for (const item of patches.segmentAndPromptPatches ?? []) {
       const sceneId = sceneReference(item.sceneRef, tempScenes, validScenes);
       const key = sceneId + ':' + item.segmentIndex;
@@ -1072,6 +1117,18 @@ export function applyExchangePatches(
       segments.add(key);
       putNote(notes, projectId, storyId, EXCHANGE_SEGMENT_NOTE_PREFIX + item.segmentIndex,
         JSON.stringify({ ...item, sceneRef: sceneId }, null, 2), sceneId);
+      resolvedSegmentEntries.push({ sceneId, patch: item });
+    }
+    let portfolioSegmentsApplied: PortfolioSegmentsApplySummary | undefined;
+    if (resolvedSegmentEntries.length > 0 && options.directorCore) {
+      portfolioSegmentsApplied = applyDirectPortfolioSegmentsAndPrompts(
+        db,
+        projectId,
+        storyId,
+        resolvedSegmentEntries,
+        options.directorCore,
+        current.category,
+      );
     }
     if (patches.referenceCitations?.length)
       putNote(notes, projectId, storyId, '资料引用：Gemini', JSON.stringify(patches.referenceCitations, null, 2));
@@ -1102,7 +1159,12 @@ export function applyExchangePatches(
         });
       }
     }
-    return { saved: true as const, scenes: Object.fromEntries(tempScenes), pendingSegments: segments.size,
-      ...(unboundCast.length ? { unboundCast } : {}) };
+    return {
+      saved: true as const,
+      scenes: Object.fromEntries(tempScenes),
+      pendingSegments: segments.size,
+      ...(portfolioSegmentsApplied ? { portfolioSegmentsApplied } : {}),
+      ...(unboundCast.length ? { unboundCast } : {}),
+    };
   })();
 }

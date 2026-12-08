@@ -1,12 +1,3 @@
-/**
- * WorldMap V2 production host contracts.
- *
- * The renderer never supplies a path, a storage root or an authority. Main derives the project, its
- * read-only state and the map identity from the open project session and from its own map catalog;
- * the engine's storage protocol (`connect` / `storage` / `paging` / `portability`) is carried over
- * these channels unchanged, with Main issuing every grant.
- */
-
 export const WORLD_MAP_V2_CHANNELS = {
   STATUS: 'hairuibo:wmv2:status',
   CATALOG_LIST: 'hairuibo:wmv2:catalog-list',
@@ -25,14 +16,10 @@ export const WORLD_MAP_V2_CHANNELS = {
   DIRTY_SET: 'hairuibo:wmv2:dirty-set',
   EXIT_DECISION: 'hairuibo:wmv2:exit-decision',
 } as const;
-
-/** Main → renderer push events (never invokable). */
 export const WORLD_MAP_V2_EVENTS = {
   PORTABILITY_PROGRESS: 'hairuibo:wmv2:portability-progress',
   EXIT_REQUEST: 'hairuibo:wmv2:exit-request',
 } as const;
-
-/** Where a map came from (catalog metadata only; the saved document is the truth). */
 export type WorldMapV2Origin =
   | 'BLANK'
   | 'GENERATED'
@@ -42,7 +29,6 @@ export type WorldMapV2Origin =
   | 'PACKAGE'
   | 'SCENE_GENERATION'
   | 'CONFLICT_COPY';
-
 export const WORLD_MAP_V2_ORIGINS: readonly WorldMapV2Origin[] = [
   'BLANK',
   'GENERATED',
@@ -53,33 +39,24 @@ export const WORLD_MAP_V2_ORIGINS: readonly WorldMapV2Origin[] = [
   'SCENE_GENERATION',
   'CONFLICT_COPY',
 ];
-
-/** Facts the editor records after every successful Save so the entry page can show a card. */
 export interface WorldMapV2SavedMeta {
-  /** Edge length of the world in metres. */
   readonly widthMeters: number;
   readonly heightMeters: number;
   readonly objectCount: number;
 }
-
 export interface WorldMapV2StatusRequest {
   readonly projectId: string;
 }
-
 export interface WorldMapV2StatusView {
-  /** False when the V2 storage of this project cannot be used; `reason` is user-readable. */
   readonly available: boolean;
   readonly reason: string | null;
   readonly readOnly: boolean;
-  /** Offline deterministic scene generation is the only generator; live generation is not configured. */
   readonly generation: { readonly offline: true; readonly live: 'NOT_CONFIGURED' };
 }
-
 export interface WorldMapV2CatalogListRequest {
   readonly projectId: string;
   readonly workId: string;
 }
-
 export interface WorldMapV2CatalogMapView {
   readonly worldMapId: string;
   readonly documentId: string;
@@ -87,19 +64,15 @@ export interface WorldMapV2CatalogMapView {
   readonly name: string;
   readonly note: string;
   readonly origin: WorldMapV2Origin;
-  /** Latest saved revision; maps without a saved revision are not listed. */
   readonly headRevision: number;
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly meta: WorldMapV2SavedMeta | null;
-  /** PNG bytes of the card thumbnail, or null before the first Save finished it. */
   readonly thumbnail: Uint8Array | null;
 }
-
 export interface WorldMapV2CatalogListResponse {
   readonly maps: readonly WorldMapV2CatalogMapView[];
 }
-
 export interface WorldMapV2CatalogCreateRequest {
   readonly projectId: string;
   readonly workId: string;
@@ -107,12 +80,10 @@ export interface WorldMapV2CatalogCreateRequest {
   readonly origin: WorldMapV2Origin;
   readonly note?: string;
 }
-
 export interface WorldMapV2CatalogCreateResponse {
   readonly worldMapId: string;
   readonly documentId: string;
 }
-
 export interface WorldMapV2CatalogSavedRequest {
   readonly projectId: string;
   readonly worldMapId: string;
@@ -120,78 +91,57 @@ export interface WorldMapV2CatalogSavedRequest {
   readonly meta: WorldMapV2SavedMeta;
   readonly thumbnailPng: Uint8Array | null;
 }
-
 export interface WorldMapV2TemplateView {
   readonly id: string;
   readonly name: string;
   readonly byteLength: number;
-  /** True when the template carries only its newest saved state (history was not included). */
   readonly historyOmitted: boolean;
 }
-
 export interface WorldMapV2TemplateListRequest {
   readonly projectId: string;
 }
-
 export interface WorldMapV2TemplateListResponse {
   readonly templates: readonly WorldMapV2TemplateView[];
 }
-
 export interface WorldMapV2TemplateInstantiateRequest {
   readonly projectId: string;
   readonly workId: string;
   readonly templateId: string;
   readonly name: string;
 }
-
 export interface WorldMapV2PackageImportRequest {
   readonly projectId: string;
   readonly workId: string;
   readonly name: string;
-  /** The .wmv2 archive bytes the user picked. Main validates it fully before anything is written. */
   readonly bytes: Uint8Array;
 }
-
-/** Result of creating a map from a template or a package: the new map and its saved head. */
 export interface WorldMapV2ImportedMapResponse {
   readonly worldMapId: string;
   readonly documentId: string;
   readonly revision: number;
   readonly historyCount: number;
 }
-
-/** The engine's connect token; Main compares every field with its catalog and the open project. */
 export interface WorldMapV2ConnectRequest {
   readonly token: unknown;
 }
-
 export interface WorldMapV2DeliverRequest {
   readonly projectId: string;
-  /** The id Main returned from the verified publication of the export. */
   readonly artifactId: string;
-  /** Names the folder Main creates for the files (the map name); sanitised by Main. */
   readonly label: string;
 }
-
 export type WorldMapV2DeliverResponse =
   | { readonly status: 'DELIVERED'; readonly files: readonly string[]; readonly folderName: string }
   | { readonly status: 'CANCELLED' };
-
 export interface WorldMapV2DirtySetRequest {
   readonly dirty: boolean;
 }
-
 export type WorldMapV2ExitReason = 'WINDOW_CLOSE' | 'APP_QUIT';
-
 export interface WorldMapV2ExitRequestEvent {
   readonly reason: WorldMapV2ExitReason;
 }
-
 export interface WorldMapV2ExitDecisionRequest {
   readonly allow: boolean;
 }
-
-/** The renderer-facing API (window.hairuiboAPI.worldMapV2). */
 export interface WorldMapV2Api {
   status(request: WorldMapV2StatusRequest): Promise<WorldMapV2StatusView>;
   catalogList(request: WorldMapV2CatalogListRequest): Promise<WorldMapV2CatalogListResponse>;
@@ -202,7 +152,6 @@ export interface WorldMapV2Api {
     request: WorldMapV2TemplateInstantiateRequest,
   ): Promise<WorldMapV2ImportedMapResponse>;
   packageImport(request: WorldMapV2PackageImportRequest): Promise<WorldMapV2ImportedMapResponse>;
-  /** Engine storage protocol (PagedSaveHost / PagingHost / portability host). */
   connect(token: unknown): Promise<boolean>;
   disconnect(): Promise<true>;
   request(input: unknown): Promise<unknown>;
@@ -215,7 +164,6 @@ export interface WorldMapV2Api {
   onExit(handler: (event: WorldMapV2ExitRequestEvent) => void): () => void;
   decideClose(request: WorldMapV2ExitDecisionRequest): Promise<boolean>;
 }
-
 export interface WorldMapV2IpcRequestMap {
   'hairuibo:wmv2:status': WorldMapV2StatusRequest;
   'hairuibo:wmv2:catalog-list': WorldMapV2CatalogListRequest;
@@ -234,7 +182,6 @@ export interface WorldMapV2IpcRequestMap {
   'hairuibo:wmv2:dirty-set': WorldMapV2DirtySetRequest;
   'hairuibo:wmv2:exit-decision': WorldMapV2ExitDecisionRequest;
 }
-
 export interface WorldMapV2IpcResponseMap {
   'hairuibo:wmv2:status': WorldMapV2StatusView;
   'hairuibo:wmv2:catalog-list': WorldMapV2CatalogListResponse;

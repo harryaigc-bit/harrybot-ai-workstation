@@ -1,8 +1,3 @@
-/**
- * 表情联动: the expressions of the 数据库 表情库 this character references. The character keeps a
- * frozen snapshot of each one; 同步表情库 refreshes the ones whose source changed. FACS data is only
- * displayed (AU chips come from the expression's own composition) and never edited here.
- */
 import { useState } from 'react';
 import type { Expression } from '@hairuibo/shared-types';
 import { Dialog } from '../../shell/Dialog';
@@ -20,7 +15,6 @@ import {
 } from '../reference-library-picker';
 import type { BuiltinReferenceExpression } from '../reference-library-picker';
 import { useCharacters } from '../CharactersProvider';
-
 const SYNC_LABELS: Readonly<Record<string, { readonly text: string; readonly tone: string }>> = {
   CURRENT: { text: '已同步', tone: 'tag ok' },
   UPDATE_AVAILABLE: { text: '有更新', tone: 'tag' },
@@ -28,7 +22,6 @@ const SYNC_LABELS: Readonly<Record<string, { readonly text: string; readonly ton
   ARCHIVED: { text: '已归档', tone: 'tag' },
   DISCONNECTED: { text: '已断开', tone: 'tag' },
 };
-
 const ROLE_OPTIONS: readonly { readonly value: string; readonly label: string }[] = [
   { value: 'DEFAULT', label: '默认表情' },
   { value: 'EMOTION', label: '情绪表情' },
@@ -36,10 +29,7 @@ const ROLE_OPTIONS: readonly { readonly value: string; readonly label: string }[
   { value: 'SCENE_CONTEXT', label: '场景表情' },
   { value: 'CUSTOM', label: '自定义' },
 ];
-
 const NOTES_MAX = 1000;
-
-/** AU numbers of an expression's FACS composition, read defensively (anything else shows none). */
 export function auCodesOf(expression: Expression | undefined): readonly string[] {
   if (!expression?.facsCompositionJson) return [];
   try {
@@ -61,18 +51,15 @@ export function auCodesOf(expression: Expression | undefined): readonly string[]
     return [];
   }
 }
-
 type ExpressionDialog =
   | { readonly kind: 'bind' }
   | { readonly kind: 'edit'; readonly binding: ExpressionBinding }
   | { readonly kind: 'unbind'; readonly binding: ExpressionBinding };
-
 interface Loaded {
   readonly bindings: readonly ExpressionBinding[];
   readonly library: readonly Expression[];
   readonly builtin: readonly BuiltinReferenceExpression[];
 }
-
 type BindCandidate =
   | {
       readonly kind: 'local';
@@ -94,7 +81,6 @@ type BindCandidate =
       readonly imageUrl: string | null;
       readonly builtin: BuiltinReferenceExpression;
     };
-
 export function ExpressionTab(): React.ReactElement | null {
   const { character, readOnly, syncVersion, syncSelected, trackSave, navigate } = useCharacters();
   const { toast } = useFeedback();
@@ -111,7 +97,6 @@ export function ExpressionTab(): React.ReactElement | null {
     return { bindings: bindingsFrom(bindings), library, builtin };
   }, `${characterId}:${syncVersion}`);
   if (character === null) return null;
-
   const fail = (reason: unknown): void =>
     toast(reason instanceof Error ? reason.message : describeIpcError(reason));
   const expressionOf = (binding: ExpressionBinding): Expression | undefined =>
@@ -148,7 +133,6 @@ export function ExpressionTab(): React.ReactElement | null {
   ];
   const bindings = data?.bindings ?? [];
   const hasDefault = bindings.some((binding) => binding.isDefault === 1);
-
   return (
     <div className="col character-link-page">
       <div className="character-link-head">
@@ -342,7 +326,6 @@ export function ExpressionTab(): React.ReactElement | null {
     </div>
   );
 }
-
 function BindExpressionDialog({
   characterId,
   available,
@@ -370,7 +353,6 @@ function BindExpressionDialog({
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-
   const trimmedQuery = query.trim().toLowerCase();
   const filtered = available.filter((item) => {
     if (category && (item.category?.trim() ?? '') !== category) return false;
@@ -381,7 +363,6 @@ function BindExpressionDialog({
     return haystack.includes(trimmedQuery);
   });
   const activeItem = filtered.find((item) => item.key === selectedKey) ?? filtered[0] ?? null;
-
   const submit = async (): Promise<void> => {
     if (busy) return;
     if (!activeItem) {
@@ -420,7 +401,6 @@ function BindExpressionDialog({
       setBusy(false);
     }
   };
-
   return (
     <Dialog
       title="绑定表情"
@@ -579,7 +559,6 @@ function BindExpressionDialog({
     </Dialog>
   );
 }
-
 function EditExpressionDialog({
   characterId,
   binding,
@@ -603,7 +582,6 @@ function EditExpressionDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const aus = auCodesOf(expression);
-
   const submit = async (): Promise<void> => {
     if (busy) return;
     if ([...notes.trim()].length > NOTES_MAX) {
@@ -638,7 +616,6 @@ function EditExpressionDialog({
       setBusy(false);
     }
   };
-
   return (
     <Dialog
       title="编辑表情联动"

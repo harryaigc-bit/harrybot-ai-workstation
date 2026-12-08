@@ -1,8 +1,5 @@
-/** AUTHORED TEST FIXTURES for the M13 execution domain (not production data). */
 import type { CreateExecutionTaskInput } from '../execution-task';
-
 export const FIXTURE_AT = '2026-10-11T00:00:00.000Z';
-
 export function fixtureTaskInput(
   overrides: Partial<CreateExecutionTaskInput> = {},
 ): CreateExecutionTaskInput {

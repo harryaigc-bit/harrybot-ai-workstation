@@ -1,6 +1,5 @@
 import { HairuiboError, PROMPT_ERROR_CODES } from '@hairuibo/error-codes';
 import type { PromptFactSelection } from './selection';
-
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const singleIds = ['storyId', 'sceneId', 'scriptId', 'locationId'] as const;
 const idLists = [
@@ -22,19 +21,15 @@ const fields = new Set<string>([
   'requiredFacts',
 ]);
 const LIBRARY_TABLE = /^[a-z][a-z0-9_]{0,63}$/;
-
 function invalid(message: string): never {
   throw new HairuiboError(PROMPT_ERROR_CODES.PROMPT_INVALID_SELECTION, message);
 }
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
-
 export function assertPromptSourceId(id: string, field: string): void {
   if (typeof id !== 'string' || !uuid.test(id)) invalid(`Invalid source ID: ${field}`);
 }
-
 export function validatePromptFactSelection(
   projectId: string,
   selection: PromptFactSelection,

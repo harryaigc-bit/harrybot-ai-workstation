@@ -1,8 +1,3 @@
-/**
- * 大纲 tab: in-tab navigation + the card board. Owns the interaction state (opened scene, collapsed
- * units, open Beat lists, drag), the context menus and the dialogs; all data operations go through
- * `useOutline` to the Story Engine.
- */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { WorkDto } from '@hairuibo/ipc-contracts';
 import { ConfirmDialog } from '../../shell/DialogKit';
@@ -27,7 +22,6 @@ import {
 import { metadataObject, unitLabel } from './outline-model';
 import type { OutlineScene, OutlineUnit } from './outline-model';
 import { useOutline } from './use-outline';
-
 type OutlineDialog =
   | { readonly kind: 'needCategory' }
   | { readonly kind: 'addUnit' }
@@ -38,7 +32,6 @@ type OutlineDialog =
   | { readonly kind: 'removeScene'; readonly sceneId: string }
   | { readonly kind: 'removeUnit'; readonly actId: string }
   | { readonly kind: 'readAsEpisode'; readonly actId: string };
-
 function sceneOf(
   units: readonly OutlineUnit[],
   sceneId: string,
@@ -49,7 +42,6 @@ function sceneOf(
   }
   return null;
 }
-
 export function OutlineTab({ work }: { readonly work: WorkDto }): React.ReactElement {
   const { projectId, readOnly, workspace, patchWorkspace } = useWritingDesk();
   const outline = useOutline(work.storyId);
@@ -70,13 +62,11 @@ export function OutlineTab({ work }: { readonly work: WorkDto }): React.ReactEle
   >([]);
   const units = outline.outline.units;
   const unit = unitLabel(work.category);
-
   const fail = useCallback(
     (error: unknown): void =>
       toast(error instanceof Error ? error.message : describeIpcError(error)),
     [toast],
   );
-
   const scrollTo = useCallback((id: string | null): void => {
     window.requestAnimationFrame(() => {
       const body = bodyRef.current;
@@ -92,14 +82,12 @@ export function OutlineTab({ work }: { readonly work: WorkDto }): React.ReactEle
       body.scrollTo({ top, behavior: 'smooth' });
     });
   }, []);
-
   const expandUnit = (actId: string): void =>
     setCollapsed((current) => {
       const next = new Set(current);
       next.delete(actId);
       return next;
     });
-
   const toggleIn = (
     setter: React.Dispatch<React.SetStateAction<ReadonlySet<string>>>,
     id: string,
@@ -110,7 +98,6 @@ export function OutlineTab({ work }: { readonly work: WorkDto }): React.ReactEle
       else next.add(id);
       return next;
     });
-
   const openScene = (sceneId: string): void => {
     setOpen(sceneId);
     setNode(sceneId);
@@ -118,7 +105,6 @@ export function OutlineTab({ work }: { readonly work: WorkDto }): React.ReactEle
     if (found) expandUnit(found.unit.act.id);
     scrollTo(sceneId);
   };
-
   const toggleScene = (sceneId: string): void => {
     if (open === sceneId) {
       setOpen(null);
@@ -127,7 +113,6 @@ export function OutlineTab({ work }: { readonly work: WorkDto }): React.ReactEle
       openScene(sceneId);
     }
   };
-
   const select = (id: string): void => {
     if (id === 'root') {
       setNode('root');
@@ -142,9 +127,6 @@ export function OutlineTab({ work }: { readonly work: WorkDto }): React.ReactEle
       scrollTo(id);
     }
   };
-
-  // The selected node is a device-local preference of the Work: reopen on it (also when another tab,
-  // such as 人物, asked to show a scene), and keep it up to date afterwards.
   const restored = useRef(false);
   useEffect(() => {
     if (outline.phase !== 'ready' || restored.current) return;
@@ -157,20 +139,16 @@ export function OutlineTab({ work }: { readonly work: WorkDto }): React.ReactEle
   useEffect(() => {
     if (restored.current) patchWorkspace({ nodeId: node === 'root' ? null : node });
   }, [node, patchWorkspace]);
-
-  // The selection must not point at a node that no longer exists (deleted elsewhere).
   useEffect(() => {
     if (open && !sceneOf(units, open)) setOpen(null);
     if (node !== 'root' && !units.some((entry) => entry.act.id === node) && !sceneOf(units, node)) {
       setNode('root');
     }
   }, [units, open, node]);
-
   const addUnit = (): void => {
     if (readOnly) return void toast('只读项目不能执行此操作。');
     setDialog(work.category === null ? { kind: 'needCategory' } : { kind: 'addUnit' });
   };
-
   const addScene = (unitId?: string, afterSceneId?: string): void => {
     if (readOnly) return void toast('只读项目不能执行此操作。');
     if (units.length === 0) {
@@ -184,7 +162,6 @@ export function OutlineTab({ work }: { readonly work: WorkDto }): React.ReactEle
       ...(afterSceneId ? { afterSceneId } : {}),
     });
   };
-
   const aiFillOutline = (): void => {
     if (readOnly) return void toast('只读项目不能执行此操作。');
     const prompt = [
@@ -201,7 +178,6 @@ export function OutlineTab({ work }: { readonly work: WorkDto }): React.ReactEle
     });
     toast('已向 AI 助手发起大纲场景目的与节拍补全任务');
   };
-
   const moveScene = (sceneId: string, direction: -1 | 1): void => {
     outline
       .moveScene(sceneId, direction)
@@ -214,7 +190,6 @@ export function OutlineTab({ work }: { readonly work: WorkDto }): React.ReactEle
       )
       .catch(fail);
   };
-
   const sceneMenu = (sceneId: string): readonly ContextMenuEntry[] => [
     {
       label: '重命名场景',
@@ -232,13 +207,11 @@ export function OutlineTab({ work }: { readonly work: WorkDto }): React.ReactEle
       run: () => setDialog({ kind: 'removeScene', sceneId }),
     },
   ];
-
   const moveUnitBy = async (actId: string, direction: -1 | 1): Promise<void> => {
     const moved = await outline.moveUnit(actId, direction).catch(fail);
     if (moved === false)
       toast(direction < 0 ? `已经是第一个${unit}了。` : `已经是最后一个${unit}了。`);
   };
-
   const unitMenu = (entry: OutlineUnit): readonly ContextMenuEntry[] => [
     {
       label: `重命名${unit}`,
@@ -263,18 +236,15 @@ export function OutlineTab({ work }: { readonly work: WorkDto }): React.ReactEle
       run: () => setDialog({ kind: 'removeUnit', actId: entry.act.id }),
     },
   ];
-
   const menuAt = (anchor: HTMLElement, entries: readonly ContextMenuEntry[]): void => {
     const rect = anchor.getBoundingClientRect();
     showMenu(Math.round(rect.left), Math.round(rect.bottom + 4), entries);
   };
-
   const idContext = (id: string, x: number, y: number): void => {
     const entry = units.find((candidate) => candidate.act.id === id);
     if (entry) return showMenu(x, y, unitMenu(entry));
     if (sceneOf(units, id)) showMenu(x, y, sceneMenu(id));
   };
-
   const markFor = (
     draggedId: string,
     targetId: string,
@@ -291,12 +261,10 @@ export function OutlineTab({ work }: { readonly work: WorkDto }): React.ReactEle
     const after = wide ? y - rect.top > rect.height / 2 : x - rect.left > rect.width / 2;
     return after ? 'after' : 'before';
   };
-
   const dragOver = (targetId: string, x: number, y: number, element: HTMLElement): void => {
     if (!dragId || dragId === targetId) return;
     setDropTarget({ id: targetId, mark: markFor(dragId, targetId, x, y, element) });
   };
-
   const drop = (targetId: string, x: number, y: number, element: HTMLElement): void => {
     const draggedId = dragId;
     const mark = draggedId ? markFor(draggedId, targetId, x, y, element) : null;
@@ -314,7 +282,6 @@ export function OutlineTab({ work }: { readonly work: WorkDto }): React.ReactEle
       .then(() => toast('已调整顺序'))
       .catch(fail);
   };
-
   const openCastPicker = (sceneId: string): void => {
     loadLibraryCharacters(projectId, work.category)
       .then((library) => {
@@ -326,7 +293,6 @@ export function OutlineTab({ work }: { readonly work: WorkDto }): React.ReactEle
       })
       .catch(fail);
   };
-
   const close = (): void => setDialog(null);
   const dialogScene = dialog && 'sceneId' in dialog ? sceneOf(units, dialog.sceneId) : null;
   const dialogUnit =
@@ -335,7 +301,6 @@ export function OutlineTab({ work }: { readonly work: WorkDto }): React.ReactEle
   const renameUnit =
     renameTarget?.target === 'unit' ? units.find((e) => e.act.id === renameTarget.id) : undefined;
   const renameScene = renameTarget?.target === 'scene' ? sceneOf(units, renameTarget.id) : null;
-
   return (
     <>
       <OutlineNav
@@ -408,7 +373,6 @@ export function OutlineTab({ work }: { readonly work: WorkDto }): React.ReactEle
           />
         )}
       </div>
-
       {dialog?.kind === 'needCategory' && <NeedCategoryDialog onClose={close} />}
       {dialog?.kind === 'addUnit' && (
         <AddUnitDialog

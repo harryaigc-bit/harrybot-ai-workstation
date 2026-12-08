@@ -17,7 +17,6 @@ import {
   projectIdentifier,
   voiceEngineSaveSchema,
 } from './contracts';
-
 const handle = z.string().regex(/^hairuibo-safe-storage:[a-f0-9-]{36}$/i);
 export const GEMINI_REDIRECT_LIMIT = 12;
 export const GEMINI_GRANT_LIMIT = 16;
@@ -222,13 +221,16 @@ export class AgentSettings {
     apiKey: string | undefined,
     requireKeyOnOriginChange: boolean,
   ): string | null {
-    // A saved secret must never silently travel to a changed host.
+    const endpointKey = (raw: string): string => {
+      const u = new URL(raw);
+      return `${u.origin}${u.pathname.replace(/\/+$/, '')}`;
+    };
     if (
       requireKeyOnOriginChange &&
-      new URL(prior.baseUrl).origin !== new URL(nextBaseUrl).origin &&
+      endpointKey(prior.baseUrl) !== endpointKey(nextBaseUrl) &&
       !apiKey
     ) {
-      throw new AgentError('IMAGE_KEY_REQUIRED', '更换接口域名时，请重新填写该接口的 API Key。');
+      throw new AgentError('IMAGE_KEY_REQUIRED', '更换接口地址或路径时，请重新填写该接口的 API Key。');
     }
     return apiKey ? this.vault.store(apiKey) : prior.handle;
   }
@@ -260,19 +262,22 @@ export class AgentSettings {
       handle: null,
     };
     const url = new URL(parsed.baseUrl);
+    const endpointOf = (u: URL): string => `${u.origin}${u.pathname.replace(/\/+$/, '')}`;
+    const nextEndpoint = endpointOf(url);
     const isLocal = ['127.0.0.1', '[::1]', 'localhost'].includes(url.hostname);
     const priorUrl = new URL(prior.baseUrl);
+    const priorEndpoint = endpointOf(priorUrl);
     const priorIsCloud = !['127.0.0.1', '[::1]', 'localhost'].includes(priorUrl.hostname);
     const previous = this.saved.previousCloudKey;
-    const sameEndpoint = priorUrl.origin === url.origin && prior.provider === parsed.provider;
+    const sameEndpoint = priorEndpoint === nextEndpoint && prior.provider === parsed.provider;
     const reusable = sameEndpoint ? prior.handle :
-      previous?.origin === url.origin && previous.provider === parsed.provider ? previous.handle : null;
+      previous?.origin === nextEndpoint && previous.provider === parsed.provider ? previous.handle : null;
     if (!isLocal && !sameEndpoint && !reusable && !parsed.apiKey)
-      throw new AgentError('ASSISTANT_API_KEY_REQUIRED', '更换服务商或接口域名时，请重新填写 API Key。');
+      throw new AgentError('ASSISTANT_API_KEY_REQUIRED', '更换服务商或接口地址时，请重新填写 API Key。');
     const nextHandle = parsed.apiKey ? this.vault.store(parsed.apiKey) : reusable;
     const previousCloudKey = isLocal
       ? priorIsCloud && prior.handle
-        ? { origin: priorUrl.origin, provider: prior.provider, handle: prior.handle }
+        ? { origin: priorEndpoint, provider: prior.provider, handle: prior.handle }
         : previous
       : undefined;
     try {

@@ -9,22 +9,17 @@ import { ensureSceneSegmentsForFill } from './scene-duration-plan';
 import { overwriteSceneSegmentsInState } from './scene-snapshots';
 import { appendPortfolioShot, markPortfolioShotStale } from './shot-mutations';
 import { roundTimelineSeconds } from './timeline-precision';
-
 export type PromptFillMode = 'auto' | 'update-existing' | 'append' | 'overwrite';
-
 export interface SceneFillGroupBase {
   preferredSegmentId?: string;
   durationSeconds: number;
 }
-
 function durationMatches(a: number, b: number): boolean {
   return Math.abs(roundTimelineSeconds(a) - roundTimelineSeconds(b)) <= 0.15;
 }
-
 function formatDurationsSummary(durations: readonly number[]): string {
   return durations.map((d) => `${roundTimelineSeconds(d)}s`).join(' / ');
 }
-
 function findMatchingInPlaceTargets(
   activeSceneSegments: readonly PortfolioSegment[],
   groups: readonly SceneFillGroupBase[],
@@ -51,13 +46,6 @@ function findMatchingInPlaceTargets(
   }
   return null;
 }
-
-/**
- * Coordinates how a compiled prompt result (V1..VN) maps onto a scene timeline:
- * - Empty scenes: align/reuse exact segment slots.
- * - Occupied scenes matching layout (same segments/durations): update in-place across versions (no duplicate segments).
- * - Occupied scenes with mismatched layout: reject unless `mode === 'append'`, preventing accidental duplication.
- */
 export function resolveSceneFillTargets<T extends SceneFillGroupBase>(input: {
   state: PortfolioProductionState;
   workId: string;
@@ -82,7 +70,6 @@ export function resolveSceneFillTargets<T extends SceneFillGroupBase>(input: {
     plannedCoversAllClips,
     mode = 'auto',
   } = input;
-
   if (alreadyPlaced) {
     return {
       inPlaceUpdate: false,
@@ -96,7 +83,6 @@ export function resolveSceneFillTargets<T extends SceneFillGroupBase>(input: {
       }),
     };
   }
-
   const activeSceneSegments = state.segments
     .filter(
       (segment) =>
@@ -105,11 +91,9 @@ export function resolveSceneFillTargets<T extends SceneFillGroupBase>(input: {
         segment.state === 'ACTIVE',
     )
     .sort((a, b) => a.order - b.order);
-
   const candidates = activeSceneSegments.filter(
     (segment) => owned.has(segment.id) || portfolioSegmentIsEmpty(state, segment.id),
   );
-
   const matchEmptyCandidates = (): (T & { target: PortfolioSegment })[] | null => {
     const usedIds = new Set<string>();
     const out: (T & { target: PortfolioSegment })[] = [];
@@ -137,9 +121,7 @@ export function resolveSceneFillTargets<T extends SceneFillGroupBase>(input: {
     }
     return out;
   };
-
   const allEmpty = activeSceneSegments.every((segment) => portfolioSegmentIsEmpty(state, segment.id));
-
   if (owned.size === 0 && mode === 'overwrite') {
     const { segments: created } = overwriteSceneSegmentsInState(
       state,
@@ -153,7 +135,6 @@ export function resolveSceneFillTargets<T extends SceneFillGroupBase>(input: {
       placed: groups.map((group, idx) => ({ ...group, target: created[idx]! })),
     };
   }
-
   if (
     owned.size === 0 &&
     mode !== 'append' &&
@@ -167,7 +148,6 @@ export function resolveSceneFillTargets<T extends SceneFillGroupBase>(input: {
       };
     }
   }
-
   if (owned.size === 0 && allEmpty) {
     const exactMatch =
       activeSceneSegments.length === groups.length &&
@@ -187,7 +167,6 @@ export function resolveSceneFillTargets<T extends SceneFillGroupBase>(input: {
       placed: groups.map((group, idx) => ({ ...group, target: targets[idx]! })),
     };
   }
-
   if (owned.size === 0 && !allEmpty) {
     const inPlaceTargets =
       mode !== 'append' ? findMatchingInPlaceTargets(activeSceneSegments, groups) : null;
@@ -197,7 +176,6 @@ export function resolveSceneFillTargets<T extends SceneFillGroupBase>(input: {
         placed: groups.map((group, idx) => ({ ...group, target: inPlaceTargets[idx]! })),
       };
     }
-
     if (mode === 'append' || (planCoversAllClips && mode === 'auto')) {
       const matched = matchEmptyCandidates();
       if (matched) return { inPlaceUpdate: false, placed: matched };
@@ -214,14 +192,12 @@ export function resolveSceneFillTargets<T extends SceneFillGroupBase>(input: {
         };
       }
     }
-
     const curDurs = formatDurationsSummary(activeSceneSegments.map((s) => s.durationSeconds));
     const newDurs = formatDurationsSummary(groups.map((g) => g.durationSeconds));
     conflict(
       `当前场已有 ${activeSceneSegments.length} 个已制作段（${curDurs}），与本次提示词的 ${groups.length} 个分段（${newDurs}）不一致，未覆盖也未重复追加。请先调整分段，或在保存时明确选择「追加到现有段之后」。`,
     );
   }
-
   const matched = matchEmptyCandidates();
   if (!matched) {
     conflict(
@@ -230,8 +206,6 @@ export function resolveSceneFillTargets<T extends SceneFillGroupBase>(input: {
   }
   return { inPlaceUpdate: false, placed: matched };
 }
-
-/** Binds and adopts a prompt version onto a segment, reusing existing shots in in-place multi-version saves. */
 export function bindPromptVersionToSegment(input: {
   state: PortfolioProductionState;
   promptsState: PromptWorkspaceState;
@@ -263,12 +237,10 @@ export function bindPromptVersionToSegment(input: {
     globalShotCounter,
     inPlaceUpdate,
   } = input;
-
   const binding = bindPortfolioPrompt(state, promptsState, target.id, versionId, {
     adopt: itemIndex === 0 && (inPlaceUpdate || !target.adoptedPromptBindingId),
     confirmReplace: inPlaceUpdate,
   });
-
   const activeShotsInSegment = state.shots
     .filter((item) => item.segmentId === target.id && item.state === 'ACTIVE')
     .sort((a, b) => a.order - b.order);
@@ -284,7 +256,6 @@ export function bindPromptVersionToSegment(input: {
           !state.generationSegments.some((generation) => generation.shotId === item.shotId),
       ))
     : undefined;
-
   if (reusableShot) {
     if (reusableShot.adoptedShotPromptBindingId !== undefined) {
       const active = state.shotPromptBindings.find((link) => link.id === reusableShot.adoptedShotPromptBindingId);
@@ -317,7 +288,6 @@ export function bindPromptVersionToSegment(input: {
     reusableShot.adoptedShotPromptBindingId = linkId;
     return reusableShot.shotId;
   }
-
   const shotRecord = appendPortfolioShot(state, target.id, `镜头${globalShotCounter}`, {
     coreShotId: shot.id,
     provenance: {

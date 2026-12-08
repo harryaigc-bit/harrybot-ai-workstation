@@ -3,8 +3,6 @@ import type { TerrainHeightResult } from '@hairuibo/shared-types';
 import { Ray, Vector3 } from 'three';
 import { authoritativeRayHit } from './terrain-ray';
 import type { MapPoint } from './terrain-brush';
-
-/** Traverse cells in ray order, loading exact owner samples before intersection. */
 export async function pagedRayHit(
   document: AsyncPagedTerrain,
   ray: Ray,

@@ -1,559 +1,85 @@
-.work-exchange-actions {
-  display: flex;
-  flex: none;
-  flex-wrap: nowrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-}
-
-.work-pack-menu-wrap {
-  position: relative;
-}
-
-.work-pack-popover {
-  position: fixed;
-  top: 72px;
-  right: 260px;
-  z-index: var(--z-popover, 1100);
-  min-width: 248px;
-  display: grid;
-  gap: 4px;
-  padding: 6px;
-  border-radius: var(--radius-md, 12px);
-  border: 1px solid var(--border);
-  background: var(--raised, var(--bg));
-  box-shadow: var(--elev-raised);
-}
-
-.work-pack-menu-item {
-  display: grid;
-  gap: 2px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  text-align: left;
-  background: transparent;
-  color: var(--fg);
-  font-size: 13px;
-}
-
-.work-pack-menu-item:hover:not(:disabled) {
-  background: var(--fill);
-}
-
-.work-pack-menu-item:disabled {
-  opacity: 0.48;
-  cursor: not-allowed;
-}
-
-.work-pack-menu-item b {
-  font-size: 13px;
-  font-weight: 580;
-}
-
-.work-pack-menu-item small {
-  font-size: 11.5px;
-  color: var(--muted);
-}
-
-.exchange-drawer {
-  align-items: stretch;
-  justify-content: flex-end;
-  padding: 12px;
-}
-
-.exchange-drawer .dialog.exchange-dialog {
-  width: min(740px, calc(100vw - 24px));
-  max-width: calc(100vw - 24px);
-  max-height: calc(100vh - 60px);
-  border-radius: var(--radius-lg, 16px);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--border);
-}
-
-.exchange-drawer .dialog .body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-}
-
+.work-exchange-actions { display: flex; flex: none; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 6px; }
+.work-pack-menu-wrap { position: relative; }
+.work-pack-popover { position: fixed; top: 72px; right: 260px; z-index: var(--z-popover, 1100); min-width: 248px; display: grid; gap: 4px; padding: 6px; border-radius: var(--radius-md, 12px); border: 1px solid var(--border); background: var(--raised, var(--bg)); box-shadow: var(--elev-raised); }
+.work-pack-menu-item { display: grid; gap: 2px; padding: 8px 10px; border-radius: 8px; text-align: left; background: transparent; color: var(--fg); font-size: 13px; }
+.work-pack-menu-item:hover:not(:disabled) { background: var(--fill); }
+.work-pack-menu-item:disabled { opacity: 0.48; cursor: not-allowed; }
+.work-pack-menu-item b { font-size: 13px; font-weight: 580; }
+.work-pack-menu-item small { font-size: 11.5px; color: var(--muted); }
+.exchange-drawer { align-items: stretch; justify-content: flex-end; padding: 12px; }
+.exchange-drawer .dialog.exchange-dialog { width: min(740px, calc(100vw - 24px)); max-width: calc(100vw - 24px); max-height: calc(100vh - 60px); border-radius: var(--radius-lg, 16px); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border); }
+.exchange-drawer .dialog .body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 .exchange-form,
-.exchange-preview {
-  display: grid;
-  gap: 12px;
-}
-
-.exchange-section {
-  display: grid;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: var(--radius-md, 12px);
-  border: 1px solid var(--border-soft, var(--hairline));
-  background: var(--surface);
-}
-
-.exchange-section-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.exchange-section-head h4 {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--fg);
-}
-
-.exchange-form label:not(.exchange-check, legend label, .exchange-scope label, .exchange-diff-check) {
-  display: grid;
-  gap: 6px;
-  font-size: 12.5px;
-  font-weight: 550;
-  color: var(--fg-2);
-}
-
-.exchange-label-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.exchange-req {
-  color: var(--danger);
-  font-weight: 650;
-}
-
-.exchange-form :is(select, textarea) {
-  min-width: 0;
-  width: 100%;
-  border: 1px solid var(--border, var(--hairline));
-  border-radius: var(--radius-sm, 8px);
-  padding: 8px 10px;
-  background: var(--field, var(--bg));
-  color: var(--fg);
-  font: inherit;
-  font-size: 13px;
-  transition: border-color 140ms ease, box-shadow 140ms ease;
-}
-
-.exchange-form :is(select, textarea):focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent), transparent 80%);
-}
-
-.exchange-form textarea {
-  resize: vertical;
-  line-height: 1.55;
-}
-
-.exchange-field-hint {
-  margin: 0;
-  font-size: 11.5px;
-  color: var(--muted);
-}
-
+.exchange-preview { display: grid; gap: 12px; }
+.exchange-section { display: grid; gap: 10px; padding: 12px 14px; border-radius: var(--radius-md, 12px); border: 1px solid var(--border-soft, var(--hairline)); background: var(--surface); }
+.exchange-section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.exchange-section-head h4 { margin: 0; font-size: 13px; font-weight: 600; color: var(--fg); }
+.exchange-form label:not(.exchange-check, legend label, .exchange-scope label, .exchange-diff-check) { display: grid; gap: 6px; font-size: 12.5px; font-weight: 550; color: var(--fg-2); }
+.exchange-label-title { display: inline-flex; align-items: center; gap: 4px; }
+.exchange-req { color: var(--danger); font-weight: 650; }
+.exchange-form :is(select, textarea) { min-width: 0; width: 100%; border: 1px solid var(--border, var(--hairline)); border-radius: var(--radius-sm, 8px); padding: 8px 10px; background: var(--field, var(--bg)); color: var(--fg); font: inherit; font-size: 13px; transition: border-color 140ms ease, box-shadow 140ms ease; }
+.exchange-form :is(select, textarea):focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent), transparent 80%); }
+.exchange-form textarea { resize: vertical; line-height: 1.55; }
+.exchange-field-hint { margin: 0; font-size: 11.5px; color: var(--muted); }
 .exchange-form details,
 .exchange-preview details,
-.exchange-scope {
-  border: 1px solid var(--border-soft, var(--hairline));
-  border-radius: var(--radius-md, 10px);
-  padding: 10px 12px;
-  background: var(--raised, var(--bg));
-}
-
-.exchange-dialog summary {
-  cursor: pointer;
-  font-weight: 600;
-  font-size: 13px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
+.exchange-scope { border: 1px solid var(--border-soft, var(--hairline)); border-radius: var(--radius-md, 10px); padding: 10px 12px; background: var(--raised, var(--bg)); }
+.exchange-dialog summary { cursor: pointer; font-weight: 600; font-size: 13px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .exchange-form details > :not(summary),
 .exchange-preview details > :not(summary),
-.exchange-preview {
-  margin-top: 10px;
-}
-
-.exchange-scope label {
-  display: inline-flex;
-  gap: 6px;
-  margin: 3px 12px 3px 0;
-  align-items: center;
-  font-size: 12.5px;
-  color: var(--fg-2);
-}
-
+.exchange-preview { margin-top: 10px; }
+.exchange-scope label { display: inline-flex; gap: 6px; margin: 3px 12px 3px 0; align-items: center; font-size: 12.5px; color: var(--fg-2); }
 .exchange-options,
-.exchange-diff-columns {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
-  gap: 10px;
-}
-
+.exchange-diff-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 10px; }
 .exchange-check,
-.exchange-export-result {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-size: 12.5px;
-  color: var(--fg-2);
-}
-
-.exchange-export-result {
-  padding: 10px 12px;
-  border-radius: var(--radius-md, 10px);
-  border: 1px solid color-mix(in oklab, var(--success), transparent 62%);
-  background: color-mix(in oklab, var(--success), var(--bg) 92%);
-  justify-content: space-between;
-}
-
-.exchange-banner {
-  margin: 0 0 8px;
-  padding: 9px 12px;
-  border-radius: var(--radius-sm, 8px);
-  border: 1px solid var(--border-soft, var(--hairline));
-  background: var(--surface);
-  font-size: 12.5px;
-  line-height: 1.5;
-  color: var(--fg-2);
-}
-
-.exchange-banner.bad {
-  border-color: color-mix(in oklab, var(--danger), transparent 60%);
-  background: color-mix(in oklab, var(--danger), var(--bg) 92%);
-  color: var(--danger);
-}
-
-.exchange-banner.warn {
-  border-color: color-mix(in oklab, var(--warn), transparent 55%);
-  background: color-mix(in oklab, var(--warn), var(--bg) 92%);
-  color: var(--fg);
-}
-
-.exchange-banner.ok {
-  border-color: color-mix(in oklab, var(--success), transparent 62%);
-  background: color-mix(in oklab, var(--success), var(--bg) 92%);
-  color: var(--fg);
-}
-
-.exchange-dropzone {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 20px 16px;
-  border: 1.5px dashed var(--border);
-  border-radius: var(--radius-md, 12px);
-  background: var(--surface);
-  text-align: center;
-}
-
-.exchange-dropzone p {
-  margin: 0;
-  font-size: 12.5px;
-  color: var(--muted);
-}
-
-.exchange-candidate-list {
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-
-.exchange-candidate-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  padding: 9px 11px;
-  border-radius: var(--radius-sm, 8px);
-  border: 1px solid var(--border-soft, var(--hairline));
-  background: var(--surface);
-}
-
-.exchange-candidate-info {
-  min-width: 0;
-  flex: 1 1 200px;
-  display: grid;
-  gap: 2px;
-}
-
-.exchange-candidate-info b {
-  font-size: 13px;
-  color: var(--fg);
-}
-
-.exchange-candidate-info small {
-  font-size: 11.5px;
-  color: var(--muted);
-}
-
-.exchange-candidate-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-}
-
-.exchange-diff-card {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: 8px;
-  border: 1px solid var(--border-soft, var(--hairline));
-  border-radius: var(--radius-md, 10px);
-  padding: 9px 11px;
-  background: var(--raised, var(--bg));
-}
-
-.exchange-diff-card.has-conflict {
-  border-color: color-mix(in oklab, var(--warn), transparent 55%);
-}
-
-.exchange-diff-check {
-  display: inline-flex;
-  align-items: center;
-  padding-top: 2px;
-  cursor: pointer;
-}
-
-.exchange-diff-card > details.exchange-diff {
-  border: 0;
-  padding: 0;
-  background: transparent;
-  min-width: 0;
-}
-
-.exchange-diff-card > details.exchange-diff > :not(summary) {
-  margin-top: 8px;
-}
-
-.exchange-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 1px 8px;
-  border-radius: var(--radius-pill, 99px);
-  font-size: 11px;
-  font-weight: 600;
-  background: var(--fill);
-  color: var(--muted);
-}
-
-.exchange-pill.ok {
-  background: color-mix(in oklab, var(--success), transparent 85%);
-  color: var(--success);
-}
-
-.exchange-pill.warn {
-  background: color-mix(in oklab, var(--warn), transparent 82%);
-  color: var(--warn);
-}
-
+.exchange-export-result { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 12.5px; color: var(--fg-2); }
+.exchange-export-result { padding: 10px 12px; border-radius: var(--radius-md, 10px); border: 1px solid color-mix(in oklab, var(--success), transparent 62%); background: color-mix(in oklab, var(--success), var(--bg) 92%); justify-content: space-between; }
+.exchange-banner { margin: 0 0 8px; padding: 9px 12px; border-radius: var(--radius-sm, 8px); border: 1px solid var(--border-soft, var(--hairline)); background: var(--surface); font-size: 12.5px; line-height: 1.5; color: var(--fg-2); }
+.exchange-banner.bad { border-color: color-mix(in oklab, var(--danger), transparent 60%); background: color-mix(in oklab, var(--danger), var(--bg) 92%); color: var(--danger); }
+.exchange-banner.warn { border-color: color-mix(in oklab, var(--warn), transparent 55%); background: color-mix(in oklab, var(--warn), var(--bg) 92%); color: var(--fg); }
+.exchange-banner.ok { border-color: color-mix(in oklab, var(--success), transparent 62%); background: color-mix(in oklab, var(--success), var(--bg) 92%); color: var(--fg); }
+.exchange-dropzone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 20px 16px; border: 1.5px dashed var(--border); border-radius: var(--radius-md, 12px); background: var(--surface); text-align: center; }
+.exchange-dropzone p { margin: 0; font-size: 12.5px; color: var(--muted); }
+.exchange-candidate-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.exchange-candidate-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; padding: 9px 11px; border-radius: var(--radius-sm, 8px); border: 1px solid var(--border-soft, var(--hairline)); background: var(--surface); }
+.exchange-candidate-info { min-width: 0; flex: 1 1 200px; display: grid; gap: 2px; }
+.exchange-candidate-info b { font-size: 13px; color: var(--fg); }
+.exchange-candidate-info small { font-size: 11.5px; color: var(--muted); }
+.exchange-candidate-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+.exchange-diff-card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 8px; border: 1px solid var(--border-soft, var(--hairline)); border-radius: var(--radius-md, 10px); padding: 9px 11px; background: var(--raised, var(--bg)); }
+.exchange-diff-card.has-conflict { border-color: color-mix(in oklab, var(--warn), transparent 55%); }
+.exchange-diff-check { display: inline-flex; align-items: center; padding-top: 2px; cursor: pointer; }
+.exchange-diff-card > details.exchange-diff { border: 0; padding: 0; background: transparent; min-width: 0; }
+.exchange-diff-card > details.exchange-diff > :not(summary) { margin-top: 8px; }
+.exchange-pill { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: var(--radius-pill, 99px); font-size: 11px; font-weight: 600; background: var(--fill); color: var(--muted); }
+.exchange-pill.ok { background: color-mix(in oklab, var(--success), transparent 85%); color: var(--success); }
+.exchange-pill.warn { background: color-mix(in oklab, var(--warn), transparent 82%); color: var(--warn); }
 .exchange-before,
-.exchange-after {
-  padding: 8px 10px;
-  border: 1px solid var(--border-soft, var(--hairline));
-  border-radius: var(--radius-sm, 7px);
-  overflow: hidden;
-  font-size: 12px;
-}
-
-.exchange-before {
-  background: color-mix(in oklab, var(--danger), transparent 91%);
-}
-
-.exchange-after {
-  background: color-mix(in oklab, var(--success), transparent 90%);
-}
-
+.exchange-after { padding: 8px 10px; border: 1px solid var(--border-soft, var(--hairline)); border-radius: var(--radius-sm, 7px); overflow: hidden; font-size: 12px; }
+.exchange-before { background: color-mix(in oklab, var(--danger), transparent 91%); }
+.exchange-after { background: color-mix(in oklab, var(--success), transparent 90%); }
 .exchange-diff-columns pre,
-.exchange-literal {
-  margin: 4px 0 0;
-  max-height: 270px;
-  overflow: auto;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font: inherit;
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.exchange-problem {
-  color: var(--danger);
-}
-
-.exchange-citations {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
-  gap: 8px;
-  padding: 0;
-  list-style: none;
-}
-
-.exchange-citation {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px;
-  border: 1px solid var(--border-soft, var(--hairline));
-  border-radius: 7px;
-  overflow-wrap: anywhere;
-  font-size: 12px;
-}
-
-.exchange-citation > span {
-  display: grid;
-  gap: 3px;
-}
-
-.exchange-citation img {
-  flex: none;
-  width: 50px;
-  height: 56px;
-  border-radius: 5px;
-  object-fit: cover;
-}
-
-.pf-exchange-drafts p.pf-exchange-prompt {
-  border-top: 0;
-  padding-top: 0;
-  margin: 6px 0;
-  font-size: 12.5px;
-  line-height: 1.55;
-}
-
-.pf-exchange-draft-group {
-  display: grid;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.pf-exchange-draft-group h4 {
-  margin: 0;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.pf-exchange-draft-item {
-  border: 1px solid var(--border-soft, var(--hairline));
-  border-radius: var(--radius-sm, 8px);
-  padding: 8px 10px;
-  background: var(--raised, var(--bg));
-}
-
-.pf-exchange-draft-item > summary {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  cursor: pointer;
-  font-size: 12.5px;
-  font-weight: 600;
-}
-
-.pf-exchange-pill {
-  padding: 1px 7px;
-  border-radius: var(--radius-pill, 99px);
-  background: var(--fill);
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 500;
-}
-
-.pf-exchange-draft-body {
-  display: grid;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.pf-exchange-meta {
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.pf-exchange-hint {
-  margin-top: 8px;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.pf-exchange-error {
-  margin-top: 8px;
-  font-size: 12px;
-  color: var(--danger);
-}
-
-/* Text Creative Pack dialog */
-.cpk-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.cpk-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
+.exchange-literal { margin: 4px 0 0; max-height: 270px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 12px; line-height: 1.5; }
+.exchange-problem { color: var(--danger); }
+.exchange-citations { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 8px; padding: 0; list-style: none; }
+.exchange-citation { display: flex; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--border-soft, var(--hairline)); border-radius: 7px; overflow-wrap: anywhere; font-size: 12px; }
+.exchange-citation > span { display: grid; gap: 3px; }
+.exchange-citation img { flex: none; width: 50px; height: 56px; border-radius: 5px; object-fit: cover; }
+.pf-exchange-drafts p.pf-exchange-prompt { border-top: 0; padding-top: 0; margin: 6px 0; font-size: 12.5px; line-height: 1.55; }
+.pf-exchange-draft-group { display: grid; gap: 8px; margin-top: 8px; }
+.pf-exchange-draft-group h4 { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.pf-exchange-draft-item { border: 1px solid var(--border-soft, var(--hairline)); border-radius: var(--radius-sm, 8px); padding: 8px 10px; background: var(--raised, var(--bg)); }
+.pf-exchange-draft-item > summary { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; cursor: pointer; font-size: 12.5px; font-weight: 600; }
+.pf-exchange-pill { padding: 1px 7px; border-radius: var(--radius-pill, 99px); background: var(--fill); color: var(--muted); font-size: 11px; font-weight: 500; }
+.pf-exchange-draft-body { display: grid; gap: 6px; margin-top: 8px; }
+.pf-exchange-meta { font-size: 12px; color: var(--muted); }
+.pf-exchange-hint { margin-top: 8px; font-size: 12px; color: var(--muted); }
+.pf-exchange-error { margin-top: 8px; font-size: 12px; color: var(--danger); }
+.cpk-stack { display: flex; flex-direction: column; gap: 12px; }
+.cpk-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .cpk-tabs,
-.cpk-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.cpk-section {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: var(--radius-md, 12px);
-  border: 1px solid var(--border-soft, var(--hairline));
-  background: var(--surface);
-}
-
-.cpk-checks {
-  display: flex;
-  gap: 8px 14px;
-  flex-wrap: wrap;
-  font-size: 12.5px;
-}
-
-.cpk-check {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  cursor: pointer;
-}
-
-.cpk-preview-pre {
-  margin: 6px 0 0;
-  max-height: 220px;
-  overflow: auto;
-  padding: 10px 12px;
-  border-radius: var(--radius-sm, 8px);
-  border: 1px solid var(--border);
-  font-size: 12px;
-  line-height: 1.5;
-  white-space: pre-wrap;
-  background: var(--fill);
-  color: var(--fg);
-}
+.cpk-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cpk-section { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: var(--radius-md, 12px); border: 1px solid var(--border-soft, var(--hairline)); background: var(--surface); }
+.cpk-checks { display: flex; gap: 8px 14px; flex-wrap: wrap; font-size: 12.5px; }
+.cpk-check { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.cpk-preview-pre { margin: 6px 0 0; max-height: 220px; overflow: auto; padding: 10px 12px; border-radius: var(--radius-sm, 8px); border: 1px solid var(--border); font-size: 12px; line-height: 1.5; white-space: pre-wrap; background: var(--fill); color: var(--fg); }

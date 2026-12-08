@@ -1,23 +1,6 @@
-/**
- * Expression Authoring Service (FACS AUTHORING-A)
- *
- * Atomic load / save of a WHOLE expression (base fields, AU composition, DYNAMIC
- * phases and phase AU overrides) for the FACS Authoring Workspace.
- *
- * It adds no persistence logic of its own: every write goes through the existing
- * ExpressionService, inside one transaction, so all of its guards apply unchanged
- * (built-in Expressions are read-only, isBuiltIn can never be set, AU intensity /
- * phase type / phase order / STATIC-has-no-phases validation). Nested service
- * transactions become savepoints of the outer one, so a failure anywhere rolls the
- * whole save back.
- *
- * Domain values only: intensity 0.0–1.0, laterality is an Expression-instance value.
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, DATABASE_ENTRY_ERROR_CODES } from '@hairuibo/error-codes';
 import type { ExpressionLibraryFields } from '@hairuibo/shared-types';
-
 import type {
   Expression,
   ExpressionAU,
@@ -34,13 +17,10 @@ import type {
   UpdateExpressionInput,
 } from './types';
 import { ExpressionService } from './expression-service';
-
 const LATERALITIES = ['left', 'right', 'bilateral', 'unilateral'] as const;
 const PHASE_ORDER: readonly ExpressionPhaseType[] = ['ONSET', 'PEAK', 'HOLD', 'RECOVERY'];
 const AU_PATTERN = /^AU[1-9][0-9]*$/;
-
 export interface AuthoringAu {
-  /** Both set: independent L/R; absent: legacy intensity/laterality mode. */
   readonly leftValue?: number;
   readonly rightValue?: number;
   readonly auNumber: string;
@@ -49,14 +29,12 @@ export interface AuthoringAu {
   readonly weight: number | null;
   readonly notes: string | null;
 }
-
 export interface AuthoringPhase {
   readonly phaseType: ExpressionPhaseType;
   readonly duration: number | null;
   readonly performanceNote: string | null;
   readonly aus: readonly AuthoringAu[];
 }
-
 export interface AuthoringPerformance {
   readonly gazeDirection: string | null;
   readonly gazeIntensity: number | null;
@@ -71,7 +49,6 @@ export interface AuthoringPerformance {
   readonly jawIntensity: number | null;
   readonly jawNotes: string | null;
 }
-
 export interface AuthoringContent extends ExpressionLibraryFields {
   readonly name: string;
   readonly description: string | null;
@@ -86,7 +63,6 @@ export interface AuthoringContent extends ExpressionLibraryFields {
   readonly aus: readonly AuthoringAu[];
   readonly phases: readonly AuthoringPhase[];
 }
-
 export interface AuthoringRecord {
   readonly id: string;
   readonly isBuiltIn: boolean;
@@ -95,32 +71,24 @@ export interface AuthoringRecord {
   readonly updatedAt: string;
   readonly content: AuthoringContent;
 }
-
 function invalid(field: string, message: string): never {
   throw new HairuiboError(DATABASE_ENTRY_ERROR_CODES.EXPRESSION_DRAFT_INVALID, message, { field });
 }
-
-/** Stable, storage-independent order: ascending AU number (AU1, AU4, AU15, ...). */
 function sortAus(aus: AuthoringAu[]): AuthoringAu[] {
   return aus.sort(
     (left, right) => Number(left.auNumber.slice(2)) - Number(right.auNumber.slice(2)),
   );
 }
-
 function undef<T>(value: T | null): T | undefined {
   return value === null ? undefined : value;
 }
-
 export class ExpressionAuthoringService {
   private readonly db: Database.Database;
   private readonly expressions: ExpressionService;
-
   constructor(db: Database.Database) {
     this.db = db;
     this.expressions = new ExpressionService(db);
   }
-
-  /** Load one expression (user or built-in row) as a whole draft record. */
   load(expressionId: string): AuthoringRecord {
     const row = this.expressions.getById(expressionId);
     if (!row) {
@@ -135,20 +103,13 @@ export class ExpressionAuthoringService {
       this.expressions.getPhases(expressionId),
     );
   }
-
-  /**
-   * Create (expressionId = null) or update a USER expression from a whole draft.
-   * Updating a built-in row throws EXPRESSION_BUILTIN_READ_ONLY (existing guard).
-   */
   save(expressionId: string | null, content: AuthoringContent): AuthoringRecord {
     this.assertValid(content);
-
     const doSave = this.db.transaction((): string => {
       let id: string;
       if (expressionId === null) {
         id = this.expressions.create(this.toCreateInput(content), this.toAus(content.aus, '')).id;
       } else {
-        // Existence + built-in guard are enforced by the service itself.
         id = expressionId;
         this.expressions.update(id, this.toUpdateInput(content));
         this.expressions.setAUComposition(id, this.toAus(content.aus, id));
@@ -168,15 +129,10 @@ export class ExpressionAuthoringService {
       }
       return id;
     });
-
     return this.load(doSave());
   }
-
-  // ---- phases ----
-
   private savePhases(id: string, content: AuthoringContent): void {
     if (content.mode !== 'DYNAMIC') {
-      // A STATIC expression has no phases; clear any left from an earlier DYNAMIC version.
       for (const phase of this.expressions.getPhases(id)) this.expressions.removePhase(phase.id);
       return;
     }
@@ -208,9 +164,6 @@ export class ExpressionAuthoringService {
       this.expressions.setPhaseAUOverrides(row.id, overrides);
     });
   }
-
-  // ---- mapping ----
-
   private toAus(aus: readonly AuthoringAu[], expressionId: string): CreateExpressionAUInput[] {
     return aus.map((au) => ({
       expressionId,
@@ -224,8 +177,6 @@ export class ExpressionAuthoringService {
       ...(au.notes !== null ? { notes: au.notes } : {}),
     }));
   }
-
-  /** isBuiltIn is deliberately never part of the authoring input. */
   private toCreateInput(content: AuthoringContent): CreateExpressionInput {
     const p = content.performance;
     return {
@@ -255,8 +206,6 @@ export class ExpressionAuthoringService {
       jawNotes: undef(p.jawNotes),
     };
   }
-
-  /** Updates write every authoring field (null clears), so the record equals the draft. */
   private toUpdateInput(content: AuthoringContent): UpdateExpressionInput {
     const p = content.performance;
     return {
@@ -284,7 +233,6 @@ export class ExpressionAuthoringService {
       jawNotes: p.jawNotes,
     };
   }
-
   private toRecord(
     row: Expression,
     aus: readonly ExpressionAU[],
@@ -348,9 +296,6 @@ export class ExpressionAuthoringService {
       },
     };
   }
-
-  // ---- service-level invariants (Main also validates with the shared contract validator) ----
-
   private assertValid(content: AuthoringContent): void {
     if (content.name.trim().length === 0) invalid('name', 'Expression name is required');
     const checkAus = (aus: readonly AuthoringAu[], path: string): void => {

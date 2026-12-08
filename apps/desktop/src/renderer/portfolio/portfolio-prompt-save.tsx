@@ -9,14 +9,12 @@ import { Dialog } from '../shell/Dialog';
 import { SegmentTilePicker } from '../shell/SegmentTilePicker';
 import { emitPortfolioPromptImported } from '../prompt-workspace/prompt-handoff';
 import { PortfolioStore } from './portfolio-store';
-
 export interface MaterialAlignmentPreview {
   readonly characters: readonly string[];
   readonly scenesAndLocations: readonly string[];
   readonly propsAndCostumes: readonly string[];
   readonly assets: readonly string[];
 }
-
 export function PortfolioPromptSaveDialog({
   projectId,
   versionId,
@@ -67,7 +65,6 @@ export function PortfolioPromptSaveDialog({
       alive = false;
     };
   }, [projectId]);
-
   const business = state.production?.state;
   const shortDrama = business?.works.find((item) => item.id === workId)?.kind === 'SHORT_DRAMA';
   const units =
@@ -162,7 +159,6 @@ export function PortfolioPromptSaveDialog({
       cur === '__append__' || activeSegments.some((seg) => seg.id === cur) ? cur : fallbackId,
     );
   }, [showSegmentPicker, divisionId, activeSegments, targetedIds, empty]);
-
   const pickingSpecificSegment = Boolean(
     showSegmentPicker && segmentId && segmentId !== '__append__',
   );
@@ -175,13 +171,11 @@ export function PortfolioPromptSaveDialog({
       : Boolean(
           generatedResult && occupiedCount > 0 && !matchesExistingInPlace && mismatchAction === '',
         );
-
   const targetIds = useMemo(
     () => generatedResult?.versionIds ?? (versionId ? [versionId] : []),
     [generatedResult, versionId],
   );
   const promptVersions = state.sources?.promptHistory?.core.versions ?? [];
-
   const previewApplied = useMemo(() => {
     if (charEntries.length === 0 || targetIds.length === 0) return [];
     const seen = new Set<string>();
@@ -202,7 +196,6 @@ export function PortfolioPromptSaveDialog({
     }
     return labels;
   }, [charEntries, targetIds, promptVersions]);
-
   const hasAlignmentPreview = Boolean(
     materialAlignmentPreview &&
     (materialAlignmentPreview.characters.length > 0 ||
@@ -211,7 +204,6 @@ export function PortfolioPromptSaveDialog({
       materialAlignmentPreview.assets.length > 0),
   );
   const usesBindPromptPath = pickingSpecificSegment || !generatedResult;
-
   const bind = async (): Promise<void> => {
     let alignedSegmentId: string | null = null;
     if (pickingSpecificSegment) {

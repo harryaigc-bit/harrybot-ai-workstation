@@ -10,9 +10,7 @@ import {
   isRetryableFailureCode,
 } from './execution-failure';
 import { ExecutionContractError } from './execution-contract-error';
-
 const AT = '2026-10-11T00:00:00.000Z';
-
 describe('execution failure handling', () => {
   it('covers the required failure codes with Chinese messages', () => {
     for (const code of [
@@ -26,7 +24,6 @@ describe('execution failure handling', () => {
     for (const code of EXECUTION_FAILURE_CODES)
       expect(EXECUTION_FAILURE_MESSAGES[code]).toMatch(/\p{Script=Han}/u);
   });
-
   it('records code, message, stage and retry information', () => {
     const failure = createExecutionFailure({
       code: 'EXECUTION_TIMEOUT',
@@ -44,7 +41,6 @@ describe('execution failure handling', () => {
       occurredAt: AT,
     });
   });
-
   it('marks source/contract failures as not retryable and exhausts the attempt budget', () => {
     for (const code of [
       'WORKFLOW_INVALID',
@@ -68,14 +64,12 @@ describe('execution failure handling', () => {
     });
     expect(last.retry.retryable).toBe(false);
   });
-
   it('bounds technical detail and strips control characters', () => {
     expect(boundedFailureDetail('a\u0000b\u0007c')).toBe('abc');
     expect(boundedFailureDetail('   ')).toBeNull();
     expect(boundedFailureDetail(null)).toBeNull();
     expect(boundedFailureDetail('x'.repeat(5000))?.length).toBe(1000);
   });
-
   it('refuses malformed failure records', () => {
     expect(() =>
       createExecutionFailure({
@@ -89,7 +83,6 @@ describe('execution failure handling', () => {
       createExecutionFailure({ code: 'INTERRUPTED', stage: 'RUNNING', attempt: 0, occurredAt: AT }),
     ).toThrow(ExecutionContractError);
   });
-
   it('maps thrown errors to codes without swallowing unknown errors', () => {
     expect(failureCodeOf(new ExecutionFailureError('MODEL_MISSING', 'x'), 'EXECUTION_FAILED')).toBe(
       'MODEL_MISSING',

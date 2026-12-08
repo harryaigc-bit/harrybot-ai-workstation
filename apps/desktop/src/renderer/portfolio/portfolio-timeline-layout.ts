@@ -1,4 +1,3 @@
-/** A compact track keeps short intervals selectable without stretching the whole time range. */
 export const MIN_NODE_SPACING = 22;
 export function createTimelineLayout(
   times: readonly number[],

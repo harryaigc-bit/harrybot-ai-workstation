@@ -12,7 +12,6 @@ import { AgentError } from './contracts';
 import { recordImageTask } from './workflow-image-tasks';
 import type { CodexRpc, RpcId } from './codex-rpc';
 import type { createCodexTools } from './codex-tools';
-
 type Tools = Awaited<ReturnType<typeof createCodexTools>>;
 interface ConversationState {
   threadId: string | null;
@@ -60,7 +59,6 @@ const TOOL_LABELS: Record<string, string> = {
   execute_creative_action: '执行创作操作',
 };
 const instructions = `${ASSISTANT_PRODUCTION_SEQUENCE}
-
 你是 Hairuibo AI 工作站内置的 Codex 助手。直接完成用户授权的任务，使用中文回复并报告实际结果。
 操作软件必须使用提供的 agent_context、query_reference_db、generate_prompt、generate_three_view 工具；这些工具与工作站的 MCP 业务链路相同。先用 agent_context 读取授权项目、草稿、模型与角色状态，绝不猜项目或模型 UUID。
 只能操作授权项目。不要读取凭据、原始数据库或绕开工具修改文件。不能执行的软件功能如实说明，不要声称已完成。普通生图与本对话内图片修改优先使用 Codex 内置 image_gen 工具（GPT Image），不需要另配 API Key。不要用 SVG、代码绘画或文字代替实际生图。
@@ -77,7 +75,6 @@ ${CHARACTER_WARDROBE_AGENT_INSTRUCTIONS}
 ${CHARACTER_BEHAVIOR_AGENT_INSTRUCTIONS}
 ${ASSISTANT_REPLY_STYLE_INSTRUCTIONS}
 提示词生成保留用户当前草稿与语言设置；只有用户要求时才调整草稿。模型返回结果后核对工具返回的完成状态。需要补充信息时直接用普通回复询问，用户会在此软件对话框继续回答。`;
-
 export class CodexSession {
   private view: CodexView = {
     revision: 0,
@@ -542,8 +539,6 @@ export class CodexSession {
     const run = this.run;
     if (!run?.turnId || !run.acknowledged || run.interrupted || !this.rpc) return;
     run.interrupted = true;
-    // Completion notifications are authoritative: an interrupt can race the backend's own
-    // cancellation. Keep waiting for confirmation; cancel() bounds that wait to ten seconds.
     const rpc = this.rpc;
     while (this.run === run && this.rpc === rpc) {
       try {
@@ -551,8 +546,6 @@ export class CodexSession {
         return;
       } catch (error) {
         if (!(error instanceof AgentError) || error.code !== 'CODEX_TURN_NOT_ACTIVE') return;
-        // App Server acknowledges turn/start before its active-turn handle is installed.
-        // Retry only this harmless stop request, never the model turn or business tools.
         await new Promise((resolve) => setTimeout(resolve, 200));
       }
     }

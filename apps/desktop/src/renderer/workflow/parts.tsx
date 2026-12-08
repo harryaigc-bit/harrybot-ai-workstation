@@ -1,9 +1,5 @@
-/** Small pieces of the 工作流 design shared by its pages and dialogs. */
 import { Icon } from '../shell/Icon';
-
 export type Tone = 'ok' | 'warn' | 'bad' | 'idle';
-
-/** The round status mark of the design (`.ci`). */
 export function Ci({ tone }: { readonly tone: Tone }): React.ReactElement {
   return (
     <span className={`ci ${tone}`}>
@@ -16,11 +12,9 @@ export function Ci({ tone }: { readonly tone: Tone }): React.ReactElement {
     </span>
   );
 }
-
 export function Tag({ children }: { readonly children: React.ReactNode }): React.ReactElement {
   return <span className="tag">{children}</span>;
 }
-
 export function Skeleton({ children }: { readonly children: React.ReactNode }): React.ReactElement {
   return (
     <div className="skel" role="status">
@@ -29,7 +23,6 @@ export function Skeleton({ children }: { readonly children: React.ReactNode }): 
     </div>
   );
 }
-
 export function Block({
   no,
   title,
@@ -56,8 +49,6 @@ export function Block({
     </section>
   );
 }
-
-/** A block whose step cannot run yet (the design's greyed "未就绪" blocks). */
 export function PendingBlock({
   no,
   title,

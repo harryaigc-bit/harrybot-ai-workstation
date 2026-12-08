@@ -3,12 +3,10 @@ import { searchWorkstationHelp } from '../../shared/workstation-help';
 import { HelpMarkdown } from '../codex/AssistantMessageBody';
 import { Icon } from '../shell/Icon';
 import './workstation-help.css';
-
 export function WorkstationHelp(): React.ReactElement {
   const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
   const chapters = searchWorkstationHelp(query);
-
   return (
     <section className="set-manual" aria-label="用户使用守则" data-od-id="set-help-manual">
       <div className="set-manual-header">

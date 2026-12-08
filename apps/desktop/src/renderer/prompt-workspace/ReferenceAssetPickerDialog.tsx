@@ -5,10 +5,8 @@ import { Dialog } from '../shell/Dialog';
 import { Icon } from '../shell/Icon';
 import { kindOfMime } from './materials';
 import type { MaterialKind } from './prompt-model';
-
 type PickerAsset = PromptSourceOptions['assets'][number];
 type PickerCategoryTab = 'ALL' | NonNullable<PickerAsset['category']>;
-
 const CATEGORY_TABS: readonly { readonly id: PickerCategoryTab; readonly label: string }[] = [
   { id: 'ALL', label: '全部' },
   { id: 'CHARACTER', label: '角色' },
@@ -17,7 +15,6 @@ const CATEGORY_TABS: readonly { readonly id: PickerCategoryTab; readonly label: 
   { id: 'COSTUME', label: '服装' },
   { id: 'PROJECT', label: '项目素材' },
 ];
-
 export interface ReferenceAssetPickerDialogProps {
   readonly kind: MaterialKind;
   readonly projectId: string | null | undefined;
@@ -29,7 +26,6 @@ export interface ReferenceAssetPickerDialogProps {
   readonly onImportLocal: () => void;
   readonly onClose: () => void;
 }
-
 export function ReferenceAssetPickerDialog({
   kind,
   projectId,
@@ -44,12 +40,10 @@ export function ReferenceAssetPickerDialog({
   const [tab, setTab] = useState<PickerCategoryTab>('ALL');
   const [search, setSearch] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-
   const scopedAssets = useMemo(
     () => assets.filter((item) => kindOfMime(item.mimeType) === kind),
     [assets, kind],
   );
-
   const counts = useMemo(() => {
     const map: Record<PickerCategoryTab, number> = {
       ALL: scopedAssets.length,
@@ -65,12 +59,10 @@ export function ReferenceAssetPickerDialog({
     }
     return map;
   }, [scopedAssets]);
-
   const visibleTabs = useMemo(
     () => CATEGORY_TABS.filter((item) => item.id === 'ALL' || counts[item.id] > 0),
     [counts],
   );
-
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return scopedAssets.filter((item) => {
@@ -80,7 +72,6 @@ export function ReferenceAssetPickerDialog({
       return true;
     });
   }, [scopedAssets, kind, tab, search]);
-
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
   const noun = kind === 'image' ? '图片' : '视频';
   const canPreviewMedia = Boolean(
@@ -89,7 +80,6 @@ export function ReferenceAssetPickerDialog({
       typeof window !== 'undefined' &&
       typeof window.hairuiboAPI?.readAssetVersionBytes === 'function',
   );
-
   const toggleAsset = (assetId: string): void => {
     if (alreadyAddedIds.has(assetId)) return;
     setSelectedIds((prev) => {
@@ -100,7 +90,6 @@ export function ReferenceAssetPickerDialog({
       return [...prev, assetId];
     });
   };
-
   return (
     <Dialog
       title={kind === 'image' ? '选择参考图片' : '选择参考视频'}
@@ -181,7 +170,6 @@ export function ReferenceAssetPickerDialog({
           </button>
         </div>
       </div>
-
       {filtered.length === 0 ? (
         <div className="ref-picker-empty">
           <Icon name={kind} size={26} />

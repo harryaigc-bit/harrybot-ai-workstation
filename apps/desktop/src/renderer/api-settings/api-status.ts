@@ -1,19 +1,14 @@
-/** Presentation helpers for AI provider connection state (labels come from the main process). */
 import type {
   SettingsConnectionStatus,
   SettingsModelView,
   SettingsProviderView,
 } from '@hairuibo/ipc-contracts';
-
 export type ApiStatusTone = 'ok' | 'idle' | 'bad';
-
 export function statusTone(status: SettingsConnectionStatus): ApiStatusTone {
   if (status === 'CONNECTED') return 'ok';
   if (status === 'UNTESTED' || status === 'NO_CREDENTIAL') return 'idle';
   return 'bad';
 }
-
-/** One-line explanation shown under a failed test; the label itself comes from the backend. */
 const STATUS_HINTS: Readonly<Record<SettingsConnectionStatus, string>> = {
   UNTESTED: '',
   CONNECTED: '',
@@ -27,12 +22,9 @@ const STATUS_HINTS: Readonly<Record<SettingsConnectionStatus, string>> = {
   NO_CREDENTIAL: '请先填写 API Key',
   UNSUPPORTED_PROTOCOL: '该接口协议暂不受支持',
 };
-
 export function statusHint(status: SettingsConnectionStatus): string {
   return STATUS_HINTS[status];
 }
-
-/** The model the provider uses by default (its default model profile, else the first one). */
 export function defaultModelOf(provider: SettingsProviderView): SettingsModelView | null {
   return (
     provider.models.find((model) => model.modelProfileId === provider.defaultModelId) ??
@@ -40,15 +32,10 @@ export function defaultModelOf(provider: SettingsProviderView): SettingsModelVie
     null
   );
 }
-
-/** `host` of an API address for compact display. */
 export function hostOf(baseUrl: string | null): string {
   return (baseUrl ?? '').replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
 }
-
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
-
-/** A plain-http address to this machine is a local model; everything else follows the cloud rules. */
 export function isLocalAddress(baseUrl: string): boolean {
   try {
     const url = new URL(baseUrl.trim());
@@ -57,8 +44,13 @@ export function isLocalAddress(baseUrl: string): boolean {
     return false;
   }
 }
-
 export function sameApiOrigin(saved: string | undefined, edited: string): boolean {
   if (!saved) return false;
-  try { return new URL(saved).origin === new URL(edited).origin; } catch { return false; }
+  try {
+    const a = new URL(saved);
+    const b = new URL(edited);
+    return a.origin === b.origin && a.pathname.replace(/\/+$/, '') === b.pathname.replace(/\/+$/, '');
+  } catch {
+    return false;
+  }
 }

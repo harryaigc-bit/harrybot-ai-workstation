@@ -1,56 +1,47 @@
-/** U2 of the 工作流: AI 工作台 (AI 助手, 任务中心, Colab 算力, 助手设置) and ComfyUI 工作流管理. */
 import { Icon } from '../shell/Icon';
+import { useGeminiActivity } from './GeminiMcpProgress';
 import { VIEW_ROWS } from './workflow-view';
 import type { WorkflowViewId } from './workflow-view';
 import { useWorkflow } from './WorkflowProvider';
-
 const GROUPS = [
-  { id: 'workbench', title: 'AI 工作台' },
-  { id: 'comfy-workflow', title: 'ComfyUI 工作流管理' },
+  { id: 'orchestrate', title: '统筹' },
+  { id: 'resources', title: '资源' },
 ] as const;
-
 export function WorkflowU2(): React.ReactElement {
-  const { view, setView, preparation, state } = useWorkflow();
+  const { active, view, setView, preparation, state } = useWorkflow();
+  const mcp = useGeminiActivity(active);
   const work = preparation.work;
   const totalSegments = work ? work.scenes.reduce((n, s) => n + s.segments.length, 0) : 0;
-  const unsegmentedScenes = work ? work.scenes.filter((s) => s.segments.length === 0).length : 0;
-  const unreadySegments = work
-    ? work.scenes.reduce(
-        (n, s) =>
-          n +
-          s.segments.filter(
-            (part) =>
-              part.castReview ||
-              part.materialReview ||
-              part.materialGaps.length > 0 ||
-              part.prompt !== 'ready' ||
-              part.characters.some((c) => !c.linked || c.missingViews.length > 0),
-          ).length,
-        0,
-      )
-    : 0;
   const templateCount = state.context?.templates.length ?? 0;
   const recordCount = state.records.length;
   const hasRecordIssue = state.records.some(
     (item) => item.status === 'FAILED' || item.locationState === 'MISSING',
   );
-
+  const sopStages = work?.sopEvidence?.stages;
+  const sopDone = work?.sopEvidence?.completedSopStages.length ?? 0;
+  const mcpTotal = mcp?.totalEntries ?? mcp?.entries.length ?? 0;
+  const hasReview = Boolean(
+    mcp?.entries.some((entry) => entry.status === 'review' || entry.status === 'partial'),
+  );
   const badgeFor = (id: WorkflowViewId): { text: string; tone?: 'warn' | 'bad' } | null => {
-    if (id === 'tasks') {
-      if (unreadySegments > 0 && unsegmentedScenes > 0) {
-        return { text: `${unreadySegments + unsegmentedScenes} 待处理`, tone: 'warn' };
-      }
-      if (unreadySegments > 0) return { text: `${unreadySegments} 待处理`, tone: 'warn' };
-      if (unsegmentedScenes > 0) return { text: `${unsegmentedScenes} 场待分`, tone: 'warn' };
-      if (totalSegments > 0) return { text: `${totalSegments} 段` };
+    if (id === 'overview' && sopStages && sopStages.length > 0) {
+      const pending = sopStages.length - sopDone;
+      return pending > 0
+        ? { text: `${sopDone}/${sopStages.length}`, tone: 'warn' }
+        : { text: `${sopStages.length}/${sopStages.length}` };
     }
-    if (id === 'tpl' && templateCount > 0) return { text: `${templateCount}` };
-    if (id === 'rec' && recordCount > 0) {
-      return { text: `${recordCount}`, ...(hasRecordIssue ? { tone: 'bad' as const } : {}) };
+    if (id === 'mcp-log' && mcpTotal > 0) {
+      return { text: `${mcpTotal}`, ...(hasReview ? { tone: 'warn' as const } : {}) };
+    }
+    if (id === 'production' && totalSegments > 0) {
+      return { text: `${totalSegments} 段` };
+    }
+    if (id === 'comfy') {
+      if (hasRecordIssue && recordCount > 0) return { text: `${recordCount}`, tone: 'bad' };
+      if (templateCount > 0) return { text: `${templateCount}` };
     }
     return null;
   };
-
   return (
     <>
       <div className="u2-head">

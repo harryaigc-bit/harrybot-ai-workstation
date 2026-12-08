@@ -5,9 +5,7 @@ import type { ExecutionTask } from './execution-task';
 import { createExecutionFailure } from './execution-failure';
 import { ExecutionContractError } from './execution-contract-error';
 import { FIXTURE_AT, fixtureTaskInput } from './testing/execution-fixtures';
-
 const at = (minute: number): string => `2026-10-11T00:${String(minute).padStart(2, '0')}:00.000Z`;
-
 function runToCompletion(): { task: ExecutionTask; seqs: number[] } {
   let { task } = createExecutionTask(fixtureTaskInput());
   const seqs = [1];
@@ -24,7 +22,6 @@ function runToCompletion(): { task: ExecutionTask; seqs: number[] } {
   step('COMPLETED', { outputAssetIds: ['cccccccc-cccc-4ccc-8ccc-cccccccccccc'] });
   return { task, seqs };
 }
-
 describe('execution task', () => {
   it('records every required identity at creation, starting in CREATED', () => {
     const { task, transition } = createExecutionTask(fixtureTaskInput());
@@ -43,7 +40,6 @@ describe('execution task', () => {
     expect(task.runtime.phase).toBe('NOT_SUBMITTED');
     expect(task.name).toBe('电影 · 第 1 段 · 生成单元 1');
   });
-
   it('uses the same contract for film and short drama', () => {
     const drama = createExecutionTask(
       fixtureTaskInput({
@@ -53,7 +49,6 @@ describe('execution task', () => {
     expect(drama.name).toBe('短剧 · 第 3 段 · 生成单元 1');
     expect(executionTaskName(drama.source)).toBe(drama.name);
   });
-
   it('walks the full lifecycle, stamping timestamps and revisions', () => {
     const { task, seqs } = runToCompletion();
     expect(task.status).toBe('COMPLETED');
@@ -63,7 +58,6 @@ describe('execution task', () => {
     expect(task.finishedAt).toBe(at(5));
     expect(task.runtime.executionId).toBe('prompt-1');
   });
-
   it('requires a failure exactly when entering FAILED, stamped with the failing stage', () => {
     const { task } = createExecutionTask(fixtureTaskInput());
     const validating = applyExecutionTransition(task, 'VALIDATING', at(1), 2).task;
@@ -92,7 +86,6 @@ describe('execution task', () => {
       ExecutionContractError,
     );
   });
-
   it('refuses RUNNING without an execution id and COMPLETED without outputs', () => {
     let task = createExecutionTask(fixtureTaskInput()).task;
     task = applyExecutionTransition(task, 'VALIDATING', at(1), 2).task;
@@ -104,14 +97,12 @@ describe('execution task', () => {
     task = applyExecutionTransition(task, 'PROCESSING_OUTPUT', at(4), 5).task;
     expect(() => applyExecutionTransition(task, 'COMPLETED', at(5), 6)).toThrow(/输出素材/u);
   });
-
   it('never leaves a terminal state', () => {
     const { task } = runToCompletion();
     expect(() => applyExecutionTransition(task, 'RUNNING', at(9), 7)).toThrow(
       ExecutionContractError,
     );
   });
-
   it('validates stored task structure', () => {
     const { task } = createExecutionTask(fixtureTaskInput());
     expect(() => assertExecutionTask({ ...task, id: 'not-a-uuid' })).toThrow(

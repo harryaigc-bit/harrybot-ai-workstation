@@ -1,15 +1,3 @@
-/**
- * Settings IPC handlers — Pre-M14 G-03 (AI provider / model / credential management).
- *
- * Thin handlers over AiProviderSettingsService (existing M02 AppRegistry tables):
- * - every channel requires an application window as sender;
- * - every request is validated against an exact schema (unknown fields are refused);
- * - the API key enters once through `credential-set`, goes straight into OS-protected storage
- *   and is never returned, logged or placed in an error;
- * - connection tests run in the main process only, against the address the user configured;
- * - errors leave as IpcRejectionError (code + Chinese message + bounded context).
- */
-
 import { BrowserWindow, app, net, safeStorage, type IpcMainInvokeEvent } from 'electron';
 import {
   SETTINGS_CHANNELS as C,
@@ -28,16 +16,13 @@ import { legacyIpcMain as ipcMain } from './legacy-ipc-boundary';
 import { getRegistryDatabase } from './project-session-access';
 import { createCredentialVault } from '../settings/credential-vault';
 import { testProviderConnection } from '../settings/provider-connection-tester';
-
 type RegistryDb = Awaited<ReturnType<typeof getRegistryDatabase>>;
-
 export interface SettingsIpcDeps {
   isTrustedSender(sender: unknown): boolean;
   getRegistryDb(): Promise<RegistryDb>;
   vault(): CredentialVault;
   testConnection(context: ConnectionTestContext): Promise<ConnectionTestResult>;
 }
-
 function defaultDeps(): SettingsIpcDeps {
   let vault: CredentialVault | null = null;
   return {
@@ -57,15 +42,11 @@ function defaultDeps(): SettingsIpcDeps {
       testProviderConnection(context, { fetchImpl: (url, init) => net.fetch(url, init) }),
   };
 }
-
-// ---- Exact request schemas -----------------------------------------------------------
-
 type FieldKind = 'string' | 'boolean' | 'object' | 'stringOrNull' | 'stringArray';
 interface Schema {
   readonly required?: Readonly<Record<string, FieldKind>>;
   readonly optional?: Readonly<Record<string, FieldKind>>;
 }
-
 function bad(message: string, field?: string): HairuiboError {
   return new HairuiboError(
     AI_ERROR_CODES.AI_SETTINGS_REQUEST_INVALID,
@@ -73,7 +54,6 @@ function bad(message: string, field?: string): HairuiboError {
     field ? { field } : undefined,
   );
 }
-
 function matches(kind: FieldKind, value: unknown): boolean {
   switch (kind) {
     case 'string':
@@ -88,7 +68,6 @@ function matches(kind: FieldKind, value: unknown): boolean {
       return Array.isArray(value) && value.every((item) => typeof item === 'string');
   }
 }
-
 function validate(request: unknown, schema: Schema): Record<string, unknown> {
   if (typeof request !== 'object' || request === null || Array.isArray(request)) {
     throw bad('请求参数无效：必须是对象');
@@ -111,16 +90,10 @@ function validate(request: unknown, schema: Schema): Record<string, unknown> {
   }
   return record;
 }
-
 const NONE: Schema = {};
 const PROVIDER_ID: Schema = { required: { providerId: 'string' } };
 const MODEL_ID: Schema = { required: { modelProfileId: 'string' } };
-
-// ---- Registration ----------------------------------------------------------------------
-
 type Channel = keyof SettingsIpcRequestMap & string;
-
-/** Register the settings channels. Returns a disposer (tests). */
 export function registerSettingsHandlers(deps: SettingsIpcDeps = defaultDeps()): () => void {
   const handle = <TChannel extends Channel>(
     channel: TChannel,
@@ -143,7 +116,6 @@ export function registerSettingsHandlers(deps: SettingsIpcDeps = defaultDeps()):
       }
     });
   };
-
   handle(C.PROMPT_API_GET, NONE, (service) => ({
     config: service.getPromptApi(),
     secureStorageAvailable: service.secureStorageAvailable(),
@@ -157,7 +129,6 @@ export function registerSettingsHandlers(deps: SettingsIpcDeps = defaultDeps()):
     (service, r) => service.savePromptApi(r),
   );
   handle(C.PROMPT_API_CLEAR, NONE, (service) => service.clearPromptApi());
-
   handle(C.PROVIDER_LIST, { optional: { purpose: 'string' } }, (service, r) => {
     const purpose: unknown = r.purpose;
     if (purpose !== undefined && purpose !== 'PROMPT' && purpose !== 'VIDEO') {
@@ -197,7 +168,6 @@ export function registerSettingsHandlers(deps: SettingsIpcDeps = defaultDeps()):
       reportedModelCount: result.reportedModelCount,
     };
   });
-
   handle(C.MODEL_LIST, PROVIDER_ID, (service, r) => ({
     providerId: r.providerId,
     records: service.listModels(r.providerId),
@@ -226,7 +196,6 @@ export function registerSettingsHandlers(deps: SettingsIpcDeps = defaultDeps()):
     (service, r) => service.setDefaultModel(r.providerId, r.modelProfileId),
   );
   handle(C.MODEL_DELETE, MODEL_ID, (service, r) => service.deleteModel(r.modelProfileId));
-
   handle(
     C.CREDENTIAL_SET,
     { required: { providerId: 'string', secret: 'string' } },
@@ -246,7 +215,6 @@ export function registerSettingsHandlers(deps: SettingsIpcDeps = defaultDeps()):
   handle(C.SECURE_STORAGE_STATUS, NONE, (service) => ({
     available: service.secureStorageAvailable(),
   }));
-
   return () => {
     for (const channel of Object.values(C)) ipcMain.removeHandler(channel);
   };

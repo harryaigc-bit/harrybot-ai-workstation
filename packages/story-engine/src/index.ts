@@ -1,11 +1,3 @@
-/**
- * @hairuibo/story-engine
- *
- * Story Engine for Harrybot AI Workstation.
- * Story, Act, Sequence, Scene, Beat, Scene-Character Reference, Scene-Asset Binding, Lifecycle management.
- */
-
-// Types
 export type {
   Story,
   StoryAct,
@@ -14,7 +6,6 @@ export type {
   StoryBeat,
   SceneCharacterReference,
 } from '@hairuibo/shared-types';
-
 export type {
   CreateStoryInput,
   UpdateStoryInput,
@@ -65,7 +56,6 @@ export type {
   SpatialAnchorSummary,
   SceneEnvironmentStateSummary,
 } from './types';
-
 export {
   STORY_DOMAIN_TYPE,
   SCENE_TARGET_TYPE,
@@ -74,24 +64,16 @@ export {
   AI_MODEL_CAPABILITIES,
   AI_PROPOSAL_STATUSES,
 } from './types';
-
 export type { SceneAssetRole } from './types';
-
-// Repositories
 export { StoryRepository } from './story-repository';
 export { StoryActRepository } from './story-act-repository';
 export { StorySequenceRepository } from './story-sequence-repository';
 export { StorySceneRepository } from './story-scene-repository';
 export { StoryBeatRepository } from './story-beat-repository';
 export { SceneCharacterReferenceRepository } from './scene-character-reference-repository';
-
-// Services
 export { StoryService } from './story-service';
 export { SceneService } from './scene-service';
 export { OutlineService } from './outline-service';
-export { StoryTimelineService } from './story-timeline-service';
-export { StoryStatisticsService } from './story-statistics-service';
-export { ProjectSceneContextService } from './project-scene-context-service';
 export { StorySceneServiceLookupAdapter } from './story-scene-lookup-adapter';
 export { StoryCreativeService, MockAICapabilityGateway } from './story-creative-service';
 export type {
@@ -100,28 +82,10 @@ export type {
   AIGenerationContext,
   AIGenerationResult,
 } from './story-creative-service';
-
-// ---- Project Lifecycle Contributors (M06) ----
-export {
-  StoryCloneContributor,
-  StoryBackupContributor,
-  StoryRestoreContributor,
-  StoryExportContributor,
-  StoryImportContributor,
-  registerStoryContributors,
-  verifyStoryForeignKeyIntegrity,
-} from './story-project-lifecycle-contributor';
-export type {
-  StoryInventoryManifestV2,
-  StoryIdRemapMapV2,
-} from './story-project-lifecycle-contributor';
-
 export { StoryProfileService, STORY_PROFILE_LIMITS } from './story-profile-service';
 export type { StoryProfile, StoryProfileFields, ScenePurpose } from './story-profile-service';
-
 export { StoryCastService, CAST_TEXT_MAX } from './story-cast-service';
 export type { CastMember, CastScene, CastFields } from './story-cast-service';
-
 export {
   WD_STATUSES,
   WD_ORIGINS,
@@ -167,10 +131,3 @@ export type {
 } from './writing-note-service';
 export { WritingOverviewService } from './writing-overview-service';
 export type { WritingOverview } from './writing-overview-service';
-export { WritingDeskContextService, WRITING_CONTEXT_SCHEMA } from './writing-context-service';
-export type {
-  ContextItem,
-  ContextProvenance,
-  WritingContextOptions,
-  WritingDeskStoryContext,
-} from './writing-context-service';

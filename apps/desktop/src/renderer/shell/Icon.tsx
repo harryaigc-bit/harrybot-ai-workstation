@@ -1,13 +1,10 @@
-/** SVG icon from the frozen design's icon table (24x24, stroke icons that inherit `currentColor`). */
 import { createElement } from 'react';
 import { ICON_NODES } from './icons.data';
 import type { IconName } from './icons.data';
-
 export interface IconProps {
   readonly name: IconName;
   readonly size?: number;
 }
-
 export function Icon({ name, size = 18 }: IconProps): React.ReactElement {
   return (
     <svg
@@ -28,8 +25,6 @@ export function Icon({ name, size = 18 }: IconProps): React.ReactElement {
     </svg>
   );
 }
-
-/** Design icons use SVG attribute names; React needs camelCase for the few hyphenated ones. */
 function toReactAttributes(attrs: Readonly<Record<string, string>>): Record<string, string> {
   const converted: Record<string, string> = {};
   for (const [key, value] of Object.entries(attrs)) {

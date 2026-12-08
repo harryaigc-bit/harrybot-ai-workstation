@@ -1,18 +1,8 @@
-/**
- * Unified corner quarter-circle radial navigation (replaces the standalone 56px U1 rail).
- *
- * At rest, a compact 68px 1/4-circle sits in the configured corner (`top-left` by default) with a
- * smaller concentric 30px `总设置` 1/4-circle nested inside it. On hover/focus, it expands to
- * 88px/40px and fans out the 7 upper module orbs cleanly packed across the full 90° quarter arc
- * (3 inner + 4 outer), showing Chinese label bubbles on hover. In stealth mode (ComfyUI or
- * collapsed U2), the corner shrinks to a 22px transparent trigger until hovered.
- */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import { readU1Order, U1_ORDER_EVENT, type NavCornerPosition } from './shell-preferences';
 import { applyOrder } from './u1-order';
 import type { ShellModuleDefinition, ShellModuleId } from './shell-types';
-
 export interface U1NavProps {
   readonly modules: readonly ShellModuleDefinition[];
   readonly active: ShellModuleId | null;
@@ -21,16 +11,10 @@ export interface U1NavProps {
   readonly stealth?: boolean;
   readonly onExpandedChange?: (expanded: boolean) => void;
 }
-
 interface RadialSlot {
   readonly x: number;
   readonly y: number;
 }
-
-/**
- * Center offsets (px from corner origin) for 40px orbs closely tiled across the full 90° arc around
- * the 88px expanded core: 3 orbs on the inner arc + 4 orbs on the outer arc, mirror-symmetric.
- */
 const RADIAL_SLOTS: readonly RadialSlot[] = [
   { x: 104, y: 42 },
   { x: 79, y: 79 },
@@ -40,14 +24,12 @@ const RADIAL_SLOTS: readonly RadialSlot[] = [
   { x: 89, y: 125 },
   { x: 40, y: 149 },
 ];
-
 function slotForIndex(index: number): RadialSlot {
   const slot = RADIAL_SLOTS[index];
   if (slot) return slot;
   const ring = index - RADIAL_SLOTS.length;
   return { x: 152 - ring * 24, y: 156 + ring * 20 };
 }
-
 export function U1Nav({
   modules,
   active,
@@ -66,7 +48,6 @@ export function U1Nav({
     window.addEventListener(U1_ORDER_EVENT, onOrderReset);
     return () => window.removeEventListener(U1_ORDER_EVENT, onOrderReset);
   }, []);
-
   const upper = useMemo(() => applyOrder(defaults, savedOrder), [defaults, savedOrder]);
   const settingsModule = useMemo(
     () => modules.find((module) => module.placement === 'footer' || module.id === 'settings'),
@@ -76,43 +57,36 @@ export function U1Nav({
     () => modules.find((module) => module.id === active) ?? null,
     [modules, active],
   );
-
   const isStealth = stealth ?? active === 'comfyui';
   const [expanded, setExpanded] = useState(false);
   const [settingsHover, setSettingsHover] = useState(false);
   const closeTimerRef = useRef<number | null>(null);
   const settingsRef = useRef<HTMLAnchorElement | null>(null);
   const satellitesExpanded = expanded && !settingsHover;
-
   const clearCloseTimer = (): void => {
     if (closeTimerRef.current !== null) {
       window.clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
     }
   };
-
   useEffect(() => {
     onExpandedChange?.(satellitesExpanded);
   }, [satellitesExpanded, onExpandedChange]);
-
   useEffect(() => {
     return () => {
       clearCloseTimer();
       onExpandedChange?.(false);
     };
   }, [onExpandedChange]);
-
   const openMenu = (): void => {
     clearCloseTimer();
     setExpanded(true);
   };
-
   const enterSettings = (): void => {
     clearCloseTimer();
     setSettingsHover(true);
     setExpanded(false);
   };
-
   const scheduleClose = (): void => {
     clearCloseTimer();
     closeTimerRef.current = window.setTimeout(() => {
@@ -121,7 +95,6 @@ export function U1Nav({
       setSettingsHover(false);
     }, 45);
   };
-
   const handleBlur = (event: React.FocusEvent<HTMLElement>): void => {
     if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
       clearCloseTimer();
@@ -129,7 +102,6 @@ export function U1Nav({
       setSettingsHover(false);
     }
   };
-
   const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>): void => {
     if (event.key === 'Escape' && (satellitesExpanded || settingsHover)) {
       event.stopPropagation();
@@ -138,7 +110,6 @@ export function U1Nav({
       setSettingsHover(false);
     }
   };
-
   const handleSelect = (event: React.MouseEvent<HTMLElement>, id: ShellModuleId): void => {
     event.preventDefault();
     clearCloseTimer();
@@ -146,7 +117,6 @@ export function U1Nav({
     setSettingsHover(false);
     onSelect(id);
   };
-
   return (
     <nav
       id="u1"
@@ -200,7 +170,6 @@ export function U1Nav({
           size={isStealth && !satellitesExpanded && !settingsHover ? 11 : satellitesExpanded ? 22 : 18}
         />
       </button>
-
       {settingsModule && (
         <a
           ref={settingsRef}
@@ -220,7 +189,6 @@ export function U1Nav({
           <span className="u1-sat-tip">{settingsModule.label}</span>
         </a>
       )}
-
       <div
         className="u1-sat-layer"
         role="group"

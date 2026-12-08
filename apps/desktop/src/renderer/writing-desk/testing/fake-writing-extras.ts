@@ -1,9 +1,3 @@
-/**
- * Stateful stand-in for the Pre-M14 Writing Desk services that sit beside the outline: world
- * entries and the computed overview (later: story cast, events, character state changes, notes).
- * Contract shapes and the main-process rules the UI relies on (titles required, one link per
- * target, read-only projects refuse writes). Test support only.
- */
 import { vi } from 'vitest';
 import type {
   ArcDimensionDto,
@@ -18,18 +12,13 @@ import type {
   WritingOverviewDto,
   WritingStatusDto,
 } from '@hairuibo/ipc-contracts';
-
 const NOW = '2026-10-20T00:00:00.000Z';
-
-/** What the next native-dialog import produces (default: the dialog is cancelled). */
 export interface QueuedImport {
   name: string;
   mimeType: string;
   sizeBytes: number;
-  /** Name of an existing asset with the same content: the import asks what to do. */
   duplicateOf?: string;
 }
-
 export interface StoredCast {
   id: string;
   storyId: string;
@@ -37,19 +26,15 @@ export interface StoredCast {
   positioning: string | null;
   goal: string | null;
 }
-
 export function wdInvalid(): Error {
   return new Error(JSON.stringify({ code: 'WD_INVALID', message: '写作内容不符合要求' }));
 }
-
 export interface ExtrasContext {
   readonly projectId: string;
   readonly guardWrite: () => void;
   readonly nextId: (prefix: string) => string;
   readonly characters: readonly { id: string; name: string; roleLabel?: string | null }[];
-  /** The title and 1-based outline position of a scene, or null when it does not exist. */
   readonly sceneInfo: (sceneId: string) => { title: string | null; order: number } | null;
-  /** The story's scenes that reference the character, in story order (derived, never stored). */
   readonly castScenes: (storyId: string, characterId: string) => CastSceneDto[];
   readonly outlineCounts: (storyId: string) => {
     acts: number;
@@ -58,18 +43,15 @@ export interface ExtrasContext {
     beats: number;
   };
 }
-
 function reject(code: string, message: string): Error {
   return new Error(JSON.stringify({ code, message }));
 }
-
 const requiredTitle = (value: unknown): string => {
   if (typeof value !== 'string') throw wdInvalid();
   const trimmed = value.trim();
   if (trimmed === '' || trimmed.length > 200) throw wdInvalid();
   return trimmed;
 };
-
 const optionalText = (value: unknown, max: number): string | null => {
   if (value === null) return null;
   if (typeof value !== 'string') throw wdInvalid();
@@ -77,19 +59,16 @@ const optionalText = (value: unknown, max: number): string | null => {
   if (trimmed.length > max) throw wdInvalid();
   return trimmed === '' ? null : trimmed;
 };
-
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- test helper; the mock shape is the inferred type
 export function createWritingExtras(context: ExtrasContext) {
   const world: WorldEntryDto[] = [];
   const castRows: StoredCast[] = [];
   const events: WritingEventDto[] = [];
   const notes: WritingNoteDto[] = [];
-  /** Project assets known to the fake Asset Engine. */
   const assets = new Map<string, { name: string; mimeType: string; sizeBytes: number }>();
   const importQueue: QueuedImport[] = [];
   const staged = new Map<string, QueuedImport>();
   const arcs: ArcPointDto[] = [];
-
   const findEntry = (entryId: string): WorldEntryDto => {
     const entry = world.find((item) => item.id === entryId);
     if (!entry) throw reject('WD_ENTRY_NOT_FOUND', '世界观条目不存在');
@@ -99,7 +78,6 @@ export function createWritingExtras(context: ExtrasContext) {
     world[world.findIndex((item) => item.id === next.id)] = next;
     return next;
   };
-
   const castView = (row: StoredCast): CastMemberDto => {
     const character = context.characters.find((item) => item.id === row.characterId);
     return {
@@ -128,7 +106,6 @@ export function createWritingExtras(context: ExtrasContext) {
     if (trimmed.length > 2000) throw reject('STORY_PROFILE_INVALID', '故事资料不符合要求');
     return trimmed === '' ? null : trimmed;
   };
-
   const findEvent = (eventId: string): WritingEventDto => {
     const event = events.find((item) => item.id === eventId);
     if (!event) throw reject('WD_ENTRY_NOT_FOUND', '事件不存在');
@@ -149,7 +126,6 @@ export function createWritingExtras(context: ExtrasContext) {
       .filter((order): order is number => order !== undefined);
     return orders.length > 0 ? Math.min(...orders) : null;
   };
-
   const timelineApi = {
     listWritingEvents: vi.fn(async (request: { storyId: string }) => ({
       records: events
@@ -351,7 +327,6 @@ export function createWritingExtras(context: ExtrasContext) {
       return { removed: true };
     }),
   };
-
   const findNote = (noteId: string): WritingNoteDto => {
     const note = notes.find((item) => item.id === noteId);
     if (!note) throw reject('WD_ENTRY_NOT_FOUND', '资料不存在');
@@ -408,7 +383,6 @@ export function createWritingExtras(context: ExtrasContext) {
     assets.set(assetId, { name: next.name, mimeType: next.mimeType, sizeBytes: next.sizeBytes });
     return { status: 'IMPORTED', ...assetInfo(assetId, next.name), storedFile: {} };
   };
-
   const notesApi = {
     listWritingNotes: vi.fn(async (request: { storyId: string; kind?: NoteKindDto }) => ({
       records: notes.filter(
@@ -519,7 +493,6 @@ export function createWritingExtras(context: ExtrasContext) {
     }),
     importAsset: vi.fn(importAsset),
   };
-
   const api = {
     ...notesApi,
     ...timelineApi,
@@ -693,8 +666,6 @@ export function createWritingExtras(context: ExtrasContext) {
       };
     }),
   };
-
-  /** Adds a CANONICAL world entry without going through the (write-guarded) API. */
   function seedWorld(storyId: string, kind: WorldKindDto, title: string): WorldEntryDto {
     const entry: WorldEntryDto = {
       id: context.nextId('world'),
@@ -715,8 +686,6 @@ export function createWritingExtras(context: ExtrasContext) {
     world.push(entry);
     return entry;
   }
-
-  /** Adds a cast member without going through the (write-guarded) API. */
   function seedCast(
     storyId: string,
     characterId: string,
@@ -732,8 +701,6 @@ export function createWritingExtras(context: ExtrasContext) {
     castRows.push(row);
     return castView(row);
   }
-
-  /** Adds an event without going through the (write-guarded) API. */
   function seedEvent(
     storyId: string,
     title: string,
@@ -768,8 +735,6 @@ export function createWritingExtras(context: ExtrasContext) {
     events.push(event);
     return event;
   }
-
-  /** Adds an arc point (a state node of a character's lane) without going through the API. */
   function seedArc(storyId: string, characterId: string, label: string): ArcPointDto {
     const character = context.characters.find((item) => item.id === characterId);
     const lane = arcs.filter((arc) => arc.storyId === storyId && arc.characterId === characterId);
@@ -799,8 +764,6 @@ export function createWritingExtras(context: ExtrasContext) {
     arcs.push(arc);
     return arc;
   }
-
-  /** Adds a research note holding one project file, without going through the API. */
   function seedResearch(
     storyId: string,
     file: { name: string; mimeType: string; sizeBytes: number } | { title: string },
@@ -840,7 +803,6 @@ export function createWritingExtras(context: ExtrasContext) {
     notes.push(note);
     return note;
   }
-
   return {
     api,
     world,

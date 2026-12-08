@@ -1,14 +1,7 @@
 import { FACS_AUTHORING_CATALOG } from '@hairuibo/ipc-contracts';
-/**
- * Simplified Chinese texts of the FACS authoring workspace that are produced by data, not by markup:
- * validation issues, errors returned by Main, the draft lifecycle and the enumerations of the performance
- * panel. Technical identifiers (AU12, ONSET / PEAK / HOLD / RECOVERY, model names) are kept as they are.
- */
 import type { DraftIssue, DraftIssueCode, ExpressionLaterality } from '@hairuibo/ipc-contracts';
-
 type IpcErrorCategoryLike =
   'INVALID_INPUT' | 'NOT_FOUND' | 'FORBIDDEN' | 'UNAVAILABLE' | 'INTERNAL';
-
 export const ISSUE_MESSAGE_ZH: Readonly<Record<DraftIssueCode, string>> = {
   NAME_REQUIRED: '请填写表情名称。',
   FIELD_TOO_LONG: '内容太长。',
@@ -24,7 +17,6 @@ export const ISSUE_MESSAGE_ZH: Readonly<Record<DraftIssueCode, string>> = {
   VALUE_INVALID: '数值无效。',
   SHAPE_INVALID: '内容格式无效。',
 };
-
 const FIELD_ZH: Readonly<Record<string, string>> = {
   name: '名称',
   description: '描述',
@@ -51,8 +43,6 @@ const FIELD_ZH: Readonly<Record<string, string>> = {
   lipsState: '嘴唇状态',
   lipsIntensity: '嘴唇强度',
 };
-
-/** `aus[1].intensity` → `AU 列表 #2 · 强度`; unknown segments are kept as they are. */
 export function describeIssuePath(path: string): string {
   if (path === '') return '';
   return path
@@ -65,19 +55,12 @@ export function describeIssuePath(path: string): string {
     })
     .join(' · ');
 }
-
 export function describeIssue(issue: DraftIssue): string {
   const field = describeIssuePath(issue.path);
   const message = ISSUE_MESSAGE_ZH[issue.code];
   return field === '' ? message : `${field}：${message}`;
 }
-
 const CJK = /[一-鿿]/u;
-
-/**
- * A readable Chinese message for an error answered by Main. Messages that already contain Chinese are
- * kept; English technical text is never shown to the user as it is.
- */
 export function errorMessageZh(
   error: { readonly category?: IpcErrorCategoryLike; readonly message: string },
   fallback: string,
@@ -96,7 +79,6 @@ export function errorMessageZh(
       return fallback;
   }
 }
-
 const RUNTIME_ERROR_ZH: Readonly<Record<string, string>> = {
   FACS_MAPPING_INVALID: '正式 FACS 头部的映射数据无效，无法驱动表情预览。',
   FACS_INVALID_VALUE: '强度必须在 0 到 1 之间。',
@@ -106,35 +88,29 @@ const RUNTIME_ERROR_ZH: Readonly<Record<string, string>> = {
   FACS_UNKNOWN_AU: '头部模型不支持这个 AU。',
   FACS_CAMERA_INVALID: '相机状态无效，已使用默认视角。',
 };
-
-/** A Chinese message for a FACS runtime failure (the English diagnostic text is never shown). */
 export function runtimeErrorZh(error: unknown): string {
   const code =
     typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : '';
   return RUNTIME_ERROR_ZH[code] ?? '头部预览出现问题，请重试。';
 }
-
 export const LATERALITY_LABEL_ZH: Readonly<Record<ExpressionLaterality, string>> = {
   left: '左侧',
   right: '右侧',
   bilateral: '双侧',
   unilateral: '单侧',
 };
-
 export const PHASE_LABEL_ZH: Readonly<Record<string, string>> = {
   ONSET: 'ONSET（起始）',
   PEAK: 'PEAK（峰值）',
   HOLD: 'HOLD（保持）',
   RECOVERY: 'RECOVERY（恢复）',
 };
-
 export const PHASE_NAME_ZH: Readonly<Record<string, string>> = {
   ONSET: '起始',
   PEAK: '峰值',
   HOLD: '保持',
   RECOVERY: '恢复',
 };
-
 export const GAZE_DIRECTION_ZH: Readonly<Record<string, string>> = {
   FORWARD: '正前方',
   LEFT: '向左',
@@ -168,8 +144,6 @@ export const JAW_STATE_ZH: Readonly<Record<string, string>> = {
   SHIFTED: '偏移',
   CUSTOM: '自定义',
 };
-
-/** Short Chinese names of the knowledge pack's AUs (list rows, headers); the long description stays as the tooltip. */
 const AU_NAME_ZH: Readonly<Record<string, string>> = {
   AU1: '内眉上扬',
   AU2: '外眉上扬',
@@ -204,15 +178,8 @@ const AU_NAME_ZH: Readonly<Record<string, string>> = {
   AU45: '眨眼',
   AU46: '单眼眨眼',
 };
-
 export const auNameZh = (code: string): string | null =>
   AU_NAME_ZH[code] ?? FACS_AUTHORING_CATALOG.find((action) => action.code === code)?.name ?? null;
-
-/**
- * Chinese display text for the AU descriptions of the sealed knowledge pack (its own authored summaries). A
- * translation is used only while the pack still says exactly the English text it was written for; a changed
- * or new pack text is shown as the pack says it (never a stale translation).
- */
 const AU_SUMMARY_ZH: Readonly<Record<string, { readonly en: string; readonly zh: string }>> = {
   AU1: { en: 'The inner ends of the eyebrows lift.', zh: '眉毛内侧端上提。' },
   AU2: { en: 'The outer ends of the eyebrows lift.', zh: '眉毛外侧端上提。' },
@@ -274,11 +241,8 @@ const AU_SUMMARY_ZH: Readonly<Record<string, { readonly en: string; readonly zh:
     zh: '单眼有意地短暂闭上，停顿后再睁开。',
   },
 };
-
 export function localizeAuSummary(code: string, summary: string): string {
   const entry = AU_SUMMARY_ZH[code];
   return entry !== undefined && entry.en === summary ? entry.zh : summary;
 }
-
-/** Codes that have a Chinese description (used by the test that compares them with the shipped pack). */
 export const AU_SUMMARY_ZH_CODES: readonly string[] = Object.keys(AU_SUMMARY_ZH);

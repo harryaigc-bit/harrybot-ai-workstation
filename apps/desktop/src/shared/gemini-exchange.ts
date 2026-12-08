@@ -1,12 +1,9 @@
 import type { BreakpointCursor, ExchangeFormatTrack, ExchangeTask } from '@hairuibo/shared-types';
-
 export const EXCHANGE_SEGMENT_NOTE_PREFIX = '待确认分段与导演提示词草稿：';
-
 export function readExchangeWardrobeBinding(value: string): { characterName: string; stateId: string } | null {
   const match = /^(.+?)\s*[:：]\s*([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/iu.exec(value.trim());
   return match ? { characterName: match[1]!.trim(), stateId: match[2]!.toLowerCase() } : null;
 }
-
 export const EXCHANGE_CHANNELS = {
   exportRequest: 'exchange:export-request-pack',
   exportTemplate: 'exchange:export-new-work-template',
@@ -19,9 +16,7 @@ export const EXCHANGE_CHANNELS = {
   previewCandidate: 'exchange:preview-creative-candidate',
   listCandidates: 'exchange:list-creative-candidates',
 } as const;
-
 export type ExchangeConflictStrategy = 'non-conflicting' | 'keep-local' | 'overwrite';
-
 export interface ExchangePreviewItem {
   readonly id: string;
   readonly label: string;
@@ -29,7 +24,6 @@ export interface ExchangePreviewItem {
   readonly after: string;
   readonly conflict: boolean;
 }
-
 export interface ExchangePreview {
   readonly previewId: string;
   readonly status: 'ready' | 'conflict' | 'new-project';
@@ -50,14 +44,12 @@ export interface ExchangePreview {
   readonly archivedRevision?: boolean;
   readonly candidateBlockingReason?: string;
 }
-
 export interface ExchangeApplyRequest {
   readonly previewId: string;
   readonly selectedPatchIds: string[];
   readonly conflictStrategy: ExchangeConflictStrategy;
   readonly applyCreativeResult?: boolean;
 }
-
 export interface ExchangeExportRequest {
   readonly storyId: string;
   readonly task: ExchangeTask;
@@ -66,53 +58,45 @@ export interface ExchangeExportRequest {
   readonly selectMaterials?: boolean;
   readonly creativeProtocol?: boolean;
 }
-
 export interface ExchangeTemplateRequest {
   readonly formatTrack?: ExchangeFormatTrack;
   readonly title?: string;
   readonly taskBrief?: string;
 }
-
 export interface ExchangeResumeRequest {
   readonly projectId: string;
   readonly request: string;
   readonly currentStoryId?: string;
 }
-
 export interface ExchangeResumeContext {
   readonly checkpointLabel?: string;
   readonly checkpointSceneId?: string;
   readonly targetLabel?: string;
 }
-
 export interface ExchangeResumeResult {
   readonly storyId: string;
   readonly title: string;
   readonly task: ExchangeTask;
   readonly resumeContext: ExchangeResumeContext;
 }
-
 export interface ExchangeExportResult {
   readonly fileName: string;
   readonly requestId: string;
   readonly baseRevision: number;
   readonly breakpoint?: BreakpointCursor;
 }
-
 export interface ExchangeSopStageEvidence {
   readonly id: NonNullable<BreakpointCursor['earliestIncompleteSopStage']>;
   readonly status: 'complete' | 'incomplete' | 'pending' | 'blocked';
   readonly missingSlots: readonly string[];
   readonly evidenceIds: readonly string[];
 }
-
 export interface ExchangeSopEvidence {
   readonly stages: readonly ExchangeSopStageEvidence[];
   readonly completedSopStages: readonly ExchangeSopStageEvidence['id'][];
   readonly earliestIncompleteSopStage: BreakpointCursor['earliestIncompleteSopStage'];
   readonly missingSlotsToFill: readonly string[];
 }
-
 export interface ExchangeApplyResult {
   readonly saved: boolean;
   readonly appliedPatchIds: string[];
@@ -122,7 +106,6 @@ export interface ExchangeApplyResult {
   readonly downstreamImpacts?: readonly string[];
   readonly candidateId?: string;
 }
-
 export interface ExchangeCandidateSummary {
   readonly id: string;
   readonly replyId: string;
@@ -131,7 +114,6 @@ export interface ExchangeCandidateSummary {
   readonly summary: string;
   readonly patchIds: readonly string[];
 }
-
 export interface HairuiboExchangeApi {
   exportRequest(request: ExchangeExportRequest): Promise<ExchangeExportResult | null>;
   exportTemplate(request?: ExchangeTemplateRequest): Promise<ExchangeExportResult | null>;

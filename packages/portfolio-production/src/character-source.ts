@@ -8,7 +8,6 @@ import {
 } from '@hairuibo/asset-core';
 import { HairuiboError, PORTFOLIO_ERROR_CODES } from '@hairuibo/error-codes';
 import type { WorkCharacterSnapshot } from '@hairuibo/portfolio-domain';
-
 export type CharacterSnapshotProjection = Pick<
   WorkCharacterSnapshot,
   | 'name'

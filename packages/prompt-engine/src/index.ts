@@ -53,6 +53,7 @@ export {
 } from './director-batch-merge.js';
 export {
   planSegmentation,
+  buildSegmentationRequest,
   withSegmentationGuidance,
   SMART_SEGMENT_MAX_SECONDS,
   normalizeMaxSegmentSeconds,
@@ -62,6 +63,7 @@ export type {
   SmartSegmentation,
   SegmentationPlan,
   SegmentationEntityCatalog,
+  SegmentationInputKind,
 } from './smart-segmentation.js';
 export { validateWorkspaceGenerationPlanning } from './generation-planning.js';
 export type { WorkspaceDirectorResult, WorkspaceDirectorOptions } from './director-bridge.js';
@@ -81,7 +83,6 @@ export {
   resolveWorkspaceProvider,
 } from './provider-bridge.js';
 export type { WorkspaceProviderCapability, WorkspaceProviderResolver } from './provider-bridge.js';
-
 export { resolveScriptCharacterSelection } from './script-character-selection';
 export {
   collectCharacterBehaviorCues,

@@ -1,9 +1,4 @@
 const DATA_URL_PREFIX_RE = /^data:([^;,]+);base64,(.*)$/is;
-
-/**
- * Downscales oversized base64 images via Electron `nativeImage` to reduce vision token cost.
- * Outside Electron (e.g. Node/Vitest tests where `electron` cannot be loaded), returns the input unchanged.
- */
 export async function resizeImageBase64(
   data: string,
   mimeType: string,

@@ -15,6 +15,7 @@ import {
 } from '@hairuibo/ipc-contracts';
 import { readWorkPackPart } from '../../shared/work-pack';
 import { Dialog } from '../shell/Dialog';
+import { Icon } from '../shell/Icon';
 import { useFeedback } from '../shell/FeedbackProvider';
 import { describeIpcError } from '../shell/ipc-error';
 import { useWorkPackNavigation } from '../work-intro/work-pack-navigation';
@@ -45,9 +46,7 @@ import {
 } from './general-work-state-groups';
 import { useStateAssets } from './use-state-assets';
 import '../portfolio/portfolio-overview.css';
-
 type LinkedWorkSnapshot = LinkedWorkCardSnapshot;
-
 interface WorkAppearanceBundle {
   readonly linked: readonly LinkedWorkSnapshot[];
   readonly unlinkedSameName: readonly {
@@ -56,11 +55,9 @@ interface WorkAppearanceBundle {
   }[];
   readonly externalLive: readonly CharacterIpCrossProjectAppearanceItem[];
 }
-
 function normalizeName(value: string): string {
   return value.replace(/[\s·・()（）【】[\]_-]/gu, '').toLocaleLowerCase();
 }
-
 function mergeMetadata(
   targetMetadata: string | null,
   patch: { readonly appearanceNotes?: string; readonly ipCastingFit?: string },
@@ -74,7 +71,6 @@ function mergeMetadata(
   }
   return next;
 }
-
 function StateTurnaroundLightbox({
   workProjectId,
   group,
@@ -127,14 +123,12 @@ function StateTurnaroundLightbox({
     </Dialog>
   );
 }
-
 export function GeneralWorksInfoTab(): React.ReactElement | null {
   const characters = useCharacters();
   const { toast } = useFeedback();
   const { character, states, state, workProjectId, workReadOnly, readOnly, projectId } = characters;
   const defaultState =
     (character ? states.find((item) => item.id === character.defaultStateId) : undefined) ?? state;
-
   const [viewMode, setViewMode] = useState<'by-work' | 'all-states'>('by-work');
   const [activePackName, setActivePackName] = useState<string | null>(null);
   const [selectedWorkCharId, setSelectedWorkCharId] = useState<string | null>(null);
@@ -154,13 +148,11 @@ export function GeneralWorksInfoTab(): React.ReactElement | null {
     readonly direction: 'master_to_work' | 'work_to_master';
     readonly snapshot: LinkedWorkSnapshot;
   } | null>(null);
-
   useEffect(() => {
     setActivePackName(null);
     setSelectedWorkCharId(null);
     setPreviewStateTarget(null);
   }, [character?.id]);
-
   const appearances = useMemo(
     () => readCharacterIpAppearances(defaultState?.metadata),
     [defaultState?.metadata],
@@ -173,7 +165,6 @@ export function GeneralWorksInfoTab(): React.ReactElement | null {
     previewRevision,
     characters.syncVersion,
   ]);
-
   const { data: bundle, error: bundleError } = useLoaded(
     async (): Promise<WorkAppearanceBundle> => {
       if (!character) return { linked: [], unlinkedSameName: [], externalLive: [] };
@@ -203,12 +194,10 @@ export function GeneralWorksInfoTab(): React.ReactElement | null {
       );
       const activeWorkChars = charactersFrom(charAnswer).filter((item) => !item.archivedAt);
       const workCharMap = new Map(activeWorkChars.map((item) => [item.id, item]));
-
       const entryMap = new Map<string, CharacterIpAppearance>();
       for (const item of inCurrentProject) {
         entryMap.set(item.characterId, item);
       }
-
       const detailByCharId = new Map<
         string,
         { workCharacter: Character; workStates: readonly CharacterState[] }
@@ -220,7 +209,6 @@ export function GeneralWorksInfoTab(): React.ReactElement | null {
           .filter((item) => normalizeName(item.name) === targetNameKey)
           .map((item) => item.id),
       ]);
-
       await Promise.all(
         [...idsToInspect].map(async (id) => {
           const meta = workCharMap.get(id);
@@ -251,7 +239,6 @@ export function GeneralWorksInfoTab(): React.ReactElement | null {
           }
         }),
       );
-
       const linked: LinkedWorkSnapshot[] = [...entryMap.values()]
         .map((entry) => {
           const detail = detailByCharId.get(entry.characterId);
@@ -276,7 +263,6 @@ export function GeneralWorksInfoTab(): React.ReactElement | null {
           }
           return a.entry.workTitle.localeCompare(b.entry.workTitle, 'zh-CN', { numeric: true });
         });
-
       const unlinkedSameName = activeWorkChars
         .filter((item) => !entryMap.has(item.id) && normalizeName(item.name) === targetNameKey)
         .map((item) => ({
@@ -284,12 +270,10 @@ export function GeneralWorksInfoTab(): React.ReactElement | null {
           workTitle: worksByCollection.get(item.collectionId)?.title ?? '当前项目作品',
         }))
         .sort((a, b) => a.workTitle.localeCompare(b.workTitle, 'zh-CN', { numeric: true }));
-
       return { linked, unlinkedSameName, externalLive };
     },
     appearanceKey,
   );
-
   const linkedList = bundle?.linked ?? [];
   const boundGroups = useMemo(() => buildBoundWorkStateGroups(linkedList), [linkedList]);
   const packs = useWorkPackNavigation(
@@ -298,9 +282,7 @@ export function GeneralWorksInfoTab(): React.ReactElement | null {
     (item) => item.entry.workTitle,
     { name: activePackName, setName: setActivePackName },
   );
-
   if (!character) return null;
-
   const castingFit = readIpCastingFit(defaultState?.metadata);
   const externalLive = bundle?.externalLive ?? [];
   const otherProjectAppearances: readonly CharacterIpCrossProjectAppearanceItem[] =
@@ -321,7 +303,6 @@ export function GeneralWorksInfoTab(): React.ReactElement | null {
             statesSummary: [],
             isCurrentProject: false,
           }));
-
   const executeAppearanceSync = async (
     direction: 'master_to_work' | 'work_to_master',
     target: LinkedWorkSnapshot,
@@ -334,7 +315,6 @@ export function GeneralWorksInfoTab(): React.ReactElement | null {
     if (!defaultState || !target.defaultState) return;
     if (direction === 'master_to_work' && (!workProjectId || workReadOnly)) return;
     if (direction === 'work_to_master' && readOnly) return;
-
     const syncTag =
       direction === 'master_to_work'
         ? target.entry.characterId
@@ -363,7 +343,6 @@ export function GeneralWorksInfoTab(): React.ReactElement | null {
         );
         return;
       }
-
       const sourceState =
         direction === 'master_to_work'
           ? (states.find((s) => s.id === opts.generalStateId) ?? defaultState)
@@ -415,7 +394,6 @@ export function GeneralWorksInfoTab(): React.ReactElement | null {
       setSyncingId(null);
     }
   };
-
   const integrateSelected = async (characterIds: readonly string[]): Promise<void> => {
     if (!characterIds.length || syncingId !== null) return;
     setSyncingId('collect-all');
@@ -431,12 +409,10 @@ export function GeneralWorksInfoTab(): React.ReactElement | null {
       setSyncingId(null);
     }
   };
-
   const selectedWork =
     selectedWorkCharId !== null
       ? (linkedList.find((item) => item.entry.characterId === selectedWorkCharId) ?? null)
       : null;
-
   const renderStateCard = ({
     group,
     focusMember,
@@ -518,7 +494,6 @@ export function GeneralWorksInfoTab(): React.ReactElement | null {
       </article>
     );
   };
-
   return (
     <div className="col general-profile-hub" data-od-id="general-works-info">
       <div className="general-works-toolbar">
@@ -576,7 +551,6 @@ export function GeneralWorksInfoTab(): React.ReactElement | null {
           </button>
         </div>
       </div>
-
       {bundleError ? (
         <p role="alert" className="pstate bad">
           {bundleError}
@@ -605,25 +579,13 @@ export function GeneralWorksInfoTab(): React.ReactElement | null {
             <div className="general-work-detail-left">
               <button
                 type="button"
-                className="general-back-chevron"
+                className="u3-back-btn"
                 data-od-id="works-back-to-grid"
                 aria-label="返回作品合集"
                 title="返回作品合集"
                 onClick={() => setSelectedWorkCharId(null)}
               >
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.9"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <polyline points="15 4 7 12 15 20" />
-                </svg>
+                <Icon name="chevL" size={18} />
               </button>
               <div className="general-work-detail-title">
                 <b>{selectedWork.entry.workTitle}</b>
@@ -678,7 +640,6 @@ export function GeneralWorksInfoTab(): React.ReactElement | null {
               </button>
             </div>
           </div>
-
           <div className="general-state-grid" data-od-id="general-part-looks">
             {selectedWork.workStates.map((look) => {
               const group = findGroupForState(boundGroups, look.id);
@@ -694,31 +655,18 @@ export function GeneralWorksInfoTab(): React.ReactElement | null {
             <div className="general-work-pack-head">
               <button
                 type="button"
-                className="general-back-chevron"
+                className="u3-back-btn"
                 data-od-id="works-back-to-packs"
                 aria-label="返回全部作品合集"
                 title="返回全部作品合集"
                 onClick={() => packs.close()}
               >
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.9"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <polyline points="15 4 7 12 15 20" />
-                </svg>
+                <Icon name="chevL" size={18} />
               </button>
               <b>{packs.pack.name}</b>
               <span className="tag">共 {packs.pack.members.length} 部</span>
             </div>
           )}
-
           <div className="pf-wall-grid">
             {packs.rows.map((row) => {
               const packed = row.kind === 'pack';
@@ -807,7 +755,6 @@ export function GeneralWorksInfoTab(): React.ReactElement | null {
                 </article>
               );
             })}
-
             {!packs.pack &&
               otherProjectAppearances.map((entry) => (
                 <article
@@ -835,7 +782,6 @@ export function GeneralWorksInfoTab(): React.ReactElement | null {
           </div>
         </section>
       )}
-
       {previewStateTarget && workProjectId && (
         <StateTurnaroundLightbox
           workProjectId={workProjectId}
@@ -844,7 +790,6 @@ export function GeneralWorksInfoTab(): React.ReactElement | null {
           onClose={() => setPreviewStateTarget(null)}
         />
       )}
-
       {showMergeDialog && (bundle?.unlinkedSameName.length ?? 0) > 0 && (
         <MergeCandidatesDialog
           candidates={bundle!.unlinkedSameName}
@@ -852,7 +797,6 @@ export function GeneralWorksInfoTab(): React.ReactElement | null {
           onClose={() => setShowMergeDialog(false)}
         />
       )}
-
       {quickEditTarget && workProjectId && (
         <QuickEditWorkDialog
           workProjectId={workProjectId}
@@ -861,7 +805,6 @@ export function GeneralWorksInfoTab(): React.ReactElement | null {
           onClose={() => setQuickEditTarget(null)}
         />
       )}
-
       {copyLookTarget && workProjectId && (
         <CopyLookAcrossWorksDialog
           workProjectId={workProjectId}
@@ -872,7 +815,6 @@ export function GeneralWorksInfoTab(): React.ReactElement | null {
           onClose={() => setCopyLookTarget(null)}
         />
       )}
-
       {syncDiffTarget && defaultState && (
         <AppearanceSyncDiffDialog
           direction={syncDiffTarget.direction}

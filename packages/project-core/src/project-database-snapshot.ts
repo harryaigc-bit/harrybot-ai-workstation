@@ -5,8 +5,6 @@ import { tmpdir } from 'node:os';
 import { BackupService, DatabaseClient, DATABASE_SCOPES } from '@hairuibo/database';
 import type { ILogger } from '@hairuibo/logger';
 import { assertDefined } from '@hairuibo/shared-types';
-
-/** Use SQLite's online backup even when the caller has no connection. */
 export async function snapshotProjectDatabase(
   sourcePath: string,
   targetPath: string,
@@ -34,8 +32,6 @@ export async function snapshotProjectDatabase(
     if (!main?.file || canonical(main.file) !== canonical(sourcePath)) {
       throw new Error('Snapshot connection does not match the source database file');
     }
-    // SQLite on Windows cannot create a backup at every long project path
-    // that the filesystem can write. Stage it under a short private directory.
     const temp = resolve(tmpdir());
     const staging = mkdtempSync(join(temp, 'hrb-db-'));
     try {

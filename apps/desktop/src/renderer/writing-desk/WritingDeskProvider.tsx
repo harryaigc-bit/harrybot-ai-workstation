@@ -1,9 +1,3 @@
-/**
- * Writing Desk state shared by U2 (work list) and U3 (header, tabs, tab bodies): the project's works,
- * the selected work and tab, and the real save status. All data comes from the main-process services
- * (`listWorks` / `createWork` / `renameWork` / `setWorkCategory`); the selected tab is remembered per
- * work as device workspace state (`get/setWritingWorkspaceState`), never as project data.
- */
 import {
   createContext,
   useCallback,
@@ -28,9 +22,7 @@ import { applyWorkspacePatch } from './workspace-patch';
 import { DEFAULT_WRITING_TAB, isWritingTab } from './writing-tabs';
 import type { WritingTabId } from './writing-tabs';
 import { publishWritingPage } from '../codex/page-context';
-
 export type SaveStatus = 'saved' | 'saving' | 'failed';
-
 export interface WritingDeskValue {
   readonly projectId: string;
   readonly readOnly: boolean;
@@ -40,7 +32,6 @@ export interface WritingDeskValue {
   readonly work: WorkDto | null;
   readonly tab: WritingTabId;
   readonly saveStatus: SaveStatus;
-  /** Device-local presentation state of the selected work (tab, sub-views, selected node …). */
   readonly workspace: WritingWorkspaceStateDto;
   readonly patchWorkspace: (patch: WritingWorkspacePatchDto) => void;
   readonly selectWork: (storyId: string) => void;
@@ -49,14 +40,10 @@ export interface WritingDeskValue {
   readonly createWork: (title: string, category?: WorkCategoryDto) => Promise<WorkDto>;
   readonly renameWork: (storyId: string, title: string) => Promise<WorkDto>;
   readonly lockCategory: (storyId: string, category: WorkCategoryDto) => Promise<WorkDto>;
-  /** Marks a write as running; the save indicator follows its real outcome. */
   readonly trackSave: <T>(write: Promise<T>) => Promise<T>;
 }
-
 const WritingDeskContext = createContext<WritingDeskValue | null>(null);
-
 const lastWorkKey = (projectId: string): string => `hairuibo.writing.lastWork.${projectId}`;
-
 function readLastWork(projectId: string): string | null {
   try {
     return window.localStorage.getItem(lastWorkKey(projectId));
@@ -64,7 +51,6 @@ function readLastWork(projectId: string): string | null {
     return null;
   }
 }
-
 function writeLastWork(projectId: string, storyId: string): void {
   try {
     window.localStorage.setItem(lastWorkKey(projectId), storyId);
@@ -72,12 +58,9 @@ function writeLastWork(projectId: string, storyId: string): void {
     // A remembered selection is a convenience only.
   }
 }
-
-/** Re-throws an IPC rejection as an Error whose message is the Chinese text to show. */
 function readable(error: unknown): Error {
   return new Error(describeIpcError(error));
 }
-
 export function WritingDeskProvider({
   project,
   readOnly,
@@ -93,7 +76,6 @@ export function WritingDeskProvider({
   const [tab, setTabState] = useState<WritingTabId>(DEFAULT_WRITING_TAB);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved');
   const [workspace, setWorkspace] = useState<WritingWorkspaceStateDto>({});
-  // Bumped by a jump from the 作品集, so the stored tab / node of the (possibly same) work is read again.
   const [workspaceTick, setWorkspaceTick] = useState(0);
   const pending = useRef(0);
   useEffect(() => {
@@ -105,14 +87,11 @@ export function WritingDeskProvider({
       ...(workspace.nodeId ? { nodeId: workspace.nodeId } : {}),
     });
   }, [projectId, activeId, tab, workspace.nodeId]);
-
-  // Focus mode hides U1 and U2 while the 写作台 is the visible module, and never outlives it.
   const focusMode = workspace.focusMode === true;
   useEffect(() => {
     shellFocus.set(active && focusMode);
     return () => shellFocus.set(false);
   }, [active, focusMode]);
-
   const reload = useCallback(async (): Promise<void> => {
     try {
       const list = await window.hairuiboAPI.listWorks({ projectId });
@@ -130,12 +109,9 @@ export function WritingDeskProvider({
       setMessage(describeIpcError(error));
     }
   }, [projectId]);
-
   useEffect(() => {
     void reload();
   }, [reload]);
-
-  // A work made, renamed or completed in the 作品集 or the 角色库 is listed here at once (nothing is recreated).
   useEffect(
     () =>
       onStructureChanged((change) => {
@@ -148,8 +124,6 @@ export function WritingDeskProvider({
       }),
     [projectId, reload],
   );
-
-  // Restore the tab last used for the selected work on this device.
   useEffect(() => {
     if (!activeId) return undefined;
     let alive = true;
@@ -167,7 +141,6 @@ export function WritingDeskProvider({
       alive = false;
     };
   }, [projectId, activeId, workspaceTick]);
-
   const trackSave = useCallback(<T,>(write: Promise<T>): Promise<T> => {
     pending.current += 1;
     setSaveStatus('saving');
@@ -184,7 +157,6 @@ export function WritingDeskProvider({
       },
     );
   }, []);
-
   const selectWork = useCallback(
     (storyId: string): void => {
       setActiveId(storyId);
@@ -192,8 +164,6 @@ export function WritingDeskProvider({
     },
     [projectId],
   );
-
-  // A jump from the 作品集 (`work/<id>/<stamp>`) opens that work once it is known.
   const handledRoute = useRef<string | null>(null);
   useEffect(() => {
     const target = workOfRoute(subRoute);
@@ -204,12 +174,9 @@ export function WritingDeskProvider({
       setWorkspaceTick((current) => current + 1);
     }
   }, [subRoute, works, selectWork]);
-
   const patchWorkspace = useCallback(
     (patch: WritingWorkspacePatchDto): void => {
       if (!activeId) return;
-      // The screen follows at once; the stored copy (device-local, allowed for read-only projects,
-      // never part of the project) replaces it when the main process answers.
       setWorkspace((current) => applyWorkspacePatch(current, patch));
       window.hairuiboAPI
         .setWritingWorkspaceState({ projectId, storyId: activeId, state: patch })
@@ -218,7 +185,6 @@ export function WritingDeskProvider({
     },
     [projectId, activeId],
   );
-
   const setTab = useCallback(
     (next: WritingTabId): void => {
       setTabState(next);
@@ -226,7 +192,6 @@ export function WritingDeskProvider({
     },
     [patchWorkspace],
   );
-
   const createWork = useCallback(
     async (title: string, category?: WorkCategoryDto): Promise<WorkDto> => {
       const created = await trackSave(
@@ -249,7 +214,6 @@ export function WritingDeskProvider({
     },
     [projectId, reload, selectWork, trackSave],
   );
-
   const renameWork = useCallback(
     async (storyId: string, title: string): Promise<WorkDto> => {
       const renamed = await trackSave(window.hairuiboAPI.renameWork({ projectId, storyId, title }));
@@ -259,20 +223,17 @@ export function WritingDeskProvider({
     },
     [projectId, reload, trackSave],
   );
-
   const lockCategory = useCallback(
     async (storyId: string, category: WorkCategoryDto): Promise<WorkDto> => {
       const locked = await trackSave(
         window.hairuiboAPI.setWorkCategory({ projectId, storyId, category }),
       );
       await reload();
-      // the work now exists in the 作品集 and has its 角色库 collection: tell them
       emitStructureChanged({ projectId, storyId, scope: 'work', source: 'writing' });
       return locked;
     },
     [projectId, reload, trackSave],
   );
-
   const work = works.find((item) => item.storyId === activeId) ?? null;
   const value = useMemo<WritingDeskValue>(
     () => ({
@@ -314,10 +275,8 @@ export function WritingDeskProvider({
       trackSave,
     ],
   );
-
   return <WritingDeskContext.Provider value={value}>{children}</WritingDeskContext.Provider>;
 }
-
 export function useWritingDesk(): WritingDeskValue {
   const value = useContext(WritingDeskContext);
   if (!value) throw new Error('useWritingDesk must be used inside WritingDeskProvider');

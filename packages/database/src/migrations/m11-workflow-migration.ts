@@ -25,5 +25,4 @@ export const M11_WORKFLOW_MIGRATION: MigrationDefinition = {
     record_json TEXT NOT NULL CHECK(json_valid(record_json))
   );
   CREATE INDEX idx_workflow_records_project ON t_workflow_export_record(project_id, created_at);`,
-  down: 'DROP TABLE IF EXISTS t_workflow_export_record; DROP TABLE IF EXISTS t_workflow_template_revision; DROP TABLE IF EXISTS t_workflow_template;',
 };

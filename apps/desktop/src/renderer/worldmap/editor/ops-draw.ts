@@ -1,9 +1,3 @@
-/**
- * Drawing tools: river, lake, road, building footprint (polygon or rectangle), area / path arrangement and
- * the export-region selection. A draft lives only in memory (the engine's direct controller) until the
- * user applies it; applying creates the object and, when chosen, grades or carves the terrain in ONE
- * undoable operation. Escape, a tool change, blur or a lost pointer discards the draft untouched.
- */
 import { makeSceneObject } from '@hairuibo/world-map-core';
 import type { SceneCommand } from '@hairuibo/world-map-core';
 import type { SceneObjectKind } from '@hairuibo/shared-types';
@@ -13,13 +7,11 @@ import type { WorldEditor } from './WorldEditor';
 import { messageOf } from './explain';
 import { KIND_LAYER, KIND_NAME, type ToolId } from './types';
 import { ASSETS, layerIdFor, selectObject } from './ops-scene';
-
 interface DirectDef {
   readonly kind: DirectCreationKind;
   readonly min: number;
   readonly label: string;
 }
-
 export const DIRECT_TOOLS: Readonly<Partial<Record<ToolId, DirectDef>>> = {
   'draw-river': { kind: 'RIVER', min: 2, label: '河流' },
   'draw-lake': { kind: 'LAKE', min: 3, label: '湖泊' },
@@ -27,14 +19,10 @@ export const DIRECT_TOOLS: Readonly<Partial<Record<ToolId, DirectDef>>> = {
   'draw-fp': { kind: 'BUILDING', min: 3, label: '建筑体量' },
   'draw-rect': { kind: 'BUILDING', min: 3, label: '建筑体量' },
 };
-
 const BUDGET_OBJECTS = 400;
-
 function layerKeyForKind(kind: DirectCreationKind) {
   return KIND_LAYER[kind as SceneObjectKind];
 }
-
-/** Starts (or restarts) a draft for the chosen drawing tool. */
 export async function beginDraw(ed: WorldEditor, tool: ToolId): Promise<boolean> {
   const def = DIRECT_TOOLS[tool];
   const isArrangement = tool === 'draw-area' || tool === 'draw-path';
@@ -88,7 +76,6 @@ export async function beginDraw(ed: WorldEditor, tool: ToolId): Promise<boolean>
   ed.notify();
   return true;
 }
-
 export async function addDraftPoint(ed: WorldEditor, point: MapPoint): Promise<void> {
   const tool = ed.ui.tool;
   if (tool === 'draw-area' || tool === 'draw-path') {
@@ -127,7 +114,6 @@ export async function addDraftPoint(ed: WorldEditor, point: MapPoint): Promise<v
   ed.scheduleOverlay();
   ed.notify();
 }
-
 export function hoverDraft(ed: WorldEditor, point: MapPoint | null): void {
   if (!point) return;
   if (ed.ui.tool === 'region') {
@@ -137,8 +123,6 @@ export function hoverDraft(ed: WorldEditor, point: MapPoint | null): void {
   } else return;
   ed.scheduleOverlay();
 }
-
-/** Enter / double click: the draft is complete and ready to be applied; nothing is created yet. */
 export async function finishDraftOp(ed: WorldEditor): Promise<void> {
   const tool = ed.ui.tool;
   if (tool === 'region') {
@@ -174,14 +158,11 @@ export async function finishDraftOp(ed: WorldEditor): Promise<void> {
   ed.scheduleOverlay();
   ed.notify();
 }
-
 export function cancelDraftOp(ed: WorldEditor): void {
   ed.cancelDrafts();
   ed.ui.draftDone = false;
   ed.setStatus('ready', '已取消草稿，地图不变');
 }
-
-/** Applies the completed draft: one object (and optional terrain work) as one undo entry. */
 export async function applyDraft(ed: WorldEditor): Promise<boolean> {
   const tool = ed.ui.tool;
   if (tool === 'draw-area' || tool === 'draw-path') return generateArrangement(ed);
@@ -214,19 +195,16 @@ export async function applyDraft(ed: WorldEditor): Promise<boolean> {
     if (id) selectObject(ed, id);
     if (def.kind === 'LAKE' && ed.ui.water.elevationUser && id)
       await setLakeLevel(ed, id, ed.ui.water.elevation);
-    await beginDraw(ed, tool); // keep drawing: a fresh draft is ready
+    await beginDraw(ed, tool);
   } else {
-    // A refused draft stays so the user can correct the settings and try again.
     await restoreDraft(ed, tool);
   }
   return ok;
 }
-
 async function restoreDraft(ed: WorldEditor, _tool: ToolId): Promise<void> {
   ed.ui.draftDone = false;
   ed.notify();
 }
-
 async function setLakeLevel(ed: WorldEditor, id: string, elevation: number): Promise<void> {
   await ed.execute(
     '设置水面高程',
@@ -242,7 +220,6 @@ async function setLakeLevel(ed: WorldEditor, id: string, elevation: number): Pro
     { prepare: true },
   );
 }
-
 function polygonArea(points: readonly MapPoint[]): number {
   let a = 0;
   for (let i = 0; i < points.length; i++) {
@@ -252,9 +229,6 @@ function polygonArea(points: readonly MapPoint[]): number {
   }
   return Math.abs(a) / 2;
 }
-
-// ---- rectangles (footprint and export region) -------------------------------------------------
-
 export function rectCorners(a: MapPoint, b: MapPoint): MapPoint[] {
   return [
     { east: a.east, north: a.north },
@@ -263,13 +237,11 @@ export function rectCorners(a: MapPoint, b: MapPoint): MapPoint[] {
     { east: a.east, north: b.north },
   ];
 }
-
 export function setRectDrag(ed: WorldEditor, start: MapPoint | null, current: MapPoint): void {
   if (!start) return;
   ed.ui.rectDrag = { start, current };
   ed.scheduleOverlay();
 }
-
 export async function finishRectDrag(
   ed: WorldEditor,
   start: MapPoint | null,
@@ -297,7 +269,6 @@ export async function finishRectDrag(
     ed.scheduleOverlay();
     return;
   }
-  // Building footprint rectangle: four corners become the draft polygon (allow compact 4m+ story buildings).
   if (size <= 3) {
     ed.cancelDrafts();
     ed.setStatus('invalid', '轮廓太小，已忽略');
@@ -313,8 +284,6 @@ export async function finishRectDrag(
   ed.scheduleOverlay();
   ed.notify();
 }
-
-/** An accepted export region must be at least 2 500 m²; otherwise it is dropped with a message. */
 function acceptRegion(ed: WorldEditor): void {
   const region = ed.exportSelection.selection();
   if (!region || polygonArea(region) < 2500) {
@@ -329,7 +298,6 @@ function acceptRegion(ed: WorldEditor): void {
   ed.notify();
   ed.onRegionDone?.();
 }
-
 export function startRegion(ed: WorldEditor, mode: 'rect' | 'poly'): void {
   ed.cancelDrafts();
   ed.exportSelection.clear();
@@ -347,15 +315,11 @@ export function startRegion(ed: WorldEditor, mode: 'rect' | 'poly'): void {
   ed.scheduleOverlay();
   ed.notify();
 }
-
 export function clearRegion(ed: WorldEditor): void {
   ed.exportSelection.clear();
   ed.scheduleOverlay();
   ed.notify();
 }
-
-// ---- arrangement along a path / inside an area -----------------------------------------------
-
 export async function generateArrangement(ed: WorldEditor): Promise<boolean> {
   const tool = ed.ui.tool;
   const asset = ASSETS.find((a) => a.id === ed.ui.object.assetId) ?? ASSETS[0];
@@ -465,7 +429,6 @@ export async function generateArrangement(ed: WorldEditor): Promise<boolean> {
   }
   return ok;
 }
-
 function inside(polygon: readonly MapPoint[], p: MapPoint): boolean {
   let hit = false;
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {

@@ -2,7 +2,6 @@ import { Mesh } from 'three';
 import type { Object3D } from 'three';
 import { CF01_PRODUCTION_SHA256, FACS_PROCEDURAL_ACTIONS } from '@hairuibo/ipc-contracts';
 import type { FacsRuntimeContract } from '@hairuibo/ipc-contracts';
-
 export interface MorphManifestRow {
   readonly shapeKeyName: string;
   readonly meshName: string;
@@ -23,8 +22,6 @@ export class FacsRuntimeError extends Error {
     this.name = 'FacsRuntimeError';
   }
 }
-
-/** Discover real dictionaries, including oral follower bindings. Counts are per head, not sum of meshes. */
 export function discoverMorphs(
   scene: Object3D,
   contract: FacsRuntimeContract,
@@ -154,7 +151,6 @@ export function discoverMorphs(
       });
     }
   });
-  // Followers (lashes, brows, teeth) may carry eye-closure or AU targets too; the head carries the whole contract.
   const heads = meshes.filter((mesh) =>
     [...expected].every((name) => mesh.morphTargetDictionary?.[name] !== undefined),
   );

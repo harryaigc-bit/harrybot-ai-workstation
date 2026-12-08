@@ -1,12 +1,9 @@
 import { characterLookScenes } from './character-looks';
-
 export type CharacterBehaviorKind = 'SIGNATURE_SEQUENCE' | 'HABIT_ACTION' | 'MICRO_EXPRESSION';
-
 export interface CharacterBehaviorSceneAnchor {
   readonly scriptId: string;
   readonly headingBlockId: string;
 }
-
 export type CharacterBehaviorLookBinding =
   | { readonly mode: 'ALL' }
   | { readonly mode: 'SPECIFIC'; readonly stateIds: readonly string[] }
@@ -18,7 +15,6 @@ export type CharacterBehaviorLookBinding =
       readonly fromScene?: CharacterBehaviorSceneAnchor;
       readonly anchorLabel?: string;
     };
-
 export interface CharacterBehaviorBeat {
   readonly id: string;
   readonly title: string;
@@ -26,13 +22,11 @@ export interface CharacterBehaviorBeat {
   readonly action: string;
   readonly cameraOrVfx?: string;
 }
-
 export interface CharacterBehaviorSource {
   readonly kind: 'CUSTOM' | 'WORK_LIBRARY' | 'GLOBAL_LIBRARY' | 'REFERENCE_LIBRARY';
   readonly id?: string;
   readonly label?: string;
 }
-
 export interface CharacterBehavior {
   readonly id: string;
   readonly kind: CharacterBehaviorKind;
@@ -50,13 +44,11 @@ export interface CharacterBehavior {
   readonly syncedGlobalEntryId?: string | null;
   readonly updatedAt?: string;
 }
-
 export interface CharacterBehaviorMatch {
   readonly behavior: CharacterBehavior;
   readonly via: 'trigger' | 'name' | 'alwaysActive';
   readonly matched: string;
 }
-
 export interface CharacterBehaviorExpansionInput {
   readonly characterName: string;
   readonly behavior: CharacterBehavior;
@@ -64,26 +56,22 @@ export interface CharacterBehaviorExpansionInput {
   readonly targetStateName?: string | null;
   readonly targetLookSummary?: string | null;
 }
-
 const VALID_KINDS = new Set<CharacterBehaviorKind>([
   'SIGNATURE_SEQUENCE',
   'HABIT_ACTION',
   'MICRO_EXPRESSION',
 ]);
-
 const VALID_SOURCES = new Set<CharacterBehaviorSource['kind']>([
   'CUSTOM',
   'WORK_LIBRARY',
   'GLOBAL_LIBRARY',
   'REFERENCE_LIBRARY',
 ]);
-
 const VALID_ANCHOR_KINDS = new Set<'STATE' | 'TIMELINE_EVENT' | 'SCENE'>([
   'STATE',
   'TIMELINE_EVENT',
   'SCENE',
 ]);
-
 const LIMITS = {
   MAX_BEHAVIORS: 80,
   ID_MAX: 128,
@@ -101,9 +89,7 @@ const LIMITS = {
   SOURCE_LABEL_MAX: 200,
   BOUND_STATES_MAX: 100,
 } as const;
-
 const charLen = (value: string): number => Array.from(value).length;
-
 function requireShortString(value: unknown, field: string, max: number): string {
   if (typeof value !== 'string') throw new Error(`${field}格式无效。`);
   const trimmed = value.trim();
@@ -111,7 +97,6 @@ function requireShortString(value: unknown, field: string, max: number): string 
     throw new Error(`${field}须为 1～${max} 字以内的文字。`);
   return trimmed;
 }
-
 function optionalShortString(value: unknown, field: string, max: number): string | undefined {
   if (value === undefined || value === null) return undefined;
   if (typeof value !== 'string') throw new Error(`${field}格式无效。`);
@@ -120,7 +105,6 @@ function optionalShortString(value: unknown, field: string, max: number): string
   if (charLen(trimmed) > max) throw new Error(`${field}须在 ${max} 字以内。`);
   return trimmed;
 }
-
 function normalizeBeat(raw: unknown): CharacterBehaviorBeat {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw))
     throw new Error('特征行为分拍格式无效。');
@@ -138,7 +122,6 @@ function normalizeBeat(raw: unknown): CharacterBehaviorBeat {
     ...(cameraOrVfx !== undefined ? { cameraOrVfx } : {}),
   };
 }
-
 function normalizeSource(raw: unknown): CharacterBehaviorSource | undefined {
   if (raw === undefined || raw === null) return undefined;
   if (typeof raw !== 'object' || Array.isArray(raw))
@@ -155,7 +138,6 @@ function normalizeSource(raw: unknown): CharacterBehaviorSource | undefined {
     ...(label !== undefined ? { label } : {}),
   };
 }
-
 function normalizeLookBinding(raw: unknown): CharacterBehaviorLookBinding | undefined {
   if (raw === undefined || raw === null) return undefined;
   if (!raw || typeof raw !== 'object' || Array.isArray(raw))
@@ -214,17 +196,14 @@ function normalizeLookBinding(raw: unknown): CharacterBehaviorLookBinding | unde
   }
   throw new Error('特征行为形象绑定模式无效。');
 }
-
 export function characterBehaviorDisplayName(visualAction: string): string {
   const firstAction = visualAction.trim().split(/[。！？；，、\n]/u, 1)[0] ?? '';
   return /\p{Script=Han}/u.test(firstAction) ? Array.from(firstAction).slice(0, 24).join('') : '特征动作';
 }
-
 export function readableCharacterBehavior(behavior: CharacterBehavior): CharacterBehavior {
   return behavior.name === behavior.id && /^[a-z0-9][\w-]*$/iu.test(behavior.id)
     ? { ...behavior, name: characterBehaviorDisplayName(behavior.videoPrompt) } : behavior;
 }
-
 function normalizeBehavior(raw: unknown): CharacterBehavior {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw))
     throw new Error('特征行为条目格式无效。');
@@ -235,7 +214,6 @@ function normalizeBehavior(raw: unknown): CharacterBehavior {
     throw new Error('特征行为类型无效。');
   const kind = rawKind as CharacterBehaviorKind;
   const name = requireShortString(row['name'], '特征行为名称', LIMITS.NAME_MAX);
-
   const rawTriggers = row['triggers'] ?? [];
   if (!Array.isArray(rawTriggers) || rawTriggers.length > LIMITS.TRIGGERS_MAX)
     throw new Error(`触发词最多 ${LIMITS.TRIGGERS_MAX} 个。`);
@@ -248,36 +226,29 @@ function normalizeBehavior(raw: unknown): CharacterBehavior {
       throw new Error(`单个触发词须在 ${LIMITS.TRIGGER_MAX} 字以内。`);
     triggerSet.add(trimmed);
   }
-
   let alwaysActive: boolean | undefined;
   if (row['alwaysActive'] !== undefined && row['alwaysActive'] !== null) {
     if (typeof row['alwaysActive'] !== 'boolean')
       throw new Error('常驻习惯开关格式无效。');
     alwaysActive = row['alwaysActive'];
   }
-
   const triggerContext = optionalShortString(row['triggerContext'], '触发情境', LIMITS.CONTEXT_MAX);
-
   let beats: CharacterBehaviorBeat[] | undefined;
   if (row['beats'] !== undefined && row['beats'] !== null) {
     if (!Array.isArray(row['beats']) || row['beats'].length > LIMITS.BEATS_MAX)
       throw new Error(`分拍数量最多 ${LIMITS.BEATS_MAX} 拍。`);
     beats = row['beats'].map((beat) => normalizeBeat(beat));
   }
-
   const rawVideoPrompt = row['videoPrompt'] ?? '';
   if (typeof rawVideoPrompt !== 'string') throw new Error('生视频提示词格式无效。');
   const videoPrompt = rawVideoPrompt.trim();
   if (charLen(videoPrompt) > LIMITS.VIDEO_PROMPT_MAX)
     throw new Error(`生视频提示词须在 ${LIMITS.VIDEO_PROMPT_MAX} 字以内。`);
-
   const targetStateId =
     row['targetStateId'] === null
       ? null
       : optionalShortString(row['targetStateId'], '变化后形象', LIMITS.ID_MAX);
-
   const lookBinding = normalizeLookBinding(row['lookBinding']);
-
   let referenceAssetIds: string[] | undefined;
   if (row['referenceAssetIds'] !== undefined && row['referenceAssetIds'] !== null) {
     if (
@@ -291,7 +262,6 @@ function normalizeBehavior(raw: unknown): CharacterBehavior {
     }
     referenceAssetIds = [...ids];
   }
-
   const source = normalizeSource(row['source']);
   const syncedWorkEntryId =
     row['syncedWorkEntryId'] === null
@@ -302,7 +272,6 @@ function normalizeBehavior(raw: unknown): CharacterBehavior {
       ? null
       : optionalShortString(row['syncedGlobalEntryId'], '通用总库条目标识', LIMITS.ID_MAX);
   const updatedAt = optionalShortString(row['updatedAt'], '更新时间', 64);
-
   return {
     id,
     kind,
@@ -321,8 +290,6 @@ function normalizeBehavior(raw: unknown): CharacterBehavior {
     ...(updatedAt !== undefined ? { updatedAt } : {}),
   };
 }
-
-/** Parse and validate `characterBehaviors` stored in `CharacterState.metadata`. */
 export function characterBehaviors(metadata: string | null): CharacterBehavior[] {
   if (!metadata) return [];
   let value: unknown;
@@ -344,8 +311,6 @@ export function characterBehaviors(metadata: string | null): CharacterBehavior[]
   }
   return result;
 }
-
-/** Return updated `CharacterState.metadata` JSON preserving sibling keys such as `sceneLooks` and `appearanceNotes`. */
 export function withCharacterBehaviors(
   metadata: string | null,
   behaviors: readonly CharacterBehavior[],
@@ -363,8 +328,6 @@ export function withCharacterBehaviors(
   characterBehaviors(result);
   return result;
 }
-
-/** Compose a concrete beat-by-beat visual prompt string suitable for video generation models. */
 export function composeBehaviorVideoPrompt(
   behavior: Pick<CharacterBehavior, 'name' | 'beats' | 'videoPrompt' | 'triggerContext'>,
 ): string {
@@ -380,8 +343,6 @@ export function composeBehaviorVideoPrompt(
   }
   return behavior.videoPrompt.trim();
 }
-
-/** Match character signature behaviors against script/brief/prompt text. */
 export function matchCharacterBehaviorsInText(
   text: string,
   behaviors: readonly CharacterBehavior[],
@@ -391,7 +352,6 @@ export function matchCharacterBehaviorsInText(
   const lower = trimmed.toLowerCase();
   const includeAlways = options?.includeAlwaysActive !== false;
   const matches: CharacterBehaviorMatch[] = [];
-
   for (const behavior of behaviors) {
     if (trimmed) {
       const sortedTriggers = [...behavior.triggers]
@@ -419,11 +379,6 @@ export function matchCharacterBehaviorsInText(
   }
   return matches;
 }
-
-/**
- * Expand a prompt string idempotently with matched character signature behavior details so the resulting prompt is
- * ready for video generation tools.
- */
 export function expandPromptWithCharacterBehaviors(
   promptText: string,
   items: readonly CharacterBehaviorExpansionInput[],
@@ -432,15 +387,12 @@ export function expandPromptWithCharacterBehaviors(
   const seen = new Set<string>();
   const blocks: string[] = [];
   const applied: string[] = [];
-
   for (const item of items) {
     const key = `${item.characterName}::${item.behavior.id}`;
     if (seen.has(key)) continue;
     seen.add(key);
-
     const header = `【特征行为展开 · ${item.characterName}「${item.behavior.name}」】`;
     if (compactPrompt.includes(header.replace(/\s+/gu, '').toLowerCase())) continue;
-
     const beatsText = item.behavior.beats?.length
       ? composeBehaviorVideoPrompt({
           name: item.behavior.name,
@@ -450,7 +402,6 @@ export function expandPromptWithCharacterBehaviors(
       : '';
     const promptBody = item.behavior.videoPrompt.trim() || beatsText;
     if (!promptBody) continue;
-
     const compactBody = promptBody.replace(/\s+/gu, '').toLowerCase();
     const signature = compactBody.slice(0, Math.min(18, compactBody.length));
     const firstBeatSig =
@@ -461,7 +412,6 @@ export function expandPromptWithCharacterBehaviors(
     ) {
       continue;
     }
-
     const lines = [header, `视觉与动作描述：${promptBody}`];
     if (
       beatsText &&
@@ -474,17 +424,14 @@ export function expandPromptWithCharacterBehaviors(
       const summary = item.targetLookSummary ? `（${item.targetLookSummary}）` : '';
       lines.push(`形态变化：动作完成后切换至「${item.targetStateName}」${summary}`);
     }
-
     blocks.push(lines.join('\n'));
     applied.push(`${item.characterName} · ${item.behavior.name}`);
   }
-
   if (blocks.length === 0) return { expandedText: promptText, applied: [] };
   const base = promptText.trim();
   const expandedText = base ? `${base}\n\n${blocks.join('\n\n')}` : blocks.join('\n\n');
   return { expandedText, applied };
 }
-
 export interface CharacterBehaviorStateSummary {
   readonly id: string;
   readonly name: string;
@@ -494,13 +441,11 @@ export interface CharacterBehaviorStateSummary {
   readonly metadata: string | null;
   readonly birthDateOverride?: string | null;
 }
-
 export interface CharacterBehaviorScriptSceneSummary {
   readonly scriptId: string;
   readonly headingBlockId: string;
   readonly title?: string;
 }
-
 export interface CharacterBehaviorTimelineEventSummary {
   readonly id: string;
   readonly title: string;
@@ -510,14 +455,12 @@ export interface CharacterBehaviorTimelineEventSummary {
   readonly orderIndex?: number;
   readonly createdAt?: string;
 }
-
 export interface CharacterBehaviorTimelineContext {
   readonly defaultStateId: string;
   readonly states: readonly CharacterBehaviorStateSummary[];
   readonly scriptScenes?: readonly CharacterBehaviorScriptSceneSummary[];
   readonly timelineEvents?: readonly CharacterBehaviorTimelineEventSummary[];
 }
-
 export interface OrderedCharacterStateEntry {
   readonly state: CharacterBehaviorStateSummary;
   readonly isDefault: boolean;
@@ -527,7 +470,6 @@ export interface OrderedCharacterStateEntry {
   readonly bucket: number;
   readonly primary: number;
 }
-
 const AGE_STAGE_WORDS: readonly [RegExp, number][] = [
   [/出生|诞生|降生|呱呱坠地/u, 0],
   [/婴儿|襁褓/u, 0.5],
@@ -541,7 +483,6 @@ const AGE_STAGE_WORDS: readonly [RegExp, number][] = [
   [/中年/u, 45],
   [/老年|晚年|暮年/u, 72],
 ];
-
 const CN_DIGITS: Readonly<Record<string, number>> = {
   零: 0,
   一: 1,
@@ -555,15 +496,12 @@ const CN_DIGITS: Readonly<Record<string, number>> = {
   八: 8,
   九: 9,
 };
-
 function parseChineseAgeNumber(text: string): number | null {
   if (!/^[零一二两三四五六七八九十]+$/u.test(text)) return null;
   if (!text.includes('十')) return text.length === 1 ? (CN_DIGITS[text] ?? null) : null;
   const [tens, ones] = text.split('十');
   return (tens ? (CN_DIGITS[tens] ?? 0) : 1) * 10 + (ones ? (CN_DIGITS[ones] ?? 0) : 0);
 }
-
-/** Parse approximate age in years from look/event time labels for chronological ordering. */
 export function parseChronologicalAge(
   labels: readonly (string | null | undefined)[],
   birthYear: number | null = null,
@@ -586,7 +524,6 @@ export function parseChronologicalAge(
   }
   return null;
 }
-
 function safeStateSceneLooks(metadata: string | null): readonly { scriptId: string; headingBlockId: string }[] {
   try {
     return characterLookScenes(metadata);
@@ -594,7 +531,6 @@ function safeStateSceneLooks(metadata: string | null): readonly { scriptId: stri
     return [];
   }
 }
-
 function safeParseBehaviorsForCollection(metadata: string | null): readonly CharacterBehavior[] {
   try {
     return characterBehaviors(metadata);
@@ -602,11 +538,6 @@ function safeParseBehaviorsForCollection(metadata: string | null): readonly Char
     return [];
   }
 }
-
-/**
- * Order a character's states chronologically across flashback looks, script scene appearance order,
- * life-stage age progression, and newly added/undated looks.
- */
 export function orderCharacterStatesChronologically(
   ctx: CharacterBehaviorTimelineContext,
 ): OrderedCharacterStateEntry[] {
@@ -617,7 +548,6 @@ export function orderCharacterStatesChronologically(
     ? parseChronologicalAge([defaultState.ageLabel, defaultState.name], birthYear)
     : null;
   const scriptScenes = ctx.scriptScenes ?? [];
-
   const nonDefaultSceneIndices = new Map<string, number[]>();
   const nonDefaultOwnedScenes = new Set<number>();
   for (const state of ctx.states) {
@@ -632,7 +562,6 @@ export function orderCharacterStatesChronologically(
     });
     nonDefaultSceneIndices.set(state.id, matched);
   }
-
   const rawEntries = ctx.states.map((state, originalIndex) => {
     const isDefault = state.id === ctx.defaultStateId;
     const age = parseChronologicalAge([state.ageLabel, state.name], birthYear);
@@ -651,7 +580,6 @@ export function orderCharacterStatesChronologically(
     } else {
       sceneIndices = nonDefaultSceneIndices.get(state.id) ?? [];
     }
-
     const firstSceneIndex = sceneIndices.length > 0 ? sceneIndices[0]! : null;
     let bucket: number;
     let primary: number;
@@ -671,7 +599,6 @@ export function orderCharacterStatesChronologically(
       bucket = 2;
       primary = age ?? Number.MAX_SAFE_INTEGER;
     }
-
     return {
       state,
       isDefault,
@@ -685,7 +612,6 @@ export function orderCharacterStatesChronologically(
       originalIndex,
     };
   });
-
   rawEntries.sort(
     (a, b) =>
       a.bucket - b.bucket ||
@@ -694,15 +620,8 @@ export function orderCharacterStatesChronologically(
       a.createdAt.localeCompare(b.createdAt) ||
       a.originalIndex - b.originalIndex,
   );
-
   return rawEntries.map(({ sortOrder: _s, createdAt: _c, originalIndex: _i, ...entry }) => entry);
 }
-
-/**
- * Collect a character's unified behavior library across all states, deduplicated by id.
- * Legacy behaviors saved on a non-default state without `lookBinding` automatically preserve
- * `{ mode: 'SPECIFIC', stateIds: [originState.id] }` so existing authoring never silently broadens.
- */
 export function collectCharacterBehaviors(
   states: readonly Pick<CharacterBehaviorStateSummary, 'id' | 'metadata'>[],
   defaultStateId: string,
@@ -714,7 +633,6 @@ export function collectCharacterBehaviors(
   ];
   const seenIds = new Set<string>();
   const collected: CharacterBehavior[] = [];
-
   for (const state of orderedStates) {
     for (const behavior of safeParseBehaviorsForCollection(state.metadata)) {
       if (seenIds.has(behavior.id)) continue;
@@ -731,7 +649,6 @@ export function collectCharacterBehaviors(
   }
   return collected;
 }
-
 export function summarizeBehaviorProfile(behaviors: readonly CharacterBehavior[], maxLength: number): string | undefined {
   if (!behaviors.length) return undefined;
   const text = behaviors.map((item) => {
@@ -742,7 +659,6 @@ export function summarizeBehaviorProfile(behaviors: readonly CharacterBehavior[]
   }).join('；');
   return text.length < maxLength ? text + '。' : text.slice(0, maxLength - 1).replace(/[\uD800-\uDBFF]$/u, '') + '…';
 }
-
 export function characterBehaviorProfileFields(behaviors: readonly CharacterBehavior[]) {
   return {
     habits: summarizeBehaviorProfile(behaviors, 600),
@@ -750,7 +666,6 @@ export function characterBehaviorProfileFields(behaviors: readonly CharacterBeha
     signatureActions: summarizeBehaviorProfile(behaviors.filter(({ kind }) => kind === 'SIGNATURE_SEQUENCE' || kind === 'HABIT_ACTION'), 500),
   };
 }
-
 interface TimelineAnchorResolution {
   readonly stateIds: readonly string[];
   readonly anchorSceneIndex: number | null;
@@ -758,7 +673,6 @@ interface TimelineAnchorResolution {
   readonly autoInheritsFuture: boolean;
   readonly unresolvedAnchor: boolean;
 }
-
 function sceneNumberFromText(value: string | null | undefined): number | null {
   if (!value) return null;
   const cnMatch = /第\s*(\d+)\s*场/u.exec(value);
@@ -767,7 +681,6 @@ function sceneNumberFromText(value: string | null | undefined): number | null {
   if (enMatch?.[1]) return Number(enMatch[1]);
   return null;
 }
-
 function resolveStatesFromSceneIndex(
   anchorSceneIdx: number,
   ordered: readonly OrderedCharacterStateEntry[],
@@ -776,17 +689,14 @@ function resolveStatesFromSceneIndex(
   const scriptScenes = ctx.scriptScenes ?? [];
   const defaultEntry = ordered.find((item) => item.isDefault);
   const defaultAge = defaultEntry?.age ?? null;
-
   const nonDefaultOwnedScenes = new Set<number>();
   for (const item of ordered) {
     if (item.isDefault) continue;
     for (const idx of item.sceneIndices) nonDefaultOwnedScenes.add(idx);
   }
-
   return ordered
     .filter((item) => {
       if (item.isDefault) {
-        // Default state applies only if explicitly or fallback-worn at or after anchorSceneIdx
         for (let idx = anchorSceneIdx; idx < scriptScenes.length; idx += 1) {
           if (item.sceneIndices.includes(idx) || !nonDefaultOwnedScenes.has(idx)) {
             return true;
@@ -796,7 +706,6 @@ function resolveStatesFromSceneIndex(
       }
       if (item.sceneIndices.some((idx) => idx >= anchorSceneIdx)) return true;
       if (item.sceneIndices.length === 0) {
-        // Future / newly created looks without scene links auto-inherit unless explicitly pre-story age
         if (item.age !== null && defaultAge !== null && item.age < defaultAge) return false;
         return true;
       }
@@ -804,7 +713,6 @@ function resolveStatesFromSceneIndex(
     })
     .map((item) => item.state.id);
 }
-
 function resolveTimelineAnchor(
   behavior: CharacterBehavior,
   ordered: readonly OrderedCharacterStateEntry[],
@@ -830,7 +738,6 @@ function resolveTimelineAnchor(
       unresolvedAnchor: false,
     };
   }
-
   const scriptScenes = ctx.scriptScenes ?? [];
   const defaultEntry = ordered.find((item) => item.isDefault);
   const birthYearMatch = /(1[89]\d{2}|20\d{2})/u.exec(
@@ -838,7 +745,6 @@ function resolveTimelineAnchor(
   );
   const birthYear = birthYearMatch ? Number(birthYearMatch[1]) : null;
   const defaultAge = defaultEntry?.age ?? null;
-
   const resolveFromStateFallback = (
     fromStateId: string | undefined,
     fallbackLabel: string,
@@ -855,7 +761,6 @@ function resolveTimelineAnchor(
       unresolvedAnchor: false,
     };
   };
-
   if (binding.anchorKind === 'STATE') {
     const resolved = resolveFromStateFallback(
       binding.fromStateId,
@@ -870,7 +775,6 @@ function resolveTimelineAnchor(
       unresolvedAnchor: true,
     };
   }
-
   if (binding.anchorKind === 'SCENE') {
     const anchorSceneIdx = binding.fromScene
       ? scriptScenes.findIndex(
@@ -902,8 +806,6 @@ function resolveTimelineAnchor(
       unresolvedAnchor: true,
     };
   }
-
-  // anchorKind === 'TIMELINE_EVENT'
   const event = (ctx.timelineEvents ?? []).find((item) => item.id === binding.fromTimelineEventId);
   if (!event) {
     const fallback = resolveFromStateFallback(
@@ -919,11 +821,9 @@ function resolveTimelineAnchor(
       unresolvedAnchor: true,
     };
   }
-
   const eventLabel = event.storyTimeLabel
     ? `${event.title}（${event.storyTimeLabel}）`
     : event.title;
-
   const sceneNum =
     sceneNumberFromText(event.storyTimeLabel) ?? sceneNumberFromText(event.title);
   if (sceneNum !== null && scriptScenes.length > 0) {
@@ -939,7 +839,6 @@ function resolveTimelineAnchor(
       };
     }
   }
-
   const companionIds = new Set<string>();
   if (binding.fromStateId) {
     const companionIdx = ordered.findIndex((item) => item.state.id === binding.fromStateId);
@@ -947,7 +846,6 @@ function resolveTimelineAnchor(
       for (const item of ordered.slice(companionIdx)) companionIds.add(item.state.id);
     }
   }
-
   const eventAge = parseChronologicalAge(
     [event.storyTimeLabel, event.exactDate, event.title],
     birthYear,
@@ -971,7 +869,6 @@ function resolveTimelineAnchor(
       unresolvedAnchor: false,
     };
   }
-
   if (companionIds.size > 0) {
     const anchorEntry = ordered.find((item) => item.state.id === binding.fromStateId);
     return {
@@ -982,7 +879,6 @@ function resolveTimelineAnchor(
       unresolvedAnchor: false,
     };
   }
-
   if (event.createdAt) {
     const matchedByCreated = ordered.filter(
       (item) =>
@@ -1000,7 +896,6 @@ function resolveTimelineAnchor(
       };
     }
   }
-
   return {
     stateIds: [],
     anchorSceneIndex: null,
@@ -1009,8 +904,6 @@ function resolveTimelineAnchor(
     unresolvedAnchor: true,
   };
 }
-
-/** Resolve all state IDs currently bound by a behavior (including future auto-inherited looks). */
 export function resolveBehaviorBoundStateIds(
   behavior: CharacterBehavior,
   ctx: CharacterBehaviorTimelineContext,
@@ -1027,8 +920,6 @@ export function resolveBehaviorBoundStateIds(
     unresolvedAnchor: resolved.unresolvedAnchor,
   };
 }
-
-/** Determine whether a behavior applies for a given state and optional current script scene. */
 export function isBehaviorActiveForContext(
   behavior: CharacterBehavior,
   ctx: CharacterBehaviorTimelineContext,
@@ -1039,7 +930,6 @@ export function isBehaviorActiveForContext(
 ): boolean {
   const ordered = orderCharacterStatesChronologically(ctx);
   const resolved = resolveTimelineAnchor(behavior, ordered, ctx);
-
   if (
     target.scene &&
     behavior.lookBinding?.mode === 'FROM_TIMELINE' &&
@@ -1055,11 +945,8 @@ export function isBehaviorActiveForContext(
       return currentSceneIndex >= resolved.anchorSceneIndex;
     }
   }
-
   return resolved.stateIds.includes(target.stateId);
 }
-
-/** Filter a character's behavior list down to those effective for a target state (and optional scene). */
 export function resolveEffectiveBehaviorsForState(
   behaviors: readonly CharacterBehavior[],
   ctx: CharacterBehaviorTimelineContext,
@@ -1070,8 +957,6 @@ export function resolveEffectiveBehaviorsForState(
 ): CharacterBehavior[] {
   return behaviors.filter((behavior) => isBehaviorActiveForContext(behavior, ctx, target));
 }
-
-/** Human-readable summary of a behavior's look bindings for UI badges and live previews. */
 export function describeBehaviorLookBinding(
   behavior: CharacterBehavior,
   ctx: CharacterBehaviorTimelineContext,
@@ -1093,7 +978,6 @@ export function describeBehaviorLookBinding(
       name: item.state.name,
       isDefault: item.isDefault,
     }));
-
   const mode = behavior.lookBinding?.mode ?? 'ALL';
   if (mode === 'ALL') {
     return {
@@ -1114,11 +998,9 @@ export function describeBehaviorLookBinding(
       unresolvedAnchor: false,
     };
   }
-
   const summary = resolved.unresolvedAnchor
     ? `时间线起点「${resolved.anchorLabel}」待补充关联形象`
     : `自「${resolved.anchorLabel}」起延续（已绑定 ${boundStates.length} 个形象，后续新增自动继承）`;
-
   return {
     mode,
     summary,

@@ -10,7 +10,6 @@ import type { PromptWorkspaceDependencies } from '../ipc/prompt-workspace-depend
 import { AgentError, safeAgentError } from './contracts';
 import type { OllamaClient } from './ollama-client';
 import { agentProject } from './desktop-services';
-
 const MODEL_PROFILE_ID = 'c0de0000-0000-5000-8000-000000000005';
 export function createOllamaPlanning(client: OllamaClient, model: string, turn: AbortSignal): PromptWorkspaceDependencies['planning'] {
   return async (_profile, signal, onEvent): Promise<PromptModelAdapter> => ({
@@ -31,7 +30,6 @@ export function createOllamaPlanning(client: OllamaClient, model: string, turn: 
     },
   });
 }
-
 export function registerOllamaPlanningTools(
   server: McpServer,
   projectId: string,

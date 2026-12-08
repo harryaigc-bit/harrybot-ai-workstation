@@ -1,26 +1,13 @@
-/**
- * PerformanceKnowledgeService (IMPLEMENT-C) — "how to perform" knowledge.
- *
- * Read-only access to built-in performance knowledge from the repository.
- * Source classes are preserved on every item (FACT / DERIVED /
- * DATASET_SPECIFIC / HAIRUIBO_PROPOSED / CONTEXT_DEPENDENT_CONFLICT); nothing
- * is flattened into "Hairuibo rules". It does not choose rules, generate a
- * performance, or read any other business data (IMPLEMENT-D territory).
- */
-
 import type { ExpressionPhaseType } from '@hairuibo/shared-types';
 import { deepFreeze } from '../bundle.utils';
 import type { FACSKnowledgeRepository } from '../repository/knowledge-repository';
 import type { PerformanceEvidence } from '../repository/knowledge-repository.types';
-
-/** The existing user Expression phase order (shared-types ExpressionPhaseType). */
 export const EXPRESSION_PHASE_ORDER: readonly ExpressionPhaseType[] = [
   'ONSET',
   'PEAK',
   'HOLD',
   'RECOVERY',
 ];
-
 export type PerformanceResearchStatus =
   | 'FACT'
   | 'DERIVED'
@@ -28,7 +15,6 @@ export type PerformanceResearchStatus =
   | 'HAIRUIBO_PROPOSED'
   | 'CONTEXT_DEPENDENT_CONFLICT'
   | 'UNCLASSIFIED';
-
 const STATUS_BY_CLASS: Readonly<Record<string, PerformanceResearchStatus>> = {
   FACT: 'FACT',
   DERIVED: 'DERIVED',
@@ -36,41 +22,34 @@ const STATUS_BY_CLASS: Readonly<Record<string, PerformanceResearchStatus>> = {
   HAIRUIBO_PROPOSED: 'HAIRUIBO_PROPOSED',
   CONTEXT_DEPENDENT: 'CONTEXT_DEPENDENT_CONFLICT',
 };
-
 export interface PerformanceEvidenceView {
   readonly profileId: string;
   readonly bucket: 'facts' | 'datasetSpecific' | 'contextDependentEvidence';
   readonly field: string;
   readonly finding: unknown;
-  /** Class exactly as stored in the pack. */
   readonly evidenceClass: string;
   readonly researchStatus: PerformanceResearchStatus;
   readonly universal: boolean | null;
   readonly provenanceRefs: readonly string[];
 }
-
 export interface PerformanceProfileView {
   readonly profileId: string;
   readonly evidence: readonly PerformanceEvidenceView[];
   readonly countsByStatus: Readonly<Partial<Record<PerformanceResearchStatus, number>>>;
 }
-
 export interface TemporalModelView {
   readonly phases: readonly ExpressionPhaseType[];
   readonly origin: string;
   readonly notFACSOfficial: boolean;
-  /** True when the pack phases equal the existing ExpressionPhaseType order. */
   readonly compatibleWithExpressionPhases: boolean;
   readonly rules: readonly unknown[];
   readonly typicalDuration: unknown;
   readonly evidenceClasses: unknown;
 }
-
 export interface PerformanceEvidenceQuery {
   readonly profileId?: string;
   readonly researchStatus?: PerformanceResearchStatus;
 }
-
 function view(
   profileId: string,
   bucket: PerformanceEvidenceView['bucket'],
@@ -87,10 +66,8 @@ function view(
     provenanceRefs: item.provenanceRefs,
   };
 }
-
 export class PerformanceKnowledgeService {
   constructor(private readonly repository: FACSKnowledgeRepository) {}
-
   getPerformanceProfile(profileId: string): PerformanceProfileView {
     const profile = this.repository.getPerformanceProfileById(profileId);
     const evidence = [
@@ -105,11 +82,9 @@ export class PerformanceKnowledgeService {
       countsByStatus[item.researchStatus] = (countsByStatus[item.researchStatus] ?? 0) + 1;
     return deepFreeze({ profileId, evidence, countsByStatus });
   }
-
   listPerformanceProfiles(): readonly string[] {
     return this.repository.listPerformanceProfileIds();
   }
-
   getTemporalModel(): TemporalModelView {
     const model = this.repository.getPerformanceModel();
     const rawPhases = Array.isArray(model['phases']) ? (model['phases'] as unknown[]) : [];
@@ -126,7 +101,6 @@ export class PerformanceKnowledgeService {
       evidenceClasses: model['evidenceClasses'] ?? null,
     });
   }
-
   getPerformanceEvidence(query: PerformanceEvidenceQuery = {}): readonly PerformanceEvidenceView[] {
     const ids = query.profileId !== undefined ? [query.profileId] : this.listPerformanceProfiles();
     const items = ids

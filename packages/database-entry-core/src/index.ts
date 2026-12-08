@@ -1,12 +1,3 @@
-/**
- * @hairuibo/database-entry-core
- *
- * Global Database Entry domain for Harrybot AI Workstation.
- * DatabaseEntry, Tags, FACS Unit/Extension, Expression, Action/ActionSequence,
- * DialogueCase/Turn, GlobalSceneTemplate — all in GLOBAL scope (database.db).
- */
-
-// Types (re-export from shared-types)
 export type {
   DatabaseEntry,
   DatabaseEntryTag,
@@ -28,18 +19,15 @@ export type {
   DatabaseEntryBinding,
   DatabaseEntryBindingDetail,
   DatabaseEntryBindingSnapshot,
-  // M08-A31: WorkScope Binding Contract types
   WorkScopeType,
   WorkScopeRef,
   BindingStatus,
   WorkScopeBinding,
-  // M08-A10: FACS Extension Set types
   FACSExtensionSet,
   FACSExtensionItem,
   FACSExtensionItemMode,
   ResolvedFACSSource,
   ResolvedFACSUnit,
-  // M08-A11: Expression Domain types
   ExpressionMode,
   GazeDirection,
   BlinkMode,
@@ -54,22 +42,18 @@ export type {
   ResolvedAU,
   ResolvedPhase,
   ResolvedExpressionPerformance,
-  // M08-A12: Character Expression Sync types
   CharacterExpressionReference,
   CharacterExpressionReferenceRole,
   CharacterExpressionReferenceState,
   ResolvedCharacterExpression,
-  // M08-A12 P0: Snapshot & Sync types
   CharacterExpressionSyncState,
   CharacterExpressionSnapshot,
   CharacterExpressionReferenceWithSync,
-  // M08-A13: Action Core types
   ActionMode,
   ActionBodyPart,
   ACTION_BODY_PARTS,
   ActionAssetRole,
   ActionAssetReference,
-  // M08-A14: Action Sequence Domain types
   ActionTimelineUnit,
   ActionParticipantRole,
   ActionPhaseType,
@@ -80,16 +64,13 @@ export type {
   ActionPhaseAssetRange,
   TwoParticipantSequenceDTO,
   SequenceTimelineDTO,
-  // M08-A16: Dialogue Case/Turn types
   DialogueSourceType,
   DIALOGUE_SOURCE_TYPES,
   DialogueParticipantSlot,
   DialogueTimelineDTO,
-  // M08-A26: Scene Template Copy types
   SceneTemplateCopyProvenance,
   SceneTemplateCopyIdMap,
   SceneTemplateCopyResult,
-  // M08-Supplement: Expression-Action Library types
   ExpressionAction,
   ExpressionActionContext,
   ExpressionActionRelationType,
@@ -97,8 +78,6 @@ export type {
   EXPRESSION_ACTION_RELATION_TYPES,
   EXPRESSION_ACTION_PHASE_ALIGNMENTS,
 } from '@hairuibo/shared-types';
-
-// Types (local input/search/version types)
 export type {
   CreateDatabaseEntryInput,
   UpdateDatabaseEntryInput,
@@ -121,7 +100,6 @@ export type {
   UpdateFACSExtensionInput,
   CreateExpressionInput,
   UpdateExpressionInput,
-  // M08-A11: Expression Domain input types
   CreateExpressionAUInput,
   UpdateExpressionAUInput,
   CreateExpressionPhaseInput,
@@ -130,17 +108,13 @@ export type {
   UpdateExpressionPhaseAUInput,
   CreateExpressionAssetReferenceInput,
   UpdateExpressionAssetReferenceInput,
-  // M08-A12: Character Expression Sync input types
   CreateCharacterExpressionReferenceInput,
   UpdateCharacterExpressionReferenceInput,
-  // M08-A12 P0: Snapshot input type
   CreateCharacterExpressionSnapshotInput,
   CreateActionInput,
   UpdateActionInput,
-  // M08-A13: Action Core input types
   CreateActionAssetReferenceInput,
   UpdateActionAssetReferenceInput,
-  // M08-A14: Action Sequence Domain input types
   CreateActionSequenceInput,
   UpdateActionSequenceInput,
   CreateActionParticipantSlotInput,
@@ -157,12 +131,10 @@ export type {
   UpdateDialogueCaseInput,
   CreateDialogueTurnInput,
   UpdateDialogueTurnInput,
-  // M08-A16: Dialogue Participant Slot input types
   CreateDialogueParticipantSlotInput,
   UpdateDialogueParticipantSlotInput,
   CreateGlobalSceneTemplateInput,
   UpdateGlobalSceneTemplateInput,
-  // M08-A25: Template sub-table input types
   CreateTemplateSpatialAnchorInput,
   UpdateTemplateSpatialAnchorInput,
   CreateTemplateBlockingPresetInput,
@@ -181,13 +153,10 @@ export type {
   UpdateTemplateInteractionPointInput,
   CreateTemplateImpactPointInput,
   UpdateTemplateImpactPointInput,
-  // M08-Supplement: Expression-Action Library input types
   CreateExpressionActionInput,
   UpdateExpressionActionInput,
   CreateExpressionActionWithEntryInput,
 } from './types';
-
-// Repositories
 export { DatabaseEntryRepository } from './database-entry-repository';
 export { DatabaseEntryVersionRepository } from './database-entry-version-repository';
 export { DatabaseEntryTagRepository } from './database-entry-tag-repository';
@@ -210,16 +179,12 @@ export { TemplateActionAxisRepository } from './template-action-axis-repository'
 export { TemplateCameraSetupRepository } from './template-camera-setup-repository';
 export { TemplateInteractionPointRepository } from './template-interaction-point-repository';
 export { TemplateImpactPointRepository } from './template-impact-point-repository';
-
-// Service
 export { DatabaseEntryService } from './database-entry-service';
 export {
   DatabaseEntryAssetService,
   EXTERNAL_ENTITY_TYPE_DATABASE_ENTRY,
   EXTERNAL_SCOPE_GLOBAL_DATABASE,
 } from './database-entry-asset-service';
-
-// Binding (M08-A08)
 export {
   DatabaseEntryBindingRepository,
   BINDING_EXTERNAL_SCOPE,
@@ -236,22 +201,16 @@ export type {
   UpdateSnapshotInput,
 } from './database-entry-binding-snapshot-repository';
 export { DatabaseBindingService } from './database-binding-service';
-
-// Domain Payload Contributor (M08-A16 Architecture Fix)
 export type { DomainPayload, DomainPayloadContributor } from './domain-payload-contributor';
 export { DomainPayloadContributorRegistry } from './domain-payload-contributor-registry';
 export { ActionDomainPayloadContributor } from './action-domain-payload-contributor';
 export { DialogueDomainPayloadContributor } from './dialogue-domain-payload-contributor';
-
-// FACS Standard (M08-A09)
 export {
   FACSStandardService,
   FACSLATERALITY_VALUES,
   FACSFACIAL_REGION_VALUES,
 } from './facs-standard-service';
 export type { FACSLaterality, FACSFacialRegion } from './facs-standard-service';
-
-// Canonical FACS production data infrastructure (no verified dataset yet)
 export {
   CANONICAL_FACS_CODE_PATTERN,
   CANONICAL_FACS_SCHEMA_NAME,
@@ -334,7 +293,6 @@ export {
   getCanonicalFACSControlMorphTargetName,
   getCorrectiveShapeKeyName,
 } from './canonical-facs/canonical-facs-control-contract';
-export { validateCanonicalFACSControlCatalog } from './canonical-facs/canonical-facs-control-validator';
 export type {
   CanonicalFACSControlSide,
   CanonicalFACSControlRegion,
@@ -344,8 +302,6 @@ export type {
   CanonicalFACSControlValidationIssue,
   CanonicalFACSControlValidationResult,
 } from './canonical-facs/canonical-facs-control-contract';
-
-// FACS Extension Set (M08-A10)
 export type {
   CreateFACSExtensionSetInput,
   UpdateFACSExtensionSetInput,
@@ -356,8 +312,6 @@ export { FACSExtensionSetRepository } from './facs-extension-set-repository';
 export { FACSExtensionItemRepository } from './facs-extension-item-repository';
 export { FACSExtensionService } from './facs-extension-service';
 export { FACSResolverService } from './facs-resolver-service';
-
-// Expression Domain (M08-A11)
 export { ExpressionAURepository } from './expression-au-repository';
 export { ExpressionPhaseRepository } from './expression-phase-repository';
 export { ExpressionPhaseAURepository } from './expression-phase-au-repository';
@@ -372,18 +326,12 @@ export type {
   AuthoringRecord,
 } from './expression-authoring-service';
 export { ExpressionResolverService } from './expression-resolver-service';
-
-// Character Expression Sync (M08-A12)
 export { CharacterExpressionReferenceRepository } from './character-expression-reference-repository';
 export { CharacterExpressionSnapshotRepository } from './character-expression-snapshot-repository';
 export { CharacterExpressionService } from './character-expression-service';
 export { CharacterExpressionResolverService } from './character-expression-resolver-service';
-
-// Action Core (M08-A13)
 export { ActionAssetReferenceRepository } from './action-asset-reference-repository';
 export { ActionService, VALID_ACTION_MODES, VALID_ACTION_BODY_PARTS } from './action-service';
-
-// Action Sequence Domain (M08-A14)
 export { ActionSequenceRepository } from './action-sequence-repository';
 export { ActionParticipantSlotRepository } from './action-participant-slot-repository';
 export { ActionParticipantTrackRepository } from './action-participant-track-repository';
@@ -392,16 +340,10 @@ export { ActionTrackPhaseRepository } from './action-track-phase-repository';
 export { ActionPhaseAssetRangeRepository } from './action-phase-asset-range-repository';
 export { ActionSequenceService } from './action-sequence-service';
 export { ActionInteractionService } from './action-interaction-service';
-
-// Expression-Action Library (M08-Supplement)
 export { ExpressionActionRepository } from './expression-action-repository';
-export { ExpressionActionService } from './expression-action-service';
 export { ExpressionActionDomainPayloadContributor } from './expression-action-domain-payload-contributor';
 export { ExpressionDomainPayloadContributor } from './expression-domain-payload-contributor';
-// M08-A16: Dialogue Case Service
 export { DialogueCaseService } from './dialogue-case-service';
-
-// Dialogue Analysis (M08-A17)
 export type {
   DialogueAnalysisIntent,
   DialogueAnalysisRequest,
@@ -422,27 +364,18 @@ export {
   DIALOGUE_ANALYSIS_CAPABILITIES,
   DIALOGUE_ANALYSIS_PROPOSAL_STATUSES,
 } from './dialogue-analysis-types';
-// A17 Gateway (P0: AICapabilityGateway adapter)
 export {
   DIALOGUE_ANALYSIS_TASK_TYPE,
   parseDialogueAnalysisResult,
   MockAICapabilityGateway,
 } from './dialogue-analysis-gateway';
-/** @deprecated Use AICapabilityGateway from @hairuibo/shared-types */
 export type { DialogueAnalysisGateway } from './dialogue-analysis-gateway';
-/** @deprecated Use MockAICapabilityGateway */
 export { MockDialogueAnalysisGateway } from './dialogue-analysis-gateway';
 export { DialogueAnalysisService } from './dialogue-analysis-service';
-
-// Scene Template Copy (M08-A26)
 export { SceneTemplateCopyService } from './scene-template-copy-service';
 export type { SceneTemplateCopyServiceDeps } from './scene-template-copy-service';
-
-// Project Location → Global Template (M08-A27)
 export { ProjectLocationSaveService } from './project-location-save-service';
 export type { ProjectLocationSaveServiceDeps } from './project-location-save-service';
-
-// WorkScope Binding Contract (M08-A31)
 export type {
   WorkScopeBindInput,
   WorkScopeUnbindInput,
@@ -454,9 +387,6 @@ export type {
 } from './types';
 export { WorkScopeBindingService } from './workscope-binding-service';
 export { ExplicitSyncService } from './explicit-sync-service';
-export { DatabaseImportService } from './database-import-service';
-
-// A32 Explicit Sync & Database Import types
 export type {
   SyncDecision,
   SyncDecisionInput,
@@ -482,24 +412,6 @@ export {
   isValidWorkScopeRef,
   toBindingStatus,
 } from './workscope-binding-service';
-
-// A33: Delete Guard (Reference Graph / Delete Guard semantics)
-export type {
-  ReferenceCategory,
-  DeleteGuardTargetType,
-  DeleteGuardReference,
-  DeleteGuardResult,
-  EntityReferenceGraph,
-  OwnedChildDefinition,
-  ExternalConsumerDefinition,
-} from './delete-guard-types';
-export { DeleteGuardService } from './delete-guard-service';
-
-// M08-B15: Place <-> Global Location Template copy adapter
-export { PlaceLocationCopyService } from './place-location-copy-service';
-export type { PlaceLocationCopyServiceDeps } from './place-location-copy-service';
-
-// ---- Pre-M14 G-07: professional library catalog ----
 export {
   LIBRARY_KEYS,
   LIBRARY_DEFINITIONS,

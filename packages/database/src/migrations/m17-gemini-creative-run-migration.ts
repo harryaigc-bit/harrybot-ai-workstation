@@ -1,6 +1,5 @@
 import { DATABASE_SCOPES } from '../contexts/database-scope';
 import type { MigrationDefinition } from './migration-types';
-
 export const M17_GEMINI_CREATIVE_RUN_MIGRATION: MigrationDefinition = {
   id: 'm17_gemini_creative_run',
   scope: DATABASE_SCOPES.PROJECT,
@@ -15,5 +14,4 @@ export const M17_GEMINI_CREATIVE_RUN_MIGRATION: MigrationDefinition = {
     CREATE INDEX IF NOT EXISTS idx_gemini_creative_run_project
       ON t_gemini_creative_run(project_id, updated_at);
   `,
-  down: 'DROP TABLE IF EXISTS t_gemini_creative_run;',
 };

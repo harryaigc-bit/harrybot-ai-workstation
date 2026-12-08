@@ -1,9 +1,3 @@
-/**
- * 数据库 › 作品集 IPC handlers (M14): the work registry shared with the 写作台 / 作品集 / 角色库 (`bind-work`) and the
- * entries a work owns in the professional libraries. Thin handlers over WorkEntryService; sender, open-Project,
- * project-id and read-only checks plus exact request schemas come from the shared project-scoped registrar. The
- * service validates the content (lengths, names, category depth).
- */
 import { WorkEntryService, WORK_ENTRY_LIBRARIES } from '@hairuibo/portfolio-production';
 import type { WorkEntryInput, WorkEntryLibrary } from '@hairuibo/portfolio-production';
 import { WORK_ENTRY_CHANNELS as C, WORK_ENTRY_WRITE_CHANNELS } from '@hairuibo/ipc-contracts';
@@ -13,9 +7,7 @@ import {
   defaultProjectScopedDeps,
   type ProjectScopedDeps,
 } from './project-scoped-ipc';
-
 const library = oneOf(WORK_ENTRY_LIBRARIES);
-
 const stringArray = (label: string, max: number): FieldCheck => ({
   label,
   test: (value) =>
@@ -23,8 +15,6 @@ const stringArray = (label: string, max: number): FieldCheck => ({
     value.length <= max &&
     (value as unknown[]).every((part) => typeof part === 'string' && part.length <= 200),
 });
-
-/** `{ name, categoryPath?, description?, fields?, tags? }` — shapes only; the service checks the content. */
 const entryInput: FieldCheck = {
   label: '条目内容',
   test: (value) => {
@@ -46,14 +36,11 @@ const entryInput: FieldCheck = {
     return true;
   },
 };
-
-/** Register the work-entry channels. Returns a disposer (tests). */
 export function registerWorkEntryHandlers(
   deps: ProjectScopedDeps = defaultProjectScopedDeps(),
 ): () => void {
   const registrar = createProjectScopedRegistrar(deps);
   const write = (channel: string): boolean => WORK_ENTRY_WRITE_CHANNELS.includes(channel);
-
   registrar.handle(
     C.BIND_WORK,
     { required: { title: text(5000) }, optional: { category: oneOf(['MOVIE', 'SHORT_DRAMA']) } },
@@ -67,7 +54,6 @@ export function registerWorkEntryHandlers(
       return new WorkEntryService(db).bindWork(r.projectId, r.title, r.category);
     },
   );
-
   registrar.handle(
     C.LIST,
     {
@@ -101,7 +87,6 @@ export function registerWorkEntryHandlers(
       });
     },
   );
-
   registrar.handle(
     C.COUNTS,
     { required: { libraryKey: library } },
@@ -111,12 +96,10 @@ export function registerWorkEntryHandlers(
       return { counts: new WorkEntryService(db).counts(r.projectId, r.libraryKey) };
     },
   );
-
   registrar.handle(C.GET, { required: { entryId: id } }, { write: false }, ({ request, db }) => {
     const r = request as unknown as { projectId: string; entryId: string };
     return new WorkEntryService(db).get(r.projectId, r.entryId);
   });
-
   registrar.handle(
     C.CREATE,
     { required: { workId: id, libraryKey: library, entry: entryInput } },
@@ -131,7 +114,6 @@ export function registerWorkEntryHandlers(
       return new WorkEntryService(db).create(r.projectId, r.workId, r.libraryKey, r.entry);
     },
   );
-
   registrar.handle(
     C.UPDATE,
     { required: { entryId: id, entry: entryInput } },
@@ -141,7 +123,6 @@ export function registerWorkEntryHandlers(
       return new WorkEntryService(db).update(r.projectId, r.entryId, r.entry);
     },
   );
-
   registrar.handle(
     C.DELETE,
     { required: { entryId: id } },
@@ -152,6 +133,5 @@ export function registerWorkEntryHandlers(
       return {};
     },
   );
-
   return () => registrar.dispose();
 }

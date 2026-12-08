@@ -13,41 +13,33 @@ import {
   type CharacterListGroupMode,
   type CharacterPrefs,
 } from '../settings/settings-preferences';
-
 type CharacterListItem = Parameters<typeof resolveCharacterTags>[0] & {
   readonly id: string;
   readonly characterId?: string;
   readonly name: string;
 };
-
 const names = new Intl.Collator('zh-CN', { numeric: true });
-
 function compareCharacters(a: CharacterListItem, b: CharacterListItem): number {
   return names.compare(a.name, b.name) || (a.characterId ?? a.id).localeCompare(b.characterId ?? b.id);
 }
-
 export function useCharacterListPreferences(): CharacterPrefs {
   const [prefs, setPrefs] = useState(readCharacterPrefs);
   useEffect(() => subscribeCharacterPrefs(setPrefs), []);
   return prefs;
 }
-
 interface EnrichedCharacterRow<T extends CharacterListItem> {
   readonly item: T;
   readonly resolved: ResolvedCharacterTags;
 }
-
 interface CharacterListSection<T extends CharacterListItem> {
   readonly key: string;
   readonly title: string | null;
   readonly tier: CharacterTagTier | null;
   readonly rows: readonly EnrichedCharacterRow<T>[];
 }
-
 function sortByTier<T extends CharacterListItem>(rows: readonly EnrichedCharacterRow<T>[]): EnrichedCharacterRow<T>[] {
   return [...rows].sort((a, b) => tierSortWeight(a.resolved.tier) - tierSortWeight(b.resolved.tier));
 }
-
 export function buildCharacterSections<T extends CharacterListItem>(
   list: readonly T[],
   mode: CharacterListGroupMode,
@@ -57,11 +49,9 @@ export function buildCharacterSections<T extends CharacterListItem>(
     resolved: resolveCharacterTags(item),
   }));
   if (enriched.length === 0) return [];
-
   if (mode === 'flat') {
     return [{ key: 'flat', title: null, tier: null, rows: enriched }];
   }
-
   if (mode === 'group') {
     const named = new Map<string, EnrichedCharacterRow<T>[]>();
     const unassigned: EnrichedCharacterRow<T>[] = [];
@@ -95,8 +85,6 @@ export function buildCharacterSections<T extends CharacterListItem>(
     }
     return sections;
   }
-
-  // mode === 'tier'
   const byTier = new Map<CharacterTagTier | 'UNSET', EnrichedCharacterRow<T>[]>([
     ['LEAD', []],
     ['MAIN', []],

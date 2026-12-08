@@ -1,10 +1,7 @@
 import './film-pipeline.css';
-
 export type FilmPipelineStep = 'AUDIO' | 'STORYBOARD' | 'SHOOT' | 'DAILIES' | 'ASSEMBLY';
 export type FilmShootingMode = 'single' | 'multi';
-
 const MODE_STORAGE_PREFIX = 'hairuibo:film-shooting-mode:';
-
 export function loadFilmShootingMode(workId: string | null | undefined): FilmShootingMode {
   if (!workId || typeof window === 'undefined') return 'single';
   try {
@@ -14,7 +11,6 @@ export function loadFilmShootingMode(workId: string | null | undefined): FilmSho
     return 'single';
   }
 }
-
 export function saveFilmShootingMode(
   workId: string | null | undefined,
   mode: FilmShootingMode,
@@ -26,7 +22,6 @@ export function saveFilmShootingMode(
     /* ignore storage errors */
   }
 }
-
 export interface PortfolioFilmStepperProps {
   readonly activeStep: FilmPipelineStep;
   readonly shootingMode: FilmShootingMode;
@@ -37,7 +32,6 @@ export interface PortfolioFilmStepperProps {
   readonly onChangeShootingMode: (mode: FilmShootingMode) => void;
   readonly onOpenNleExport?: () => void;
 }
-
 export function PortfolioFilmStepper({
   activeStep,
   shootingMode,
@@ -72,7 +66,6 @@ export function PortfolioFilmStepper({
       testId: 'pf-open-assembly-cut',
     },
   ];
-
   return (
     <div
       className="film-stepper-bar"
@@ -99,7 +92,6 @@ export function PortfolioFilmStepper({
           );
         })}
       </div>
-
       <div className="film-stepper-actions">
         <div
           className="film-mode-switch"
@@ -126,7 +118,6 @@ export function PortfolioFilmStepper({
             导演多机位模式
           </button>
         </div>
-
         {canExportNle && onOpenNleExport && (
           <button
             type="button"

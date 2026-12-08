@@ -10,9 +10,7 @@ import {
   COMFY_CONNECTION_MESSAGES,
 } from './index';
 import type { ComfyImportUnitResult } from './index';
-
 const hasHan = (text: string) => /\p{Script=Han}/u.test(text);
-
 describe('normalizeComfyEndpoint', () => {
   it('accepts loopback and private http and adds a scheme when missing', () => {
     expect(normalizeComfyEndpoint('127.0.0.1:8188')).toEqual({
@@ -57,7 +55,6 @@ describe('normalizeComfyEndpoint', () => {
     }
   });
 });
-
 describe('comfyEndpointFromEnvironment', () => {
   it('returns null unless both documented variables are set', () => {
     expect(comfyEndpointFromEnvironment(undefined, '8188')).toBeNull();
@@ -72,7 +69,6 @@ describe('comfyEndpointFromEnvironment', () => {
     expect(() => comfyEndpointFromEnvironment('example.test', '8188')).toThrow('https');
   });
 });
-
 describe('isComfyOriginUrl', () => {
   const endpoint = normalizeComfyEndpoint('http://127.0.0.1:8188');
   it('allows only the exact origin', () => {
@@ -84,7 +80,6 @@ describe('isComfyOriginUrl', () => {
     expect(isComfyOriginUrl(endpoint, 'not a url')).toBe(false);
   });
 });
-
 function unit(order: number, state: ComfyImportUnitResult['state']): ComfyImportUnitResult {
   return {
     order,
@@ -95,7 +90,6 @@ function unit(order: number, state: ComfyImportUnitResult['state']): ComfyImport
     message: state === 'FAILED' ? COMFY_IMPORT_MESSAGES.TARGET_LOAD_FAILED : null,
   };
 }
-
 describe('summarizeComfyImport', () => {
   it('reports success only when every unit was confirmed opened, in source order', () => {
     const outcome = summarizeComfyImport('PACKAGE', [unit(1, 'OPENED'), unit(0, 'OPENED')]);
@@ -158,7 +152,6 @@ describe('summarizeComfyImport', () => {
       expect(hasHan(message)).toBe(true);
   });
 });
-
 describe('overlay geometry', () => {
   const bounds = { x: 200, y: 40, width: 824, height: 728 };
   it('clamps the ball inside U3 with the safety margin', () => {

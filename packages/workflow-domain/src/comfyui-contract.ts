@@ -1,46 +1,27 @@
-/**
- * M12 ComfyUI mirror and import-bridge contracts.
- *
- * Ownership: ComfyUI keeps its own graph, tabs, queue, history and login state. The workstation
- * only holds a session-scoped endpoint, the mirror/overlay view geometry and per-import outcomes.
- * Nothing here is persisted.
- */
 import { WorkflowContractError } from './validation';
-
 export type ComfyEndpointSource = 'ENVIRONMENT' | 'SESSION';
 export interface ComfyEndpoint {
-  /** `scheme://host[:port]` used for origin checks. */
   origin: string;
-  /** Normalized base URL ending in `/`; never contains credentials, query or fragment. */
   baseUrl: string;
-  /** Short form for display (host + path), never containing secrets. */
   display: string;
 }
-
 export type ComfyConnectionStatus =
   'UNCONFIGURED' | 'CONNECTING' | 'CONNECTED' | 'UNREACHABLE' | 'ACCESS_DENIED';
 export interface ComfyConnectionView {
   status: ComfyConnectionStatus;
-  /** Display form of the configured endpoint, or null when unconfigured. */
   endpoint: string | null;
   source: ComfyEndpointSource | null;
-  /** Increments on every endpoint or load-cycle change; stale imports compare it. */
   revision: number;
-  /** True only after the real ComfyUI frontend app object was detected in the mirror page. */
   frontendReady: boolean;
-  /** `window.__COMFYUI_FRONTEND_VERSION__` reported by the page, when available. */
   frontendVersion: string | null;
-  /** Chinese explanation for the card, or null when connected. */
   message: string | null;
 }
-
 export interface ComfyRect {
   x: number;
   y: number;
   width: number;
   height: number;
 }
-
 export type ComfyImportKind = 'JSON' | 'PACKAGE';
 export type ComfyImportStep = 'PREPARING' | 'VERIFYING' | 'UPLOADING' | 'LOADING';
 export type ComfyImportFailureCode =
@@ -64,16 +45,12 @@ export type ComfyImportFailureCode =
   | 'CANCELLED';
 export type ComfyImportStatus = 'CANCELLED' | 'SUCCEEDED' | 'PARTIAL' | 'FAILED';
 export interface ComfyImportUnitResult {
-  /** Zero-based source order (package `segments.json` order, or 0 for a single JSON). */
   order: number;
-  /** Chinese display label; never a workstation absolute path. */
   label: string;
   generationSegmentId: string | null;
-  /** OPENED only after read-back from the real ComfyUI frontend confirms the graph. */
   state: 'OPENED' | 'FAILED' | 'NOT_ATTEMPTED';
   failureCode: ComfyImportFailureCode | null;
   message: string | null;
-  /** Non-blocking Chinese warning for an opened graph (for example missing node types). */
   warning?: string | null;
 }
 export interface ComfyImportOutcome {
@@ -89,11 +66,9 @@ export interface ComfyImportOutcome {
 export interface ComfyImportProgress {
   kind: ComfyImportKind;
   step: ComfyImportStep;
-  /** One-based step number for the progress pill. */
   stepNumber: number;
   stepCount: number;
 }
-
 export const COMFY_CONNECTION_MESSAGES: Record<
   Exclude<ComfyConnectionStatus, 'CONNECTED'>,
   string
@@ -103,7 +78,6 @@ export const COMFY_CONNECTION_MESSAGES: Record<
   UNREACHABLE: '无法连接到 ComfyUI',
   ACCESS_DENIED: 'ComfyUI 拒绝了访问',
 };
-
 export const COMFY_IMPORT_MESSAGES: Record<ComfyImportFailureCode, string> = {
   NOT_CONNECTED: '未连接 ComfyUI，暂时无法导入',
   IMPORT_BUSY: '正在导入，请稍候',
@@ -126,16 +100,13 @@ export const COMFY_IMPORT_MESSAGES: Record<ComfyImportFailureCode, string> = {
   TARGET_LOAD_FAILED: '当前 ComfyUI 实例无法加载该工作流。',
   CANCELLED: '导入已取消。',
 };
-
 export const COMFY_IMPORT_STEPS: Record<ComfyImportKind, ComfyImportStep[]> = {
   JSON: ['PREPARING', 'VERIFYING', 'LOADING'],
   PACKAGE: ['PREPARING', 'VERIFYING', 'UPLOADING', 'LOADING'],
 };
-
 function endpointError(message: string): never {
   throw new WorkflowContractError('COMFY_ENDPOINT', message);
 }
-
 function isPrivateHost(hostname: string): boolean {
   const host = hostname.replace(/^\[|\]$/gu, '').toLowerCase();
   if (host === 'localhost' || host.endsWith('.localhost') || host === '::1') return true;
@@ -151,11 +122,6 @@ function isPrivateHost(hostname: string): boolean {
     (first === 169 && second === 254)
   );
 }
-
-/**
- * Normalize a user- or environment-supplied ComfyUI address.
- * Plain http is accepted only for loopback and private-network hosts.
- */
 export function normalizeComfyEndpoint(raw: string): ComfyEndpoint {
   if (typeof raw !== 'string' || !raw.trim()) endpointError('请输入 ComfyUI 地址。');
   const text = raw.trim();
@@ -188,8 +154,6 @@ export function normalizeComfyEndpoint(raw: string): ComfyEndpoint {
     display: `${url.host}${pathname === '/' ? '' : pathname}`,
   };
 }
-
-/** Endpoint from the documented `HAIRUIBO_COMFYUI_HOST` / `HAIRUIBO_COMFYUI_PORT` convention. */
 export function comfyEndpointFromEnvironment(
   host: string | undefined,
   port: string | undefined,
@@ -202,8 +166,6 @@ export function comfyEndpointFromEnvironment(
     trimmedHost.includes(':') && !trimmedHost.startsWith('[') ? `[${trimmedHost}]` : trimmedHost;
   return normalizeComfyEndpoint(`http://${formattedHost}:${port.trim()}`);
 }
-
-/** True only for http(s) URLs on exactly the endpoint origin. */
 export function isComfyOriginUrl(endpoint: ComfyEndpoint, candidate: string): boolean {
   try {
     const url = new globalThis.URL(candidate);
@@ -214,8 +176,6 @@ export function isComfyOriginUrl(endpoint: ComfyEndpoint, candidate: string): bo
     return false;
   }
 }
-
-/** Build a truthful outcome. SUCCEEDED requires every unit to be read-back confirmed. */
 export function summarizeComfyImport(
   kind: ComfyImportKind,
   units: ComfyImportUnitResult[],
@@ -263,8 +223,6 @@ export function summarizeComfyImport(
     detail: failure?.detail ?? null,
   };
 }
-
-/** Clamp a rectangle inside bounds with a safety margin; it never grows beyond the bounds. */
 export function clampComfyRect(rect: ComfyRect, bounds: ComfyRect, margin = 16): ComfyRect {
   const values = [
     rect.x,
@@ -292,11 +250,6 @@ export function clampComfyRect(rect: ComfyRect, bounds: ComfyRect, margin = 16):
     height: Math.round(height),
   };
 }
-
-/**
- * Place a popup next to the ball: above when there is room, otherwise below; right-aligned when
- * the ball is in the right half. The result is clamped inside bounds.
- */
 export function placeComfyPopup(
   ball: ComfyRect,
   popup: { width: number; height: number },

@@ -1,9 +1,7 @@
 import { parseWavPcmSamples } from '../agent/voiceprint-generator';
-
 function clamp(v: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, v));
 }
-
 export function isValidRiffWave(buf: Uint8Array): boolean {
   const b = Buffer.from(buf.buffer, buf.byteOffset, buf.byteLength);
   return (
@@ -12,7 +10,6 @@ export function isValidRiffWave(buf: Uint8Array): boolean {
     b.toString('ascii', 8, 12) === 'WAVE'
   );
 }
-
 export function encodeMono16Wav(samples: Float32Array, sampleRate: number): Buffer {
   const safeRate = Math.max(8000, Math.min(96000, Math.round(sampleRate)));
   const numChannels = 1;
@@ -21,7 +18,6 @@ export function encodeMono16Wav(samples: Float32Array, sampleRate: number): Buff
   const byteRate = safeRate * blockAlign;
   const dataSize = samples.length * blockAlign;
   const buffer = Buffer.alloc(44 + dataSize);
-
   buffer.write('RIFF', 0, 'ascii');
   buffer.writeUInt32LE(36 + dataSize, 4);
   buffer.write('WAVE', 8, 'ascii');
@@ -35,14 +31,12 @@ export function encodeMono16Wav(samples: Float32Array, sampleRate: number): Buff
   buffer.writeUInt16LE(bitsPerSample, 34);
   buffer.write('data', 36, 'ascii');
   buffer.writeUInt32LE(dataSize, 40);
-
   for (let i = 0; i < samples.length; i += 1) {
     const s = clamp(samples[i] ?? 0, -1, 1);
     buffer.writeInt16LE(Math.round(s * 32767), 44 + i * 2);
   }
   return buffer;
 }
-
 export function measureWavDurationMs(wavBytes: Uint8Array): number {
   const buf = Buffer.from(wavBytes.buffer, wavBytes.byteOffset, wavBytes.byteLength);
   if (!isValidRiffWave(buf)) {
@@ -67,7 +61,6 @@ export function measureWavDurationMs(wavBytes: Uint8Array): number {
   }
   return Math.max(100, Math.round((dataSize / byteRate) * 1000));
 }
-
 function resampleLinear(samples: Float32Array, factor: number): Float32Array {
   if (samples.length < 4 || Math.abs(factor - 1) < 0.002) return samples;
   const outLen = Math.max(256, Math.round(samples.length / factor));
@@ -81,27 +74,19 @@ function resampleLinear(samples: Float32Array, factor: number): Float32Array {
   }
   return out;
 }
-
-/**
- * Overlap-add time stretch (WSOLA-lite) preserving pitch while changing tempo by `rate`.
- * rate > 1 speeds up (shorter duration); rate < 1 slows down (longer duration).
- */
 function timeStretchOla(samples: Float32Array, sampleRate: number, rate: number): Float32Array {
   if (samples.length < 1024 || Math.abs(rate - 1) < 0.01) return samples;
   const winSize = Math.max(512, Math.min(2048, Math.round(sampleRate * 0.036)));
   const hopOut = Math.floor(winSize / 2);
   const hopIn = Math.max(64, Math.round(hopOut * rate));
   if (samples.length <= winSize) return samples;
-
   const estOutLen = Math.max(winSize, Math.ceil((samples.length - winSize) / hopIn) * hopOut + winSize);
   const out = new Float32Array(estOutLen);
   const weight = new Float32Array(estOutLen);
-
   const hann = new Float32Array(winSize);
   for (let i = 0; i < winSize; i += 1) {
     hann[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (winSize - 1)));
   }
-
   let inPos = 0;
   let outPos = 0;
   while (inPos + winSize <= samples.length && outPos + winSize <= out.length) {
@@ -113,7 +98,6 @@ function timeStretchOla(samples: Float32Array, sampleRate: number, rate: number)
     inPos += hopIn;
     outPos += hopOut;
   }
-
   const finalLen = Math.min(out.length, Math.max(256, outPos + hopOut));
   const normalized = new Float32Array(finalLen);
   for (let i = 0; i < finalLen; i += 1) {
@@ -122,27 +106,26 @@ function timeStretchOla(samples: Float32Array, sampleRate: number, rate: number)
   }
   return normalized;
 }
-
-/**
- * Applies pitch shift (semitones) and speed scaling to a PCM WAV buffer cleanly without external binaries.
- */
 export function applySpeedAndPitchWav(
   wavBytes: Buffer,
-  options: { readonly speedRatio?: number; readonly pitchShiftSemitones?: number },
+  options: {
+    readonly speedRatio?: number;
+    readonly pitchShiftSemitones?: number;
+    readonly allowRelativeRange?: boolean;
+  },
 ): Buffer {
-  const speed = clamp(options.speedRatio ?? 1, 0.7, 1.4);
-  const semis = clamp(options.pitchShiftSemitones ?? 0, -4, 4);
+  const minSpeed = options.allowRelativeRange ? 0.5 : 0.7;
+  const maxSpeed = options.allowRelativeRange ? 2.0 : 1.4;
+  const maxSemis = options.allowRelativeRange ? 8 : 4;
+  const speed = clamp(options.speedRatio ?? 1, minSpeed, maxSpeed);
+  const semis = clamp(options.pitchShiftSemitones ?? 0, -maxSemis, maxSemis);
   if (Math.abs(speed - 1) < 0.01 && Math.abs(semis) < 0.05) {
     return wavBytes;
   }
   if (!isValidRiffWave(wavBytes)) return wavBytes;
-
   const { samples, sampleRate } = parseWavPcmSamples(wavBytes);
   if (samples.length < 512) return wavBytes;
-
   const pitchRatio = Math.pow(2, semis / 12);
-  // Resample by pitchRatio shifts pitch by +semis and changes length by 1/pitchRatio.
-  // Compensate duration with timeStretchOla so final tempo equals `speed`.
   let processed = samples;
   if (Math.abs(pitchRatio - 1) >= 0.005) {
     processed = resampleLinear(processed, pitchRatio);
@@ -153,11 +136,6 @@ export function applySpeedAndPitchWav(
   }
   return encodeMono16Wav(processed, sampleRate);
 }
-
-/**
- * Trims leading/trailing silence, enforces clean edges with fade-in/out, caps duration, and
- * normalizes RMS loudness for reference voice cloning samples.
- */
 export function trimSilenceAndNormalizeWav(
   wavBytes: Buffer,
   options: {
@@ -170,7 +148,6 @@ export function trimSilenceAndNormalizeWav(
   if (!isValidRiffWave(wavBytes)) return wavBytes;
   const { samples, sampleRate } = parseWavPcmSamples(wavBytes, 30);
   if (samples.length < 256) return wavBytes;
-
   const targetRms = options.targetRms ?? 0.18;
   const silenceThreshold = options.silenceThreshold ?? 0.012;
   const padSamples = Math.max(0, Math.round(((options.padMs ?? 80) / 1000) * sampleRate));
@@ -178,7 +155,6 @@ export function trimSilenceAndNormalizeWav(
     sampleRate,
     Math.round(((options.maxDurationMs ?? 15000) / 1000) * sampleRate),
   );
-
   let firstActive = -1;
   let lastActive = -1;
   for (let i = 0; i < samples.length; i += 1) {
@@ -190,13 +166,11 @@ export function trimSilenceAndNormalizeWav(
   if (firstActive === -1 || lastActive <= firstActive) {
     return wavBytes;
   }
-
   const start = Math.max(0, firstActive - padSamples);
   const end = Math.min(samples.length, Math.min(lastActive + 1 + padSamples, start + maxSamples));
   if (end - start < 256) {
     return wavBytes;
   }
-
   const sliced = new Float32Array(end - start);
   let energySum = 0;
   let peak = 0;
@@ -207,7 +181,6 @@ export function trimSilenceAndNormalizeWav(
     const abs = Math.abs(val);
     if (abs > peak) peak = abs;
   }
-
   const rms = Math.sqrt(energySum / sliced.length);
   if (rms > 1e-5 && peak > 1e-5) {
     const gain = Math.min(targetRms / rms, 0.92 / peak, 8.0);
@@ -217,7 +190,6 @@ export function trimSilenceAndNormalizeWav(
       }
     }
   }
-
   const fadeSamples = Math.min(Math.floor(sliced.length / 4), Math.round(0.012 * sampleRate));
   for (let i = 0; i < fadeSamples; i += 1) {
     const k = i / fadeSamples;
@@ -225,6 +197,5 @@ export function trimSilenceAndNormalizeWav(
     const tail = sliced.length - 1 - i;
     sliced[tail] = (sliced[tail] ?? 0) * k;
   }
-
   return encodeMono16Wav(sliced, sampleRate);
 }

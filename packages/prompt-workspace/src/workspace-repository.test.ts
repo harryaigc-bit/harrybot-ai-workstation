@@ -1,10 +1,8 @@
 import { expect, it } from 'vitest';
 import { useWorkspaceFixture } from './testing/workspace-fixture';
 import { PromptWorkspaceRepository } from './index';
-
 const Repository = PromptWorkspaceRepository;
 const fixture = useWorkspaceFixture();
-
 it('persists nullable legacy state and explicit orthogonal configuration in Project DB', async () => {
   expect(Repository).toBeTypeOf('function');
   const repo = new Repository(fixture.db);
@@ -42,7 +40,6 @@ it('persists nullable legacy state and explicit orthogonal configuration in Proj
   expect(fixture.db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
   expect(fixture.db.pragma('integrity_check', { simple: true })).toBe('ok');
 });
-
 it('rejects stale writes, borrowed project state and malformed persisted contracts atomically', async () => {
   expect(Repository).toBeTypeOf('function');
   const repo = new Repository(fixture.db);

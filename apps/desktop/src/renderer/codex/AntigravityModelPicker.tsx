@@ -1,5 +1,4 @@
 import type { CodexView } from '../../shared/codex';
-
 const EFFORTS = [
   { id: 'low', label: '低' },
   { id: 'medium', label: '中' },
@@ -9,7 +8,6 @@ const EFFORTS = [
 ];
 type Variant = CodexView['models'][number] & { effort: string };
 type Family = { key: string; label: string; provider: string; variants: Variant[] };
-
 function families(models: CodexView['models']): Family[] {
   const groups = new Map<string, Family>();
   for (const model of models) {
@@ -32,7 +30,6 @@ function families(models: CodexView['models']): Family[] {
   }
   return [...groups.values()];
 }
-
 export function AntigravityModelPicker({
   models,
   selectedId,

@@ -1,12 +1,9 @@
-/**
- * U3 of the 工作流: centers on the docked AI Assistant hero workspace with a live companion rail
- * (Colab login/compute, ComfyUI workflow management & import, live task progress preview) plus
- * dedicated subviews for 任务中心, Colab 算力, 助手设置, 工作流导出, 工作流模板, and 导出记录.
- */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { WorkflowRecordView } from '@hairuibo/ipc-contracts';
+import type { AgentStatus } from '../../shared/agent';
 import type { CodexView } from '../../shared/codex';
-import { ASSISTANT_COMPOSE_EVENT, type AssistantComposeDetail } from '../codex/assistant-compose';
+import type { GeminiRunStatus } from '../../shared/gemini-creative-run';
+import { ASSISTANT_COMPOSE_EVENT, requestAssistantCompose, type AssistantComposeDetail } from '../codex/assistant-compose';
 import { registerAssistantDock } from '../codex/assistant-dock';
 import { Icon } from '../shell/Icon';
 import { ASSISTANT_PROVIDER_EVENT, readDefaultAssistantProvider } from '../shell/shell-preferences';
@@ -22,38 +19,63 @@ import {
   TemplatePickDialog,
   TreeDialog,
 } from './dialogs';
-import { ExportView } from './ExportView';
 import type { ExportDialog } from './ExportView';
-import { RecordsView } from './RecordsView';
-import { TemplatesView } from './TemplatesView';
-import { WorkflowAssistantSettingsView } from './WorkflowAssistantSettingsView';
-import { WorkflowColabView } from './WorkflowColabView';
-import { WorkflowWorkbenchRail } from './WorkflowWorkbenchRail';
-import { inspectionKey, useWorkflow } from './WorkflowProvider';
+import { CreativeAutoDialog, creativeDriverOptions } from './CreativeAutoDialog';
+import { GeminiMcpPanel, useGeminiActivity } from './GeminiMcpProgress';
+import { SopCommandCenter } from './SopCommandCenter';
+import { SOP_STAGE_DEFS, stageSuggestions } from './sop-stages';
 import { TaskCenter } from './TaskCenter';
+import { WorkflowComfyView } from './WorkflowComfyView';
+import { WorkflowResourcesView } from './WorkflowResourcesView';
+import { inspectionKey, useWorkflow } from './WorkflowProvider';
 import './workflow-design.css';
-
+import './workflow-deck.css';
 interface ImportRequest {
   readonly templateId: string | null;
 }
-
-const SIDE_DOCK_STORAGE_KEY = 'hairuibo.workflow.sideDockOpen';
-
+const SIDE_DOCK_STORAGE_KEY = 'hairuibo.workflow.sideDockOpen.v2';
 function readInitialSideDockOpen(): boolean {
   try {
-    return window.localStorage?.getItem(SIDE_DOCK_STORAGE_KEY) === 'true';
+    return window.localStorage?.getItem(SIDE_DOCK_STORAGE_KEY) !== 'false';
   } catch {
-    return false;
+    return true;
   }
 }
-
 export function WorkflowU3(): React.ReactElement {
-  const { active, state, store, view, setView, navigate, readOnly, inspections, preparation } =
-    useWorkflow();
+  const {
+    active,
+    state,
+    store,
+    view,
+    setView,
+    readOnly,
+    inspections,
+    preparation,
+    selectedSopStageId,
+  } = useWorkflow();
+  const mcp = useGeminiActivity(active);
+  const agentApi = window.hairuiboAgent;
+  const [agentStatus, setAgentStatus] = useState<AgentStatus | null>(null);
+  const [autoDialog, setAutoDialog] = useState<{ projectId: string; job?: GeminiRunStatus }>();
   const [sideDockOpen, setSideDockOpen] = useState(readInitialSideDockOpen);
-  const [railCollapsed, setRailCollapsed] = useState(false);
   const [assistantStatus, setAssistantStatus] = useState<CodexView['status']>('disconnected');
   const [dockElement, setDockElement] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!active || !agentApi?.status) return undefined;
+    let alive = true;
+    const loadStatus = (): void => {
+      void agentApi.status().then((next) => {
+        if (alive) setAgentStatus(next);
+      }).catch(() => undefined);
+    };
+    loadStatus();
+    const off = agentApi.onSettingsChanged?.(loadStatus);
+    return () => {
+      alive = false;
+      off?.();
+    };
+  }, [active, agentApi, state.project?.projectId]);
+  const driverOptions = useMemo(() => creativeDriverOptions(agentStatus), [agentStatus]);
   const bindDockHost = useCallback((element: HTMLDivElement | null) => {
     setDockElement(element);
   }, []);
@@ -61,7 +83,6 @@ export function WorkflowU3(): React.ReactElement {
     registerAssistantDock(dockElement);
     return () => registerAssistantDock(null);
   }, [dockElement]);
-
   const setSideDockPersisted = useCallback((updater: boolean | ((prev: boolean) => boolean)) => {
     setSideDockOpen((prev) => {
       const next = typeof updater === 'function' ? updater(prev) : updater;
@@ -73,7 +94,6 @@ export function WorkflowU3(): React.ReactElement {
       return next;
     });
   }, []);
-
   const [assistantProvider, setAssistantProvider] = useState(readDefaultAssistantProvider);
   useEffect(() => {
     const sync = (): void => setAssistantProvider(readDefaultAssistantProvider());
@@ -99,19 +119,15 @@ export function WorkflowU3(): React.ReactElement {
       off?.();
     };
   }, [assistantProvider, view, sideDockOpen]);
-
   const [dialog, setDialog] = useState<ExportDialog | null>(null);
   const [importing, setImporting] = useState<ImportRequest | null>(null);
   const [record, setRecord] = useState<WorkflowRecordView | null>(null);
   const busy = store.busy;
   const project = state.project;
   const context = state.context;
-  const isAssistantHero = view === 'assistant';
-  const dockExpanded = isAssistantHero || sideDockOpen;
   const currentWork = preparation.work;
-
   useEffect(() => {
-    if (!active || isAssistantHero) return undefined;
+    if (!active) return undefined;
     const onKeyDown = (event: KeyboardEvent): void => {
       if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'j') {
         event.preventDefault();
@@ -120,10 +136,8 @@ export function WorkflowU3(): React.ReactElement {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [active, isAssistantHero, setSideDockPersisted]);
-
+  }, [active, setSideDockPersisted]);
   useEffect(() => {
-    if (isAssistantHero) return undefined;
     const scopeId = state.project?.projectId;
     const onCompose = (event: Event): void => {
       const detail = (event as CustomEvent<Partial<AssistantComposeDetail>>).detail;
@@ -133,8 +147,7 @@ export function WorkflowU3(): React.ReactElement {
     };
     window.addEventListener(ASSISTANT_COMPOSE_EVENT, onCompose);
     return () => window.removeEventListener(ASSISTANT_COMPOSE_EVENT, onCompose);
-  }, [isAssistantHero, state.project?.projectId, setSideDockPersisted]);
-
+  }, [state.project?.projectId, setSideDockPersisted]);
   const startImport = (templateId?: string): void => {
     setDialog(null);
     setImporting({ templateId: templateId ?? null });
@@ -151,105 +164,111 @@ export function WorkflowU3(): React.ReactElement {
       setDialog('source');
     }
   };
-
+  const activeStageId =
+    selectedSopStageId ??
+    currentWork?.sopEvidence?.earliestIncompleteSopStage ??
+    'SOP-10';
+  const activeStageDef = SOP_STAGE_DEFS.find((item) => item.id === activeStageId) ?? SOP_STAGE_DEFS[0]!;
+  const activeStageMissing =
+    currentWork?.sopEvidence?.stages.find((item) => item.id === activeStageDef.id)?.missingSlots ?? [];
+  const dockSuggestions =
+    view === 'overview' && currentWork && project
+      ? stageSuggestions(activeStageDef, currentWork, activeStageMissing)
+      : [];
   return (
     <div className="wf-workspace wf-has-dock">
-      {!isAssistantHero && (
-        <div key={view} className="wf-main-pane">
-          {view === 'tasks' && <TaskCenter />}
-          {view === 'colab' && <WorkflowColabView onOpenComfy={() => navigate('comfyui')} />}
-          {view === 'assistant-settings' && <WorkflowAssistantSettingsView />}
-          {view === 'export' && <ExportView open={setDialog} onImport={() => startImport()} />}
-          {view === 'tpl' && (
-            <TemplatesView onImport={startImport} onMatrix={() => setDialog('matrix')} />
-          )}
-          {view === 'rec' && <RecordsView onDetail={setRecord} onAgain={again} />}
-        </div>
-      )}
-
+      <div key={view} className="wf-main-pane">
+        {view === 'overview' && (
+          <SopCommandCenter
+            activity={mcp}
+            onOpenAutoDialog={(job) => {
+              if (project) setAutoDialog({ projectId: project.projectId, job });
+            }}
+          />
+        )}
+        {view === 'mcp-log' && (
+          <GeminiMcpPanel
+            activity={mcp}
+            onOpenAutoDialog={(job) => {
+              if (project) setAutoDialog({ projectId: project.projectId, job });
+            }}
+          />
+        )}
+        {view === 'production' && <TaskCenter />}
+        {view === 'resources' && <WorkflowResourcesView />}
+        {view === 'comfy' && (
+          <WorkflowComfyView
+            onOpenDialog={setDialog}
+            onStartImport={startImport}
+            onDetailRecord={setRecord}
+            onExportAgain={again}
+          />
+        )}
+      </div>
       <aside
-        className={`wf-assistant-dock ${isAssistantHero ? 'is-hero' : sideDockOpen ? 'is-side' : 'is-side is-collapsed'}`}
+        className={`wf-assistant-dock ${sideDockOpen ? 'is-side' : 'is-side is-collapsed'}`}
         data-od-id="wf-assistant-dock"
         aria-label="工作流 AI 助手工作区"
-        aria-hidden={!dockExpanded}
+        aria-hidden={!sideDockOpen}
       >
         <div className="wf-assistant-dock-bar">
-          {isAssistantHero ? (
-            <>
-              <div className="wf-hero-heading">
-                <span className="wf-hero-mark" aria-hidden="true">
-                  <Icon name="chat" size={13} />
-                </span>
-                <span className="wf-assistant-dock-title">AI 助手工作台</span>
-                {preparation.works.length > 0 ? (
-                  <select
-                    className="wf-hero-work-select"
-                    aria-label="切换当前作品"
-                    value={preparation.selectedWorkId || currentWork?.id || ''}
-                    onChange={(event) => preparation.selectWork(event.target.value)}
-                  >
-                    {preparation.works.length > 1 && !preparation.selectedWorkId && !currentWork && (
-                      <option value="">选择作品</option>
-                    )}
-                    {preparation.works.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        《{item.title}》
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  currentWork && <span className="wf-head-pill">《{currentWork.title}》</span>
-                )}
-              </div>
-              <div className="wf-hero-actions">
-                <button
-                  type="button"
-                  className="wf-assistant-dock-toggle"
-                  data-od-id="wf-rail-toggle"
-                  title={railCollapsed ? '展开工作台概览' : '收起工作台概览'}
-                  aria-label={railCollapsed ? '展开工作台概览' : '收起工作台概览'}
-                  aria-expanded={!railCollapsed}
-                  onClick={() => setRailCollapsed((prev) => !prev)}
-                >
-                  <Icon name="sidebar" size={15} />
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              {sideDockOpen && (
-                <div className="wf-side-dock-title">
-                  <span className="wf-hero-mark" aria-hidden="true">
-                    <Icon name="chat" size={13} />
-                  </span>
-                  <span className="wf-assistant-dock-title">AI 助手 · 随行调度</span>
-                </div>
-              )}
-              {sideDockOpen && (
-                <button
-                  type="button"
-                  className="wf-assistant-dock-toggle"
-                  data-od-id="wf-assistant-dock-toggle"
-                  title="收起 AI 助手（Ctrl+J）"
-                  aria-label="收起 AI 助手"
-                  aria-expanded={true}
-                  onClick={() => setSideDockPersisted(false)}
-                >
-                  <Icon name="chevR" size={14} />
-                </button>
-              )}
-            </>
+          {sideDockOpen && (
+            <div className="wf-side-dock-title">
+              <span className="wf-hero-mark" aria-hidden="true">
+                <Icon name="chat" size={13} />
+              </span>
+              <span className="wf-assistant-dock-title">AI 助手</span>
+              {currentWork && <span className="wf-head-pill">《{currentWork.title}》</span>}
+            </div>
+          )}
+          {sideDockOpen && (
+            <button
+              type="button"
+              className="wf-assistant-dock-toggle"
+              data-od-id="wf-assistant-dock-toggle"
+              title="收起 AI 助手（Ctrl+J）"
+              aria-label="收起 AI 助手"
+              aria-expanded={true}
+              onClick={() => setSideDockPersisted(false)}
+            >
+              <Icon name="chevR" size={14} />
+            </button>
           )}
         </div>
+        {sideDockOpen && dockSuggestions.length > 0 && project && (
+          <div className="wf-dock-stage-ctx" data-od-id="wf-dock-stage-ctx">
+            <div className="wf-dock-stage-ctx-card">
+              <strong>
+                已关联：{activeStageDef.id} {activeStageDef.shortLabel}
+              </strong>
+              点选流水线阶段，右侧助手同步带入缺项上下文
+            </div>
+            {dockSuggestions.map((item, idx) => (
+              <button
+                key={idx}
+                type="button"
+                className="wf-dock-sugg"
+                onClick={() =>
+                  requestAssistantCompose({
+                    projectId: project.projectId,
+                    text: item.prompt,
+                    autoSend: false,
+                  })
+                }
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        )}
         <div
           ref={bindDockHost}
           className="wf-assistant-dock-host"
           data-od-id="wf-assistant-dock-host"
-          hidden={!dockExpanded}
+          hidden={!sideDockOpen}
         />
       </aside>
-
-      {!isAssistantHero && !sideDockOpen && (
+      {!sideDockOpen && (
         <button
           type="button"
           className="wf-assistant-fab"
@@ -274,13 +293,6 @@ export function WorkflowU3(): React.ReactElement {
           <kbd>Ctrl+J</kbd>
         </button>
       )}
-
-      {isAssistantHero && !railCollapsed && (
-        <aside className="wf-rail-pane" aria-label="工作台状态与管理">
-          <WorkflowWorkbenchRail />
-        </aside>
-      )}
-
       {dialog === 'source' && context && project && (
         <SourceDialog
           catalog={context.catalog}
@@ -317,7 +329,6 @@ export function WorkflowU3(): React.ReactElement {
           onClose={() => setDialog(null)}
         />
       )}
-
       {importing && (
         <ImportPickDialog
           busy={busy}
@@ -365,6 +376,18 @@ export function WorkflowU3(): React.ReactElement {
           busy={busy}
           onClose={() => setRecord(null)}
           onOpen={(action) => void store.openRecord(record.id, action)}
+        />
+      )}
+      {project && autoDialog?.projectId === project.projectId && !readOnly && (
+        <CreativeAutoDialog
+          options={driverOptions}
+          jobTitle={autoDialog.job?.title}
+          onClose={() => setAutoDialog(undefined)}
+          onSave={(driver, brief) =>
+            autoDialog.job
+              ? agentApi!.resumeAutoCreativeRun!(project.projectId, autoDialog.job.id, driver)
+              : agentApi!.startAutoCreativeRun!(project.projectId, driver, brief)
+          }
         />
       )}
     </div>

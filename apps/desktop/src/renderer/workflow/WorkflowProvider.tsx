@@ -1,9 +1,3 @@
-/**
- * 工作流 state shared by U2 and U3: one `WorkflowStore` per open-project session (it holds the
- * selected source, the template choice, the check and the records, all read through the typed
- * Preload workflow service), the page selected in U2, the details of the saved templates, and what
- * happened to the last export request. The store never keeps project facts in device storage.
- */
 import {
   createContext,
   useCallback,
@@ -20,20 +14,31 @@ import type { ModuleProviderProps, ShellModuleId } from '../shell/shell-types';
 import { publishWorkflowPage } from '../codex/page-context';
 import { useVideoPreparation } from './use-video-preparation';
 import { EXPORT_MODELS, VIEW_ROWS } from './workflow-view';
-import type { WorkflowViewId } from './workflow-view';
+import type { AnyWorkflowViewId, WorkflowViewId } from './workflow-view';
 import { WorkflowStore } from './workflow-store';
 import type { WorkflowUiState } from './workflow-store';
 
 export type InspectionEntry = WorkflowTemplateInspection | 'failed';
-export type TaskSection = 'overview' | 'activity' | 'execution' | 'mcp';
-export type McpFilter = 'all' | 'changes' | 'failed';
+export type TaskSection = 'sop' | 'mcp' | 'overview' | 'activity' | 'execution';
+export type ProductionTab = 'preparation' | 'activity' | 'execution';
+export type ResourcesTab = 'settings' | 'colab';
+export type ComfyWorkflowTab = 'export' | 'tpl' | 'rec';
+export type McpFilter = 'all' | 'changes' | 'reported' | 'failed';
 
 export interface WorkflowValue {
   readonly preparation: ReturnType<typeof useVideoPreparation>;
   readonly store: WorkflowStore;
   readonly state: WorkflowUiState;
   readonly view: WorkflowViewId;
-  readonly setView: (view: WorkflowViewId) => void;
+  readonly setView: (view: AnyWorkflowViewId) => void;
+  readonly productionTab: ProductionTab;
+  readonly setProductionTab: (tab: ProductionTab) => void;
+  readonly resourcesTab: ResourcesTab;
+  readonly setResourcesTab: (tab: ResourcesTab) => void;
+  readonly comfyTab: ComfyWorkflowTab;
+  readonly setComfyTab: (tab: ComfyWorkflowTab) => void;
+  readonly selectedSopStageId: string | null;
+  readonly setSelectedSopStageId: (stageId: string | null) => void;
   readonly taskSection: TaskSection;
   readonly setTaskSection: (section: TaskSection) => void;
   readonly mcpFilter: McpFilter;
@@ -42,9 +47,7 @@ export interface WorkflowValue {
   readonly project: ModuleProviderProps['project'];
   readonly active: boolean;
   readonly navigate: (target: ShellModuleId, subRoute?: string | null) => void;
-  /** Details of the saved templates by `id@version`; `failed` when they could not be read. */
   readonly inspections: Readonly<Record<string, InspectionEntry>>;
-  /** True after an export whose folder choice was cancelled (nothing was written). */
   readonly cancelled: boolean;
   readonly runExport: () => Promise<void>;
   readonly modelName: (id: string) => string;
@@ -57,6 +60,31 @@ export const inspectionKey = (template: {
   readonly version: number;
 }): string => `${template.id}@${template.version}`;
 
+function resolveRoute(subRoute: string | null | undefined): {
+  view: WorkflowViewId;
+  resourcesTab?: ResourcesTab;
+  comfyTab?: ComfyWorkflowTab;
+} | null {
+  if (!subRoute) return null;
+  const direct = VIEW_ROWS.find((row) => row.id === subRoute)?.id;
+  if (direct) return { view: direct };
+  switch (subRoute) {
+    case 'assistant':
+    case 'tasks':
+      return { view: 'overview' };
+    case 'colab':
+      return { view: 'resources', resourcesTab: 'colab' };
+    case 'assistant-settings':
+      return { view: 'resources', resourcesTab: 'settings' };
+    case 'export':
+    case 'tpl':
+    case 'rec':
+      return { view: 'comfy', comfyTab: subRoute };
+    default:
+      return null;
+  }
+}
+
 export function WorkflowProvider({
   project,
   readOnly,
@@ -68,25 +96,36 @@ export function WorkflowProvider({
   const sessionId = project?.sessionId ?? null;
   const store = useMemo(() => new WorkflowStore(window.hairuiboAPI), [sessionId]);
   const state = useSyncExternalStore(store.subscribe, store.getState, store.getState);
-  const requestedView = VIEW_ROWS.find((row) => row.id === subRoute)?.id;
-  const [view, setViewState] = useState<WorkflowViewId>(requestedView ?? 'assistant');
-  const [taskSection, setTaskSection] = useState<TaskSection>('overview');
-  const [mcpFilter, setMcpFilter] = useState<McpFilter>('changes');
+  const initialRoute = resolveRoute(subRoute);
+  const [view, setViewState] = useState<WorkflowViewId>(initialRoute?.view ?? 'overview');
+  const [productionTab, setProductionTab] = useState<ProductionTab>('preparation');
+  const [resourcesTab, setResourcesTab] = useState<ResourcesTab>(initialRoute?.resourcesTab ?? 'settings');
+  const [comfyTab, setComfyTabState] = useState<ComfyWorkflowTab>(initialRoute?.comfyTab ?? 'export');
+  const [selectedSopStageId, setSelectedSopStageId] = useState<string | null>(null);
+  const [mcpFilter, setMcpFilter] = useState<McpFilter>('all');
   const [inspections, setInspections] = useState<Readonly<Record<string, InspectionEntry>>>({});
   const [cancelled, setCancelled] = useState(false);
   const asked = useRef(new Set<string>());
   const initializedTools = useRef<WorkflowStore | null>(null);
-  const toolsActive = active && (view === 'export' || view === 'tpl' || view === 'rec');
-  const preparation = useVideoPreparation(project, active && (view === 'assistant' || view === 'tasks'));
+  const toolsActive = active && view === 'comfy';
+  const preparation = useVideoPreparation(project, active);
   const storyId = preparation.selectedWorkId ?? preparation.work?.id;
+
   useLayoutEffect(() => {
     if (active && project) publishWorkflowPage(project.projectId, storyId);
   }, [active, project, storyId]);
 
+  useEffect(() => {
+    setSelectedSopStageId(null);
+  }, [preparation.work?.id]);
 
   useEffect(() => {
-    if (requestedView) setViewState(requestedView);
-  }, [requestedView]);
+    const resolved = resolveRoute(subRoute);
+    if (!resolved) return;
+    setViewState(resolved.view);
+    if (resolved.resourcesTab) setResourcesTab(resolved.resourcesTab);
+    if (resolved.comfyTab) setComfyTabState(resolved.comfyTab);
+  }, [subRoute]);
 
   useEffect(() => {
     asked.current = new Set();
@@ -116,8 +155,6 @@ export function WorkflowProvider({
     return () => window.removeEventListener('focus', focus);
   }, [toolsActive, store]);
 
-  // The card of every saved template says whether it can be used for an export; that comes from
-  // the template's own inspection, read once per version.
   const templates = state.context?.templates;
   useEffect(() => {
     for (const template of templates ?? []) {
@@ -131,18 +168,51 @@ export function WorkflowProvider({
     }
   }, [templates, store]);
 
-  // A new source, template, model or check makes a remembered cancellation meaningless.
   useEffect(() => {
     setCancelled(false);
   }, [state.check, state.source, state.templateIds, state.strategy]);
 
-  const setView = useCallback(
-    (next: WorkflowViewId) => {
-      setViewState(next);
-      if (next === 'rec') void store.records();
+  const setComfyTab = useCallback(
+    (tab: ComfyWorkflowTab) => {
+      setComfyTabState(tab);
+      if (tab === 'rec') void store.records();
     },
     [store],
   );
+
+  const setView = useCallback(
+    (next: AnyWorkflowViewId) => {
+      const resolved = resolveRoute(next);
+      if (!resolved) return;
+      setViewState(resolved.view);
+      if (resolved.resourcesTab) setResourcesTab(resolved.resourcesTab);
+      if (resolved.comfyTab) setComfyTab(resolved.comfyTab);
+      else if (resolved.view === 'comfy' && comfyTab === 'rec') void store.records();
+    },
+    [comfyTab, setComfyTab, store],
+  );
+
+  const taskSection: TaskSection =
+    view === 'overview'
+      ? 'sop'
+      : view === 'mcp-log'
+        ? 'mcp'
+        : productionTab === 'activity'
+          ? 'activity'
+          : productionTab === 'execution'
+            ? 'execution'
+            : 'overview';
+
+  const setTaskSection = useCallback((section: TaskSection) => {
+    if (section === 'sop') setViewState('overview');
+    else if (section === 'mcp') setViewState('mcp-log');
+    else {
+      setViewState('production');
+      setProductionTab(
+        section === 'activity' ? 'activity' : section === 'execution' ? 'execution' : 'preparation',
+      );
+    }
+  }, []);
 
   const runExport = useCallback(async () => {
     setCancelled(false);
@@ -168,6 +238,14 @@ export function WorkflowProvider({
       state,
       view,
       setView,
+      productionTab,
+      setProductionTab,
+      resourcesTab,
+      setResourcesTab,
+      comfyTab,
+      setComfyTab,
+      selectedSopStageId,
+      setSelectedSopStageId,
       taskSection,
       setTaskSection,
       mcpFilter,
@@ -187,10 +265,14 @@ export function WorkflowProvider({
       state,
       view,
       setView,
+      productionTab,
+      resourcesTab,
+      comfyTab,
+      setComfyTab,
+      selectedSopStageId,
       taskSection,
       setTaskSection,
       mcpFilter,
-      setMcpFilter,
       readOnly,
       project,
       active,
@@ -206,6 +288,6 @@ export function WorkflowProvider({
 
 export function useWorkflow(): WorkflowValue {
   const value = useContext(WorkflowContext);
-  if (!value) throw new Error('useWorkflow must be used inside WorkflowProvider');
+  if (!value) throw new Error('useWorkflow must be used within WorkflowProvider');
   return value;
 }

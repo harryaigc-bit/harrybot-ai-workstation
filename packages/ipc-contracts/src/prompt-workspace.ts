@@ -11,7 +11,6 @@ import type {
   PromptProviderResolution,
   PromptWorkspaceState,
 } from '@hairuibo/prompt-domain';
-
 export const PROMPT_CHANNELS = {
   LOAD: 'hairuibo:prompt:load',
   BUILD_CONTEXT: 'hairuibo:prompt:build-context',
@@ -31,7 +30,6 @@ export const PROMPT_CHANNELS = {
   CANCEL: 'hairuibo:prompt:cancel',
   CALL_LOG: 'hairuibo:prompt:call-log',
 } as const;
-
 export interface PromptRequestScope {
   projectId: string;
   sessionId: string;
@@ -91,6 +89,7 @@ export interface PromptPlanCoverageResponse {
 }
 export interface PromptPlanSegmentsRequest extends PromptGenerateRequest {
   maxSegmentSeconds?: number;
+  minSegmentSeconds?: number;
   syncToPortfolio?: boolean;
 }
 export interface PromptPlanSegmentsResponse {
@@ -108,7 +107,6 @@ export interface PromptPlanSegmentsResponse {
 export interface PromptCompileRequest extends PromptRequestScope {
   configuration: PromptConfiguration;
   targetModelProfileId?: string;
-  /** Compile the prompt of this accepted Core Shot (a segment of a smart-segmented plan); omitted: the first. */
   shotId?: string;
 }
 export interface PromptVersionRequest extends PromptRequestScope {
@@ -117,7 +115,6 @@ export interface PromptVersionRequest extends PromptRequestScope {
 export interface PromptEditRequest extends PromptVersionRequest {
   text: string;
 }
-/** 清除: keep only these versions of their platform, delete the platform's other versions, renumber the kept ones from 1. */
 export interface PromptClearVersionsRequest extends PromptRequestScope {
   keepVersionIds: string[];
 }
@@ -132,20 +129,16 @@ export interface PromptProviderRequest extends PromptRequestScope {
 export interface PromptCancelRequest extends PromptRequestScope {
   cancelledRequestId: string;
 }
-/** The call log of one generation: what the main process did and each model call, as it happens. */
 export interface PromptCallLogRequest extends PromptRequestScope {
-  /** The requestId the generation was started with. */
   logRequestId: string;
 }
 export interface PromptCallLogEntry {
-  /** ISO time. */
   at: string;
   level: 'info' | 'ok' | 'error';
   text: string;
 }
 export interface PromptCallLogView {
   requestId: string;
-  /** `unknown`: no such generation (never started, or too old). */
   status: 'unknown' | 'running' | 'done' | 'failed' | 'cancelled';
   entries: PromptCallLogEntry[];
 }
@@ -168,7 +161,6 @@ export interface PromptSourceOptions {
     categoryLabel?: string;
   }[];
   workEntries?: { id: string; label: string; libraryKey: 'SCENE' | 'PROP' | 'COSTUME' }[];
-  /** The user's own library items the brief can reference with `@` (app database; filled into the fact selection). */
   expressions?: { id: string; label: string }[];
   actionSequences?: { id: string; label: string }[];
   dialogueCases?: { id: string; label: string }[];
@@ -178,7 +170,6 @@ export interface PromptSourceOptions {
 export interface PromptWorkspaceView {
   revision: number;
   state: PromptWorkspaceState;
-  /** Transient flag set when main-process `generate` has already compiled, saved, and streamed results to Portfolio. */
   portfolioStreamed?: boolean;
 }
 export interface PromptModelOptions {
@@ -204,7 +195,6 @@ export interface PromptModelOptions {
     label: string;
   }[];
 }
-
 export interface PromptWorkspaceIpcRequestMap {
   'hairuibo:prompt:load': PromptRequestScope;
   'hairuibo:prompt:build-context': PromptBuildContextRequest;

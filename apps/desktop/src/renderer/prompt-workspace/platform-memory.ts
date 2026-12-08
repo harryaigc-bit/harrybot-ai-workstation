@@ -1,15 +1,7 @@
-/**
- * 电影台 and 短剧台 are independent in the 提示词 page: each keeps its own creative brief, reference
- * materials, controls and chosen facts. The project has one prompt workspace (one draft); what the
- * other platform was working on is kept here, on this device, and swapped back in when the author
- * switches. (Device-local UI context, like the 写作台 workspace state — never project data.)
- */
 import type { PromptWorkspaceDraft } from '@hairuibo/ipc-contracts';
 import type { RoleMemory } from './materials';
 import type { PromptPlatform } from './prompt-model';
 import { PLATFORMS } from './prompt-model';
-
-/** The parts of the draft that belong to one platform. */
 export interface PlatformSlice {
   readonly input: PromptWorkspaceDraft['input'];
   readonly controls: PromptWorkspaceDraft['controls'];
@@ -21,11 +13,8 @@ export interface PlatformSlice {
   readonly roles: RoleMemory;
   readonly tab: 'final' | 'dims' | 'arc';
 }
-
 export type PlatformMemory = Partial<Record<PromptPlatform, PlatformSlice>>;
-
 const keyOf = (projectId: string): string => `hairuibo.prompts.platformMemory.${projectId}`;
-
 export function sliceOf(
   draft: PromptWorkspaceDraft,
   roles: RoleMemory,
@@ -45,8 +34,6 @@ export function sliceOf(
     tab,
   };
 }
-
-/** What a platform starts with the first time: an empty brief and no materials. */
 export function emptySlice(mode: PlatformSlice['generationMode'] = 't2v'): PlatformSlice {
   return {
     input: { kind: 'NATURAL_LANGUAGE', text: '' },
@@ -59,8 +46,6 @@ export function emptySlice(mode: PlatformSlice['generationMode'] = 't2v'): Platf
     tab: 'final',
   };
 }
-
-/** The draft for a platform: the shared configuration (model, level, …) with the platform's own slice. */
 export function draftFor(
   draft: PromptWorkspaceDraft,
   platform: PromptPlatform,
@@ -83,7 +68,6 @@ export function draftFor(
     materialPlacements: slice.materialPlacements,
   };
 }
-
 export function readMemory(projectId: string): PlatformMemory {
   try {
     const raw = window.localStorage.getItem(keyOf(projectId));
@@ -103,7 +87,6 @@ export function readMemory(projectId: string): PlatformMemory {
     return {};
   }
 }
-
 export function writeMemory(projectId: string, memory: PlatformMemory): void {
   try {
     window.localStorage.setItem(keyOf(projectId), JSON.stringify(memory));

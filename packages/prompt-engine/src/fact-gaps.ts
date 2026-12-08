@@ -1,6 +1,5 @@
 import type { PromptFactGap } from '@hairuibo/prompt-domain';
 import type { PromptSourceFacts } from './fact-contract';
-
 export function collectPromptFactGaps(facts: PromptSourceFacts): PromptFactGap[] {
   const gaps: PromptFactGap[] = [];
   const gap = (

@@ -4,7 +4,6 @@ import type { WorkspaceDirectorResult } from './director-bridge';
 import type { WorkspacePromptHistory } from './variant-history';
 import { createWorkspaceModelAdapter } from './model-selection';
 import { compileWorkspaceVariant } from './variant-lifecycle';
-
 export interface WorkspaceModelCompilationInput {
   director: WorkspaceDirectorResult;
   selection: Pick<
@@ -16,8 +15,6 @@ export interface WorkspaceModelCompilationInput {
   adapterOptions?: ModelAdapterOptions;
   shotId?: string;
 }
-
-/** Switch targets by recompiling accepted IR; no source read, parser or prompt translation. */
 export async function compileWorkspaceModel(
   input: WorkspaceModelCompilationInput,
 ): Promise<Awaited<ReturnType<typeof compileWorkspaceVariant>>> {

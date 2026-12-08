@@ -1,8 +1,3 @@
-/**
- * 时间线 tab: in-tab navigation (故事事件 / 角色状态变化) and the two panes. Events and character
- * state nodes are Writing Desk records of the Work; scenes and characters are linked, never copied.
- * Which pane is open is a device-local preference of the Work.
- */
 import { useState } from 'react';
 import type { ArcPointDto, WorkDto, WritingEventDto } from '@hairuibo/ipc-contracts';
 import { ConfirmDialog } from '../../shell/DialogKit';
@@ -21,9 +16,7 @@ import { loadLibraryCharacters } from './library-characters';
 import type { LibraryCharacter } from './library-characters';
 import { useArcs } from './use-arcs';
 import { useEvents } from './use-events';
-
 type TimelineView = 'events' | 'states';
-
 type TimelineDialog =
   | { readonly kind: 'addEvent' }
   | { readonly kind: 'removeEvent'; readonly event: WritingEventDto }
@@ -36,7 +29,6 @@ type TimelineDialog =
   | { readonly kind: 'addState'; readonly lane: Lane }
   | { readonly kind: 'editState'; readonly arc: ArcPointDto }
   | { readonly kind: 'removeState'; readonly arc: ArcPointDto };
-
 export function TimelineTab({ work }: { readonly work: WorkDto }): React.ReactElement {
   const { projectId, readOnly, workspace, patchWorkspace } = useWritingDesk();
   const { toast, showMenu } = useFeedback();
@@ -45,7 +37,6 @@ export function TimelineTab({ work }: { readonly work: WorkDto }): React.ReactEl
   const [view, setView] = useState<TimelineView>(workspace.subView?.timeline ?? 'events');
   const [dialog, setDialog] = useState<TimelineDialog | null>(null);
   const lanes = lanesOf(arcs.arcs);
-
   const fail = (error: unknown): void =>
     toast(error instanceof Error ? error.message : describeIpcError(error));
   const pick = (next: TimelineView): void => {
@@ -53,7 +44,6 @@ export function TimelineTab({ work }: { readonly work: WorkDto }): React.ReactEl
     patchWorkspace({ subView: { timeline: next } });
   };
   const close = (): void => setDialog(null);
-
   const openScenePicker = (event: WritingEventDto): void => {
     loadOutline(projectId, work.storyId)
       .then((outline) => {
@@ -67,7 +57,6 @@ export function TimelineTab({ work }: { readonly work: WorkDto }): React.ReactEl
       })
       .catch(fail);
   };
-
   const openLaneDialog = (): void => {
     loadLibraryCharacters(projectId, work.category)
       .then((library) => {
@@ -79,7 +68,6 @@ export function TimelineTab({ work }: { readonly work: WorkDto }): React.ReactEl
       })
       .catch(fail);
   };
-
   const failed = events.error ?? arcs.error;
   const loaded = events.loaded && arcs.loaded;
   return (

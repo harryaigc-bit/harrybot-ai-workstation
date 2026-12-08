@@ -1,31 +1,20 @@
-/**
- * Resolves the workstation userData directory before Electron initializes single-instance locks
- * or Chromium storage. Packaged builds default to `<exeDir>/user-data` (portable mode) so app
- * data stays co-located with the installed program, falling back to the system profile if needed.
- */
 import { accessSync, constants, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-
 export const PORTABLE_USER_DATA_DIR_NAME = 'user-data';
 export const STORAGE_LOCATION_FILE = 'storage-location.json';
-
 export type UserDataStorageMode = 'portable' | 'system' | 'env';
-
 export interface ResolvedUserDataLocation {
   readonly userDataPath: string;
   readonly mode: UserDataStorageMode;
   readonly softwareDir: string;
 }
-
 export interface ResolveAppUserDataOptions {
   readonly envUserData?: string | undefined;
   readonly isPackaged: boolean;
   readonly exePath: string;
   readonly defaultUserData: string;
 }
-
 let activeLocation: ResolvedUserDataLocation | null = null;
-
 function readConfiguredUserDataDir(softwareDir: string): string | null {
   try {
     const raw = readFileSync(join(softwareDir, STORAGE_LOCATION_FILE), 'utf8');
@@ -37,7 +26,6 @@ function readConfiguredUserDataDir(softwareDir: string): string | null {
     return null;
   }
 }
-
 function isWritableDirectory(dirPath: string): boolean {
   try {
     mkdirSync(dirPath, { recursive: true });
@@ -47,8 +35,6 @@ function isWritableDirectory(dirPath: string): boolean {
     return false;
   }
 }
-
-/** Resolves the effective userData directory and storage mode for this process. */
 export function resolveAppUserDataPath(options: ResolveAppUserDataOptions): ResolvedUserDataLocation {
   const softwareDir = dirname(resolve(options.exePath));
   const envDir = options.envUserData?.trim();
@@ -78,13 +64,9 @@ export function resolveAppUserDataPath(options: ResolveAppUserDataOptions): Reso
     softwareDir,
   };
 }
-
-/** Records the resolved location chosen at Main startup. */
 export function setActiveStorageLocation(location: ResolvedUserDataLocation): void {
   activeLocation = location;
 }
-
-/** Returns the active storage location resolved at startup, or constructs a fallback from Electron paths. */
 export function getActiveStorageLocation(
   fallback: Omit<ResolvedUserDataLocation, 'mode'>,
 ): ResolvedUserDataLocation {

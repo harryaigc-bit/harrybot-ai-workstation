@@ -160,11 +160,7 @@ collect(
 actions.sort((a, b) => a.action.localeCompare(b.action));
 const out = path.join(root, 'src/shared/creative-actions.json');
 async function writeCatalog() {
-  const prettier = require('prettier');
-  const content = await prettier.format(JSON.stringify(actions), {
-    ...(await prettier.resolveConfig(out)),
-    filepath: out,
-  });
+  const content = '[\n' + actions.map((action) => JSON.stringify(action)).join(',\n') + '\n]\n';
   fs.writeFileSync(out, content);
   console.log(
     JSON.stringify({

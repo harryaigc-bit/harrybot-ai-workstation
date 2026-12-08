@@ -12,7 +12,6 @@ import type {
   AsyncTerrainScope,
   AsyncTerrainStore,
 } from './async-paged-terrain-types';
-
 export function checkPagedState(
   state: AsyncPagedTerrainState,
   signal?: globalThis.AbortSignal,

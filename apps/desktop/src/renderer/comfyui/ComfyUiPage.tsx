@@ -1,18 +1,11 @@
-/**
- * M12 ComfyUI page (U3). The real ComfyUI site is a native view placed by Main over this element's
- * rectangle; this component only reports that rectangle and, when not connected, shows the minimal
- * connection card. It never reads files or ComfyUI JSON.
- */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { ComfyConnectionView } from '@hairuibo/workflow-domain';
 import { Icon } from '../shell/Icon';
 import './comfyui.css';
-
 function errorMessage(error: unknown, fallback: string): string {
   return error instanceof Error && /\p{Script=Han}/u.test(error.message) ? error.message : fallback;
 }
-
 export function ComfyUiPage({
   layoutOwned = false,
   onOpenColab,
@@ -27,7 +20,6 @@ export function ComfyUiPage({
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-
   useEffect(() => {
     let alive = true;
     api
@@ -46,20 +38,15 @@ export function ComfyUiPage({
       unsubscribe();
     };
   }, [api]);
-
   useEffect(() => {
     if (view?.endpoint && !editing) {
       setAddress(view.endpoint);
     }
   }, [view?.endpoint, editing]);
-
   useLayoutEffect(() => {
     if (layoutOwned) return undefined;
     const element = hostRef.current;
     if (!element) return undefined;
-    // The native mirror must follow U3 exactly. Position can change without a size change (for
-    // example when the shell above or beside U3 reflows), so the rectangle is compared every
-    // animation frame and sent to Main only when it actually changed.
     let frame = 0;
     let last = '';
     const track = (): void => {
@@ -84,7 +71,6 @@ export function ComfyUiPage({
       void api.LAYOUT({ visible: false, rect: null }).catch(() => undefined);
     };
   }, [api, layoutOwned]);
-
   const connect = (event: FormEvent): void => {
     event.preventDefault();
     setPending(true);
@@ -105,7 +91,6 @@ export function ComfyUiPage({
       .then(setView)
       .catch((reason: unknown) => setError(errorMessage(reason, '重新连接失败，请重试。')));
   };
-
   const status = view?.status ?? 'CONNECTING';
   const showForm = status === 'UNCONFIGURED' || editing;
   const addressForm = (
@@ -130,7 +115,6 @@ export function ComfyUiPage({
       </p>
     </form>
   );
-
   return (
     <div ref={hostRef} className="comfy-page" data-status={status} data-od-id="comfyui-mirror">
       {status !== 'CONNECTED' && (

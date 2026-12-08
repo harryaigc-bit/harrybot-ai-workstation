@@ -22,7 +22,6 @@ import {
   validateTerrainSnapshot,
   terrainAffectsLockedScene,
 } from '@hairuibo/world-map-core';
-
 import {
   historyCost,
   fullInvalidation,
@@ -34,8 +33,6 @@ import {
 import { DocumentDirtyTracker } from './document-dirty';
 import { OperationMetrics } from './operation-metrics';
 import { validateWorldSessionTransfer, type WorldSessionTransfer } from './session-transfer';
-
-/** A new session constructs its own draft; no mutable document reference is exposed. */
 export class WorldMapDocumentSession {
   readonly metrics = new OperationMetrics();
   #document: EditableTerrainDocument;
@@ -53,7 +50,6 @@ export class WorldMapDocumentSession {
   #promoting = false;
   #persistencePending = false;
   readonly terrain: TerrainReader;
-
   private constructor(document: EditableTerrainDocument, sessionId: string) {
     this.#document = document;
     this.#saved = captureTerrain(document);
@@ -64,7 +60,6 @@ export class WorldMapDocumentSession {
       readSample: (x: number, y: number) => this.#document.readSample(x, y),
     });
   }
-
   static create(input: unknown, sessionId: string): TerrainV2Result<WorldMapDocumentSession> {
     if (
       typeof sessionId !== 'string' ||
@@ -76,7 +71,6 @@ export class WorldMapDocumentSession {
       ? { ok: true, value: new WorldMapDocumentSession(document.value, sessionId) }
       : document;
   }
-
   state(): TerrainSessionState {
     const d = this.#document.describe();
     return {
@@ -94,7 +88,6 @@ export class WorldMapDocumentSession {
       closed: this.#closed,
     };
   }
-
   private check(token: TerrainSessionToken): TerrainV2Result<true> {
     const checked = checkSessionToken(this.state(), token);
     if (!checked.ok) return checked;
@@ -102,7 +95,6 @@ export class WorldMapDocumentSession {
       ? { ok: false, error: { code: 'INVALID_COMMAND', message: 'Document promotion is pending' } }
       : checked;
   }
-
   exportTransfer(token: TerrainSessionToken): TerrainV2Result<WorldSessionTransfer> {
     const checked = checkSessionToken(this.state(), token);
     if (!checked.ok) return checked;
@@ -119,8 +111,6 @@ export class WorldMapDocumentSession {
       dirty: this.#dirty,
     });
   }
-
-  /** Keep the source intact and reject edits until the replacement is ready to publish. */
   beginPromotion(token: TerrainSessionToken): TerrainV2Result<WorldSessionTransfer> {
     const checked = this.check(token);
     if (!checked.ok) return checked;
@@ -139,7 +129,6 @@ export class WorldMapDocumentSession {
   setPersistencePending(pending: boolean): void {
     this.#persistencePending = pending;
   }
-
   cancelPromotion(token: TerrainSessionToken): TerrainV2Result<true> {
     const checked = checkSessionToken(this.state(), token);
     if (!checked.ok) return checked;
@@ -148,13 +137,11 @@ export class WorldMapDocumentSession {
     this.#promoting = false;
     return checked;
   }
-
   finishPromotion(token: TerrainSessionToken): TerrainV2Result<true> {
     const checked = this.cancelPromotion(token);
     if (checked.ok) this.dispose();
     return checked;
   }
-
   apply(token: TerrainSessionToken, command: unknown): TerrainV2Result<TerrainEditReceipt> {
     const checked = this.check(token);
     if (!checked.ok) return checked;
@@ -164,8 +151,6 @@ export class WorldMapDocumentSession {
     if (!planned.ok) return planned;
     return this.applyPatch(token, planned.value);
   }
-
-  /** One validated brush gesture is one atomic, reversible patch. */
   applyPatch(token: TerrainSessionToken, patch: TerrainPatch): TerrainV2Result<TerrainEditReceipt> {
     const checked = this.check(token);
     if (!checked.ok) return checked;
@@ -199,7 +184,6 @@ export class WorldMapDocumentSession {
     }
     return result;
   }
-
   undo(token: TerrainSessionToken): TerrainV2Result<TerrainEditReceipt | null> {
     return this.step(token, true);
   }
@@ -240,7 +224,6 @@ export class WorldMapDocumentSession {
       ...(this.#scene ? { scene: structuredClone(this.#scene) } : {}),
     };
   }
-  /** Detached scene metadata without reading or copying terrain pages. */
   scene(): WorldMapScene | undefined {
     return this.#scene ? structuredClone(this.#scene) : undefined;
   }
@@ -353,9 +336,7 @@ export class WorldMapDocumentSession {
     this.#promoting = false;
     this.#undo.length = 0;
     this.#redo.length = 0;
-
     this.#invalidation = emptyDirtySet();
   }
 }
-
 export type { TerrainSessionState } from './session-history';

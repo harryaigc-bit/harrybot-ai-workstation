@@ -10,8 +10,6 @@ const networkActions = new Set([
   'createScriptDocument', 'addScriptBlock', 'updateScriptBlock', 'removeScriptBlock',
   'updateScriptDocument', 'importScript',
 ]);
-
-/** Only project operations with local backing are discoverable from the Ollama tool bridge. */
 export function offlineAction(action: string, module: string): boolean {
   return localQueries.has(action) || (localModules.has(module) && !networkActions.has(action));
 }

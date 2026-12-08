@@ -14,7 +14,6 @@ import {
   restoreSceneSnapshotInState,
   deleteSceneSnapshotInState,
 } from './scene-snapshots';
-
 function makeCoordinationFixture() {
   const state = productionFixture();
   const projectId = state.projectId;
@@ -32,10 +31,7 @@ function makeCoordinationFixture() {
   state.packageBindings = [];
   state.results = [];
   for (const seg of state.segments) delete seg.adoptedPromptBindingId;
-
-  // Align scene cleanly to [8, 12, 9, 11] empty segments.
   ensureSceneSegmentsForFill(state, workId, sceneId, [8, 12, 9, 11]);
-
   const durations = [8, 12, 9, 11];
   const makeVersion = (verNum: number, resultId: string, idx: number) => ({
     id: `pver_v${verNum}_${idx}`,
@@ -51,7 +47,6 @@ function makeCoordinationFixture() {
     },
     meta: { resultId },
   });
-
   const v1Ids = durations.map((_, i) => `pver_v1_${i}`);
   const v2Ids = durations.map((_, i) => `pver_v2_${i}`);
   const origins: PromptWorkspaceState['history']['origins'] = {};
@@ -71,7 +66,6 @@ function makeCoordinationFixture() {
       configuration: {} as never,
     };
   }
-
   const promptsState = {
     projectId,
     history: {
@@ -86,10 +80,8 @@ function makeCoordinationFixture() {
       needsRegeneration: false,
     },
   } as unknown as PromptWorkspaceState;
-
   return { state, promptsState, projectId, workId, sceneId, durations, v1Ids, v2Ids };
 }
-
 describe('multi-version prompt fill coordination', () => {
   it('updates occupied segments in-place across V1 -> V2 -> V1 without duplicating segments or shots', () => {
     const f = makeCoordinationFixture();
@@ -98,8 +90,6 @@ describe('multi-version prompt fill coordination', () => {
       shotId: `segment-${i + 1}-shot-1`,
       versionId: f.v1Ids[i]!,
     }));
-
-    // Save V1 into empty [8, 12, 9, 11] scene.
     let prev = structuredClone(f.state);
     const planV1 = resolveSceneFillTargets({
       state: f.state,
@@ -133,15 +123,12 @@ describe('multi-version prompt fill coordination', () => {
     });
     assertPortfolioProductionState(f.state, f.projectId);
     assertPortfolioHistory(prev, f.state);
-
     const activeAfterV1 = f.state.segments
       .filter((s) => s.actOrEpisodeId === f.sceneId && s.state === 'ACTIVE')
       .sort((a, b) => a.order - b.order);
     expect(activeAfterV1.map((s) => s.durationSeconds)).toEqual([8, 12, 9, 11]);
     expect(f.state.shots).toHaveLength(4);
     expect(f.state.promptBindings).toHaveLength(4);
-
-    // Generate V2 with matching [8, 12, 9, 11] layout and save into now-occupied segments.
     const groupsV2 = f.durations.map((durationSeconds, i) => ({
       durationSeconds,
       shotId: `segment-${i + 1}-shot-1`,
@@ -181,8 +168,6 @@ describe('multi-version prompt fill coordination', () => {
     });
     assertPortfolioProductionState(f.state, f.projectId);
     assertPortfolioHistory(prev, f.state);
-
-    // Still 4 segments & 4 shots; promptBindings keeps V1+V2 history (8), each segment adopts V2.
     const activeAfterV2 = f.state.segments
       .filter((s) => s.actOrEpisodeId === f.sceneId && s.state === 'ACTIVE')
       .sort((a, b) => a.order - b.order);
@@ -194,8 +179,6 @@ describe('multi-version prompt fill coordination', () => {
         (s) => f.state.promptBindings.find((b) => b.id === s.adoptedPromptBindingId)?.promptVersionId,
       ),
     ).toEqual(f.v2Ids);
-
-    // Switch back to V1: reuses existing V1 bindings/links cleanly without creating duplicates.
     prev = structuredClone(f.state);
     const planBackV1 = resolveSceneFillTargets({
       state: f.state,
@@ -237,10 +220,8 @@ describe('multi-version prompt fill coordination', () => {
       ),
     ).toEqual(f.v1Ids);
   });
-
   it('rejects mismatched segments on occupied scene unless mode is explicitly append', () => {
     const f = makeCoordinationFixture();
-    // Occupy segment 0.
     const firstSeg = f.state.segments.find(
       (s) => s.actOrEpisodeId === f.sceneId && s.state === 'ACTIVE' && s.order === 0,
     )!;
@@ -259,7 +240,6 @@ describe('multi-version prompt fill coordination', () => {
       globalShotCounter: 1,
       inPlaceUpdate: false,
     });
-
     const mismatchedGroups = [{ durationSeconds: 15 }, { durationSeconds: 15 }, { durationSeconds: 10 }];
     expect(() =>
       resolveSceneFillTargets({
@@ -275,7 +255,6 @@ describe('multi-version prompt fill coordination', () => {
         mode: 'auto',
       }),
     ).toThrow(/不一致/);
-
     const appended = resolveSceneFillTargets({
       state: f.state,
       workId: f.workId,
@@ -291,7 +270,6 @@ describe('multi-version prompt fill coordination', () => {
     expect(appended.inPlaceUpdate).toBe(false);
     expect(appended.placed.map((p) => p.target.durationSeconds)).toEqual([15, 15, 10]);
   });
-
   it('snapshots before overwrite and restores original segments, prompts, shots and assets losslessly', () => {
     const f = makeCoordinationFixture();
     const initialSegments = f.state.segments
@@ -335,8 +313,6 @@ describe('multi-version prompt fill coordination', () => {
     initialSegments[1]!.linkedAssetIds = [assetId];
     const oldSegIds = initialSegments.map((s) => s.id);
     const oldAdopted = initialSegments.map((s) => s.adoptedPromptBindingId);
-
-    // Overwrite via fill mode 'overwrite' (snapshots old state, creates brand-new [14, 16] layout).
     let prev = structuredClone(f.state);
     const overwritten = resolveSceneFillTargets({
       state: f.state,
@@ -373,16 +349,12 @@ describe('multi-version prompt fill coordination', () => {
     });
     assertPortfolioProductionState(f.state, f.projectId);
     assertPortfolioHistory(prev, f.state);
-
     const backupSnap = f.state.sceneSnapshots![0]!;
     expect(backupSnap.segments.map((s) => s.id)).toEqual(oldSegIds);
-
-    // Roll back to snapshot: archives [14, 16] and reactivates exact [8, 12, 9, 11] + bindings + assets + shots.
     prev = structuredClone(f.state);
     const restoreMeta = restoreSceneSnapshotInState(f.state, f.workId, f.sceneId, backupSnap.id);
     assertPortfolioProductionState(f.state, f.projectId);
     assertPortfolioHistory(prev, f.state, undefined, undefined, restoreMeta);
-
     const restoredActive = f.state.segments
       .filter((s) => s.actOrEpisodeId === f.sceneId && s.state === 'ACTIVE')
       .sort((a, b) => a.order - b.order);
@@ -390,8 +362,6 @@ describe('multi-version prompt fill coordination', () => {
     expect(restoredActive.map((s) => s.adoptedPromptBindingId)).toEqual(oldAdopted);
     expect(restoredActive[1]!.linkedAssetIds).toEqual([assetId]);
     expect(f.state.sceneSnapshots).toHaveLength(2);
-
-    // Can also roll forward again to the [14, 16] state captured before rollback.
     prev = structuredClone(f.state);
     const forwardSnap = f.state.sceneSnapshots![1]!;
     const forwardMeta = restoreSceneSnapshotInState(f.state, f.workId, f.sceneId, forwardSnap.id);
@@ -402,14 +372,12 @@ describe('multi-version prompt fill coordination', () => {
       .sort((a, b) => a.order - b.order);
     expect(forwardActive.map((s) => s.durationSeconds)).toEqual([14, 16]);
   });
-
   it('targets a single empty segment via preferredSegmentId without wiping sibling empty segments', () => {
     const f = makeCoordinationFixture();
     const initialSegments = f.state.segments
       .filter((s) => s.actOrEpisodeId === f.sceneId && s.state === 'ACTIVE')
       .sort((a, b) => a.order - b.order);
     const targetSeg = initialSegments[2]!;
-
     const prev = structuredClone(f.state);
     const singlePlan = resolveSceneFillTargets({
       state: f.state,
@@ -428,19 +396,14 @@ describe('multi-version prompt fill coordination', () => {
     expect(singlePlan.placed[0]!.target.id).toBe(targetSeg.id);
     assertPortfolioProductionState(f.state, f.projectId);
     assertPortfolioHistory(prev, f.state);
-
-    // All 4 sibling segments stay active and intact.
     const activeAfter = f.state.segments
       .filter((s) => s.actOrEpisodeId === f.sceneId && s.state === 'ACTIVE')
       .sort((a, b) => a.order - b.order);
     expect(activeAfter.map((s) => s.id)).toEqual(initialSegments.map((s) => s.id));
-
-    // Also verify overwriteSceneSegmentsInState direct API enforces maxSegmentSeconds.
     expect(() =>
       overwriteSceneSegmentsInState(f.state, f.workId, f.sceneId, [25], { maxSegmentSeconds: 15 }),
     ).toThrow(/超过单段上限/);
   });
-
   it('deletes an unneeded scene snapshot without touching active segments or other snapshots', () => {
     const f = makeCoordinationFixture();
     const { snapshot: snap1 } = overwriteSceneSegmentsInState(f.state, f.workId, f.sceneId, [20, 20], {
@@ -450,12 +413,10 @@ describe('multi-version prompt fill coordination', () => {
       reason: '第二次覆盖',
     });
     expect(f.state.sceneSnapshots).toHaveLength(2);
-
     const prev = structuredClone(f.state);
     deleteSceneSnapshotInState(f.state, f.workId, f.sceneId, snap1!.id);
     assertPortfolioProductionState(f.state, f.projectId);
     assertPortfolioHistory(prev, f.state);
-
     expect(f.state.sceneSnapshots?.map((s) => s.id)).toEqual([snap2!.id]);
     expect(
       f.state.segments.filter((s) => s.actOrEpisodeId === f.sceneId && s.state === 'ACTIVE'),

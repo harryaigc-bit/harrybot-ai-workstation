@@ -1,5 +1,4 @@
 import type { BlankTerrainInput, TerrainCommand, TerrainV2Result } from '@hairuibo/shared-types';
-
 export const identity = {
   projectId: '00000000-0000-4000-8000-000000000001',
   worldMapId: '00000000-0000-4000-8000-000000000002',

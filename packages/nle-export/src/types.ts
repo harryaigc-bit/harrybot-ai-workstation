@@ -1,17 +1,10 @@
 export type NleFrameRate = 24 | 23.976 | 25 | 30;
-
 export type NleAspectRatio = '21:9' | '2.39:1' | '1.85:1' | '16:9' | '9:16';
-
 export interface NleDimensions {
   readonly aspectRatio: NleAspectRatio;
   readonly width: number;
   readonly height: number;
 }
-
-/**
- * [FIX-5] Canonical widescreen / standard / vertical pixel mappings so
- * cinema formats (21:9, 2.39:1, 1.85:1) are never letterboxed inside 1920x1080.
- */
 export const ASPECT_RATIO_DIMENSIONS: Readonly<Record<NleAspectRatio, { width: number; height: number }>> =
   {
     '21:9': { width: 2560, height: 1080 },
@@ -20,7 +13,6 @@ export const ASPECT_RATIO_DIMENSIONS: Readonly<Record<NleAspectRatio, { width: n
     '16:9': { width: 1920, height: 1080 },
     '9:16': { width: 1080, height: 1920 },
   };
-
 export function resolveAspectRatioDimensions(ratio?: string | null): NleDimensions {
   if (ratio && ratio in ASPECT_RATIO_DIMENSIONS) {
     const key = ratio as NleAspectRatio;
@@ -29,9 +21,7 @@ export function resolveAspectRatioDimensions(ratio?: string | null): NleDimensio
   }
   return { aspectRatio: '16:9', width: 1920, height: 1080 };
 }
-
 export type NleMarkerSeverity = 'NOTE' | 'ARTIFACT' | 'BLOCKER';
-
 export type NleMarkerCategory =
   | 'HAND'
   | 'FACE'
@@ -39,7 +29,6 @@ export type NleMarkerCategory =
   | 'CONTINUITY'
   | 'AUDIO'
   | 'OTHER';
-
 export interface NleIssueMarker {
   readonly id: string;
   readonly timeMs: number;
@@ -48,7 +37,6 @@ export interface NleIssueMarker {
   readonly category: NleMarkerCategory;
   readonly note: string;
 }
-
 export interface NleMediaRef {
   readonly id: string;
   readonly name: string;
@@ -61,12 +49,10 @@ export interface NleMediaRef {
   readonly audioChannels?: number | null;
   readonly audioSampleRate?: number | null;
 }
-
 export interface NleClip {
   readonly id: string;
   readonly mediaId: string;
   readonly name: string;
-  /** 0 = primary V1 spine; 1..N = synchronized multi-cam coverage / alt lanes. */
   readonly lane: number;
   readonly timelineOffsetMs: number;
   readonly sourceStartMs: number;
@@ -83,25 +69,21 @@ export interface NleClip {
   readonly slateNote?: string;
   readonly markers?: readonly NleIssueMarker[];
 }
-
 export interface NleAudioClip {
   readonly id: string;
   readonly mediaId: string;
   readonly name: string;
-  /** Negative lane index (-1, -2, ...) in FCPXML; separate audio track in OTIO. */
   readonly lane: number;
   readonly timelineOffsetMs: number;
   readonly sourceStartMs: number;
   readonly durationMs: number;
   readonly role?: 'DIALOGUE' | 'SFX' | 'AMBIENCE' | 'MUSIC';
 }
-
 export interface NleSceneMarker {
   readonly timeMs: number;
   readonly name: string;
   readonly note?: string;
 }
-
 export interface NleExportProject {
   readonly projectId: string;
   readonly projectName: string;

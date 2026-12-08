@@ -16,7 +16,6 @@ import {
   promptActiveVersionsNeedRegeneration,
   type WorkspacePromptHistory,
 } from './variant-history';
-
 export interface WorkspaceVariantInput {
   resultId?: string;
   planning: DirectorPlanningResult;
@@ -28,8 +27,6 @@ export interface WorkspaceVariantInput {
   createdAt: string;
   generationPlanning?: GenerationPlanningDirectorContext[];
 }
-
-/** Accepted neutral IR → selected public ModelAdapter → immutable Core Version. */
 export async function compileWorkspaceVariant(input: WorkspaceVariantInput): Promise<{
   version: DirectorPromptVersion;
   history: WorkspacePromptHistory;
@@ -64,7 +61,6 @@ export async function compileWorkspaceVariant(input: WorkspaceVariantInput): Pro
       'Required source gap prevents compilation.',
     );
   const metadata = input.planning.directorIR.legacy.metadata;
-  // Core's source provenance includes its exact resolved creative sidecar.
   const contextFingerprint = core.createContextFingerprint(input.context.coreContext);
   const planningFingerprint = input.planning.creativeStrategy
     ? core.directorIRHash({

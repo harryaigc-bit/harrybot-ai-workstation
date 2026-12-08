@@ -38,7 +38,6 @@ export {
 export type { PortfolioWorkspaceState, PortfolioEditDraft } from './workspace-contract';
 export type { WorkCharacterSnapshot } from './character-snapshot-contract';
 export { assertWorkCharacterSnapshot } from './character-snapshot-contract';
-
 import type { PortfolioProductionState } from './production-contract';
 import { uuid } from './validation-primitives';
 export function createEmptyPortfolioProduction(projectId: string): PortfolioProductionState {
@@ -60,7 +59,6 @@ export function createEmptyPortfolioProduction(projectId: string): PortfolioProd
     results: [],
   };
 }
-
 export type {
   PersistedPortfolioProduction,
   PersistedPortfolioWorkspace,
@@ -76,5 +74,4 @@ export type {
   PortfolioVideoInput,
   PortfolioVideoView,
 } from './production-transfer-contract';
-
 export { portfolioSegmentAssetIds } from './segment-assets';

@@ -30,12 +30,10 @@ import type {
   FacsWorkspaceCapabilities,
   FacsWorkspaceSnapshot,
 } from './types';
-
 export interface FacsLibraryApi extends AuthoringApi {
   listRows(): Promise<readonly Expression[]>;
   deleteRow(id: string): Promise<unknown>;
 }
-/** Only existing Expression/Knowledge preload routes; no caller-selectable database destination. */
 export const browserFacsLibraryApi: FacsLibraryApi = {
   ...browserAuthoringApi,
   listRows: () => window.hairuiboAPI.listExpressions({}),
@@ -74,8 +72,6 @@ function diagnostic(error: unknown): FacsUIError {
   if (error instanceof FacsRuntimeError) return { code: error.code, message: error.message };
   return { code: 'FACS_WORKSPACE_ERROR', message: 'Expression workspace operation failed' };
 }
-
-/** Internal host adapter. UI receives this action surface and JSON snapshots, never the head. */
 export class FacsWorkspaceController {
   #workspace = initialState();
   #selectedAU: string | null = null;
@@ -95,7 +91,6 @@ export class FacsWorkspaceController {
     this.#api = api;
     this.#stopCamera = head.subscribeCamera(() => this.emit());
   }
-
   subscribe(listener: () => void): () => void {
     this.#listeners.add(listener);
     return () => {
@@ -236,7 +231,6 @@ export class FacsWorkspaceController {
   }
   private commitDraft(draft: ExpressionDraft): void {
     this.validateDraft(draft);
-    // The runtime validates all AUs/side values atomically before state is published.
     this.#head.facs.applyFacialState(buildFacialPreviewState(draft, this.#phase));
     this.#workspace = workspaceReducer(this.#workspace, { type: 'edit', draft });
     this.#revision++;
@@ -387,8 +381,6 @@ export class FacsWorkspaceController {
       if (!response.ok) throw new FacsRuntimeError(response.error.code, response.error.message);
       const copy = draftFromBuiltIn(response.data);
       this.#systemCopies.set(id, copy.draft);
-      // Knowledge descriptors do not carry production intensities. The editable
-      // defaults belong only to the explicit user-copy operation.
       return this.detail(
         id,
         'SYSTEM',
@@ -617,11 +609,9 @@ export class FacsWorkspaceController {
     return this.attempt(() => this.#head.restoreCameraState(camera));
   }
   async restoreWorkspaceState(snapshot: FacsWorkspaceSnapshot): Promise<boolean> {
-    // Reload persisted identity to avoid trusting an editable flag from serialized data.
     const revision = this.#revision;
     const token = ++this.#pending;
     try {
-      // JSON snapshots may come from a different application version.
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
       if (snapshot.version !== 1)
         throw new FacsRuntimeError('FACS_SNAPSHOT_INVALID', 'Unsupported workspace version');

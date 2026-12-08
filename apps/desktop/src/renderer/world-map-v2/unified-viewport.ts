@@ -6,7 +6,6 @@ import type { TileExecutor } from './projection-coordinator';
 import { projectionTag, sameTag, type ProjectionTag, type TileProjection } from './tile-projection';
 import { MAX_VIEWPORT_TILES } from './unified-viewport-coverage';
 export { cameraCoverage, viewportTileIds } from './unified-viewport-coverage';
-
 export interface UnifiedViewportState {
   target: ProjectionTag;
   two: ProjectionTag | null;
@@ -28,8 +27,6 @@ export interface UnifiedViewportState {
     pageLoads: number;
   }[];
 }
-
-/** One paged authority, one sequential snapshot/worker job, atomically published visible coverage. */
 export class UnifiedViewport {
   private displayed: ReadonlyMap<string, TileProjection> = new Map();
   private readonly cache = new Map<string, TileProjection>();
@@ -275,7 +272,6 @@ export class UnifiedViewport {
     this.views.two = this.views.three = this.applied = null;
   }
 }
-
 function affected(id: string, dirty: TerrainDirtySet): boolean {
   if (dirty.renderTileIds.includes(id)) return true;
   const bounds = dirty.sampleBounds;

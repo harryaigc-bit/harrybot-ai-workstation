@@ -2,7 +2,6 @@ import type { TerrainSnapshot } from '@hairuibo/shared-types';
 import { SPARSE_LIMITS } from './sparse-validation';
 import { checkPagedState, pagingMetadata, validatePageSamples } from './async-paged-terrain-state';
 import type { AsyncPagedTerrainState, AsyncTerrainPageWrite } from './async-paged-terrain-types';
-
 export async function flushPagedTerrain(
   state: AsyncPagedTerrainState,
   signal?: globalThis.AbortSignal,
@@ -31,8 +30,6 @@ export async function flushPagedTerrain(
       maxElevation: state.maxElevation,
     },
   );
-  // A successful atomic store commit is acknowledged even if the signal was
-  // canceled just after publication; retain its generation to prevent stale CAS.
   state.manifest = next;
   state.dirty.clear();
   checkPagedState(state);
@@ -83,8 +80,6 @@ export async function snapshotPagedTerrain(
     checkPagedState(state, signal);
     const descriptor = state.manifest.pages.find((page) => page.id === id);
     if (!descriptor) throw new Error('PAGED_UNKNOWN_OWNER');
-    // Stream one immutable disk page into the explicit Save/export buffer.
-    // This buffer is returned to its caller and is never retained by the document.
     const bytes = await state.store.load(state.scope, descriptor, signal);
     checkPagedState(state, signal);
     validatePageSamples(bytes, id, state.input.bounds);

@@ -1,10 +1,3 @@
-/**
- * Presentational panels of the integrated FACS editor (no IPC, no business state). The layout follows the frozen
- * Open Design `workstation.html` FACS Authoring screen: AU selector (left), active AU accordion and expression
- * information (right), phase editor (bottom). Each panel receives values + callbacks; visual values live in
- * authoring.css.
- */
-
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BLINK_MODES,
@@ -27,31 +20,23 @@ import {
   LIPS_STATE_ZH,
   PHASE_NAME_ZH,
 } from '../ui-contract/zh-messages';
-
 export type CatalogState =
   | { readonly status: 'loading' }
   | { readonly status: 'unavailable' }
   | { readonly status: 'ready'; readonly entries: readonly AuCatalogEntry[] };
-
 const LATERALITY_LABEL: Readonly<Record<string, string>> = LATERALITY_LABEL_ZH;
-
-/** Option text of an enumeration; a value the table does not know is shown as it is. */
 const labelOf = (table: Readonly<Record<string, string>>, value: string): string =>
   table[value] ?? value;
-
 function nameOf(catalog: CatalogState, code: string): string {
   if (catalog.status !== 'ready') return '';
   const entry = catalog.entries.find((candidate) => candidate.code === code);
   return entry?.name ?? entry?.summary ?? '';
 }
-
 const REGION_LABEL: Readonly<Record<string, string>> = {
   upper: '上面部',
   lower: '下面部',
   neck: '颈部',
 };
-
-/** Rows of a list that fills its container; a container without a size (tests) gets a default. */
 function useFitRows(
   rowHeight: number,
   fallback: number,
@@ -76,15 +61,12 @@ function useFitRows(
   }, [rowHeight, fallback, min]);
   return [ref, rows];
 }
-
-/** The AU as the given phase sees it: the phase's own value when it has one, else the base value. */
 const valueIn = (draft: ExpressionDraft, au: DraftAu, phase: ExpressionPhaseType | null): DraftAu =>
   (phase === null
     ? undefined
     : draft.phases
         .find((item) => item.phaseType === phase)
         ?.aus.find((candidate) => candidate.auNumber === au.auNumber)) ?? au;
-
 function Pager({
   page,
   pages,
@@ -126,22 +108,16 @@ function Pager({
     </div>
   );
 }
-
-// ---- left: AU selector ----
-
 export interface AuSelectorProps {
   readonly catalog: CatalogState;
   readonly aus: readonly DraftAu[];
   readonly selected: string | null;
   readonly readOnly: boolean;
-  /** Adds or removes (toggle); returns an error message, or null. */
   readonly onToggle: (code: string) => string | null;
   readonly onSelect: (code: string) => void;
   readonly onRemove: (code: string) => void;
 }
-
 const CHIP_PAGE = 8;
-
 export function AuSelectorPanel({
   catalog,
   aus,
@@ -159,7 +135,6 @@ export function AuSelectorPanel({
   const [message, setMessage] = useState<string | null>(null);
   const [listRef, rows] = useFitRows(30, 8, 3);
   const active = useMemo(() => new Set(aus.map((au) => au.auNumber)), [aus]);
-
   const entries = useMemo(() => (catalog.status === 'ready' ? catalog.entries : []), [catalog]);
   const regions = useMemo(
     () => [...new Set(entries.map((entry) => entry.region).filter((r): r is string => !!r))],
@@ -179,15 +154,12 @@ export function AuSelectorPanel({
   const pages = Math.max(1, Math.ceil(visible.length / rows));
   const current = Math.min(page, pages - 1);
   const shown = visible.slice(current * rows, (current + 1) * rows);
-
   const chipPages = Math.max(1, Math.ceil(aus.length / CHIP_PAGE));
   const chipCurrent = Math.min(chipPage, chipPages - 1);
   const chips = aus.slice(chipCurrent * CHIP_PAGE, (chipCurrent + 1) * CHIP_PAGE);
-
   const toggle = (code: string): void => {
     setMessage(onToggle(code));
   };
-
   return (
     <aside
       className="panel pl"
@@ -358,15 +330,11 @@ export function AuSelectorPanel({
     </aside>
   );
 }
-
-// ---- right: Active AU accordion ----
-
 export interface ActiveAuAccordionProps {
   readonly draft: ExpressionDraft;
   readonly catalog: CatalogState;
   readonly selected: string | null;
   readonly readOnly: boolean;
-  /** The phase being edited: its own AU values are edited (a dynamic expression with that phase defined). */
   readonly phase: DraftPhase | null;
   readonly onSelect: (code: string | null) => void;
   readonly onToggle: (code: string, enabled: boolean) => void;
@@ -375,9 +343,7 @@ export interface ActiveAuAccordionProps {
   readonly onUpdatePhaseAu: (code: string, patch: AuPatch) => void;
   readonly onResetPhaseAu: (code: string) => void;
 }
-
 const ACC_PAGE = 6;
-
 export function ActiveAuAccordion({
   draft,
   catalog,
@@ -394,7 +360,6 @@ export function ActiveAuAccordion({
   const [page, setPage] = useState(0);
   const aus = draft.aus;
   const pages = Math.max(1, Math.ceil(aus.length / ACC_PAGE));
-  // follow the selection to its page
   const selectedIndex = aus.findIndex((au) => au.auNumber === selected);
   useEffect(() => {
     if (selectedIndex >= 0) setPage(Math.floor(selectedIndex / ACC_PAGE));
@@ -402,7 +367,6 @@ export function ActiveAuAccordion({
   const current = Math.min(page, pages - 1);
   const items = aus.slice(current * ACC_PAGE, (current + 1) * ACC_PAGE);
   const phaseType = phase?.phaseType ?? null;
-
   if (aus.length === 0)
     return (
       <div className="rnone" data-testid="active-au-stack">
@@ -411,7 +375,6 @@ export function ActiveAuAccordion({
         在左侧 AU 选择区点选即可加入。
       </div>
     );
-
   return (
     <div className="acclist-wrap" data-testid="active-au-stack" aria-label="已添加的 AU">
       <div className="acclist">
@@ -562,9 +525,6 @@ export function ActiveAuAccordion({
     </div>
   );
 }
-
-// ---- right: expression information ----
-
 export interface InfoPanelProps {
   readonly draft: ExpressionDraft;
   readonly readOnly: boolean;
@@ -580,18 +540,15 @@ export interface InfoPanelProps {
   readonly onPerformance: (patch: Partial<ExpressionDraftPerformanceDto>) => void;
   readonly onActingNotes: (value: string) => void;
 }
-
 type InfoGroup = 'basic' | 'performance' | 'context';
 const INFO_GROUPS: readonly (readonly [InfoGroup, string])[] = [
   ['basic', '基本信息'],
   ['performance', '表演'],
   ['context', '情境与说明'],
 ];
-
 function percentOrNull(value: string): number | null {
   return value === '' ? null : fromPercent(Number(value));
 }
-
 function StateSelect(props: {
   readonly label: string;
   readonly value: string | null;
@@ -624,7 +581,6 @@ function StateSelect(props: {
     </div>
   );
 }
-
 function IntensityField(props: {
   readonly label: string;
   readonly value: number | null;
@@ -650,7 +606,6 @@ function IntensityField(props: {
     </div>
   );
 }
-
 export function InfoPanel({
   draft,
   readOnly,
@@ -860,9 +815,6 @@ export function InfoPanel({
     </div>
   );
 }
-
-// ---- bottom: phase editor ----
-
 export interface PhaseStripProps {
   readonly draft: ExpressionDraft;
   readonly selectedPhase: ExpressionPhaseType;
@@ -873,7 +825,6 @@ export interface PhaseStripProps {
   readonly onRemovePhase: (phase: ExpressionPhaseType) => void;
   readonly onUpdatePhase: (phase: ExpressionPhaseType, patch: PhasePatch) => void;
 }
-
 export function PhaseStrip({
   draft,
   selectedPhase,

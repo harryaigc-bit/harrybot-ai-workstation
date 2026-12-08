@@ -1,8 +1,6 @@
 import type { AsyncPagedTerrain } from '@hairuibo/world-map-core';
 import { displayOrigin, validateContours, type ContourSettings } from './contour-settings';
 import type { ProjectionTag, TileSnapshot } from './tile-projection';
-
-/** Stream the derivative halo one owner at a time: a full halo can span nine pages. */
 export async function snapshotPagedTile(
   document: AsyncPagedTerrain,
   tag: ProjectionTag,

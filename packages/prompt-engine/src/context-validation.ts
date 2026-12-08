@@ -5,18 +5,15 @@ import type {
   PromptInputControls,
 } from '@hairuibo/prompt-domain';
 import { assertPromptConfiguration, assertPromptSourceId } from '@hairuibo/prompt-domain';
-
 function invalid(): never {
   throw new HairuiboError(
     PROMPT_ERROR_CODES.PROMPT_INVALID_CONFIGURATION,
     'Invalid prompt input or independent configuration.',
   );
 }
-
 function record(value: unknown): boolean {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
-
 export function validatePromptContextInput(
   input: PromptInput,
   config: PromptConfiguration,

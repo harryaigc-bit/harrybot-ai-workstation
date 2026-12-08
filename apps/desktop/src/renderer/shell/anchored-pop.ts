@@ -1,8 +1,3 @@
-/**
- * Viewport-aware placement of a popup next to its trigger. Pure geometry: the popup prefers to sit
- * above the trigger (the design's position), flips below when there is not enough room above, then to
- * the side, and is always clamped into the viewport so no part of it can be cut off.
- */
 export interface Box {
   readonly top: number;
   readonly left: number;
@@ -19,10 +14,8 @@ export interface PopPlacement {
   readonly top: number;
   readonly left: number;
 }
-
 const clamp = (value: number, min: number, max: number): number =>
   Math.max(min, Math.min(value, Math.max(min, max)));
-
 export function placePopup(
   anchor: Box,
   pop: Size,
@@ -52,7 +45,6 @@ export function placePopup(
     return { side: 'right', top: middleTop, left: anchor.left + anchor.width + gap };
   if (roomLeft >= pop.width)
     return { side: 'left', top: middleTop, left: anchor.left - gap - pop.width };
-  // Nothing fits whole: use the roomier vertical side and keep the popup inside the viewport.
   const below = roomBelow >= roomAbove;
   return {
     side: below ? 'below' : 'above',

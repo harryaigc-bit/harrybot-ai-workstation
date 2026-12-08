@@ -218,7 +218,6 @@ function command(value: unknown): void {
     portfolioValues(result);
   }
 }
-/** Only selections and allowed local patches enter Main, never caller-authored Core artifacts. */
 export function validatePortfolioRequest<TChannel extends keyof PortfolioIpcRequestMap>(
   channel: TChannel,
   value: unknown,

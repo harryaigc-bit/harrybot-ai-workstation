@@ -31,8 +31,6 @@ import {
   FLOATING_ORB_EVENT,
   readFloatingOrbVisible,
 } from '../shell/shell-preferences';
-
-
 const GENERAL = 'general-character-library';
 const ORB_SIZE = 44;
 const ORB_MARGIN_Y_TOP = 50;
@@ -40,10 +38,8 @@ const ORB_MARGIN_Y_BOTTOM = 18;
 const DRAWER_WIDTH_KEY = 'hairuibo.assistant.drawerWidth';
 const DRAWER_PINNED_KEY = 'hairuibo.assistant.drawerPinned';
 const ORB_POS_V2_KEY = 'hairuibo.codex.ball.v2';
-
 type OrbSide = 'left' | 'right';
 type OrbPlacement = { readonly side: OrbSide; readonly y: number };
-
 const EMPTY: CodexView = {
   revision: -1,
   projectId: null,
@@ -55,7 +51,6 @@ const EMPTY: CodexView = {
   messages: [],
   error: null,
 };
-
 const STATUS: Record<CodexView['status'], string> = {
   disconnected: '未连接',
   connecting: '连接中',
@@ -64,24 +59,20 @@ const STATUS: Record<CodexView['status'], string> = {
   stopping: '正在停止',
   error: '连接需检查',
 };
-
 type StarterCard = {
   readonly title: string;
   readonly description: string;
   readonly tag: string;
   readonly prompt: string;
 };
-
 type EmptyModuleMeta = {
   readonly badge: string;
   readonly subtitle: string;
 };
-
 const DEFAULT_EMPTY_META: EmptyModuleMeta = {
   badge: '工作流 · 全片总控',
   subtitle: '总览四阶段进度、资产补齐、分段规划与导出检查',
 };
-
 const MODULE_EMPTY_META: Readonly<Record<string, EmptyModuleMeta>> = {
   portfolio: {
     badge: '作品集 · 分场制作',
@@ -109,7 +100,6 @@ const MODULE_EMPTY_META: Readonly<Record<string, EmptyModuleMeta>> = {
   },
   workflow: DEFAULT_EMPTY_META,
 };
-
 const WORKFLOW_STARTERS: readonly StarterCard[] = [
   {
     title: '盘点全片制作缺口',
@@ -140,7 +130,6 @@ const WORKFLOW_STARTERS: readonly StarterCard[] = [
       '核对各分场制作段的角色造型、场景道具绑定与提示词采用状态，并检查工作流导出或视频生成前是否还有阻断项。',
   },
 ];
-
 const MODULE_STARTERS: Readonly<Record<string, readonly StarterCard[]>> = {
   prompts: [
     {
@@ -323,7 +312,6 @@ const MODULE_STARTERS: Readonly<Record<string, readonly StarterCard[]>> = {
     },
   ],
 };
-
 function GeneratedImage({ id, api, label }: { id: string; api: HairuiboCodexApi; label: string }): React.ReactElement {
   const [source, setSource] = useState('');
   const [failed, setFailed] = useState(false);
@@ -356,18 +344,15 @@ function GeneratedImage({ id, api, label }: { id: string; api: HairuiboCodexApi;
     </figure>
   );
 }
-
 function clampOrbY(y: number): number {
   const maxY = Math.max(ORB_MARGIN_Y_TOP, window.innerHeight - ORB_SIZE - ORB_MARGIN_Y_BOTTOM);
   return Math.round(Math.max(ORB_MARGIN_Y_TOP, Math.min(maxY, y)));
 }
-
 function defaultOrbY(activeModule: string): number {
   if (activeModule === 'prompts') return clampOrbY(112);
   if (activeModule === 'database') return clampOrbY(window.innerHeight * 0.48);
   return clampOrbY(window.innerHeight * 0.52);
 }
-
 function readOrbPlacement(activeModule: string): OrbPlacement {
   const fallback: OrbPlacement = { side: 'right', y: defaultOrbY(activeModule) };
   try {
@@ -389,7 +374,6 @@ function readOrbPlacement(activeModule: string): OrbPlacement {
   }
   return fallback;
 }
-
 function writeOrbPlacement(activeModule: string, placement: OrbPlacement): void {
   try {
     const current = JSON.parse(localStorage.getItem(ORB_POS_V2_KEY) ?? '{}') as Record<
@@ -402,16 +386,13 @@ function writeOrbPlacement(activeModule: string, placement: OrbPlacement): void 
     /* Optional device preference */
   }
 }
-
 const PINNED_MIN_VIEWPORT_WIDTH = 1000;
-
 function clampDrawerWidthForViewport(width: number, viewportWidth: number): number {
   if (viewportWidth >= 800) {
     return Math.max(320, Math.min(560, Math.min(viewportWidth - 48, Math.floor(viewportWidth * 0.42)), width));
   }
   return Math.max(280, Math.min(width, viewportWidth - 24));
 }
-
 function readDrawerWidth(): number {
   try {
     const n = Number(localStorage.getItem(DRAWER_WIDTH_KEY));
@@ -421,7 +402,6 @@ function readDrawerWidth(): number {
   }
   return 420;
 }
-
 function readDrawerPinned(): boolean {
   try {
     return localStorage.getItem(DRAWER_PINNED_KEY) === 'true';
@@ -429,8 +409,6 @@ function readDrawerPinned(): boolean {
     return false;
   }
 }
-
-/** Shifts the edge orb vertically if it intersects any registered avoid zone on the same edge. */
 function resolveAvoidedOrbY(rawY: number, side: OrbSide, zones: readonly AvoidZone[]): number {
   const y = clampOrbY(rawY);
   const orbX = side === 'right' ? window.innerWidth - ORB_SIZE - 4 : 4;
@@ -440,14 +418,11 @@ function resolveAvoidedOrbY(rawY: number, side: OrbSide, zones: readonly AvoidZo
     return horizHit;
   });
   if (relevant.length === 0) return y;
-
   const overlaps = (testY: number): boolean =>
     relevant.some(
       (z) => testY < z.rect.bottom + pad && testY + ORB_SIZE > z.rect.top - pad,
     );
-
   if (!overlaps(y)) return y;
-
   const candidates: number[] = [];
   for (const z of relevant) {
     candidates.push(clampOrbY(z.rect.top - ORB_SIZE - pad - 4));
@@ -455,30 +430,25 @@ function resolveAvoidedOrbY(rawY: number, side: OrbSide, zones: readonly AvoidZo
   }
   candidates.push(ORB_MARGIN_Y_TOP);
   candidates.push(clampOrbY(window.innerHeight - ORB_SIZE - ORB_MARGIN_Y_BOTTOM));
-
   const valid = candidates.filter((cy) => !overlaps(cy));
   if (valid.length === 0) return y;
   return valid.reduce((best, cur) =>
     Math.abs(cur - y) < Math.abs(best - y) ? cur : best,
   );
 }
-
 type AssistantProps = {
   project: ShellProject | null;
   activeModule?: string;
   onOpenWorkflow?: () => void;
 };
 type Provider = AssistantProvider;
-
 type ComposedRequest = {
   id: number;
   projectId: string;
   text: string;
   autoSend: boolean;
 };
-
 type ExchangeIntent = 'resume' | 'template' | 'import';
-
 function exchangeIntent(value: string): ExchangeIntent | null {
   const text = value.trim().normalize('NFKC');
   if (/(?:不要|不用|别|无需).{0,8}(?:导出|打包|导入)|怎么(?:导出|导入|打包)|是什么|如何|^what is\b|(?:说明|介绍|宣传|文案|教程|解释)/iu.test(text)) {
@@ -496,7 +466,6 @@ function exchangeIntent(value: string): ExchangeIntent | null {
   }
   return null;
 }
-
 const exchangeStageLabels: Record<ExchangeSopStageEvidence['id'], string> = {
   'SOP-01': '立项与断点',
   'SOP-02': '作品简介',
@@ -509,11 +478,9 @@ const exchangeStageLabels: Record<ExchangeSopStageEvidence['id'], string> = {
   'SOP-09': '分段、绑定与提示词',
   'SOP-10': '视频任务',
 };
-
 const exchangeStageStatus: Record<ExchangeSopStageEvidence['status'], string> = {
   complete: '已验收', incomplete: '缺项', pending: '待处理', blocked: '待确认',
 };
-
 function ExchangeReadback({ result }: { result: ExchangeApplyResult }): React.ReactElement | null {
   const report = result.sopEvidence;
   if (!report) return null;
@@ -538,7 +505,6 @@ function ExchangeReadback({ result }: { result: ExchangeApplyResult }): React.Re
     </details>
   );
 }
-
 export function CodexAssistant(props: AssistantProps): React.ReactElement | null {
   const [composed, setComposed] = useState<ComposedRequest | null>(null);
   const composeIdRef = useRef(0);
@@ -620,7 +586,6 @@ export function CodexAssistant(props: AssistantProps): React.ReactElement | null
     />
   );
 }
-
 function AssistantPanel({
   project,
   activeModule = 'prompts',
@@ -680,7 +645,6 @@ function AssistantPanel({
   const orbRef = useRef<HTMLButtonElement>(null);
   const moreRef = useRef<HTMLDivElement>(null);
   const composerInputRef = useRef<HTMLTextAreaElement>(null);
-
   useEffect(() => {
     if (composed && composed.projectId === scope && composedAppliedIdRef.current !== composed.id) {
       composedAppliedIdRef.current = composed.id;
@@ -689,7 +653,6 @@ function AssistantPanel({
       if (!docked) setOpen(true);
     }
   }, [composed, scope, docked, onConsumed, setOpen]);
-
   const [problem, setProblem] = useState('');
   const [pending, setPending] = useState(false);
   const [renamingConv, setRenamingConv] = useState(false);
@@ -710,12 +673,10 @@ function AssistantPanel({
   const [placement, setPlacement] = useState<OrbPlacement>(() => readOrbPlacement(activeModule));
   const [isDragging, setIsDragging] = useState(false);
   const [dragLivePos, setDragLivePos] = useState<{ left: number; top: number } | null>(null);
-
   useEffect(() => {
     setPlacement(readOrbPlacement(activeModule));
     setMoreOpen(false);
   }, [activeModule]);
-
   useEffect(() => {
     const syncOrb = (): void => {
       setOrbVisible(readFloatingOrbVisible());
@@ -724,14 +685,12 @@ function AssistantPanel({
     window.addEventListener(FLOATING_ORB_EVENT, syncOrb);
     return () => window.removeEventListener(FLOATING_ORB_EVENT, syncOrb);
   }, [activeModule]);
-
   const drag = useRef<{ x: number; y: number; left: number; top: number; moved: boolean } | null>(
     null,
   );
   const resizeDrag = useRef<{ startX: number; startW: number } | null>(null);
   const suppressClick = useRef(false);
   const messages = useRef<HTMLDivElement>(null);
-
   const accept = useCallback((next: CodexView): void => {
     const foreign = next.projectId && next.projectId !== currentScope.current.projectId;
     const { projectId, status } = next;
@@ -748,7 +707,6 @@ function AssistantPanel({
       return next;
     });
   }, []);
-
   useEffect(() => {
     if (panelVisible) {
       setUnread(false);
@@ -759,7 +717,6 @@ function AssistantPanel({
       prevMsgCount.current = view.messages.length;
     }
   }, [panelVisible, view.messages]);
-
   useEffect(() => {
     if (!api) return;
     let live = true;
@@ -779,11 +736,9 @@ function AssistantPanel({
       unsubscribe();
     };
   }, [api, label, accept]);
-
   useEffect(() => {
     syncCreativeBrief(scope, provider, view);
   }, [provider, scope, view]);
-
   useEffect(() => {
     if (!api || !panelVisible) return;
     let live = true;
@@ -810,8 +765,6 @@ function AssistantPanel({
       live = false;
     };
   }, [api, panelVisible, scope, accept, otherTask]);
-
-  // Apply --assistant-inset when drawer is open & pinned on a non-workflow module
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
@@ -827,8 +780,6 @@ function AssistantPanel({
       delete root.dataset['assistantPinned'];
     };
   }, [docked, open, pinned, effectiveDrawerWidth, viewportWidth, activeModule]);
-
-  // Close unpinned drawer on Escape or outside click; close overflow menu on outside click
   useEffect(() => {
     if (!open || docked) return;
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -864,7 +815,6 @@ function AssistantPanel({
       document.removeEventListener('mousedown', onMouseDown);
     };
   }, [open, docked, pinned, moreOpen, briefScope, scope, hasModal]);
-
   const submit = useCallback(
     (value: string, newBrief = false): void => {
       if (
@@ -911,7 +861,6 @@ function AssistantPanel({
     },
     [accept, activeModule, api, model, pending, otherTask, projectSessionId, provider, scope],
   );
-
   useEffect(() => {
     if (
       !api ||
@@ -930,7 +879,6 @@ function AssistantPanel({
     onConsumed(composed.id);
     submit(composed.text);
   }, [api, panelVisible, composed, scope, pending, otherTask, view.status, view.projectId, submit, onConsumed]);
-
   useEffect(() => {
     const resize = (): void => {
       setViewportWidth(window.innerWidth);
@@ -939,22 +887,18 @@ function AssistantPanel({
     window.addEventListener('resize', resize);
     return () => window.removeEventListener('resize', resize);
   }, []);
-
   useEffect(() => {
     if (panelVisible && messages.current) messages.current.scrollTop = messages.current.scrollHeight;
   }, [panelVisible, view.revision, briefScope, packResult]);
-
   useEffect(() => {
     setRenamingConv(false);
     setConfirmDeleteConv(false);
   }, [view.conversationId]);
-
   useEffect(() => {
     if (!exportNotice) return undefined;
     const timer = window.setTimeout(() => setExportNotice(''), 2000);
     return () => window.clearTimeout(timer);
   }, [exportNotice]);
-
   const starters = useMemo(
     () => (docked ? WORKFLOW_STARTERS : (MODULE_STARTERS[activeModule] ?? WORKFLOW_STARTERS)),
     [docked, activeModule],
@@ -964,14 +908,11 @@ function AssistantPanel({
       docked ? DEFAULT_EMPTY_META : (MODULE_EMPTY_META[activeModule] ?? DEFAULT_EMPTY_META),
     [docked, activeModule],
   );
-
   if (!api) return null;
-
   const busy = otherTask !== null ||
     view.status === 'running' || view.status === 'stopping' || view.status === 'connecting';
   const connected =
     view.status === 'ready' || view.status === 'running' || view.status === 'stopping';
-
   const work = async (action: () => Promise<CodexView>): Promise<void> => {
     if (pending) return;
     setPending(true);
@@ -984,7 +925,6 @@ function AssistantPanel({
       setPending(false);
     }
   };
-
   const canSend = !otherTask && !pending && view.status === 'ready' && view.projectId === scope;
   const canUseBrief = Boolean(project && project.projectId === scope);
   const canOpenCreativePack = exchange !== undefined && project !== null;
@@ -1063,7 +1003,6 @@ function AssistantPanel({
     if (canUseBrief && shouldOpenCreativeBrief(value)) setBriefScope(scope);
     else submit(value);
   };
-
   const showingBrief = briefScope === scope && canUseBrief;
   const activeConv = view.conversations?.find((c) => c.id === view.conversationId) ?? null;
   const hasConvSwitcher = Boolean(
@@ -1089,7 +1028,6 @@ function AssistantPanel({
     downloadTextFile(`${activeConv?.title || label}-对话记录.md`, md);
     setExportNotice('已导出对话');
   };
-
   const togglePinned = (): void => {
     const next = !pinned;
     setPinned(next);
@@ -1099,13 +1037,11 @@ function AssistantPanel({
       /* Optional */
     }
   };
-
   const handleDrawerResizeStart = (event: React.PointerEvent<HTMLDivElement>): void => {
     if (event.button !== 0 || docked) return;
     resizeDrag.current = { startX: event.clientX, startW: drawerWidth };
     event.currentTarget.setPointerCapture(event.pointerId);
   };
-
   const handleDrawerResizeMove = (event: React.PointerEvent<HTMLDivElement>): void => {
     const cur = resizeDrag.current;
     if (!cur) return;
@@ -1113,7 +1049,6 @@ function AssistantPanel({
     const nextW = Math.max(360, Math.min(560, Math.min(window.innerWidth - 80, cur.startW + dx)));
     setDrawerWidth(nextW);
   };
-
   const handleDrawerResizeEnd = (): void => {
     if (!resizeDrag.current) return;
     resizeDrag.current = null;
@@ -1123,7 +1058,6 @@ function AssistantPanel({
       /* Optional */
     }
   };
-
   const panelBody = showingBrief ? (
     <CreativeBriefCard
       key={scope}
@@ -1383,7 +1317,6 @@ function AssistantPanel({
       </form>
     </>
   );
-
   const panel = panelVisible && (
     <section
       ref={panelRef}
@@ -1791,20 +1724,16 @@ function AssistantPanel({
       )}
     </section>
   );
-
   if (docked && dockTarget) {
     return createPortal(<div className="hrb-codex-root is-docked">{panel}</div>, dockTarget);
   }
-
   if ((!orbVisible || activeModule === 'settings') && !open) return null;
-
   const resolvedY = resolveAvoidedOrbY(placement.y, placement.side, avoidZones);
   const orbStyle = dragLivePos
     ? { left: dragLivePos.left, top: dragLivePos.top }
     : placement.side === 'left'
       ? { left: 4, top: resolvedY }
       : { right: 4, top: resolvedY };
-
   return createPortal(
     <div className="hrb-codex-root">
       {panel}

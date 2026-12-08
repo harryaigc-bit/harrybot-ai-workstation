@@ -1,17 +1,13 @@
-/** Active script scenes of the current work, in script order (shared by the look cards and the script look track). */
 import { useEffect, useState } from 'react';
 import { promptScriptScenes } from '@hairuibo/prompt-domain';
 import type { CharacterLookScene } from '@hairuibo/shared-types';
 import { describeIpcError } from '../shell/ipc-error';
 import { useCharacters } from './CharactersProvider';
-
 export type ScriptScene = CharacterLookScene & {
   title: string;
-  /** Story scene node the heading belongs to (the 作品集 scene division id when linked). */
   sceneId: string | null;
   text: string;
 };
-
 export function useScriptScenes(
   enabled = true,
 ): { scenes: ScriptScene[]; loaded: boolean; error: string } {

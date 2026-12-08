@@ -18,7 +18,6 @@ import type { NanoRefineMode } from '../../shared/agent';
 import type { SheetImage } from './character-sheet';
 import { AgentError } from './contracts';
 import { findGeminiCommand } from './gemini-rpc';
-
 export const NANO_REFINER_MODEL = 'Antigravity Nano (CLI)';
 export const NANO_REFINER_SETTINGS = JSON.stringify({
   useG1Credits: false,
@@ -26,7 +25,6 @@ export const NANO_REFINER_SETTINGS = JSON.stringify({
   allowNonWorkspaceAccess: false,
   permissions: { allow: ['invoke_subagent(image-generator)'], ask: [], deny: ['command(*)', 'read_url(*)', 'execute_url(*)', 'download_url(*)'] },
 });
-
 export function buildNanoCliArgs(prompt: string): string[] {
   return [
     '--model=gemini-3.8-flash',
@@ -36,7 +34,6 @@ export function buildNanoCliArgs(prompt: string): string[] {
     `--print=${prompt}`,
   ];
 }
-
 export function buildNanoCliEnv(sourceEnv: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
   const env = { ...sourceEnv };
   for (const name of [
@@ -50,11 +47,9 @@ export function buildNanoCliEnv(sourceEnv: NodeJS.ProcessEnv = process.env): Nod
     delete env[name];
   return env;
 }
-
 const MAX_STDIO_BYTES = 4 * 1024 * 1024;
 const MAX_IMAGE_BYTES = 32 * 1024 * 1024;
 const IMAGE_EXT_RE = /\.(?:jpg|jpeg|png|webp)$/i;
-
 export function isNanoCliAvailable(): boolean {
   try {
     findGeminiCommand();
@@ -63,7 +58,6 @@ export function isNanoCliAvailable(): boolean {
     return false;
   }
 }
-
 export function buildNanoRefinePrompt(
   inputPath: string,
   view: SheetView | 'sheet' | 'reference',
@@ -87,7 +81,6 @@ export function buildNanoRefinePrompt(
     side: 'Preserve the EXACT 90-degree left profile full-body figure from head to shoe, facing image left, with identical facial profile, hairstyle, clothing, accessories, proportions, and shoes.',
     back: 'Preserve the EXACT 180-degree rear full-body figure from head to shoe, with identical hair silhouette, clothing, accessories, proportions, and shoes.',
   };
-
   const hasIdentityRef = Boolean(
     identityRefPath && (view === 'sheet' || view === 'closeup' || view === 'side'),
   );
@@ -106,7 +99,6 @@ export function buildNanoRefinePrompt(
   ];
   return parts.join('\n');
 }
-
 function parseCliJson(stdout: string): Record<string, unknown> | null {
   const trimmed = stdout.trim();
   if (!trimmed) return null;
@@ -132,7 +124,6 @@ function parseCliJson(stdout: string): Record<string, unknown> | null {
     return null;
   }
 }
-
 function isInsideRoot(root: string, candidate: string): string | null {
   try {
     if (!existsSync(root) || !existsSync(candidate)) return null;
@@ -147,7 +138,6 @@ function isInsideRoot(root: string, candidate: string): string | null {
     return null;
   }
 }
-
 export function extractRefinedImagePath(
   stdout: string,
   brainBaseDir: string,
@@ -156,7 +146,6 @@ export function extractRefinedImagePath(
   const parsed = parseCliJson(stdout);
   if (!parsed) return null;
   if (typeof parsed['status'] === 'string' && parsed['status'] !== 'SUCCESS') return null;
-
   const conversationId =
     typeof parsed['conversation_id'] === 'string' ? parsed['conversation_id'].trim() : '';
   const safeConversationId =
@@ -166,15 +155,12 @@ export function extractRefinedImagePath(
     /^[a-zA-Z0-9_-]{1,128}$/.test(conversationId)
       ? conversationId
       : '';
-
   const allowedRoots = [
     jobDir,
     ...(safeConversationId ? [join(brainBaseDir, safeConversationId)] : []),
   ];
-
   const responseText = typeof parsed['response'] === 'string' ? parsed['response'] : '';
   const candidates: string[] = [];
-
   for (const match of responseText.matchAll(/"([^"\r\n]+\.(?:jpg|jpeg|png|webp))"/gi)) {
     if (match[1]) candidates.push(match[1]);
   }
@@ -183,14 +169,12 @@ export function extractRefinedImagePath(
   )) {
     candidates.push(match[0]);
   }
-
   for (const candidate of candidates) {
     for (const root of allowedRoots) {
       const verified = isInsideRoot(root, candidate);
       if (verified) return verified;
     }
   }
-
   if (safeConversationId) {
     const convDir = join(brainBaseDir, safeConversationId);
     try {
@@ -211,10 +195,8 @@ export function extractRefinedImagePath(
       /* ignore directory scan error */
     }
   }
-
   return null;
 }
-
 export async function refineImageWithAntigravity(
   bytes: Buffer,
   options: {
@@ -247,10 +229,8 @@ export async function refineImageWithAntigravity(
     identityRefPath = join(jobDir, 'identity-face.png');
     writeFileSync(identityRefPath, options.identityFaceBytes);
   }
-
   const prompt = buildNanoRefinePrompt(inputPath, options.view, options.guidance, identityRefPath);
   const env = buildNanoCliEnv();
-
   let processClosed: Promise<void> | undefined;
   try {
     const stdout = await new Promise<string>((resolve, reject) => {
@@ -260,14 +240,11 @@ export async function refineImageWithAntigravity(
         windowsHide: true,
         stdio: ['ignore', 'pipe', 'pipe'],
       });
-
       processClosed = new Promise((done) => child.once('close', () => done()));
-
       let settled = false;
       let outBytes = 0;
       let errBytes = 0;
       const chunks: Buffer[] = [];
-
       const cleanup = () => {
         options.signal.removeEventListener('abort', onAbort);
         clearTimeout(hardTimeout);
@@ -294,9 +271,7 @@ export async function refineImageWithAntigravity(
           new AgentError('NANO_REFINE_TIMEOUT', 'Antigravity Nano 精修超时，已保留原图。'),
         );
       }, 210_000);
-
       options.signal.addEventListener('abort', onAbort, { once: true });
-
       child.stdout.on('data', (chunk: Buffer) => {
         outBytes += chunk.length;
         if (outBytes > MAX_STDIO_BYTES) {
@@ -332,7 +307,6 @@ export async function refineImageWithAntigravity(
         finishResolve(Buffer.concat(chunks).toString('utf8'));
       });
     });
-
     options.signal.throwIfAborted();
     const outputPath = extractRefinedImagePath(stdout, brainBaseDir, jobDir);
     if (!outputPath)
@@ -350,8 +324,6 @@ export async function refineImageWithAntigravity(
     if (emitted && typeof conversation === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(conversation) &&
       !existingConversations.has(conversation) &&
       isInsideRoot(join(brainBaseDir, conversation), emitted) === emitted) {
-      // Only the newly generated file consumed by this request belongs to the workstation.
-      // Preserve the CLI's session metadata and files from other conversations.
       const stat = statSync(emitted, { throwIfNoEntry: false });
       if (stat && stat.birthtimeMs >= startedAt) await rm(emitted, { force: true }).catch(() => undefined);
     }
@@ -364,7 +336,6 @@ export async function refineImageWithAntigravity(
     }).catch(() => undefined);
   }
 }
-
 export async function refineCharacterSheetBytes(
   masterBytes: Buffer,
   closeupBytes: Buffer | null,
@@ -383,7 +354,6 @@ export async function refineCharacterSheetBytes(
   const masterSize = master.getSize();
   if (master.isEmpty() || masterSize.width <= masterSize.height)
     throw new AgentError('SHEET_INVALID', '现有四视图总图不是有效横向图片。');
-
   const safeBounds = (width: number, height: number): SheetRegions => {
     if (!options.regions) return pixelSheetRegions(width, height);
     try {
@@ -404,7 +374,6 @@ export async function refineCharacterSheetBytes(
         guidance: options.guidance,
         identityFaceBytes: options.identityFaceBytes,
       }));
-
   if (options.mode === 'sheet_and_closeup') {
     const [refinedMasterPng, refinedCloseupPng] = await Promise.all([
       run(masterBytes, 'sheet', options.signal),
@@ -437,7 +406,6 @@ export async function refineCharacterSheetBytes(
     ];
     return { images, model: NANO_REFINER_MODEL };
   }
-
   const jobs: { view: SheetView | 'sheet'; bytes: Buffer }[] = [
     { view: 'sheet', bytes: masterBytes },
     { view: 'closeup', bytes: closeupInput },

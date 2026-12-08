@@ -1,16 +1,9 @@
-/**
- * DOM side of the screenplay sheet: how a block list is drawn, how it is read back after the
- * browser edited the text, and how carets map to (block, offset) positions. A block is
- * `div.blk[data-t][data-uid]`; a heading that starts a scene also has `data-scene-id` (the stable
- * link the navigator and the outline use). View-only helpers are `div.od-aux` and never read back.
- */
 import { isBlockKind } from './script-kinds';
 import type { Position, Selection } from './sheet-ops';
 import type { AuxItem } from './sheet-layout';
 import { newBlock } from './sheet-model';
 import type { SheetBlock } from './sheet-model';
 import { readExchangeWardrobeBinding } from '../../../shared/gemini-exchange';
-
 function paintLegacyWardrobeNote(element: HTMLElement, block: SheetBlock): void {
   const values = block.kind === 'note' ? /^服装绑定[：:]\s*(.+)$/u.exec(block.text.trim())?.[1] : undefined;
   const hidden = Boolean(values?.split(/[；;]/u).every((value) => readExchangeWardrobeBinding(value)));
@@ -18,7 +11,6 @@ function paintLegacyWardrobeNote(element: HTMLElement, block: SheetBlock): void 
   if (hidden) element.setAttribute('contenteditable', 'false');
   else element.removeAttribute('contenteditable');
 }
-
 export function blockElement(block: SheetBlock, isSceneBreak = false): HTMLElement {
   const element = document.createElement('div');
   element.className = 'blk';
@@ -31,22 +23,13 @@ export function blockElement(block: SheetBlock, isSceneBreak = false): HTMLEleme
   paintLegacyWardrobeNote(element, block);
   return element;
 }
-
 const isBlockElement = (node: Node): node is HTMLElement =>
   node instanceof HTMLElement && node.classList.contains('blk');
-
 export const isAuxElement = (node: Node): node is HTMLElement =>
   node instanceof HTMLElement && node.classList.contains('od-aux');
-
-/** The text of a block element: line breaks the browser leaves as `<br>` placeholders are not text. */
 function textOf(element: HTMLElement): string {
   return element.textContent;
 }
-
-/**
- * Reads the sheet back into blocks. Blocks keep their engine id and attributes by uid; a block the
- * browser cloned (same uid twice) or created (no uid) becomes a new block of the engine.
- */
 export function readSheet(sheet: HTMLElement, previous: readonly SheetBlock[]): SheetBlock[] {
   const known = new Map(previous.map((block) => [block.uid, block]));
   const seen = new Set<string>();
@@ -72,23 +55,18 @@ export function readSheet(sheet: HTMLElement, previous: readonly SheetBlock[]): 
   }
   return result;
 }
-
-/** Brings the element of a block up to date without touching its text (the browser owns that). */
 export function paintBlock(element: HTMLElement, block: SheetBlock): void {
   element.dataset['t'] = block.kind;
   paintLegacyWardrobeNote(element, block);
   if (block.kind === 'heading' && block.sceneId) element.dataset['sceneId'] = block.sceneId;
   else delete element.dataset['sceneId'];
 }
-
 export function findBlockElement(sheet: HTMLElement, uid: string): HTMLElement | null {
   for (const child of Array.from(sheet.children)) {
     if (isBlockElement(child) && child.dataset['uid'] === uid) return child;
   }
   return null;
 }
-
-/** The block element that contains `node`, inside `sheet`. */
 export function blockOf(sheet: HTMLElement, node: Node | null): HTMLElement | null {
   let current: Node | null = node;
   while (current && current !== sheet) {
@@ -98,7 +76,6 @@ export function blockOf(sheet: HTMLElement, node: Node | null): HTMLElement | nu
   }
   return null;
 }
-
 function offsetIn(block: HTMLElement, node: Node, nodeOffset: number): number {
   const range = document.createRange();
   range.selectNodeContents(block);
@@ -109,7 +86,6 @@ function offsetIn(block: HTMLElement, node: Node, nodeOffset: number): number {
   }
   return range.toString().length;
 }
-
 function positionOf(sheet: HTMLElement, node: Node | null, nodeOffset: number): Position | null {
   if (!node) return null;
   const block = blockOf(sheet, node);
@@ -117,7 +93,6 @@ function positionOf(sheet: HTMLElement, node: Node | null, nodeOffset: number): 
   if (!block || !uid) return null;
   return { uid, offset: offsetIn(block, node, nodeOffset) };
 }
-
 export function readSelection(sheet: HTMLElement): Selection | null {
   const selection = sheet.ownerDocument.getSelection();
   if (!selection || selection.rangeCount === 0) return null;
@@ -125,7 +100,6 @@ export function readSelection(sheet: HTMLElement): Selection | null {
   const focus = positionOf(sheet, selection.focusNode, selection.focusOffset);
   return anchor && focus ? { anchor, focus } : null;
 }
-
 function pointAt(block: HTMLElement, offset: number): { node: Node; offset: number } {
   const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
   let remaining = offset;
@@ -142,7 +116,6 @@ function pointAt(block: HTMLElement, offset: number): { node: Node; offset: numb
     ? { node: last, offset: (last.textContent ?? '').length }
     : { node: block, offset: 0 };
 }
-
 export function placeCaret(sheet: HTMLElement, position: Position, focus?: Position): void {
   const selection = sheet.ownerDocument.getSelection();
   const block = findBlockElement(sheet, position.uid);
@@ -159,17 +132,13 @@ export function placeCaret(sheet: HTMLElement, position: Position, focus?: Posit
     selection.extend(end.node, end.offset);
   }
 }
-
 export function drawSheet(sheet: HTMLElement, blocks: readonly SheetBlock[]): void {
   sheet.replaceChildren(...blocks.map((block, index) => blockElement(block, index > 0)));
 }
-
 const AUX_ATTRIBUTE = 'data-aux';
-
 export function clearAux(sheet: HTMLElement): void {
   for (const child of Array.from(sheet.children)) if (isAuxElement(child)) child.remove();
 }
-
 function auxElement(item: AuxItem): HTMLElement {
   const element = document.createElement('div');
   element.setAttribute('contenteditable', 'false');
@@ -225,8 +194,6 @@ function auxElement(item: AuxItem): HTMLElement {
   }
   return element;
 }
-
-/** Draws the view-only helpers between the blocks; they are never part of the script. */
 export function drawAux(sheet: HTMLElement, items: readonly AuxItem[]): void {
   clearAux(sheet);
   const blocks = Array.from(sheet.children).filter(isBlockElement);

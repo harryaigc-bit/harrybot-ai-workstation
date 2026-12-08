@@ -7,7 +7,6 @@ import {
 } from '@hairuibo/portfolio-domain';
 import { HairuiboError, PORTFOLIO_ERROR_CODES } from '@hairuibo/error-codes';
 import { readCharacterProjection } from './character-source';
-
 function invalid(): never {
   throw new HairuiboError(
     PORTFOLIO_ERROR_CODES.PORTFOLIO_PERSISTENCE_INVALID,

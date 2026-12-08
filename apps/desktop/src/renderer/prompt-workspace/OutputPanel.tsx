@@ -1,11 +1,3 @@
-/**
- * 输出区: the final prompt of the latest generation of the chosen platform (editable; an edit becomes
- * a new, protected version) with a small square 复制提示词 pinned at its top-right corner, the version area of the
- * tab row (the version number in a circle, and 清除) and the two structured tabs. Nothing sits between the tabs and
- * the prompt box except errors and the note about an older brief. Movie dimensions and emotion arcs
- * come from the selected version's saved Director IR; short drama only shows the final prompt. 保存 puts the chosen version into a segment of
- * the 作品集; 导出 has no service yet and stays disabled.
- */
 import { useEffect, useRef, useState } from 'react';
 import type {
   WorkspacePromptHistory,
@@ -31,16 +23,12 @@ import { versionPlanFingerprint } from './plan-versions';
 import { promptResultVersions } from './prompt-result-versions';
 import { TOKEN_MODE_LABELS } from '../settings/settings-preferences';
 import { sanitizeCompiledPromptText } from '@hairuibo/shared-types';
-
 const TABS: readonly { readonly id: OutputTab; readonly label: string }[] = [
   { id: 'final', label: '最终提示词' },
   { id: 'dims', label: '八维公式' },
   { id: 'arc', label: '情绪弧线' },
 ];
-
 type Version = WorkspacePromptHistory['core']['versions'][number];
-
-/** The versions that belong to a platform (a version made before platforms existed belongs to 电影台). */
 export function versionsOf(
   history: WorkspacePromptHistory | undefined,
   platform: PromptPlatform,
@@ -52,7 +40,6 @@ export function versionsOf(
     return profile === platform || (profile === undefined && platform === 'MOVIE');
   });
 }
-
 const LOG_STATUS: Readonly<Record<PromptCallLogState['status'], string>> = {
   idle: '尚未生成',
   running: '进行中',
@@ -64,8 +51,6 @@ const clock = (iso: string): string => {
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? '' : date.toLocaleTimeString('zh-CN', { hour12: false });
 };
-
-/** 调用日志: what the generation is doing right now, line by line, and whether it has finished. */
 function CallLog({ log }: { readonly log: PromptCallLogState }): React.ReactElement {
   const list = useRef<HTMLOListElement>(null);
   useEffect(() => {
@@ -98,8 +83,6 @@ function CallLog({ log }: { readonly log: PromptCallLogState }): React.ReactElem
     </div>
   );
 }
-
-/** Collapsible bottom disclosure bar holding 调用日志 (left) and 数据库命中 (right). */
 function GenerationDetails({
   log,
   tokenModeLabel,
@@ -112,7 +95,6 @@ function GenerationDetails({
   readonly onToggle: () => void;
 }): React.ReactElement {
   const [hitCount, setHitCount] = useState(0);
-
   return (
     <div className={`pw-details${open ? ' is-open' : ''}`} data-od-id="generation-details">
       <button
@@ -150,8 +132,6 @@ function GenerationDetails({
     </div>
   );
 }
-
-/** The version shown for a Core Shot: the newest one that is not out of date, else the newest. */
 function versionOfShot(versions: readonly Version[], shotId: string): Version | undefined {
   const own = versions.filter((item) => item.shotId === shotId);
   const live = own.filter((item) => !item.stale);
@@ -160,9 +140,7 @@ function versionOfShot(versions: readonly Version[], shotId: string): Version | 
     undefined,
   );
 }
-
 const clip = (text: string): string => (text.length > 40 ? `${text.slice(0, 40)}…` : text);
-
 function EmptyBox({
   title,
   sub,
@@ -179,7 +157,6 @@ function EmptyBox({
     </div>
   );
 }
-
 export function OutputPanel(): React.ReactElement {
   const { store, state, platform, tab: rememberedTab, setTab } = usePrompt();
   const { toast } = useFeedback();
@@ -201,16 +178,13 @@ export function OutputPanel(): React.ReactElement {
   useEffect(() => {
     if (state.callLog.status === 'running') setResultId(null);
   }, [state.callLog.status]);
-  // the segments the Director skill planned; each Core Shot of each segment has its own compiled version
   const planSegments =
     resultIR?.legacy.segments ??
     (result === results.at(-1)
       ? (view?.state.director?.planning.directorIR.legacy.segments ?? [])
       : []);
   const shotCount = planSegments.reduce((sum, segment) => sum + segment.shots.length, 0);
-  // more than one shot: the box shows the whole plan, not just the first shot
   const multi = shotCount > 1;
-  // only versions compiled from THIS plan: a new plan reuses the positional shot ids of the previous one
   const planFingerprint =
     versionPlanFingerprint(latestResultVersion ?? {}) ??
     view?.state.director?.planning.provenance.contentFingerprint;
@@ -274,7 +248,6 @@ export function OutputPanel(): React.ReactElement {
   const prevLogStatusRef = useRef(state.callLog.status);
   const moreRef = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
-
   useEffect(() => {
     if (prevLogStatusRef.current !== state.callLog.status) {
       prevLogStatusRef.current = state.callLog.status;
@@ -287,7 +260,6 @@ export function OutputPanel(): React.ReactElement {
       }
     }
   }, [state.callLog.status]);
-
   useEffect(() => {
     if (!moreOpen) return undefined;
     const onPointerDown = (event: PointerEvent): void => {
@@ -318,7 +290,6 @@ export function OutputPanel(): React.ReactElement {
     };
   }
   useEffect(() => setText(shown), [shown]);
-  // a plan whose shots are not all compiled yet (made before, or partly compiled) is completed once
   const missing =
     multi &&
     result === results.at(-1) &&
@@ -329,7 +300,6 @@ export function OutputPanel(): React.ReactElement {
     if (missing > 0 && !state.busy && state.project?.readOnly !== true)
       void store.completeShots().catch(() => undefined);
   }, [missing, state.busy, state.project?.readOnly, store, view?.revision]);
-
   const readOnly = state.project?.readOnly === true;
   const draft = state.draft;
   const shownIds = combined
@@ -346,7 +316,6 @@ export function OutputPanel(): React.ReactElement {
   const anyStale = combined
     ? combined.parts.some((part) => planVersions.find((item) => item.id === part.versionId)?.stale)
     : selected?.stale === true;
-  // the version number of the prompt that is shown: the newest of the versions it is made of
   const shownVersions = combined
     ? planVersions.filter((item) => shownIds.includes(item.id))
     : selected
@@ -468,7 +437,6 @@ export function OutputPanel(): React.ReactElement {
   const tokenModeLabel = draft?.configuration.tokenMode
     ? (TOKEN_MODE_LABELS[draft.configuration.tokenMode] ?? draft.configuration.tokenMode)
     : TOKEN_MODE_LABELS.balanced;
-
   const copy = (): void => {
     if (!selected) {
       toast('请先生成提示词');
@@ -483,8 +451,6 @@ export function OutputPanel(): React.ReactElement {
       toast('当前环境不能直接复制，请手动选择文字复制。');
     }
   };
-
-  // 清除 is offered when there is something to delete or to renumber
   const canClear =
     versions.some((item) => !shownIds.includes(item.id)) || versionNumber > 1 || text !== shown;
   const clear = (): void => {
@@ -521,7 +487,6 @@ export function OutputPanel(): React.ReactElement {
         );
     })();
   };
-
   const manual = (): void => {
     if (!selected) {
       toast('请先生成提示词');
@@ -530,7 +495,6 @@ export function OutputPanel(): React.ReactElement {
     setTab('final');
     window.requestAnimationFrame(() => area.current?.focus());
   };
-
   const save = async (): Promise<void> => {
     if (!selected) {
       toast('请先生成提示词');
@@ -564,7 +528,6 @@ export function OutputPanel(): React.ReactElement {
     const id = store.getState().selectedVersionId;
     if (id) setSaving(id);
   };
-
   const statusBanners = (
     <>
       {state.error && (
@@ -603,7 +566,6 @@ export function OutputPanel(): React.ReactElement {
       )}
     </>
   );
-
   return (
     <section className="panel out" data-od-id="output-area">
       <div className="panel-h">

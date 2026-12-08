@@ -1,15 +1,8 @@
-/**
- * A bare autosaving input / textarea used inside list rows (rules, factions, events …).
- * `required` fields are never written empty: leaving the field blank restores the last saved text.
- */
 import { useEffect, useRef } from 'react';
 import { useAutosaveText } from '../use-autosave-text';
-
 const READ_ONLY_HINT = '当前项目以只读方式打开，无法保存修改。';
-
 export interface RowTextProps {
   readonly value: string;
-  /** Writes the trimmed text; rejects when the write fails. */
   readonly save: (text: string, expectedRevision?: string) => Promise<unknown>;
   readonly revision?: string;
   readonly label: string;
@@ -20,7 +13,6 @@ export interface RowTextProps {
   readonly maxLength: number;
   readonly name: string;
 }
-
 export function RowText({
   value,
   save,
@@ -48,7 +40,6 @@ export function RowText({
   });
   useEffect(() => {
     if (value !== previous.current) {
-      // Adopt external edits only when this field has no local draft.
       if (text.value === previous.current || text.value === value) {
         text.reset(value);
         committed.current = value;

@@ -1,19 +1,3 @@
-/**
- * Head Preview Controller (F01 Head Preview)
- *
- * Owns exactly one Three.js Scene / Camera / Renderer / Controls for the lifetime of a mounted
- * preview. React state updates never recreate it; React only calls setAsset() and dispose().
- *
- * Guarantees:
- * - model replacement disposes the previous model before the next one is attached
- * - a stale asynchronous load (asset changed, or preview disposed) is disposed on arrival and
- *   never attached
- * - rendering is on demand (one animation frame per change), and the pending frame, resize
- *   observer, controls listeners, renderer and WebGL context are released on dispose()
- *
- * Facial morph writes are delegated to the single FACS Runtime Controller.
- */
-
 import { runtimeErrorZh } from './ui-contract/zh-messages';
 import {
   Box3,
@@ -33,7 +17,6 @@ import { FacsRuntimeController } from './facs-runtime-controller';
 import { FacsRuntimeError } from './facs-morph-manifest';
 import type { FacsCameraState } from './ui-contract/types';
 import { isFacsCameraState } from './ui-contract/types';
-
 export type PreviewErrorKind =
   | 'missing-asset'
   | 'unsupported-asset'
@@ -44,14 +27,11 @@ export type PreviewErrorKind =
   | 'renderer-init'
   | 'facs-mapping'
   | 'unknown';
-
 export type PreviewState =
   | { readonly status: 'idle' }
   | { readonly status: 'loading' }
   | { readonly status: 'loaded' }
   | { readonly status: 'error'; readonly errorKind: PreviewErrorKind; readonly message: string };
-
-/** Subset of WebGLRenderer used by the preview. */
 export interface PreviewRenderer {
   readonly domElement: HTMLElement;
   setPixelRatio(ratio: number): void;
@@ -60,8 +40,6 @@ export interface PreviewRenderer {
   dispose(): void;
   forceContextLoss?(): void;
 }
-
-/** Subset of OrbitControls used by the preview. */
 export interface PreviewControls {
   readonly target: Vector3;
   minDistance: number;
@@ -71,25 +49,20 @@ export interface PreviewControls {
   removeEventListener(type: 'change', listener: () => void): void;
   dispose(): void;
 }
-
 export interface PreviewDependencies {
   createRenderer(): PreviewRenderer;
-  /** Optional studio reflections; the controller owns the returned resource. */
   createEnvironment?(renderer: PreviewRenderer): { readonly texture: Texture; dispose(): void };
   createControls(camera: PerspectiveCamera, domElement: HTMLElement): PreviewControls;
   readModel(assetId: string): Promise<AssetReadModelResponse>;
   parseModel(content: ModelAssetContent): Promise<LoadedPreviewModel>;
   requestFrame(callback: () => void): number;
   cancelFrame(handle: number): void;
-  /** Observe the container size; returns an unsubscribe function. */
   observeResize?(
     container: PreviewContainer,
     onResize: (width: number, height: number) => void,
   ): () => void;
   readonly pixelRatio?: number;
 }
-
-/** Container contract: an element the renderer canvas is appended to. */
 export interface PreviewContainer {
   readonly clientWidth: number;
   readonly clientHeight: number;
@@ -97,7 +70,6 @@ export interface PreviewContainer {
   removeChild(node: HTMLElement): unknown;
   contains(node: HTMLElement | null): boolean;
 }
-
 const MESSAGES: Record<PreviewErrorKind, string> = {
   'missing-asset': '当前项目中找不到这个模型资源。',
   'unsupported-asset': '这个资源不是 GLB/GLTF 模型。',
@@ -109,14 +81,11 @@ const MESSAGES: Record<PreviewErrorKind, string> = {
   'facs-mapping': '正式 FACS 映射数据无效。',
   unknown: '模型预览意外失败。',
 };
-
 function errorState(errorKind: PreviewErrorKind): PreviewState {
   return { status: 'error', errorKind, message: MESSAGES[errorKind] };
 }
-
 const DEFAULT_CAMERA_POSITION = new Vector3(0, 0.2, 2.5);
 const DEFAULT_TARGET = new Vector3(0, 0, 0);
-
 export class HeadPreviewController {
   readonly facs = new FacsRuntimeController(() => this.requestRender());
   private assetId: string | null = null;
@@ -137,19 +106,16 @@ export class HeadPreviewController {
   private state: PreviewState = { status: 'idle' };
   private listener: (state: PreviewState) => void;
   private cameraListeners = new Set<(state: FacsCameraState) => void>();
-
   private readonly onControlsChange = (): void => {
     this.requestRender();
     for (const listener of this.cameraListeners) listener(this.getCameraState());
   };
-
   subscribeCamera(listener: (state: FacsCameraState) => void): () => void {
     this.cameraListeners.add(listener);
     return () => {
       this.cameraListeners.delete(listener);
     };
   }
-
   constructor(
     private readonly container: PreviewContainer,
     onState: (state: PreviewState) => void,
@@ -183,14 +149,12 @@ export class HeadPreviewController {
     const rim = new DirectionalLight(0xdce8ff, 0.55);
     rim.name = 'Portrait Rim';
     rim.position.set(0.36, 0.32, -0.56);
-    // Soft frontal-side studio wrap light to polish cheek transitions smoothly.
     const side = new DirectionalLight(0xfff2e8, 0.28);
     side.name = 'Portrait Side';
     side.position.set(-0.68, 0.08, 0.34);
     this.lights.push(hemisphere, key, fill, rim, side);
     this.scene.add(...this.lights);
     this.camera.position.copy(this.homePosition);
-
     const runtime = this.createRuntime();
     if (!runtime) {
       this.setState(errorState('renderer-init'));
@@ -205,19 +169,15 @@ export class HeadPreviewController {
         this.resize(width, height);
       }) ?? null;
   }
-
-  /** Current state (also delivered through the listener). */
   getState(): PreviewState {
     return this.state;
   }
-
   getCameraState(): FacsCameraState {
     return {
       position: this.camera.position.toArray(),
       target: (this.controls?.target ?? this.homeTarget).toArray(),
     };
   }
-
   restoreCameraState(state: FacsCameraState): void {
     if (!isFacsCameraState(state))
       throw new FacsRuntimeError(
@@ -230,22 +190,13 @@ export class HeadPreviewController {
     this.controls?.update();
     this.requestRender();
   }
-
-  /** True while a renderer exists (false after dispose or renderer init failure). */
   hasRenderer(): boolean {
     return this.renderer !== null;
   }
-
-  /** Number of objects currently attached to the scene besides the lights (0 or 1). */
   attachedModelCount(): number {
     const lights: readonly Object3D[] = this.lights;
     return this.scene.children.filter((child) => !lights.includes(child)).length;
   }
-
-  /**
-   * Show the model of an existing project Asset, or clear the preview with null.
-   * Resolves when this request settles; stale requests resolve without side effects.
-   */
   setAsset(assetId: string | null): Promise<void> {
     if (
       assetId === this.assetId &&
@@ -256,7 +207,6 @@ export class HeadPreviewController {
     this.pendingLoad = this.loadAsset(assetId);
     return this.pendingLoad;
   }
-
   private async loadAsset(assetId: string | null): Promise<void> {
     if (this.disposed || !this.renderer) {
       return;
@@ -269,7 +219,6 @@ export class HeadPreviewController {
       return;
     }
     this.setState({ status: 'loading' });
-
     let loaded: LoadedPreviewModel;
     try {
       const response = await this.deps.readModel(assetId);
@@ -299,9 +248,7 @@ export class HeadPreviewController {
       }
       return;
     }
-
     if (!this.isCurrent(token)) {
-      // Asset changed or preview unmounted while parsing: never attach, release now.
       loaded.dispose();
       return;
     }
@@ -310,8 +257,6 @@ export class HeadPreviewController {
     this.frameModel(loaded.scene);
     this.setState({ status: 'loaded' });
   }
-
-  /** Restore the camera framing computed for the current model. */
   resetView(): void {
     if (!this.controls) {
       return;
@@ -322,8 +267,6 @@ export class HeadPreviewController {
     this.controls.update();
     this.requestRender();
   }
-
-  /** Turn the camera around the neutral pose while keeping the eyes at the orbit center. */
   setViewPreset(degrees: 0 | 45 | 90 | 180): void {
     const position = this.homePosition
       .clone()
@@ -332,8 +275,6 @@ export class HeadPreviewController {
       .add(this.homeTarget);
     this.restoreCameraState({ position: position.toArray(), target: this.homeTarget.toArray() });
   }
-
-  /** Apply a container size in CSS pixels. Zero sizes (hidden container) are ignored. */
   resize(width: number, height: number): void {
     if (!this.renderer || width <= 0 || height <= 0) {
       return;
@@ -343,8 +284,6 @@ export class HeadPreviewController {
     this.camera.updateProjectionMatrix();
     this.requestRender();
   }
-
-  /** Release every resource. The controller is unusable afterwards. Idempotent. */
   dispose(): void {
     if (this.disposed) {
       return;
@@ -367,8 +306,6 @@ export class HeadPreviewController {
     this.lights.length = 0;
     this.releaseRenderer();
   }
-
-  /** Create renderer + controls; on any failure release what was created and return null. */
   private createRuntime(): { renderer: PreviewRenderer; controls: PreviewControls } | null {
     try {
       const renderer = this.deps.createRenderer();
@@ -384,16 +321,13 @@ export class HeadPreviewController {
       return null;
     }
   }
-
   private isCurrent(token: number): boolean {
     return !this.disposed && token === this.loadToken;
   }
-
   private setState(state: PreviewState): void {
     this.state = state;
     this.listener(state);
   }
-
   private detachModel(): void {
     this.facs.unloadHead();
     if (!this.model) {
@@ -403,7 +337,6 @@ export class HeadPreviewController {
     this.model.dispose();
     this.model = null;
   }
-
   private releaseRenderer(): void {
     this.scene.environment = null;
     this.environment?.dispose();
@@ -423,8 +356,6 @@ export class HeadPreviewController {
       this.renderer = null;
     }
   }
-
-  /** Frame the model's bounding sphere and remember it as the reset pose. */
   private frameModel(object: Object3D): void {
     const box = new Box3().setFromObject(object);
     if (box.isEmpty()) {
@@ -444,8 +375,6 @@ export class HeadPreviewController {
           (leftEye.getWorldPosition(new Vector3()).y + rightEye.getWorldPosition(new Vector3()).y) /
           2;
         this.homePosition.y = eyeHeight;
-        // Keep the orbit center at eye height too: zoom follows the
-        // camera-to-target line and must not lower the camera toward the mouth.
         this.homeTarget.y = eyeHeight;
         if (this.faceFraming) {
           this.homePosition.z = this.homeTarget.z + distance * 0.28;
@@ -463,7 +392,6 @@ export class HeadPreviewController {
     }
     this.resetView();
   }
-
   private requestRender(): void {
     if (this.disposed || !this.renderer || this.frameHandle !== null) {
       return;
@@ -473,7 +401,6 @@ export class HeadPreviewController {
       if (this.disposed || !this.renderer) {
         return;
       }
-      // Damped controls emit 'change' from update(), which schedules the next frame.
       this.controls?.update();
       this.renderer.render(this.scene, this.camera);
     });

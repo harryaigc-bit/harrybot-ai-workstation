@@ -4,8 +4,6 @@ import type { MappingDefinition, WorkflowTemplate } from '@hairuibo/workflow-dom
 import { analyzeWorkflowJson } from './template-import';
 import { recognizeWorkflowInputs } from './mapping-analysis';
 import { approveWorkflowMapping } from './mapping-validation';
-
-/** Creates an unverified import revision; persistence and approval have separate boundaries. */
 export function createImportedTemplate(
   projectId: string,
   text: string,

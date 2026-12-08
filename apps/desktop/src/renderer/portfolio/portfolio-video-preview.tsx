@@ -6,11 +6,9 @@ import type { SceneSegmentFramesMap, SegmentFrameRef } from './portfolio-segment
 import type { PortfolioUiState } from './portfolio-ui-state';
 import type { PortfolioVideoTaskDraftInput } from './portfolio-video-tasks';
 import { displayedSegmentPrompt, partitionSegmentPromptBindings } from './portfolio-prompt-panel';
-
 export type VideoAspectRatio = NonNullable<ComfyVideoGenerateRequest['aspectRatio']>;
 type VideoPreset = ColabVideoPresetId | null;
 type VideoMediaType = 'IMAGE' | 'VIDEO' | 'AUDIO';
-
 const PRESETS: Record<ColabVideoPresetId, { label: string; upscale: boolean }> = {
   minimax_h3_turbo: { label: 'MiniMax H3 4 步预览', upscale: false },
   minimax_h3_balanced_hd: { label: 'MiniMax H3 8 步均衡', upscale: true },
@@ -22,18 +20,14 @@ const PRESETS: Record<ColabVideoPresetId, { label: string; upscale: boolean }> =
   none: { label: '手动配置模型', upscale: false },
 };
 const MEDIA_LABELS: Record<VideoMediaType, string> = { IMAGE: '图片', VIDEO: '视频', AUDIO: '音频' };
-
 export const activeVideoPreset = (view: ColabStateView): VideoPreset =>
   view.tunnel.active ? view.config.videoModelPreset : null;
-
 export function defaultVideoAspectRatio(state: PortfolioUiState): VideoAspectRatio {
   const work = state.production?.state.works.find((item) => item.id === state.navigation?.workId);
   return work ? PLATFORMS[work.kind].ratio : '16:9';
 }
-
 type PreviewInput = Pick<PortfolioVideoTaskDraftInput, 'segmentIds' | 'label' | 'durationSeconds' | 'note'>;
 type PreviewMedia = ComfyVideoReferenceAsset & { readonly type: VideoMediaType; readonly mimeType: string | null };
-
 export function buildVideoPreview(
   state: PortfolioUiState,
   input: PreviewInput,
@@ -92,7 +86,6 @@ export function buildVideoPreview(
       : '';
     if (!segment || segment.state !== 'ACTIVE') issues.push(`${label}已不可用，请重新选择。`);
     else if (!prompt) issues.push(`${label}缺已采用的提示词，请在左侧采用后再生成。`);
-
     if (production && segment) {
       const ids = new Set(portfolioSegmentAssetIds(production, id));
       for (const item of cast) {
@@ -200,9 +193,7 @@ export function buildVideoPreview(
   };
   return { request, preset, parts, referenceList, first, last, issues: [...new Set(issues)] };
 }
-
 export type VideoPreview = ReturnType<typeof buildVideoPreview>;
-
 export function VideoRequestPreview({ preview }: { readonly preview: VideoPreview }) {
   const { request, preset, parts, referenceList, first, last, issues } = preview;
   const model = preset ? PRESETS[preset] : null;

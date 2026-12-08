@@ -1,11 +1,3 @@
-/**
- * Log Module identifiers.
- *
- * Short codes used in log output for module identification.
- * These are NOT the same as Domain Names or Error Code module codes.
- */
-
-/** Log module short codes */
 export const LOG_MODULES = {
   APP: 'APP',
   MAIN: 'MAIN',
@@ -21,6 +13,4 @@ export const LOG_MODULES = {
   CFG: 'CFG',
   SYS: 'SYS',
 } as const;
-
-/** Log module type */
 export type LogModule = (typeof LOG_MODULES)[keyof typeof LOG_MODULES];

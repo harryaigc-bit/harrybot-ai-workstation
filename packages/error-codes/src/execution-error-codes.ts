@@ -1,7 +1,3 @@
-/**
- * M13 generation execution IPC/service errors (module short code EXE). Execution failures inside a
- * task are recorded on the task with their own M13 failure codes; these codes cover requests.
- */
 export const EXECUTION_ERROR_CODES = {
   EXECUTION_CONTRACT: 'HAIRUIBO_EXE_E_0001',
   EXECUTION_NOT_FOUND: 'HAIRUIBO_EXE_E_0002',

@@ -21,7 +21,6 @@ export function characterNames(character: CharacterNameCandidate): string[] {
     ),
   ];
 }
-/** Match authored names only, prefer longer names, and never silently choose a shared alias. */
 export function matchCharacterNames(
   text: string,
   candidates: readonly CharacterNameCandidate[],

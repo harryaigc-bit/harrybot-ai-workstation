@@ -1,8 +1,3 @@
-/**
- * 成长时间线: six life-stage columns from birth to old age (出生/婴幼 → 童年 → 少年 → 青年 → 中年 → 老年).
- * Looks are placed by ageLabel, life events by storyTimeLabel/exactDate. Items without a readable age stay
- * in the bottom unplaced strip instead of being guessed onto a stage.
- */
 import type { CharacterState, CharacterTimelineEvent } from '@hairuibo/shared-types';
 import { useFeedback } from '../shell/FeedbackProvider';
 import { lookColor } from '../shell/look-color';
@@ -10,7 +5,6 @@ import { AssetMedia } from './AssetMedia';
 import { assignments } from './CharacterLooks';
 import { useCharacters } from './CharactersProvider';
 import { useStateAssets } from './use-state-assets';
-
 export interface LifeStageSpec {
   id: string;
   label: string;
@@ -20,7 +14,6 @@ export interface LifeStageSpec {
   defaultAge: string;
   defaultTime: string;
 }
-
 export const LIFE_STAGES: readonly LifeStageSpec[] = [
   { id: 'infant', label: '出生 / 婴幼', range: '0–3岁', from: 0, to: 3, defaultAge: '1岁', defaultTime: '婴幼' },
   { id: 'child', label: '童年', range: '4–12岁', from: 4, to: 12, defaultAge: '8岁', defaultTime: '童年' },
@@ -29,7 +22,6 @@ export const LIFE_STAGES: readonly LifeStageSpec[] = [
   { id: 'middle', label: '中年', range: '36–59岁', from: 36, to: 59, defaultAge: '45岁', defaultTime: '中年' },
   { id: 'elder', label: '老年', range: '60岁+', from: 60, to: Infinity, defaultAge: '70岁', defaultTime: '老年' },
 ];
-
 export const EVENT_TYPE_LABELS: Readonly<Record<string, string>> = {
   AGE: '年龄',
   LIFE_EVENT: '经历',
@@ -47,9 +39,7 @@ export const EVENT_TYPE_LABELS: Readonly<Record<string, string>> = {
   CONFLICT: '冲突',
   EPILOGUE: '尾声',
 };
-
 export type EventTone = 'backstory' | 'turning' | 'climax' | 'resolution' | 'story';
-
 export function eventTypeTone(eventType: string): EventTone {
   switch (eventType) {
     case 'BACKSTORY':
@@ -69,7 +59,6 @@ export function eventTypeTone(eventType: string): EventTone {
       return 'story';
   }
 }
-
 const STAGE_WORDS: readonly [RegExp, number][] = [
   [/出生|诞生|降生|呱呱坠地/u, 0],
   [/婴儿|襁褓/u, 0.5],
@@ -83,7 +72,6 @@ const STAGE_WORDS: readonly [RegExp, number][] = [
   [/中年/u, 45],
   [/老年|晚年|暮年/u, 72],
 ];
-
 const CN: Record<string, number> = {
   零: 0,
   一: 1,
@@ -97,19 +85,16 @@ const CN: Record<string, number> = {
   八: 8,
   九: 9,
 };
-
 function chineseNumber(text: string): number | null {
   if (!/^[零一二两三四五六七八九十]+$/u.test(text)) return null;
   if (!text.includes('十')) return text.length === 1 ? (CN[text] ?? null) : null;
   const [tens, ones] = text.split('十');
   return (tens ? (CN[tens] ?? 0) : 1) * 10 + (ones ? (CN[ones] ?? 0) : 0);
 }
-
 export interface AgeReading {
   age: number;
   approx: boolean;
 }
-
 export function readAge(
   labels: readonly (string | null | undefined)[],
   birthYear: number | null,
@@ -129,7 +114,6 @@ export function readAge(
   }
   return null;
 }
-
 function stageForAge(age: number): LifeStageSpec {
   const rounded = Math.max(0, Math.floor(age));
   return (
@@ -137,7 +121,6 @@ function stageForAge(age: number): LifeStageSpec {
     LIFE_STAGES[LIFE_STAGES.length - 1]!
   );
 }
-
 function StageLookItem({
   state,
   isDefault,
@@ -175,7 +158,6 @@ function StageLookItem({
     </button>
   );
 }
-
 export function CharacterLifeline({
   events,
   scriptStateIds,
@@ -195,14 +177,12 @@ export function CharacterLifeline({
   const { showMenu } = useFeedback();
   const character = c.character;
   if (!character) return null;
-
   const defaultId = character.defaultStateId;
   const base = c.states.find((item) => item.id === defaultId);
   const birthYear = (() => {
     const match = /(1[89]\d{2}|20\d{2})/u.exec(base?.birthDateOverride ?? '');
     return match ? Number(match[1]) : null;
   })();
-
   const looksByStage = new Map<
     string,
     { state: CharacterState; age: AgeReading; inScript: boolean }[]
@@ -214,7 +194,6 @@ export function CharacterLifeline({
   const scriptStages = new Set<string>();
   const unplacedLooks: CharacterState[] = [];
   const unplacedEvents: CharacterTimelineEvent[] = [];
-
   for (const state of c.states) {
     const age = readAge([state.ageLabel, state.name], birthYear);
     if (!age) {
@@ -230,7 +209,6 @@ export function CharacterLifeline({
     list.push({ state, age, inScript });
     looksByStage.set(stage.id, list);
   }
-
   for (const event of events) {
     const age = readAge([event.storyTimeLabel, event.exactDate, event.title], birthYear);
     if (!age) {
@@ -242,13 +220,10 @@ export function CharacterLifeline({
     list.push({ event, age });
     eventsByStage.set(stage.id, list);
   }
-
   for (const list of looksByStage.values()) list.sort((a, b) => a.age.age - b.age.age);
   for (const list of eventsByStage.values())
     list.sort((a, b) => a.age.age - b.age.age || a.event.orderIndex - b.event.orderIndex);
-
   const ageText = (age: AgeReading): string => `${age.approx ? '约' : ''}${age.age}岁`;
-
   const openStageMenu = (
     event: React.MouseEvent<HTMLButtonElement>,
     stage: LifeStageSpec,
@@ -267,7 +242,6 @@ export function CharacterLifeline({
       },
     ]);
   };
-
   return (
     <div className="lifeline" data-od-id="character-lifeline">
       <div className="lifeline-stages-scroll">

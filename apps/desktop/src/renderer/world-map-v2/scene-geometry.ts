@@ -14,8 +14,6 @@ import {
   visibleSceneObjects,
 } from '@hairuibo/world-map-core';
 import { displayOrigin } from './contour-settings';
-
-/** Derived geometry only. IDs and exact resource mapping survive separate-object exports. */
 export function sceneObjectGeometry(
   object: SceneObject,
   t: SceneTransform,
@@ -71,7 +69,6 @@ export function sceneObjectGeometry(
       bevelEnabled: false,
       steps: 1,
     });
-    // Shape x/y becomes East/North; extrusion z becomes Up.
     const p = geometry.getAttribute('position');
     for (let i = 0; i < p.count; i++) {
       const world = transformPoint({ east: p.getX(i), north: p.getY(i) }, t);
@@ -85,7 +82,6 @@ export function sceneObjectGeometry(
   geometry.translate(t.east, t.up + (g.height * t.scale) / 2, -t.north);
   return geometry;
 }
-
 function shadeColor(hex: string, lightnessOffset: number, saturationScale = 1): THREE.Color {
   const c = new THREE.Color(hex);
   const hsl = { h: 0, s: 0, l: 0 };
@@ -97,7 +93,6 @@ function shadeColor(hex: string, lightnessOffset: number, saturationScale = 1): 
   );
   return c;
 }
-
 function hashName(name: string): number {
   let h = 2166136261;
   for (let i = 0; i < name.length; i++) {
@@ -106,7 +101,6 @@ function hashName(name: string): number {
   }
   return h >>> 0;
 }
-
 interface FacadeStrip {
   readonly segIdx: number;
   readonly u0: number;
@@ -114,7 +108,6 @@ interface FacadeStrip {
   readonly y0: number;
   readonly y1: number;
 }
-
 const SHOP_SIGN_COLORS = [
   '#b91c1c',
   '#0f766e',
@@ -127,8 +120,6 @@ const SHOP_SIGN_COLORS = [
   '#1e40af',
   '#7c2d12',
 ] as const;
-
-/** Merged planar quads strictly along footprint segments [pts[i] -> pts[(i+1)%n]] with zero outward overhang. */
 function buildFacadeStripGeometry(
   pts: readonly ScenePoint[],
   strips: readonly FacadeStrip[],
@@ -170,7 +161,6 @@ function buildFacadeStripGeometry(
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   return geo;
 }
-
 function addFacadeMesh(
   group: THREE.Group,
   pts: readonly ScenePoint[],
@@ -193,7 +183,6 @@ function addFacadeMesh(
   mesh.castShadow = false;
   group.add(mesh);
 }
-
 function addEdgeOutline(
   parent: THREE.Object3D,
   geo: THREE.BufferGeometry,
@@ -208,7 +197,6 @@ function addEdgeOutline(
   lines.userData['skipPick'] = true;
   parent.add(lines);
 }
-
 function footprintWorldPoints(object: SceneObject, t: SceneTransform): ScenePoint[] {
   const g = object.geometry;
   if (g.type === 'POLYGON' && g.points.length >= 3) {
@@ -224,7 +212,6 @@ function footprintWorldPoints(object: SceneObject, t: SceneTransform): ScenePoin
   ];
   return local.map((p) => transformPoint(p, { ...t, scale: 1 }));
 }
-
 function tagObjectTree(root: THREE.Object3D, object: SceneObject): void {
   root.name = object.name;
   root.userData['objectId'] = object.id;
@@ -236,8 +223,6 @@ function tagObjectTree(root: THREE.Object3D, object: SceneObject): void {
     child.userData['kind'] = object.kind;
   });
 }
-
-/** Inward-tapering roof geometry: strictly inside base footprint so horizontal bounds never shift. */
 function pitchedRoofGeometry(pts: readonly ScenePoint[], baseY: number, roofH: number): THREE.BufferGeometry {
   let cx = 0;
   let cn = 0;
@@ -247,7 +232,6 @@ function pitchedRoofGeometry(pts: readonly ScenePoint[], baseY: number, roofH: n
   }
   cx /= pts.length || 1;
   cn /= pts.length || 1;
-  // Determine dominant axis for ridge vs pyramid cap
   let minE = Infinity,
     maxE = -Infinity,
     minN = Infinity,
@@ -262,9 +246,7 @@ function pitchedRoofGeometry(pts: readonly ScenePoint[], baseY: number, roofH: n
   const spanN = maxN - minN;
   const topY = baseY + roofH;
   const positions: number[] = [];
-
   if (pts.length === 4 && Math.max(spanE, spanN) > Math.min(spanE, spanN) * 1.25) {
-    // Hip roof with inner ridge along major axis
     const inset = Math.min(spanE, spanN) * 0.42;
     const rA =
       spanE >= spanN
@@ -303,7 +285,6 @@ function pitchedRoofGeometry(pts: readonly ScenePoint[], baseY: number, roofH: n
   geo.computeVertexNormals();
   return geo;
 }
-
 function buildBuildingVisual(
   object: SceneObject,
   t: SceneTransform,
@@ -313,7 +294,6 @@ function buildBuildingVisual(
   const h = object.geometry.height * t.scale;
   const pts = footprintWorldPoints(object, t);
   const isHighRise = h > 16;
-
   const wallGeo = sceneObjectGeometry(object, t, reader);
   const wallMat = new THREE.MeshStandardMaterial({
     color: object.color,
@@ -326,8 +306,6 @@ function buildBuildingVisual(
   wallMesh.receiveShadow = true;
   group.add(wallMesh);
   addEdgeOutline(group, wallGeo, '#1f2937', isHighRise ? 0.28 : 0.2);
-
-  // Subtle base plinth & facade story bands as crisp line loops inside exact footprint
   const baseY = t.up;
   const topY = t.up + h;
   const beltPts: number[] = [];
@@ -346,7 +324,6 @@ function buildBuildingVisual(
       beltPts.push(a.east, fy, -a.north, b.east, fy, -b.north);
     }
   }
-  // Vertical window mullions / curtain wall fins strictly along exact perimeter segments
   if (pts.length >= 3) {
     const step = isHighRise ? 4.5 : 3.6;
     for (let i = 0; i < pts.length; i++) {
@@ -376,8 +353,6 @@ function buildBuildingVisual(
     belts.userData['skipPick'] = true;
     group.add(belts);
   }
-
-  // Ground-floor storefronts, colored shop signboards, upper-floor & high-rise curtain windows along exact perimeter
   const hCode = hashName(object.name);
   const isShop =
     !isHighRise &&
@@ -388,7 +363,6 @@ function buildBuildingVisual(
   const warmGlassStrips: FacadeStrip[] = [];
   const darkGlassStrips: FacadeStrip[] = [];
   const signStrips: FacadeStrip[] = [];
-
   if (pts.length >= 3 && !isHighRise && h >= 4.2) {
     const lowStories = Math.max(1, Math.min(6, stories));
     const groundTop = baseY + Math.min(2.75, h * 0.44);
@@ -397,7 +371,6 @@ function buildBuildingVisual(
       const b = pts[(i + 1) % pts.length]!;
       const segLen = Math.hypot(b.east - a.east, b.north - a.north);
       if (segLen < 2.2) continue;
-
       if (isShop) {
         const nBays = Math.max(1, Math.min(8, Math.floor(segLen / 3.4)));
         const pad = 0.08 / nBays;
@@ -418,7 +391,6 @@ function buildBuildingVisual(
           y1: baseY + Math.min(3.55, h * 0.6),
         });
       }
-
       const startStory = isShop ? 1 : 0;
       const nWins = Math.max(1, Math.min(8, Math.floor(segLen / 3.2)));
       const wPad = 0.16 / nWins;
@@ -536,8 +508,6 @@ function buildBuildingVisual(
       -2,
     );
   }
-
-  // Traditional pitched roof for low-rise / courtyard / residential buildings, parapet + penthouse crown for tall towers
   const traditionalName = /院|宅|房|屋|铺|门|亭|庙|馆|堂|祠|阁|棚|村|楼|house|shop|gate|villa/i.test(
     object.name,
   );
@@ -620,10 +590,8 @@ function buildBuildingVisual(
       }
     }
   }
-
   return group;
 }
-
 function buildRoomVisual(
   object: SceneObject,
   t: SceneTransform,
@@ -633,7 +601,6 @@ function buildRoomVisual(
   const h = object.geometry.height * t.scale;
   const pts = footprintWorldPoints(object, t);
   if (pts.length >= 3) {
-    // Open-top dollhouse floor pad with warm interior tone
     const floorObj: SceneObject = {
       ...object,
       geometry: { ...object.geometry, height: 0.12 },
@@ -650,8 +617,6 @@ function buildRoomVisual(
     padMesh.receiveShadow = true;
     group.add(padMesh);
     addEdgeOutline(group, padGeo, '#475569', 0.25);
-
-    // Architectural cutaway partition walls with south doorway opening
     const wallH = Math.min(Math.max(0.85, h * 0.72), 2.35);
     const thick = 0.16;
     const wallMat = new THREE.MeshStandardMaterial({
@@ -686,7 +651,6 @@ function buildRoomVisual(
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       group.add(mesh);
-
       const capGeo = new THREE.BoxGeometry(len, 0.05, thick + 0.03);
       const cap = new THREE.Mesh(capGeo, capMat);
       cap.position.set((ax + bx) / 2, segY + segH + 0.025, -(an + bn) / 2);
@@ -730,7 +694,6 @@ function buildRoomVisual(
   group.add(mesh);
   return group;
 }
-
 function addLocalPart(
   parent: THREE.Object3D,
   geo: THREE.BufferGeometry,
@@ -776,7 +739,6 @@ function addLocalPart(
   parent.add(mesh);
   return mesh;
 }
-
 function buildFurnitureVisual(object: SceneObject, t: SceneTransform): THREE.Group {
   const g = object.geometry;
   const W = Math.max(0.2, g.width * t.scale);
@@ -785,7 +747,6 @@ function buildFurnitureVisual(object: SceneObject, t: SceneTransform): THREE.Gro
   const group = new THREE.Group();
   group.position.set(t.east, t.up, -t.north);
   group.rotation.y = (-t.rotation * Math.PI) / 180;
-
   const woodDark = shadeColor(object.color, -0.22);
   const n = object.name;
   if (/床|榻|病床|bed/i.test(n)) {
@@ -930,7 +891,6 @@ function buildFurnitureVisual(object: SceneObject, t: SceneTransform): THREE.Gro
   }
   return group;
 }
-
 function buildTreeVisual(object: SceneObject, t: SceneTransform): THREE.Group {
   const g = object.geometry;
   const W = Math.max(0.4, g.width * t.scale);
@@ -941,7 +901,6 @@ function buildTreeVisual(object: SceneObject, t: SceneTransform): THREE.Group {
   group.position.set(t.east, t.up, -t.north);
   group.rotation.y = (-t.rotation * Math.PI) / 180;
   const n = object.name;
-
   if (/花坛|绿篱|灌木|草坪|花箱|flowerbed|hedge/i.test(n)) {
     const curbH = Math.min(0.42, H * 0.45);
     addLocalPart(group, new THREE.BoxGeometry(W, curbH, D), '#94a3b8', 0, curbH / 2, 0, { roughness: 0.9, outline: true });
@@ -953,12 +912,10 @@ function buildTreeVisual(object: SceneObject, t: SceneTransform): THREE.Group {
     }
     return group;
   }
-
   if (/行道树|街树|梧桐|银杏/i.test(n)) {
     const pitW = Math.min(2.0, Math.max(1.1, r * 0.95));
     addLocalPart(group, new THREE.BoxGeometry(pitW, 0.16, pitW), '#78716c', 0, 0.08, 0, { roughness: 0.92, outline: true });
   }
-
   const trunkH = H * 0.44;
   addLocalPart(
     group,
@@ -969,7 +926,6 @@ function buildTreeVisual(object: SceneObject, t: SceneTransform): THREE.Group {
     0,
     { roughness: 0.92 },
   );
-
   if (/松|柏|杉|pine|cypress|fir/i.test(n)) {
     const tiers = [
       { y: H * 0.44, h: H * 0.36, rad: r * 0.96, c: shadeColor(object.color, -0.08) },
@@ -1020,7 +976,6 @@ function buildTreeVisual(object: SceneObject, t: SceneTransform): THREE.Group {
   }
   return group;
 }
-
 function buildFenceVisual(
   object: SceneObject,
   t: SceneTransform,
@@ -1029,7 +984,6 @@ function buildFenceVisual(
   const group = new THREE.Group();
   const h = object.geometry.height * t.scale;
   const copingColor = shadeColor(object.color, -0.22);
-
   if (object.geometry.type === 'PATH') {
     const pts = pathPoints(object).map((p) => transformPoint(p, t));
     const thickness = Math.max(0.35, Math.min(object.geometry.width * t.scale, 2.2));
@@ -1047,7 +1001,6 @@ function buildFenceVisual(
       const midN = (a.north + b.north) / 2;
       const baseY = heightAt(midE, midN);
       const yaw = Math.atan2(b.north - a.north, b.east - a.east);
-
       const wallGeo = new THREE.BoxGeometry(len, h, thickness);
       const wall = new THREE.Mesh(
         wallGeo,
@@ -1059,7 +1012,6 @@ function buildFenceVisual(
       wall.receiveShadow = true;
       addEdgeOutline(wall, wallGeo, '#1f2937', 0.18);
       group.add(wall);
-
       const capGeo = new THREE.BoxGeometry(len + 0.06, Math.min(0.18, h * 0.16), thickness + 0.14);
       const cap = new THREE.Mesh(
         capGeo,
@@ -1072,7 +1024,6 @@ function buildFenceVisual(
     }
     return group;
   }
-
   const geo = sceneObjectGeometry(object, t, reader);
   const wall = new THREE.Mesh(
     geo,
@@ -1084,7 +1035,6 @@ function buildFenceVisual(
   group.add(wall);
   return group;
 }
-
 function buildObstacleVisual(
   object: SceneObject,
   t: SceneTransform,
@@ -1104,7 +1054,6 @@ function buildObstacleVisual(
     addEdgeOutline(group, geo, '#1f2937', 0.2);
     return group;
   }
-
   const W = Math.max(0.2, g.width * t.scale);
   const H = Math.max(0.12, g.height * t.scale);
   const D = Math.max(0.2, g.depth * t.scale);
@@ -1112,7 +1061,6 @@ function buildObstacleVisual(
   group.position.set(t.east, t.up, -t.north);
   group.rotation.y = (-t.rotation * Math.PI) / 180;
   const n = object.name;
-
   if (/大门|门楼|牌坊|门洞|拱门|gate|arch/i.test(n)) {
     const colW = Math.max(0.35, W * 0.16);
     const colH = H * 0.72;
@@ -1313,7 +1261,6 @@ function buildObstacleVisual(
       addLocalPart(group, new THREE.CylinderGeometry(Math.min(W, D) * 0.34, Math.min(W, D) * 0.34, 0.06, 10), '#0ea5e9', 0, H * 0.93, 0, { roughness: 0.15 });
     }
   } else if (H <= 0.45) {
-    // Courtyard slab / stone paving pad
     const slabGeo = new THREE.BoxGeometry(W, H, D);
     const slab = new THREE.Mesh(
       slabGeo,
@@ -1330,7 +1277,6 @@ function buildObstacleVisual(
   }
   return group;
 }
-
 function buildPathOrWaterVisual(
   object: SceneObject,
   t: SceneTransform,
@@ -1353,11 +1299,9 @@ function buildPathOrWaterVisual(
   const mesh = new THREE.Mesh(geo, mat);
   mesh.receiveShadow = true;
   group.add(mesh);
-
   if (isWater) {
     addEdgeOutline(group, geo, '#bfe3ff', 0.35);
   } else if (object.kind === 'ROAD' && object.geometry.type === 'PATH') {
-    // Crisp road shoulder lines
     const pts = pathPoints(object).map((p) => transformPoint(p, t));
     const curbPos: number[] = [];
     for (const side of [-1, 1]) {
@@ -1393,7 +1337,6 @@ function buildPathOrWaterVisual(
       curb.userData['skipPick'] = true;
       group.add(curb);
     }
-
     if (object.geometry.width * t.scale >= 8) {
       const centerPos: number[] = [];
       for (let i = 1; i < pts.length; i++) {
@@ -1433,13 +1376,11 @@ function buildPathOrWaterVisual(
   }
   return group;
 }
-
 export interface BatchedFaceRange {
   readonly startFace: number;
   readonly endFace: number;
   readonly objectId: string;
 }
-
 interface MeshBatchBucket {
   readonly params: THREE.MeshStandardMaterialParameters;
   readonly castShadow: boolean;
@@ -1452,17 +1393,14 @@ interface MeshBatchBucket {
   vertexCount: number;
   faceCount: number;
 }
-
 interface LineBatchBucket {
   readonly params: THREE.LineBasicMaterialParameters;
   readonly positions: number[];
   readonly colors: number[];
 }
-
 function quantStep(value: number, step: number): number {
   return Math.round(value / step) * step;
 }
-
 export function pickBatchedObjectId(hit: THREE.Intersection): string | null {
   const direct = hit.object.userData['objectId'];
   if (typeof direct === 'string' && direct.length > 0) return direct;
@@ -1480,7 +1418,6 @@ export function pickBatchedObjectId(hit: THREE.Intersection): string | null {
   }
   return null;
 }
-
 function appendMeshToBuckets(
   buckets: Map<string, MeshBatchBucket>,
   mesh: THREE.Mesh,
@@ -1500,7 +1437,6 @@ function appendMeshToBuckets(
   const indexAttr = geo.getIndex();
   const triCount = indexAttr ? Math.floor(indexAttr.count / 3) : Math.floor(posAttr.count / 3);
   if (triCount <= 0) return;
-
   const qRough = quantStep(rawMat.roughness, 0.25);
   const qMetal = quantStep(rawMat.metalness, 0.25);
   const qOpacity = rawMat.transparent ? quantStep(rawMat.opacity, 0.25) : 1;
@@ -1522,7 +1458,6 @@ function appendMeshToBuckets(
     castShadow ? 1 : 0,
     receiveShadow ? 1 : 0,
   ].join('|');
-
   let bucket = buckets.get(key);
   if (!bucket) {
     bucket = {
@@ -1551,7 +1486,6 @@ function appendMeshToBuckets(
     };
     buckets.set(key, bucket);
   }
-
   const baseV = bucket.vertexCount;
   const startFace = bucket.faceCount;
   const matWorld = mesh.matrixWorld;
@@ -1559,11 +1493,9 @@ function appendMeshToBuckets(
   const mr = rawMat.color.r;
   const mg = rawMat.color.g;
   const mb = rawMat.color.b;
-
   for (let i = 0; i < posAttr.count; i++) {
     tmpPos.set(posAttr.getX(i), posAttr.getY(i), posAttr.getZ(i)).applyMatrix4(matWorld);
     bucket.positions.push(tmpPos.x, tmpPos.y, tmpPos.z);
-
     if (normAttr) {
       tmpNorm.set(normAttr.getX(i), normAttr.getY(i), normAttr.getZ(i)).applyMatrix3(tmpNormMat);
       if (tmpNorm.lengthSq() > 1e-12) tmpNorm.normalize();
@@ -1572,14 +1504,12 @@ function appendMeshToBuckets(
       tmpNorm.set(0, 1, 0);
     }
     bucket.normals.push(tmpNorm.x, tmpNorm.y, tmpNorm.z);
-
     if (colAttr) {
       bucket.colors.push(colAttr.getX(i) * mr, colAttr.getY(i) * mg, colAttr.getZ(i) * mb);
     } else {
       bucket.colors.push(mr, mg, mb);
     }
   }
-
   const flipWinding = matWorld.determinant() < 0;
   for (let t = 0; t < triCount; t++) {
     const a = indexAttr ? indexAttr.getX(t * 3) : t * 3;
@@ -1589,7 +1519,6 @@ function appendMeshToBuckets(
     else bucket.indices.push(baseV + a, baseV + b, baseV + c);
     bucket.faceCount++;
   }
-
   bucket.vertexCount += posAttr.count;
   const prev = bucket.faceRanges[bucket.faceRanges.length - 1];
   if (prev && prev.objectId === objectId && prev.endFace === startFace) {
@@ -1598,7 +1527,6 @@ function appendMeshToBuckets(
     bucket.faceRanges.push({ startFace, endFace: bucket.faceCount, objectId });
   }
 }
-
 function appendLinesToBuckets(
   buckets: Map<string, LineBatchBucket>,
   lines: THREE.LineSegments,
@@ -1612,7 +1540,6 @@ function appendLinesToBuckets(
   const indexAttr = geo.getIndex();
   const segCount = indexAttr ? Math.floor(indexAttr.count / 2) : Math.floor(posAttr.count / 2);
   if (segCount <= 0) return;
-
   const qOpacity = rawMat.transparent ? quantStep(rawMat.opacity, 0.25) : 1;
   const key = `${rawMat.depthTest ? 1 : 0}|${rawMat.transparent ? 1 : 0}|${qOpacity.toFixed(2)}`;
   let bucket = buckets.get(key);
@@ -1630,7 +1557,6 @@ function appendLinesToBuckets(
     };
     buckets.set(key, bucket);
   }
-
   const matWorld = lines.matrixWorld;
   const lr = rawMat.color.r;
   const lg = rawMat.color.g;
@@ -1646,7 +1572,6 @@ function appendLinesToBuckets(
     bucket.colors.push(lr, lg, lb);
   }
 }
-
 export function attachSelectionBoxFromBounds(box: THREE.Box3, objectId: string): THREE.Object3D | null {
   if (box.isEmpty()) return null;
   const size = box.getSize(new THREE.Vector3());
@@ -1668,11 +1593,9 @@ export function attachSelectionBoxFromBounds(box: THREE.Box3, objectId: string):
   wire.userData['skipPick'] = true;
   return wire;
 }
-
 export function attachSelectionBox(target: THREE.Object3D, objectId: string): THREE.Object3D | null {
   return attachSelectionBoxFromBounds(new THREE.Box3().setFromObject(target), objectId);
 }
-
 export function buildSemanticRoot(
   scene: WorldMapScene,
   reader: TerrainReader,
@@ -1697,7 +1620,6 @@ export function buildSemanticRoot(
       },
     }),
   };
-
   const visible = visibleSceneObjects(scene, cutaway, floor);
   const useBatch = options?.batch ?? visible.length > 48;
   const objectBounds = new Map<string, THREE.Box3>();
@@ -1706,7 +1628,6 @@ export function buildSemanticRoot(
   const tmpPos = new THREE.Vector3();
   const tmpNorm = new THREE.Vector3();
   const tmpNormMat = new THREE.Matrix3();
-
   for (const object of visible) {
     const resolved = resolveObject(scene, object, reader);
     if (resolved.status !== 'VALID') continue;
@@ -1715,7 +1636,6 @@ export function buildSemanticRoot(
       east: resolved.transform.east - east,
       north: resolved.transform.north - north,
     };
-
     let itemGroup: THREE.Group;
     if (object.kind === 'BUILDING') {
       itemGroup = buildBuildingVisual(object, localT, localReader);
@@ -1742,11 +1662,9 @@ export function buildSemanticRoot(
     } else {
       itemGroup = buildObstacleVisual(object, localT, localReader);
     }
-
     itemGroup.updateMatrixWorld(true);
     const bounds = new THREE.Box3().setFromObject(itemGroup);
     if (!bounds.isEmpty()) objectBounds.set(object.id, bounds);
-
     if (useBatch && object.kind !== 'MODEL') {
       itemGroup.traverse((child) => {
         if (!child.visible) return;
@@ -1762,7 +1680,6 @@ export function buildSemanticRoot(
       root.add(itemGroup);
     }
   }
-
   if (useBatch) {
     for (const [key, bucket] of meshBuckets) {
       if (bucket.indices.length === 0) continue;
@@ -1793,7 +1710,6 @@ export function buildSemanticRoot(
       root.add(lines);
     }
   }
-
   root.userData['objectBounds'] = objectBounds;
   if (selectedId) {
     const selectedBounds = objectBounds.get(selectedId);
@@ -1802,7 +1718,6 @@ export function buildSemanticRoot(
   }
   return root;
 }
-
 export function disposeSemanticRoot(root: THREE.Object3D): void {
   const bounds = root.userData['objectBounds'] as Map<string, THREE.Box3> | undefined;
   bounds?.clear();

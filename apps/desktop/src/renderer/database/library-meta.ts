@@ -1,41 +1,24 @@
-/**
- * The ten professional libraries of the frozen 数据库 design (fixed order) and, for the six generic
- * ones, the validated professional fields an entry carries. The field list mirrors the registry of
- * the Library Catalog service (`library-definitions.ts`); a test keeps the two in step.
- */
 import type { LibraryKeyDto } from '@hairuibo/ipc-contracts';
 import type { IconName } from '../shell/icons.data';
-
 export type LibraryFieldKind = 'text' | 'textList' | 'parts' | 'expressionRefs' | 'actionRefs';
-
 export interface LibraryFieldMeta {
   readonly key: string;
   readonly label: string;
   readonly kind: LibraryFieldKind;
 }
-
 export interface LibraryMeta {
   readonly key: LibraryKeyDto;
   readonly name: string;
   readonly icon: IconName;
   readonly dotColor: string;
   readonly description: string;
-  /** 通用库 + 作品事实: entries are used by a project through a project-local snapshot. */
   readonly hasWorkGroups: boolean;
-  /** Name of the 通用库 group of a library that has work groups. */
   readonly globalName: string | null;
-  /**
-   * The page shows a peer 作品集 part (the project's own content) next to the general categories. Not the same as
-   * `hasWorkGroups` (the Library Catalog's registry): 表情库 has one without project facts of the catalog, 对话库 has none.
-   */
   readonly projectPart: boolean;
-  /** Generic libraries only. */
   readonly fields: readonly LibraryFieldMeta[];
 }
-
 const text = (key: string, label: string): LibraryFieldMeta => ({ key, label, kind: 'text' });
 const list = (key: string, label: string): LibraryFieldMeta => ({ key, label, kind: 'textList' });
-
 export const LIBRARIES: readonly LibraryMeta[] = [
   {
     key: 'ACTION',
@@ -185,12 +168,9 @@ export const LIBRARIES: readonly LibraryMeta[] = [
     fields: [],
   },
 ];
-
 export const LIBRARY_BY_KEY: ReadonlyMap<LibraryKeyDto, LibraryMeta> = new Map(
   LIBRARIES.map((library) => [library.key, library]),
 );
-
-/** The library an entry type belongs to (undefined = not one of the ten). */
 const ENTRY_TYPE_LIBRARY: Readonly<Record<string, LibraryKeyDto>> = {
   ACTION: 'ACTION',
   EXPRESSION: 'EXPRESSION',
@@ -204,7 +184,6 @@ const ENTRY_TYPE_LIBRARY: Readonly<Record<string, LibraryKeyDto>> = {
   IDIOM: 'IDIOM',
   DIALOGUE: 'DIALOGUE',
 };
-
 export function libraryOfEntryType(entryType: string): LibraryKeyDto | undefined {
   return ENTRY_TYPE_LIBRARY[entryType];
 }

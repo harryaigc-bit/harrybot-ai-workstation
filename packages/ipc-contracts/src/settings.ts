@@ -1,17 +1,3 @@
-/**
- * Settings IPC contracts — Pre-M14 G-03 (AI provider / model / credential management).
- *
- * Product source: 总设置 → API 管理 (api-management-design.md).
- * - Prompt API = ONE language-model configuration (address, optional key, one model name).
- * - Video API = several providers, each with models, one default, enable/disable, delete.
- *
- * Rules enforced by this contract:
- * - A secret travels Renderer → Main exactly once (`credential-set`) and is never returned,
- *   logged or exported; views only say whether a key is configured and its status.
- * - Every channel requires a trusted sender. All errors are structured with Chinese messages.
- * - Nothing here is project-scoped: provider settings live in the AppRegistry database.
- */
-
 export const SETTINGS_CHANNELS = {
   PROMPT_API_GET: 'hairuibo:settings:prompt-api-get',
   PROMPT_API_SAVE: 'hairuibo:settings:prompt-api-save',
@@ -32,8 +18,6 @@ export const SETTINGS_CHANNELS = {
   CREDENTIAL_STATUS: 'hairuibo:settings:credential-status',
   SECURE_STORAGE_STATUS: 'hairuibo:settings:secure-storage-status',
 } as const;
-
-/** Channels that change stored configuration. */
 export const SETTINGS_WRITE_CHANNELS: readonly string[] = [
   SETTINGS_CHANNELS.PROMPT_API_SAVE,
   SETTINGS_CHANNELS.PROMPT_API_CLEAR,
@@ -48,7 +32,6 @@ export const SETTINGS_WRITE_CHANNELS: readonly string[] = [
   SETTINGS_CHANNELS.CREDENTIAL_SET,
   SETTINGS_CHANNELS.CREDENTIAL_CLEAR,
 ];
-
 export type SettingsPurpose = 'PROMPT' | 'VIDEO';
 export type SettingsProviderMode = 'CLOUD' | 'LOCAL' | 'PRIVATE' | 'PARTNER' | 'CUSTOM';
 export type SettingsConnectionStatus =
@@ -62,7 +45,6 @@ export type SettingsConnectionStatus =
   | 'QUOTA_EXCEEDED'
   | 'NO_CREDENTIAL'
   | 'UNSUPPORTED_PROTOCOL';
-
 export interface SettingsModelView {
   readonly modelProfileId: string;
   readonly modelId: string;
@@ -70,14 +52,11 @@ export interface SettingsModelView {
   readonly capabilities: readonly string[];
   readonly enabled: boolean;
 }
-
 export interface SettingsCredentialStatus {
-  /** A key is stored. The key itself is never returned. */
   readonly configured: boolean;
   readonly status: 'PENDING' | 'VERIFIED' | 'INVALID' | 'EXPIRED' | null;
   readonly updatedAt: string | null;
 }
-
 export interface SettingsProviderView {
   readonly providerId: string;
   readonly purpose: SettingsPurpose;
@@ -90,37 +69,26 @@ export interface SettingsProviderView {
   readonly defaultModelId: string | null;
   readonly models: readonly SettingsModelView[];
   readonly credential: SettingsCredentialStatus;
-  /** A key is needed for this provider to count as connected (everything except LOCAL). */
   readonly credentialRequired: boolean;
   readonly connection: {
     readonly status: SettingsConnectionStatus;
-    /** Simplified Chinese label of the status. */
     readonly label: string;
     readonly testedAt: string | null;
   };
   readonly updatedAt: string;
 }
-
-// ---- Requests ---------------------------------------------------------------------
-
 export type SettingsPromptApiGetRequest = Record<string, never>;
-
 export interface SettingsPromptApiSaveRequest {
   readonly baseUrl: string;
   readonly modelName: string;
-  /** A local model on this machine: no key needed. Default false. */
   readonly local?: boolean;
   readonly providerType?: 'OPENAI' | 'OPENAI_COMPATIBLE' | 'LM_STUDIO';
 }
-
 export type SettingsPromptApiClearRequest = Record<string, never>;
-
 export interface SettingsProviderListRequest {
   readonly purpose?: SettingsPurpose;
 }
-
 export interface SettingsProviderSaveRequest {
-  /** Omit to create; give it to update a Video API provider. */
   readonly providerId?: string;
   readonly providerType: string;
   readonly displayName: string;
@@ -128,89 +96,66 @@ export interface SettingsProviderSaveRequest {
   readonly providerMode?: SettingsProviderMode;
   readonly enabled?: boolean;
 }
-
 export interface SettingsProviderSetEnabledRequest {
   readonly providerId: string;
   readonly enabled: boolean;
 }
-
 export interface SettingsProviderIdRequest {
   readonly providerId: string;
 }
-
 export interface SettingsProviderDeleteRequest {
   readonly providerId: string;
-  /** Must be `true`: deleting is an explicit, confirmed operation. */
   readonly confirm: boolean;
 }
-
 export interface SettingsModelSaveRequest {
   readonly providerId: string;
-  /** Give it to rename/update an existing model. */
   readonly modelProfileId?: string;
   readonly modelId: string;
   readonly displayName: string;
   readonly capabilities: readonly string[];
   readonly enabled?: boolean;
 }
-
 export interface SettingsModelSetEnabledRequest {
   readonly modelProfileId: string;
   readonly enabled: boolean;
 }
-
 export interface SettingsModelSetDefaultRequest {
   readonly providerId: string;
   readonly modelProfileId: string;
 }
-
 export interface SettingsModelIdRequest {
   readonly modelProfileId: string;
 }
-
 export interface SettingsCredentialSetRequest {
   readonly providerId: string;
-  /** The API key. Accepted once, stored in OS-protected storage, never returned. */
   readonly secret: string;
 }
-
-// ---- Responses ----------------------------------------------------------------------
-
 export interface SettingsPromptApiGetResponse {
-  /** null = no language model configured yet. */
   readonly config: SettingsProviderView | null;
   readonly secureStorageAvailable: boolean;
 }
-
 export interface SettingsProviderListResponse {
   readonly records: readonly SettingsProviderView[];
 }
-
 export interface SettingsRemovedResponse {
   readonly removed: boolean;
 }
-
 export interface SettingsModelListResponse {
   readonly providerId: string;
   readonly records: readonly SettingsModelView[];
 }
-
 export interface SettingsCredentialStatusResponse extends SettingsCredentialStatus {
   readonly providerId: string;
 }
-
 export interface SettingsProviderTestResponse {
   readonly provider: SettingsProviderView;
   readonly status: SettingsConnectionStatus;
   readonly label: string;
-  /** How many models the endpoint reported, when it answered. */
   readonly reportedModelCount: number | null;
 }
-
 export interface SettingsSecureStorageStatusResponse {
   readonly available: boolean;
 }
-
 export interface SettingsIpcRequestMap {
   'hairuibo:settings:prompt-api-get': SettingsPromptApiGetRequest;
   'hairuibo:settings:prompt-api-save': SettingsPromptApiSaveRequest;
@@ -231,7 +176,6 @@ export interface SettingsIpcRequestMap {
   'hairuibo:settings:credential-status': SettingsProviderIdRequest;
   'hairuibo:settings:secure-storage-status': Record<string, never>;
 }
-
 export interface SettingsIpcResponseMap {
   'hairuibo:settings:prompt-api-get': SettingsPromptApiGetResponse;
   'hairuibo:settings:prompt-api-save': SettingsProviderView;

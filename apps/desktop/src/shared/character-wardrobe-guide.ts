@@ -1,4 +1,3 @@
-/** Shared realistic wardrobe, time-progression & physical-event continuity guide for AI assistants and 角色库 UI. */
 export const CHARACTER_WARDROBE_GUIDE = {
   philosophy:
     '剧本世界遵循真实生活与物理时间规律：角色换衣服的频率必须与现实世界对齐，严禁一部多天或多场剧只用一个静态「默认状态」从头用到尾。',
@@ -37,6 +36,5 @@ export const CHARACTER_WARDROBE_GUIDE = {
       '通过 updateCharacterState 的 metadata.sceneLooks=[{scriptId,headingBlockId}] 为全部非默认形象精确绑定每一场（保留 characterBehaviors、appearanceNotes、relatedAssetCards 等已有 metadata 键，严禁猜 UUID）。禁止只建状态不绑 sceneLooks。',
   },
 } as const;
-
 export const CHARACTER_WARDROBE_AGENT_INSTRUCTIONS =
   '写实换装、时间推演与剧本动作严格对齐：严禁在多场/多日剧本中让角色用同一个「默认状态」从头用到尾！为角色规划形象时必须执行以下步骤：1) 先用 agent_context 与 read_writing(storyId) 取得 writing.scriptScenes，并用 read_writing(storyId, documentId) 完整读取剧本正文（不可只看场次标题），结合世界观与场次日夜/天气/倒计时锚点，按真实时间推算每场相隔是一小时内、隔夜次日、数天后还是换季；2) 深入分析每个角色的生活处境与经济条件——有换衣条件的人物随天数、天气和场合（居家/工作/外出/法庭/医院/节庆）以现实生活频率勤换着装（长片主角一般 4–8 套，配角 2–5 套；同天未出事时连戏）；若角色极度贫困、落魄节俭或特殊处境确实长期不换洗衣服，也绝不复用一张干净默认值，必须按天数拆出「同一套衣服逐渐起皱、泛黄变旧、袖口发黑或沾污」的渐进变脏状态；3) 只要剧本正文写到物理事件——如把水碰倒洒在身上形成可见水渍、淋雨湿透、厨房溅油、颜料泥点、撕裂破损或受伤包扎——必须建立对应的状态（例如「水渍污损态」「湿透态」）并绑定到该场起直至剧本交代洗换前的后续相关场次（单场中途变化在作品集分段切换）；4) 每个换装状态写清 profileFields 与 metadata.appearanceNotes（精准描述脏污/水渍位置与材质），并用 metadata.sceneLooks=[{scriptId,headingBlockId}] 精确绑定适用场次（保留 characterBehaviors、relatedAssetCards 等已有键，不猜 UUID；完整规范见 characterWardrobeGuide）。';

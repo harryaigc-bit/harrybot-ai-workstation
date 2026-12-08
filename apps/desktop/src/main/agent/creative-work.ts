@@ -8,7 +8,9 @@ import { CharacterRepository, CharacterService } from '@hairuibo/character-core'
 import { OutlineService, SceneCharacterReferenceRepository, StoryCastService, StoryService } from '@hairuibo/story-engine';
 import { CREATIVE_CORE_VERSION, CREATIVE_KNOWLEDGE_VERSION, CREATIVE_STAGES } from '../../shared/creative-flow';
 import { writingTrackGuidance } from '../../shared/writing-track-guidance';
+import { loadDirectorCore, type DirectorCorePublicApi } from '@hairuibo/prompt-engine';
 import { applyExchangePatches, UnboundScreenplayCastError } from '../exchange/apply-patches';
+import { PortfolioVideoLockedError } from '../exchange/apply-portfolio-segments';
 import { validateExchangeAssetImages } from '../exchange/apply-asset-plan';
 import { validateCreativeBindings } from '../exchange/creative-candidates';
 import { creativeEntityRevisions, creativeSha } from '../exchange/creative-pack-contract';
@@ -22,7 +24,6 @@ import { safeSceneLooks } from './character-context';
 import { AgentError, identifier } from './contracts';
 import { hasNarrative, mainScreenplayScenes, planCreativeWorkChanges } from './creative-work-changes';
 import { earlierSeriesWorks, linkSeriesCharacters, seriesCharacterLinks } from './creative-series-characters';
-
 const track = z.enum(['MOVIE', 'SHORT_DRAMA']);
 const selectScene = z.array(identifier).min(1).max(3);
 const revision = z.number().int().safe().nonnegative();
@@ -46,7 +47,14 @@ const target = z.preprocess((raw) => {
   }
   return raw;
 }, targetUnion);
-
+let cachedDirectorCore: DirectorCorePublicApi | null = null;
+void loadDirectorCore()
+  .then((core) => {
+    cachedDirectorCore = core;
+  })
+  .catch(() => {
+    /* fallback handled when desktop-services preloads directorCore */
+  });
 export const creativeWorkDefinitions = {
   get_creative_work: {
     description: 'List authorized works, or get a work’s revision, formal cast summaries, earlier works in the same series, outline summary, scene IDs and completion status. By default formal cast returns lightweight summaries (characterDetail: "summary"); pass characterIds (up to 20) or characterDetail: "full" to read complete profileFields, sceneLooks and characterBehaviors on demand. For an imported personal IP role, ipOrigin identifies its source and characterId identifies the editable copy in this work. Read a source work by storyId to obtain reusable cast IDs. Pass one to three sceneIds for the corresponding screenplay blocks and creative context. The response always includes MCP call rules. Use includeSkill for the full creative skill.',
@@ -58,7 +66,7 @@ export const creativeWorkDefinitions = {
     readOnly: true,
   },
   save_creative_work: {
-    description: 'Save work details and up to three screenplay scenes per call, only when the user requests changes. For an existing work pass target: { kind: "existing", storyId, expectedRevision }; for a new work pass target: { kind: "new", title, platform }. Group related updates to the same work in one call. For large character edits, send small batches of changed fields in patches.characterPatches and wait for each receipt before submitting the next batch. Send up to three scenes in patches.screenplayPatches. Use rawFormattedText for each scene and only saved cast names. For a new person use patches.characterPatches with characterId: null and a unique tempCharacterKey. To reuse a character from an earlier work in the same series, use characterLinks with sourceStoryId and characterId from the source work and patches: {} for a copy-only call. Read the sequel cast after the copy and use its local character ID for profile or look changes. After each save use the returned revision. If a revision conflicts, reread the affected work and use a new operationId for corrected input. If delivery is uncertain, retry the same operationId with identical input. The receipt summarizes SOP stages by status and missing-slot counts. Read get_creative_work for the detailed missing slots. Saves archive the before/after view; reviewRevision.summary is optional.',
+    description: 'Save work details and up to three screenplay scenes per call, only when the user requests changes. For an existing work pass target: { kind: "existing", storyId, expectedRevision }; for a new work pass target: { kind: "new", title, platform }. Group related updates to the same work in one call. For large character edits, send small batches of changed fields in patches.characterPatches and wait for each receipt before submitting the next batch. When creating or deepening CORE formal characters, follow atomic field separation: appearance 8 fields must all be filled in profileFields without mixing (height separate from bodyType, hairColor separate from hairStyle, face for bone structure/contour/aura, features required for eyes/brows/nose/lips/ears, skinTone, and innate bodyTraits without scene-transient injuries), and personality MUST fill BOTH top-level personality AND profileFields.{strengths, weaknesses, fears, desires, motives}. Also write complete text voice characteristics: profileFields.gender (中文：男/女/其他/未知), age, voiceTimbre, speechPace, catchphrase, voiceProfile (with habitualTone including a 20-35 char audition line), speechStyle, and baseVoiceReferenceOverride — never invoke audio/voiceprint generation or video render queues. Send up to three scenes in patches.screenplayPatches using rawFormattedText and saved cast names. Use patches.segmentAndPromptPatches to directly write timeline segments (t_portfolio_production), asset/character-look bindings, and adopted shot prompts (t_prompt_workspace) so the Portfolio studio opens ready-to-shoot; overwrite of divisions that already have generated videos is blocked unless overwriteExistingVideos: true is explicitly set. After each save use the returned revision.',
     schema: z.object({
       operationId: z.string().uuid(), target, patches: creativeMcpBatchPatchesSchema,
       characterLinks: seriesCharacterLinks.optional(),
@@ -81,18 +89,15 @@ export const creativeWorkDefinitions = {
     readOnly: true,
   },
 } as const;
-
 const metadata = {
   coreVersion: CREATIVE_CORE_VERSION,
   knowledgeVersion: CREATIVE_KNOWLEDGE_VERSION,
   mcpCallRules: creativeMcpCallRules,
   stages: CREATIVE_STAGES.map(([id, title, prerequisites]) => ({ id, title, prerequisites })),
 };
-
 function fail(code: string, message: string): never {
   throw new AgentError(code, message);
 }
-
 function screenplayBaseline(snapshot: ExchangeSnapshot) {
   const looks = new Map<string, { fingerprint: string; bound: boolean }>();
   const formal = snapshot.characters.formal.map(({ sceneLooks, ...character }) => {
@@ -109,14 +114,11 @@ function screenplayBaseline(snapshot: ExchangeSnapshot) {
     looks,
   };
 }
-
 type ScreenplayBaseline = ReturnType<typeof screenplayBaseline> & { revision: number };
 const recentScreenplayBaselines = new WeakMap<Database.Database, Map<string, ScreenplayBaseline>>();
-
 function screenplayBaselineKey(ownerId: string, snapshot: ExchangeSnapshot): string {
   return JSON.stringify([ownerId, snapshot.projectId, snapshot.storyId]);
 }
-
 function rememberScreenplayBaseline(
   db: Database.Database, ownerId: string, snapshot: ExchangeSnapshot, revision: number,
 ): void {
@@ -128,7 +130,6 @@ function rememberScreenplayBaseline(
   if (entries.size > 32) entries.delete(entries.keys().next().value!);
   recentScreenplayBaselines.set(db, entries);
 }
-
 function onlyAddedUnboundLooks(
   db: Database.Database, ownerId: string, snapshot: ExchangeSnapshot, expectedRevision: number,
 ): boolean {
@@ -144,7 +145,6 @@ function onlyAddedUnboundLooks(
   }
   return true;
 }
-
 function selectedWriting(snapshot: ExchangeSnapshot, sceneIds: readonly string[] | undefined) {
   const requested = new Set(sceneIds ?? []);
   const all = snapshot.outline.acts.flatMap((act) => act.sequences.flatMap((sequence) => sequence.scenes));
@@ -155,7 +155,6 @@ function selectedWriting(snapshot: ExchangeSnapshot, sceneIds: readonly string[]
     blocks: blocks.filter((block) => block.sceneId !== null && requested.has(block.sceneId)),
   }));
 }
-
 function workDirectory(snapshot: ExchangeSnapshot) {
   const scripted = mainScreenplayScenes(snapshot);
   const excerpt = (text: string | null, max: number) => text?.slice(0, max) ?? null;
@@ -179,7 +178,6 @@ function workDirectory(snapshot: ExchangeSnapshot) {
     })) },
   };
 }
-
 function readWritingEvidence(db: Database.Database, projectId: string, storyId: string) {
   const stages = readSopEvidence(db, projectId, storyId).stages.filter(({ id }) => id !== 'SOP-10');
   return {
@@ -189,7 +187,6 @@ function readWritingEvidence(db: Database.Database, projectId: string, storyId: 
     missingSlotsToFill: stages.flatMap(({ missingSlots }) => missingSlots),
   };
 }
-
 function readWritingSummary(db: Database.Database, projectId: string, storyId: string) {
   const { completedSopStages, earliestIncompleteSopStage, stages, missingSlotsToFill } =
     readWritingEvidence(db, projectId, storyId);
@@ -199,7 +196,6 @@ function readWritingSummary(db: Database.Database, projectId: string, storyId: s
     stages: stages.map(({ id, status, missingSlots }) => ({ id, status, missingSlotCount: missingSlots.length })),
   };
 }
-
 function readCreativeResult(
   db: Database.Database, projectId: string, storyId: string, ownerId?: string,
   { snapshot } = readExchangeSnapshot(db, projectId, storyId),
@@ -212,7 +208,6 @@ function readCreativeResult(
     documentId: snapshot.screenplay.documents.find((item) => item.type === 'MAIN')?.documentId ?? null,
   };
 }
-
 function formatCharacterZodIssue(issue: z.ZodIssue, rawPatches: unknown): string | null {
   const path = issue.path;
   if (path[0] !== 'patches' || path[1] !== 'characterPatches' || typeof path[2] !== 'number') {
@@ -250,7 +245,6 @@ function formatCharacterZodIssue(issue: z.ZodIssue, rawPatches: unknown): string
   }
   return `${fieldPath}（${charName} / ${idLabel}）：${reason}`;
 }
-
 function parseSaveCreativeWorkInput(input: Record<string, unknown>) {
   const parsed = creativeWorkDefinitions.save_creative_work.schema.safeParse(input);
   if (parsed.success) return parsed.data;
@@ -263,11 +257,15 @@ function parseSaveCreativeWorkInput(input: Record<string, unknown>) {
   }
   throw parsed.error;
 }
-
 export function invokeCreativeWork(
   db: Database.Database, projectId: string, ownerId: string, readOnly: boolean,
   tool: string, input: Record<string, unknown>, library?: ReferenceLibrary | null,
-  options: { rewriteRunScene?: boolean; scheduledRun?: boolean; deepenRunCharacterId?: string } = {},
+  options: {
+    rewriteRunScene?: boolean;
+    scheduledRun?: boolean;
+    deepenRunCharacterId?: string;
+    directorCore?: DirectorCorePublicApi | null;
+  } = {},
 ): unknown {
   const wrapValidation = <T>(fn: () => T): T => {
     try {
@@ -493,7 +491,6 @@ export function invokeCreativeWork(
       const scenes = request.patches.screenplayPatches;
       const screenplayOnly = patchIds.length === 1 && patchIds[0] === 'screenplay'
         && Boolean(scenes?.length) && scenes!.every((scene) => Boolean(scene.sceneId));
-      // An added, unbound look cannot replace a saved scene or its existing bindings.
       if (!screenplayBaselineOwner || !screenplayOnly || request.characterLinks ||
         !onlyAddedUnboundLooks(db, screenplayBaselineOwner, snapshot, destination.expectedRevision)) {
         fail('CREATIVE_REVISION_CONFLICT', `作品修订已经变化（当前 revision=${currentRevision}）。` +
@@ -511,7 +508,6 @@ export function invokeCreativeWork(
       fail('CREATIVE_RUN_ACTIVE', activeRun.driver && activeRun.driver !== 'gemini_mcp'
         ? '这部作品由工作站全自动创作任务管理。请在任务中心继续创作，或结束追踪后再直接写入。'
         : `这部作品正在按网页创作任务续写。请通过 gemini_creative_run 继续任务 ${activeRun.id}。`);
-
     const linked = request.characterLinks
       ? linkSeriesCharacters(db, projectId, works.get(projectId, storyId), works.list(projectId), request.characterLinks) : [];
     const withLinks = linked.length ? readExchangeSnapshot(db, projectId, storyId).snapshot : snapshot;
@@ -522,7 +518,6 @@ export function invokeCreativeWork(
     } catch (error) {
       fail('CREATIVE_BINDING_INVALID', error instanceof Error ? error.message : '创作补丁的实体关联无效。');
     }
-
     let direct = request.patches;
     if (destination.kind === 'existing') {
       const order = new Map(new StoryService(db).listActs(storyId).records.map(({ id, sortOrder }) => [id, sortOrder]));
@@ -540,9 +535,11 @@ export function invokeCreativeWork(
         preserveExistingAssetSceneLinks: destination.kind === 'existing',
         preserveExistingScreenplayNotes: true,
         requireBoundCast: true,
+        directorCore: options.directorCore ?? cachedDirectorCore,
       });
     } catch (error) {
       if (error instanceof UnboundScreenplayCastError) fail('CREATIVE_CAST_UNBOUND', error.message);
+      if (error instanceof PortfolioVideoLockedError) fail('CREATIVE_PORTFOLIO_VIDEO_LOCKED', error.message);
       throw error;
     }
     if (linked.length && !applied.includes('characters')) applied.push('characters');
@@ -568,6 +565,9 @@ export function invokeCreativeWork(
     return {
       ...readCreativeResult(db, projectId, storyId, screenplayBaselineOwner, saved),
       sopEvidence: readWritingSummary(db, projectId, storyId), saved: changed, reused: false, scenes, savedPatchIds: applied,
+      ...(committed?.portfolioSegmentsApplied
+        ? { portfolioSegmentsApplied: committed.portfolioSegmentsApplied }
+        : {}),
       ...(revisionId ? { revisionId } : {}),
       ...(!changed ? { noChanges: true } : {}),
       ...(committed?.unboundCast?.length ? { unboundCast: committed.unboundCast } : {}),

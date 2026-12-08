@@ -7,22 +7,18 @@ import type {
   K16PropContinuityWarning,
   TrimClipEdgeOptions,
 } from './types';
-
 function clipDuration(clip: AssemblyClip): number {
   return Math.max(1, clip.sourceOutMs - clip.sourceInMs);
 }
-
 function chooseLatestTake(takes: readonly DailiesSeedTake[]): DailiesSeedTake | undefined {
   if (takes.length === 0) return undefined;
   return takes.slice().sort((a, b) => b.takeNumber - a.takeNumber)[0];
 }
-
 export function initCutFromDailies(input: InitCutFromDailiesInput): AssemblyClip[] {
   const orderedSegs = input.segments.slice().sort((a, b) => a.order - b.order);
   const fallback = input.fallbackToLatest !== false;
   const clips: AssemblyClip[] = [];
   let cursorMs = 0;
-
   for (const [idx, seg] of orderedSegs.entries()) {
     const segTakes = input.takes.filter(
       (t) =>
@@ -30,7 +26,6 @@ export function initCutFromDailies(input: InitCutFromDailiesInput): AssemblyClip
         (t.segmentIds !== undefined && t.segmentIds.includes(seg.segmentId)),
     );
     if (segTakes.length === 0) continue;
-
     let selected: DailiesSeedTake | undefined;
     if (seg.preferredMasterShotId) {
       const masterTakes = segTakes.filter((t) => t.shotId === seg.preferredMasterShotId);
@@ -46,7 +41,6 @@ export function initCutFromDailies(input: InitCutFromDailiesInput): AssemblyClip
         (fallback ? chooseLatestTake(roleMasters) ?? chooseLatestTake(segTakes) : undefined);
     }
     if (!selected) continue;
-
     const durMs = Math.max(500, selected.durationMs || seg.defaultDurationMs);
     clips.push({
       id: input.idFactory(),
@@ -76,14 +70,8 @@ export function initCutFromDailies(input: InitCutFromDailiesInput): AssemblyClip
     });
     cursorMs += durMs;
   }
-
   return clips;
 }
-
-/**
- * Trims either IN or OUT edge of a clip. When `unlinkAudio: true` is passed (Alt-drag),
- * creates a J-Cut (audio IN leads video) or L-Cut (audio OUT trails video) without shifting video bounds.
- */
 export function trimClipEdge(
   clips: readonly AssemblyClip[],
   clipId: string,
@@ -94,7 +82,6 @@ export function trimClipEdge(
     if (clip.id !== clipId) return clip;
     const maxBound =
       opts.maxSourceDurationMs ?? clip.sourceDurationMs ?? Math.max(clip.sourceOutMs, clip.audioOutMs ?? 0);
-
     if (opts.unlinkAudio) {
       const curAIn = clip.audioInMs ?? clip.sourceInMs;
       const curAOut = clip.audioOutMs ?? clip.sourceOutMs;
@@ -115,7 +102,6 @@ export function trimClipEdge(
         audioOutMs: nextAOut,
       };
     }
-
     if (opts.edge === 'IN') {
       const maxAdvance = clip.sourceOutMs - minDur - clip.sourceInMs;
       const clampedDelta = Math.max(-clip.sourceInMs, Math.min(maxAdvance, opts.deltaMs));
@@ -127,7 +113,6 @@ export function trimClipEdge(
         sourceInMs: clip.sourceInMs + actualDelta,
       };
     }
-
     const nextOut = Math.min(maxBound, Math.max(clip.sourceInMs + minDur, clip.sourceOutMs + opts.deltaMs));
     return {
       ...clip,
@@ -135,10 +120,6 @@ export function trimClipEdge(
     };
   });
 }
-
-/**
- * Blade split (`B` key): splits a clip cleanly into two contiguous pieces at `timelineMs`.
- */
 export function splitClipAt(
   clips: readonly AssemblyClip[],
   clipId: string,
@@ -153,13 +134,11 @@ export function splitClipAt(
   if (offsetInClip < 100 || dur - offsetInClip < 100) {
     throw new Error('切分点太靠近片段首尾边界（每段至少保留 100ms）');
   }
-
   const splitSource = target.sourceInMs + offsetInClip;
   const splitAudio =
     target.audioUnlinked && target.audioInMs !== null && target.audioOutMs !== null
       ? Math.max(target.audioInMs + 1, Math.min(target.audioOutMs - 1, target.audioInMs + offsetInClip))
       : null;
-
   const left: AssemblyClip = {
     ...target,
     sourceOutMs: splitSource,
@@ -167,7 +146,6 @@ export function splitClipAt(
       ? { audioOutMs: splitAudio }
       : {}),
   };
-
   const right: AssemblyClip = {
     ...target,
     id: idFactory(),
@@ -180,7 +158,6 @@ export function splitClipAt(
       ? { audioInMs: splitAudio }
       : {}),
   };
-
   const out: AssemblyClip[] = [];
   for (let i = 0; i < clips.length; i++) {
     if (i === idx) {
@@ -196,12 +173,6 @@ export function splitClipAt(
   }
   return out;
 }
-
-/**
- * Live multi-cam switching on a Beat:
- * - `REPLACE_V1`: hot-swaps the primary V1 clip to another angle/take
- * - `OVERLAY_V2`: leaves V1 & its dialogue intact and places the alternate shot as a V2 cutaway overlay
- */
 export function switchSetupOnClip(
   clips: readonly AssemblyClip[],
   clipId: string,
@@ -212,7 +183,6 @@ export function switchSetupOnClip(
 ): AssemblyClip[] {
   const target = clips.find((c) => c.id === clipId);
   if (!target) return [...clips];
-
   if (mode === 'REPLACE_V1') {
     const desiredDur = clipDuration(target);
     const boundedDur = Math.max(
@@ -236,7 +206,6 @@ export function switchSetupOnClip(
         : clip,
     );
   }
-
   const v1Dur = clipDuration(target);
   const startMs = Math.max(
     target.timelineStartMs,
@@ -248,7 +217,6 @@ export function switchSetupOnClip(
   );
   const durMs = Math.max(200, Math.min(maxDur, overlayWindow?.durationMs ?? maxDur));
   const v2Order = clips.filter((c) => c.trackId === 'V2').length;
-
   const overlayClip: AssemblyClip = {
     id: idFactory(),
     trackId: 'V2',
@@ -275,42 +243,29 @@ export function switchSetupOnClip(
     hasAudio: targetTake.hasAudio,
     sourceDurationMs: targetTake.durationMs,
   };
-
   return [...clips, overlayClip];
 }
-
 const CUTAWAY_ROLE_PRIORITY: readonly string[] = ['CU', 'INSERT', 'OTS', 'REACTION', 'MCU', 'WIDE'];
-
 function cutawayRoleRank(role?: string | null): number {
   if (!role) return 99;
   const idx = CUTAWAY_ROLE_PRIORITY.indexOf(role);
   return idx >= 0 ? idx : 50;
 }
-
-/**
- * Inspects V1 clips whose source take has `ARTIFACT` or `BLOCKER` markers,
- * computes a ±400ms patch interval, and suggests clean alternate coverage takes
- * from the same Beat (`CU -> INSERT -> OTS -> REACTION -> MCU`) for V2 overlay.
- */
 export function suggestArtifactCutaways(
   clips: readonly AssemblyClip[],
   takes: readonly DailiesSeedTake[],
 ): ArtifactCutawaySuggestion[] {
   const takeById = new Map<string, DailiesSeedTake>(takes.map((t) => [t.takeId, t]));
   const suggestions: ArtifactCutawaySuggestion[] = [];
-
   for (const clip of clips) {
     if (clip.trackId !== 'V1' || !clip.sourceTakeId || !clip.segmentId) continue;
     const sourceTake = takeById.get(clip.sourceTakeId);
     if (!sourceTake?.issueMarkers || sourceTake.issueMarkers.length === 0) continue;
-
     const v1Dur = clipDuration(clip);
     const clipEndTimeline = clip.timelineStartMs + v1Dur;
-
     for (const marker of sourceTake.issueMarkers) {
       if (marker.severity !== 'ARTIFACT' && marker.severity !== 'BLOCKER') continue;
       if (marker.timeMs < clip.sourceInMs || marker.timeMs > clip.sourceOutMs) continue;
-
       const markerLocalStart = marker.timeMs - clip.sourceInMs;
       const markerLocalEnd = Math.max(
         markerLocalStart,
@@ -325,7 +280,6 @@ export function suggestArtifactCutaways(
         clip.timelineStartMs + markerLocalEnd + 400,
       );
       const patchDurationMs = Math.max(800, patchTimelineEndMs - patchTimelineStartMs);
-
       const candidates = takes
         .filter((cand) => {
           if (cand.takeId === sourceTake.takeId) return false;
@@ -345,10 +299,8 @@ export function suggestArtifactCutaways(
           if (rankDiff !== 0) return rankDiff;
           return b.takeNumber - a.takeNumber;
         });
-
       const best = candidates[0];
       if (!best) continue;
-
       suggestions.push({
         v1ClipId: clip.id,
         segmentId: clip.segmentId,
@@ -361,13 +313,8 @@ export function suggestArtifactCutaways(
       });
     }
   }
-
   return suggestions;
 }
-
-/**
- * Checks whether trimming/switching a clip touches a Beat that holds K16 critical prop/continuity beats.
- */
 export function checkK16KeyPropContinuity(
   affectedClip: Pick<AssemblyClip, 'segmentId'>,
   keyPropBeats: readonly K16PropBeatSpec[],

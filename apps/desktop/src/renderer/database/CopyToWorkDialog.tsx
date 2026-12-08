@@ -4,7 +4,6 @@ import { useFeedback } from '../shell/FeedbackProvider';
 import { useDatabase } from './DatabaseProvider';
 import { fieldText } from './field-text';
 import { LIBRARY_BY_KEY } from './library-meta';
-
 export function CopyToWorkDialog({
   libraryKey,
   entryId,

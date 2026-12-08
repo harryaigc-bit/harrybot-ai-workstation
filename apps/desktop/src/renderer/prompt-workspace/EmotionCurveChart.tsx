@@ -1,20 +1,16 @@
 import { useState } from 'react';
 import type { PromptOutputLanguage } from '@hairuibo/prompt-domain';
-
 export interface EmotionCurvePoint {
   readonly label: string;
   readonly value: number;
   readonly emotion: string;
 }
-
 const MAX_SVG_LABEL_CHARS = 7;
-
 function truncateSvgLabel(text: string): string {
   const trimmed = text.trim();
   if (trimmed.length <= MAX_SVG_LABEL_CHARS) return trimmed;
   return `${trimmed.slice(0, MAX_SVG_LABEL_CHARS - 1)}…`;
 }
-
 function intensityLevel(
   value: number,
   language: PromptOutputLanguage,
@@ -39,7 +35,6 @@ function intensityLevel(
     color: 'var(--accent, #2563eb)',
   };
 }
-
 function summarizeTrend(
   points: readonly EmotionCurvePoint[],
   language: PromptOutputLanguage,
@@ -55,7 +50,6 @@ function summarizeTrend(
   const minVal = Math.min(...values);
   const span = maxVal - minVal;
   if (span < 12) return language === 'en' ? 'Steady' : '整体平稳';
-
   const maxIdx = values.indexOf(maxVal);
   const minIdx = values.indexOf(minVal);
   if (maxIdx > 0 && maxIdx < values.length - 1 && maxVal - first >= 15 && maxVal - last >= 15) {
@@ -68,11 +62,6 @@ function summarizeTrend(
   if (first - last >= 15) return language === 'en' ? 'Cooling' : '情绪回落';
   return language === 'en' ? 'Dynamic' : '起伏波动';
 }
-
-/**
- * Compact, plain-language emotion curve chart shared between Prompt OutputPanel and Portfolio
- * Director Reference. Preserves full stage labels below the curve so dense emotions never truncate.
- */
 export function EmotionCurveChart({
   subject,
   points,
@@ -85,7 +74,6 @@ export function EmotionCurveChart({
   readonly compact?: boolean;
 }): React.ReactElement {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
-
   const left = 36;
   const right = 20;
   const baseWidth = compact ? 520 : 620;
@@ -96,7 +84,6 @@ export function EmotionCurveChart({
   const baselineY = compact ? 92 : 122;
   const height = compact ? 120 : 156;
   const scaleY = (baselineY - topY) / 100;
-
   const coords = points.map((point, index): [number, number] => [
     left + slot * (index + 0.5),
     Math.round((baselineY - point.value * scaleY) * 10) / 10,
@@ -107,7 +94,6 @@ export function EmotionCurveChart({
   const first = coords[0];
   const last = coords.at(-1);
   const needsHorizontalScroll = points.length > (compact ? 6 : 6);
-
   const peakPoint =
     points.reduce<EmotionCurvePoint | null>(
       (best, cur) => (!best || cur.value > best.value ? cur : best),
@@ -115,7 +101,6 @@ export function EmotionCurveChart({
     ) ?? null;
   const peakMeta = peakPoint ? intensityLevel(peakPoint.value, language) : null;
   const trendLabel = summarizeTrend(points, language);
-
   return (
     <div className={`arc-card${compact ? ' is-compact' : ''}`} data-subject={subject}>
       <div className="arc-card-head">
@@ -129,7 +114,6 @@ export function EmotionCurveChart({
           </span>
         )}
       </div>
-
       <div className="arc-card-body">
         <div className="arc-chart-scroll">
           <svg
@@ -230,7 +214,6 @@ export function EmotionCurveChart({
             </text>
           </svg>
         </div>
-
         <div className="arc-stage-list" aria-label={`${subject}分阶段情绪明细`}>
           {points.map((pt, index) => {
             const lvl = intensityLevel(pt.value, language);

@@ -36,8 +36,6 @@ import { HairuiboError, PROMPT_ERROR_CODES } from '@hairuibo/error-codes';
 import { readCharacterVoiceIdentity } from '../voice-engine/types';
 import type { M08PromptFactReaders } from '@hairuibo/prompt-engine';
 import { createPromptPortableReaders } from './prompt-portable-readers';
-
-/** Real scoped M08 public getters; no Renderer-provided facts or parallel data store. */
 export function createPromptFactReaders(
   db: ReturnType<DatabaseClient['getDb']>,
   globalDb: ReturnType<DatabaseClient['getDb']>,

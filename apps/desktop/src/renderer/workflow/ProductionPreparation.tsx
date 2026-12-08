@@ -13,7 +13,6 @@ import { Icon } from '../shell/Icon';
 import { useWorkflow } from './WorkflowProvider';
 import { openInWritingDesk } from '../portfolio/overview/jump-to-writing';
 import './production-preparation.css';
-
 export const SCRIPT = { saved: '正文已保存', missing: '缺剧本正文', unlinked: '待核对剧本与分场关联' };
 export const PROMPT = {
   missing: '缺提示词',
@@ -22,7 +21,6 @@ export const PROMPT = {
   ready: '提示词已采用',
 };
 const PAGE_SIZE = 18;
-
 export const castReady = (part: VideoPreparationSegment): boolean =>
   !part.castReview &&
   part.characters.every((item) => item.linked && item.missingViews.length === 0);
@@ -30,7 +28,6 @@ export const materialsReady = (part: VideoPreparationSegment): boolean =>
   !part.materialReview && part.materialGaps.length === 0;
 export const segmentReady = (part: VideoPreparationSegment): boolean =>
   castReady(part) && materialsReady(part) && part.prompt === 'ready';
-
 export function counts(scenes: readonly VideoPreparationScene[]) {
   const segments = scenes.flatMap((scene) => scene.segments);
   const segmentedScenes = scenes.filter((scene) => scene.segments.length > 0);
@@ -77,12 +74,10 @@ export function counts(scenes: readonly VideoPreparationScene[]) {
     weightedReady: sceneRatio(segmentReady, true),
   };
 }
-
 export function adoptedPromptSummary(totals: ReturnType<typeof counts>): string {
   const stale = totals.stalePrompts;
   return `${totals.prompts + stale}/${totals.segments} 段已采用${stale ? ` · ${stale} 段待更新` : ''}`;
 }
-
 function SegmentChecklist({ part }: { readonly part: VideoPreparationSegment }) {
   const references = [
     [part.references.images, '图'],
@@ -115,7 +110,6 @@ function SegmentChecklist({ part }: { readonly part: VideoPreparationSegment }) 
     </ul>
   );
 }
-
 function SceneChecklist({
   scene,
   open,
@@ -261,7 +255,6 @@ function SceneChecklist({
     </details>
   );
 }
-
 export interface NextActionItem {
   key: string;
   label: string;
@@ -275,7 +268,6 @@ export interface NextActionItem {
   writingNodeId?: string;
   writingTab?: 'outline' | 'story' | 'script' | 'assets';
 }
-
 export function buildNextActions(work: WorkPreparation): NextActionItem[] {
   const actions: NextActionItem[] = [];
   for (const scene of work.scenes) {
@@ -399,9 +391,7 @@ export function buildNextActions(work: WorkPreparation): NextActionItem[] {
   }
   return actions.slice(0, 3);
 }
-
 export type WorkPreparation = NonNullable<VideoPreparationView['work']>;
-
 export function writingProgress(work: WorkPreparation) {
   const { profile } = work;
   const { outline } = profile;
@@ -421,7 +411,6 @@ export function writingProgress(work: WorkPreparation) {
     Number(profile.worldEntries > 0);
   return { done, drafted, scripted, unlinked, outlineReady };
 }
-
 export function assetProgress(work: WorkPreparation) {
   const { people, materials } = work.profile;
   const created = people.filter((person) => person.created);
@@ -443,7 +432,6 @@ export function assetProgress(work: WorkPreparation) {
     missingProfiles + missingLooks + missingVoiceprints + missingImages + pendingRefinements === 0;
   return { ready, missingProfiles, missingLooks, missingVoiceprints, missingImages, pendingRefinements };
 }
-
 function WritingProgress({
   work,
   compact,
@@ -522,7 +510,6 @@ function WritingProgress({
     </section>
   );
 }
-
 function AssetProgress({
   work,
   compact,
@@ -656,7 +643,6 @@ function AssetProgress({
     </section>
   );
 }
-
 export function ProductionPreparation({ compact = false }: { readonly compact?: boolean }) {
   const { project, preparation, navigate, setView } = useWorkflow();
   const { work, works, selectedWorkId, available, loading, error, selectWork, refresh } =
@@ -664,7 +650,6 @@ export function ProductionPreparation({ compact = false }: { readonly compact?: 
   const totals = useMemo(() => (work ? counts(work.scenes) : null), [work]);
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [sceneFilter, setSceneFilter] = useState<'all' | 'segmented' | 'unsegmented'>('all');
-
   const hasPartialSegmentation = Boolean(totals && totals.unsegmented > 0);
   const allPromptsAdopted = Boolean(
     totals &&
@@ -680,7 +665,6 @@ export function ProductionPreparation({ compact = false }: { readonly compact?: 
       totals.segments > 0 &&
       totals.ready === totals.segments,
   );
-
   const steps = totals
     ? [
         {
@@ -754,7 +738,6 @@ export function ProductionPreparation({ compact = false }: { readonly compact?: 
       }),
     );
   };
-
   const targetScene =
     work?.scenes.find(
       (scene) => scene.divisionId && scene.script === 'saved' && scene.segments.length === 0,
@@ -776,13 +759,11 @@ export function ProductionPreparation({ compact = false }: { readonly compact?: 
   function openSmartSegmentation(): void {
     openSmartForScene(targetScene);
   }
-
   const nextActions = useMemo(() => (work ? buildNextActions(work) : []), [work]);
   const writingDoneCount = work ? writingProgress(work).done : 0;
   const assets = work ? assetProgress(work) : null;
   const createdPeopleCount = work ? work.profile.people.filter((p) => p.created).length : 0;
   const totalPeopleCount = work ? work.profile.people.length : 0;
-
   return (
     <section
       className={`wf-preparation${compact ? ' is-compact' : ''}`}

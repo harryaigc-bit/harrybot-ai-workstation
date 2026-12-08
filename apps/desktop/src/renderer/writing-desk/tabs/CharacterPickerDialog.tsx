@@ -1,7 +1,5 @@
-/** Picks one 角色库 character that is not used yet; says so plainly when there is none to pick. */
 import { FormDialog } from '../../shell/DialogKit';
 import type { LibraryCharacter } from './library-characters';
-
 export function CharacterPickerDialog({
   title,
   lead,

@@ -9,7 +9,6 @@ import {
   createEmptyPortfolioProduction,
 } from '@hairuibo/portfolio-domain';
 import { PortfolioProductionService } from './production-service';
-
 function invalid(): never {
   throw new HairuiboError(
     PORTFOLIO_ERROR_CODES.PORTFOLIO_PERSISTENCE_INVALID,

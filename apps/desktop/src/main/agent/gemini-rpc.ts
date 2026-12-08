@@ -3,7 +3,6 @@ import { existsSync, readdirSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { homedir } from 'node:os';
 import { AgentError } from './contracts';
-
 export interface GeminiRpc {
   activity?(): void;
   call(method: string, params: unknown): Promise<unknown>;
@@ -14,7 +13,6 @@ export interface GeminiRpc {
   onClose(): void;
   close(): void;
 }
-
 export function findGeminiCommand(env: Record<string, string | undefined> = process.env): string {
   const dirs = (env['PATH'] ?? env['Path'] ?? '').split(delimiter).filter(Boolean);
   if (env['LOCALAPPDATA']) dirs.push(join(env['LOCALAPPDATA'], 'agy', 'bin'));
@@ -40,8 +38,6 @@ export function findGeminiCommand(env: Record<string, string | undefined> = proc
     '未找到本机 Antigravity CLI（agy）。请安装并使用 Google 账号登录后连接。',
   );
 }
-
-/** ACP JSON-RPC over stdio. Raw stderr and provider error bodies never cross into the app. */
 export class GeminiProcess implements GeminiRpc {
   onNotification: GeminiRpc['onNotification'] = () => undefined;
   onRequest: GeminiRpc['onRequest'] = () => undefined;
@@ -93,7 +89,6 @@ export class GeminiProcess implements GeminiRpc {
             clearTimeout(request.timer);
             if (message['error']) {
               const error = message['error'] as { code?: number; message?: unknown };
-              // Classify only this public service rejection; never forward raw provider text.
               const personalUnsupported =
                 typeof error.message === 'string' &&
                 error.message.includes(
@@ -129,7 +124,6 @@ export class GeminiProcess implements GeminiRpc {
       throw new AgentError('GEMINI_DISCONNECTED', 'Antigravity 连接已断开，请重新连接。');
     this.child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', ...(value as object) })}\n`);
   }
-  /** Only a real notification for the pending session or an authorized app tool is activity. */
   activity(sessionId?: string): void {
     for (const request of this.pending.values()) {
       if (request.sessionId && (sessionId === undefined || request.sessionId === sessionId))
@@ -196,7 +190,6 @@ export class GeminiProcess implements GeminiRpc {
     this.child.kill();
   }
 }
-
 export function launchGemini(cwd: string, cliDirectory: string): GeminiRpc {
   const command = findGeminiCommand();
   const env = { ...process.env };

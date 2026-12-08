@@ -1,15 +1,3 @@
-/**
- * Retrieval for the 提示词: which entries of the reference library package a creative brief asks for. Read-only.
- *
- *   1. names  — an entry whose name (a title column value, its part outside / inside brackets) occurs in the brief;
- *               a joined title (景别 · 运镜) needs all its parts, a name shared by many entries counts only as part of one;
- *   2. index  — every phrase of the brief is searched in the package's full-text index (search_index, trigram; the
- *               tables outside the index fall back to their own columns, the same search the 数据库 uses);
- *   3. `@`    — the entries the author referenced explicitly.
- *
- * The best hits (at most a few per library) are read in full (`get`) and handed to the prompt context
- * (prompt-engine/library-context.ts). Nothing is guessed: a hit carries the words of the brief that led to it.
- */
 import type {
   ReferenceBriefHit,
   ReferenceBriefHits,
@@ -29,8 +17,6 @@ import {
   ETIQUETTE_IDIOM_CATEGORY,
   selectEtiquetteEntries,
 } from './etiquette-retrieval';
-
-/** The content tables a brief can name (structure tables and portrait references are not prompt material). */
 export const BRIEF_TABLES: ReadonlySet<ReferenceTable> = new Set<ReferenceTable>([
   'expressions',
   'expression_instances',
@@ -49,18 +35,14 @@ export const BRIEF_TABLES: ReadonlySet<ReferenceTable> = new Set<ReferenceTable>
 ]);
 const PER_LIBRARY = 3;
 const TOTAL = 14;
-/** A name used by more entries than this is too generic to count on its own (e.g. 中景 in 120 shots). */
 const GENERIC = 20;
 const FACT_CHARS = 240;
 const MAX_FACTS = 12;
-
 const cjkCount = (value: string): number => (value.match(/[㐀-鿿]/gu) ?? []).length;
 const isLatinName = (value: string): boolean => /^[A-Za-z][A-Za-z0-9' -]{3,40}$/u.test(value);
 const isCode = (value: string): boolean => /^(?:AU|M)\s?\d{1,2}$/iu.test(value);
 const usable = (value: string): boolean =>
   isCode(value) || (cjkCount(value) >= 2 && value.length <= 24) || isLatinName(value);
-
-/** The forms of one title value: as written, without bracketed notes, the bracketed notes, the CJK / Latin halves. */
 function variants(value: string): string[] {
   const out = new Set<string>();
   const add = (v: string): void => {
@@ -80,18 +62,14 @@ function variants(value: string): string[] {
   }
   return [...out].filter(usable);
 }
-
-/** The ways an entry can be named: each alternative is a list of parts that must all be in the brief. */
 function alternatives(entry: TitleParts): string[][] {
   const parts = entry.parts.filter((part) => !/^\d+$/u.test(part.trim()));
   if (!entry.joined || parts.length < 2)
     return parts.flatMap((part) => variants(part).map((v) => [v]));
-  // a code + name title (AU12 · 唇角上扬): either one names the entry
   if (isCode(parts[0] ?? '')) return parts.flatMap((part) => variants(part).map((v) => [v]));
   const cores = parts.map((part) => part.replace(/[（(][^）)]*[）)]/gu, '').trim()).filter(Boolean);
   return cores.length === parts.length ? [cores] : [];
 }
-
 function occurs(brief: string, name: string): boolean {
   if (isCode(name) || isLatinName(name)) {
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&').replace(/\s/gu, '\\s?');
@@ -99,8 +77,6 @@ function occurs(brief: string, name: string): boolean {
   }
   return brief.includes(name);
 }
-
-/** The phrases of a brief for the full-text index: split at punctuation and at common function words. */
 export function briefPhrases(brief: string): string[] {
   const chunks = brief
     .split(/[\s，。、：；！？,.;:!?“”"'‘’《》「」『』（）()【】\n]+/u)
@@ -113,7 +89,6 @@ export function briefPhrases(brief: string): string[] {
     .filter((chunk) => (cjkCount(chunk) >= 3 && chunk.length <= 16) || isLatinName(chunk));
   return [...new Set(chunks)];
 }
-
 interface Candidate {
   table: ReferenceTable;
   id: number;
@@ -123,8 +98,36 @@ interface Candidate {
   matched: string;
   score: number;
 }
+const briefIndexCache = new WeakMap<
+  ReferenceLibrary,
+  Map<string, {
+    readonly named: readonly { readonly entry: TitleParts; readonly ways: readonly (readonly string[])[] }[];
+    readonly frequency: ReadonlyMap<string, number>;
+  }>
+>();
 
-/** Which entries the brief asks for, best first, bounded per library. */
+function getBriefTitleIndex(library: ReferenceLibrary, track: ReferenceFormatTrack | undefined) {
+  let perTrack = briefIndexCache.get(library);
+  if (!perTrack) {
+    perTrack = new Map();
+    briefIndexCache.set(library, perTrack);
+  }
+  const key = track ?? '__all__';
+  const hit = perTrack.get(key);
+  if (hit) return hit;
+  const titles = library.titleParts(BRIEF_TABLES);
+  const entries =
+    track === undefined ? titles : titles.filter((item) => library.isInTrack(item.table, item.id, track));
+  const named = entries.map((entry) => ({ entry, ways: alternatives(entry) }));
+  const frequency = new Map<string, number>();
+  for (const { ways } of named)
+    for (const [only, ...rest] of ways)
+      if (only !== undefined && rest.length === 0) frequency.set(only, (frequency.get(only) ?? 0) + 1);
+  const built = { named, frequency };
+  perTrack.set(key, built);
+  return built;
+}
+
 export function findBriefHits(
   library: ReferenceLibrary,
   brief: string,
@@ -159,7 +162,6 @@ export function findBriefHits(
       score: explicit ? 1000 : 175,
     });
   }
-  // 3. explicit references (always kept)
   for (const ref of refs) {
     if (!BRIEF_TABLES.has(ref.table) ||
         (track !== undefined && !library.isInTrack(ref.table, ref.id, track))) continue;
@@ -188,17 +190,7 @@ export function findBriefHits(
         true,
       );
     }
-    // 1. names
-    const titles = library.titleParts(BRIEF_TABLES);
-    const entries = track === undefined ? titles : titles.filter((item) =>
-      library.isInTrack(item.table, item.id, track),
-    );
-    const named = entries.map((entry) => ({ entry, ways: alternatives(entry) }));
-    const frequency = new Map<string, number>();
-    for (const { ways } of named)
-      for (const [only, ...rest] of ways)
-        if (only !== undefined && rest.length === 0)
-          frequency.set(only, (frequency.get(only) ?? 0) + 1);
+    const { named, frequency } = getBriefTitleIndex(library, track);
     for (const { entry, ways } of named)
       for (const way of ways) {
         const [only, ...rest] = way;
@@ -216,7 +208,6 @@ export function findBriefHits(
             100 + way.reduce((sum, part) => sum + Math.max(cjkCount(part), part.length / 2), 0),
         });
       }
-    // 2. the full-text index, phrase by phrase
     for (const phrase of briefPhrases(text)) {
       const result = library.search({ query: phrase, pageSize: 3, ...(track ? { track } : {}) });
       result.hits.forEach((hit, rank) => {
@@ -232,7 +223,6 @@ export function findBriefHits(
         });
       });
     }
-    // 2b. 2-char historical/domain terms (e.g. 唐代, 明代, 两宋, 魏晋, 清代, 民国, 鱼符, 法槌) via LIKE search fallback
     const KNOWN_TWO_CHAR_DOMAIN_TERMS = [
       '唐代',
       '明代',
@@ -284,7 +274,6 @@ export function findBriefHits(
       ...candidate,
       libraryId: candidate.library ?? library.libraryOf(candidate.table),
     }));
-  // every library the brief names gets its best entry first; then the next ones up to the caps (@ is always kept)
   const chosen = new Set<(typeof ranked)[number]>();
   const perLibrary = new Map<string, number>();
   const take = (candidate: (typeof ranked)[number]): void => {
@@ -313,11 +302,9 @@ export function findBriefHits(
       matched: candidate.matched,
     }));
 }
-
 function scenePackIds(refs: readonly ReferenceEntryRef[]): number[] {
   return refs.flatMap((ref) => (ref.table === 'foolproof_scene_packs' ? [ref.id] : []));
 }
-
 export function briefHits(
   library: ReferenceLibrary | null,
   brief: string,
@@ -331,7 +318,6 @@ export function briefHits(
     hits: findBriefHits(library, brief, refs, track),
   };
 }
-
 const SKIPPED_LABELS = /来源|授权|出处|链接|图|拼音|系统案例|拆解深度|英文|原名|上映年份|URL|备注/u;
 const DISTILLED_CHARS = 700;
 const DISTILLED_REPLACED_LABELS = new Set<string>([
@@ -357,8 +343,6 @@ const DISTILLED_REPLACED_LABELS = new Set<string>([
 ]);
 const clip = (value: string, max = FACT_CHARS): string =>
   value.length > max ? `${value.slice(0, max)}…` : value;
-
-/** The entries of the brief as facts for the Director Core context. */
 export function briefLibraryContext(
   library: ReferenceLibrary | null,
   brief: string,

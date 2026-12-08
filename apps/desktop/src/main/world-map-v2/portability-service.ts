@@ -10,7 +10,6 @@ export interface PortabilityWorkerPaths {
   workerFile: string;
   nativeBinding: string;
 }
-/** One bounded job per isolated window. Cancellation is visible while worker IO is synchronous. */
 export class PortabilityService {
   #authority: WorldMapStorageAuthority | null = null;
   #job: { cancel: Int32Array; worker: Worker } | null = null;

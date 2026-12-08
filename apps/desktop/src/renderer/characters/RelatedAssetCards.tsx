@@ -30,7 +30,6 @@ import type {
   SlotAsset,
   StateAssetsApi,
 } from './use-state-assets';
-
 interface RelatedCard {
   readonly id: string;
   readonly role: string;
@@ -68,7 +67,6 @@ const DEFAULT_CARDS: readonly RelatedCard[] = [
   { id: 'clothing', role: 'OUTFIT_DETAIL', referenceId: null },
   { id: 'item', role: 'PROP', referenceId: null },
 ];
-// Keep local read/compare/write sequences ordered even when their tab has been remounted.
 const saves = new Map<string, Promise<void>>();
 function serializeSave(key: string, write: () => Promise<void>): Promise<void> {
   const next = (saves.get(key) ?? Promise.resolve()).catch(() => undefined).then(write);
@@ -90,7 +88,6 @@ function readVoiceIdentityFromMetadata(raw: string | null): CharacterVoiceIdenti
     return null;
   }
 }
-
 function readVoiceProfileHint(
   raw: Readonly<Record<string, string>> | string | null | undefined,
 ): {
@@ -140,7 +137,6 @@ function readVoiceProfileHint(
     return { prompt: '' };
   }
 }
-
 function metadataFrom(raw: string | null): Record<string, unknown> {
   if (!raw) return {};
   let value: unknown;
@@ -224,14 +220,12 @@ function reconcileCards(
   }
   return cards;
 }
-
 interface PickerAssetOption {
   readonly assetId: string;
   readonly name: string;
   readonly versionId: string | null;
   readonly mimeType: string | null;
 }
-
 function RelatedAssetPickerDialog({
   projectId,
   cardRole,
@@ -248,7 +242,6 @@ function RelatedAssetPickerDialog({
   const [picking, setPicking] = useState(false);
   const [search, setSearch] = useState('');
   const [err, setErr] = useState<string | null>(null);
-
   useEffect(() => {
     let alive = true;
     const api = window.hairuiboAPI;
@@ -300,12 +293,10 @@ function RelatedAssetPickerDialog({
       alive = false;
     };
   }, [projectId, cardRole]);
-
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return q === '' ? options : options.filter((opt) => opt.name.toLowerCase().includes(q));
   }, [options, search]);
-
   return (
     <Dialog
       title="从项目素材库关联"
@@ -370,7 +361,6 @@ function RelatedAssetPickerDialog({
     </Dialog>
   );
 }
-
 export function RelatedAssetCards({
   projectId,
   characterId,
@@ -418,7 +408,6 @@ export function RelatedAssetCards({
   const [voiceAudioPlaying, setVoiceAudioPlaying] = useState(false);
   const [voiceAudioDurationSec, setVoiceAudioDurationSec] = useState<number | null>(null);
   const voiceAudioRef = useRef<HTMLAudioElement | null>(null);
-
   const { data, error, setData } = useLoaded(async () => {
     const state = stateFrom(await window.hairuiboAPI.getCharacterState({ projectId, stateId }));
     setVoiceIdentity(readVoiceIdentityFromMetadata(state.metadata));
@@ -435,7 +424,6 @@ export function RelatedAssetCards({
     viewAssets,
     characterContext,
   });
-
   const [busy, setBusy] = useState(false);
   const [voiceBusy, setVoiceBusy] = useState(false);
   const pending = useRef(false);
@@ -454,7 +442,6 @@ export function RelatedAssetCards({
         setData(latestCards);
         throw new Error('卡片已更新，请重试。');
       }
-      // Legacy/generated view cards are derived from their references, never saved as empty slots.
       const saved = next.filter((card) => IMAGE_TYPES.some((type) => type.role === card.role));
       await trackSave(
         api.updateCharacterState({
@@ -567,7 +554,6 @@ export function RelatedAssetCards({
     await persist(cards.filter((item) => item.id !== card.id));
     if (card.referenceId) await assets.detach(card.role, card.referenceId);
   };
-
   const applyManagedRelatedAssets = async ({
     selectedEntries,
     removedEntryIds,
@@ -581,7 +567,6 @@ export function RelatedAssetCards({
       const removedSet = new Set(removedEntryIds);
       const entryById = new Map(allEntries.map((entry) => [entry.entryId, entry]));
       const refsToDetach: { readonly role: string; readonly referenceId: string }[] = [];
-
       let nextCards = cards.filter((card) => {
         const matchedEntryId =
           card.workEntryId ??
@@ -601,7 +586,6 @@ export function RelatedAssetCards({
         }
         return false;
       });
-
       const assignedInBatch = new Map<string, string>();
       const bindAssetIfNeeded = async (role: string, assetId: string): Promise<string> => {
         const key = `${role}:${assetId}`;
@@ -616,7 +600,6 @@ export function RelatedAssetCards({
         assignedInBatch.set(key, attached.referenceId);
         return attached.referenceId;
       };
-
       const upsertManagedCard = (nextCard: RelatedCard): void => {
         const byId = nextCards.findIndex((item) => item.id === nextCard.id);
         if (byId >= 0) {
@@ -659,7 +642,6 @@ export function RelatedAssetCards({
         }
         nextCards = [...nextCards, nextCard];
       };
-
       for (const entry of selectedEntries) {
         const resolved = entryById.get(entry.entryId) ?? entry;
         const notes = resolved.description?.trim() || undefined;
@@ -701,7 +683,6 @@ export function RelatedAssetCards({
           }
           continue;
         }
-
         const targetRole =
           resolved.libraryKey === 'SCENE'
             ? 'BACKGROUND'
@@ -721,9 +702,7 @@ export function RelatedAssetCards({
           libraryKey: resolved.libraryKey,
         });
       }
-
       await persist(nextCards);
-
       const keptRefs = new Set(
         nextCards.map((item) => item.referenceId).filter((id): id is string => Boolean(id)),
       );
@@ -738,7 +717,6 @@ export function RelatedAssetCards({
       if (removedEntryIds.length > 0) parts.push(`移除 ${removedEntryIds.length} 项`);
       toast(parts.length > 0 ? `已更新关联资产（${parts.join('，')}）` : '关联资产已更新');
     });
-
   const generateVoiceprint = async (): Promise<void> => {
     const gen = window.hairuiboAgent?.generateVoiceprint;
     if (!gen || !characterId || voiceBusy || readOnly) return;
@@ -763,7 +741,6 @@ export function RelatedAssetCards({
       setVoiceBusy(false);
     }
   };
-
   const handleWorkshopLocked = async (result: VoiceLockCharacterSeedResult): Promise<void> => {
     setVoiceIdentity(result.voiceIdentity);
     try {
@@ -777,15 +754,12 @@ export function RelatedAssetCards({
     }
     emitCharacterAssetsChanged(projectId, stateId);
   };
-
   const hasVoiceWorkshop = typeof window.hairuiboAgent?.voiceDesignPreview === 'function';
-
   const voiceprintHeld = items.find((item) => item.role === 'VOICEPRINT') ?? null;
   const effectiveVoiceAsset = voiceSampleAsset ?? items.find((item) => item.role === 'VOICE_SAMPLE') ?? null;
   const canExportVoiceSample = Boolean(
     effectiveVoiceAsset && typeof window.hairuiboAgent?.exportVoiceSample === 'function',
   );
-
   useEffect(() => {
     setVoiceAudioPlaying(false);
     setVoiceAudioDurationSec(null);
@@ -798,7 +772,6 @@ export function RelatedAssetCards({
       voiceAudioRef.current = null;
     }
   }, [effectiveVoiceAsset?.assetId, effectiveVoiceAsset?.versionId]);
-
   useEffect(
     () => () => {
       if (voiceAudioRef.current) {
@@ -808,7 +781,6 @@ export function RelatedAssetCards({
     },
     [],
   );
-
   const togglePlayVoiceSample = async (): Promise<void> => {
     if (!effectiveVoiceAsset) return;
     if (voiceAudioPlaying && voiceAudioRef.current) {
@@ -845,7 +817,6 @@ export function RelatedAssetCards({
       toast('音色参考样本加载失败');
     }
   };
-
   const handleExportVoiceSample = async (): Promise<void> => {
     const exporter = window.hairuiboAgent?.exportVoiceSample;
     if (!exporter || !effectiveVoiceAsset || voiceBusy) return;
@@ -865,7 +836,6 @@ export function RelatedAssetCards({
       setVoiceBusy(false);
     }
   };
-
   const detailCard = detailCardId ? cards.find((c) => c.id === detailCardId) ?? null : null;
   const detailHeld = detailCard
     ? items.find((item) => item.referenceId === detailCard.referenceId) ?? null
@@ -881,7 +851,6 @@ export function RelatedAssetCards({
       }
     : null;
   const pickingCard = pickingCardId ? cards.find((c) => c.id === pickingCardId) ?? null : null;
-
   return (
     <section className="character-related-section" aria-label="关联资产">
       <div className="character-assets-heading">
@@ -967,7 +936,6 @@ export function RelatedAssetCards({
               </span>
             )}
           </div>
-
           <div className="character-voice-audio-pane">
             <div className="character-voice-audio-top">
               <strong style={{ fontSize: 13 }}>
@@ -1018,7 +986,6 @@ export function RelatedAssetCards({
                 </button>
               </div>
             </div>
-
             <div className="character-voice-sample-row">
               <button
                 type="button"
@@ -1034,7 +1001,6 @@ export function RelatedAssetCards({
                 {effectiveVoiceAsset ? '已同步至声音库' : '锁定后将自动同步声音库与参考卡'}
               </span>
             </div>
-
             <p className="character-voice-quote">
               {voiceIdentity?.sampleLine || voiceProfileHint.sampleLine || '暂未录入试音台词'}
             </p>
@@ -1168,7 +1134,6 @@ export function RelatedAssetCards({
           );
         })}
       </div>
-
       {detailCard && detailSlot && (
         <Dialog
           title={detailCard.label ?? detailHeld?.name ?? detailSlot.label}
@@ -1242,7 +1207,6 @@ export function RelatedAssetCards({
                 <span>暂未配图。可直接点击下方「从项目素材选择」或「上传本地图片」关联视觉资产。</span>
               </div>
             )}
-
             {(detailCard.role === 'VOICEPRINT' || detailCard.role === 'VOICE_SAMPLE') &&
               (detailMatch?.audioAsset || (voiceSampleAsset && voiceSampleAsset.assetId !== detailHeld?.assetId)) && (
                 <div className="character-related-audio-box">
@@ -1255,7 +1219,6 @@ export function RelatedAssetCards({
                   />
                 </div>
               )}
-
             <div className="character-related-detail-meta">
               <div className="row-flex" style={{ gap: 8, flexWrap: 'wrap' }}>
                 <span className="tag">{detailSlot.label}</span>
@@ -1273,7 +1236,6 @@ export function RelatedAssetCards({
           </div>
         </Dialog>
       )}
-
       {pickingCard && (
         <RelatedAssetPickerDialog
           projectId={projectId}
@@ -1286,7 +1248,6 @@ export function RelatedAssetCards({
           onClose={() => setPickingCardId(null)}
         />
       )}
-
       {manageOpen && (
         <RelatedAssetsManageDialog
           projectId={projectId}
@@ -1297,7 +1258,6 @@ export function RelatedAssetCards({
           onClose={() => setManageOpen(false)}
         />
       )}
-
       {remove && (
         <ConfirmDialog
           title="删除卡片"
@@ -1308,7 +1268,6 @@ export function RelatedAssetCards({
           onConfirm={() => run(() => removeCard(remove))}
         />
       )}
-
       {workshopOpen && characterId && (
         <VoiceDesignDialog
           projectId={projectId}

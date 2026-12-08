@@ -1,7 +1,3 @@
-/**
- * 总设置 (U3 only, no U2): two-column Studio Settings shell with categorized sticky
- * navigation rail, Ctrl+K instant keyword filter, bottom status card, and smooth scroll-spy.
- */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AppVersionInfo } from '@hairuibo/shared-types';
 import { Icon } from '../shell/Icon';
@@ -27,7 +23,6 @@ import {
 } from './StaticSections';
 import { CacheSection, StorageSection } from './StorageCacheSections';
 import './settings.css';
-
 interface SettingsNavItem {
   readonly id: string;
   readonly label: string;
@@ -35,11 +30,11 @@ interface SettingsNavItem {
   readonly group: string;
   readonly keywords: string;
 }
-
 const SECTIONS: readonly SettingsNavItem[] = [
   { id: 's-base', label: '基础', icon: 'sliders', group: '工作站与外观', keywords: '启动 默认 悬浮球 导航 复位 扇形 角落 1/4 圆 左下角 左上角 侧边栏' },
   { id: 's-look', label: '外观', icon: 'layers', group: '工作站与外观', keywords: '浅色 深色 主题 皮肤 theme' },
   { id: 's-cap-assistant', label: 'AI 助手', icon: 'chat', group: '能力渠道', keywords: 'ai 助手 对话 渠道 引擎' },
+  { id: 's-cap-portfolio', label: '作品集', icon: 'layers', group: '能力渠道', keywords: '作品集 分镜 拆分 提示词 规划 模型 跟随' },
   { id: 's-cap-prompt', label: '提示词', icon: 'prompt', group: '能力渠道', keywords: '提示词 渠道 规划 路由' },
   { id: 's-cap-video', label: '视频生成', icon: 'video', group: '能力渠道', keywords: '视频 生成 渠道 渲染' },
   { id: 's-cap-image', label: '图片生成', icon: 'image', group: '能力渠道', keywords: '图片 生成 生图 四视图 渠道 精修' },
@@ -57,7 +52,6 @@ const SECTIONS: readonly SettingsNavItem[] = [
   { id: 's-log', label: '日志与诊断', icon: 'file', group: '系统、诊断与支持', keywords: 'log 诊断 原生数据库' },
   { id: 's-about', label: '关于 / 帮助', icon: 'help', group: '系统、诊断与支持', keywords: '帮助 上手 faq 版本 electron' },
 ];
-
 const GROUPS: readonly string[] = [
   '工作站与外观',
   '能力渠道',
@@ -66,10 +60,8 @@ const GROUPS: readonly string[] = [
   '存储、缓存与快捷键',
   '系统、诊断与支持',
 ];
-
 const FIRST_SECTION = SECTIONS[0]?.id ?? 's-base';
 const LAST_SECTION = SECTIONS[SECTIONS.length - 1]?.id ?? FIRST_SECTION;
-
 export function SettingsPage({ project, navigate, subRoute, active }: ModuleSlotProps): React.ReactElement {
   const bodyRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -82,7 +74,6 @@ export function SettingsPage({ project, navigate, subRoute, active }: ModuleSlot
     readonly seq: number;
   } | null>(null);
   const agentTabSeqRef = useRef(0);
-
   useEffect(() => {
     let alive = true;
     window.hairuiboAPI
@@ -105,7 +96,6 @@ export function SettingsPage({ project, navigate, subRoute, active }: ModuleSlot
       alive = false;
     };
   }, []);
-
   useEffect(() => {
     if (!active) return undefined;
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -118,13 +108,11 @@ export function SettingsPage({ project, navigate, subRoute, active }: ModuleSlot
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [active]);
-
   const offsetIn = (container: HTMLElement, id: string): number | null => {
     const target = container.querySelector<HTMLElement>(`#${id}`);
     if (!target) return null;
     return target.getBoundingClientRect().top - container.getBoundingClientRect().top;
   };
-
   const go = useCallback((id: string): void => {
     let sectionTarget = id;
     if (id === 's-api') {
@@ -148,7 +136,6 @@ export function SettingsPage({ project, navigate, subRoute, active }: ModuleSlot
     }
     setCurrent(sectionTarget);
   }, []);
-
   useEffect(() => {
     if (!active || !subRoute) return;
     if (
@@ -160,7 +147,6 @@ export function SettingsPage({ project, navigate, subRoute, active }: ModuleSlot
       go(subRoute);
     }
   }, [active, go, subRoute]);
-
   useEffect(() => {
     const container = bodyRef.current;
     if (!container) return undefined;
@@ -178,7 +164,6 @@ export function SettingsPage({ project, navigate, subRoute, active }: ModuleSlot
     container.addEventListener('scroll', onScroll);
     return () => container.removeEventListener('scroll', onScroll);
   }, []);
-
   const groupedNav = useMemo(() => {
     const q = search.trim().toLowerCase();
     return GROUPS.map((group) => ({
@@ -192,7 +177,6 @@ export function SettingsPage({ project, navigate, subRoute, active }: ModuleSlot
       ),
     })).filter((g) => g.items.length > 0);
   }, [search]);
-
   return (
     <div className="set-layout" data-od-id="settings-page">
       <aside className="set-rail" aria-label="总设置目录">
@@ -274,7 +258,6 @@ export function SettingsPage({ project, navigate, subRoute, active }: ModuleSlot
           </button>
         </div>
       </aside>
-
       <div className="u3-body set-canvas" ref={bodyRef}>
         <div className="col set-col">
           <BaseSection />

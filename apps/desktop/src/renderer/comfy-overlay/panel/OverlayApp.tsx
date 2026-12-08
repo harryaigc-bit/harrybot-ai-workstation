@@ -1,8 +1,3 @@
-/**
- * The React part of the ComfyUI overlay: the unified panel (工作流管理 / 生成任务) and the transient
- * status chip shown while the panel is closed. The ball itself (drag, keyboard, frame) stays in
- * overlay.ts; this component reads where the ball is and lays itself out around it.
- */
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { Icon } from '../../shell/Icon';
 import type { ExecutionStore } from '../../execution/execution-store';
@@ -23,9 +18,7 @@ import { TasksTab } from './TasksTab';
 import { WorkflowTab } from './WorkflowTab';
 import { activeCount } from './format';
 import './panel-design.css';
-
 const NOTE_MILLISECONDS = 3000;
-
 export interface OverlayAppProps {
   readonly ui: OverlayUiStore;
   readonly controller: ImportController;
@@ -33,10 +26,8 @@ export interface OverlayAppProps {
   readonly colab: ColabStore;
   readonly onClose: () => void;
   readonly onTab: (tab: PanelTab) => void;
-  /** Called after every commit so the frame of the overlay view can follow what is drawn. */
   readonly onLayout: () => void;
 }
-
 export function OverlayApp({
   ui: uiStore,
   controller,
@@ -55,13 +46,10 @@ export function OverlayApp({
   const taskState = useSyncExternalStore(tasks.subscribe, tasks.getState, tasks.getState);
   const colabState = useSyncExternalStore(colab.subscribe, colab.getState, colab.getState);
   const pendingAutoCloseRef = useRef(false);
-
   useEffect(() => colab.listen(), [colab]);
-
   useEffect(() => {
     if (ui.open && ui.tab === 'colab') void colab.ensureLoaded();
   }, [ui.open, ui.tab, colab]);
-
   const colabView = colabState.view;
   const connStatus = ui.context?.connection.status;
   useEffect(() => {
@@ -77,14 +65,11 @@ export function OverlayApp({
       onClose();
     }
   }, [ui.open, colabView?.stage, colabView?.tunnel.active, connStatus, onClose]);
-
-  // The task list is read (and kept fresh) only while the panel is open.
   useEffect(() => {
     if (!ui.open) return undefined;
     void tasks.init();
     return () => tasks.dispose();
   }, [ui.open, tasks]);
-
   useEffect(() => {
     if (!ui.open) return undefined;
     const onKey = (event: KeyboardEvent): void => {
@@ -95,8 +80,6 @@ export function OverlayApp({
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [ui.open, ui.tab, tasks, onClose]);
-
-  // A finished import is shown briefly as a chip; a note disappears sooner.
   useEffect(() => {
     if (ui.open) return undefined;
     const timer =
@@ -109,15 +92,12 @@ export function OverlayApp({
       if (timer) clearTimeout(timer);
     };
   }, [ui.open, imported.note, imported.result, controller]);
-
   useLayoutEffect(() => {
     onLayout();
   });
-
   const { ball, frame, context } = ui;
   if (!ball || !context) return <></>;
   const u3 = context.u3;
-
   if (ui.open) {
     const rect = placePanel(ball, u3);
     const active = activeCount(taskState.tasks);
@@ -204,7 +184,6 @@ export function OverlayApp({
       </section>
     );
   }
-
   const { run, result, note } = imported;
   if (!run && !result && note === null) return <></>;
   const side = ballSide(ball, u3);

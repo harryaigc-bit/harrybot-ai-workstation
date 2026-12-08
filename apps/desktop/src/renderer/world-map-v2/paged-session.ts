@@ -11,7 +11,6 @@ import type {
 import { TERRAIN_V2_LIMITS } from '@hairuibo/shared-types';
 import { planTerrainCommand } from '@hairuibo/world-map-core';
 import type { AsyncPagedTerrain } from '@hairuibo/world-map-core';
-
 export interface PagedSaveHost {
   connect(token: unknown): Promise<boolean>;
   request(input: unknown): Promise<unknown>;
@@ -25,7 +24,6 @@ export type PagedSessionState = {
   undoDepth: number;
   redoDepth: number;
 } & ReturnType<AsyncPagedTerrain['stats']>;
-/** Async command facade over one paged authority; paging flushes never acknowledge Save. */
 export class PagedDocumentSession {
   private readonly undoStack: TerrainPatch[] = [];
   private readonly redoStack: TerrainPatch[] = [];
@@ -177,7 +175,6 @@ export class PagedDocumentSession {
       if (!patch) return { ok: true, value: null };
       await this.#document.ensureSamples(patch.changes);
       this.check(token);
-      // The saved baseline at first touch after Save is the current value, even for backward history.
       for (const c of patch.changes) {
         const key = `${c.x},${c.y}`,
           v = this.#document.readSample(c.x, c.y);

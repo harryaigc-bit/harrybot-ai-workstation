@@ -8,19 +8,14 @@ export const APP_UPDATE_CHANNELS = {
   install: 'app-update:install',
   update: 'app-update:update',
 } as const;
-
 export interface AppUpdateRelease {
   version: string;
   notes: string;
   bytes: number;
 }
-
 export type AppUpdatePlatform = 'windows' | 'linux' | 'macos' | 'unsupported';
-
 export interface AppUpdateStatus {
-  /** Whether this packaged build supports applying updates in-app. */
   supported: boolean;
-  /** Whether this packaged build can check its own platform release channel. */
   checkSupported: boolean;
   platform: AppUpdatePlatform;
   configured: boolean;
@@ -33,7 +28,6 @@ export interface AppUpdateStatus {
   downloadedBytes: number;
   error: string | null;
 }
-
 export interface AppUpdateApi {
   status(): Promise<AppUpdateStatus>;
   configure(token: string): Promise<AppUpdateStatus>;

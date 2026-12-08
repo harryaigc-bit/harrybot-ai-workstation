@@ -4,7 +4,6 @@ export type InlineToken =
   | { readonly kind: 'italic'; readonly text: string }
   | { readonly kind: 'tag'; readonly text: string }
   | { readonly kind: 'link'; readonly label: string; readonly href: string };
-
 export type MessageBlock =
   | { readonly kind: 'heading'; readonly level: number; readonly text: string }
   | { readonly kind: 'paragraph'; readonly text: string }
@@ -13,13 +12,11 @@ export type MessageBlock =
   | { readonly kind: 'table'; readonly headers: readonly string[]; readonly rows: readonly string[][] }
   | { readonly kind: 'code'; readonly lang: string; readonly content: string }
   | { readonly kind: 'hr' };
-
 const CODE_ERROR_PREFIX = /^(?:CODEX|GEMINI|HAIRUIBO)_[A-Z0-9_]+[：:]\s*/u;
 const UUID_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
 const SAVED_FLAG = /[`"]?\bsaved[`"]?\s*[:：=]\s*(true|false)\b[`"]?/giu;
 const REVIEW_FLAG = /[`"]?\bpendingReview[`"]?\s*[:：=]\s*true\b[`"]?/giu;
 const RECEIPT_SEPARATORS = /[\s,，、和与&]+/u;
-
 const TOKEN_REPLACEMENTS: ReadonlyArray<readonly [RegExp, string]> = [
   [/`?saved\s*[:=]\s*true`?/gi, '已保存'],
   [/`?saved\s*[:=]\s*false`?/gi, '未保存'],
@@ -54,20 +51,14 @@ const TOKEN_REPLACEMENTS: ReadonlyArray<readonly [RegExp, string]> = [
   [/`portfolio\.(?:LOAD|MUTATE|PREPARATION|SEGMENT_VIEW|WORKSPACE_SAVE)`/g, '作品集工具'],
   [/\bWindows SAPI\b/gi, '系统内置语音'],
 ];
-
 const LOCAL_FILE_LINK_RE = /\[([^\]\n]+)\]\(\s*<?((?:[a-zA-Z]:[\\/]|\/Users\/|\/home\/|file:\/\/)[^)>\s]+)>?\s*\)/g;
 const RAW_LOCAL_PATH_RE = /`?(?:[a-zA-Z]:[\\/][^\s`'"()<>[\]]+|\/(?:Users|home)\/[^\s`'"()<>[\]]+)`?/g;
-
-/** Strip internal uppercase error prefixes (e.g., `CODEX_TURN_FAILED：`) for display. */
 export function formatFriendlyError(raw: string): string {
   const cleaned = raw.trim().replace(CODE_ERROR_PREFIX, '');
   return cleaned || '操作未完成，请稍后重试。';
 }
-
 const IPC_REJECTION_RE =
   /(?:Error invoking remote method '[^']+':\s*)?IpcRejectionError:\s*(\{[\s\S]*\})/;
-
-/** Format runtime activity lines for creators without exposing raw Electron/IPC JSON blobs. */
 export function formatActivityText(raw: string): string {
   let text = raw.trim();
   const match = IPC_REJECTION_RE.exec(text);
@@ -88,11 +79,6 @@ export function formatActivityText(raw: string): string {
   const { clean } = humanizeTechnicalText(text);
   return clean || raw.trim();
 }
-
-/**
- * Summarize long machine-generated prompts dispatched by UI buttons (e.g., WorkLibrary / ThreeViewControl)
- * so the creator sees a clean intent line with expandable technical details.
- */
 export function summarizeAutoComposedPrompt(
   text: string,
 ): { summary: string; details: string } | null {
@@ -105,7 +91,6 @@ export function summarizeAutoComposedPrompt(
       trimmed,
     );
   if (!looksComposed) return null;
-
   const withoutParens = trimmed.replace(
     /[（(]\s*(?:workEntryId|characterId|stateId|assetId|storyId|类型|voiceprintAssetId|audioAssetId)[^）)]*[）)]/gi,
     '',
@@ -123,23 +108,16 @@ export function summarizeAutoComposedPrompt(
       : '已按软件内所选条目向助手发起自动创作任务。';
   return { summary, details: trimmed };
 }
-
-/**
- * Replace internal tool tokens, return flags, local disk paths, and raw UUIDs in creator prose
- * with readable Chinese equivalents.
- */
 export function humanizeTechnicalText(raw: string): {
   clean: string;
   hadTechnicalArtifacts: boolean;
 } {
   let clean = raw;
   let hadTechnicalArtifacts = false;
-
   const mark = (before: string, after: string): string => {
     if (after !== before) hadTechnicalArtifacts = true;
     return after;
   };
-
   clean = mark(
     clean,
     clean.replace(LOCAL_FILE_LINK_RE, (_m, label: string) => label.trim() || '本地文件'),
@@ -150,7 +128,6 @@ export function humanizeTechnicalText(raw: string): {
       /\.(?:png|jpe?g|webp|gif|bmp)(?:`?)$/i.test(matched) ? '本地生成图片' : '本地文件',
     ),
   );
-
   clean = mark(clean, clean.replace(/[^。；;！？\n{}]+/gu, (phrase) => {
     const flags = [...phrase.matchAll(SAVED_FLAG)];
     const reviews = [...phrase.matchAll(REVIEW_FLAG)];
@@ -167,12 +144,9 @@ export function humanizeTechnicalText(raw: string): {
     }
     return phrase.replace(SAVED_FLAG, partial ? '部分已保存' : '候选已保存').replace(REVIEW_FLAG, '待审核');
   }));
-
   for (const [pattern, replacement] of TOKEN_REPLACEMENTS) {
     clean = mark(clean, clean.replace(pattern, replacement));
   }
-
-  // Remove parenthetical technical ID clauses first so punctuation stays tidy.
   clean = mark(
     clean,
     clean.replace(
@@ -189,16 +163,13 @@ export function humanizeTechnicalText(raw: string): {
       },
     ),
   );
-
   clean = mark(clean, clean.replace(new RegExp(`\`?${UUID_RE.source}\`?`, 'gi'), ''));
   clean = clean
     .replace(/\(\s*\)|（\s*）/g, '')
     .replace(/[ \t]{2,}/g, ' ')
     .replace(/([：:])\s*([，,。；;])/g, '$2');
-
   return { clean: clean.trim(), hadTechnicalArtifacts };
 }
-
 function isTableDivider(line: string): boolean {
   const trimmed = line.trim();
   if (!trimmed.includes('|')) return false;
@@ -209,7 +180,6 @@ function isTableDivider(line: string): boolean {
     .map((c) => c.trim());
   return cells.length > 0 && cells.every((c) => /^:?-{3,}:?$/.test(c));
 }
-
 function splitTableRow(line: string): string[] {
   return line
     .trim()
@@ -218,23 +188,18 @@ function splitTableRow(line: string): string[] {
     .split(/(?<!\\)\|/u)
     .map((cell) => cell.trim().replace(/\\\|/gu, '|'));
 }
-
-/** Parse assistant Markdown into structured display blocks (headings, lists, quotes, tables, fenced code). */
 export function parseAssistantBlocks(source: string): MessageBlock[] {
   const normalized = source.replace(/\r\n?/g, '\n');
   const lines = normalized.split('\n');
   const blocks: MessageBlock[] = [];
   let i = 0;
-
   while (i < lines.length) {
     const line = lines[i] ?? '';
     const trimmed = line.trim();
-
     if (!trimmed) {
       i += 1;
       continue;
     }
-
     const fenceMatch = /^```([^\s`]*)\s*$/.exec(trimmed);
     if (fenceMatch) {
       const lang = fenceMatch[1] ?? '';
@@ -248,13 +213,11 @@ export function parseAssistantBlocks(source: string): MessageBlock[] {
       blocks.push({ kind: 'code', lang, content: codeLines.join('\n') });
       continue;
     }
-
     if (/^(?:---+|===+|\*\*\*+)$/.test(trimmed)) {
       blocks.push({ kind: 'hr' });
       i += 1;
       continue;
     }
-
     const headingMatch = /^(#{1,4})\s+(.+)$/.exec(trimmed);
     if (headingMatch) {
       blocks.push({
@@ -265,7 +228,6 @@ export function parseAssistantBlocks(source: string): MessageBlock[] {
       i += 1;
       continue;
     }
-
     if (trimmed.startsWith('>')) {
       const quoteLines: string[] = [];
       while (i < lines.length && (lines[i] ?? '').trim().startsWith('>')) {
@@ -275,7 +237,6 @@ export function parseAssistantBlocks(source: string): MessageBlock[] {
       blocks.push({ kind: 'quote', text: quoteLines.join('\n') });
       continue;
     }
-
     if (
       line.includes('|') &&
       i + 1 < lines.length &&
@@ -291,7 +252,6 @@ export function parseAssistantBlocks(source: string): MessageBlock[] {
       blocks.push({ kind: 'table', headers, rows });
       continue;
     }
-
     const ulMatch = /^\s*[-*•]\s+(.+)$/.exec(line);
     const olMatch = /^\s*\d+[.)、]\s+(.+)$/.exec(line);
     if (ulMatch || olMatch) {
@@ -314,7 +274,6 @@ export function parseAssistantBlocks(source: string): MessageBlock[] {
       blocks.push({ kind: 'list', ordered, items });
       continue;
     }
-
     const paraLines = [line];
     i += 1;
     while (i < lines.length) {
@@ -337,14 +296,10 @@ export function parseAssistantBlocks(source: string): MessageBlock[] {
     }
     blocks.push({ kind: 'paragraph', text: paraLines.join('\n') });
   }
-
   return blocks;
 }
-
 const INLINE_PATTERN =
   /(\*\*[^*\n]+\*\*|`[^`\n]+`|\[[^\]\n]+\]\(https:\/\/[^)\s]+\)|\*[^*\n]+\*)/g;
-
-/** Tokenize inline bold, italic, soft backtick tag, and safe https links without HTML injection. */
 export function parseInlineTokens(text: string): InlineToken[] {
   const tokens: InlineToken[] = [];
   let lastIndex = 0;

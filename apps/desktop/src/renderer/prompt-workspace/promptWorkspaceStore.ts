@@ -30,7 +30,6 @@ import { versionsOfPlan } from './plan-versions';
 export type { PromptPageApi, PromptUiState } from './promptUiState';
 export { draftFromView } from './promptUiState';
 const AUTOSAVE_ERROR_MESSAGE = '自动保存没有成功，请稍后重试。';
-/** What the prompt service itself said (key / model / address / balance / network / reply): shown as is. */
 const providerFailureCodes = (): ReadonlySet<string> =>
   new Set<string>([
     PROMPT_ERROR_CODES.PROMPT_PROVIDER_AUTH_REJECTED,
@@ -135,7 +134,6 @@ export class PromptWorkspaceStore {
       this.update({ error: '项目未能打开，请检查项目状态后重试。' });
     }
   }
-  /** Refresh agent-produced results without overwriting a newer manual draft. */
   async refreshExternal(): Promise<void> {
     if (!this.state.project || this.state.dirty || this.state.busy) return;
     const epoch = this.epoch;
@@ -161,7 +159,6 @@ export class PromptWorkspaceStore {
     if (configuration.creativeProfile === undefined) delete configuration.creativeProfile;
     this.setDraft({ ...this.state.draft, configuration });
   }
-  /** Generation controls (智能分段 …); an off switch is stored as absent, like every other optional control. */
   setControls(patch: Partial<PromptInputControls>): void {
     if (!this.state.draft) return;
     const controls = { ...this.state.draft.controls, ...patch };
@@ -240,7 +237,6 @@ export class PromptWorkspaceStore {
       if (current()) this.update({ error: '场景选择未能载入。' });
     }
   }
-  /** Reads the model options again (for example after the Prompt API was configured). */
   async refreshModels(discoverCliModels = false): Promise<void> {
     if (!this.state.project) return;
     try {
@@ -259,7 +255,6 @@ export class PromptWorkspaceStore {
       this.update({ error: '模型能力未能载入。' });
     }
   }
-  /** Reads the project's sources again (for example after a file was imported). */
   async refreshSources(): Promise<void> {
     if (!this.state.project) return;
     const storyId = this.state.draft?.selection.storyId;
@@ -273,7 +268,6 @@ export class PromptWorkspaceStore {
       this.update({ error: '项目素材未能载入。' });
     }
   }
-  /** What this page itself did, interleaved by time with the main process's lines. */
   private clientLines: PromptCallLogLine[] = [];
   private serverLines: PromptCallLogLine[] = [];
   private workflowPrompt: { id: string; projectId: string } | null = null;
@@ -297,7 +291,6 @@ export class PromptWorkspaceStore {
   private logLine(level: PromptCallLogLine['level'], text: string): void {
     this.clientLines.push({ at: new Date().toISOString(), level, text });
   }
-  /** Reads the main process's call log every second while a generation runs; returns the stopper. */
   private followCallLog(logRequestId: string, epoch: number): () => Promise<void> {
     let reading = false;
     let lastStreamedCount = 0;
@@ -486,7 +479,6 @@ export class PromptWorkspaceStore {
     ) {
       return;
     }
-
     const shotIds = this.shotIdsOf(view);
     const hidden = new Set(view.state.history.hiddenVersionIds ?? []);
     const byShot = new Map<string, { id: string; version: number }>();
@@ -502,7 +494,6 @@ export class PromptWorkspaceStore {
       .map((id) => byShot.get(id)?.id)
       .filter((id): id is string => Boolean(id));
     if (shotIds.length === 0 || versionIds.length !== shotIds.length) return;
-
     this.logLine('info', '正在自动写入作品集并补齐每段人物三视图、场景与道具素材');
     this.setLog('running');
     try {
@@ -563,12 +554,10 @@ export class PromptWorkspaceStore {
       }
     }
   }
-  /** The Core Shot ids of the plan, in order (segment by segment). */
   private shotIdsOf(view: PromptWorkspaceView | null): string[] {
     const segments = view?.state.director?.planning.directorIR.legacy.segments ?? [];
     return segments.flatMap((segment) => segment.shots.map((shot) => shot.id));
   }
-  /** Shots of the plan that have no compiled prompt yet. */
   missingShotIds(): string[] {
     const view = this.state.view;
     if (
@@ -581,8 +570,6 @@ export class PromptWorkspaceStore {
         JSON.stringify(resolvePromptOutputLanguages(this.state.draft.configuration.outputLanguages))
     )
       return [];
-    // only versions of THIS plan count: shot ids are positional and a new plan reuses them;
-    // when resultId is known, all batches streamed under this resultId belong to the same run.
     const directorResultId = view?.state.director?.resultId;
     const candidateVersions =
       directorResultId !== undefined
@@ -596,10 +583,6 @@ export class PromptWorkspaceStore {
     const have = new Set(candidateVersions.map((item) => item.shotId));
     return this.shotIdsOf(view).filter((id) => !have.has(id));
   }
-  /**
-   * The workspace compiles one Core Shot per prompt version; the prompt box shows the whole plan, so every shot of every
-   * segment is compiled (from the plan, no model call). `log`: report each in the call log.
-   */
   private async compileShots(shotIds: readonly string[], log: boolean): Promise<void> {
     for (const [index, shotId] of shotIds.entries()) {
       if (!this.state.draft) return;
@@ -619,17 +602,12 @@ export class PromptWorkspaceStore {
     }
   }
   private completionTried = new Set<string>();
-  /**
-   * A plan made before every shot was compiled (or one that was only partly compiled) is completed once per plan, so
-   * the prompt box shows the complete prompt.
-   */
   async completeShots(): Promise<void> {
     const key = this.state.view?.state.director?.planning.provenance.contentFingerprint;
     const missing = this.missingShotIds();
     if (this.state.busy || !key || missing.length === 0 || this.completionTried.has(key)) return;
     const epoch = ++this.epoch;
     this.completionTried.add(key);
-    // no error banner if it cannot be done (a plan whose source changed needs a new generation): the box says what is missing
     this.update({ busy: true });
     try {
       await this.compileShots(missing, false);
@@ -639,11 +617,9 @@ export class PromptWorkspaceStore {
       if (epoch === this.epoch) this.update({ busy: false });
     }
   }
-  /** 智能分段: the segment whose versions / 采用 the page is about (the box shows all of them). */
   selectSegment(index: number): void {
     this.update({ activeSegment: index });
   }
-  /** Edit one stored version (the prompt box splits an edit of the whole prompt into the versions it belongs to). */
   async editVersions(edits: readonly { versionId: string; text: string }[]): Promise<void> {
     await this.run(async () => {
       for (const edit of edits)
@@ -653,11 +629,6 @@ export class PromptWorkspaceStore {
         );
     });
   }
-  /** 采用 every given version (the whole prompt is adopted together). */
-  /**
-   * 清除: keep only these versions (the ones the page shows) and delete the platform's other versions; the kept ones
-   * are renumbered from 1. Returns how many versions were deleted.
-   */
   async clearVersions(keepVersionIds: readonly string[]): Promise<number> {
     let removed = 0;
     await this.run(async () => {
@@ -711,11 +682,6 @@ export class PromptWorkspaceStore {
       this.update({ notice: '已保存。' });
     });
   }
-  /**
-   * Saves the draft in the background (the page shows 已自动保存). It does not block the page and does
-   * not replace what the author typed while it ran: only the saved view is taken over, and the draft
-   * stays dirty when it changed meanwhile.
-   */
   async autosave(): Promise<boolean> {
     const state = this.state;
     if (state.busy || !state.dirty || !state.draft || !state.view || state.project?.readOnly) {

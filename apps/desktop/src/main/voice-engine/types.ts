@@ -7,7 +7,6 @@ export type CharacterVoiceProvider =
   | 'indextts_local'
   | 'kokoro_local'
   | 'uploaded_seed';
-
 export type PreferredVoiceEngineMode =
   | 'auto'
   | 'minimax_voice_design'
@@ -17,15 +16,12 @@ export type PreferredVoiceEngineMode =
   | 'cosyvoice2_local'
   | 'indextts_local'
   | 'kokoro_local';
-
 export type CloudVoiceDesignKind =
   | 'minimax_voice_design'
   | 'elevenlabs_voice_design'
   | 'openai_audio_cloud';
-
 export type OpenSourceVoiceEngineKind = 'cosyvoice2' | 'indextts' | 'f5tts';
 export type OpenSourceVoiceApiMode = 'cosyvoice' | 'openai_audio' | 'comfyui';
-
 export interface CharacterVoiceIdentity {
   readonly provider: CharacterVoiceProvider;
   readonly designPrompt: string;
@@ -33,8 +29,8 @@ export interface CharacterVoiceIdentity {
   readonly voiceprintImageAssetId: string;
   readonly externalVoiceId?: string;
   readonly defaultEmotion?: string;
-  readonly speedRatio: number; // 0.7 ~ 1.4
-  readonly pitchShiftSemitones: number; // -4 ~ +4
+  readonly speedRatio: number;
+  readonly pitchShiftSemitones: number;
   readonly sampleLine: string;
   readonly baseFreqHz: number;
   readonly speakerLabel?: string;
@@ -44,7 +40,6 @@ export interface CharacterVoiceIdentity {
   readonly isPlaceholder?: boolean;
   readonly lockedAt?: string;
 }
-
 export interface VoiceDesignCandidate {
   readonly candidateId: string;
   readonly label: string;
@@ -76,7 +71,6 @@ export interface VoiceDesignCandidate {
   readonly voiceGender: 'male' | 'female';
   readonly warning?: string;
 }
-
 export interface VoiceDesignPreviewRequest {
   readonly projectId: string;
   readonly characterId: string;
@@ -94,7 +88,6 @@ export interface VoiceDesignPreviewRequest {
   readonly seed?: number;
   readonly signal?: AbortSignal;
 }
-
 export interface DialogueSynthesisItem {
   readonly text: string;
   readonly speakerName: string;
@@ -112,14 +105,12 @@ export interface DialogueSynthesisItem {
   readonly seed?: number;
   readonly signal?: AbortSignal;
 }
-
 export interface DialogueSynthesisResult {
   readonly wavBytes: Buffer;
   readonly provider: CharacterVoiceProvider;
   readonly speakerLabel: string;
   readonly warning?: string;
 }
-
 export interface VolcengineVoiceCredentials {
   readonly enabled: boolean;
   readonly appId: string;
@@ -129,14 +120,12 @@ export interface VolcengineVoiceCredentials {
   readonly endpoint: string;
   readonly iclSpeakerId?: string;
 }
-
 export interface OpenSourceVoiceConfig {
   readonly enabled: boolean;
   readonly engine: OpenSourceVoiceEngineKind;
   readonly baseUrl: string;
   readonly apiMode: OpenSourceVoiceApiMode;
 }
-
 export interface CloudVoiceDesignCredentials {
   readonly enabled: boolean;
   readonly providerKind: CloudVoiceDesignKind;
@@ -145,7 +134,6 @@ export interface CloudVoiceDesignCredentials {
   readonly endpoint: string;
   readonly model?: string;
 }
-
 export interface VoiceEngineCredentials {
   readonly preferredProvider: PreferredVoiceEngineMode;
   readonly cloudVoiceDesign?: CloudVoiceDesignCredentials;
@@ -153,13 +141,11 @@ export interface VoiceEngineCredentials {
   readonly openSource: OpenSourceVoiceConfig;
   readonly comfyEndpointUrl?: string | null;
 }
-
 export interface VoiceEngineProvider {
   readonly id: CharacterVoiceProvider;
   isAvailable(): boolean;
   synthesizeLine(item: DialogueSynthesisItem): Promise<DialogueSynthesisResult>;
 }
-
 const VALID_PROVIDERS = new Set<CharacterVoiceProvider>([
   'minimax_voice_design',
   'elevenlabs_voice_design',
@@ -170,7 +156,6 @@ const VALID_PROVIDERS = new Set<CharacterVoiceProvider>([
   'kokoro_local',
   'uploaded_seed',
 ]);
-
 export function readCharacterVoiceIdentity(
   metadataJson: string | null | undefined,
 ): CharacterVoiceIdentity | null {
@@ -235,7 +220,6 @@ export function readCharacterVoiceIdentity(
     return null;
   }
 }
-
 export function withCharacterVoiceIdentity(
   metadataJson: string | null | undefined,
   identity: CharacterVoiceIdentity,

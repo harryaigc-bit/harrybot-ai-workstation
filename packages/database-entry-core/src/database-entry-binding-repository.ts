@@ -1,16 +1,3 @@
-/**
- * Database Entry Binding Repository (M08-A08)
- *
- * Data access layer for DatabaseEntry Global↔Project bindings.
- * Reuses the t_asset_link table in project.db with:
- *   external_scope = 'GLOBAL_DATABASE'
- *   external_entity_type = 'DATABASE_ENTRY'
- *   external_entity_id = source_entry_id (Global DatabaseEntry ID)
- *   local_asset_id = NULL (no local project asset for DB entry bindings)
- *
- * Per M08 directive section 7: ExternalAssetLink reuse mandatory.
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, DATABASE_ENTRY_ERROR_CODES } from '@hairuibo/error-codes';
 import { generateUuid, nowIso } from '@hairuibo/database';
@@ -19,17 +6,8 @@ import type {
   DatabaseEntryBindingState,
   DatabaseEntryBindingRelationship,
 } from '@hairuibo/shared-types';
-
-// ---- Constants ----
-
-/** External scope for Global Database bindings */
 export const BINDING_EXTERNAL_SCOPE = 'GLOBAL_DATABASE' as const;
-
-/** External entity type for DatabaseEntry bindings */
 export const BINDING_EXTERNAL_ENTITY_TYPE = 'DATABASE_ENTRY' as const;
-
-// ---- Input Types ----
-
 export interface CreateBindingInput {
   readonly projectId: string;
   readonly sourceEntryId: string;
@@ -37,41 +15,22 @@ export interface CreateBindingInput {
   readonly sourceChecksum?: string;
   readonly relationshipType: DatabaseEntryBindingRelationship;
 }
-
 export interface UpdateBindingInput {
   readonly bindingState?: DatabaseEntryBindingState;
   readonly sourceVersionId?: string | null;
   readonly sourceChecksum?: string | null;
   readonly relationshipType?: DatabaseEntryBindingRelationship;
 }
-
-// ---- Query Result ----
-
 export interface BindingQueryResult {
   readonly records: readonly DatabaseEntryBinding[];
   readonly total: number;
 }
-
-// ---- Repository ----
-
-/**
- * Repository for DatabaseEntry Global↔Project bindings.
- *
- * Accesses the t_asset_link table in project.db with DatabaseEntry-specific
- * queries. This reuses the ExternalAssetLink infrastructure per M08 directive.
- */
 export class DatabaseEntryBindingRepository {
   private readonly db: Database.Database;
   private readonly tableName = 't_asset_link';
-
   constructor(db: Database.Database) {
     this.db = db;
   }
-
-  /**
-   * Map a database row to a DatabaseEntryBinding.
-   * Translates the t_asset_link columns to binding-specific fields.
-   */
   private mapRow(row: Record<string, unknown>): DatabaseEntryBinding {
     return {
       id: row['id'] as string,
@@ -88,10 +47,6 @@ export class DatabaseEntryBindingRepository {
       updatedAt: row['updated_at'] as string,
     };
   }
-
-  /**
-   * Find a binding by its ID.
-   */
   findById(id: string): DatabaseEntryBinding | null {
     const row = this.db
       .prepare(
@@ -101,10 +56,6 @@ export class DatabaseEntryBindingRepository {
       Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
-  /**
-   * Find a binding by project ID and source entry ID.
-   */
   findByProjectAndSource(projectId: string, sourceEntryId: string, activeOnly = false): DatabaseEntryBinding | null {
     const row = this.db
       .prepare(
@@ -114,14 +65,9 @@ export class DatabaseEntryBindingRepository {
       Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
-  /**
-   * List all bindings for a project.
-   */
   findByProject(projectId: string): BindingQueryResult {
     const countSql = `SELECT COUNT(*) as total FROM ${this.tableName} WHERE project_id = ? AND external_scope = ? AND external_entity_type = ?`;
     const dataSql = `SELECT * FROM ${this.tableName} WHERE project_id = ? AND external_scope = ? AND external_entity_type = ? ORDER BY created_at DESC`;
-
     const countRow = this.db
       .prepare(countSql)
       .get(projectId, BINDING_EXTERNAL_SCOPE, BINDING_EXTERNAL_ENTITY_TYPE) as { total: number };
@@ -131,17 +77,11 @@ export class DatabaseEntryBindingRepository {
       string,
       unknown
     >[];
-
     return { records: rows.map((r) => this.mapRow(r)), total: countRow.total };
   }
-
-  /**
-   * List all bindings for a specific source entry across all projects.
-   */
   findBySourceEntry(sourceEntryId: string): BindingQueryResult {
     const countSql = `SELECT COUNT(*) as total FROM ${this.tableName} WHERE external_scope = ? AND external_entity_type = ? AND external_entity_id = ?`;
     const dataSql = `SELECT * FROM ${this.tableName} WHERE external_scope = ? AND external_entity_type = ? AND external_entity_id = ? ORDER BY created_at DESC`;
-
     const countRow = this.db
       .prepare(countSql)
       .get(BINDING_EXTERNAL_SCOPE, BINDING_EXTERNAL_ENTITY_TYPE, sourceEntryId) as {
@@ -153,20 +93,14 @@ export class DatabaseEntryBindingRepository {
       string,
       unknown
     >[];
-
     return { records: rows.map((r) => this.mapRow(r)), total: countRow.total };
   }
-
-  /**
-   * List bindings by binding state for a project.
-   */
   findByBindingState(
     projectId: string,
     bindingState: DatabaseEntryBindingState,
   ): BindingQueryResult {
     const countSql = `SELECT COUNT(*) as total FROM ${this.tableName} WHERE project_id = ? AND external_scope = ? AND external_entity_type = ? AND link_state = ?`;
     const dataSql = `SELECT * FROM ${this.tableName} WHERE project_id = ? AND external_scope = ? AND external_entity_type = ? AND link_state = ? ORDER BY created_at DESC`;
-
     const countRow = this.db
       .prepare(countSql)
       .get(projectId, BINDING_EXTERNAL_SCOPE, BINDING_EXTERNAL_ENTITY_TYPE, bindingState) as {
@@ -178,13 +112,8 @@ export class DatabaseEntryBindingRepository {
       string,
       unknown
     >[];
-
     return { records: rows.map((r) => this.mapRow(r)), total: countRow.total };
   }
-
-  /**
-   * Count bindings for a specific source entry across all projects.
-   */
   countBySourceEntry(sourceEntryId: string): number {
     const row = this.db
       .prepare(
@@ -195,14 +124,9 @@ export class DatabaseEntryBindingRepository {
     };
     return row.total;
   }
-
-  /**
-   * Create a new DatabaseEntry binding.
-   */
   create(input: CreateBindingInput): DatabaseEntryBinding {
     const id = generateUuid();
     const now = nowIso();
-
     try {
       this.db
         .prepare(
@@ -251,7 +175,6 @@ export class DatabaseEntryBindingRepository {
         },
       );
     }
-
     const created = this.findById(id);
     if (!created) {
       throw new HairuiboError(
@@ -262,18 +185,12 @@ export class DatabaseEntryBindingRepository {
     }
     return created;
   }
-
-  /**
-   * Update a binding's state and metadata.
-   */
   update(id: string, input: UpdateBindingInput): DatabaseEntryBinding | null {
     const existing = this.findById(id);
     if (!existing) return null;
-
     const now = nowIso();
     const sets: string[] = ['updated_at = ?'];
     const params: unknown[] = [now];
-
     if (input.bindingState !== undefined) {
       sets.push('link_state = ?');
       params.push(input.bindingState);
@@ -290,23 +207,15 @@ export class DatabaseEntryBindingRepository {
       sets.push('relationship_type = ?');
       params.push(input.relationshipType);
     }
-
-    // Update last_synced_at if any binding-relevant field changed
     if (input.bindingState || input.sourceVersionId || input.sourceChecksum) {
       sets.push('last_synced_at = ?');
       params.push(now);
     }
-
     const sql = `UPDATE ${this.tableName} SET ${sets.join(', ')} WHERE id = ?`;
     params.push(id);
-
     this.db.prepare(sql).run(...params);
     return this.findById(id);
   }
-
-  /**
-   * Delete a binding by ID.
-   */
   deleteById(id: string): boolean {
     const result = this.db
       .prepare(
@@ -315,10 +224,6 @@ export class DatabaseEntryBindingRepository {
       .run(id, BINDING_EXTERNAL_SCOPE, BINDING_EXTERNAL_ENTITY_TYPE);
     return result.changes > 0;
   }
-
-  /**
-   * Delete all bindings for a project.
-   */
   deleteByProject(projectId: string): number {
     const result = this.db
       .prepare(

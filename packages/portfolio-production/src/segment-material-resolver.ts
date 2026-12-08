@@ -22,7 +22,6 @@ import {
   type SegmentSceneAndPropAssetMatch,
   type StateReferenceItem,
 } from './segment-material-matching';
-
 export interface ResolveCharacterStateOptions {
   readonly explicitStateId?: string;
   readonly scriptId?: string;
@@ -31,7 +30,6 @@ export interface ResolveCharacterStateOptions {
   readonly segmentText?: string;
   readonly behaviorCues?: readonly SegmentBehaviorCueInput[];
 }
-
 export interface SceneMaterialCatalog {
   readonly directSceneAssetIds: readonly string[];
   readonly sceneLocationId?: string;
@@ -43,7 +41,6 @@ export interface SceneMaterialCatalog {
   readonly projectAssets: readonly SceneMaterialProjectAssetItem[];
   readonly storyFallbackAssetIds: readonly string[];
 }
-
 function safeParseStringArray(raw: string | null | undefined): string[] {
   if (!raw) return [];
   try {
@@ -55,8 +52,6 @@ function safeParseStringArray(raw: string | null | undefined): string[] {
     return [];
   }
 }
-
-/** Preserves order while deduplicating and filtering to active, non-deleted assets in the project. */
 export function filterActiveProjectAssets(
   db: Database.Database,
   projectId: string,
@@ -76,7 +71,6 @@ export function filterActiveProjectAssets(
   }
   return active;
 }
-
 function filterActiveImageAssets(
   db: Database.Database,
   projectId: string,
@@ -87,10 +81,6 @@ function filterActiveImageAssets(
   const assets = new AssetRepository(db);
   return active.filter((id) => assets.findByIdAndProject(id, projectId)?.type === 'IMAGE');
 }
-
-/**
- * Resolves the active character look state and any transition states for a scene or specific segment.
- */
 export function resolveCharacterStateForSegment(
   db: Database.Database,
   projectId: string,
@@ -100,7 +90,6 @@ export function resolveCharacterStateForSegment(
   const characters = new CharacterService(db);
   const character = characters.getCharacter(projectId, characterId);
   const states = characters.listStates(projectId, characterId);
-
   let arcPointStateId: string | undefined;
   if (options.sceneId) {
     try {
@@ -119,7 +108,6 @@ export function resolveCharacterStateForSegment(
       arcPointStateId = undefined;
     }
   }
-
   const stateBehaviors: SegmentBehaviorCueInput[] = [];
   try {
     for (const behavior of collectCharacterBehaviors(states, character.defaultStateId)) {
@@ -141,7 +129,6 @@ export function resolveCharacterStateForSegment(
   } catch {
     /* Behavior parsing from metadata is best-effort. */
   }
-
   const combinedCues = [...(options.behaviorCues ?? []), ...stateBehaviors];
   return resolveCharacterStateForSegmentPure({
     defaultStateId: character.defaultStateId,
@@ -158,8 +145,6 @@ export function resolveCharacterStateForSegment(
     ...(combinedCues.length > 0 ? { behaviorCues: combinedCues } : {}),
   });
 }
-
-/** Resolves the most appropriate character state ID for the current script scene or explicit override. */
 export function resolveCharacterStateForScene(
   db: Database.Database,
   projectId: string,
@@ -168,12 +153,6 @@ export function resolveCharacterStateForScene(
 ): string | undefined {
   return resolveCharacterStateForSegment(db, projectId, characterId, options).stateId;
 }
-
-/**
- * Collects MiniMax H3 / ComfyUI visual reference image assets for a character state,
- * prioritizing TURNAROUND while preserving OUTFIT_DETAIL / ACCESSORY (`costumeAssetIds`)
- * and `PROP` (`propAssetIds`) references.
- */
 export function resolveCharacterStateMaterials(
   db: Database.Database,
   projectId: string,
@@ -193,11 +172,9 @@ export function resolveCharacterStateMaterials(
       allAssetIds: [],
     };
   }
-
   const references = new AssetReferenceService(db);
   const charAssets = new CharacterAssetService(db, references);
   const assetsRepo = new AssetRepository(db);
-
   const isActiveImage = (assetId: string): boolean => {
     const asset = assetsRepo.findByIdAndProject(assetId, projectId);
     return (
@@ -207,7 +184,6 @@ export function resolveCharacterStateMaterials(
       asset.type === 'IMAGE'
     );
   };
-
   const stateIds = new Set<string>([
     chosenStateId,
     ...(character.defaultStateId ? [character.defaultStateId] : []),
@@ -221,7 +197,6 @@ export function resolveCharacterStateMaterials(
       .map((item) => ({ assetId: item.assetId, role: item.role }));
     refsByState.set(id, refs);
   }
-
   return bucketCharacterStateRefsPure({
     primaryStateId: chosenStateId,
     defaultStateId: character.defaultStateId,
@@ -229,8 +204,6 @@ export function resolveCharacterStateMaterials(
     refsByState,
   });
 }
-
-/** Backwards-compatible wrapper returning all deduplicated active IMAGE refs for a character state. */
 export function resolveCharacterStateAssetIds(
   db: Database.Database,
   projectId: string,
@@ -240,11 +213,6 @@ export function resolveCharacterStateAssetIds(
 ): string[] {
   return [...resolveCharacterStateMaterials(db, projectId, characterId, stateId, extraStateIds).allAssetIds];
 }
-
-/**
- * Preloads scene, location, work library entries, research notes, and untyped project IMAGE assets
- * once per scene so every segment can match scenes and props without N+1 queries.
- */
 export function loadSceneMaterialCatalog(
   db: Database.Database,
   projectId: string,
@@ -252,7 +220,6 @@ export function loadSceneMaterialCatalog(
   actOrEpisodeId: string,
 ): SceneMaterialCatalog {
   const references = new AssetReferenceService(db);
-
   let sceneLocationId: string | undefined;
   let sceneContextText = '';
   let sceneNumber: number | undefined;
@@ -281,13 +248,11 @@ export function loadSceneMaterialCatalog(
   } catch {
     sceneLocationId = undefined;
   }
-
   const directSceneAssetIds = filterActiveImageAssets(
     db,
     projectId,
     references.list(projectId, undefined, 'SCENE', actOrEpisodeId).references.map((r) => r.assetId),
   );
-
   const storyFallbackAssetIds = filterActiveImageAssets(
     db,
     projectId,
@@ -296,7 +261,6 @@ export function loadSceneMaterialCatalog(
       .references.filter((ref) => ref.role !== 'POSTER')
       .map((ref) => ref.assetId),
   );
-
   const locations: SceneMaterialLocationItem[] = [];
   try {
     const locationRows = new LocationRepository(db).findByProjectId(projectId, {
@@ -317,7 +281,6 @@ export function loadSceneMaterialCatalog(
   } catch {
     /* Optional location catalog. */
   }
-
   const workEntries: SceneMaterialWorkEntryItem[] = [];
   try {
     const rows = db
@@ -382,7 +345,6 @@ export function loadSceneMaterialCatalog(
   } catch {
     /* Optional work library catalog. */
   }
-
   const researchNotes: SceneMaterialResearchNoteItem[] = [];
   try {
     const rows = db
@@ -406,7 +368,6 @@ export function loadSceneMaterialCatalog(
   } catch {
     /* Optional research note catalog. */
   }
-
   const projectAssets: SceneMaterialProjectAssetItem[] = [];
   try {
     const excludedIds = new Set<string>(
@@ -421,7 +382,6 @@ export function loadSceneMaterialCatalog(
           .all(projectId) as { assetId: string }[]
       ).map((row) => row.assetId),
     );
-
     const tagsByAsset = new Map<string, SceneMaterialAssetTagItem[]>();
     try {
       const tagRows = db
@@ -440,7 +400,6 @@ export function loadSceneMaterialCatalog(
     } catch {
       /* Optional asset tag index. */
     }
-
     const assetRows = db
       .prepare(
         `SELECT id, name, description
@@ -462,7 +421,6 @@ export function loadSceneMaterialCatalog(
   } catch {
     /* Optional untyped asset catalog. */
   }
-
   return {
     directSceneAssetIds,
     ...(sceneLocationId ? { sceneLocationId } : {}),
@@ -475,8 +433,6 @@ export function loadSceneMaterialCatalog(
     storyFallbackAssetIds,
   };
 }
-
-/** Matches scene/location and prop/costume visual assets for a specific segment. */
 export function resolveSegmentSceneAndPropAssets(
   catalog: SceneMaterialCatalog,
   segmentText: string,
@@ -505,8 +461,6 @@ export function resolveSegmentSceneAndPropAssets(
     ...(planned?.props !== undefined ? { plannedProps: planned.props } : {}),
   });
 }
-
-/** Lists all active IMAGE asset IDs attached to any state of a character. */
 export function listCharacterStateAssetIds(
   db: Database.Database,
   projectId: string,
@@ -531,13 +485,6 @@ export function listCharacterStateAssetIds(
   }
   return out;
 }
-
-/**
- * Lists active IMAGE asset IDs referenced exclusively as non-TURNAROUND character assets
- * across the project (e.g., FACE_CLOSEUP, PORTRAIT, AVATAR, OUTFIT_DETAIL, ACCESSORY, PROP)
- * as well as unreferenced detached character-sheet/crop artifacts (`· sheet`, `· closeup`, `· front`, `· side`, `· back`),
- * so segment materials stay limited to clean active TURNAROUND sheets.
- */
 export function listNonTurnaroundCharacterAssetIds(
   db: Database.Database,
   projectId: string,
@@ -586,8 +533,6 @@ export function listNonTurnaroundCharacterAssetIds(
   }
   return out;
 }
-
-/** Collects active image references linked directly to the target scene, location, or story (excluding posters unless needed). */
 export function resolveSceneFallbackAssetIds(
   db: Database.Database,
   projectId: string,

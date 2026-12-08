@@ -1,26 +1,10 @@
-/**
- * World Map test fixtures (M08-B11+)
- *
- * Builds an in-memory Project database by running the REAL builtin PROJECT
- * migrations (not hand-copied schemas), then offers small insert helpers.
- * Using the production migrations means every B11-B18 test exercises the real
- * schema, FK constraints and indexes.
- *
- * NOTE: the sql.js test adapter does not support nested transactions, so the
- * services under test must never nest db.transaction() calls (they do not).
- */
-
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-argument */
-
 import { initSqlJsOnce, createTestDatabase, type BetterSqlite3Database } from './sqlite-adapter';
 import { MigrationRunner } from '../migrations/migration-runner';
 import { getMigrationsForScope } from '../migrations/builtin-migrations';
 import { DATABASE_SCOPES } from '../contexts/database-scope';
 import type { MigrationDefinition } from '../migrations/migration-types';
-
 export { initSqlJsOnce, type BetterSqlite3Database };
-
-/** Create a Project DB with every builtin PROJECT migration applied. */
 export function createMigratedProjectDb(
   filter?: (m: MigrationDefinition) => boolean,
 ): BetterSqlite3Database {
@@ -35,7 +19,6 @@ export function createMigratedProjectDb(
   }
   return db;
 }
-
 export function insertProject(db: BetterSqlite3Database, id = 'proj-1'): string {
   db.prepare(`INSERT INTO t_project (id, name, type, storage_path) VALUES (?, ?, 'FILM', ?)`).run(
     id,
@@ -44,7 +27,6 @@ export function insertProject(db: BetterSqlite3Database, id = 'proj-1'): string 
   );
   return id;
 }
-
 export interface WorldMapFixtureInput {
   readonly id?: string;
   readonly projectId?: string;
@@ -52,7 +34,6 @@ export interface WorldMapFixtureInput {
   readonly extent?: { minX: number; minY: number; maxX: number; maxY: number } | null;
   readonly scale?: { metersPerUnit: number; unit: string; label: string | null } | null;
 }
-
 export function insertWorldMap(
   db: BetterSqlite3Database,
   input: WorldMapFixtureInput = {},
@@ -74,7 +55,6 @@ export function insertWorldMap(
   );
   return id;
 }
-
 export interface PlaceFixtureInput {
   readonly id?: string;
   readonly projectId?: string;
@@ -86,7 +66,6 @@ export interface PlaceFixtureInput {
   readonly locationProvenance?: string | null;
   readonly deletedAt?: string | null;
 }
-
 export function insertPlace(db: BetterSqlite3Database, input: PlaceFixtureInput = {}): string {
   const id = input.id ?? 'place-1';
   db.prepare(
@@ -109,7 +88,6 @@ export function insertPlace(db: BetterSqlite3Database, input: PlaceFixtureInput 
   );
   return id;
 }
-
 export interface TerrainRegionFixture {
   readonly id: string;
   readonly name?: string;
@@ -117,8 +95,6 @@ export interface TerrainRegionFixture {
   readonly passability: string | null;
   readonly deletedAt?: string | null;
 }
-
-/** Insert a NORMALIZED terrain with edit regions and passability semantics. */
 export function insertTerrainWithRegions(
   db: BetterSqlite3Database,
   input: {
@@ -157,8 +133,6 @@ export function insertTerrainWithRegions(
   }
   return terrainId;
 }
-
-/** `PRAGMA foreign_key_check` row count (0 = consistent). */
 export function foreignKeyViolations(db: BetterSqlite3Database): number {
   return db.prepare('PRAGMA foreign_key_check').all().length;
 }

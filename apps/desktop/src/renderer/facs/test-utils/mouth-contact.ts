@@ -1,10 +1,8 @@
 import { Box3, Ray, Triangle, Vector3 } from 'three';
 import type { Mesh } from 'three';
 import { semanticRest } from '../facial-deformation';
-
 type Face = { id: number; ids: number[]; points: [Vector3, Vector3, Vector3]; box: Box3 };
 type Tree = { box: Box3; faces?: Face[]; left?: Tree; right?: Tree };
-
 function tree(faces: Face[]): Tree {
   const box = faces.reduce((bounds, face) => bounds.union(face.box), new Box3());
   if (faces.length <= 12) return { box, faces };
@@ -17,7 +15,6 @@ function tree(faces: Face[]): Tree {
   const middle = Math.floor(sorted.length / 2);
   return { box, left: tree(sorted.slice(0, middle)), right: tree(sorted.slice(middle)) };
 }
-
 function overlaps(node: Tree, bounds: Box3, output: Face[]): void {
   if (!node.box.intersectsBox(bounds)) return;
   if (node.faces) output.push(...node.faces.filter((face) => face.box.intersectsBox(bounds)));
@@ -26,10 +23,6 @@ function overlaps(node: Tree, bounds: Box3, output: Face[]): void {
     overlaps(node.right!, bounds, output);
   }
 }
-
-/** Test-only cross-mesh audit. Unlike normal/edge checks this detects two valid
- * surfaces passing through each other. Keep the complete head for occlusion:
- * clipping it to the mouth falsely exposes contacts buried behind the cheek. */
 export function auditMouthContact(head: Mesh, teeth: Mesh) {
   const faces = (mesh: Mesh): Face[] => {
     const geometry = mesh.geometry;

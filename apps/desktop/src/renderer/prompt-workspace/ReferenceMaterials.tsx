@@ -1,10 +1,3 @@
-/**
- * 参考素材: the images (up to 9, shown 3 / 6 / 9 at a time) and videos (up to 3) the next generation
- * carries. A material is a project Asset: added from the project's assets or by importing a file
- * through the main process' own file dialog (the Renderer never sees a path). What a mode accepts is
- * the frozen design's rule (the other kind of slots are disabled, with the reason); the role of a
- * material (基础图, 首帧, 角色参考 …) is set from its context menu and kept by asset id.
- */
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -42,7 +35,6 @@ import {
 } from './prompt-model';
 import type { GenerationMode, MaterialKind } from './prompt-model';
 import { usePrompt } from './PromptProvider';
-
 const KINDS: readonly {
   readonly kind: MaterialKind;
   readonly title: string;
@@ -51,7 +43,6 @@ const KINDS: readonly {
   { kind: 'image', title: '参考图片', add: '上传图片' },
   { kind: 'video', title: '参考视频', add: '上传视频' },
 ];
-
 type RolePopState = {
   readonly kind: MaterialKind;
   readonly materialId: string;
@@ -59,7 +50,6 @@ type RolePopState = {
   readonly left: number;
   readonly top: number;
 };
-
 type Dialog =
   | {
       readonly kind: 'mode';
@@ -76,7 +66,6 @@ type Dialog =
       readonly question: DuplicateQuestion;
       readonly answer: (choice: DuplicateChoice | null) => void;
     };
-
 export function ReferenceMaterials({
   embedded = false,
   inComposer = false,
@@ -119,7 +108,6 @@ export function ReferenceMaterials({
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [rolePop]);
-  // the popup lives outside the panel (so nothing can clip it): leaving the trigger for the popup keeps it open
   const keepHelp = (): void => {
     if (helpClose.current) clearTimeout(helpClose.current);
     helpClose.current = null;
@@ -139,10 +127,8 @@ export function ReferenceMaterials({
     id: string,
   ): { label: string; mimeType: string; versionId?: string | null } | undefined =>
     state.sources?.assets.find((asset) => asset.id === id);
-
   const fail = (error: unknown): void =>
     toast(error instanceof Error ? error.message : describeIpcError(error));
-
   const apply = (result: ReturnType<typeof addMaterial>): void => {
     if ('error' in result) {
       toast(result.error);
@@ -150,13 +136,11 @@ export function ReferenceMaterials({
     }
     change(result.draft, result.memory);
   };
-
   const resolveTargetModeForAdd = (kind: MaterialKind, count: number): GenerationMode => {
     if (mode !== 't2v') return mode;
     if (kind === 'image') return 'r2v';
     return count > 1 ? 'r2v' : 'v2v';
   };
-
   const addMultipleFromProject = (
     assetIds: readonly string[],
     kind?: MaterialKind,
@@ -195,7 +179,6 @@ export function ReferenceMaterials({
       change(nextDraft, nextMemory);
     }
   };
-
   const importFile = async (kind: MaterialKind): Promise<void> => {
     if (importing.current || state.project === null) return;
     importing.current = true;
@@ -259,11 +242,9 @@ export function ReferenceMaterials({
       importing.current = false;
     }
   };
-
   const openAddPicker = (kind: MaterialKind): void => {
     setDialog({ kind: 'picker', materialKind: kind });
   };
-
   const openRoleMenu = (
     event: React.MouseEvent,
     kind: MaterialKind,
@@ -307,7 +288,6 @@ export function ReferenceMaterials({
       },
     ]);
   };
-
   const openGrokRolePop = (
     event: React.MouseEvent<HTMLButtonElement>,
     kind: MaterialKind,
@@ -328,7 +308,6 @@ export function ReferenceMaterials({
       top: Math.round(rect.top),
     });
   };
-
   const changeMode = (to: GenerationMode): void => {
     if (to === mode) return;
     const bad = incompatibilities(draft, to);
@@ -338,7 +317,6 @@ export function ReferenceMaterials({
     }
     store.configure({ generationMode: to });
   };
-
   const confirmMode = (
     to: GenerationMode,
     bad: readonly Incompatibility[],
@@ -357,7 +335,6 @@ export function ReferenceMaterials({
     }
     change(baseDraft, cleaned.memory);
   };
-
   const applyModeAndRole = (
     materialId: string,
     targetMode: GenerationMode,
@@ -380,13 +357,11 @@ export function ReferenceMaterials({
     const updated = setRole(switched, roles, targetMode, materialId, roleKey);
     change(updated.draft, updated.memory);
   };
-
   const isHiddenAutoCharacterSheet = (assetId: string): boolean => {
     if (assetsOf(assetId)) return false;
     const sel = draft.assetSelections.find((item) => item.owner === 'asset' && item.id === assetId);
     return Boolean(sel?.subjectBindings?.length);
   };
-
   const renderGroup = ({ kind, title, add }: (typeof KINDS)[number]): React.ReactElement => {
     const list = materialsOf(draft, kind).filter((item) => !isHiddenAutoCharacterSheet(item.id));
     const cap = capOf(kind, mode);
@@ -634,7 +609,6 @@ export function ReferenceMaterials({
       </div>
     );
   };
-
   const headerControls = (
     <span className="row-flex" style={{ gap: 8 }}>
       <span
@@ -691,7 +665,6 @@ export function ReferenceMaterials({
       </span>
     </span>
   );
-
   const rolePopoverNode = (() => {
     if (!inComposer || !rolePop) return null;
     const list = materialsOf(draft, rolePop.kind).filter(
@@ -873,7 +846,6 @@ export function ReferenceMaterials({
       document.body,
     );
   })();
-
   const dialogs = (
     <>
       {dialog?.kind === 'mode' && (
@@ -921,7 +893,6 @@ export function ReferenceMaterials({
       )}
     </>
   );
-
   const stripContent = isScriptMode ? (
     <div className="ref-t2v-inline" data-od-id="ref-script-mode-notice" role="note">
       <span className="ref-t2v-inline-ico" aria-hidden="true">
@@ -998,7 +969,6 @@ export function ReferenceMaterials({
         )}
     </>
   );
-
   if (embedded) {
     return (
       <div className="ref-embedded" data-od-id="ref-materials-embedded">
@@ -1013,7 +983,6 @@ export function ReferenceMaterials({
       </div>
     );
   }
-
   if (inComposer) {
     return (
       <div className="pw-grok-composer" data-od-id="prompt-composer">
@@ -1038,7 +1007,6 @@ export function ReferenceMaterials({
       </div>
     );
   }
-
   return (
     <section className="panel" data-od-id="ref-materials" aria-label="参考素材">
       <div className="panel-h">
@@ -1050,7 +1018,6 @@ export function ReferenceMaterials({
     </section>
   );
 }
-
 const RULES: Readonly<Record<GenerationMode, string>> = {
   t2v: '无素材',
   i2v: '基础图',
@@ -1059,7 +1026,6 @@ const RULES: Readonly<Record<GenerationMode, string>> = {
   v2v: '源视频',
   rv2v: '图片参考 + 目标视频',
 };
-
 function MaterialRule({ mode }: { readonly mode: GenerationMode }): React.ReactElement {
   return (
     <>

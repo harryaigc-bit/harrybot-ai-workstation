@@ -1,7 +1,3 @@
-/**
- * Preload for the workstation-owned ComfyUI import overlay ONLY (M12).
- * Exposes exactly the overlay channels; never raw ipcRenderer, Node, files or other domains.
- */
 import { contextBridge, ipcRenderer } from 'electron';
 import { COMFYUI_OVERLAY_CHANNELS, COMFYUI_OVERLAY_EVENTS } from '@hairuibo/ipc-contracts';
 import type {
@@ -14,7 +10,6 @@ import type {
   ComfyOverlayViewMap,
 } from '@hairuibo/ipc-contracts';
 import type { ComfyImportProgress } from '@hairuibo/workflow-domain';
-
 async function invoke<T extends keyof ComfyOverlayRequestMap>(
   channel: T,
   request: ComfyOverlayRequestMap[T],
@@ -28,7 +23,6 @@ async function invoke<T extends keyof ComfyOverlayRequestMap>(
   if (result.ok) return result.value;
   throw Object.assign(new Error(result.error.message), { code: result.error.code });
 }
-
 function on(channel: string, listener: (payload: unknown) => void): () => void {
   const wrapped = (_event: unknown, payload: unknown): void => listener(payload);
   ipcRenderer.on(channel, wrapped);
@@ -36,7 +30,6 @@ function on(channel: string, listener: (payload: unknown) => void): () => void {
     ipcRenderer.removeListener(channel, wrapped);
   };
 }
-
 export function createComfyOverlayApi(): ComfyOverlayApi {
   return {
     CONTEXT: (r) => invoke(COMFYUI_OVERLAY_CHANNELS.CONTEXT, r),
@@ -60,5 +53,4 @@ export function createComfyOverlayApi(): ComfyOverlayApi {
       on(COMFYUI_OVERLAY_EVENTS.COLAB_CHANGED, (payload) => listener(payload as ColabStateView)),
   };
 }
-
 contextBridge.exposeInMainWorld('hairuiboComfyOverlay', createComfyOverlayApi());

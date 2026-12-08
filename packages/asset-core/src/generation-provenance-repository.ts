@@ -1,24 +1,13 @@
-/**
- * Generation Provenance Repository
- *
- * Data access layer for GenerationProvenance entities in project.db.
- * Provider-neutral record of how an Asset was generated.
- * 1:1 with Asset.
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, ASSET_ERROR_CODES } from '@hairuibo/error-codes';
 import { generateUuid, nowIso } from '@hairuibo/database';
 import type { GenerationProvenance, CreateGenerationProvenanceInput } from './types';
-
 export class GenerationProvenanceRepository {
   private readonly db: Database.Database;
   private readonly tableName = 't_generation_provenance';
-
   constructor(db: Database.Database) {
     this.db = db;
   }
-
   private mapRow(row: Record<string, unknown>): GenerationProvenance {
     return {
       id: row['id'] as string,
@@ -42,20 +31,17 @@ export class GenerationProvenanceRepository {
       createdAt: row['created_at'] as string,
     };
   }
-
   findById(id: string): GenerationProvenance | null {
     const row = this.db.prepare(`SELECT * FROM ${this.tableName} WHERE id = ?`).get(id) as
       Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   findByAssetId(assetId: string): GenerationProvenance | null {
     const row = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE asset_id = ?`)
       .get(assetId) as Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   findByProjectId(projectId: string, limit = 100, offset = 0): GenerationProvenance[] {
     const rows = this.db
       .prepare(
@@ -64,11 +50,9 @@ export class GenerationProvenanceRepository {
       .all(projectId, limit, offset) as Record<string, unknown>[];
     return rows.map((row) => this.mapRow(row));
   }
-
   create(input: CreateGenerationProvenanceInput): GenerationProvenance {
     const id = generateUuid();
     const now = nowIso();
-
     this.db
       .prepare(
         `INSERT INTO ${this.tableName} (
@@ -99,7 +83,6 @@ export class GenerationProvenanceRepository {
         input.providerRequestId ?? null,
         now,
       );
-
     const created = this.findById(id);
     if (!created) {
       throw new HairuiboError(
@@ -110,7 +93,6 @@ export class GenerationProvenanceRepository {
     }
     return created;
   }
-
   deleteByAssetId(assetId: string): boolean {
     const result = this.db.prepare(`DELETE FROM ${this.tableName} WHERE asset_id = ?`).run(assetId);
     return result.changes > 0;

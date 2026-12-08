@@ -1,9 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
+import { estimatePerformableSceneSeconds } from '@hairuibo/prompt-domain';
 import { AppSelect } from '../shell/AppSelect';
 import { useOptionalFeedback } from '../shell/FeedbackProvider';
 import { describeIpcError } from '../shell/ipc-error';
 import { SegmentScopeRangeDropdown } from '../shell/SegmentTilePicker';
 import { Icon } from '../shell/Icon';
+import {
+  SEGMENT_MAX_CAP_PRESETS,
+  snapSegmentCapPreset,
+  writePromptSegmentationPrefs,
+} from '../settings/settings-preferences';
 import { promptGenerationBlockedReason } from './generation-availability';
 import { usePrompt } from './PromptProvider';
 import {
@@ -14,7 +20,6 @@ import {
 } from './scene-auto-segment';
 import { roundScriptSeconds, type ScriptTaskPolicy } from './script-task-queue';
 import type { useScriptScenePicker } from './useScriptScenePicker';
-
 export interface ScriptWorkspacePanelsProps {
   readonly projectId: string;
   readonly storyId: string;
@@ -22,12 +27,6 @@ export interface ScriptWorkspacePanelsProps {
   readonly onOpenTaskPlanner?: () => void;
   readonly onOpenWritingDesk?: () => void;
 }
-
-/**
- * Dual-column inline panels for Script Mode (`剧本转提示词`) in Focus Mode:
- * left = script/scene/scope/breakpoint selector (without redundant work picker or extra explanatory chrome);
- * right = read-only script preview + optional director instruction.
- */
 export function ScriptWorkspacePanels({
   projectId: _projectId,
   storyId,
@@ -35,7 +34,7 @@ export function ScriptWorkspacePanels({
   onOpenTaskPlanner,
   onOpenWritingDesk,
 }: ScriptWorkspacePanelsProps): React.ReactElement {
-  const { store, state, change, taskQueue, setActiveScriptSceneMeta } = usePrompt();
+  const { store, state, platform, change, taskQueue, setActiveScriptSceneMeta } = usePrompt();
   const feedback = useOptionalFeedback();
   const {
     segPrefs,
@@ -71,7 +70,6 @@ export function ScriptWorkspacePanels({
     parsedEstimatedSeconds,
     buildSceneDraft,
   } = picker;
-
   const previewRef = useRef<HTMLDivElement>(null);
   const lastSyncKeyRef = useRef<string>('');
   const lastEmittedRef = useRef<{
@@ -91,7 +89,6 @@ export function ScriptWorkspacePanels({
     : '10';
   const [batchCount, setBatchCount] = useState(defaultBatchCount);
   const [batchSeconds, setBatchSeconds] = useState('15');
-
   useEffect(() => {
     setSegError(null);
     setBatchCount(
@@ -100,19 +97,15 @@ export function ScriptWorkspacePanels({
         : '10',
     );
   }, [headingId, parsedEstimatedSeconds]);
-
   useEffect(() => {
     if (!isBusy && draftDirection !== lastDraftDirectionRef.current) {
       lastDraftDirectionRef.current = draftDirection;
       setLocalDirection(draftDirection);
     }
   }, [draftDirection, isBusy]);
-
   useEffect(() => {
     if (previewRef.current) previewRef.current.scrollTop = 0;
   }, [headingId, selectedId]);
-
-  // Reflect external Portfolio handoffs while idle (never hijack scene preview during active generation).
   useEffect(() => {
     if (isBusy) return;
     const draft = state.draft;
@@ -165,15 +158,12 @@ export function ScriptWorkspacePanels({
     setSelectedId,
     state.draft,
   ]);
-
   const activePolicy: ScriptTaskPolicy =
     selectedSegments.length > 0
       ? 'reuse'
       : existingUnitSegments.length > 0
         ? existingChoice
         : 'smart';
-
-  // Publish currently inspected scene metadata so both single runs and background queuing use exact choices.
   useEffect(() => {
     if (!selectedScene || !selectedId) {
       setActiveScriptSceneMeta(null);
@@ -226,10 +216,7 @@ export function ScriptWorkspacePanels({
     setActiveScriptSceneMeta,
     storyId,
   ]);
-
   useEffect(() => () => setActiveScriptSceneMeta(null), [setActiveScriptSceneMeta]);
-
-  // Sync the chosen script/scene/scope/policy into PromptProvider draft whenever selection changes.
   const syncKey = selectedScene
     ? JSON.stringify({
         storyId,
@@ -245,7 +232,6 @@ export function ScriptWorkspacePanels({
         segmentationMode: segPrefs.segmentationMode,
       })
     : '';
-
   useEffect(() => {
     if (!syncKey) return;
     if (isBusy) {
@@ -269,7 +255,6 @@ export function ScriptWorkspacePanels({
     };
     change(next);
   }, [buildSceneDraft, change, isBusy, syncKey]);
-
   const draft = state.draft;
   const readOnly = state.project?.readOnly === true;
   const disabled = readOnly;
@@ -281,19 +266,25 @@ export function ScriptWorkspacePanels({
         scriptSceneHasTimeline: existingUnitSegments.length > 0,
       })
     : null;
-
+  const isShortDramaTrack = platform === 'SHORT_DRAMA';
+  const performableEstimate = selectedScene
+    ? estimatePerformableSceneSeconds(selectedScene, {
+        workKind: platform,
+        storedEstimatedDurationSeconds: parsedEstimatedSeconds,
+      })
+    : null;
+  const activeCapPreset = snapSegmentCapPreset(effectiveMaxCap);
   const parsedBatchPlan = (() => {
     const count = Number(batchCount);
     const per = Number(batchSeconds);
     if (!Number.isInteger(count) || count < 1 || count > 180) return null;
-    if (!Number.isFinite(per) || per < 5 || per > 30) return null;
+    if (!Number.isFinite(per) || per < 3 || per > 30) return null;
     try {
       return buildUniformSegmentDurations(count, per);
     } catch {
       return null;
     }
   })();
-
   const handleAiAutoSegment = async (): Promise<void> => {
     if (!state.project || !selectedScene || !targetUnitId || disabled || isBusy || aiSegmenting) {
       return;
@@ -311,7 +302,8 @@ export function ScriptWorkspacePanels({
         headingBlockId: selectedScene.headingBlockId,
         targetDurationSeconds: parsedEstimatedSeconds,
         ...(state.planningModelId ? { planningModelId: state.planningModelId } : {}),
-        maxSegmentSeconds: effectiveMaxCap,
+        maxSegmentSeconds: activeCapPreset,
+        minSegmentSeconds: 3,
         portfolio,
       });
       await loadPortfolio();
@@ -334,7 +326,6 @@ export function ScriptWorkspacePanels({
       setAiSegmenting(false);
     }
   };
-
   const handleBatchCreateSegments = async (): Promise<void> => {
     if (!state.project || !targetUnitId || disabled || isBusy || aiSegmenting) return;
     setAiSegmenting(true);
@@ -363,7 +354,6 @@ export function ScriptWorkspacePanels({
       setAiSegmenting(false);
     }
   };
-
   const handleAssistantAutomation = (): void => {
     if (!selectedScene || !targetUnitId || disabled || aiSegmenting) return;
     const workTitle = state.sources?.stories.find((item) => item.id === storyId)?.label;
@@ -376,7 +366,6 @@ export function ScriptWorkspacePanels({
       mode: 'segment-and-generate',
     });
   };
-
   return (
     <>
       <section
@@ -585,11 +574,37 @@ export function ScriptWorkspacePanels({
               ) : smartSegOn ? (
                 <>
                   <div className="script-no-timeline-copy">
-                    <strong>已开启「智能分段」全自动流程</strong>
+                    <strong>
+                      {isShortDramaTrack
+                        ? '已开启「智能分段」（短剧台 · 单集基准约 3 分钟 / 150–210s）'
+                        : '已开启「智能分段」（电影台 · 按单场独立定长）'}
+                    </strong>
                     <span>
-                      点击下方「生成整场提示词」将由 AI
-                      自动规划段数与时长、创建时间线并连续生成提示词。
+                      点击下方「生成整场提示词」将按 3–{activeCapPreset}s
+                      剧情节拍长短错落分段并连续生成提示词
+                      {performableEstimate ? `（纯表演估算约 ${performableEstimate} 秒）` : ''}。
                     </span>
+                  </div>
+                  <div className="row-flex" style={{ gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <span className="muted" style={{ fontSize: 12 }}>单镜上限</span>
+                    <div className="seg" role="group" aria-label="单镜时长上限">
+                      {SEGMENT_MAX_CAP_PRESETS.map((sec) => (
+                        <button
+                          key={sec}
+                          type="button"
+                          disabled={disabled || isBusy || aiSegmenting}
+                          aria-pressed={activeCapPreset === sec}
+                          onClick={() =>
+                            writePromptSegmentationPrefs({
+                              maxSegmentSecondsMode: 'custom',
+                              customMaxSegmentSeconds: sec,
+                            })
+                          }
+                        >
+                          {sec}s
+                        </button>
+                      ))}
+                    </div>
                   </div>
                   <div className="script-no-timeline-actions">
                     <button
@@ -644,7 +659,7 @@ export function ScriptWorkspacePanels({
                           type="number"
                           className="input"
                           aria-label="每段秒数"
-                          min={5}
+                          min={3}
                           max={30}
                           step={0.5}
                           disabled={disabled || isBusy || aiSegmenting}
@@ -670,10 +685,36 @@ export function ScriptWorkspacePanels({
               ) : (
                 <>
                   <div className="script-no-timeline-copy">
-                    <strong>本场尚未创建作品集时间线</strong>
+                    <strong>
+                      本场尚未创建作品集时间线（
+                      {isShortDramaTrack ? '短剧台 · 单集基准 150–210s' : '电影台 · 单场独立规划'}）
+                    </strong>
                     <span>
-                      当前已关闭「智能分段」，需先完成分段才能生成提示词；也可开启「智能分段」全自动完成。
+                      按 3–{activeCapPreset}s 长短错落分段
+                      {performableEstimate ? `（纯表演估算约 ${performableEstimate} 秒）` : ''}
+                      ；当前已关闭「智能分段」，需先分段再生成提示词。
                     </span>
+                  </div>
+                  <div className="row-flex" style={{ gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <span className="muted" style={{ fontSize: 12 }}>单镜上限</span>
+                    <div className="seg" role="group" aria-label="单镜时长上限">
+                      {SEGMENT_MAX_CAP_PRESETS.map((sec) => (
+                        <button
+                          key={sec}
+                          type="button"
+                          disabled={disabled || isBusy || aiSegmenting}
+                          aria-pressed={activeCapPreset === sec}
+                          onClick={() =>
+                            writePromptSegmentationPrefs({
+                              maxSegmentSecondsMode: 'custom',
+                              customMaxSegmentSeconds: sec,
+                            })
+                          }
+                        >
+                          {sec}s
+                        </button>
+                      ))}
+                    </div>
                   </div>
                   <div className="script-no-timeline-actions">
                     <button
@@ -727,7 +768,7 @@ export function ScriptWorkspacePanels({
                         type="number"
                         className="input"
                         aria-label="每段秒数"
-                        min={5}
+                        min={3}
                         max={30}
                         step={0.5}
                         disabled={disabled || isBusy || aiSegmenting}
@@ -773,7 +814,6 @@ export function ScriptWorkspacePanels({
           )}
         </div>
       </section>
-
       <section
         className="panel script-preview-panel"
         data-od-id="script-preview-panel"

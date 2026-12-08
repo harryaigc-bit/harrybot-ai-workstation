@@ -7,10 +7,8 @@ import type {
   IpcChannel,
   IpcResponseMap,
 } from '@hairuibo/ipc-contracts';
-
 type Channel = keyof FilmProductionIpcRequestMap;
 type Subscribe = (channel: string, listener: (payload: unknown) => void) => () => void;
-
 export function createFilmProductionApi(
   invokeChannel: <TChannel extends IpcChannel>(
     channel: TChannel,
@@ -23,7 +21,6 @@ export function createFilmProductionApi(
     request: FilmProductionIpcRequestMap[TChannel],
   ): Promise<FilmProductionIpcResponseMap[TChannel]> =>
     invokeChannel(channel, request) as Promise<FilmProductionIpcResponseMap[TChannel]>;
-
   return {
     getDpLock: (request) => invoke(FILM_PRODUCTION_CHANNELS.DP_LOCK_GET, request),
     upsertDpLock: (request) => invoke(FILM_PRODUCTION_CHANNELS.DP_LOCK_UPSERT, request),

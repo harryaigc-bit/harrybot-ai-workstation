@@ -7,9 +7,7 @@ import {
   type ScriptConversionTask,
 } from '../prompt-workspace/script-task-queue';
 import { readPromptActivities, type LocalTaskStatus } from '../shell/workflow-task-events';
-
 export type TaskKind = 'prompt' | 'video' | 'image';
-
 export interface WorkflowTaskRow {
   readonly id: string;
   readonly kind: TaskKind;
@@ -25,7 +23,6 @@ export interface WorkflowTaskRow {
   readonly imageProvider?: 'codex' | 'ollama';
   readonly executionId?: string;
 }
-
 export const taskStatusLabels: Record<LocalTaskStatus, string> = {
   pending: '待生成',
   running: '进行中',
@@ -33,7 +30,6 @@ export const taskStatusLabels: Record<LocalTaskStatus, string> = {
   failed: '失败',
   cancelled: '已取消',
 };
-
 export function readLocalTasks(projectId: string): WorkflowTaskRow[] {
   const prompts = listProjectScriptTasks(projectId).map<WorkflowTaskRow>((task) => ({
     id: `script:${task.id}`,
@@ -93,7 +89,6 @@ export function readLocalTasks(projectId: string): WorkflowTaskRow[] {
   );
   return [...prompts, ...direct, ...videos];
 }
-
 export function executionRow(task: ExecutionTaskView): WorkflowTaskRow {
   const mode = task.model.generationMode.toLowerCase();
   const kind = /^(?:t2i|i2i|text_to_image|image_to_image)$/.test(mode) ? 'image' : 'video';
@@ -136,7 +131,6 @@ export function executionRow(task: ExecutionTaskView): WorkflowTaskRow {
     updatedAt: task.updatedAt,
   };
 }
-
 export function imageRow(task: WorkflowImageTask): WorkflowTaskRow {
   return {
     id: `image:${task.id}`,

@@ -1,8 +1,6 @@
-/** One writing specification shared by the world editor, IPC validation and agent context. */
 export const WORLD_BIBLE_FORMAT = 'hairuibo.world-bible/v1';
 export const WORLD_BIBLE_PREFIX = 'world-bible:';
 export const WORLD_FIELD_LIMIT = 2000;
-
 export interface WorldField {
   readonly id: string;
   readonly label: string;
@@ -14,7 +12,6 @@ export interface WorldSection {
   readonly title: string;
   readonly fields: readonly WorldField[];
 }
-
 export const WORLD_SECTIONS: readonly WorldSection[] = [
   {
     id: 'time-place',
@@ -170,17 +167,14 @@ export const WORLD_SECTIONS: readonly WorldSection[] = [
     ],
   },
 ];
-
 export interface WorldBibleBody {
   readonly format: typeof WORLD_BIBLE_FORMAT;
   readonly sectionId: string;
   readonly fields: Readonly<Record<string, string>>;
 }
-
 export function worldSection(subtype: string | null | undefined): WorldSection | undefined {
   return WORLD_SECTIONS.find((section) => subtype === WORLD_BIBLE_PREFIX + section.id);
 }
-
 export function encodeWorldSection(
   section: WorldSection,
   fields: Readonly<Record<string, string>>,
@@ -191,7 +185,6 @@ export function encodeWorldSection(
     fields: Object.fromEntries(section.fields.map((field) => [field.id, fields[field.id] ?? ''])),
   });
 }
-
 export function decodeWorldSection(body: string | null, section: WorldSection): WorldBibleBody {
   let value: unknown;
   try {
@@ -227,7 +220,6 @@ export function decodeWorldSection(body: string | null, section: WorldSection): 
     ),
   };
 }
-
 export function validateWorldSection(
   kind: string,
   subtype: string | null,
@@ -246,7 +238,6 @@ export function validateWorldSection(
       throw new Error(`正式设定还需填写：${missing.map((field) => field.label).join('、')}。`);
   }
 }
-
 export const WORLD_BIBLE_GUIDE = {
   version: WORLD_BIBLE_FORMAT,
   sections: WORLD_SECTIONS.map((section) => ({
@@ -277,6 +268,5 @@ export const WORLD_BIBLE_GUIDE = {
     'https://assets.cdn.bbcmaestro.com/fb6bcb97c856a4db3429dc092eed5b05.pdf?version=1623169272',
   ],
 };
-
 export const WORLD_AGENT_INSTRUCTIONS =
   '世界观创作先读取 read_writing 返回的 world.guide 与 world.entries，遵循共享字段规范。背景设定、世界规则、阵营组织都保存到当前作品的真实世界观条目：先查询 world.guide.operations 中的接口，再用 execute_creative_action 创建或更新。不要重复创建同一 subtype 的设定，不将待定内容冒充已确认事实。修改规范设定传 expectedRevision，冲突后重新读取；保存后读回核对，向用户报告实际写入的类别和条目数量。写剧本前读取相关正式设定，持续遵守其边界。';

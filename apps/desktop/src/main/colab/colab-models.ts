@@ -1,7 +1,3 @@
-/**
- * Pure model preset catalog and remote Python script builders for the Colab <-> Google Drive
- * persistent model warehouse and fast Colab local NVMe SSD staging workflow.
- */
 import { COLAB_MODEL_CATEGORIES, COLAB_VIDEO_PRESETS } from '@hairuibo/ipc-contracts';
 import type {
   ColabModelCategory,
@@ -9,7 +5,6 @@ import type {
   ColabModelsSummary,
   ColabVideoPresetId,
 } from '@hairuibo/ipc-contracts';
-
 export interface PresetModelSpec {
   readonly category: ColabModelCategory;
   readonly filename: string;
@@ -19,7 +14,6 @@ export interface PresetModelSpec {
   readonly sizeBytes: number;
   readonly required: boolean;
 }
-
 const MINIMAX_H3_STANDARD_SPECS: readonly PresetModelSpec[] = [
   {
     category: 'diffusion_models',
@@ -58,7 +52,6 @@ const MINIMAX_H3_STANDARD_SPECS: readonly PresetModelSpec[] = [
     required: true,
   },
 ];
-
 const MINIMAX_H3_TURBO_SPECS: readonly PresetModelSpec[] = [
   ...MINIMAX_H3_STANDARD_SPECS,
   {
@@ -71,7 +64,6 @@ const MINIMAX_H3_TURBO_SPECS: readonly PresetModelSpec[] = [
     required: true,
   },
 ];
-
 const H3_HD_UPSCALER: PresetModelSpec = {
   category: 'latent_upscale_models',
   filename: 'minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors',
@@ -82,7 +74,6 @@ const H3_HD_UPSCALER: PresetModelSpec = {
   sizeBytes: 690592992,
   required: true,
 };
-
 const H3_BALANCED_LORA: PresetModelSpec = {
   category: 'loras',
   filename: 'minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors',
@@ -92,18 +83,14 @@ const H3_BALANCED_LORA: PresetModelSpec = {
   sizeBytes: 1956193000,
   required: true,
 };
-
 const MINIMAX_H3_QUALITY_HD_SPECS = [...MINIMAX_H3_STANDARD_SPECS, H3_HD_UPSCALER];
 const MINIMAX_H3_BALANCED_HD_SPECS = [...MINIMAX_H3_QUALITY_HD_SPECS, H3_BALANCED_LORA];
-
 const H3_REFERENCE_UNET: PresetModelSpec = {
   ...MINIMAX_H3_STANDARD_SPECS[0]!,
   filename: 'minimax_h3_ref2va_pruned_int8_convrot.safetensors',
   remotePath: 'diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors',
 };
-
 const MINIMAX_H3_REFERENCE_HD_SPECS = [H3_REFERENCE_UNET, ...MINIMAX_H3_QUALITY_HD_SPECS.slice(1)];
-
 function wanSpec(
   category: ColabModelCategory,
   filename: string,
@@ -119,7 +106,6 @@ function wanSpec(
     required: true,
   };
 }
-
 const WAN22_5B_HD_SPECS = [
   wanSpec('diffusion_models', 'wan2.2_ti2v_5B_fp16.safetensors', 9999658848),
   wanSpec('text_encoders', 'umt5_xxl_fp8_e4m3fn_scaled.safetensors', 6735906897),
@@ -134,7 +120,6 @@ const WAN22_5B_HD_SPECS = [
     required: true,
   },
 ] satisfies readonly PresetModelSpec[];
-
 export function isH3HdPreset(preset: ColabVideoPresetId | false) {
   return (
     preset === 'minimax_h3_balanced_hd' ||
@@ -142,7 +127,6 @@ export function isH3HdPreset(preset: ColabVideoPresetId | false) {
     preset === 'minimax_h3_reference_hd'
   );
 }
-
 const MINIMAX_H3_COMPACT_SPECS: readonly PresetModelSpec[] = [
   {
     category: 'diffusion_models',
@@ -181,7 +165,6 @@ const MINIMAX_H3_COMPACT_SPECS: readonly PresetModelSpec[] = [
     required: true,
   },
 ];
-
 export function getPresetModelSpecs(preset: ColabVideoPresetId): readonly PresetModelSpec[] {
   switch (preset) {
     case 'minimax_h3_turbo':
@@ -202,7 +185,6 @@ export function getPresetModelSpecs(preset: ColabVideoPresetId): readonly Preset
       return [];
   }
 }
-
 export interface RemoteModelScriptOptions {
   readonly preset: ColabVideoPresetId;
   readonly driveModelsDir: string;
@@ -211,7 +193,6 @@ export interface RemoteModelScriptOptions {
   readonly downloadMissing?: boolean;
   readonly syncToLocal?: boolean;
 }
-
 function pythonDriveResolverLines(): string[] {
   return [
     'def resolve_drive_models_dir(explicit):',
@@ -301,7 +282,6 @@ function pythonDriveResolverLines(): string[] {
     '    }',
   ];
 }
-
 function pythonChunkCopyLines(): string[] {
   return [
     'def chunked_copy(src, dst, label, idx, total, verb="拉取", verb_ing="正在拉取", target_desc="到本地高速盘"):',
@@ -358,7 +338,6 @@ function pythonChunkCopyLines(): string[] {
     '    return True',
   ];
 }
-
 function pythonEnsureHfHubLines(): string[] {
   return [
     'def ensure_hf_hub():',
@@ -376,7 +355,6 @@ function pythonEnsureHfHubLines(): string[] {
     '        return hf_hub_download',
   ];
 }
-
 export function buildRemoteModelInspectScript(opts: RemoteModelScriptOptions): string {
   const specs = getPresetModelSpecs(opts.preset);
   const payload = JSON.stringify({
@@ -385,7 +363,6 @@ export function buildRemoteModelInspectScript(opts: RemoteModelScriptOptions): s
     localModelsDir: opts.localModelsDir.trim() || '/content/local-models',
     specs,
   });
-
   return [
     'import json, os, shutil',
     '',
@@ -397,7 +374,6 @@ export function buildRemoteModelInspectScript(opts: RemoteModelScriptOptions): s
     'print("HAIRUIBO_MODELS_JSON=" + json.dumps(summary, ensure_ascii=False), flush=True)',
   ].join('\n');
 }
-
 export function buildRemoteModelSyncScript(opts: RemoteModelScriptOptions): string {
   const specs = getPresetModelSpecs(opts.preset);
   const payload = JSON.stringify({
@@ -409,7 +385,6 @@ export function buildRemoteModelSyncScript(opts: RemoteModelScriptOptions): stri
     syncToLocal: opts.syncToLocal !== false,
     specs,
   });
-
   return [
     'import json, os, shutil, subprocess, sys, time',
     '',
@@ -464,7 +439,6 @@ export function buildRemoteModelSyncScript(opts: RemoteModelScriptOptions): stri
     'print("[hairuibo-colab] HAIRUIBO_MODELS_SYNC_OK", flush=True)',
   ].join('\n');
 }
-
 export interface RemoteCustomModelDownloadOptions {
   readonly repoId: string;
   readonly remoteFile: string;
@@ -475,7 +449,6 @@ export interface RemoteCustomModelDownloadOptions {
   readonly syncToLocal: boolean;
   readonly preset: ColabVideoPresetId;
 }
-
 export function buildRemoteCustomModelDownloadScript(
   opts: RemoteCustomModelDownloadOptions,
 ): string {
@@ -490,7 +463,6 @@ export function buildRemoteCustomModelDownloadScript(
     preset: opts.preset,
     specs: getPresetModelSpecs(opts.preset),
   });
-
   return [
     'import json, os, shutil, subprocess, sys, time',
     '',
@@ -530,10 +502,8 @@ export function buildRemoteCustomModelDownloadScript(
     'print("[hairuibo-colab] HAIRUIBO_CUSTOM_DOWNLOAD_OK", flush=True)',
   ].join('\n');
 }
-
 const VALID_PRESETS = new Set<string>(COLAB_VIDEO_PRESETS);
 const VALID_CATEGORIES = new Set<string>(COLAB_MODEL_CATEGORIES);
-
 export function parseModelsSummaryFromOutput(
   output: string,
   checkedAt: string,

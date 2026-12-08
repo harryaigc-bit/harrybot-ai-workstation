@@ -1,7 +1,3 @@
-/**
- * Pre-M14 G-03 — AiProviderSettingsService against the REAL APP_REGISTRY schema
- * (production migrations), with an in-memory vault standing in for OS secure storage.
- */
 import { beforeEach, describe, expect, it } from 'vitest';
 import Database from 'better-sqlite3';
 import { AI_ERROR_CODES } from '@hairuibo/error-codes';
@@ -16,7 +12,6 @@ import {
   normalizePromptApiBaseUrl,
   type CredentialVault,
 } from './ai-provider-settings-service';
-
 class MemoryVault implements CredentialVault {
   available = true;
   readonly files = new Map<string, string>();
@@ -37,14 +32,11 @@ class MemoryVault implements CredentialVault {
     this.files.delete(handle);
   }
 }
-
 const SECRET = 'sk-test-SECRET-1234567890';
-
 describe('AiProviderSettingsService (G-03)', () => {
   let db: Database.Database;
   let vault: MemoryVault;
   let service: AiProviderSettingsService;
-
   beforeEach(() => {
     db = new Database(':memory:');
     db.pragma('foreign_keys = ON');
@@ -56,7 +48,6 @@ describe('AiProviderSettingsService (G-03)', () => {
     vault = new MemoryVault();
     service = new AiProviderSettingsService(db, vault);
   });
-
   it('keeps the prompt key on the same origin and detaches it before switching to Ollama', () => {
     const config = {baseUrl: 'https://api.example.com/v1', modelName: 'example'};
     const provider = service.savePromptApi(config);
@@ -67,7 +58,6 @@ describe('AiProviderSettingsService (G-03)', () => {
     expect(service.getTestContext(provider.providerId).secret).toBeNull();
     expect(vault.files.size).toBe(0);
   });
-
   it('detaches the video credential on a change of origin', () => {
     const config = { displayName: 'Video', providerType: 'CUSTOM', baseUrl: 'https://one.example/video' };
     const provider = service.saveVideoProvider(config);
@@ -75,7 +65,6 @@ describe('AiProviderSettingsService (G-03)', () => {
     service.saveVideoProvider({...config, providerId: provider.providerId, baseUrl: 'https://two.example/video'});
     expect(service.getTestContext(provider.providerId).secret).toBeNull();
   });
-
   describe('base URL rules', () => {
     it('accepts https, and http only for a LOCAL loopback provider', () => {
       expect(validateProviderBaseUrl('https://api.example.com/v1/', 'CLOUD')).toBe(
@@ -88,7 +77,6 @@ describe('AiProviderSettingsService (G-03)', () => {
         'http://localhost:11434',
       );
     });
-
     it.each([
       ['', 'CLOUD'],
       ['not a url', 'CLOUD'],
@@ -111,7 +99,6 @@ describe('AiProviderSettingsService (G-03)', () => {
       );
     });
   });
-
   describe('Prompt API base URL', () => {
     it('allows an intranet endpoint when configured as a private deployment', () => {
       const base = 'https://192.168.1.5/v1';
@@ -120,7 +107,6 @@ describe('AiProviderSettingsService (G-03)', () => {
         expect(() => normalizePromptApiBaseUrl(base, mode)).toThrow();
       }
     });
-
     it.each([
       ['https://modelservice.jdcloud.com/v1', 'https://modelservice.jdcloud.com/v1'],
       ['https://modelservice.jdcloud.com/v1/', 'https://modelservice.jdcloud.com/v1'],
@@ -139,7 +125,6 @@ describe('AiProviderSettingsService (G-03)', () => {
     ])('reduces the pasted call address %s to its Base URL', (raw, expected) => {
       expect(normalizePromptApiBaseUrl(raw, 'CLOUD')).toBe(expected);
     });
-
     it('keeps every safety rule of the base URL validation', () => {
       expect(() =>
         normalizePromptApiBaseUrl('http://api.example.com/v1/chat/completions', 'CLOUD'),
@@ -148,7 +133,6 @@ describe('AiProviderSettingsService (G-03)', () => {
         normalizePromptApiBaseUrl('https://api.example.com/v1?key=1', 'CLOUD'),
       ).toThrow();
     });
-
     it('stores the Base URL when the call address is saved, and keeps one provider for both spellings', () => {
       const first = service.savePromptApi({
         baseUrl: 'https://modelservice.jdcloud.com/v1/chat/completions',
@@ -163,7 +147,6 @@ describe('AiProviderSettingsService (G-03)', () => {
       expect(second.baseUrl).toBe('https://modelservice.jdcloud.com/v1');
     });
   });
-
   describe('Prompt API — one language-model configuration', () => {
     it('starts empty, then saves exactly one provider with one model, untested', () => {
       expect(service.getPromptApi()).toBeNull();
@@ -182,7 +165,6 @@ describe('AiProviderSettingsService (G-03)', () => {
       });
       expect(saved.models.map((m) => m.modelId)).toEqual(['gpt-x']);
       expect(saved.models[0]?.capabilities).toEqual(['TEXT_GENERATION', 'STRUCTURED_OUTPUT']);
-
       const again = service.savePromptApi({
         baseUrl: 'https://llm.example.com/v1',
         modelName: 'gpt-y',
@@ -191,7 +173,6 @@ describe('AiProviderSettingsService (G-03)', () => {
       expect(again.models.map((m) => m.modelId)).toEqual(['gpt-y']);
       expect(service.listProviders('PROMPT')).toHaveLength(1);
     });
-
     it('a local model needs no key and must be on this machine', () => {
       const local = service.savePromptApi({
         baseUrl: 'http://127.0.0.1:1234/v1',
@@ -211,7 +192,6 @@ describe('AiProviderSettingsService (G-03)', () => {
         }),
       ).toThrow(expect.objectContaining({ code: AI_ERROR_CODES.AI_SETTINGS_REQUEST_INVALID }));
     });
-
     it('refuses to edit the language model through the generic provider/model operations', () => {
       const prompt = service.savePromptApi({
         baseUrl: 'https://llm.example.com/v1',
@@ -237,7 +217,6 @@ describe('AiProviderSettingsService (G-03)', () => {
         expect.objectContaining({ code: AI_ERROR_CODES.AI_PROVIDER_PURPOSE_INVALID }),
       );
     });
-
     it('clear removes provider, model and key (and the stored bytes)', () => {
       const prompt = service.savePromptApi({
         baseUrl: 'https://llm.example.com/v1',
@@ -249,13 +228,11 @@ describe('AiProviderSettingsService (G-03)', () => {
       expect(service.getPromptApi()).toBeNull();
       expect(vault.files.size).toBe(0);
       expect(service.clearPromptApi()).toEqual({ removed: false });
-      // a new configuration can be saved again
       expect(
         service.savePromptApi({ baseUrl: 'https://llm.example.com/v1', modelName: 'm' }).purpose,
       ).toBe('PROMPT');
     });
   });
-
   describe('credentials', () => {
     it('stores only a handle; the secret is never in a view, the database or an error', () => {
       const prompt = service.savePromptApi({
@@ -264,18 +241,14 @@ describe('AiProviderSettingsService (G-03)', () => {
       });
       const status = service.setCredential(prompt.providerId, `  ${SECRET}  `);
       expect(status).toMatchObject({ configured: true, status: 'PENDING' });
-
       const refs = new CredentialReferenceRepository(db).findByProviderId(prompt.providerId);
       expect(refs).toHaveLength(1);
       expect(refs[0]?.credentialRef.startsWith('hairuibo-safe-storage:')).toBe(true);
       expect(refs[0]?.credentialType).toBe('API_KEY');
       expect(vault.read(refs[0]!.credentialRef)).toBe(SECRET);
-
-      // nothing the Renderer can receive contains the key
       expect(JSON.stringify(service.getPromptApi())).not.toContain('SECRET');
       expect(JSON.stringify(service.listProviders())).not.toContain('SECRET');
       expect(JSON.stringify(service.credentialStatus(prompt.providerId))).not.toContain('SECRET');
-      // nor does any table in the registry database
       const dump = JSON.stringify(
         (
           db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all() as {
@@ -285,7 +258,6 @@ describe('AiProviderSettingsService (G-03)', () => {
       );
       expect(dump).not.toContain('SECRET');
     });
-
     it('replacing a key removes the previous stored bytes; clearing removes them all', () => {
       const prompt = service.savePromptApi({
         baseUrl: 'https://llm.example.com/v1',
@@ -304,7 +276,6 @@ describe('AiProviderSettingsService (G-03)', () => {
       });
       expect(vault.files.size).toBe(0);
     });
-
     it('fails safely when secure storage is unavailable (no plaintext fallback)', () => {
       const prompt = service.savePromptApi({
         baseUrl: 'https://llm.example.com/v1',
@@ -318,7 +289,6 @@ describe('AiProviderSettingsService (G-03)', () => {
       expect(vault.files.size).toBe(0);
       expect(service.secureStorageAvailable()).toBe(false);
     });
-
     it.each([[''], ['   '], ['a\nb'], ['a'.repeat(5000)], [42], [null]])(
       'refuses key %j',
       (secret) => {
@@ -330,7 +300,6 @@ describe('AiProviderSettingsService (G-03)', () => {
         expect(vault.files.size).toBe(0);
       },
     );
-
     it('keeps the previous usable key if replacing it fails during the database transaction', () => {
       const prompt = service.savePromptApi({baseUrl: 'https://llm.example.com/v1', modelName: 'm'});
       service.setCredential(prompt.providerId, SECRET);
@@ -339,7 +308,6 @@ describe('AiProviderSettingsService (G-03)', () => {
       expect(service.getTestContext(prompt.providerId).secret).toBe(SECRET);
       expect(vault.files.size).toBe(1);
     });
-
     it('rolls the stored bytes back when the reference cannot be recorded', () => {
       const prompt = service.savePromptApi({
         baseUrl: 'https://llm.example.com/v1',
@@ -350,7 +318,6 @@ describe('AiProviderSettingsService (G-03)', () => {
       expect(vault.files.size).toBe(0);
     });
   });
-
   describe('connection state', () => {
     it('CONNECTED verifies the key; changing address, key or model returns to "not tested"', () => {
       const prompt = service.savePromptApi({
@@ -359,27 +326,22 @@ describe('AiProviderSettingsService (G-03)', () => {
       });
       service.setCredential(prompt.providerId, SECRET);
       const credentials = new CredentialReferenceRepository(db);
-
       const connected = service.recordConnectionResult(prompt.providerId, {
         status: 'CONNECTED',
         reportedModelCount: 3,
       });
       expect(connected.connection).toMatchObject({ status: 'CONNECTED', label: '已连接' });
       expect(connected.credential.status).toBe('VERIFIED');
-      // what the Prompt Workspace consumes
       expect(credentials.findVerifiedByProviderId(prompt.providerId)).toHaveLength(1);
-
       service.savePromptApi({ baseUrl: 'https://llm.example.com/v2', modelName: 'm' });
       expect(service.getPromptApi()?.connection.status).toBe('UNTESTED');
       expect(credentials.findVerifiedByProviderId(prompt.providerId)).toHaveLength(0);
-
       service.recordConnectionResult(prompt.providerId, {
         status: 'CONNECTED',
         reportedModelCount: 1,
       });
       service.savePromptApi({ baseUrl: 'https://llm.example.com/v2', modelName: 'other-model' });
       expect(service.getPromptApi()?.connection.status).toBe('UNTESTED');
-
       service.recordConnectionResult(prompt.providerId, {
         status: 'CONNECTED',
         reportedModelCount: 1,
@@ -388,7 +350,6 @@ describe('AiProviderSettingsService (G-03)', () => {
       expect(service.getPromptApi()?.connection.status).toBe('UNTESTED');
       expect(service.getPromptApi()?.credential.status).toBe('PENDING');
     });
-
     it('saving the same values keeps the connection state', () => {
       const prompt = service.savePromptApi({
         baseUrl: 'https://llm.example.com/v1',
@@ -402,7 +363,6 @@ describe('AiProviderSettingsService (G-03)', () => {
       service.savePromptApi({ baseUrl: 'https://llm.example.com/v1', modelName: 'm' });
       expect(service.getPromptApi()?.connection.status).toBe('CONNECTED');
     });
-
     it('a bad key marks the credential INVALID; other failures leave it unverified', () => {
       const prompt = service.savePromptApi({
         baseUrl: 'https://llm.example.com/v1',
@@ -422,7 +382,6 @@ describe('AiProviderSettingsService (G-03)', () => {
         }).credential.status,
       ).toBe('PENDING');
     });
-
     it('a cloud provider without a key is never "connected"', () => {
       const prompt = service.savePromptApi({
         baseUrl: 'https://llm.example.com/v1',
@@ -435,7 +394,6 @@ describe('AiProviderSettingsService (G-03)', () => {
       expect(view.connection.status).toBe('NO_CREDENTIAL');
       expect(view.connection.label).toBe('未填写 API Key');
     });
-
     it('a local model without a key can be connected', () => {
       const local = service.savePromptApi({
         baseUrl: 'http://127.0.0.1:1234/v1',
@@ -449,7 +407,6 @@ describe('AiProviderSettingsService (G-03)', () => {
         }).connection.status,
       ).toBe('CONNECTED');
     });
-
     it('exposes the secret only to the main-process test context', () => {
       const prompt = service.savePromptApi({
         baseUrl: 'https://llm.example.com/v1',
@@ -467,38 +424,30 @@ describe('AiProviderSettingsService (G-03)', () => {
       });
     });
   });
-
   describe('Video API — several providers', () => {
     const video = (name: string, type = 'MINIMAX_H3') => ({
       providerType: type,
       displayName: name,
       baseUrl: 'https://video.example.com/api',
     });
-
     it('first video provider becomes the default; default follows enable/delete', () => {
       const a = service.saveVideoProvider(video('海螺'));
       const b = service.saveVideoProvider(video('即梦', 'SEEDANCE'));
       expect(a.isDefault).toBe(true);
       expect(b.isDefault).toBe(false);
       expect(service.listProviders('VIDEO').map((p) => p.displayName)).toEqual(['海螺', '即梦']);
-
       expect(service.setDefaultVideoProvider(b.providerId).isDefault).toBe(true);
       expect(service.getProvider(a.providerId).isDefault).toBe(false);
-
-      // disabling the default moves it to the next enabled provider
       service.setProviderEnabled(b.providerId, false);
       expect(service.getProvider(a.providerId).isDefault).toBe(true);
       expect(() => service.setDefaultVideoProvider(b.providerId)).toThrow(
         expect.objectContaining({ code: AI_ERROR_CODES.AI_PROVIDER_DISABLED }),
       );
-
-      // no enabled provider → no default
       service.setProviderEnabled(a.providerId, false);
       expect(service.listProviders('VIDEO').some((p) => p.isDefault)).toBe(false);
       service.setProviderEnabled(a.providerId, true);
       expect(service.getProvider(a.providerId).isDefault).toBe(true);
     });
-
     it('delete needs explicit confirmation and removes models, key and bytes', () => {
       const a = service.saveVideoProvider(video('海螺'));
       const b = service.saveVideoProvider(video('即梦', 'SEEDANCE'));
@@ -520,10 +469,8 @@ describe('AiProviderSettingsService (G-03)', () => {
       expect(() => service.getProvider(a.providerId)).toThrow(
         expect.objectContaining({ code: AI_ERROR_CODES.AI_PROVIDER_NOT_FOUND }),
       );
-      // a deleted provider's name can be configured again
       expect(service.saveVideoProvider(video('海螺')).displayName).toBe('海螺');
     });
-
     it('models: validated capabilities, restore after delete, default model, enable/disable', () => {
       const a = service.saveVideoProvider(video('海螺'));
       const model = service.saveModel({
@@ -549,7 +496,6 @@ describe('AiProviderSettingsService (G-03)', () => {
           capabilities: [],
         }),
       ).toThrow(expect.objectContaining({ code: AI_ERROR_CODES.AI_SETTINGS_REQUEST_INVALID }));
-
       const withDefault = service.setDefaultModel(a.providerId, model.modelProfileId);
       expect(withDefault.defaultModelId).toBe(model.modelProfileId);
       service.setModelEnabled(model.modelProfileId, false);
@@ -557,7 +503,6 @@ describe('AiProviderSettingsService (G-03)', () => {
       expect(() => service.setDefaultModel(a.providerId, model.modelProfileId)).toThrow(
         expect.objectContaining({ code: AI_ERROR_CODES.AI_MODEL_NOT_FOUND }),
       );
-
       service.deleteModel(model.modelProfileId);
       expect(service.listModels(a.providerId)).toEqual([]);
       expect(service.getProvider(a.providerId).defaultModelId).toBeNull();
@@ -569,8 +514,6 @@ describe('AiProviderSettingsService (G-03)', () => {
       });
       expect(restored.modelProfileId).toBe(model.modelProfileId);
       expect(service.listModels(a.providerId)).toHaveLength(1);
-
-      // Editing modelId updates model_id and resets CONNECTED status
       service.setCredential(a.providerId, SECRET);
       expect(
         service.recordConnectionResult(a.providerId, {
@@ -597,7 +540,6 @@ describe('AiProviderSettingsService (G-03)', () => {
         }),
       ).toThrow(expect.objectContaining({ code: AI_ERROR_CODES.AI_MODEL_NOT_FOUND }));
     });
-
     it('a model belongs to its provider only', () => {
       const a = service.saveVideoProvider(video('海螺'));
       const b = service.saveVideoProvider(video('即梦', 'SEEDANCE'));
@@ -620,7 +562,6 @@ describe('AiProviderSettingsService (G-03)', () => {
         expect.objectContaining({ code: AI_ERROR_CODES.AI_MODEL_NOT_FOUND }),
       );
     });
-
     it('Prompt and Video configurations are independent', () => {
       const prompt = service.savePromptApi({
         baseUrl: 'https://llm.example.com/v1',
@@ -635,7 +576,6 @@ describe('AiProviderSettingsService (G-03)', () => {
       service.deleteProvider(a.providerId, true);
       expect(service.getPromptApi()).not.toBeNull();
     });
-
     it('unknown provider and model ids answer a typed not-found', () => {
       expect(() => service.getProvider('missing')).toThrow(
         expect.objectContaining({ code: AI_ERROR_CODES.AI_PROVIDER_NOT_FOUND }),

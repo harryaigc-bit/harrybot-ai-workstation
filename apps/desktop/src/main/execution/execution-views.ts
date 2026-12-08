@@ -1,4 +1,3 @@
-/** Renderer DTOs for M13 tasks: Chinese labels, no paths, no bytes. */
 import { realpathSync, statSync } from 'node:fs';
 import { basename, isAbsolute, join, relative, sep } from 'node:path';
 import {
@@ -14,7 +13,6 @@ import type {
   ExecutionResultView,
   ExecutionTaskView,
 } from '@hairuibo/ipc-contracts';
-
 export function canRetryTask(task: ExecutionTask): boolean {
   if (task.originProjectId) return false;
   if (task.status === 'FAILED') return task.failure?.retry.retryable === true;
@@ -23,7 +21,6 @@ export function canRetryTask(task: ExecutionTask): boolean {
     task.attempt < MAX_EXECUTION_ATTEMPTS
   );
 }
-
 export function taskView(task: ExecutionTask): ExecutionTaskView {
   const { source, failure } = task;
   return {
@@ -78,8 +75,6 @@ export function taskView(task: ExecutionTask): ExecutionTaskView {
     historical: Boolean(task.originProjectId),
   };
 }
-
-/** Absolute path of a stored result inside the project root, or null if it escapes the root. */
 export function resultPath(projectRoot: string, result: ExecutionResultAsset): string | null {
   try {
     if (isAbsolute(result.storagePath) || result.storagePath.includes(':')) return null;
@@ -93,7 +88,6 @@ export function resultPath(projectRoot: string, result: ExecutionResultAsset): s
     return null;
   }
 }
-
 function resultView(projectRoot: string, result: ExecutionResultAsset): ExecutionResultView {
   const path = resultPath(projectRoot, result);
   let available: boolean;
@@ -114,7 +108,6 @@ function resultView(projectRoot: string, result: ExecutionResultAsset): Executio
     available,
   };
 }
-
 export function detailView(projectRoot: string, detail: ExecutionTaskDetail): ExecutionDetailView {
   return {
     task: taskView(detail.task),

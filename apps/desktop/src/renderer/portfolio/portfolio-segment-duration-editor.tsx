@@ -7,7 +7,6 @@ import {
 import type { PortfolioViewProps } from './portfolio-view-props';
 import { portfolioDisabled } from './portfolio-view-props';
 import { PortfolioModal } from './portfolio-modal';
-
 export function PortfolioSegmentDurationEditor({
   state,
   store,

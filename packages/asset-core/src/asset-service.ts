@@ -1,18 +1,3 @@
-/**
- * Asset Service
- *
- * Core service for Asset lifecycle operations.
- * Orchestrates Repository, Version, Reference, and Tag services.
- *
- * Operations:
- * - get / list / update
- * - import / replace
- * - restoreVersion
- * - recycle / restoreFromRecycle / forceDelete / purge
- * - relink
- * - fork
- */
-
 import { createHash } from 'node:crypto';
 import { closeSync, openSync, readSync, realpathSync } from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
@@ -29,9 +14,6 @@ import { AssetTagRepository } from './asset-tag-repository';
 import type { Asset, AssetListFilter, AssetReference } from './types';
 import type { AssetReferenceInfo } from './asset-reference-service';
 import { assertDefined } from '@hairuibo/shared-types';
-
-// ---- Result Types (IPC-aligned) ----
-
 export interface AssetInfoResponse {
   readonly assetId: string;
   readonly projectId: string;
@@ -42,7 +24,6 @@ export interface AssetInfoResponse {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
 export interface AssetGetResult extends AssetInfoResponse {
   readonly description: string | null;
   readonly mimeType: string;
@@ -58,12 +39,10 @@ export interface AssetGetResult extends AssetInfoResponse {
   readonly deletedAt: string | null;
   readonly purgeAfter: string | null;
 }
-
 export interface AssetListResult {
   readonly assets: AssetInfoResponse[];
   readonly total: number;
 }
-
 export interface AssetImportResult extends AssetInfoResponse {
   readonly duplicateDetected: boolean;
   readonly duplicateInfo: {
@@ -73,18 +52,15 @@ export interface AssetImportResult extends AssetInfoResponse {
   } | null;
   readonly durationMs: number;
 }
-
 export interface AssetReplaceResult extends AssetInfoResponse {
   readonly previousVersionId: string | null;
   readonly durationMs: number;
 }
-
 export interface AssetRestoreVersionResult extends AssetInfoResponse {
   readonly currentVersionId: string;
   readonly previousVersionId: string | null;
   readonly durationMs: number;
 }
-
 export interface AssetRecycleResult {
   readonly assetId: string;
   readonly recycled: boolean;
@@ -92,13 +68,10 @@ export interface AssetRecycleResult {
   readonly references: AssetReferenceInfo[];
   readonly allowedActions: string[];
 }
-
 export interface AssetForkResult extends AssetInfoResponse {
   readonly movedReferenceCount: number;
   readonly durationMs: number;
 }
-
-/** Compare recorded storage paths independent of separator style and `.` segments. */
 function normalizeStoragePath(path: string): string {
   return path
     .replace(/\\/g, '/')
@@ -107,9 +80,6 @@ function normalizeStoragePath(path: string): string {
     .join('/')
     .toLowerCase();
 }
-
-// ---- Asset Service ----
-
 export class AssetService {
   private readonly db: Database.Database;
   private readonly assetRepo: AssetRepository;
@@ -117,7 +87,6 @@ export class AssetService {
   private readonly refRepo: AssetReferenceRepository;
   private readonly tagRepo: AssetTagRepository;
   private readonly logger?: ILogger;
-
   constructor(db: Database.Database, logger?: ILogger) {
     this.db = db;
     this.assetRepo = new AssetRepository(db);
@@ -126,12 +95,6 @@ export class AssetService {
     this.tagRepo = new AssetTagRepository(db);
     this.logger = logger;
   }
-
-  // ---- CRUD ----
-
-  /**
-   * Get a single asset by ID within a project.
-   */
   get(projectId: string, assetId: string): AssetGetResult {
     const asset = this.assetRepo.findByIdAndProject(assetId, projectId, true);
     if (!asset) {
@@ -142,10 +105,6 @@ export class AssetService {
     }
     return this.mapGetResult(asset);
   }
-
-  /**
-   * List assets with optional filters.
-   */
   list(projectId: string, filter?: AssetListFilter, limit = 100, offset = 0): AssetListResult {
     const result = this.assetRepo.list(projectId, filter, limit, offset);
     return {
@@ -153,10 +112,6 @@ export class AssetService {
       total: result.total,
     };
   }
-
-  /**
-   * Update asset metadata (name, description, metadata).
-   */
   update(
     projectId: string,
     assetId: string,
@@ -171,7 +126,6 @@ export class AssetService {
         `Asset not found: ${assetId} in project ${projectId}`,
       );
     }
-
     if (asset.lifecycleState !== 'ACTIVE') {
       throw new HairuiboError(
         ASSET_ERROR_CODES.ASSET_INVALID_STATE,
@@ -179,30 +133,14 @@ export class AssetService {
         { assetId, lifecycleState: asset.lifecycleState },
       );
     }
-
     const updated = this.assetRepo.update(assetId, {
       name,
       description: description !== undefined ? description : undefined,
       metadata: metadata ? JSON.stringify(metadata) : undefined,
     });
-
     this.logger?.info('Asset updated', { assetId, projectId });
     return this.mapInfoResponse(updated);
   }
-
-  // ---- Import & Replace ----
-
-  /**
-   * Import a new asset.
-   *
-   * Checks for duplicates by hash. If a duplicate is found and no
-   * duplicateDecision is provided, returns with duplicateDetected=true
-   * without creating a new asset.
-   *
-   * NOTE: File system operations (copying file to storage) are the
-   * responsibility of the IPC handler layer. This service only handles
-   * the database record.
-   */
   import(
     projectId: string,
     _filePath: string,
@@ -221,12 +159,9 @@ export class AssetService {
     metadata?: Record<string, unknown>,
   ): AssetImportResult {
     const startTime = Date.now();
-
-    // Check for duplicate
     const existing = this.assetRepo.findByHash(hashSha256, projectId);
     if (existing) {
       if (duplicateDecision === 'REPLACE') {
-        // Replace the existing asset
         const replaceResult = this.replace(
           projectId,
           existing.id,
@@ -249,7 +184,6 @@ export class AssetService {
           durationMs: Date.now() - startTime,
         };
       }
-
       if (duplicateDecision === 'KEEP_BOTH' || duplicateDecision === 'SKIP') {
         if (duplicateDecision === 'SKIP') {
           return {
@@ -265,7 +199,6 @@ export class AssetService {
         }
         // KEEP_BOTH - fall through to create new asset
       } else {
-        // No decision - report duplicate
         return {
           ...this.mapInfoResponse(existing),
           duplicateDetected: true,
@@ -278,8 +211,6 @@ export class AssetService {
         };
       }
     }
-
-    // Create new asset
     const asset = this.assetRepo.transaction(() => {
       const imported = this.assetRepo.create({
       projectId,
@@ -301,8 +232,6 @@ export class AssetService {
       const version = this.versionRepo.createInitial(imported, 'IMPORT');
       return this.assetRepo.update(imported.id, { currentVersionId: version.id });
     });
-
-    // Add tags if provided
     if (tags) {
       for (const tag of tags) {
         const colonIdx = tag.indexOf(':');
@@ -317,14 +246,12 @@ export class AssetService {
         }
       }
     }
-
     const durationMsResult = Date.now() - startTime;
     this.logger?.info('Asset imported', {
       assetId: asset.id,
       projectId,
       durationMs: durationMsResult,
     });
-
     return {
       ...this.mapInfoResponse(asset),
       duplicateDetected: false,
@@ -332,11 +259,6 @@ export class AssetService {
       durationMs: durationMsResult,
     };
   }
-
-  /**
-   * Replace an asset's file with a new version.
-   * Creates a new version record and updates the asset's version pointers.
-   */
   replace(
     projectId: string,
     assetId: string,
@@ -349,7 +271,6 @@ export class AssetService {
     durationMs?: number,
   ): AssetReplaceResult {
     const startTime = Date.now();
-
     const asset = this.assetRepo.findByIdAndProject(assetId, projectId);
     if (!asset) {
       throw new HairuiboError(
@@ -357,7 +278,6 @@ export class AssetService {
         `Asset not found: ${assetId} in project ${projectId}`,
       );
     }
-
     if (asset.lifecycleState !== 'ACTIVE') {
       throw new HairuiboError(
         ASSET_ERROR_CODES.ASSET_REPLACE_FAILED,
@@ -365,11 +285,8 @@ export class AssetService {
         { assetId, lifecycleState: asset.lifecycleState },
       );
     }
-
     this.assertPinnedTerrainSourceKept(assetId, storagePath);
-
     const { previousVersionId, updated, version } = this.assetRepo.transaction(() => {
-      // Create a new version record
       const previousVersionId = asset.currentVersionId ??
         (asset.storagePath !== storagePath && asset.hashSha256 && asset.sizeBytes
           ? this.versionRepo.createInitial(asset, 'IMPORT').id : null);
@@ -386,8 +303,6 @@ export class AssetService {
         durationMs,
         createdByOperation: 'REPLACE',
       });
-
-      // Update asset version pointers: current → previous, new → current
       const updated = this.assetRepo.update(assetId, {
         currentVersionId: version.id,
         previousVersionId,
@@ -399,30 +314,20 @@ export class AssetService {
         height,
         durationMs,
       });
-
       return { previousVersionId, updated, version };
     });
-
     const durationMsResult = Date.now() - startTime;
     this.logger?.info('Asset replaced', {
       assetId,
       versionId: version.id,
       durationMs: durationMsResult,
     });
-
     return {
       ...this.mapInfoResponse(updated),
       previousVersionId,
       durationMs: durationMsResult,
     };
   }
-
-  /**
-   * Pre-M14 source-version protection: a World Map terrain version pins an asset VERSION and
-   * relies on that version's file bytes staying where its record says. A replace that names
-   * the storage path of a pinned version would overwrite those bytes, so it is refused; a
-   * replace into a NEW path keeps the pinned version (and its file) intact as before.
-   */
   private assertPinnedTerrainSourceKept(assetId: string, storagePath: string): void {
     const hasPins = this.db
       .prepare(
@@ -444,16 +349,8 @@ export class AssetService {
       );
     }
   }
-
-  // ---- Version ----
-
-  /**
-   * Restore the previous version of an asset.
-   * Swaps current and previous version pointers.
-   */
   restoreVersion(projectId: string, assetId: string): AssetRestoreVersionResult {
     const startTime = Date.now();
-
     const asset = this.assetRepo.findByIdAndProject(assetId, projectId);
     if (!asset) {
       throw new HairuiboError(
@@ -461,7 +358,6 @@ export class AssetService {
         `Asset not found: ${assetId} in project ${projectId}`,
       );
     }
-
     if (!asset.previousVersionId) {
       throw new HairuiboError(
         ASSET_ERROR_CODES.ASSET_VERSION_NOT_AVAILABLE,
@@ -469,7 +365,6 @@ export class AssetService {
         { assetId },
       );
     }
-
     const previousVersion = this.versionRepo.findById(asset.previousVersionId);
     if (!previousVersion) {
       throw new HairuiboError(
@@ -478,8 +373,6 @@ export class AssetService {
         { assetId, previousVersionId: asset.previousVersionId },
       );
     }
-
-    // Swap: current becomes previous, previous becomes current
     const oldCurrentVersionId = asset.currentVersionId;
     const updated = this.assetRepo.update(assetId, {
       currentVersionId: asset.previousVersionId,
@@ -492,10 +385,8 @@ export class AssetService {
       height: previousVersion.height,
       durationMs: previousVersion.durationMs,
     });
-
     const durationMsResult = Date.now() - startTime;
     this.logger?.info('Asset version restored', { assetId, durationMs: durationMsResult });
-
     return {
       ...this.mapInfoResponse(updated),
       currentVersionId: assertDefined(
@@ -506,13 +397,6 @@ export class AssetService {
       durationMs: durationMsResult,
     };
   }
-
-  // ---- Relink ----
-
-  /**
-   * Relink an asset to a new file path.
-   * Updates the storage path and marks health for re-check.
-   */
   relink(projectId: string, assetId: string, newFilePath: string, projectRoot?: string): AssetInfoResponse {
     const asset = this.assetRepo.findByIdAndProject(assetId, projectId);
     if (!asset) {
@@ -528,7 +412,6 @@ export class AssetService {
         { assetId, lifecycleState: asset.lifecycleState },
       );
     }
-
     const root = projectRoot ?? (this.db.name && this.db.name !== ':memory:' ? dirname(resolve(this.db.name)) : null);
     if (!root) throw new HairuiboError(ASSET_ERROR_CODES.ASSET_PATH_UNSAFE, '无法确定项目素材目录。');
     const file = projectAssetFile(root, newFilePath);
@@ -551,7 +434,6 @@ export class AssetService {
     if (hash.digest('hex') !== asset.hashSha256.toLowerCase()) {
       throw new HairuiboError(ASSET_ERROR_CODES.ASSET_RELINK_FAILED, '所选文件与原素材的内容不一致。');
     }
-
     const updated = this.db.transaction(() => {
       if (version) {
         this.db.prepare('UPDATE t_asset_version SET storage_path = ? WHERE id = ? AND asset_id = ?')
@@ -559,17 +441,9 @@ export class AssetService {
       }
       return this.assetRepo.update(assetId, { storagePath, healthState: 'UNKNOWN' });
     })();
-
     this.logger?.info('Asset relinked', { assetId, newFilePath });
     return this.mapInfoResponse(updated);
   }
-
-  // ---- Recycle & Delete ----
-
-  /**
-   * Move an asset to the recycle bin.
-   * If the asset has active references, returns guard info instead of recycling.
-   */
   recycle(projectId: string, assetId: string): AssetRecycleResult {
     const asset = this.assetRepo.findByIdAndProject(assetId, projectId);
     if (!asset) {
@@ -578,7 +452,6 @@ export class AssetService {
         `Asset not found: ${assetId} in project ${projectId}`,
       );
     }
-
     if (asset.lifecycleState !== 'ACTIVE') {
       throw new HairuiboError(
         ASSET_ERROR_CODES.ASSET_INVALID_STATE,
@@ -586,8 +459,6 @@ export class AssetService {
         { assetId, lifecycleState: asset.lifecycleState },
       );
     }
-
-    // Check for active references
     const refResult = this.refRepo.findByAssetId(assetId);
     const activeRefs = refResult.records.map((r: AssetReference) => ({
       referenceId: r.id,
@@ -634,9 +505,7 @@ export class AssetService {
         });
       }
     }
-
     if (activeRefs.length > 0) {
-      // Return guard info - don't recycle
       return {
         assetId,
         recycled: false,
@@ -645,18 +514,14 @@ export class AssetService {
         allowedActions: ['FORCE_DELETE', 'FORK'],
       };
     }
-
-    // No references - safe to recycle
     const now = nowIso();
-    const purgeAfter = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(); // 30 days
+    const purgeAfter = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
     this.assetRepo.update(assetId, {
       lifecycleState: 'RECYCLED',
       recycledAt: now,
       purgeAfter,
     });
-
     this.logger?.info('Asset recycled', { assetId, projectId, purgeAfter });
-
     return {
       assetId,
       recycled: true,
@@ -665,10 +530,6 @@ export class AssetService {
       allowedActions: ['RESTORE', 'PURGE'],
     };
   }
-
-  /**
-   * Restore an asset from the recycle bin.
-   */
   restoreFromRecycle(projectId: string, assetId: string): AssetInfoResponse {
     const asset = this.assetRepo.findByIdAndProject(assetId, projectId);
     if (!asset) {
@@ -677,7 +538,6 @@ export class AssetService {
         `Asset not found: ${assetId} in project ${projectId}`,
       );
     }
-
     if (asset.lifecycleState !== 'RECYCLED') {
       throw new HairuiboError(
         ASSET_ERROR_CODES.ASSET_RESTORE_FAILED,
@@ -685,21 +545,14 @@ export class AssetService {
         { assetId, lifecycleState: asset.lifecycleState },
       );
     }
-
     const updated = this.assetRepo.update(assetId, {
       lifecycleState: 'ACTIVE',
       recycledAt: null,
       purgeAfter: null,
     });
-
     this.logger?.info('Asset restored from recycle', { assetId, projectId });
     return this.mapInfoResponse(updated);
   }
-
-  /**
-   * Force delete an asset even with active references.
-   * Tombstones references instead of deleting them.
-   */
   forceDelete(
     projectId: string,
     assetId: string,
@@ -712,26 +565,19 @@ export class AssetService {
         `Asset not found: ${assetId} in project ${projectId}`,
       );
     }
-
     const refCount = this.refRepo.findByAssetId(assetId).total;
     this.purgeAssetRecords(assetId, { removeAllDailies: true });
-
     this.logger?.info('Asset force deleted', {
       assetId,
       projectId,
       tombstonedReferences: refCount,
     });
-
     return {
       assetId,
       forceDeleted: true,
       tombstonedReferences: refCount,
     };
   }
-
-  /**
-   * Permanently purge a recycled asset.
-   */
   purge(projectId: string, assetId: string): { assetId: string; purged: boolean } {
     const asset = this.assetRepo.findByIdAndProject(assetId, projectId);
     if (!asset) {
@@ -740,7 +586,6 @@ export class AssetService {
         `Asset not found: ${assetId} in project ${projectId}`,
       );
     }
-
     if (asset.lifecycleState !== 'RECYCLED') {
       throw new HairuiboError(
         ASSET_ERROR_CODES.ASSET_PURGE_FAILED,
@@ -748,7 +593,6 @@ export class AssetService {
         { assetId, lifecycleState: asset.lifecycleState },
       );
     }
-
     if (this.hasDailiesTakeTable()) {
       const activeTake = this.db
         .prepare(
@@ -780,13 +624,10 @@ export class AssetService {
         );
       }
     }
-
     this.purgeAssetRecords(assetId);
-
     this.logger?.info('Asset purged', { assetId, projectId });
     return { assetId, purged: true };
   }
-
   private hasDailiesTakeTable(): boolean {
     return (
       this.db
@@ -794,7 +635,6 @@ export class AssetService {
         .get() !== undefined
     );
   }
-
   private hasAssemblyClipTable(): boolean {
     return (
       this.db
@@ -802,7 +642,6 @@ export class AssetService {
         .get() !== undefined
     );
   }
-
   private purgeAssetRecords(assetId: string, options?: { removeAllDailies?: boolean }): void {
     const paths = this.assetRepo.transaction(() => {
       const paths = assetStoragePaths(this.db, assetId);
@@ -834,17 +673,10 @@ export class AssetService {
       this.assetRepo.update(assetId, { lifecycleState: 'PURGED', deletedAt: nowIso() });
       return paths;
     });
-    // A caller-owned transaction can still roll back. Its bytes must stay intact.
     if (this.db.name && this.db.name !== ':memory:' && !this.db.inTransaction) {
       removeUnusedAssetFiles(this.db, dirname(resolve(this.db.name)), paths);
     }
   }
-
-  // ---- Fork ----
-
-  /**
-   * Fork an asset: create a copy and optionally move references to the new asset.
-   */
   fork(
     projectId: string,
     sourceAssetId: string,
@@ -852,7 +684,6 @@ export class AssetService {
     newName?: string,
   ): AssetForkResult {
     const startTime = Date.now();
-
     return this.assetRepo.transaction(() => {
       const source = this.assetRepo.findByIdAndProject(sourceAssetId, projectId);
       if (!source) {
@@ -861,7 +692,6 @@ export class AssetService {
           `Source asset not found: ${sourceAssetId} in project ${projectId}`,
         );
       }
-
       if (source.lifecycleState !== 'ACTIVE') {
         throw new HairuiboError(
           ASSET_ERROR_CODES.ASSET_FORK_FAILED,
@@ -869,8 +699,6 @@ export class AssetService {
           { sourceAssetId, lifecycleState: source.lifecycleState },
         );
       }
-
-      // Create the forked asset (same file, new record)
       const forked = this.assetRepo.create({
         projectId,
         type: source.type,
@@ -887,19 +715,15 @@ export class AssetService {
         lifecycleState: 'ACTIVE',
         healthState: source.healthState,
       });
-
       let versioned = forked;
       if (forked.hashSha256 && forked.sizeBytes) {
         const initial = this.versionRepo.createInitial(forked, 'FORK');
         versioned = this.assetRepo.update(forked.id, { currentVersionId: initial.id });
       }
-
-      // Move specified references to the forked asset
       let movedCount = 0;
       for (const refId of referenceIdsToMove) {
         const ref = this.refRepo.findById(refId);
         if (ref && ref.assetId === sourceAssetId && ref.projectId === projectId) {
-          // Delete old reference and create new one pointing to forked asset
           this.refRepo.deleteById(refId);
           this.refRepo.create({
             projectId: ref.projectId,
@@ -913,7 +737,6 @@ export class AssetService {
           movedCount++;
         }
       }
-
       const durationMsResult = Date.now() - startTime;
       this.logger?.info('Asset forked', {
         sourceAssetId,
@@ -921,7 +744,6 @@ export class AssetService {
         movedReferences: movedCount,
         durationMs: durationMsResult,
       });
-
       return {
         ...this.mapInfoResponse(versioned),
         movedReferenceCount: movedCount,
@@ -929,9 +751,6 @@ export class AssetService {
       };
     });
   }
-
-  // ---- Helpers ----
-
   private mapInfoResponse(asset: Asset): AssetInfoResponse {
     return {
       assetId: asset.id,
@@ -944,7 +763,6 @@ export class AssetService {
       updatedAt: asset.updatedAt,
     };
   }
-
   private mapGetResult(asset: Asset): AssetGetResult {
     let metadata: Record<string, unknown> | null = null;
     if (asset.metadata) {
@@ -954,7 +772,6 @@ export class AssetService {
         // Invalid JSON metadata
       }
     }
-
     return {
       ...this.mapInfoResponse(asset),
       description: asset.description,

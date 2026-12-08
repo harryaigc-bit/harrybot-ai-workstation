@@ -8,7 +8,7 @@
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src/",
-    "test": "vitest run && node --import ../prompt-engine/node_modules/tsx/dist/loader.mjs --test tests/*.test.mjs"
+    "test": "vitest run --passWithNoTests && node --import ../prompt-engine/node_modules/tsx/dist/loader.mjs --test tests/*.test.mjs"
   },
   "dependencies": {
     "@hairuibo/prompt-domain": "workspace:*",

@@ -6,7 +6,6 @@ export const ROAD_TEMPLATES = Object.freeze({
   STREET: Object.freeze({ width: 6, height: 0.2, color: '#666666' }),
   AVENUE: Object.freeze({ width: 12, height: 0.3, color: '#555555' }),
 });
-/** Engineering presets set physical geometry; they are independent of V1 navigation routes. */
 export function previewRoadTemplate(
   snapshot: TerrainSnapshot,
   id: string,

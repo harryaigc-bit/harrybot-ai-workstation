@@ -7,7 +7,6 @@ import type {
 } from '@hairuibo/ipc-contracts';
 import { useOptionalFeedback } from '../shell/FeedbackProvider';
 import { describeIpcError } from '../shell/ipc-error';
-
 export interface SceneDpLockCardProps {
   readonly projectId: string;
   readonly sceneId: string;
@@ -17,7 +16,6 @@ export interface SceneDpLockCardProps {
   readonly compact?: boolean;
   readonly onUpdated?: (dpLock: SceneDpLockDto) => void;
 }
-
 const ASPECT_OPTIONS: readonly SceneDpLockAspectRatio[] = [
   '21:9',
   '2.39:1',
@@ -25,19 +23,16 @@ const ASPECT_OPTIONS: readonly SceneDpLockAspectRatio[] = [
   '16:9',
   '9:16',
 ];
-
 const DOF_OPTIONS: readonly { value: '' | SceneDpLockDofStyle; label: string }[] = [
   { value: '', label: '未限定' },
   { value: 'SHALLOW', label: '浅景深 (Shallow)' },
   { value: 'MEDIUM', label: '中等景深 (Medium)' },
   { value: 'DEEP', label: '深景深 (Deep)' },
 ];
-
 function getOptionalFilmApi(): Partial<FilmProductionApi> | undefined {
   return (globalThis as unknown as { hairuiboAPI?: { film?: Partial<FilmProductionApi> } })
     .hairuiboAPI?.film;
 }
-
 export function SceneDpLockCard({
   projectId,
   sceneId,
@@ -51,12 +46,10 @@ export function SceneDpLockCard({
   const toast = (msg: string) => {
     feedback?.toast(msg);
   };
-
   const [dpLock, setDpLock] = useState<SceneDpLockDto | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
-
   const [enabled, setEnabled] = useState(true);
   const [aspectRatio, setAspectRatio] = useState<SceneDpLockAspectRatio>('21:9');
   const [keyLightDirection, setKeyLightDirection] = useState('');
@@ -67,9 +60,7 @@ export function SceneDpLockCard({
   const [defaultFocalMm, setDefaultFocalMm] = useState('');
   const [dofStyle, setDofStyle] = useState<'' | SceneDpLockDofStyle>('');
   const [axisRuleNote, setAxisRuleNote] = useState('');
-  // [FIX-5] Default OFF so copying optical settings from another scene never leaks spatial anchors/blocking.
   const [includeSpatialAnchors, setIncludeSpatialAnchors] = useState(false);
-
   const applyRow = (row: SceneDpLockDto | null) => {
     setDpLock(row);
     if (!row) {
@@ -96,7 +87,6 @@ export function SceneDpLockCard({
     setDofStyle(row.dofStyle ?? '');
     setAxisRuleNote(row.axisRuleNote ?? '');
   };
-
   useEffect(() => {
     if (!projectId || !sceneId || workCategory === 'SHORT_DRAMA') return;
     const filmApi = getOptionalFilmApi();
@@ -121,9 +111,7 @@ export function SceneDpLockCard({
       alive = false;
     };
   }, [projectId, sceneId, workCategory]);
-
   if (!projectId || !sceneId || workCategory === 'SHORT_DRAMA') return null;
-
   const handleSave = async (): Promise<void> => {
     const filmApi = getOptionalFilmApi();
     if (!filmApi?.upsertDpLock || busy || readOnly) return;
@@ -169,7 +157,6 @@ export function SceneDpLockCard({
       setBusy(false);
     }
   };
-
   const handleSyncFromScene = async (): Promise<void> => {
     const filmApi = getOptionalFilmApi();
     if (!filmApi?.syncDpLockFromScene || busy || readOnly) return;
@@ -186,7 +173,6 @@ export function SceneDpLockCard({
       setBusy(false);
     }
   };
-
   const handleCopyPrevious = async (): Promise<void> => {
     const filmApi = getOptionalFilmApi();
     if (!filmApi?.copyDpLock || !previousSceneId || busy || readOnly) return;
@@ -210,7 +196,6 @@ export function SceneDpLockCard({
       setBusy(false);
     }
   };
-
   const summaryBits = dpLock?.enabled
     ? [
         dpLock.aspectRatio,
@@ -219,7 +204,6 @@ export function SceneDpLockCard({
         dpLock.keyLightDirection,
       ].filter(Boolean)
     : [];
-
   return (
     <details
       className={`dp-lock-card${compact ? ' is-compact' : ''}`}
@@ -262,7 +246,6 @@ export function SceneDpLockCard({
           </span>
         )}
       </summary>
-
       <div style={{ marginTop: 10, display: 'grid', gap: 10 }}>
         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
           <input
@@ -273,7 +256,6 @@ export function SceneDpLockCard({
           />
           <span>启用本场摄影一致性锁定（自动注入本场导演规划与提示词指纹）</span>
         </label>
-
         <div
           style={{
             display: 'grid',
@@ -297,7 +279,6 @@ export function SceneDpLockCard({
               ))}
             </select>
           </label>
-
           <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
             <span>主光方向（Key Light）</span>
             <input
@@ -309,7 +290,6 @@ export function SceneDpLockCard({
               onChange={(e) => setKeyLightDirection(e.target.value)}
             />
           </label>
-
           <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
             <span>光比（Contrast）</span>
             <input
@@ -321,7 +301,6 @@ export function SceneDpLockCard({
               onChange={(e) => setContrastRatio(e.target.value)}
             />
           </label>
-
           <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
             <span>色温 (1500–15000K)</span>
             <input
@@ -336,7 +315,6 @@ export function SceneDpLockCard({
               onChange={(e) => setColorTempKelvin(e.target.value)}
             />
           </label>
-
           <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
             <span>默认焦段 (12–300mm)</span>
             <input
@@ -351,7 +329,6 @@ export function SceneDpLockCard({
               onChange={(e) => setDefaultFocalMm(e.target.value)}
             />
           </label>
-
           <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
             <span>景深风格</span>
             <select
@@ -368,7 +345,6 @@ export function SceneDpLockCard({
               ))}
             </select>
           </label>
-
           <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
             <span>色彩 LUT 预设</span>
             <input
@@ -380,7 +356,6 @@ export function SceneDpLockCard({
               onChange={(e) => setLutPresetId(e.target.value)}
             />
           </label>
-
           <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
             <span>180° 轴线约束</span>
             <input
@@ -393,7 +368,6 @@ export function SceneDpLockCard({
             />
           </label>
         </div>
-
         <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
           <span>色调与用光禁忌备注</span>
           <textarea
@@ -406,12 +380,10 @@ export function SceneDpLockCard({
             onChange={(e) => setColorPaletteNotes(e.target.value)}
           />
         </label>
-
         <div style={{ fontSize: 12, color: 'var(--muted, #6f6a61)' }}>
           空间锁定状态：{dpLock?.blockingPresetId ? '已关联走位预设' : '未关联走位预设'} ·{' '}
           {dpLock?.spatialAnchorAssetIds.length ?? 0} 项空间参考资产
         </div>
-
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
           <button
             type="button"

@@ -6,8 +6,6 @@ import type {
   WorldMapScene,
 } from '@hairuibo/shared-types';
 import { pathPoints, resolveObject, transformPoint } from '@hairuibo/world-map-core';
-
-/** Inverse of the core degree-based transform; parent scale is divided exactly once. */
 export function directLocalPoint(point: ScenePoint, transform: SceneTransform): ScenePoint {
   const angle = (transform.rotation * Math.PI) / 180;
   const east = (point.east - transform.east) / transform.scale;
@@ -17,7 +15,6 @@ export function directLocalPoint(point: ScenePoint, transform: SceneTransform): 
     north: -east * Math.sin(angle) + north * Math.cos(angle),
   };
 }
-
 export function directMovePoint(
   scene: WorldMapScene,
   object: SceneObject,
@@ -35,7 +32,6 @@ export function directMovePoint(
     ? directLocalPoint(target, resolveObject(scene, parent, terrain).transform)
     : target;
 }
-
 export function directWorldPoints(
   scene: WorldMapScene,
   object: SceneObject,
@@ -47,7 +43,6 @@ export function directWorldPoints(
     transformPoint(point, resolved.transform),
   );
 }
-
 export function directFootprint(
   scene: WorldMapScene,
   object: SceneObject,
@@ -63,7 +58,6 @@ export function directFootprint(
     { east: -width / 2, north: depth / 2 },
   ].map((point) => transformPoint(point, transform));
 }
-
 export function directPointValid(point: ScenePoint): boolean {
   return (
     Number.isFinite(point.east) &&
@@ -72,7 +66,6 @@ export function directPointValid(point: ScenePoint): boolean {
     Math.abs(point.north) <= 1e8
   );
 }
-
 export function directLayerEditable(scene: WorldMapScene, object: SceneObject): boolean {
   let current: SceneObject | undefined = object;
   const seen = new Set<string>();
@@ -87,7 +80,6 @@ export function directLayerEditable(scene: WorldMapScene, object: SceneObject): 
   }
   return true;
 }
-
 export function directGridPoint(point: ScenePoint, gridSize: number): ScenePoint {
   const size = Number.isFinite(gridSize) && gridSize > 0 ? gridSize : 0;
   return size

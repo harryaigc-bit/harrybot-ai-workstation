@@ -1,24 +1,3 @@
-/**
- * Terrain source pinning — Pre-M14 World Map integration reservation
- *
- * Pins every source a terrain is normalized from to an Asset VERSION, so the terrain
- * keeps pointing at the exact bytes it was derived from even after the Asset is
- * replaced (AssetService.replace keeps older t_asset_version rows and their files).
- *
- * Rules:
- * - A bound source cannot silently change: if the Asset's current hash differs from the
- *   hash recorded when the source was bound (B06 descriptor), pinning is refused with
- *   TERRAIN_SOURCE_VERSION_CONFLICT. The caller must re-bind (re-inspect) first.
- * - Assets imported before any replace have no version row (M04 import records the file
- *   on t_asset only). Pinning then records the CURRENT content as the Asset's first
- *   version row and sets t_asset.current_version_id — exactly the record a later
- *   AssetService.replace keeps as the previous version. An existing current_version_id is
- *   never changed, and the Asset's bytes, path, hash and lifecycle are never touched.
- *
- * Split into a read-only plan (validates, may throw) and an apply step (writes, run
- * inside the caller's transaction; never opens a nested transaction).
- */
-
 import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { HairuiboError, WORLD_MAP_ERROR_CODES } from '@hairuibo/error-codes';
@@ -26,10 +5,7 @@ import type { WorldMap3DSourceBinding } from './world-map-3d-import-service';
 import type { CreateTerrainVersionSourceInput } from '../repositories/terrain-version-repository';
 import { generateUuid } from '../repositories/uuid';
 import { nowIso } from '../repositories/timestamp';
-
-/** created_by_operation of an asset version row recorded by terrain source pinning. */
 export const TERRAIN_SOURCE_PIN_OPERATION = 'TERRAIN_SOURCE_PIN';
-
 interface PinAssetRow {
   readonly id: string;
   readonly storagePath: string;
@@ -41,20 +17,14 @@ interface PinAssetRow {
   readonly durationMs: number | null;
   readonly currentVersionId: string | null;
 }
-
-/** One validated pin, not yet written. */
 export interface TerrainSourcePinPlan {
   readonly binding: WorldMap3DSourceBinding;
   readonly asset: PinAssetRow;
-  /** The asset version to pin; null = the current content has no version row yet. */
   readonly existingVersion: { readonly id: string; readonly versionNumber: number } | null;
 }
-
 function notPinnable(message: string, context: Record<string, unknown>): HairuiboError {
   return new HairuiboError(WORLD_MAP_ERROR_CODES.TERRAIN_SOURCE_NOT_PINNABLE, message, context);
 }
-
-/** Validate that every bound source can be pinned (read-only). */
 export function planTerrainSourcePins(
   db: Database.Database,
   projectId: string,
@@ -88,7 +58,6 @@ export function planTerrainSourcePins(
       durationMs: (row['duration_ms'] as number | null) ?? null,
       currentVersionId: (row['current_version_id'] as string | null) ?? null,
     };
-
     const boundHash = binding.descriptor.provenance.sourceHashSha256.toLowerCase();
     if (asset.hashSha256.toLowerCase() !== boundHash) {
       throw new HairuiboError(
@@ -97,7 +66,6 @@ export function planTerrainSourcePins(
         { assetId: binding.assetId, referenceId: binding.referenceId },
       );
     }
-
     if (asset.currentVersionId === null) return { binding, asset, existingVersion: null };
     const version = db
       .prepare(
@@ -123,11 +91,6 @@ export function planTerrainSourcePins(
     };
   });
 }
-
-/**
- * Write the pins (records a first asset version where none exists). Must run inside the
- * caller's transaction. Returns the version-source inputs for TerrainVersionRepository.
- */
 export function applyTerrainSourcePins(
   db: Database.Database,
   plans: readonly TerrainSourcePinPlan[],
@@ -179,8 +142,6 @@ export function applyTerrainSourcePins(
     };
   });
 }
-
-/** ID-free fingerprint of a source set: SHA-256 over sorted "type:format:hash" lines. */
 export function terrainSourceFingerprint(
   sources: readonly Pick<
     CreateTerrainVersionSourceInput,

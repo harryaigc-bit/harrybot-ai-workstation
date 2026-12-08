@@ -1,15 +1,3 @@
-/**
- * Character IPC Handlers
- *
- * M05 Character Engine — registers all hairuibo:character:* IPC handlers.
- * Bridges the Renderer process to Character Core services.
- *
- * Architecture:
- * - Each handler gets the project DB from the current session
- * - Services are instantiated per-request with the current DB
- * - Errors are serialized for IPC boundary crossing
- */
-
 import { legacyIpcMain as ipcMain } from './legacy-ipc-boundary';
 import { CHARACTER_CHANNELS, GENERAL_LIBRARY_PROJECT_ID, toIpcRejection } from '@hairuibo/ipc-contracts';
 import { HairuiboError, PROJECT_ERROR_CODES } from '@hairuibo/error-codes';
@@ -73,7 +61,6 @@ import { localizeLegacyWorkCast } from './work-local-cast';
 import { characterLookReuseOptions, reuseCharacterLook } from './character-look-reuse';
 import { backfillCharacterBaseFields } from './character-base-backfill';
 import { validateCharacterStateWorkScope } from './character-state-work-scope';
-
 const ipTransferRequest = z.discriminatedUnion('direction', [
   z.object({
     projectId: z.string().uuid(), direction: z.literal('to_work'), characterId: z.string().uuid(),
@@ -90,7 +77,6 @@ const ipTransferRequest = z.discriminatedUnion('direction', [
     mode: z.enum(['full_copy', 'skeleton_link']).optional(),
   }).strict(),
 ]);
-
 const ipSyncAppearanceRequest = z.object({
   projectId: z.string().uuid(),
   generalCharacterId: z.string().uuid(),
@@ -100,7 +86,6 @@ const ipSyncAppearanceRequest = z.object({
   includeStyling: z.boolean().optional(),
   includeAssets: z.boolean().optional(),
 }).strict();
-
 const ipCopyLookAcrossWorksRequest = z.object({
   projectId: z.string().uuid(),
   sourceWorkCharacterId: z.string().uuid(),
@@ -108,12 +93,10 @@ const ipCopyLookAcrossWorksRequest = z.object({
   targetWorkCharacterIds: z.array(z.string().uuid()).min(1).max(50),
   newStateName: z.string().max(100).optional(),
 }).strict();
-
 const ipCrossProjectAppearancesRequest = z.object({
   projectId: z.string().min(1),
   generalCharacterId: z.string().uuid(),
 }).strict();
-
 const lookReuseScope = z.object({
   projectId: z.string().uuid(),
   target: z.enum(['work', 'ip']),
@@ -123,34 +106,15 @@ const lookReuseRequest = lookReuseScope.extend({
   source: z.enum(['work', 'ip']),
   sourceStateId: z.string().uuid(),
 });
-
-// ---- Context ----
-
-/**
- * Holds DB access for Character IPC handlers via the single shared main-process
- * ProjectSessionService (project-session-access.ts), so character handlers see the
- * project the user opened — no private ProjectSessionService duplicate.
- */
 class CharacterIpcContext {
   get sessionService(): ProjectSessionService {
     return getSharedProjectSession();
   }
-
-  /** Get the current project database */
   getProjectDb(): ReturnType<ProjectSessionService['getDb']> {
     return this.sessionService.getDb();
   }
 }
-
-/** Singleton context for character IPC handlers */
 const ctx = new CharacterIpcContext();
-
-// ---- Handler Registration ----
-
-/**
- * Register all character:* IPC handlers.
- * Called once during app initialization by registerIpcHandlers().
- */
 export function registerCharacterHandlers(): void {
   ipcMain.handle(CHARACTER_CHANNELS.LOOK_REUSE_OPTIONS, async (_event, input: unknown) => {
     try {
@@ -258,8 +222,6 @@ export function registerCharacterHandlers(): void {
       return { appearances };
     } catch (error) { throw toIpcRejection(error); }
   });
-  // ---- Collection CRUD ----
-
   ipcMain.handle(
     CHARACTER_CHANNELS.COLLECTION_LIST,
     async (_event, request: CharacterCollectionListRequest) => {
@@ -273,7 +235,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.COLLECTION_GET,
     async (_event, request: CharacterCollectionGetRequest) => {
@@ -287,7 +248,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.COLLECTION_CREATE,
     async (_event, request: CharacterCollectionCreateRequest) => {
@@ -306,7 +266,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.COLLECTION_UPDATE,
     async (_event, request: CharacterCollectionUpdateRequest) => {
@@ -323,7 +282,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.COLLECTION_DELETE,
     async (_event, request: CharacterCollectionDeleteRequest) => {
@@ -341,9 +299,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
-  // ---- Character CRUD + Lifecycle ----
-
   ipcMain.handle(
     CHARACTER_CHANNELS.CHARACTER_LIST,
     async (_event, request: CharacterListRequest) => {
@@ -367,7 +322,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.CHARACTER_LIST_BY_PROJECT,
     async (_event, request: CharacterListRequest) => {
@@ -391,7 +345,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(CHARACTER_CHANNELS.CHARACTER_GET, async (_event, request: CharacterGetRequest) => {
     try {
       const db = ctx.getProjectDb();
@@ -403,7 +356,6 @@ export function registerCharacterHandlers(): void {
       throw toIpcRejection(error);
     }
   });
-
   ipcMain.handle(
     CHARACTER_CHANNELS.CHARACTER_GET_WITH_STATES,
     async (_event, request: CharacterGetRequest) => {
@@ -418,7 +370,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.CHARACTER_CREATE,
     async (_event, request: CharacterCreateRequest) => {
@@ -447,7 +398,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.CHARACTER_UPDATE,
     async (_event, request: CharacterUpdateRequest) => {
@@ -465,7 +415,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.CHARACTER_RENAME,
     async (_event, request: CharacterRenameRequest) => {
@@ -483,7 +432,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.CHARACTER_MOVE,
     async (_event, request: CharacterMoveRequest) => {
@@ -510,7 +458,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.CHARACTER_ARCHIVE,
     async (_event, request: CharacterArchiveRequest) => {
@@ -524,7 +471,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.CHARACTER_RESTORE,
     async (_event, request: CharacterArchiveRequest) => {
@@ -538,7 +484,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.CHARACTER_COPY,
     async (_event, request: CharacterCopyRequest) => {
@@ -566,7 +511,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.CHARACTER_DELETE_GUARD,
     async (_event, request: CharacterDeleteGuardRequest) => {
@@ -583,7 +527,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.CHARACTER_DELETE,
     async (_event, request: CharacterDeleteRequest) => {
@@ -614,7 +557,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.CHARACTER_SEARCH,
     async (_event, request: CharacterSearchRequest) => {
@@ -633,7 +575,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.CHARACTER_LIST_ARCHIVED,
     async (_event, request: CharacterListRequest) => {
@@ -647,9 +588,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
-  // ---- State CRUD + Lifecycle ----
-
   ipcMain.handle(
     CHARACTER_CHANNELS.STATE_LIST,
     async (_event, request: CharacterStateListRequest) => {
@@ -664,7 +602,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.STATE_GET,
     async (_event, request: CharacterStateGetRequest) => {
@@ -682,7 +619,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.STATE_CREATE,
     async (_event, request: CharacterStateCreateRequest & { storyId?: string }) => {
@@ -710,7 +646,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.STATE_UPDATE,
     async (_event, request: CharacterStateUpdateRequest & { storyId?: string }) => {
@@ -743,7 +678,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.STATE_COPY,
     async (_event, request: CharacterStateCopyRequest & { storyId?: string }) => {
@@ -758,7 +692,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.STATE_SET_DEFAULT,
     async (_event, request: CharacterStateSetDefaultRequest & { storyId?: string }) => {
@@ -777,7 +710,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.STATE_DELETE_GUARD,
     async (_event, request: CharacterStateDeleteGuardRequest) => {
@@ -791,7 +723,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.STATE_DELETE,
     async (_event, request: CharacterStateDeleteRequest & { storyId?: string }) => {
@@ -806,9 +737,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
-  // ---- Effective Profile ----
-
   ipcMain.handle(
     CHARACTER_CHANNELS.EFFECTIVE_PROFILE,
     async (_event, request: CharacterEffectiveProfileRequest) => {
@@ -827,9 +755,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
-  // ---- Portrait / Voice Resolver ----
-
   ipcMain.handle(
     CHARACTER_CHANNELS.RESOLVE_PORTRAIT,
     async (_event, request: CharacterResolveAssetRequest) => {
@@ -838,14 +763,11 @@ export function registerCharacterHandlers(): void {
         const refService = new AssetReferenceService(db);
         const assetService = new CharacterAssetService(db, refService);
         const service = new CharacterService(db);
-
-        // If no stateId specified, use the default state
         let stateId = request.stateId;
         if (!stateId) {
           const character = service.getCharacter(request.projectId, request.characterId);
           stateId = character.defaultStateId;
         }
-
         const resolved = assetService.resolvePortrait(request.projectId, stateId);
         return resolved;
       } catch (error) {
@@ -853,7 +775,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.RESOLVE_FACE_CLOSEUP,
     async (_event, request: CharacterResolveAssetRequest) => {
@@ -862,13 +783,11 @@ export function registerCharacterHandlers(): void {
         const refService = new AssetReferenceService(db);
         const assetService = new CharacterAssetService(db, refService);
         const service = new CharacterService(db);
-
         let stateId = request.stateId;
         if (!stateId) {
           const character = service.getCharacter(request.projectId, request.characterId);
           stateId = character.defaultStateId;
         }
-
         const resolved = assetService.resolveFaceCloseup(request.projectId, stateId);
         return resolved;
       } catch (error) {
@@ -876,7 +795,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.RESOLVE_VOICE,
     async (_event, request: CharacterResolveAssetRequest) => {
@@ -885,13 +803,11 @@ export function registerCharacterHandlers(): void {
         const refService = new AssetReferenceService(db);
         const assetService = new CharacterAssetService(db, refService);
         const service = new CharacterService(db);
-
         let stateId = request.stateId;
         if (!stateId) {
           const character = service.getCharacter(request.projectId, request.characterId);
           stateId = character.defaultStateId;
         }
-
         const resolved = assetService.resolveVoice(request.projectId, stateId);
         return resolved;
       } catch (error) {
@@ -899,9 +815,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
-  // ---- Timeline ----
-
   ipcMain.handle(
     CHARACTER_CHANNELS.TIMELINE_LIST,
     async (_event, request: CharacterTimelineListRequest) => {
@@ -920,7 +833,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.TIMELINE_GET,
     async (_event, request: CharacterTimelineGetRequest) => {
@@ -935,7 +847,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.TIMELINE_CREATE,
     async (_event, request: CharacterTimelineCreateRequest) => {
@@ -971,7 +882,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.TIMELINE_UPDATE,
     async (_event, request: CharacterTimelineUpdateRequest) => {
@@ -992,7 +902,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.TIMELINE_DELETE,
     async (_event, request: CharacterTimelineDeleteRequest) => {
@@ -1006,7 +915,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.TIMELINE_ADD_PARTICIPANT,
     async (_event, request: CharacterTimelineAddParticipantRequest) => {
@@ -1027,7 +935,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.TIMELINE_REMOVE_PARTICIPANT,
     async (_event, request: CharacterTimelineRemoveParticipantRequest) => {
@@ -1041,7 +948,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.TIMELINE_REORDER,
     async (_event, request: CharacterTimelineReorderRequest) => {
@@ -1059,9 +965,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
-  // ---- Asset Binding ----
-
   ipcMain.handle(
     CHARACTER_CHANNELS.QUERY_CHARACTER_REFERENCES,
     async (_event, request: CharacterQueryReferencesRequest) => {
@@ -1075,7 +978,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.QUERY_STATE_REFERENCES,
     async (_event, request: CharacterStateQueryReferencesRequest) => {
@@ -1089,9 +991,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
-  // ---- AI Proposal ----
-
   ipcMain.handle(
     CHARACTER_CHANNELS.AI_PROPOSAL_REQUEST,
     async (_event, request: CharacterAIProposalRequest) => {
@@ -1109,7 +1008,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.AI_PROPOSAL_APPLY,
     async (_event, request: CharacterAIProposalApplyRequest) => {
@@ -1122,7 +1020,6 @@ export function registerCharacterHandlers(): void {
       }
     },
   );
-
   ipcMain.handle(
     CHARACTER_CHANNELS.AI_PROPOSAL_REJECT,
     async (_event, request: CharacterAIProposalRejectRequest) => {

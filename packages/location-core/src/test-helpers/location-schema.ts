@@ -1,13 +1,4 @@
-/**
- * Location Test Schema
- *
- * DDL for all M08 location tables + minimal story/asset tables used in tests.
- * Mirrors the migration script for M08 Location Engine.
- */
-
 import type { BetterSqlite3Database } from './sqlite-adapter';
-
-/** Create t_project table (minimal, for FK references) */
 export function createProjectTable(db: BetterSqlite3Database): void {
   db.exec(`
     CREATE TABLE IF NOT EXISTS t_project (
@@ -18,15 +9,11 @@ export function createProjectTable(db: BetterSqlite3Database): void {
     );
   `);
 }
-
-/** Insert a test project row */
 export function insertTestProject(db: BetterSqlite3Database, projectId: string): void {
   db.prepare(`INSERT OR IGNORE INTO t_project (id, name) VALUES (?, 'Test Project')`).run(
     projectId,
   );
 }
-
-/** Create all M08 location tables + minimal story tables for cross-reference testing */
 export function createLocationTables(db: BetterSqlite3Database): void {
   db.exec(`
     CREATE TABLE IF NOT EXISTS t_location (
@@ -45,7 +32,6 @@ export function createLocationTables(db: BetterSqlite3Database): void {
       FOREIGN KEY (project_id) REFERENCES t_project(id) ON DELETE CASCADE
     );
     CREATE INDEX IF NOT EXISTS idx_location_project ON t_location(project_id);
-
     CREATE TABLE IF NOT EXISTS t_scene_environment_state (
       id                      TEXT PRIMARY KEY NOT NULL,
       project_id              TEXT NOT NULL,
@@ -66,7 +52,6 @@ export function createLocationTables(db: BetterSqlite3Database): void {
     );
     CREATE INDEX IF NOT EXISTS idx_env_state_project ON t_scene_environment_state(project_id);
     CREATE INDEX IF NOT EXISTS idx_env_state_location ON t_scene_environment_state(location_id);
-
     CREATE TABLE IF NOT EXISTS t_spatial_anchor (
       id              TEXT PRIMARY KEY NOT NULL,
       project_id      TEXT NOT NULL,
@@ -84,7 +69,6 @@ export function createLocationTables(db: BetterSqlite3Database): void {
     );
     CREATE INDEX IF NOT EXISTS idx_anchor_project ON t_spatial_anchor(project_id);
     CREATE INDEX IF NOT EXISTS idx_anchor_location ON t_spatial_anchor(location_id);
-
     CREATE TABLE IF NOT EXISTS t_blocking_preset (
       id                  TEXT PRIMARY KEY NOT NULL,
       project_id          TEXT NOT NULL,
@@ -106,7 +90,6 @@ export function createLocationTables(db: BetterSqlite3Database): void {
     );
     CREATE INDEX IF NOT EXISTS idx_blocking_project ON t_blocking_preset(project_id);
     CREATE INDEX IF NOT EXISTS idx_blocking_location ON t_blocking_preset(location_id);
-
     -- Minimal story tables for cross-reference (t_story_scene.location_id)
     CREATE TABLE IF NOT EXISTS t_story (
       id          TEXT PRIMARY KEY NOT NULL,
@@ -116,7 +99,6 @@ export function createLocationTables(db: BetterSqlite3Database): void {
       updated_at  TEXT NOT NULL DEFAULT (datetime('now')),
       FOREIGN KEY (project_id) REFERENCES t_project(id) ON DELETE CASCADE
     );
-
     CREATE TABLE IF NOT EXISTS t_story_act (
       id          TEXT PRIMARY KEY NOT NULL,
       project_id  TEXT NOT NULL,
@@ -127,7 +109,6 @@ export function createLocationTables(db: BetterSqlite3Database): void {
       FOREIGN KEY (project_id) REFERENCES t_project(id) ON DELETE CASCADE,
       FOREIGN KEY (story_id) REFERENCES t_story(id) ON DELETE CASCADE
     );
-
     CREATE TABLE IF NOT EXISTS t_story_sequence (
       id          TEXT PRIMARY KEY NOT NULL,
       project_id  TEXT NOT NULL,
@@ -138,7 +119,6 @@ export function createLocationTables(db: BetterSqlite3Database): void {
       FOREIGN KEY (project_id) REFERENCES t_project(id) ON DELETE CASCADE,
       FOREIGN KEY (act_id) REFERENCES t_story_act(id) ON DELETE CASCADE
     );
-
     CREATE TABLE IF NOT EXISTS t_story_scene (
       id          TEXT PRIMARY KEY NOT NULL,
       project_id  TEXT NOT NULL,
@@ -153,8 +133,6 @@ export function createLocationTables(db: BetterSqlite3Database): void {
     CREATE INDEX IF NOT EXISTS idx_scene_location ON t_story_scene(location_id);
   `);
 }
-
-/** Insert a test location with its children */
 export function insertTestLocation(
   db: BetterSqlite3Database,
   projectId: string,
@@ -165,8 +143,6 @@ export function insertTestLocation(
     `INSERT INTO t_location (id, project_id, name, type, indoor_outdoor) VALUES (?, ?, ?, 'INTERIOR', 'INDOOR')`,
   ).run(locationId, projectId, name);
 }
-
-/** Insert a test environment state */
 export function insertTestEnvState(
   db: BetterSqlite3Database,
   projectId: string,
@@ -178,8 +154,6 @@ export function insertTestEnvState(
     `INSERT INTO t_scene_environment_state (id, project_id, location_id, name, is_default) VALUES (?, ?, ?, ?, 1)`,
   ).run(stateId, projectId, locationId, name);
 }
-
-/** Insert a test spatial anchor */
 export function insertTestAnchor(
   db: BetterSqlite3Database,
   projectId: string,
@@ -191,8 +165,6 @@ export function insertTestAnchor(
     `INSERT INTO t_spatial_anchor (id, project_id, location_id, name, anchor_type) VALUES (?, ?, ?, ?, 'POINT')`,
   ).run(anchorId, projectId, locationId, name);
 }
-
-/** Insert a test blocking preset */
 export function insertTestPreset(
   db: BetterSqlite3Database,
   projectId: string,
@@ -204,8 +176,6 @@ export function insertTestPreset(
     `INSERT INTO t_blocking_preset (id, project_id, location_id, name, is_default) VALUES (?, ?, ?, ?, 1)`,
   ).run(presetId, projectId, locationId, name);
 }
-
-/** Insert a minimal test story scene with location_id */
 export function insertTestScene(
   db: BetterSqlite3Database,
   projectId: string,
@@ -218,8 +188,6 @@ export function insertTestScene(
     `INSERT INTO t_story_scene (id, project_id, sequence_id, name, location_id) VALUES (?, ?, ?, ?, ?)`,
   ).run(sceneId, projectId, sequenceId, name, locationId);
 }
-
-/** Insert minimal story structure (story → act → sequence) for scene FK */
 export function insertTestStoryStructure(
   db: BetterSqlite3Database,
   projectId: string,

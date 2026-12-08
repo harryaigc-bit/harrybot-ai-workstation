@@ -7,7 +7,6 @@ import {
   type TerrainV2ErrorCode,
   type TerrainV2Result,
 } from '@hairuibo/shared-types';
-
 export function failure<T>(code: TerrainV2ErrorCode, message: string): TerrainV2Result<T> {
   return { ok: false, error: { code, message } };
 }
@@ -42,7 +41,6 @@ export function validIndex(value: unknown): value is number {
 export function validElevation(value: unknown): value is number {
   return finite(value) && Number.isFinite(Math.fround(value));
 }
-/** Unknown input is narrowed and copied; no caller-owned object survives validation. */
 export function validateBlankTerrain(input: unknown): TerrainV2Result<BlankTerrainInput> {
   if (
     !isRecord(input) ||

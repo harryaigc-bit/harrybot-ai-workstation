@@ -7,24 +7,20 @@ export interface SegmentStateCandidate {
     readonly headingBlockId: string;
   }[];
 }
-
 export interface SegmentBehaviorCueInput {
   readonly name: string;
   readonly matched?: string;
   readonly triggers?: readonly string[];
   readonly targetStateId?: string;
 }
-
 export interface ResolvedCharacterStateSelection {
   readonly stateId?: string;
   readonly extraStateIds: readonly string[];
 }
-
 export interface StateReferenceItem {
   readonly assetId: string;
   readonly role: string;
 }
-
 export interface CharacterStateMaterialBuckets {
   readonly turnaroundAssetIds: readonly string[];
   readonly primaryAssetIds: readonly string[];
@@ -32,19 +28,16 @@ export interface CharacterStateMaterialBuckets {
   readonly propAssetIds: readonly string[];
   readonly allAssetIds: readonly string[];
 }
-
 export interface SceneMaterialLocationItem {
   readonly id: string;
   readonly name: string;
   readonly assetIds: readonly string[];
 }
-
 export interface WorkEntryReferenceStateContext {
   readonly stage?: string;
   readonly scenes?: readonly number[];
   readonly note?: string;
 }
-
 export interface SceneMaterialAssetVariant {
   readonly assetId: string;
   readonly role: string;
@@ -53,7 +46,6 @@ export interface SceneMaterialAssetVariant {
   readonly scenes?: readonly number[];
   readonly note?: string;
 }
-
 export interface SceneMaterialWorkEntryItem {
   readonly id?: string;
   readonly libraryKey: string;
@@ -63,7 +55,6 @@ export interface SceneMaterialWorkEntryItem {
   readonly assetIds?: readonly string[];
   readonly variants?: readonly SceneMaterialAssetVariant[];
 }
-
 export interface MatchedMaterialVariant {
   readonly assetId: string;
   readonly label: string;
@@ -72,7 +63,6 @@ export interface MatchedMaterialVariant {
   readonly note?: string;
   readonly recommended?: boolean;
 }
-
 export interface MatchedMaterialEntry {
   readonly id: string;
   readonly source: 'WORK_ENTRY' | 'LOCATION';
@@ -82,24 +72,20 @@ export interface MatchedMaterialEntry {
   readonly assetIds: readonly string[];
   readonly variants?: readonly MatchedMaterialVariant[];
 }
-
 export interface SceneMaterialResearchNoteItem {
   readonly title: string;
   readonly assetIds: readonly string[];
 }
-
 export interface SceneMaterialAssetTagItem {
   readonly namespace: string;
   readonly name: string;
 }
-
 export interface SceneMaterialProjectAssetItem {
   readonly id: string;
   readonly name: string;
   readonly description?: string | null;
   readonly tags: readonly SceneMaterialAssetTagItem[];
 }
-
 export interface MatchSegmentSceneAndPropAssetsInput {
   readonly segmentText: string;
   readonly sceneContextText?: string;
@@ -114,7 +100,6 @@ export interface MatchSegmentSceneAndPropAssetsInput {
   readonly plannedScenes?: readonly string[];
   readonly plannedProps?: readonly string[];
 }
-
 export interface SegmentSceneAndPropAssetMatch {
   readonly sceneAssetIds: readonly string[];
   readonly propAssetIds: readonly string[];
@@ -123,7 +108,6 @@ export interface SegmentSceneAndPropAssetMatch {
   readonly matchedProps: readonly MatchedMaterialEntry[];
   readonly matchedCostumes: readonly MatchedMaterialEntry[];
 }
-
 const GENERIC_STATE_NAMES = new Set([
   '默认',
   '默认状态',
@@ -135,7 +119,6 @@ const GENERIC_STATE_NAMES = new Set([
   'base',
   'normal',
 ]);
-
 const VISUAL_FALLBACK_ORDER = [
   'FACE_CLOSEUP',
   'FULL_BODY',
@@ -145,10 +128,8 @@ const VISUAL_FALLBACK_ORDER = [
   'BACK_VIEW',
   'AVATAR',
 ] as const;
-
 const COSTUME_ROLES = new Set(['OUTFIT_DETAIL', 'ACCESSORY']);
 const PROP_ROLES = new Set(['PROP']);
-
 const GENERIC_ASSET_STOPWORDS = new Set([
   'image',
   'img',
@@ -206,19 +187,15 @@ const GENERIC_ASSET_STOPWORDS = new Set([
   '近景',
   '中景',
 ]);
-
 function pushUnique(target: string[], candidate: string | undefined): void {
   if (!candidate || target.includes(candidate)) return;
   target.push(candidate);
 }
-
 function normalizeText(value: string | null | undefined): string {
   return (value ?? '').trim().toLowerCase();
 }
-
 const VARIANT_GENERIC_SUFFIX_RE =
   /(?:\s*·\s*(?:场景设定参考图|场景设定图|道具设定参考图|道具设定图|服装造型设计图|服装设定图|作品库参考图|设定参考图|参考图|主图))+$/gi;
-
 const VARIANT_STOPWORDS = new Set([
   ...GENERIC_ASSET_STOPWORDS,
   '默认主图',
@@ -233,8 +210,6 @@ const VARIANT_STOPWORDS = new Set([
   '道具设定参考图',
   '服装设定图',
 ]);
-
-/** Parses JSON or plain-text `t_asset_reference.context` on a WORK_ENTRY visual reference. */
 export function parseWorkEntryReferenceContext(
   raw: string | null | undefined,
 ): WorkEntryReferenceStateContext {
@@ -280,7 +255,6 @@ export function parseWorkEntryReferenceContext(
   }
   return { stage: trimmed };
 }
-
 function stripVariantGenericParts(
   entryName: string,
   assetName: string | null | undefined,
@@ -304,8 +278,6 @@ function stripVariantGenericParts(
   }
   return cleanAsset;
 }
-
-/** Derives a human-readable state name for a WORK_ENTRY image reference. */
 export function deriveWorkEntryVariantLabel(
   entryName: string,
   assetName: string | null | undefined,
@@ -321,7 +293,6 @@ export function deriveWorkEntryVariantLabel(
   if (role === 'COVER') return '默认主图';
   return safeAssetName || '状态图';
 }
-
 function findDistinctiveMatchedNgrams(
   candidateText: string,
   targetTextLower: string,
@@ -359,8 +330,6 @@ function findDistinctiveMatchedNgrams(
   }
   return hits;
 }
-
-/** Selects the active state asset IDs and full state list for a multi-state WORK_ENTRY. */
 export function selectWorkEntryStateAssets(
   entry: Pick<SceneMaterialWorkEntryItem, 'name' | 'assetIds' | 'variants'>,
   ctx: {
@@ -376,13 +345,11 @@ export function selectWorkEntryStateAssets(
   if (rawVariants.length === 0) {
     return { assetIds: entry.assetIds ?? [] };
   }
-
   const ordered = [...rawVariants].sort((a, b) => {
     if (a.role === 'COVER' && b.role !== 'COVER') return -1;
     if (b.role === 'COVER' && a.role !== 'COVER') return 1;
     return 0;
   });
-
   if (ordered.length === 1) {
     const only = ordered[0]!;
     const label = deriveWorkEntryVariantLabel(entry.name, only.assetName, only.role, {
@@ -404,12 +371,10 @@ export function selectWorkEntryStateAssets(
       ],
     };
   }
-
   const entryLower = normalizeText(entry.name);
   const segLower = normalizeText(ctx.segmentText);
   const sceneLower = normalizeText(ctx.sceneContextText);
   const sceneNumber = ctx.sceneNumber ?? null;
-
   const prepared = ordered.map((v) => {
     const label = deriveWorkEntryVariantLabel(entry.name, v.assetName, v.role, {
       ...(v.stage ? { stage: v.stage } : {}),
@@ -428,14 +393,11 @@ export function selectWorkEntryStateAssets(
       sceneHits,
     };
   });
-
   const termFrequency = (term: string): number =>
     Math.max(1, prepared.filter((item) => item.distinctiveLower.includes(term)).length);
-
   const scored = prepared.map((item) => {
     const { variant, label, segHits, sceneHits } = item;
     let score = 0;
-
     const labelNorm = label.toLowerCase();
     const hasCustomLabel = labelNorm.length >= 2 && label !== '默认主图' && !entryLower.includes(labelNorm);
     if (hasCustomLabel && segLower.includes(labelNorm)) {
@@ -443,7 +405,6 @@ export function selectWorkEntryStateAssets(
     } else if (hasCustomLabel && sceneLower.includes(labelNorm)) {
       score += 35;
     }
-
     for (const hit of segHits) {
       score += Math.round(Math.max(12, Math.min(48, hit.length * 10)) / termFrequency(hit));
     }
@@ -452,7 +413,6 @@ export function selectWorkEntryStateAssets(
         score += Math.round(Math.max(6, Math.min(24, hit.length * 5)) / termFrequency(hit));
       }
     }
-
     if (sceneNumber !== null && sceneNumber > 0) {
       if (variant.scenes?.includes(sceneNumber)) {
         score += 55;
@@ -460,10 +420,8 @@ export function selectWorkEntryStateAssets(
         score -= 15;
       }
     }
-
     return { item, score };
   });
-
   const maxScore = Math.max(...scored.map((s) => s.score));
   let chosen: (typeof prepared)[number][];
   if (maxScore > 0) {
@@ -474,7 +432,6 @@ export function selectWorkEntryStateAssets(
     const cover = prepared.find((item) => item.variant.role === 'COVER') ?? prepared[0]!;
     chosen = [cover];
   }
-
   const chosenIds = new Set(chosen.map((c) => c.variant.assetId));
   return {
     assetIds: chosen.map((c) => c.variant.assetId),
@@ -488,15 +445,10 @@ export function selectWorkEntryStateAssets(
     })),
   };
 }
-
 function includesTerm(haystackLower: string, term: string | null | undefined): boolean {
   const normalized = normalizeText(term);
   return normalized.length >= 2 && haystackLower.includes(normalized);
 }
-
-/**
- * Resolves a character's active look state and secondary transition states for a single portfolio segment.
- */
 export function resolveCharacterStateForSegmentPure(input: {
   readonly defaultStateId?: string;
   readonly states: readonly SegmentStateCandidate[];
@@ -520,10 +472,7 @@ export function resolveCharacterStateForSegmentPure(input: {
         scene.scriptId === input.scriptId && scene.headingBlockId === input.headingBlockId,
     );
   };
-
   const segLower = normalizeText(input.segmentText);
-
-  // 1. Segment-specific behavior cue transition targets (never triggered merely by character name).
   const matchedCueStates: string[] = [];
   if (segLower.length > 0 && input.behaviorCues?.length) {
     for (const cue of input.behaviorCues) {
@@ -538,8 +487,6 @@ export function resolveCharacterStateForSegmentPure(input: {
       }
     }
   }
-
-  // 2. Non-default state names explicitly mentioned inside the segment text.
   const matchedStateNames: string[] = [];
   if (segLower.length > 0) {
     const candidates = input.states
@@ -547,21 +494,15 @@ export function resolveCharacterStateForSegmentPure(input: {
       .map((state) => ({ id: state.id, name: normalizeText(state.name) }))
       .filter((item) => item.name.length >= 2 && !GENERIC_STATE_NAMES.has(item.name))
       .sort((a, b) => b.name.length - a.name.length);
-
     const matchedTexts: string[] = [];
     for (const candidate of candidates) {
       if (!segLower.includes(candidate.name)) continue;
-      // Avoid duplicate match on a shorter substring of a longer state name already matched.
       if (matchedTexts.some((longer) => longer.includes(candidate.name))) continue;
       matchedTexts.push(candidate.name);
       pushUnique(matchedStateNames, candidate.id);
     }
   }
-
-  // 3. Writing Desk arc point state for this scene.
   const arcStateId = validId(input.arcPointStateId);
-
-  // 4. Character state explicitly bound to the script scene heading.
   let sceneLinkedStateId: string | undefined;
   if (input.scriptId && input.headingBlockId) {
     const linked = input.states.filter((state) =>
@@ -574,13 +515,10 @@ export function resolveCharacterStateForSegmentPure(input: {
       sceneLinkedStateId = linked[0].id;
     }
   }
-
   const explicitId = validId(input.explicitStateId);
   const defaultId = validId(input.defaultStateId) ?? input.states[0]?.id;
-
   const extraStateIds: string[] = [];
   let primaryStateId: string | undefined;
-
   if (matchedCueStates.length > 0) {
     primaryStateId = matchedCueStates[0];
     for (const extra of matchedCueStates.slice(1)) {
@@ -605,17 +543,11 @@ export function resolveCharacterStateForSegmentPure(input: {
   } else {
     primaryStateId = defaultId;
   }
-
   return {
     ...(primaryStateId ? { stateId: primaryStateId } : {}),
     extraStateIds,
   };
 }
-
-/**
- * Buckets active character-state image refs into turnaround/primary appearance refs, costume refs, and prop refs.
- * Prioritizes TURNAROUND without discarding OUTFIT_DETAIL / ACCESSORY / PROP items.
- */
 export function bucketCharacterStateRefsPure(input: {
   readonly primaryStateId?: string;
   readonly defaultStateId?: string;
@@ -626,7 +558,6 @@ export function bucketCharacterStateRefsPure(input: {
   const primaryAssetIds: string[] = [];
   const costumeAssetIds: string[] = [];
   const propAssetIds: string[] = [];
-
   const collectTurnaroundOnly = (stateId: string): boolean => {
     const refs = input.refsByState.get(stateId) ?? [];
     const turnaround = refs.find((item) => item.role === 'TURNAROUND');
@@ -636,7 +567,6 @@ export function bucketCharacterStateRefsPure(input: {
     }
     return false;
   };
-
   const collectVisualPrimary = (stateId: string): boolean => {
     const refs = input.refsByState.get(stateId) ?? [];
     const turnaround = refs.find((item) => item.role === 'TURNAROUND');
@@ -644,7 +574,6 @@ export function bucketCharacterStateRefsPure(input: {
       pushUnique(primaryAssetIds, turnaround.assetId);
       return true;
     }
-
     for (const role of VISUAL_FALLBACK_ORDER) {
       const fallback = refs.find((item) => item.role === role);
       if (fallback) {
@@ -654,7 +583,6 @@ export function bucketCharacterStateRefsPure(input: {
     }
     return false;
   };
-
   const collectAccessoriesAndProps = (stateId: string): void => {
     const refs = input.refsByState.get(stateId) ?? [];
     for (const ref of refs) {
@@ -665,13 +593,11 @@ export function bucketCharacterStateRefsPure(input: {
       }
     }
   };
-
   if (input.primaryStateId) {
     collectTurnaroundOnly(input.primaryStateId);
     collectVisualPrimary(input.primaryStateId);
     collectAccessoriesAndProps(input.primaryStateId);
   }
-
   if (input.defaultStateId && input.primaryStateId !== input.defaultStateId) {
     if (turnaroundAssetIds.length === 0) {
       collectTurnaroundOnly(input.defaultStateId);
@@ -680,19 +606,16 @@ export function bucketCharacterStateRefsPure(input: {
       collectVisualPrimary(input.defaultStateId);
     }
   }
-
   for (const extraId of input.extraStateIds ?? []) {
     if (!extraId || extraId === input.primaryStateId) continue;
     collectTurnaroundOnly(extraId);
     collectVisualPrimary(extraId);
     collectAccessoriesAndProps(extraId);
   }
-
   const allAssetIds: string[] = [];
   for (const id of [...primaryAssetIds, ...costumeAssetIds, ...propAssetIds]) {
     pushUnique(allAssetIds, id);
   }
-
   return {
     turnaroundAssetIds,
     primaryAssetIds,
@@ -701,14 +624,11 @@ export function bucketCharacterStateRefsPure(input: {
     allAssetIds,
   };
 }
-
-/** Extracts normalized, non-stopword match tokens from an asset or entry name. */
 export function extractAssetMatchTokens(rawName: string): string[] {
   const withoutExt = rawName
     .trim()
     .replace(/\.(png|jpe?g|webp|gif|bmp|tiff?|svg|avif|mp4|mov|mkv|webm)$/i, '');
   if (!withoutExt) return [];
-
   const isMeaningfulToken = (token: string): boolean => {
     if (token.length < 2) return false;
     if (/^\d+$/.test(token)) return false;
@@ -716,7 +636,6 @@ export function extractAssetMatchTokens(rawName: string): string[] {
     if (GENERIC_ASSET_STOPWORDS.has(token)) return false;
     return true;
   };
-
   const splitParts = withoutExt.split(/[\s_\-\/|·•,，、()（）【】[\]「」『』:：]+/);
   const meaningfulParts: string[] = [];
   for (const rawPart of splitParts) {
@@ -726,7 +645,6 @@ export function extractAssetMatchTokens(rawName: string): string[] {
     }
   }
   if (meaningfulParts.length === 0) return [];
-
   const tokens: string[] = [];
   const fullNormalized = withoutExt.trim().toLowerCase();
   if (isMeaningfulToken(fullNormalized)) {
@@ -737,18 +655,15 @@ export function extractAssetMatchTokens(rawName: string): string[] {
   }
   return tokens;
 }
-
 function noteMatchesExactName(note: SceneMaterialResearchNoteItem, normalizedName: string): boolean {
   const titleLower = normalizeText(note.title);
   return Boolean(titleLower && normalizedName.length >= 2 && titleLower.includes(normalizedName));
 }
-
 function assetMatchesExactName(asset: SceneMaterialProjectAssetItem, normalizedName: string): boolean {
   if (normalizedName.length < 2) return false;
   const nameTokens = extractAssetMatchTokens(asset.name);
   return nameTokens.some((tok) => tok === normalizedName || tok.includes(normalizedName));
 }
-
 function exactEntryNameMatchesText(textLower: string, entryName: string): boolean {
   const normalized = normalizeText(entryName);
   return (
@@ -757,7 +672,6 @@ function exactEntryNameMatchesText(textLower: string, entryName: string): boolea
     textLower.includes(normalized)
   );
 }
-
 function rankPlannedNameMatch(candidateName: string, plannedName: string): number {
   const cand = normalizeText(candidateName);
   const target = normalizeText(plannedName);
@@ -774,39 +688,27 @@ function rankPlannedNameMatch(candidateName: string, plannedName: string): numbe
   }
   return -1;
 }
-
-/**
- * Matches scene/location and prop/costume visual assets for a segment cleanly:
- * - Honors planner-specified `plannedScenes` (max 2) and `plannedProps` (max 3) when present.
- * - Tightens legacy matching to exact entry names in the segment prompt (max 2 scenes, max 2 props),
- *   without pulling generic tags, scene summaries, or untyped project-wide image dumps.
- */
 export function matchSegmentSceneAndPropAssetsPure(
   input: MatchSegmentSceneAndPropAssetsInput,
 ): SegmentSceneAndPropAssetMatch {
   const MAX_SCENES = 2;
   const MAX_PLANNED_PROPS = 3;
   const MAX_LEGACY_PROPS = 2;
-
   const segLower = normalizeText(input.segmentText);
   const sceneLower = normalizeText(input.sceneContextText);
-
   const sceneAssetIds: string[] = [];
   const propAssetIds: string[] = [];
   const matchedScenes: MatchedMaterialEntry[] = [];
   const matchedProps: MatchedMaterialEntry[] = [];
   const matchedCostumes: MatchedMaterialEntry[] = [];
-
   const recordMatched = (target: MatchedMaterialEntry[], entry: MatchedMaterialEntry): boolean => {
     if (target.some((item) => item.id === entry.id)) return false;
     target.push(entry);
     return true;
   };
-
   for (const id of input.directSceneAssetIds) {
     pushUnique(sceneAssetIds, id);
   }
-
   const findExactNameResources = (rawName: string): string[] => {
     const normalizedName = normalizeText(rawName);
     const found: string[] = [];
@@ -823,7 +725,6 @@ export function matchSegmentSceneAndPropAssetsPure(
     }
     return found;
   };
-
   const buildLocationEntry = (loc: SceneMaterialLocationItem): MatchedMaterialEntry => {
     const found: string[] = [...loc.assetIds];
     if (found.length === 0) {
@@ -839,7 +740,6 @@ export function matchSegmentSceneAndPropAssetsPure(
       assetIds: found,
     };
   };
-
   const buildWorkEntry = (
     entry: SceneMaterialWorkEntryItem,
     kind: 'SCENE' | 'PROP' | 'COSTUME',
@@ -867,9 +767,7 @@ export function matchSegmentSceneAndPropAssetsPure(
         : {}),
     };
   };
-
   const sceneWorkEntries = input.workEntries.filter((entry) => entry.libraryKey === 'SCENE');
-
   if (input.plannedScenes !== undefined) {
     for (const plannedName of input.plannedScenes) {
       if (matchedScenes.length >= MAX_SCENES) break;
@@ -889,7 +787,6 @@ export function matchSegmentSceneAndPropAssetsPure(
       }
     }
   } else {
-    // Legacy fallback without planner entities: prioritize exact scene names in segment prompt (max 2).
     const segmentSceneCandidates: MatchedMaterialEntry[] = [];
     for (const loc of input.locations) {
       if (exactEntryNameMatchesText(segLower, loc.name)) {
@@ -907,8 +804,6 @@ export function matchSegmentSceneAndPropAssetsPure(
         for (const id of candidate.assetIds) pushUnique(sceneAssetIds, id);
       }
     }
-
-    // Only if the segment prompt didn't name any scene, fall back to at most 1 scene-level location.
     if (matchedScenes.length === 0) {
       if (input.sceneLocationId) {
         const linkedLocation = input.locations.find((loc) => loc.id === input.sceneLocationId);
@@ -943,12 +838,10 @@ export function matchSegmentSceneAndPropAssetsPure(
       }
     }
   }
-
   const pushProp = (id: string): void => {
     if (sceneAssetIds.includes(id)) return;
     pushUnique(propAssetIds, id);
   };
-
   const propWorkEntries = input.workEntries.filter(
     (entry) => entry.libraryKey === 'PROP' || entry.libraryKey === 'COSTUME',
   );
@@ -961,7 +854,6 @@ export function matchSegmentSceneAndPropAssetsPure(
     for (const id of built.assetIds) pushProp(id);
     return true;
   };
-
   if (input.plannedProps !== undefined) {
     for (const plannedName of input.plannedProps) {
       if (matchedProps.length + matchedCostumes.length >= MAX_PLANNED_PROPS) break;
@@ -985,12 +877,10 @@ export function matchSegmentSceneAndPropAssetsPure(
       recordPropOrCostume(buildWorkEntry(we, kind));
     }
   }
-
   const allAssetIds: string[] = [];
   for (const id of [...sceneAssetIds, ...propAssetIds]) {
     pushUnique(allAssetIds, id);
   }
-
   return {
     sceneAssetIds,
     propAssetIds,
@@ -1000,19 +890,10 @@ export function matchSegmentSceneAndPropAssetsPure(
     matchedCostumes,
   };
 }
-
 const CHARACTER_SHEET_ARTIFACT_NAME_RE =
   /\s·\s(?:sheet|closeup|front|side|back)(?:\s*\([^)]*\))?(?:\.[a-z0-9]{2,5})?$/i;
-
 const STRUCTURAL_LABEL_RE =
   /^(详细描述|整体声景|非叙事配乐|环境声|画内音效|光影|构图|身体表演|可观察面部表演|视线|台词|镜头结束状态|呼吸|倒计时|参考关系)$/;
-
-/**
- * Extracts explicit performing / speaking actor cues from a prompt while stripping global
- * `[reference generation] 参考关系：...` and multi-character `At 00:00.000, <cast> 处于 ...` headers
- * (including `；`-separated ensemble lists). When no explicit actor cue appears on a structured
- * scenery-only H3 shot, returns `''` so empty scenery shots are not falsely populated.
- */
 export function extractActivePromptCharacterText(promptText: string): string {
   const trimmed = promptText.trim();
   if (!trimmed) return '';
@@ -1025,7 +906,6 @@ export function extractActivePromptCharacterText(promptText: string): string {
     .replace(/\bAt\s+\d+:\d+(?:\.\d+)?\s*,\s*[^。\n]{1,240}?处于/gi, '处于')
     .trim();
   if (!body) return '';
-
   const actors: string[] = [];
   const pushActor = (raw: string | undefined): void => {
     const clean = (raw ?? '').trim();
@@ -1034,7 +914,6 @@ export function extractActivePromptCharacterText(promptText: string): string {
     }
     if (!actors.includes(clean)) actors.push(clean);
   };
-
   for (const m of body.matchAll(/\[([^\]\n]{1,32})\]\s*[:：]/g)) {
     pushActor(m[1]);
   }
@@ -1043,7 +922,6 @@ export function extractActivePromptCharacterText(promptText: string): string {
   for (const m of body.matchAll(structuredActorRe)) {
     pushActor(m[1] ?? m[2]);
   }
-
   if (actors.length > 0) {
     return actors.join('\n');
   }
@@ -1052,20 +930,10 @@ export function extractActivePromptCharacterText(promptText: string): string {
   }
   return body;
 }
-
-/**
- * Returns `true` when an asset name matches a generated/cropped character turnaround artifact
- * (`· sheet`, `· closeup`, `· front`, `· side`, `· back`, with optional `(Nano精修)` suffix).
- */
 export function isCharacterSheetArtifactName(name: string): boolean {
   const trimmed = name.trim();
   return trimmed.length > 0 && CHARACTER_SHEET_ARTIFACT_NAME_RE.test(trimmed);
 }
-
-/**
- * Resolves the script scene matching a Portfolio scene division without letting a document title
- * block (`sceneNumber === null`) shadow the real numbered scene heading (`sceneNumber === N`).
- */
 export function findMatchingScriptScene<
   T extends { readonly sceneId?: string | null; readonly sceneNumber?: number | null },
 >(parsed: readonly T[], sceneId: string, targetOrdinal: number | null): T | undefined {

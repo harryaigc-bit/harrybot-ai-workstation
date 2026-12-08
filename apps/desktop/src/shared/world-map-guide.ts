@@ -1,4 +1,3 @@
-/** Shared system instructions for AI recreation of complete 3D story locations on the WorldMap V2 canvas. */
 export const WORLD_MAP_AGENT_INSTRUCTIONS = `3D 故事场景地图搭建（新版 3D 世界地图，使用 mapEditor 模块）：
 - 当用户要在 3D 地图里“建/复刻/搭建一个完整的地址、街道、院落、小镇或故事发生地”时，禁止只放一两个零散方块或退回旧版 database/worldMap 管理页。请走新版 \`mapEditor.*\` 完整工作流：
   1) 读取线索：先用 \`read_writing\` 与资料库查询（\`listWorkEntries\` / 剧本大纲与场次），梳理该地点的空间结构（街道/巷弄、院墙、周边建筑、水系/绿化、门楼招牌与核心建筑内的楼层/房间/家具），再决定光照时段（\`day\` / \`dusk\` / \`night\`）。

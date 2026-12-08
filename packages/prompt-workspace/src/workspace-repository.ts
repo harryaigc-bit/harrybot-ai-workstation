@@ -9,7 +9,6 @@ import {
   validateWorkspaceState,
   type WorkspaceValidationOptions,
 } from './state-validation';
-
 function invalid(): never {
   throw new HairuiboError(
     PROMPT_ERROR_CODES.PROMPT_PERSISTENCE_INVALID,
@@ -19,11 +18,25 @@ function invalid(): never {
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
+const workspaceCache = new WeakMap<Database.Database, Map<string, PersistedPromptWorkspace>>();
+function getCachedWorkspace(db: Database.Database, projectId: string): PersistedPromptWorkspace | undefined {
+  return workspaceCache.get(db)?.get(projectId);
+}
+function setCachedWorkspace(db: Database.Database, projectId: string, value: PersistedPromptWorkspace | null): void {
+  let map = workspaceCache.get(db);
+  if (value === null) {
+    map?.delete(projectId);
+    return;
+  }
+  if (!map) {
+    map = new Map();
+    workspaceCache.set(db, map);
+  }
+  map.set(projectId, value);
+}
 
 export class PromptWorkspaceRepository {
   constructor(private readonly db: Database.Database) {}
-
-  /** Read-only owner metadata witness for synchronous publication after validated async loads. */
   readRevision(projectId: string): number {
     assertPromptSourceId(projectId, 'projectId');
     const row: unknown = this.db
@@ -39,7 +52,6 @@ export class PromptWorkspaceRepository {
       invalid();
     return row['revision'];
   }
-
   private decode(value: unknown, projectId: string): PersistedPromptWorkspace {
     if (
       !record(value) ||
@@ -72,13 +84,21 @@ export class PromptWorkspaceRepository {
       state,
     };
   }
-
-  async load(projectId: string): Promise<PersistedPromptWorkspace | null> {
-    assertPromptSourceId(projectId, 'projectId');
+  async loadReadOnly(projectId: string): Promise<PersistedPromptWorkspace | null> {
+    const rev = this.readRevision(projectId);
+    if (rev === 0) {
+      setCachedWorkspace(this.db, projectId, null);
+      return null;
+    }
+    const cached = getCachedWorkspace(this.db, projectId);
+    if (cached && cached.revision === rev) return cached;
     const row: unknown = this.db
       .prepare('SELECT * FROM t_prompt_workspace WHERE project_id=?')
       .get(projectId);
-    if (row === undefined) return null;
+    if (row === undefined) {
+      setCachedWorkspace(this.db, projectId, null);
+      return null;
+    }
     const result = this.decode(row, projectId);
     try {
       await validateWorkspaceState(result.state);
@@ -86,9 +106,13 @@ export class PromptWorkspaceRepository {
       if (error instanceof HairuiboError) throw error;
       invalid();
     }
-    return globalThis.structuredClone(result);
+    setCachedWorkspace(this.db, projectId, result);
+    return result;
   }
-
+  async load(projectId: string): Promise<PersistedPromptWorkspace | null> {
+    const result = await this.loadReadOnly(projectId);
+    return result ? globalThis.structuredClone(result) : null;
+  }
   async save(
     projectId: string,
     value: unknown,
@@ -100,7 +124,7 @@ export class PromptWorkspaceRepository {
     assertWorkspaceStateShape(value, projectId);
     const state: PromptWorkspaceState = globalThis.structuredClone(value);
     if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) invalid();
-    const previous = await this.load(projectId);
+    const previous = await this.loadReadOnly(projectId);
     if (state.originProjectId !== previous?.state.originProjectId ||
         JSON.stringify(state.previousProjectIds ?? []) !== JSON.stringify(previous?.state.previousProjectIds ?? []))
       throw new HairuiboError(
@@ -160,7 +184,7 @@ export class PromptWorkspaceRepository {
             timestamp,
           );
     })();
-    return {
+    const persisted: PersistedPromptWorkspace = {
       id,
       projectId,
       revision: expectedRevision + 1,
@@ -168,10 +192,11 @@ export class PromptWorkspaceRepository {
       updatedAt: timestamp,
       state,
     };
+    setCachedWorkspace(this.db, projectId, persisted);
+    return globalThis.structuredClone(persisted);
   }
-
   async delete(projectId: string, expectedRevision: number): Promise<void> {
-    const previous = await this.load(projectId);
+    const previous = await this.loadReadOnly(projectId);
     if (!previous || previous.revision !== expectedRevision)
       throw new HairuiboError(
         PROMPT_ERROR_CODES.PROMPT_STALE_SESSION,
@@ -180,5 +205,6 @@ export class PromptWorkspaceRepository {
     this.db
       .prepare('DELETE FROM t_prompt_workspace WHERE project_id=? AND revision=?')
       .run(projectId, expectedRevision);
+    setCachedWorkspace(this.db, projectId, null);
   }
 }

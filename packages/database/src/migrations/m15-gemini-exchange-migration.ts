@@ -1,6 +1,5 @@
 import { DATABASE_SCOPES } from '../contexts/database-scope';
 import type { MigrationDefinition } from './migration-types';
-
 export const M15_GEMINI_EXCHANGE_MIGRATION: MigrationDefinition = {
   id: 'm15_gemini_exchange',
   scope: DATABASE_SCOPES.PROJECT,
@@ -19,5 +18,4 @@ export const M15_GEMINI_EXCHANGE_MIGRATION: MigrationDefinition = {
       PRIMARY KEY (story_id, request_id, reply_id)
     );
   `,
-  down: 'DROP TABLE IF EXISTS t_gemini_exchange_reply;',
 };

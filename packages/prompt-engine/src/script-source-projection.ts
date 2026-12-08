@@ -3,8 +3,6 @@ import type { ParsedScriptDocument, ScriptDocument } from '@prompt-skills/h3-pro
 import type { PromptSourceFacts } from './fact-contract';
 import type { PromptScriptScene } from '@hairuibo/prompt-domain';
 import { createHash } from 'node:crypto';
-
-/** Project authored scene excerpts; legacy full-document callers keep their strict binding checks. */
 export function projectDirectorScriptSource(
   parsed: ParsedScriptDocument,
   facts: PromptSourceFacts,
@@ -58,7 +56,6 @@ export function projectDirectorScriptSource(
           actions.some((action) => action.actor === character.name)),
     );
     const authoredIds = new Set(authoredCharacters.map((character) => character.id));
-    // A native SCENE_HEADING owns its body even when its prose contains an INT./EXT. line.
     const scene = {
       ...first,
       id: sceneId,

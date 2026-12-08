@@ -8,7 +8,6 @@ import type {
 import { ImportController } from '../comfy-overlay/import-controller';
 import { progressHint, progressTitle, resultTitle } from '../comfy-overlay/overlay-model';
 import { Icon } from '../shell/Icon';
-
 const CANCELLED_OUTCOME = (kind: ComfyImportKind): ComfyImportOutcome => ({
   kind,
   status: 'CANCELLED',
@@ -19,7 +18,6 @@ const CANCELLED_OUTCOME = (kind: ComfyImportKind): ComfyImportOutcome => ({
   openedCount: 0,
   failedCount: 0,
 });
-
 const CONNECTION_LABELS: Record<ComfyConnectionView['status'], string> = {
   UNCONFIGURED: '未连接 ComfyUI',
   CONNECTING: '正在连接 ComfyUI…',
@@ -27,7 +25,6 @@ const CONNECTION_LABELS: Record<ComfyConnectionView['status'], string> = {
   UNREACHABLE: '无法连接 ComfyUI',
   ACCESS_DENIED: 'ComfyUI 拒绝访问',
 };
-
 export function WorkflowComfyImportStrip({
   compact = false,
   onOpenComfyApp,
@@ -39,7 +36,6 @@ export function WorkflowComfyImportStrip({
 }): React.ReactElement {
   const api = window.hairuiboAPI?.comfyui;
   const [connection, setConnection] = useState<ComfyConnectionView | null>(null);
-
   useEffect(() => {
     if (typeof api?.STATE !== 'function') return undefined;
     let alive = true;
@@ -57,7 +53,6 @@ export function WorkflowComfyImportStrip({
       off?.();
     };
   }, [api]);
-
   const controller = useMemo(
     () =>
       new ImportController({
@@ -78,11 +73,9 @@ export function WorkflowComfyImportStrip({
       }),
     [api],
   );
-
   useEffect(() => {
     return () => controller.dispose();
   }, [controller]);
-
   const importState = useSyncExternalStore(
     controller.subscribe,
     controller.getState,
@@ -99,19 +92,16 @@ export function WorkflowComfyImportStrip({
         : !connection.frontendReady
           ? '正在等待 ComfyUI 前端就绪'
           : undefined;
-
   const resultStatus = result
     ? result.status === 'CANCELLED'
       ? 'FAILED'
       : result.status
     : null;
   const failures = result?.units.filter((unit) => unit.message && unit.state === 'FAILED') ?? [];
-
   const startImport = (kind: ComfyImportKind): void => {
     if (!canImport) return;
     void controller.start(kind);
   };
-
   return (
     <div
       className={`wf-comfy-strip${compact ? ' is-compact' : ''}`}
@@ -137,7 +127,6 @@ export function WorkflowComfyImportStrip({
           </button>
         )}
       </div>
-
       <div className="wf-comfy-actions">
         <button
           type="button"
@@ -160,7 +149,6 @@ export function WorkflowComfyImportStrip({
           <Icon name="folder" size={14} /> 导入完整工作流包
         </button>
       </div>
-
       {!canImport && disabledHint && (
         <div className={compact ? 'wf-comfy-inline-guide' : 'wf-comfy-hint'}>
           <span>
@@ -182,7 +170,6 @@ export function WorkflowComfyImportStrip({
           )}
         </div>
       )}
-
       {run && (
         <div className="wf-comfy-banner info" role="status" data-od-id="wf-comfy-import-progress">
           <span>
@@ -197,7 +184,6 @@ export function WorkflowComfyImportStrip({
           )}
         </div>
       )}
-
       {note && (
         <div className="wf-comfy-banner warn" role="alert">
           <span>{note}</span>
@@ -206,7 +192,6 @@ export function WorkflowComfyImportStrip({
           </button>
         </div>
       )}
-
       {result && resultStatus && (
         <div
           className={`wf-comfy-banner ${

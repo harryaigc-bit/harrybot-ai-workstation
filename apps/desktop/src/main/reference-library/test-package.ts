@@ -1,23 +1,16 @@
-/**
- * A tiny synthetic package for tests (a few rows of the real schema, an FTS5 trigram index, images). The test OWNS it: it
- * is created in a temp directory and thrown away. The delivered package is never used here — see the `.real.test.ts`.
- */
 import Database from 'better-sqlite3';
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
   'base64',
 );
-
 export interface TestPackage {
   readonly directory: string;
   cleanup(): void;
 }
-
 export function createTestPackage(
   options: { images?: boolean; manifest?: boolean; taxonomy?: boolean } = {},
 ): TestPackage {
@@ -122,7 +115,6 @@ export function createTestPackage(
   index.run('face_references', 2, '波波头', '造型 长发', '长发 ボブ');
   if (options.taxonomy === true) addTaxonomy(db);
   db.close();
-
   if (options.images !== false) {
     for (const path of [
       'images/actions_diagrams/a1.png',
@@ -177,11 +169,6 @@ export function createTestPackage(
   }
   return { directory, cleanup: () => rmSync(directory, { recursive: true, force: true }) };
 }
-
-/**
- * The ten-library taxonomy a restructured package (1.9.1) carries: lib_key / cat_* on the list tables, the category tree
- * (library_taxonomy) and one listing of every row (library_entries). Same shape as scripts/reference-db/restructure.mjs.
- */
 function addTaxonomy(db: Database.Database): void {
   const classify: Record<string, string> = {
     actions: "lib_key = 'ACTION', cat_primary = category, cat_secondary = subcategory",

@@ -1,31 +1,25 @@
-/**
- * 设置: the confirmed per-generation settings. 本次生成的 Token 策略 and 作品专注模式 are real (the token
- * mode of the configuration; the work whose facts the request reads). 智能分段 is a real generation control:
- * the Director skill splits long content by narrative rhythm (see prompt-engine/smart-segmentation.ts).
- * 画幅比例 shows the platform default;
- * the 15-second rule is the fixed rule of the design.
- */
 import { AppSelect } from '../shell/AppSelect';
 import { Dialog } from '../shell/Dialog';
 import { useEffect, useState } from 'react';
 import { resolvePromptOutputLanguages, type PromptOutputLanguage } from '@hairuibo/prompt-domain';
-import { defaultMaxSegmentSecondsForModel, PLATFORMS } from './prompt-model';
+import { PLATFORMS } from './prompt-model';
 import { usePrompt } from './PromptProvider';
 import {
   EXISTING_SEGMENT_POLICIES,
   EXISTING_SEGMENT_POLICY_LABELS,
   PROMPT_SEGMENTATION_MODES,
   PROMPT_SEGMENTATION_MODE_LABELS,
+  SEGMENT_MAX_CAP_PRESETS,
   TOKEN_MODES,
   TOKEN_MODE_LABELS,
   readPromptSegmentationPrefs,
+  snapSegmentCapPreset,
   subscribePromptSegmentationPrefs,
   writePromptSegmentationPrefs,
   type ExistingSegmentPolicy,
   type PromptSegmentationMode,
   type PromptSegmentationPrefs,
 } from '../settings/settings-preferences';
-
 export function PromptSettingsDialog({
   onClose,
 }: {
@@ -52,12 +46,8 @@ export function PromptSettingsDialog({
   const languages = resolvePromptOutputLanguages(config?.outputLanguages);
   const [unifiedLanguage, setUnifiedLanguage] = useState<PromptOutputLanguage>(languages.final);
   const [segPrefs, setSegPrefs] = useState<PromptSegmentationPrefs>(readPromptSegmentationPrefs);
-  const modelCap = defaultMaxSegmentSecondsForModel(
-    config?.targetModel ?? 'minimax_h3',
-    state.models,
-    config?.generationMode,
-  );
   useEffect(() => subscribePromptSegmentationPrefs(setSegPrefs), []);
+  const activeMaxCap = snapSegmentCapPreset(segPrefs.customMaxSegmentSeconds);
   const updateSegPrefs = (patch: Partial<PromptSegmentationPrefs>): void => {
     writePromptSegmentationPrefs(patch);
     setSegPrefs(readPromptSegmentationPrefs());
@@ -66,7 +56,6 @@ export function PromptSettingsDialog({
     { value: 'zh', label: '中文' },
     { value: 'en', label: 'English' },
   ] as const;
-
   return (
     <Dialog
       title="设置"
@@ -227,42 +216,21 @@ export function PromptSettingsDialog({
             />
           </div>
           <div className="fsec-row">
-            <label htmlFor="prompt-seg-cap-mode">单段时长上限</label>
-            <div className="row-flex" style={{ gap: 8 }}>
-              <AppSelect
-                id="prompt-seg-cap-mode"
-                ariaLabel="单段上限模式"
-                style={{ width: 144 }}
-                maxMenuWidth={220}
-                disabled={disabled}
-                value={segPrefs.maxSegmentSecondsMode}
-                options={[
-                  { value: 'model', label: `跟随模型（${modelCap}秒）` },
-                  { value: 'custom', label: '自定义（5–30秒）' },
-                ]}
-                onChange={(value) =>
-                  updateSegPrefs({
-                    maxSegmentSecondsMode: value === 'custom' ? 'custom' : 'model',
-                  })
-                }
-              />
-              {segPrefs.maxSegmentSecondsMode === 'custom' && (
-                <input
-                  type="number"
-                  className="input"
-                  min={5}
-                  max={30}
-                  step={1}
-                  style={{ width: 68 }}
-                  aria-label="单段上限秒数"
+            <label>单镜时长上限</label>
+            <div className="seg" role="group" aria-label="单镜时长上限">
+              {SEGMENT_MAX_CAP_PRESETS.map((sec) => (
+                <button
+                  key={sec}
+                  type="button"
                   disabled={disabled}
-                  value={segPrefs.customMaxSegmentSeconds}
-                  onChange={(event) => {
-                    const num = Number(event.target.value);
-                    if (Number.isFinite(num)) updateSegPrefs({ customMaxSegmentSeconds: num });
-                  }}
-                />
-              )}
+                  aria-pressed={activeMaxCap === sec}
+                  onClick={() =>
+                    updateSegPrefs({ maxSegmentSecondsMode: 'custom', customMaxSegmentSeconds: sec })
+                  }
+                >
+                  {sec}s
+                </button>
+              ))}
             </div>
           </div>
           <div className="fsec-row">

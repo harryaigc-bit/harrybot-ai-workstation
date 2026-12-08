@@ -7,18 +7,14 @@ import {
   type SelectMenuPlacement,
   type SelectPreferSide,
 } from './select-placement';
-
 export interface AppSelectOption {
   readonly value: string;
   readonly label: string;
-  /** Optional muted secondary text displayed below the label inside the open menu. */
   readonly hint?: string;
-  /** Optional exact text for the synced native `<option>` when tests check exact option text. */
   readonly nativeLabel?: string;
   readonly disabled?: boolean;
   readonly title?: string;
 }
-
 export interface AppSelectProps {
   readonly id?: string;
   readonly ariaLabel?: string;
@@ -36,7 +32,6 @@ export interface AppSelectProps {
   readonly placeholder?: string;
   readonly onChange: (value: string) => void;
 }
-
 function nextEnabledIndex(
   options: readonly AppSelectOption[],
   start: number,
@@ -49,13 +44,6 @@ function nextEnabledIndex(
   }
   return -1;
 }
-
-/**
- * Reusable frosted-glass custom select portaled to `document.body` so dropdown menus never clip
- * inside panels/bars or overflow past the top/bottom/right edges of the application window.
- * Keeps a visually-hidden native `<select>` synced for `<label htmlFor>` association and
- * selector/form compatibility.
- */
 export function AppSelect({
   id,
   ariaLabel,
@@ -78,7 +66,6 @@ export function AppSelect({
   const triggerRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -90,7 +77,6 @@ export function AppSelect({
     maxWidth: 440,
     maxHeight: 320,
   });
-
   const normalizedQuery = searchable ? query.trim().toLowerCase() : '';
   const visibleOptions = useMemo(() => {
     if (!normalizedQuery) return options;
@@ -100,17 +86,14 @@ export function AppSelect({
       return hay.includes(normalizedQuery);
     });
   }, [options, normalizedQuery]);
-
   const selectedIndex = useMemo(
     () => options.findIndex((item) => item.value === value),
     [options, value],
   );
   const selected = selectedIndex >= 0 ? options[selectedIndex] : undefined;
-
   useEffect(() => {
     if (disabled && open) setOpen(false);
   }, [disabled, open]);
-
   useEffect(() => {
     if (!open) {
       setQuery('');
@@ -123,7 +106,6 @@ export function AppSelect({
       setActiveIndex(nextEnabledIndex(visibleOptions, 0, 1));
     }
   }, [open, value, visibleOptions]);
-
   useLayoutEffect(() => {
     if (!open) return undefined;
     const place = (): void => {
@@ -168,7 +150,6 @@ export function AppSelect({
       window.removeEventListener('scroll', onScroll, true);
     };
   }, [open, visibleOptions.length, searchable, preferSide, maxMenuHeight, maxMenuWidth]);
-
   useLayoutEffect(() => {
     if (!open || !listRef.current) return;
     const highlighted =
@@ -176,7 +157,6 @@ export function AppSelect({
       listRef.current.querySelector<HTMLElement>('.app-select-option[aria-selected="true"]');
     highlighted?.scrollIntoView?.({ block: 'nearest' });
   }, [open, activeIndex]);
-
   useEffect(() => {
     if (!open) return undefined;
     const onPointerDown = (event: PointerEvent): void => {
@@ -247,14 +227,12 @@ export function AppSelect({
       window.removeEventListener('blur', onBlur);
     };
   }, [open, visibleOptions, activeIndex, onChange]);
-
   const handleSelect = (option: AppSelectOption): void => {
     if (option.disabled) return;
     if (option.value !== value) onChange(option.value);
     setOpen(false);
     triggerRef.current?.focus();
   };
-
   return (
     <span className={`app-select-root${className ? ` ${className}` : ''}`} style={style}>
       <select

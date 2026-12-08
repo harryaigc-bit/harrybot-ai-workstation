@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { Icon } from '../../../shell/Icon';
 import { computeShortestCharacterPath } from '../presets';
 import type { GalaxyConnectTwoPath, GalaxyLink, GalaxyNode, GalaxyThemeMode } from '../types';
-
 interface Props {
   readonly nodes: readonly GalaxyNode[];
   readonly links: readonly GalaxyLink[];
@@ -16,7 +15,6 @@ interface Props {
   readonly onReframeConnect: () => void;
   readonly onClearConnect: () => void;
 }
-
 export function GalaxySearchAndTourBar({
   nodes,
   links,
@@ -35,12 +33,10 @@ export function GalaxySearchAndTourBar({
   const [fromId, setFromId] = useState<string>(() => nodes[0]?.id ?? '');
   const [toId, setToId] = useState<string>(() => nodes[1]?.id ?? nodes[0]?.id ?? '');
   const [noPathHint, setNoPathHint] = useState(false);
-
   const sortedNodes = useMemo(
     () => [...nodes].sort((a, b) => b.degree - a.degree || a.name.localeCompare(b.name, 'zh-CN')),
     [nodes],
   );
-
   const matched = useMemo(() => {
     const q = searchText.trim().toLowerCase();
     if (!q) return [];
@@ -50,7 +46,6 @@ export function GalaxySearchAndTourBar({
       )
       .slice(0, 6);
   }, [searchText, sortedNodes]);
-
   const handleSearchSubmit = (event: React.FormEvent): void => {
     event.preventDefault();
     const first = matched[0];
@@ -59,7 +54,6 @@ export function GalaxySearchAndTourBar({
       setSearchText('');
     }
   };
-
   const handleLaunchConnect = (): void => {
     const startId = fromId || sortedNodes[0]?.id || '';
     const endId = toId || sortedNodes[1]?.id || '';
@@ -72,7 +66,6 @@ export function GalaxySearchAndTourBar({
     setConnectOpen(false);
     onStartConnect(path);
   };
-
   return (
     <>
       <div className="gx-tour-bar" data-od-id="gx-tour-bar">
@@ -104,9 +97,7 @@ export function GalaxySearchAndTourBar({
             </div>
           )}
         </form>
-
         <span className="gx-tour-sep" aria-hidden="true" />
-
         {nodes.length >= 2 && links.length >= 1 && (
           <div className="gx-connect-wrap">
             <button
@@ -170,7 +161,6 @@ export function GalaxySearchAndTourBar({
             )}
           </div>
         )}
-
         <button
           type="button"
           className="gx-tour-btn"
@@ -179,7 +169,6 @@ export function GalaxySearchAndTourBar({
         >
           {themeMode === 'ink-paper' ? '深色底板' : '浅色底板'}
         </button>
-
         <button
           type="button"
           className="gx-tour-btn"
@@ -189,7 +178,6 @@ export function GalaxySearchAndTourBar({
           全景复位
         </button>
       </div>
-
       {connectPath && connectPath.steps.length > 0 && (
         <div className="gx-connect-subtitle" role="status" aria-label="宿命关系路径">
           <div className="gx-connect-chain">
@@ -222,7 +210,6 @@ export function GalaxySearchAndTourBar({
                       })
                       .join(' · ')
                   : step.label;
-
               return (
                 <span key={`${step.fromId}-${step.toId}`} className="gx-chain-step">
                   {i === 0 && (

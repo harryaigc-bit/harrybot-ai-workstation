@@ -1,16 +1,13 @@
 import { useEffect, useState } from 'react';
 import { getOllamaModelTier, type OllamaHardware } from '../../shared/ollama-model-presets';
-
 interface Props {
   readonly installed: readonly { id: string }[];
   readonly disabled: boolean;
   readonly onSelect: (model: string) => void;
 }
-
 export function OllamaModelRecommendations({ installed, disabled, onSelect }: Props): React.ReactElement {
   const [hardware, setHardware] = useState<OllamaHardware>();
   const [notice, setNotice] = useState('');
-
   useEffect(() => {
     let live = true;
     void window.hairuiboOllama?.getOllamaHardware?.().then((result) => {
@@ -20,7 +17,6 @@ export function OllamaModelRecommendations({ installed, disabled, onSelect }: Pr
     });
     return () => { live = false; };
   }, []);
-
   const tier = getOllamaModelTier(hardware);
   const free = hardware?.freeVramMiB;
   async function copyPullCommand(id: string): Promise<void> {
@@ -32,7 +28,6 @@ export function OllamaModelRecommendations({ installed, disabled, onSelect }: Pr
       setNotice(command);
     }
   }
-
   return (
     <details className="hrb-ollama-recommendations">
       <summary title={hardware?.gpuName}>

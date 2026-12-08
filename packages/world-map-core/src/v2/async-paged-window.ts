@@ -2,9 +2,6 @@ import type { TerrainIndexBounds } from '@hairuibo/shared-types';
 import type { AsyncPagedTerrainState } from './async-paged-terrain-types';
 import { checkPagedState } from './async-paged-terrain-state';
 import { ensurePagedTerrain } from './async-paged-terrain-io';
-
-/** Bounded disposable display copy. Outside/NoData keep validity zero; values
- * are never used as editable truth. At most one owner is requested at a time. */
 export async function readPagedWindow(
   state: AsyncPagedTerrainState,
   bounds: TerrainIndexBounds,

@@ -1,6 +1,4 @@
 import type { TerrainSnapshot } from '@hairuibo/shared-types';
-
-/** Exact logical content across dense→owner-page promotion; Float32 bytes stay exact. */
 export function sameUnifiedContent(a: TerrainSnapshot, b: TerrainSnapshot): boolean {
   const metadata = (s: TerrainSnapshot) =>
     JSON.stringify({

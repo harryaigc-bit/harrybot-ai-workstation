@@ -11,7 +11,6 @@ import {
 } from './execution-status';
 import type { ExecutionStatus } from './execution-status';
 import { ExecutionContractError } from './execution-contract-error';
-
 const HAPPY: ExecutionStatus[] = [
   'CREATED',
   'VALIDATING',
@@ -20,7 +19,6 @@ const HAPPY: ExecutionStatus[] = [
   'PROCESSING_OUTPUT',
   'COMPLETED',
 ];
-
 describe('execution state machine', () => {
   it('declares exactly the eight explicit states with Chinese labels', () => {
     expect(EXECUTION_STATUSES).toEqual([...HAPPY, 'FAILED', 'CANCELLED']);
@@ -31,7 +29,6 @@ describe('execution state machine', () => {
     expect(EXECUTION_STATUS_LABELS.COMPLETED).toBe('完成');
     expect(EXECUTION_STATUS_LABELS.FAILED).toBe('失败');
   });
-
   it('allows the main path one step at a time and nothing else forward', () => {
     for (let i = 0; i < HAPPY.length - 1; i++) {
       const from = HAPPY[i] as ExecutionStatus;
@@ -42,7 +39,6 @@ describe('execution state machine', () => {
         expect(canTransitionExecution(from, back)).toBe(false);
     }
   });
-
   it('lets every non-terminal state fail and every pre-output state cancel', () => {
     for (const status of HAPPY.slice(0, -1))
       expect(canTransitionExecution(status, 'FAILED')).toBe(true);
@@ -53,7 +49,6 @@ describe('execution state machine', () => {
     expect(canTransitionExecution('PROCESSING_OUTPUT', 'CANCELLED')).toBe(false);
     expect(isCancellableExecutionStatus('PROCESSING_OUTPUT')).toBe(false);
   });
-
   it('treats COMPLETED, FAILED and CANCELLED as terminal with no way out', () => {
     for (const status of ['COMPLETED', 'FAILED', 'CANCELLED'] as const) {
       expect(isTerminalExecutionStatus(status)).toBe(true);
@@ -61,7 +56,6 @@ describe('execution state machine', () => {
       for (const to of EXECUTION_STATUSES) expect(canTransitionExecution(status, to)).toBe(false);
     }
   });
-
   it('rejects self transitions and reports illegal moves in Chinese', () => {
     for (const status of EXECUTION_STATUSES)
       expect(canTransitionExecution(status, status)).toBe(false);
@@ -71,7 +65,6 @@ describe('execution state machine', () => {
     );
     expect(() => assertExecutionTransition('CREATED', 'VALIDATING')).not.toThrow();
   });
-
   it('projects onto Director Core public statuses consistently with the runtime phase', () => {
     expect(projectCoreExecutionStatus('READY', 'NOT_SUBMITTED')).toBe('created');
     expect(projectCoreExecutionStatus('RUNNING', 'QUEUED')).toBe('queued');

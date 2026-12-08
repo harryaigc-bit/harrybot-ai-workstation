@@ -1,13 +1,11 @@
 import type { LibraryKeyDto, WorkEntryDto } from '@hairuibo/ipc-contracts';
 import type { CharacterBehaviorBeat } from '@hairuibo/shared-types';
 import { LIBRARY_BY_KEY } from './library-meta';
-
 export interface PromoteWorkEntryResult {
   readonly globalEntryId: string;
   readonly globalRecordId: string | null;
   readonly updated: boolean;
 }
-
 function parseBeats(raw: string | undefined): CharacterBehaviorBeat[] {
   if (!raw?.trim()) return [];
   try {
@@ -24,7 +22,6 @@ function parseBeats(raw: string | undefined): CharacterBehaviorBeat[] {
     return [];
   }
 }
-
 function parseDurationMs(hint: string | undefined): number {
   if (!hint) return 1500;
   const match = /(\d+(?:\.\d+)?)\s*(ms|毫秒|s|秒)?/iu.exec(hint.trim());
@@ -33,7 +30,6 @@ function parseDurationMs(hint: string | undefined): number {
   if (!Number.isFinite(n) || n <= 0) return 1500;
   return /^(ms|毫秒)$/iu.test(match[2] ?? '') ? Math.round(n) : Math.round(n * 1000);
 }
-
 function cleanGenericFields(
   libraryKey: LibraryKeyDto,
   sourceFields: Readonly<Record<string, string>>,
@@ -81,12 +77,6 @@ function cleanGenericFields(
   }
   return out;
 }
-
-/**
- * Promote a project-scoped WorkEntry (`数据库 › 作品集`) into the cross-project Global Library
- * (`数据库 › 通用总库`), creating or updating both its catalog entry (`t_database_entry`) and its
- * domain record (`t_action` / `t_expression` / `t_global_scene_template`).
- */
 export async function promoteWorkEntryToGlobal({
   entry,
   categoryId,
@@ -103,7 +93,6 @@ export async function promoteWorkEntryToGlobal({
   const name = entry.name.trim();
   const description = entry.description?.trim() || undefined;
   const triggersTagList = entry.tags.map((tag) => ({ namespace: 'trigger', tag }));
-
   if (entry.libraryKey === 'ACTION') {
     const beats = parseBeats(entry.fields['beatsJson']);
     const actionMode: 'SINGLE' | 'SEQUENCE' = beats.length > 0 ? 'SEQUENCE' : 'SINGLE';
@@ -112,7 +101,6 @@ export async function promoteWorkEntryToGlobal({
     const promptDescription = entry.fields['promptDescription']?.trim() || description || name;
     const emotionContext =
       entry.fields['emotionContext']?.trim() || entry.fields['triggerContext']?.trim() || undefined;
-
     if (isUpdate) {
       await api.updateDbEntry({
         id: existingEntryId,
@@ -134,7 +122,6 @@ export async function promoteWorkEntryToGlobal({
       await api.setLibraryEntryCategory({ entryId: existingEntryId, categoryId });
       return { globalEntryId: existingEntryId, globalRecordId: existingRecordId, updated: true };
     }
-
     const dbEntry = await api.createDbEntry({
       category: 'ACTION',
       name,
@@ -188,13 +175,11 @@ export async function promoteWorkEntryToGlobal({
     }
     return { globalEntryId: dbEntry.id, globalRecordId: action.id, updated: false };
   }
-
   if (entry.libraryKey === 'EXPRESSION') {
     const category = entry.categoryPath[0] || '作品表情';
     const promptDescription = entry.fields['promptDescription']?.trim() || description || name;
     const emotionContext =
       entry.fields['emotionContext']?.trim() || entry.fields['triggerContext']?.trim() || undefined;
-
     if (isUpdate) {
       await api.updateDbEntry({
         id: existingEntryId,
@@ -215,7 +200,6 @@ export async function promoteWorkEntryToGlobal({
       await api.setLibraryEntryCategory({ entryId: existingEntryId, categoryId });
       return { globalEntryId: existingEntryId, globalRecordId: existingRecordId, updated: true };
     }
-
     const dbEntry = await api.createDbEntry({
       category: 'EXPRESSION',
       name,
@@ -236,7 +220,6 @@ export async function promoteWorkEntryToGlobal({
     }
     return { globalEntryId: dbEntry.id, globalRecordId: expr.id, updated: false };
   }
-
   if (entry.libraryKey === 'SCENE') {
     const locationHint = entry.fields['locationHint']?.trim() || undefined;
     const timeOfDay = entry.fields['timeOfDay']?.trim() || undefined;
@@ -281,7 +264,6 @@ export async function promoteWorkEntryToGlobal({
       updated: false,
     };
   }
-
   if (entry.libraryKey === 'DIALOGUE') {
     if (isUpdate) {
       await api.updateDbEntry({
@@ -303,8 +285,6 @@ export async function promoteWorkEntryToGlobal({
     }
     return { globalEntryId: dbEntry.id, globalRecordId: null, updated: false };
   }
-
-  // Generic 6 libraries: SHOT, LIGHTING, COSTUME, PROP, SOUND, IDIOM
   const fields = cleanGenericFields(entry.libraryKey, entry.fields);
   if (isUpdate) {
     const updated = await api.updateLibraryEntry({
@@ -317,7 +297,6 @@ export async function promoteWorkEntryToGlobal({
     });
     return { globalEntryId: updated.id, globalRecordId: null, updated: true };
   }
-
   const created = await api.createLibraryEntry({
     libraryKey: entry.libraryKey,
     categoryId,

@@ -1,13 +1,7 @@
-/**
- * 移除幕 / 集: the existing impact warning, now with every library that hangs on the unit named — the 剧本,
- * the 角色库 appearances, the 写作台 links and the 作品集 production — read from the main process before the
- * user may confirm. Cancel is always possible; nothing is removed until the impact was read and confirmed.
- */
 import type { StoryActImpact } from '@hairuibo/ipc-contracts';
 import { useEffect, useState } from 'react';
 import { ConfirmDialog } from '../../shell/DialogKit';
 import { describeIpcError } from '../../shell/ipc-error';
-
 export function impactLines(impact: StoryActImpact, unit: string): string[] {
   const lines: string[] = [];
   if (impact.scriptBlockCount > 0)
@@ -32,7 +26,6 @@ export function impactLines(impact: StoryActImpact, unit: string): string[] {
     );
   return lines;
 }
-
 export function RemoveUnitDialog({
   unit,
   actId,
@@ -45,7 +38,6 @@ export function RemoveUnitDialog({
   readonly unit: string;
   readonly actId: string;
   readonly title: string;
-  /** What the calling module already knows of the unit's scenes; otherwise the impact read-out is used. */
   readonly scenes?: { readonly total: number; readonly withScript?: number };
   readonly projectId: string;
   readonly onRemove: () => Promise<unknown>;
@@ -53,7 +45,6 @@ export function RemoveUnitDialog({
 }): React.ReactElement {
   const [impact, setImpact] = useState<StoryActImpact | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-
   useEffect(() => {
     let alive = true;
     window.hairuiboAPI
@@ -68,7 +59,6 @@ export function RemoveUnitDialog({
       alive = false;
     };
   }, [projectId, actId]);
-
   const total = scenes?.total ?? impact?.sceneCount ?? 0;
   const withContent = scenes?.withScript ?? impact?.scriptSceneCount ?? 0;
   const lines = impact ? impactLines(impact, unit) : [];

@@ -17,7 +17,6 @@ import type {
   SelectedCharacterFacts,
 } from './fact-contract';
 import { collectPromptFactGaps } from './fact-gaps';
-
 function characterContext(
   value: SelectedCharacterFacts,
   scriptScenes?: readonly CharacterBehaviorScriptSceneSummary[],
@@ -75,8 +74,6 @@ function characterContext(
     ...(combinedHabits ? { behaviorHabits: combinedHabits } : {}),
   };
 }
-
-/** A finite adapter; the complete typed source snapshot remains independently available. */
 export function projectPromptFacts(
   facts: PromptSourceFacts,
   activeScene?: CharacterBehaviorSceneAnchor,

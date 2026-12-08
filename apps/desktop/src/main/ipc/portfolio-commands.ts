@@ -17,7 +17,6 @@ import { HairuiboError, PORTFOLIO_ERROR_CODES } from '@hairuibo/error-codes';
 import type { PortfolioCommandEnvironment } from './portfolio-command-environment';
 import { runPortfolioModelCommand } from './portfolio-model-commands';
 import { getPromptWorkspaceService } from './prompt-service-factory';
-/** Delegates to the existing stage owners; this dispatcher contains no planning algorithm. */
 export async function runPortfolioCommand(
   env: PortfolioCommandEnvironment,
   scope: PortfolioRequestScope,

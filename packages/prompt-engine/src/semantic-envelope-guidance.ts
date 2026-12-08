@@ -1,20 +1,3 @@
-/**
- * Host guidance for the Director Core's PRIMARY step ("semantic_envelope").
- *
- * The Core asks the planning model to classify the creation request into a planning-request
- * envelope that a pinned validator and a sealed structural rule (PK03) then judge. A model that is
- * only given the JSON schema routinely returns an envelope that breaks the vocabulary (empty
- * `characterContexts` / `requestedOutputs`, free-form enum values) or lands on values the sealed rule
- * refuses. Real models were measured against the real service for this (DeepSeek-V3-0324, GLM-5,
- * MiniMax-M3, Qwen3-235B-A22B, R1-0528): without guidance none produced an accepted envelope.
- *
- * This guidance gives the model what the Core's own authored fixture shows: the field vocabulary the
- * validator accepts and one valid envelope for a plain scene request. The model stays the classifier:
- * it is told to deviate when the text really asks for something else (an inference about a person's
- * inner state, personality or health) and never to hide such a request. The Core's validation and
- * safety rules are untouched, and the host never fills the classification in for the model.
- */
-
 const EXAMPLE_ENVELOPE = {
   schemaVersion: 'hairuibo-int01-planning-request-envelope/1',
   requestId: 'REQ-1',
@@ -58,7 +41,6 @@ const EXAMPLE_ENVELOPE = {
   ambiguity: { level: 'none', fields: [] },
   requiresClarification: false,
 };
-
 const GUIDANCE = [
   'HOST GUIDANCE for this envelope (follow it; it does not change the schema above).',
   '- Reply with ONE JSON object only: no prose, no markdown fence. Every key listed under `required` must be present.',
@@ -76,8 +58,6 @@ const GUIDANCE = [
   'Example of a valid envelope for a plain scene request:',
   JSON.stringify(EXAMPLE_ENVELOPE),
 ].join('\n');
-
-/** The model request of the Core's PRIMARY step, with the host guidance appended; others unchanged. */
 export function withSemanticEnvelopeGuidance<
   T extends { prompt: string; metadata?: Readonly<Record<string, unknown>> | undefined },
 >(request: T): T {

@@ -38,8 +38,7 @@ interface Window {
   hairuiboPreferences?: import('../shared/app-preferences').HairuiboPreferencesApi;
   /** Frameless-window controls; absent outside the Electron preload (plain browser, component tests). */
   hairuiboWindow?: import('../shared/window-controls').HairuiboWindowApi;
-  hairuiboAPI: import('./world-map/worldMapApi').WorldMapApi &
-    HairuiboWritingApi &
+  hairuiboAPI: HairuiboWritingApi &
     HairuiboCharacterApi &
     HairuiboDatabaseApi & {
       readModelAsset: (
@@ -74,6 +73,8 @@ interface Window {
       getCurrentProjectContext: () => Promise<
         import('@hairuibo/ipc-contracts').ProjectContextResponse | null
       >;
+      listRecentProjects: HairuiboCall<'hairuibo:project:list-recent'>;
+      openProject: HairuiboCall<'hairuibo:project:open'>;
       listProjects: (
         request: import('@hairuibo/ipc-contracts').ProjectListRequest,
       ) => Promise<import('@hairuibo/ipc-contracts').ProjectListResponse>;

@@ -1,16 +1,10 @@
 import type { CodexMessage } from '../../shared/codex';
 import { humanizeTechnicalText, summarizeAutoComposedPrompt } from './assistant-message-format';
-
 export interface ConversationExportMeta {
   readonly title?: string;
   readonly providerLabel: string;
   readonly projectName?: string;
 }
-
-/**
- * Formats an assistant conversation into clean, readable Markdown suitable for archiving or
- * pasting into Web Gemini as creative context, stripping internal tool logs and JSON errors.
- */
 export function formatConversationMarkdown(
   messages: readonly CodexMessage[],
   meta: ConversationExportMeta,
@@ -18,7 +12,6 @@ export function formatConversationMarkdown(
   const title = meta.title?.trim() || '创作对话';
   const exportedAt = new Date().toLocaleString('zh-CN', { hour12: false });
   const visible = messages.filter((m) => m.role === 'user' || m.role === 'assistant');
-
   const lines: string[] = [
     `# 对话记录 · ${title}`,
     '',
@@ -29,12 +22,10 @@ export function formatConversationMarkdown(
     '',
     '---',
   ];
-
   if (visible.length === 0) {
     lines.push('', '（当前对话暂无消息）');
     return lines.join('\n');
   }
-
   for (const msg of visible) {
     lines.push('');
     if (msg.role === 'user') {
@@ -53,11 +44,8 @@ export function formatConversationMarkdown(
       }
     }
   }
-
   return lines.join('\n');
 }
-
-/** Trigger a client-side UTF-8 file download in the desktop renderer without needing host paths. */
 export function downloadTextFile(filename: string, content: string): void {
   const safeName = filename.replace(/[\\/:*?"<>|]+/gu, '_').trim() || 'export.md';
   const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });

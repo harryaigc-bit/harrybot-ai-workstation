@@ -12,11 +12,9 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import type { CodexConversationSummary, CodexMessage, CodexView } from '../../shared/codex';
 import { AgentError, projectIdentifier } from './contracts';
-
 const DEFAULT_TITLE = '新对话';
 const MAX_HISTORY_BYTES = 32 * 1024 * 1024;
 const MAX_CONVERSATIONS = 50;
-
 export const savedConversationSchema = z.object({
   toolsetVersion: z.number().int().optional(),
   threadStartMessageId: z.string().max(200).optional(),
@@ -33,9 +31,7 @@ export const savedConversationSchema = z.object({
     )
     .transform((messages) => messages.slice(-4000)),
 });
-
 export type SavedConversationData = z.infer<typeof savedConversationSchema>;
-
 interface ConversationMeta {
   id: string;
   title: string;
@@ -44,12 +40,10 @@ interface ConversationMeta {
   messageCount: number;
   threadId: string | null;
 }
-
 interface ConversationIndex {
   activeId: string;
   items: ConversationMeta[];
 }
-
 const indexSchema = z.object({
   activeId: z.string().uuid(),
   items: z.array(
@@ -63,14 +57,11 @@ const indexSchema = z.object({
     }),
   ),
 });
-
 function writeJsonAtomic(filePath: string, value: unknown): void {
   const tmp = `${filePath}.${process.pid}.tmp`;
   writeFileSync(tmp, JSON.stringify(value));
   renameSync(tmp, filePath);
 }
-
-/** Derive a concise human-readable title from the first user prompt in a conversation. */
 export function deriveConversationTitle(messages: readonly CodexMessage[]): string {
   const firstUser = messages.find((m) => m.role === 'user' && m.text.trim().length > 0);
   if (!firstUser) return DEFAULT_TITLE;
@@ -87,7 +78,6 @@ export function deriveConversationTitle(messages: readonly CodexMessage[]): stri
   if (!clean) return DEFAULT_TITLE;
   return clean.length > 24 ? `${clean.slice(0, 24)}…` : clean;
 }
-
 function toSummary(item: ConversationMeta): CodexConversationSummary {
   return {
     id: item.id,
@@ -97,53 +87,50 @@ function toSummary(item: ConversationMeta): CodexConversationSummary {
     threadId: item.threadId,
   };
 }
-
-/**
- * Stores multiple named conversations per project and engine while seamlessly migrating any
- * existing single-conversation legacy file on first read or save.
- */
 export class ConversationStore {
   constructor(
     private readonly baseDirectory: string,
     private readonly legacyFileFor: (projectId: string) => string,
   ) {}
-
   private scopeDir(projectId: string): string {
     const safeProject = projectIdentifier.parse(projectId);
     return join(this.baseDirectory, 'conversations', safeProject);
   }
-
   private indexFile(projectId: string): string {
     return join(this.scopeDir(projectId), 'index.json');
   }
-
   private itemFile(projectId: string, conversationId: string): string {
     const safeId = z.string().uuid().parse(conversationId);
     return join(this.scopeDir(projectId), `${safeId}.json`);
   }
-
   private readConversationFile(filePath: string): SavedConversationData | null {
     if (!existsSync(filePath)) return null;
     if (statSync(filePath).size > MAX_HISTORY_BYTES) {
       throw new AgentError('HISTORY_TOO_LARGE', '对话记录过大，请检查本机记录。');
     }
-    return savedConversationSchema.parse(JSON.parse(readFileSync(filePath, 'utf8')));
+    try {
+      return savedConversationSchema.parse(JSON.parse(readFileSync(filePath, 'utf8')));
+    } catch {
+      return null;
+    }
   }
-
   private ensureIndex(projectId: string): ConversationIndex {
     const dir = this.scopeDir(projectId);
     const idxFile = this.indexFile(projectId);
     if (existsSync(idxFile)) {
-      const parsed = indexSchema.parse(JSON.parse(readFileSync(idxFile, 'utf8')));
-      if (parsed.items.length > 0) {
-        if (!parsed.items.some((item) => item.id === parsed.activeId)) {
-          parsed.activeId = parsed.items[0]!.id;
-          writeJsonAtomic(idxFile, parsed);
+      try {
+        const parsed = indexSchema.parse(JSON.parse(readFileSync(idxFile, 'utf8')));
+        if (parsed.items.length > 0) {
+          if (!parsed.items.some((item) => item.id === parsed.activeId)) {
+            parsed.activeId = parsed.items[0]!.id;
+            writeJsonAtomic(idxFile, parsed);
+          }
+          return parsed;
         }
-        return parsed;
+      } catch {
+        /* Rebuild index when index.json is corrupt instead of blocking all project conversations. */
       }
     }
-
     mkdirSync(dir, { recursive: true });
     const legacy = this.readConversationFile(this.legacyFileFor(projectId));
     const id = randomUUID();
@@ -162,21 +149,19 @@ export class ConversationStore {
     writeJsonAtomic(idxFile, index);
     return index;
   }
-
   private sortedSummaries(index: ConversationIndex): CodexConversationSummary[] {
     return [...index.items]
       .sort((a, b) => {
-        if (a.id === index.activeId && b.updatedAt === a.updatedAt) return -1;
+        if (a.id === index.activeId && b.id !== index.activeId) return -1;
+        if (b.id === index.activeId && a.id !== index.activeId) return 1;
         return b.updatedAt.localeCompare(a.updatedAt);
       })
       .map(toSummary);
   }
-
   list(projectId: string): { activeId: string; items: CodexConversationSummary[] } {
     const index = this.ensureIndex(projectId);
     return { activeId: index.activeId, items: this.sortedSummaries(index) };
   }
-
   readActive(projectId: string): {
     id: string;
     data: SavedConversationData | null;
@@ -186,7 +171,6 @@ export class ConversationStore {
     const data = this.readConversationFile(this.itemFile(projectId, index.activeId));
     return { id: index.activeId, data, items: this.sortedSummaries(index) };
   }
-
   saveActive(
     projectId: string,
     data: SavedConversationData,
@@ -210,7 +194,6 @@ export class ConversationStore {
     writeJsonAtomic(this.indexFile(projectId), index);
     return { id: index.activeId, items: this.sortedSummaries(index) };
   }
-
   create(
     projectId: string,
     title?: string,
@@ -227,23 +210,25 @@ export class ConversationStore {
       messageCount: 0,
       threadId: null,
     };
-    index.items.unshift(meta);
-    if (index.items.length > MAX_CONVERSATIONS) {
-      // Drop the oldest empty/least-used item beyond MAX_CONVERSATIONS.
+    if (index.items.length >= MAX_CONVERSATIONS) {
       const sorted = [...index.items].sort((a, b) => a.updatedAt.localeCompare(b.updatedAt));
-      const victim = sorted.find((item) => item.id !== id && item.messageCount === 0) ?? sorted[0];
-      if (victim && victim.id !== id) {
-        index.items = index.items.filter((item) => item.id !== victim.id);
-        rmSync(this.itemFile(projectId, victim.id), { force: true });
+      const victim = sorted.find((item) => item.id !== index.activeId && item.messageCount === 0);
+      if (!victim) {
+        throw new AgentError(
+          'CONVERSATION_LIMIT_REACHED',
+          `当前项目已有 ${MAX_CONVERSATIONS} 个非空对话，请先删除旧对话后再新建。`,
+        );
       }
+      index.items = index.items.filter((item) => item.id !== victim.id);
+      rmSync(this.itemFile(projectId, victim.id), { force: true });
     }
+    index.items.unshift(meta);
     index.activeId = id;
     mkdirSync(this.scopeDir(projectId), { recursive: true });
     writeJsonAtomic(this.itemFile(projectId, id), { threadId: null, messages: [] });
     writeJsonAtomic(this.indexFile(projectId), index);
     return { id, items: this.sortedSummaries(index) };
   }
-
   select(
     projectId: string,
     conversationId: string,
@@ -262,7 +247,6 @@ export class ConversationStore {
     const data = this.readConversationFile(this.itemFile(projectId, target.id));
     return { id: target.id, data, items: this.sortedSummaries(index) };
   }
-
   rename(
     projectId: string,
     conversationId: string,
@@ -282,7 +266,6 @@ export class ConversationStore {
     writeJsonAtomic(this.indexFile(projectId), index);
     return this.sortedSummaries(index);
   }
-
   remove(
     projectId: string,
     conversationId: string,
@@ -300,7 +283,6 @@ export class ConversationStore {
     const removedActive = index.activeId === conversationId;
     index.items = index.items.filter((item) => item.id !== conversationId);
     rmSync(this.itemFile(projectId, conversationId), { force: true });
-
     if (index.items.length === 0) {
       const freshId = randomUUID();
       const now = new Date().toISOString();
@@ -317,7 +299,6 @@ export class ConversationStore {
       const next = [...index.items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]!;
       index.activeId = next.id;
     }
-
     writeJsonAtomic(this.indexFile(projectId), index);
     const data = this.readConversationFile(this.itemFile(projectId, index.activeId));
     return {
@@ -328,19 +309,16 @@ export class ConversationStore {
     };
   }
 }
-
 export function enrichConversationView(store: ConversationStore, view: CodexView): CodexView {
   if (!view.projectId) return view;
   const { activeId, items } = store.list(view.projectId);
   return { ...view, conversationId: activeId, conversations: items };
 }
-
 export type ConversationCommand =
   | { action: 'newConversation'; projectId?: string; title?: string }
   | { action: 'selectConversation'; projectId?: string; conversationId: string }
   | { action: 'renameConversation'; projectId?: string; conversationId: string; title: string }
   | { action: 'deleteConversation'; projectId?: string; conversationId: string };
-
 export async function handleConversationCommand(
   store: ConversationStore,
   engineBusyCode: string,
@@ -363,13 +341,10 @@ export async function handleConversationCommand(
   }
   const isConnectedHere =
     snap.projectId === projectId && ['ready', 'error'].includes(snap.status);
-
   const loadHistory = async (data: SavedConversationData | null): Promise<CodexView> => {
-    // Reconnecting can persist the in-memory view to the newly active conversation.
     const view = session.syncHistory(projectId, data);
     return enrichConversationView(store, isConnectedHere ? await session.connect(projectId) : view);
   };
-
   switch (command.action) {
     case 'newConversation': {
       if (isConnectedHere) await session.disconnect();

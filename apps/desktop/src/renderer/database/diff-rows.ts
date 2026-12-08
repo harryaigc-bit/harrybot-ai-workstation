@@ -1,27 +1,17 @@
-/**
- * Turns the engine's field-by-field comparison of a library entry and the project's snapshot into the
- * rows the author should see. The snapshot is stored as a separate entry, so the comparison also
- * reports bookkeeping (a "[Snapshot]" name prefix, who created it, where it came from); only
- * differences in what the author wrote are listed, with the professional fields named and
- * lists / parts shown as text.
- */
 import type { LibraryFieldMeta, LibraryMeta } from './library-meta';
 import { fieldText } from './field-text';
-
 export interface RawDifference {
   readonly field: string;
   readonly changeType: string;
   readonly sourceValue: unknown;
   readonly targetValue: unknown;
 }
-
 export interface DiffRow {
   readonly key: string;
   readonly label: string;
   readonly global: string;
   readonly project: string;
 }
-
 const BOOKKEEPING = new Set([
   'id',
   'sourceIdentity',
@@ -34,7 +24,6 @@ const BOOKKEEPING = new Set([
   'createdAt',
   'updatedAt',
 ]);
-
 const SNAPSHOT_PREFIX = '[Snapshot] ';
 const BASE_LABELS: Readonly<Record<string, string>> = {
   name: '名称',
@@ -42,7 +31,6 @@ const BASE_LABELS: Readonly<Record<string, string>> = {
   category: '分类',
   contentJson: '专业内容',
 };
-
 function fieldsOf(value: unknown): Record<string, unknown> {
   if (typeof value !== 'string') return {};
   try {
@@ -58,20 +46,17 @@ function fieldsOf(value: unknown): Record<string, unknown> {
   }
   return {};
 }
-
 const plain = (value: unknown): string =>
   value === null || value === undefined || value === ''
     ? '—'
     : typeof value === 'string'
       ? value
       : JSON.stringify(value);
-
 function showField(field: LibraryFieldMeta | undefined, value: unknown): string {
   if (!field) return plain(value);
   const text = fieldText(field, value);
   return text === '' ? '—' : text.replace(/\n/gu, '、');
 }
-
 export function diffRows(
   differences: readonly RawDifference[],
   library: LibraryMeta | undefined,

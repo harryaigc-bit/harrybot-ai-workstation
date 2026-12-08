@@ -12,7 +12,6 @@ async function blobUrlToDataUrl(url: string): Promise<string | null> {
     return null;
   }
 }
-
 async function buildStandaloneSvg(
   svgElement: SVGSVGElement,
   inlineImages: boolean,
@@ -20,7 +19,6 @@ async function buildStandaloneSvg(
   const clone = svgElement.cloneNode(true) as SVGSVGElement;
   const host = svgElement.closest('.rg-pane') ?? document.documentElement;
   const computed = getComputedStyle(host);
-
   const vars = [
     '--rg-positive',
     '--rg-negative',
@@ -44,20 +42,17 @@ async function buildStandaloneSvg(
     '--danger',
     '--fill',
   ];
-
   const varValues = new Map<string, string>();
   for (const name of vars) {
     const val = computed.getPropertyValue(name).trim();
     if (val) varValues.set(name, val);
   }
-
   const resolveVars = (input: string | null): string | null => {
     if (!input || !input.includes('var(')) return input;
     return input.replace(/var\(\s*(--[a-zA-Z0-9_-]+)\s*(?:,[^)]+)?\)/g, (full, vName: string) => {
       return varValues.get(vName) ?? full;
     });
   };
-
   for (const el of [clone, ...clone.querySelectorAll('*')]) {
     for (const attr of ['fill', 'stroke', 'stop-color', 'style']) {
       const val = el.getAttribute(attr);
@@ -65,7 +60,6 @@ async function buildStandaloneSvg(
       if (next !== null && next !== val) el.setAttribute(attr, next);
     }
   }
-
   if (inlineImages) {
     const imgs = [...clone.querySelectorAll('image')];
     await Promise.all(
@@ -79,21 +73,17 @@ async function buildStandaloneSvg(
       }),
     );
   }
-
   const stageBg = varValues.get('--rg-stage') ?? '#f7f8fa';
   const cardBg = varValues.get('--card') ?? '#ffffff';
   const borderColor = varValues.get('--border') ?? '#d5dce6';
   const fgColor = varValues.get('--fg') ?? '#1e2430';
-
   const vb = svgElement.viewBox.baseVal;
   const rect = svgElement.getBoundingClientRect();
   const width = Math.max(1, Math.round(vb?.width || rect.width || 960));
   const height = Math.max(1, Math.round(vb?.height || rect.height || 540));
-
   clone.setAttribute('width', String(width));
   clone.setAttribute('height', String(height));
   clone.style.background = stageBg;
-
   const styleEl = document.createElementNS('http://www.w3.org/2000/svg', 'style');
   styleEl.textContent = `
     text { font-family: "Microsoft YaHei UI", "PingFang SC", sans-serif; fill: ${fgColor}; }
@@ -107,12 +97,10 @@ async function buildStandaloneSvg(
     .dim { opacity: 0.16; }
   `;
   clone.insertBefore(styleEl, clone.firstChild);
-
   const serializer = new XMLSerializer();
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n${serializer.serializeToString(clone)}`;
   return { xml, width, height, bg: stageBg };
 }
-
 function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -123,11 +111,6 @@ function downloadBlob(blob: Blob, filename: string): void {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-
-/**
- * Exports the rendered SVG of 角色关系图 with resolved CSS variables so it displays cleanly
- * outside the workstation stylesheet context.
- */
 export async function exportGraphSvg(
   svgElement: SVGSVGElement,
   filename = '角色关系图.svg',
@@ -135,10 +118,6 @@ export async function exportGraphSvg(
   const { xml } = await buildStandaloneSvg(svgElement, true);
   downloadBlob(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }), filename);
 }
-
-/**
- * Renders the graph SVG onto a 2x hi-DPI canvas and downloads a crisp PNG image.
- */
 export async function exportGraphPng(
   svgElement: SVGSVGElement,
   filename = '角色关系图.png',

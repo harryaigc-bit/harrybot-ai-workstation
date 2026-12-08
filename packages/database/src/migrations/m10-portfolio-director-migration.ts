@@ -15,5 +15,4 @@ export const M10_PORTFOLIO_DIRECTOR_MIGRATION: MigrationDefinition = {
     revision_json TEXT NOT NULL CHECK (json_valid(revision_json)),
     UNIQUE(project_id,segment_id,revision)
   );`,
-  down: 'DROP TABLE IF EXISTS t_portfolio_director_revision;',
 };

@@ -3,7 +3,6 @@ import type { PortfolioProductionState } from '@hairuibo/portfolio-domain';
 function present(value: unknown): boolean {
   return value !== null && value !== undefined;
 }
-/** Every supplied parent is checked together, in addition to the leaf service's source checks. */
 export function assertPortfolioHierarchy(state: PortfolioProductionState, value: object): void {
   const item = value as Record<string, unknown>;
   const invalid = (): never => {

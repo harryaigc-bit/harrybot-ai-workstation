@@ -7,22 +7,13 @@ import type {
 import type { WorkspacePromptContext } from './context-adapter';
 import { loadDirectorCore } from './core-loader';
 import { projectWorkspaceGenerationPlanning } from './generation-planning';
-
 type LegacyDirectorIR = DirectorPlanningResult['directorIR']['legacy'];
-
 const roundTenth = (value: number): number => Math.round(value * 10) / 10;
-
 export interface MergedBatchDirectorResult {
   planning: DirectorPlanningResult;
   generationPlanning: GenerationPlanningDirectorContext[];
   segmentIdMaps: Map<string, string>[];
 }
-
-/**
- * Merges one or more sequential DirectorPlanningResult batches into a single frozen
- * DirectorPlanningResult whose segment/shot IDs are unique, timeline offsets are contiguous,
- * and source/content fingerprints match `fullContext`.
- */
 export async function mergeBatchedDirectorPlans(
   batches: readonly DirectorPlanningResult[],
   fullContext: WorkspacePromptContext,
@@ -41,7 +32,6 @@ export async function mergeBatchedDirectorPlans(
         creativeStrategy: first.creativeStrategy,
       })
     : contextFingerprint;
-
   if (!multiBatch && first.provenance.sourceFingerprint === sourceFingerprint) {
     const idMap = new Map(
       first.directorIR.legacy.segments.map((segment) => [segment.id, segment.id]),
@@ -53,7 +43,6 @@ export async function mergeBatchedDirectorPlans(
       segmentIdMaps: [idMap],
     };
   }
-
   const firstClone = globalThis.structuredClone(first) as unknown as {
     directorIR: {
       irVersion: 'hairuibo-director-ir/2';
@@ -65,7 +54,6 @@ export async function mergeBatchedDirectorPlans(
     creativeStrategy?: unknown;
     [key: string]: unknown;
   };
-
   const mergedSegments: LegacyDirectorIR['segments'] = [];
   const mergedStoryBeats: LegacyDirectorIR['storyBeats'] = [];
   const mergedRelationships: LegacyDirectorIR['relationships'] = [];
@@ -78,15 +66,12 @@ export async function mergeBatchedDirectorPlans(
   const refById = new Map<string, LegacyDirectorIR['references'][number]>();
   const constraintById = new Map<string, LegacyDirectorIR['constraints'][number]>();
   const segmentIdMaps: Map<string, string>[] = [];
-
   let timeOffset = 0;
   let globalSegOrder = 0;
-
   for (const [batchIndex, rawBatch] of batches.entries()) {
     const batch = globalThis.structuredClone(rawBatch);
     const legacy = batch.directorIR.legacy;
     const batchPrefix = multiBatch ? `b${batchIndex + 1}-` : '';
-
     for (const subject of legacy.subjects) {
       if (!subjectById.has(subject.id)) subjectById.set(subject.id, subject);
     }
@@ -96,14 +81,12 @@ export async function mergeBatchedDirectorPlans(
     for (const constraint of legacy.constraints) {
       if (!constraintById.has(constraint.id)) constraintById.set(constraint.id, constraint);
     }
-
     const relIdMap = new Map<string, string>();
     for (const rel of legacy.relationships) {
       const nextRelId = `${batchPrefix}${rel.id}`;
       relIdMap.set(rel.id, nextRelId);
       mergedRelationships.push({ ...rel, id: nextRelId });
     }
-
     const beatIdMap = new Map<string, string>();
     for (const beat of legacy.storyBeats) {
       const nextBeatId = `${batchPrefix}${beat.id}`;
@@ -116,17 +99,14 @@ export async function mergeBatchedDirectorPlans(
         ...(beat.timeEnd !== undefined ? { timeEnd: roundTenth(beat.timeEnd + timeOffset) } : {}),
       });
     }
-
     const segIdMap = new Map<string, string>();
     const shotIdMap = new Map<string, string>();
     let batchDuration = 0;
-
     for (const segment of legacy.segments) {
       globalSegOrder += 1;
       const nextSegId = multiBatch ? `segment-${globalSegOrder}` : segment.id;
       segIdMap.set(segment.id, nextSegId);
       const nextSegStart = roundTenth(timeOffset + batchDuration);
-
       const remappedShots = segment.shots.map((shot, shotIdx) => {
         const nextShotId =
           multiBatch ? `${nextSegId}-shot-${shotIdx + 1}` : shot.id;
@@ -153,7 +133,6 @@ export async function mergeBatchedDirectorPlans(
           })),
         };
       });
-
       mergedSegments.push({
         ...segment,
         id: nextSegId,
@@ -162,19 +141,15 @@ export async function mergeBatchedDirectorPlans(
         storyBeatIds: segment.storyBeatIds.map((bid) => beatIdMap.get(bid) ?? bid),
         shots: remappedShots,
       });
-
       batchDuration = roundTenth(batchDuration + segment.durationSeconds);
     }
-
     segmentIdMaps.push(segIdMap);
-
     for (const fact of legacy.continuity.facts) {
       mergedContinuityFacts.push({
         ...fact,
         segmentId: segIdMap.get(fact.segmentId) ?? fact.segmentId,
       });
     }
-
     for (const arc of legacy.emotionArcs) {
       const shiftedStages = arc.stages.map((stage) => ({
         ...stage,
@@ -191,7 +166,6 @@ export async function mergeBatchedDirectorPlans(
         });
       }
     }
-
     for (const facialPlan of legacy.facialPerformancePlans) {
       const shiftedStages = facialPlan.stages.map((stage) => ({
         ...stage,
@@ -208,7 +182,6 @@ export async function mergeBatchedDirectorPlans(
         });
       }
     }
-
     for (const scene of batch.directorIR.scenes) {
       for (const beat of scene.beats) {
         mergedV2Beats.push({
@@ -223,10 +196,8 @@ export async function mergeBatchedDirectorPlans(
         });
       }
     }
-
     timeOffset = roundTenth(timeOffset + batchDuration);
   }
-
   const baseLegacy = firstClone.directorIR.legacy;
   const { metadata: baseMetadata, ...restLegacy } = baseLegacy;
   const legacyBody = {
@@ -255,7 +226,6 @@ export async function mergeBatchedDirectorPlans(
       facts: mergedContinuityFacts,
     },
   };
-
   const contentFingerprint = core.directorIRContentFingerprint(
     legacyBody as unknown as Parameters<typeof core.directorIRContentFingerprint>[0],
   );
@@ -267,14 +237,12 @@ export async function mergeBatchedDirectorPlans(
       contentFingerprint,
     },
   } as unknown as LegacyDirectorIR;
-
   const legacyIssues = core.inspectDirectorIR(mergedLegacy);
   if (legacyIssues.length > 0) {
     throw new TypeError(
       `Invalid merged legacy Director IR: ${legacyIssues.map((e) => `${e.path}: ${e.message}`).join('; ')}`,
     );
   }
-
   const baseScene = firstClone.directorIR.scenes[0]!;
   const sceneId = fullContext.coreContext.chapter?.id ?? baseScene.id;
   const mergedDirectorIR = {
@@ -289,14 +257,12 @@ export async function mergeBatchedDirectorPlans(
     ],
     legacy: mergedLegacy,
   };
-
   const v2Validation = core.validateDirectorIRV2(mergedDirectorIR);
   if (!v2Validation.valid) {
     throw new TypeError(
       `Invalid merged Director IR v2: ${v2Validation.errors.map((e) => `${e.path}: ${e.message}`).join('; ')}`,
     );
   }
-
   const mergedPlanning = core.deepFreezeDirectorIR({
     ...firstClone,
     directorIR: mergedDirectorIR,
@@ -306,7 +272,6 @@ export async function mergeBatchedDirectorPlans(
       contentFingerprint,
     },
   }) as unknown as DirectorPlanningResult;
-
   const generationPlanning = await projectWorkspaceGenerationPlanning(mergedPlanning, fullContext);
   return {
     planning: mergedPlanning,

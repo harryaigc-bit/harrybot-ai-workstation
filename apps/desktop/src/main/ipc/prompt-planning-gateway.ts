@@ -6,7 +6,6 @@ import { HairuiboError, PROMPT_ERROR_CODES } from '@hairuibo/error-codes';
 import type { HairuiboErrorCode } from '@hairuibo/error-codes';
 import { classifyProviderRefusal, type ProviderRefusal } from '../settings/provider-refusal';
 import { PromptChatStreamError, readPromptChatStream } from './prompt-chat-stream';
-
 export function supportsPromptProtocol(provider: AIProviderProfile): boolean {
   return ['OPENAI', 'OPENAI_COMPATIBLE', 'LM_STUDIO'].includes(provider.providerType.toUpperCase());
 }
@@ -16,7 +15,6 @@ function failure(): never {
     'Planning provider could not complete the request.',
   );
 }
-/** Looked up at call time (the error-code registry is not needed until a provider refuses). */
 function refusalCode(refusal: ProviderRefusal): HairuiboErrorCode {
   switch (refusal) {
     case 'AUTH_REJECTED':
@@ -32,7 +30,6 @@ function refusalCode(refusal: ProviderRefusal): HairuiboErrorCode {
       return PROMPT_ERROR_CODES.PROMPT_PROVIDER_UNREACHABLE;
   }
 }
-/** The service refused or could not be reached: a specific, safe code (never the remote text). */
 function refuse(refusal: ProviderRefusal): never {
   throw new HairuiboError(refusalCode(refusal), 'Planning provider refused the request.');
 }
@@ -42,12 +39,9 @@ function badReply(): never {
     'Planning provider returned an unusable reply.',
   );
 }
-/** Reasoning models and large batches can be slow; allow up to 20 min while user can cancel any time. */
 const CALL_TIMEOUT_MS = 1_200_000;
 const JOYMAAS_HOSTS: ReadonlySet<string> = new Set(['modelservice.jdcloud.com']);
-/** A reset may leave a partial generation: replay this text-only call at most once. */
 const RESET_CAUSES: ReadonlySet<string> = new Set(['ECONNRESET', 'EPIPE', 'UND_ERR_SOCKET']);
-/** No HTTP answer exists yet: allow a fresh connection after a temporary connect/DNS failure. */
 const PRECONNECT_CAUSES: ReadonlySet<string> = new Set(['UND_ERR_CONNECT_TIMEOUT', 'EAI_AGAIN']);
 const MAX_NETWORK_RETRIES = 2;
 const CHROMIUM_CAUSES: Readonly<Record<string, string>> = {
@@ -59,7 +53,6 @@ const CHROMIUM_CAUSES: Readonly<Record<string, string>> = {
   ERR_CONNECTION_REFUSED: 'ECONNREFUSED',
   ERR_PROXY_CONNECTION_FAILED: 'ERR_PROXY_CONNECTION_FAILED',
 };
-/** What each network error code means, in words; only these fixed phrases are ever shown. */
 const CAUSE_TEXT: Readonly<Record<string, string>> = {
   ECONNRESET: '连接被对方中断',
   EPIPE: '连接被对方中断',
@@ -79,17 +72,14 @@ interface CallSite {
   readonly call: number;
   readonly step: string;
 }
-/** The network error code of a failed fetch (`error.cause.code`), only when it looks like one. */
 function causeCodeOf(error: unknown): string {
   const cause = record(error) ? error['cause'] : undefined;
   const code = record(cause) ? cause['code'] : undefined;
   if (typeof code === 'string' && /^[A-Z0-9_]{3,40}$/.test(code)) return code;
-  // Electron net.fetch reports fixed Chromium identifiers instead of Node's error.cause.code.
   const chromium =
     error instanceof Error ? /^net::(ERR_[A-Z_]+)$/.exec(error.message)?.[1] : undefined;
   return chromium ? (CHROMIUM_CAUSES[chromium] ?? '') : '';
 }
-/** Which Director step a call belongs to: the first one reads the request, the rest build the plan. */
 function stepLabel(request: PromptModelRequest): string {
   const stage = request.metadata?.['stage'];
   return stage === 'semantic_envelope'
@@ -126,7 +116,6 @@ function transportFailed(
       '请检查网络或代理后重试。',
   );
 }
-/** One short Chinese line for the call log: what the service or the network did (fixed text only). */
 function shortCause(error: unknown): string {
   if (!(error instanceof HairuiboError)) return '没有完成';
   if (/[\u4e00-\u9fff]/.test(error.message)) return error.message;
@@ -145,7 +134,6 @@ function shortCause(error: unknown): string {
       return '没有完成';
   }
 }
-/** Read at most `limit` bytes of a body; null when it is missing or larger. */
 async function readBounded(
   body: ReadableStream<Uint8Array> | null,
   limit: number,
@@ -170,11 +158,6 @@ async function readBounded(
   }
   return Buffer.concat(chunks).toString('utf8');
 }
-/**
- * What an OpenAI-compatible model put in `content`, ready for the Director. Thinking models may put
- * their reasoning inline as a leading `<think>…</think>` (the JoyMaaS docs show it): that is removed,
- * nothing else is touched. (Markdown code fences around JSON are handled by the Director Core.)
- */
 export function normalizeModelText(content: string): string {
   const lead = content.trimStart();
   if (!lead.toLowerCase().startsWith('<think>')) return content;
@@ -212,19 +195,14 @@ function endpoint(provider: AIProviderProfile): URL {
   url.pathname = path.endsWith('/chat/completions') ? path : `${path || '/v1'}/chat/completions`;
   return url;
 }
-
-/** One implementation of the existing canonical gateway, with an explicit supported protocol. */
 export function createPromptPlanningGateway(source: {
   provider: AIProviderProfile;
   model: AIModelProfile;
   credential: CredentialReference | null;
   secret: () => Promise<string | null>;
   signal: AbortSignal;
-  /** Total time one model call may take (tests shorten it). */
   timeoutMs?: number;
-  /** Desktop injects Electron's system-proxy-aware transport; Node fixtures use their local HTTP server. */
   fetchImpl?: (url: URL, init: RequestInit) => Promise<Response>;
-  /** Progress of each model call, for the call log of the result page. */
   onEvent?: (event: { level: 'info' | 'ok' | 'error'; text: string }) => void;
 }): AICapabilityGateway {
   const { provider, model, signal } = source;
@@ -274,7 +252,6 @@ export function createPromptPlanningGateway(source: {
     const body: Record<string, unknown> = {
       model: model.modelId,
       messages: [
-        // Some services (Kimi on JoyMaaS) refuse an empty system message; omit it instead.
         ...(request.systemPrompt.trim() === ''
           ? []
           : [{ role: 'system', content: request.systemPrompt }]),
@@ -283,9 +260,6 @@ export function createPromptPlanningGateway(source: {
       stream: JOYMAAS_HOSTS.has(url.hostname),
     };
     if (request.responseFormat === 'json') body['response_format'] = { type: 'json_object' };
-    // JoyMaaS documents `thinking` (enabled | disabled). Some of its models (DeepSeek-V4-Pro-0813)
-    // reason by default: measured on the real service the Director's plan call took 162 s with
-    // 7.5k hidden reasoning tokens and 65 s without. Planning JSON does not need the hidden reasoning.
     if (JOYMAAS_HOSTS.has(url.hostname)) body['thinking'] = { type: 'disabled' };
     const max = request.generation?.maxOutputTokens;
     if (max !== undefined && max !== null)
@@ -318,7 +292,6 @@ export function createPromptPlanningGateway(source: {
     const combined = AbortSignal.any([signal, limit]);
     let retries = 0;
     let resetRetried = false;
-    /** A user cancel is not a service fault; the time limit and the network each have their own report. */
     const failed = (error: unknown): never => {
       if (signal.aborted) return failure();
       const seconds = Math.round((Date.now() - started) / 1000);
@@ -327,7 +300,6 @@ export function createPromptPlanningGateway(source: {
     };
     const recover = async (error: unknown, partial = false): Promise<boolean> => {
       const cause = causeCodeOf(error);
-      // Text generation can be replayed once after a reset. Keep the SAME limit for headers and body.
       const retryable = PRECONNECT_CAUSES.has(cause) || (!resetRetried && RESET_CAUSES.has(cause));
       if (combined.aborted || retries >= MAX_NETWORK_RETRIES || !retryable) return false;
       retries += 1;
@@ -362,7 +334,6 @@ export function createPromptPlanningGateway(source: {
         return failed(error);
       }
       if (!response.ok) {
-        // The body is only matched against keywords; it is never kept, shown or logged.
         const said = await readBounded(response.body, 64 * 1024).catch(() => null);
         const refusal = classifyProviderRefusal(response.status, said);
         if (refusal === 'UNREACHABLE') return serverFailed(where, response.status);
@@ -420,7 +391,6 @@ export function createPromptPlanningGateway(source: {
             `第 ${where.call} 次模型调用（${where.step}）接收结果失败：${reason}（SSE_${error.rule}）。请重试。`,
           );
         }
-        // The answer started but was cut off (time limit, reset): that is not an "unusable reply".
         if (combined.aborted || causeCodeOf(error)) {
           if (await recover(error, true)) continue;
           return failed(error);

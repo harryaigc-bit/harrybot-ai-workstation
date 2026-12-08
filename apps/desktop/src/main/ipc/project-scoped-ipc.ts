@@ -1,15 +1,3 @@
-/**
- * Project-scoped IPC registrar — Pre-M14.
- *
- * One place for the checks every Project-bound channel needs, in this order:
- *   1. the sender is one of the application's own windows;
- *   2. the request matches its exact schema (a `projectId` field is always required);
- *   3. a Project is open (PROJECT_NOT_OPEN) and it is the Project the request names;
- *   4. write channels are refused for a read-only Project.
- * Failures leave as IpcRejectionError (code + Chinese message). Handlers receive the open
- * Project's database and its ref; they never see a request that failed a check.
- */
-
 import { BrowserWindow, type IpcMainInvokeEvent } from 'electron';
 import { toIpcRejection } from '@hairuibo/ipc-contracts';
 import { HairuiboError, PROJECT_ERROR_CODES } from '@hairuibo/error-codes';
@@ -18,22 +6,18 @@ import { legacyIpcMain as ipcMain } from './legacy-ipc-boundary';
 import { getActiveProjectRef, getSharedProjectSession } from './project-session-access';
 import { isGeneralRequest, runInGeneralScope } from './general-library';
 import { id as idCheck, validateRequest, type Schema } from './request-schema';
-
 export type ProjectDatabase = ReturnType<DatabaseClient['getDb']>;
-
 export interface ActiveProject {
   readonly projectId: string;
   readonly sessionId: string;
   readonly readOnly: boolean;
   readonly projectRoot: string;
 }
-
 export interface ProjectScopedDeps {
   isTrustedSender(sender: unknown): boolean;
   getActiveProject(): ActiveProject | null;
   getProjectDb(): ProjectDatabase;
 }
-
 export function defaultProjectScopedDeps(): ProjectScopedDeps {
   return {
     isTrustedSender: (sender) =>
@@ -44,14 +28,11 @@ export function defaultProjectScopedDeps(): ProjectScopedDeps {
     getProjectDb: () => getSharedProjectSession().getDb(),
   };
 }
-
 export interface ProjectCall<TRequest> {
   readonly request: TRequest & { readonly projectId: string };
   readonly db: ProjectDatabase;
   readonly project: ActiveProject;
 }
-
-/** Registers handlers with the shared checks. Returns `handle` and a disposer. */
 export function createProjectScopedRegistrar(deps: ProjectScopedDeps): {
   handle: <TRequest, TResponse>(
     channel: string,
@@ -108,7 +89,6 @@ export function createProjectScopedRegistrar(deps: ProjectScopedDeps): {
             throw toIpcRejection(error);
           }
         };
-        // a request for the 通用角色库 is answered from its own store (same checks, its own project context)
         return isGeneralRequest(channel, rawRequest) ? runInGeneralScope(answer) : answer();
       });
     },

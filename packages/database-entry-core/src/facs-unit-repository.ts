@@ -1,33 +1,14 @@
-/**
- * FACS Unit Repository
- *
- * Data access layer for FACSUnit entities in database.db (GLOBAL scope).
- * Provides CRUD, search, and soft-delete operations for facial action units.
- *
- * M08-A09: Enriched with canonical FACS Standard fields:
- *   laterality, facialRegion, intensityDefinition, combinationRule,
- *   conflictIncompatibility, notes, sourceMetadata
- *
- * Canonical FACS (is_built_in=1) is READ-ONLY at the service level.
- * This repository does NOT enforce read-only — that is FACSStandardService's job.
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, DATABASE_ENTRY_ERROR_CODES } from '@hairuibo/error-codes';
 import { generateUuid, nowIso } from '@hairuibo/database';
 import type { FACSUnit, CreateFACSUnitInput, UpdateFACSUnitInput } from './types';
 import { assertDefined } from '@hairuibo/shared-types';
-
 export class FACSUnitRepository {
   private readonly db: Database.Database;
   private readonly tableName = 't_facs_unit';
-
   constructor(db: Database.Database) {
     this.db = db;
   }
-
-  // ---- Mapping ----
-
   private mapRow(row: Record<string, unknown>): FACSUnit {
     return {
       id: row['id'] as string,
@@ -50,23 +31,18 @@ export class FACSUnitRepository {
       updatedAt: row['updated_at'] as string,
     };
   }
-
-  // ---- Find ----
-
   findById(id: string): FACSUnit | null {
     const row = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE id = ? AND deleted_at IS NULL`)
       .get(id) as Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   findByAuNumber(auNumber: string): FACSUnit | null {
     const row = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE au_number = ? AND deleted_at IS NULL`)
       .get(auNumber) as Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   findAll(): FACSUnit[] {
     const rows = this.db
       .prepare(
@@ -75,7 +51,6 @@ export class FACSUnitRepository {
       .all() as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
   findByMuscleGroup(muscleGroup: string): FACSUnit[] {
     const rows = this.db
       .prepare(
@@ -84,8 +59,6 @@ export class FACSUnitRepository {
       .all(muscleGroup) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
-  /** Find FACS units by laterality (left|right|bilateral|unilateral) */
   findByLaterality(laterality: string): FACSUnit[] {
     const rows = this.db
       .prepare(
@@ -94,8 +67,6 @@ export class FACSUnitRepository {
       .all(laterality) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
-  /** Find FACS units by facial region (upper|lower|midface|neck) */
   findByFacialRegion(facialRegion: string): FACSUnit[] {
     const rows = this.db
       .prepare(
@@ -104,8 +75,6 @@ export class FACSUnitRepository {
       .all(facialRegion) as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
-  /** Find all canonical (is_built_in=1) FACS units */
   findAllCanonical(): FACSUnit[] {
     const rows = this.db
       .prepare(
@@ -114,8 +83,6 @@ export class FACSUnitRepository {
       .all() as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
-  /** Find all user-created (is_built_in=0) FACS units */
   findAllUserCreated(): FACSUnit[] {
     const rows = this.db
       .prepare(
@@ -124,11 +91,7 @@ export class FACSUnitRepository {
       .all() as Record<string, unknown>[];
     return rows.map((r) => this.mapRow(r));
   }
-
-  // ---- Create ----
-
   create(input: CreateFACSUnitInput): FACSUnit {
-    // Check for AU number conflict
     const existing = this.findByAuNumber(input.auNumber);
     if (existing) {
       throw new HairuiboError(
@@ -136,10 +99,8 @@ export class FACSUnitRepository {
         `FACS Unit with AU number "${input.auNumber}" already exists`,
       );
     }
-
     const id = generateUuid();
     const now = nowIso();
-
     this.db
       .prepare(
         `
@@ -167,15 +128,11 @@ export class FACSUnitRepository {
         now,
         now,
       );
-
     return assertDefined(
       this.findById(id),
       'Expected defined value (this.findById(id)) in facs-unit-repository.ts',
     );
   }
-
-  // ---- Update ----
-
   update(id: string, input: UpdateFACSUnitInput): FACSUnit {
     const existing = this.findById(id);
     if (!existing) {
@@ -184,8 +141,6 @@ export class FACSUnitRepository {
         `FACS Unit not found: ${id}`,
       );
     }
-
-    // Check AU number conflict if changing
     if (input.auNumber !== undefined && input.auNumber !== existing.auNumber) {
       const conflict = this.findByAuNumber(input.auNumber);
       if (conflict) {
@@ -195,11 +150,9 @@ export class FACSUnitRepository {
         );
       }
     }
-
     const now = nowIso();
     const sets: string[] = [];
     const params: unknown[] = [];
-
     if (input.auNumber !== undefined) {
       sets.push('au_number = ?');
       params.push(input.auNumber);
@@ -260,25 +213,18 @@ export class FACSUnitRepository {
       sets.push('metadata = ?');
       params.push(input.metadata);
     }
-
     if (sets.length === 0) {
       return existing;
     }
-
     sets.push('updated_at = ?');
     params.push(now);
     params.push(id);
-
     this.db.prepare(`UPDATE ${this.tableName} SET ${sets.join(', ')} WHERE id = ?`).run(...params);
-
     return assertDefined(
       this.findById(id),
       'Expected defined value (this.findById(id)) in facs-unit-repository.ts',
     );
   }
-
-  // ---- Soft Delete ----
-
   softDelete(id: string): void {
     const now = nowIso();
     this.db

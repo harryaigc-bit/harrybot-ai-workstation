@@ -1,10 +1,3 @@
-/**
- * AuthoringPreview — embeds the sealed F01 head preview in the workspace.
- *
- * Reuses HeadPreview's scene lifetime and passes authoring state to its FACS Runtime Controller.
- * The injectable FacialPreviewDriver remains available for existing caller integrations.
- */
-
 import {
   Component,
   lazy,
@@ -27,8 +20,6 @@ import type { FacialPreviewDriver } from './facial-preview-driver';
 import type { PreviewState } from '../head-preview-controller';
 import { buildPreviewStageViewModel, toPreviewStageStatus } from '../ui-contract/preview-stage';
 import type { PreviewStageStatus } from '../ui-contract/preview-stage';
-
-/** Collapsed state of the AU readout card on the stage, remembered per viewer (storage may be unavailable). */
 const AU_HUD_KEY = 'facs.preview.auHud';
 function readHudCollapsed(): boolean {
   try {
@@ -44,10 +35,7 @@ function writeHudCollapsed(collapsed: boolean): void {
     /* not persisted */
   }
 }
-
-// Three.js is only downloaded when the workspace preview is opened.
 const HeadPreview = lazy(() => import('../HeadPreview'));
-
 class PreviewBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   override state = { failed: false };
   static getDerivedStateFromError(): { failed: boolean } {
@@ -66,25 +54,20 @@ class PreviewBoundary extends Component<{ children: ReactNode }, { failed: boole
     );
   }
 }
-
 export interface AuthoringPreviewProps {
   readonly initialCameraState?: FacsCameraState | null;
   readonly onCameraStateChange?: (camera: FacsCameraState) => void;
   readonly draft: ExpressionDraft;
   readonly phase: ExpressionPhaseType | null;
   readonly selectedAu: string | null;
-  /** The expression name shown at the top left of the stage. */
   readonly title?: string;
   readonly driver: FacialPreviewDriver;
-  /** The stable preview status (F01 state mapped for the UI); never F01 internals. */
   readonly onStatusChange?: (status: PreviewStageStatus) => void;
-  /** Test seam: replaces the lazy F01 preview (keeps WebGL out of jsdom). */
   readonly renderHead?: (
     assetId: string | null,
     onStateChange: (state: PreviewState) => void,
   ) => ReactNode;
 }
-
 export function AuthoringPreview({
   draft,
   phase,
@@ -99,12 +82,9 @@ export function AuthoringPreview({
   const [assetId, setAssetId] = useState<string | null>(CF01_PRODUCTION_ASSET_ID);
   const assets = useProjectAssets(true);
   const state = useMemo(() => buildFacialPreviewState(draft, phase), [draft, phase]);
-
-  // Preserve the existing caller hook; HeadPreview applies the same state to the loaded head.
   useEffect(() => {
     driver.applyFacialState(state);
   }, [driver, state]);
-
   const [status, setStatus] = useState<PreviewStageStatus>('idle');
   const onStatusChangeRef = useRef(onStatusChange);
   onStatusChangeRef.current = onStatusChange;
@@ -120,10 +100,8 @@ export function AuthoringPreview({
     facialState: state,
     selectedAuCode: selectedAu,
   });
-
   const selected = state.activeAUs.find((au) => au.code === selectedAu) ?? null;
   const channels = state.activeAUs.slice(0, 5);
-  // The readout card covers the lower right of the head (cheek, jaw, ear): it folds into a one-line pill.
   const [hudCollapsed, setHudCollapsed] = useState(readHudCollapsed);
   const toggleHud = useCallback(
     () =>
@@ -133,10 +111,8 @@ export function AuthoringPreview({
       }),
     [],
   );
-  // only GLB / GLTF models can be shown on the stage (other project assets are not offered)
   const models =
     assets.status === 'ready' ? assets.assets.filter((a) => /\.(glb|gltf)$/i.test(a.name)) : [];
-
   return (
     <section
       className="stage"

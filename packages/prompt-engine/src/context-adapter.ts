@@ -21,10 +21,7 @@ import {
 } from './library-context';
 import { collectCharacterBehaviorCues } from './character-behavior-guidance';
 import type { PromptCharacterBehaviorCue } from '@hairuibo/prompt-domain';
-
 export type { WorkspacePromptContext } from '@hairuibo/prompt-domain';
-
-/** Read an explicit duration field in the author's request, never estimate story length or action timing. */
 function requestedDuration(input: PromptInput): number | undefined {
   const text = input.kind === 'NATURAL_LANGUAGE' ? input.text : (input.direction ?? '');
   const number = (value: string): number => {
@@ -59,11 +56,6 @@ function requestedDuration(input: PromptInput): number | undefined {
   });
   return values.length && values.every((value) => value === values[0]) ? values[0] : undefined;
 }
-
-/**
- * One-way sourced context adapter; all semantic parsing and directing stay in Core. `library` holds the reference
- * library entries Main retrieved for this brief (see library-context.ts).
- */
 export async function buildPromptContext(
   facts: PromptSourceFacts,
   input: PromptInput,
@@ -314,7 +306,6 @@ export async function buildPromptContext(
   }
   const coreContext: WorkspacePromptContext['coreContext'] = {
     ...projection.context,
-    // the selected sources first, then character behavior hits & what the brief retrieved from libraries
     databaseContext: {
       expressions: [...sourced.expressions, ...(retrieved?.expressions ?? [])],
       actions: [...sourced.actions, ...behaviorActions, ...(retrieved?.actions ?? [])],

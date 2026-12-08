@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MeshPhysicalMaterial } from 'three';
 import { cavityShader, setOralAperture } from './oral-cavity-shader';
-
 describe('oral light state before WebGL compilation', () => {
   it('retains closed and open jaw values before the first compile and across recompiles', () => {
     const material = new MeshPhysicalMaterial();

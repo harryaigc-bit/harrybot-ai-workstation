@@ -46,7 +46,6 @@ export interface PortfolioMediaRequest extends PortfolioRequestScope {
   assetVersionId?: string;
 }
 export type PortfolioAssetCategoryKind = 'CHARACTER' | 'SCENE' | 'PROP' | 'COSTUME' | 'OTHER';
-
 export interface PortfolioAssetMeta {
   kind: PortfolioAssetCategoryKind;
   ownerName?: string;
@@ -57,7 +56,6 @@ export interface PortfolioAssetMeta {
   sceneNumbers?: number[];
   stateNote?: string;
 }
-
 export interface PortfolioMaterialVariantOption {
   readonly assetId: string;
   readonly label: string;
@@ -66,7 +64,6 @@ export interface PortfolioMaterialVariantOption {
   readonly note?: string;
   readonly recommended?: boolean;
 }
-
 export interface PortfolioMatchedMaterialEntry {
   id: string;
   source: 'WORK_ENTRY' | 'LOCATION';
@@ -76,7 +73,6 @@ export interface PortfolioMatchedMaterialEntry {
   assetIds: string[];
   variants?: PortfolioMaterialVariantOption[];
 }
-
 export interface PortfolioSources {
   works: { id: string; title: string; sourceGap: boolean }[];
   divisions: {

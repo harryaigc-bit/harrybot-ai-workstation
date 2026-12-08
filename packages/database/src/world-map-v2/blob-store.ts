@@ -9,14 +9,11 @@ import {
   type ChunkReference,
   type StorageOptions,
 } from './contracts';
-
-/** Main supplies the root. No renderer-provided path is accepted by this class. */
 export class BlobStore {
   readonly root: string;
   private readonly blobs: string;
   private readonly staging: string;
   private readonly diskBudget: number;
-
   constructor(
     root: string,
     private readonly owner: string,
@@ -66,13 +63,11 @@ export class BlobStore {
       throw new Error('INVALID_DISK_BUDGET');
     }
   }
-
   assertSafe(): void {
     this.assertAncestors(this.blobs);
     this.assertAncestors(this.staging);
     this.assertOwner();
   }
-
   publish(bytes: Uint8Array): ChunkReference {
     this.assertSafe();
     if (!bytes.byteLength || bytes.byteLength > MAX_CHUNK_BYTES) throw new Error('CHUNK_BUDGET');
@@ -95,7 +90,6 @@ export class BlobStore {
     this.options.fault?.('staged');
     this.assertSafe();
     this.options.fault?.('publication');
-    // Exclusive hard-link publication cannot overwrite existing immutable bytes.
     try {
       fs.linkSync(temporary, target);
     } catch (error) {
@@ -108,7 +102,6 @@ export class BlobStore {
     this.options.fault?.('published');
     return reference;
   }
-
   read(reference: ChunkReference): Buffer {
     this.assertSafe();
     const filename = this.blobPath(reference.hash);
@@ -144,7 +137,6 @@ export class BlobStore {
     if (hashBytes(bytes) !== reference.hash) throw new Error('BLOB_HASH_MISMATCH');
     return bytes;
   }
-
   collect(reachable: ReadonlySet<string>): { removedBlobs: number; removedStaging: number } {
     this.assertSafe();
     let removedBlobs = 0;
@@ -160,9 +152,6 @@ export class BlobStore {
     }
     return { removedBlobs, removedStaging };
   }
-
-  /** A crash between link publication and staging unlink leaves two names for one
-   * inode. Unlink staging first so retained published blobs again have nlink=1. */
   cleanStaging(): number {
     this.assertSafe();
     let removed = 0;
@@ -176,7 +165,6 @@ export class BlobStore {
     }
     return removed;
   }
-
   private usedBytes(): number {
     let size = 0;
     for (const directory of [this.blobs, this.staging]) {
@@ -215,8 +203,6 @@ export class BlobStore {
     }
   }
   private syncDirectory(directory: string): void {
-    // Windows does not expose directory fsync through Node. File bytes are fsynced;
-    // process-crash safety is tested, abrupt power-loss durability is platform-specific.
     if (process.platform === 'win32') return;
     const descriptor = fs.openSync(directory, 'r');
     try {

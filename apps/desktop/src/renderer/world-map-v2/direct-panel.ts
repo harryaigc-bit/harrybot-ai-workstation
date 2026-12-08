@@ -6,7 +6,6 @@ import type { SceneProjection } from './scene-projection';
 import { DirectSceneController } from './direct-scene-controller';
 import { DirectSelectionController } from './direct-selection-controller';
 import { DirectOverlay } from './direct-overlay';
-
 export function mountDirectPanel(
   parent: HTMLElement,
   session: WorldMapDocumentSession,

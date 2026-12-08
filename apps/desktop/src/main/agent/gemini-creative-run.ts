@@ -1,7 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { z } from 'zod';
-import { creativeMcpPatchesSchema, resolveEffectiveBehaviorsForState, type CreativeReplyPatches } from '@hairuibo/shared-types';
+import {
+  CHARACTER_PROFILE_FIELDS,
+  creativeMcpPatchesSchema,
+  inferCharacterProfileTier,
+  resolveEffectiveBehaviorsForState,
+  type CreativeReplyPatches,
+} from '@hairuibo/shared-types';
 import { WorkLinkService } from '@hairuibo/portfolio-production';
 import type { CreativeAutoDriver, CreativeRunDriver, GeminiRunControl, GeminiRunPhase, GeminiRunStatus } from '../../shared/gemini-creative-run';
 import { writingTrackGuidance } from '../../shared/writing-track-guidance';
@@ -10,11 +16,15 @@ import { creativeKnowledge } from '../exchange/creative-knowledge';
 import { creativeSha } from '../exchange/creative-pack-contract';
 import { creativePatchIds, exchangeRevision } from '../exchange/exchange-review';
 import { readExchangeSnapshot, type ExchangeSnapshot } from '../exchange/export-creative-pack';
-import { scriptScenes } from '../exchange/sop-evidence';
+import { normalizeCharacterProfileFields } from '../exchange/character-profile-normalize';
+import {
+  CORE_APPEARANCE_8_KEYS,
+  CORE_PERSONALITY_5_KEYS,
+  scriptScenes,
+} from '../exchange/sop-evidence';
 import type { ReferenceLibrary } from '../reference-library/reference-library';
 import { AgentError, creativeRunBriefSchema as begin } from './contracts';
 import { invokeCreativeWork } from './creative-work';
-
 const jobId = z.string().uuid();
 const text = (limit: number) => z.string().trim().min(1).max(limit);
 const ledgerFields = z.record(text(100), text(220)).refine((value) => Object.keys(value).length <= 18);
@@ -29,7 +39,6 @@ const sceneCastSchema = z.object({
   sceneRef: text(256), names: z.array(text(120)).max(18), dayIndex: z.number().int().min(0).max(10_000),
 }).strict();
 const batchTimeLimit = 130_000;
-
 export const geminiRunDefinition = {
   description: 'Use this one tool throughout full-draft creation. Do not call report_creative_progress or agent_context between steps. Call start once with a new title, format, brief and planned counts. Generate only the returned step and submit it with its operationId. Use the next step returned by submit directly. At a checkpoint stop and report the saved progress in chat. Call its continue action only after the user asks to continue. After interruption call list, then next with the original jobId to retrieve its saved step or checkpoint. Outline submits up to six scenes plus sceneCast for each; scene submits one bound screenplay patch and the continuity ledger. With preserveScreenplay, submit only the ledger and any requested sceneCast. With needsSceneCast, send one entry using the real scene ID. Audit submits only an audit report. Correct failed validation up to three times, then report the blocker. Stop on pause or a stale draft revision, and report the workstation reconciliation status if returned by list.',
   schema: z.object({
@@ -44,7 +53,6 @@ export const geminiRunDefinition = {
   }).strict(),
   readOnly: false,
 };
-
 type Input = z.infer<typeof geminiRunDefinition.schema>;
 type Ledger = z.infer<typeof ledgerSchema>;
 type Issue = z.infer<typeof auditSchema>['issues'][number];
@@ -79,30 +87,25 @@ type Run = z.infer<typeof begin> & {
   lastError?: string;
   protectedScenes?: string[];
 };
-
 function stop(message: string): never {
   throw new AgentError('GEMINI_RUN_INVALID', message);
 }
-
 function readRun(db: Database.Database, projectId: string, id: string): Run {
   const row = db.prepare('SELECT state_json FROM t_gemini_creative_run WHERE project_id = ? AND id = ?')
     .get(projectId, id) as { state_json: string } | undefined;
   return row ? JSON.parse(row.state_json) as Run : stop('当前项目中找不到该创作任务。');
 }
-
 function writeRun(db: Database.Database, projectId: string, run: Run): void {
   db.prepare(`INSERT INTO t_gemini_creative_run (id, project_id, state_json, updated_at)
     VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET state_json = excluded.state_json, updated_at = excluded.updated_at
     WHERE t_gemini_creative_run.project_id = excluded.project_id`)
     .run(run.id, projectId, JSON.stringify(run), new Date().toISOString());
 }
-
 function resolveCastMode(run: Run): 'legacy' | 'tiered' {
   if (run.castMode) return run.castMode;
   if (run.completedCharacters > 0 && !run.deepenQueue) return 'legacy';
   return run.characterCount > 2 ? 'tiered' : 'legacy';
 }
-
 function nextPhase(run: Run): GeminiRunPhase {
   if (run.status === 'done' || run.status === 'discarded') return 'complete';
   if (!run.storyId) return 'foundation';
@@ -122,7 +125,6 @@ function nextPhase(run: Run): GeminiRunPhase {
       run.scenes.some((scene) => scene.actId === act && !run.ledger[scene.id])) return 'scene';
   return 'audit';
 }
-
 function status(run: Run, updatedAt?: string): GeminiRunStatus {
   const waitingSince = run.status === 'active' && (!run.driver || run.driver === 'gemini_mcp') &&
     run.step && !run.checkpointId ? run.stepIssuedAt ?? Date.parse(updatedAt ?? '') : NaN;
@@ -137,7 +139,6 @@ function status(run: Run, updatedAt?: string): GeminiRunStatus {
     scenes: run.scenes.map(({ id, title }) => ({ id, title, written: run.completed.includes(id) })),
   };
 }
-
 function prepareStep(run: Run, snapshot: ExchangeSnapshot | null): void {
   if (run.status !== 'active' || run.checkpointId) return;
   if (!run.step) {
@@ -146,7 +147,6 @@ function prepareStep(run: Run, snapshot: ExchangeSnapshot | null): void {
   }
   if (!run.step) run.status = 'done';
 }
-
 function presentRun(run: Run, snapshot: ExchangeSnapshot | null, library?: ReferenceLibrary | null): CreativeRunResult {
   const job = status(run);
   if (run.checkpointId) return { job, checkpoint: { committed: run.batchCommitted ?? 3,
@@ -156,12 +156,11 @@ function presentRun(run: Run, snapshot: ExchangeSnapshot | null, library?: Refer
   if (run.status === 'active' && run.step) return { job, step: { ...run.step, context: contextFor(run, run.step, snapshot, library) } };
   return { job };
 }
-
 export function listCreativeRuns(db: Database.Database, projectId: string, includePendingNotes = false, onlyGemini = false): GeminiRunStatus[] {
   const rows = db.prepare(`SELECT state_json, updated_at FROM t_gemini_creative_run
     WHERE project_id = ? AND json_extract(state_json, '$.status') <> 'discarded'
       AND (NOT ? OR coalesce(json_extract(state_json, '$.driver'), 'gemini_mcp') = 'gemini_mcp')
-    ORDER BY updated_at DESC LIMIT 20`)
+    ORDER BY updated_at DESC LIMIT 200`)
     .all(projectId, Number(onlyGemini)) as { state_json: string; updated_at: string }[];
   return rows.map(({ state_json, updated_at }) => {
     const run = JSON.parse(state_json) as Run;
@@ -177,7 +176,6 @@ export function listCreativeRuns(db: Database.Database, projectId: string, inclu
     } : job;
   });
 }
-
 function currentSnapshot(db: Database.Database, projectId: string, run: Run): ExchangeSnapshot | null {
   if (!run.storyId) return null;
   const { snapshot } = readExchangeSnapshot(db, projectId, run.storyId);
@@ -185,14 +183,12 @@ function currentSnapshot(db: Database.Database, projectId: string, run: Run): Ex
     throw new AgentError('GEMINI_RUN_STALE', '草稿已在创作任务之外修改。请在工作站查看当前稿件与可用的进度同步选项。');
   return snapshot;
 }
-
 function recoveryFor(db: Database.Database, run: Run, snapshot: ExchangeSnapshot) {
   const revision = exchangeRevision(snapshot);
   if (revision === run.revision) return null;
   const { scenes, authored, unlinked } = scriptScenes(snapshot);
   const written = scenes.filter(({ sceneId }) => Boolean(authored.get(sceneId)?.narrative.length)).map(({ sceneId }) => sceneId);
   const counts = { outlinedScenes: scenes.length, writtenScenes: written.length };
-  // Legacy outline receipts identify the actual inserted IDs. A local decision is still needed to accept the current revision.
   if (run.scenes.length || nextPhase(run) !== 'outline' || !scenes.length || scenes.length > run.sceneCount || unlinked ||
       snapshot.formatTrack !== run.platform) return { preview: counts };
   const rows = db.prepare(`SELECT applied_items_json, scene_mapping_json FROM t_gemini_exchange_reply
@@ -225,7 +221,6 @@ function recoveryFor(db: Database.Database, run: Run, snapshot: ExchangeSnapshot
     })));
   return { preview: { ...counts, revision }, planned, written };
 }
-
 function assign(run: Run, snapshot: ExchangeSnapshot | null): Step | null {
   const phase = nextPhase(run);
   if (phase === 'complete') return null;
@@ -260,13 +255,16 @@ function assign(run: Run, snapshot: ExchangeSnapshot | null): Step | null {
     retake: Boolean(retake), ...(preserve ? { preserveScreenplay: true } : {}),
     ...(scene.names === null || scene.dayIndex === null ? { needsSceneCast: true } : {}) };
 }
-
 const excerpt = (value: string | null | undefined, limit: number) => value?.slice(0, limit) ?? '';
 const tail = (lines: readonly string[] | undefined, limit: number) => lines?.join('\n').slice(-limit) ?? '';
 const deliverables: Record<Step['phase'], string> = {
   foundation: 'Provide a synopsis and all seven world sections. Include technology and special mechanics and explicit continuity rules.',
   cast: [
-    'For every formal character, fill characterPatches[].profileFields: appearance (height, bodyType, skinTone, hairStyle, hairColor, face, features, bodyTraits), default clothing (topWear, bottomWear, shoes, accessories, props), personality (strengths, weaknesses, fears, desires, motives), speech (speechPace, catchphrase, voiceTimbre), and behavior (emotionActions, signatureActions). Fill behaviorHabits on the character patch alongside characterBehaviors.',
+    'For every formal character, fill explicit gender (profileFields.gender: 男/女), concrete age (top-level age), top-level personality (核心性格), and all characterPatches[].profileFields atomically without mixing:',
+    'appearance 8 fields (height separate from bodyType; hairColor separate from hairStyle; face for bone structure & aura; features required for eyes/brows/nose/lips/ears; skinTone; innate bodyTraits without transient scene injuries),',
+    'default clothing (topWear, bottomWear, shoes, accessories, props),',
+    'personality 5 sub-fields (strengths, weaknesses, fears, desires, motives),',
+    'speech (voiceTimbre with vocal register + resonance + vocal cord texture + breathiness, speechPace, catchphrase), and behavior (emotionActions, signatureActions). Fill speechStyle, baseVoiceReferenceOverride (optional), and voiceProfile: { timbre, pace, habitualTone (including habitual tone, emotional vocal registers, and one 20-35 char audition reference line), catchphrase } so external TTS models can voice directly. Gemini NEVER generates audio or voiceprint files. Fill behaviorHabits alongside characterBehaviors.',
     'Fill sceneLooks[].profileFields with the specific appearance and clothing changes in each look. Read the current work’s looks before adding states. Carry over outfits that match this work’s season, action and continuity, and use local state IDs. Add a local look when clothing or injuries change. Reserve scene bindings until the outline has scene IDs.',
     'Use a preset roleLabel for billing, identity for the short occupation or identity, group for a faction or plotline, and traits for short personal characteristics. Give each behavior a Chinese displayName and a kind. behaviorKey is an internal reference.',
   ].join(' '),
@@ -276,10 +274,11 @@ const deliverables: Record<Step['phase'], string> = {
   ].join(' '),
   character_deepen: [
     'Deepen ONLY the single assigned targetCharacter using its real characterId and stage: "formal_archive".',
-    'Fill the 5-dimension profileFields (appearance, default clothing, personality, speech), up to 6 characterBehaviors (with Chinese displayName and kind; the server auto-derives behaviorHabits, emotionActions, and signatureActions if omitted), and up to 3 initial sceneLooks.',
+    'MUST simultaneously fill top-level personality (核心性格) AND all 5 profileFields personality sub-fields (strengths, weaknesses, fears, desires, motives) PLUS all 8 atomic appearance fields (height separate from bodyType, hairColor separate from hairStyle, face for bone structure/contour/aura, features required for eyes/brows/nose/lips/ears, skinTone, innate bodyTraits without scene-transient injuries).',
+    'Also fill explicit gender (profileFields.gender: 男/女), concrete age, default clothing 5 items (topWear, bottomWear, shoes, accessories, props), speech (detailed voiceTimbre, speechPace, catchphrase), speechStyle, optional baseVoiceReferenceOverride, and voiceProfile: { timbre, pace, habitualTone (with habitual tone, emotional vocal registers, and a 20-35 char in-character audition line), catchphrase } (never invoke audio/voiceprint tools), up to 6 characterBehaviors (with Chinese displayName and kind; server auto-derives behaviorHabits, emotionActions, signatureActions if omitted), and up to 3 initial sceneLooks.',
     'Reserve scene bindings (boundSceneRefs: []) until outline scenes exist.',
   ].join(' '),
-  outline: 'Append up to the assigned number of chronological scene cards. Use the existing act or episode ID as parentContainerRef when appropriate; create a container only for a new act or episode. Continue the scene numbers. Include time, place, purpose, three to five beats, four directional anchors and sceneCast with names and day index for each temporary key.',
+  outline: 'Append up to the assigned number of chronological scene cards. Use the existing act or episode ID as parentContainerRef when appropriate; create a container only for a new act or episode. Continue the scene numbers. For SHORT_DRAMA, plan each episode around ~180s screen capacity (150-210s, 1-3 dense scenes per episode); for MOVIE, pace each Scene independently. Include time, place, purpose, three to five beats, four directional anchors and sceneCast with names and day index for each temporary key.',
   scene: 'Write exactly the selected scene. Carry forward the stated knowledge, wardrobe damage and prop holders, and end in a state that can lead into the next scene. Submit its text, continuity ledger and only its new scene or prop designs. Use characterName:stateId in wardrobeBindings when a look is supplied. Keep identifiers out of the screenplay text.',
   audit: 'Check story time, character knowledge and prop handoffs in this act or episode. Report concrete issues against affected scene IDs and leave issues empty when they pass.',
 };
@@ -290,7 +289,6 @@ function summarizeLedger(ledger: Ledger | undefined, limit: number) {
   return { storyTimeLabel: ledger.storyTimeLabel, epistemicState: summarize(ledger.epistemicState),
     propHolders: summarize(ledger.propHolders), wardrobeAndInjury: summarize(ledger.wardrobeAndInjury) };
 }
-
 function contextFor(run: Run, step: Step, snapshot: ExchangeSnapshot | null, library?: ReferenceLibrary | null) {
   const foundation = { requirements: run.requirements, platform: run.platform, writingRules: writingTrackGuidance(run.platform),
     plannedCharacters: run.characterCount, plannedScenes: run.sceneCount, deliverable: deliverables[step.phase] };
@@ -406,8 +404,52 @@ function contextFor(run: Run, step: Step, snapshot: ExchangeSnapshot | null, lib
     retakeNote: run.retakes.find(({ sceneId }) => sceneId === target.id)?.note,
   };
 }
-
-function validatePatch(run: Run, step: Step, input: Input): CreativeReplyPatches {
+const PROFILE_LABEL_BY_KEY = new Map<string, string>(
+  CHARACTER_PROFILE_FIELDS.map(({ key, label }) => [key, label]),
+);
+function hasMeaningfulText(value: unknown): boolean {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  return trimmed.length > 0 && !/^(?:待定|待填写|待确认|未知|未确定|TBD|N\/A)$/iu.test(trimmed);
+}
+function assertCoreCharacterAppearanceAndPersonality(
+  member: NonNullable<CreativeReplyPatches['characterPatches']>[number],
+  existingProfileFields?: Readonly<Record<string, string | undefined>> | null,
+  existingPersonality?: string | null,
+): void {
+  const normalizedIncoming = normalizeCharacterProfileFields(member.profileFields, {
+    isDefaultState: true,
+    existingFields: existingProfileFields,
+  });
+  const effectiveFields: Record<string, string | undefined> = {
+    ...(existingProfileFields ?? {}),
+    ...normalizedIncoming,
+  };
+  const missing: string[] = [];
+  if (!hasMeaningfulText(member.personality) && !hasMeaningfulText(existingPersonality)) {
+    missing.push('顶层 personality（核心性格）');
+  }
+  const missingAppearance = CORE_APPEARANCE_8_KEYS.filter((k) => !hasMeaningfulText(effectiveFields[k]));
+  if (missingAppearance.length > 0) {
+    missing.push(
+      '外貌8项缺项：' +
+        missingAppearance.map((k) => `${PROFILE_LABEL_BY_KEY.get(k) ?? k}(profileFields.${k})`).join('、'),
+    );
+  }
+  const missingPersonality = CORE_PERSONALITY_5_KEYS.filter((k) => !hasMeaningfulText(effectiveFields[k]));
+  if (missingPersonality.length > 0) {
+    missing.push(
+      '性格5子项缺项：' +
+        missingPersonality.map((k) => `${PROFILE_LABEL_BY_KEY.get(k) ?? k}(profileFields.${k})`).join('、'),
+    );
+  }
+  if (missing.length > 0) {
+    stop(
+      `核心角色「${member.name}」基础资料不完整，请本步一次性补齐后再提交：${missing.join('；')}。`,
+    );
+  }
+}
+function validatePatch(run: Run, step: Step, input: Input, snapshot: ExchangeSnapshot | null): CreativeReplyPatches {
   const patches = input.patches ?? stop('请提交本步骤的结构化内容。');
   const sections = creativePatchIds(patches);
   const allowed: Record<Step['phase'], readonly string[]> = {
@@ -431,6 +473,18 @@ function validatePatch(run: Run, step: Step, input: Input): CreativeReplyPatches
     const members = patches.characterPatches ?? [];
     if (!members.length || members.length > step.limit! || members.some((member) => member.characterId || member.stage !== 'formal_archive'))
       stop('每批只能在本稿新建角色，数量须在该步配额内。');
+    if (step.phase === 'cast') {
+      for (const member of members) {
+        const tier = inferCharacterProfileTier({
+          profileTier: member.profileTier,
+          roleLabel: member.roleLabel,
+          subtitleTag: member.subtitleTag,
+        });
+        if (tier === 'CORE') {
+          assertCoreCharacterAppearanceAndPersonality(member);
+        }
+      }
+    }
   }
   if (step.phase === 'character_deepen') {
     const members = patches.characterPatches ?? [];
@@ -443,6 +497,12 @@ function validatePatch(run: Run, step: Step, input: Input): CreativeReplyPatches
     if ((members[0]!.sceneLooks?.length ?? 0) > (step.maxLooks ?? 3)) {
       stop(`核心角色深化单步最多提交 ${step.maxLooks ?? 3} 套造型。`);
     }
+    const target = snapshot?.characters.formal.find((item) => item.characterId === step.characterId);
+    assertCoreCharacterAppearanceAndPersonality(
+      members[0]!,
+      target?.profileFields,
+      target?.personality,
+    );
   }
   if (step.phase === 'outline') {
     const scenes = patches.outlinePatch?.scenes ?? [];
@@ -466,7 +526,6 @@ function validatePatch(run: Run, step: Step, input: Input): CreativeReplyPatches
   }
   return patches;
 }
-
 function fillRecoveredCast(run: Run, step: Step, input: Input, snapshot: ExchangeSnapshot): void {
   const scene = run.scenes.find(({ id }) => id === step.sceneId)!;
   const supplied = input.sceneCast?.[0];
@@ -479,7 +538,6 @@ function fillRecoveredCast(run: Run, step: Step, input: Input, snapshot: Exchang
   scene.names = supplied.names;
   scene.dayIndex = supplied.dayIndex;
 }
-
 export function invokeCreativeRun(
   db: Database.Database, projectId: string, ownerId: string, readOnly: boolean, raw: Record<string, unknown>,
   library?: ReferenceLibrary | null, localDriver?: CreativeAutoDriver,
@@ -570,7 +628,7 @@ export function invokeCreativeRun(
       if (input.patches || !input.ledger || input.audit) stop('请补记本场连戏账本，沿用已保存的正文。');
       run.ledger[step.sceneId!] = input.ledger;
     } else {
-      const patches = validatePatch(run, step, input);
+      const patches = validatePatch(run, step, input, snapshot);
       const beforeCharacterIds = new Set(snapshot?.characters.formal.map((item) => item.characterId) ?? []);
       const target = run.storyId
         ? { kind: 'existing', storyId: run.storyId, expectedRevision: run.revision }
@@ -649,12 +707,10 @@ export function invokeCreativeRun(
     return presentRun(run, updated, library);
   }).immediate();
 }
-
 function checkDriver(run: Run, driver: CreativeAutoDriver | undefined): void {
   if ((run.driver ?? 'gemini_mcp') !== (driver ?? 'gemini_mcp'))
     stop('此任务已由另一创作途径接管，请在任务中心查看。');
 }
-
 export function resumeLocalCreativeRun(
   db: Database.Database, projectId: string, id: string, driver?: CreativeAutoDriver,
 ): GeminiRunStatus {
@@ -672,7 +728,6 @@ export function resumeLocalCreativeRun(
     return status(run);
   }).immediate();
 }
-
 export function pauseLocalCreativeRun(db: Database.Database, projectId: string, id: string, lastError?: string): void {
   const run = readRun(db, projectId, id);
   if (run.status !== 'active' || !run.driver || run.driver === 'gemini_mcp') return;
@@ -680,7 +735,6 @@ export function pauseLocalCreativeRun(db: Database.Database, projectId: string, 
   run.lastError = lastError;
   writeRun(db, projectId, run);
 }
-
 export function creativeRunResponseSchema(step: CreativeRunStep): z.ZodTypeAny {
   if (step.phase === 'foundation') return z.object({
     patches: creativeMcpPatchesSchema.pick({ briefPatch: true, worldBiblePatch: true }).required(),
@@ -701,7 +755,6 @@ export function creativeRunResponseSchema(step: CreativeRunStep): z.ZodTypeAny {
     ledger: ledgerSchema, ...bindings,
   }).strict();
 }
-
 export function controlCreativeRun(db: Database.Database, projectId: string, command: GeminiRunControl): GeminiRunStatus {
   return db.transaction(() => {
     const run = readRun(db, projectId, command.jobId);

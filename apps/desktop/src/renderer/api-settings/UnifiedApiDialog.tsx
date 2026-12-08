@@ -1,7 +1,3 @@
-/**
- * Unified API Configuration Dialog: single entry to add/edit Video, Image, Assistant, Prompt, or Ollama APIs
- * with automatic model-based classification and manual override.
- */
 import { useEffect, useMemo, useState } from 'react';
 import type { AgentStatus, AssistantApiTestResult } from '../../shared/agent';
 import type { CodexView } from '../../shared/codex';
@@ -18,14 +14,12 @@ import {
   type ApiPlatformPresetId,
   type ApiTargetKind,
 } from './api-model-classifier';
-
 const TARGET_KIND_LABELS: readonly { readonly id: ApiTargetKind; readonly label: string }[] = [
   { id: 'assistant', label: '助手 API' },
   { id: 'prompt', label: '提示词 API' },
   { id: 'image', label: '生图 API' },
   { id: 'video', label: '视频 API' },
 ];
-
 export interface UnifiedApiDialogProps {
   readonly initialKind?: ApiTargetKind;
   readonly initialPreset?: ApiPlatformPresetId;
@@ -34,7 +28,6 @@ export interface UnifiedApiDialogProps {
   readonly onAgentStatus: (status: AgentStatus) => void;
   readonly onClose: () => void;
 }
-
 function initialValuesFor(
   kind: ApiTargetKind,
   preset: ApiPlatformPresetId | undefined,
@@ -83,7 +76,6 @@ function initialValuesFor(
     presetId: inferPresetFromUrl(baseUrl),
   };
 }
-
 export function UnifiedApiDialog({
   initialKind = 'assistant',
   initialPreset,
@@ -97,7 +89,6 @@ export function UnifiedApiDialog({
   const apiSettings = useOptionalApiSettings();
   const promptConfig = apiSettings?.prompt ?? null;
   const promptModel = promptConfig ? (defaultModelOf(promptConfig)?.modelId ?? '') : '';
-
   const seed = useMemo(
     () =>
       initialValuesFor(
@@ -110,7 +101,6 @@ export function UnifiedApiDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
-
   const [kind, setKind] = useState<ApiTargetKind>(initialKind);
   const [userLockedKind, setUserLockedKind] = useState<boolean>(lockInitialKind);
   const [preset, setPreset] = useState<ApiPlatformPresetId>(seed.presetId);
@@ -123,7 +113,6 @@ export function UnifiedApiDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [testResult, setTestResult] = useState<AssistantApiTestResult | null>(null);
-
   useEffect(() => {
     const readOllama = (
       globalThis as unknown as { hairuiboOllama?: { read?: () => Promise<CodexView> } }
@@ -139,9 +128,7 @@ export function UnifiedApiDialog({
       alive = false;
     };
   }, []);
-
   const classification = useMemo(() => classifyApiModel(model, baseUrl), [model, baseUrl]);
-
   const handleModelChange = (nextModel: string): void => {
     setModel(nextModel);
     if (!userLockedKind && nextModel.trim()) {
@@ -149,7 +136,6 @@ export function UnifiedApiDialog({
       setKind(detected.kind);
     }
   };
-
   const handlePresetSelect = (id: ApiPlatformPresetId): void => {
     setPreset(id);
     setApiKey('');
@@ -164,7 +150,6 @@ export function UnifiedApiDialog({
       setKind('assistant');
     }
   };
-
   const localEndpoint = isLocalAddress(baseUrl) || preset === 'ollama';
   const hasSavedKey =
     (kind === 'image' &&
@@ -176,7 +161,6 @@ export function UnifiedApiDialog({
     (kind === 'prompt' &&
       promptConfig?.credential.configured === true &&
       sameApiOrigin(promptConfig.baseUrl ?? undefined, baseUrl));
-
   const persist = async (runTest: boolean): Promise<boolean> => {
     const trimmedUrl = baseUrl.trim();
     const trimmedModel = model.trim();
@@ -188,12 +172,10 @@ export function UnifiedApiDialog({
       setError('请先填写模型名称');
       return false;
     }
-
     const agent = window.hairuiboAgent;
     const desktopApi = (
       globalThis as unknown as { hairuiboAPI?: Window['hairuiboAPI'] }
     ).hairuiboAPI;
-
     if (kind === 'image') {
       if (!agent?.saveImage) {
         setError('当前环境不支持保存生图 API。');
@@ -205,7 +187,6 @@ export function UnifiedApiDialog({
       toast(`已保存生图 API（${trimmedModel}），上方「图片生成」已同步`);
       return true;
     }
-
     if (kind === 'video') {
       if (!desktopApi?.saveAiVideoProvider) {
         setError('当前环境不支持保存视频 API。');
@@ -247,7 +228,6 @@ export function UnifiedApiDialog({
       toast(`已保存视频 API：${nameValue}`);
       return true;
     }
-
     if (kind === 'prompt') {
       if (!desktopApi?.savePromptApiConfig) {
         setError('当前环境不支持保存提示词 API。');
@@ -274,8 +254,6 @@ export function UnifiedApiDialog({
       toast(`已保存提示词 API（${trimmedModel}）`);
       return true;
     }
-
-    // kind === 'assistant'
     if (!agent?.saveAssistantApi) {
       setError('当前环境不支持保存助手 API。');
       return false;
@@ -288,7 +266,6 @@ export function UnifiedApiDialog({
       ...(apiKey ? { apiKey } : {}),
     });
     onAgentStatus(saved);
-
     if (syncPrompt && desktopApi?.savePromptApiConfig) {
       const promptSaved = await desktopApi.savePromptApiConfig({
         baseUrl: trimmedUrl,
@@ -301,7 +278,6 @@ export function UnifiedApiDialog({
       await apiSettings?.reload();
     }
     setApiKey('');
-
     if (runTest && agent.testAssistantApi) {
       const tested = await agent.testAssistantApi();
       setTestResult(tested);
@@ -311,7 +287,6 @@ export function UnifiedApiDialog({
     }
     return true;
   };
-
   const handleSave = (runTest: boolean): void => {
     if (busy) return;
     setError('');
@@ -323,9 +298,7 @@ export function UnifiedApiDialog({
       .catch((reason: unknown) => setError(describeIpcError(reason)))
       .finally(() => setBusy(false));
   };
-
   const ollamaModels = ollamaView?.models ?? [];
-
   return (
     <Dialog
       title="添加 / 配置 API"
@@ -390,7 +363,6 @@ export function UnifiedApiDialog({
         </div>
         <small className="wf-ua-hint">{classification.reason}</small>
       </div>
-
       <div className="wf-ua-block">
         <div className="wf-ua-row-label">接口平台预设</div>
         <div className="wf-preset-pills" role="group" aria-label="接口平台预设">
@@ -410,7 +382,6 @@ export function UnifiedApiDialog({
           )}
         </div>
       </div>
-
       <div className="wf-api-form-grid">
         {kind === 'video' && (
           <label>
@@ -467,7 +438,6 @@ export function UnifiedApiDialog({
           />
         </label>
       </div>
-
       {(preset === 'ollama' || isLocalAddress(baseUrl)) && ollamaModels.length > 0 && (
         <div className="wf-ua-block">
           <div className="wf-ua-row-label">本机已安装的 Ollama 模型（点击选用）</div>
@@ -485,7 +455,6 @@ export function UnifiedApiDialog({
           </div>
         </div>
       )}
-
       {kind === 'assistant' && apiSettings && (
         <label className="wf-mcp-tool-check" style={{ marginTop: 8 }}>
           <input
@@ -497,7 +466,6 @@ export function UnifiedApiDialog({
           <span>同时同步保存为提示词 API</span>
         </label>
       )}
-
       {error && (
         <p className="wf-cli-feedback bad" role="alert" style={{ marginTop: 10 }}>
           {error}

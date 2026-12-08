@@ -1,4 +1,3 @@
-/** Right dock: layers (with object lists), the property inspector and the object library. */
 import { useMemo, useRef, useState } from 'react';
 import { ConfirmDialog } from '../shell/DialogKit';
 import { useFeedback } from '../shell/FeedbackProvider';
@@ -30,9 +29,7 @@ import { HierarchyTab } from './Hierarchy';
 import { NumberField, WmIcon, fmtLen, type WmIconName } from './wm-ui';
 import { useWorldMap } from './WorldMapProvider';
 import { useAvoidZoneRef } from '../codex/assistant-dock';
-
 const PAGE = 30;
-
 function LayersTab({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactElement {
   const { toast } = useFeedback();
   const [q, setQ] = useState('');
@@ -62,7 +59,6 @@ function LayersTab({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactE
     }
     return out;
   }, [ed, s.objects, s.revision]);
-
   return (
     <>
       {!s.layersInitialized && (
@@ -206,7 +202,6 @@ function LayersTab({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactE
     </>
   );
 }
-
 function PropsTab({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactElement {
   const { workId } = useWorldMap();
   void workId;
@@ -532,12 +527,10 @@ function PropsTab({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactEl
     </>
   );
 }
-
 function useReplaceHook(): { showDialogFor: (id: string) => void } {
   const w = useWorldMap();
   return { showDialogFor: (id) => w.showDialog({ kind: 'replace', id }) };
 }
-
 const ASSET_ICON: Record<string, WmIconName> = {
   tree: 'tree',
   willow: 'tree',
@@ -560,7 +553,6 @@ const ASSET_ICON: Record<string, WmIconName> = {
   furniture: 'furniture',
   model: 'model',
 };
-
 function AssetsTab({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactElement {
   const [q, setQ] = useState('');
   const input = useRef<HTMLInputElement>(null);
@@ -642,7 +634,6 @@ function AssetsTab({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactE
     </>
   );
 }
-
 export function Dock({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactElement {
   void focusObject;
   const avoidRef = useAvoidZoneRef('worldmap-dock');

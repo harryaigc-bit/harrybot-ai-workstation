@@ -6,7 +6,6 @@ import {
   type CharacterState,
 } from '@hairuibo/shared-types';
 import { parseJsonRecord } from './character-visual-meta';
-
 export const IP_CASTING_FIT_PRESETS = [
   '悬疑犯罪',
   '古装权谋',
@@ -17,7 +16,6 @@ export const IP_CASTING_FIT_PRESETS = [
   '奇幻仙侠',
   '喜剧日常',
 ] as const;
-
 export const IP_APPEARANCE_PROFILE_KEYS = [
   'gender',
   'height',
@@ -30,22 +28,17 @@ export const IP_APPEARANCE_PROFILE_KEYS = [
   'bodyTraits',
   'voiceTimbre',
 ] as const;
-
 export const IP_INNATE_PHYSIQUE_KEYS = INNATE_PHYSIQUE_PROFILE_KEYS;
 export const IP_OPTIONAL_STYLING_KEYS = OPTIONAL_STYLING_PROFILE_KEYS;
-
 export function isArchivedLegacyLook(state: CharacterState | null | undefined): boolean {
   return state ? readArchivedLegacyLook(state.metadata) : false;
 }
-
 export const IP_CASTING_FIT_MAX = 400;
-
 export function readIpCastingFit(metadata: string | null | undefined): string {
   const parsed = parseJsonRecord(metadata ?? null);
   const raw = parsed?.['ipCastingFit'];
   return typeof raw === 'string' ? raw.trim() : '';
 }
-
 export function withIpCastingFit(
   metadata: string | null | undefined,
   castingFit: string,
@@ -57,7 +50,6 @@ export function withIpCastingFit(
   else delete next['ipCastingFit'];
   return JSON.stringify(next);
 }
-
 export function summarizeIpAppearance(state: CharacterState | null | undefined): string {
   if (!state) return '';
   const profile = state.profileFields ?? {};
@@ -76,7 +68,6 @@ export function summarizeIpAppearance(state: CharacterState | null | undefined):
   const notes = characterLookNotes(state.metadata)?.trim() ?? '';
   return notes.length > 48 ? `${notes.slice(0, 48)}…` : notes;
 }
-
 export function togglePresetToken(current: string, preset: string): string {
   const tokens = current
     .split(/[、，,/]/u)
@@ -86,7 +77,6 @@ export function togglePresetToken(current: string, preset: string): string {
   const next = exists ? tokens.filter((item) => item !== preset) : [...tokens, preset];
   return next.join('、');
 }
-
 export const IP_LIFE_STAGE_PRESETS = [
   { key: 'childhood', label: '童年', defaultAge: '6-10岁', order: 10 },
   { key: 'teen', label: '少年', defaultAge: '14-18岁', order: 20 },
@@ -95,18 +85,14 @@ export const IP_LIFE_STAGE_PRESETS = [
   { key: 'elder', label: '老年', defaultAge: '65岁+', order: 50 },
   { key: 'custom', label: '自定义阶段', defaultAge: '', order: 35 },
 ] as const;
-
 export type IpLifeStageKey = (typeof IP_LIFE_STAGE_PRESETS)[number]['key'];
-
 export interface IpGrowthStageMeta {
   readonly stageKey: IpLifeStageKey;
   readonly stageLabel: string;
   readonly stageOrder: number;
   readonly stageSummary: string;
 }
-
 const VALID_STAGE_KEYS = new Set<string>(IP_LIFE_STAGE_PRESETS.map((item) => item.key));
-
 export function readIpGrowthStage(metadata: string | null | undefined): IpGrowthStageMeta | null {
   const parsed = parseJsonRecord(metadata ?? null);
   const raw = parsed?.['ipGrowthStage'];
@@ -127,7 +113,6 @@ export function readIpGrowthStage(metadata: string | null | undefined): IpGrowth
   const stageSummary = typeof rec['stageSummary'] === 'string' ? rec['stageSummary'].trim() : '';
   return { stageKey: rawKey, stageLabel, stageOrder, stageSummary };
 }
-
 export function withIpGrowthStage(
   metadata: string | null | undefined,
   stage: IpGrowthStageMeta | null,
@@ -146,7 +131,6 @@ export function withIpGrowthStage(
   }
   return JSON.stringify(next);
 }
-
 export function parseAgeSortValue(ageLabel: string | null | undefined): number | null {
   if (!ageLabel) return null;
   const match = ageLabel.match(/(\d{1,3})/u);
@@ -154,7 +138,6 @@ export function parseAgeSortValue(ageLabel: string | null | undefined): number |
   const num = Number.parseInt(match[1], 10);
   return Number.isFinite(num) ? num : null;
 }
-
 export function sortGrowthStates(
   states: readonly CharacterState[],
   defaultStateId: string,
@@ -174,7 +157,6 @@ export function sortGrowthStates(
     return a.createdAt.localeCompare(b.createdAt);
   });
 }
-
 export function summarizeWorkLook(state: CharacterState): string {
   const pf = state.profileFields ?? {};
   const parts = [

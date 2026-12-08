@@ -1,10 +1,8 @@
-/** Dock tab 层级: the map switcher and the world → building → floor → room → furniture tree. */
 import { enterLevel, floorsOf } from './editor/ops-scene';
 import type { WorldEditor } from './editor/WorldEditor';
 import type { EditorState } from './editor/types';
 import { WmIcon } from './wm-ui';
 import { useWorldMap } from './WorldMapProvider';
-
 function Tree({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactElement {
   const h = s.hierarchy;
   const scene = ed.scene();
@@ -127,7 +125,6 @@ function Tree({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactElemen
     </div>
   );
 }
-
 export function HierarchyTab({ ed, s }: { ed: WorldEditor; s: EditorState }): React.ReactElement {
   const w = useWorldMap();
   const unsaved = s.dirty || s.savedRevision < 1;

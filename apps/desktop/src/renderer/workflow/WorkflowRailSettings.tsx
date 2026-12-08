@@ -13,9 +13,7 @@ import { useOptionalApiSettings } from '../api-settings/ApiSettingsProvider';
 import { defaultModelOf } from '../api-settings/api-status';
 import { Icon } from '../shell/Icon';
 import { RailDot, RailRow, RailSection, RailSubHeader, RailView, useRailStack } from './RailStack';
-
 type SettingsRoute = 'cli' | 'assistant-api' | 'mcp' | 'nano' | 'image-api' | 'video-api';
-
 const RAIL_CLI_PLATFORMS: readonly {
   readonly id: CliProviderId;
   readonly name: string;
@@ -30,7 +28,6 @@ const RAIL_CLI_PLATFORMS: readonly {
   { id: 'claude', name: 'Claude Code CLI', roleHint: '长剧情梳理 · 支持 MCP 接入' },
   { id: 'qwen', name: 'Qwen Code（通义千问 CLI）', roleHint: '中文表达友好 · 支持 MCP 接入' },
 ];
-
 const ASSISTANT_API_PRESETS: Readonly<
   Record<
     AssistantApiProvider,
@@ -51,7 +48,6 @@ const ASSISTANT_API_PRESETS: Readonly<
   },
   custom: { label: '自定义 / 本地模型', baseUrl: 'http://127.0.0.1:11434/v1', model: '' },
 };
-
 export function WorkflowRailSettings({
   resetSignal,
   agentStatus,
@@ -75,8 +71,6 @@ export function WorkflowRailSettings({
   const [feedback, setFeedback] = useState<{ readonly ok: boolean; readonly text: string } | null>(
     null,
   );
-
-  // Assistant API inline state
   const [apiProvider, setApiProvider] = useState<AssistantApiProvider>(
     agentStatus?.assistantApi?.provider ?? 'openai',
   );
@@ -86,8 +80,6 @@ export function WorkflowRailSettings({
   const [apiModel, setApiModel] = useState(agentStatus?.assistantApi?.model ?? '');
   const [apiKey, setApiKey] = useState('');
   const [apiBusy, setApiBusy] = useState(false);
-
-  // Prompt / Image inline state
   const [promptOpen, setPromptOpen] = useState(false);
   const [videoProviderId, setVideoProviderId] = useState<string | null | undefined>(undefined);
   const [nanoAuto, setNanoAuto] = useState(agentStatus?.nanoRefine?.autoAfterSheet ?? true);
@@ -95,14 +87,12 @@ export function WorkflowRailSettings({
     agentStatus?.nanoRefine?.mode ?? 'sheet_and_closeup',
   );
   const [nanoBusy, setNanoBusy] = useState(false);
-
   const [imgBaseUrl, setImgBaseUrl] = useState(
     agentStatus?.image?.baseUrl ?? 'https://api.openai.com/v1',
   );
   const [imgModel, setImgModel] = useState(agentStatus?.image?.model ?? '');
   const [imgKey, setImgKey] = useState('');
   const [imgBusy, setImgBusy] = useState(false);
-
   useEffect(() => {
     if (!agentStatus) return;
     if (agentStatus.assistantApi) {
@@ -120,7 +110,6 @@ export function WorkflowRailSettings({
     setImgBaseUrl(agentStatus.image.baseUrl || 'https://api.openai.com/v1');
     setImgModel(agentStatus.image.model || '');
   }, [agentStatus]);
-
   useEffect(() => window.hairuiboAgent?.onSettingsChanged?.((change) => {
     if (change.assistantApi) {
       setApiProvider(change.assistantApi.provider);
@@ -139,7 +128,6 @@ export function WorkflowRailSettings({
       setNanoMode(change.nanoRefine.mode);
     }
   }), []);
-
   const installCli = async (provider: CliProviderId): Promise<void> => {
     const install = window.hairuiboAgent?.installCli;
     if (!install || cliBusy) return;
@@ -154,7 +142,6 @@ export function WorkflowRailSettings({
       setCliBusy(null);
     }
   };
-
   const setupCliLogin = async (provider: 'codex' | 'antigravity'): Promise<void> => {
     const target = provider === 'codex' ? window.hairuiboCodex : window.hairuiboGemini;
     if (!target?.setup || cliBusy) return;
@@ -172,7 +159,6 @@ export function WorkflowRailSettings({
       setCliBusy(null);
     }
   };
-
   const saveAndTestAssistantApi = async (): Promise<void> => {
     const agent = window.hairuiboAgent;
     if (!agent?.saveAssistantApi || !agent?.testAssistantApi || apiBusy) return;
@@ -198,7 +184,6 @@ export function WorkflowRailSettings({
       setApiBusy(false);
     }
   };
-
   const copyMcpConfig = (text: string | undefined, name: string): void => {
     if (!text) {
       setFeedback({ ok: false, text: `${name}暂不可用，请先刷新环境检测。` });
@@ -209,7 +194,6 @@ export function WorkflowRailSettings({
       () => setFeedback({ ok: false, text: `复制 ${name}失败。` }),
     );
   };
-
   const updateNano = async (auto: boolean, mode: NanoRefineMode): Promise<void> => {
     setNanoAuto(auto);
     setNanoMode(mode);
@@ -226,7 +210,6 @@ export function WorkflowRailSettings({
       setNanoBusy(false);
     }
   };
-
   const saveFallbackImage = async (): Promise<void> => {
     const save = window.hairuiboAgent?.saveImage;
     if (!save || imgBusy) return;
@@ -243,7 +226,6 @@ export function WorkflowRailSettings({
       setImgBusy(false);
     }
   };
-
   const installedCliCount = RAIL_CLI_PLATFORMS.filter(
     (item) => agentStatus?.cli?.[item.id]?.installed,
   ).length;
@@ -252,7 +234,6 @@ export function WorkflowRailSettings({
   const videoProviders = apiSettings?.phase === 'ready' ? apiSettings.video : [];
   const defaultVideo = videoProviders.find((p) => p.isDefault) ?? videoProviders[0];
   const route = stack.current;
-
   const feedbackBanner = feedback && (
     <div
       className={`wf-insp-note ${feedback.ok ? 'is-ok' : 'is-bad'}`}
@@ -265,7 +246,6 @@ export function WorkflowRailSettings({
       </button>
     </div>
   );
-
   const dialogs = (
     <>
       {promptOpen && <PromptApiDialog onClose={() => setPromptOpen(false)} />}
@@ -277,8 +257,6 @@ export function WorkflowRailSettings({
       )}
     </>
   );
-
-  // ── Level 2: CLI ──
   if (route === 'cli') {
     return (
       <>
@@ -348,8 +326,6 @@ export function WorkflowRailSettings({
       </>
     );
   }
-
-  // ── Level 2: Assistant API ──
   if (route === 'assistant-api') {
     return (
       <>
@@ -429,8 +405,6 @@ export function WorkflowRailSettings({
       </>
     );
   }
-
-  // ── Level 2: MCP ──
   if (route === 'mcp') {
     return (
       <>
@@ -487,8 +461,6 @@ export function WorkflowRailSettings({
       </>
     );
   }
-
-  // ── Level 2: Nano Refine ──
   if (route === 'nano') {
     return (
       <>
@@ -539,8 +511,6 @@ export function WorkflowRailSettings({
       </>
     );
   }
-
-  // ── Level 2: Fallback Image API ──
   if (route === 'image-api') {
     return (
       <>
@@ -594,8 +564,6 @@ export function WorkflowRailSettings({
       </>
     );
   }
-
-  // ── Level 2: Video APIs ──
   if (route === 'video-api') {
     return (
       <>
@@ -653,8 +621,6 @@ export function WorkflowRailSettings({
       </>
     );
   }
-
-  // ── Level 1: Root Grouped Settings List ──
   return (
     <>
       <RailView viewKey="settings-root" direction={stack.direction} odId="wf-rail-panel-settings">
@@ -692,7 +658,6 @@ export function WorkflowRailSettings({
             />
           </div>
         </RailSection>
-
         <RailSection title="提示词与生图">
           <div className="wf-insp-list">
             <RailRow
@@ -738,7 +703,6 @@ export function WorkflowRailSettings({
             />
           </div>
         </RailSection>
-
         <RailSection title="视频生成">
           <div className="wf-insp-list">
             <RailRow
@@ -769,7 +733,6 @@ export function WorkflowRailSettings({
             />
           </div>
         </RailSection>
-
         <RailSection>
           <div className="wf-insp-list">
             <RailRow

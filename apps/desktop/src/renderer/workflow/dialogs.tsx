@@ -1,8 +1,3 @@
-/**
- * Dialogs of the 工作流 in the frozen design's style: 选择导出内容, 更换模板, 适配支持范围, 包内容,
- * 跳过的段, the template import steps (pick a file, analysis result, saved), 模板详情 and 导出详情.
- * Their bodies sit in `.wf-dlg` because the dialog is portalled to <body>, outside the module.
- */
 import { useState } from 'react';
 import type {
   WorkflowAnalysisView,
@@ -36,11 +31,9 @@ import {
   sourceLabels,
 } from './workflow-view';
 import type { CatalogDivision, CatalogWork } from './workflow-view';
-
 function Body({ children }: { readonly children: React.ReactNode }): React.ReactElement {
   return <div className="wf-dlg">{children}</div>;
 }
-
 function CloseButton({
   onClose,
   label = '关闭',
@@ -54,9 +47,6 @@ function CloseButton({
     </button>
   );
 }
-
-// ---- 选择导出内容 -------------------------------------------------------------------------------
-
 export function SourceDialog({
   catalog,
   projectId,
@@ -83,7 +73,6 @@ export function SourceDialog({
   const word = work ? divisionWord(work.kind) : '集';
   const unfinished = division?.segments.filter((item) => item.readiness === 'UNFINISHED') ?? [];
   const ready = division?.segments.filter((item) => item.readiness === 'CHECK_REQUIRED') ?? [];
-
   const hint = ((): string => {
     if (catalog.works.length === 0) return '当前项目还没有作品，请先在作品集中创建。';
     if (!work) return '请先选择作品集中的作品、幕、集或段。';
@@ -96,7 +85,6 @@ export function SourceDialog({
     }
     return ready.length === 0 ? `本${word}没有可导出的段` : '';
   })();
-
   const confirm = (): void => {
     if (!work || !division || hint !== '') return;
     onConfirm({
@@ -106,7 +94,6 @@ export function SourceDialog({
       ...(mode === 'SEGMENT' ? { mode, segmentId } : { mode }),
     });
   };
-
   return (
     <Dialog
       title="选择导出内容"
@@ -326,9 +313,6 @@ export function SourceDialog({
     </Dialog>
   );
 }
-
-// ---- 更换模板 -----------------------------------------------------------------------------------
-
 export function TemplatePickDialog({
   templates,
   selected,
@@ -422,9 +406,6 @@ export function TemplatePickDialog({
     </Dialog>
   );
 }
-
-// ---- 适配支持范围 · 包内容 · 跳过的段 -------------------------------------------------------------------
-
 export function MatrixDialog({ onClose }: { readonly onClose: () => void }): React.ReactElement {
   return (
     <Dialog
@@ -474,7 +455,6 @@ export function MatrixDialog({ onClose }: { readonly onClose: () => void }): Rea
     </Dialog>
   );
 }
-
 export function TreeDialog({ onClose }: { readonly onClose: () => void }): React.ReactElement {
   return (
     <Dialog
@@ -493,7 +473,6 @@ export function TreeDialog({ onClose }: { readonly onClose: () => void }): React
     </Dialog>
   );
 }
-
 export function SkipsDialog({
   source,
   catalog,
@@ -531,9 +510,6 @@ export function SkipsDialog({
     </Dialog>
   );
 }
-
-// ---- 导入外部工作流 -------------------------------------------------------------------------------
-
 export function ImportPickDialog({
   busy,
   error,
@@ -587,7 +563,6 @@ export function ImportPickDialog({
     </Dialog>
   );
 }
-
 const TEXT_CHOICES = [
   ['prompt', '最终 Prompt'],
   ['neg', 'Negative Prompt'],
@@ -595,7 +570,6 @@ const TEXT_CHOICES = [
   ['none', '不使用'],
 ] as const;
 type TextChoice = (typeof TEXT_CHOICES)[number][0];
-
 const PARAMETERS = [
   'width',
   'height',
@@ -609,7 +583,6 @@ const PARAMETERS = [
   'scheduler',
   'durationSeconds',
 ];
-
 const IMAGE_SEMANTICS: readonly string[] = [
   'input_image',
   'first_frame',
@@ -617,7 +590,6 @@ const IMAGE_SEMANTICS: readonly string[] = [
   'reference_image',
 ];
 const VIDEO_SEMANTICS: readonly string[] = ['reference_video', 'source_video'];
-
 export function ImportResultDialog({
   analysis,
   busy,
@@ -638,7 +610,6 @@ export function ImportResultDialog({
   const [parameter, setParameter] = useState<Readonly<Record<string, string>>>({});
   const [mapOpen, setMapOpen] = useState(false);
   const [tech, setTech] = useState<Readonly<Record<string, boolean>>>({});
-
   const known = slots.filter((slot) => slot.semantic !== 'UNKNOWN');
   const unknown = slots.filter((slot) => slot.semantic === 'UNKNOWN' && !slot.linked);
   const prompt = known.filter((slot) => slot.semantic === 'positive_prompt');
@@ -659,7 +630,6 @@ export function ImportResultDialog({
       audios.length ===
     0;
   const trimmed = name.trim();
-
   const choices = (): MappingDefinition[] =>
     unknown.flatMap((slot): MappingDefinition[] => {
       const evidence = '用户明确选择输入用途';
@@ -674,7 +644,6 @@ export function ImportResultDialog({
         ? [{ slotId: slot.id, role: 'parameter', parameter: chosen, approvedBy: 'USER', evidence }]
         : [];
     });
-
   const row = (label: string, list: readonly unknown[]): React.ReactElement => (
     <div className="r">
       {list.length > 0 ? (
@@ -693,7 +662,6 @@ export function ImportResultDialog({
       : trimmed === ''
         ? '请填写模板名称'
         : '';
-
   return (
     <Dialog
       title="工作流分析结果"
@@ -947,7 +915,6 @@ export function ImportResultDialog({
     </Dialog>
   );
 }
-
 export function SavedDialog({
   template,
   onUse,
@@ -994,9 +961,6 @@ export function SavedDialog({
     </Dialog>
   );
 }
-
-// ---- 模板详情 · 导出详情 --------------------------------------------------------------------------------
-
 export function TemplateDetailDialog({
   inspection,
   onClose,
@@ -1072,7 +1036,6 @@ export function TemplateDetailDialog({
     </Dialog>
   );
 }
-
 export function RecordDialog({
   record,
   catalog,

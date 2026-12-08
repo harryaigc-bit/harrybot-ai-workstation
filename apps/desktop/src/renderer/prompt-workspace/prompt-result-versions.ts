@@ -1,14 +1,11 @@
 import type { WorkspacePromptHistory } from '@hairuibo/prompt-domain';
 import { versionPlanFingerprint } from './plan-versions';
-
 type Version = WorkspacePromptHistory['core']['versions'][number];
 export interface PromptResultVersion {
   readonly id: string;
   readonly number: number;
   readonly versions: readonly Version[];
 }
-
-/** One user version is a complete result; Core version numbers belong to individual shot/model variants. */
 export function promptResultVersions(
   versions: readonly Version[],
   origins: WorkspacePromptHistory['origins'] = {},

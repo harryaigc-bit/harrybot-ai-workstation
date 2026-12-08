@@ -6,15 +6,12 @@ import {
   restoreTerrain,
   terrainAffectsLockedScene,
 } from '@hairuibo/world-map-core';
-
 export interface DirectConstructionOptions {
   construction?: 'NONE' | 'GRADE' | 'CARVE';
   depth?: number;
   floors?: number;
   parentId?: string;
 }
-
-/** Reuse authoritative planners; object, interiors and terrain publish in one restore. */
 export function directSceneProposal(
   snapshot: TerrainSnapshot,
   object: SceneObject,

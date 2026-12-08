@@ -1,10 +1,8 @@
 import { isDeepStrictEqual } from 'node:util';
 import { normalizeWorkName } from '@hairuibo/portfolio-production';
 import type { CreativeReplyPatches } from '@hairuibo/shared-types';
-import { EXCHANGE_SEGMENT_NOTE_PREFIX } from '../../shared/gemini-exchange';
 import { exchangeBriefTargets, parseExchangeScene, worldPatchFields } from '../exchange/apply-patches';
 import type { ExchangeSnapshot } from '../exchange/export-creative-pack';
-
 type Blocks = ExchangeSnapshot['screenplay']['documents'][number]['blocks'];
 type ChangeKind = 'unchanged' | 'add' | 'review';
 interface Change {
@@ -13,7 +11,6 @@ interface Change {
   readonly owns: readonly string[];
   readonly refs: readonly string[];
 }
-
 const exists = (value: unknown) => value != null && (typeof value !== 'string' || Boolean(value.trim()));
 const changed = (previous: unknown, incoming: unknown) => incoming !== undefined && !isDeepStrictEqual(previous, incoming);
 const overwrites = (previous: unknown, incoming: unknown) => exists(previous) && changed(previous, incoming);
@@ -22,12 +19,9 @@ const fieldChange = (previous: unknown, incoming: unknown): ChangeKind =>
 const ref = (kind: string, id: string | null | undefined) => id ? [kind + ':' + id] : [];
 const sceneRef = (id: string | null | undefined) => ref('scene', id);
 const castName = (name: string) => ref('character-name', normalizeWorkName(name));
-
 export function hasNarrative(block: Blocks[number]): boolean {
   return block.type !== 'SCENE_HEADING' && block.type !== 'NOTE' && Boolean(block.text.trim());
 }
-
-/** Legacy blocks may omit scene IDs and inherit the binding of their scene heading. */
 export function mainScreenplayScenes(snapshot: ExchangeSnapshot): Map<string, Blocks> {
   const scenes = new Map<string, Blocks>();
   for (const document of snapshot.screenplay.documents.filter(({ type }) => type === 'MAIN')) {
@@ -43,7 +37,6 @@ export function mainScreenplayScenes(snapshot: ExchangeSnapshot): Map<string, Bl
   }
   return scenes;
 }
-
 export function planCreativeWorkChanges(
   snapshot: ExchangeSnapshot, patches: CreativeReplyPatches, actOrder: ReadonlyMap<string, number>, rewriteRunScene: boolean,
   deepenRunCharacterId?: string,
@@ -92,7 +85,6 @@ export function planCreativeWorkChanges(
     add(fieldChange(prior?.body, JSON.stringify(map, null, 2)), (out) => { out.mapPatch = map; }, [],
       routes.flatMap(({ sceneRef: scene, characterRef }) => [...sceneRef(scene), ...ref('character', characterRef), ...castName(characterRef)]));
   }
-
   const outline = patches.outlinePatch;
   const acts = new Map(snapshot.outline.acts.map((act) => [act.actId, act]));
   const scenes = new Map(snapshot.outline.acts.flatMap(({ sequences }) => sequences.flatMap((sequence) =>
@@ -135,7 +127,6 @@ export function planCreativeWorkChanges(
     ].join('\n');
     add(fieldChange(prior?.body, text), (out) => { ((out.outlinePatch ??= {}).phaseSummaries ??= []).push(phase); });
   }
-
   const scripted = mainScreenplayScenes(snapshot);
   for (const item of patches.screenplayPatches ?? []) {
     const id = item.sceneId ?? item.tempSceneKey;
@@ -149,7 +140,6 @@ export function planCreativeWorkChanges(
       ? identical && !hasSceneDetails ? 'unchanged' : 'review' : 'add';
     add(kind, (out) => { (out.screenplayPatches ??= []).push(item); }, sceneRef(id), item.castList.flatMap(castName));
   }
-
   for (const item of patches.characterPatches ?? []) {
     const prior = snapshot.characters.formal.find(({ characterId, name }) =>
       characterId === item.characterId || normalizeWorkName(name) === normalizeWorkName(item.name));
@@ -180,9 +170,7 @@ export function planCreativeWorkChanges(
       [...item.boundSceneRefs.flatMap(sceneRef), ...castName(item.holderCharacterName)]);
   }
   for (const item of patches.segmentAndPromptPatches ?? []) {
-    const prior = snapshot.stagedPrompts.find(({ title, anchorId }) =>
-      anchorId === item.sceneRef && title === EXCHANGE_SEGMENT_NOTE_PREFIX + item.segmentIndex);
-    add(fieldChange(prior?.body, JSON.stringify(item, null, 2)),
+    add('add',
       (out) => { (out.segmentAndPromptPatches ??= []).push(item); }, [], [
         ...sceneRef(item.sceneRef),
         ...item.referenceBindings.sceneAndPropsFirst.flatMap((id) => ref('asset', id)),
@@ -197,9 +185,6 @@ export function planCreativeWorkChanges(
   for (const item of patches.sceneDpLockPatches ?? []) {
     add('add', (out) => { (out.sceneDpLockPatches ??= []).push(item); }, [], sceneRef(item.sceneId));
   }
-
-  // Keep both sides of any submitted entity relationship together. Unchanged
-  // entities are already available to both halves and need no dependency edge.
   const byEntity = new Map<string, Change[]>();
   for (const item of changes) {
     for (const key of [...item.owns, ...item.refs]) {

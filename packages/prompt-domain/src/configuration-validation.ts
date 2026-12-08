@@ -1,6 +1,5 @@
 import { HairuiboError, PROMPT_ERROR_CODES } from '@hairuibo/error-codes';
 import type { PromptConfiguration } from './prompt-configuration';
-
 const fields = [
   'outputLanguages',
   'creativeProfile',
@@ -12,18 +11,15 @@ const fields = [
   'modelVersion',
   'outputMode',
 ];
-
 function invalid(): never {
   throw new HairuiboError(
     PROMPT_ERROR_CODES.PROMPT_INVALID_CONFIGURATION,
     'Invalid independent prompt configuration.',
   );
 }
-
 export function isPromptConfigurationRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
-
 export function assertPromptConfiguration(value: unknown): asserts value is PromptConfiguration {
   if (
     !isPromptConfigurationRecord(value) ||

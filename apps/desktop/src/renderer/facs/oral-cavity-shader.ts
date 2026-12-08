@@ -1,8 +1,6 @@
 import type { Material, MeshStandardMaterial } from 'three';
-
 const apertures = new WeakMap<Material, { value: number }>(),
   jaws = new WeakMap<Material, { value: number }>();
-/** How far the mouth is open for the teeth's light, 0 (lips barely parted) to 1 (jaw dropped). */
 export function setOralAperture(
   materials: Material | Material[],
   value: number,
@@ -15,8 +13,6 @@ export function setOralAperture(
     if (drop) drop.value = Math.max(0, Math.min(1, jaw));
   }
 }
-
-// Oral diffuse follows depth: ~0.75 at the aperture down to 0.12 at the pharynx; only the deepest back stays dark.
 export const CAVITY_RESPONSE = `
 float facsCavity = clamp(vFacsCavity, 0.0, 1.0);
 float facsDepthResponse = clamp(exp(-max(0.0, vFacsDepth) * 85.0), 0.12, 1.0);
@@ -30,14 +26,6 @@ clearcoatSpecularDirect *= 1.0 - facsCavity;
 clearcoatSpecularIndirect *= 1.0 - facsCavity;
 #endif
 totalEmissiveRadiance *= facsCavityResponse;`;
-
-// Teeth mesh: enamel is the white of the base colour (crowns of both arches), never gums or tongue. Enamel: albedo
-// (0.86, 0.83, 0.78) carrying the texture's own shading, roughness 0.15, clearcoat 0.8. Its light follows the buccal
-// corridor: incisors keep at least 0.60 (times 0.3 behind lips that are only parted, facsAperture 0, rising to 1 with
-// the jaw dropped: the reference's parted lips show the incisor edges in shade), and from the canines back (lateral distance from the midline, or depth behind
-// the arch front) it falls to 0.17 with 85 % less specular and clearcoat, as the cheeks shade the side teeth, and warms
-// to shadowed ivory (the cheek-lit corridor is never neutral grey: grey read as stone). Gums and tongue keep the depth
-// response and a faint wet sheen.
 const DENTAL_RESPONSE = `
 float facsCavity = clamp(vFacsCavity, 0.0, 1.0);
 float facsDepthResponse = clamp(exp(-max(0.0, vFacsDepth) * 85.0), 0.12, 1.0);
@@ -61,10 +49,7 @@ clearcoatSpecularDirect *= mix(1.0, facsGloss, facsEnamelMix) * (1.0 - facsFar);
 clearcoatSpecularIndirect *= mix(1.0, facsGloss, facsEnamelMix) * (1.0 - facsFar);
 #endif
 totalEmissiveRadiance *= facsOralDiffuse;`;
-
 export function cavityShader(material: MeshStandardMaterial, dental = false): void {
-  // AU state can arrive before WebGL compiles this material. Retain it from installation,
-  // and reuse the same uniforms when shadows/context changes trigger recompilation.
   if (dental) {
     apertures.set(material, { value: 0 });
     jaws.set(material, { value: 0 });

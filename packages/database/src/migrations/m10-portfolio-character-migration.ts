@@ -13,5 +13,4 @@ export const M10_PORTFOLIO_CHARACTER_MIGRATION: MigrationDefinition = {
     snapshot_json TEXT NOT NULL CHECK (json_valid(snapshot_json)),
     UNIQUE(project_id,work_id,character_id,version)
   );`,
-  down: 'DROP TABLE IF EXISTS t_portfolio_character_snapshot;',
 };

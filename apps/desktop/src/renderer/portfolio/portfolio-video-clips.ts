@@ -1,8 +1,6 @@
 import type { PortfolioSegment, PortfolioVideoView } from '@hairuibo/portfolio-domain';
 import type { PortfolioUiState } from './portfolio-ui-state';
-
 export type PortfolioVideoClipScope = 'SEGMENT' | 'RANGE' | 'SCENE';
-
 export interface PortfolioVideoClipEntry {
   readonly id: string;
   readonly scope: PortfolioVideoClipScope;
@@ -14,7 +12,6 @@ export interface PortfolioVideoClipEntry {
   readonly source: 'IMPORTED' | 'GENERATED' | 'COMPOSED';
   readonly createdAt: string;
 }
-
 export interface SceneVideoPlaylistItem {
   readonly id: string;
   readonly label: string;
@@ -25,10 +22,8 @@ export interface SceneVideoPlaylistItem {
   readonly sourceKind: 'CLIP' | 'RESULT';
   readonly scope: PortfolioVideoClipScope;
 }
-
 const storageKey = (projectId: string, divisionId: string): string =>
   `hairuibo.portfolio.videoClips.v1.${projectId}.${divisionId}`;
-
 function isValidClipEntry(value: unknown): value is PortfolioVideoClipEntry {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const rec = value as Record<string, unknown>;
@@ -43,7 +38,6 @@ function isValidClipEntry(value: unknown): value is PortfolioVideoClipEntry {
     typeof rec['createdAt'] === 'string'
   );
 }
-
 export function loadSceneVideoClips(
   projectId: string,
   divisionId: string,
@@ -59,7 +53,6 @@ export function loadSceneVideoClips(
     return [];
   }
 }
-
 export function saveSceneVideoClips(
   projectId: string,
   divisionId: string,
@@ -72,7 +65,6 @@ export function saveSceneVideoClips(
     /* Persistence in localStorage is best-effort. */
   }
 }
-
 export function addSceneVideoClip(
   projectId: string,
   divisionId: string,
@@ -83,7 +75,6 @@ export function addSceneVideoClip(
   saveSceneVideoClips(projectId, divisionId, next);
   return next;
 }
-
 export function removeSceneVideoClip(
   projectId: string,
   divisionId: string,
@@ -94,7 +85,6 @@ export function removeSceneVideoClip(
   saveSceneVideoClips(projectId, divisionId, next);
   return next;
 }
-
 export function clipsForSegment(
   clips: readonly PortfolioVideoClipEntry[],
   segmentId: string,
@@ -107,13 +97,11 @@ export function clipsForSegment(
   );
   return [...exact, ...ranged];
 }
-
 export function sceneLevelClips(
   clips: readonly PortfolioVideoClipEntry[],
 ): PortfolioVideoClipEntry[] {
   return clips.filter((item) => item.scope === 'SCENE');
 }
-
 export function resolveSegmentBackendResult(
   state: PortfolioUiState,
   segmentId: string,
@@ -154,7 +142,6 @@ export function resolveSegmentBackendResult(
     sourceGap: false,
   };
 }
-
 export function buildSceneVideoCoverage(
   segments: readonly PortfolioSegment[],
   clips: readonly PortfolioVideoClipEntry[],
@@ -169,7 +156,6 @@ export function buildSceneVideoCoverage(
   const playlist: SceneVideoPlaylistItem[] = [];
   const segmentClipMap = new Map<string, PortfolioVideoClipEntry | PortfolioVideoView>();
   const seenClipIds = new Set<string>();
-
   for (const segment of sorted) {
     const segClips = clipsForSegment(clips, segment.id);
     const preferredClip = segClips[0];
@@ -196,7 +182,6 @@ export function buildSceneVideoCoverage(
       }
       continue;
     }
-
     const result = resolveSegmentBackendResult(state, segment.id);
     if (result && result.status === 'SUCCEEDED' && !result.sourceGap && result.binding.assetId) {
       segmentClipMap.set(segment.id, result);
@@ -215,6 +200,5 @@ export function buildSceneVideoCoverage(
       });
     }
   }
-
   return { readySegmentIds, playlist, segmentClipMap };
 }

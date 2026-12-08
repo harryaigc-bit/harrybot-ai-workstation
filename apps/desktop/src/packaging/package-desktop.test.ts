@@ -1,10 +1,3 @@
-/**
- * Packaging pipeline tests (scripts/package-desktop.cjs): explicit-input and failure policy,
- * tree / layout verification, and agreement with the Main-process packaged lookup path.
- * The full build + packaged-Electron acceptance is run by the package command and the packaged
- * smoke; these tests keep the decision logic stable and fast.
- */
-
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import process from 'node:process';
@@ -21,7 +14,6 @@ import {
   compareWithContract,
   domainOf,
 } from '../ipc-contract-test-support';
-
 interface PackagingModule {
   PackagingError: new (message: string) => Error;
   SEALED_PACK_ENV: string;
@@ -46,7 +38,6 @@ interface PackagingModule {
 interface LinuxPackagingModule {
   buildBuilderArgs(prepackagedDir: string, artifactDir: string): string[];
 }
-
 const scriptPath = fileURLToPath(new URL('../../scripts/package-desktop.cjs', import.meta.url));
 const packaging = createRequire(import.meta.url)(scriptPath) as PackagingModule;
 const linuxPackageScriptPath = fileURLToPath(
@@ -55,7 +46,6 @@ const linuxPackageScriptPath = fileURLToPath(
 const linuxPackaging = createRequire(import.meta.url)(
   linuxPackageScriptPath,
 ) as LinuxPackagingModule;
-
 describe('packaging with a running Electron review', () => {
   const electron = createRequire(import.meta.url)('electron') as string;
   const probe = spawnSync(electron, ['-e', 'console.log(process.versions.modules)'], {
@@ -63,7 +53,6 @@ describe('packaging with a running Electron review', () => {
     encoding: 'utf8',
   });
   const abi = Number(probe.stdout.trim());
-
   it('reuses a matching native binary without rebuilding or changing its bytes', () => {
     expect(probe.status).toBe(0);
     expect(abi).toBeGreaterThan(0);
@@ -77,7 +66,6 @@ describe('packaging with a running Electron review', () => {
     ).toBe(false);
     expect(readFileSync(addon)).toEqual(before);
   });
-
   it('rebuilds an incompatible binary and checks the resulting Electron ABI', () => {
     const addon = join(tempDir(), 'incompatible.node');
     writeFileSync(addon, 'node_register_module_v1');
@@ -90,7 +78,6 @@ describe('packaging with a running Electron review', () => {
     ).toBe(true);
     expect(rebuilds).toBe(1);
   });
-
   it('rejects a rebuild that leaves the wrong binary in place', () => {
     const addon = join(tempDir(), 'wrong.node');
     writeFileSync(addon, 'node_register_module_v1');
@@ -98,7 +85,6 @@ describe('packaging with a running Electron review', () => {
       'native rebuild did not produce the Electron ABI',
     );
   });
-
   it('refuses to guess an ABI when the Electron runtime cannot be probed', () => {
     const addon = join(tempDir(), 'unknown.node');
     writeFileSync(addon, `node_register_module_v${abi}`);
@@ -109,7 +95,6 @@ describe('packaging with a running Electron review', () => {
     ).toThrow('cannot read the Electron ABI');
   });
 });
-
 describe('production head packaging integrity', () => {
   it('packages the same current revision that Main and Renderer accept', () => {
     const source = fileURLToPath(new URL('../../resources/facs-head', import.meta.url));
@@ -129,7 +114,6 @@ describe('production head packaging integrity', () => {
     );
   });
 });
-
 const made: string[] = [];
 function tempDir(): string {
   const dir = mkdtempSync(join(tmpdir(), 'pkg-test-'));
@@ -139,13 +123,11 @@ function tempDir(): string {
 afterEach(() => {
   for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
-
 function put(root: string, rel: string, content = 'x'): void {
   const target = join(root, ...rel.split('/'));
   mkdirSync(join(target, '..'), { recursive: true });
   writeFileSync(target, content);
 }
-
 describe('Windows packaging pnpm resolution', () => {
   it('accepts the native executable reported by the package manager', () => {
     const root = tempDir();
@@ -153,7 +135,6 @@ describe('Windows packaging pnpm resolution', () => {
     const executable = join(root, 'bin', 'pnpm.exe');
     expect(packaging.resolveWindowsPnpm(executable)).toEqual({ program: executable, prefix: [] });
   });
-
   it('finds the launcher installed next to the GitHub Actions .bin shim', () => {
     const root = tempDir();
     put(root, 'node_modules/.bin/pnpm.cmd');
@@ -163,13 +144,11 @@ describe('Windows packaging pnpm resolution', () => {
     expect(packaging.resolveWindowsPnpm(undefined, shim)).toEqual({ program: process.execPath, prefix: [script] });
   });
 });
-
 function fakeSealedPack(): string {
   const dir = tempDir();
   put(dir, 'PACK_MANIFEST.json', '{}');
   return dir;
 }
-
 const TEST_BUNDLED_SKILL_FILES = [
   'SKILL.md',
   'agents/openai.yaml',
@@ -193,8 +172,6 @@ const TEST_BUNDLED_SKILL_FILES = [
   'knowledge/candidates-v0.1.json',
   'knowledge/PROVENANCE.txt',
 ];
-
-/** A complete packaged layout on a synthetic tree. */
 function fakePackage(options: { addonAbi?: number; platform?: string } = {}): string {
   const out = tempDir();
   put(out, 'Hairuibo.exe');
@@ -265,7 +242,6 @@ function fakePackage(options: { addonAbi?: number; platform?: string } = {}): st
   put(out, 'resources/facs-knowledge/runtime-bundle/RUNTIME_BUNDLE_MANIFEST.json', '{}');
   return out;
 }
-
 describe('explicit inputs and failure policy', () => {
   it('without a sealed pack the bundle the repository ships is used; without either it fails (no download)', () => {
     const desktop = tempDir();
@@ -279,14 +255,12 @@ describe('explicit inputs and failure policy', () => {
       join(desktop, 'resources', 'facs-knowledge', 'runtime-bundle'),
     );
   });
-
   it('fails when the sealed pack directory is not a pack', () => {
     const empty = tempDir();
     expect(() => packaging.resolveInputs({ argv: ['--sealed-pack', empty], env: {} })).toThrow(
       /PACK_MANIFEST\.json/,
     );
   });
-
   it('accepts the pack through the environment or the CLI argument; rejects unknown arguments', () => {
     const pack = fakeSealedPack();
     const viaEnv = packaging.resolveInputs({
@@ -304,7 +278,6 @@ describe('explicit inputs and failure policy', () => {
       /unknown argument/,
     );
   });
-
   it('refuses an output directory inside the sealed pack', () => {
     const pack = fakeSealedPack();
     expect(() =>
@@ -314,7 +287,6 @@ describe('explicit inputs and failure policy', () => {
       }),
     ).toThrow(/inside the sealed pack/);
   });
-
   it('the real command exits non-zero with an explicit message when the given pack is not a pack', () => {
     const env = { ...process.env };
     delete env[packaging.SEALED_PACK_ENV];
@@ -325,7 +297,6 @@ describe('explicit inputs and failure policy', () => {
     expect(run.status).not.toBe(0);
     expect(run.stderr).toContain('sealed pack directory has no PACK_MANIFEST.json');
   });
-
   it('contains no hard-coded developer path', () => {
     const source = spawnSync(
       process.execPath,
@@ -340,7 +311,6 @@ describe('explicit inputs and failure policy', () => {
     expect(source).not.toMatch(/[A-Za-z]:[\\/]hairuibo|hairuibo-3d-assets/i);
   });
 });
-
 describe('packaged resource location agrees with the Main runtime', () => {
   it('ships the bundle exactly where the packaged Main lookup reads it', () => {
     const resources = join('R', 'resources');
@@ -353,7 +323,6 @@ describe('packaged resource location agrees with the Main runtime', () => {
     expect(mainPath).toBe(join(resources, ...packaging.BUNDLE_RESOURCE_SEGMENTS));
   });
 });
-
 describe('tree and layout verification', () => {
   it('compareTrees reports missing, differing and unexpected files, and nothing when identical', () => {
     const a = tempDir();
@@ -371,13 +340,11 @@ describe('tree and layout verification', () => {
       'unexpected: only-b.json',
     ]);
   });
-
   it('accepts a complete packaged layout', () => {
     expect(
       packaging.checkPackagedLayout(fakePackage(), { platform: 'win32', nodeAbi: '137' }),
     ).toEqual([]);
   });
-
   it('accepts a complete Linux Electron runtime and its required Chromium resources', () => {
     expect(
       packaging.checkPackagedLayout(fakePackage({ platform: 'linux' }), {
@@ -386,7 +353,6 @@ describe('tree and layout verification', () => {
       }),
     ).toEqual([]);
   });
-
   it('rejects Linux packages missing the sandbox, Chinese locale, or world-map worker', () => {
     const out = fakePackage({ platform: 'linux' });
     rmSync(join(out, 'chrome-sandbox'));
@@ -398,7 +364,6 @@ describe('tree and layout verification', () => {
       'missing: resources/app/dist/main/world-map-v2-worker.cjs',
     ]);
   });
-
   it('accepts a macOS package only when the ICNS app icon is present', () => {
     const out = fakePackage({ platform: 'darwin' });
     expect(packaging.checkPackagedLayout(out, { platform: 'darwin', nodeAbi: '137' })).toEqual([]);
@@ -407,7 +372,6 @@ describe('tree and layout verification', () => {
       'missing: resources/app/resources/icons/Hairuibote_H_centered_icon.icns',
     );
   });
-
   it('rejects an Electron runtime missing the display resource packs', () => {
     const out = fakePackage();
     rmSync(join(out, 'chrome_100_percent.pak'));
@@ -417,7 +381,6 @@ describe('tree and layout verification', () => {
       'missing: chrome_200_percent.pak',
     ]);
   });
-
   it('rejects a package without the runtime bundle (no "successful" package without knowledge)', () => {
     const out = fakePackage();
     rmSync(join(out, 'resources', 'facs-knowledge'), { recursive: true });
@@ -425,7 +388,6 @@ describe('tree and layout verification', () => {
       'missing: resources/facs-knowledge/runtime-bundle/RUNTIME_BUNDLE_MANIFEST.json',
     ]);
   });
-
   it('rejects a package without the Director Core (the 提示词 cannot load it)', () => {
     const out = fakePackage();
     rmSync(join(out, 'resources', 'app', 'node_modules', '@prompt-skills'), { recursive: true });
@@ -434,7 +396,6 @@ describe('tree and layout verification', () => {
       'missing: resources/app/node_modules/@prompt-skills/h3-prompt-director/metadata/PACKAGE_INVENTORY.json',
     ]);
   });
-
   it('rejects a package missing the bundled hairuibo-creative-production Skill files', () => {
     const out = fakePackage();
     rmSync(
@@ -477,7 +438,6 @@ describe('tree and layout verification', () => {
       'missing: resources/skills/hairuibo-creative-production/references/10-电影台与抖音短剧台.md',
     );
   });
-
   it('rejects a second creative Skill entry in a Windows package', () => {
     const out = fakePackage();
     const duplicate = 'resources/app/resources/skills/hairuibo-creative-production/SKILL.md';
@@ -486,14 +446,12 @@ describe('tree and layout verification', () => {
       `duplicate creative Skill: ${duplicate}`,
     ]);
   });
-
   it('rejects a native addon built for Node instead of Electron', () => {
     const out = fakePackage({ addonAbi: 137 });
     expect(packaging.checkPackagedLayout(out, { platform: 'win32', nodeAbi: '137' })).toContain(
       'better_sqlite3.node is built for Node, not Electron',
     );
   });
-
   it('rejects the Electron default app and research / dev locations inside the package', () => {
     const out = fakePackage();
     put(out, 'resources/default_app.asar');
@@ -505,7 +463,6 @@ describe('tree and layout verification', () => {
     expect(problems.filter((p) => p.startsWith('forbidden path in package: '))).toHaveLength(2);
   });
 });
-
 describe('Linux release configuration', () => {
   const config = JSON.parse(
     readFileSync(new URL('../../electron-builder.json', import.meta.url), 'utf8'),
@@ -519,7 +476,6 @@ describe('Linux release configuration', () => {
     };
     deb: { packageName: string };
   };
-
   it('adds Linux x64 AppImage/deb targets without changing the Windows NSIS target', () => {
     expect(config.linux.target).toEqual([
       { target: 'AppImage', arch: ['x64'] },
@@ -532,7 +488,6 @@ describe('Linux release configuration', () => {
     expect(config.linux.artifactName).toBe('Harrybot-AI-Workstation-${version}-${arch}.${ext}');
     expect(config.win.target).toEqual([{ target: 'nsis', arch: ['x64'] }]);
   });
-
   it('provides the Linux PNG icon and builds locally without publishing', () => {
     const appPackage = JSON.parse(
       readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
@@ -558,10 +513,8 @@ describe('Linux release configuration', () => {
     expect(args).toContain('-c.directories.output=/tmp/linux-artifacts');
   });
 });
-
 describe('contract comparison helper', () => {
   const contract = ['hairuibo:a:one', 'hairuibo:a:two', 'hairuibo:script:x'];
-
   it('passes when every implemented channel is present and exempt domains are untouched', () => {
     expect(compareWithContract(contract, ['hairuibo:a:one', 'hairuibo:a:two'])).toEqual({
       missing: [],
@@ -571,7 +524,6 @@ describe('contract comparison helper', () => {
       duplicates: [],
     });
   });
-
   it('detects missing, undeclared, duplicate and exempt-domain channels', () => {
     const result = compareWithContract(contract, [
       'hairuibo:a:one',
@@ -584,7 +536,6 @@ describe('contract comparison helper', () => {
     expect(result.duplicates).toEqual(['hairuibo:a:one']);
     expect(result.inExemptDomain).toEqual(['hairuibo:script:x']);
   });
-
   it('the exemption list names real contract domains', () => {
     expect(domainOf('hairuibo:script:x')).toBe('script');
     expect(CONTRACT_DOMAINS_WITHOUT_IMPLEMENTATION).toEqual(['script', 'aiwriting']);

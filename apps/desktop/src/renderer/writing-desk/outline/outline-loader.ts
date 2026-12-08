@@ -1,4 +1,3 @@
-/** Reads the work's outline and cast. Screenplay completion is not an outline field. */
 import type { StoryScene, StorySequence } from '@hairuibo/shared-types';
 import {
   actsFromResponse,
@@ -8,10 +7,8 @@ import {
   sequencesFromResponse,
 } from '../legacy-story-shapes';
 import type { Outline, OutlineScene, OutlineUnit, SceneCastEntry } from './outline-model';
-
 const bySortOrder = <T extends { readonly sortOrder: number }>(items: readonly T[]): T[] =>
   [...items].sort((left, right) => left.sortOrder - right.sortOrder);
-
 export async function loadOutline(projectId: string, storyId: string): Promise<Outline> {
   const api = window.hairuiboAPI;
   const [acts, references, characters] = await Promise.all([
@@ -19,7 +16,6 @@ export async function loadOutline(projectId: string, storyId: string): Promise<O
     api.listSceneCharacterRefs({ projectId }),
     api.listCharactersByProject({ projectId }),
   ]);
-
   const nameOf = new Map(
     charactersFromResponse(characters).map((character) => [character.id, character.name]),
   );
@@ -33,7 +29,6 @@ export async function loadOutline(projectId: string, storyId: string): Promise<O
     });
     castOf.set(reference.sceneId, list);
   }
-
   const units: OutlineUnit[] = await Promise.all(
     bySortOrder(actsFromResponse(acts)).map(async (act): Promise<OutlineUnit> => {
       const sequences: StorySequence[] = bySortOrder(

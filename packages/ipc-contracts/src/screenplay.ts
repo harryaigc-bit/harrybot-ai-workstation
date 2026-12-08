@@ -1,27 +1,4 @@
-/**
- * Screenplay (写作台 剧本) IPC contracts — Pre-M14 G-06.
- *
- * The 36 `script:*` / `aiwriting:*` channel names were declared in M07 with no payload types and
- * no handler. This file gives 28 of them typed payloads over the existing Screenplay Engine
- * (no second engine) and classifies the other 8 explicitly instead of faking them:
- *
- * NOT SERVED (declared names are kept; nothing handles them, Preload does not expose them):
- * - `script:autosave-*` (3): autosave scheduling is owned by the editor. Every block command
- *   below is persisted immediately in one Project database transaction; there is no Main-side
- *   scheduler that could honestly "save" content it does not hold.
- * - `aiwriting:request`, `edit-proposal-create/apply/validate/reject` (5): there is no approved
- *   screenplay AI provider path (only a mock gateway exists). `aiwriting:get-capabilities`
- *   is served and answers `available: false` so the UI can hide the AI controls.
- *
- * Rules enforced by this contract: every request names the Project and must match the open
- * Project; the sender must be an application window; writes are refused for a read-only
- * Project; errors are structured with Chinese messages; no file path ever crosses (import
- * takes TEXT, export returns TEXT plus a file-name hint).
- */
-
 import { SCREENPLAY_CHANNELS as C } from './channels';
-
-/** Channels with a real implementation. */
 export const SCREENPLAY_SERVED_CHANNELS = {
   DOCUMENT_LIST: C.SCRIPT_DOCUMENT_LIST,
   DOCUMENT_GET: C.SCRIPT_DOCUMENT_GET,
@@ -52,8 +29,6 @@ export const SCREENPLAY_SERVED_CHANNELS = {
   EXPORT: C.SCRIPT_EXPORT,
   AI_WRITING_GET_CAPABILITIES: C.AI_WRITING_GET_CAPABILITIES,
 } as const;
-
-/** Declared channel names that are deliberately NOT served (see the header). */
 export const SCREENPLAY_UNSERVED_CHANNELS = {
   AUTOSAVE_CONFIGURE: C.SCRIPT_AUTOSAVE_CONFIGURE,
   AUTOSAVE_GET_STATE: C.SCRIPT_AUTOSAVE_GET_STATE,
@@ -64,8 +39,6 @@ export const SCREENPLAY_UNSERVED_CHANNELS = {
   AI_EDIT_PROPOSAL_VALIDATE: C.AI_EDIT_PROPOSAL_VALIDATE,
   AI_EDIT_PROPOSAL_REJECT: C.AI_EDIT_PROPOSAL_REJECT,
 } as const;
-
-/** Served channels that change stored data (refused for a read-only Project). */
 export const SCREENPLAY_WRITE_CHANNELS: readonly string[] = [
   C.SCRIPT_DOCUMENT_CREATE,
   C.SCRIPT_DOCUMENT_UPDATE,
@@ -85,9 +58,6 @@ export const SCREENPLAY_WRITE_CHANNELS: readonly string[] = [
   C.SCRIPT_REPLACE,
   C.SCRIPT_IMPORT,
 ];
-
-// ---- DTOs ---------------------------------------------------------------------------------
-
 export type ScriptDocumentTypeDto =
   'MAIN' | 'ALTERNATE_DRAFT' | 'REVISION_DRAFT' | 'EPISODE_SCRIPT' | 'CUSTOM';
 export type ScriptBlockTypeDto =
@@ -102,7 +72,6 @@ export type ScriptBlockTypeDto =
 export type ScriptReferenceEntityTypeDto = 'CHARACTER' | 'LOCATION' | 'ASSET' | 'PROP' | 'SCENE';
 export type ScriptImportExportFormatDto = 'json' | 'fountain' | 'plain_text';
 export type ScriptExportFormatDto = ScriptImportExportFormatDto | 'douyin_submission';
-
 export interface ScriptDocumentDto {
   readonly id: string;
   readonly projectId: string;
@@ -117,7 +86,6 @@ export interface ScriptDocumentDto {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
 export interface ScriptBlockDto {
   readonly id: string;
   readonly documentId: string;
@@ -131,7 +99,6 @@ export interface ScriptBlockDto {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
 export interface ScriptReferenceDto {
   readonly id: string;
   readonly documentId: string;
@@ -145,8 +112,6 @@ export interface ScriptReferenceDto {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
-/** A version without its (large) snapshot. */
 export interface ScriptVersionSummaryDto {
   readonly id: string;
   readonly documentId: string;
@@ -157,7 +122,6 @@ export interface ScriptVersionSummaryDto {
   readonly blockCount: number;
   readonly createdAt: string;
 }
-
 export interface ScriptSyncActionDto {
   readonly type: 'BIND' | 'UNBIND' | 'CONFLICT' | 'NOOP';
   readonly sceneId: string;
@@ -166,7 +130,6 @@ export interface ScriptSyncActionDto {
   readonly blockType: string | null;
   readonly reason: string;
 }
-
 export interface ScriptSyncEvaluationDto {
   readonly projectId: string;
   readonly storyId: string;
@@ -175,7 +138,6 @@ export interface ScriptSyncEvaluationDto {
   readonly totalBindings: number;
   readonly conflictCount: number;
 }
-
 export interface ScriptSyncResultDto {
   readonly applied: number;
   readonly skipped: number;
@@ -186,9 +148,7 @@ export interface ScriptSyncResultDto {
     readonly message: string;
   }[];
 }
-
 export type ScriptSceneBindingStateDto = 'BOUND' | 'STORY_ONLY' | 'SCRIPT_UNBOUND' | 'CONFLICT';
-
 export interface ScriptNavigatorItemDto {
   readonly sceneId: string;
   readonly sceneTitle: string | null;
@@ -199,7 +159,6 @@ export interface ScriptNavigatorItemDto {
   readonly boundBlocks: readonly ScriptBlockDto[];
   readonly documentIds: readonly string[];
 }
-
 export interface ScriptNavigatorResultDto {
   readonly projectId: string;
   readonly storyId: string;
@@ -210,7 +169,6 @@ export interface ScriptNavigatorResultDto {
   readonly scriptUnboundCount: number;
   readonly conflictCount: number;
 }
-
 export interface ScriptSearchMatchDto {
   readonly blockId: string;
   readonly blockType: ScriptBlockTypeDto;
@@ -219,7 +177,6 @@ export interface ScriptSearchMatchDto {
   readonly matchedText: string;
   readonly sceneId?: string;
 }
-
 export interface ScriptMetricsDto {
   readonly totalWordCount: number;
   readonly currentSceneWordCount: number;
@@ -231,7 +188,6 @@ export interface ScriptMetricsDto {
   readonly pageEstimate: number;
   readonly estimatedDuration: number;
 }
-
 export interface ScriptImportReportDto {
   readonly format: ScriptImportExportFormatDto;
   readonly totalBlocks: number;
@@ -249,17 +205,12 @@ export interface ScriptImportReportDto {
     readonly blockIndex?: number;
   }[];
   readonly hasErrors: boolean;
-  /** Block-anchored references re-attached (same position, identical text) / dropped. */
   readonly referencesKept: number;
   readonly referencesDropped: number;
 }
-
-// ---- Requests -------------------------------------------------------------------------------
-
 interface Scoped {
   readonly projectId: string;
 }
-
 export interface ScriptDocumentListRequest extends Scoped {
   readonly storyId?: string;
 }
@@ -276,13 +227,11 @@ export interface ScriptDocumentUpdateRequest extends Scoped {
   readonly documentId: string;
   readonly title?: string;
   readonly documentType?: ScriptDocumentTypeDto;
-  /** Only ACTIVE or ARCHIVED; deleting is its own operation. */
   readonly status?: 'ACTIVE' | 'ARCHIVED';
   readonly metadata?: string | null;
 }
 export interface ScriptDocumentDeleteRequest extends Scoped {
   readonly documentId: string;
-  /** Must be `true`. */
   readonly confirm: boolean;
 }
 export interface ScriptBlockAddRequest extends Scoped {
@@ -310,7 +259,6 @@ export interface ScriptBlockRemoveRequest extends Scoped {
 }
 export interface ScriptBlockReorderRequest extends Scoped {
   readonly documentId: string;
-  /** Exactly the document's block ids, in the new order. */
   readonly orderedBlockIds: readonly string[];
 }
 export interface ScriptReferenceAddRequest extends Scoped {
@@ -348,7 +296,6 @@ export interface ScriptVersionListRequest extends Scoped {
 export interface ScriptSceneBindRequest extends Scoped {
   readonly blockId: string;
   readonly sceneId: string;
-  /** Move a block that is already bound to another scene (default false → refused). */
   readonly rebind?: boolean;
 }
 export interface ScriptSceneUnbindRequest extends Scoped {
@@ -377,7 +324,6 @@ export type ScriptReplaceTarget =
       readonly blockId: string;
       readonly matchStart: number;
       readonly matchEnd: number;
-      /** The text the caller saw at that range; a stale range is refused. */
       readonly expectedText: string;
       readonly scope?: 'ALL_SCRIPTS';
     }
@@ -401,9 +347,7 @@ export interface ScriptMetricsGetRequest extends Scoped {
 export interface ScriptImportRequest extends Scoped {
   readonly documentId: string;
   readonly format: ScriptImportExportFormatDto;
-  /** The file CONTENT as text (never a path), at most 5 MiB. */
   readonly content: string;
-  /** Create a restore point first (default true). */
   readonly createCheckpoint?: boolean;
 }
 export interface ScriptExportRequest extends Scoped {
@@ -411,9 +355,6 @@ export interface ScriptExportRequest extends Scoped {
   readonly format: ScriptExportFormatDto;
 }
 export type ScriptAiWritingCapabilitiesRequest = Scoped;
-
-// ---- Responses --------------------------------------------------------------------------------
-
 export interface ScriptDocumentListResponse {
   readonly records: readonly ScriptDocumentDto[];
 }
@@ -438,7 +379,6 @@ export interface ScriptVersionRestoreResponse {
   readonly document: ScriptDocumentDto;
   readonly blocks: readonly ScriptBlockDto[];
   readonly beforeRestoreVersionId: string;
-  /** Block-anchored references re-attached (same position, identical text) / dropped. */
   readonly referencesKept: number;
   readonly referencesDropped: number;
 }
@@ -471,13 +411,11 @@ export interface ScriptExportResponse {
   readonly fileNameHint: string;
 }
 export interface ScriptAiWritingCapabilitiesResponse {
-  /** Always false until an approved screenplay AI path exists. */
   readonly available: false;
   readonly reasonCode: 'NOT_IMPLEMENTED';
   readonly reason: string;
   readonly operations: readonly never[];
 }
-
 export interface ScreenplayIpcRequestMap {
   'hairuibo:script:document-list': ScriptDocumentListRequest;
   'hairuibo:script:document-get': ScriptDocumentGetRequest;
@@ -508,7 +446,6 @@ export interface ScreenplayIpcRequestMap {
   'hairuibo:script:export': ScriptExportRequest;
   'hairuibo:aiwriting:get-capabilities': ScriptAiWritingCapabilitiesRequest;
 }
-
 export interface ScreenplayIpcResponseMap {
   'hairuibo:script:document-list': ScriptDocumentListResponse;
   'hairuibo:script:document-get': ScriptDocumentFullResponse;

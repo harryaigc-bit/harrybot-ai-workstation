@@ -1,5 +1,3 @@
-/** Prompt builders & assistant composer dispatchers for character wardrobe planning. */
-
 export function dispatchAssistantPrompt(
   projectId: string,
   text: string,
@@ -11,7 +9,6 @@ export function dispatchAssistantPrompt(
     }),
   );
 }
-
 export function composeCharacterWardrobePrompt(characterName: string, characterId: string): string {
   return (
     `请严格按剧本真实时间跨度、生活处境与正文物理事件，为角色 ${characterName}（characterId=${characterId}）规划完整换装并精确绑定全部适用场次（严禁用默认形象从头穿到尾）。` +
@@ -23,7 +20,6 @@ export function composeCharacterWardrobePrompt(characterName: string, characterI
     `完成后汇报时间推算依据、生活处境分析、每套形象及对应场次清单。`
   );
 }
-
 export function composeEnsembleWardrobePrompt(workTitle: string): string {
   return (
     `请严格对照剧本时间线、人物生活处境与正文事件，为《${workTitle}》全剧角色规划贴近真实世界的分场服装演变并绑定全部场次（严禁任何主力角色一个默认形象从头用到尾）。` +
@@ -35,7 +31,6 @@ export function composeEnsembleWardrobePrompt(workTitle: string): string {
     `完成后按角色汇报每套服装的设计依据与覆盖场次。`
   );
 }
-
 export function composeLookSheetPrompt(
   characterName: string,
   characterId: string,

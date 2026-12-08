@@ -1,4 +1,3 @@
-/** 总设置 → API 管理: compact 2-column equal-height cards + Unified API Modal + Ollama integration. */
 import { useEffect, useState } from 'react';
 import type { SettingsProviderView } from '@hairuibo/ipc-contracts';
 import type { AgentStatus, AssistantApiTestResult } from '../../shared/agent';
@@ -15,7 +14,6 @@ import { VolcengineVoiceDialog } from './VolcengineVoiceDialog';
 import type { ApiPlatformPresetId, ApiTargetKind } from './api-model-classifier';
 import { defaultModelOf, hostOf } from './api-status';
 import './api-settings.css';
-
 type OpenDialog =
   | {
       readonly kind: 'unified';
@@ -26,7 +24,6 @@ type OpenDialog =
   | { readonly kind: 'prompt' }
   | { readonly kind: 'video'; readonly providerId: string | null }
   | { readonly kind: 'volcengine_voice' };
-
 function PromptCard({ onConfigure }: { readonly onConfigure: () => void }): React.ReactElement {
   const { prompt } = useApiSettings();
   const model = prompt ? defaultModelOf(prompt) : null;
@@ -65,7 +62,6 @@ function PromptCard({ onConfigure }: { readonly onConfigure: () => void }): Reac
     </section>
   );
 }
-
 function VideoRowCard({
   provider,
   onManage,
@@ -77,13 +73,11 @@ function VideoRowCard({
   const feedback = useOptionalFeedback();
   const toast = feedback?.toast ?? (() => {});
   const model = defaultModelOf(provider);
-
   const change = (task: () => Promise<void>): void => {
     task()
       .then(reload)
       .catch((error: unknown) => toast(describeIpcError(error)));
   };
-
   return (
     <section
       className={`wf-cli-card${provider.enabled ? '' : ' off'}`}
@@ -160,7 +154,6 @@ function VideoRowCard({
     </section>
   );
 }
-
 export function ApiManager({
   externalStatus,
   onExternalStatus,
@@ -172,7 +165,6 @@ export function ApiManager({
   const feedback = useOptionalFeedback();
   const toast = feedback?.toast ?? (() => {});
   const agent = window.hairuiboAgent;
-
   const [internalAgentStatus, setInternalAgentStatus] = useState<AgentStatus | null>(null);
   const agentStatus = externalStatus !== undefined ? externalStatus : internalAgentStatus;
   const updateAgentStatus = (next: AgentStatus): void => {
@@ -185,7 +177,6 @@ export function ApiManager({
   const [testingVoice, setTestingVoice] = useState(false);
   const [voiceTestNote, setVoiceTestNote] = useState<string | null>(null);
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
-
   useEffect(() => {
     if (externalStatus !== undefined || !agent?.status) return undefined;
     let alive = true;
@@ -199,7 +190,6 @@ export function ApiManager({
       alive = false;
     };
   }, [agent, externalStatus]);
-
   useEffect(() => {
     if (externalStatus !== undefined) return undefined;
     return agent?.onSettingsChanged?.((change) => {
@@ -207,7 +197,6 @@ export function ApiManager({
       setInternalAgentStatus((prev) => (prev ? { ...prev, ...change } : prev));
     });
   }, [agent, externalStatus]);
-
   useEffect(() => {
     const readOllama = (
       globalThis as unknown as { hairuiboOllama?: { read?: () => Promise<CodexView> } }
@@ -223,7 +212,6 @@ export function ApiManager({
       alive = false;
     };
   }, []);
-
   if (apiSettings?.phase === 'loading') return <p className="lead">正在读取 API 配置…</p>;
   if (apiSettings?.phase === 'failed') {
     return (
@@ -244,7 +232,6 @@ export function ApiManager({
       />
     );
   }
-
   const video = apiSettings?.video ?? [];
   const assistantApi = agentStatus?.assistantApi;
   const imageApi = agentStatus?.image;
@@ -264,7 +251,6 @@ export function ApiManager({
         ? 'volcengine'
         : 'opensource';
   const ollamaModels = ollamaView?.models ?? [];
-
   const testVolcengineQuick = async (): Promise<void> => {
     if (!agent?.testVoiceEngine || testingVoice) return;
     setTestingVoice(true);
@@ -278,7 +264,6 @@ export function ApiManager({
       setTestingVoice(false);
     }
   };
-
   const testAssistantQuick = async (): Promise<void> => {
     if (!agent?.saveAssistantApi || testingAssistant) return;
     setTestingAssistant(true);
@@ -300,11 +285,8 @@ export function ApiManager({
       setTestingAssistant(false);
     }
   };
-
-  // Base cards: Assistant + (Prompt if provider exists) + Image + Ollama + Volcengine Voice + Video(at least 1 card)
   const baseCardCount = 3 + (apiSettings ? 1 : 0) + 1 + Math.max(1, video.length);
   const needsPlaceholder = baseCardCount % 2 === 1;
-
   return (
     <div className="api-mgr">
       <div className="wf-api-toolbar">
@@ -332,7 +314,6 @@ export function ApiManager({
           </button>
         </div>
       </div>
-
       <div className="wf-cli-grid wf-uniform-grid">
         <section className="wf-cli-card" data-od-id="set-api-assistant">
           <div className="wf-cli-card-head">
@@ -385,9 +366,7 @@ export function ApiManager({
             </button>
           </div>
         </section>
-
         {apiSettings && <PromptCard onConfigure={() => setDialog({ kind: 'prompt' })} />}
-
         <section className="wf-cli-card" data-od-id="api-area-image">
           <div className="wf-cli-card-head">
             <div>
@@ -420,7 +399,6 @@ export function ApiManager({
             </button>
           </div>
         </section>
-
         <section className="wf-cli-card" data-od-id="api-area-ollama">
           <div className="wf-cli-card-head">
             <div>
@@ -456,7 +434,6 @@ export function ApiManager({
             </button>
           </div>
         </section>
-
         {apiSettings && video.length === 0 && (
           <section className="wf-cli-card" data-od-id="api-area-video">
             <div className="wf-cli-card-head">
@@ -482,7 +459,6 @@ export function ApiManager({
             </div>
           </section>
         )}
-
         {video.map((provider) => (
           <VideoRowCard
             key={provider.providerId}
@@ -490,7 +466,6 @@ export function ApiManager({
             onManage={() => setDialog({ kind: 'video', providerId: provider.providerId })}
           />
         ))}
-
         <section className="wf-cli-card" data-od-id="api-area-volcengine-voice">
           <div className="wf-cli-card-head">
             <div>
@@ -540,7 +515,6 @@ export function ApiManager({
             </button>
           </div>
         </section>
-
         {needsPlaceholder && (
           <section
             className="wf-cli-card wf-placeholder-card"
@@ -569,7 +543,6 @@ export function ApiManager({
           </section>
         )}
       </div>
-
       {dialog?.kind === 'unified' && (
         <UnifiedApiDialog
           initialKind={dialog.initialKind}

@@ -16,7 +16,6 @@ import {
   sortGrowthStates,
   summarizeIpAppearance,
 } from './general-profile-meta';
-
 const PROFILE_FIELD_LABELS: Readonly<Record<string, string>> = {
   gender: '性别',
   height: '身高',
@@ -37,7 +36,6 @@ const PROFILE_FIELD_LABELS: Readonly<Record<string, string>> = {
   baseVoiceReferenceOverride: '声线参考',
   appearanceNotes: '外貌总述',
 };
-
 export interface LinkedWorkCardSnapshot {
   readonly entry: CharacterIpAppearance;
   readonly workCharacter: Character | null;
@@ -47,7 +45,6 @@ export interface LinkedWorkCardSnapshot {
   readonly seriesName: string | null;
   readonly ordinal: number | null;
 }
-
 export function MergeCandidatesDialog({
   candidates,
   onConfirm,
@@ -59,13 +56,11 @@ export function MergeCandidatesDialog({
 }): React.ReactElement {
   const [selected, setSelected] = useState<string[]>(() => candidates.map((c) => c.character.id));
   const [busy, setBusy] = useState(false);
-
   const toggle = (id: string, checked: boolean) => {
     setSelected((prev) =>
       checked ? [...new Set([...prev, id])] : prev.filter((item) => item !== id),
     );
   };
-
   const submit = async () => {
     if (!selected.length || busy) return;
     setBusy(true);
@@ -76,7 +71,6 @@ export function MergeCandidatesDialog({
       setBusy(false);
     }
   };
-
   return (
     <Dialog
       title="核对并整合同名角色"
@@ -129,7 +123,6 @@ export function MergeCandidatesDialog({
     </Dialog>
   );
 }
-
 export function QuickEditWorkDialog({
   workProjectId,
   snapshot,
@@ -152,7 +145,6 @@ export function QuickEditWorkDialog({
   const [personality, setPersonality] = useState(def?.corePersonalityOverride ?? '');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-
   const submit = async () => {
     if (!wc || !def || busy) return;
     const cleanName = name.trim();
@@ -198,7 +190,6 @@ export function QuickEditWorkDialog({
       setBusy(false);
     }
   };
-
   return (
     <Dialog
       title={`快速改设定 · 《${snapshot.entry.workTitle}》`}
@@ -291,7 +282,6 @@ export function QuickEditWorkDialog({
     </Dialog>
   );
 }
-
 export function CopyLookAcrossWorksDialog({
   workProjectId,
   sourceSnapshot,
@@ -318,13 +308,11 @@ export function CopyLookAcrossWorksDialog({
   const [newStateName, setNewStateName] = useState(sourceLook.name);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-
   const toggle = (charId: string, checked: boolean) => {
     setSelectedIds((prev) =>
       checked ? [...new Set([...prev, charId])] : prev.filter((id) => id !== charId),
     );
   };
-
   const submit = async () => {
     const fn = window.hairuiboAPI.copyCharacterLookAcrossWorks;
     if (!fn || !sourceSnapshot.workCharacter || !selectedIds.length || busy) return;
@@ -350,7 +338,6 @@ export function CopyLookAcrossWorksDialog({
       setBusy(false);
     }
   };
-
   return (
     <Dialog
       title={`跨分部复用造型 · ${sourceLook.name}`}
@@ -420,7 +407,6 @@ export function CopyLookAcrossWorksDialog({
     </Dialog>
   );
 }
-
 export function AppearanceSyncDiffDialog({
   direction,
   masterCharacter,
@@ -460,11 +446,9 @@ export function AppearanceSyncDiffDialog({
   const [includeStyling, setIncludeStyling] = useState(false);
   const [includeAssets, setIncludeAssets] = useState(true);
   const [busy, setBusy] = useState(false);
-
   const selectedMasterState =
     availableStages.find((s) => s.id === selectedStageId) ?? availableStages[0] ?? null;
   const workState = targetSnapshot.defaultState;
-
   const diffRows = useMemo(() => {
     if (!selectedMasterState || !workState) return [];
     const from = direction === 'master_to_work' ? selectedMasterState : workState;
@@ -496,7 +480,6 @@ export function AppearanceSyncDiffDialog({
     }
     return rows;
   }, [direction, includeStyling, selectedMasterState, workState]);
-
   const submit = async () => {
     if (busy || !selectedMasterState) return;
     setBusy(true);
@@ -511,12 +494,10 @@ export function AppearanceSyncDiffDialog({
       setBusy(false);
     }
   };
-
   const title =
     direction === 'master_to_work'
       ? `同步母版外貌 → 《${targetSnapshot.entry.workTitle}》`
       : `从《${targetSnapshot.entry.workTitle}》更新母版外貌`;
-
   return (
     <Dialog
       title={title}
@@ -561,7 +542,6 @@ export function AppearanceSyncDiffDialog({
             </select>
           </label>
         )}
-
         <div className="general-sync-options">
           <label className="item">
             <input
@@ -588,7 +568,6 @@ export function AppearanceSyncDiffDialog({
             </span>
           </label>
         </div>
-
         <div className="general-diff-box">
           <b>变更字段预览（{diffRows.length} 项）</b>
           {diffRows.length === 0 ? (

@@ -11,9 +11,7 @@ import {
   userPhase,
   userRow,
 } from '../test-helpers/services-fixture';
-
 const USER_ID = '6f1c0b5e-1111-4a4a-9b9b-000000000001';
-
 function setup(withUser = true): {
   service: ExpressionKnowledgeService;
   users: MemoryUserExpressionSource;
@@ -37,7 +35,6 @@ function setup(withUser = true): {
   );
   return { service, users };
 }
-
 function codeOf(action: () => unknown): string | undefined {
   try {
     action();
@@ -46,7 +43,6 @@ function codeOf(action: () => unknown): string | undefined {
     return error instanceof HairuiboError ? error.code : 'NOT_HAIRUIBO_ERROR';
   }
 }
-
 describe('ExpressionKnowledgeService — SYSTEM built-ins', () => {
   it('lists built-ins with their evidence tier preserved', () => {
     const { service } = setup();
@@ -70,7 +66,6 @@ describe('ExpressionKnowledgeService — SYSTEM built-ins', () => {
       contentVersion: '1.0.0',
     });
   });
-
   it('built-ins are read-only: frozen views, BUILTIN_READONLY, no write API', () => {
     const { service } = setup();
     const view = service.getBuiltInExpression('EXP-B03');
@@ -83,7 +78,6 @@ describe('ExpressionKnowledgeService — SYSTEM built-ins', () => {
     expect(methods.some((name) => /^(update|delete|save|set|remove)/.test(name))).toBe(false);
     expect(service.getBuiltInExpression('EXP-B03').tier).toBe('EVIDENCE_BACKED_BUILTIN');
   });
-
   it('clone is a non-persisted draft that records its built-in origin', () => {
     const { service } = setup();
     const draft = service.createUserDraftFromBuiltIn('EXP-C01');
@@ -98,7 +92,6 @@ describe('ExpressionKnowledgeService — SYSTEM built-ins', () => {
       sourcePackId: 'PACK-FIXTURE',
     });
   });
-
   it('AU mentions are knowledge references only (no canonical escalation)', () => {
     const { service } = setup();
     const view = service.getBuiltInExpression('EXP-B03');
@@ -106,7 +99,6 @@ describe('ExpressionKnowledgeService — SYSTEM built-ins', () => {
     expect(JSON.stringify(view)).not.toContain('"productionCanonical":true');
   });
 });
-
 describe('ExpressionKnowledgeService — USER / PROJECT scopes and identity', () => {
   it('reads existing user expressions without inventing research fields', () => {
     const { service } = setup();
@@ -134,7 +126,6 @@ describe('ExpressionKnowledgeService — USER / PROJECT scopes and identity', ()
     ]);
     expect(() => service.assertWritable({ scope: 'USER', id: USER_ID })).not.toThrow();
   });
-
   it('legacy store rows flagged is_built_in=1 stay USER scope but are not editable', () => {
     const { service } = setup();
     const ref = { scope: 'USER' as const, id: '7a7a7a7a-2222-4b4b-8c8c-000000000002' };
@@ -145,7 +136,6 @@ describe('ExpressionKnowledgeService — USER / PROJECT scopes and identity', ()
     });
     expect(codeOf(() => service.assertWritable(ref))).toBe(E.KNOWLEDGE_BUILTIN_READONLY);
   });
-
   it('same stored id in SYSTEM and USER stays distinct via {scope, id}', () => {
     const { service } = setup();
     expect(service.getExpression({ scope: 'SYSTEM', id: 'EXP-B03' }).source).toBe(
@@ -160,7 +150,6 @@ describe('ExpressionKnowledgeService — USER / PROJECT scopes and identity', ()
       'USER:EXP-B03',
     ]);
   });
-
   it('PROJECT scope is reported unavailable; unknown scope is invalid', () => {
     const { service } = setup();
     expect(codeOf(() => service.getExpression({ scope: 'PROJECT', id: 'x' }))).toBe(
@@ -172,13 +161,11 @@ describe('ExpressionKnowledgeService — USER / PROJECT scopes and identity', ()
     );
     expect(service.getAvailableScopes()).toEqual(['SYSTEM', 'USER']);
   });
-
   it('without a user store: USER is DOMAIN_UNAVAILABLE, SYSTEM still works', () => {
     const { service } = setup(false);
     expect(codeOf(() => service.getUserExpression(USER_ID))).toBe(E.KNOWLEDGE_DOMAIN_UNAVAILABLE);
     expect(service.listExpressions()).toHaveLength(3);
   });
-
   it('missing expressions raise ITEM_NOT_FOUND', () => {
     const { service } = setup();
     expect(codeOf(() => service.getBuiltInExpression('EXP-NOPE'))).toBe(E.KNOWLEDGE_ITEM_NOT_FOUND);
@@ -186,7 +173,6 @@ describe('ExpressionKnowledgeService — USER / PROJECT scopes and identity', ()
       E.KNOWLEDGE_ITEM_NOT_FOUND,
     );
   });
-
   it('no mutation leakage from or into the user store', () => {
     const { service, users } = setup();
     const view = service.getUserExpression(USER_ID);
@@ -197,7 +183,6 @@ describe('ExpressionKnowledgeService — USER / PROJECT scopes and identity', ()
       'renamed through the real store',
     );
   });
-
   it('performance links are references only (no resolution)', () => {
     const { service } = setup();
     expect(service.getPerformanceLinks({ scope: 'SYSTEM', id: 'EXP-B03' }).auLinks).toEqual([
@@ -207,7 +192,6 @@ describe('ExpressionKnowledgeService — USER / PROJECT scopes and identity', ()
     expect(userLinks.phaseTypes).toEqual(['ONSET', 'PEAK', 'HOLD', 'RECOVERY']);
   });
 });
-
 describe('service source boundaries', () => {
   it('no filesystem/path access, no F02 or resolver dependency', () => {
     const dir = fileURLToPath(new URL('../services/', import.meta.url));

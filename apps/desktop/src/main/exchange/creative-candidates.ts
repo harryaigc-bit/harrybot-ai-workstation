@@ -5,24 +5,20 @@ import type { ExchangeSnapshot } from './export-creative-pack';
 import type { ExchangeCandidateSummary } from '../../shared/gemini-exchange';
 import { episodeNumber } from '../ipc/douyin-screenplay-export';
 import type { CreativeMissing } from './creative-pack-contract';
-
 export interface CandidateReceipt {
   readonly id: string;
   readonly fingerprint: string;
   readonly patchIds: string;
 }
-
 function currentWork(db: Database.Database, projectId: string, storyId: string): boolean {
   return Boolean(db.prepare('SELECT 1 FROM t_story WHERE id = ? AND project_id = ? AND deleted_at IS NULL')
     .get(storyId, projectId));
 }
-
 export function findCreativeCandidate(db: Database.Database, storyId: string, requestId: string, replyId: string) {
   return db.prepare(`SELECT id, fingerprint, json_extract(payload_json, '$.patchIds') AS patchIds FROM t_creative_exchange_candidate
     WHERE story_id = ? AND request_id = ? AND reply_id = ?`)
     .get(storyId, requestId, replyId) as CandidateReceipt | undefined;
 }
-
 export function saveCreativeCandidate(
   db: Database.Database, storyId: string, draft: {
     requestId: string; replyId: string; fingerprint: string; baseRevision: number;
@@ -44,7 +40,6 @@ export function saveCreativeCandidate(
   );
   return id;
 }
-
 export function listCreativeCandidates(
   db: Database.Database, projectId: string, storyId: string,
 ): readonly ExchangeCandidateSummary[] {
@@ -56,7 +51,6 @@ export function listCreativeCandidates(
     .all(storyId) as (Omit<ExchangeCandidateSummary, 'patchIds'> & { patchIds: string })[];
   return rows.map((row) => ({ ...row, patchIds: JSON.parse(row.patchIds) as string[] }));
 }
-
 export function undoCreativeCandidate(
   db: Database.Database, projectId: string, storyId: string, candidateId: string,
 ): boolean {
@@ -66,7 +60,6 @@ export function undoCreativeCandidate(
       .run(candidateId, storyId).changes === 1;
   }).immediate();
 }
-
 export function validateCreativeBindings(
   snapshot: ExchangeSnapshot, patches: CreativeReplyPatches, seen: Readonly<Record<string, string>>,
   revisions: Readonly<Record<string, string>>,
@@ -81,7 +74,6 @@ export function validateCreativeBindings(
   };
   for (const [id, hash] of Object.entries(revisions)) if (!isSeen(id) || seen[id] !== hash) bad();
   if (patches.briefPatch) needsRevision(snapshot.storyId);
-
   const containers = new Set(snapshot.outline.acts.map((act) => act.actId).filter(isSeen));
   const episodes = new Map(snapshot.outline.acts.map((act) => [act.actId, act.episodeNumber]));
   const sceneCodes = new Map<string, string>();
@@ -93,10 +85,28 @@ export function validateCreativeBindings(
   const refNames = new Set(snapshot.characters.formal.map((character) => character.name));
   const refCharactersAndLooks = new Set<string>(refCharacters);
   for (const character of snapshot.characters.formal) {
-    if (character.defaultStateId) refCharactersAndLooks.add(character.defaultStateId);
+    refCharactersAndLooks.add(character.name);
+    if (character.defaultStateId) {
+      refCharactersAndLooks.add(character.defaultStateId);
+      refCharactersAndLooks.add(`${character.name}:${character.defaultStateId}`);
+    }
     for (const look of character.sceneLooks) {
       refCharactersAndLooks.add(look.stateId);
-      if (look.wardrobe?.lookKey) refCharactersAndLooks.add(look.wardrobe.lookKey);
+      refCharactersAndLooks.add(`${character.name}:${look.stateId}`);
+      if (look.wardrobe?.lookKey) {
+        refCharactersAndLooks.add(look.wardrobe.lookKey);
+        refCharactersAndLooks.add(`${character.name}:${look.wardrobe.lookKey}`);
+      }
+    }
+  }
+  for (const patchChar of patches.characterPatches ?? []) {
+    if (patchChar.name) refCharactersAndLooks.add(patchChar.name);
+    if (patchChar.tempCharacterKey) refCharactersAndLooks.add(patchChar.tempCharacterKey);
+    for (const look of patchChar.sceneLooks ?? []) {
+      if (look.lookKey) {
+        refCharactersAndLooks.add(look.lookKey);
+        if (patchChar.name) refCharactersAndLooks.add(`${patchChar.name}:${look.lookKey}`);
+      }
     }
   }
   const localKeys = new Set<string>();
@@ -207,9 +217,17 @@ export function validateCreativeBindings(
     requireRef(scenes, route.sceneRef);
     for (const node of route.pathNodeKeys) requireRef(nodes, node);
   }
-  const refAssets = new Set(snapshot.assetPlans.flatMap((asset) => [asset.id, ...asset.media.map((media) => media.assetId)]));
+  const refAssets = new Set<string>();
+  for (const asset of snapshot.assetPlans) {
+    refAssets.add(asset.id);
+    if (asset.name) refAssets.add(asset.name);
+    const geminiKey = asset.fields['geminiAssetKey'];
+    if (geminiKey) refAssets.add(geminiKey);
+    for (const media of asset.media) refAssets.add(media.assetId);
+  }
   for (const plan of [...(patches.assetPlanPatches?.scenes ?? []), ...(patches.assetPlanPatches?.props ?? [])]) {
     insert(refAssets, plan.assetKey);
+    if (plan.name) refAssets.add(plan.name);
     if (plan.existingAssetId && isSeen(plan.existingAssetId)) needsRevision(plan.existingAssetId);
     for (const ref of plan.boundSceneRefs) requireRef(scenes, ref);
   }

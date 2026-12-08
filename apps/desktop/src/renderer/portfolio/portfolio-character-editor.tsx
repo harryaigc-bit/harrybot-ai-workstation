@@ -7,17 +7,14 @@ import { portfolioDisabled } from './portfolio-view-props';
 import { selectedPortfolioScope } from './portfolio-ui-state';
 import { PortfolioModal } from './portfolio-modal';
 import { PortfolioAssetSelect, type PortfolioAssetSelectItem } from './portfolio-asset-select';
-
 export interface FilteredCharacterAssetsResult {
   readonly visible: readonly PortfolioAssetSelectItem[];
   readonly hiddenViewCount: number;
   readonly recommendedIds: readonly string[];
 }
-
 function isTurnaroundMetaItem(meta: PortfolioAssetMeta | undefined): boolean {
   return meta?.isTurnaround === true || meta?.roleLabel === '四视图' || meta?.roleLabel === '三视图';
 }
-
 function toAssetSelectItem(
   asset: { readonly id: string; readonly label: string; readonly type?: string },
   meta: PortfolioAssetMeta | undefined,
@@ -35,11 +32,6 @@ function toAssetSelectItem(
     ...(meta?.ownerName ? { subtitle: meta.ownerName } : {}),
   };
 }
-
-/**
- * Filters project assets down to the chosen character/state. Prefers turnaround sheets when
- * available and hides redundant directional crops behind an explicit expand toggle.
- */
 export function filterCharacterEditorAssets({
   assets,
   assetMeta,
@@ -58,11 +50,9 @@ export function filterCharacterEditorAssets({
   const normalizedChar = characterName?.trim() ?? '';
   const normalizedState = stateName?.trim() ?? '';
   const selectedSet = new Set(selectedIds);
-
   if (!normalizedChar && selectedSet.size === 0) {
     return { visible: [], hiddenViewCount: 0, recommendedIds: [] };
   }
-
   const charPool = normalizedChar
     ? assets.filter((asset) => {
         const meta = assetMeta[asset.id];
@@ -73,14 +63,12 @@ export function filterCharacterEditorAssets({
         return belongs || selectedSet.has(asset.id);
       })
     : assets.filter((asset) => selectedSet.has(asset.id));
-
   const stateMatched = normalizedState
     ? charPool.filter((asset) => {
         const meta = assetMeta[asset.id];
         return meta?.ownerName === normalizedChar && meta.stateName === normalizedState;
       })
     : [];
-
   const activePool =
     stateMatched.length > 0
       ? charPool.filter((asset) => {
@@ -91,10 +79,8 @@ export function filterCharacterEditorAssets({
           );
         })
       : charPool;
-
   const turnarounds = activePool.filter((asset) => isTurnaroundMetaItem(assetMeta[asset.id]));
   const others = activePool.filter((asset) => !isTurnaroundMetaItem(assetMeta[asset.id]));
-
   if (turnarounds.length > 0) {
     const visibleRaw = showAllViews
       ? [...turnarounds, ...others]
@@ -108,14 +94,12 @@ export function filterCharacterEditorAssets({
       recommendedIds: [turnarounds[0]!.id],
     };
   }
-
   return {
     visible: others.map((asset) => toAssetSelectItem(asset, assetMeta[asset.id])),
     hiddenViewCount: 0,
     recommendedIds: others[0] ? [others[0].id] : [],
   };
 }
-
 function filterScopedCategoryAssets(
   assets: readonly { readonly id: string; readonly label: string; readonly type?: string }[],
   assetMeta: Readonly<Record<string, PortfolioAssetMeta | undefined>>,
@@ -137,7 +121,6 @@ function filterScopedCategoryAssets(
   });
   return matching.map((asset) => toAssetSelectItem(asset, assetMeta[asset.id]));
 }
-
 export function PortfolioCharacterEditor({
   state,
   store,
@@ -158,12 +141,10 @@ export function PortfolioCharacterEditor({
   const [relationships, setRelationships] = useState(binding?.relationshipNotes ?? '');
   const [showAllViews, setShowAllViews] = useState(false);
   const [applyToOtherSceneSegments, setApplyToOtherSceneSegments] = useState(false);
-
   const selection = selectedPortfolioScope(state);
   const characters = state.sources?.characters ?? [];
   const allAssets = state.sources?.assets ?? [];
   const assetMeta = state.sources?.assetMeta ?? {};
-
   const otherSceneSegments = useMemo(() => {
     if (existing || !selection || !characterId) return [];
     const prod = state.production?.state;
@@ -184,14 +165,12 @@ export function PortfolioCharacterEditor({
       )
       .sort((a, b) => a.order - b.order);
   }, [existing, selection, characterId, state.production]);
-
   const currentCharacter = characters.find((item) => item.id === characterId);
   const characterName = currentCharacter?.label ?? existing?.snapshot?.name ?? '';
   const states = currentCharacter?.states ?? [];
   const stateName =
     states.find((item) => item.id === stateId)?.label ??
     (stateId === binding?.stateId ? (existing?.snapshot?.stateName ?? '') : '');
-
   const otherCharacterNames = useMemo(
     () =>
       new Set(
@@ -202,7 +181,6 @@ export function PortfolioCharacterEditor({
       ),
     [characters, characterId],
   );
-
   const filteredCharAssets = useMemo(
     () =>
       filterCharacterEditorAssets({
@@ -215,7 +193,6 @@ export function PortfolioCharacterEditor({
       }),
     [allAssets, assetMeta, characterName, stateName, assets, showAllViews],
   );
-
   const costumeItems = useMemo(
     () =>
       existing
@@ -230,7 +207,6 @@ export function PortfolioCharacterEditor({
         : [],
     [existing, allAssets, assetMeta, costumes, characterName, otherCharacterNames],
   );
-
   const propItems = useMemo(
     () =>
       existing
@@ -245,7 +221,6 @@ export function PortfolioCharacterEditor({
         : [],
     [existing, allAssets, assetMeta, props, characterName, otherCharacterNames],
   );
-
   const handleCharacterChange = (nextId: string): void => {
     setCharacterId(nextId);
     setShowAllViews(false);
@@ -273,7 +248,6 @@ export function PortfolioCharacterEditor({
       setAssets([...nextFiltered.recommendedIds]);
     }
   };
-
   const handleStateChange = (nextStateId: string): void => {
     setStateId(nextStateId);
     if (!existing && currentCharacter) {
@@ -289,7 +263,6 @@ export function PortfolioCharacterEditor({
       setAssets([...nextFiltered.recommendedIds]);
     }
   };
-
   const apply = async (): Promise<void> => {
     if (!selection || !characterId) return;
     const resolvedRole = role.trim() || '出场角色';
@@ -343,7 +316,6 @@ export function PortfolioCharacterEditor({
     }
     onClose();
   };
-
   return (
     <PortfolioModal title={existing ? '管理角色关联' : '添加角色'} onClose={onClose}>
       <form

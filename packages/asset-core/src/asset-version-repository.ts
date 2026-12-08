@@ -1,23 +1,13 @@
-/**
- * Asset Version Repository
- *
- * Data access layer for AssetVersion entities in project.db.
- * Two-version model: only current + previous retained.
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, ASSET_ERROR_CODES } from '@hairuibo/error-codes';
 import { generateUuid, nowIso } from '@hairuibo/database';
 import type { Asset, AssetVersion, CreateAssetVersionInput } from './types';
-
 export class AssetVersionRepository {
   private readonly db: Database.Database;
   private readonly tableName = 't_asset_version';
-
   constructor(db: Database.Database) {
     this.db = db;
   }
-
   private mapRow(row: Record<string, unknown>): AssetVersion {
     return {
       id: row['id'] as string,
@@ -35,30 +25,25 @@ export class AssetVersionRepository {
       createdAt: row['created_at'] as string,
     };
   }
-
   findById(id: string): AssetVersion | null {
     const row = this.db.prepare(`SELECT * FROM ${this.tableName} WHERE id = ?`).get(id) as
       Record<string, unknown> | undefined;
     return row ? this.mapRow(row) : null;
   }
-
   findByAssetId(assetId: string): AssetVersion[] {
     const rows = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE asset_id = ? ORDER BY version_number DESC`)
       .all(assetId) as Record<string, unknown>[];
     return rows.map((row) => this.mapRow(row));
   }
-
   findCurrentByAssetId(_assetId: string, currentVersionId: string): AssetVersion | null {
     if (!currentVersionId) return null;
     return this.findById(currentVersionId);
   }
-
   findPreviousByAssetId(_assetId: string, previousVersionId: string | null): AssetVersion | null {
     if (!previousVersionId) return null;
     return this.findById(previousVersionId);
   }
-
   createInitial(asset: Asset, createdByOperation: 'IMPORT' | 'PROMOTE' | 'FORK'): AssetVersion {
     return this.create({
       assetId: asset.id,
@@ -74,11 +59,9 @@ export class AssetVersionRepository {
       createdByOperation,
     });
   }
-
   create(input: CreateAssetVersionInput): AssetVersion {
     const id = generateUuid();
     const now = nowIso();
-
     this.db
       .prepare(
         `INSERT INTO ${this.tableName} (
@@ -102,7 +85,6 @@ export class AssetVersionRepository {
         input.metadataSnapshot ?? null,
         now,
       );
-
     const created = this.findById(id);
     if (!created) {
       throw new HairuiboError(
@@ -115,17 +97,14 @@ export class AssetVersionRepository {
     }
     return created;
   }
-
   deleteById(id: string): boolean {
     const result = this.db.prepare(`DELETE FROM ${this.tableName} WHERE id = ?`).run(id);
     return result.changes > 0;
   }
-
   deleteByAssetId(assetId: string): number {
     const result = this.db.prepare(`DELETE FROM ${this.tableName} WHERE asset_id = ?`).run(assetId);
     return result.changes;
   }
-
   getNextVersionNumber(assetId: string): number {
     const row = this.db
       .prepare(`SELECT MAX(version_number) as max_ver FROM ${this.tableName} WHERE asset_id = ?`)

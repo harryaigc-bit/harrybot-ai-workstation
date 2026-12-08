@@ -29,7 +29,6 @@ import {
 import { computeNodeRadii, type GraphMode } from './graph-projection';
 import { useGraphAvatars } from './use-graph-avatars';
 import './character-graph.css';
-
 const FACTION_COLORS = [
   'var(--rg-faction-1)',
   'var(--rg-faction-2)',
@@ -38,16 +37,13 @@ const FACTION_COLORS = [
   'var(--rg-faction-5)',
   'var(--rg-faction-6)',
 ] as const;
-
 const LAYOUT_OPTIONS: readonly { readonly id: GraphLayoutMode; readonly label: string }[] = [
   { id: 'cluster', label: '聚类' },
   { id: 'force', label: '力导向' },
   { id: 'faction', label: '阵营' },
 ];
-
 type GraphScope = 'work' | 'project';
 type PopoverKind = 'view' | 'filter' | 'export' | null;
-
 interface Loaded {
   readonly relations: readonly CharacterRelationDto[];
   readonly factions: readonly WorldEntryDto[] | null;
@@ -55,17 +51,14 @@ interface Loaded {
   readonly projectCharacters: readonly GraphSeedCharacter[];
   readonly workRosterAvailable: boolean;
 }
-
 interface Props {
   readonly projectId: string;
   readonly storyId: string;
   readonly readOnly?: boolean;
   readonly onOpenCharacter?: (characterId: string) => void;
 }
-
 const layoutStorageKey = (projectId: string, storyId: string): string =>
   `hairuibo.portfolio.graphPinned.${projectId}.${storyId}`;
-
 function readPinnedPositions(
   projectId: string,
   storyId: string,
@@ -91,7 +84,6 @@ function readPinnedPositions(
     return {};
   }
 }
-
 function writePinnedPositions(
   projectId: string,
   storyId: string,
@@ -107,7 +99,6 @@ function writePinnedPositions(
     // Device layout persistence is convenience-only.
   }
 }
-
 function makeFactions(
   entries: readonly WorldEntryDto[],
   graphIds: ReadonlyMap<string, GraphNode>,
@@ -138,7 +129,6 @@ function makeFactions(
   });
   return { byNode, list, counts };
 }
-
 function RelationshipDetails({
   node,
   edges,
@@ -175,7 +165,6 @@ function RelationshipDetails({
   readonly onOpenCharacter?: (characterId: string) => void;
 }): React.ReactElement {
   const [collapsedTones, setCollapsedTones] = useState<ReadonlySet<GraphEdge['tone']>>(new Set());
-
   const outCount = allEdges.filter((e) => e.from === node.id).length;
   const inCount = allEdges.filter((e) => e.to === node.id).length;
   const neighborCount = new Set(
@@ -183,14 +172,12 @@ function RelationshipDetails({
       .filter((e) => e.from === node.id || e.to === node.id)
       .map((e) => (e.from === node.id ? e.to : e.from)),
   ).size;
-
   const groupedByTone = (['POSITIVE', 'NEGATIVE', 'NEUTRAL'] as const)
     .map((tone) => ({
       tone,
       items: edges.filter((e) => e.tone === tone),
     }))
     .filter((group) => group.items.length > 0);
-
   const toggleGroup = (tone: GraphEdge['tone']): void => {
     setCollapsedTones((prev) => {
       const next = new Set(prev);
@@ -198,7 +185,6 @@ function RelationshipDetails({
       return next;
     });
   };
-
   return (
     <aside className="rg-details" aria-label="人物关系详情">
       <header>
@@ -229,13 +215,11 @@ function RelationshipDetails({
           </button>
         </div>
       </header>
-
       <div className="rg-details-stats">
         <span>关联 {neighborCount} 人</span>
         <span>指向 {outCount}</span>
         <span>来自 {inCount}</span>
       </div>
-
       <div className="rg-details-actions">
         {!readOnly && (
           <button type="button" className="btn btn-secondary sm" onClick={onAddRelation}>
@@ -260,7 +244,6 @@ function RelationshipDetails({
           ))}
         </div>
       </div>
-
       {factions.length > 0 && (
         <div className="rg-factions" aria-label="所属阵营">
           {factions.map((faction) => (
@@ -271,7 +254,6 @@ function RelationshipDetails({
           ))}
         </div>
       )}
-
       {edges.length === 0 ? (
         <p className="rg-tip">当前筛选下没有直接关系。</p>
       ) : (
@@ -357,7 +339,6 @@ function RelationshipDetails({
     </aside>
   );
 }
-
 function RelationEdgeDetails({
   edge,
   reciprocalEdge,
@@ -420,7 +401,6 @@ function RelationEdgeDetails({
       </div>
     );
   };
-
   return (
     <aside className="rg-details" aria-label="人物关系详情">
       <header>
@@ -433,7 +413,6 @@ function RelationEdgeDetails({
           <Icon name="close" size={16} />
         </button>
       </header>
-
       <div className="rg-edge-endpoints">
         <button
           type="button"
@@ -453,9 +432,7 @@ function RelationEdgeDetails({
           目标：{toNode?.name ?? edge.to}
         </button>
       </div>
-
       {renderEdgeCard(edge, reciprocalEdge ? '正向' : '关系')}
-
       {reciprocalEdge
         ? renderEdgeCard(reciprocalEdge, '反向')
         : !readOnly && (
@@ -467,7 +444,6 @@ function RelationEdgeDetails({
     </aside>
   );
 }
-
 function toDto(
   edge: GraphEdge,
   projectId: string,
@@ -487,7 +463,6 @@ function toDto(
     updatedAt: '',
   };
 }
-
 function RelationshipGraph({
   projectId,
   storyId,
@@ -527,13 +502,11 @@ function RelationshipGraph({
     | null
   >(null);
   const [pendingDelete, setPendingDelete] = useState<CharacterRelationDto | null>(null);
-
   const paneRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const exportApiRef = useRef<Graph2DExportHandle | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const popoverAreaRef = useRef<HTMLDivElement>(null);
-
   const { data, error, reload } = useLoaded<Loaded>(async () => {
     const api = window.hairuiboAPI;
     const [relations, world, castResp, charResp, worksResp] = await Promise.all([
@@ -545,22 +518,18 @@ function RelationshipGraph({
       typeof api.listCharactersByProject === 'function'
         ? api.listCharactersByProject({ projectId }).catch(() => null)
         : Promise.resolve(null),
-
       typeof api.listWorks === 'function'
         ? api.listWorks({ projectId }).catch(() => null)
         : Promise.resolve(null),
     ]);
-
     const collectionId = worksResp?.records.find((work) => work.storyId === storyId)?.collectionId;
     const allCharsRaw = charResp ? charactersFromResponse(charResp) : [];
-
     const projectCharacters: GraphSeedCharacter[] = allCharsRaw.map((c) => ({
       id: c.id,
       name: c.name,
       roleLabel: c.roleLabel,
       defaultStateId: c.defaultStateId,
     }));
-
     const castMembers = castResp?.records ?? [];
     let workCharacters: GraphSeedCharacter[] = [];
     if (castMembers.length > 0) {
@@ -581,10 +550,8 @@ function RelationshipGraph({
           defaultStateId: c.defaultStateId,
         }));
     }
-
     const workRosterAvailable =
       castMembers.length > 0 || (collectionId ? charResp !== null : castResp !== null);
-
     return {
       relations: relations.records,
       factions: world?.records ?? null,
@@ -593,7 +560,6 @@ function RelationshipGraph({
       workRosterAvailable,
     };
   }, `${projectId}:${storyId}:graph`);
-
   useEffect(() => {
     const refresh = (event: Event): void => {
       if ((event as CustomEvent<string>).detail === projectId) void reload();
@@ -609,8 +575,6 @@ function RelationshipGraph({
       unsubAgent?.();
     };
   }, [projectId, reload]);
-
-  // Dismiss open popovers or context menus on outside pointerdown.
   useEffect(() => {
     if (!openPopover && !contextMenu) return;
     const onPointerDown = (event: PointerEvent): void => {
@@ -625,14 +589,11 @@ function RelationshipGraph({
     window.addEventListener('pointerdown', onPointerDown, true);
     return () => window.removeEventListener('pointerdown', onPointerDown, true);
   }, [openPopover, contextMenu]);
-
-  // Brief highlight pulse cleanup for newly created relations.
   useEffect(() => {
     if (!recentEdgeId) return;
     const timer = window.setTimeout(() => setRecentEdgeId(null), 1600);
     return () => window.clearTimeout(timer);
   }, [recentEdgeId]);
-
   const scopedData = useMemo(() => {
     const allRelations = data?.relations ?? [];
     if (!data) {
@@ -666,7 +627,6 @@ function RelationshipGraph({
       rawCandidates: [...candidateMap.values()].sort((a, b) => a.name.localeCompare(b.name, 'zh')),
     };
   }, [data, scope, includeIsolated]);
-
   const baseGraph = useMemo(
     () => layoutGraph(scopedData.relations, scopedData.seeds),
     [scopedData.relations, scopedData.seeds],
@@ -683,9 +643,7 @@ function RelationshipGraph({
     () => makeFactions(data?.factions ?? [], baseNodeById),
     [data?.factions, baseNodeById],
   );
-
   const nodeRadii = useMemo(() => computeNodeRadii(baseGraph.nodes), [baseGraph.nodes]);
-
   const linkedBaseGraph = useMemo(
     () =>
       scopedData.relations.length > 0
@@ -693,7 +651,6 @@ function RelationshipGraph({
         : baseGraph,
     [baseGraph, scopedData.relations.length],
   );
-
   const canvasGraph = useMemo(
     () =>
       applyGraphLayout(linkedBaseGraph, layoutMode, factions, pinnedPositions, {
@@ -702,22 +659,18 @@ function RelationshipGraph({
       }),
     [linkedBaseGraph, layoutMode, factions, pinnedPositions, canvasAspect, nodeRadii],
   );
-
   const isolatedNodes = useMemo(
     () => (scopedData.relations.length > 0 ? baseGraph.nodes.filter((n) => n.isolated) : []),
     [baseGraph.nodes, scopedData.relations.length],
   );
-
   const allGraphNodes = useMemo(
     () => [...canvasGraph.nodes, ...isolatedNodes],
     [canvasGraph.nodes, isolatedNodes],
   );
-
   const nodeById = useMemo(
     () => new Map(allGraphNodes.map((node) => [node.id, node])),
     [allGraphNodes],
   );
-
   const avatarTargets = useMemo(() => {
     const map = new Map<string, { id: string; defaultStateId?: string | null }>();
     for (const c of data?.projectCharacters ?? []) {
@@ -729,7 +682,6 @@ function RelationshipGraph({
     return allGraphNodes.map((n) => map.get(n.id) ?? { id: n.id, defaultStateId: null });
   }, [data?.projectCharacters, data?.workCharacters, allGraphNodes]);
   const avatarsByNode = useGraphAvatars(projectId, avatarTargets);
-
   const editorCandidates: readonly RelationEditorCandidate[] = useMemo(
     () =>
       scopedData.rawCandidates.map((c) => ({
@@ -740,7 +692,6 @@ function RelationshipGraph({
       })),
     [scopedData.rawCandidates, avatarsByNode, factions],
   );
-
   const selected = selectedId ? nodeById.get(selectedId) : undefined;
   const edges = useMemo(
     () => canvasGraph.edges.filter((edge) => !hidden.has(edge.tone)),
@@ -757,13 +708,11 @@ function RelationshipGraph({
         ? selectedVisualEdge.reciprocal
         : selectedVisualEdge.primary
       : undefined;
-
   const directEdges = useMemo(
     () =>
       selected ? edges.filter((edge) => edge.from === selected.id || edge.to === selected.id) : [],
     [edges, selected],
   );
-
   const searching = query.trim() !== '';
   const matchedNodes = new Set(
     searching
@@ -784,7 +733,6 @@ function RelationshipGraph({
     }
   }
   const matchedList = [...matchedNodes];
-
   let focusedNodes: ReadonlySet<string> | null = null;
   let focusedEdges: ReadonlySet<string> | null = null;
   if (selected) {
@@ -808,24 +756,20 @@ function RelationshipGraph({
     focusedNodes = matchedNodes;
     focusedEdges = matchedEdges;
   }
-
   const handleSelectNode = (id: string | null): void => {
     setSelectedEdgeId(null);
     setSelectedId(id);
   };
-
   const handleSelectEdge = (edgeId: string | null): void => {
     setSelectedId(null);
     setSelectedEdgeId(edgeId);
   };
-
   const exitFocus = (): void => {
     setSelectedId(null);
     setSelectedEdgeId(null);
     setActiveFactionId(null);
     setFitRequestNonce((n) => n + 1);
   };
-
   const handleNodeDrag = (nodeId: string, x: number, y: number): void => {
     setPinnedPositions((current) => {
       const next = { ...current, [nodeId]: { x, y } };
@@ -833,13 +777,11 @@ function RelationshipGraph({
       return next;
     });
   };
-
   const handleResetLayout = (): void => {
     setPinnedPositions({});
     writePinnedPositions(projectId, storyId, {});
     setFitRequestNonce((n) => n + 1);
   };
-
   const notifyRelationsChanged = (createdIds?: readonly string[]): void => {
     if (createdIds && createdIds.length > 0) {
       setRecentEdgeId(createdIds[0]!);
@@ -849,7 +791,6 @@ function RelationshipGraph({
     );
     void reload();
   };
-
   const hasCustomLayout = Object.keys(pinnedPositions).length > 0;
   const canCreate = !readOnly && editorCandidates.length >= 2;
   const activeFilterCount = hidden.size + (activeFactionId ? 1 : 0) + (!includeIsolated ? 1 : 0);
@@ -857,8 +798,6 @@ function RelationshipGraph({
     ? factionList.find((f) => f.id === activeFactionId)
     : undefined;
   const hasDrawer = Boolean(selected || selectedEdge);
-
-  // Global keyboard shortcuts (disabled inside text inputs and modal dialogs).
   useEffect(() => {
     const onKeyDown = (event: globalThis.KeyboardEvent): void => {
       const target = event.target as HTMLElement | null;
@@ -876,7 +815,6 @@ function RelationshipGraph({
       }
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       if (paneRef.current && paneRef.current.offsetParent === null) return;
-
       switch (event.key) {
         case '/':
           event.preventDefault();
@@ -940,7 +878,6 @@ function RelationshipGraph({
     projectId,
     nodeById,
   ]);
-
   const breadcrumbNode =
     selected || selectedEdge || activeFaction ? (
       <div className="rg-breadcrumb" role="navigation" aria-label="聚焦路径">
@@ -980,7 +917,6 @@ function RelationshipGraph({
         </button>
       </div>
     ) : null;
-
   return (
     <div
       ref={paneRef}
@@ -1013,7 +949,6 @@ function RelationshipGraph({
               </button>
             </div>
           )}
-
           <label className="rg-search">
             <Icon name="search" size={15} />
             <input
@@ -1059,7 +994,6 @@ function RelationshipGraph({
               </button>
             )}
           </label>
-
           {data !== null && (
             <span className="rg-count" aria-live="polite">
               {searching
@@ -1068,7 +1002,6 @@ function RelationshipGraph({
             </span>
           )}
         </div>
-
         <div className="rg-toolbar-actions" ref={popoverAreaRef}>
           <div className="seg rg-layout-seg" role="group" aria-label="布局算法">
             {LAYOUT_OPTIONS.map((item) => (
@@ -1082,7 +1015,6 @@ function RelationshipGraph({
               </button>
             ))}
           </div>
-
           <div className="seg rg-mode" role="group" aria-label="关系图视图">
             {(['2D', '3D'] as const).map((item) => (
               <button
@@ -1095,7 +1027,6 @@ function RelationshipGraph({
               </button>
             ))}
           </div>
-
           <div className="rg-pop-wrap">
             <button
               type="button"
@@ -1133,7 +1064,6 @@ function RelationshipGraph({
               </div>
             )}
           </div>
-
           <div className="rg-pop-wrap">
             <button
               type="button"
@@ -1170,7 +1100,6 @@ function RelationshipGraph({
                     ))}
                   </div>
                 </div>
-
                 {showFactions && factionList.length > 0 && (
                   <div className="rg-pop-section">
                     <span className="rg-pop-label">按阵营聚焦</span>
@@ -1201,7 +1130,6 @@ function RelationshipGraph({
                     </div>
                   </div>
                 )}
-
                 {data && (data.workCharacters.length > 0 || data.projectCharacters.length > 0) && (
                   <label className="rg-pop-check">
                     <input
@@ -1212,7 +1140,6 @@ function RelationshipGraph({
                     <span>包含未连线角色</span>
                   </label>
                 )}
-
                 {activeFilterCount > 0 && (
                   <button
                     type="button"
@@ -1229,7 +1156,6 @@ function RelationshipGraph({
               </div>
             )}
           </div>
-
           <div className="rg-pop-wrap">
             <button
               type="button"
@@ -1270,7 +1196,6 @@ function RelationshipGraph({
               </div>
             )}
           </div>
-
           {!readOnly && (
             <button
               type="button"
@@ -1288,7 +1213,6 @@ function RelationshipGraph({
           )}
         </div>
       </div>
-
       {error !== null && (
         <div className="pstate bad" role="alert">
           <b>无法读取角色关系</b>
@@ -1298,13 +1222,11 @@ function RelationshipGraph({
           </button>
         </div>
       )}
-
       {data === null && error === null && (
         <p className="rg-tip" role="status">
           正在载入人物关系…
         </p>
       )}
-
       {data !== null && allGraphNodes.length === 0 && (
         <div className="pending rg-empty">
           {scope === 'work' && !data.workRosterAvailable ? (
@@ -1332,7 +1254,6 @@ function RelationshipGraph({
           )}
         </div>
       )}
-
       {allGraphNodes.length > 0 && (
         <div className={`rg-body${hasDrawer ? ' has-details' : ''}`}>
           <div className="rg-stage-column">
@@ -1381,7 +1302,6 @@ function RelationshipGraph({
                 });
               }}
             />
-
             {includeIsolated && isolatedNodes.length > 0 && (
               <div className="rg-unlinked-tray" data-od-id="graph-unlinked-tray">
                 <button
@@ -1431,7 +1351,6 @@ function RelationshipGraph({
               </div>
             )}
           </div>
-
           <div className={`rg-drawer${hasDrawer ? ' is-open' : ''}`} aria-hidden={!hasDrawer}>
             {selected && (
               <RelationshipDetails
@@ -1481,13 +1400,11 @@ function RelationshipGraph({
           </div>
         </div>
       )}
-
       {data?.factions === null && showFactions && (
         <p className="rg-tip" role="status">
           暂时无法读取本作品的阵营。
         </p>
       )}
-
       {contextMenu && (
         <div
           className="menu open rg-ctx-menu"
@@ -1576,7 +1493,6 @@ function RelationshipGraph({
                 </>
               );
             })()}
-
           {contextMenu.target.kind === 'edge' &&
             (() => {
               const target = contextMenu.target;
@@ -1632,7 +1548,6 @@ function RelationshipGraph({
                 </>
               );
             })()}
-
           {contextMenu.target.kind === 'canvas' && (
             <>
               {canCreate && (
@@ -1673,7 +1588,6 @@ function RelationshipGraph({
           )}
         </div>
       )}
-
       {editor && (
         <RelationEditorDialog
           projectId={projectId}
@@ -1687,7 +1601,6 @@ function RelationshipGraph({
           onClose={() => setEditor(null)}
         />
       )}
-
       {pendingDelete && (
         <ConfirmDialog
           title="删除人物关系"
@@ -1708,9 +1621,7 @@ function RelationshipGraph({
     </div>
   );
 }
-
 const NO_FACTIONS = new Map<string, readonly GraphFaction[]>();
-
 export function GraphPane(props: Props): React.ReactElement {
   return <RelationshipGraph key={`${props.projectId}:${props.storyId}`} {...props} />;
 }

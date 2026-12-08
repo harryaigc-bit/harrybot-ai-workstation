@@ -1,13 +1,3 @@
-/**
- * Preview Model Loader (F01 Head Preview)
- *
- * Parses model bytes returned by the Main read-model boundary with Three.js GLTFLoader.
- * The loader never touches the network or filesystem: every relative resource must already
- * be present in the bytes supplied by Main, and is served to GLTFLoader via blob URLs.
- *
- * Out of scope (F02+): morph target / AU mapping, animation playback.
- */
-
 import {
   BufferGeometry,
   Line,
@@ -24,11 +14,8 @@ import {
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { ModelAssetContent } from '@hairuibo/ipc-contracts';
-
 export type ModelLoadErrorKind =
   'invalid-model' | 'parse-failure' | 'missing-resource' | 'rejected-resource';
-
-/** Load failure with a diagnosable kind and a message that never contains local paths. */
 export class ModelLoadError extends Error {
   constructor(
     readonly kind: ModelLoadErrorKind,
@@ -38,30 +25,18 @@ export class ModelLoadError extends Error {
     this.name = 'ModelLoadError';
   }
 }
-
-/** Embedded data URIs accepted inside glTF documents (mirrors the Main-side allow list). */
 const EMBEDDED_DATA_URI =
   /^data:(application\/(octet-stream|gltf-buffer)|image\/(png|jpeg|webp|ktx2));base64,/i;
-
 interface Disposable {
   dispose(): void;
 }
-
-/**
- * Owns every GPU-backed resource of one loaded model: geometries, materials, textures,
- * skeletons and object URLs. Shared resources are released once. Anything tracked after
- * dispose() is released immediately, so late asynchronous results cannot leak.
- */
 export class ModelResources {
   private readonly items = new Set<Disposable>();
   private readonly urls = new Set<string>();
   private disposed = false;
-
   get isDisposed(): boolean {
     return this.disposed;
   }
-
-  /** Track an object hierarchy or a single resource. */
   track(target: Object3D | BufferGeometry | Material | Texture | Skeleton): void {
     if (target instanceof Object3D) {
       target.traverse((node) => {
@@ -75,8 +50,6 @@ export class ModelResources {
     }
     this.add(target);
   }
-
-  /** Track an object URL created for this model. */
   trackUrl(url: string): void {
     if (this.disposed) {
       URL.revokeObjectURL(url);
@@ -84,7 +57,6 @@ export class ModelResources {
     }
     this.urls.add(url);
   }
-
   dispose(): void {
     if (this.disposed) {
       return;
@@ -99,7 +71,6 @@ export class ModelResources {
     }
     this.urls.clear();
   }
-
   private trackNode(node: Object3D): void {
     if (node instanceof Mesh || node instanceof Points || node instanceof Line) {
       this.add(node.geometry as BufferGeometry);
@@ -111,13 +82,11 @@ export class ModelResources {
       this.add(node.skeleton);
     }
   }
-
   private trackMaterials(material: Material | Material[]): void {
     for (const entry of Array.isArray(material) ? material : [material]) {
       this.trackMaterial(entry);
     }
   }
-
   private trackMaterial(material: Material): void {
     this.add(material);
     for (const value of Object.values(material) as unknown[]) {
@@ -133,7 +102,6 @@ export class ModelResources {
       }
     }
   }
-
   private add(item: Disposable): void {
     if (this.disposed) {
       disposeItem(item);
@@ -142,7 +110,6 @@ export class ModelResources {
     this.items.add(item);
   }
 }
-
 function disposeItem(item: Disposable): void {
   item.dispose();
   if (item instanceof Texture) {
@@ -152,19 +119,13 @@ function disposeItem(item: Disposable): void {
     }
   }
 }
-
-/** A parsed model ready to attach to a scene. */
 export interface LoadedPreviewModel {
   readonly scene: Object3D;
-  /** Release all resources; safe to call more than once. */
   dispose(): void;
 }
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
-
-/** Read the glTF JSON document from GLB or .gltf bytes, validating the container. */
 function readDocument(bytes: ArrayBuffer): Record<string, unknown> {
   let json = new Uint8Array(bytes);
   const view = new DataView(bytes);
@@ -191,8 +152,6 @@ function readDocument(bytes: ArrayBuffer): Record<string, unknown> {
   }
   return parsed;
 }
-
-/** Every declared buffer/image URI must be embedded or supplied by Main. */
 function assertResourcesAvailable(
   document: Record<string, unknown>,
   supplied: ReadonlyMap<string, ArrayBuffer>,
@@ -222,7 +181,6 @@ function assertResourcesAvailable(
     }
   }
 }
-
 function dataUriToBlob(uri: string): Blob {
   const comma = uri.indexOf(',');
   const mime = uri.slice(5, uri.indexOf(';'));
@@ -233,16 +191,10 @@ function dataUriToBlob(uri: string): Blob {
   }
   return new Blob([bytes], { type: mime });
 }
-
-/**
- * Parse model bytes into a Three.js object hierarchy.
- * Rejects with ModelLoadError; resources are released on every failure path.
- */
 export async function loadPreviewModel(content: ModelAssetContent): Promise<LoadedPreviewModel> {
   const document = readDocument(content.bytes);
   const supplied = new Map(content.resources.map((resource) => [resource.uri, resource.bytes]));
   assertResourcesAvailable(document, supplied);
-
   const resources = new ModelResources();
   const urlFor = new Map<string, string>();
   const objectUrl = (blob: Blob): string => {
@@ -250,7 +202,6 @@ export async function loadPreviewModel(content: ModelAssetContent): Promise<Load
     resources.trackUrl(url);
     return url;
   };
-
   const manager = new LoadingManager();
   manager.setURLModifier((url) => {
     const known = urlFor.get(url);
@@ -264,17 +215,15 @@ export async function loadPreviewModel(content: ModelAssetContent): Promise<Load
       return mapped;
     }
     if (EMBEDDED_DATA_URI.test(url)) {
-      // Served as blob: so the renderer CSP never needs data: in connect-src.
       const mapped = objectUrl(dataUriToBlob(url));
       urlFor.set(url, mapped);
       return mapped;
     }
     if (url.startsWith('blob:')) {
-      return url; // GLB-embedded images: object URLs created (and revoked) by GLTFLoader
+      return url;
     }
     throw new ModelLoadError('rejected-resource', 'The model references an external resource.');
   });
-
   try {
     const gltf = await new GLTFLoader(manager).parseAsync(content.bytes, '');
     for (const scene of gltf.scenes) {

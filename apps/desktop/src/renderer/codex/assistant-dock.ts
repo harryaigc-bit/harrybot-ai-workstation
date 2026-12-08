@@ -1,45 +1,33 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-
 let dockTarget: HTMLElement | null = null;
 const listeners = new Set<() => void>();
-
 function notify(): void {
   for (const listener of listeners) listener();
 }
-
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
   };
 }
-
 function getSnapshot(): HTMLElement | null {
   return dockTarget;
 }
-
-/** Register (or clear) the fixed AI assistant dock container inside 工作流. */
 export function registerAssistantDock(element: HTMLElement | null): void {
   if (dockTarget === element) return;
   dockTarget = element;
   notify();
 }
-
 export function useAssistantDockTarget(): HTMLElement | null {
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
-
-/* ── Avoidance Zones (other modules register right-edge controls so the orb auto-dodges) ── */
-
 export interface AvoidZone {
   readonly id: string;
   readonly rect: DOMRect;
 }
-
 const avoidElements = new Map<string, HTMLElement>();
 const avoidListeners = new Set<() => void>();
 let avoidSnapshot: readonly AvoidZone[] = [];
-
 function recomputeAvoidRects(): void {
   const next: AvoidZone[] = [];
   for (const [id, el] of avoidElements) {
@@ -51,7 +39,6 @@ function recomputeAvoidRects(): void {
   avoidSnapshot = next;
   for (const listener of avoidListeners) listener();
 }
-
 let scheduled = false;
 function scheduleAvoidRecompute(): void {
   if (scheduled) return;
@@ -61,7 +48,6 @@ function scheduleAvoidRecompute(): void {
     recomputeAvoidRects();
   });
 }
-
 let resizeObserver: ResizeObserver | null = null;
 function ensureObserver(): ResizeObserver | null {
   if (typeof ResizeObserver === 'undefined') return null;
@@ -70,7 +56,6 @@ function ensureObserver(): ResizeObserver | null {
   }
   return resizeObserver;
 }
-
 export function registerAssistantAvoidElement(id: string, element: HTMLElement | null): void {
   const prev = avoidElements.get(id);
   if (prev === element) return;
@@ -84,7 +69,6 @@ export function registerAssistantAvoidElement(id: string, element: HTMLElement |
   }
   scheduleAvoidRecompute();
 }
-
 export function useAvoidZoneRef(id: string): (element: HTMLElement | null) => void {
   return useCallback(
     (element: HTMLElement | null) => {
@@ -93,18 +77,15 @@ export function useAvoidZoneRef(id: string): (element: HTMLElement | null) => vo
     [id],
   );
 }
-
 function subscribeAvoid(listener: () => void): () => void {
   avoidListeners.add(listener);
   return () => {
     avoidListeners.delete(listener);
   };
 }
-
 function getAvoidSnapshot(): readonly AvoidZone[] {
   return avoidSnapshot;
 }
-
 export function useAssistantAvoidZones(): readonly AvoidZone[] {
   useEffect(() => {
     const onResize = (): void => scheduleAvoidRecompute();
@@ -114,8 +95,6 @@ export function useAssistantAvoidZones(): readonly AvoidZone[] {
   }, []);
   return useSyncExternalStore(subscribeAvoid, getAvoidSnapshot, getAvoidSnapshot);
 }
-
-/** Observes `document.body` for open modal `.backdrop.open` dialogs so the orb fades out during modals. */
 export function useHasOpenModalDialog(): boolean {
   const [hasDialog, setHasDialog] = useState<boolean>(() =>
     typeof document !== 'undefined' ? Boolean(document.querySelector('.backdrop.open')) : false,

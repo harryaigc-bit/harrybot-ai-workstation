@@ -1,4 +1,3 @@
-/** Explicit script-scene assignments; story dates and display names are never used as identities. */
 export interface CharacterLookScene {
   scriptId: string;
   headingBlockId: string;
@@ -19,7 +18,14 @@ export function characterLookNotes(metadata: string | null): string | null {
   return note.trim() || null;
 }
 export function withCharacterLookNotes(metadata: string | null, note: string): string {
-  const value: unknown = metadata ? JSON.parse(metadata) : {};
+  let value: unknown = {};
+  if (metadata) {
+    try {
+      value = JSON.parse(metadata);
+    } catch {
+      throw new Error('角色状态元数据 JSON 无效。');
+    }
+  }
   if (!value || typeof value !== 'object' || Array.isArray(value))
     throw new Error('角色状态元数据必须是对象。');
   const result = JSON.stringify({ ...value, appearanceNotes: note.trim() || null });
@@ -57,7 +63,14 @@ export function withCharacterLookScenes(
   metadata: string | null,
   scenes: CharacterLookScene[],
 ): string {
-  const value: unknown = metadata ? JSON.parse(metadata) : {};
+  let value: unknown = {};
+  if (metadata) {
+    try {
+      value = JSON.parse(metadata);
+    } catch {
+      throw new Error('角色状态元数据 JSON 无效。');
+    }
+  }
   if (!value || typeof value !== 'object' || Array.isArray(value))
     throw new Error('角色状态元数据必须是对象。');
   const result = JSON.stringify({ ...value, sceneLooks: scenes });

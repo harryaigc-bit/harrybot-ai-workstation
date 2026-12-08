@@ -1,21 +1,9 @@
-/**
- * Character Platform Repository (M14 C-2)
- *
- * Which platform (电影台 / 短剧台) a collection belongs to:
- *   1. the category of the 作品 the collection is bound to (`t_work_link`), else
- *   2. the platform it was created under (`t_char_collection_scope`), else
- *   3. the platform of the project's type (computed, never written).
- */
-
 import type Database from 'better-sqlite3';
 import { generateUuid, nowIso } from '@hairuibo/database';
 import type { CharacterPlatform } from '@hairuibo/shared-types';
-
 export class CharacterPlatformRepository {
   private readonly tables = new Map<string, boolean>();
-
   constructor(private readonly db: Database.Database) {}
-
   private hasTable(name: string): boolean {
     let known = this.tables.get(name);
     if (known === undefined) {
@@ -26,7 +14,6 @@ export class CharacterPlatformRepository {
     }
     return known;
   }
-
   platformOf(collectionId: string, projectId: string): CharacterPlatform {
     if (this.hasTable('t_work_link')) {
       const linked = this.db
@@ -46,7 +33,6 @@ export class CharacterPlatformRepository {
       : undefined;
     return project?.type === 'SHORT_DRAMA' ? 'SHORT_DRAMA' : 'MOVIE';
   }
-
   assign(projectId: string, collectionId: string, platform: CharacterPlatform): void {
     if (!this.hasTable('t_char_collection_scope')) return;
     this.db

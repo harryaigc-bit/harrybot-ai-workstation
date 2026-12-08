@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { Icon } from '../shell/Icon';
 import type { IconName } from '../shell/icons.data';
-
 export function SettingsSectionHeader({
   icon,
   title,
@@ -35,7 +34,6 @@ export function SettingsSectionHeader({
     </>
   );
 }
-
 export function SettingsEmptyState({
   icon,
   title,
@@ -58,7 +56,6 @@ export function SettingsEmptyState({
     </div>
   );
 }
-
 export function SettingsAlert({
   tone,
   icon,

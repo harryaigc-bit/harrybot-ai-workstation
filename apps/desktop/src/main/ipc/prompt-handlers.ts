@@ -26,13 +26,6 @@ import { validatePromptRequest } from './prompt-request-guard';
 import { getPromptWorkspaceService, disposePromptWorkspaceService } from './prompt-service-factory';
 import { registerProjectCloseHook } from './project-close-hooks';
 import { readPromptSourceOptions } from './prompt-source-options';
-
-/**
- * Canonical serializer receives a safe registered error; never raw provider/SQL/path text.
- * The one exception: the planning gateway's own Chinese description of a service / network failure
- * (which host, which step, what happened). It is built from fixed text and whitelisted values only,
- * never from what the remote side said, so it may reach the page.
- */
 export function promptIpcError(error: unknown): ReturnType<typeof serializeIpcError> {
   const code =
     error instanceof HairuiboError &&

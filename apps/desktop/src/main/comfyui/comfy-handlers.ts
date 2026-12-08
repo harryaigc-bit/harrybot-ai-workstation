@@ -1,10 +1,3 @@
-/**
- * IPC registration for the M12 ComfyUI page.
- *
- * - COMFYUI_CHANNELS are accepted only from the main window's renderer.
- * - COMFYUI_OVERLAY_CHANNELS are accepted only from the overlay view.
- * - The mirror (remote ComfyUI) has no preload and can reach neither.
- */
 import { app, dialog, ipcMain, shell } from 'electron';
 import type { BrowserWindow, IpcMainInvokeEvent } from 'electron';
 import {
@@ -44,7 +37,6 @@ import { ComfyRuntimeAdapter } from './comfy-runtime-adapter';
 import { ComfyTasksError } from './comfy-overlay-tasks';
 import type { ComfyOverlayTasksBridge } from './comfy-overlay-tasks';
 import type { ComfyViewHostOptions } from './comfy-views';
-
 type ComfyErrorCode = (typeof COMFYUI_ERROR_CODES)[keyof typeof COMFYUI_ERROR_CODES];
 class ComfyRequestError extends Error {
   constructor(
@@ -54,7 +46,6 @@ class ComfyRequestError extends Error {
     super(message);
   }
 }
-
 const invalid = (): never => {
   throw new ComfyRequestError(COMFYUI_ERROR_CODES.COMFYUI_CONTRACT, 'ComfyUI 请求无效。');
 };
@@ -159,12 +150,10 @@ export function parseGenerateVideo(value: unknown): ComfyVideoGenerateRequest {
   if (preferTurbo !== undefined && typeof preferTurbo !== 'boolean') invalid();
   const seed = request['seed'];
   if (seed !== undefined && (typeof seed !== 'number' || !Number.isFinite(seed))) invalid();
-
   const firstFrameAssetId = optionalBoundedString(request['firstFrameAssetId'], 128);
   const firstFrameAssetVersionId = optionalBoundedString(request['firstFrameAssetVersionId'], 128);
   const lastFrameAssetId = optionalBoundedString(request['lastFrameAssetId'], 128);
   const lastFrameAssetVersionId = optionalBoundedString(request['lastFrameAssetVersionId'], 128);
-
   const rawReferences = request['referenceAssets'];
   if (rawReferences !== undefined && (!Array.isArray(rawReferences) || rawReferences.length > 15))
     invalid();
@@ -175,7 +164,6 @@ export function parseGenerateVideo(value: unknown): ComfyVideoGenerateRequest {
     const assetVersionId = optionalBoundedString(reference['assetVersionId'], 128);
     return { assetId, label, ...(assetVersionId ? { assetVersionId } : {}) };
   });
-
   return {
     projectId: projectId as string,
     ...(typeof jobId === 'string' ? { jobId } : {}),
@@ -207,7 +195,6 @@ function parseEmpty(value: unknown): Record<string, never> {
   expectKeys(value ?? {}, []);
   return {};
 }
-
 function ipcError(error: unknown): { code: string; message: string } {
   if (error instanceof ComfyTasksError) return error.payload;
   if (error instanceof ComfyRequestError)
@@ -222,14 +209,9 @@ function ipcError(error: unknown): { code: string; message: string } {
     new HairuiboError(COMFYUI_ERROR_CODES.COMFYUI_OPERATION_FAILED, 'ComfyUI 操作未完成，请重试。'),
   );
 }
-
 export function registerComfyHandlers(
   window: BrowserWindow,
   options: ComfyViewHostOptions,
-  /**
-   * M13: receives the runtime adapter that executes tasks through this window's ComfyUI, and (M14)
-   * the bridge through which the unified panel in the overlay reaches the same task service.
-   */
   onRuntime?: (runtime: ComfyRuntimeAdapter, overlay: ComfyOverlayTasksBridge) => void,
 ): () => void {
   const connection = new ComfyConnection();
@@ -265,7 +247,6 @@ export function registerComfyHandlers(
     },
     onBusyChange: (busy) => host.setImporting(busy),
   });
-
   let tasksHandler: Parameters<ComfyOverlayTasksBridge['setHandler']>[0] = null;
   onRuntime?.(
     new ComfyRuntimeAdapter({
@@ -281,11 +262,9 @@ export function registerComfyHandlers(
       notify: (event) => host.sendTasksChanged(event),
     },
   );
-
   const unsubscribe = connection.subscribe((view) => {
     if (!window.isDestroyed()) window.webContents.send(COMFYUI_EVENTS.STATE_CHANGED, view);
   });
-
   try {
     const fromEnvironment = comfyEndpointFromEnvironment(
       process.env['HAIRUIBO_COMFYUI_HOST'],
@@ -298,7 +277,6 @@ export function registerComfyHandlers(
   } catch {
     connection.markUnconfigured('环境变量中的 ComfyUI 地址无效，请重新输入。');
   }
-
   const fromWindow = (event: IpcMainInvokeEvent): void => {
     if (event.sender !== window.webContents)
       throw new ComfyRequestError(COMFYUI_ERROR_CODES.COMFYUI_SENDER_REJECTED, '请求来源无效。');
@@ -307,7 +285,6 @@ export function registerComfyHandlers(
     if (event.sender !== host.overlay.webContents)
       throw new ComfyRequestError(COMFYUI_ERROR_CODES.COMFYUI_SENDER_REJECTED, '请求来源无效。');
   };
-
   const connectToAddress = (address: string): ComfyConnectionView => {
     const endpoint = normalizeComfyEndpoint(address);
     service.cancel();
@@ -315,7 +292,6 @@ export function registerComfyHandlers(
     host.load();
     return connection.view();
   };
-
   const colabUserDataDir = (() => {
     try {
       const electronApp = app as { getPath?: (name: 'userData') => string };
@@ -324,7 +300,6 @@ export function registerComfyHandlers(
       return '';
     }
   })();
-
   const colabService = new ColabCliService({
     userDataDir: colabUserDataDir,
     confirmCustomConfig: async (kind, value) => {
@@ -347,12 +322,10 @@ export function registerComfyHandlers(
     },
     openExternal: (url) => shell.openExternal(url),
   });
-
   const removeLocalImageConnection = registerLocalComfyConnection(() => {
     const { tunnel } = colabService.view();
     return { endpoint: connection.endpoint, tunnelUrl: tunnel.active ? tunnel.mappedUrl : null };
   });
-
   const videoRunner = new ComfyVideoRunner({
     connection,
     fetcher: (url, init) => host.mirrorSession.fetch(url, init),
@@ -403,7 +376,6 @@ export function registerComfyHandlers(
       };
     },
   });
-
   const requireLocalVideo = (): void => {
     const { tunnel } = colabService.view();
     assertDirectLocalVideo(connection.endpoint, tunnel.active ? tunnel.mappedUrl : null);
@@ -422,7 +394,6 @@ export function registerComfyHandlers(
       return videoRunner.cancelJob(jobId, true);
     },
   });
-
   const rendererHandlers: { [Channel in keyof ComfyUiRequestMap]: (input: unknown) => unknown } = {
     'hairuibo:workflow:comfyui-state': (input) => (parseEmpty(input), connection.view()),
     'hairuibo:workflow:comfyui-connect': (input) => connectToAddress(parseConnect(input).address),
@@ -484,7 +455,6 @@ export function registerComfyHandlers(
     'hairuibo:workflow:comfyui-overlay-colab': (input) =>
       colabService.handle(parseColabRequest(input)),
   };
-
   for (const [channel, handler] of Object.entries(rendererHandlers))
     ipcMain.handle(channel, async (event, input: unknown) => {
       try {
@@ -503,7 +473,6 @@ export function registerComfyHandlers(
         return { ok: false, error: ipcError(error) };
       }
     });
-
   const removeCloseHook = registerProjectCloseHook(() => {
     service.cancel();
     videoRunner.suspend();

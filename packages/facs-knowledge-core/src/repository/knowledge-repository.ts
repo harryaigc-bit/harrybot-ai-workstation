@@ -1,16 +1,3 @@
-/**
- * FACSKnowledgeRepository (ARCH-v001 §05, IMPLEMENT-B).
- *
- * Read-only, in-memory, indexed snapshot of ONE committed loader generation.
- * Built only from a LoadedKnowledgePack (never reads disk, never re-validates,
- * never touches research/third-party sources). All returned objects are
- * deep-frozen. A reload produces a new pack → build a new repository and swap
- * the reference; an existing repository never mixes generations.
- *
- * Not a canonical authority: no canonical AU list is exposed here.
- * Not a resolver: no merging, timing, context or adjudication.
- */
-
 import { HairuiboError, FACS_KNOWLEDGE_ERROR_CODES } from '@hairuibo/error-codes';
 import type { KnowledgePackLoader } from '../knowledge-pack-loader';
 import type { LoadedKnowledgePack } from '../loader.types';
@@ -47,15 +34,12 @@ import type {
 } from './knowledge-repository.types';
 import { buildSearchTerms, searchTerms } from './knowledge-search-index';
 import type { JsonRecord } from './json-read.utils';
-
 const E = FACS_KNOWLEDGE_ERROR_CODES;
-
 function notFound(what: string, key: string): never {
   throw new HairuiboError(E.KNOWLEDGE_ITEM_NOT_FOUND, `${what} not found`, {
     key: key.slice(0, 64),
   });
 }
-
 function unavailable(domain: KnowledgeDomain): never {
   throw new HairuiboError(
     E.KNOWLEDGE_DOMAIN_UNAVAILABLE,
@@ -63,12 +47,9 @@ function unavailable(domain: KnowledgeDomain): never {
     { domain },
   );
 }
-
 function required<TValue>(value: TValue | null, domain: KnowledgeDomain): TValue {
   return value ?? unavailable(domain);
 }
-
-/** Group into frozen arrays (Map entries are not covered by Object.freeze). */
 function groupBy<TItem>(
   items: readonly TItem[],
   key: (item: TItem) => string,
@@ -78,7 +59,6 @@ function groupBy<TItem>(
   for (const list of map.values()) Object.freeze(list);
   return map;
 }
-
 export class FACSKnowledgeRepository {
   readonly generation: KnowledgeGeneration;
   private readonly safeById: ReadonlyMap<string, SafeKnowledgeField> | null;
@@ -94,7 +74,6 @@ export class FACSKnowledgeRepository {
   private readonly f02Conflicts: readonly F02MappingConflict[] | null;
   private readonly provenance: ProvenanceTables | null;
   private readonly search: ReturnType<typeof buildSearchTerms>;
-
   constructor(pack: LoadedKnowledgePack) {
     const manifest = pack.manifest;
     this.generation = frozen({
@@ -140,8 +119,6 @@ export class FACSKnowledgeRepository {
     this.provenance = projectProvenance(pack);
     this.search = buildSearchTerms(anatomy ?? [], expressions ?? []);
   }
-
-  /** Domains actually loaded in this generation (optional ones may be absent). */
   getAvailableDomains(): readonly KnowledgeDomain[] {
     const all: [KnowledgeDomain, unknown][] = [
       ['facs-safe-knowledge', this.safeById],
@@ -155,11 +132,9 @@ export class FACSKnowledgeRepository {
     ];
     return Object.freeze(all.filter(([, value]) => value !== null).map(([domain]) => domain));
   }
-
   isDomainAvailable(domain: KnowledgeDomain): boolean {
     return this.getAvailableDomains().includes(domain);
   }
-
   getKnowledgeById(knowledgeId: string): SafeKnowledgeField {
     assertIdQuery(knowledgeId, 'knowledge id');
     return (
@@ -167,7 +142,6 @@ export class FACSKnowledgeRepository {
       notFound('Knowledge field', knowledgeId)
     );
   }
-
   getFacialKnowledgeByAU(code: string): readonly SafeKnowledgeField[] {
     assertAuCodeQuery(code);
     return (
@@ -175,16 +149,13 @@ export class FACSKnowledgeRepository {
       notFound('Facial knowledge', code)
     );
   }
-
   getAnatomyByAU(code: string): AnatomyProfile {
     assertAuCodeQuery(code);
     return required(this.anatomyByAU, 'anatomy').get(code) ?? notFound('Anatomy profile', code);
   }
-
   getObservationModel(): ObservationModelDefinition {
     return required(this.observation, 'observation');
   }
-
   getExpressionById(expressionId: string): BuiltInExpression {
     assertIdQuery(expressionId, 'expression id');
     return (
@@ -192,12 +163,9 @@ export class FACSKnowledgeRepository {
       notFound('Built-in expression', expressionId)
     );
   }
-
   listBuiltInExpressions(): readonly BuiltInExpressionSummary[] {
     return required(this.expressionList, 'expression');
   }
-
-  /** Profile id = AU code (as keyed in the pack). */
   getPerformanceProfileById(profileId: string): PerformanceProfile {
     assertIdQuery(profileId, 'performance profile id');
     return (
@@ -205,17 +173,12 @@ export class FACSKnowledgeRepository {
       notFound('Performance profile', profileId)
     );
   }
-
-  /** Ids of all built-in performance profiles, in pack order (IMPLEMENT-C, additive). */
   listPerformanceProfileIds(): readonly string[] {
     return Object.freeze([...required(this.performanceById, 'performance').keys()]);
   }
-
-  /** Built-in Hairuibo performance model (HAIRUIBO_PROPOSED; definition only). */
   getPerformanceModel(): JsonRecord {
     return required(this.performanceModel, 'performance');
   }
-
   getRuntimeProvider(providerId: string): RuntimeProviderCapability {
     assertIdQuery(providerId, 'runtime provider id');
     return (
@@ -223,12 +186,9 @@ export class FACSKnowledgeRepository {
       notFound('Runtime provider', providerId)
     );
   }
-
   listRuntimeProviders(): readonly RuntimeProviderCapability[] {
     return Object.freeze([...required(this.runtimeById, 'runtime-reference').values()]);
   }
-
-  /** Reference mapping + unresolved conflicts for one code. Never adjudicates. */
   getF02ReferenceByAU(code: string): F02AuReference {
     assertIdQuery(code, 'F02 code');
     const entries = required(this.f02ByAU, 'f02-reference').get(code) ?? [];
@@ -238,11 +198,9 @@ export class FACSKnowledgeRepository {
     if (entries.length === 0 && conflicts.length === 0) notFound('F02 reference', code);
     return frozen({ auCode: code, entries: [...entries], conflicts });
   }
-
   listF02Conflicts(): readonly F02MappingConflict[] {
     return required(this.f02Conflicts, 'f02-reference');
   }
-
   getProvenanceByKnowledgeId(
     knowledgeId: string,
     level: ProvenanceLevel = 'summary',
@@ -270,18 +228,13 @@ export class FACSKnowledgeRepository {
       licenses: pick(tables.licenses),
     });
   }
-
   searchKnowledge(query: string, limit?: number): readonly KnowledgeSearchResult[] {
     return frozen(searchTerms(this.search, query, limit));
   }
 }
-
-/** Build a repository snapshot from one committed loader generation. */
 export function createRepositoryFromLoadedPack(pack: LoadedKnowledgePack): FACSKnowledgeRepository {
   return new FACSKnowledgeRepository(pack);
 }
-
-/** Convenience: snapshot the loader's current committed generation. */
 export function createRepositoryFromLoader(loader: KnowledgePackLoader): FACSKnowledgeRepository {
   const pack = loader.getLoadedPack();
   if (!pack) {

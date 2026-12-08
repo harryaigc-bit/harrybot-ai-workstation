@@ -9,9 +9,7 @@ import type { Story } from '@hairuibo/shared-types';
 import type { CodexMessage } from '../../../shared/codex';
 import { humanizeTechnicalText, summarizeAutoComposedPrompt } from '../../codex/assistant-message-format';
 import type { Outline } from '../outline/outline-model';
-
 export type CreativePackMode = 'screenplay' | 'full_pack';
-
 export interface CreativePackExportOptions {
   readonly mode: CreativePackMode;
   readonly includeIntro: boolean;
@@ -23,7 +21,6 @@ export interface CreativePackExportOptions {
   readonly customTask: string;
   readonly maxScriptChars?: number;
 }
-
 export interface CreativePackSnapshot {
   readonly work: WorkDto;
   readonly story: Story;
@@ -39,7 +36,6 @@ export interface CreativePackSnapshot {
   readonly scriptBlocks: readonly ScriptBlockDto[];
   readonly conversationMessages?: readonly CodexMessage[];
 }
-
 export interface OutlineSceneRef {
   readonly id: string;
   readonly sceneNumber: number;
@@ -48,7 +44,6 @@ export interface OutlineSceneRef {
   readonly location: string | null;
   readonly timeOfDay: string | null;
 }
-
 export interface CreativePackWorkInput {
   readonly logline?: string;
   readonly synopsis?: string;
@@ -60,14 +55,12 @@ export interface CreativePackWorkInput {
   readonly targetDurationMinutes?: number;
   readonly targetEpisodeCount?: number;
 }
-
 export interface CreativePackWorldInput {
   readonly kind: 'SETTING' | 'RULE' | 'FACTION';
   readonly title: string;
   readonly subtype?: string;
   readonly body: string;
 }
-
 export interface CreativePackCharacterInput {
   readonly name: string;
   readonly aliases?: string;
@@ -75,7 +68,6 @@ export interface CreativePackCharacterInput {
   readonly positioning?: string;
   readonly goal?: string;
 }
-
 export interface CreativePackOutlineSceneInput {
   readonly title: string;
   readonly location?: string;
@@ -84,13 +76,11 @@ export interface CreativePackOutlineSceneInput {
   readonly purpose?: string;
   readonly beats?: readonly { readonly beatType?: string; readonly content: string }[];
 }
-
 export interface CreativePackOutlineActInput {
   readonly title: string;
   readonly summary?: string;
   readonly scenes: readonly CreativePackOutlineSceneInput[];
 }
-
 export interface CreativePackData {
   readonly format: 'hairuibo-creative-pack';
   readonly version: number;
@@ -105,14 +95,12 @@ export interface CreativePackData {
   }[];
   readonly screenplayText?: string;
 }
-
 export interface ParsedScreenplayBlock {
   readonly type: ScriptBlockTypeDto;
   readonly text: string;
   readonly sceneId: string | null;
   readonly matchedSceneLabel: string | null;
 }
-
 export type ParsedCreativeImport =
   | {
       readonly kind: 'screenplay';
@@ -130,7 +118,6 @@ export type ParsedCreativeImport =
       readonly matchedSceneCount: number;
       readonly warnings: readonly string[];
     };
-
 export function collectOutlineSceneRefs(outline: Outline): OutlineSceneRef[] {
   const refs: OutlineSceneRef[] = [];
   let counter = 0;
@@ -149,7 +136,6 @@ export function collectOutlineSceneRefs(outline: Outline): OutlineSceneRef[] {
   }
   return refs;
 }
-
 const formatBlockLine = (block: ScriptBlockDto): string => {
   if (block.type === 'SCENE_HEADING') return `\n### ${block.text.trim()}`;
   if (block.type === 'CHARACTER') return block.text.trim();
@@ -160,11 +146,6 @@ const formatBlockLine = (block: ScriptBlockDto): string => {
   if (block.type === 'TRANSITION') return `切至：${block.text.trim().replace(/^切至[：:]\s*/u, '')}`;
   return block.text.trim();
 };
-
-/**
- * Builds a structured, self-contained prompt bundle to paste or upload into Web Gemini so users
- * can write long outlines, worldbuilding, or screenplay drafts without consuming Antigravity quota.
- */
 export function buildCreativePackMarkdown(
   snapshot: CreativePackSnapshot,
   options: CreativePackExportOptions,
@@ -173,14 +154,12 @@ export function buildCreativePackMarkdown(
     snapshot;
   const categoryLabel =
     work.category === 'SHORT_DRAMA' ? '抖音短剧台' : work.category === 'MOVIE' ? '电影台' : '未定类别';
-
   const sections: string[] = [
     `# 哈睿波特 AI 工作站 · 网页版 Gemini 创作协作包`,
     '',
     `- **作品名称**：《${work.title}》`,
     `- **创作平台**：${categoryLabel}`,
   ];
-
   if (options.includeIntro) {
     sections.push('', '## 一、作品简介与定位');
     if (story.genre) sections.push(`- **类型/题材**：${story.genre}`);
@@ -196,7 +175,6 @@ export function buildCreativePackMarkdown(
     if (story.logline) sections.push(`- **一句话梗概**：${story.logline}`);
     if (story.synopsis) sections.push('', story.synopsis.trim());
   }
-
   if (options.includeWorld && worldEntries.length > 0) {
     sections.push('', '## 二、世界观设定与规则阵营');
     const kindLabels: Record<string, string> = {
@@ -212,7 +190,6 @@ export function buildCreativePackMarkdown(
       if (entry.body) sections.push(entry.body.trim());
     }
   }
-
   if (options.includeCharacters && characters.length > 0) {
     sections.push('', '## 三、主要角色档案');
     for (const char of characters) {
@@ -226,7 +203,6 @@ export function buildCreativePackMarkdown(
       sections.push(`- **${char.name}**${details ? `：${details}` : ''}`);
     }
   }
-
   if (options.includeOutline && outline.units.length > 0) {
     sections.push('', '## 四、分幕分场大纲');
     let sceneNo = 0;
@@ -246,7 +222,6 @@ export function buildCreativePackMarkdown(
       }
     }
   }
-
   if (options.includeScript && scriptBlocks.length > 0) {
     const maxChars = options.maxScriptChars ?? 16_000;
     const rawText = scriptBlocks
@@ -261,7 +236,6 @@ export function buildCreativePackMarkdown(
         : rawText;
     sections.push('', '## 五、已有剧本正文', excerpt);
   }
-
   if (options.includeConversation && conversationMessages && conversationMessages.length > 0) {
     const msgs = conversationMessages
       .filter((m) => m.role === 'user' || m.role === 'assistant')
@@ -279,7 +253,6 @@ export function buildCreativePackMarkdown(
       }
     }
   }
-
   sections.push(
     '',
     '---',
@@ -288,7 +261,6 @@ export function buildCreativePackMarkdown(
     '',
     '## 【重要】回传格式要求（请严格遵守，便于一键导入工作站）',
   );
-
   if (options.mode === 'screenplay') {
     sections.push(
       '请把最终写好的可拍剧本正文完整放在一个 ```screenplay 代码块内，每行一条要素，严格使用如下中文剧本格式：',
@@ -351,10 +323,8 @@ export function buildCreativePackMarkdown(
       '```',
     );
   }
-
   return sections.join('\n');
 }
-
 const CN_DIGITS: Readonly<Record<string, number>> = {
   零: 0,
   一: 1,
@@ -368,26 +338,34 @@ const CN_DIGITS: Readonly<Record<string, number>> = {
   八: 8,
   九: 9,
 };
-
 function parseChineseNumeral(raw: string): number | null {
   if (/^\d+$/u.test(raw)) return Number(raw);
-  if (raw === '十') return 10;
-  if (raw.length === 2 && raw.startsWith('十')) {
-    const unit = CN_DIGITS[raw[1]!];
-    return unit !== undefined ? 10 + unit : null;
+  const direct = CN_DIGITS[raw];
+  if (direct !== undefined) return direct;
+  const UNITS: Record<string, number> = { 十: 10, 百: 100, 千: 1000, 万: 10000 };
+  if (/^[零一二三四五六七八九十百千万]+$/u.test(raw)) {
+    let total = 0;
+    let current = 0;
+    let section = 0;
+    for (const ch of raw) {
+      if (ch in CN_DIGITS) {
+        current = CN_DIGITS[ch]!;
+      } else if (ch === '万') {
+        section = (section + current) * 10000;
+        total += section;
+        section = 0;
+        current = 0;
+      } else if (ch in UNITS) {
+        const mult = UNITS[ch]!;
+        section += (current === 0 && ch === '十' && section === 0 ? 1 : current) * mult;
+        current = 0;
+      }
+    }
+    const result = total + section + current;
+    return result > 0 ? result : null;
   }
-  if (raw.length === 2 && raw.endsWith('十')) {
-    const ten = CN_DIGITS[raw[0]!];
-    return ten !== undefined ? ten * 10 : null;
-  }
-  if (raw.length === 3 && raw[1] === '十') {
-    const ten = CN_DIGITS[raw[0]!];
-    const unit = CN_DIGITS[raw[2]!];
-    return ten !== undefined && unit !== undefined ? ten * 10 + unit : null;
-  }
-  return CN_DIGITS[raw] ?? null;
+  return null;
 }
-
 const CLEAN_LINE = (raw: string): string => {
   let line = raw.trim();
   line = line.replace(/^#{1,4}\s+/u, '').trim();
@@ -396,32 +374,27 @@ const CLEAN_LINE = (raw: string): string => {
   }
   return line;
 };
-
 const SCENE_HEADING_RE =
   /^(?:第[零一二三四五六七八九十百千万\d]+[场集节幕](?:[\s：:·\-—]|$)|(?:场景|分场)\s*[零一二三四五六七八九十百千万\d]+|(?:INT\.|EXT\.|INT\.\/EXT\.|I\/E\.)\s+|(?:内景|外景|内外景|内|外)(?:[\s·•/：:\-—]))/iu;
-
 export function isChineseScreenplayHeading(line: string): boolean {
   return SCENE_HEADING_RE.test(line);
 }
-
 const TRANSITION_RE =
   /^(?:切至|淡入|淡出|化入|化出|叠化|黑屏|闪回|闪前|FADE\s+IN|FADE\s+OUT|CUT\s+TO|DISSOLVE\s+TO)(?:[：:：\s].*)?$/iu;
-
 const METADATA_SPEAKER_RE =
-  /^(?:地点|时间|场景|人物|出场|出场人物|人物表|道具|服装|造型|背景|概要|梗概|摘要|目的|场景目的|剧情|节拍|备注|音效|画面|字幕|镜号|景别|时长|说明|提示|注)$/u;
-
+  /^(?:地点|时间|场景|人物|出场|出场人物|人物表|道具|服装|造型|背景|概要|梗概|摘要|目的|场景目的|剧情|节拍|备注|音效|画面|字幕|镜号|景别|时长|预计时长|预计视频时长|本场时长|本场预计时长|目标时长|视频时长|说明|提示|注)$/u;
 const INLINE_DIALOGUE_WITH_PAREN_RE =
   /^([^\s：:（()）【】〖〗[\]{}]{1,14}?)\s*[（(]([^）)\n]{1,40})[）)]\s*[：:]\s*(.+)$/u;
 const INLINE_DIALOGUE_RE = /^([^\s：:（()）【】〖〗[\]{}]{1,14}?)\s*[：:]\s*(.+)$/u;
 const PAREN_LINE_RE = /^[（(]([^）)\n]+)[）)]$/u;
-const NOTE_LINE_RE = /^(?:【备注】|注[：:]|\[\[.*\]\]$)/u;
-
+const NOTE_LINE_RE =
+  /^(?:【备注】|注[：:]|\[\[.*\]\]$|(?:预计(?:视频)?时长|本场(?:预计)?时长|目标时长|视频时长)\s*[：:])/u;
 function matchOutlineScene(
   headingText: string,
   outlineScenes: readonly OutlineSceneRef[],
 ): OutlineSceneRef | null {
   if (outlineScenes.length === 0) return null;
-  const numMatch = /^(?:第|场景|分场)\s*([零一二三四五六七八九十\d]+)\s*[场集]?/u.exec(headingText);
+  const numMatch = /^(?:第|场景|分场)\s*([零一二三四五六七八九十百千万\d]+)\s*[场集]?/u.exec(headingText);
   if (numMatch?.[1]) {
     const num = parseChineseNumeral(numMatch[1]);
     if (num !== null) {
@@ -439,7 +412,6 @@ function matchOutlineScene(
   );
   return byLocation ?? null;
 }
-
 function extractFencedCode(raw: string, preferredLangs: readonly string[]): string | null {
   const fenceRe = /```([^\s`\r\n]*)[ \t]*\r?\n([\s\S]*?)```/gu;
   const matches = [...raw.matchAll(fenceRe)];
@@ -450,11 +422,6 @@ function extractFencedCode(raw: string, preferredLangs: readonly string[]): stri
   }
   return matches.find((m) => !preferredLangs.includes('json') || (m[1] ?? '').trim() !== 'markdown')?.[2]?.trim() ?? null;
 }
-
-/**
- * Parses Chinese / Fountain screenplay text returned by Web Gemini into typed Hairuibo screenplay
- * blocks and maps headings to matching outline scenes whenever possible.
- */
 export function parseChineseScreenplay(
   raw: string,
   outlineScenes: readonly OutlineSceneRef[] = [],
@@ -463,8 +430,6 @@ export function parseChineseScreenplay(
   const source = fenced ?? raw;
   const rawLines = source.replace(/\r\n?/g, '\n').split('\n');
   const warnings: string[] = [];
-
-  // Skip conversational preamble if a scene heading appears early in un-fenced text.
   let startIndex = 0;
   if (!fenced) {
     const firstHeadingIdx = rawLines.findIndex(
@@ -472,21 +437,18 @@ export function parseChineseScreenplay(
     );
     if (firstHeadingIdx > 0) startIndex = firstHeadingIdx;
   }
-
   const blocks: ParsedScreenplayBlock[] = [];
   let currentSceneId: string | null = null;
   let currentSceneLabel: string | null = null;
   let sceneCount = 0;
   const matchedSceneIds = new Set<string>();
   let expectDialogue = false;
-
   for (let i = startIndex; i < rawLines.length; i += 1) {
     const line = CLEAN_LINE(rawLines[i] ?? '');
     if (!line || line === '```' || /^[-=*]{3,}$/u.test(line)) {
       expectDialogue = false;
       continue;
     }
-
     if (SCENE_HEADING_RE.test(line)) {
       expectDialogue = false;
       const matched = matchOutlineScene(line, outlineScenes);
@@ -502,7 +464,6 @@ export function parseChineseScreenplay(
       });
       continue;
     }
-
     if (TRANSITION_RE.test(line)) {
       expectDialogue = false;
       blocks.push({
@@ -513,7 +474,6 @@ export function parseChineseScreenplay(
       });
       continue;
     }
-
     if (NOTE_LINE_RE.test(line)) {
       expectDialogue = false;
       blocks.push({
@@ -524,7 +484,6 @@ export function parseChineseScreenplay(
       });
       continue;
     }
-
     if (/^[【〖](?:VO|OS|字幕)/iu.test(line)) {
       expectDialogue = false;
       blocks.push({
@@ -535,7 +494,6 @@ export function parseChineseScreenplay(
       });
       continue;
     }
-
     const withParen = INLINE_DIALOGUE_WITH_PAREN_RE.exec(line);
     if (withParen) {
       const speaker = (withParen[1] ?? '').replace(/^\*\*|\*\*$/gu, '').trim();
@@ -556,7 +514,6 @@ export function parseChineseScreenplay(
         continue;
       }
     }
-
     const inline = INLINE_DIALOGUE_RE.exec(line);
     if (inline) {
       const speaker = (inline[1] ?? '').replace(/^\*\*|\*\*$/gu, '').trim();
@@ -576,7 +533,6 @@ export function parseChineseScreenplay(
         continue;
       }
     }
-
     if (PAREN_LINE_RE.test(line) && expectDialogue) {
       blocks.push({
         type: 'PARENTHETICAL',
@@ -586,8 +542,6 @@ export function parseChineseScreenplay(
       });
       continue;
     }
-
-    // Stacked character heading (Fountain / stage style): short standalone name followed by paren or non-heading line.
     if (!expectDialogue && line.length <= 12 && !/[，。！？；：、,.!?:()（）[\]【】]/u.test(line)) {
       const nextRaw = CLEAN_LINE(rawLines[i + 1] ?? '');
       if (nextRaw && !SCENE_HEADING_RE.test(nextRaw) && (PAREN_LINE_RE.test(nextRaw) || blocks.at(-1)?.type !== 'CHARACTER')) {
@@ -603,7 +557,6 @@ export function parseChineseScreenplay(
         }
       }
     }
-
     if (expectDialogue) {
       blocks.push({
         type: 'DIALOGUE',
@@ -614,7 +567,6 @@ export function parseChineseScreenplay(
       expectDialogue = false;
       continue;
     }
-
     blocks.push({
       type: 'ACTION',
       text: line,
@@ -622,7 +574,6 @@ export function parseChineseScreenplay(
       matchedSceneLabel: currentSceneLabel,
     });
   }
-
   if (blocks.length === 0) {
     warnings.push('未能从内容中识别出有效的剧本段落。');
   } else if (sceneCount === 0) {
@@ -630,7 +581,6 @@ export function parseChineseScreenplay(
   } else if (outlineScenes.length > 0 && matchedSceneIds.size === 0) {
     warnings.push('未自动匹配到大纲场次，可在导入后手动切换或补充场次标题。');
   }
-
   return {
     kind: 'screenplay',
     sourceFormat: 'screenplay-text',
@@ -640,7 +590,6 @@ export function parseChineseScreenplay(
     warnings,
   };
 }
-
 function tryParseJsonObject(raw: string): Record<string, unknown> | null {
   const fencedJson = extractFencedCode(raw, ['json', 'hrb-creative-pack']);
   const candidate = (fencedJson ?? raw).trim();
@@ -667,11 +616,6 @@ function tryParseJsonObject(raw: string): Record<string, unknown> | null {
   }
   return null;
 }
-
-/**
- * Parses either a Hairuibo JSON screenplay, a full Hairuibo creative pack (for Web Gemini),
- * or raw Chinese/Fountain screenplay text.
- */
 export function parseCreativeImport(
   raw: string,
   outlineScenes: readonly OutlineSceneRef[] = [],
@@ -687,7 +631,6 @@ export function parseCreativeImport(
       warnings: ['请先粘贴或选择要导入的内容。'],
     };
   }
-
   const obj = tryParseJsonObject(trimmed);
   if (obj) {
     if (obj['format'] === 'hairuibo-screenplay-json' && Array.isArray(obj['blocks'])) {
@@ -729,7 +672,6 @@ export function parseCreativeImport(
         warnings: blocks.length === 0 ? ['JSON 中未包含有效剧本段落。'] : [],
       };
     }
-
     if (
       obj['format'] === 'hairuibo-creative-pack' ||
       'work' in obj ||
@@ -744,7 +686,6 @@ export function parseCreativeImport(
       let sceneCount = 0;
       let matchedSceneCount = 0;
       const warnings: string[] = [];
-
       if (typeof pack.screenplayText === 'string' && pack.screenplayText.trim()) {
         const parsedScript = parseChineseScreenplay(pack.screenplayText, outlineScenes);
         screenplayBlocks = [...parsedScript.blocks];
@@ -777,7 +718,6 @@ export function parseCreativeImport(
           });
         matchedSceneCount = matchedIds.size;
       }
-
       return {
         kind: 'full_pack',
         pack,
@@ -788,11 +728,8 @@ export function parseCreativeImport(
       };
     }
   }
-
   return parseChineseScreenplay(trimmed, outlineScenes);
 }
-
-/** Converts parsed blocks into the canonical `hairuibo-screenplay-json` v1 payload consumed by `importScript`. */
 export function toHairuiboScreenplayJson(
   blocks: readonly {
     readonly type: string;
@@ -817,7 +754,6 @@ export function toHairuiboScreenplayJson(
     })),
   });
 }
-
 export function describeOutlineSummary(
   story: Story,
   profile: StoryProfileDto,

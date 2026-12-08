@@ -3,9 +3,7 @@ import { open, stat } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { promisify } from 'node:util';
 import { resolveMediaBinary } from './binary-probe';
-
 const execFileAsync = promisify(execFile);
-
 export interface ProbedMediaInfo {
   readonly durationMs: number | null;
   readonly fps: number | null;
@@ -16,7 +14,6 @@ export interface ProbedMediaInfo {
   readonly audioSampleRate: number | null;
   readonly probeSource: 'ffprobe' | 'mp4-header' | 'webm-header' | 'unknown';
 }
-
 export interface ProbeMediaOptions {
   readonly ffprobePath?: string | null;
   readonly runFfprobe?: (
@@ -24,7 +21,6 @@ export interface ProbeMediaOptions {
     filePath: string,
   ) => Promise<{ readonly stdout: string }>;
 }
-
 const UNKNOWN_MEDIA_INFO: ProbedMediaInfo = {
   durationMs: null,
   fps: null,
@@ -35,7 +31,6 @@ const UNKNOWN_MEDIA_INFO: ProbedMediaInfo = {
   audioSampleRate: null,
   probeSource: 'unknown',
 };
-
 function parseFpsFraction(raw: unknown): number | null {
   if (typeof raw !== 'string') return null;
   const parts = raw.split('/');
@@ -50,7 +45,6 @@ function parseFpsFraction(raw: unknown): number | null {
   const single = Number(raw);
   return Number.isFinite(single) && single > 0 ? Number(single.toFixed(3)) : null;
 }
-
 export function parseFfprobeJsonOutput(rawJson: string): ProbedMediaInfo | null {
   try {
     const parsed = JSON.parse(rawJson) as {
@@ -69,7 +63,6 @@ export function parseFfprobeJsonOutput(rawJson: string): ProbedMediaInfo | null 
     const streams = Array.isArray(parsed.streams) ? parsed.streams : [];
     const video = streams.find((s) => s.codec_type === 'video');
     const audio = streams.find((s) => s.codec_type === 'audio');
-
     const rawDur =
       typeof parsed.format?.duration === 'string' || typeof parsed.format?.duration === 'number'
         ? Number(parsed.format.duration)
@@ -78,13 +71,11 @@ export function parseFfprobeJsonOutput(rawJson: string): ProbedMediaInfo | null 
           : NaN;
     const durationMs =
       Number.isFinite(rawDur) && rawDur > 0 ? Math.round(rawDur * 1000) : null;
-
     const width =
       typeof video?.width === 'number' && video.width > 0 ? Math.round(video.width) : null;
     const height =
       typeof video?.height === 'number' && video.height > 0 ? Math.round(video.height) : null;
     const fps = parseFpsFraction(video?.avg_frame_rate) ?? parseFpsFraction(video?.r_frame_rate);
-
     const audioChannels =
       typeof audio?.channels === 'number' && audio.channels > 0 ? Math.round(audio.channels) : null;
     const rawSampleRate =
@@ -93,7 +84,6 @@ export function parseFfprobeJsonOutput(rawJson: string): ProbedMediaInfo | null 
         : NaN;
     const audioSampleRate =
       Number.isFinite(rawSampleRate) && rawSampleRate > 0 ? Math.round(rawSampleRate) : null;
-
     return {
       durationMs,
       fps,
@@ -108,11 +98,6 @@ export function parseFfprobeJsonOutput(rawJson: string): ProbedMediaInfo | null 
     return null;
   }
 }
-
-/**
- * Pure MP4 / ISO BMFF container header parser (fallback when ffprobe is absent).
- * Reads `moov/mvhd`, `trak/tkhd`, `mdia/mdhd`, `mdia/hdlr`, and `minf/stbl/stts`.
- */
 export function parseMp4ContainerMetadata(data: Uint8Array): ProbedMediaInfo {
   const bytes = Buffer.from(data.buffer, data.byteOffset, data.byteLength);
   const state: {
@@ -133,7 +118,6 @@ export function parseMp4ContainerMetadata(data: Uint8Array): ProbedMediaInfo {
     audioSampleRate: null,
   };
   let budget = 50_000;
-
   const readBoxes = (
     start: number,
     end: number,
@@ -156,7 +140,6 @@ export function parseMp4ContainerMetadata(data: Uint8Array): ProbedMediaInfo {
       pos += size;
     }
   };
-
   const inspectTrak = (start: number, end: number): void => {
     const trak: {
       trackKind: 'vide' | 'soun' | null;
@@ -173,7 +156,6 @@ export function parseMp4ContainerMetadata(data: Uint8Array): ProbedMediaInfo {
       mdDuration: null,
       sttsSampleDelta: null,
     };
-
     const inspectMinf = (minfStart: number, minfEnd: number): void => {
       readBoxes(minfStart, minfEnd, (type, bStart, bEnd) => {
         if (type === 'stbl') {
@@ -189,7 +171,6 @@ export function parseMp4ContainerMetadata(data: Uint8Array): ProbedMediaInfo {
         }
       });
     };
-
     readBoxes(start, end, (type, bStart, bEnd) => {
       if (type === 'tkhd' && bStart + 84 <= bEnd) {
         const version = bytes[bStart]!;
@@ -227,7 +208,6 @@ export function parseMp4ContainerMetadata(data: Uint8Array): ProbedMediaInfo {
         });
       }
     });
-
     if (trak.trackKind === 'vide') {
       if (state.width === null && trak.trakW !== null && trak.trakH !== null) {
         state.width = trak.trakW;
@@ -252,7 +232,6 @@ export function parseMp4ContainerMetadata(data: Uint8Array): ProbedMediaInfo {
       if (state.audioChannels === null) state.audioChannels = 2;
     }
   };
-
   readBoxes(0, bytes.length, (type, bStart, bEnd) => {
     if (type === 'moov') {
       readBoxes(bStart, bEnd, (mType, mbStart, mbEnd) => {
@@ -277,11 +256,9 @@ export function parseMp4ContainerMetadata(data: Uint8Array): ProbedMediaInfo {
       });
     }
   });
-
   if (state.durationMs === null && state.width === null && !state.hasAudio) {
     return UNKNOWN_MEDIA_INFO;
   }
-
   return {
     durationMs: state.durationMs,
     fps: state.fps,
@@ -293,10 +270,6 @@ export function parseMp4ContainerMetadata(data: Uint8Array): ProbedMediaInfo {
     probeSource: 'mp4-header',
   };
 }
-
-/**
- * Minimal EBML / WebM metadata scanner (detects audio track, video dimensions, duration).
- */
 export function parseWebmContainerMetadata(data: Uint8Array): ProbedMediaInfo {
   const bytes = Buffer.from(data.buffer, data.byteOffset, data.byteLength);
   const state: {
@@ -317,7 +290,6 @@ export function parseWebmContainerMetadata(data: Uint8Array): ProbedMediaInfo {
     audioSampleRate: null,
   };
   let budget = 50_000;
-
   const walk = (start: number, end: number): void => {
     let pos = start;
     while (pos < end && --budget > 0) {
@@ -327,7 +299,6 @@ export function parseWebmContainerMetadata(data: Uint8Array): ProbedMediaInfo {
       if (idLen < 1 || idLen > 4 || pos + idLen >= end) break;
       const id = bytes.readUIntBE(pos, idLen);
       pos += idLen;
-
       const firstSize = bytes[pos]!;
       const sizeLen = Math.clz32(firstSize) - 23;
       if (sizeLen < 1 || sizeLen > 8 || pos + sizeLen > end) break;
@@ -343,7 +314,6 @@ export function parseWebmContainerMetadata(data: Uint8Array): ProbedMediaInfo {
         size = end - pos;
       }
       if (!Number.isSafeInteger(size) || size < 0 || pos + size > end) break;
-
       if (
         id === 0x18538067 ||
         id === 0x1549a966 ||
@@ -374,17 +344,14 @@ export function parseWebmContainerMetadata(data: Uint8Array): ProbedMediaInfo {
       pos += size;
     }
   };
-
   walk(0, bytes.length);
   const durationMs =
     state.durationUnits !== null && Number.isFinite(state.durationUnits) && state.durationUnits > 0
       ? Math.round((state.durationUnits * state.timecodeScaleNs) / 1_000_000)
       : null;
-
   if (durationMs === null && state.width === null && !state.hasAudio) {
     return UNKNOWN_MEDIA_INFO;
   }
-
   return {
     durationMs,
     fps: null,
@@ -396,7 +363,6 @@ export function parseWebmContainerMetadata(data: Uint8Array): ProbedMediaInfo {
     probeSource: 'webm-header',
   };
 }
-
 async function readBoundedHeaderBytes(absPath: string): Promise<Uint8Array | null> {
   try {
     const fileStat = await stat(absPath);
@@ -410,7 +376,6 @@ async function readBoundedHeaderBytes(absPath: string): Promise<Uint8Array | nul
         await handle.read(buf, 0, toRead, 0);
         return buf;
       }
-      // Read first 2 MiB + last 2 MiB (covers faststart & moov-at-end MP4 files)
       const headSize = 2 * 1024 * 1024;
       const tailSize = 2 * 1024 * 1024;
       await handle.read(buf, 0, headSize, 0);
@@ -423,7 +388,6 @@ async function readBoundedHeaderBytes(absPath: string): Promise<Uint8Array | nul
     return null;
   }
 }
-
 export async function probeMediaFile(
   absPath: string,
   options: ProbeMediaOptions = {},
@@ -432,7 +396,6 @@ export async function probeMediaFile(
     options.ffprobePath !== undefined
       ? options.ffprobePath
       : resolveMediaBinary('ffprobe').path;
-
   if (ffprobeBin) {
     try {
       const runner =
@@ -458,10 +421,8 @@ export async function probeMediaFile(
       /* Fall back cleanly to pure container parser */
     }
   }
-
   const headerBytes = await readBoundedHeaderBytes(absPath);
   if (!headerBytes) return UNKNOWN_MEDIA_INFO;
-
   const ext = extname(absPath).toLowerCase();
   if (ext === '.webm' || ext === '.mkv') {
     return parseWebmContainerMetadata(headerBytes);

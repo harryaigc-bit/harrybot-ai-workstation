@@ -1,4 +1,3 @@
-/** M10 portfolio business ownership; existing Prompt/Core wire identities stay unchanged. */
 export const PORTFOLIO_ERROR_CODES = {
   PORTFOLIO_INVALID_CONTRACT: 'HAIRUIBO_PTF_E_0001',
   PORTFOLIO_OWNERSHIP_MISMATCH: 'HAIRUIBO_PTF_E_0002',

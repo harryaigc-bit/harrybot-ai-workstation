@@ -1,8 +1,3 @@
-/**
- * 世界观 tab: in-tab navigation (世界规则 / 阵营 · 组织) and the two panes. Entries are Story Engine
- * world entries; faction members are references to 角色库 characters. Which pane is open is a
- * device-local preference of the Work.
- */
 import { useState } from 'react';
 import type { WorkDto, WorldEntryDto } from '@hairuibo/ipc-contracts';
 import { ConfirmDialog, TextPromptDialog } from '../../shell/DialogKit';
@@ -18,9 +13,7 @@ import { useWorld } from './use-world';
 import type { EditableWorldKind } from './use-world';
 import type { WorldSection } from '../../../shared/world-bible';
 import { WorldBibleDialog } from './WorldBible';
-
 type WorldView = 'rules' | 'factions';
-
 type WorldDialog =
   | {
       readonly kind: 'setting';
@@ -34,20 +27,17 @@ type WorldDialog =
       readonly entry: WorldEntryDto;
       readonly candidates: readonly LibraryCharacter[];
     };
-
 const ADD_COPY: Readonly<Record<EditableWorldKind, { title: string; label: string }>> = {
   RULE: { title: '添加世界规则', label: '规则名称' },
   FACTION: { title: '添加阵营 / 组织', label: '名称' },
   SETTING: { title: '添加背景设定', label: '名称' },
 };
-
 export function WorldTab({ work }: { readonly work: WorkDto }): React.ReactElement {
   const { projectId, readOnly, workspace, patchWorkspace } = useWritingDesk();
   const { toast } = useFeedback();
   const world = useWorld(work.storyId);
   const [view, setView] = useState<WorldView>(workspace.subView?.world ?? 'rules');
   const [dialog, setDialog] = useState<WorldDialog | null>(null);
-
   const fail = (error: unknown): void =>
     toast(error instanceof Error ? error.message : describeIpcError(error));
   const pick = (next: WorldView): void => {
@@ -55,7 +45,6 @@ export function WorldTab({ work }: { readonly work: WorkDto }): React.ReactEleme
     patchWorkspace({ subView: { world: next } });
   };
   const close = (): void => setDialog(null);
-
   const openMemberPicker = (entry: WorldEntryDto): void => {
     loadLibraryCharacters(projectId, work.category)
       .then((library) => {
@@ -68,7 +57,6 @@ export function WorldTab({ work }: { readonly work: WorkDto }): React.ReactEleme
       })
       .catch(fail);
   };
-
   return (
     <>
       <TabNav title="世界观">

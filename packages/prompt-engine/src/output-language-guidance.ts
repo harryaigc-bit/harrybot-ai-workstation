@@ -3,13 +3,10 @@ import {
   resolvePromptOutputLanguages,
   type PromptOutputLanguages,
 } from '@hairuibo/prompt-domain';
-
 export interface OutputLanguageGuidanceOptions {
   readonly targetModel?: string;
   readonly creativeProfile?: 'MOVIE' | 'SHORT_DRAMA';
 }
-
-/** The existing generation returns the selected language directly. No translation or second version. */
 export function withOutputLanguageGuidance<
   T extends {
     purpose: string;

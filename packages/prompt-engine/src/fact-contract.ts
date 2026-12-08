@@ -30,7 +30,6 @@ import type {
   PromptSourceProvenance,
   PromptSourceSnapshot,
 } from '@hairuibo/prompt-domain';
-
 export interface SelectedCharacterFacts {
   character: Character;
   state: CharacterState;
@@ -50,7 +49,6 @@ export interface SelectedExpressionFacts {
 export type BlockingFacts = ReturnType<BlockingPresetService['getBlockingPresetDetail']>;
 export type PlaceFacts = ReturnType<PlaceService['getPlace']>;
 export type RouteFacts = ReturnType<RouteService['getRoute']>;
-
 export interface CoverageSetupPromptFact {
   readonly shotId: string;
   readonly segmentId: string;
@@ -65,8 +63,6 @@ export interface CoverageSetupPromptFact {
   readonly coverageDurationSec?: number;
   readonly notes?: string;
 }
-
-/** Ports bind directly to scoped M08 public service methods in Main. */
 export interface M08PromptFactReaders {
   characterStates?(projectId: string, characterId: string): readonly CharacterState[];
   characterTimelineEvents?(projectId: string, characterId: string): readonly CharacterTimelineEvent[];
@@ -113,7 +109,6 @@ export interface M08PromptFactReaders {
   dialogue(id: string): DialogueTimelineDTO;
   idiom(id: string): DatabaseEntry;
 }
-
 export interface PromptSourceFacts {
   project: PromptSourceSnapshot<Project>;
   story?: PromptSourceSnapshot<Story>;
@@ -135,7 +130,6 @@ export interface PromptSourceFacts {
   routes: PromptSourceSnapshot<RouteFacts>[];
   requiredFacts: string[];
 }
-
 export interface PromptFactProjection {
   context: Pick<
     GenerateDirectorPlanRequest['context'],

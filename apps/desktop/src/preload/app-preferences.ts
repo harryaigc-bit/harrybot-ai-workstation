@@ -1,4 +1,3 @@
-/** Preload bridge for the application preferences (no project needed). */
 import { ipcRenderer } from 'electron';
 import { APP_UPDATE_CHANNELS } from '../shared/app-update';
 import type { AppUpdateStatus } from '../shared/app-update';
@@ -14,7 +13,6 @@ import type {
   StorageOverview,
   StoragePathKey,
 } from '../shared/app-preferences';
-
 export function createAppPreferencesApi(): HairuiboPreferencesApi {
   const update = (
     channel: (typeof APP_UPDATE_CHANNELS)[keyof typeof APP_UPDATE_CHANNELS],

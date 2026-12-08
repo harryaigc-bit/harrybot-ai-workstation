@@ -1,15 +1,3 @@
-/**
- * Writing Desk — notes (Pre-M14 DEC-01 + G-11)
- *
- * One typed `Note` replaces separate tables for research (资料), author notes, scene comments /
- * review remarks (评论 / 备注), continuity observations and analysis the author chose to SAVE.
- * Actual files stay in the Asset Engine: an attachment is an `AssetReference` (domain STORY,
- * target type STORY_NOTE) and the Asset itself is never touched. A note may be anchored to ONE
- * object of its story (scene, beat, character, world entry, event, script document); when that
- * object disappears the note is kept as a story-level note. The ephemeral overview of the 分析 tab
- * is computed elsewhere and is never stored as a note.
- */
-
 import type Database from 'better-sqlite3';
 import { AssetReferenceService } from '@hairuibo/asset-core';
 import { generateUuid, nowIso } from '@hairuibo/database';
@@ -27,17 +15,13 @@ import {
   WD_ORIGINS,
   type WdOrigin,
 } from './writing-desk-common';
-
 export const NOTE_KINDS = ['RESEARCH', 'NOTE', 'COMMENT', 'CONTINUITY', 'ANALYSIS'] as const;
 export type NoteKind = (typeof NOTE_KINDS)[number];
 const RESOLVABLE: readonly NoteKind[] = ['COMMENT', 'CONTINUITY'];
-
 export const NOTE_ATTACHMENT_ROLES = ['REFERENCE', 'ATTACHMENT'] as const;
 export type NoteAttachmentRole = (typeof NOTE_ATTACHMENT_ROLES)[number];
-
 export type NoteAnchorType =
   'STORY' | 'SCENE' | 'BEAT' | 'CHARACTER' | 'WORLD_ENTRY' | 'EVENT' | 'SCRIPT_DOCUMENT';
-
 export interface NoteAnchorInput {
   readonly sceneId?: string;
   readonly beatId?: string;
@@ -46,7 +30,6 @@ export interface NoteAnchorInput {
   readonly eventId?: string;
   readonly scriptDocumentId?: string;
 }
-
 export interface NoteAttachmentView {
   readonly referenceId: string;
   readonly assetId: string;
@@ -55,7 +38,6 @@ export interface NoteAttachmentView {
   readonly sizeBytes: number;
   readonly role: string;
 }
-
 export interface NoteView {
   readonly id: string;
   readonly projectId: string;
@@ -71,28 +53,23 @@ export interface NoteView {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
 export interface NoteCreate {
   readonly kind: unknown;
   readonly title?: unknown;
   readonly body?: unknown;
   readonly anchor?: NoteAnchorInput;
-  /** Service-level only; the IPC layer never passes it (always USER). */
   readonly origin?: unknown;
 }
-
 export interface NotePatch {
   readonly title?: unknown;
   readonly body?: unknown;
   readonly resolved?: unknown;
 }
-
 export interface NoteFilter {
   readonly kind?: unknown;
   readonly resolved?: unknown;
   readonly anchor?: NoteAnchorInput;
 }
-
 interface NoteRow {
   id: string;
   project_id: string;
@@ -111,7 +88,6 @@ interface NoteRow {
   created_at: string;
   updated_at: string;
 }
-
 const ANCHOR_COLUMNS: ReadonlyArray<readonly [keyof NoteAnchorInput, string, NoteAnchorType]> = [
   ['sceneId', 'scene_id', 'SCENE'],
   ['beatId', 'beat_id', 'BEAT'],
@@ -120,18 +96,14 @@ const ANCHOR_COLUMNS: ReadonlyArray<readonly [keyof NoteAnchorInput, string, Not
   ['eventId', 'event_id', 'EVENT'],
   ['scriptDocumentId', 'script_document_id', 'SCRIPT_DOCUMENT'],
 ];
-
 function notFound(noteId: string): HairuiboError {
   return new HairuiboError(STORY_ERROR_CODES.WD_NOTE_NOT_FOUND, '备注不存在', { noteId });
 }
-
 export class WritingNoteService {
   private readonly references: AssetReferenceService;
-
   constructor(private readonly db: Database.Database) {
     this.references = new AssetReferenceService(db);
   }
-
   list(projectId: string, storyId: string, filter: NoteFilter = {}): NoteView[] {
     requireLiveStory(this.db, projectId, storyId);
     const clauses = ['n.project_id = ?', 'n.story_id = ?'];
@@ -156,11 +128,9 @@ export class WritingNoteService {
       .all(...params) as NoteRow[];
     return rows.map((row) => this.toView(row));
   }
-
   get(projectId: string, noteId: string): NoteView {
     return this.toView(this.row(projectId, noteId));
   }
-
   create(projectId: string, storyId: string, input: NoteCreate): NoteView {
     requireLiveStory(this.db, projectId, storyId);
     const kind = oneOfValue('kind', input.kind, NOTE_KINDS);
@@ -198,7 +168,6 @@ export class WritingNoteService {
       );
     return this.get(projectId, id);
   }
-
   update(projectId: string, noteId: string, patch: NotePatch): NoteView {
     const row = this.row(projectId, noteId);
     const title =
@@ -223,8 +192,6 @@ export class WritingNoteService {
       .run(title, body, resolvedAt, nowIso(), noteId, projectId);
     return this.get(projectId, noteId);
   }
-
-  /** Deletes the note and its attachment references; the Assets themselves are kept. */
   delete(projectId: string, noteId: string): void {
     this.row(projectId, noteId);
     this.db.transaction(() => {
@@ -239,7 +206,6 @@ export class WritingNoteService {
         .run(noteId, projectId);
     })();
   }
-
   attachAsset(
     projectId: string,
     noteId: string,
@@ -269,7 +235,6 @@ export class WritingNoteService {
     this.db.prepare('UPDATE t_wd_note SET updated_at = ? WHERE id = ?').run(nowIso(), noteId);
     return this.get(projectId, noteId);
   }
-
   detachAsset(projectId: string, referenceId: string): NoteView {
     const reference = this.db
       .prepare(
@@ -286,8 +251,6 @@ export class WritingNoteService {
       .run(nowIso(), reference.target_id);
     return this.get(projectId, reference.target_id);
   }
-
-  /** Scenes and beats are soft-deleted by the Story Engine; documents by status. */
   private anchorAlive(column: string, id: string): boolean {
     const sql: Record<string, string> = {
       scene_id: 'SELECT 1 AS ok FROM t_story_scene WHERE id = ? AND deleted_at IS NULL',
@@ -298,7 +261,6 @@ export class WritingNoteService {
     const query = sql[column];
     return query === undefined ? true : this.db.prepare(query).get(id) !== undefined;
   }
-
   private singleAnchor(
     anchor: NoteAnchorInput | undefined,
   ): { column: string; id: string; type: NoteAnchorType } | null {
@@ -316,7 +278,6 @@ export class WritingNoteService {
     if (typeof id !== 'string') throw wdInvalid(String(key));
     return { column, id, type };
   }
-
   private checkAnchor(projectId: string, storyId: string, column: string, id: string): void {
     switch (column) {
       case 'scene_id':
@@ -344,14 +305,12 @@ export class WritingNoteService {
       }
     }
   }
-
   private requireOwned(table: string, projectId: string, storyId: string, id: string): void {
     const row = this.db
       .prepare(`SELECT id FROM ${table} WHERE id = ? AND project_id = ? AND story_id = ?`)
       .get(id, projectId, storyId);
     if (row === undefined) throw targetInvalid(table);
   }
-
   private row(projectId: string, noteId: string): NoteRow {
     const row = this.db
       .prepare(
@@ -363,7 +322,6 @@ export class WritingNoteService {
     if (row === undefined) throw notFound(noteId);
     return row;
   }
-
   private toView(row: NoteRow): NoteView {
     let anchorType: NoteAnchorType = 'STORY';
     let anchorId: string | null = null;

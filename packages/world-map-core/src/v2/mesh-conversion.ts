@@ -12,7 +12,6 @@ import {
   validId,
   validateBlankTerrain,
 } from './terrain-validation';
-
 export const MESH_CONVERSION_LIMITS = Object.freeze({
   maxVertices: 100_000,
   maxTriangles: 100_000,
@@ -26,9 +25,7 @@ export interface TriangleMeshSource {
 export interface MeshConversionOptions {
   readonly terrain: BlankTerrainInput;
   readonly sourceUnit: ImportSourceUnit;
-  /** Y_UP maps model (x,y,z) to ENU (x,-z,y); Z_UP maps (x,y,z) directly. */
   readonly axis: 'Z_UP' | 'Y_UP';
-  /** Column-major affine model transform, applied before axis/unit conversion. */
   readonly transform: readonly number[];
   readonly intersection: 'HIGHEST' | 'LOWEST' | 'REJECT_MULTIPLE';
 }
@@ -46,7 +43,6 @@ export interface MeshConversionDiagnostics {
 export interface MeshConversionProposal {
   readonly snapshot: TerrainSnapshot;
   readonly diagnostics: MeshConversionDiagnostics;
-  /** Detached original mesh; never replaced with the sampled terrain. */
   readonly source: TriangleMeshSource;
 }
 type Point = readonly [number, number, number];
@@ -56,8 +52,6 @@ interface Triangle {
   c: Point;
   denominator: number;
 }
-
-/** Explicit proposal only. No live terrain/session/asset is reachable from this function. */
 export function proposeMeshConversion(
   source: unknown,
   options: unknown,
@@ -167,7 +161,6 @@ export function proposeMeshConversion(
     multipleIntersections = 0,
     precisionLossSamples = 0,
     maxElevationRoundingError = 0;
-  // ponytail: bounded direct triangle scan; add spatial indexing if larger accepted budgets require it.
   for (let y = b.minY; y <= b.maxY; y++)
     for (let x = b.minX; x <= b.maxX; x++) {
       const east = c.originEast + x * c.spacingEast,
@@ -189,7 +182,6 @@ export function proposeMeshConversion(
         const height = wa * t.a[2] + wb * t.b[2] + wc * t.c[2];
         if (!validElevation(height))
           return failure('INVALID_CONTRACT', 'Mesh interpolation exceeds Float32 range');
-        // Adjacent coplanar triangles share one intersection; distinct layers remain explicit.
         if (first === null) first = height;
         else if (
           Math.abs(first - height) >

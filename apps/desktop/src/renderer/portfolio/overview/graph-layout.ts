@@ -1,12 +1,10 @@
 import type { CharacterRelationDto } from '@hairuibo/ipc-contracts';
-
 export interface GraphSeedCharacter {
   readonly id: string;
   readonly name: string;
   readonly roleLabel?: string | null;
   readonly defaultStateId?: string | null;
 }
-
 export interface GraphNode {
   readonly id: string;
   readonly name: string;
@@ -17,7 +15,6 @@ export interface GraphNode {
   readonly roleLabel?: string | null;
   readonly isolated?: boolean;
 }
-
 export interface GraphEdge {
   readonly id: string;
   readonly from: string;
@@ -28,7 +25,6 @@ export interface GraphEdge {
   readonly lane: number;
   readonly lanes: number;
 }
-
 export interface VisualEdge {
   readonly id: string;
   readonly primary: GraphEdge;
@@ -39,19 +35,15 @@ export interface VisualEdge {
   readonly lane: number;
   readonly lanes: number;
 }
-
 export interface Graph {
   readonly nodes: readonly GraphNode[];
   readonly edges: readonly GraphEdge[];
 }
-
 export type GraphLayoutMode = 'cluster' | 'force' | 'faction';
-
 export interface NodePositionOverride {
   readonly x: number;
   readonly y: number;
 }
-
 export interface FactionHull {
   readonly id: string;
   readonly name: string;
@@ -62,22 +54,17 @@ export interface FactionHull {
   readonly labelX: number;
   readonly labelY: number;
 }
-
 export interface ApplyLayoutOptions {
   readonly aspect?: number;
   readonly nodeRadii?: ReadonlyMap<string, number>;
 }
-
 const NODE_SPACING = 146;
 const GROUP_GAP = 96;
-
 const pairKey = (a: string, b: string): string => JSON.stringify(a < b ? [a, b] : [b, a]);
-
 export function stripFactionParentheses(name: string): string {
   const cleaned = name.replace(/[（(][^）)]*[）)]\s*$/u, '').trim();
   return cleaned || name;
 }
-
 export function buildVisualEdges(edges: readonly GraphEdge[]): VisualEdge[] {
   const byPair = new Map<string, GraphEdge[]>();
   for (const edge of edges) {
@@ -86,14 +73,12 @@ export function buildVisualEdges(edges: readonly GraphEdge[]): VisualEdge[] {
     list.push(edge);
     byPair.set(key, list);
   }
-
   const out: VisualEdge[] = [];
   for (const group of byPair.values()) {
     const sample = group[0]!;
     const canonA = sample.from < sample.to ? sample.from : sample.to;
     const forward = group.filter((e) => e.from === canonA).sort((a, b) => a.id.localeCompare(b.id));
     const backward = group.filter((e) => e.from !== canonA).sort((a, b) => a.id.localeCompare(b.id));
-
     const pairedCount = Math.min(forward.length, backward.length);
     const combined: Omit<VisualEdge, 'lane' | 'lanes'>[] = [];
     for (let i = 0; i < pairedCount; i += 1) {
@@ -128,7 +113,6 @@ export function buildVisualEdges(edges: readonly GraphEdge[]): VisualEdge[] {
         to: p.to,
       });
     }
-
     const totalLanes = combined.length;
     combined.forEach((item, idx) => {
       out.push({
@@ -138,10 +122,8 @@ export function buildVisualEdges(edges: readonly GraphEdge[]): VisualEdge[] {
       });
     });
   }
-
   return out;
 }
-
 export function layoutGraph(
   relations: readonly CharacterRelationDto[],
   extraCharacters: readonly GraphSeedCharacter[] = [],
@@ -220,8 +202,6 @@ export function layoutGraph(
       height: bounds.height + GROUP_GAP,
     });
   }
-
-  // Give unrelated clusters their own space and wrap rows to keep the full graph close to square.
   const rowWidth =
     Math.sqrt(groups.reduce((sum, group) => sum + group.width * group.height, 0)) * 1.35;
   const positions = new Map<string, GraphNode>();
@@ -244,8 +224,6 @@ export function layoutGraph(
     left += width;
     rowHeight = Math.max(rowHeight, height);
   }
-
-  // Place unlinked seed characters in a tidy grid below linked clusters (or centered if empty).
   const isolatedChars = seedExtras
     .filter((ch) => !positions.has(ch.id))
     .sort((a, b) => a.name.localeCompare(b.name, 'zh') || a.id.localeCompare(b.id));
@@ -282,7 +260,6 @@ export function layoutGraph(
       });
     });
   }
-
   const pairs = new Map<string, string[]>();
   for (const relation of relations) {
     const key = pairKey(relation.fromCharacterId, relation.toCharacterId);
@@ -311,7 +288,6 @@ export function layoutGraph(
   );
   return { nodes: sortedNodes, edges };
 }
-
 function resolveNodeOverlaps(
   items: { id: string; x: number; y: number }[],
   nodeRadii: ReadonlyMap<string, number> | undefined,
@@ -326,7 +302,6 @@ function resolveNodeOverlaps(
         const b = items[j]!;
         const rA = nodeRadii?.get(a.id) ?? 22;
         const rB = nodeRadii?.get(b.id) ?? 22;
-        // Minimum clearance includes the bottom name label footprint.
         const minDx = rA + rB + 46;
         const minDy = rA + rB + 48;
         const dx = b.x - a.x;
@@ -357,7 +332,6 @@ function resolveNodeOverlaps(
     if (!moved) break;
   }
 }
-
 export function applyGraphLayout(
   graph: Graph,
   mode: GraphLayoutMode,
@@ -369,7 +343,6 @@ export function applyGraphLayout(
   const aspect = Math.max(1.0, Math.min(2.6, options?.aspect ?? 1.85));
   const nodeRadii = options?.nodeRadii;
   let nodes: GraphNode[] = [...graph.nodes];
-
   if (mode === 'cluster' && nodes.length > 2) {
     const bounds = graphBounds(nodes);
     const centerX = bounds.left + bounds.width / 2;
@@ -409,14 +382,12 @@ export function applyGraphLayout(
       const ib = indexById.get(b);
       if (ia !== undefined && ib !== undefined) edgeIndices.push([ia, ib]);
     }
-
     const cx0 = state.reduce((sum, s) => sum + s.x, 0) / state.length;
     const cy0 = state.reduce((sum, s) => sum + s.y, 0) / state.length;
     const repulseK = NODE_SPACING * NODE_SPACING * 1.9;
     const desiredEdge = NODE_SPACING * 1.25;
     const gravityY = 0.032;
     const gravityX = gravityY / Math.max(1.15, aspect);
-
     for (let iter = 0; iter < 120; iter += 1) {
       const fx = new Float64Array(state.length);
       const fy = new Float64Array(state.length);
@@ -459,9 +430,7 @@ export function applyGraphLayout(
         item.y += Math.max(-clamp, Math.min(clamp, fy[i]! * stepScale));
       }
     }
-
     resolveNodeOverlaps(state, nodeRadii, 45);
-
     const minX = Math.min(...state.map((s) => s.x));
     const minY = Math.min(...state.map((s) => s.y));
     const shiftX = GROUP_GAP / 2 - minX;
@@ -544,17 +513,14 @@ export function applyGraphLayout(
     }
     nodes = nextNodes;
   }
-
   if (pinnedPositions && Object.keys(pinnedPositions).length > 0) {
     nodes = nodes.map((node) => {
       const pin = pinnedPositions[node.id];
       return pin ? { ...node, x: pin.x, y: pin.y } : node;
     });
   }
-
   return { nodes, edges: graph.edges };
 }
-
 export function computeNeighborhood(
   edges: readonly GraphEdge[],
   rootId: string,
@@ -589,7 +555,6 @@ export function computeNeighborhood(
   }
   return { nodeIds, edgeIds, hopByNode };
 }
-
 function convexHull(points: readonly { x: number; y: number }[]): { x: number; y: number }[] {
   const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y);
   if (sorted.length <= 2) return sorted;
@@ -615,7 +580,6 @@ function convexHull(points: readonly { x: number; y: number }[]): { x: number; y
   upper.pop();
   return [...lower, ...upper];
 }
-
 function smoothClosedPath(hull: readonly { x: number; y: number }[]): string {
   if (hull.length < 3) return '';
   const mids = hull.map((p, i) => {
@@ -632,12 +596,10 @@ function smoothClosedPath(hull: readonly { x: number; y: number }[]): string {
   segs.push('Z');
   return segs.join(' ');
 }
-
 interface Pt {
   readonly x: number;
   readonly y: number;
 }
-
 function chaikinClosed(pts: readonly Pt[], rounds = 2): Pt[] {
   let cur = [...pts];
   for (let r = 0; r < rounds; r += 1) {
@@ -653,7 +615,6 @@ function chaikinClosed(pts: readonly Pt[], rounds = 2): Pt[] {
   }
   return cur;
 }
-
 function extractMarchingLoops(
   field: Float64Array,
   cols: number,
@@ -670,7 +631,6 @@ function extractMarchingLoops(
     const t = Math.max(0.05, Math.min(0.95, (iso - va) / denom));
     return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
   };
-
   for (let r = 0; r < rows - 1; r += 1) {
     for (let c = 0; c < cols - 1; c += 1) {
       const v0 = field[r * cols + c]!;
@@ -690,7 +650,6 @@ function extractMarchingLoops(
       const right = interp(p1, v1, p2, v2);
       const bottom = interp(p3, v3, p2, v2);
       const left = interp(p0, v0, p3, v3);
-
       switch (idx) {
         case 1:
         case 14:
@@ -737,7 +696,6 @@ function extractMarchingLoops(
       }
     }
   }
-
   if (segs.length === 0) return [];
   const keyOf = (p: Pt): string => `${Math.round(p.x * 20)},${Math.round(p.y * 20)}`;
   const adj = new Map<string, number[]>();
@@ -751,7 +709,6 @@ function extractMarchingLoops(
     lb.push(i);
     adj.set(kb, lb);
   });
-
   const used = new Uint8Array(segs.length);
   const loops: Pt[][] = [];
   for (let i = 0; i < segs.length; i += 1) {
@@ -781,14 +738,12 @@ function extractMarchingLoops(
       chain.push(head);
     }
     if (chain.length >= 4) {
-      // Remove duplicate closing point if identical to start.
       if (keyOf(chain[0]!) === keyOf(chain[chain.length - 1]!)) chain.pop();
       if (chain.length >= 3) loops.push(chain);
     }
   }
   return loops;
 }
-
 function loopAreaBounds(loop: readonly Pt[]): {
   area: number;
   minX: number;
@@ -814,7 +769,6 @@ function loopAreaBounds(loop: readonly Pt[]): {
       : (minX + maxX) / 2;
   return { area: Math.max(1, (maxX - minX) * (maxY - minY)), minX, maxX, minY, maxY, topX };
 }
-
 export function computeFactionHulls(
   nodes: readonly {
     readonly id: string;
@@ -837,7 +791,6 @@ export function computeFactionHulls(
       members: typeof nodes[number][];
     }
   >();
-
   for (const node of nodes) {
     const list = factionsByNode.get(node.id);
     if (!list || list.length === 0) continue;
@@ -855,11 +808,9 @@ export function computeFactionHulls(
       byFaction.set(faction.id, item);
     }
   }
-
   const hulls: FactionHull[] = [];
   for (const [id, entry] of byFaction) {
     if (entry.members.length < 2) continue;
-
     const nonMembers = nodes.filter((n) => !entry.memberIds.has(n.id));
     let minX = Infinity;
     let maxX = -Infinity;
@@ -872,7 +823,6 @@ export function computeFactionHulls(
       minY = Math.min(minY, m.y - pad);
       maxY = Math.max(maxY, m.y + pad);
     }
-
     const w = maxX - minX;
     const h = maxY - minY;
     const step = Math.max(10, Math.min(14, Math.ceil(Math.max(w, h) / 46)));
@@ -880,7 +830,6 @@ export function computeFactionHulls(
     const rows = Math.max(4, Math.ceil(h / step) + 1);
     const field = new Float64Array(cols * rows);
     const iso = 0.42;
-
     for (let r = 0; r < rows; r += 1) {
       const py = minY + r * step;
       for (let c = 0; c < cols; c += 1) {
@@ -907,11 +856,9 @@ export function computeFactionHulls(
         field[r * cols + c] = val;
       }
     }
-
     const loops = extractMarchingLoops(field, cols, rows, minX, minY, step, iso);
     let path = '';
     let primaryMeta: ReturnType<typeof loopAreaBounds> | null = null;
-
     if (loops.length > 0) {
       const renderedLoops: string[] = [];
       for (const loop of loops) {
@@ -926,7 +873,6 @@ export function computeFactionHulls(
       }
       path = renderedLoops.join(' ');
     }
-
     if (!path || !primaryMeta) {
       const fallbackPts: Pt[] = [];
       for (const m of entry.members) {
@@ -941,15 +887,12 @@ export function computeFactionHulls(
       if (!path) continue;
       primaryMeta = loopAreaBounds(hull);
     }
-
     const shortName = stripFactionParentheses(entry.name);
     const pillHalfW = Math.min(110, Math.max(44, shortName.length * 6.5 + 16));
     const pillHalfH = 13;
-
     const collidesWithNode = (lx: number, ly: number): boolean =>
       nodes.some((n) => {
         const r = (n.radius ?? 22) * n.scale;
-        // Check overlap with node circle and bottom name label region.
         const hitsCircle =
           Math.abs(lx - n.x) < pillHalfW + r + 4 && Math.abs(ly - n.y) < pillHalfH + r + 4;
         const labelCenterY = n.y + (r + 6) + 10;
@@ -957,7 +900,6 @@ export function computeFactionHulls(
           Math.abs(lx - n.x) < pillHalfW + 38 && Math.abs(ly - labelCenterY) < pillHalfH + 10;
         return hitsCircle || hitsLabel;
       });
-
     const candidates: readonly [number, number][] = [
       [primaryMeta.topX, primaryMeta.minY - 14],
       [primaryMeta.topX, primaryMeta.minY - 30],
@@ -974,7 +916,6 @@ export function computeFactionHulls(
         break;
       }
     }
-
     hulls.push({
       id,
       name: entry.name,
@@ -988,7 +929,6 @@ export function computeFactionHulls(
   }
   return hulls;
 }
-
 export function graphBounds(nodes: readonly GraphNode[]): {
   left: number;
   top: number;
@@ -1008,7 +948,6 @@ export function graphBounds(nodes: readonly GraphNode[]): {
   }
   return { left, top, width: right - left, height: bottom - top };
 }
-
 export function matches(query: string, ...texts: readonly string[]): boolean {
   const needle = query.trim().toLocaleLowerCase();
   return needle === '' || texts.some((text) => text.toLocaleLowerCase().includes(needle));

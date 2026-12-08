@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Icon } from '../shell/Icon';
-import { readMedia } from './AssetMedia';
+import { directAssetMediaUrl, readMedia } from './AssetMedia';
 import { referencesFrom } from './character-shapes';
 import { onCharacterAssetsChanged } from './asset-events';
-
 const IMAGE_SLOT_PRIORITY = [
   'PORTRAIT',
   'FACE_CLOSEUP',
@@ -13,7 +12,6 @@ const IMAGE_SLOT_PRIORITY = [
   'SIDE_VIEW',
   'BACK_VIEW',
 ] as const;
-
 export function StateLookThumb({
   projectId,
   stateId,
@@ -33,12 +31,10 @@ export function StateLookThumb({
   const [image, setImage] = useState<{ key: string; url: string } | null>(null);
   const rolesKey = roles ? roles.join(',') : '';
   const key = `${projectId}:${stateId}:${rolesKey}:${revision}`;
-
   useEffect(
     () => onCharacterAssetsChanged(projectId, stateId, () => setRevision((v) => v + 1)),
     [projectId, stateId],
   );
-
   useEffect(() => {
     const controller = new AbortController();
     let objectUrl: string | null = null;
@@ -54,6 +50,11 @@ export function StateLookThumb({
       if (!chosen) return;
       const asset = await api.getAsset({ projectId, assetId: chosen.assetId });
       if (!asset.mimeType.startsWith('image/')) return;
+      const directUrl = directAssetMediaUrl(projectId, chosen.assetId, asset.currentVersionId);
+      if (directUrl !== null) {
+        if (!controller.signal.aborted) setImage({ key, url: directUrl });
+        return;
+      }
       const blob = await readMedia(projectId, chosen.assetId, asset.currentVersionId);
       if (controller.signal.aborted) return;
       objectUrl = URL.createObjectURL(blob);
@@ -61,13 +62,11 @@ export function StateLookThumb({
     })().catch(() => {
       if (!controller.signal.aborted) setImage(null);
     });
-
     return () => {
       controller.abort();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [projectId, stateId, key, roles]);
-
   if (image?.key === key) {
     return (
       <span className={className}>

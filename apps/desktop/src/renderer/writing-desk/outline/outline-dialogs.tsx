@@ -1,4 +1,3 @@
-/** Dialogs of the outline: category notice, add 幕/集, add 场, rename, summary and cast picker. */
 import type { WorkCategoryDto, WorkDto } from '@hairuibo/ipc-contracts';
 import { FormDialog } from '../../shell/DialogKit';
 import type { FormOption } from '../../shell/DialogKit';
@@ -15,7 +14,6 @@ import {
 } from './outline-model';
 import type { Outline } from './outline-model';
 import type { NewSceneInput } from './use-outline';
-
 export function NeedCategoryDialog({
   onClose,
 }: {
@@ -33,7 +31,6 @@ export function NeedCategoryDialog({
     />
   );
 }
-
 export function AddUnitDialog({
   work,
   outline,
@@ -68,7 +65,6 @@ export function AddUnitDialog({
     />
   );
 }
-
 export interface AddSceneDialogProps {
   readonly work: WorkDto;
   readonly outline: Outline;
@@ -77,7 +73,6 @@ export interface AddSceneDialogProps {
   readonly onCreate: (input: NewSceneInput) => Promise<unknown>;
   readonly onClose: () => void;
 }
-
 export function AddSceneDialog({
   work,
   outline,
@@ -119,7 +114,6 @@ export function AddSceneDialog({
       ? `将放入「${last.title ?? '序列'}」。`
       : `当前${label}还没有序列，将建立“序列 ${unit.sequences.length + 1}”用于存放新场景。`;
   };
-
   return (
     <FormDialog
       title="新增场"
@@ -174,7 +168,6 @@ export function AddSceneDialog({
     />
   );
 }
-
 export function RenameDialog({
   kind,
   title,
@@ -229,7 +222,6 @@ export function RenameDialog({
     />
   );
 }
-
 export function SummaryDialog({
   label,
   value,
@@ -251,7 +243,6 @@ export function SummaryDialog({
     />
   );
 }
-
 export function CastPickerDialog({
   candidates,
   onPick,

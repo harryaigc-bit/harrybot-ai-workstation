@@ -10,13 +10,11 @@ import {
   resolveEffectiveMaxSegmentSeconds,
   type PromptSegmentationPrefs,
 } from '../settings/settings-preferences';
-import { defaultMaxSegmentSecondsForModel, type PromptPlatform } from './prompt-model';
+import { type PromptPlatform } from './prompt-model';
 import type { PromptCallLogLine } from './promptUiState';
 import { notifyWorkflowTasks, taskStorageScopes } from '../shell/workflow-task-events';
-
 export type ScriptTaskPolicy = 'smart' | 'resume' | 'reuse' | 'overwrite';
 export type ScriptTaskStatus = 'pending' | 'running' | 'done' | 'failed' | 'cancelled';
-
 export interface ExistingScriptSegmentSummary {
   readonly id: string;
   readonly order: number;
@@ -27,7 +25,6 @@ export interface ExistingScriptSegmentSummary {
   readonly hasVideo: boolean;
   readonly hasDraftMeta: boolean;
 }
-
 export interface ScenePortfolioStatusSummary {
   readonly segments: ExistingScriptSegmentSummary[];
   readonly totalSegments: number;
@@ -38,7 +35,6 @@ export interface ScenePortfolioStatusSummary {
   readonly existingTotalSeconds: number;
   readonly completion: 'done' | 'partial' | 'empty_segments' | 'none';
 }
-
 export interface ScriptConversionTask {
   readonly id: string;
   readonly storyId: string;
@@ -66,7 +62,6 @@ export interface ScriptConversionTask {
   readonly generatedSegmentCount?: number;
   readonly importedToPortfolio?: boolean;
 }
-
 export type ScriptTaskDraftInput = Omit<
   ScriptConversionTask,
   | 'id'
@@ -78,7 +73,6 @@ export type ScriptTaskDraftInput = Omit<
   | 'generatedSegmentCount'
   | 'importedToPortfolio'
 >;
-
 export interface ScriptTaskQueueState {
   readonly tasks: readonly ScriptConversionTask[];
   readonly running: boolean;
@@ -86,19 +80,15 @@ export interface ScriptTaskQueueState {
   readonly pauseAfterCurrent: boolean;
   readonly continueOnError: boolean;
 }
-
 export const SCRIPT_TASK_POLICY_LABELS: Readonly<Record<ScriptTaskPolicy, string>> = {
   smart: '自动续跑',
   resume: '断点续跑',
   reuse: '沿用分段',
   overwrite: '覆盖重分',
 };
-
 export function roundScriptSeconds(value: number): number {
   return Math.round(value * 10) / 10;
 }
-
-/** Summarizes Portfolio production segments and breakpoint readiness for one matched scene/episode unit. */
 export function summarizeScenePortfolioStatus(
   unitId: string | undefined,
   portfolio: PortfolioLoadView | null,
@@ -155,7 +145,6 @@ export function summarizeScenePortfolioStatus(
             };
           })
       : [];
-
   const totalSegments = segments.length;
   const hasAnyRealContent = segments.some((seg) => seg.hasRealContent);
   const filledPrompts = segments.filter((seg) => seg.hasPrompt).length;
@@ -164,7 +153,6 @@ export function summarizeScenePortfolioStatus(
   const existingTotalSeconds = roundScriptSeconds(
     segments.reduce((sum, seg) => sum + seg.seconds, 0),
   );
-
   let completion: ScenePortfolioStatusSummary['completion'] = 'none';
   if (totalSegments > 0) {
     if (missingPrompts === 0) {
@@ -175,7 +163,6 @@ export function summarizeScenePortfolioStatus(
       completion = 'empty_segments';
     }
   }
-
   return {
     segments,
     totalSegments,
@@ -187,7 +174,6 @@ export function summarizeScenePortfolioStatus(
     completion,
   };
 }
-
 export function scriptTaskDedupeKey(
   item: Pick<
     ScriptConversionTask,
@@ -199,18 +185,13 @@ export function scriptTaskDedupeKey(
     : (item.portfolioSegmentId ?? '');
   return `${item.scriptId}:${item.sceneHeadingBlockId}:${segScopeKey}`;
 }
-
 function storageKey(projectId: string, storyId: string, platform: PromptPlatform): string {
   return `${scriptTaskPrefix(projectId)}${storyId}.${platform}`;
 }
-
 const scriptTaskPrefix = (projectId: string): string => `hairuibo.prompt.scriptTasks.${projectId}.`;
 const liveScriptQueues = new Set<string>();
-
 const VALID_POLICIES = new Set<string>(['smart', 'resume', 'reuse', 'overwrite']);
 const VALID_STATUSES = new Set<string>(['pending', 'running', 'done', 'failed', 'cancelled']);
-
-/** Reads persisted script tasks for a project/work/platform scope and resets interrupted running rows to pending. */
 export function readStoredScriptTasks(
   projectId: string,
   storyId: string,
@@ -287,7 +268,6 @@ export function readStoredScriptTasks(
       const errorMessageVal = rec['errorMessage'];
       const genCountVal = rec['generatedSegmentCount'];
       const importedVal = rec['importedToPortfolio'];
-
       tasks.push({
         id,
         storyId: recStoryId,
@@ -335,7 +315,6 @@ export function readStoredScriptTasks(
     return [];
   }
 }
-
 export function writeStoredScriptTasks(
   projectId: string,
   storyId: string,
@@ -353,7 +332,6 @@ export function writeStoredScriptTasks(
     /* Device storage can be unavailable. */
   }
 }
-
 export function listProjectScriptTasks(projectId: string): ScriptConversionTask[] {
   return taskStorageScopes(scriptTaskPrefix(projectId)).flatMap((scope) => {
     const separator = scope.lastIndexOf('.');
@@ -366,8 +344,6 @@ export function listProjectScriptTasks(projectId: string): ScriptConversionTask[
     );
   });
 }
-
-/** Appends new pending tasks while skipping targets already queued as pending or running. */
 export function enqueueScriptTasks(
   existing: readonly ScriptConversionTask[],
   incoming: readonly ScriptTaskDraftInput[],
@@ -381,7 +357,6 @@ export function enqueueScriptTasks(
   let addedCount = 0;
   let skippedCount = 0;
   const now = new Date().toISOString();
-
   for (const item of incoming) {
     const key = scriptTaskDedupeKey(item);
     if (activeKeys.has(key)) {
@@ -397,11 +372,8 @@ export function enqueueScriptTasks(
     });
     addedCount += 1;
   }
-
   return { tasks: next, addedCount, skippedCount };
 }
-
-/** Reorders a pending task relative to adjacent pending tasks without crossing a running item. */
 export function moveScriptTask(
   tasks: readonly ScriptConversionTask[],
   taskId: string,
@@ -409,7 +381,6 @@ export function moveScriptTask(
 ): ScriptConversionTask[] {
   const index = tasks.findIndex((item) => item.id === taskId);
   if (index < 0 || tasks[index]?.status !== 'pending') return [...tasks];
-
   const step = direction === 'up' ? -1 : 1;
   let targetIndex = index + step;
   while (targetIndex >= 0 && targetIndex < tasks.length) {
@@ -423,35 +394,27 @@ export function moveScriptTask(
     }
     targetIndex += step;
   }
-
   return [...tasks];
 }
-
-/** Moves a pending task to the front of the pending queue without jumping ahead of an active running task. */
 export function moveScriptTaskToTop(
   tasks: readonly ScriptConversionTask[],
   taskId: string,
 ): ScriptConversionTask[] {
   const index = tasks.findIndex((item) => item.id === taskId);
   if (index < 0 || tasks[index]?.status !== 'pending') return [...tasks];
-
   const firstPendingIndex = tasks.findIndex((item) => item.status === 'pending');
   if (firstPendingIndex < 0 || firstPendingIndex >= index) return [...tasks];
-
   const copy = [...tasks];
   const [picked] = copy.splice(index, 1);
   if (!picked) return [...tasks];
   copy.splice(firstPendingIndex, 0, picked);
   return copy;
 }
-
-/** Removes all non-running, non-done tasks (pending, failed, cancelled) from the transfer list. */
 export function clearPendingScriptTasks(
   tasks: readonly ScriptConversionTask[],
 ): ScriptConversionTask[] {
   return tasks.filter((item) => item.status === 'running' || item.status === 'done');
 }
-
 export interface ScriptTransferProgress {
   readonly percent: number;
   readonly stageText: string;
@@ -459,8 +422,6 @@ export interface ScriptTransferProgress {
   readonly totalSegments?: number;
   readonly batchLabel?: string;
 }
-
-/** Extracts monotonic progress percentage and stage status from live main/renderer call log lines. */
 export function parseScriptTransferProgress(
   lines: readonly PromptCallLogLine[],
 ): ScriptTransferProgress {
@@ -469,14 +430,12 @@ export function parseScriptTransferProgress(
   let importedSegments: number | undefined;
   let totalSegments: number | undefined;
   let batchLabel: string | undefined;
-
   const advance = (nextPct: number, nextStage: string): void => {
     if (nextPct >= percent) {
       percent = Math.min(100, Math.max(percent, nextPct));
       stageText = nextStage;
     }
   };
-
   for (const line of lines) {
     const text = line.text;
     if (text.includes('全部完成') || text.includes('已自动导入作品集')) {
@@ -546,7 +505,6 @@ export function parseScriptTransferProgress(
       advance(5, '已提交，准备生成…');
     }
   }
-
   return {
     percent,
     stageText,
@@ -555,7 +513,6 @@ export function parseScriptTransferProgress(
     ...(batchLabel !== undefined ? { batchLabel } : {}),
   };
 }
-
 export interface BuildDraftForScriptTaskOptions {
   readonly platform: PromptPlatform;
   readonly models: PromptModelOptions | null;
@@ -563,8 +520,6 @@ export interface BuildDraftForScriptTaskOptions {
   readonly portfolio: PortfolioLoadView | null;
   readonly segPrefs: PromptSegmentationPrefs;
 }
-
-/** Builds a clean `SCRIPT` draft for a queued task with auto-import enabled and live Portfolio policy resolved. */
 export function buildDraftForScriptTask(
   baseDraft: PromptWorkspaceDraft,
   task: ScriptConversionTask,
@@ -575,7 +530,6 @@ export function buildDraftForScriptTask(
     creativeProfile: options.platform,
     outputLanguages: resolvePromptOutputLanguages(baseDraft.configuration.outputLanguages),
   };
-
   const resolvedUnit =
     task.portfolioUnit ??
     (() => {
@@ -590,7 +544,6 @@ export function buildDraftForScriptTask(
         ? { id: unit.id, kind: unit.kind }
         : undefined;
     })();
-
   const selection = {
     ...baseDraft.selection,
     storyId: task.storyId,
@@ -605,7 +558,6 @@ export function buildDraftForScriptTask(
   } else if (resolvedUnit?.kind === 'SCENE') {
     selection.sceneId = resolvedUnit.id;
   }
-
   const controls = { ...baseDraft.controls };
   delete controls.segmentPlan;
   delete controls.overwriteExistingSegments;
@@ -627,14 +579,8 @@ export function buildDraftForScriptTask(
   } else {
     delete controls.smartSegmentation;
   }
-
-  const modelCap = defaultMaxSegmentSecondsForModel(
-    configuration.targetModel,
-    options.models,
-  );
-  controls.maxSegmentSeconds = resolveEffectiveMaxSegmentSeconds(options.segPrefs, modelCap);
+  controls.maxSegmentSeconds = resolveEffectiveMaxSegmentSeconds(options.segPrefs);
   controls.segmentationMode = options.segPrefs.segmentationMode;
-
   if (task.portfolioSegmentIds && task.portfolioSegmentIds.length > 1) {
     controls.targetDuration = Math.max(
       5,
@@ -651,7 +597,6 @@ export function buildDraftForScriptTask(
     if (estimated !== null && estimated >= 5) {
       controls.targetDuration = roundScriptSeconds(estimated);
     }
-
     if (summary && summary.totalSegments > 0) {
       if (task.policy === 'smart') {
         if (summary.canResumeBreakpoint) {
@@ -670,12 +615,10 @@ export function buildDraftForScriptTask(
       }
     }
   }
-
   const singleSegId =
     task.portfolioSegmentIds && task.portfolioSegmentIds.length === 1
       ? task.portfolioSegmentIds[0]
       : task.portfolioSegmentId;
-
   return {
     ...baseDraft,
     configuration,

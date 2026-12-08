@@ -69,7 +69,6 @@ function lineDistance(p: ScenePoint, a: ScenePoint, b: ScenePoint): number {
     );
   return Math.hypot(p.east - a.east - t * dx, p.north - a.north - t * dy);
 }
-/** Water/road creation and terrain grading/carving are one complete snapshot proposal. */
 export function previewConstruction(
   snapshot: TerrainSnapshot,
   object: SceneObject,

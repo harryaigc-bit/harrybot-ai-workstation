@@ -1,6 +1,5 @@
 import type { PromptOutputLanguage } from '@hairuibo/prompt-domain';
 import type { DirectorDimension } from './director-dimensions';
-
 const DIMENSION_PLAIN_HINT: Readonly<
   Record<string, { readonly zh: string; readonly en: string }>
 > = {
@@ -13,19 +12,12 @@ const DIMENSION_PLAIN_HINT: Readonly<
   performance: { zh: '怎么演', en: 'Acting' },
   audio: { zh: '听什么', en: 'Sound' },
 };
-
 export interface DirectorDimensionsGridProps {
   readonly dimensions: readonly DirectorDimension[];
   readonly language?: PromptOutputLanguage;
   readonly compact?: boolean;
-  /** Keep all 8 dimension elements in DOM (`false` for prompt OutputPanel, `true` in compact reference). */
   readonly hideEmptyCards?: boolean;
 }
-
-/**
- * Renders the 8 Director Formula dimensions with plain-language subtitles and dense key-value
- * rows so every authored field stays visible without vertical bloat.
- */
 export function DirectorDimensionsGrid({
   dimensions,
   language = 'zh',
@@ -36,7 +28,6 @@ export function DirectorDimensionsGrid({
   const empty = dimensions.filter((item) => item.fields.length === 0);
   const shown = hideEmptyCards ? filled : dimensions;
   const emptyText = language === 'en' ? 'Not set' : '未填写';
-
   return (
     <div className={`dir-dims-wrap${compact ? ' is-compact' : ''}`}>
       <div className="dir-dims-grid">

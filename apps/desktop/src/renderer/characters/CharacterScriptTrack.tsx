@@ -1,7 +1,3 @@
-/**
- * 剧本形象轨: horizontal scene cards showing which look the character wears in each scene (and when
- * 作品集 segments inside a scene override the look, the intra-scene switch e.g. A → B).
- */
 import { Fragment, useState } from 'react';
 import { withCharacterLookScenes } from '@hairuibo/shared-types';
 import type { Character, CharacterLookScene, CharacterState } from '@hairuibo/shared-types';
@@ -12,7 +8,6 @@ import { assignments, sameScene } from './CharacterLooks';
 import { useCharacters } from './CharactersProvider';
 import type { CastDivision } from './use-portfolio-cast';
 import type { ScriptScene } from './use-script-scenes';
-
 export interface ScriptTrackCell {
   scene: ScriptScene;
   number: string;
@@ -20,12 +15,10 @@ export interface ScriptTrackCell {
   shortTitle: string;
   sceneLook: string;
   appears: boolean;
-  /** Distinct look steps in order of use inside the scene (empty when the character does not appear). */
   sequence: { stateId: string; order: number | null }[];
   distinctLooks: number;
   incomingChange: boolean;
 }
-
 export interface ScriptTrackChange {
   cell: ScriptTrackCell;
   from: string;
@@ -33,16 +26,13 @@ export interface ScriptTrackChange {
   within: boolean;
   order: number | null;
 }
-
 export interface ScriptTrackData {
   cells: ScriptTrackCell[];
   changes: ScriptTrackChange[];
   appearing: number;
   appearingCountByState: Map<string, number>;
 }
-
 const sceneNumber = (title: string): string | null => /第\s*(\d+)\s*场/u.exec(title)?.[1] ?? null;
-
 function matchDivision(
   scene: ScriptScene,
   number: string,
@@ -55,7 +45,6 @@ function matchDivision(
   const byNumber = divisions.filter((item) => sceneNumber(item.title) === number);
   return byNumber.length === 1 ? byNumber[0] : undefined;
 }
-
 export function computeScriptTrackData(
   character: Character,
   states: readonly CharacterState[],
@@ -67,7 +56,6 @@ export function computeScriptTrackData(
     character.name,
     ...(character.aliases ?? '').split(/[,，、;；/|\s]+/u).filter((item) => item.length >= 2),
   ].filter(Boolean);
-
   const cells: ScriptTrackCell[] = scenes.map((scene, index) => {
     const label = sceneLabel(scene.title, index);
     const owner = states.find(
@@ -99,7 +87,6 @@ export function computeScriptTrackData(
       incomingChange: false,
     };
   });
-
   const changes: ScriptTrackChange[] = [];
   let previous: string | null = null;
   for (const cell of cells) {
@@ -117,7 +104,6 @@ export function computeScriptTrackData(
       previous = step.stateId;
     });
   }
-
   const appearingCountByState = new Map<string, number>();
   for (const cell of cells) {
     if (!cell.appears) continue;
@@ -127,7 +113,6 @@ export function computeScriptTrackData(
     for (const id of used)
       appearingCountByState.set(id, (appearingCountByState.get(id) ?? 0) + 1);
   }
-
   return {
     cells,
     changes,
@@ -135,7 +120,6 @@ export function computeScriptTrackData(
     appearingCountByState,
   };
 }
-
 export function CharacterScriptTrack({
   scenes,
   loaded,
@@ -156,7 +140,6 @@ export function CharacterScriptTrack({
   const [filterMode, setFilterMode] = useState<'auto' | 'appearing' | 'all'>('auto');
   const character = c.character;
   if (!character) return null;
-
   const defaultId = character.defaultStateId;
   const byId = new Map(c.states.map((item) => [item.id, item]));
   const nameOf = (id: string): string => byId.get(id)?.name ?? '已移除的形象';
@@ -167,7 +150,6 @@ export function CharacterScriptTrack({
   );
   const showAll = filterMode === 'all' || (filterMode === 'auto' && appearing === 0);
   const visibleCells = showAll ? cells : cells.filter((cell) => cell.appears);
-
   const assign = async (scene: CharacterLookScene, targetId: string): Promise<void> => {
     try {
       for (const state of c.states) {
@@ -203,7 +185,6 @@ export function CharacterScriptTrack({
       c.refreshStates();
     }
   };
-
   const openMenu = (event: React.MouseEvent<HTMLButtonElement>, cell: ScriptTrackCell): void => {
     const rect = event.currentTarget.getBoundingClientRect();
     const others: CharacterState[] = c.states.filter((state) => state.id !== cell.sceneLook);
@@ -236,7 +217,6 @@ export function CharacterScriptTrack({
       },
     ]);
   };
-
   return (
     <section className="script-track" aria-label="剧本形象">
       <div className="look-heading">

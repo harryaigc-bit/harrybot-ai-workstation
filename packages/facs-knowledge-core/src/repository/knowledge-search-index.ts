@@ -1,13 +1,3 @@
-/**
- * Deterministic in-memory search (no fuzzy/AI/embedding/network).
- *
- * Indexed terms: AU code, expression name, expression semantic text,
- * anatomy muscle, anatomy region. Matching is on NFKC + lowercase text:
- * exact (score 3) > prefix (2) > substring (1).
- * Ordering: score desc → domain order → matchField order → id → label
- * (plain code-unit comparison, locale-independent).
- */
-
 import { HairuiboError, FACS_KNOWLEDGE_ERROR_CODES } from '@hairuibo/error-codes';
 import type {
   AnatomyProfile,
@@ -16,7 +6,6 @@ import type {
   KnowledgeSearchResult,
   SearchMatchField,
 } from './knowledge-repository.types';
-
 interface IndexTerm {
   readonly id: string;
   readonly domain: KnowledgeDomain;
@@ -25,7 +14,6 @@ interface IndexTerm {
   readonly text: string;
   readonly summary: string;
 }
-
 const DOMAIN_ORDER: readonly KnowledgeDomain[] = ['anatomy', 'expression'];
 const FIELD_ORDER: readonly SearchMatchField[] = [
   'auCode',
@@ -36,10 +24,8 @@ const FIELD_ORDER: readonly SearchMatchField[] = [
 ];
 export const SEARCH_DEFAULT_LIMIT = 20;
 export const SEARCH_MAX_LIMIT = 100;
-
 const norm = (value: string): string => value.normalize('NFKC').toLowerCase().trim();
 const cmp = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
-
 export function buildSearchTerms(
   anatomy: readonly AnatomyProfile[],
   expressions: readonly BuiltInExpression[],
@@ -88,13 +74,11 @@ export function buildSearchTerms(
   }
   return terms;
 }
-
 function scoreOf(text: string, query: string): number {
   if (text === query) return 3;
   if (text.startsWith(query)) return 2;
   return text.includes(query) ? 1 : 0;
 }
-
 export function searchTerms(
   terms: readonly IndexTerm[],
   rawQuery: string,
@@ -117,7 +101,6 @@ export function searchTerms(
       },
     );
   }
-  // Best match per (domain, id): highest score, then earliest field order.
   const best = new Map<string, KnowledgeSearchResult>();
   for (const term of terms) {
     const score = scoreOf(term.text, query);

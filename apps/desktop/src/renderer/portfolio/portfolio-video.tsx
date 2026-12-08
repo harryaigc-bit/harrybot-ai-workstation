@@ -43,9 +43,6 @@ import { PortfolioModal } from './portfolio-modal';
 import { applyPortfolioVideoStatus, pollPortfolioVideoTask, portfolioVideoResultsChanged } from './portfolio-video-recovery';
 import { activeVideoPreset, buildVideoPreview, defaultVideoAspectRatio, VideoRequestPreview, type VideoPreview } from './portfolio-video-preview';
 import { portfolioDisabled, type PortfolioViewProps } from './portfolio-view-props';
-
-
-
 interface StageTake {
   readonly id: string;
   readonly kind: 'CLIP' | 'RESULT';
@@ -55,11 +52,9 @@ interface StageTake {
   readonly failedText?: string;
   readonly removableClipId?: string;
 }
-
 function getOptionalHairuiboApi(): Partial<Window['hairuiboAPI']> | undefined {
   return (globalThis as unknown as { hairuiboAPI?: Partial<Window['hairuiboAPI']> }).hairuiboAPI;
 }
-
 function usePortfolioVideoSource(
   store: PortfolioViewProps['store'],
   projectId: string,
@@ -79,7 +74,6 @@ function usePortfolioVideoSource(
   );
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const [blobMissing, setBlobMissing] = useState(false);
-
   useEffect(() => {
     if (!canStreamBytes || !projectId || !assetId || !assetVersionId) {
       setBlobUrl(null);
@@ -104,7 +98,6 @@ function usePortfolioVideoSource(
       if (createdUrl) URL.revokeObjectURL(createdUrl);
     };
   }, [canStreamBytes, projectId, assetId, assetVersionId]);
-
   if (canStreamBytes) {
     return { url: blobUrl, missing: blobMissing };
   }
@@ -113,13 +106,11 @@ function usePortfolioVideoSource(
     missing: legacyMedia.missing,
   };
 }
-
 export interface PortfolioVideoDirectorRefContext {
   readonly segmentId: string | null;
   readonly segmentLabel?: string;
   readonly isComparingOtherSegment: boolean;
 }
-
 export function PortfolioVideo({
   state,
   store,
@@ -144,7 +135,6 @@ export function PortfolioVideo({
   const toast = (message: string): void => {
     feedback?.toast(message);
   };
-
   const segments = useMemo(
     () =>
       (state.production?.state.segments ?? [])
@@ -152,7 +142,6 @@ export function PortfolioVideo({
         .sort((a, b) => a.order - b.order),
     [state.production?.state.segments, divisionId],
   );
-
   const [viewMode, setViewMode] = useState<'SEGMENT' | 'SCENE'>('SEGMENT');
   const [previewSegmentId, setPreviewSegmentId] = useState<string | null>(selectedSegmentId);
   const [isLocked, setIsLocked] = useState(false);
@@ -180,7 +169,6 @@ export function PortfolioVideo({
   const mountedRef = useRef(true);
   const activeScopeRef = useRef({ projectId, divisionId });
   activeScopeRef.current = { projectId, divisionId };
-
   useEffect(() => {
     mountedRef.current = true;
     const comfyApi = getOptionalHairuiboApi()?.comfyui;
@@ -217,10 +205,8 @@ export function PortfolioVideo({
       unlistenColab();
     };
   }, []);
-
   const comfyConnected = comfyConnection?.status === 'CONNECTED';
   const comfyEndpointDisplay = comfyConnection?.endpoint ?? null;
-
   useEffect(() => {
     const sync = () => {
       setClips(loadSceneVideoClips(projectId, divisionId));
@@ -230,7 +216,6 @@ export function PortfolioVideo({
     portfolioVideoResultsChanged.addEventListener('change', sync);
     return () => portfolioVideoResultsChanged.removeEventListener('change', sync);
   }, [projectId, divisionId, store]);
-
   useEffect(() => {
     setClips(loadSceneVideoClips(projectId, divisionId));
     setTasks(loadSceneVideoTasks(projectId, divisionId));
@@ -239,7 +224,6 @@ export function PortfolioVideo({
     setSelectedTakeId('');
     setPreviewTaskIds([]);
   }, [projectId, divisionId]);
-
   useEffect(() => {
     if (segments.length === 0) {
       setPreviewSegmentId(selectedSegmentId);
@@ -254,20 +238,17 @@ export function PortfolioVideo({
       setIsLocked(false);
     }
   }, [isLocked, selectedSegmentId, previewSegmentId, segments]);
-
   const activePreviewSegment =
     segments.find((item) => item.id === previewSegmentId) ??
     segments.find((item) => item.id === selectedSegmentId) ??
     segments[0] ??
     null;
   const activePreviewId = activePreviewSegment?.id ?? selectedSegmentId ?? '';
-
   const coverage = useMemo(
     () => buildSceneVideoCoverage(segments, clips, state),
     [segments, clips, state],
   );
   const fullSceneClips = useMemo(() => sceneLevelClips(clips), [clips]);
-
   const segmentTakes = useMemo<StageTake[]>(() => {
     const takes: StageTake[] = [];
     if (!activePreviewId) return takes;
@@ -304,13 +285,11 @@ export function PortfolioVideo({
     }
     return takes;
   }, [activePreviewId, clips, state]);
-
   const activePlaylist = playlistQueue ?? coverage.playlist;
   const activePlaylistItem =
     viewMode === 'SCENE' && playlistQueue && activePlaylist.length > 0
       ? activePlaylist[Math.min(playlistIndex, activePlaylist.length - 1)]
       : undefined;
-
   const activeSceneTake = useMemo<StageTake | null>(() => {
     if (activePlaylistItem) {
       return {
@@ -337,19 +316,16 @@ export function PortfolioVideo({
     }
     return null;
   }, [activePlaylistItem, fullSceneClips, selectedTakeId]);
-
   const activeTake: StageTake | null =
     viewMode === 'SCENE'
       ? activeSceneTake
       : (segmentTakes.find((item) => item.id === selectedTakeId) ?? segmentTakes[0] ?? null);
-
   const stageVideo = usePortfolioVideoSource(
     store,
     projectId,
     activeTake?.assetId,
     activeTake?.assetVersionId,
   );
-
   const activePendingKeys = useMemo(
     () =>
       new Set(
@@ -359,7 +335,6 @@ export function PortfolioVideo({
       ),
     [tasks],
   );
-
   const refreshSources = async (): Promise<void> => {
     if (!projectId) return;
     try {
@@ -371,7 +346,6 @@ export function PortfolioVideo({
       /* Best-effort refresh after import. */
     }
   };
-
   const handleEnqueueTasks = (
     inputs: readonly PortfolioVideoTaskDraftInput[],
     preview: VideoPreview | null = null,
@@ -400,7 +374,6 @@ export function PortfolioVideo({
       toast('所选范围已在「待生成」列表中');
     }
   };
-
   const handleLocateScope = (
     scope: PortfolioVideoClipScope,
     segmentIds: readonly string[],
@@ -420,7 +393,6 @@ export function PortfolioVideo({
     }
     setSelectedTakeId(takeId ?? '');
   };
-
   const runSingleTask = async (
     taskId: string,
     preview: VideoPreview,
@@ -436,7 +408,6 @@ export function PortfolioVideo({
     }
     const task = loadSceneVideoTasks(projectId, divisionId).find((item) => item.id === taskId);
     if (!task || task.status === 'running' || task.status === 'done') return 'FAILED';
-
     if (preview.issues.length || preview.request.projectId !== projectId) {
       toast(preview.issues[0] ?? '当前作品已切换，请重新预览。');
       return 'FAILED';
@@ -472,7 +443,6 @@ export function PortfolioVideo({
     } catch {
       updateSceneVideoTaskStage(projectId, divisionId, taskId, '提交连接中断，正在检查原任务…');
     }
-
     while (isMounted()) {
       await new Promise((resolve) => setTimeout(resolve, 1000));
       if (!isMounted()) break;
@@ -503,7 +473,6 @@ export function PortfolioVideo({
     }
     return 'CANCELLED';
   };
-
   const runReviewedTasks = async (
     entries: readonly { taskId: string; preview: VideoPreview }[],
   ): Promise<void> => {
@@ -515,7 +484,6 @@ export function PortfolioVideo({
       if (outcome === 'CANCELLED') break;
     }
   };
-
   const queuedPreviews = useMemo(() => {
     if (!previewTaskIds.length) return [];
     const frames = loadSceneSegmentFrames(projectId, divisionId);
@@ -526,7 +494,6 @@ export function PortfolioVideo({
       return [{ taskId, preview: buildVideoPreview(state, task, frames, aspectRatio, videoPreset) }];
     });
   }, [previewTaskIds, tasks, projectId, divisionId, state, videoPreset]);
-
   const handleCancelRunningTask = async (taskId: string): Promise<void> => {
     batchCancelRef.current = true;
     const api = getOptionalHairuiboApi()?.comfyui;
@@ -542,14 +509,12 @@ export function PortfolioVideo({
       toast(error instanceof Error ? error.message : '暂时无法取消原云端任务。');
     }
   };
-
   const isComparingOtherSegment = Boolean(
     viewMode === 'SEGMENT' &&
     selectedSegmentId &&
     activePreviewId &&
     activePreviewId !== selectedSegmentId,
   );
-
   const stageBadgeLabel =
     viewMode === 'SCENE'
       ? playlistQueue && activePlaylistItem
@@ -560,7 +525,6 @@ export function PortfolioVideo({
         : activePreviewSegment
           ? `第${activePreviewSegment.order + 1}段 · ${activePreviewSegment.durationSeconds}s`
           : undefined;
-
   const refSegmentId =
     viewMode === 'SCENE' && activePlaylistItem?.primarySegmentId
       ? activePlaylistItem.primarySegmentId
@@ -569,7 +533,6 @@ export function PortfolioVideo({
   const refSegmentLabel = refSegment
     ? `第${refSegment.order + 1}段 · ${refSegment.durationSeconds}s`
     : undefined;
-
   useEffect(() => {
     onDirectorRefChange?.({
       segmentId: refSegmentId ?? null,
@@ -577,14 +540,12 @@ export function PortfolioVideo({
       isComparingOtherSegment,
     });
   }, [onDirectorRefChange, refSegmentId, refSegmentLabel, isComparingOtherSegment]);
-
   const activeTakeList =
     viewMode === 'SCENE' && !playlistQueue
       ? fullSceneClips.map((c) => ({ id: c.id, label: c.label }))
       : viewMode === 'SEGMENT'
         ? segmentTakes.map((t) => ({ id: t.id, label: t.label }))
         : [];
-
   return (
     <section className="pf-video" aria-label="视频区域">
       <header className="pf-video-header">
@@ -625,7 +586,6 @@ export function PortfolioVideo({
           </button>
         </div>
       </header>
-
       {viewMode === 'SEGMENT' && segments.length > 0 && (
         <div className="pf-video-compare-bar">
           <SegmentTilePicker
@@ -652,7 +612,6 @@ export function PortfolioVideo({
           />
         </div>
       )}
-
       <div className={stageVideo.url ? 'pf-video-preview' : 'pf-video-preview is-empty'}>
         {stageBadgeLabel && (
           <span className="pf-video-stage-badge" title={stageBadgeLabel}>
@@ -712,7 +671,6 @@ export function PortfolioVideo({
           </div>
         )}
       </div>
-
       {(activeTakeList.length > 1 || activeTake?.removableClipId || playlistQueue) && (
         <div className="pf-video-clip-bar">
           {playlistQueue ? (
@@ -790,7 +748,6 @@ export function PortfolioVideo({
           )}
         </div>
       )}
-
       <div className="pf-video-studio" data-od-id="pf-video-studio" aria-label="视频生成与合成控制">
         <div className="pf-video-action-grid">
           <button
@@ -828,7 +785,6 @@ export function PortfolioVideo({
           </button>
         </div>
       </div>
-
       <PortfolioVideoTaskPanel
         state={state}
         segments={segments}
@@ -858,7 +814,6 @@ export function PortfolioVideo({
           setSelectedTakeId('');
         }}
       />
-
       {sceneMode && embedDirectorReference && (
         <PortfolioDirectorReference
           state={state}
@@ -867,7 +822,6 @@ export function PortfolioVideo({
           isComparingOtherSegment={isComparingOtherSegment}
         />
       )}
-
       {generateOpen && (
         <PortfolioVideoGenerateModal
           state={state}
@@ -881,7 +835,6 @@ export function PortfolioVideo({
           onClose={() => setGenerateOpen(false)}
         />
       )}
-
       {queuedPreviews.length > 0 && (
         <PortfolioModal title="确认待生成任务" wide onClose={() => setPreviewTaskIds([])}>
           <div className="pf-video-modal-body">
@@ -905,7 +858,6 @@ export function PortfolioVideo({
           </div>
         </PortfolioModal>
       )}
-
       {customTaskOpen && (
         <PortfolioVideoCustomTaskModal
           state={state}
@@ -918,7 +870,6 @@ export function PortfolioVideo({
           onClose={() => setCustomTaskOpen(false)}
         />
       )}
-
       {importOpen && (
         <PortfolioVideoImportModal
           state={state}
@@ -969,7 +920,6 @@ export function PortfolioVideo({
           onClose={() => setImportOpen(false)}
         />
       )}
-
       {composeOpen && (
         <PortfolioVideoComposeModal
           projectId={isMovieWork ? projectId : undefined}

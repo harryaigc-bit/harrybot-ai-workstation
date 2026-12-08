@@ -1,9 +1,7 @@
 import { expect, it } from 'vitest';
 import { useWorkspaceFixture } from './testing/workspace-fixture';
 import { PromptWorkspaceRepository } from './index';
-
 const fixture = useWorkspaceFixture();
-
 it('captures the requested state before asynchronous validation', async () => {
   const repository = new PromptWorkspaceRepository(fixture.db);
   const draft = fixture.draft();
@@ -13,7 +11,6 @@ it('captures the requested state before asynchronous validation', async () => {
   expect((await pending).state).toEqual(snapshot);
   expect((await repository.load(fixture.projectId))?.state).toEqual(snapshot);
 });
-
 it('accepts one simultaneous save and rejects the competing stale revision', async () => {
   const repository = new PromptWorkspaceRepository(fixture.db);
   await repository.save(fixture.projectId, fixture.draft(), 0);
@@ -25,7 +22,6 @@ it('accepts one simultaneous save and rejects the competing stale revision', asy
   expect(outcomes.filter((item) => item.status === 'rejected')).toHaveLength(1);
   expect((await repository.load(fixture.projectId))?.revision).toBe(2);
 });
-
 it('rejects forged clone provenance through the ordinary save API', async () => {
   const state = fixture.draft();
   state.originProjectId = fixture.otherId;

@@ -1,22 +1,3 @@
-/**
- * World Map package parsing, schema compatibility and structural validation —
- * M08-B14 (pure: no IO, no hashing, no database).
- *
- * parseMapPackage() is the "schema check" stage of the import pipeline. It
- * accepts untrusted input (a parsed JSON value) and either returns a typed
- * MapPackage or the list of every problem found. It validates:
- *   - package marker, manifest (reusing the B03 manifest validator), integrity shape
- *   - schema version compatibility (same major, minor <= supported)
- *   - section shape: array of rows, unique ids, exactly the spec'd columns,
- *     only string | finite number | null values
- *   - internal reference integrity (every reference resolves inside the package)
- *   - domain rules that the database cannot express: route type / transport mode,
- *     waypoint positions, place type / provenance, passability, one terrain per map
- *
- * Content-hash verification is a separate step (needs SHA-256, done by the
- * service with the shared Sha256Service) and runs on the typed result.
- */
-
 import {
   MAP_PACKAGE_FORMAT,
   MAP_PACKAGE_SCHEMA_VERSION,
@@ -48,17 +29,8 @@ import {
   getPackageSectionSpec,
   type PackageSectionSpecV11,
 } from './map-package-spec';
-
-// ---- Canonical JSON (deterministic hashing input) ------------------------------
-
-/**
- * Deterministic JSON: object keys sorted recursively, arrays kept in order,
- * `undefined` object members dropped. Two structurally equal values always
- * produce the same string.
- */
 export function canonicalStringify(value: unknown): string {
   if (value === null || typeof value !== 'object') {
-    // JSON.stringify returns undefined at runtime for undefined / function / symbol values.
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     return JSON.stringify(value) ?? 'null';
   }
@@ -72,15 +44,11 @@ export function canonicalStringify(value: unknown): string {
     .map((k) => `${JSON.stringify(k)}:${canonicalStringify(obj[k])}`);
   return `{${members.join(',')}}`;
 }
-
-// ---- Counts ------------------------------------------------------------------
-
 export function emptyPackageCounts(): { -readonly [S in MapPackageSection]: number } {
   const counts = {} as { -readonly [S in MapPackageSection]: number };
   for (const s of MAP_PACKAGE_SECTIONS) counts[s] = 0;
   return counts;
 }
-
 export function countPackageContent(content: {
   readonly [S in MapPackageSection]: readonly MapPackageRow[];
 }): MapPackageCounts {
@@ -88,21 +56,15 @@ export function countPackageContent(content: {
   for (const s of MAP_PACKAGE_SECTIONS) counts[s] = content[s].length;
   return counts;
 }
-
-// ---- Schema compatibility --------------------------------------------------------
-
 export interface SchemaCompatibility {
   readonly compatible: boolean;
   readonly reason: string | null;
 }
-
 function parseSemver(v: string): [number, number, number] | null {
   const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(v.trim());
   if (m === null) return null;
   return [Number(m[1]), Number(m[2]), Number(m[3])];
 }
-
-/** Same major version and a minor not newer than this build understands. */
 export function checkMapPackageSchemaVersion(version: string): SchemaCompatibility {
   const pkg = parseSemver(version);
   const supported = parseSemver(MAP_PACKAGE_SCHEMA_VERSION) as [number, number, number];
@@ -123,27 +85,15 @@ export function checkMapPackageSchemaVersion(version: string): SchemaCompatibili
   }
   return { compatible: true, reason: null };
 }
-
-/**
- * Which content layout a package version uses. 1.0.x is the legacy layout (refs-only, 13 sections);
- * 1.1.x adds spatial objects, the TerrainVersion history, the work link and asset dependencies.
- * A package is interpreted ONLY by its own version: a 1.0.0 package is never assumed to carry a
- * 1.1.0 section and a 1.1.0 package is never read with the 1.0.0 layout.
- */
 export type MapPackageFamily = 'V1_0' | 'V1_1';
-
 export function mapPackageFamily(version: string): MapPackageFamily {
   const v = parseSemver(version);
   return v !== null && v[1] >= 1 ? 'V1_1' : 'V1_0';
 }
-
-// ---- Parsing ---------------------------------------------------------------------
-
 export interface MapPackageIssue {
   readonly path: string;
   readonly message: string;
 }
-
 export type ParsedMapPackage =
   | { readonly ok: true; readonly package: MapPackage }
   | {
@@ -151,18 +101,13 @@ export type ParsedMapPackage =
       readonly kind: 'INVALID' | 'SCHEMA_UNSUPPORTED';
       readonly issues: readonly MapPackageIssue[];
     };
-
 const SHA256_HEX = /^[0-9a-f]{64}$/;
-
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
-
 function isNonEmptyString(v: unknown): v is string {
   return typeof v === 'string' && v.trim().length > 0;
 }
-
-/** JSON text with a finite x/y position (z optional) — or null when absent. */
 function positionIssue(text: unknown, allowNull: boolean): string | null {
   if (text === null) return allowNull ? null : 'position is required';
   if (typeof text !== 'string') return 'position must be a JSON string';
@@ -177,7 +122,6 @@ function positionIssue(text: unknown, allowNull: boolean): string | null {
     return 'position is not valid JSON';
   }
 }
-
 function validateRows(
   spec: { readonly section: string; readonly columns: readonly string[] },
   rows: unknown,
@@ -229,7 +173,6 @@ function validateRows(
   });
   return out;
 }
-
 function checkReferences(
   spec: PackageSectionSpecV11,
   rows: readonly MapPackageRow[],
@@ -265,7 +208,6 @@ function checkReferences(
     }
   });
 }
-
 function checkDomainRules(
   content: Readonly<Record<MapPackageSection, readonly MapPackageRow[]>>,
   issues: MapPackageIssue[],
@@ -299,7 +241,6 @@ function checkDomainRules(
       });
     }
   });
-
   const waypointsByRoute = new Map<string, MapPackageRow[]>();
   content.routes.forEach((r, i) => {
     const at = `routes[${i}]`;
@@ -340,22 +281,15 @@ function checkDomainRules(
     }
   }
 }
-
-// ---- 1.1.0 rules --------------------------------------------------------------------
-
 const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
-
 function isInt(v: unknown, min: number): v is number {
   return typeof v === 'number' && Number.isInteger(v) && v >= min;
 }
-
 function base64DecodedLength(text: string): number | null {
   if (text.length % 4 !== 0 || !BASE64.test(text)) return null;
   const pad = text.endsWith('==') ? 2 : text.endsWith('=') ? 1 : 0;
   return (text.length / 4) * 3 - pad;
 }
-
-/** Package-local spatial row -> a SpatialObject with synthetic ids, so the shared scene rules can run. */
 function spatialRowsToObjects(
   rows: readonly MapPackageRow[],
   issues: MapPackageIssue[],
@@ -399,18 +333,11 @@ function spatialRowsToObjects(
   });
   return out;
 }
-
-/**
- * Cross-section rules of a 1.1.0 package (purely structural; hashes and byte contents are verified by
- * the import service with the shared SHA-256 service).
- */
 function checkV11Rules(
   sections: Readonly<Record<string, readonly MapPackageRow[]>>,
   issues: MapPackageIssue[],
 ): void {
   const rows = (name: MapPackageSectionV11): readonly MapPackageRow[] => sections[name] ?? [];
-
-  // TerrainVersion history
   const versionTerrain = new Map<string, string>();
   const numbers = new Set<string>();
   rows('terrainVersions').forEach((v, i) => {
@@ -473,8 +400,6 @@ function checkV11Rules(
       if (typeof r[c] !== 'number')
         issues.push({ path: `${at}.${c}`, message: 'must be a finite number' });
   });
-
-  // Spatial scene: the shared CR-07 rules (identity, hierarchy, ranges, parent kinds, cycles, depth)
   const objectRows = rows('spatialObjects');
   const objects = spatialRowsToObjects(objectRows, issues);
   for (const issue of validateSpatialScene(objects, {
@@ -501,16 +426,12 @@ function checkV11Rules(
         message: 'asset columns must mirror the model reference of the representation (or be null)',
       });
   });
-
-  // Work association
   if (rows('workLinks').length > 1)
     issues.push({ path: 'workLinks', message: 'a map belongs to at most one work' });
   rows('workLinks').forEach((w, i) => {
     if (!isNonEmptyString(w['work_id']))
       issues.push({ path: `workLinks[${i}].work_id`, message: 'must be a non-empty string' });
   });
-
-  // Asset dependencies + bytes
   const deps = rows('assetDependencies');
   const pair = new Set<string>();
   const byId = new Map<string, MapPackageRow>();
@@ -546,7 +467,6 @@ function checkV11Rules(
   const missing = (path: string, what: string): void => {
     issues.push({ path, message: `${what} has no matching assetDependencies record` });
   };
-
   rows('terrainSources').forEach((r, i) => {
     const hit = deps.some(
       (d) => d['asset_id'] === r['source_asset_id'] && d['sha256'] === r['source_hash_sha256'],
@@ -590,7 +510,6 @@ function checkV11Rules(
     )
       missing(`spatialObjects[${i}].asset_version_id`, 'the model reference');
   });
-
   const bytes = rows('assetBytes');
   const withBytes = new Set<string>();
   bytes.forEach((b, i) => {
@@ -623,11 +542,6 @@ function checkV11Rules(
         message: 'bytes_included = 1 but no bytes present',
       });
 }
-
-/**
- * Validate an untrusted value as a World Map package.
- * Every problem is reported (not just the first) so a user can fix a file in one pass.
- */
 export function parseMapPackage(raw: unknown): ParsedMapPackage {
   const issues: MapPackageIssue[] = [];
   if (!isRecord(raw)) {
@@ -649,8 +563,6 @@ export function parseMapPackage(raw: unknown): ParsedMapPackage {
       ],
     };
   }
-
-  // Manifest (B03 contract) + version compatibility
   const manifestCheck = validateMapExportManifest(raw['manifest']);
   if (!manifestCheck.valid) {
     for (const e of manifestCheck.errors)
@@ -666,8 +578,6 @@ export function parseMapPackage(raw: unknown): ParsedMapPackage {
       issues: [{ path: 'manifest.schemaVersion', message: compat.reason ?? 'unsupported schema' }],
     };
   }
-
-  // Integrity block shape
   const integrity = raw['integrity'];
   if (
     !isRecord(integrity) ||
@@ -681,14 +591,11 @@ export function parseMapPackage(raw: unknown): ParsedMapPackage {
       message: 'integrity must be {algorithm: SHA-256, contentHash, sectionHashes}',
     });
   }
-
   const content = raw['content'];
   if (!isRecord(content)) {
     issues.push({ path: 'content', message: 'content must be an object' });
     return { ok: false, kind: 'INVALID', issues };
   }
-
-  // The map
   const map = content['map'];
   let mapId = '';
   if (!isRecord(map)) {
@@ -735,8 +642,6 @@ export function parseMapPackage(raw: unknown): ParsedMapPackage {
       });
     }
   }
-
-  // Sections (the layout follows the package's own version)
   const family = mapPackageFamily(manifest.schemaVersion);
   const specs: readonly PackageSectionSpecV11[] =
     family === 'V1_1' ? MAP_PACKAGE_SECTION_SPECS_V1_1 : MAP_PACKAGE_SECTION_SPECS;
@@ -764,9 +669,6 @@ export function parseMapPackage(raw: unknown): ParsedMapPackage {
   }
   checkDomainRules(sections as Record<MapPackageSection, MapPackageRow[]>, issues);
   if (family === 'V1_1') checkV11Rules(sections, issues);
-
-  // No extra top-level content keys (a typo must not silently drop data; a 1.0.0 package that
-  // carries 1.1.0 sections is rejected instead of guessed at)
   const known = new Set<string>([
     'map',
     'unit',
@@ -776,9 +678,7 @@ export function parseMapPackage(raw: unknown): ParsedMapPackage {
     if (!known.has(key))
       issues.push({ path: `content.${key}`, message: 'unknown content section' });
   }
-
   if (issues.length > 0) return { ok: false, kind: 'INVALID', issues };
   return { ok: true, package: raw as unknown as MapPackage };
 }
-
 export { getPackageSectionSpec };

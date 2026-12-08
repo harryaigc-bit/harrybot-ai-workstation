@@ -1,8 +1,6 @@
 import type { GraphEdge } from '../../portfolio/overview/graph-layout';
-
 export type LayoutMode2D = 'force' | 'orbits' | 'faction' | 'axis';
 export type Tier2D = 'CORE' | 'SUPPORT' | 'EXTRAS';
-
 export interface Node2D {
   readonly id: string;
   readonly name: string;
@@ -16,7 +14,6 @@ export interface Node2D {
   readonly avatarUrl: string | null;
   readonly isolated: boolean;
 }
-
 export interface Edge2D {
   readonly id: string;
   readonly from: string;
@@ -26,36 +23,30 @@ export interface Edge2D {
   readonly note: string | null;
   readonly edgeIds: readonly string[];
 }
-
 export interface Point2D {
   readonly x: number;
   readonly y: number;
 }
-
 export interface Layout2DResult {
   readonly positions: ReadonlyMap<string, Point2D>;
   readonly orbitRings: readonly { readonly radius: number; readonly label: string }[];
   readonly axisGuides: boolean;
 }
-
 export function resolveTier2D(node: { degree: number; isolated?: boolean }, rank: number): Tier2D {
   if (rank === 0 && node.degree > 0) return 'CORE';
   if (rank <= 2 && node.degree >= 4) return 'CORE';
   if (node.degree <= 0 || node.isolated) return 'EXTRAS';
   return node.degree >= 2 ? 'SUPPORT' : 'EXTRAS';
 }
-
 export function radiusForTier2D(tier: Tier2D): number {
   if (tier === 'CORE') return 26;
   if (tier === 'SUPPORT') return 21;
   return 17;
 }
-
 function seededUnit(seed: number): number {
   const s = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
   return s - Math.floor(s);
 }
-
 function resolvePairOverlaps(
   ids: readonly string[],
   xs: Float64Array,
@@ -78,7 +69,6 @@ function resolvePairOverlaps(
         const need = radii[i]! + radii[j]! + minGap;
         const distSq = dx * dx + dy * dy;
         if (distSq >= need * need) continue;
-
         let nx: number;
         let ny: number;
         let dist: number;
@@ -111,7 +101,6 @@ function resolvePairOverlaps(
     if (!anyMoved) break;
   }
 }
-
 function centerPositions(
   ids: readonly string[],
   xs: Float64Array,
@@ -136,7 +125,6 @@ function centerPositions(
     ys[i] = ys[i]! - cy;
   }
 }
-
 export function computeLayout2D(
   nodes: readonly Node2D[],
   edges: readonly Edge2D[],
@@ -148,7 +136,6 @@ export function computeLayout2D(
   if (count === 0) {
     return { positions, orbitRings: [], axisGuides: false };
   }
-
   const ordered = [...nodes].sort(
     (a, b) =>
       b.degree - a.degree || a.name.localeCompare(b.name, 'zh-CN') || a.id.localeCompare(b.id),
@@ -159,7 +146,6 @@ export function computeLayout2D(
   const xs = new Float64Array(count);
   const ys = new Float64Array(count);
   const pinnedSet = new Set<string>();
-
   if (mode === 'force' && pinnedOverrides) {
     for (let i = 0; i < count; i += 1) {
       const ov = pinnedOverrides[ids[i]!];
@@ -170,7 +156,6 @@ export function computeLayout2D(
       }
     }
   }
-
   if (mode === 'orbits') {
     const coreIdx: number[] = [];
     const supportIdx: number[] = [];
@@ -180,7 +165,6 @@ export function computeLayout2D(
       else if (n.tier === 'SUPPORT') supportIdx.push(idx);
       else extrasIdx.push(idx);
     });
-
     if (coreIdx.length === 1) {
       xs[coreIdx[0]!] = 0;
       ys[coreIdx[0]!] = 0;
@@ -192,30 +176,25 @@ export function computeLayout2D(
         ys[idx] = Math.sin(ang) * coreR;
       });
     }
-
     const rSupport = Math.max(185, supportIdx.length * 19);
     supportIdx.forEach((idx, k) => {
       const ang = (k / Math.max(1, supportIdx.length)) * Math.PI * 2 - Math.PI / 2;
       xs[idx] = Math.cos(ang) * rSupport;
       ys[idx] = Math.sin(ang) * rSupport;
     });
-
     const rExtras = Math.max(rSupport + 145, extrasIdx.length * 16);
     extrasIdx.forEach((idx, k) => {
       const ang = (k / Math.max(1, extrasIdx.length)) * Math.PI * 2 - Math.PI / 3;
       xs[idx] = Math.cos(ang) * rExtras;
       ys[idx] = Math.sin(ang) * rExtras;
     });
-
     resolvePairOverlaps(ids, xs, ys, radii, pinnedSet, 30, 10);
     ids.forEach((id, idx) => positions.set(id, { x: xs[idx]!, y: ys[idx]! }));
-
     const orbitRings: { radius: number; label: string }[] = [];
     if (supportIdx.length > 0) orbitRings.push({ radius: rSupport, label: '主要配角圈' });
     if (extrasIdx.length > 0) orbitRings.push({ radius: rExtras, label: '外围人物圈' });
     return { positions, orbitRings, axisGuides: false };
   }
-
   if (mode === 'faction') {
     const groups = new Map<string, number[]>();
     ordered.forEach((n, idx) => {
@@ -226,7 +205,6 @@ export function computeLayout2D(
     });
     const keys = [...groups.keys()];
     const sectorRadius = Math.max(170, keys.length * 52);
-
     keys.forEach((key, gIdx) => {
       const members = groups.get(key)!;
       const anchorAng = (gIdx / Math.max(1, keys.length)) * Math.PI * 2 - Math.PI / 2;
@@ -235,7 +213,6 @@ export function computeLayout2D(
       const cx = Math.cos(anchorAng) * baseDist;
       const cy = Math.sin(anchorAng) * baseDist;
       const localStep = Math.max(82, Math.sqrt(members.length) * 52);
-
       members.forEach((nodeIdx, mIdx) => {
         if (members.length === 1) {
           xs[nodeIdx] = cx;
@@ -248,19 +225,16 @@ export function computeLayout2D(
         }
       });
     });
-
     resolvePairOverlaps(ids, xs, ys, radii, pinnedSet, 38, 18);
     centerPositions(ids, xs, ys, pinnedSet);
     ids.forEach((id, idx) => positions.set(id, { x: xs[idx]!, y: ys[idx]! }));
     return { positions, orbitRings: [], axisGuides: false };
   }
-
   if (mode === 'axis') {
     const hubId = ordered[0]?.id ?? '';
     const leftGroup: number[] = [];
     const rightGroup: number[] = [];
     const centerGroup: number[] = [];
-
     const edgesByNode = new Map<string, Edge2D[]>();
     for (const e of edges) {
       let l1 = edgesByNode.get(e.from);
@@ -278,7 +252,6 @@ export function computeLayout2D(
         l2.push(e);
       }
     }
-
     const negWithHub = new Set<string>();
     const posWithHub = new Set<string>();
     for (const e of edgesByNode.get(hubId) ?? []) {
@@ -287,14 +260,12 @@ export function computeLayout2D(
       if (e.tone === 'NEGATIVE') negWithHub.add(other);
       else if (e.tone === 'POSITIVE') posWithHub.add(other);
     }
-
     ordered.forEach((n, idx) => {
       if (idx === 0 || posWithHub.has(n.id)) {
         leftGroup.push(idx);
       } else if (negWithHub.has(n.id)) {
         rightGroup.push(idx);
       } else {
-        // Secondary alignment check via existing right/left links
         let negScore = 0;
         let posScore = 0;
         for (const e of edgesByNode.get(n.id) ?? []) {
@@ -310,7 +281,6 @@ export function computeLayout2D(
         else centerGroup.push(idx);
       }
     });
-
     const placeColumn = (indices: number[], baseX: number, staggerX: number): void => {
       const span = Math.max(88, 420 / Math.max(1, indices.length));
       const startY = -((indices.length - 1) * span) / 2;
@@ -320,18 +290,14 @@ export function computeLayout2D(
         ys[idx] = startY + k * span;
       });
     };
-
     placeColumn(leftGroup, -260, -86);
     placeColumn(centerGroup, 0, 68);
     placeColumn(rightGroup, 260, 86);
-
     resolvePairOverlaps(ids, xs, ys, radii, pinnedSet, 34, 14);
     centerPositions(ids, xs, ys, pinnedSet);
     ids.forEach((id, idx) => positions.set(id, { x: xs[idx]!, y: ys[idx]! }));
     return { positions, orbitRings: [], axisGuides: true };
   }
-
-  // Default mode: 'force' (Astrolabe Free Force-Directed with Faction Cohesion & Anti-Overlap)
   const golden = Math.PI * (3 - Math.sqrt(5));
   for (let i = 0; i < count; i += 1) {
     if (pinnedSet.has(ids[i]!)) continue;
@@ -340,7 +306,6 @@ export function computeLayout2D(
     xs[i] = Math.cos(ang) * r;
     ys[i] = Math.sin(ang) * r;
   }
-
   const pairEdges: [number, number][] = [];
   const seenPairs = new Set<string>();
   for (const e of edges) {
@@ -352,7 +317,6 @@ export function computeLayout2D(
     seenPairs.add(key);
     pairEdges.push([a, b]);
   }
-
   const factionIdsMap = new Map<string, number>();
   const factionIndex = new Int32Array(count);
   for (let i = 0; i < count; i += 1) {
@@ -368,16 +332,13 @@ export function computeLayout2D(
       factionIndex[i] = idx;
     }
   }
-
   const vx = new Float64Array(count);
   const vy = new Float64Array(count);
   const fx = new Float64Array(count);
   const fy = new Float64Array(count);
-
   for (let iter = 0; iter < 90; iter += 1) {
     fx.fill(0);
     fy.fill(0);
-
     for (let i = 0; i < count; i += 1) {
       const fA = factionIndex[i]!;
       const rA = radii[i]!;
@@ -399,7 +360,6 @@ export function computeLayout2D(
         const minClear = rA + radii[j]! + 56;
         let repulse = 3800 / (distSq + 240);
         if (dist < minClear) repulse += (minClear - dist) * 0.36;
-        // Same-faction gentle cohesion
         if (fA >= 0 && fA === factionIndex[j]!) {
           repulse -= Math.min(2.2, dist * 0.008);
         }
@@ -411,7 +371,6 @@ export function computeLayout2D(
         fy[j]! += ny * repulse;
       }
     }
-
     for (const [a, b] of pairEdges) {
       const dx = xs[b]! - xs[a]!;
       const dy = ys[b]! - ys[a]!;
@@ -427,7 +386,6 @@ export function computeLayout2D(
       fx[b]! -= nx * pull;
       fy[b]! -= ny * pull;
     }
-
     for (let i = 0; i < count; i += 1) {
       if (pinnedSet.has(ids[i]!)) continue;
       const pullBias = i === 0 ? 0.045 : 0.016;
@@ -439,7 +397,6 @@ export function computeLayout2D(
       ys[i] = ys[i]! + vy[i]!;
     }
   }
-
   resolvePairOverlaps(ids, xs, ys, radii, pinnedSet, 38, 16);
   centerPositions(ids, xs, ys, pinnedSet);
   ids.forEach((id, idx) => positions.set(id, { x: xs[idx]!, y: ys[idx]! }));

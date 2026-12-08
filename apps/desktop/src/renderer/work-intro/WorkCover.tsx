@@ -1,22 +1,12 @@
-/**
- * The cover of a 作品 in the 写作台 (work list and work header): its uploaded poster when it has one, else the first
- * character of its title on the tint of the design. The poster is the Asset attached to the work's Story by the
- * 作品简介 (see use-work-poster.ts), so a poster uploaded in either entrance shows here at once.
- */
 import { useWorkPoster } from './use-work-poster';
 import './work-cover.css';
-
-/** One of five cover tints, stable per work (same hashing as the design). */
 export function coverClass(id: string): string {
   const sum = [...id].reduce((total, char) => total + char.charCodeAt(0), 0);
   return `cv${1 + (sum % 5)}`;
 }
-
 export function firstChar(title: string): string {
   return [...title][0] ?? '?';
 }
-
-/** The tile of a 作品 with no poster to look up (a 合集 that has no 作品, a work of another project): the letter only. */
 function LetterCover({
   tintId,
   title,
@@ -36,7 +26,6 @@ function LetterCover({
     </span>
   );
 }
-
 function PosterCover({
   projectId,
   storyId,
@@ -59,10 +48,6 @@ function PosterCover({
     </span>
   );
 }
-
-/**
- * `storyId` null: nothing to look up, the letter tile (tinted by `tintId`). Otherwise the poster when the work has one.
- */
 export function WorkCover({
   projectId,
   storyId,

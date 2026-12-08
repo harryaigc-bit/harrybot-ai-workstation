@@ -1,7 +1,3 @@
-/**
- * 大纲 of the 作品总览: a read-only mirror of the work's outline in the 写作台 (幕/集 → 场), searchable
- * and collapsible. 跳转修改 opens the 写作台 on that very node.
- */
 import { useEffect, useState } from 'react';
 import { onStructureChanged } from '../../shell/structure-events';
 import { Icon } from '../../shell/Icon';
@@ -9,7 +5,11 @@ import { loadOutline } from '../../writing-desk/outline/outline-loader';
 import { splitTitle } from '../../writing-desk/outline/outline-model';
 import type { Outline } from '../../writing-desk/outline/outline-model';
 import { useLoaded } from '../../writing-desk/tabs/use-loaded';
-
+export interface OutlineSceneProgress {
+  readonly shots: number;
+  readonly ready: number;
+  readonly durationSec: number;
+}
 interface Node {
   readonly id: string;
   readonly level: string;
@@ -17,7 +17,6 @@ interface Node {
   readonly summary: string;
   readonly children: readonly Node[];
 }
-
 function nodesOf(outline: Outline, unit: string): Node[] {
   return outline.units.map((entry) => ({
     id: entry.act.id,
@@ -33,21 +32,23 @@ function nodesOf(outline: Outline, unit: string): Node[] {
     })),
   }));
 }
-
 export function OutlinePane({
   projectId,
   storyId,
   unit,
+  sceneProgress,
+  onEnterProduction,
   onJump,
 }: {
   readonly projectId: string;
   readonly storyId: string;
   readonly unit: string;
+  readonly sceneProgress?: ReadonlyMap<string, OutlineSceneProgress>;
+  readonly onEnterProduction?: (nodeId: string) => void;
   readonly onJump: (nodeId: string) => void;
 }): React.ReactElement {
   const [query, setQuery] = useState('');
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
-  // the outline is the 写作台's: a structure change made anywhere re-reads it
   const [version, setVersion] = useState(0);
   useEffect(
     () =>
@@ -64,14 +65,15 @@ export function OutlinePane({
   const q = query.trim();
   const hit = (node: Node): boolean =>
     q === '' || node.title.includes(q) || node.summary.includes(q) || node.children.some(hit);
-
   const rows = (nodes: readonly Node[], depth: number): React.ReactNode[] =>
     nodes.filter(hit).flatMap((node) => {
       const open = q !== '' || !collapsed.has(node.id);
       const { prefix, rest } = splitTitle(node.title);
+      const prog = sceneProgress?.get(node.id);
+      const isLeafScene = depth > 0;
       return [
         <div
-          className="ol-row"
+          className={`ol-row${isLeafScene ? ' ol-scene-card' : ''}`}
           key={node.id}
           style={{ marginLeft: depth * 22 }}
           data-node={node.id}
@@ -101,17 +103,33 @@ export function OutlinePane({
               {node.level}
             </span>
             <span className="ttl">{prefix ? `${prefix} · ${rest}` : node.title}</span>
+            {isLeafScene && prog && (
+              <span className="tag ol-prog-tag">
+                {prog.shots} 镜 · 提示词 {prog.ready}/{prog.shots} · {prog.durationSec}s
+              </span>
+            )}
             <p>{node.summary}</p>
           </div>
-          <button type="button" className="btn btn-ghost sm go" onClick={() => onJump(node.id)}>
-            <Icon name="external" size={14} />
-            跳转修改
-          </button>
+          <div className="ol-actions">
+            {isLeafScene && onEnterProduction && (
+              <button
+                type="button"
+                className="btn btn-primary sm go"
+                onClick={() => onEnterProduction(node.id)}
+              >
+                <Icon name="play" size={12} />
+                <span>进入制作</span>
+              </button>
+            )}
+            <button type="button" className="btn btn-ghost sm go" onClick={() => onJump(node.id)}>
+              <Icon name="external" size={14} />
+              跳转修改
+            </button>
+          </div>
         </div>,
         ...(open ? rows(node.children, depth + 1) : []),
       ];
     });
-
   return (
     <div className="col" data-od-id="work-outline">
       <div className="tb2">

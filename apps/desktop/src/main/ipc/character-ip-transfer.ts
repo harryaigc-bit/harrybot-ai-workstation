@@ -32,7 +32,6 @@ import {
   type CharacterState,
 } from '@hairuibo/shared-types';
 import { StoryCastService } from '@hairuibo/story-engine';
-
 export interface CharacterIpScope { projectId: string; projectRoot: string; db: Database.Database }
 type Staged = { asset: AssetGetResult; file: StagedAssetFile; storagePath: string };
 const skeletonRoles = new Set(['PORTRAIT', 'FACE_CLOSEUP', 'HALF_BODY', 'FULL_BODY', 'BACK_VIEW', 'SIDE_VIEW', 'TURNAROUND']);
@@ -40,19 +39,15 @@ const generalMasterRoles = new Set([...skeletonRoles, 'VOICEPRINT', 'VOICE_SAMPL
 const skeletonFields = new Set(['gender', 'height', 'bodyType', 'skinTone', 'face', 'bodyTraits']);
 const generalMasterProfileFields = new Set([...skeletonFields, 'voiceTimbre']);
 const allVisualLookFields: readonly string[] = [...INNATE_PHYSIQUE_PROFILE_KEYS, ...OPTIONAL_STYLING_PROFILE_KEYS];
-
 function invalid(message: string): never {
   throw new HairuiboError(CHARACTER_ERROR_CODES.CHARACTER_PROFILE_INVALID, message);
 }
-
 function record(input: unknown): Record<string, unknown> {
   return input && typeof input === 'object' && !Array.isArray(input) ? input as Record<string, unknown> : {};
 }
-
 function metadata(input: string | null | undefined): Record<string, unknown> {
   try { return input ? record(JSON.parse(input)) : {}; } catch { return {}; }
 }
-
 function availableName(name: string, characters: readonly Character[]): string {
   const used = new Set(characters.map((character) => character.name));
   if (!used.has(name)) return name;
@@ -62,7 +57,6 @@ function availableName(name: string, characters: readonly Character[]): string {
   while (used.has(copy + ' ' + number)) number++;
   return copy + ' ' + number;
 }
-
 export async function characterAssetSourcePath(root: string, storagePath: string): Promise<string> {
   const directory = await realpath(root);
   const path = await realpath(resolve(directory, storagePath)).catch(() => invalid('角色关联素材缺失，请先重新链接素材。'));
@@ -71,11 +65,9 @@ export async function characterAssetSourcePath(root: string, storagePath: string
     invalid('角色关联素材不在来源项目的素材目录内。');
   return path;
 }
-
 function knownBehaviors(state: CharacterState): CharacterBehavior[] {
   try { return characterBehaviors(state.metadata); } catch { return []; }
 }
-
 function remapVoiceIdentity(
   rawVoiceIdentity: unknown,
   assetIds?: ReadonlyMap<string, string>,
@@ -84,22 +76,24 @@ function remapVoiceIdentity(
   if (typeof voice['provider'] !== 'string' || typeof voice['seedAudioAssetId'] !== 'string') {
     return null;
   }
-  const seedAudioAssetId = assetIds?.get(voice['seedAudioAssetId']) ?? voice['seedAudioAssetId'];
+  const rawSeedId = voice['seedAudioAssetId'];
+  const seedAudioAssetId = assetIds ? assetIds.get(rawSeedId) : rawSeedId;
+  if (!seedAudioAssetId) {
+    return null;
+  }
   const rawImgId = typeof voice['voiceprintImageAssetId'] === 'string' ? voice['voiceprintImageAssetId'] : '';
-  const voiceprintImageAssetId = rawImgId ? (assetIds?.get(rawImgId) ?? rawImgId) : '';
+  const voiceprintImageAssetId = rawImgId ? (assetIds ? (assetIds.get(rawImgId) ?? '') : rawImgId) : '';
   return {
     ...voice,
     seedAudioAssetId,
     voiceprintImageAssetId,
   };
 }
-
 export function portableCharacterStateMetadata(
   state: CharacterState, mode: CharacterIpMode, stateIds: ReadonlyMap<string, string>,
   timelineIds: ReadonlyMap<string, string>, assetIds: ReadonlyMap<string, string>, referenceIds: ReadonlyMap<string, string>,
 ): string {
   const output = metadata(state.metadata);
-  // Scene bindings, work-library IDs and IP history belong to the source.
   for (const key of ['sceneLooks', 'characterBehaviors', 'ipOrigin', 'ipAppearances', 'relatedAssetCards']) delete output[key];
   for (const [key, value] of Object.entries(output)) {
     const wardrobe = record(value);
@@ -108,7 +102,6 @@ export function portableCharacterStateMetadata(
   const remappedVoice = remapVoiceIdentity(output['voiceIdentity'], assetIds);
   if (remappedVoice) output['voiceIdentity'] = remappedVoice;
   else delete output['voiceIdentity'];
-
   if (mode === 'skeleton_link') {
     return remappedVoice ? JSON.stringify({ voiceIdentity: remappedVoice }) : '{}';
   }
@@ -146,7 +139,6 @@ export function portableCharacterStateMetadata(
   const json = JSON.stringify(output);
   return behaviors.length ? withCharacterBehaviors(json, behaviors) : json;
 }
-
 function stateFields(state: CharacterState, mode: CharacterIpMode, toWork: boolean): UpdateCharacterStateInput {
   const { name, ageLabel, visualMetadata, profileFields, aliasesOverride, birthDateOverride, birthplaceOverride,
     coreBiographyOverride, corePersonalityOverride, baseSpeechStyleOverride, baseBehaviorHabitsOverride,
@@ -169,7 +161,6 @@ function stateFields(state: CharacterState, mode: CharacterIpMode, toWork: boole
       ({ actionId, name, category, bodyRegion, promptDescription })) },
   };
 }
-
 function mergeMissingMasterFields(
   target: CharacterState,
   source: CharacterState,
@@ -215,7 +206,6 @@ function mergeMissingMasterFields(
   }
   return changed ? { patch, metadata: nextMetadata } : null;
 }
-
 export function copyCharacterTimeline(
   source: Pick<CharacterIpScope, 'projectId'>, target: Pick<CharacterIpScope, 'projectId'>, from: CharacterService, to: CharacterService,
   characterId: string, copyId: string, stateIds: ReadonlyMap<string, string>,
@@ -237,9 +227,7 @@ export function copyCharacterTimeline(
   }
   return ids;
 }
-
 const transfers = new Set<string>();
-
 export async function transferCharacterIp(
   work: CharacterIpScope, general: CharacterIpScope, request: CharacterIpTransferRequest, check: () => void,
 ): Promise<{ copies: readonly { characterId: string; name: string; collectionId: string }[] }> {
@@ -570,7 +558,6 @@ export async function transferCharacterIp(
     }
   }
 }
-
 export async function syncCharacterIpAppearance(
   work: CharacterIpScope,
   general: CharacterIpScope,
@@ -590,7 +577,6 @@ export async function syncCharacterIpAppearance(
   ) {
     throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_PATH_NOT_WRITABLE, '目标库当前为只读状态，无法同步外貌。');
   }
-
   const generalChars = new CharacterService(general.db);
   const workChars = new CharacterService(work.db);
   const master = generalChars.getCharacter(general.projectId, request.generalCharacterId);
@@ -601,21 +587,18 @@ export async function syncCharacterIpAppearance(
     invalid('所选成长阶段不属于该通用角色。');
   }
   const workState = workChars.getState(work.projectId, workActor.defaultStateId);
-
   const masterToWork = request.direction === 'master_to_work';
   const fromScope = masterToWork ? general : work;
   const toScope = masterToWork ? work : general;
   const fromState = masterToWork ? generalState : workState;
   const toState = masterToWork ? workState : generalState;
   const toChars = masterToWork ? workChars : generalChars;
-
   const allowedKeys: readonly string[] = request.includeStyling === true
     ? allVisualLookFields
     : INNATE_PHYSIQUE_PROFILE_KEYS;
   const fromProfile = fromState.profileFields ?? {};
   const nextProfile: Record<string, string | null> = { ...(toState.profileFields ?? {}) };
   const updatedFields: string[] = [];
-
   for (const fieldKey of allowedKeys) {
     const val = fromProfile[fieldKey];
     if (typeof val === 'string' && val.trim() !== '') {
@@ -626,13 +609,11 @@ export async function syncCharacterIpAppearance(
       }
     }
   }
-
   let nextAgeLabel: string | undefined;
   if (fromState.ageLabel?.trim() && fromState.ageLabel.trim() !== toState.ageLabel) {
     nextAgeLabel = fromState.ageLabel.trim();
     updatedFields.push('ageLabel');
   }
-
   let nextVoiceRef: string | undefined;
   if (
     fromState.baseVoiceReferenceOverride?.trim() &&
@@ -641,20 +622,17 @@ export async function syncCharacterIpAppearance(
     nextVoiceRef = fromState.baseVoiceReferenceOverride.trim();
     updatedFields.push('baseVoiceReferenceOverride');
   }
-
   let nextMeta: string | undefined;
   const fromNotes = request.includeStyling === true ? characterLookNotes(fromState.metadata)?.trim() : undefined;
   if (fromNotes && fromNotes !== characterLookNotes(toState.metadata)?.trim()) {
     nextMeta = withCharacterLookNotes(toState.metadata, fromNotes);
     updatedFields.push('appearanceNotes');
   }
-
   const includeAssets = request.includeAssets !== false;
   const importer = new AssetImportService(toScope.db, { projectRoot: toScope.projectRoot });
   const sourceAssets = new AssetService(fromScope.db);
   const sourceRefs = new CharacterAssetService(fromScope.db, new AssetReferenceService(fromScope.db));
   const destRefs = new CharacterAssetService(toScope.db, new AssetReferenceService(toScope.db));
-
   const refsToCopy = includeAssets
     ? sourceRefs
         .listStateReferences(fromScope.projectId, fromState.id)
@@ -668,7 +646,6 @@ export async function syncCharacterIpAppearance(
           }
         })
     : [];
-
   const staged = new Map<string, Staged>();
   const copiedStoragePaths = new Set<string>();
   try {
@@ -688,7 +665,6 @@ export async function syncCharacterIpAppearance(
       }
     }
     check();
-
     let copiedAssetCount = 0;
     toScope.db.transaction(() => {
       toChars.updateState(toScope.projectId, toState.id, {
@@ -697,7 +673,6 @@ export async function syncCharacterIpAppearance(
         profileFields: nextProfile,
         ...(nextMeta !== undefined ? { metadata: nextMeta } : {}),
       });
-
       const registeredIds = new Map<string, string>();
       if (refsToCopy.length > 0) {
         const existingTargetRefs = destRefs.listStateReferences(toScope.projectId, toState.id).references;
@@ -743,7 +718,6 @@ export async function syncCharacterIpAppearance(
         toChars.updateState(toScope.projectId, toState.id, { metadata: nextMeta });
       }
     }).immediate();
-
     return {
       updatedFields,
       copiedAssetCount,
@@ -760,7 +734,6 @@ export async function syncCharacterIpAppearance(
     );
   }
 }
-
 export function copyCharacterLookAcrossWorks(
   work: CharacterIpScope,
   request: CharacterIpCopyLookAcrossWorksRequest,
@@ -773,7 +746,6 @@ export function copyCharacterLookAcrossWorks(
     throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_PATH_NOT_WRITABLE, '当前项目以只读方式打开，不能复用造型。');
   }
   check();
-
   const chars = new CharacterService(work.db);
   const sourceActor = chars.getCharacter(work.projectId, request.sourceWorkCharacterId);
   const sourceState = chars.getState(work.projectId, request.sourceStateId);
@@ -785,7 +757,6 @@ export function copyCharacterLookAcrossWorks(
     new WorkLinkService(work.db).list(work.projectId).map((w) => [w.collectionId, w]),
   );
   const sourceWorkTitle = worksByCollection.get(sourceActor.collectionId)?.title ?? '来源作品';
-
   const sourceAssets = new AssetService(work.db);
   const refs = new CharacterAssetService(work.db, new AssetReferenceService(work.db));
   const ownRefs = refs.listStateReferences(work.projectId, sourceState.id).references;
@@ -805,14 +776,12 @@ export function copyCharacterLookAcrossWorks(
       return false;
     }
   });
-
   const uniqueTargets = [...new Set(request.targetWorkCharacterIds)].filter(
     (id) => id !== request.sourceWorkCharacterId,
   );
   if (uniqueTargets.length === 0) {
     return { createdStates: [] };
   }
-
   const desiredBaseName = request.newStateName?.trim() || sourceState.name;
   const profileFields = Object.fromEntries(
     allVisualLookFields.flatMap((field) => {
@@ -821,7 +790,6 @@ export function copyCharacterLookAcrossWorks(
     }),
   );
   const lookNotesText = characterLookNotes(sourceState.metadata) ?? characterLookNotes(sourceBase.metadata) ?? '';
-
   const createdStates = work.db.transaction(() => {
     const out: Array<{ characterId: string; stateId: string; stateName: string }> = [];
     for (const targetCharId of uniqueTargets) {
@@ -869,6 +837,5 @@ export function copyCharacterLookAcrossWorks(
     }
     return out;
   }).immediate();
-
   return { createdStates };
 }

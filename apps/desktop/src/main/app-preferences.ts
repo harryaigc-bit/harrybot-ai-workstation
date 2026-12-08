@@ -1,7 +1,3 @@
-/**
- * Main-process side of the application preferences & maintenance handlers.
- * Only an application window may call these.
- */
 import { app, BrowserWindow, ipcMain, session, shell } from 'electron';
 import type { IpcMainInvokeEvent } from 'electron';
 import { existsSync } from 'node:fs';
@@ -32,14 +28,12 @@ import {
   readLogTail,
   type StorageMaintenanceDeps,
 } from './storage-maintenance';
-
 function assertApplicationWindow(event: IpcMainInvokeEvent): void {
   const window = BrowserWindow.fromWebContents(event.sender);
   if (!window || window.isDestroyed() || window.webContents !== event.sender) {
     throw new Error('应用设置只接受主窗口的请求。');
   }
 }
-
 function defaultStorageDeps(): StorageMaintenanceDeps {
   const loc = getActiveStorageLocation({
     softwareDir: dirname(resolve(app.getPath('exe'))),
@@ -54,15 +48,12 @@ function defaultStorageDeps(): StorageMaintenanceDeps {
     clearSessionCache: () => session.defaultSession.clearCache(),
   };
 }
-
 export interface AppPreferenceDeps {
   readonly storageDeps?: () => StorageMaintenanceDeps;
   readonly openPath?: (targetPath: string) => Promise<string>;
 }
-
 export function registerAppPreferences(deps: AppPreferenceDeps = {}): void {
   for (const channel of Object.values(APP_PREFERENCE_CHANNELS)) ipcMain.removeHandler(channel);
-
   ipcMain.handle(
     APP_PREFERENCE_CHANNELS.STORAGE_OVERVIEW_GET,
     async (event): Promise<StorageOverview> => {

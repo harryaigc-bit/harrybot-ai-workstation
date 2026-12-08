@@ -6,7 +6,6 @@ import { MigrationRunner } from '../migrations/migration-runner';
 import { getMigrationsForScope } from '../migrations/builtin-migrations';
 import { DATABASE_SCOPES } from '../contexts/database-scope';
 import { installWorldMapV2Schema, WORLD_MAP_V2_MIGRATION } from './schema';
-
 const fixtures: ReturnType<typeof fixture>[] = [];
 afterEach(() => {
   for (const f of fixtures.splice(0)) f.close();
@@ -21,7 +20,6 @@ describe('WorldMap V2 opt-in namespaced additive migration', () => {
       expect(builtin.some((value) => value.id === WORLD_MAP_V2_MIGRATION.id)).toBe(false);
       const result = new MigrationRunner().run(db, builtin);
       expect(result.errors).toEqual([]);
-      // Actual V1 schema receives a sentinel without inventing fixture-only shadow tables.
       const columns = db.prepare('PRAGMA table_info(t_world_map)').all() as {
         name: string;
         notnull: number;

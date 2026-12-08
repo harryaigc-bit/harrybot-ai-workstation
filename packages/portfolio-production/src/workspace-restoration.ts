@@ -1,6 +1,5 @@
 import { HairuiboError, PORTFOLIO_ERROR_CODES } from '@hairuibo/error-codes';
 import type { PortfolioProductionState, PortfolioWorkspaceState } from '@hairuibo/portfolio-domain';
-
 export interface PortfolioViewportBounds {
   maxScrollTop: number;
   maxTimelineScrollLeft: number;
@@ -42,7 +41,6 @@ export function assertWorkspaceSources(
       );
   }
 }
-/** Resolve saved positions only after business data; no fact/scale/order copies in navigation. */
 export function restorePortfolioWorkspace(
   state: PortfolioWorkspaceState,
   business: PortfolioProductionState,

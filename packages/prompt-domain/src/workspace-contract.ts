@@ -20,8 +20,6 @@ import type { PromptConfiguration } from './prompt-configuration';
 import type { PromptInput, PromptInputControls } from './prompt-input';
 import type { PromptFactSelection } from './selection';
 import type { PromptSourceProvenance, PromptFactGap } from './source-provenance';
-
-/** Character signature behavior & transformation cue attached outside coreContext for host Director guidance. */
 export interface PromptCharacterBehaviorCue {
   characterId: string;
   characterName: string;
@@ -37,8 +35,6 @@ export interface PromptCharacterBehaviorCue {
   targetStateName?: string;
   targetLookSummary?: string;
 }
-
-/** v2.1.0 matched few-shot gold prompt exemplar for target model + generationMode alignment. */
 export interface PromptGoldExemplarAnchor {
   exemplarCode: string;
   titleZh: string;
@@ -51,8 +47,6 @@ export interface PromptGoldExemplarAnchor {
   exemplarPrompt: string;
   whyItWorks?: string;
 }
-
-/** v2.1.0 curated lighting + soundscape audiovisual recipe. */
 export interface PromptSensoryRecipeAnchor {
   recipeCode: string;
   nameZh: string;
@@ -62,8 +56,6 @@ export interface PromptSensoryRecipeAnchor {
   soundscapePromptZh: string;
   soundscapePromptEn: string;
 }
-
-/** v3.0.0 matched screenwriting story-beat & dramatic reversal anchor. */
 export interface PromptStoryBeatAnchor {
   beatCode: string;
   beatNameZh: string;
@@ -76,8 +68,6 @@ export interface PromptStoryBeatAnchor {
   soundCue: string;
   directorPromptSeedZh: string;
 }
-
-/** v3.0.0 matched character archetype & FACS restraint anchor. */
 export interface PromptCharacterArchetypeAnchor {
   archetypeCode: string;
   archetypeNameZh: string;
@@ -88,8 +78,6 @@ export interface PromptCharacterArchetypeAnchor {
   actingAnchorZh: string;
   defaultCostumeHint?: string;
 }
-
-/** v3.0.0 matched montage & continuity transition grammar anchor. */
 export interface PromptTransitionGrammarAnchor {
   transitionCode: string;
   nameZh: string;
@@ -98,8 +86,6 @@ export interface PromptTransitionGrammarAnchor {
   soundBridgeRule: string;
   promptInstructionEn: string;
 }
-
-/** Scene-level DP Lock cinematography constraints passed to Director bridge. */
 export interface PromptSceneDpLockSummary {
   readonly enabled: boolean;
   readonly keyLightDirection: string | null;
@@ -112,8 +98,6 @@ export interface PromptSceneDpLockSummary {
   readonly aspectRatio: '21:9' | '2.39:1' | '1.85:1' | '16:9' | '9:16';
   readonly axisRuleNote: string | null;
 }
-
-/** Single multi-cam Setup specification for coverage-aware directing. */
 export interface PromptCoverageSetupSummary {
   readonly shotId: string;
   readonly segmentId: string;
@@ -127,8 +111,6 @@ export interface PromptCoverageSetupSummary {
   readonly coverageDurationSec?: number;
   readonly notes?: string;
 }
-
-/** Cross-process host envelopes refer to the one public Core contract. No runtime dependency. */
 export interface WorkspacePromptContext {
   schemaVersion: 'hairuibo-workstation-prompt-context/1';
   sourceFingerprint: string;
@@ -158,7 +140,6 @@ export interface WorkspacePromptContext {
   };
 }
 export interface WorkspaceDirectorResult {
-  /** Existing production destinations captured before planning; never creates timeline segments. */
   portfolioFill?: {
     workId: string;
     actOrEpisodeId: string;
@@ -173,7 +154,6 @@ export interface WorkspaceDirectorResult {
       props?: string[];
     }[];
   };
-  /** Planned H3 segment groups derived directly from scene target duration (independent of Portfolio segments). */
   plannedSegments?: {
     durationSeconds: number;
     startSeconds: number;
@@ -182,7 +162,6 @@ export interface WorkspaceDirectorResult {
     scenes?: string[];
     props?: string[];
   }[];
-  /** Host generation identity: all shots of one complete result share it, even when two plans are identical. */
   resultId?: string;
   planning: DirectorPlanningResult;
   sourceFingerprint: string;
@@ -202,7 +181,6 @@ export interface WorkspacePromptHistory {
   core: PromptVersionHistory;
   origins: Record<string, WorkspacePromptOrigin>;
   needsRegeneration: boolean;
-  /** Cleared versions retained solely for existing external bindings, outside the editable result history. */
   hiddenVersionIds?: string[];
 }
 export interface WorkspaceModelOption {
@@ -237,7 +215,6 @@ export interface PromptWorkspaceState {
   history: WorkspacePromptHistory;
   executionPackages: GenerationExecutionPackage[];
   originProjectId?: string;
-  /** Intermediate owners of frozen work when a project is copied more than once. */
   previousProjectIds?: string[];
   sourceFactsFingerprint?: string;
   assetSelections?: PromptAssetSelection[];

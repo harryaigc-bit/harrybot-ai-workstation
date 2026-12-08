@@ -6,30 +6,24 @@ import { HairuiboError, CHARACTER_ERROR_CODES } from '@hairuibo/error-codes';
 import type { CharacterLookReuseOption, CharacterLookReuseRequest, CharacterLookReuseTargetRequest } from '@hairuibo/ipc-contracts';
 import { readWorkPackPart } from '../../shared/work-pack';
 import { characterAssetSourcePath, type CharacterIpScope } from './character-ip-transfer';
-
 const visualFields = ['gender', 'height', 'bodyType', 'skinTone', 'hairStyle', 'hairColor', 'face', 'features', 'bodyTraits',
   'topWear', 'bottomWear', 'shoes', 'accessories', 'props'] as const;
-
 function invalid(message: string): never {
   throw new HairuiboError(CHARACTER_ERROR_CODES.CHARACTER_PROFILE_INVALID, message);
 }
-
 function metadata(value: string | null): Record<string, unknown> {
   try {
     const parsed: unknown = value ? JSON.parse(value) : {};
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as Record<string, unknown> : {};
   } catch { return {}; }
 }
-
 function seriesOrigins(state: CharacterState): readonly string[] {
   const ids = metadata(state.metadata)['seriesSourceCharacterIds'];
   return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [];
 }
-
 function lookNotes(state: CharacterState): string | null {
   try { return characterLookNotes(state.metadata); } catch { return null; }
 }
-
 export function characterLookReuseOptions(
   work: CharacterIpScope, ip: CharacterIpScope, input: CharacterLookReuseTargetRequest,
 ): CharacterLookReuseOption[] {
@@ -84,7 +78,6 @@ export function characterLookReuseOptions(
   return options.sort((a, b) => a.source === b.source
     ? a.workTitle.localeCompare(b.workTitle, 'zh-CN', { numeric: true }) : a.source === 'ip' ? -1 : 1);
 }
-
 export async function reuseCharacterLook(
   work: CharacterIpScope, ip: CharacterIpScope, input: CharacterLookReuseRequest, checkSession: () => void,
 ): Promise<CharacterState> {

@@ -11,7 +11,6 @@ import type {
   ProjectOpenRequest,
   IpcResponseMap,
 } from '@hairuibo/ipc-contracts';
-
 export interface PromptPageApi {
   promptWorkspace: PromptWorkspaceApi;
   portfolio?: PortfolioApi;
@@ -21,14 +20,12 @@ export interface PromptPageApi {
   ): Promise<IpcResponseMap['hairuibo:project:list-recent']>;
   openProject(request: ProjectOpenRequest): Promise<IpcResponseMap['hairuibo:project:open']>;
 }
-/** One line of the call log shown under the result: the main process's progress plus this page's own steps. */
 export interface PromptCallLogLine {
   at: string;
   level: 'info' | 'ok' | 'error';
   text: string;
 }
 export interface PromptCallLogState {
-  /** idle: nothing generated in this view yet. */
   status: 'idle' | 'running' | 'done' | 'failed' | 'cancelled';
   lines: PromptCallLogLine[];
 }
@@ -47,7 +44,6 @@ export interface PromptUiState {
   error: string | null;
   notice: string | null;
   callLog: PromptCallLogState;
-  /** 智能分段: the segment of the plan whose prompt is shown (0-based). */
   activeSegment: number;
 }
 export function draftFromView(view: PromptWorkspaceView): PromptWorkspaceDraft {

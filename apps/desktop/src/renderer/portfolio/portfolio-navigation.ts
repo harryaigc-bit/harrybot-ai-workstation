@@ -1,7 +1,6 @@
 import { createPortfolioWorkspace } from '@hairuibo/portfolio-domain';
 import type { PortfolioWorkspaceState } from '@hairuibo/portfolio-domain';
 import type { PortfolioStore } from './portfolio-store';
-
 export async function initializePortfolio(
   store: PortfolioStore,
   current: () => boolean,

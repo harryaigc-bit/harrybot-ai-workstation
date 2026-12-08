@@ -1,20 +1,12 @@
-/**
- * 工作流模板: the templates saved in this project (external ComfyUI graphs analysed and mapped by the
- * user). Whether a template can be used for an export is read from the template itself (its audited
- * capability), never from its name. Importing only analyses a file and saves a reusable template; it
- * never loads anything into ComfyUI.
- */
 import { Icon } from '../shell/Icon';
 import { Tag } from './parts';
 import { inspectionKey, useWorkflow } from './WorkflowProvider';
 import type { InspectionEntry } from './WorkflowProvider';
 import { AUDIT_TEXT, auditOf, formatLabel } from './workflow-view';
-
 interface Props {
   readonly onImport: (templateId?: string) => void;
   readonly onMatrix: () => void;
 }
-
 export function TemplatesView({ onImport, onMatrix }: Props): React.ReactElement {
   const { state, store, readOnly, inspections, setView } = useWorkflow();
   const templates = state.context?.templates ?? [];

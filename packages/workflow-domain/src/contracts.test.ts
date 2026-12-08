@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createEmptyPortfolioProduction } from '@hairuibo/portfolio-domain';
 import * as boundary from './index';
-
-// Authored contract fixture; never an executable-template or production-source claim.
 const projectId = '00000001-1000-4000-8000-000000000000';
 const workId = '00000002-1000-4000-8000-000000000000';
 const actOrEpisodeId = '00000003-1000-4000-8000-000000000000';
@@ -59,7 +57,6 @@ function fixture() {
   return state;
 }
 const selection = { projectId, workId, actOrEpisodeId, mode: 'DIVISION' as const };
-
 describe('M11-A01 public domain boundaries', () => {
   it('exports callable public boundaries and a domain-specific failure type', () => {
     expect(boundary.assertWorkflowSelection).toBeTypeOf('function');

@@ -1,8 +1,3 @@
-/**
- * The page of an entry of a dedicated library (动作 / 表情 / 场景 / 对话). These keep their M08 domain
- * models, which are authored with their own services; this page reads the model that belongs to the
- * entry and shows it. Nothing is shown that the domain model does not hold.
- */
 import type { LibraryEntryDetailDto } from '@hairuibo/ipc-contracts';
 import type {
   Action,
@@ -12,7 +7,6 @@ import type {
 } from '@hairuibo/shared-types';
 import { useLoaded } from '../writing-desk/tabs/use-loaded';
 import { auCodesOf } from '../characters/tabs/ExpressionTab';
-
 export function Kv({
   pairs,
 }: {
@@ -31,7 +25,6 @@ export function Kv({
     </div>
   );
 }
-
 function Section({
   title,
   children,
@@ -46,9 +39,7 @@ function Section({
     </section>
   );
 }
-
 const ENTRY_NOTE = '这是专业库条目的正式资料，由对应的专业服务维护。';
-
 function ActionPage({ entryId }: { readonly entryId: string }): React.ReactElement {
   const { data, error } = useLoaded<Action | null>(async () => {
     const actions = await window.hairuiboAPI.listActions({});
@@ -81,7 +72,6 @@ function ActionPage({ entryId }: { readonly entryId: string }): React.ReactEleme
     </>
   );
 }
-
 function ExpressionPage({ entryId }: { readonly entryId: string }): React.ReactElement {
   const { data, error } = useLoaded<Expression | null>(async () => {
     const expressions = await window.hairuiboAPI.listExpressions({});
@@ -129,7 +119,6 @@ function ExpressionPage({ entryId }: { readonly entryId: string }): React.ReactE
     </>
   );
 }
-
 function ScenePage({ entryId }: { readonly entryId: string }): React.ReactElement {
   const { data, error } = useLoaded<GlobalSceneTemplate | null>(async () => {
     const templates = await window.hairuiboAPI.listGlobalSceneTemplates({});
@@ -161,7 +150,6 @@ function ScenePage({ entryId }: { readonly entryId: string }): React.ReactElemen
     </>
   );
 }
-
 function DialoguePage({ entryId }: { readonly entryId: string }): React.ReactElement {
   const { data, error } = useLoaded<DialogueTimelineDTO | null>(async () => {
     const found = await window.hairuiboAPI.getDialogueCaseByEntryId({ entryId });
@@ -250,7 +238,6 @@ function DialoguePage({ entryId }: { readonly entryId: string }): React.ReactEle
     </>
   );
 }
-
 export function DedicatedEntryView({
   detail,
 }: {

@@ -1,11 +1,3 @@
-/**
- * WorldMap V2 map catalog: which maps a work has, their names and card facts.
- *
- * The catalog lives in the same SQLite file as the engine's immutable history (`wmv2_*`), under its own
- * namespaced migration. The saved document is the truth: a catalog row only names a (project, map,
- * document) identity, and a map is listed only once the engine reports a saved head revision for it.
- * Nothing here ever updates or deletes history.
- */
 import { randomUUID } from 'node:crypto';
 import type { openStandaloneWorldMapDatabase } from '../../../../../packages/database/src/world-map-v2/standalone-database';
 import type {
@@ -16,9 +8,7 @@ import type {
 import { WORLD_MAP_V2_ORIGINS } from '@hairuibo/ipc-contracts';
 import { MigrationRunner } from '../../../../../packages/database/src/migrations/migration-runner';
 import type { MigrationDefinition } from '../../../../../packages/database/src/migrations/migration-types';
-
 type Database = ReturnType<typeof openStandaloneWorldMapDatabase>['db'];
-
 export const WORLD_MAP_V2_CATALOG_MIGRATION: MigrationDefinition = {
   id: 'wmv2_ui_001_catalog',
   description: 'WorldMap V2 map catalog (names, work association, card facts)',
@@ -39,10 +29,8 @@ export const WORLD_MAP_V2_CATALOG_MIGRATION: MigrationDefinition = {
     );
     CREATE INDEX wmv2_catalog_work ON wmv2_catalog(project_id, work_id);
   `,
-  // Catalog rows only name saved history; a generic rollback must never drop that association.
   down: `SELECT RAISE(ABORT, 'WorldMap V2 catalog requires explicit archival');`,
 };
-
 export interface CatalogRow {
   readonly worldMapId: string;
   readonly documentId: string;
@@ -51,12 +39,10 @@ export interface CatalogRow {
   readonly name: string;
   readonly origin: WorldMapV2Origin;
 }
-
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_THUMBNAIL_BYTES = 64 * 1024;
 const MAX_NAME = 80;
 const MAX_NOTE = 200;
-
 export function cleanName(value: unknown): string {
   if (typeof value !== 'string') throw new Error('地图名称无效');
   const name = value.trim();
@@ -64,17 +50,13 @@ export function cleanName(value: unknown): string {
     throw new Error('地图名称需要是 1 到 80 个字符');
   return name;
 }
-
-/** The scope string the engine's `wmv2_heads` table is keyed by. */
 export function scopeOf(projectId: string, worldMapId: string, documentId: string): string {
   return JSON.stringify([projectId, worldMapId, documentId]);
 }
-
 function isPngSignature(bytes: Uint8Array): boolean {
   const sig = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
   return bytes.length > 8 && sig.every((b, i) => bytes[i] === b);
 }
-
 function parseMeta(raw: string | null): WorldMapV2SavedMeta | null {
   if (!raw) return null;
   try {
@@ -88,7 +70,6 @@ function parseMeta(raw: string | null): WorldMapV2SavedMeta | null {
     return null;
   }
 }
-
 interface Row {
   world_map_id: string;
   document_id: string;
@@ -102,20 +83,16 @@ interface Row {
   meta: string | null;
   thumbnail: Buffer | null;
 }
-
 export class WorldMapCatalog {
   constructor(
     private readonly db: Database,
     private readonly readOnly: boolean,
   ) {}
-
-  /** Installs the catalog table. A read-only open never writes: a missing table simply means no maps. */
   static install(db: Database): void {
     const result = new MigrationRunner().run(db, [WORLD_MAP_V2_CATALOG_MIGRATION]);
     const error = result.errors[0];
     if (error) throw new Error(error.message);
   }
-
   private hasTable(): boolean {
     return (
       this.db
@@ -123,8 +100,6 @@ export class WorldMapCatalog {
         .get() !== undefined
     );
   }
-
-  /** Maps (of one work, or of the whole project) that have at least one saved revision, newest first. */
   list(projectId: string, workId?: string): WorldMapV2CatalogMapView[] {
     if (!this.hasTable()) return [];
     const rows = (
@@ -164,7 +139,6 @@ export class WorldMapCatalog {
     }
     return out;
   }
-
   get(projectId: string, worldMapId: string): CatalogRow | null {
     if (!this.hasTable() || !UUID.test(worldMapId)) return null;
     const r = this.db
@@ -181,8 +155,6 @@ export class WorldMapCatalog {
         }
       : null;
   }
-
-  /** Names a new identity. The map is not listed until its first Save creates a head revision. */
   create(
     projectId: string,
     workId: string,
@@ -206,8 +178,6 @@ export class WorldMapCatalog {
       .run(ids.worldMapId, ids.documentId, projectId, workId, clean, note, origin, now, now);
     return ids;
   }
-
-  /** Removes a catalog row that never produced saved history (an abandoned create). */
   discardUnsaved(projectId: string, worldMapId: string): void {
     if (this.readOnly || !this.hasTable()) return;
     const row = this.get(projectId, worldMapId);
@@ -219,8 +189,6 @@ export class WorldMapCatalog {
     if (head && head.revision > 0) return;
     this.db.prepare('DELETE FROM wmv2_catalog WHERE world_map_id=?').run(worldMapId);
   }
-
-  /** After a verified Save: card facts, thumbnail and the last-change time. */
   recordSaved(
     projectId: string,
     worldMapId: string,
@@ -265,7 +233,6 @@ export class WorldMapCatalog {
         worldMapId,
       );
   }
-
   touch(worldMapId: string): void {
     if (this.readOnly || !this.hasTable()) return;
     this.db

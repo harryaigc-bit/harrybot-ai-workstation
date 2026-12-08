@@ -1,15 +1,9 @@
-/**
- * The editable sheet of the 剧本 tab. Owns the DOM node and the `SheetController`; everything else
- * (toolbar, navigator, saving) talks to it through the handle. The sheet is rendered once: React
- * never re-renders its children, the controller draws them.
- */
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import { scriptShortcuts } from '../../shared/script-shortcuts';
 import { SheetController } from './sheet-controller';
 import type { ConfirmSpec } from './sheet-controller';
 import type { SheetBlock } from './sheet-model';
 import type { BlockKind } from './script-kinds';
-
 export interface ScriptEditorHandle {
   readonly load: (blocks: SheetBlock[]) => void;
   readonly getBlocks: () => SheetBlock[];
@@ -24,7 +18,6 @@ export interface ScriptEditorHandle {
   readonly replaceText: (query: string, replacement: string) => number;
   readonly focus: () => void;
 }
-
 export interface ScriptEditorProps {
   readonly navigationScene?: (uid: string) => string | null;
   readonly sceneOrder?: readonly string[];
@@ -38,7 +31,6 @@ export interface ScriptEditorProps {
   readonly confirm: (spec: ConfirmSpec) => Promise<boolean>;
   readonly toast: (message: string) => void;
 }
-
 export const ScriptEditor = forwardRef<ScriptEditorHandle, ScriptEditorProps>(
   function ScriptEditor(props, ref) {
     const sheetRef = useRef<HTMLDivElement>(null);
@@ -46,7 +38,6 @@ export const ScriptEditor = forwardRef<ScriptEditorHandle, ScriptEditorProps>(
     const controllerRef = useRef<SheetController | null>(null);
     const latest = useRef(props);
     latest.current = props;
-
     useEffect(() => {
       const sheet = sheetRef.current;
       const doc = docRef.current;
@@ -74,11 +65,9 @@ export const ScriptEditor = forwardRef<ScriptEditorHandle, ScriptEditorProps>(
         controllerRef.current = null;
       };
     }, []);
-
     useEffect(() => {
       controllerRef.current?.setReadOnly(props.readOnly);
     }, [props.readOnly]);
-
     useImperativeHandle(
       ref,
       () => ({
@@ -103,7 +92,6 @@ export const ScriptEditor = forwardRef<ScriptEditorHandle, ScriptEditorProps>(
       }),
       [],
     );
-
     return (
       <div className="doc" id="doc" ref={docRef}>
         <div

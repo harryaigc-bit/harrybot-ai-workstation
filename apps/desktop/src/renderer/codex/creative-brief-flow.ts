@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { AssistantProvider, CodexView } from '../../shared/codex';
 import { notifyWorkflowTasks, onWorkflowTasks } from '../shell/workflow-task-events';
-
 export const bareCreativeRequest = /^(?:你好[，, ]*)?(?:请|能|可以)?(?:你)?(?:帮我|给我|替我|我想|我要|我们来)?(?:开始|做|写|创作|策划|准备|生成|制作)(?:一下|一个|一部|一份)?(?:剧本|电影|短剧|短片|故事|创作)(?:吧|吗|好吗)?[。！!？?]*$/u;
-
 export function shouldOpenCreativeBrief(text: string): boolean {
   if (bareCreativeRequest.test(text)) return true;
   if (/^(?:先)?(?:不要|不用|别|只想|只需要|仅需)|^(?:能否|可以)?(?:解释|介绍|比较|检查|审查|总结|翻译)|^(?:如何|怎么|为什么)/u.test(text)) return false;
@@ -18,7 +16,6 @@ export function shouldOpenCreativeBrief(text: string): boolean {
   ].filter((pattern) => pattern.test(production)).length;
   return hasNewProject || stages >= 2;
 }
-
 type Provider = AssistantProvider;
 type Flow = {
   readonly provider: Provider;
@@ -29,20 +26,17 @@ type Flow = {
   readonly question?: string;
 };
 const key = (projectId: string, provider: Provider) => `hairuibo.creative-brief.v1.${projectId}.${provider}`;
-
 function readFlow(projectId: string, provider: Provider): Flow | undefined {
   try {
     const value = JSON.parse(localStorage.getItem(key(projectId, provider)) ?? 'null') as Flow | null;
     return value?.provider === provider ? value : undefined;
   } catch { return undefined; }
 }
-
 function saveFlow(projectId: string, flow: Flow): void {
   try { localStorage.setItem(key(projectId, flow.provider), JSON.stringify(flow)); }
   catch { return; }
   notifyWorkflowTasks(projectId);
 }
-
 export function followCreativeBrief(
   projectId: string, provider: Provider, view: CodexView, workId: string | undefined, newBrief: boolean,
 ): void {
@@ -57,7 +51,6 @@ export function followCreativeBrief(
     question: newBrief ? undefined : existing?.question,
   });
 }
-
 export function syncCreativeBrief(projectId: string, provider: Provider, view: CodexView): void {
   if (view.projectId !== projectId || view.status !== 'ready') return;
   const flow = readFlow(projectId, provider);
@@ -77,7 +70,6 @@ export function syncCreativeBrief(projectId: string, provider: Provider, view: C
     question: question ?? (continued ? undefined : flow.question),
   });
 }
-
 export function useCreativeBriefConfirmations(projectId?: string, workId?: string) {
   const [flows, setFlows] = useState<Flow[]>([]);
   useEffect(() => {

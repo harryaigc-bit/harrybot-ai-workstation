@@ -1,13 +1,3 @@
-/**
- * The screenplay editor: one editable sheet of blocks. The block list (`SheetBlock[]`) is the model;
- * this controller keeps the DOM and the model in step, turns key presses into the pure operations of
- * `sheet-ops`, records undo steps, and tells the owner when the blocks changed. It never talks to the
- * engine (see `sheet-sync`) and never lets the browser restructure the sheet on its own: Enter,
- * merges, paste, cut and deleting across blocks are all done on the model and the sheet is redrawn.
- *
- * Input methods: nothing is restructured or written while a composition is running (Windows IME), and
- * the Enter that confirms a candidate is never taken for a new line.
- */
 import {
   drawAux,
   drawSheet,
@@ -27,15 +17,12 @@ import * as ops from './sheet-ops';
 import type { EditResult, Position, Selection } from './sheet-ops';
 import { cycleKind, isBlockKind } from './script-kinds';
 import type { BlockKind } from './script-kinds';
-
 export interface ConfirmSpec {
   readonly title: string;
   readonly body: string;
   readonly ok: string;
 }
-
 export interface SheetCallbacks {
-  /** View-only navigation for imported/generated headings; never written to the model. */
   readonly navigationScene?: (uid: string) => string | null;
   readonly onChange: (blocks: SheetBlock[], change: 'text' | 'structure') => void;
   readonly onCurrentKind: (kind: BlockKind | null) => void;
@@ -45,14 +32,10 @@ export interface SheetCallbacks {
   readonly onFind: () => void;
   readonly confirm: (spec: ConfirmSpec) => Promise<boolean>;
   readonly toast: (message: string) => void;
-  /** The element shortcut (kind id) a key press selects, from the customisable store. */
   readonly elementFor: (event: KeyboardEvent) => string | null;
-  /** The view-only helpers to draw for the current blocks. */
   readonly layout: (blocks: readonly SheetBlock[]) => readonly AuxItem[];
 }
-
 const READ_ONLY_MESSAGE = '只读项目不能执行此操作。';
-
 export class SheetController {
   private blocks: SheetBlock[] = [];
   private readOnly = false;
@@ -67,7 +50,6 @@ export class SheetController {
   private frame = 0;
   private auxSignature = '';
   private readonly cleanups: (() => void)[] = [];
-
   constructor(
     private readonly sheet: HTMLElement,
     private readonly doc: HTMLElement,
@@ -104,25 +86,18 @@ export class SheetController {
     ownerDocument.addEventListener('selectionchange', onSelection);
     this.cleanups.push(() => ownerDocument.removeEventListener('selectionchange', onSelection));
   }
-
   destroy(): void {
     for (const cleanup of this.cleanups) cleanup();
     this.cleanups.length = 0;
     if (this.frame) window.cancelAnimationFrame(this.frame);
   }
-
-  // ---- state ----------------------------------------------------------------------------
-
   getBlocks(): SheetBlock[] {
     return this.blocks;
   }
-
   setReadOnly(readOnly: boolean): void {
     this.readOnly = readOnly;
     this.sheet.setAttribute('contenteditable', readOnly ? 'false' : 'plaintext-only');
   }
-
-  /** Replaces the whole script (first load, restored version); undo history starts again. */
   load(blocks: SheetBlock[]): void {
     this.blocks = blocks;
     this.revision += 1;
@@ -130,19 +105,11 @@ export class SheetController {
     this.history.reset({ blocks, caret: null });
     this.emitHistory();
   }
-
   canUndo = (): boolean => this.history.canUndo();
   canRedo = (): boolean => this.history.canRedo();
-
-  /** The uid of the block the caret is in (the toolbar's element selector acts on it). */
   currentUid(): string | null {
     return this.currentSelection()?.focus.uid ?? this.lastCaretUid;
   }
-
-  /**
-   * Replaces every occurrence of `query` in the script text (the whole script is one undo step).
-   * Returns how many were replaced.
-   */
   replaceText(query: string, replacement: string): number {
     if (query === '' || this.readOnlyGuard()) return 0;
     let count = 0;
@@ -156,12 +123,9 @@ export class SheetController {
     this.apply({ blocks: next, caret: caret ?? { uid: next[0]?.uid ?? '', offset: 0 } });
     return count;
   }
-
   focus(): void {
     this.sheet.focus({ preventScroll: true });
   }
-
-  /** Redraws the view-only helpers (after the outline changed). */
   refreshAux(force = false): void {
     if (this.composing) return;
     const items = this.callbacks.layout(this.blocks);
@@ -170,25 +134,18 @@ export class SheetController {
     this.auxSignature = signature;
     drawAux(this.sheet, items);
   }
-
-  // ---- applying results -----------------------------------------------------------------
-
   private draw(caret?: Position): void {
     drawSheet(this.sheet, this.blocks);
     this.auxSignature = '';
     this.refreshAux(true);
     if (caret) placeCaret(this.sheet, caret);
   }
-
   private snapshot(caret: Position | null): Snapshot {
     return { blocks: this.blocks, caret };
   }
-
   private emitHistory(): void {
     this.callbacks.onHistory(this.history.canUndo(), this.history.canRedo());
   }
-
-  /** Makes `result` the script: redraw, put the caret, record an undo step, tell the owner. */
   private apply(result: EditResult): void {
     this.blocks = result.blocks;
     this.revision += 1;
@@ -199,26 +156,20 @@ export class SheetController {
     this.callbacks.onChange(this.blocks, 'structure');
     this.reportSelection();
   }
-
   private applyBlocks(blocks: SheetBlock[], caret: Position | null): void {
     this.apply({ blocks, caret: caret ?? { uid: blocks[0]?.uid ?? '', offset: 0 } });
   }
-
   private readOnlyGuard(event?: Event): boolean {
     if (!this.readOnly) return false;
     event?.preventDefault();
     this.callbacks.toast(READ_ONLY_MESSAGE);
     return true;
   }
-
-  // ---- reading the DOM back --------------------------------------------------------------
-
   private onInput(): void {
     if (this.composing) return;
     const selection = readSelection(this.sheet);
     const before = this.blocks;
     const now = readSheet(this.sheet, before);
-    // A block the browser cloned or created has a new identity: redraw so the sheet matches the model.
     const elements = Array.from(this.sheet.children).filter((child) =>
       child.classList.contains('blk'),
     );
@@ -245,11 +196,9 @@ export class SheetController {
     this.emitHistory();
     this.reportSelection();
   }
-
   private currentSelection(): Selection | null {
     return readSelection(this.sheet);
   }
-
   private reportSelection(): void {
     const selection = this.currentSelection();
     const block = selection
@@ -277,16 +226,11 @@ export class SheetController {
       }
     }
   }
-
   private onSelectionChange(): void {
     if (this.sheet.isConnected) this.reportSelection();
   }
-
-  // ---- keyboard --------------------------------------------------------------------------
-
   private onKeyDown(event: KeyboardEvent): void {
     if (this.composing || event.isComposing || event.keyCode === 229) {
-      // A key press that starts a composition over a selection spanning blocks replaces it first.
       if (!this.composing && event.keyCode === 229) this.replaceRangeBeforeTyping();
       return;
     }
@@ -320,14 +264,12 @@ export class SheetController {
     }
     if (op) void this.runOp(op, selection);
   }
-
   private replaceRangeBeforeTyping(): void {
     const selection = this.currentSelection();
     if (this.readOnly || !selection || selection.anchor.uid === selection.focus.uid) return;
     const result = ops.deleteSelection(this.blocks, selection);
     if (result) this.apply(result);
   }
-
   private onPlainKey(event: KeyboardEvent, selection: Selection | null): void {
     if (this.readOnly || !selection) return;
     const range = ops.hasRange(selection);
@@ -358,13 +300,10 @@ export class SheetController {
       void this.mergeAt(block, index, 'next');
     }
   }
-
   private async confirmed(spec: ConfirmSpec, revision: number): Promise<boolean> {
     if (!(await this.callbacks.confirm(spec))) return false;
-    // Something else changed the script while the question was open: do not apply a stale result.
     return revision === this.revision;
   }
-
   private async deleteSelected(selection: Selection): Promise<void> {
     const result = ops.deleteSelection(this.blocks, selection);
     if (!result) return;
@@ -385,7 +324,6 @@ export class SheetController {
     }
     this.apply(result);
   }
-
   private async mergeAt(
     block: SheetBlock,
     index: number,
@@ -416,8 +354,6 @@ export class SheetController {
     }
     this.apply(result);
   }
-
-  /** Changes the kind of a block; a scene heading that stops being one asks first when it has text. */
   async changeKind(uid: string, kind: BlockKind): Promise<void> {
     const index = this.blocks.findIndex((block) => block.uid === uid);
     const block = this.blocks[index];
@@ -447,7 +383,6 @@ export class SheetController {
       if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest' });
     }
   }
-
   private async runOp(op: EditOp, selection: Selection): Promise<void> {
     const uid = selection.focus.uid;
     const index = this.blocks.findIndex((block) => block.uid === uid);
@@ -487,7 +422,6 @@ export class SheetController {
         break;
     }
   }
-
   private async deleteBlock(block: SheetBlock, index: number): Promise<void> {
     const result = ops.removeBlock(this.blocks, block.uid);
     if (!result) return;
@@ -508,19 +442,14 @@ export class SheetController {
     }
     this.apply(result);
   }
-
-  // ---- history ---------------------------------------------------------------------------
-
   undo(): void {
     if (this.readOnlyGuard()) return;
     this.restore(this.history.undo());
   }
-
   redo(): void {
     if (this.readOnlyGuard()) return;
     this.restore(this.history.redo());
   }
-
   private restore(snapshot: Snapshot | null): void {
     if (!snapshot) return;
     this.blocks = [...snapshot.blocks];
@@ -530,9 +459,6 @@ export class SheetController {
     this.callbacks.onChange(this.blocks, 'structure');
     this.reportSelection();
   }
-
-  // ---- clipboard and other input ---------------------------------------------------------
-
   private onPaste(event: ClipboardEvent): void {
     event.preventDefault();
     if (this.readOnlyGuard()) return;
@@ -542,7 +468,6 @@ export class SheetController {
     const result = ops.replaceSelection(this.blocks, selection, text);
     if (result) this.apply(result);
   }
-
   private onCut(event: ClipboardEvent): void {
     const selection = this.currentSelection();
     if (!selection || !ops.hasRange(selection)) return;
@@ -554,9 +479,7 @@ export class SheetController {
     );
     void this.deleteSelected(selection);
   }
-
   private onBeforeInput(event: InputEvent): void {
-    // The browser's own undo / redo would act on a history that does not know the model.
     if (event.inputType === 'historyUndo' || event.inputType === 'historyRedo') {
       event.preventDefault();
       if (event.inputType === 'historyUndo') this.undo();
@@ -564,9 +487,6 @@ export class SheetController {
       return;
     }
   }
-
-  // ---- view-only helpers, scenes ---------------------------------------------------------
-
   private onClick(event: MouseEvent): void {
     const target = event.target;
     if (!(target instanceof Element)) return;
@@ -575,8 +495,6 @@ export class SheetController {
     event.preventDefault();
     this.callbacks.onAuxAction(button.dataset['action'] ?? '', button.dataset['value'] ?? '');
   }
-
-  /** Writes a heading for the scene at its placeholder (or reuses an empty script's heading). */
   startScene(sceneId: string, headingText: string, order: readonly string[] = []): boolean {
     if (this.readOnlyGuard()) return false;
     const found = this.blocks.some(
@@ -611,8 +529,6 @@ export class SheetController {
     this.callbacks.toast('已创建本场标题，可以直接开始写动作');
     return true;
   }
-
-  /** Links a heading that has no scene to an outline scene. */
   bindHeading(uid: string, sceneId: string | null): void {
     if (this.readOnlyGuard()) return;
     this.applyBlocks(
@@ -620,12 +536,10 @@ export class SheetController {
       this.currentSelection()?.focus ?? null,
     );
   }
-
   scrollToBlock(uid: string): void {
     const element = findBlockElement(this.sheet, uid);
     if (element) this.scrollTo(element);
   }
-
   scrollToScene(sceneId: string): void {
     const target = Array.from(this.sheet.children).find(
       (child) =>
@@ -635,7 +549,6 @@ export class SheetController {
     if (target instanceof HTMLElement) this.scrollTo(target);
     else this.callbacks.toast('这个场景已不在大纲中，或还没有对应位置');
   }
-
   private scrollTo(element: HTMLElement): void {
     this.quietUntil = Date.now() + 1100;
     const top =
@@ -652,7 +565,6 @@ export class SheetController {
     this.lastScene = id;
     this.callbacks.onActiveScene(id);
   }
-
   private navigationScene(element: Element): string | null {
     return (
       this.callbacks.navigationScene?.(element.getAttribute('data-uid') ?? '') ??
@@ -660,8 +572,6 @@ export class SheetController {
       element.getAttribute('data-ph')
     );
   }
-
-  /** The scene being read: the last heading / placeholder above the reference line (the last visible one at the bottom). */
   private onScroll(): void {
     if (Date.now() < this.quietUntil) {
       this.quietUntil = Date.now() + 180;

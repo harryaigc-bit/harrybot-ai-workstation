@@ -1,8 +1,3 @@
-/**
- * 总设置 sections:
- * - 账号 (s-acct) & 订阅 (s-sub) stay untouched placeholders (`暂未开放`).
- * - 版本与本地升级 (s-update), 日志与诊断 (s-log), 关于 / 帮助 (s-about) are fully wired.
- */
 import { useCallback, useEffect, useState } from 'react';
 import type { AppVersionInfo } from '@hairuibo/shared-types';
 import type { LogsOverview } from '../../shared/app-preferences';
@@ -18,7 +13,6 @@ import {
 import { formatBytes } from './StorageCacheSections';
 import { GitHubUpdateControls } from './GitHubUpdateControls';
 import { WorkstationHelp } from './WorkstationHelp';
-
 interface PlaceholderProps {
   readonly id: string;
   readonly odId: string;
@@ -30,7 +24,6 @@ interface PlaceholderProps {
   readonly text: string;
   readonly tag: '待确认' | '暂未开放';
 }
-
 function PlaceholderSection({
   id,
   odId,
@@ -60,7 +53,6 @@ function PlaceholderSection({
     </section>
   );
 }
-
 export const AccountSection = (): React.ReactElement => (
   <PlaceholderSection
     id="s-acct"
@@ -74,7 +66,6 @@ export const AccountSection = (): React.ReactElement => (
     tag="暂未开放"
   />
 );
-
 export const SubscriptionSection = (): React.ReactElement => (
   <PlaceholderSection
     id="s-sub"
@@ -86,7 +77,6 @@ export const SubscriptionSection = (): React.ReactElement => (
     tag="暂未开放"
   />
 );
-
 export function UpdateSection(): React.ReactElement {
   return (
     <section className="sec" id="s-update" data-od-id="set-update">
@@ -97,7 +87,6 @@ export function UpdateSection(): React.ReactElement {
     </section>
   );
 }
-
 export function LogSection(): React.ReactElement {
   const { toast } = useFeedback();
   const prefs = window.hairuiboPreferences;
@@ -110,7 +99,6 @@ export function LogSection(): React.ReactElement {
   const [error, setError] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [clearing, setClearing] = useState(false);
-
   const loadOverview = useCallback((): void => {
     const fn = window.hairuiboPreferences?.getLogsOverview;
     if (typeof fn !== 'function') {
@@ -129,11 +117,9 @@ export function LogSection(): React.ReactElement {
       .catch((err: unknown) => setError(describeIpcError(err)))
       .finally(() => setLoading(false));
   }, []);
-
   useEffect(() => {
     loadOverview();
   }, [loadOverview]);
-
   const selectFile = async (fileName: string): Promise<void> => {
     setSelectedFile(fileName);
     const reader = window.hairuiboPreferences?.readLogFile;
@@ -149,7 +135,6 @@ export function LogSection(): React.ReactElement {
       setLoading(false);
     }
   };
-
   const copyDiagnosticSummary = (): void => {
     const rt = overview?.runtime;
     const summary = [
@@ -165,7 +150,6 @@ export function LogSection(): React.ReactElement {
       .then(() => toast('已复制诊断摘要到剪贴板'))
       .catch(() => toast('复制诊断摘要失败'));
   };
-
   const handleClearLogs = async (): Promise<void> => {
     const cleaner = window.hairuiboPreferences?.clearLogs;
     if (typeof cleaner !== 'function' || clearing) return;
@@ -187,7 +171,6 @@ export function LogSection(): React.ReactElement {
       setClearing(false);
     }
   };
-
   return (
     <section className="sec" id="s-log" data-od-id="set-log">
       <SettingsSectionHeader
@@ -238,7 +221,6 @@ export function LogSection(): React.ReactElement {
                 {!overview ? '检查中…' : overview.nativeDb.ok ? '运行正常' : '异常'}
               </span>
             </div>
-
             <div className="item storage-path-item">
               <div className="t">
                 <b>日志目录与文件</b>
@@ -325,7 +307,6 @@ export function LogSection(): React.ReactElement {
                 </div>
               )}
             </div>
-
             {overview && overview.files.length > 0 && (
               <div className="item" style={{ display: 'block' }}>
                 <div className="set-log-toolbar">
@@ -360,7 +341,6 @@ export function LogSection(): React.ReactElement {
     </section>
   );
 }
-
 const HELP_WORKFLOW_STEPS: readonly { readonly title: string; readonly module: ShellModuleId }[] = [
   { title: '写作台', module: 'writing' },
   { title: '角色库', module: 'characters' },
@@ -368,7 +348,6 @@ const HELP_WORKFLOW_STEPS: readonly { readonly title: string; readonly module: S
   { title: '作品集', module: 'portfolio' },
   { title: '工作流', module: 'workflow' },
 ];
-
 export function AboutSection({
   navigate,
 }: {
@@ -396,7 +375,6 @@ export function AboutSection({
         title="关于 / 帮助"
         lead="Harrybot AI Workstation"
       />
-
       <div className="set-kv-grid">
         <div className="set-kv-cell">
           <span>软件版本</span>
@@ -415,7 +393,6 @@ export function AboutSection({
           <strong>{info?.nodeVersion ? `${info.nodeVersion} · Win` : 'Windows 桌面端'}</strong>
         </div>
       </div>
-
       <h3 className="set-help-subhead">快捷入口</h3>
       <div className="set-help-steps" data-od-id="set-help-steps">
         {HELP_WORKFLOW_STEPS.map((step) => (
@@ -430,7 +407,6 @@ export function AboutSection({
           </button>
         ))}
       </div>
-
       <WorkstationHelp />
     </section>
   );

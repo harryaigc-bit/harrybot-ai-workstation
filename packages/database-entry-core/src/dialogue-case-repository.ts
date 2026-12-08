@@ -1,29 +1,14 @@
-/**
- * Dialogue Case Repository (M08-A16)
- *
- * Data access layer for DialogueCase entities.
- * DialogueCase is the domain payload of DatabaseEntry(DIALOGUE).
- *
- * HARD CONSTRAINTS (enforced by Service, not Repository):
- * - DialogueCase is always owned by a DatabaseEntry(DIALOGUE)
- * - No second DatabaseEntry table or Version engine
- * - Cascade delete: DialogueCase → ParticipantSlots → Turns
- */
-
 import type Database from 'better-sqlite3';
 import { generateUuid, nowIso } from '@hairuibo/database';
 import type { DialogueCase } from '@hairuibo/shared-types';
 import type { CreateDialogueCaseInput, UpdateDialogueCaseInput } from './types';
 import { assertDefined } from '@hairuibo/shared-types';
-
 export class DialogueCaseRepository {
   private readonly db: Database.Database;
   private readonly tableName = 't_dialogue_case';
-
   constructor(db: Database.Database) {
     this.db = db;
   }
-
   private mapRow(row: Record<string, unknown>): DialogueCase {
     return {
       id: row['id'] as string,
@@ -42,32 +27,25 @@ export class DialogueCaseRepository {
       updatedAt: row['updated_at'] as string,
     };
   }
-
   findAll(): DialogueCase[] {
     const rows = this.db.prepare(`SELECT * FROM ${this.tableName}`).all();
     return (rows as Record<string, unknown>[]).map((r) => this.mapRow(r));
   }
-
   findById(id: string): DialogueCase | null {
     const row = this.db.prepare(`SELECT * FROM ${this.tableName} WHERE id = ?`).get(id);
     return row ? this.mapRow(row as Record<string, unknown>) : null;
   }
-
   existsById(id: string): boolean {
     const row = this.db.prepare(`SELECT 1 FROM ${this.tableName} WHERE id = ?`).get(id);
     return row !== undefined;
   }
-
   findByEntryId(entryId: string): DialogueCase | null {
     const row = this.db.prepare(`SELECT * FROM ${this.tableName} WHERE entry_id = ?`).get(entryId);
     return row ? this.mapRow(row as Record<string, unknown>) : null;
   }
-
   create(input: CreateDialogueCaseInput): DialogueCase {
     const id = generateUuid();
     const now = nowIso();
-    // Official additive migrations retain the original required name column.
-    // The parent entry owns the name; older A16-only schemas omit this column.
     const hasLegacyName = this.db
       .prepare(`PRAGMA table_info(${this.tableName})`)
       .all()
@@ -107,15 +85,12 @@ export class DialogueCaseRepository {
       'Expected defined value (this.findById(id)) in dialogue-case-repository.ts',
     );
   }
-
   update(id: string, input: UpdateDialogueCaseInput): DialogueCase | null {
     const existing = this.findById(id);
     if (!existing) return null;
-
     const now = nowIso();
     const sets: string[] = [];
     const values: unknown[] = [];
-
     if (input.sourceType !== undefined) {
       sets.push('source_type = ?');
       values.push(input.sourceType);
@@ -156,17 +131,13 @@ export class DialogueCaseRepository {
       sets.push('metadata = ?');
       values.push(input.metadata);
     }
-
     if (sets.length === 0) return existing;
-
     sets.push('updated_at = ?');
     values.push(now);
     values.push(id);
-
     this.db.prepare(`UPDATE ${this.tableName} SET ${sets.join(', ')} WHERE id = ?`).run(...values);
     return this.findById(id);
   }
-
   delete(id: string): boolean {
     const result = this.db.prepare(`DELETE FROM ${this.tableName} WHERE id = ?`).run(id);
     return result.changes > 0;

@@ -1,27 +1,13 @@
 import type { CharacterRelationDto } from '@hairuibo/ipc-contracts';
-
 export type RelationTone = CharacterRelationDto['tone'];
-
 export type GalaxyTier = 'CORE' | 'SUPPORT' | 'EXTRAS';
-
-/**
- * 0 = luminous star / sun (primary hub)
- * 1 = banded gas giant (major characters / antagonists, supports planetary rings)
- * 2 = terrestrial ocean/continent world
- * 3 = rocky / ice satellite moon
- */
 export type GalaxyPlanetKind = 0 | 1 | 2 | 3;
-
 export type GalaxyPresetId =
   'galaxy' | 'spiral' | 'orbits' | 'deep-field' | 'nebula' | 'minimal' | 'fireworks' | 'supernova';
-
 export type GalaxyPaletteId =
   'hubble' | 'neon' | 'sunset' | 'cyberpunk' | 'matrix' | 'aurora' | 'faction';
-
 export type GalaxyRenderMode = 'planet' | 'portrait';
-
 export type GalaxyThemeMode = 'deep-space' | 'ink-paper';
-
 export interface GalaxyNode {
   readonly id: string;
   readonly name: string;
@@ -41,7 +27,6 @@ export interface GalaxyNode {
   readonly lookCount: number;
   readonly isolated: boolean;
 }
-
 export interface GalaxyLink {
   readonly id: string;
   readonly source: string;
@@ -53,7 +38,6 @@ export interface GalaxyLink {
   readonly lane: number;
   readonly lanes: number;
 }
-
 export interface GalaxyPhysicsParams {
   readonly repulsion: number;
   readonly linkDistance: number;
@@ -62,7 +46,6 @@ export interface GalaxyPhysicsParams {
   readonly flatten: number;
   readonly orbitStrength: number;
 }
-
 export interface GalaxyVisualParams {
   readonly planetScale: number;
   readonly labelDensity: number;
@@ -79,18 +62,15 @@ export interface GalaxyVisualParams {
   readonly paletteId: GalaxyPaletteId;
   readonly showOrphans: boolean;
 }
-
 export interface GalaxySettings extends GalaxyPhysicsParams, GalaxyVisualParams {
   readonly presetId: GalaxyPresetId;
 }
-
 export interface GalaxyPresetDefinition {
   readonly id: GalaxyPresetId;
   readonly name: string;
   readonly subtitle: string;
   readonly settings: GalaxySettings;
 }
-
 export interface GalaxyPaletteDefinition {
   readonly id: GalaxyPaletteId;
   readonly name: string;
@@ -105,7 +85,6 @@ export interface GalaxyPaletteDefinition {
     readonly accent: string;
   }[];
 }
-
 export interface GalaxyConnectTwoStep {
   readonly fromId: string;
   readonly fromName: string;
@@ -114,7 +93,6 @@ export interface GalaxyConnectTwoStep {
   readonly label: string;
   readonly tone: RelationTone;
 }
-
 export interface GalaxyConnectTwoPath {
   readonly nodeIds: readonly string[];
   readonly steps: readonly GalaxyConnectTwoStep[];

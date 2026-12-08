@@ -63,6 +63,7 @@ temp/
 *.orig  
 # Turbo build cache 
 .turbo/
+.verification/
 # Prisma generated clients 
 packages/database/prisma/src/generated/
 # Compiled JS artifacts in src dirs 

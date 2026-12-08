@@ -23,7 +23,6 @@ import {
   type SnapshotManifest,
   type StorageOptions,
 } from './contracts';
-
 interface RevisionRow {
   revision: number;
   parent_revision: number;
@@ -33,7 +32,6 @@ interface RevisionRow {
   manifest: string;
   created_at: string;
 }
-
 export class RevisionStore {
   private readonly blobs: BlobStore;
   usesDatabase(db: Database): boolean {
@@ -47,8 +45,6 @@ export class RevisionStore {
     const owner = db.prepare('SELECT token FROM wmv2_storage_owner WHERE singleton=1').get() as {
       token: string;
     };
-    // Both persistent DB identity and its canonical filename bind a resource root.
-    // A copied database must receive its own root before GC can run safely.
     const realDatabasePath =
       db.name === ':memory:' || db.name === '' ? db.name : realpathSync(db.name);
     const databasePath =
@@ -68,7 +64,6 @@ export class RevisionStore {
       throw new Error('INVALID_HISTORY_BUDGET');
     }
   }
-
   save(authority: WorldMapStorageAuthority, request: WorldMapSaveRequest): WorldMapSaveAck {
     const scope = assertAuthority(authority, true);
     validateRequest(request, authority);
@@ -126,7 +121,6 @@ export class RevisionStore {
         for (const asset of snapshot.scene?.assets ?? [])
           for (let offset = 0; offset < asset.bytes.length; offset += MAX_CHUNK_BYTES)
             this.blobs.publish(asset.bytes.subarray(offset, offset + MAX_CHUNK_BYTES));
-        // Verify all published dependencies immediately before committing references.
         for (const chunk of chunks) this.blobs.read(chunk);
         for (const chunk of sceneReferences(manifest.scene)) this.blobs.read(chunk);
         assertAuthority(authority, true);
@@ -156,7 +150,6 @@ export class RevisionStore {
     this.options.fault?.('afterCommit');
     return acknowledgment;
   }
-
   load(authority: WorldMapStorageAuthority, revision?: number): TerrainSnapshot {
     const scope = assertAuthority(authority);
     if (revision !== undefined && (!Number.isSafeInteger(revision) || revision < 1))
@@ -177,7 +170,6 @@ export class RevisionStore {
     assertAuthority(authority);
     return snapshot;
   }
-
   list(authority: WorldMapStorageAuthority): WorldMapSavedRevision[] {
     const scope = assertAuthority(authority);
     return (
@@ -190,9 +182,6 @@ export class RevisionStore {
       createdAt: row.created_at,
     }));
   }
-
-  /** Validate every retained dependency before deleting any orphan. Sync SQLite lock
-   * coordinates this with every save using the same DB; historical rows are roots. */
   recover(authority: WorldMapStorageAuthority): { removedBlobs: number; removedStaging: number } {
     assertAuthority(authority, true);
     return this.db
@@ -220,7 +209,6 @@ export class RevisionStore {
       })
       .immediate();
   }
-
   private decode(row: RevisionRow, authority: WorldMapStorageAuthority): TerrainSnapshot {
     if (hashBytes(row.manifest) !== row.content_hash) throw new Error('MANIFEST_HASH_MISMATCH');
     const manifest = parseManifest(row.manifest);
@@ -239,7 +227,6 @@ export class RevisionStore {
       authority,
     );
   }
-  /** An AssetVersion remains pinned even after later revisions remove its object or asset. */
   private assertAssetVersions(scope: string, scene: SceneManifest | undefined): void {
     if (!scene?.assets.length) return;
     const signature = (asset: SceneManifest['assets'][number]): string =>

@@ -29,7 +29,6 @@ import { registerCodexModelPreference } from './codex-model-preference';
 import { createCodexTools } from './codex-tools';
 import type { AgentInvoke } from './server';
 import { listImageTaskFeed } from './workflow-image-tasks';
-
 export const commands = z.discriminatedUnion('action', [
   z.object({ action: z.literal('read') }).strict(),
   z.object({ action: z.literal('connect'), projectId: projectIdentifier }).strict(),
@@ -310,7 +309,6 @@ export function registerCodexAssistant(
               .reverse()
               .find((message) => message.role === 'user');
             const turnId = z.string().uuid().parse(lastUserMessage?.id);
-            // One turn can save multiple sheets. The same operation within that turn still replays.
             const id = createHash('sha256')
               .update(JSON.stringify([turnId, scope.projectId, stateId, description]))
               .digest('hex');
@@ -597,7 +595,6 @@ export function registerCodexAssistant(
       }
     } catch (error) {
       const safe = safeAgentError(error);
-      // Do not attach account/provider error payloads to renderer exceptions.
       // eslint-disable-next-line preserve-caught-error
       throw new Error(`${safe.code}：${safe.message}`);
     }

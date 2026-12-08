@@ -7,7 +7,6 @@ import type { PromptInput, PromptFactSelection } from '@hairuibo/prompt-domain';
 import { HairuiboError, PROMPT_ERROR_CODES } from '@hairuibo/error-codes';
 import { characterLookScenes } from '@hairuibo/shared-types';
 import type { M08PromptFactReaders } from './fact-contract';
-/** Main resolves the current authored cast before canonical facts enter the Director. */
 export function resolveScriptCharacterSelection(
   projectId: string,
   input: PromptInput,

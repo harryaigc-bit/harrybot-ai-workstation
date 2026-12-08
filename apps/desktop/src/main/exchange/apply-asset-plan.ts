@@ -4,14 +4,11 @@ import { normalizeWorkName, WorkEntryService, type WorkEntry } from '@hairuibo/p
 import type { CreativeReplyPatches } from '@hairuibo/shared-types';
 import { StoryService, WritingNoteService } from '@hairuibo/story-engine';
 import type { ReferenceLibrary } from '../reference-library/reference-library';
-
 type AssetPlan = NonNullable<CreativeReplyPatches['assetPlanPatches']>;
 const PLAN_NOTE_PREFIX = '视觉资产设计：';
-
 function fieldLines(values: ReadonlyArray<readonly [string, string]>): string {
   return values.filter(([, value]) => value.trim()).map(([label, value]) => label + '：' + value).join('\n');
 }
-
 function rows(service: WorkEntryService, projectId: string, workId: string, libraryKey: 'SCENE' | 'PROP'): WorkEntry[] {
   const result: WorkEntry[] = [];
   for (let offset = 0;; offset += 100) {
@@ -20,7 +17,6 @@ function rows(service: WorkEntryService, projectId: string, workId: string, libr
     if (result.length >= page.total || !page.entries.length) return result;
   }
 }
-
 function plannedImage(assets: AssetRepository, projectId: string, item: {
   name: string; status: string; existingAssetId?: string | null;
 }) {
@@ -32,12 +28,10 @@ function plannedImage(assets: AssetRepository, projectId: string, item: {
     throw new Error('《' + item.name + '》缺少可复用的图片。请选实际图片，或将设计卡标为待补图。');
   return asset;
 }
-
 export function validateExchangeAssetImages(db: Database.Database, projectId: string, plan: AssetPlan): void {
   const assets = new AssetRepository(db);
   for (const item of [...(plan.scenes ?? []), ...(plan.props ?? [])]) plannedImage(assets, projectId, item);
 }
-
 export function applyExchangeAssetPlan(
   db: Database.Database,
   projectId: string,
@@ -96,7 +90,6 @@ export function applyExchangeAssetPlan(
     const scopedSceneIds = preserveExistingSceneLinks ? [...new Set([...priorIds, ...sceneIds])] : sceneIds;
     const existingRefs = prior ? references.list(projectId, undefined, 'WORK_ENTRY', prior.id).references : [];
     const asset = plannedImage(assets, projectId, item);
-
     let details: Record<string, string>;
     let descriptions: ReadonlyArray<readonly [string, string]>;
     if (planRow.kind === 'SCENE') {

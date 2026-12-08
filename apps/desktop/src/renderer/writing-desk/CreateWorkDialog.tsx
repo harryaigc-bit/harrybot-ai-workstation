@@ -19,15 +19,12 @@ import {
   type AiWritingProvider,
   type AiWritingSections,
 } from './ai-writing-prompt';
-
 export type CreateWorkMode = 'manual' | 'ai';
-
 export interface ActiveWorkPackContext {
   readonly name: string;
   readonly nextOrdinal: number;
   readonly category?: WorkCategoryDto;
 }
-
 export interface CreateWorkDialogProps {
   readonly projectId: string;
   readonly createWork: (title: string, category?: WorkCategoryDto) => Promise<WorkDto>;
@@ -38,23 +35,19 @@ export interface CreateWorkDialogProps {
   readonly titlePlaceholder?: string;
   readonly onClose: () => void;
 }
-
 interface ProviderSnapshot {
   readonly installed: boolean;
   readonly status: CodexView['status'];
   readonly account: string | null;
 }
-
 const DEFAULT_SNAPSHOT: ProviderSnapshot = {
   installed: false,
   status: 'disconnected',
   account: null,
 };
-
 const MAX_MINUTES = 100_000;
 const MAX_EPISODES = 10_000;
 const PACK_COUNT_QUICK_PICKS = [2, 3, 4] as const;
-
 function statusLabel(snapshot: ProviderSnapshot): string {
   if (!snapshot.installed) return '未配置';
   if (snapshot.status === 'running' || snapshot.status === 'stopping') return '执行中（当前有任务）';
@@ -62,7 +55,6 @@ function statusLabel(snapshot: ProviderSnapshot): string {
   if (snapshot.status === 'connecting') return '连接中…';
   return '待连接（发送时自动连接）';
 }
-
 function readPreferredProvider(): AiWritingProvider | null {
   try {
     const saved = localStorage.getItem('hairuibo.assistant.provider');
@@ -71,14 +63,12 @@ function readPreferredProvider(): AiWritingProvider | null {
     return null;
   }
 }
-
 function pickInitialProvider(codex: ProviderSnapshot, gemini: ProviderSnapshot): AiWritingProvider {
   const saved = readPreferredProvider();
   if (saved === 'ollama' && window.hairuiboOllama) return 'ollama';
   const codexIdle = codex.installed && codex.status !== 'running' && codex.status !== 'stopping';
   const geminiIdle =
     gemini.installed && gemini.status !== 'running' && gemini.status !== 'stopping';
-
   if (saved === 'codex' && codexIdle) return 'codex';
   if (saved === 'gemini' && geminiIdle) return 'gemini';
   if (codexIdle) return 'codex';
@@ -88,7 +78,6 @@ function pickInitialProvider(codex: ProviderSnapshot, gemini: ProviderSnapshot):
   if (gemini.installed) return 'gemini';
   return window.hairuiboOllama ? 'ollama' : 'codex';
 }
-
 function parseOptionalInt(raw: string, max: number, label: string, unit: string): number | null {
   const trimmed = raw.trim();
   if (!trimmed) return null;
@@ -98,7 +87,6 @@ function parseOptionalInt(raw: string, max: number, label: string, unit: string)
   }
   return parsed;
 }
-
 export function CreateWorkDialog({
   projectId,
   createWork,
@@ -111,8 +99,6 @@ export function CreateWorkDialog({
 }: CreateWorkDialogProps): React.ReactElement {
   const { toast } = useFeedback();
   const [mode, setMode] = useState<CreateWorkMode>(initialMode);
-
-  // Shared work metadata (preserved across mode switches)
   const initialCategory = defaultCategory ?? activePack?.category ?? null;
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<WorkCategoryDto | null>(initialCategory);
@@ -125,16 +111,12 @@ export function CreateWorkDialog({
   const [partOrdinalInput, setPartOrdinalInput] = useState(() =>
     String(Math.max(1, activePack?.nextOrdinal ?? 1)),
   );
-
-  // Manual creation optional placeholder metadata
   const [synopsis, setSynopsis] = useState('');
   const [audience, setAudience] = useState('');
   const [theme, setTheme] = useState('');
   const [conflict, setConflict] = useState('');
   const [episodes, setEpisodes] = useState('');
   const [minutes, setMinutes] = useState('');
-
-  // AI creation fields
   const [premise, setPremise] = useState('');
   const [scaleId, setScaleId] = useState(() => {
     const initialPresets = scalePresetsForCategory(initialCategory ?? 'SHORT_DRAMA');
@@ -142,10 +124,8 @@ export function CreateWorkDialog({
   });
   const [extraNotes, setExtraNotes] = useState('');
   const [sections, setSections] = useState<AiWritingSections>(DEFAULT_AI_WRITING_SECTIONS);
-
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-
   const [codexSnap, setCodexSnap] = useState<ProviderSnapshot>(() => ({
     ...DEFAULT_SNAPSHOT,
     installed: Boolean(window.hairuiboCodex),
@@ -165,7 +145,6 @@ export function CreateWorkDialog({
     ),
   );
   const [userPickedProvider, setUserPickedProvider] = useState(false);
-
   useEffect(() => {
     let alive = true;
     const codexApi = window.hairuiboCodex;
@@ -195,14 +174,12 @@ export function CreateWorkDialog({
       alive = false;
     };
   }, [userPickedProvider]);
-
   const handleModeChange = (nextMode: CreateWorkMode): void => {
     if (nextMode === mode || submitting) return;
     setMode(nextMode);
     setError(null);
     setMissingCategory(false);
   };
-
   const handleCategoryChange = (nextCategory: WorkCategoryDto): void => {
     setCategory(nextCategory);
     setMissingCategory(false);
@@ -210,11 +187,9 @@ export function CreateWorkDialog({
     const nextPresets = scalePresetsForCategory(nextCategory);
     setScaleId(nextPresets[1]?.id ?? nextPresets[0]!.id);
   };
-
   const scaleOptions = category ? scalePresetsForCategory(category) : [];
   const selectedScale =
     scaleOptions.find((item) => item.id === scaleId) ?? scaleOptions[0] ?? null;
-
   const selectedSnap =
     provider === 'ollama' ? ollamaSnap : provider === 'gemini' ? geminiSnap : codexSnap;
   const selectedBusy = selectedSnap.status === 'running' || selectedSnap.status === 'stopping';
@@ -226,7 +201,6 @@ export function CreateWorkDialog({
     ([key, value]) => sections[key as keyof AiWritingSections] === value,
   );
   const hasAnySection = checkedCount > 0;
-
   const resolveFinalTitle = ():
     | { readonly ok: true; readonly finalTitle: string; readonly ordinal?: number }
     | { readonly ok: false; readonly message: string } => {
@@ -260,7 +234,6 @@ export function CreateWorkDialog({
     }
     return { ok: true, finalTitle: cleanTitle };
   };
-
   const resolveOptionalPackCount = ():
     | { readonly ok: true; readonly count: number }
     | { readonly ok: false; readonly message: string } => {
@@ -273,7 +246,6 @@ export function CreateWorkDialog({
     }
     return { ok: true, count: parsed };
   };
-
   const parsedPackCount = Number(packCountInput.trim());
   const previewPackCount =
     !activePack &&
@@ -283,7 +255,6 @@ export function CreateWorkDialog({
     parsedPackCount >= 1
       ? parsedPackCount
       : 1;
-
   const parsedPreviewOrdinal = Number(partOrdinalInput.trim());
   const previewOrdinal =
     Number.isInteger(parsedPreviewOrdinal) && parsedPreviewOrdinal >= 1
@@ -294,7 +265,6 @@ export function CreateWorkDialog({
     : createAsPack
       ? `${title.trim() || '合集名称'}：第 1 部${partSubtitle.trim() ? ` · ${partSubtitle.trim()}` : ''}`
       : title.trim();
-
   const handleManualSubmit = async (): Promise<void> => {
     const resolvedTitle = resolveFinalTitle();
     if (!resolvedTitle.ok) {
@@ -311,7 +281,6 @@ export function CreateWorkDialog({
       setError('请先选择作品类型（短剧或电影）。');
       return;
     }
-
     let parsedEpisodes: number | null = null;
     let parsedMinutes: number | null = null;
     try {
@@ -324,13 +293,11 @@ export function CreateWorkDialog({
       setError(validationError instanceof Error ? validationError.message : '输入格式有误。');
       return;
     }
-
     setSubmitting(true);
     setError(null);
     try {
       const created = await createWork(resolvedTitle.finalTitle, category);
       const api = window.hairuiboAPI;
-
       const cleanGenre = genre.trim();
       const cleanTone = tone.trim();
       const cleanSynopsis = synopsis.trim();
@@ -343,7 +310,6 @@ export function CreateWorkDialog({
         ...(cleanTone ? { tone: cleanTone } : {}),
         ...(cleanSynopsis ? { synopsis: cleanSynopsis } : {}),
       };
-
       const cleanTheme = theme.trim();
       const cleanConflict = conflict.trim();
       const cleanAudience = audience.trim();
@@ -360,10 +326,8 @@ export function CreateWorkDialog({
         ...(parsedEpisodes !== null ? { targetEpisodeCount: parsedEpisodes } : {}),
         ...(parsedMinutes !== null ? { targetDurationMinutes: parsedMinutes } : {}),
       };
-
       const hasStoryPatch = Object.keys(storyPatch).length > 0;
       const hasProfilePatch = Object.keys(profilePatch).length > 0;
-
       if (hasStoryPatch && api?.updateStory) {
         await api.updateStory({ projectId, storyId: created.storyId, ...storyPatch });
       }
@@ -388,7 +352,6 @@ export function CreateWorkDialog({
         });
       }
       onSelectWork?.(created.storyId);
-
       if (activePack) {
         toast(`已向合集「${activePack.name}」添加第 ${resolvedTitle.ordinal} 部`);
       } else if (createAsPack) {
@@ -407,7 +370,6 @@ export function CreateWorkDialog({
       setSubmitting(false);
     }
   };
-
   const handleAiSubmit = async (autoSend: boolean): Promise<void> => {
     const resolvedTitle = resolveFinalTitle();
     const cleanPremise = premise.trim();
@@ -437,7 +399,6 @@ export function CreateWorkDialog({
       setError('当前选择的 AI 助手尚未配置。');
       return;
     }
-
     setSubmitting(true);
     setError(null);
     try {
@@ -514,7 +475,6 @@ export function CreateWorkDialog({
       setSubmitting(false);
     }
   };
-
   const categoryField = (
     <div className="field">
       <span className="lbl work-create-lbl-row">
@@ -561,7 +521,6 @@ export function CreateWorkDialog({
       </div>
     </div>
   );
-
   const scopeHeader = activePack ? (
     <div className="work-pack-context-bar" data-od-id="active-pack-context">
       <span>所属合集：{activePack.name}</span>
@@ -615,7 +574,6 @@ export function CreateWorkDialog({
           </button>
         </div>
       </div>
-
       <div className="field">
         <div className="work-pack-count-head">
           <label htmlFor="work-create-pack-count">部数（选填）</label>
@@ -654,7 +612,6 @@ export function CreateWorkDialog({
       </div>
     </div>
   );
-
   const renderTitleField = (inputId: string) => (
     <div className="field">
       <label htmlFor={inputId}>
@@ -684,7 +641,6 @@ export function CreateWorkDialog({
       )}
     </div>
   );
-
   const firstPartSubtitleField = !activePack && createAsPack && (
     <div className="field">
       <label htmlFor="work-create-part-subtitle">第 1 部副标题（选填）</label>
@@ -705,7 +661,6 @@ export function CreateWorkDialog({
       </div>
     </div>
   );
-
   return (
     <Dialog
       title={activePack ? `向「${activePack.name}」添加作品` : '新建作品'}
@@ -809,7 +764,6 @@ export function CreateWorkDialog({
           AI 创作
         </button>
       </div>
-
       <div className="work-create-panel-scroll" role="tabpanel">
         {mode === 'manual' ? (
           <div className="ai-writing-form" data-od-id="manual-create-form">
@@ -819,7 +773,6 @@ export function CreateWorkDialog({
               {categoryField}
             </div>
             {firstPartSubtitleField}
-
             <div className="field">
               <label htmlFor="work-create-synopsis">故事梗概（选填）</label>
               <textarea
@@ -836,7 +789,6 @@ export function CreateWorkDialog({
                 }}
               />
             </div>
-
             <div className="ai-writing-row-2">
               <div className="field">
                 <label htmlFor="work-create-genre">题材风格（选填）</label>
@@ -862,7 +814,6 @@ export function CreateWorkDialog({
                   ))}
                 </div>
               </div>
-
               <div className="ai-writing-col-stack">
                 <div className="field">
                   <label htmlFor="work-create-tone">叙事基调（选填）</label>
@@ -892,7 +843,6 @@ export function CreateWorkDialog({
                 </div>
               </div>
             </div>
-
             <div className="ai-writing-row-2">
               <div className="field">
                 <label htmlFor="work-create-theme">主题表达（选填）</label>
@@ -919,7 +869,6 @@ export function CreateWorkDialog({
                 />
               </div>
             </div>
-
             <div className="ai-writing-row-2">
               {category === 'MOVIE' ? (
                 <div className="field">
@@ -967,7 +916,6 @@ export function CreateWorkDialog({
                 />
               </div>
             </div>
-
             {error && (
               <div className="ai-writing-error" role="alert">
                 {error}
@@ -982,7 +930,6 @@ export function CreateWorkDialog({
               {categoryField}
             </div>
             {firstPartSubtitleField}
-
             <div className="field">
               <label htmlFor="ai-writing-premise">
                 故事方向与核心创意
@@ -1002,7 +949,6 @@ export function CreateWorkDialog({
                 }}
               />
             </div>
-
             <div className="ai-writing-row-2">
               <div className="field">
                 <label htmlFor="ai-writing-genre">题材风格</label>
@@ -1028,7 +974,6 @@ export function CreateWorkDialog({
                   ))}
                 </div>
               </div>
-
               <div className="ai-writing-col-stack">
                 <div className="field">
                   <label htmlFor="ai-writing-tone">叙事基调</label>
@@ -1065,7 +1010,6 @@ export function CreateWorkDialog({
                 </div>
               </div>
             </div>
-
             <div className="field">
               <div className="ai-writing-scope-head">
                 <span className="lbl" data-od-id="ai-scope-count">
@@ -1134,7 +1078,6 @@ export function CreateWorkDialog({
                 纯文字与结构化资产模式：AI 不会生成任何图片（海报、角色四视图、场景图与道具图均留待后续单独生成），仅写入完整设定、场次映射与 Prompt 描述。
               </div>
             </div>
-
             <div className="field">
               <label htmlFor="ai-writing-notes">补充要求（可选）</label>
               <textarea
@@ -1148,7 +1091,6 @@ export function CreateWorkDialog({
                 onChange={(event) => setExtraNotes(event.target.value)}
               />
             </div>
-
             <div className="field">
               <span className="lbl">交付执行的配置 AI</span>
               <div className="ai-writing-provider-grid" role="radiogroup" aria-label="选择执行 AI">
@@ -1222,7 +1164,6 @@ export function CreateWorkDialog({
                 </div>
               )}
             </div>
-
             {error && (
               <div className="ai-writing-error" role="alert">
                 {error}

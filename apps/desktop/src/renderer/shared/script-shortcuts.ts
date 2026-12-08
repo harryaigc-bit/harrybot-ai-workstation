@@ -1,22 +1,13 @@
-/**
- * Script-editor shortcuts: the single definition shared by 总设置 → 快捷键 and the Writing Desk editor.
- * Ported from the frozen design (`OdKeys`). Only the eight element-switch shortcuts can be changed;
- * the edit actions are fixed. The mapping is a workstation (device) preference, not project data, and
- * only the mapping is stored — never script content.
- */
-
 export interface ScriptElementShortcut {
   readonly id: string;
   readonly name: string;
   readonly defaultCombo: string;
 }
-
 export interface ScriptEditShortcut {
   readonly id: string;
   readonly name: string;
   readonly combo: string;
 }
-
 export const SCRIPT_ELEMENT_SHORTCUTS: readonly ScriptElementShortcut[] = [
   { id: 'heading', name: '场景标题', defaultCombo: 'Alt+1' },
   { id: 'action', name: '动作', defaultCombo: 'Alt+2' },
@@ -27,8 +18,6 @@ export const SCRIPT_ELEMENT_SHORTCUTS: readonly ScriptElementShortcut[] = [
   { id: 'shot', name: '镜头', defaultCombo: 'Alt+7' },
   { id: 'note', name: '备注', defaultCombo: 'Alt+8' },
 ];
-
-/** Fixed editing behaviour; mirrors the editor's real key handling and is not editable. */
 export const SCRIPT_EDIT_SHORTCUTS: readonly ScriptEditShortcut[] = [
   { id: 'new', name: '新建元素', combo: 'Enter' },
   { id: 'next', name: '下一种元素类型', combo: 'Tab' },
@@ -41,8 +30,6 @@ export const SCRIPT_EDIT_SHORTCUTS: readonly ScriptEditShortcut[] = [
   { id: 'dup', name: '复制当前元素', combo: 'Ctrl+Shift+D' },
   { id: 'del', name: '删除当前元素', combo: 'Ctrl+Shift+Backspace' },
 ];
-
-/** Browser, system and IME combinations that can never be assigned. */
 const RESERVED_COMBOS: ReadonlySet<string> = new Set([
   ...[
     'Ctrl+W',
@@ -106,7 +93,6 @@ const RESERVED_COMBOS: ReadonlySet<string> = new Set([
   ],
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((digit) => `Ctrl+${digit}`),
 ]);
-
 const NAMED_KEYS: ReadonlySet<string> = new Set([
   'Backspace',
   'Delete',
@@ -119,14 +105,12 @@ const NAMED_KEYS: ReadonlySet<string> = new Set([
   'PageDown',
   'Insert',
 ]);
-
 const ARROW_LABELS: Readonly<Record<string, string>> = {
   ArrowUp: '↑',
   ArrowDown: '↓',
   ArrowLeft: '←',
   ArrowRight: '→',
 };
-
 export interface ShortcutKeyEvent {
   readonly code: string;
   readonly keyCode?: number;
@@ -136,14 +120,8 @@ export interface ShortcutKeyEvent {
   readonly shiftKey: boolean;
   readonly metaKey: boolean;
 }
-
 export type ShortcutValidation =
   { readonly ok: true } | { readonly ok: false; readonly message: string };
-
-/**
- * Normalised combination of a key event (`Ctrl+Alt+Shift+Key`), or null for modifier-only presses,
- * IME composition (so Windows Chinese input is never intercepted) and unsupported keys.
- */
 export function comboOf(event: ShortcutKeyEvent, isMac = false): string | null {
   if (event.isComposing === true || event.keyCode === 229) return null;
   const code = event.code;
@@ -163,18 +141,13 @@ export function comboOf(event: ShortcutKeyEvent, isMac = false): string | null {
   const ctrl = event.ctrlKey || (isMac && event.metaKey);
   return `${ctrl ? 'Ctrl+' : ''}${event.altKey ? 'Alt+' : ''}${event.shiftKey ? 'Shift+' : ''}${key}`;
 }
-
-/** Display parts of a combination, with arrow keys shown as arrows. */
 export function comboLabels(combo: string): readonly string[] {
   return combo.split('+').map((part) => ARROW_LABELS[part] ?? part);
 }
-
 export function comboText(combo: string): string {
   return comboLabels(combo).join('+');
 }
-
 export type ShortcutAssignments = Readonly<Record<string, string>>;
-
 export function validateShortcut(
   id: string,
   combo: string | null,
@@ -196,18 +169,14 @@ export function validateShortcut(
     return { ok: false, message: '此快捷键与系统操作冲突，无法使用。' };
   return { ok: true };
 }
-
 export interface StorageLike {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
 }
-
 const STORAGE_KEY = 'hairuibo.shortcuts.script';
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
-
 function readCustom(
   storage: StorageLike | null,
   fallback: Record<string, string>,
@@ -228,24 +197,16 @@ function readCustom(
     return fallback;
   }
 }
-
 export interface ScriptShortcutStore {
-  /** Effective combination per element id (custom when set, otherwise the default). */
   readonly assignments: () => ShortcutAssignments;
   readonly isCustom: (id: string) => boolean;
   readonly anyCustom: () => boolean;
   readonly set: (id: string, combo: string | null) => ShortcutValidation;
   readonly reset: (id: string) => void;
   readonly resetAll: () => void;
-  /** The element id a key event selects, or null. */
   readonly elementFor: (event: ShortcutKeyEvent) => string | null;
   readonly subscribe: (listener: () => void) => () => void;
 }
-
-/**
- * Store over a storage object. When storage is unavailable the mapping lives in memory only, so the
- * editor and 总设置 still agree with each other for the session.
- */
 export function createScriptShortcutStore(
   storage: StorageLike | null,
   isMac = false,
@@ -253,7 +214,6 @@ export function createScriptShortcutStore(
   let memory: Record<string, string> = readCustom(storage, {});
   let snapshot: ShortcutAssignments = build(memory);
   const listeners = new Set<() => void>();
-
   function build(custom: Record<string, string>): ShortcutAssignments {
     return Object.fromEntries(
       SCRIPT_ELEMENT_SHORTCUTS.map((item) => [item.id, custom[item.id] ?? item.defaultCombo]),
@@ -269,7 +229,6 @@ export function createScriptShortcutStore(
     }
     listeners.forEach((listener) => listener());
   }
-
   return {
     assignments: () => snapshot,
     isCustom: (id) => id in memory,
@@ -302,7 +261,6 @@ export function createScriptShortcutStore(
     },
   };
 }
-
 function deviceStorage(): StorageLike | null {
   try {
     return window.localStorage;
@@ -310,8 +268,6 @@ function deviceStorage(): StorageLike | null {
     return null;
   }
 }
-
-/** The workstation-wide store used by 总设置 and the Writing Desk editor. */
 export const scriptShortcuts: ScriptShortcutStore = createScriptShortcutStore(
   deviceStorage(),
   /Mac|iPhone|iPad/.test(typeof navigator === 'undefined' ? '' : navigator.platform),

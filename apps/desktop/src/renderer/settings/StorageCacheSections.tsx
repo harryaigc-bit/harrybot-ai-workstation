@@ -1,7 +1,3 @@
-/**
- * 总设置 sections backed by real Main storage inspection and cache maintenance:
- * 存储路径 (s-path) & 缓存 (s-cache).
- */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type {
   CacheCategoryKey,
@@ -17,9 +13,7 @@ import {
   SettingsEmptyState,
   SettingsSectionHeader,
 } from './SettingsPrimitives';
-
 const REFRESH_EVENT = 'hairuibo:storage-overview-refresh';
-
 const STORAGE_COLORS: readonly string[] = [
   '#3b82f6',
   '#10b981',
@@ -29,7 +23,6 @@ const STORAGE_COLORS: readonly string[] = [
   '#ec4899',
   '#71717a',
 ];
-
 export function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
   if (bytes < 1024) return `${Math.round(bytes)} B`;
@@ -37,17 +30,14 @@ export function formatBytes(bytes: number): string {
   if (bytes < 1024 ** 3) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
   return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
 }
-
 function storageModeLabel(mode: StorageMode): string {
   if (mode === 'portable') return '便携模式 · 与软件同目录';
   if (mode === 'env') return '环境变量隔离目录';
   return '系统默认目录';
 }
-
 function notifyOverviewRefresh(): void {
   window.dispatchEvent(new Event(REFRESH_EVENT));
 }
-
 function useStorageOverview(): {
   readonly supported: boolean;
   readonly loading: boolean;
@@ -60,7 +50,6 @@ function useStorageOverview(): {
   const [overview, setOverview] = useState<StorageOverview | null>(null);
   const [loading, setLoading] = useState(supported);
   const [error, setError] = useState<string | null>(null);
-
   const load = useCallback((): void => {
     const fn = window.hairuiboPreferences?.getStorageOverview;
     if (typeof fn !== 'function') {
@@ -80,24 +69,20 @@ function useStorageOverview(): {
         setLoading(false);
       });
   }, []);
-
   useEffect(() => {
     load();
     const onRefresh = (): void => load();
     window.addEventListener(REFRESH_EVENT, onRefresh);
     return () => window.removeEventListener(REFRESH_EVENT, onRefresh);
   }, [load]);
-
   return { supported, loading, overview, error, refresh: load };
 }
-
 interface UsageSegment {
   readonly key: string;
   readonly label: string;
   readonly bytes: number;
   readonly color: string;
 }
-
 function UsageBar({
   totalBytes,
   segments,
@@ -139,12 +124,10 @@ function UsageBar({
     </div>
   );
 }
-
 export function StorageSection(): React.ReactElement {
   const { toast } = useFeedback();
   const { supported, loading, overview, error, refresh } = useStorageOverview();
   const [openingKey, setOpeningKey] = useState<StoragePathKey | null>(null);
-
   const storageSegments = useMemo<UsageSegment[]>(() => {
     if (!overview) return [];
     const childKeys = overview.locations.filter(
@@ -168,7 +151,6 @@ export function StorageSection(): React.ReactElement {
     }
     return list;
   }, [overview]);
-
   const openDirectory = async (key: StoragePathKey): Promise<void> => {
     const opener = window.hairuiboPreferences?.openStoragePath;
     if (typeof opener !== 'function') {
@@ -187,7 +169,6 @@ export function StorageSection(): React.ReactElement {
       setOpeningKey(null);
     }
   };
-
   return (
     <section className="sec is-group-start" id="s-path" data-od-id="set-storage">
       <SettingsSectionHeader
@@ -301,13 +282,11 @@ export function StorageSection(): React.ReactElement {
     </section>
   );
 }
-
 export function CacheSection(): React.ReactElement {
   const { toast } = useFeedback();
   const { supported, loading, overview, error, refresh } = useStorageOverview();
   const [confirmKey, setConfirmKey] = useState<CacheCategoryKey | null>(null);
   const [clearingKey, setClearingKey] = useState<CacheCategoryKey | null>(null);
-
   const clearCache = async (key: CacheCategoryKey): Promise<void> => {
     const cleaner = window.hairuiboPreferences?.clearCacheCategory;
     if (typeof cleaner !== 'function') {
@@ -340,7 +319,6 @@ export function CacheSection(): React.ReactElement {
       setClearingKey(null);
     }
   };
-
   const totalCacheBytes = (overview?.caches ?? []).reduce((sum, item) => sum + item.sizeBytes, 0);
   const totalCacheFiles = (overview?.caches ?? []).reduce((sum, item) => sum + item.fileCount, 0);
   const cacheSegments: UsageSegment[] = (overview?.caches ?? []).map((item, idx) => ({
@@ -349,7 +327,6 @@ export function CacheSection(): React.ReactElement {
     bytes: item.sizeBytes,
     color: STORAGE_COLORS[idx % STORAGE_COLORS.length]!,
   }));
-
   return (
     <section className="sec" id="s-cache" data-od-id="set-cache">
       <SettingsSectionHeader

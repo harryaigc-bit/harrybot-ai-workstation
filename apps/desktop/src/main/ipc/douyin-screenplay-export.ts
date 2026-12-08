@@ -1,14 +1,11 @@
 import type { ScriptBlock } from '@hairuibo/screenplay-engine';
 import type { OutlineTree } from '@hairuibo/story-engine';
 import { HairuiboError, SCRIPT_ERROR_CODES } from '@hairuibo/error-codes';
-
 type ExportBlock = Pick<ScriptBlock, 'type' | 'text' | 'sceneId' | 'index'>;
 type SceneNumber = { episode: number; scene: number; label: string };
 type Scene = { heading: string; number: number; cast: Set<string>; lines: string[] };
-
 const digits = '零一二三四五六七八九';
 const units = ['', '十', '百', '千'];
-
 export function chineseNumber(value: number): string {
   return [...String(value)]
     .map((digit, index, all) => digit === '0' ? '零' : digits.charAt(Number(digit)) + (units[all.length - index - 1] ?? ''))
@@ -17,7 +14,6 @@ export function chineseNumber(value: number): string {
     .replace(/零$/u, '')
     .replace(/^一十/u, '十');
 }
-
 export function episodeNumber(value: string): number {
   if (/^\d+$/u.test(value)) return Number(value);
   let count = 0;
@@ -33,7 +29,6 @@ export function episodeNumber(value: string): number {
   }
   return count + digit;
 }
-
 const episodeHeading = /^(?:第\s*([\d零一二三四五六七八九十百千两]+)\s*集(?:\s*(?:[：:・·]|[-—]+).*)?|EP(?:ISODE)?\s*(\d+))[。.]?$/iu;
 const numberedScene = /^(\d+)\s*[-－—–]\s*(\d+)(?!\d)\s*[.、:：-]?\s*(.*)$/u;
 const episodeEnding = /^[（(【〖]?\s*(?:本集完|本集结束|未完待续|To be continued)\s*[）)】〗]?[。.!！…]*$/iu;
@@ -42,7 +37,6 @@ const productionLabel =
 const productionFlag = /〖(?:[^〗]*?爽点|[^〗]*?运营批注|分镜[^〗]*|(?:机位|景别|焦距|时长|秒数|水印|版本)[：:][^〗]*)〗/gu;
 const speakerLine = /^([^：:（）()\n【】〖〗]{1,32}?)\s*(?:[（(]([^（）()\n]*)[）)])?\s*[：:]\s*(.+)$/u;
 const castLine = /^(?:出场人物|人物)[：:]\s*(.*)$/u;
-
 function compactHeading(value: string): string {
   return value
     .replace(/^【场景\s*\d*】\s*/u, '')
@@ -57,22 +51,18 @@ function compactHeading(value: string): string {
     .replace(/[\s|｜]/gu, '')
     .replace(/[。．.]+$/u, '');
 }
-
 function headingLabel(value: string): string {
   const location = compactHeading(value);
   if (/\bINT(?:\.|\s)/iu.test(value) && !/[内外]$/u.test(location)) return location + '内';
   if (/\bEXT(?:\.|\s)/iu.test(value) && !/[内外]$/u.test(location)) return location + '外';
   return location;
 }
-
 export const sceneHeadingFormat = /^\d+-\d+[^\d].*(?:日|夜|晨|午|黄昏|傍晚|清晨|黎明)[内外]$/u;
-
 function actingState(value: string): string {
   return value.split(/[，,；;、]/u)
     .filter((part) => !/镜头|运镜|机位|景别|摄影机|音乐|配乐|秒/u.test(part))
     .join('，').trim();
 }
-
 function sceneNumbers(outline: OutlineTree): Map<string, SceneNumber> {
   const result = new Map<string, SceneNumber>();
   outline.acts.forEach((act, index) => {
@@ -84,8 +74,6 @@ function sceneNumbers(outline: OutlineTree): Map<string, SceneNumber> {
   });
   return result;
 }
-
-/** Create the public-facing screenplay text from saved blocks without changing the document or its references. */
 export function renderDouyinSubmission(
   blocks: readonly ExportBlock[],
   outline: OutlineTree,
@@ -97,7 +85,6 @@ export function renderDouyinSubmission(
   let scene: Scene | undefined;
   let speaker: string | undefined;
   let state = '';
-
   const startScene = (text: string, sceneId: string | null): Scene => {
     const existingNumber = numberedScene.exec(text);
     const bound = sceneId ? numbering.get(sceneId) : undefined;
@@ -116,14 +103,12 @@ export function renderDouyinSubmission(
     state = '';
     return item;
   };
-
   const speak = (target: Scene, name: string, mode: string, words: string, voiceOver: boolean): void => {
     const who = name.trim();
     const cue = actingState(mode);
     target.cast.add(who);
     target.lines.push(`${voiceOver ? '〖VO〗' : ''}${who}${cue ? `（${cue}）` : ''}：${words}`);
   };
-
   for (const block of [...blocks].sort((a, b) => a.index - b.index)) {
     for (const raw of block.text.split(/\r?\n/u)) {
       const line = raw.trim();
@@ -148,7 +133,6 @@ export function renderDouyinSubmission(
       }
       if (block.type === 'NOTE' || block.type === 'SHOT' || block.type === 'TRANSITION' ||
           productionLabel.test(line.replace(/^△\s*/u, ''))) continue;
-
       const content = line
         .replace(/【([^】]+)】/gu, '〖$1〗')
         .replace(productionFlag, '')
@@ -159,7 +143,6 @@ export function renderDouyinSubmission(
         scene = startScene(content, block.sceneId);
         continue;
       }
-
       scene ??= startScene('', block.sceneId);
       if (content.startsWith('〖OS〗')) {
         const tagged = speakerLine.exec(content.slice(4).trim());

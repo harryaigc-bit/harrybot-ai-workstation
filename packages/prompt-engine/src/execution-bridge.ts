@@ -7,7 +7,6 @@ import type {
 } from '@prompt-skills/h3-prompt-director';
 import { loadDirectorCore } from './core-loader';
 import { assertWorkspacePromptHistory, type WorkspacePromptHistory } from './variant-history';
-
 export interface WorkspaceExecutionPackageInput {
   history: WorkspacePromptHistory;
   projectId: string;
@@ -21,7 +20,6 @@ export interface WorkspaceExecutionPackageInput {
   assetContext?: CreateGenerationExecutionPackageInput['assetContext'];
   modelParameters?: CreateGenerationExecutionPackageInput['modelParameters'];
 }
-
 export async function buildWorkspaceExecutionPackage(
   input: WorkspaceExecutionPackageInput,
 ): Promise<GenerationExecutionPackage> {

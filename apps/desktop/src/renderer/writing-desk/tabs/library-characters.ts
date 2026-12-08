@@ -1,16 +1,9 @@
-/**
- * The project's 角色库 characters as the Writing Desk pickers need them (id + name). 电影台 and 短剧台
- * are independent: a work with a category only offers the characters of its own platform; a work
- * that has not chosen a category yet offers all of them.
- */
 import { charactersFromResponse } from '../legacy-story-shapes';
 import { collectionsFrom } from '../../characters/character-shapes';
-
 export interface LibraryCharacter {
   readonly id: string;
   readonly name: string;
 }
-
 export async function loadLibraryCharacters(
   projectId: string,
   platform: 'MOVIE' | 'SHORT_DRAMA' | null = null,

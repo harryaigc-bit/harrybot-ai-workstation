@@ -1,10 +1,3 @@
-/**
- * U2 of the 数据库: the ten libraries, and inside a library ONE category tree that stays in place — the package's
- * categories and the user's own together, unfolded with chevrons — so the author never leaves the column to switch
- * category. Libraries with a project part (场景 服装 道具 声音, and 表情 with its 作品集表情) have a peer 作品集 section under
- * the tree. The 表情库 keeps its fixed FACS 系统 block above its collections.
- * Without the delivered package the library's own directory of categories is shown instead (page by page, with a way back).
- */
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../shell/Icon';
 import { useDatabase } from './DatabaseProvider';
@@ -16,7 +9,6 @@ import { useReferenceLibrary } from './reference/ReferenceLibraryProvider';
 import { NewWorkDialog } from './WorkLibraryView';
 import { useWorkMenu } from '../work-menu/work-menu';
 import './database.css';
-
 export function DatabaseU2(): React.ReactElement {
   const db = useDatabase();
   const ref = useReferenceLibrary();
@@ -26,7 +18,6 @@ export function DatabaseU2(): React.ReactElement {
   const [switcherFilter, setSwitcherFilter] = useState('');
   const switcherRef = useRef<HTMLDivElement>(null);
   const scopeMemory = useRef(new Map<string, Partial<DatabaseNav>>());
-
   useEffect(() => {
     if (!switcherOpen) return;
     const onDown = (event: MouseEvent): void => {
@@ -44,7 +35,6 @@ export function DatabaseU2(): React.ReactElement {
       window.removeEventListener('keydown', onKey);
     };
   }, [switcherOpen]);
-  // the right-click of a work row: the same menu and dialogs as the 写作台, 角色库 and 作品集 (the real deletion)
   const workMenu = useWorkMenu({
     projectId: db.projectId ?? '',
     source: 'database',
@@ -61,7 +51,6 @@ export function DatabaseU2(): React.ReactElement {
     onChanged: async (change) => {
       await db.reloadWorks();
       await db.reloadWorkCounts();
-      // the deleted work was open: back to the library's own categories, nothing of it left on the page
       if (change.kind === 'deleted' && change.workId === nav.workId) {
         ref.setCategory([]);
         db.go({
@@ -76,7 +65,6 @@ export function DatabaseU2(): React.ReactElement {
     },
   });
   const library = nav.key === null ? null : (LIBRARY_BY_KEY.get(nav.key) ?? null);
-
   if (library === null) {
     return (
       <>
@@ -109,7 +97,6 @@ export function DatabaseU2(): React.ReactElement {
       </>
     );
   }
-
   const open = (next: Partial<DatabaseNav>): void =>
     db.go({
       key: library.key,
@@ -120,7 +107,6 @@ export function DatabaseU2(): React.ReactElement {
       ...next,
     });
   const inProject = nav.group === 'project';
-  // 数据库 | 作品集: one scope at a time, each remembers where the author was
   const switchScope = (target: 'library' | 'works'): void => {
     if ((target === 'works') === inProject) return;
     scopeMemory.current.set(`${library.key}:${inProject ? 'works' : 'library'}`, {
@@ -145,10 +131,8 @@ export function DatabaseU2(): React.ReactElement {
       });
     }
   };
-  // the package is there: the library's categories are ONE tree (package + the user's own), always visible
   const unified = ref.status?.state === 'ready' && ref.tree?.id === library.key;
   const lastCategory = db.trail[db.trail.length - 1];
-  // without the package the own directory still goes down page by page
   const legacyDepth = unified ? 0 : nav.categoryPath.length;
   const backLabel =
     legacyDepth > 1 ? (db.trail[db.trail.length - 2]?.name ?? library.name) : '数据库';
@@ -162,7 +146,6 @@ export function DatabaseU2(): React.ReactElement {
     const q = switcherFilter.trim().toLowerCase();
     return !q || item.name.toLowerCase().includes(q) || item.key.toLowerCase().includes(q);
   });
-
   const toolsEl = (
     <div className="u2-head-tools">
       {canQuickAdd && (
@@ -182,7 +165,6 @@ export function DatabaseU2(): React.ReactElement {
       )}
     </div>
   );
-
   const switcherButtonEl = (
     <button
       type="button"
@@ -201,7 +183,6 @@ export function DatabaseU2(): React.ReactElement {
       <Icon name="chevD" size={13} />
     </button>
   );
-
   return (
     <>
       <div className={`u2-head u2-head-db${unified ? ' is-flat' : ''}`} ref={switcherRef}>
@@ -364,9 +345,7 @@ export function DatabaseU2(): React.ReactElement {
             </div>
           </div>
         )}
-
         {unified && !inProject && <ReferenceU2Tree libraryKey={library.key} />}
-
         {!unified && !inProject && (
           <>
             {db.categories.map((item) => (
@@ -405,7 +384,6 @@ export function DatabaseU2(): React.ReactElement {
               )}
           </>
         )}
-
         {!inProject && library.fields.length > 0 && (
           <button
             type="button"
@@ -417,7 +395,6 @@ export function DatabaseU2(): React.ReactElement {
             <span className="grow">新增条目</span>
           </button>
         )}
-
         {library.projectPart && inProject && (
           <>
             <div className="u2-label" data-od-id="project-part-label">

@@ -16,10 +16,8 @@ import { ApiManager } from '../api-settings/ApiManager';
 import { Icon } from '../shell/Icon';
 import { SettingsSectionHeader } from './SettingsPrimitives';
 import { GeminiMcpSettingsCard } from './GeminiMcpSettingsCard';
-
 export type AgentChannelTab = 'api' | 'cli' | 'mcp' | 'engines';
 type McpPreset = 'readonly' | 'full' | 'custom';
-
 const CODEX_STATUS_TEXT: Record<CodexView['status'], string> = {
   disconnected: '未连接',
   connecting: '连接中',
@@ -28,9 +26,7 @@ const CODEX_STATUS_TEXT: Record<CodexView['status'], string> = {
   stopping: '正在停止',
   error: '连接需检查',
 };
-
 type McpCopyTarget = 'codex' | 'antigravity' | 'generic';
-
 const SECONDARY_CLIS: readonly {
   readonly id: Extract<CliProviderId, 'claude' | 'qwen' | 'opencode' | 'cursor' | 'kimi'>;
   readonly name: string;
@@ -74,7 +70,6 @@ const SECONDARY_CLIS: readonly {
     cap: '月之暗面命令行助手，适合长剧本分析与中文大纲协同写作。',
   },
 ];
-
 export function AgentSection({
   sectionId = 's-agent',
   focusMcp = false,
@@ -119,7 +114,6 @@ export function AgentSection({
   const [osVoiceApiMode, setOsVoiceApiMode] = useState<OpenSourceVoiceApiMode>('cosyvoice');
   const [testingOsVoice, setTestingOsVoice] = useState(false);
   const anyBusy = busy || geminiBusy;
-
   const reload = useCallback(async () => {
     if (!api) return;
     setProblem('');
@@ -148,7 +142,6 @@ export function AgentSection({
       setProblem('无法读取 Agent 设置。');
     }
   }, [api]);
-
   useEffect(() => api?.onSettingsChanged?.((change) => {
     setStatus((previous) => {
       if (!previous) {
@@ -162,11 +155,9 @@ export function AgentSection({
       setNanoMode(change.nanoRefine.mode);
     }
   }), [api, reload]);
-
   useEffect(() => {
     void reload();
   }, [reload]);
-
   const run = async (work: () => Promise<AgentStatus>, feedback?: string): Promise<void> => {
     if (anyBusy || !api) return;
     setBusy(true);
@@ -181,7 +172,6 @@ export function AgentSection({
       setBusy(false);
     }
   };
-
   const installProviderCli = async (provider: CliProviderId): Promise<void> => {
     if (!api?.installCli || anyBusy) return;
     setBusy(true);
@@ -196,7 +186,6 @@ export function AgentSection({
       setBusy(false);
     }
   };
-
   const setupLogin = async (provider: 'codex' | 'gemini'): Promise<void> => {
     const target = provider === 'codex' ? window.hairuiboCodex : window.hairuiboGemini;
     if (!target?.setup || anyBusy) return;
@@ -216,7 +205,6 @@ export function AgentSection({
       setBusy(false);
     }
   };
-
   const copyText = async (text: string, label: string): Promise<boolean> => {
     setProblem('');
     setNotice('');
@@ -229,20 +217,17 @@ export function AgentSection({
       return false;
     }
   };
-
   const applyPreset = (preset: McpPreset): void => {
     setMcpPreset(preset);
     if (preset === 'readonly') setTools([...READONLY_AGENT_TOOLS]);
     else if (preset === 'full') setTools([...AGENT_TOOLS]);
   };
-
   const codexInstalled = status?.cli?.codex.installed ?? false;
   const agyInstalled = status?.cli?.antigravity.installed ?? status?.nanoRefine?.available ?? false;
   const installedCliCount =
     Number(codexInstalled) +
     Number(agyInstalled) +
     SECONDARY_CLIS.filter((item) => status?.cli?.[item.id]?.installed).length;
-
   const fallbackMcpJson = JSON.stringify(
     {
       mcpServers: {
@@ -260,11 +245,9 @@ export function AgentSection({
     null,
     2,
   );
-
   const showCli = tab === 'cli';
   const showMcp = tab === 'mcp';
   const showEngines = tab === 'engines';
-
   return (
     <section
       className={`sec hrb-agent-section${isGroupStart ? ' is-group-start' : ''}`}
@@ -291,7 +274,6 @@ export function AgentSection({
           </>
         }
       />
-
       {problem && (
         <p className="wf-cli-feedback bad" role="alert">
           {problem}
@@ -302,7 +284,6 @@ export function AgentSection({
           {notice}
         </p>
       )}
-
       <div className="wf-underline-tabs" role="tablist" aria-label="API、CLI 与 MCP 分类">
         <button
           type="button"
@@ -337,13 +318,11 @@ export function AgentSection({
           本地引擎（Nano · 声纹）
         </button>
       </div>
-
       {tab === 'api' && (
         <div className="wf-channel-panel" id="s-api" data-od-id="set-api-management">
           <ApiManager externalStatus={status} onExternalStatus={setStatus} />
         </div>
       )}
-
       {tab !== 'api' && (
         <fieldset className="agent-fields" disabled={!api || anyBusy} style={{ border: 0, padding: 0 }}>
         {showCli && (
@@ -391,7 +370,6 @@ export function AgentSection({
                   </button>
                 </div>
               </section>
-
               <section className="wf-cli-card">
                 <div className="wf-cli-card-head">
                   <div>
@@ -434,7 +412,6 @@ export function AgentSection({
                   </button>
                 </div>
               </section>
-
               {SECONDARY_CLIS.map((item) => {
                 const entry = status?.cli?.[item.id];
                 const installed = entry?.installed ?? false;
@@ -503,7 +480,6 @@ export function AgentSection({
             </div>
           </div>
         )}
-
         {showMcp && (
           <div className="wf-channel-panel" style={{ marginBottom: 18 }}>
             <div className="wf-cli-grid wf-uniform-grid">
@@ -534,7 +510,6 @@ export function AgentSection({
                   <p className="wf-cli-caps">桌面端就绪后可开启 Tailscale HTTPS 通道连接 Gemini 桌面端。</p>
                 </section>
               )}
-
               <section className="wf-cli-card" data-od-id="set-mcp-step-1">
                 <div className="wf-cli-card-head">
                   <div>
@@ -653,7 +628,6 @@ export function AgentSection({
                   {!projectId && <span className="wf-mcp-hint">打开项目后可签发</span>}
                 </div>
               </section>
-
               <section className="wf-cli-card" data-od-id="set-mcp-step-2">
                 <div className="wf-cli-card-head">
                   <div>
@@ -705,7 +679,6 @@ export function AgentSection({
                   </button>
                 </div>
               </section>
-
               <section className="wf-cli-card" data-od-id="set-mcp-advanced-http">
                 <div className="wf-cli-card-head">
                   <div>
@@ -765,7 +738,6 @@ export function AgentSection({
             </div>
           </div>
         )}
-
         {showEngines && (
           <div className="wf-channel-panel">
             <section className="wf-api-card" aria-label="四视图 Nano 真人精修">
@@ -826,7 +798,6 @@ export function AgentSection({
                 </div>
               </div>
             </section>
-
             <section className="wf-api-card" aria-label="开源零样本捏声与克隆引擎">
               <div className="wf-api-card-head">
                 <div>
@@ -876,7 +847,6 @@ export function AgentSection({
                     </select>
                   </span>
                 </div>
-
                 <div className="set-card-row">
                   <div className="set-card-row-text">
                     <strong>启用本地开源零样本服务</strong>
@@ -892,7 +862,6 @@ export function AgentSection({
                     <i />
                   </label>
                 </div>
-
                 <div className="set-card-row">
                   <div className="set-card-row-text">
                     <strong>本地模型与接口协议</strong>
@@ -994,7 +963,6 @@ export function AgentSection({
                 </div>
               )}
             </section>
-
             <section className="wf-api-card" aria-label="角色声纹开源语音">
               <div className="wf-api-card-head">
                 <div>

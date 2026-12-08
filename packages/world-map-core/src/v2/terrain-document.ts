@@ -23,7 +23,6 @@ import {
   validIndex,
   validateBlankTerrain,
 } from './terrain-validation';
-
 interface SampleBlock {
   heights: Float32Array;
   validity: Uint8Array;
@@ -40,13 +39,10 @@ function sampleValue(value: unknown): value is TerrainSampleValue {
 export function sameSample(a: TerrainSampleValue, b: TerrainSampleValue): boolean {
   return a.valid === b.valid && Object.is(a.elevation, b.elevation);
 }
-
-/** Owns all mutable sample storage. No array or mutable metadata escapes this class. */
 export class TerrainDocument implements TerrainReader {
   readonly #blocks = new Map<string, SampleBlock>();
   readonly #input: BlankTerrainInput;
   #revision = 0;
-
   private constructor(input: BlankTerrainInput) {
     this.#input = input;
     const b = input.bounds;
@@ -60,14 +56,11 @@ export class TerrainDocument implements TerrainReader {
       }
     for (const p of input.noData ?? []) this.write(p.x, p.y, { valid: false, elevation: 0 });
   }
-
   static create(input: unknown): TerrainV2Result<TerrainDocument> {
     const checked = validateBlankTerrain(input);
     if (!checked.ok) return checked;
     return { ok: true, value: new TerrainDocument(checked.value) };
   }
-
-  /** Called by the snapshot validator; still validates bytes before allocating mutable truth. */
   static fromValidatedSnapshot(
     snapshot: TerrainSnapshot,
     draftRevision: number,
@@ -110,7 +103,6 @@ export class TerrainDocument implements TerrainReader {
     doc.#revision = draftRevision;
     return { ok: true, value: doc };
   }
-
   describe(): TerrainDescriptor {
     const i = this.#input,
       b = i.bounds;
@@ -127,7 +119,6 @@ export class TerrainDocument implements TerrainReader {
       allocatedBytes: this.#blocks.size * TERRAIN_TILE_SIZE ** 2 * 5,
     };
   }
-
   readSample(x: number, y: number): TerrainHeightResult {
     if (!validIndex(x) || !validIndex(y)) return { status: 'INVALID_COORDINATE' };
     const b = this.#input.bounds;
@@ -139,8 +130,6 @@ export class TerrainDocument implements TerrainReader {
       return { status: 'NO_DATA' };
     return { status: 'VALID', elevation: height };
   }
-
-  /** The only mutation boundary: validate ALL changes, including expected values, before writing. */
   applyPatch(
     input: unknown,
     expectedRevision: number,
@@ -205,13 +194,11 @@ export class TerrainDocument implements TerrainReader {
       identity: Object.freeze({ ...this.#input.identity }),
       changes: Object.freeze(changes),
     });
-    // Allocate the receipt/dirty data before committing. Writes cannot fail after validation.
     const dirty = dirtyForSamples(this.#input.bounds, changes);
     for (const p of changes) this.write(p.x, p.y, direction === 'FORWARD' ? p.after : p.before);
     if (changes.length) this.#revision++;
     return { ok: true, value: { draftRevision: this.#revision, patch, dirty } };
   }
-
   private write(x: number, y: number, value: TerrainSampleValue): void {
     const { tileId, offset } = sampleOwner(x, y),
       block = this.#blocks.get(tileId);

@@ -7,7 +7,6 @@ import {
   type SheetRect,
 } from '../../shared/character-sheet';
 import { AgentError } from './contracts';
-
 export interface SheetImage {
   view: SheetView | 'sheet';
   bytes: Buffer;

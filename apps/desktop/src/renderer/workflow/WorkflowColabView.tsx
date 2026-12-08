@@ -5,7 +5,6 @@ import { ColabStore } from '../comfy-overlay/colab-store';
 import { ColabTab } from '../comfy-overlay/panel/ColabTab';
 import { Icon } from '../shell/Icon';
 import '../comfy-overlay/panel/panel-design.css';
-
 const FALLBACK_COLAB_VIEW: ColabStateView = {
   environment: {
     checked: false,
@@ -48,7 +47,6 @@ const FALLBACK_COLAB_VIEW: ColabStateView = {
   models: null,
   logs: [],
 };
-
 export function WorkflowColabView({
   onOpenComfy,
 }: {
@@ -57,7 +55,6 @@ export function WorkflowColabView({
   const api = window.hairuiboAPI?.comfyui;
   const colabAvailable =
     typeof api?.COLAB === 'function' && typeof api?.onColabChanged === 'function';
-
   const store = useMemo(
     () =>
       new ColabStore({
@@ -70,7 +67,6 @@ export function WorkflowColabView({
       }),
     [api, colabAvailable],
   );
-
   useEffect(() => {
     const unlisten = store.listen();
     void store.ensureLoaded();
@@ -78,7 +74,6 @@ export function WorkflowColabView({
       unlisten();
     };
   }, [store]);
-
   return (
     <div className="wf-colab-view" data-od-id="wf-colab-view">
       <header className="wf-page-head wf-colab-header">

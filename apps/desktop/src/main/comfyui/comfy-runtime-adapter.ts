@@ -1,17 +1,3 @@
-/**
- * M13 ComfyUI Runtime Adapter. Executes one unit of a completed M11 workflow package on the ComfyUI
- * the M12 mirror is connected to:
- *
- *   prepare  → M11 package verification (via M12 `preparePackage`), exact Prompt Version check and
- *              missing node types in the live frontend (MODEL_MISSING)
- *   submit   → verified media upload (M12 uploader), ComfyUI-native open + graphToPrompt + queue
- *   status   → `/history/{id}` then `/queue`
- *   cancel   → remove from queue, or interrupt when it is the running execution
- *   collect  → `type=output` files from history; bytes via `/view`
- *
- * It implements no node engine, never edits the workflow beyond the M11 binding paths that M12 also
- * rewrites for staged media, and installs nothing.
- */
 import type {
   RuntimeAdapter,
   RuntimeAvailability,
@@ -42,24 +28,20 @@ import {
   classifyPromptRejection,
   supportsTargetedInterrupt,
 } from './comfy-runtime-api';
-
 const CANCEL_CONFIRM_CHECKS = 5;
 const CANCEL_CONFIRM_INTERVAL_MS = 300;
 import { apiPromptCarries, buildQueueScript, parseQueueReadback } from './comfy-runtime-scripts';
-
 export interface ComfyRuntimeDependencies {
   connection: ComfyConnection;
   executeInMirror: (script: string) => Promise<unknown>;
   mirrorUrl: () => string;
   fetcher: ComfyFetch;
 }
-
 interface LoadedUnit {
   endpoint: ComfyEndpoint;
   prepared: PreparedPackage;
   unit: PackageUnit;
 }
-
 function graphContains(value: JsonValue, expected: string): boolean {
   if (value === expected) return true;
   if (Array.isArray(value)) return value.some((item) => graphContains(item, expected));
@@ -67,8 +49,6 @@ function graphContains(value: JsonValue, expected: string): boolean {
     return Object.values(value).some((item) => graphContains(item, expected));
   return false;
 }
-
-/** M12 package/import failures as M13 failure codes. */
 export function mapPackageError(error: unknown): ExecutionFailureError {
   if (error instanceof ExecutionFailureError) return error;
   if (error instanceof ComfyImportError) {
@@ -85,12 +65,9 @@ export function mapPackageError(error: unknown): ExecutionFailureError {
   }
   return new ExecutionFailureError('WORKFLOW_INVALID', '工作流包校验未通过。');
 }
-
 export class ComfyRuntimeAdapter implements RuntimeAdapter {
   readonly kind = 'COMFYUI' as const;
-
   constructor(private readonly deps: ComfyRuntimeDependencies) {}
-
   availability(): RuntimeAvailability {
     const view = this.deps.connection.view();
     const endpoint = this.deps.connection.endpoint;
@@ -105,11 +82,9 @@ export class ComfyRuntimeAdapter implements RuntimeAdapter {
       runtimeVersion: view.frontendVersion,
     };
   }
-
   async prepare(unit: RuntimeWorkflowUnit, signal: AbortSignal): Promise<void> {
     await this.load(unit, signal);
   }
-
   async submit(unit: RuntimeWorkflowUnit, signal: AbortSignal): Promise<RuntimeSubmission> {
     const loaded = await this.load(unit, signal);
     const graph = structuredClone(loaded.unit.graph) as JsonValue;
@@ -146,7 +121,6 @@ export class ComfyRuntimeAdapter implements RuntimeAdapter {
     for (const binding of loaded.unit.materialBindings)
       setAt(graph, binding.path, references.get(binding.comfyUIInput) as string);
     this.assertSameTarget(loaded.endpoint);
-
     const name = `哈睿波特执行 ${unit.taskId.slice(0, 8)}`;
     const readback = parseQueueReadback(
       await this.deps.executeInMirror(buildQueueScript(name, graph)),
@@ -190,7 +164,6 @@ export class ComfyRuntimeAdapter implements RuntimeAdapter {
       queuePosition: null,
     };
   }
-
   async queryStatus(executionId: string, signal: AbortSignal): Promise<RuntimeStatusReport> {
     const endpoint = this.liveEndpoint();
     const history = await readHistory(this.deps.fetcher, endpoint, executionId, signal);
@@ -212,13 +185,6 @@ export class ComfyRuntimeAdapter implements RuntimeAdapter {
     if (position >= 0) return { state: 'QUEUED', queuePosition: position, detail: null };
     return { state: 'UNKNOWN', queuePosition: null, detail: null };
   }
-
-  /**
-   * Cancel only THIS execution. Queued: removed by prompt id, then re-checked (it may have started
-   * meanwhile). Running: interrupted with `prompt_id` only on servers verified to honour it; older
-   * or unknown servers get nothing (NOT_SUPPORTED) because their interrupt is global. An interrupt
-   * is reported CANCELLED only after ComfyUI's history confirms it.
-   */
   async cancel(executionId: string, signal: AbortSignal): Promise<RuntimeCancelOutcome> {
     const endpoint = this.liveEndpoint();
     let queue = await readQueue(this.deps.fetcher, endpoint, signal);
@@ -242,7 +208,6 @@ export class ComfyRuntimeAdapter implements RuntimeAdapter {
     }
     return 'REQUESTED';
   }
-
   async collectResult(
     executionId: string,
     signal: AbortSignal,
@@ -257,23 +222,19 @@ export class ComfyRuntimeAdapter implements RuntimeAdapter {
       );
     return history.outputs;
   }
-
   readOutput(output: RuntimeOutputDescriptor, signal: AbortSignal): Promise<Uint8Array> {
     return readOutputBytes(this.deps.fetcher, this.liveEndpoint(), output, signal);
   }
-
   private liveEndpoint(): ComfyEndpoint {
     const endpoint = this.deps.connection.endpoint;
     if (!endpoint || !this.availability().available)
       throw new ExecutionFailureError('PROVIDER_UNAVAILABLE', 'ComfyUI 未连接。');
     return endpoint;
   }
-
   private assertSameTarget(endpoint: ComfyEndpoint): void {
     if (this.liveEndpoint().origin !== endpoint.origin)
       throw new ExecutionFailureError('PROVIDER_UNAVAILABLE', 'ComfyUI 地址已变化。');
   }
-
   private async load(unit: RuntimeWorkflowUnit, signal: AbortSignal): Promise<LoadedUnit> {
     const endpoint = this.liveEndpoint();
     let prepared: PreparedPackage;

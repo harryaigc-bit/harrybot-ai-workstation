@@ -1,14 +1,3 @@
-/**
- * Terrain placement — Pre-M14 World Map integration reservation (pure).
- *
- * Converts single points between the World Map frame (x = east, y = north, meters)
- * and the B07 terrain frame (right-handed Y-up: x = east, y = up, z = south, meters)
- * using a stored TerrainPlacement (origin, rotation about the up axis, uniform scale).
- *
- * BOUNDARY: point/extent math only. No mesh conversion, no terrain sampling (a 2D map
- * point has no elevation unless the caller supplies one), no rendering.
- */
-
 import {
   TERRAIN_PLACEMENT_CONTRACT_VERSION,
   type MapFramePoint,
@@ -19,29 +8,18 @@ import {
   type WorldMapValidationError,
   type WorldMapValidationResult,
 } from '@hairuibo/shared-types';
-
-/** Identity placement: terrain origin at the map origin, no rotation, 1 map meter per terrain meter. */
 export const DEFAULT_TERRAIN_PLACEMENT: TerrainPlacement = Object.freeze({
   contractVersion: TERRAIN_PLACEMENT_CONTRACT_VERSION,
   origin: Object.freeze({ x: 0, y: 0, elevation: 0 }),
   rotationDegrees: 0,
   scale: 1,
 });
-
-/** Largest |coordinate| accepted for an origin (1e9 m ≈ 6.7 AU — rejects garbage, not worlds). */
 const MAX_ABS_ORIGIN = 1e9;
-/**
- * Accepted scale range. Scale must be strictly positive (0 is not invertible, negative would
- * mirror the frame and flip handedness); the bounds keep both directions finite.
- */
 export const TERRAIN_PLACEMENT_MIN_SCALE = 1e-6;
 export const TERRAIN_PLACEMENT_MAX_SCALE = 1e6;
-
 function finite(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
-
-/** Validate an untrusted placement value. */
 export function validateTerrainPlacement(value: unknown): WorldMapValidationResult {
   const errors: WorldMapValidationError[] = [];
   const push = (field: string, message: string, v?: unknown): void => {
@@ -100,11 +78,6 @@ export function validateTerrainPlacement(value: unknown): WorldMapValidationResu
   }
   return { valid: errors.length === 0, errors };
 }
-
-/**
- * Read a stored placement (t_terrain.placement_json). null/empty → the default placement.
- * A stored value that no longer validates is reported, never silently replaced.
- */
 export function parseStoredTerrainPlacement(
   json: string | null | undefined,
 ):
@@ -126,17 +99,12 @@ export function parseStoredTerrainPlacement(
   if (!result.valid) return { ok: false, errors: result.errors };
   return { ok: true, placement: parsed as TerrainPlacement, isDefault: false };
 }
-
 function radians(placement: TerrainPlacement): number {
   return (placement.rotationDegrees * Math.PI) / 180;
 }
-
-/** Avoid "-0" in results so serialized coordinates stay stable. */
 function clean(value: number): number {
   return Object.is(value, -0) ? 0 : value;
 }
-
-/** World Map frame → terrain frame. Elevation stays null when the map point has none. */
 export function mapPointToTerrain(
   point: MapFramePoint,
   placement: TerrainPlacement,
@@ -144,7 +112,6 @@ export function mapPointToTerrain(
   const theta = radians(placement);
   const dx = point.x - placement.origin.x;
   const dy = point.y - placement.origin.y;
-  // rotate by -theta into the terrain's own east/north axes
   const east = (Math.cos(theta) * dx + Math.sin(theta) * dy) / placement.scale;
   const north = (-Math.sin(theta) * dx + Math.cos(theta) * dy) / placement.scale;
   const up =
@@ -153,8 +120,6 @@ export function mapPointToTerrain(
       : (point.elevation - placement.origin.elevation) / placement.scale;
   return { x: clean(east), y: up === null ? null : clean(up), z: clean(-north) };
 }
-
-/** Terrain frame → World Map frame (exact inverse of mapPointToTerrain). */
 export function terrainPointToMap(
   point: TerrainFramePoint,
   placement: TerrainPlacement,
@@ -171,8 +136,6 @@ export function terrainPointToMap(
       point.y === null ? null : clean(point.y * placement.scale + placement.origin.elevation),
   };
 }
-
-/** Axis-aligned World Map extent covered by terrain bounds (the four horizontal corners). */
 export function terrainBoundsToMapExtent(
   bounds: TerrainFrameBounds,
   placement: TerrainPlacement,

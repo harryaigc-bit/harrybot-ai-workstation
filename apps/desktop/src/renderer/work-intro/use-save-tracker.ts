@@ -1,12 +1,5 @@
-/**
- * Save status of a host that has no tracker of its own (the 作品集): counts the writes in flight and reports
- * `saving` while any is running, `failed` when the last one to finish failed, else `saved` — the same rule the
- * 写作台 uses, so both entrances' indicators say the same thing about the same page.
- */
 import { useCallback, useRef, useState } from 'react';
-
 export type IntroSaveStatus = 'saved' | 'saving' | 'failed';
-
 export function useSaveTracker(): {
   readonly status: IntroSaveStatus;
   readonly trackSave: <T>(write: Promise<T>) => Promise<T>;

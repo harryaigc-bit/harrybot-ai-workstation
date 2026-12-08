@@ -8,7 +8,6 @@ import type {
   WorkflowInputSlot,
 } from '@hairuibo/workflow-domain';
 import { isObject, validateWorkflowGraph } from './graph-validation';
-
 export const MAX_WORKFLOW_JSON_BYTES = 5 * 1024 * 1024;
 function securityCheck(
   value: unknown,

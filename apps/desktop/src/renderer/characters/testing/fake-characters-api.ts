@@ -1,9 +1,3 @@
-/**
- * Stateful in-memory stand-in for the Character Engine Preload methods the 角色库 uses, answering in
- * the shapes the real handlers answer in (wrapped entities, lists nested under their key). It keeps
- * platform independence, name uniqueness, the delete guard and the extended profile like the engine
- * does, so component tests exercise the page's real behaviour. Test support only.
- */
 import { vi } from 'vitest';
 import type {
   Action,
@@ -19,9 +13,7 @@ import type {
 } from '@hairuibo/shared-types';
 import { characterTagMetaFromMetadata } from '@hairuibo/shared-types';
 import type { WorkDto, WorkEntryDto } from '@hairuibo/ipc-contracts';
-
 const NOW = '2026-10-21T00:00:00.000Z';
-
 export interface FakeBinding {
   id: string;
   characterId: string;
@@ -31,7 +23,6 @@ export interface FakeBinding {
   syncState: string;
   notes: string | null;
 }
-
 export interface FakeReference {
   referenceId: string;
   assetId: string;
@@ -39,7 +30,6 @@ export interface FakeReference {
   targetId: string;
   targetType?: string;
 }
-
 export interface FakeRelation {
   id: string;
   fromCharacterId: string;
@@ -49,17 +39,14 @@ export interface FakeRelation {
   label: string;
   tone: 'POSITIVE' | 'NEGATIVE' | 'NEUTRAL';
 }
-
 export interface CharactersFakeOptions {
   readonly projectId: string;
   readonly readOnly: boolean;
 }
-
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- test helper; the mock shape is the inferred type
 export function createFakeCharactersApi(options: CharactersFakeOptions) {
   let counter = 0;
   const next = (prefix: string): string => `${prefix}-${(counter += 1)}`;
-
   const collections: CharacterCollection[] = [];
   const characters: Character[] = [];
   const states = new Map<string, CharacterState>();
@@ -75,7 +62,6 @@ export function createFakeCharactersApi(options: CharactersFakeOptions) {
   const guardReferences = new Map<string, string[]>();
   let importQueue: { name: string }[] = [];
   let duplicateOn = false;
-
   const refuse = (message: string): never => {
     throw new Error(message);
   };
@@ -84,7 +70,6 @@ export function createFakeCharactersApi(options: CharactersFakeOptions) {
   };
   const platformOf = (collectionId: string): CharacterPlatform =>
     collections.find((item) => item.id === collectionId)?.platform ?? 'MOVIE';
-
   const seedCollection = (
     name: string,
     platform: CharacterPlatform,
@@ -115,7 +100,6 @@ export function createFakeCharactersApi(options: CharactersFakeOptions) {
     }
     return collection;
   };
-
   const seedCharacter = (
     collectionId: string,
     name: string,
@@ -139,7 +123,6 @@ export function createFakeCharactersApi(options: CharactersFakeOptions) {
     characters.push(character);
     return character;
   };
-
   const blankState = (id: string, characterId: string): CharacterState => ({
     id,
     projectId: options.projectId,
@@ -164,7 +147,6 @@ export function createFakeCharactersApi(options: CharactersFakeOptions) {
     createdAt: NOW,
     updatedAt: NOW,
   });
-
   const api = {
     listCharacterStates: vi.fn(async (request: { characterId: string }) => ({
       states: [...states.values()].filter((s) => s.characterId === request.characterId),
@@ -250,7 +232,6 @@ export function createFakeCharactersApi(options: CharactersFakeOptions) {
       total: characters.length,
     })),
     listWorks: vi.fn(async () => ({ records: [...works], total: works.length })),
-    // 右键 a work: the bound rename (the collection follows) and the bound deletion
     renameWork: vi.fn(async (request: { storyId: string; title: string }) => {
       writable();
       const work = works.find((item) => item.storyId === request.storyId);
@@ -285,15 +266,12 @@ export function createFakeCharactersApi(options: CharactersFakeOptions) {
       const work = works.find((item) => item.storyId === request.storyId);
       if (!work) return refuse('作品不存在');
       works.splice(works.indexOf(work), 1);
-      // the characters of the bound collection go with it
       for (const item of characters.filter((one) => one.collectionId === work.collectionId))
         characters.splice(characters.indexOf(item), 1);
       const index = collections.findIndex((item) => item.id === work.collectionId);
       if (index >= 0) collections.splice(index, 1);
       return { storyId: work.storyId };
     }),
-    // The one creation entry: a work with a category is made together with its collection (same name);
-    // a taken collection name is refused and nothing is kept, like the engine does.
     createWork: vi.fn(
       async (request: { projectId: string; title: string; category?: CharacterPlatform }) => {
         writable();
@@ -320,7 +298,6 @@ export function createFakeCharactersApi(options: CharactersFakeOptions) {
         return works[works.length - 1] as WorkDto;
       },
     ),
-    // Locking an existing work: the collection is made now, named exactly like the work.
     setWorkCategory: vi.fn(
       async (request: { projectId: string; storyId: string; category: CharacterPlatform }) => {
         writable();
@@ -821,7 +798,6 @@ export function createFakeCharactersApi(options: CharactersFakeOptions) {
       },
     ),
   };
-
   return {
     api,
     collections,
@@ -837,10 +813,8 @@ export function createFakeCharactersApi(options: CharactersFakeOptions) {
     workEntries,
     seedCollection,
     seedCharacter,
-    /** Characters the delete guard reports as referenced, with the texts it lists. */
     guard: (characterId: string, descriptions: string[]) =>
       guardReferences.set(characterId, descriptions),
-    /** Queues the file the next native file dialog "picks". */
     pickFile: (name: string, duplicate = false) => {
       importQueue = [{ name }];
       duplicateOn = duplicate;
@@ -864,5 +838,4 @@ export function createFakeCharactersApi(options: CharactersFakeOptions) {
     },
   };
 }
-
 export type CharactersFake = ReturnType<typeof createFakeCharactersApi>;

@@ -1,12 +1,5 @@
-/**
- * View-only helpers drawn between the screenplay blocks, in outline order (never written to the
- * script): an act divider with its progress, a placeholder for every scene that has no heading yet
- * ("开始撰写本场"), "继续撰写下一场" after the last written scene and "这是目前最后一场" after the last
- * scene of the outline. Ported from the approved editor.
- */
 import { sceneState } from './sheet-model';
 import type { SheetBlock } from './sheet-model';
-
 export interface OutlineScene {
   readonly id: string;
   readonly title: string;
@@ -15,7 +8,6 @@ export interface OutlineScene {
   readonly unitId: string;
   readonly unitTitle: string;
 }
-
 export type AuxItem =
   | {
       readonly kind: 'act';
@@ -23,7 +15,6 @@ export type AuxItem =
       readonly title: string;
       readonly total: number;
       readonly done: number;
-      /** Insert before this block index; `null` = at the end. */
       readonly before: number | null;
       readonly beforeScene: string | null;
     }
@@ -43,14 +34,12 @@ export type AuxItem =
       readonly before: number | null;
     }
   | { readonly kind: 'none'; readonly unitId: string; readonly before: number | null };
-
 interface Positioned {
   readonly item: AuxItem;
   readonly anchor: number;
   readonly rank: number;
   readonly order: number;
 }
-
 export function planAux(
   scenes: readonly OutlineScene[],
   blocks: readonly SheetBlock[],
@@ -60,7 +49,6 @@ export function planAux(
   const positioned: Positioned[] = [];
   const beforeOf = (anchor: number): number | null =>
     anchor + 1 < blocks.length ? anchor + 1 : null;
-
   let previousEnd = -1;
   scenes.forEach((scene, order) => {
     const entry = written.get(scene.id);
@@ -82,7 +70,6 @@ export function planAux(
       },
     });
   });
-
   let found: { readonly order: number; readonly index: number; readonly end: number } | null = null;
   for (const [order, scene] of scenes.entries()) {
     const entry = written.get(scene.id);
@@ -119,7 +106,6 @@ export function planAux(
     (left, right) =>
       left.anchor - right.anchor || left.rank - right.rank || left.order - right.order,
   );
-
   const units = new Map<string, { title: string; scenes: OutlineScene[] }>();
   for (const scene of scenes) {
     const unit = units.get(scene.unitId) ?? { title: scene.unitTitle, scenes: [] };
@@ -159,8 +145,6 @@ export function planAux(
   }
   return [...dividers, ...positioned.map((entry) => entry.item)];
 }
-
-/** `1 渡轮站 — 清晨` (the number and the place are separated by an ideographic space): the heading text the approved editor writes when a scene is started. */
 export function headingTextFor(scene: OutlineScene, position: number): string {
   const number = /^\s*场\s*(\d+)/.exec(scene.title)?.[1] ?? String(position + 1);
   const name = scene.title.replace(/^\s*场\s*\d+\s*·\s*/, '');

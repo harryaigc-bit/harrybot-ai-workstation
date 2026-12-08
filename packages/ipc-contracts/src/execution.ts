@@ -5,11 +5,6 @@ import type {
   ExecutionStatus,
   ExecutionWorkKind,
 } from '@hairuibo/execution-domain';
-
-/**
- * M13 generation execution channels (Generation domain). Renderer DTOs carry no file paths, raw
- * graphs, media bytes or credentials; Main owns the runtime, files and the project database.
- */
 export const EXECUTION_CHANNELS = {
   SOURCES: 'hairuibo:generation:execution-sources',
   LIST: 'hairuibo:generation:execution-list',
@@ -19,17 +14,13 @@ export const EXECUTION_CHANNELS = {
   RETRY: 'hairuibo:generation:execution-retry',
   OPEN_RESULT: 'hairuibo:generation:execution-open-result',
 } as const;
-
-/** Main → renderer push event (never invokable). */
 export const EXECUTION_EVENTS = {
   CHANGED: 'hairuibo:generation:execution-changed',
 } as const;
-
 export interface ExecutionRequestScope {
   projectId: string;
   sessionId: string;
 }
-
 export interface ExecutionFailureView {
   code: ExecutionFailureCode;
   message: string;
@@ -40,7 +31,6 @@ export interface ExecutionFailureView {
   attempt: number;
   maxAttempts: number;
 }
-
 export interface ExecutionTaskView {
   id: string;
   name: string;
@@ -75,10 +65,8 @@ export interface ExecutionTaskView {
   outputCount: number;
   canCancel: boolean;
   canRetry: boolean;
-  /** Copied from another project (history only). */
   historical: boolean;
 }
-
 export interface ExecutionTransitionView {
   seq: number;
   fromLabel: string | null;
@@ -87,7 +75,6 @@ export interface ExecutionTransitionView {
   note: string | null;
   failureCode: ExecutionFailureCode | null;
 }
-
 export interface ExecutionResultView {
   id: string;
   kind: ExecutionOutputKind;
@@ -96,17 +83,14 @@ export interface ExecutionResultView {
   hashSha256: string;
   assetId: string;
   createdAt: string;
-  /** File name only (no directory). */
   fileName: string;
   available: boolean;
 }
-
 export interface ExecutionDetailView {
   task: ExecutionTaskView;
   transitions: ExecutionTransitionView[];
   results: ExecutionResultView[];
 }
-
 export interface ExecutionSourceUnitBrief {
   generationSegmentId: string;
   segmentOrder: number;
@@ -117,7 +101,6 @@ export interface ExecutionSourceUnitBrief {
   durationSeconds: number;
   promptPreview: string;
 }
-
 export interface ExecutionSourceGroupBrief {
   workflowRecordId: string;
   workflowPackageId: string;
@@ -125,19 +108,16 @@ export interface ExecutionSourceGroupBrief {
   workKind: ExecutionWorkKind;
   units: ExecutionSourceUnitBrief[];
 }
-
 export interface ExecutionSourcesView {
   groups: ExecutionSourceGroupBrief[];
   runtime: { available: boolean; endpoint: string | null };
   readOnly: boolean;
 }
-
 export interface ExecutionChangedEvent {
   projectId: string;
   taskId: string;
   status: ExecutionStatus;
 }
-
 export interface ExecutionIpcRequestMap {
   'hairuibo:generation:execution-sources': ExecutionRequestScope;
   'hairuibo:generation:execution-list': ExecutionRequestScope & { offset?: number };
@@ -153,7 +133,6 @@ export interface ExecutionIpcRequestMap {
     resultId: string;
   };
 }
-
 export interface ExecutionViewMap {
   'hairuibo:generation:execution-sources': ExecutionSourcesView;
   'hairuibo:generation:execution-list': { tasks: ExecutionTaskView[]; hasMore: boolean };
@@ -163,13 +142,11 @@ export interface ExecutionViewMap {
   'hairuibo:generation:execution-retry': ExecutionTaskView;
   'hairuibo:generation:execution-open-result': { opened: true };
 }
-
 export type ExecutionIpcResponseMap = {
   [Channel in keyof ExecutionViewMap]:
     | { ok: true; value: ExecutionViewMap[Channel] }
     | { ok: false; error: { code: string; message: string } };
 };
-
 export type ExecutionApi = {
   [Key in keyof typeof EXECUTION_CHANNELS]: (
     request: ExecutionIpcRequestMap[(typeof EXECUTION_CHANNELS)[Key]],

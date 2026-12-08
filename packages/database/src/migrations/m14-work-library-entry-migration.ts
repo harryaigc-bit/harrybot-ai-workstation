@@ -1,17 +1,5 @@
 import { DATABASE_SCOPES } from '../contexts/database-scope';
 import type { MigrationDefinition } from './migration-types';
-
-/**
- * M14: 数据库 › 作品集. The entries a 作品 owns in the professional libraries (表情库 作品集表情, 场景库 / 服装库 / 道具库 /
- * 声音库 / 动作库 / 镜头库 / 光影库 entries of that work). The 作品 is the Story the 写作台, 作品集 and 角色库 already share
- * (`work_id` IS the story id), so one work container serves all four modules.
- *
- * The rows live in the Project database next to the Story they belong to and go with it (cascading foreign keys on the
- * project and on the story). The category is a name path (the same names the 数据库 shows in its category tree) and is
- * not a foreign key: the tree is made of the delivered package's categories and the user's own ones in the Global
- * database. Fields are a JSON object of short texts whose labels the 数据库 UI knows per library. Nothing existing
- * changes and nothing is backfilled.
- */
 export const M14_WORK_LIBRARY_ENTRY_MIGRATION: MigrationDefinition = {
   id: 'm14_work_library_entry',
   scope: DATABASE_SCOPES.PROJECT,
@@ -32,8 +20,5 @@ export const M14_WORK_LIBRARY_ENTRY_MIGRATION: MigrationDefinition = {
       updated_at TEXT NOT NULL
     );
     CREATE INDEX idx_work_entry_work ON t_work_entry(project_id, work_id, library_key);
-  `,
-  down: `
-    DROP TABLE IF EXISTS t_work_entry;
   `,
 };

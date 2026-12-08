@@ -1,8 +1,6 @@
 import type { TerrainDirtySet, TerrainReader } from '@hairuibo/shared-types';
 import type { ContourSettings } from './contour-settings';
 import { renderTileIds } from './tile-projection';
-
-/** Exact global extrema, with only dirty display tiles rescanned after an edit. */
 export class ContourRangeCache {
   private readonly ranges = new Map<string, { minimum: number; maximum: number }>();
   private descriptorKey = '';

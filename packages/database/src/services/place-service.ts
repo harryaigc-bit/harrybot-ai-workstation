@@ -1,20 +1,3 @@
-/**
- * Place Service — M08-B13 (introduced for the Map Edit Session and later stages)
- *
- * Business logic over PlaceRepository (B09): validated, project/map-scoped
- * create / read / list / update / soft-delete / restore. It is the first
- * production user of the B09 PLACE_* error codes.
- *
- * Invariants:
- * - Project scoped: cross-project ids are rejected (PLACE_PROJECT_MISMATCH).
- * - Relations are validated on write: region and terrain must belong to the same
- *   WorldMap, terrainRegion must belong to the given terrain, location must exist
- *   in the same Project. Place never copies Location/Terrain truth.
- * - Position (meters, LOGICAL_2D) must be finite and inside the WorldMap extent.
- * - Duplicate guard: one active Place per (name case-insensitive, type) per WorldMap.
- * - Soft delete only (restorable).
- */
-
 import type Database from 'better-sqlite3';
 import { HairuiboError, WORLD_MAP_ERROR_CODES } from '@hairuibo/error-codes';
 import {
@@ -32,7 +15,6 @@ import { RegionRepository } from '../repositories/region-repository';
 import { LocationRepository } from '../repositories/location-repository';
 import { TerrainRepository } from '../repositories/terrain-repository';
 import { TerrainEditRegionRepository } from '../repositories/terrain-edit-region-repository';
-
 export class PlaceService {
   private readonly places: PlaceRepository;
   private readonly worldMaps: WorldMapRepository;
@@ -40,7 +22,6 @@ export class PlaceService {
   private readonly locations: LocationRepository;
   private readonly terrains: TerrainRepository;
   private readonly terrainRegions: TerrainEditRegionRepository;
-
   constructor(db: Database.Database) {
     this.places = new PlaceRepository(db);
     this.worldMaps = new WorldMapRepository(db);
@@ -49,9 +30,6 @@ export class PlaceService {
     this.terrains = new TerrainRepository(db);
     this.terrainRegions = new TerrainEditRegionRepository(db);
   }
-
-  // ---- Guards -------------------------------------------------------------
-
   private requireWorldMap(worldMapId: string, projectId: string): WorldMapRow {
     const map = this.worldMaps.findById(worldMapId);
     if (map === null) {
@@ -70,7 +48,6 @@ export class PlaceService {
     }
     return map;
   }
-
   private requirePlaceRow(id: string, projectId: string, includeDeleted = false): PlaceRow {
     const place = this.places.findById(id, true);
     if (place === null) {
@@ -95,7 +72,6 @@ export class PlaceService {
     }
     return place;
   }
-
   private validateName(name: unknown): string {
     if (typeof name !== 'string' || name.trim().length === 0) {
       throw new HairuiboError(
@@ -108,7 +84,6 @@ export class PlaceService {
     }
     return name.trim();
   }
-
   private validatePosition(position: SpatialPosition | null, extent: WorldMapExtent | null): void {
     if (position === null) return;
     const shape = validateRoutePosition(position, 'position');
@@ -133,8 +108,6 @@ export class PlaceService {
       );
     }
   }
-
-  /** Validate the relation fields of a (merged) place state against its project/map. */
   private validateRelations(
     state: {
       readonly regionId: string | null;
@@ -219,7 +192,6 @@ export class PlaceService {
       }
     }
   }
-
   private requireNoDuplicate(
     worldMapId: string,
     projectId: string,
@@ -239,7 +211,6 @@ export class PlaceService {
       );
     }
   }
-
   private requireType(type: unknown): void {
     if (!(typeof type === 'string' && (PLACE_TYPES as readonly string[]).includes(type))) {
       throw new HairuiboError(
@@ -249,21 +220,13 @@ export class PlaceService {
       );
     }
   }
-
-  // ---- Reads --------------------------------------------------------------
-
   getPlace(id: string, projectId: string): PlaceRow {
     return this.requirePlaceRow(id, projectId);
   }
-
   listPlaces(worldMapId: string, projectId: string): PlaceRow[] {
     this.requireWorldMap(worldMapId, projectId);
     return this.places.findByWorldMapId(worldMapId, projectId);
   }
-
-  // ---- Writes -------------------------------------------------------------
-
-  /** Validate a create and return the normalised repository input (no writes). */
   private prepareCreate(input: CreatePlaceInput): CreatePlaceInput {
     const worldMap = this.requireWorldMap(input.worldMapId, input.projectId);
     const name = this.validateName(input.name);
@@ -286,20 +249,12 @@ export class PlaceService {
     this.requireNoDuplicate(input.worldMapId, input.projectId, name, type, null);
     return { ...input, name, type, locationProvenance: provenance };
   }
-
-  /**
-   * Validate that a create WOULD succeed, writing nothing. Used by workflows that span
-   * databases (e.g. Global template → Place) so they can fail before any side effect.
-   */
   assertCanCreate(input: CreatePlaceInput): void {
     this.prepareCreate(input);
   }
-
   createPlace(input: CreatePlaceInput): PlaceRow {
     return this.places.create(this.prepareCreate(input));
   }
-
-  /** Validate an update and return the normalised repository patch (no writes). */
   private prepareUpdate(
     id: string,
     projectId: string,
@@ -307,12 +262,10 @@ export class PlaceService {
   ): { readonly update: UpdatePlaceInput; readonly current: PlaceRow } {
     const current = this.requirePlaceRow(id, projectId);
     const worldMap = this.requireWorldMap(current.worldMapId, projectId);
-
     const name = patch.name !== undefined ? this.validateName(patch.name) : current.name;
     const type = patch.type ?? current.type;
     if (patch.type !== undefined) this.requireType(patch.type);
     if (patch.position !== undefined) this.validatePosition(patch.position, worldMap.extent);
-
     const locationId = patch.locationId !== undefined ? patch.locationId : current.locationId;
     let provenance =
       patch.locationProvenance !== undefined
@@ -323,10 +276,9 @@ export class PlaceService {
       patch.locationId === null &&
       patch.locationProvenance === undefined
     ) {
-      provenance = null; // unlinking the location clears its provenance
+      provenance = null;
     }
     if (locationId !== null && provenance === null) provenance = 'MANUAL';
-
     const merged = {
       regionId: patch.regionId !== undefined ? patch.regionId : current.regionId,
       locationId,
@@ -339,7 +291,6 @@ export class PlaceService {
     if (patch.name !== undefined || patch.type !== undefined) {
       this.requireNoDuplicate(current.worldMapId, projectId, name, type, id);
     }
-
     return {
       current,
       update: {
@@ -349,23 +300,16 @@ export class PlaceService {
       },
     };
   }
-
-  /** Validate that an update WOULD succeed, writing nothing. Returns the place as it is now. */
   assertCanUpdate(id: string, projectId: string, patch: UpdatePlaceInput): PlaceRow {
     return this.prepareUpdate(id, projectId, patch).current;
   }
-
   updatePlace(id: string, projectId: string, patch: UpdatePlaceInput): PlaceRow {
     return this.places.update(id, this.prepareUpdate(id, projectId, patch).update);
   }
-
-  /** Soft-delete a place. */
   deletePlace(id: string, projectId: string): void {
     this.requirePlaceRow(id, projectId);
     this.places.softDelete(id);
   }
-
-  /** Restore a soft-deleted place (same id); refuses if it would now duplicate an active place. */
   restorePlace(id: string, projectId: string): PlaceRow {
     const place = this.requirePlaceRow(id, projectId, true);
     if (place.deletedAt === null) return place;

@@ -6,8 +6,6 @@ import type {
 import type { WorkspacePromptContext } from './context-adapter';
 import { loadDirectorCore } from './core-loader';
 import { HairuiboError, PROMPT_ERROR_CODES } from '@hairuibo/error-codes';
-
-/** Existing public Core phases produce strategy sidecars once, before target selection. */
 export async function projectWorkspaceGenerationPlanning(
   planning: DirectorPlanningResult,
   context: WorkspacePromptContext,
@@ -17,7 +15,6 @@ export async function projectWorkspaceGenerationPlanning(
   return planning.directorIR.scenes.map((scene, index) => {
     const document = context.script?.directorSource;
     const authored = document?.scenes.find((entry) => entry.id === scene.id);
-    // No authored actions/relationships are reconstructed from model-created Shots.
     const source: ScriptScene = authored ?? {
       id: scene.id,
       index,
@@ -36,8 +33,6 @@ export async function projectWorkspaceGenerationPlanning(
     return core.createGenerationPlanningContext(core.mapDirectorPlanningToScene(drama, options));
   });
 }
-
-/** Revalidate persisted strategy against the exact public Core projection, including provenance. */
 export async function validateWorkspaceGenerationPlanning(
   value: GenerationPlanningDirectorContext,
   context?: WorkspacePromptContext,

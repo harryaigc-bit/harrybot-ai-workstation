@@ -4,14 +4,12 @@ export interface VideoPreparationCharacter {
   readonly missingViews: readonly string[];
   readonly nanoRefined?: boolean;
 }
-
 import type {
   CoverageAxisSide,
   CoverageSetupRole,
   SegmentProductionMode,
 } from '@hairuibo/portfolio-domain';
 import type { SceneDpLockDto } from './film-production';
-
 export interface VideoPreparationSetup {
   readonly shotId: string;
   readonly order: number;
@@ -29,7 +27,6 @@ export interface VideoPreparationSetup {
   readonly circleTakeId?: string | null;
   readonly takeCount: number;
 }
-
 export interface VideoPreparationSegment {
   readonly id: string;
   readonly divisionId: string;
@@ -45,7 +42,6 @@ export interface VideoPreparationSegment {
   readonly preparedWorkflow: boolean;
   readonly setups?: readonly VideoPreparationSetup[];
 }
-
 export interface VideoPreparationScene {
   readonly id: string;
   readonly title: string;
@@ -63,7 +59,6 @@ export interface VideoPreparationScene {
     readonly coverageBeats: number;
   };
 }
-
 export interface VideoPreparationProfile {
   readonly introductionSaved: boolean;
   readonly outline: {
@@ -90,14 +85,27 @@ export interface VideoPreparationProfile {
     readonly nanoRefined: boolean;
   }[];
 }
-
+export interface VideoPreparationSopStage {
+  readonly id: string;
+  readonly status: 'complete' | 'incomplete' | 'pending' | 'blocked';
+  readonly missingSlots: readonly string[];
+  readonly evidenceIds: readonly string[];
+}
+export interface VideoPreparationSopEvidence {
+  readonly stages: readonly VideoPreparationSopStage[];
+  readonly completedSopStages: readonly string[];
+  readonly earliestIncompleteSopStage: string | null;
+  readonly missingSlotsToFill: readonly string[];
+}
 export interface VideoPreparationView {
   readonly works: readonly { readonly id: string; readonly title: string }[];
   readonly work: {
     readonly id: string;
     readonly title: string;
+    readonly formatTrack?: 'MOVIE' | 'SHORT_DRAMA';
     readonly authoredSceneCount: number;
     readonly profile: VideoPreparationProfile;
     readonly scenes: readonly VideoPreparationScene[];
+    readonly sopEvidence?: VideoPreparationSopEvidence;
   } | null;
 }

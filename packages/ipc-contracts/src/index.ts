@@ -1,10 +1,3 @@
-/**
- * @hairuibo/ipc-contracts
- *
- * Typed IPC contracts for Harrybot AI Workstation.
- * Single source of truth for all IPC channel names, request types, and response types.
- */
-
 export {
   IPC_CHANNELS,
   APP_CHANNELS,
@@ -28,7 +21,6 @@ export { CF01_PRODUCTION_ASSET_ID, CF01_PRODUCTION_SHA256 } from './facs-runtime
 export type { FacsRuntimeAU, FacsCorrectiveRule, FacsRuntimeContract } from './facs-runtime';
 export type {
   IpcRequestMap,
-  IpcRequest,
   ProjectCreateRequest,
   ProjectOpenRequest,
   ProjectRenameRequest,
@@ -71,13 +63,11 @@ export type {
   AssetUpdateLinkRequest,
   AssetDisconnectLinkRequest,
   AssetListLinksRequest,
-  // Character Collection
   CharacterCollectionListRequest,
   CharacterCollectionGetRequest,
   CharacterCollectionCreateRequest,
   CharacterCollectionUpdateRequest,
   CharacterCollectionDeleteRequest,
-  // Character
   CharacterListRequest,
   CharacterGetRequest,
   CharacterCreateRequest,
@@ -95,7 +85,6 @@ export type {
   CharacterDeleteGuardRequest,
   CharacterDeleteRequest,
   CharacterSearchRequest,
-  // Character State
   CharacterStateListRequest,
   CharacterStateGetRequest,
   CharacterStateCreateRequest,
@@ -105,9 +94,7 @@ export type {
   CharacterStateDeleteGuardRequest,
   CharacterStateDeleteRequest,
   CharacterEffectiveProfileRequest,
-  // Character Portrait / Voice
   CharacterResolveAssetRequest,
-  // Character Timeline
   CharacterTimelineListRequest,
   CharacterTimelineGetRequest,
   CharacterTimelineCreateRequest,
@@ -116,55 +103,45 @@ export type {
   CharacterTimelineAddParticipantRequest,
   CharacterTimelineRemoveParticipantRequest,
   CharacterTimelineReorderRequest,
-  // Character Asset binding
   CharacterQueryReferencesRequest,
   CharacterStateQueryReferencesRequest,
-  // Character AI Proposal
   CharacterAIProposalRequest,
   CharacterAIProposalApplyRequest,
   CharacterAIProposalRejectRequest,
-  // Story
   StoryListRequest,
   StoryGetRequest,
   StoryCreateRequest,
   StoryUpdateRequest,
   StoryDeleteRequest,
   StoryDeleteGuardRequest,
-  // Story Act
   StoryActListRequest,
   StoryActGetRequest,
   StoryActCreateRequest,
   StoryActUpdateRequest,
   StoryActDeleteRequest,
   StoryActImpactRequest,
-  // Story Sequence
   StorySequenceListRequest,
   StorySequenceGetRequest,
   StorySequenceCreateRequest,
   StorySequenceUpdateRequest,
   StorySequenceDeleteRequest,
-  // Story Scene
   StorySceneListRequest,
   StorySceneGetRequest,
   StorySceneCreateRequest,
   StorySceneUpdateRequest,
   StorySceneDeleteRequest,
-  // Story Beat
   StoryBeatListRequest,
   StoryBeatGetRequest,
   StoryBeatCreateRequest,
   StoryBeatUpdateRequest,
   StoryBeatDeleteRequest,
-  // Scene Character Reference
   StorySceneCharacterListRequest,
   StorySceneCharacterAddRequest,
   StorySceneCharacterUpdateRequest,
   StorySceneCharacterRemoveRequest,
-  // Scene Asset Binding
   StorySceneAssetListRequest,
   StorySceneAssetBindRequest,
   StorySceneAssetUnbindRequest,
-  // Database Entry CRUD
   DbEntryListRequest,
   DbEntryGetRequest,
   DbEntryGetByNameRequest,
@@ -173,31 +150,26 @@ export type {
   DbEntryDeleteRequest,
   DbEntrySearchRequest,
   DbEntryCompareRequest,
-  // Database Entry Tag
   DbEntryListTagsRequest,
   DbEntryAddTagRequest,
   DbEntryRemoveTagRequest,
   DbEntryReplaceTagsRequest,
-  // FACS Unit
   FacsUnitListRequest,
   FacsUnitGetRequest,
   FacsUnitGetByAuNumberRequest,
   FacsUnitCreateRequest,
   FacsUnitUpdateRequest,
   FacsUnitDeleteRequest,
-  // FACS Extension
   FacsExtensionListRequest,
   FacsExtensionGetRequest,
   FacsExtensionCreateRequest,
   FacsExtensionUpdateRequest,
   FacsExtensionDeleteRequest,
-  // Expression
   ExpressionListRequest,
   ExpressionGetRequest,
   ExpressionCreateRequest,
   ExpressionUpdateRequest,
   ExpressionDeleteRequest,
-  // FACS Extension Set
   FacsExtensionSetListRequest,
   FacsExtensionSetListActiveRequest,
   FacsExtensionSetGetRequest,
@@ -210,7 +182,6 @@ export type {
   FacsExtensionSetGetReferenceCountRequest,
   FacsExtensionSetDeleteGuardRequest,
   FacsExtensionSetDeleteRequest,
-  // FACS Extension Item
   FacsExtensionItemListRequest,
   FacsExtensionItemGetOverrideItemsRequest,
   FacsExtensionItemGetCustomItemsRequest,
@@ -218,31 +189,26 @@ export type {
   FacsExtensionItemCreateRequest,
   FacsExtensionItemUpdateRequest,
   FacsExtensionItemDeleteRequest,
-  // Expression AU
   ExpressionAuGetCompositionRequest,
   ExpressionAuSetCompositionRequest,
   ExpressionAuAddRequest,
   ExpressionAuUpdateRequest,
   ExpressionAuRemoveRequest,
-  // Expression Phase
   ExpressionPhaseGetRequest,
   ExpressionPhaseSetRequest,
   ExpressionPhaseAddRequest,
   ExpressionPhaseUpdateRequest,
   ExpressionPhaseRemoveRequest,
-  // Expression Phase AU
   ExpressionPhaseAuGetRequest,
   ExpressionPhaseAuSetRequest,
   ExpressionPhaseAuAddRequest,
   ExpressionPhaseAuUpdateRequest,
   ExpressionPhaseAuRemoveRequest,
-  // Expression Asset Reference
   ExpressionAssetRefListRequest,
   ExpressionAssetRefListByRoleRequest,
   ExpressionAssetRefAddRequest,
   ExpressionAssetRefUpdateRequest,
   ExpressionAssetRefRemoveRequest,
-  // Character Expression Reference
   CharacterExpressionListRequest,
   CharacterExpressionListByRoleRequest,
   CharacterExpressionGetDefaultRequest,
@@ -258,7 +224,6 @@ export type {
   CharacterExpressionRefreshSyncRequest,
   CharacterExpressionGetSnapshotRequest,
   CharacterExpressionGetCharacterSnapshotsRequest,
-  // Expression Action
   ExpressionActionListRequest,
   ExpressionActionGetRequest,
   ExpressionActionGetByEntryRequest,
@@ -275,7 +240,6 @@ export type {
   ExpressionActionResolveByActionRequest,
   ExpressionActionIsExpressionReferencedRequest,
   ExpressionActionIsActionReferencedRequest,
-  // Action
   ActionListRequest,
   ActionGetRequest,
   ActionCreateRequest,
@@ -288,7 +252,6 @@ export type {
   ActionAssetRefAddRequest,
   ActionAssetRefRemoveRequest,
   ActionAssetRefListRequest,
-  // Action Sequence
   ActionSequenceListRequest,
   ActionSequenceGetRequest,
   ActionSequenceGetByActionIdRequest,
@@ -296,49 +259,41 @@ export type {
   ActionSequenceCreateRequest,
   ActionSequenceUpdateRequest,
   ActionSequenceDeleteRequest,
-  // Action Participant
   ActionParticipantAddRequest,
   ActionParticipantUpdateRequest,
   ActionParticipantUpdateTrackRequest,
   ActionParticipantRemoveRequest,
   ActionParticipantListRequest,
   ActionParticipantListTracksRequest,
-  // Action Phase
   ActionPhaseCreateRequest,
   ActionPhaseUpdateRequest,
   ActionPhaseRemoveRequest,
   ActionPhaseListRequest,
   ActionPhaseListByTimeRequest,
-  // Action Track Phase
   ActionTrackPhaseSetRequest,
   ActionTrackPhaseGetRequest,
   ActionTrackPhaseListRequest,
-  // Action Phase Video Range
   ActionPhaseVideoRangeAddRequest,
   ActionPhaseVideoRangeUpdateRequest,
   ActionPhaseVideoRangeRemoveRequest,
   ActionPhaseVideoRangeListRequest,
-  // Action Interaction
   ActionInteractionCreateRequest,
   ActionInteractionGetRequest,
   ActionInteractionListRequest,
   ActionInteractionUpdateRequest,
   ActionInteractionDeleteRequest,
   ActionInteractionCountRequest,
-  // Dialogue Case
   DialogueCaseListRequest,
   DialogueCaseGetRequest,
   DialogueCaseGetByEntryIdRequest,
   DialogueCaseCreateRequest,
   DialogueCaseUpdateRequest,
   DialogueCaseDeleteRequest,
-  // Dialogue Participant Slot
   DialogueParticipantSlotAddRequest,
   DialogueParticipantSlotGetRequest,
   DialogueParticipantSlotListRequest,
   DialogueParticipantSlotUpdateRequest,
   DialogueParticipantSlotRemoveRequest,
-  // Dialogue Turn
   DialogueTurnListRequest,
   DialogueTurnGetRequest,
   DialogueTurnCreateRequest,
@@ -346,21 +301,17 @@ export type {
   DialogueTurnDeleteRequest,
   DialogueTurnCountRequest,
   DialogueTurnReorderRequest,
-  // Dialogue Timeline
   DialogueGetTimelineRequest,
-  // Global Scene Template
   GlobalSceneTemplateListRequest,
   GlobalSceneTemplateGetRequest,
   GlobalSceneTemplateCreateRequest,
   GlobalSceneTemplateUpdateRequest,
   GlobalSceneTemplateDeleteRequest,
   GlobalSceneTemplateCopyToProjectRequest,
-  // Global↔Project Binding
   DbEntryBindToProjectRequest,
   DbEntryUnbindFromProjectRequest,
   DbEntryListBindingsRequest,
   DbEntryCheckUpdatesRequest,
-  // Version/Source/Compare (M08-A07)
   DbEntryGetVersionInfoRequest,
   DbEntryGetVersionsRequest,
   DbEntryGetLatestVersionRequest,
@@ -368,7 +319,6 @@ export type {
   DbEntryGetUpdateStateRequest,
   DbEntryForkRequest,
   DbEntryDeleteGuardRequest,
-  // Global↔Project Binding (M08-A08)
   DbEntryCopyToProjectRequest,
   DbEntryGetBindingStateRequest,
   DbEntryRefreshBindingStateRequest,
@@ -376,7 +326,6 @@ export type {
   DbEntryForkBindingRequest,
   DbEntryUpdateFromSourceRequest,
   DbEntrySaveAsGlobalRequest,
-  // Location Domain (M08-A)
   LocationListRequest,
   LocationGetRequest,
   LocationCreateRequest,
@@ -414,7 +363,6 @@ export type {
   LocationGlobalCopyToProjectRequest,
   LocationGlobalCopyToGlobalRequest,
   LocationGlobalListLinksRequest,
-  // WorkScope Binding (M08-A31)
   WorkScopeBindRequest,
   WorkScopeUnbindRequest,
   WorkScopeCopyRequest,
@@ -427,20 +375,17 @@ export type {
   WorkScopeGetBindingWithSourceRequest,
   WorkScopeGetEntryWithAssetRefsRequest,
   WorkScopeCountActiveBindingsRequest,
-  // Explicit Sync (M08-A32 PART-1)
   SyncResolveStatusRequest,
   SyncCompareRequest,
   SyncExecuteDecisionRequest,
   SyncHandleSourceMissingRequest,
   SyncBatchResolveStatusRequest,
-  // Database Import (M08-A32 PART-2)
   ImportFromArchiveRequest,
   ImportFromStagingRequest,
   ImportSelectiveUpdateRequest,
   ImportCheckSchemaCompatibilityRequest,
   ImportGenerateConflictPlanRequest,
   ImportVerifyIntegrityRequest,
-  // Delete Guard (M08-A33)
   DeleteGuardCheckEntryRequest,
   DeleteGuardCheckExpressionRequest,
   DeleteGuardCheckActionRequest,
@@ -451,7 +396,6 @@ export type {
 } from './requests';
 export type {
   IpcResponseMap,
-  IpcResponse,
   ProjectInfoResponse,
   ProjectCreateResponse,
   ProjectOpenResponse,
@@ -502,16 +446,13 @@ export type {
   AssetUpdateLinkResponse,
   AssetDisconnectLinkResponse,
   AssetListLinksResponse,
-  // Character Collection
   CharacterCollectionListResponse,
   CharacterCollectionGetResponse,
   CharacterCollectionCreateResponse,
   CharacterCollectionUpdateResponse,
   CharacterCollectionDeleteResponse,
-  // Character
   CharacterListResponse,
   CharacterGetResponse,
-  CharacterWithStates,
   CharacterGetWithStatesResponse,
   CharacterCreateResponse,
   CharacterUpdateResponse,
@@ -521,7 +462,6 @@ export type {
   CharacterCopyResponse,
   CharacterDeleteGuardResponse,
   CharacterDeleteResponse,
-  // Character State
   CharacterStateListResponse,
   CharacterStateGetResponse,
   CharacterStateCreateResponse,
@@ -537,10 +477,8 @@ export type {
   CharacterStateDeleteResponse,
   CharacterEffectiveProfile,
   CharacterEffectiveProfileResponse,
-  // Character Portrait / Voice
   CharacterResolvedAsset,
   CharacterResolveAssetResponse,
-  // Character Timeline
   CharacterTimelineListResponse,
   CharacterTimelineGetResponse,
   CharacterTimelineCreateResponse,
@@ -549,37 +487,27 @@ export type {
   CharacterTimelineAddParticipantResponse,
   CharacterTimelineRemoveParticipantResponse,
   CharacterTimelineReorderResponse,
-  // Character Asset binding
   CharacterQueryReferencesResponse,
   CharacterStateQueryReferencesResponse,
-  // Character AI Proposal
   CharacterAIProposalInfo,
   CharacterAIProposalRequestResponse,
   CharacterAIProposalApplyResponse,
   CharacterAIProposalRejectResponse,
-  // Story
   StoryListResponse,
   StoryGetResponse,
   StoryDeleteGuardResponse,
-  // Story Act
   StoryActListResponse,
   StoryActGetResponse,
-  // Story Sequence
   StorySequenceListResponse,
   StorySequenceGetResponse,
-  // Story Scene
   StorySceneListResponse,
   StorySceneGetResponse,
-  // Story Beat
   StoryBeatListResponse,
   StoryBeatGetResponse,
-  // Scene Character Reference
   StorySceneCharacterListResponse,
   StorySceneCharacterRefGetResponse,
-  // Scene Asset Binding
   StorySceneAssetListResponse,
   StorySceneAssetBindResponse,
-  // Database Entry CRUD
   DbEntryListResponse,
   DbEntryGetResponse,
   DbEntryGetByNameResponse,
@@ -588,31 +516,26 @@ export type {
   DbEntryDeleteResponse,
   DbEntrySearchResponse,
   DbEntryCompareResponse,
-  // Database Entry Tag
   DbEntryListTagsResponse,
   DbEntryAddTagResponse,
   DbEntryRemoveTagResponse,
   DbEntryReplaceTagsResponse,
-  // FACS Unit
   FacsUnitListResponse,
   FacsUnitGetResponse,
   FacsUnitGetByAuNumberResponse,
   FacsUnitCreateResponse,
   FacsUnitUpdateResponse,
   FacsUnitDeleteResponse,
-  // FACS Extension
   FacsExtensionListResponse,
   FacsExtensionGetResponse,
   FacsExtensionCreateResponse,
   FacsExtensionUpdateResponse,
   FacsExtensionDeleteResponse,
-  // Expression
   ExpressionListResponse,
   ExpressionGetResponse,
   ExpressionCreateResponse,
   ExpressionUpdateResponse,
   ExpressionDeleteResponse,
-  // FACS Extension Set
   FacsExtensionSetListResponse,
   FacsExtensionSetListActiveResponse,
   FacsExtensionSetGetResponse,
@@ -625,7 +548,6 @@ export type {
   FacsExtensionSetGetReferenceCountResponse,
   FacsExtensionSetDeleteGuardResponse,
   FacsExtensionSetDeleteResponse,
-  // FACS Extension Item
   FacsExtensionItemListResponse,
   FacsExtensionItemGetOverrideItemsResponse,
   FacsExtensionItemGetCustomItemsResponse,
@@ -633,31 +555,26 @@ export type {
   FacsExtensionItemCreateResponse,
   FacsExtensionItemUpdateResponse,
   FacsExtensionItemDeleteResponse,
-  // Expression AU
   ExpressionAuGetCompositionResponse,
   ExpressionAuSetCompositionResponse,
   ExpressionAuAddResponse,
   ExpressionAuUpdateResponse,
   ExpressionAuRemoveResponse,
-  // Expression Phase
   ExpressionPhaseGetResponse,
   ExpressionPhaseSetResponse,
   ExpressionPhaseAddResponse,
   ExpressionPhaseUpdateResponse,
   ExpressionPhaseRemoveResponse,
-  // Expression Phase AU
   ExpressionPhaseAuGetResponse,
   ExpressionPhaseAuSetResponse,
   ExpressionPhaseAuAddResponse,
   ExpressionPhaseAuUpdateResponse,
   ExpressionPhaseAuRemoveResponse,
-  // Expression Asset Reference
   ExpressionAssetRefListResponse,
   ExpressionAssetRefListByRoleResponse,
   ExpressionAssetRefAddResponse,
   ExpressionAssetRefUpdateResponse,
   ExpressionAssetRefRemoveResponse,
-  // Character Expression Reference
   CharacterExpressionListResponse,
   CharacterExpressionListByRoleResponse,
   CharacterExpressionGetDefaultResponse,
@@ -673,7 +590,6 @@ export type {
   CharacterExpressionRefreshSyncResponse,
   CharacterExpressionGetSnapshotResponse,
   CharacterExpressionGetCharacterSnapshotsResponse,
-  // Expression Action
   ExpressionActionListResponse,
   ExpressionActionGetResponse,
   ExpressionActionGetByEntryResponse,
@@ -690,7 +606,6 @@ export type {
   ExpressionActionResolveByActionResponse,
   ExpressionActionIsExpressionReferencedResponse,
   ExpressionActionIsActionReferencedResponse,
-  // Action
   ActionListResponse,
   ActionGetResponse,
   ActionCreateResponse,
@@ -703,7 +618,6 @@ export type {
   ActionAssetRefAddResponse,
   ActionAssetRefRemoveResponse,
   ActionAssetRefListResponse,
-  // Action Sequence
   ActionSequenceListResponse,
   ActionSequenceGetResponse,
   ActionSequenceGetByActionIdResponse,
@@ -711,49 +625,41 @@ export type {
   ActionSequenceCreateResponse,
   ActionSequenceUpdateResponse,
   ActionSequenceDeleteResponse,
-  // Action Participant
   ActionParticipantAddResponse,
   ActionParticipantUpdateResponse,
   ActionParticipantUpdateTrackResponse,
   ActionParticipantRemoveResponse,
   ActionParticipantListResponse,
   ActionParticipantListTracksResponse,
-  // Action Phase
   ActionPhaseCreateResponse,
   ActionPhaseUpdateResponse,
   ActionPhaseRemoveResponse,
   ActionPhaseListResponse,
   ActionPhaseListByTimeResponse,
-  // Action Track Phase
   ActionTrackPhaseSetResponse,
   ActionTrackPhaseGetResponse,
   ActionTrackPhaseListResponse,
-  // Action Phase Video Range
   ActionPhaseVideoRangeAddResponse,
   ActionPhaseVideoRangeUpdateResponse,
   ActionPhaseVideoRangeRemoveResponse,
   ActionPhaseVideoRangeListResponse,
-  // Action Interaction
   ActionInteractionCreateResponse,
   ActionInteractionGetResponse,
   ActionInteractionListResponse,
   ActionInteractionUpdateResponse,
   ActionInteractionDeleteResponse,
   ActionInteractionCountResponse,
-  // Dialogue Case
   DialogueCaseListResponse,
   DialogueCaseGetResponse,
   DialogueCaseGetByEntryIdResponse,
   DialogueCaseCreateResponse,
   DialogueCaseUpdateResponse,
   DialogueCaseDeleteResponse,
-  // Dialogue Participant Slot
   DialogueParticipantSlotAddResponse,
   DialogueParticipantSlotGetResponse,
   DialogueParticipantSlotListResponse,
   DialogueParticipantSlotUpdateResponse,
   DialogueParticipantSlotRemoveResponse,
-  // Dialogue Turn
   DialogueTurnListResponse,
   DialogueTurnGetResponse,
   DialogueTurnCreateResponse,
@@ -761,21 +667,17 @@ export type {
   DialogueTurnDeleteResponse,
   DialogueTurnCountResponse,
   DialogueTurnReorderResponse,
-  // Dialogue Timeline
   DialogueGetTimelineResponse,
-  // Global Scene Template
   GlobalSceneTemplateListResponse,
   GlobalSceneTemplateGetResponse,
   GlobalSceneTemplateCreateResponse,
   GlobalSceneTemplateUpdateResponse,
   GlobalSceneTemplateDeleteResponse,
   GlobalSceneTemplateCopyToProjectResponse,
-  // Global↔Project Binding
   DbEntryBindToProjectResponse,
   DbEntryUnbindFromProjectResponse,
   DbEntryListBindingsResponse,
   DbEntryCheckUpdatesResponse,
-  // Version/Source/Compare (M08-A07)
   DbEntryGetVersionInfoResponse,
   DbEntryGetVersionsResponse,
   DbEntryGetLatestVersionResponse,
@@ -783,7 +685,6 @@ export type {
   DbEntryGetUpdateStateResponse,
   DbEntryForkResponse,
   DbEntryDeleteGuardResponse,
-  // Global↔Project Binding (M08-A08)
   DbEntryCopyToProjectResponse,
   DbEntryGetBindingStateResponse,
   DbEntryRefreshBindingStateResponse,
@@ -791,7 +692,6 @@ export type {
   DbEntryForkBindingResponse,
   DbEntryUpdateFromSourceResponse,
   DbEntrySaveAsGlobalResponse,
-  // Location Domain (M08-A)
   LocationListResponse,
   LocationGetResponse,
   LocationCreateResponse,
@@ -829,7 +729,6 @@ export type {
   LocationGlobalCopyToProjectResponse,
   LocationGlobalCopyToGlobalResponse,
   LocationGlobalListLinksResponse,
-  // WorkScope Binding (M08-A31)
   WorkScopeBindResponse,
   WorkScopeUnbindResponse,
   WorkScopeCopyResponse,
@@ -842,20 +741,17 @@ export type {
   WorkScopeGetBindingWithSourceResponse,
   WorkScopeGetEntryWithAssetRefsResponse,
   WorkScopeCountActiveBindingsResponse,
-  // Explicit Sync (M08-A32 PART-1)
   SyncResolveStatusResponse,
   SyncCompareResponse,
   SyncExecuteDecisionResponse,
   SyncHandleSourceMissingResponse,
   SyncBatchResolveStatusResponse,
-  // Database Import (M08-A32 PART-2)
   ImportFromArchiveResponse,
   ImportFromStagingResponse,
   ImportSelectiveUpdateResponse,
   ImportCheckSchemaCompatibilityResponse,
   ImportGenerateConflictPlanResponse,
   ImportVerifyIntegrityResponse,
-  // Delete Guard (M08-A33)
   DeleteGuardCheckResponse,
   DeleteGuardCheckEntryResponse,
   DeleteGuardCheckExpressionResponse,
@@ -866,8 +762,6 @@ export type {
   DeleteGuardGetReferenceGraphResponse,
   StoryActImpact,
 } from './responses';
-
-// ---- World Map (M08-B16) ----
 export type {
   WorldMapProjectScopedRequest,
   WorldMapListRequest,
@@ -900,7 +794,6 @@ export type {
   WorldMapImportCancelResponse,
   WorldMapIpcRequestMap,
   WorldMapIpcResponseMap,
-  // Pre-M14 integration reservation
   WorldMapRendererLoadRequest,
   WorldMapSpatialLoadRequest,
   WorldMapSpatialSaveRequest,
@@ -935,8 +828,6 @@ export type {
   WorldMapImageBinding,
   WorldMapImageUnbindResponse,
 } from './world-map';
-
-// ---- Canonical IPC boundary error serializer ----
 export { serializeIpcError } from './ipc-error';
 export {
   IPC_BOUNDARY_ERROR_CODES,
@@ -1047,7 +938,7 @@ export type {
 } from './prompt-workspace';
 export type { SerializedIpcError } from './ipc-error';
 export { PORTFOLIO_CHANNELS } from './portfolio';
-export type { VideoPreparationCharacter, VideoPreparationProfile, VideoPreparationScene, VideoPreparationSegment, VideoPreparationSetup, VideoPreparationView } from './video-preparation';
+export type { VideoPreparationCharacter, VideoPreparationProfile, VideoPreparationScene, VideoPreparationSegment, VideoPreparationSetup, VideoPreparationSopEvidence, VideoPreparationSopStage, VideoPreparationView } from './video-preparation';
 export type {
   PortfolioCommand,
   PortfolioDivisionScope,
@@ -1142,7 +1033,6 @@ export type {
   AssetReadModelResponse,
   ModelAssetContent,
 } from './model-asset';
-
 export type {
   FacsKnowledgeChannel,
   FacsKnowledgeRequestMap,
@@ -1189,7 +1079,6 @@ export type {
   JsonValue,
   JsonRecordDto,
 } from './facs-knowledge';
-
 export {
   EXPRESSION_MODES,
   EXPRESSION_PHASE_TYPES,
@@ -1221,6 +1110,5 @@ export type {
   ExpressionAuthoringRequestMap,
   ExpressionAuthoringResponseMap,
 } from './expression-authoring';
-
 export { FACS_AUTHORING_CATALOG, FACS_PROCEDURAL_ACTIONS } from './facs-authoring-catalog';
 export type { FacsAuthoringAction } from './facs-authoring-catalog';

@@ -1,50 +1,26 @@
-/**
- * Route Validator — M08-B11
- *
- * Pure input validation for Route / Waypoint contracts. Follows the
- * world-map-validator pattern: pure functions, no external deps, no DB.
- *
- * Coordinate contract: SpatialPosition is meters, LOGICAL_2D; x/y required and
- * finite, z optional and finite. Extent containment is a service concern
- * (needs the WorldMap) — this module only validates shape and finiteness.
- */
-
 import { ROUTE_TYPES } from '../route';
 import { TRANSPORT_MODES } from '../index';
 import type { WorldMapValidationError, WorldMapValidationResult } from './world-map-validator';
-
-/** Minimum number of waypoints a route needs (a path has two ends). */
 export const ROUTE_MIN_WAYPOINTS = 2;
-
-/** Upper bound on waypoints per route (resource guard; AUTO output is far below). */
 export const ROUTE_MAX_WAYPOINTS = 5000;
-
 function err(field: string, message: string, value?: unknown): WorldMapValidationError {
   return { field, message, value };
 }
-
 function result(errors: WorldMapValidationError[]): WorldMapValidationResult {
   return { valid: errors.length === 0, errors };
 }
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
-
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
 }
-
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
-
-/** True when `value` is a valid route type. */
 export function isValidRouteType(value: unknown): boolean {
   return typeof value === 'string' && (ROUTE_TYPES as readonly string[]).includes(value);
 }
-
-/** Validate a SpatialPosition used as a route point (x/y required, z optional). */
 export function validateRoutePosition(
   position: unknown,
   field = 'position',
@@ -64,8 +40,6 @@ export function validateRoutePosition(
   }
   return result(errors);
 }
-
-/** Validate a single WaypointInput. */
 export function validateWaypointInput(
   input: unknown,
   field = 'waypoint',
@@ -90,8 +64,6 @@ export function validateWaypointInput(
   }
   return result(errors);
 }
-
-/** Validate an UpdateWaypointInput (all fields optional, at least one required). */
 export function validateUpdateWaypointInput(input: unknown): WorldMapValidationResult {
   if (!isRecord(input)) {
     return result([err('input', 'Update input must be an object', input)]);
@@ -114,7 +86,6 @@ export function validateUpdateWaypointInput(input: unknown): WorldMapValidationR
   }
   return result(errors);
 }
-
 function validateCommonRouteFields(
   input: Record<string, unknown>,
   errors: WorldMapValidationError[],
@@ -140,15 +111,12 @@ function validateCommonRouteFields(
     errors.push(err('sortOrder', 'sortOrder must be a non-negative integer', sortOrder));
   }
 }
-
-/** Validate CreateHandDrawnRouteInput. Waypoint order is preserved as given. */
 export function validateCreateHandDrawnRouteInput(input: unknown): WorldMapValidationResult {
   if (!isRecord(input)) {
     return result([err('input', 'Input must be an object', input)]);
   }
   const errors: WorldMapValidationError[] = [];
   validateCommonRouteFields(input, errors);
-
   const waypoints = input['waypoints'];
   if (!Array.isArray(waypoints)) {
     errors.push(err('waypoints', 'waypoints must be an array', waypoints));
@@ -178,15 +146,12 @@ export function validateCreateHandDrawnRouteInput(input: unknown): WorldMapValid
   }
   return result(errors);
 }
-
-/** Validate PlanAutoRouteInput. Each endpoint is a position or a Place id (not both missing). */
 export function validatePlanAutoRouteInput(input: unknown): WorldMapValidationResult {
   if (!isRecord(input)) {
     return result([err('input', 'Input must be an object', input)]);
   }
   const errors: WorldMapValidationError[] = [];
   validateCommonRouteFields(input, errors);
-
   for (const [pos, place] of [
     ['from', 'fromPlaceId'],
     ['to', 'toPlaceId'],
@@ -203,15 +168,12 @@ export function validatePlanAutoRouteInput(input: unknown): WorldMapValidationRe
       errors.push(err(place, `${place} must be a non-empty string`, input[place]));
     }
   }
-
   const cell = input['cellSizeMeters'];
   if (cell !== undefined && !(isFiniteNumber(cell) && cell > 0)) {
     errors.push(err('cellSizeMeters', 'cellSizeMeters must be a finite number > 0', cell));
   }
   return result(errors);
 }
-
-/** Validate UpdateRouteInput (all fields optional, at least one required). */
 export function validateUpdateRouteInput(input: unknown): WorldMapValidationResult {
   if (!isRecord(input)) {
     return result([err('input', 'Update input must be an object', input)]);

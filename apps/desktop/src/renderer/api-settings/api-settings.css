@@ -1,234 +1,47 @@
-/* API management styles. Source: frozen M14 design workstation.html (SHA-256 7146d6c8ac459ed10bcc36bfc3ba10bb8d373e1b74e4646958c3106e3a02144c), od-api-css, verbatim. */
-.api-st {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--muted);
-  white-space: nowrap;
-}
-.api-st i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--meta);
-  flex: none;
-}
-.api-st.ok {
-  color: var(--success);
-}
-.api-st.ok i {
-  background: var(--success);
-}
-.api-st.bad {
-  color: var(--danger);
-}
-.api-st.bad i {
-  background: var(--danger);
-}
-.api-st.run i {
-  background: var(--accent);
-}
-.api-dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-left: 8px;
-  border-radius: 50%;
-  background: var(--meta);
-  flex: none;
-}
-.api-dot.ok {
-  background: var(--success);
-}
-.api-dot.bad {
-  background: var(--danger);
-}
-.api-dot.none {
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--meta);
-}
-.api-dlg .kind {
-  font-size: 12px;
-  color: var(--muted);
-}
-.api-dlg .row2 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-.api-dlg .row2 .input {
-  flex: 1;
-  min-width: 0;
-}
-.api-dlg .linkbtn {
-  color: var(--link, var(--accent));
-  font-size: 12.5px;
-  font-weight: 500;
-  padding: 0;
-  background: none;
-  border: 0;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.api-dlg .linkbtn:hover {
-  text-decoration: underline;
-}
-.api-dlg .hint {
-  font-size: 12px;
-  color: var(--muted);
-}
-.api-dlg .proto {
-  display: inline-block;
-  margin-left: 6px;
-  padding: 0 6px;
-  height: 17px;
-  line-height: 17px;
-  border-radius: 4px;
-  background: var(--fill-2);
-  color: var(--fg-2);
-  font: 600 10.5px var(--font-mono);
-  letter-spacing: 0.04em;
-}
-.api-dlg .adv {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  padding: 14px;
-  border-radius: var(--radius-sm);
-  background: var(--fill-2);
-}
-.api-dlg .adv .full {
-  grid-column: 1 / -1;
-}
-.api-dlg .statusrow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 36px;
-}
-.api-dlg .statusrow .grow {
-  flex: 1;
-  min-width: 0;
-}
-.api-dlg .why {
-  font-size: 12.5px;
-  color: var(--fg-2);
-  margin-top: 4px;
-}
-.api-dlg .tech {
-  margin-top: 6px;
-  padding: 8px 10px;
-  border-radius: var(--radius-sm);
-  background: var(--fill-2);
-  font: 12px var(--font-mono);
-  color: var(--muted);
-  word-break: break-all;
-}
-.api-dlg .err {
-  font-size: 12.5px;
-  color: var(--danger);
-}
-.api-dlg .acts {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.api-dlg .danger-t {
-  color: var(--danger);
-  font-weight: 500;
-  font-size: 13px;
-  background: none;
-  border: 0;
-  cursor: pointer;
-  padding: 0;
-}
-.api-dlg .danger-t:hover {
-  text-decoration: underline;
-}
-.api-dlg .foot .left {
-  margin-right: auto;
-}
-.api-mgr .area {
-  margin-bottom: 22px;
-}
-.api-mgr .area-h {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 8px;
-}
-.api-mgr .area-h h3 {
-  font-size: 16px;
-}
-.api-mgr .area-h .sub {
-  font-size: 12.5px;
-  color: var(--muted);
-}
-.api-mgr .prow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  min-height: 60px;
-}
-.api-mgr .prow + .prow {
-  border-top: 1px solid var(--border-soft);
-}
-.api-mgr .prow.off {
-  opacity: 0.62;
-}
-.api-mgr .prow .t {
-  flex: 1;
-  min-width: 0;
-}
-.api-mgr .prow .t b {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.api-mgr .prow .t small {
-  display: block;
-  color: var(--muted);
-  font-size: 12.5px;
-  margin-top: 2px;
-}
-.api-mgr .empty {
-  padding: 22px 16px;
-  color: var(--muted);
-  font-size: 13px;
-  text-align: center;
-}
-.api-mgr .safe {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 12px 16px;
-  margin-bottom: 18px;
-  border-radius: var(--radius-lg);
-  background: var(--fill-2);
-  color: var(--fg-2);
-  font-size: 12.5px;
-}
-
-/* Provider names in the manager rows are text links: no default button chrome (not defined by the design CSS). */
-.api-mgr .linkbtn {
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-}
-.api-mgr .linkbtn:hover {
-  text-decoration: underline;
-}
-
+.api-st { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.api-st i { width: 7px; height: 7px; border-radius: 50%; background: var(--meta); flex: none; }
+.api-st.ok { color: var(--success); }
+.api-st.ok i { background: var(--success); }
+.api-st.bad { color: var(--danger); }
+.api-st.bad i { background: var(--danger); }
+.api-st.run i { background: var(--accent); }
+.api-dot { display: inline-block; width: 7px; height: 7px; margin-left: 8px; border-radius: 50%; background: var(--meta); flex: none; }
+.api-dot.ok { background: var(--success); }
+.api-dot.bad { background: var(--danger); }
+.api-dot.none { background: transparent; box-shadow: inset 0 0 0 1.5px var(--meta); }
+.api-dlg .kind { font-size: 12px; color: var(--muted); }
+.api-dlg .row2 { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.api-dlg .row2 .input { flex: 1; min-width: 0; }
+.api-dlg .linkbtn { color: var(--link, var(--accent)); font-size: 12.5px; font-weight: 500; padding: 0; background: none; border: 0; cursor: pointer; white-space: nowrap; }
+.api-dlg .linkbtn:hover { text-decoration: underline; }
+.api-dlg .hint { font-size: 12px; color: var(--muted); }
+.api-dlg .proto { display: inline-block; margin-left: 6px; padding: 0 6px; height: 17px; line-height: 17px; border-radius: 4px; background: var(--fill-2); color: var(--fg-2); font: 600 10.5px var(--font-mono); letter-spacing: 0.04em; }
+.api-dlg .adv { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 14px; border-radius: var(--radius-sm); background: var(--fill-2); }
+.api-dlg .adv .full { grid-column: 1 / -1; }
+.api-dlg .statusrow { display: flex; align-items: center; gap: 12px; min-height: 36px; }
+.api-dlg .statusrow .grow { flex: 1; min-width: 0; }
+.api-dlg .why { font-size: 12.5px; color: var(--fg-2); margin-top: 4px; }
+.api-dlg .tech { margin-top: 6px; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--fill-2); font: 12px var(--font-mono); color: var(--muted); word-break: break-all; }
+.api-dlg .err { font-size: 12.5px; color: var(--danger); }
+.api-dlg .acts { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.api-dlg .danger-t { color: var(--danger); font-weight: 500; font-size: 13px; background: none; border: 0; cursor: pointer; padding: 0; }
+.api-dlg .danger-t:hover { text-decoration: underline; }
+.api-dlg .foot .left { margin-right: auto; }
+.api-mgr .area { margin-bottom: 22px; }
+.api-mgr .area-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.api-mgr .area-h h3 { font-size: 16px; }
+.api-mgr .area-h .sub { font-size: 12.5px; color: var(--muted); }
+.api-mgr .prow { display: flex; align-items: center; gap: 12px; padding: 12px 16px; min-height: 60px; }
+.api-mgr .prow + .prow { border-top: 1px solid var(--border-soft); }
+.api-mgr .prow.off { opacity: 0.62; }
+.api-mgr .prow .t { flex: 1; min-width: 0; }
+.api-mgr .prow .t b { display: flex; align-items: center; gap: 8px; }
+.api-mgr .prow .t small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.api-mgr .empty { padding: 22px 16px; color: var(--muted); font-size: 13px; text-align: center; }
+.api-mgr .safe { display: flex; align-items: flex-start; gap: 10px; padding: 12px 16px; margin-bottom: 18px; border-radius: var(--radius-lg); background: var(--fill-2); color: var(--fg-2); font-size: 12.5px; }
+.api-mgr .linkbtn { padding: 0; border: 0; background: none; cursor: pointer; }
+.api-mgr .linkbtn:hover { text-decoration: underline; }
 @media (max-width: 640px) {
   .api-dlg .adv,
-  .dialog .wf-api-form-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  .dialog .wf-api-form-grid { grid-template-columns: minmax(0, 1fr); }
 }

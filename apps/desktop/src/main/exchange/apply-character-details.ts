@@ -3,10 +3,8 @@ import { CharacterRelationService, CharacterService } from '@hairuibo/character-
 import { characterLookScenes, CHARACTER_TIMELINE_EVENT_TYPES, withCharacterLookScenes, type CharacterLookScene, type CreativeReplyPatches } from '@hairuibo/shared-types';
 import { StoryCastService, StoryService } from '@hairuibo/story-engine';
 import { readExchangeWardrobeBinding } from '../../shared/gemini-exchange';
-
 type CharacterPatch = NonNullable<CreativeReplyPatches['characterPatches']>[number];
 type ScreenplayPatch = NonNullable<CreativeReplyPatches['screenplayPatches']>[number];
-
 export function exchangeCharacterNames(
   characters: CharacterService,
   cast: StoryCastService,
@@ -36,12 +34,9 @@ export function exchangeCharacterNames(
   }
   return nameMap;
 }
-
 function characterByName(names: ReadonlyMap<string, string>, name: string): string | undefined {
   return names.get(name.trim().normalize('NFKC').toLowerCase());
 }
-
-/** Unknown names remain in the screenplay cast and saved textual relationships. */
 export function applyExchangeCastRelations(
   db: Database.Database,
   projectId: string,
@@ -67,7 +62,6 @@ export function applyExchangeCastRelations(
     }
   }
 }
-
 export function bindExchangeSceneCast(
   stories: StoryService,
   characters: CharacterService,
@@ -91,11 +85,9 @@ export function bindExchangeSceneCast(
   }
   return [...missing];
 }
-
 function isScriptHeading(heading: CharacterLookScene | undefined, scene: CharacterLookScene): boolean {
   return scene.scriptId === heading?.scriptId && scene.headingBlockId === heading?.headingBlockId;
 }
-
 export function savedExchangeWardrobe(
   characters: CharacterService, projectId: string, names: ReadonlyMap<string, string>,
   cast: readonly string[], heading: CharacterLookScene | undefined,
@@ -109,7 +101,6 @@ export function savedExchangeWardrobe(
     return matched.length === 1 ? [name + ':' + matched[0]!.id] : [];
   });
 }
-
 function withWardrobeSceneRefs(raw: string, sceneId: string, selected: boolean): string {
   try {
     const data = JSON.parse(raw) as { geminiExchangeLook?: { boundSceneRefs?: string[]; pendingSceneRefs?: string[] } };
@@ -123,7 +114,6 @@ function withWardrobeSceneRefs(raw: string, sceneId: string, selected: boolean):
     return raw;
   }
 }
-
 export function bindExchangeWardrobe(
   characters: CharacterService,
   projectId: string,
@@ -164,7 +154,6 @@ export function bindExchangeWardrobe(
     return binding.characterName + ' · ' + state.name;
   }))];
 }
-
 export function bindDeferredWardrobe(
   characters: CharacterService, projectId: string, names: ReadonlyMap<string, string>,
   cast: readonly string[], sceneId: string, heading: CharacterLookScene | undefined,
@@ -195,7 +184,6 @@ export function bindDeferredWardrobe(
     });
   }
 }
-
 export function applyExchangeCharacterTimeline(
   db: Database.Database,
   characters: CharacterService,

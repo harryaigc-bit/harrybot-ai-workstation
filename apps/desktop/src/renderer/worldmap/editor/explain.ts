@@ -1,8 +1,3 @@
-/**
- * The engine reports failures as short English codes and sentences. The editor shows Chinese text that
- * says what was refused and why; anything unknown keeps the engine's own wording as the reason so
- * nothing is hidden.
- */
 const TABLE: ReadonlyArray<readonly [RegExp, string]> = [
   [/SAVE_RETRY_REQUIRED/i, '上一次保存还没有完成确认，请先重试保存。'],
   [
@@ -54,12 +49,9 @@ const TABLE: ReadonlyArray<readonly [RegExp, string]> = [
   [/DISK_BUDGET|PAGING_DISK|QUOTA/i, '磁盘空间预算已用完，无法写入。已保存的历史不会被清理。'],
   [/Failed to fetch|ERR_|ENOENT|EACCES|EPERM/i, '读写文件失败，请检查磁盘权限与可用空间。'],
 ];
-
-/** The readable text of anything that was thrown. */
 export function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
-
 export function explain(error: unknown, fallback = '操作失败'): string {
   const raw = messageOf(error).replace(
     /^Error invoking remote method '[^']+':\s*(?:Error:\s*)?/,

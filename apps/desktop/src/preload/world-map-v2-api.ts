@@ -5,17 +5,11 @@ import type {
   WorldMapV2Api,
   WorldMapV2ExitRequestEvent,
 } from '@hairuibo/ipc-contracts';
-
 type Subscribe = (channel: string, listener: (payload: unknown) => void) => () => void;
 type Invoke = <T extends IpcChannel>(
   channel: T,
   ...args: unknown[]
 ) => Promise<T extends keyof IpcResponseMap ? IpcResponseMap[T] : unknown>;
-
-/**
- * WorldMap V2 renderer API: one method per channel plus the two guarded events. Engine-protocol methods
- * (`request`, `paging`, `portability`) pass their payload through untouched; Main validates every field.
- */
 export function createWorldMapV2Api(invoke: Invoke, subscribe: Subscribe): WorldMapV2Api {
   const C = WORLD_MAP_V2_CHANNELS;
   return {

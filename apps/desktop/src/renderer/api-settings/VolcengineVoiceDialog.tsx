@@ -8,15 +8,12 @@ import type {
 import { Dialog } from '../shell/Dialog';
 import { useOptionalFeedback } from '../shell/FeedbackProvider';
 import { describeIpcError } from '../shell/ipc-error';
-
 type EngineTab = 'cloud_design' | 'volcengine' | 'opensource';
-
 const CLOUD_DEFAULT_ENDPOINTS: Readonly<Record<CloudVoiceDesignKind, string>> = {
   minimax_voice_design: 'https://api.minimaxi.com/v1/voice_design',
   elevenlabs_voice_design: 'https://api.elevenlabs.io/v1/text-to-voice/create-previews',
   openai_audio_cloud: 'https://api.openai.com/v1/audio/speech',
 };
-
 export function VolcengineVoiceDialog({
   agentStatus,
   onAgentStatus,
@@ -29,11 +26,9 @@ export function VolcengineVoiceDialog({
   const feedback = useOptionalFeedback();
   const toast = feedback?.toast ?? (() => {});
   const agent = window.hairuiboAgent;
-
   const savedCloud = agentStatus?.voiceEngine?.cloudVoiceDesign;
   const savedVolc = agentStatus?.voiceEngine?.volcengine;
   const savedOs = agentStatus?.voiceEngine?.openSource;
-
   const [tab, setTab] = useState<EngineTab>(
     savedVolc?.configured && !savedCloud?.configured
       ? 'volcengine'
@@ -41,8 +36,6 @@ export function VolcengineVoiceDialog({
         ? 'opensource'
         : 'cloud_design',
   );
-
-  // Cloud Voice Design state (MiniMax / ElevenLabs / OpenAI Audio)
   const [cloudEnabled, setCloudEnabled] = useState(savedCloud?.enabled ?? true);
   const [cloudKind, setCloudKind] = useState<CloudVoiceDesignKind>(
     savedCloud?.providerKind ?? 'minimax_voice_design',
@@ -53,8 +46,6 @@ export function VolcengineVoiceDialog({
     savedCloud?.endpoint || CLOUD_DEFAULT_ENDPOINTS[savedCloud?.providerKind ?? 'minimax_voice_design'],
   );
   const [cloudModel, setCloudModel] = useState(savedCloud?.model ?? '');
-
-  // Volcengine Seed-TTS state
   const [volcEnabled, setVolcEnabled] = useState(savedVolc?.enabled ?? false);
   const [appId, setAppId] = useState(savedVolc?.appId ?? '');
   const [accessToken, setAccessToken] = useState('');
@@ -64,17 +55,13 @@ export function VolcengineVoiceDialog({
     savedVolc?.endpoint || 'https://openspeech.bytedance.com/api/v1/tts',
   );
   const [iclSpeakerId, setIclSpeakerId] = useState(savedVolc?.iclSpeakerId ?? '');
-
-  // OpenSource zero-shot local state (CosyVoice 2 / IndexTTS / F5)
   const [osEnabled, setOsEnabled] = useState(savedOs?.enabled ?? false);
   const [osEngine, setOsEngine] = useState<OpenSourceVoiceEngineKind>(savedOs?.engine ?? 'cosyvoice2');
   const [osApiMode, setOsApiMode] = useState<OpenSourceVoiceApiMode>(savedOs?.apiMode ?? 'cosyvoice');
   const [osBaseUrl, setOsBaseUrl] = useState(savedOs?.baseUrl || 'http://127.0.0.1:50000');
-
   const [busy, setBusy] = useState(false);
   const [testNotice, setTestNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-
   const buildPayload = (forceEnableCurrentTab = false) => ({
     cloudVoiceDesign: {
       enabled: forceEnableCurrentTab && tab === 'cloud_design' ? true : cloudEnabled,
@@ -104,7 +91,6 @@ export function VolcengineVoiceDialog({
       apiMode: osApiMode,
     },
   });
-
   const handleSave = async (): Promise<void> => {
     if (!agent?.saveVoiceEngine || busy) return;
     if (tab === 'cloud_design' && cloudEnabled && !savedCloud?.configured && !cloudApiKey.trim()) {
@@ -134,7 +120,6 @@ export function VolcengineVoiceDialog({
       setBusy(false);
     }
   };
-
   const handleTest = async (): Promise<void> => {
     if (!agent?.saveVoiceEngine || !agent.testVoiceEngine || busy) return;
     setBusy(true);
@@ -152,7 +137,6 @@ export function VolcengineVoiceDialog({
       setBusy(false);
     }
   };
-
   return (
     <Dialog
       title="配置角色音色设计引擎"
@@ -235,7 +219,6 @@ export function VolcengineVoiceDialog({
             );
           })}
         </div>
-
         {tab === 'cloud_design' && (
           <div style={{ display: 'grid', gap: 10 }}>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
@@ -246,7 +229,6 @@ export function VolcengineVoiceDialog({
               />
               <span>启用云端 AI 音色设计（首选推荐 · 一次凭空捏出 3 条专属角色候选干音）</span>
             </label>
-
             <div className="field">
               <label htmlFor="cloud-voice-kind">音色设计服务商</label>
               <select
@@ -264,7 +246,6 @@ export function VolcengineVoiceDialog({
                 <option value="openai_audio_cloud">OpenAI 兼容语音（gpt-4o-mini-tts 指令声线）</option>
               </select>
             </div>
-
             <div className="field">
               <label htmlFor="cloud-voice-key">
                 API Key{savedCloud?.configured ? '（已安全保存，留空则保留原密钥）' : ''}
@@ -279,7 +260,6 @@ export function VolcengineVoiceDialog({
                 onChange={(e) => setCloudApiKey(e.target.value)}
               />
             </div>
-
             <div className="field">
               <label htmlFor="cloud-voice-endpoint">接口地址 (Endpoint)</label>
               <input
@@ -307,7 +287,6 @@ export function VolcengineVoiceDialog({
                 </div>
               )}
             </div>
-
             {cloudKind === 'minimax_voice_design' && (
               <div className="field">
                 <label htmlFor="cloud-voice-group">Group ID（部分旧版 MiniMax 密钥需要，新版留空即可）</label>
@@ -320,7 +299,6 @@ export function VolcengineVoiceDialog({
                 />
               </div>
             )}
-
             {cloudKind === 'openai_audio_cloud' && (
               <div className="field">
                 <label htmlFor="cloud-voice-model">模型名称</label>
@@ -335,7 +313,6 @@ export function VolcengineVoiceDialog({
             )}
           </div>
         )}
-
         {tab === 'volcengine' && (
           <div style={{ display: 'grid', gap: 10 }}>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
@@ -346,7 +323,6 @@ export function VolcengineVoiceDialog({
               />
               <span>启用字节跳动火山引擎豆包语音</span>
             </label>
-
             <div className="field">
               <label htmlFor="volc-appid">AppID</label>
               <input
@@ -357,7 +333,6 @@ export function VolcengineVoiceDialog({
                 onChange={(e) => setAppId(e.target.value)}
               />
             </div>
-
             <div className="field">
               <label htmlFor="volc-token">
                 Access Token{savedVolc?.configured ? '（已安全保存，留空则保留原密钥）' : ''}
@@ -372,7 +347,6 @@ export function VolcengineVoiceDialog({
                 onChange={(e) => setAccessToken(e.target.value)}
               />
             </div>
-
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               <div className="field">
                 <label htmlFor="volc-cluster">Cluster</label>
@@ -395,7 +369,6 @@ export function VolcengineVoiceDialog({
                 />
               </div>
             </div>
-
             <div className="field">
               <label htmlFor="volc-icl">默认 ICL 复刻 Speaker ID（可选）</label>
               <input
@@ -406,7 +379,6 @@ export function VolcengineVoiceDialog({
                 onChange={(e) => setIclSpeakerId(e.target.value)}
               />
             </div>
-
             <div className="field">
               <label htmlFor="volc-endpoint">语音合成接口地址</label>
               <input
@@ -419,7 +391,6 @@ export function VolcengineVoiceDialog({
             </div>
           </div>
         )}
-
         {tab === 'opensource' && (
           <div style={{ display: 'grid', gap: 10 }}>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
@@ -430,7 +401,6 @@ export function VolcengineVoiceDialog({
               />
               <span>启用本地 / Colab 开源捏声与零样本克隆引擎（免费离线）</span>
             </label>
-
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               <div className="field">
                 <label htmlFor="os-voice-engine">开源引擎</label>
@@ -459,7 +429,6 @@ export function VolcengineVoiceDialog({
                 </select>
               </div>
             </div>
-
             <div className="field">
               <label htmlFor="os-voice-url">本地 / Colab 服务地址</label>
               <input
@@ -472,7 +441,6 @@ export function VolcengineVoiceDialog({
             </div>
           </div>
         )}
-
         {testNotice && !error && (
           <div className="pstate ok" role="status">
             {testNotice}

@@ -1,65 +1,29 @@
-/**
- * World Map package table specification — M08-B14 (pure data).
- *
- * ONE place describes every package section: its table, the data columns that
- * are exported, which columns reference other sections (remapped on import) and
- * which reference things OUTSIDE the package (Assets, Locations — resolved against
- * the target Project, never copied). Export, import, the validator and the
- * schema-drift test all read this spec, so they cannot disagree.
- *
- * Never exported: project_id (the importing Project decides), created_at /
- * updated_at (new rows get new timestamps), deleted_at (only active rows travel).
- */
-
 import type { MapPackageSection, MapPackageSectionV11 } from '@hairuibo/shared-types';
-
-/** Where a reference points. 'map' = the package's single WorldMap. */
 export type PackageRefTarget = MapPackageSection | 'map';
 export type PackageRefTargetV11 = MapPackageSectionV11 | 'map';
-
 export interface PackageInternalRef<T extends string = PackageRefTarget> {
   readonly column: string;
   readonly to: T;
-  /** NOT NULL in the database: a missing target makes the row (or package) invalid. */
   readonly required: boolean;
 }
-
-/**
- * What an external reference points at, resolved against the TARGET project (never copied):
- * ASSET / LOCATION (1.0.0); ASSET_VERSION (exact asset version, 1.1.0) and WORK (a Portfolio work,
- * 1.1.0, resolved only by explicit decision).
- */
 export type PackageExternalKind = 'ASSET' | 'LOCATION' | 'ASSET_VERSION' | 'WORK';
-
 export interface PackageExternalRef {
   readonly column: string;
   readonly kind: PackageExternalKind;
   readonly required: boolean;
 }
-
-/** How a section's rows are selected from the Project database for one map. */
 export type PackageScope = 'MAP' | 'TERRAIN' | 'ASSET_REFERENCE';
-
 export interface PackageSectionSpec<TSection extends MapPackageSectionV11 = MapPackageSection> {
   readonly section: TSection;
   readonly table: string;
   readonly scope: PackageScope;
-  /** Exported data columns (excluding id and the never-exported columns). */
   readonly columns: readonly string[];
   readonly refs: readonly PackageInternalRef<TSection | 'map'>[];
   readonly externalRefs: readonly PackageExternalRef[];
-  /** The table has deleted_at (only active rows are exported; imported rows are active). */
   readonly softDelete: boolean;
-  /**
-   * Timestamp columns the table has besides the exported ones (default BOTH = created_at + updated_at).
-   * CR-04 B14: the version / snapshot / link tables only have created_at.
-   */
   readonly timestamps?: 'BOTH' | 'CREATED_ONLY';
 }
-
-/** A spec of the 1.1.0 package (the 1.0.0 specs plus the added data sections). */
 export type PackageSectionSpecV11 = PackageSectionSpec<MapPackageSectionV11>;
-
 const ref = <T extends string>(
   column: string,
   to: T,
@@ -69,8 +33,6 @@ const ref = <T extends string>(
   to,
   required,
 });
-
-/** Section specs in dependency order (parents before children). */
 export const MAP_PACKAGE_SECTION_SPECS: readonly PackageSectionSpec[] = [
   {
     section: 'regions',
@@ -289,15 +251,11 @@ export const MAP_PACKAGE_SECTION_SPECS: readonly PackageSectionSpec[] = [
     softDelete: false,
   },
 ];
-
-/** Spec lookup by section. */
 export function getPackageSectionSpec(section: MapPackageSection): PackageSectionSpec {
   const spec = MAP_PACKAGE_SECTION_SPECS.find((s) => s.section === section);
   if (spec === undefined) throw new Error(`Unknown package section: ${section}`);
   return spec;
 }
-
-/** Columns of every spec table that are deliberately NOT exported (drift test uses this). */
 export const PACKAGE_NEVER_EXPORTED_COLUMNS: readonly string[] = [
   'id',
   'project_id',
@@ -305,18 +263,9 @@ export const PACKAGE_NEVER_EXPORTED_COLUMNS: readonly string[] = [
   'updated_at',
   'deleted_at',
 ];
-
-/**
- * Columns that exist in a spec table but are deliberately NOT part of the sealed B14 package
- * format (internal metadata; the drift test uses this). Pre-M14: t_terrain.placement_json
- * (map ↔ terrain transform) stays project-internal, so B14 packages and their content hashes are
- * unchanged and an imported terrain starts with the identity placement.
- */
 export const PACKAGE_INTERNAL_ONLY_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   t_terrain: ['placement_json'],
 };
-
-/** The WorldMap row's own exported columns (t_world_map), for the drift test. */
 export const PACKAGE_WORLD_MAP_COLUMNS: readonly string[] = [
   'name',
   'coord_system',
@@ -327,23 +276,9 @@ export const PACKAGE_WORLD_MAP_COLUMNS: readonly string[] = [
   'metadata',
   'sort_order',
 ];
-
-// ============================================================================
-// CR-04 B14 - package 1.1.0
-// ============================================================================
-
 const legacy = (...names: MapPackageSection[]): PackageSectionSpecV11[] =>
   names.map((n) => getPackageSectionSpec(n));
 const terrainsV10 = getPackageSectionSpec('terrains');
-
-/**
- * Specs of a 1.1.0 package in dependency order. Differences to 1.0.0:
- *  - `terrains` additionally exports the live Placement (`placement_json`);
- *  - the TerrainVersion history (versions, exact pinned sources, SamplingRecipes, Placement snapshots);
- *  - spatialObjects (CR-07) and the workLinks association.
- * `assetDependencies` and `assetBytes` are package-level records (see PACKAGE_ASSET_*_COLUMNS) and
- * are not database table specs.
- */
 export const MAP_PACKAGE_SECTION_SPECS_V1_1: readonly PackageSectionSpecV11[] = [
   ...legacy('regions', 'spatialAreas', 'spatialRelations'),
   { ...terrainsV10, columns: [...terrainsV10.columns, 'placement_json'] },
@@ -475,13 +410,6 @@ export const MAP_PACKAGE_SECTION_SPECS_V1_1: readonly PackageSectionSpecV11[] = 
     timestamps: 'CREATED_ONLY',
   },
 ];
-
-/**
- * Columns of `assetDependencies` rows: one record per EXACT asset version the map depends on.
- * Identity is `sha256` (never a name or a project-local id); `asset_id` / `asset_version_id` are the
- * package-local ids the other sections refer to; `is_current` marks the version that asset-only
- * references (terrain source bindings, asset references) resolve to.
- */
 export const PACKAGE_ASSET_DEPENDENCY_COLUMNS: readonly string[] = [
   'asset_id',
   'asset_version_id',
@@ -494,16 +422,10 @@ export const PACKAGE_ASSET_DEPENDENCY_COLUMNS: readonly string[] = [
   'is_current',
   'bytes_included',
 ];
-
-/** Columns of `assetBytes` rows (id = the dependency record id). */
 export const PACKAGE_ASSET_BYTES_COLUMNS: readonly string[] = ['encoding', 'data'];
-
-/** Columns of a 1.1.0 spec that are NOT database columns (descriptive hints filled by the exporter). */
 export const PACKAGE_EXPORT_ONLY_COLUMNS_V1_1: Readonly<Record<string, readonly string[]>> = {
   t_world_map_work_link: ['work_title'],
 };
-
-/** Spec lookup by section for a 1.1.0 package. */
 export function getPackageSectionSpecV11(section: MapPackageSectionV11): PackageSectionSpecV11 {
   const spec = MAP_PACKAGE_SECTION_SPECS_V1_1.find((s) => s.section === section);
   if (spec === undefined) throw new Error(`Unknown package section: ${section}`);

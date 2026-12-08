@@ -1,13 +1,3 @@
-/**
- * 表情库 › 2D 资料: the FACS reference of the Global database as the frozen design shows it (workstation.html,
- * "2D 资料：AU 参考资料"): a header with the AU count, a search box, 全部 AU / 按面部分区, and one card per Action
- * Unit — its picture, Chinese name, face-region tag and a short description. A card opens the detail of that unit.
- * The AU facts come from the Global database; the Chinese text is display text from au-reference-zh.ts. The pictures
- * come from the reference library package: the r79 FACS render of the unit (the CF01 head at 100 %) or, for units the
- * runtime cannot drive, the stored example; a unit without any picture is a text card (no placeholder box). The
- * package's other Action Units (the 86 of its FACS table) follow the 31 of the Global database as cards of their own.
- * Read-only here; the FACS data itself is authored with the sealed FACS services. The extension sets stay below.
- */
 import { useEffect, useMemo, useState } from 'react';
 import type { FACSExtensionSet, FACSUnit } from '@hairuibo/shared-types';
 import type { ReferenceEntryDetail, ReferenceEntrySummary } from '@hairuibo/ipc-contracts';
@@ -20,21 +10,16 @@ import { useReferenceLibrary } from './reference/ReferenceLibraryProvider';
 import { EntryDialog, MediaViewer, PictureBox } from './reference/ReferenceViews';
 import type { ViewerItem } from './reference/ReferenceViews';
 import './au-reference.css';
-
 interface Loaded {
   readonly units: readonly FACSUnit[];
   readonly sets: readonly FACSExtensionSet[];
 }
-
-/** A row of the package's FACS table (`expressions`): its picture and where its detail lives. */
 interface PackageAu {
   readonly id: number;
   readonly code: string;
   readonly name: string;
   readonly entry: ReferenceEntrySummary;
 }
-
-/** The package's Action Units (every row of its FACS table), keyed by AU number; empty without the package. */
 function usePackageAus(): readonly PackageAu[] {
   const ref = useReferenceLibrary();
   const ready = ref.status?.state === 'ready';
@@ -68,8 +53,6 @@ function usePackageAus(): readonly PackageAu[] {
   }, [ready]);
   return list;
 }
-
-/** One unit as a card shows it. */
 interface AuView {
   readonly pkg: PackageAu | null;
   readonly unit: FACSUnit;
@@ -78,16 +61,13 @@ interface AuView {
   readonly region: AuRegion;
   readonly brief: string;
 }
-
 const STORED_REGION: Readonly<Record<string, AuRegion>> = {
   upper: 'brow',
   midface: 'nose',
   lower: 'mouth',
   neck: 'neck',
 };
-
 const CJK = /[㐀-鿿]/u;
-
 function viewOf(unit: FACSUnit, packaged: ReadonlyMap<string, PackageAu>): AuView {
   const text = auTextOf(unit.auNumber);
   const stored = unit.facialRegion === null ? undefined : STORED_REGION[unit.facialRegion];
@@ -96,13 +76,11 @@ function viewOf(unit: FACSUnit, packaged: ReadonlyMap<string, PackageAu>): AuVie
     pkg: packaged.get(code) ?? null,
     unit,
     code,
-    // the stored name wins when it is already Chinese; the table only gives English-named units a Chinese name
     name: CJK.test(unit.name) ? unit.name : (text?.name ?? unit.name),
     region: text?.region ?? stored ?? 'brow',
     brief: text?.brief ?? unit.description ?? '',
   };
 }
-
 function matches(view: AuView, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (q === '') return true;
@@ -115,8 +93,6 @@ function matches(view: AuView, query: string): boolean {
     AU_REGION_LABEL[view.region].includes(q)
   );
 }
-
-/** The picture of a card: the package's thumbnail. No picture, no box. */
 function CardPicture({
   entry,
   alt,
@@ -131,8 +107,6 @@ function CardPicture({
     </span>
   );
 }
-
-/** The pictures of a unit's detail (the r79 render, the stored example), labelled; none when there are none. */
 function usePackagePictures(id: number | null): ViewerItem[] {
   const [detail, setDetail] = useState<ReferenceEntryDetail | null>(null);
   useEffect(() => {
@@ -155,7 +129,6 @@ function usePackagePictures(id: number | null): ViewerItem[] {
       credit: item.credit,
     }));
 }
-
 function AuCard({
   view,
   onOpen,
@@ -186,7 +159,6 @@ function AuCard({
     </button>
   );
 }
-
 function Section({
   title,
   text,
@@ -202,7 +174,6 @@ function Section({
     </div>
   );
 }
-
 function AuDetail({
   view,
   onClose,
@@ -257,7 +228,6 @@ function AuDetail({
     </Dialog>
   );
 }
-
 export function FacsReferencePage(): React.ReactElement {
   const { data, error } = useLoaded<Loaded>(async () => {
     const api = window.hairuiboAPI;
@@ -267,7 +237,6 @@ export function FacsReferencePage(): React.ReactElement {
   const [query, setQuery] = useState('');
   const [browse, setBrowse] = useState<'all' | 'region'>('all');
   const [open, setOpen] = useState<string | null>(null);
-
   const reference = useReferenceLibrary();
   const packageAus = usePackageAus();
   const packaged = useMemo(
@@ -279,7 +248,6 @@ export function FacsReferencePage(): React.ReactElement {
     [data, packaged],
   );
   const shown = useMemo(() => all.filter((view) => matches(view, query)), [all, query]);
-  // the package's other Action Units (its FACS table has 86): cards of their own after the 31 of the Global database
   const known = useMemo(() => new Set(all.map((view) => view.code)), [all]);
   const extras = useMemo(
     () =>
@@ -320,7 +288,6 @@ export function FacsReferencePage(): React.ReactElement {
   const card = (view: AuView): React.ReactElement => (
     <AuCard key={view.unit.id} view={view} onOpen={() => setOpen(view.unit.id)} />
   );
-
   return (
     <div className="au2d" data-od-id="facs-2d-page">
       <div className="auhead" data-od-id="au-title-row">

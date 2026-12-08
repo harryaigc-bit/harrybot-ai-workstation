@@ -31,7 +31,6 @@ import {
 } from '@hairuibo/portfolio-production';
 import { MAX_TIMELINE_SEGMENT_SECONDS } from '@hairuibo/portfolio-domain';
 import { HairuiboError } from '@hairuibo/error-codes';
-
 let cached: {
   sessionId: string;
   service: Promise<PromptWorkspaceService>;
@@ -215,7 +214,6 @@ export async function getPromptWorkspaceService(
           ...createPromptModelProfiles(registryDb, request.projectId),
           media: (asset) => readPromptMedia(request.projectId, asset, context?.projectRoot ?? ''),
           referencedVersionIds: (projectId) => readReferencedPromptVersionIds(db, projectId),
-          // the delivered reference library package (null: none configured or unusable)
           referenceLibrary: () => getReferenceLibraryHost().library(),
           customLibrary: (briefText, workId) =>
             retrieveCustomLibraryFacts({
@@ -292,7 +290,6 @@ export async function getPromptWorkspaceService(
               if (existingDesc) return existingDesc;
               const metaDesc = extractFromMeta(row?.metadata);
               if (metaDesc) return metaDesc;
-
               try {
                 findGeminiCommand();
               } catch {

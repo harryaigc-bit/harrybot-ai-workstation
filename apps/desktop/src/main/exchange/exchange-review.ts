@@ -15,11 +15,9 @@ import type { ReferenceLibrary } from '../reference-library/reference-library';
 import { readSopEvidence } from './sop-evidence';
 import { findCreativeCandidate, saveCreativeCandidate, validateCreativeBindings } from './creative-candidates';
 import { creativeEntityRevisions, creativeMissingSchema } from './creative-pack-contract';
-
 const sections = ['brief', 'worldBible', 'map', 'characters', 'outline', 'screenplay', 'stagedPrompts', 'assetPlans', 'sopContext'] as const;
 type Section = typeof sections[number];
 type Digests = Record<Section, string>;
-
 function digest(value: unknown): string {
   const canonical = JSON.stringify(value ?? null, (_key, item: unknown) =>
     item && typeof item === 'object' && !Array.isArray(item)
@@ -28,15 +26,12 @@ function digest(value: unknown): string {
   );
   return createHash('sha256').update(canonical).digest('hex');
 }
-
 function sectionDigests(snapshot: ExchangeSnapshot): Digests {
   return Object.fromEntries(sections.map((section) => [section, digest(snapshot[section])])) as Digests;
 }
-
 export function exchangeRevision(snapshot: ExchangeSnapshot): number {
   return Buffer.from(digest(sectionDigests(snapshot)), 'hex').readUIntBE(0, 6);
 }
-
 const requestIdSchema = z.string().regex(/^[a-zA-Z0-9_-]{1,100}$/u);
 const baselineSchema = z.object({
   requestId: requestIdSchema,
@@ -51,7 +46,6 @@ const baselineSchema = z.object({
   protectSavedScenes: z.boolean().optional(),
   creativeRevisions: z.record(z.string().regex(/^[a-f0-9]{64}$/u)).optional(),
 });
-
 export interface ExchangeBaseline {
   readonly requestId: string;
   readonly projectId: string;
@@ -65,16 +59,13 @@ export interface ExchangeBaseline {
   readonly protectSavedScenes?: boolean;
   readonly creativeRevisions?: Readonly<Record<string, string>>;
 }
-
 function directory(userData: string): string {
   return join(userData, 'gemini-exchange');
 }
-
 function baselinePath(userData: string, requestId: string): string {
   if (!requestIdSchema.safeParse(requestId).success) throw new Error('回执的请求编号无效。');
   return join(directory(userData), `${requestId}.json`);
 }
-
 export function saveExchangeBaseline(
   userData: string,
   request: Omit<ExchangeBaseline, 'sections'>,
@@ -87,7 +78,6 @@ export function saveExchangeBaseline(
     { flag: 'wx', encoding: 'utf8', mode: 0o600 },
   );
 }
-
 export function loadExchangeBaseline(userData: string, requestId: string): ExchangeBaseline {
   try {
     return baselineSchema.parse(JSON.parse(readFileSync(baselinePath(userData, requestId), 'utf8')));
@@ -95,7 +85,6 @@ export function loadExchangeBaseline(userData: string, requestId: string): Excha
     throw new Error('找不到该回执对应的导出记录，请在导出请求的工作站和作品中导入。');
   }
 }
-
 interface ReviewPart {
   readonly id: string;
   readonly label: string;
@@ -104,13 +93,11 @@ interface ReviewPart {
   readonly value: unknown;
   readonly patch: Partial<CreativeReplyPatches>;
 }
-
 export const CREATIVE_PATCH_LABELS = {
   brief: '作品简介', world: '世界观', map: '地图与路线', outline: '大纲与分场',
   characters: '人物草稿与角色建档', screenplay: '分场剧本', assets: '场景与道具设计卡', dpLock: '分场摄影锁',
   prompts: '待确认分段与导演提示词', citations: '资料引用',
 } as const;
-
 const partsFor = (patches: CreativeReplyPatches): ReviewPart[] => {
   const parts: ReviewPart[] = [];
   const labels = CREATIVE_PATCH_LABELS;
@@ -138,13 +125,11 @@ const partsFor = (patches: CreativeReplyPatches): ReviewPart[] => {
   });
   return parts;
 };
-
 function detail(value: unknown): string {
   if (value === null || value === undefined) return '';
   const json = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
   return json.length > 160_000 ? json.slice(0, 160_000) + '\n…（显示已截取）' : json;
 }
-
 export function creativeRevisionItems(
   before: ExchangeSnapshot, after: ExchangeSnapshot, patches: CreativeReplyPatches,
   sceneMapping: Readonly<Record<string, string>>, linkedCharacterIds: readonly string[] = [],
@@ -185,7 +170,6 @@ export function creativeRevisionItems(
     ];
   });
 }
-
 const archivedRevisionSchema = z.object({
   title: z.string(),
   summary: z.string(),
@@ -193,7 +177,6 @@ const archivedRevisionSchema = z.object({
     id: z.string(), label: z.string(), before: z.string(), after: z.string(), conflict: z.literal(false),
   })),
 });
-
 interface Receipt {
   readonly story_id: string;
   readonly fingerprint: string;
@@ -201,7 +184,6 @@ interface Receipt {
   readonly applied_sections_json: string;
   readonly scene_mapping_json: string;
 }
-
 function existingReceipt(db: Database.Database, storyId: string, reply: ExchangeReply): Receipt | undefined {
   return db.prepare(`
     SELECT story_id, fingerprint, applied_items_json, applied_sections_json, scene_mapping_json
@@ -209,7 +191,6 @@ function existingReceipt(db: Database.Database, storyId: string, reply: Exchange
     WHERE story_id = ? AND request_id = ? AND reply_id = ?
   `).get(storyId, reply.manifest.inReplyTo, reply.manifest.replyId) as Receipt | undefined;
 }
-
 function freshReceipt(db: Database.Database, projectId: string, reply: ExchangeReply): Receipt | undefined {
   const receipts = db.prepare(`
     SELECT r.story_id, r.fingerprint, r.applied_items_json, r.applied_sections_json, r.scene_mapping_json
@@ -220,21 +201,17 @@ function freshReceipt(db: Database.Database, projectId: string, reply: ExchangeR
   if (receipts.length > 1) throw new Error('该回执已有多条导入记录，请先核对作品。');
   return receipts[0];
 }
-
 function appliedItems(receipt: Receipt | undefined, fingerprint: string): string[] {
   if (!receipt) return [];
   if (receipt.fingerprint !== fingerprint) throw new Error('已有同编号但内容不同的回执，请为新版回执生成新编号。');
   return z.array(z.string()).parse(JSON.parse(receipt.applied_items_json));
 }
-
 function readReceiptMap(raw: string | undefined): Record<string, string> {
   return raw === undefined ? {} : z.record(z.string()).parse(JSON.parse(raw));
 }
-
 function readReceiptList(raw: string | undefined): string[] {
   return raw === undefined ? [] : z.array(z.string()).parse(JSON.parse(raw));
 }
-
 export interface ExchangeReview {
   readonly projectId: string;
   readonly storyId: string | null;
@@ -245,7 +222,6 @@ export interface ExchangeReview {
   readonly replyFingerprint: string;
   readonly preserveExistingAssetSceneLinks: boolean;
 }
-
 function missingNewWorkFields(patches: CreativeReplyPatches, format: ExchangeFormatTrack): string[] {
   const brief = patches.briefPatch;
   const basics = [
@@ -276,7 +252,6 @@ function missingNewWorkFields(patches: CreativeReplyPatches, format: ExchangeFor
   for (const [label, value] of worldSections) if (!value?.trim()) missing.push(`世界观 · ${label}`);
   return missing;
 }
-
 export function reviewExchangeReply(
   db: Database.Database,
   projectId: string,
@@ -373,7 +348,6 @@ export function reviewExchangeReply(
     },
   };
 }
-
 export function applyReviewedExchange(
   db: Database.Database,
   review: ExchangeReview,
@@ -398,7 +372,6 @@ export function applyReviewedExchange(
       : null;
     if (digest(before) !== review.currentFingerprint)
       throw new Error('作品在预览后发生了修改，请重新预览回执。');
-
     if (request.conflictStrategy === 'keep-local') return { saved: false, appliedPatchIds: [] };
     if (review.reply.creative && (review.preview.status === 'conflict' || request.conflictStrategy === 'overwrite'))
       throw new Error('创作候选要求使用原基线，作品已更新时请重新导出。');
@@ -477,7 +450,6 @@ export function applyReviewedExchange(
     };
   }).immediate();
 }
-
 const savedCandidateSchema = z.object({
   patches: creativeReplyPatchesSchema,
   patchIds: z.array(z.string()).min(1),
@@ -487,7 +459,6 @@ const savedCandidateSchema = z.object({
   previewMarkdown: z.string(),
   missing: creativeMissingSchema.optional(),
 });
-
 function readSavedCandidate(db: Database.Database, storyId: string, candidateId: string) {
   const row = db.prepare(`SELECT request_id, reply_id, fingerprint, base_revision, payload_json
     FROM t_creative_exchange_candidate WHERE story_id = ? AND id = ?`).get(storyId, candidateId) as {
@@ -496,7 +467,6 @@ function readSavedCandidate(db: Database.Database, storyId: string, candidateId:
   if (!row) throw new Error('候选稿已写入或撤销，请刷新。');
   return { row, payload: savedCandidateSchema.parse(JSON.parse(row.payload_json)) };
 }
-
 export function previewSavedCreativeCandidate(
   db: Database.Database, projectId: string, storyId: string, candidateId: string,
 ): ExchangePreview {
@@ -541,11 +511,9 @@ export function previewSavedCreativeCandidate(
     status: conflict || candidateBlockingReason ? 'conflict' : 'ready',
   };
 }
-
 export function creativePatchIds(patches: CreativeReplyPatches): string[] {
   return partsFor(patches).map(({ id }) => id);
 }
-
 export function applySavedCreativeCandidate(
   db: Database.Database, projectId: string, storyId: string, candidateId: string,
   library?: ReferenceLibrary | null,

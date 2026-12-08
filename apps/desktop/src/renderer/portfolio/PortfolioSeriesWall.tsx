@@ -9,18 +9,15 @@ import { CreateWorkDialog } from '../writing-desk/CreateWorkDialog';
 import { storyFromResponse } from '../writing-desk/legacy-story-shapes';
 import { usePortfolio } from './PortfolioProvider';
 import { portfolioDisabled } from './portfolio-view-props';
-
 const filters = [
   ['all', '全部'], ['started', '已开工'], ['pending', '待开始'],
 ] as const;
 const emptyStoryIds: readonly string[] = [];
-
 interface WorkWallSummary {
   readonly synopsis: string;
   readonly genre: string;
   readonly tone: string;
 }
-
 function useWorkSummaries(projectId: string, storyIds: readonly string[]) {
   const [saved, setSaved] = useState<{ projectId: string; values: Map<string, WorkWallSummary> }>();
   useEffect(() => {
@@ -53,7 +50,6 @@ function useWorkSummaries(projectId: string, storyIds: readonly string[]) {
   }, [projectId, storyIds]);
   return saved?.projectId === projectId ? saved?.values : undefined;
 }
-
 export function PortfolioSeriesWall(_props: Pick<ModuleSlotProps, 'navigate'>): React.ReactElement {
   const { state, store, activePackName, setActivePackName, listMemory } = usePortfolio();
   const projectId = state.project?.projectId ?? '';
@@ -82,11 +78,21 @@ export function PortfolioSeriesWall(_props: Pick<ModuleSlotProps, 'navigate'>): 
     setFilter(saved.filter);
   }, [memoryScope, listMemory]);
   const counts = useMemo(() => {
-    const result = new Map<string, { units: number; scenes: number; started: number }>();
+    const result = new Map<
+      string,
+      { units: number; scenes: number; started: number; startedSceneIds: Set<string>; shots: number; readyShots: number }
+    >();
     function entry(id: string) {
       const existing = result.get(id);
       if (existing) return existing;
-      const created = { units: 0, scenes: 0, started: 0 };
+      const created = {
+        units: 0,
+        scenes: 0,
+        started: 0,
+        startedSceneIds: new Set<string>(),
+        shots: 0,
+        readyShots: 0,
+      };
       result.set(id, created);
       return created;
     }
@@ -100,7 +106,13 @@ export function PortfolioSeriesWall(_props: Pick<ModuleSlotProps, 'navigate'>): 
       else entry(unit.workId).units++;
     }
     for (const segment of production?.segments ?? []) {
-      if (segment.state === 'ACTIVE' && !detachedUnits.has(segment.actOrEpisodeId)) entry(segment.workId).started++;
+      if (segment.state === 'ACTIVE' && !detachedUnits.has(segment.actOrEpisodeId)) {
+        const e = entry(segment.workId);
+        e.started++;
+        e.shots++;
+        if (segment.adoptedPromptBindingId) e.readyShots++;
+        e.startedSceneIds.add(segment.actOrEpisodeId);
+      }
     }
     return result;
   }, [production?.divisions, production?.segments]);
@@ -194,7 +206,6 @@ export function PortfolioSeriesWall(_props: Pick<ModuleSlotProps, 'navigate'>): 
       <Icon name="plus" size={16} />
     </button>
   );
-
   return <div
     className="u3-body pf-series-wall"
     ref={wallRef}
@@ -229,6 +240,10 @@ export function PortfolioSeriesWall(_props: Pick<ModuleSlotProps, 'navigate'>): 
         const name = packed ? row.name : part ? `第${String(part.ordinal).padStart(2, '0')}部${part.subtitle ? '·' + part.subtitle : ''}` : row.label;
         const count = counts.get(id);
         const summary = !packed ? summaries?.get(id) : undefined;
+        const totalUnitsForPct = count ? (count.scenes > 0 ? count.scenes : count.units) : 0;
+        const pct = !packed && totalUnitsForPct > 0
+          ? Math.min(100, Math.round(((count?.startedSceneIds.size ?? 0) / totalUnitsForPct) * 100))
+          : 0;
         const open = () => {
           if (packed) {
             listMemory.patch(memoryScope, { wallScrollTop: wallRef.current?.scrollTop ?? 0 });
@@ -245,6 +260,11 @@ export function PortfolioSeriesWall(_props: Pick<ModuleSlotProps, 'navigate'>): 
               {packed ? <span className="pf-wall-part">共 {row.members.length} 部</span>
                 : part && <span className="pf-wall-part">第 {String(part.ordinal).padStart(2, '0')} 部</span>}
             </span>
+            {!packed && pct > 0 && (
+              <span className="pf-wall-meter" aria-hidden="true">
+                <span className="pf-wall-meter-fill" style={{ width: `${pct}%` }} />
+              </span>
+            )}
             <span className="pf-wall-overlay">
               <strong className="pf-wall-title">{name}</strong>
               <span className="pf-wall-meta">
@@ -258,8 +278,9 @@ export function PortfolioSeriesWall(_props: Pick<ModuleSlotProps, 'navigate'>): 
                     {summary?.genre && <span className="pf-wall-meta-pill">{summary.genre}</span>}
                     {summary?.tone && <span className="pf-wall-meta-pill">{summary.tone}</span>}
                     <span className="pf-wall-progress">
-                      {count?.units ?? 0} {kind === 'MOVIE' ? '幕' : '集'} · {count?.scenes ?? 0} 场 · 已开工 {count?.started ?? 0} 段
+                      {count?.units ?? 0} {kind === 'MOVIE' ? '幕' : '集'} · {count?.scenes ?? 0} 场 · {count?.shots ?? 0} 镜
                     </span>
+                    <span className="pf-wall-continue">继续制作 →</span>
                   </>
                 )}
               </span>

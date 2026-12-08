@@ -5,10 +5,8 @@ import {
   listProjectVideoTasks, loadSceneVideoTasks, markSceneVideoTaskStatus, updateSceneVideoTaskStage,
   type PortfolioVideoTask,
 } from './portfolio-video-tasks';
-
 export const portfolioVideoResultsChanged = new EventTarget();
 const inFlight = new Map<string, Promise<ComfyVideoJobView | null>>();
-
 export function applyPortfolioVideoStatus(
   projectId: string, divisionId: string, task: PortfolioVideoTask, job: ComfyVideoJobView,
 ): ComfyVideoJobView {
@@ -74,7 +72,6 @@ export function applyPortfolioVideoStatus(
   portfolioVideoResultsChanged.dispatchEvent(new Event('change'));
   return job;
 }
-
 export function pollPortfolioVideoTask(
   api: Pick<ComfyUiApi, 'VIDEO_STATUS'>, projectId: string, divisionId: string, task: PortfolioVideoTask,
 ): Promise<ComfyVideoJobView | null> {
@@ -94,8 +91,6 @@ export function pollPortfolioVideoTask(
   inFlight.set(key, read);
   return read;
 }
-
-/** Resume every active scene in the open project even when the portfolio is closed. */
 export function usePortfolioVideoRecovery(projectId?: string, sessionId?: string): void {
   useEffect(() => {
     const api = (

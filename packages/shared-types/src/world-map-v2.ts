@@ -1,4 +1,3 @@
-/** Phase 2A only: wire-shaped contracts, no arrays shared with renderers. */
 export const WORLD_MAP_V2_SCHEMA = '2.0.0' as const;
 export const TERRAIN_TILE_SIZE = 256;
 export const TERRAIN_V2_LIMITS = Object.freeze({
@@ -11,7 +10,6 @@ export const TERRAIN_V2_LIMITS = Object.freeze({
   minSpacing: 0.0001,
   maxSpacing: 1_000_000,
 });
-
 export type TerrainV2ErrorCode =
   | 'INVALID_CONTRACT'
   | 'INVALID_COORDINATE'
@@ -36,7 +34,6 @@ export interface TerrainIdentity {
   readonly worldMapId: string;
   readonly documentId: string;
 }
-/** Cells [min,max); samples [min,max]. Global integer lattice, not meters. */
 export interface TerrainIndexBounds {
   readonly minX: number;
   readonly minY: number;
@@ -62,7 +59,6 @@ export interface BlankTerrainInput {
   readonly coordinates: TerrainCoordinates;
   readonly bounds: TerrainIndexBounds;
   readonly baseElevation: number;
-  /** Explicit holes, copied and validated before allocating blocks. */
   readonly noData?: readonly TerrainSampleIndex[];
 }
 export interface TerrainDescriptor {
@@ -102,13 +98,11 @@ export interface TerrainCommand {
   readonly schemaVersion: typeof WORLD_MAP_V2_SCHEMA;
   readonly identity: TerrainIdentity;
   readonly kind: 'SET_ELEVATION' | 'OFFSET_ELEVATION';
-  /** Unique lattice vertices, not interpolated world positions. */
   readonly samples: readonly TerrainSampleIndex[];
   readonly elevation: number;
 }
 export interface TerrainDirtySet {
   readonly sampleBounds: TerrainIndexBounds | null;
-  /** Half-open affected cells, including a conservative derivative halo. */
   readonly cellBounds: TerrainIndexBounds | null;
   readonly ownerTileIds: readonly string[];
   readonly renderTileIds: readonly string[];
@@ -121,7 +115,6 @@ export interface TerrainEditReceipt {
 export interface TerrainSessionToken extends TerrainIdentity {
   readonly schemaVersion: typeof WORLD_MAP_V2_SCHEMA;
   readonly sessionId: string;
-  /** Fresh incarnation, even if a caller reuses its logical session ID. */
   readonly sessionEpoch: string;
   readonly expectedRevision: number;
 }

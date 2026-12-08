@@ -1,19 +1,7 @@
-/**
- * Work Entry Service — M14 数据库 › 作品集.
- *
- * The entries a 作品 owns in the professional libraries of the 数据库 (表情库 作品集表情, 场景库 / 服装库 / … entries of one
- * work). The 作品 is the Story the 写作台, the 作品集 and the 角色库 share: a work folder created here IS that work
- * (`bindWork`), and a work created anywhere else is listed here — one registry, one container.
- *
- * Same-name rule (同名联动): a name is compared trimmed, with spaces collapsed, in NFKC form and without case. A work
- * with that name already in the Project is bound, never duplicated; only an unknown name creates a new (empty) work —
- * exactly what the 写作台 creates.
- */
 import type Database from 'better-sqlite3';
 import { generateUuid, nowIso } from '@hairuibo/database';
 import { HairuiboError, STORY_ERROR_CODES } from '@hairuibo/error-codes';
 import { WorkLinkService, type WorkCategory, type WorkView } from './work-link-service';
-
 export const WORK_ENTRY_LIBRARIES = [
   'ACTION',
   'EXPRESSION',
@@ -27,7 +15,6 @@ export const WORK_ENTRY_LIBRARIES = [
   'DIALOGUE',
 ] as const;
 export type WorkEntryLibrary = (typeof WORK_ENTRY_LIBRARIES)[number];
-
 export const WORK_ENTRY_LIMITS = {
   NAME_MAX: 100,
   DESCRIPTION_MAX: 2000,
@@ -40,7 +27,6 @@ export const WORK_ENTRY_LIMITS = {
   TAG_MAX: 24,
   PAGE_MAX: 100,
 } as const;
-
 export interface WorkEntry {
   readonly id: string;
   readonly projectId: string;
@@ -54,7 +40,6 @@ export interface WorkEntry {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
 export interface WorkEntryInput {
   readonly categoryPath?: readonly string[];
   readonly name: string;
@@ -62,33 +47,25 @@ export interface WorkEntryInput {
   readonly fields?: Readonly<Record<string, string>>;
   readonly tags?: readonly string[];
 }
-
 export interface WorkEntryListQuery {
   readonly projectId: string;
   readonly workId: string;
   readonly libraryKey: WorkEntryLibrary;
-  /** Entries at this category path or below it. */
   readonly categoryPath?: readonly string[];
   readonly query?: string;
   readonly limit?: number;
   readonly offset?: number;
 }
-
 export interface WorkEntryListResult {
   readonly entries: readonly WorkEntry[];
   readonly total: number;
-  /** First-level categories of the work's entries in this library (before the category / keyword filter). */
   readonly categories: readonly { readonly name: string; readonly count: number }[];
-  /** Entries of the work in this library without any category. */
   readonly uncategorized: number;
 }
-
 export interface BoundWork {
   readonly work: WorkView;
-  /** false: an existing work with that name was bound; true: a new empty work was created. */
   readonly created: boolean;
 }
-
 interface Row {
   id: string;
   project_id: string;
@@ -102,17 +79,12 @@ interface Row {
   created_at: string;
   updated_at: string;
 }
-
 const L = WORK_ENTRY_LIMITS;
-
 const bad = (message: string, context?: Record<string, unknown>): HairuiboError =>
   new HairuiboError(STORY_ERROR_CODES.WORK_TITLE_INVALID, message, context);
-
-/** The comparison form of a work name: NFKC, trimmed, one space between words, no case. */
 export function normalizeWorkName(value: string): string {
   return value.normalize('NFKC').replace(/\s+/gu, ' ').trim().toLowerCase();
 }
-
 function parseArray(value: string): string[] {
   try {
     const parsed: unknown = JSON.parse(value);
@@ -136,22 +108,14 @@ function parseFields(value: string): Record<string, string> {
     return {};
   }
 }
-
 export class WorkEntryService {
   private readonly works: WorkLinkService;
-
   constructor(private readonly db: Database.Database) {
     this.works = new WorkLinkService(db);
   }
-
-  // ------------------------------------------------------------------ the shared work registry
-
-  /** Every work of the Project (the same list the 写作台, 作品集 and 角色库 read). */
   listWorks(projectId: string): WorkView[] {
     return this.works.list(projectId);
   }
-
-  /** Same name → the existing work; unknown name → a new empty work (what the 写作台 creates). */
   bindWork(projectId: string, title: string, category?: WorkCategory): BoundWork {
     if (typeof title !== 'string') throw bad('作品名称不能为空，且不超过 200 个字');
     const wanted = normalizeWorkName(title);
@@ -168,13 +132,9 @@ export class WorkEntryService {
       created: true,
     };
   }
-
-  // ------------------------------------------------------------------ entries
-
   private requireWork(projectId: string, workId: string): WorkView {
     return this.works.get(projectId, workId);
   }
-
   private cleanPath(value: readonly string[] | undefined): string[] {
     const path = (value ?? []).map((part) => (typeof part === 'string' ? part.trim() : ''));
     if (
@@ -184,7 +144,6 @@ export class WorkEntryService {
       throw bad('分类路径无效');
     return path;
   }
-
   private clean(input: WorkEntryInput): {
     path: string[];
     name: string;
@@ -218,7 +177,6 @@ export class WorkEntryService {
       throw bad('标签无效');
     return { path: this.cleanPath(input.categoryPath), name, description, fields, tags };
   }
-
   private toEntry(row: Row): WorkEntry {
     return {
       id: row.id,
@@ -234,7 +192,6 @@ export class WorkEntryService {
       updatedAt: row.updated_at,
     };
   }
-
   private requireRow(projectId: string, entryId: string): Row {
     const row = this.db
       .prepare('SELECT * FROM t_work_entry WHERE id = ? AND project_id = ?')
@@ -243,7 +200,6 @@ export class WorkEntryService {
       throw new HairuiboError(STORY_ERROR_CODES.STORY_NOT_FOUND, '作品条目不存在', { entryId });
     return row;
   }
-
   private assertNameFree(
     row: { projectId: string; workId: string; libraryKey: string; path: string[]; name: string },
     exceptId?: string,
@@ -257,7 +213,6 @@ export class WorkEntryService {
     if (taken !== undefined && taken.id !== exceptId)
       throw bad('这个作品的该分类下已存在同名条目', { name: row.name });
   }
-
   list(query: WorkEntryListQuery): WorkEntryListResult {
     this.requireWork(query.projectId, query.workId);
     const limit = Math.min(Math.max(query.limit ?? 48, 1), L.PAGE_MAX);
@@ -292,8 +247,6 @@ export class WorkEntryService {
       uncategorized,
     };
   }
-
-  /** Entries per work in one library (the numbers next to the works in the 数据库's left column). */
   counts(projectId: string, libraryKey: WorkEntryLibrary): Record<string, number> {
     const rows = this.db
       .prepare(
@@ -302,11 +255,9 @@ export class WorkEntryService {
       .all(projectId, libraryKey) as { work_id: string; n: number }[];
     return Object.fromEntries(rows.map((row) => [row.work_id, row.n]));
   }
-
   get(projectId: string, entryId: string): WorkEntry {
     return this.toEntry(this.requireRow(projectId, entryId));
   }
-
   create(
     projectId: string,
     workId: string,
@@ -339,7 +290,6 @@ export class WorkEntryService {
       );
     return this.get(projectId, id);
   }
-
   update(projectId: string, entryId: string, input: WorkEntryInput): WorkEntry {
     const row = this.requireRow(projectId, entryId);
     const clean = this.clean(input);
@@ -370,7 +320,6 @@ export class WorkEntryService {
       );
     return this.get(projectId, entryId);
   }
-
   delete(projectId: string, entryId: string): void {
     this.requireRow(projectId, entryId);
     this.db

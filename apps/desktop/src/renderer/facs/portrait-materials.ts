@@ -36,7 +36,6 @@ import type { AUSides } from './facial-response';
 import { lipTintWeight, neutralLipCorrection } from './lip-surface';
 import { nasolabial } from './au-dynamics';
 import { SKIN_PORE_TILE_BASE64, SKIN_PORE_TILE_SIZE } from './skin-pore-reference';
-
 const activity = new WeakMap<Material, Vector4>(),
   closure = new WeakMap<Material, Vector2>(),
   activity2 = new WeakMap<Material, Vector4>(),
@@ -50,11 +49,7 @@ export const PORTRAIT_SKIN = {
   specularIntensity: 0.29,
   cavityAttenuation: 0.12,
 } as const;
-/** Brow card albedo multiplier (linear). */
 const BROW_TINT = 0.34;
-/** Tangent-space pore normal + signed height map from the reference cheek's height tile (skin-pore-reference.ts).
- * R,G store sharpened tangent normals; B stores true zero-mean signed pore height (128 = 0, <128 = follicular pit,
- * >128 = epidermal ridge) so roughness, cavity micro-AO, and normal bump all align to every individual pore. */
 export function createSkinDetailNormal(): DataTexture {
   const size = SKIN_PORE_TILE_SIZE,
     raw = new Float32Array(size * size),
@@ -62,7 +57,6 @@ export function createSkinDetailNormal(): DataTexture {
     pixels = new Uint8Array(size * size * 4);
   const bytes = atob(SKIN_PORE_TILE_BASE64);
   for (let i = 0; i < raw.length; i++) raw[i] = (bytes.charCodeAt(i) - 128) / 255;
-  // Discard outer 18px border artifacts (0xFF rows in raw tile) via variance-preserving 4-phase periodic cosine quilting.
   const sampleInterior = (fx: number, fy: number): number => {
     const sx = 18 + (fx - Math.floor(fx)) * 91,
       sy = 18 + (fy - Math.floor(fy)) * 91;
@@ -117,7 +111,6 @@ export function createSkinDetailNormal(): DataTexture {
   texture.needsUpdate = true;
   return texture;
 }
-
 function skinShader(material: MeshPhysicalMaterial, detail: Texture): void {
   const weights = new Vector4();
   activity.set(material, weights);
@@ -319,7 +312,6 @@ vec4 facsCellularSkin(float sebaceous, float stretch) {
   float collar = (dist1 / poreRad) * exp(0.5 - 1.35 * pow(dist1 / poreRad, 1.8)) * poreActive * poreVis;
   vec2 poreDir = bestDelta / dist1;
   vec2 poreGrad = poreDir * (1.65 * pit * (dist1 / poreRad) - 0.28 * collar);
-
   // Secondary 0.37 mm sulci cutis polygonal epidermal micro-mesh across all skin.
   vec2 cUv = (mat2(0.866, -0.5, 0.5, 0.866) * uvBase + vec2(41.2, 17.9)) / 0.38;
   float cFoot = max(length(fwidth(cUv)), 1e-4);
@@ -601,7 +593,6 @@ float facsDeLightWeight = 0.82 * facsSkinBaseMask * (1.0 - 0.82 * facsBrowSmooth
 vec3 facsDeLightedSkin = facsSymChroma * (facsCanonL * facsAnatDepth) * facsRgbMicro;
 diffuseColor.rgb = mix(diffuseColor.rgb, facsDeLightedSkin, facsDeLightWeight);
 diffuseColor.rgb *= 1.0 + 0.38 * facsLocalGrain * (facsRgbMicro - vec3(1.0));
-
 vec4 facsColorZones = facsSkinZones();
 float facsSebMap = facsSebaceousMap();
 vec4 facsCellPore = facsCellularSkin(facsSebMap, facsStretch);
@@ -614,7 +605,6 @@ diffuseColor.rgb *= mix(vec3(1.0), facsChromophore, facsSkinBaseMask * (1.0 - 0.
 diffuseColor.rgb *= facsSubdermalTint(facsSkinBaseMask * (1.0 - 0.7 * facsBrowSmooth), mix(facsActivity.w, facsActivity.z, facsSideL), mix(facsActivity.y, facsActivity.x, facsSideL));
 float facsPoreOcc = clamp(facsCellPore.z * (0.045 + 0.068 * facsSebMap + 0.025 * facsColorZones.x), 0.0, 0.115);
 diffuseColor.rgb *= mix(vec3(1.0), vec3(1.0 - facsPoreOcc, 1.0 - 1.15 * facsPoreOcc, 1.0 - 1.22 * facsPoreOcc), facsSkinBaseMask);
-
 // Natural unpainted bare-skin vermilion anchored to facsCanonSkin, with subtle mucosal tissue grain & radial sulci.
 float facsBelly = exp(-pow((facsLipLowerT - 0.44) / 0.34, 2.0));
 vec3 facsUpperInner = facsCanonSkin * vec3(0.70, 0.415, 0.425);
@@ -799,12 +789,6 @@ ${CAVITY_RESPONSE}`,
     );
   };
 }
-
-/** Nostril interior, 0..1 per vertex (semantic coordinates, mm, the side folded onto +x): inside an ellipsoid around
- * the nasal vestibule (fitted to the vertices that ray-traced occlusion finds more than 60 % hidden: centre (6.8,
- * -42.2, 25.8), 3 standard deviations) and facing its axis or its centre, which keeps the outer alar rim beside it
- * out. (Facing the axis alone missed the lateral back wall and the sill, which face the centre from below the axis
- * and showed as a lit ledge in the hole.) */
 export function nostrilInterior(
   p: BufferAttribute | InterleavedBufferAttribute,
   normals: BufferAttribute | InterleavedBufferAttribute,
@@ -832,11 +816,6 @@ export function nostrilInterior(
   );
   return inside * Math.max(0, Math.min(1, (facing - 0.05) / 0.3));
 }
-
-/** Per head vertex: (x) how much real hair covers it, from the strand roots and first segments (Gaussian, 2 mm) or
- * from strand shafts lying within 3 mm over it (the forelock drapes over skin in front of its roots, which showed
- * through as a pale patch), and (y) the zone around the hair (4 mm), where the photo's scalp paint runs past the
- * roots. 0 without strands. */
 function hairCoverage(
   scene: Object3D,
   head: Mesh,
@@ -857,8 +836,6 @@ function hairCoverage(
     grid = new Map<number, number[]>(),
     key = (x: number, y: number, z: number) => ((x + 512) * 1024 + y + 512) * 1024 + z + 512;
   const pts: number[] = [];
-  // Strands are tubes of 4-vertex rings, 6 rings root (uv.x 0) to tip: the first two rings mark where hair grows
-  // (stored with 1), the rest are shaft (0).
   for (let i = 0; i < sp.count; i += 4) {
     v.fromBufferAttribute(sp, i).applyMatrix4(toHead);
     const k = key(Math.floor(v.x / CELL), Math.floor(v.y / CELL), Math.floor(v.z / CELL));
@@ -901,17 +878,12 @@ function hairCoverage(
   }
   return out;
 }
-
-/** Iris detail on the eye material, in mm about the corneal apex (the eyeball's most forward vertex; the pattern is in
- * the eye's own space and turns with the gaze): radial stroma fibres (60 and 23 per turn, each faded below 3 px per
- * period), an amber collarette round the pupil and a dark limbal ring. Pupil (under 1.9 mm) and sclera are untouched. */
 function irisShader(material: MeshPhysicalMaterial, geometry: BufferGeometry): void {
   const p = geometry.getAttribute('position'),
     apex = new Vector2();
   let front = -Infinity,
     cap = 0;
   for (let i = 0; i < p.count; i++) front = Math.max(front, p.getZ(i));
-  // Centroid of the corneal cap (the front 0.6 mm), steadier than its single foremost vertex.
   for (let i = 0; i < p.count; i++)
     if (p.getZ(i) > front - 0.0006) {
       apex.x += p.getX(i);
@@ -960,10 +932,6 @@ diffuseColor.rgb *= 1.0 - 0.16 * smoothstep(1.2, 5.4, vFacsIris.y);`,
       );
   };
 }
-
-/** Per head vertex: how close it lies to the lash roots of the upper (x) and the lower (y) lid: 1 within 0.5 mm, 0
- * from 1.3 mm. Lash tubes are 3-vertex rings, 5 rings root to tip; a lash that rises from root to tip is an upper
- * one. 0 without a lash mesh. */
 export function lashLine(
   scene: Object3D,
   head: Mesh,
@@ -1008,14 +976,11 @@ export function lashLine(
   }
   return out;
 }
-
 export function updateSkinActivity(
   materials: Material | Material[],
   aus: Readonly<Record<string, AUSides>>,
 ): void {
-  // Teeth: lit for a dropped jaw, shaded behind lips that are only parted.
   const level = (au: string) => Math.max(aus[au]?.left ?? 0, aus[au]?.right ?? 0);
-  // The lower arch and the full enamel light come back with the jaw alone (full from 15 % of AU26 or AU27).
   const jawDrop = Math.max(level('AU26'), level('AU27'));
   setOralAperture(materials, jawDrop + 0.25 * level('AU25'), jawDrop);
   for (const material of Array.isArray(materials) ? materials : [materials]) {
@@ -1027,7 +992,6 @@ export function updateSkinActivity(
         aus['AU6']?.left ?? 0,
         aus['AU6']?.right ?? 0,
       );
-    // Eye closure per side (left = +x): the strongest of AU43, AU45, AU46.
     const shut = (side: 'left' | 'right') =>
       Math.min(
         1,
@@ -1051,15 +1015,11 @@ export function updateSkinActivity(
       ?.set(aus['AU7']?.left ?? 0, aus['AU7']?.right ?? 0, both('AU10'), both('AU14'));
   }
 }
-
 function physical(source: MeshStandardMaterial): MeshPhysicalMaterial {
   const result = new MeshPhysicalMaterial();
-  // Copy common PBR maps without copying undefined Physical-only properties.
   MeshStandardMaterial.prototype.copy.call(result, source);
   return result;
 }
-
-/** Owns only added materials/geometry/detail texture. Source resources keep their loader owner. */
 export function configurePortraitMaterials(
   scene: Object3D,
   eyeReflection: Texture | null,
@@ -1083,12 +1043,12 @@ export function configurePortraitMaterials(
       skin.roughnessMap = null;
       skin.aoMap = null;
       skin.aoMapIntensity = 0;
-      skin.normalMap = null; // Avoid baked JPEG cheek contour ripples; procedural micro-relief handles surface detail cleanly.
+      skin.normalMap = null;
       skin.clearcoat = PORTRAIT_SKIN.clearcoat;
       skin.clearcoatRoughness = PORTRAIT_SKIN.clearcoatRoughness;
       skin.ior = 1.4;
       skin.specularIntensity = PORTRAIT_SKIN.specularIntensity;
-      skin.transmission = 0; // The thin-tissue shader supplies Fake SSS without a glass face.
+      skin.transmission = 0;
       skinShader(skin, detail);
       const tear = physical(original);
       tear.name = 'FACS Caruncle';
@@ -1105,7 +1065,7 @@ export function configurePortraitMaterials(
       innerLip.map = null;
       innerLip.normalMap = null;
       innerLip.aoMap = null;
-      innerLip.color.setRGB(0.28, 0.155, 0.145); // warm mucosal rose-umbra at the closed mouth contact line
+      innerLip.color.setRGB(0.28, 0.155, 0.145);
       innerLip.vertexColors = false;
       innerLip.clearcoat = 0;
       innerLip.clearcoatRoughness = 0.5;
@@ -1113,16 +1073,13 @@ export function configurePortraitMaterials(
       cavityShader(innerLip);
       const source = object.geometry,
         geometry = mutableSurface(source);
-      // Keep authored position and normal morphs until the surface solver is loaded.
       geometry.morphAttributes = { ...source.morphAttributes };
-      // Region masks use canonical rest coordinates (semanticRest); a refitted mouth keeps its tint/cavity ownership.
       const p = semanticRest(source),
         count = p.count;
       const lipCorrection = neutralLipCorrection(
         source,
         source.morphAttributes.position?.[object.morphTargetDictionary?.['AU25_B'] ?? -1],
       );
-      // Facing comes from the actual repaired surface (the correction was solved on it), as in the solver.
       const actual = source.getAttribute('position');
       const repaired = mutableSurface(source),
         repairedPositions = repaired.getAttribute('position');
@@ -1158,8 +1115,6 @@ export function configurePortraitMaterials(
             0.65 * gaussian(ax, 0.016, 0.006) * gaussian(y, -0.038, 0.008) * front +
             0.18 * gaussian(ax, 0.048, 0.016) * gaussian(y, -0.03, 0.02) * front,
         );
-        // Caruncle: the ellipsoid also reached the forward-facing skin beside the inner eye corner, which then took the
-        // glossy wet material (a star-shaped patch and, seen from below, a hot highlight); only tissue turned toward the eye.
         wet[i] =
           ((ax - 0.0145) / 0.0035) ** 2 +
             ((y + 0.0015) / 0.0025) ** 2 +
@@ -1174,12 +1129,8 @@ export function configurePortraitMaterials(
           semanticNormals.getZ(i),
         );
         cavity[i] = oral;
-        // Also on the rim that turns into the mouth (its untinted texels showed as pale teeth-like triangles at the
-        // corners); the cavity response still darkens it.
         lip[i] = lipTintWeight(x, y, z);
         lipLower[i] = 1 - smoothRange(lipSplitY(x) - 0.0015, lipSplitY(x) + 0.0015, y);
-        // Keep the repaired exterior chin free of vertex cavity tint when an
-        // asset supplies it. Preserve baked grayscale occlusion on true mucosa.
         if (colors && y < 0.055 && oral === 0) colors.setXYZ(i, 1, 1, 1);
         wetLip[i] = oral > 0.5 ? 1 : 0;
       }
@@ -1189,8 +1140,6 @@ export function configurePortraitMaterials(
       geometry.setAttribute('facsCavity', new Float32BufferAttribute(cavity, 1));
       geometry.setAttribute('facsLip', new Float32BufferAttribute(lip, 1));
       geometry.setAttribute('facsLipLower', new Float32BufferAttribute(lipLower, 1));
-      // Upper eyelid and sub-brow skin (semantic rest coordinates, eye centres at |x| 28.4 mm, y 0): where a closing
-      // eye unfolds skin that the texture projection never saw.
       const lid = Float32Array.from({ length: count }, (_, i) => {
         const dx = (Math.abs(p.getX(i)) - 0.0284) / 0.017,
           dy = (p.getY(i) - 0.007) / 0.013;
@@ -1200,7 +1149,6 @@ export function configurePortraitMaterials(
           smoothRange(-0.004, 0.004, p.getZ(i))
         );
       });
-      // Lateral canthus, lower lid rim (8-15 mm lateral of the eye centre, 0-4.5 mm below it), front skin.
       const canthus = (i: number) => {
         const u = Math.abs(p.getX(i)) - 0.0284,
           v = p.getY(i);
@@ -1212,7 +1160,6 @@ export function configurePortraitMaterials(
           smoothRange(-0.004, 0.004, p.getZ(i))
         );
       };
-      // The same skin in its eye's frame, mm (lateral, up), for the closed-lid micro-relief.
       geometry.setAttribute(
         'facsLidFrame',
         new Float32BufferAttribute(
@@ -1231,7 +1178,6 @@ export function configurePortraitMaterials(
         'facsLashLine',
         new Float32BufferAttribute(lashLine(scene, object as Mesh, actual as BufferAttribute), 2),
       );
-      // The nasolabial sulcus (2.2 mm band along the fold line, see nasolabial), front skin.
       const fold = (i: number) => {
         if (p.getZ(i) < 0) return 0;
         const { s, t } = nasolabial(p.getX(i), p.getY(i));
@@ -1239,12 +1185,10 @@ export function configurePortraitMaterials(
           Math.exp(-((s / 0.0022) ** 2)) * smoothRange(0, 0.12, t) * (1 - smoothRange(0.85, 1, t))
         );
       };
-      // One vec4 (WebGL allows 16 vertex attributes): lid, lateral canthus rim, nostril interior, nasolabial sulcus.
       const masks = new Float32Array(count * 4);
       for (let i = 0; i < count; i++)
         masks.set([lid[i]!, canthus(i), nostrilInterior(p, semanticNormals, i), fold(i)], i * 4);
       geometry.setAttribute('facsMasks', new Float32BufferAttribute(masks, 4));
-      // Rest surface for the shader's texture-stretch measure (the solver poses 'position' only).
       geometry.setAttribute(
         'facsRest',
         new Float32BufferAttribute(
@@ -1287,7 +1231,6 @@ export function configurePortraitMaterials(
       });
     } else if (object.name === 'GEO-Teeth' && original instanceof MeshStandardMaterial) {
       const oral = physical(original);
-      // Enamel (roughness 0.15, clearcoat 0.8) is selected per fragment by the shader; gums and tongue stay matte.
       oral.name = 'FACS Oral Cavity';
       oral.roughness = 0.72;
       oral.roughnessMap = null;
@@ -1305,14 +1248,11 @@ export function configurePortraitMaterials(
         cavity = new Float32Array(p.count);
       const enamel = new Float32Array(p.count);
       for (let i = 0; i < p.count; i++) {
-        // Occlusion by depth only: front teeth (both arches), gums and tongue tip are lit; the pharynx stays dark.
         cavity[i] = 1 - smoothRange(0.001, 0.016, p.getZ(i));
-        // Enamel look over the whole dental arch, upper and lower alike (the shader keeps it to the white crowns).
         enamel[i] = smoothRange(-0.04, -0.03, p.getZ(i));
       }
       geometry.setAttribute('facsCavity', new Float32BufferAttribute(cavity, 1));
       geometry.setAttribute('facsEnamel', new Float32BufferAttribute(enamel, 1));
-      // Lower arch: whatever the jaw morph moves. Behind lips that are only parted it stays in the dark.
       const jawName = Object.keys(object.morphTargetDictionary ?? {}).find((name) =>
           /^AU2[67]_/.test(name),
         ),
@@ -1349,8 +1289,6 @@ export function configurePortraitMaterials(
         oral.dispose();
       });
     } else if (object.name.includes('Strands') && original instanceof MeshStandardMaterial) {
-      // Velvety dark portrait strands: remove screen-space pixel noise and curb harsh env glints while preserving
-      // circumferential hairline splitting and root-to-tip ambient depth.
       const hair = physical(original);
       hair.name = 'FACS Hair Strands';
       hair.color.setRGB(0.016, 0.013, 0.01);
@@ -1406,9 +1344,6 @@ diffuseColor.rgb *= mix(1.0, 0.85 + 0.3 * fract(sin(floor(facsPhase / 6.2832 * 2
         hair.dispose();
       });
     } else if (object.name.includes('Eyelashes') && original instanceof MeshStandardMaterial) {
-      // The rooted lashes are 0.07 mm tubes, about 75 per lid: at portrait scale they vanish. Drawn 0.13 mm thick
-      // (0.03 mm out along the tube normals) they read as the reference's short, sparse lashes.
-      // Upper lashes only (those that rise from root to tip): the lower ones, widened, read as a dotted line.
       const lash = original.clone(),
         lashGeometry = object.geometry as BufferGeometry,
         lp = lashGeometry.getAttribute('position'),
@@ -1446,7 +1381,6 @@ transformed += normalize(objectNormal) * 0.00003 * facsUpperLash;`,
         occ.dispose();
       });
     } else if (object.name.includes('Eyebrows') && original instanceof MeshStandardMaterial) {
-      // Gentle tone deepening only — preserve existing card alpha so strokes stay feathered rather than blotchy.
       const brow = original.clone();
       brow.color.multiplyScalar(BROW_TINT);
       brow.customProgramCacheKey = () => 'facs-brow-v4-natural';
@@ -1474,7 +1408,6 @@ diffuseColor.rgb *= 0.78;`,
         eye.clearcoat = 1;
         eye.clearcoatRoughness = 0.02;
         eye.ior = 1.376;
-        // Under the lowered lid and its occlusion shell the iris rendered black; the reference's is a dark brown.
         eye.color.multiplyScalar(1.35);
         irisShader(eye, object.geometry as BufferGeometry);
         if (eyeReflection) {

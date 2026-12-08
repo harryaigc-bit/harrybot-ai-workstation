@@ -1,7 +1,3 @@
-/**
- * Transient drawing over the two canvases: grid and scale bar, brush ring, drafts, export region,
- * precision controls, expansion preview and the selected object. It reads state only and never edits.
- */
 import { Vector3 } from 'three';
 import { sampleHeight } from '@hairuibo/world-map-core';
 import type { MapPoint } from '../../world-map-v2/terrain-brush';
@@ -9,24 +5,19 @@ import { directWorldPoints } from '../../world-map-v2/direct-geometry';
 import { displayOrigin } from '../../world-map-v2/contour-settings';
 import type { WorldEditor } from './WorldEditor';
 import { previewExpansion } from './ops-terrain';
-
 const ACCENT = '#3b7bff';
 const WARN = '#e0a800';
 const DANGER = '#d64545';
 const INK = 'rgba(30,34,40,0.9)';
-
 interface Px {
   x: number;
   y: number;
 }
-
 export class OverlayPainter {
   constructor(
     private readonly ed: WorldEditor,
     private readonly canvas: HTMLCanvasElement,
   ) {}
-
-  /** World point (and optional ground height) → device pixels, or null when it cannot be shown. */
   screen(point: MapPoint, elevation?: number): Px | null {
     const ed = this.ed;
     const d = ed.document.describe();
@@ -59,12 +50,10 @@ export class OverlayPainter {
     if (v.z > 1 || v.z < -1) return null;
     return { x: ((v.x + 1) / 2) * W, y: ((1 - v.y) / 2) * H };
   }
-
   private height(point: MapPoint): number {
     const h = sampleHeight(this.ed.session.terrain, point.east, point.north);
     return h.status === 'VALID' ? h.elevation : 0;
   }
-
   paint(): void {
     const ed = this.ed;
     const g = this.canvas.getContext('2d');
@@ -85,9 +74,6 @@ export class OverlayPainter {
     this.rectDrag(g, dpr);
     if (ed.ui.showLabels) this.labels(g, dpr);
   }
-
-  // ---- helpers ---------------------------------------------------------------------------------
-
   private line(
     g: CanvasRenderingContext2D,
     points: readonly MapPoint[],
@@ -111,7 +97,6 @@ export class OverlayPainter {
     g.stroke();
     g.restore();
   }
-
   private dot(
     g: CanvasRenderingContext2D,
     p: MapPoint,
@@ -138,7 +123,6 @@ export class OverlayPainter {
     }
     g.restore();
   }
-
   private ring(
     g: CanvasRenderingContext2D,
     center: MapPoint,
@@ -156,9 +140,6 @@ export class OverlayPainter {
     }
     this.line(g, points, { color, width: 2 * dpr });
   }
-
-  // ---- layers of the overlay ------------------------------------------------------------------
-
   private grid(g: CanvasRenderingContext2D, dpr: number): void {
     const ed = this.ed;
     const b = ed.two?.bounds();
@@ -195,7 +176,6 @@ export class OverlayPainter {
       const x = ((e - east0) / (east1 - east0)) * W;
       g.fillText(String(Math.round(e)), x + 3 * dpr, 12 * dpr);
     }
-    // scale bar (bottom left)
     const px = (step / (east1 - east0)) * W;
     const bx = 24 * dpr,
       by = H - 30 * dpr;
@@ -207,7 +187,6 @@ export class OverlayPainter {
     g.fillText(this.format((step * Math.min(px, 160 * dpr)) / px), bx, by - 8 * dpr);
     g.restore();
   }
-
   private format(meters: number): string {
     const u = this.ed.getState().world.unit;
     const v =
@@ -219,7 +198,6 @@ export class OverlayPainter {
     const name = u.unit === 'KILOMETER' ? 'km' : u.unit === 'ABSTRACT' ? '单位' : 'm';
     return `${Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2)} ${name}`;
   }
-
   private selected(g: CanvasRenderingContext2D, dpr: number): void {
     const ed = this.ed;
     const sel = ed.ui.selection;
@@ -247,7 +225,6 @@ export class OverlayPainter {
     this.line(g, pts, { close: closed, color: ACCENT, width: 2.5 * dpr, dash: [6 * dpr, 4 * dpr] });
     pts.forEach((p) => this.dot(g, p, 3.5, '#fff', ACCENT, undefined, dpr));
   }
-
   private region(g: CanvasRenderingContext2D, dpr: number): void {
     const sel = this.ed.exportSelection.state();
     const points = sel.mode === 'IDLE' ? (sel.selection ?? []) : sel.points;
@@ -265,7 +242,6 @@ export class OverlayPainter {
     for (const footprint of sel.footprints)
       this.line(g, footprint.points, { close: true, color: '#2aa7c9', width: 2 * dpr });
   }
-
   private drafts(g: CanvasRenderingContext2D, dpr: number): void {
     const ed = this.ed;
     const s = ed.direct.state();
@@ -292,7 +268,6 @@ export class OverlayPainter {
       ed.areaDraft.forEach((p) => this.dot(g, p, 3.5, ACCENT, '#fff', undefined, dpr));
     }
   }
-
   private precision(g: CanvasRenderingContext2D, dpr: number): void {
     const p = this.ed.ui.precision;
     p.points.forEach((q, i) => {
@@ -317,7 +292,6 @@ export class OverlayPainter {
       }
     }
   }
-
   private brush(g: CanvasRenderingContext2D, dpr: number): void {
     const ed = this.ed;
     const cursor = ed.ui.cursor;
@@ -334,7 +308,6 @@ export class OverlayPainter {
       g.restore();
     }
   }
-
   private expansion(g: CanvasRenderingContext2D, dpr: number): void {
     const ed = this.ed;
     if (ed.ui.panel !== 'expand') return;
@@ -366,7 +339,6 @@ export class OverlayPainter {
       fill: 'rgba(80,130,255,0.10)',
     });
   }
-
   private moveGhost(g: CanvasRenderingContext2D, dpr: number): void {
     const preview = this.ed.ui.movePreview;
     if (!preview) return;
@@ -402,7 +374,6 @@ export class OverlayPainter {
       fill: 'rgba(34,197,94,0.16)',
     });
   }
-
   private labels(g: CanvasRenderingContext2D, dpr: number): void {
     const ed = this.ed;
     const scene = ed.scene();
@@ -448,7 +419,6 @@ export class OverlayPainter {
     const interiorParents = new Set(
       scene.objects.filter((o) => o.kind === 'FLOOR' && o.parentId).map((o) => o.parentId!),
     );
-
     const candidates = scene.objects
       .filter((o) => layerVisible.get(o.layerId) !== false)
       .filter((o) => {
@@ -512,14 +482,12 @@ export class OverlayPainter {
       })
       .sort((a, b) => b.score - a.score)
       .slice(0, 48);
-
     const occupied: { x: number; y: number; w: number; h: number }[] = [];
     g.save();
     g.font = `600 ${11 * dpr}px system-ui, -apple-system, sans-serif`;
     g.textBaseline = 'middle';
     const maxLabels = inBuilding ? 24 : 18;
     let drawn = 0;
-
     for (const { obj, pts, cx, cn } of candidates) {
       if (drawn >= maxLabels) break;
       if (!pts.length) continue;
@@ -533,7 +501,6 @@ export class OverlayPainter {
       const px = this.screen({ east: cx, north: cn }, ed.ui.view === '3d' ? topH : undefined);
       if (!px || px.x < 30 * dpr || px.x > W - 30 * dpr || px.y < 24 * dpr || px.y > H - 36 * dpr)
         continue;
-
       const text = obj.name.length > 14 ? `${obj.name.slice(0, 13)}…` : obj.name;
       const tw = g.measureText(text).width;
       const pw = tw + 14 * dpr;
@@ -546,7 +513,6 @@ export class OverlayPainter {
       if (overlaps && obj.id !== selId) continue;
       occupied.push({ x: rx, y: ry, w: pw, h: ph });
       drawn++;
-
       const isSel = obj.id === selId;
       g.beginPath();
       g.roundRect(rx, ry, pw, ph, 10 * dpr);
@@ -560,7 +526,6 @@ export class OverlayPainter {
     }
     g.restore();
   }
-
   private rectDrag(g: CanvasRenderingContext2D, dpr: number): void {
     const drag = this.ed.ui.rectDrag;
     if (!drag) return;

@@ -37,10 +37,8 @@ import {
   weldedPositions,
 } from './au-dynamics';
 import type { Contour, InversionGuard, LidSphere, RefineReport, WeldGraph } from './au-dynamics';
-
 type Attribute = BufferAttribute | InterleavedBufferAttribute;
 const plainCopies = new WeakMap<Attribute, Float32Array>();
-/** The xyz components of a vec3 attribute as one flat array (the attribute's own when it is plain). */
 function flat(attr: Attribute): ArrayLike<number> {
   if (
     !(attr as InterleavedBufferAttribute).isInterleavedBufferAttribute &&
@@ -58,8 +56,6 @@ function flat(attr: Attribute): ArrayLike<number> {
   return copy;
 }
 const normalSeams = new WeakMap<BufferGeometry, Int32Array>();
-/** Authored normals can disagree with the cavity winding. Semantic classification
- * uses actual rest triangles, not a baked shading normal. `out` (same vertex count) is reused when given. */
 export function neutralSurfaceNormals(
   source: BufferGeometry,
   out?: Float32BufferAttribute,
@@ -109,7 +105,6 @@ export function neutralSurfaceNormals(
   }
   const normal =
     out && out.count === count ? out : new Float32BufferAttribute(new Float32Array(count * 3), 3);
-  // Seams: groups of coincident vertices (UV splits), flattened as [size, ids...]; found once per geometry.
   let seams = normalSeams.get(source);
   if (!seams) {
     const locations = new Map<string, number[]>();
@@ -124,7 +119,6 @@ export function neutralSurfaceNormals(
     seams = Int32Array.from(flat);
     normalSeams.set(source, seams);
   }
-  // Weld shading across UV splits, never across oppositely facing lip walls.
   let original = new Float64Array(24);
   for (let g = 0; g < seams.length; g += 1 + seams[g]!) {
     const size = seams[g]!;
@@ -164,17 +158,12 @@ export function neutralSurfaceNormals(
   }
   return normal;
 }
-/** CF01/MetaHuman head-local glTF coordinates: metres, +Y up, +Z anterior.
- * The TMJ midpoint defines a transverse hinge through both pre-auricular joints.
- * Keep this editable per character; a different topology requires a fitted profile.
- */
 export const CF01_ANATOMY = {
   jawPivot: [0, -0.035, -0.035] as const,
   jaw26Radians: (12 * Math.PI) / 180,
   jaw27Radians: (15 * Math.PI) / 180,
   jointDownSlide: 0.002,
   jaw26MaxDrop: 0.009,
-  // Authored CF01 AU26 central lip travel, used only to normalize skin follow.
   authoredLipDrop: 0.016,
   jaw27MaxDrop: 0.018,
   jawMaxRetreatRatio: 0.08,
@@ -187,17 +176,9 @@ export const CF01_ANATOMY = {
   jawCornerContraction: 0.06,
   upperIncisorReveal: 0.0018,
 };
-
-/** Rest-space coordinates for anatomical classification only. A refitted head of
- * the same topology ships each vertex's canonical CF01 rest position as the glTF
- * attribute _FACS_SEMANTIC, so lip/oral/jaw regions keep their ownership when the
- * fitted surface moves (the mouth of a likeness fit sits millimetres away).
- * Deformation and normals always use the actual surface. */
 export function semanticRest(geometry: BufferGeometry): Attribute {
   return geometry.getAttribute('_facs_semantic') ?? geometry.getAttribute('position');
 }
-
-/** No shared attribute is ever written. GPU morph position deltas stay immutable. */
 export function mutableSurface(source: BufferGeometry): BufferGeometry {
   const geometry = new BufferGeometry();
   for (const [name, attr] of Object.entries(source.attributes))
@@ -208,13 +189,9 @@ export function mutableSurface(source: BufferGeometry): BufferGeometry {
   geometry.groups = source.groups.map((group) => ({ ...group }));
   geometry.setDrawRange(source.drawRange.start, source.drawRange.count);
   geometry.userData = { ...source.userData };
-  // Recomputed deformed normals require a deformed tangent frame too. The PBR
-  // shader derives that frame from position/UV derivatives instead of stale tangents.
   geometry.deleteAttribute('tangent');
   return geometry;
 }
-
-/** Rigid arc, never a vertical translation or a lerped rotation endpoint. */
 export function rotateJawPoint(
   x: number,
   y: number,
@@ -229,8 +206,6 @@ export function rotateJawPoint(
     s = Math.sin(angle);
   return [x, pivot[1]! + c * dy - s * dz, pivot[2]! + s * dy + c * dz - retraction];
 }
-
-/** Chin target used to fit one shared joint translation, not per-vertex clamps. */
 export function constrainedJawDisplacement(
   angle: number,
   anchor: readonly [number, number, number] = CF01_ANATOMY.chinAnchor,
@@ -245,9 +220,6 @@ export function constrainedJawDisplacement(
     (CF01_ANATOMY.jaw27MaxDrop - CF01_ANATOMY.jaw26MaxDrop) * smoothRange(1, 1.25, progress);
   return [0, -down, -down * CF01_ANATOMY.jawMaxRetreatRatio];
 }
-
-/** Rotation plus anterior/inferior condylar glide. All bone-owned points use
- * the same transform, preserving distances and the mandibular silhouette. */
 export function articulatedJawPoint(
   x: number,
   y: number,
@@ -257,10 +229,6 @@ export function articulatedJawPoint(
 ): readonly [number, number, number] {
   return jawTransform(angle, anchor)(x, y, z);
 }
-
-/** Cache the joint transform once per pose rather than evaluating its trigonometry
- * for every skin vertex. Expressing it around the chin anchor is algebraically
- * identical to a TMJ rotation with the fitted common joint translation. */
 function jawTransform(
   angle: number,
   anchor: readonly [number, number, number] = CF01_ANATOMY.chinAnchor,
@@ -274,29 +242,16 @@ function jawTransform(
     anchor[2] + target[2] + s * (y - anchor[1]) + c * (z - anchor[2]),
   ];
 }
-
-/** Lip parting (AU25) with the jaw closed, as a share of its 3 mm: the reference's parted lips open as a lens over
- * the middle of the mouth, about 2 mm high (the lower lip drops 0.75 of the way out to 15 % of the half width and not
- * at all from 60 %); the upper lip and the corners stay where they are. With a dropped jaw the parting follows
- * the continuous authored mandibular field instead. */
 export function lipPartWeight(x: number, lower: number): number {
   const t = Math.min(1, Math.abs(x) / CF01_ANATOMY.mouthHalfWidth);
   return lower ? 0.75 * (1 - smoothRange(0.15, 0.6, t)) : 0;
 }
-
 export const lipSplitY = (x: number): number =>
   -0.065 + 0.001 * Math.min(1, (x / CF01_ANATOMY.mouthHalfWidth) ** 2);
-
-/** The imported contact rims overlap in XYZ. Their immutable authored seam
- * labels disambiguate that overlap; unlabelled tissue uses the static split.
- * Membership never depends on the posed position or a distance interpolation. */
 export function lowerLipOwner(x: number, y: number, partingY: number): number {
   if (Math.abs(partingY) > 1e-7) return partingY < 0 ? 1 : 0;
   return y < lipSplitY(x) ? 1 : 0;
 }
-
-/** Oral mucosa faces the cavity, unlike exterior chin/cheek skin. Coordinates
- * only bound the oral domain; they must never classify exterior skin as cavity. */
 export function oralInteriorWeight(x: number, y: number, z: number, normalZ: number): number {
   const archFront = 0.026 - 15 * x * x;
   const behindLip =
@@ -305,8 +260,6 @@ export function oralInteriorWeight(x: number, y: number, z: number, normalZ: num
     (1 - smoothRange(-0.06, -0.052, y)) *
     (1 - smoothRange(0.022, 0.028, Math.abs(x))) *
     (1 - smoothRange(0.3, 0.85, normalZ));
-  // Deep buccal walls are oral even where their normals turn sideways. Without
-  // this depth floor, alternating normal directions pinch adjacent inner faces.
   const deepWall = 1 - smoothRange(-0.012, -0.004, z);
   const inward = Math.max(1 - smoothRange(-0.25, 0.05, normalZ), behindLip, deepWall);
   return (
@@ -318,15 +271,10 @@ export function oralInteriorWeight(x: number, y: number, z: number, normalZ: num
     (1 - smoothRange(archFront - 0.003, archFront - 0.001, z))
   );
 }
-
-/** Reduce soft underside travel without affecting the anterior chin projection. */
 export function submentalFollow(y: number, z: number): number {
   const depth = Math.max(0, Math.min(1, (z + 0.055) / 0.065));
   return 1 - (1 - 0.85 * depth) * (1 - smoothRange(-0.125, -0.108, y));
 }
-
-/** Regional stacking ceilings (IPD): upper lip 0.065, mouth corner 0.14, cheek 0.09, chin 0.09, brow 0.085, blended
- * by soft region weights (cap / weight, the tightest region wins). Semantic coordinates; Infinity outside them. */
 function regionalCap(x: number, y: number, z: number): number {
   const ax = Math.abs(x),
     front = smoothRange(-0.02, -0.005, z);
@@ -366,8 +314,6 @@ function regionalCap(x: number, y: number, z: number): number {
   for (const [ipd, w] of regions) if (w > 0.01) cap = Math.min(cap, (ipd * HEAD_IPD) / w);
   return cap;
 }
-
-/** Lateral chin border zone (semantic, welded): |x| 14-40 mm, 90-135 mm below the eye line, front. */
 function chinBorderZone(
   semantic: Float64Array,
   count: number,
@@ -397,17 +343,9 @@ const SPHINCTER = /^AU(?:18|22|23)_[BLR]$/,
   ANTAGONIST_DAMPING = 0.5;
 const NOSE_CORE_BUDGET = 0.022 * HEAD_IPD,
   ALA_BUDGET = 0.0018;
-
-/** Share of the lid-sphere projection that pulls lid skin raised off its rest sphere back onto it (sunken skin is always
- * pushed out in full). */
 const LID_PULL_IN = 0.35;
-
-/** Resting upper-lid height: the reference's relaxed lids cover the top third of the iris, where the authored open eye
- * shows it whole. At rest each lid therefore sits this share of the way to closed; a closure command runs from there to
- * shut, and the upper-lid raiser (AU5) lifts the lid back to the authored open position. */
 export const RESTING_LID_CLOSURE = 0.2;
 const EYE_CLOSURE = { left: 'EyeClose_L', right: 'EyeClose_R' } as const;
-/** The morph weights as drawn: `weights` with the resting lid height folded into each eye's closure. */
 export function restingLidWeights(
   weights: Readonly<Record<string, number>>,
   aus: Readonly<Record<string, AUSides>>,
@@ -420,11 +358,6 @@ export function restingLidWeights(
   }
   return drawn;
 }
-
-/** Load-time rest fairing (Taubin, shrink-free) of two refit regions whose polygonal relief reads in close-up: the
- * lateral chin and lower jaw border (|x| 10-50 mm below the lower lip: two boxy chin corners in the front silhouette)
- * and the nostril rims (alae and columella around the openings). Region weights are semantic; the actual corrected
- * neutral surface (with the lip and chin-depth corrections) is smoothed; the result is a further neutral correction. */
 export function neutralFaceFairing(
   source: BufferGeometry,
   lip: Float32Array,
@@ -445,7 +378,6 @@ export function neutralFaceFairing(
     first.set(key, c);
     canon[i] = c;
   }
-  // weight: Taubin (shrink-free) fairing; round: plain Laplacian, which also pulls convex bulges in (the chin corners).
   const weight = new Float64Array(count),
     round = new Float64Array(count),
     pos = new Float64Array(count * 3);
@@ -461,17 +393,14 @@ export function neutralFaceFairing(
       smoothRange(-0.142, -0.132, y) *
       (1 - smoothRange(-0.095, -0.087, y)) *
       smoothRange(-0.05, -0.03, z);
-    // Nostril rims: the shell around the vestibule ellipsoid (see nostrilInterior), 1-2.4 of its radii.
     const q = Math.hypot((ax * 1000 - 6.8) / 7.2, (y * 1000 + 42.2) / 6.3, (z * 1000 - 25.8) / 9.3);
-    const rim = 0.6 * (1 - smoothRange(1.6, 2.4, q)) * smoothRange(-0.0495, -0.0465, y); // above the subnasale (not the lip)
+    const rim = 0.6 * (1 - smoothRange(1.6, 2.4, q)) * smoothRange(-0.0495, -0.0465, y);
     const corner =
       smoothRange(0.014, 0.022, ax) *
       (1 - smoothRange(0.038, 0.048, ax)) *
       smoothRange(-0.138, -0.128, y) *
       (1 - smoothRange(-0.092, -0.084, y)) *
       smoothRange(-0.05, -0.03, z);
-    // The chin pad's bottom crease (its flat front meeting its flat underside, about 100-105 mm below the eye line; seen
-    // from below a straight edge whose ends at |x| 20 mm were the two corners) is rounded across its whole width.
     const crease =
       (1 - smoothRange(0.034, 0.042, ax)) *
       smoothRange(-0.124, -0.116, y) *
@@ -497,7 +426,6 @@ export function neutralFaceFairing(
         neighbors[b]!.add(a);
       }
     }
-  // Open boundaries stay put (smoothing would pull them in).
   for (const [key, uses] of edgeUse)
     if (uses === 1)
       for (const c of [Math.floor(key / count), key % count]) {
@@ -537,16 +465,6 @@ export function neutralFaceFairing(
   return out;
 }
 const FACE_FAIRING = 30;
-
-/** Neutral sculpt of the lower lip toward the 2026-11-11 reference photo (m per vertex, load time, semantic
- * coordinates; added to the neutral correction, so every expression starts from it): below the mouth line only,
- * fuller either side of the middle (0.5 mm forward, 0.2 mm down, 11 mm off the midline) and less pointed in the middle
- * of its lower border (0.4 mm up, 0.2 mm back), a rounder U for the mesh's V.
- * - More (0.7 mm), or nearer the commissure (12.5 mm), folded skin in the open smile; any lift of the mouth corners
- *   (0.5 mm and up) folded the commissure there.
- * - It is not baked into the asset: the same sculpt in the rest mesh (r82 pipeline, with or without giving it back in
- *   the AU12 deltas) left more short edges in the open smile (18 -> 26, or 30-48 with the deltas relaxed), because the
- *   rest mesh also feeds the dental-arch and jaw terms. The outer-canthus sculpt is in the asset. */
 export function referenceSculpt(region: Attribute): Float32Array {
   const out = new Float32Array(region.count * 3),
     g = (v: number, c: number, w: number) => Math.exp(-0.5 * ((v - c) / w) ** 2);
@@ -561,15 +479,10 @@ export function referenceSculpt(region: Attribute): Float32Array {
       point = g(ax, 0, 0.005) * g(y, -0.0785, 0.0035) * front * below;
     out[i * 3 + 1] = -0.0002 * full + 0.0004 * point;
     out[i * 3 + 2] = 0.0005 * full - 0.0002 * point;
-    // Compact support: no sub-0.1 micron tails elsewhere on the head.
     for (let k = i * 3 + 1; k < i * 3 + 3; k++) if (Math.abs(out[k]!) < 1e-7) out[k] = 0;
   }
   return out;
 }
-
-/** Smooth, symmetrical load-time aesthetic proportion refinements on the neutral head (metres per vertex, semantic
- * coords): straightens the nasal bridge and refines tip/alar width, softens under-eye bags, balances chin projection
- * and lower-lip bulk, and keeps lateral cheeks, jaw contours, and the central upper rim / oral contact seal intact. */
 export function portraitHarmonizeSculpt(region: Attribute): Float32Array {
   const out = new Float32Array(region.count * 3),
     g = (v: number, c: number, w: number) => Math.exp(-0.5 * ((v - c) / w) ** 2);
@@ -581,34 +494,27 @@ export function portraitHarmonizeSculpt(region: Attribute): Float32Array {
       ax = Math.abs(x),
       side = Math.sign(x) || 1;
     if (z < -0.095) continue;
-    // Keep central upper vermilion rim and dental reveal zone untouched.
     if (ax < 0.008 && y >= -0.069 && y <= -0.062) continue;
-
     let dx = 0,
       dy = 0,
       dz = 0;
-
     const bridgeW = g(ax, 0, 0.0065) * g(y, -0.02, 0.015) * smoothRange(0.014, 0.02, z);
     dz += 0.0024 * bridgeW;
-
     const tipW = g(ax, 0, 0.007) * g(y, -0.039, 0.006) * smoothRange(0.02, 0.026, z);
     dz += 0.0018 * tipW;
     dy -= 0.0015 * tipW;
-
     const alaW =
       g(ax, 0.017, 0.0065) *
       g(y, -0.04, 0.0055) *
       smoothRange(0.009, 0.016, z) *
       smoothRange(0.004, 0.012, ax);
     dx -= side * 0.0015 * alaW;
-
     const underEyeW =
       g(ax, 0.03, 0.009) *
       g(y, -0.016, 0.004) *
       smoothRange(0.005, 0.012, z) *
       (1 - smoothRange(-0.014, -0.01, y));
     dz -= 0.0006 * underEyeW;
-
     const chinW =
       g(ax, 0, 0.024) *
       g(y, -0.106, 0.016) *
@@ -616,7 +522,6 @@ export function portraitHarmonizeSculpt(region: Attribute): Float32Array {
       (1 - smoothRange(-0.095, -0.082, y));
     dz += 0.0008 * chinW;
     dy -= 0.0009 * chinW;
-
     const lipTrimW =
       g(ax, 0, 0.016) *
       g(y, -0.0775, 0.0045) *
@@ -624,22 +529,15 @@ export function portraitHarmonizeSculpt(region: Attribute): Float32Array {
       (1 - smoothRange(-0.0765, -0.0705, y));
     dz -= 0.00012 * lipTrimW;
     dy += 0.00018 * lipTrimW;
-
     const cornerW = g(ax, 0.024, 0.0045) * g(y, -0.068, 0.0045) * smoothRange(0.006, 0.013, z);
     dx += side * 0.0012 * cornerW;
-
     out[i * 3] = Math.abs(dx) < 1e-7 ? 0 : dx;
     out[i * 3 + 1] = Math.abs(dy) < 1e-7 ? 0 : dy;
     out[i * 3 + 2] = Math.abs(dz) < 1e-7 ? 0 : dz;
   }
   return out;
 }
-
-/** Fit a smooth quadratic patch to exterior lower-face samples at load time.
- * XY, lip boundaries, UVs and authored morphs are preserved. A spatial fit (not
- * edge-valence averaging) gives UV duplicates the same displacement. */
 export function neutralChinCorrection(source: BufferGeometry): Float32Array {
-  // Region and patch parameters are semantic; the fitted depth is the actual surface.
   const p = semanticRest(source),
     actual = source.getAttribute('position'),
     n = source.getAttribute('normal');
@@ -713,9 +611,6 @@ export function neutralChinCorrection(source: BufferGeometry): Float32Array {
   }
   return correction;
 }
-
-/** Full mandibular body, with a 50 mm lateral feather (over 60% of half-face
- * width) and a smooth fade into the upper neck. */
 export function lowerFaceJawWeight(x: number, y: number, z: number): number {
   const lateral = 1 - smoothRange(0.04, 0.09, Math.abs(x));
   const lowerFace = 1 - smoothRange(-0.09, -0.045, y);
@@ -723,7 +618,6 @@ export function lowerFaceJawWeight(x: number, y: number, z: number): number {
   const anterior = smoothRange(-0.125, -0.055, z);
   return lateral * lowerFace * neck * anterior;
 }
-
 export function mandibleCoreWeight(x: number, y: number, z: number): number {
   return (
     (1 - smoothRange(-0.099, -0.087, y)) *
@@ -732,21 +626,17 @@ export function mandibleCoreWeight(x: number, y: number, z: number): number {
     smoothRange(-0.1, -0.055, z)
   );
 }
-
 const gaussian = (value: number, center: number, width: number) =>
   Math.exp(-0.5 * ((value - center) / width) ** 2);
 const jawTarget = (name: string) => /^AU(?:26|27)_[BLR]$/.test(name);
-
 interface Surface {
   mesh: Mesh;
   source: BufferGeometry;
   geometry: BufferGeometry;
   scratch: BufferGeometry;
   rest: Attribute;
-  /** Classification coordinates (semanticRest); equals rest for the canonical asset. */
   region: Attribute;
   targets: readonly (readonly [string, Attribute])[];
-  /** Immutable symmetric seam labels, never inferred from refined morph deltas. */
   lipParting: Attribute | undefined;
   jawMask: Float32Array;
   muscleMasks: Float32Array;
@@ -754,24 +644,17 @@ interface Surface {
   lowerLip: Float32Array;
   lipBand: Float32Array;
   oralInterior: Float32Array;
-  /** Rigid mandible core weight per vertex (static, from the semantic coordinates). */
   core: Float32Array;
-  /** Head: rest and semantic positions averaged with their mirror twins (x antisymmetric, y and z symmetric). */
   mirrorRest?: Float32Array;
   mirrorRegion?: Float32Array;
-  /** Cavity recession weight when the mouth opens: the oral interior, relaxed so the mucosa recedes without folding. */
   recess: Float32Array<ArrayBufferLike>;
   neutralCorrection: Float32Array;
   lipCorrection: Float32Array;
   dentalCorrectionY: Float32Array;
   tongue: Float32Array;
-  /** Per-vertex soft budget (m) for the summed AU motion: the nasal framework (Infinity elsewhere). */
   budget: Float32Array;
-  /** Per-vertex regional ceiling (m) on stacked muscle motion beyond the largest single AU there (Infinity: none). */
   regionCap: Float32Array;
   restNormals: Attribute;
-  /** Head only: welded source graph (connected commissures), soft pins of the delta mush, inversion guard, lid
-   * sphere, and the AU number each capped target belongs to (per-frame soft limit). */
   dynamics?: {
     graph: WeldGraph;
     pin: Float32Array;
@@ -779,27 +662,20 @@ interface Surface {
     contour: Contour;
     lids: LidSphere | null;
     original: readonly (readonly [string, Attribute])[];
-    /** Lateral chin border (welded ids, weights) the per-frame fairing keeps round while the lower face moves. */
     chinBorder: { ids: Uint32Array; weight: Float32Array };
     caps: ReadonlyMap<string, number>;
-    /** Baked jaw correctives at AU26 and AU27 = 1 (welded field). */
     jawFix?: {
       at26: Float64Array;
       at27: Float64Array;
       smile26: Float64Array;
       smile27: Float64Array;
     };
-    /** Welded vertex on the subject's left (region x >= 0). */
     leftSide: Uint8Array;
-    /** Eye closure targets and the union of their rotated lid sheets (per welded vertex). */
     closures: readonly string[];
     sheet: Uint8Array;
-    /** Hidden lining per welded vertex (oral mucosa, lid conjunctiva): not watched by the inversion guard. */
     hidden: Uint8Array;
-    /** Rigid mandible core: per-vertex slot and each mouth AU's own motion there, tangential only (slides on the bone). */
     chin: { slot: Int32Array; follow: readonly (readonly [string, Float32Array])[] };
   };
-  /** Lashes, eye shell, brows: 4 nearest head vertices and weights, to carry the head's refinement. */
   follow?: { ids: Uint32Array; weights: Float32Array };
   neckMask: Float32Array;
   neckIds: number[];
@@ -807,23 +683,13 @@ interface Surface {
   smoothingBuffer: Float32Array;
   frustumCulled: boolean;
 }
-
-/**
- * Compose immutable morphs on the CPU to evaluate anatomy and normals. Write only
- * the nonlinear residual into the GPU base position:
- *   GPU = (rest + desired - linearPose) + sum(weight * originalMorph) = desired.
- * Morph dictionaries/weights remain inspectable and correctives have one writer.
- * Normals are recomputed from desired positions, never from the neutral base.
- */
 export class FacialSurfaceSolver {
   private surfaces: Surface[] = [];
   private oralLinings: Mesh<BufferGeometry, MeshStandardMaterial>[] = [];
   private lastMilliseconds = 0;
   private upperIncisorEdgeY = -0.0658;
   private upperLipEdgeVertex = -1;
-  /** Head refinement this frame (final dynamic displacement minus the authored linear one), carried by followers. */
   private headRefinement: Float32Array | null = null;
-  /** Eyeballs larger than their partner: drawn at the partner's size in proportion to their lid's closure. */
   private globes: {
     eye: Mesh;
     side: string;
@@ -832,16 +698,11 @@ export class FacialSurfaceSolver {
     centre: Vector3;
     ratio: number;
   }[] = [];
-  /** While baking the jaw correctives: receives the guard's repair. */
   private baking: Float64Array | null = null;
   private refineReport: RefineReport | null = null;
-  /** Triangles the inversion guard could not resolve in the last frame (expected 0). */
   private invertedTriangles = 0;
-  /** Mean actual-minus-semantic offset of the mouth (zero for the canonical asset). */
   private readonly mouthShift = [0, 0, 0];
-  /** Fitted chin anchor on the actual surface: the canonical anchor carried by its semantic vertex. */
   private chinAnchor: readonly [number, number, number] = CF01_ANATOMY.chinAnchor;
-  /** Anterior mandibular contact frame, fitted to the lower incisors. */
   private dentalAnchor: readonly [number, number, number] = [0, -0.065, 0.015];
   constructor(meshes: readonly Mesh[]) {
     let upperDentalOffset = 0;
@@ -921,7 +782,6 @@ export class FacialSurfaceSolver {
       const geometry = mutableSurface(source),
         region = semanticRest(source);
       if (mesh.name === 'Head' && region !== rest) {
-        // A refitted chin keeps the jaw calibration (drop, retreat ratio) at the same anatomical point.
         const a = CF01_ANATOMY.chinAnchor,
           n = source.getAttribute('normal');
         let best = Infinity,
@@ -1008,9 +868,6 @@ export class FacialSurfaceSolver {
       if (mesh.name === 'Head') {
         scratch.setIndex(geometry.index);
         {
-          // A real open-front, closed-back mucosal cup seals the deep oral volume
-          // without cutting the source lip/commissure topology. It sits behind the
-          // dental arches, never in the aperture or on the face surface.
           const vertices: number[] = [],
             indices: number[] = [];
           for (let r = 0; r <= 12; r++)
@@ -1020,8 +877,6 @@ export class FacialSurfaceSolver {
                 shrink = Math.sqrt(1 - t * t);
               const x = (0.024 + 0.008 * Math.sin(Math.PI * t)) * shrink * Math.cos(a);
               const y = (0.009 + 0.017 * Math.sin(Math.PI * t)) * shrink * Math.sin(a);
-              // Rim at z=.012 (behind the incisors): at .020 it poked through thinner refitted lower-face skin when
-              // AU12 wraps the lips back onto the dental arch, drawing a black arc under the lower lip.
               vertices.push(x, y, 0.012 - 0.055 * t - 18 * x * x - 20 * y * y * (1 - t));
               if (r < 12 && j < 40) {
                 const a = r * 41 + j,
@@ -1051,7 +906,6 @@ export class FacialSurfaceSolver {
           const lining = new Mesh(cup, material);
           lining.name = 'GEO-FACS-Oral-Lining';
           lining.receiveShadow = true;
-          // The cup is authored around the canonical mouth; follow a refitted one.
           let n = 0;
           for (let i = 0; i < rest.count; i++) {
             if (
@@ -1106,8 +960,6 @@ export class FacialSurfaceSolver {
           muscleMasks[k + 5] = gaussian(ax, 0.045, 0.007) * gaussian(y, -0.007, 0.004) * front;
           muscleMasks[k + 6] = gaussian(x, 0, 0.019) * gaussian(y, -0.059, 0.003) * front;
           muscleMasks[k + 7] = smoothRange(-0.008, 0.008, x);
-          // The upper/lower contact rims overlap in rest space. The authored
-          // parting direction supplies their semantic identity without a hard Y cut.
           const partingY = lipParting
             ? lipParting.getY(i) - (source.morphTargetsRelative ? 0 : rest.getY(i))
             : 0;
@@ -1155,7 +1007,6 @@ export class FacialSurfaceSolver {
           const dz = jaw.getZ(i) - (source.morphTargetsRelative ? 0 : rest.getZ(i));
           const length = Math.hypot(dx, dy, dz);
           if (mesh.name === 'GEO-Teeth') {
-            // Moving lower dental vertices are rigid; fixed upper teeth stay fixed.
             jawMask[i] = length > 0.0005 ? 1 : 0;
             if (jawMask[i] === 0) dentalCorrectionY[i] = upperDentalOffset;
           } else if (mesh.name === 'Head') {
@@ -1164,8 +1015,6 @@ export class FacialSurfaceSolver {
               z = region.getZ(i),
               ax = Math.abs(x);
             const field = lowerFaceJawWeight(x, y, z) * submentalFollow(y, z);
-            // Flat coverage of the lip thickness; a broad feather into surrounding
-            // skin prevents stretching a single rim. Both lips close at the corner.
             const band =
               smoothRange(-0.099, -0.082, y) *
               (1 - smoothRange(-0.058, -0.045, y)) *
@@ -1177,10 +1026,6 @@ export class FacialSurfaceSolver {
               : field;
             jawMask[i] = field * (1 - band) + authoredFollow * band;
             if (oralInterior[i]! > 0 && lipParting) {
-              // The authored mandibular field is continuous around the folded
-              // commissure. AU25's sign is a lip identity, not a skinning weight:
-              // thresholding it made neighbouring inner-wall vertices receive
-              // zero and full jaw travel, tearing the apparent lip junction.
               const innerWeight = authoredFollow;
               jawMask[i] = jawMask[i]! * (1 - oralInterior[i]!) + innerWeight * oralInterior[i]!;
               lipBand[i] = Math.max(band, oralInterior[i]!);
@@ -1192,13 +1037,10 @@ export class FacialSurfaceSolver {
         mirrorRest: Float32Array | undefined,
         mirrorRegion: Float32Array | undefined;
       if (mesh.name === 'Head') {
-        // AU dynamics: refine the authored targets once (tangent sliding, spherical lid closure, soft-tissue follow,
-        // mirror symmetry, anatomical peaks); GPU and CPU then use the same refined deltas. The rest shape is untouched.
         const parting = (i: number) =>
           lipParting ? lipParting.getY(i) - (source.morphTargetsRelative ? 0 : rest.getY(i)) : 0;
         const uv = source.getAttribute('uv'),
           twins = source.hasAttribute('uv') ? mirrorTwins(uv, region) : undefined;
-        // Locate the seam for pinning only; retain its graph edges.
         const atMouth = (i: number) =>
           region.getY(i) > -0.088 && region.getY(i) < -0.048 && Math.abs(region.getX(i)) < 0.034;
         const parts = (a: number, b: number) => {
@@ -1231,7 +1073,6 @@ export class FacialSurfaceSolver {
           if (exclude[i]! > 0.5) lips[c] = 1;
           if (mandibleCoreWeight(x, y, z) > 0.01) core[c] = 1;
         }
-        // The seal: vertices on the lip contact line (an edge across the parting); only these are hard-pinned.
         const sourceIndex = source.index;
         if (sourceIndex)
           for (let k = 0; k < sourceIndex.count; k += 3)
@@ -1244,10 +1085,6 @@ export class FacialSurfaceSolver {
               }
             }
         const restNormals = semanticNormals ?? neutralSurfaceNormals(source);
-        // Eyeball centres in head-local space, from the runtime pivots.
-        // Globe size per eye (head-local eyeball mesh): the two globe meshes are not the same size (the image-left one
-        // is ~0.55 mm larger) while the lids are mirror-exact, so while its lid closes the larger globe is drawn at its
-        // partner's size about its own centre (the iris is covered by then; the open eye is untouched).
         const scene = mesh.parent,
           centres: [number, number, number][] = [],
           globes: number[] = [],
@@ -1285,7 +1122,6 @@ export class FacialSurfaceSolver {
         eyeRadius ||= 0.012;
         const smallest = Math.min(...globes.filter((g) => g > 0));
         eyes.forEach((eye, k) => {
-          // Scaled about the globe's own centre (the geometry is offset inside its mesh).
           const centre = eye.geometry
             .boundingSphere!.center.clone()
             .multiply(eye.scale)
@@ -1300,8 +1136,6 @@ export class FacialSurfaceSolver {
               ratio: smallest / globes[k]!,
             });
         });
-        // Static base (rest plus the neutral repairs) of the inversion guard. It may move any vertex, the seal included:
-        // it only acts on triangles that would flip or collapse.
         const base = weldedPositions(
           graph,
           (i, k) =>
@@ -1313,8 +1147,6 @@ export class FacialSurfaceSolver {
         if (twins)
           for (let i = 0; i < rest.count; i++)
             if (twins[i]! >= 0) mirror[graph.canon[i]!] = graph.canon[twins[i]!]!;
-        // Hidden lining (never watched by the guard): oral mucosa, and lid conjunctiva (within 1.5 mm of its globe,
-        // facing it).
         const hidden = new Uint8Array(graph.count);
         for (let i = 0; i < rest.count; i++) {
           if (oralInterior[i]! > 0.5) {
@@ -1342,15 +1174,11 @@ export class FacialSurfaceSolver {
           mirror,
           hidden,
         );
-        // Mouth/nasal skin must be repaired before it crushes into a dark fold.
-        // Eyelid closure deliberately compresses its margin, retaining its own
-        // 25% floor; feather the transition below the orbital region.
         const compressionFloor = new Float32Array(graph.count);
         for (let i = 0; i < rest.count; i++)
           compressionFloor[graph.canon[i]!] =
             0.25 + 0.2 * (1 - smoothRange(-0.035, -0.015, region.getY(i)));
         guard.minimumEdgeRatio = compressionFloor;
-        // Symmetric input, symmetric jaw: the jaw ownership masks came from the (asymmetric) authored lip parting.
         if (twins)
           for (const mask of [jawMask, lipBand]) {
             const src = Float32Array.from(mask);
@@ -1358,7 +1186,6 @@ export class FacialSurfaceSolver {
               if (twins[i]! >= 0) mask[i] = 0.5 * (src[i]! + src[twins[i]!]!);
           }
         if (twins) {
-          // Mirror frame and mirror-averaged muscle masks (channel 7 is the left/right split: it mirrors to 1 - m).
           const average = (attr: Attribute) =>
             Float32Array.from({ length: rest.count * 3 }, (_, k) => {
               const i = Math.floor(k / 3),
@@ -1398,8 +1225,6 @@ export class FacialSurfaceSolver {
         geometry.morphAttributes.position = morphs;
         const original = targets;
         targets = targets.map(([name, attr]) => [name, refined.get(name) ?? attr] as const);
-        // Chin skin rides the rigid mandible but still slides with the mouth: each mouth AU's own (refined) motion
-        // there, without its normal component.
         const slot = new Int32Array(rest.count).fill(-1),
           coreIds: number[] = [];
         const coreOf = (i: number) =>
@@ -1432,7 +1257,6 @@ export class FacialSurfaceSolver {
               out[k * 3 + 1] = dy - dn * ny;
               out[k * 3 + 2] = dz - dn * nz;
             });
-            // Bilateral targets slide both chin halves alike (the rest normals are not quite mirrored).
             if (twins && name.endsWith('_B')) {
               const src = Float32Array.from(out);
               coreIds.forEach((i, k) => {
@@ -1450,8 +1274,6 @@ export class FacialSurfaceSolver {
           const au = auOf(name);
           if (au !== null && AU_PEAK_IPD[au] !== undefined) caps.set(name, au);
         }
-        // Cavity depth is a continuous field through the folded commissure;
-        // lip-identity cuts used by morph refinement must not split this field.
         recess = smoothWeight(weldGraph(source), oralInterior, 32);
         if (twins) {
           const src = Float32Array.from(recess);
@@ -1460,7 +1282,6 @@ export class FacialSurfaceSolver {
         }
         const semantic = weldedPositions(graph, (i, k) => region.getComponent(i, k)),
           pin = softPins(graph, semantic, seal, lips, core);
-        // The nasolabial sulcus keeps its crease under the per-frame mush (soft pin 0.65 along the fold line).
         for (let i = 0; i < rest.count; i++) {
           if (region.getZ(i) < 0) continue;
           const { s, t } = nasolabial(region.getX(i), region.getY(i)),
@@ -1473,14 +1294,12 @@ export class FacialSurfaceSolver {
               (1 - smoothRange(0.85, 1, t)),
           );
         }
-        // Mirror-averaged per welded vertex (pins, contour zones), like every other static mask of the head.
         const mirrored = (values: Float32Array) => {
           const src = Float32Array.from(values);
           for (let c = 0; c < graph.count; c++)
             if (mirror[c]! >= 0) values[c] = 0.5 * (src[c]! + src[mirror[c]!]!);
         };
         mirrored(pin);
-        // Contour zones: zygoma to cheek apple, jaw angle to chin (no lips, nasolabial crease or lid aperture).
         const zoneOf = new Float32Array(graph.count),
           contourNormal = new Float32Array(graph.count * 3);
         for (let i = 0; i < rest.count; i++) {
@@ -1553,9 +1372,6 @@ export class FacialSurfaceSolver {
             )
           : mandibleCoreWeight(region.getX(i), region.getY(i), region.getZ(i)),
       );
-      // Nasal framework budget: however many mouth and cheek AUs stack, the tip and columella move at most 0.022 IPD
-      // (1.25 mm) and the alar wings 1.8 mm (soft). The nose itself only (from 48.5 mm below the eye line up): the framework's feather
-      // into the upper lip is a load-time hold, and a hard cap there flipped the philtrum in the open smile.
       const budget = Float32Array.from({ length: rest.count }, (_, i) => {
         if (mesh.name !== 'Head' || region.getY(i) < -0.0485) return Infinity;
         const { core, ala } = nasalFramework(region.getX(i), region.getY(i), region.getZ(i));
@@ -1604,7 +1420,6 @@ export class FacialSurfaceSolver {
     }
     this.surfaces.sort((a, b) => Number(b.mesh.name === 'Head') - Number(a.mesh.name === 'Head'));
     const head = this.surfaces.find((s) => s.mesh.name === 'Head');
-    // Candidate skin for followers: the eye/brow region (keeps the load-time nearest-neighbour search small).
     const candidates: number[] = [];
     if (head)
       for (let j = 0; j < head.rest.count; j++)
@@ -1654,12 +1469,6 @@ export class FacialSurfaceSolver {
         surface.follow = { ids, weights };
       }
   }
-
-  /** Jaw correctives: the procedural jaw rotation never passes through the load-time morph refinement, so its own
-   * inversions (and those of a smile on an open jaw) are repaired once here with the full guard budget, at AU26 and
-   * AU27 = 1, alone and with AU12 = 1; per frame the repair is replayed linearly in the jaw angle, the smile part per
-   * side by that side's AU12, and the per-frame guard only meets what other combinations add. `pose` drives the
-   * runtime (coupling and correctives included) to a set of AU levels. */
   bakeCorrectives(pose: (levels: Readonly<Record<string, number>>) => void): void {
     const dynamics = this.surfaces.find((s) => s.mesh.name === 'Head')?.dynamics;
     if (!dynamics) return;
@@ -1680,7 +1489,6 @@ export class FacialSurfaceSolver {
     dynamics.jawFix = { at26, at27, smile26, smile27 };
     pose({});
   }
-
   apply(
     weights: Readonly<Record<string, number>>,
     aus: Readonly<Record<string, AUSides>>,
@@ -1690,7 +1498,6 @@ export class FacialSurfaceSolver {
     const supplement = supplementalPose(aus);
     const hasSupplement = Object.values(supplement).some((value) => value !== 0);
     const au = (id: string, side: 'left' | 'right') => aus[id]?.[side] ?? 0;
-    // A mandible is one bone: unilateral commands cannot shear its two halves.
     const angleL = Math.max(au('AU26', 'left'), au('AU26', 'right')) * CF01_ANATOMY.jaw26Radians;
     const angleR = Math.max(
       angleL,
@@ -1699,9 +1506,6 @@ export class FacialSurfaceSolver {
     const jawAngle = Math.max(angleL, angleR);
     const jawTravel = constrainedJawDisplacement(jawAngle, this.chinAnchor);
     const transformJaw = jawTransform(jawAngle, this.chinAnchor);
-    // Skin at the oral rim follows jawTravel. Seat the rigid dental arch in that
-    // same contact frame; the chin's anterior glide otherwise advances the lower
-    // incisors through the stationary-depth lip by almost 7 mm at AU26=1.
     const dentalArc = transformJaw(...this.dentalAnchor);
     const dentalSeat = this.dentalAnchor.map((v, k) => v + jawTravel[k]! - dentalArc[k]!);
     const oralOpening = Math.min(1.25, Math.max(angleL, angleR) / CF01_ANATOMY.jaw26Radians);
@@ -1730,9 +1534,6 @@ export class FacialSurfaceSolver {
       const parting = surface.lipParting;
       const caps = surface.dynamics?.caps,
         capped: number[] = [];
-      // Antagonists: the lip sphincter (AU18, AU22, AU23) and the radial corner pull (AU12, AU13, AU20) work against each
-      // other; with both groups on, each is damped by half the weaker group's strength (both full: they average rather
-      // than add, so the upper lip keeps its roll instead of stretching flat over the teeth).
       const strength = (pattern: RegExp) =>
         Object.entries(weights).reduce(
           (m, [name, w]) => (pattern.test(name) ? Math.max(m, Math.abs(w)) : m),
@@ -1760,16 +1561,12 @@ export class FacialSurfaceSolver {
             cap,
           };
         });
-      // Anatomical limit after all secondary coupling: each capped AU's summed motion is soft-saturated per vertex.
       const limits = capped.map((au) => AU_PEAK_IPD[au]! * HEAD_IPD),
         bucket = new Float64Array(capped.length * 3);
       const chinSlot = surface.dynamics?.chin.slot;
       const chinFollow = (surface.dynamics?.chin.follow ?? [])
         .filter(([name]) => (weights[name] ?? 0) !== 0)
         .map(([name, add]) => [weights[name]!, add] as const);
-      // Mirror frame (head): rest and semantic coordinates averaged with the UV twin, so the procedural mouth terms
-      // see both commissures at the same place relative to their own rest position (the base mesh is 2-3 mm off-mirror
-      // there) and a symmetric input moves both sides alike.
       const R = flat(rest),
         S = surface.mirrorRegion ?? flat(region),
         F = surface.mirrorRest ?? R,
@@ -1855,8 +1652,6 @@ export class FacialSurfaceSolver {
             z = rz + ez * s;
           }
         }
-        // Regional ceiling on stacking: the muscle motion here (jaw and lip parting aside) may exceed the region's cap only
-        // as far as the largest single AU does; beyond that it saturates (C1, at most a quarter more).
         const regional = surface.regionCap[i]!;
         if (regional < Infinity) {
           const mx = x - rx - jx - px,
@@ -1872,8 +1667,6 @@ export class FacialSurfaceSolver {
           }
         }
         if (mesh.name === 'Head' || mesh.name === 'GEO-Teeth') {
-          // AU25 parts soft tissue only. The imported target also translated
-          // the chin and flared the upper rim; remove that contribution first.
           x -= px;
           y -= py;
           z -= pz;
@@ -1900,13 +1693,11 @@ export class FacialSurfaceSolver {
             const owner = lowerLipOwner(sx, sy, partingY);
             const partingIntensity =
               part25L * muscleMasks[i * 8 + 7]! + part25R * (1 - muscleMasks[i * 8 + 7]!);
-            // Jaw closed: the lens of lipPartWeight. As the jaw drops (to AU26) the lips part across the whole width.
             const jawShare = Math.min(1, angle / CF01_ANATOMY.jaw26Radians),
               partShare = lipPartWeight(sx, owner) * (1 - jawShare) + jawMask[i]! * jawShare;
             y -= 0.003 * partingIntensity * partShare * lipBand[i]!;
             const k = i * 8,
               corner = muscleMasks[k]!;
-            // Corners that widen (AU12/15/20) wrap back around the dental arch instead of sliding straight out.
             if ((smile > 0 || depress > 0 || stretch > 0) && corner > 1e-7) {
               const radius2 = fx * fx + (fz - CF01_ANATOMY.dentalCenterZ) ** 2,
                 posedX = x - rx + fx;
@@ -1914,8 +1705,6 @@ export class FacialSurfaceSolver {
                 CF01_ANATOMY.dentalCenterZ +
                 Math.sqrt(Math.max(0.000025, radius2 - posedX * posedX));
               const wrap = Math.max(-0.005, Math.min(0, dentalZ - fz));
-              // Replace the mouth's linear smile depth component with the dental arc;
-              // retain depth produced by other AUs and the anatomical jaw.
               let originalDepth = 0;
               for (const { attr, weight, smile: isSmile } of active)
                 if (isSmile) originalDepth += (attr[i * 3 + 2]! - absolute * rz) * weight;
@@ -1934,11 +1723,6 @@ export class FacialSurfaceSolver {
               z -= 0.0008 * opening * muscleMasks[k + 6]!;
             }
             if (opening > 0) {
-              // r84: a dropped jaw draws the lips taut off the teeth. The lower lip's rim slides down its own teeth
-              // (2 mm at the centre at AU27, feathered over the lip's 20 mm, none at the corners), so the lower crowns
-              // show; the upper lip's rim rises 1 mm off the upper teeth. It fades out under a full smile, which
-              // already bares them. (2.2 and 1.8 mm over half those heights left 60 more short skin edges in the open
-              // smile, on the lower lip and where the upper lip met the held alar base.)
               const span = 1 - (Math.abs(sx) / CF01_ANATOMY.mouthHalfWidth) ** 2;
               if (span > 0) {
                 const taut =
@@ -1954,19 +1738,14 @@ export class FacialSurfaceSolver {
               }
             }
             if (opening > 0 || partingIntensity > 0) {
-              // Jaw closed: the mucosal recess keeps to the lens of the parting (it opened a slit corner to corner).
               const jawIntensity = Math.max(
                 partingIntensity * 0.4 * (lipPartWeight(sx, 1) / 0.75) * (1 - jawShare) +
                   partingIntensity * 0.4 * jawShare,
                 Math.min(1, angle / CF01_ANATOMY.jaw26Radians),
               );
-              // Only recess the posterior cavity. Pulling the inner lip wall
-              // backwards sends it through the incisors/gingiva it must enclose.
               const posterior = 1 - smoothRange(-0.018, 0.008, S[i * 3 + 2]!);
               z -= 0.008 * jawIntensity * recess[i]! * posterior;
             }
-            // Narrow trough plus tangential convergence beside a broad cheek bulge.
-            // The displacement has zero support at neutral; do not carve static wrinkles.
             const distance = muscleMasks[k + 3]!;
             const compression = Math.max(smile, cheek * 0.55);
             const pinch = muscleMasks[k + 2]! * compression;
@@ -1983,13 +1762,8 @@ export class FacialSurfaceSolver {
         z += surface.lipCorrection[i * 3 + 2]!;
         y += surface.dentalCorrectionY[i]!;
         if (mesh.name === 'Head') {
-          // Blendshapes describe soft tissue, not independent bone motions.
-          // Project the mandibular core back to its one rigid transform after
-          // all muscles, preserving volume even during composite expressions.
           const core = surface.core[i]!;
           if (core > 0) {
-            // The rigid core starts from the corrected neutral (lip and face fairing included): without the lip
-            // correction it threw the chin fairing away wherever the core weight was 1, and the two knobs came back.
             const lc = surface.lipCorrection;
             const bone = transformJaw(
               rx + lc[i * 3]!,
@@ -2001,7 +1775,6 @@ export class FacialSurfaceSolver {
             z = z * (1 - core) + bone[2] * core;
             const k = chinSlot ? chinSlot[i]! : -1;
             if (k >= 0 && chinFollow.length) {
-              // The slide is tangent at rest; carry it with the bone so it stays on the (rotated) chin surface.
               let fx = 0,
                 fy = 0,
                 fz = 0;
@@ -2039,7 +1812,6 @@ export class FacialSurfaceSolver {
           z += extra[2];
         }
         if (surface.follow && this.headRefinement) {
-          // Lashes, eye shell and brows keep their authored motion plus the skin's refinement under them.
           const { ids, weights } = surface.follow,
             h = this.headRefinement;
           for (let k = i * 4; k < i * 4 + 4; k++) {
@@ -2059,8 +1831,6 @@ export class FacialSurfaceSolver {
           Math.min(1, Math.max(angleL, angleR) / CF01_ANATOMY.jaw26Radians),
         );
       if (mesh.name === 'Head' && jawAngle > 0) {
-        // Project the submental displacement onto its inward tangent half-space.
-        // Applied after smoothing, so the neck pass cannot reintroduce a balloon.
         for (let i = 0; i < rest.count; i++) {
           if (
             region.getY(i) > -0.115 ||
@@ -2095,7 +1865,6 @@ export class FacialSurfaceSolver {
       if (surface.dynamics) {
         this.applyDynamics(surface, weights, jawAngle, au('AU12', 'left'), au('AU12', 'right'));
         for (const { eye, side, rest, position, centre, ratio } of this.globes) {
-          // Closure beyond the resting lid height: the open eye keeps its own size.
           const lid =
             RESTING_LID_CLOSURE * (1 - Math.min(1, au('AU5', side === 'L' ? 'left' : 'right')));
           const closing = Math.max(
@@ -2123,12 +1892,6 @@ export class FacialSurfaceSolver {
     }
     this.lastMilliseconds = performance.now() - started;
   }
-
-  /** Head, after the anatomical and neck passes: soft-pinned delta mush over the dynamic displacement (with pinned
-   * lip rims and closing lids), eyelid skin slides on its own globe at its rest radius (plus that globe's size
-   * lift), the baked jaw correctives are added, then a short inversion guard relaxes any visible triangle that would
-   * still flip or collapse. Records the refinement (final dynamic displacement minus the authored linear one) for the
-   * follower meshes. */
   private applyDynamics(
     surface: Surface,
     weights: Readonly<Record<string, number>>,
@@ -2161,7 +1924,6 @@ export class FacialSurfaceSolver {
         P[i * 3 + 2]! - R[i * 3 + 2]! - neutralCorrection[i]! - lipCorrection[i * 3 + 2]!;
     }
     const field = weldField(graph, disp);
-    // The closing lid sheet is a rigid rotation: while a closure is active the mush leaves it alone.
     const closing = dynamics.closures.reduce(
       (m, name) => Math.max(m, Math.abs(weights[name] ?? 0)),
       0,
@@ -2191,8 +1953,6 @@ export class FacialSurfaceSolver {
         const px = rest.getX(i) + field[c * 3]! - cx,
           py = rest.getY(i) + field[c * 3 + 1]! - cy,
           pz = rest.getZ(i) + field[c * 3 + 2]! - cz;
-        // Sunken skin is pushed out in full; skin raised off the sphere (the cheek raiser bunching the lower lid forward)
-        // is pulled back only by LID_PULL_IN, so it keeps some fullness and its canthal skin is not folded into short edges.
         const r = Math.hypot(px, py, pz),
           s =
             (lids.radius[k]! / Math.max(r, 1e-9) - 1) *
@@ -2202,8 +1962,6 @@ export class FacialSurfaceSolver {
         field[c * 3 + 1]! += py * s;
         field[c * 3 + 2]! += pz * s;
       }
-    // Lateral chin border: stacked mouth AUs must not fold the chin corners into a ridge; the moving surface there is
-    // faired in posed space (nothing changes at rest).
     fairMoving(
       graph,
       dynamics.guard.base,
@@ -2212,7 +1970,6 @@ export class FacialSurfaceSolver {
       dynamics.chinBorder.weight,
       CHIN_BORDER_FAIRING,
     );
-    // Baked jaw correctives, linear in the jaw angle (0 -> AU26 -> AU27); the smile part scaled per side by AU12.
     const fix = dynamics.jawFix,
       a26 = CF01_ANATOMY.jaw26Radians,
       a27 = CF01_ANATOMY.jaw27Radians;
@@ -2232,9 +1989,6 @@ export class FacialSurfaceSolver {
             smile * ((slo ? slo[k]! : 0) * (1 - t) + shi[k]! * t);
       }
     }
-    // Inversion guard (visible skin, dirty region, an 8-iteration budget; the full budget while baking) on mirrored
-    // patches; its repair is then averaged with the mirror image (the mouth interior is not quite mirror-meshed) and
-    // what that touched is rechecked.
     const before = Float64Array.from(field),
       mirror = dynamics.guard.mirror,
       residual: number[] = [];
@@ -2267,7 +2021,6 @@ export class FacialSurfaceSolver {
       }
     this.invertedTriangles = inversionsAround(dynamics.guard, field, touched);
     if (this.baking) for (let k = 0; k < field.length; k++) this.baking[k] = field[k]! - before[k]!;
-    // UV-split duplicates take the one welded value, so no seam can open or fold.
     for (let i = 0; i < n; i++) {
       const c = graph.canon[i]!,
         dx = field[c * 3]! - disp[i * 3]!,
@@ -2280,7 +2033,6 @@ export class FacialSurfaceSolver {
       disp[i * 3 + 1]! += dy;
       disp[i * 3 + 2]! += dz;
     }
-    // Authored (unrefined) linear displacement, for what the followers' own morphs already carry.
     const refinement = disp;
     const absolute = surface.source.morphTargetsRelative ? 0 : 1;
     for (const [name, attr] of dynamics.original) {
@@ -2291,7 +2043,6 @@ export class FacialSurfaceSolver {
     }
     this.headRefinement = refinement;
   }
-
   private smoothNeckJunction(surface: Surface, opening: number): void {
     const { scratch, geometry, rest, source, neckIds, neighbors, neckMask, smoothingBuffer } =
       surface;
@@ -2299,8 +2050,6 @@ export class FacialSurfaceSolver {
     const base = geometry.getAttribute('position');
     const normal = source.getAttribute('normal');
     if (!normal) return;
-    // Smooth the displacement tangentially, rather than shrinking the neutral
-    // neck or the rigid chin. Two bounded Jacobi passes cannot accumulate drift.
     for (let pass = 0; pass < 2; pass++) {
       smoothingBuffer.set(posed.array);
       for (const i of neckIds) {
@@ -2347,7 +2096,6 @@ export class FacialSurfaceSolver {
       }
     }
   }
-
   getDiagnostics(): {
     surfaces: number;
     lastMilliseconds: number;

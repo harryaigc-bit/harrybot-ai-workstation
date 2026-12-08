@@ -24,7 +24,6 @@ export const workReferenceSchema = z
     description: z.string().trim().min(1).max(4000),
   })
   .strict();
-
 export const voiceAgeGroupSchema = z.enum(['child', 'teen', 'young', 'middle', 'elder']);
 export const cloudVoiceDesignKindSchema = z.enum([
   'minimax_voice_design',
@@ -43,7 +42,6 @@ export const preferredVoiceEngineModeSchema = z.enum([
 ]);
 export const openSourceVoiceEngineSchema = z.enum(['cosyvoice2', 'indextts', 'f5tts']);
 export const openSourceVoiceApiModeSchema = z.enum(['cosyvoice', 'openai_audio', 'comfyui']);
-
 export const voiceEngineSaveSchema = z
   .object({
     preferredProvider: preferredVoiceEngineModeSchema.optional(),
@@ -63,7 +61,7 @@ export const voiceEngineSaveSchema = z
           .string()
           .trim()
           .max(2048)
-          .refine((value) => !value || isAllowedEndpointUrl(value, true))
+          .refine((value) => !value || isAllowedVolcengineEndpoint(value))
           .optional(),
         model: z.string().trim().max(120).optional(),
       })
@@ -86,7 +84,7 @@ export const voiceEngineSaveSchema = z
           .string()
           .trim()
           .max(2048)
-          .refine((value) => !value || isAllowedEndpointUrl(value, true))
+          .refine((value) => !value || isAllowedVolcengineEndpoint(value))
           .optional(),
         iclSpeakerId: z.string().trim().max(120).optional(),
       })
@@ -107,7 +105,6 @@ export const voiceEngineSaveSchema = z
       .optional(),
   })
   .strict();
-
 export const voiceDesignPreviewSchema = z
   .object({
     projectId: projectIdentifier,
@@ -124,7 +121,6 @@ export const voiceDesignPreviewSchema = z
     externalVoiceId: z.string().trim().max(120).optional(),
   })
   .strict();
-
 export const voiceLockCharacterSeedSchema = z
   .object({
     projectId: projectIdentifier,
@@ -144,7 +140,6 @@ export const voiceLockCharacterSeedSchema = z
     ageGroup: voiceAgeGroupSchema.optional(),
   })
   .strict();
-
 export const exportVoiceSampleSchema = z
   .object({
     projectId: projectIdentifier,
@@ -152,7 +147,6 @@ export const exportVoiceSampleSchema = z
     suggestedFileName: z.string().trim().min(1).max(160).optional(),
   })
   .strict();
-
 export const voiceprintSchema = z
   .object({
     projectId: projectIdentifier,
@@ -167,12 +161,20 @@ export const voiceprintSchema = z
     audioAssetId: identifier.optional(),
   })
   .strict();
-
 export const productionRefineSchema = z.union([
   z.object({ projectId: identifier, stateId: identifier }).strict(),
   z.object({ projectId: identifier, workId: identifier, workEntryId: identifier }).strict(),
 ]);
-
+function isAllowedVolcengineEndpoint(value: string): boolean {
+  try {
+    const u = new URL(value);
+    if (u.username || u.password || /[?#]/.test(u.href) || u.protocol !== 'https:') return false;
+    const host = u.hostname.toLowerCase();
+    return host === 'openspeech.bytedance.com' || host.endsWith('.bytedance.com') || host.endsWith('.volces.com');
+  } catch {
+    return false;
+  }
+}
 function isAllowedEndpointUrl(value: string, allowLoopbackHttp: boolean): boolean {
   try {
     const u = new URL(value);
@@ -187,7 +189,6 @@ function isAllowedEndpointUrl(value: string, allowLoopbackHttp: boolean): boolea
     return false;
   }
 }
-
 export const imageSettingsSchema = z
   .object({
     baseUrl: z
@@ -336,7 +337,6 @@ export const commandSchema = z.discriminatedUnion('action', [
     })
     .strict(),
 ]);
-/** Only deliberately constructed errors may cross the agent boundary. Never forward provider bodies. */
 export class AgentError extends Error {
   constructor(
     readonly code: string,

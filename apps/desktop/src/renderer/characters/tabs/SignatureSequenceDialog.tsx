@@ -10,12 +10,10 @@ import { composeBehaviorVideoPrompt } from '@hairuibo/shared-types';
 import { Dialog } from '../../shell/Dialog';
 import { Icon } from '../../shell/Icon';
 import { BehaviorLookScopePicker } from './BehaviorLookScopePicker';
-
 const nextId = (prefix: string): string =>
   typeof globalThis.crypto?.randomUUID === 'function'
     ? `${prefix}-${globalThis.crypto.randomUUID().slice(0, 8)}`
     : `${prefix}-${Date.now().toString(36)}`;
-
 function splitTriggerInput(raw: string): string[] {
   const out = new Set<string>();
   for (const part of raw.split(/[,，、;；\n]+/u)) {
@@ -24,7 +22,6 @@ function splitTriggerInput(raw: string): string[] {
   }
   return [...out];
 }
-
 export function SignatureSequenceDialog({
   initial,
   currentStateId,
@@ -57,10 +54,8 @@ export function SignatureSequenceDialog({
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
   const parsedTriggers = splitTriggerInput(triggerText);
   const otherStates = states.filter((item) => item.id !== currentStateId);
-
   const addBeat = (): void => {
     setBeats((list) => [
       ...list,
@@ -73,15 +68,12 @@ export function SignatureSequenceDialog({
       },
     ]);
   };
-
   const updateBeat = (id: string, patch: Partial<CharacterBehaviorBeat>): void => {
     setBeats((list) => list.map((b) => (b.id === id ? { ...b, ...patch } : b)));
   };
-
   const removeBeat = (id: string): void => {
     setBeats((list) => list.filter((b) => b.id !== id));
   };
-
   const synthesizeFromBeats = (): void => {
     const validBeats = beats.filter((b) => b.action.trim().length > 0);
     if (validBeats.length === 0) {
@@ -101,7 +93,6 @@ export function SignatureSequenceDialog({
     });
     setVideoPrompt(composed);
   };
-
   const submit = (): void => {
     if (busy || readOnly) return;
     const cleanName = name.trim();
@@ -134,7 +125,6 @@ export function SignatureSequenceDialog({
       setError('请至少选择一个适用形象。');
       return;
     }
-
     const behavior: CharacterBehavior = {
       id: initial?.id ?? nextId('beh'),
       kind: 'SIGNATURE_SEQUENCE',
@@ -155,7 +145,6 @@ export function SignatureSequenceDialog({
         : {}),
       updatedAt: new Date().toISOString(),
     };
-
     setBusy(true);
     setError(null);
     void onSave(behavior)
@@ -167,7 +156,6 @@ export function SignatureSequenceDialog({
         setBusy(false);
       });
   };
-
   return (
     <Dialog
       title={initial?.name ? `编辑招牌动作序列 · ${initial.name}` : '新建招牌动作序列'}
@@ -265,7 +253,6 @@ export function SignatureSequenceDialog({
             )}
           </div>
         </div>
-
         <BehaviorLookScopePicker
           value={lookBinding}
           onChange={setLookBinding}
@@ -273,7 +260,6 @@ export function SignatureSequenceDialog({
           readOnly={readOnly}
           label="适用形象范围（触发该动作前角色可能处于哪些形象）"
         />
-
         <div className="field">
           <div className="char-beh-sec-head">
             <label>动作分拍拆解（写清每一步画面节奏）</label>
@@ -359,7 +345,6 @@ export function SignatureSequenceDialog({
             ))}
           </div>
         </div>
-
         <div className="field">
           <label htmlFor="sig-video-prompt">生视频视觉提示词（生成提示词及导入作品集时直接展开使用）</label>
           <textarea

@@ -1,10 +1,7 @@
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import type { Session } from 'electron';
-
 const MAX_RECEIPT_BYTES = 1024 * 1024;
-
-/** Chromium can replay a buffered POST when a pooled HTTP connection drops. */
 export async function sendVideoPromptOnce(
   mirrorSession: Session,
   url: string,
@@ -24,9 +21,7 @@ export async function sendVideoPromptOnce(
     headers.set('Cookie', cookies.map(({ name, value }) => `${name}=${value}`).join('; '));
   }
   headers.set('Content-Length', String(body.byteLength));
-
   const send = target.protocol === 'https:' ? httpsRequest : httpRequest;
-  // A fresh Node HTTP request has no automatic replay or redirect handling.
   return new Promise((resolve, reject) => {
     const request = send(target, {
       agent: false,

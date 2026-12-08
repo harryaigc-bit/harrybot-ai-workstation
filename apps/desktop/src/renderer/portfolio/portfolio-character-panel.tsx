@@ -6,13 +6,11 @@ import { selectedPortfolioScope } from './portfolio-ui-state';
 import type { PortfolioViewProps } from './portfolio-view-props';
 import { portfolioDisabled } from './portfolio-view-props';
 import { lookColor } from '../shell/look-color';
-
 export function PortfolioCharacterPanel({ state, store }: PortfolioViewProps): React.ReactElement {
   const [editing, setEditing] = useState<{ existing: PortfolioCharacterView | null } | null>(null);
   const scope = selectedPortfolioScope(state);
   const characters = state.segmentView?.characters ?? [];
   const assetMetaMap = state.sources?.assetMeta ?? {};
-
   const groupedCharacters = useMemo(() => {
     const map = new Map<
       string,
@@ -41,7 +39,6 @@ export function PortfolioCharacterPanel({ state, store }: PortfolioViewProps): R
     }
     return [...map.values()];
   }, [characters]);
-
   return (
     <section className="pf-panel" data-panel="CHARACTER">
       <div className="pf-panel-head">

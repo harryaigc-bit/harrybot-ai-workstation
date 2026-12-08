@@ -11,16 +11,20 @@ import {
   readPromptSegmentationPrefs,
   resolveEffectiveMaxSegmentSeconds,
 } from '../settings/settings-preferences';
-import { resolvePromptPlanningModelFromRoute } from '../settings/capability-routing';
+import {
+  resolvePortfolioPlanningModelFromRoute,
+  resolvePromptPlanningModelFromRoute,
+} from '../settings/capability-routing';
 import { emitStructureChanged } from '../shell/structure-events';
 import { PROMPT_WORKSPACE_EXTERNAL_EVENT } from './prompt-handoff';
-import { defaultMaxSegmentSecondsForModel } from './prompt-model';
 import { matchScriptSceneToPortfolioUnit } from './script-scene-match';
-
 export function roundSegmentSeconds(value: number): number {
   return Math.round(value * 10) / 10;
 }
-
+export function resolvePortfolioPlanningModelId(models: PromptModelOptions | null): string {
+  if (!models?.planning.length) return '';
+  return resolvePortfolioPlanningModelFromRoute(models);
+}
 export function restorePromptPlanningModelId(
   projectId: string,
   models: PromptModelOptions | null,
@@ -47,7 +51,6 @@ export function restorePromptPlanningModelId(
     ''
   );
 }
-
 export function buildUniformSegmentDurations(
   count: number,
   perSeconds: number,
@@ -61,8 +64,8 @@ export function buildUniformSegmentDurations(
   if (!Number.isInteger(count) || count < 1 || count > 180) {
     throw new Error('段数需为 1–180 之间的整数。');
   }
-  if (!Number.isFinite(perSeconds) || perSeconds < 5 || perSeconds > 30) {
-    throw new Error('每段时长需在 5–30 秒之间。');
+  if (!Number.isFinite(perSeconds) || perSeconds < 3 || perSeconds > 30) {
+    throw new Error('每段时长需在 3–30 秒之间。');
   }
   const per = roundSegmentSeconds(perSeconds);
   const totalSeconds = roundSegmentSeconds(count * per);
@@ -74,7 +77,6 @@ export function buildUniformSegmentDurations(
     maxSegmentSeconds: Math.min(30, Math.max(15, Math.ceil(per))),
   };
 }
-
 export interface PlanSceneSegmentsOptions {
   readonly projectId: string;
   readonly sessionId: string;
@@ -86,17 +88,15 @@ export interface PlanSceneSegmentsOptions {
   readonly targetDurationSeconds?: number | null;
   readonly planningModelId?: string;
   readonly maxSegmentSeconds?: number;
+  readonly minSegmentSeconds?: number;
   readonly portfolio?: PortfolioLoadView | null;
 }
-
 export interface PlanSceneSegmentsResult {
   readonly totalSeconds: number;
   readonly segmentCount: number;
   readonly segments: readonly { readonly seconds: number; readonly reason: string }[];
   readonly skippedReason?: string;
 }
-
-/** Runs AI Story-Beat segmentation for a single scene/episode and syncs it to Portfolio timeline. */
 export async function planSceneSegmentsWithAi(
   options: PlanSceneSegmentsOptions,
 ): Promise<PlanSceneSegmentsResult> {
@@ -105,7 +105,6 @@ export async function planSceneSegmentsWithAi(
   if (typeof api.promptWorkspace?.PLAN_SEGMENTS !== 'function') {
     throw new Error('当前环境暂不支持 AI 自动分段。');
   }
-
   let portfolio = options.portfolio ?? null;
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
   if (!portfolio && typeof api.portfolio?.LOAD === 'function') {
@@ -118,11 +117,9 @@ export async function planSceneSegmentsWithAi(
       })
       .catch(() => null);
   }
-
   let scriptId = options.scriptId;
   let headingBlockId = options.headingBlockId;
   let scriptEstimatedSeconds: number | null = null;
-
   if (!scriptId || !headingBlockId) {
     if (
       typeof api.listScriptDocuments === 'function' &&
@@ -163,13 +160,11 @@ export async function planSceneSegmentsWithAi(
       }
     }
   }
-
   if (!scriptId || !headingBlockId) {
     throw new Error(
       '未找到本场对应的剧本内容，请先在写作台补充本场剧本，或使用「一键自主创建」手动创建分段。',
     );
   }
-
   const [workspaceView, models] = await Promise.all([
     api.promptWorkspace.LOAD({
       projectId: options.projectId,
@@ -184,30 +179,28 @@ export async function planSceneSegmentsWithAi(
       requestId: crypto.randomUUID(),
     }),
   ]);
-
   const requestedPlanningId = options.planningModelId;
   const resolvedPlanningId =
     requestedPlanningId &&
     models.planning.some((item) => item.id === requestedPlanningId && item.available)
       ? requestedPlanningId
-      : restorePromptPlanningModelId(options.projectId, models);
-
+      : resolvePortfolioPlanningModelId(models);
   if (!resolvedPlanningId) {
-    throw new Error('请先在「提示词 → 生成来源」中配置可用的规划模型或 CLI。');
+    throw new Error('请先在「设置 → 能力渠道 → AI 助手 / 作品集」中配置可用的规划渠道。');
   }
-
   const base = workspaceView.state;
   const segPrefs = readPromptSegmentationPrefs();
-  const modelCap = defaultMaxSegmentSecondsForModel(base.configuration.targetModel, models);
   const maxSegmentSeconds =
-    options.maxSegmentSeconds ?? resolveEffectiveMaxSegmentSeconds(segPrefs, modelCap);
-
+    typeof options.maxSegmentSeconds === 'number' && Number.isFinite(options.maxSegmentSeconds)
+      ? Math.min(30, Math.max(5, Math.round(options.maxSegmentSeconds)))
+      : resolveEffectiveMaxSegmentSeconds(segPrefs, 15);
   const portfolioEstimated =
     portfolio?.sources.divisions.find((div) => div.id === options.divisionId)?.scene
       ?.estimatedDurationSeconds ?? null;
   const rawTargetDuration =
-    options.targetDurationSeconds ?? scriptEstimatedSeconds ?? portfolioEstimated;
-
+    options.targetDurationSeconds === null
+      ? null
+      : (options.targetDurationSeconds ?? scriptEstimatedSeconds ?? portfolioEstimated);
   const selection = {
     ...base.selection,
     storyId: options.storyId,
@@ -217,7 +210,6 @@ export async function planSceneSegmentsWithAi(
   delete selection.locationId;
   delete selection.anchorIds;
   delete selection.blockingPresetIds;
-
   const controls = {
     ...base.controls,
     maxSegmentSeconds,
@@ -230,13 +222,12 @@ export async function planSceneSegmentsWithAi(
   if (
     typeof rawTargetDuration === 'number' &&
     Number.isFinite(rawTargetDuration) &&
-    rawTargetDuration >= 5
+    rawTargetDuration >= 3
   ) {
     controls.targetDuration = roundSegmentSeconds(rawTargetDuration);
   } else {
     delete controls.targetDuration;
   }
-
   const draft: PromptWorkspaceDraft = {
     configuration: base.configuration,
     selection,
@@ -250,7 +241,6 @@ export async function planSceneSegmentsWithAi(
     assetSelections: base.assetSelections ?? [],
     materialPlacements: base.materialPlacements ?? [],
   };
-
   const response = await api.promptWorkspace.PLAN_SEGMENTS({
     projectId: options.projectId,
     sessionId: options.sessionId,
@@ -262,9 +252,11 @@ export async function planSceneSegmentsWithAi(
       ? { antigravityModelId: readAntigravityPlanningModel() }
       : {}),
     maxSegmentSeconds,
+    ...(options.minSegmentSeconds !== undefined
+      ? { minSegmentSeconds: options.minSegmentSeconds }
+      : {}),
     syncToPortfolio: true,
   });
-
   emitStructureChanged({
     projectId: options.projectId,
     storyId: options.storyId,
@@ -273,7 +265,6 @@ export async function planSceneSegmentsWithAi(
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new Event(PROMPT_WORKSPACE_EXTERNAL_EVENT));
   }
-
   return {
     totalSeconds: response.totalSeconds,
     segmentCount: response.segments.length,
@@ -286,7 +277,6 @@ export async function planSceneSegmentsWithAi(
       : {}),
   };
 }
-
 export interface CreateUniformSceneSegmentsOptions {
   readonly projectId: string;
   readonly sessionId: string;
@@ -296,8 +286,6 @@ export interface CreateUniformSceneSegmentsOptions {
   readonly segmentCount: number;
   readonly segmentDurationSeconds: number;
 }
-
-/** Batch-creates `segmentCount` equal-duration segments on a Portfolio scene/episode timeline. */
 export async function createUniformSceneSegments(
   options: CreateUniformSceneSegmentsOptions,
 ): Promise<{
@@ -346,7 +334,6 @@ export async function createUniformSceneSegments(
     totalSeconds: plan.totalSeconds,
   };
 }
-
 export interface AssistantSceneAutomationOptions {
   readonly projectId: string;
   readonly workId: string;
@@ -355,8 +342,6 @@ export interface AssistantSceneAutomationOptions {
   readonly workTitle?: string;
   readonly mode: 'segment-only' | 'segment-and-generate';
 }
-
-/** Sends a structured automation instruction for this scene to the embedded AI assistant. */
 export function requestAssistantSceneAutomation(options: AssistantSceneAutomationOptions): void {
   const workPart = options.workTitle
     ? `《${options.workTitle}》（workId=${options.workId}）`

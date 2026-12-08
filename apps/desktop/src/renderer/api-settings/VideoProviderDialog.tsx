@@ -1,9 +1,3 @@
-/**
- * Video API provider: 新增配置 / 配置详情. Providers are free-form (name, address, optional key, one
- * default model): the backend has no catalogue of official vendors, so the dialog offers a custom
- * (https) interface and a local (loopback) service. The connection test is bound to the SAVED
- * configuration, so 测试连接 saves what is filled in first.
- */
 import { useState } from 'react';
 import type {
   SettingsConnectionStatus,
@@ -16,9 +10,7 @@ import { useApiSettings } from './ApiSettingsProvider';
 import { ApiStatus } from './ApiStatus';
 import { defaultModelOf, sameApiOrigin, statusHint } from './api-status';
 import './api-settings.css';
-
 const VIDEO_CAPABILITIES: readonly string[] = ['VIDEO_GENERATION'];
-
 interface VideoKind {
   readonly id: 'CUSTOM' | 'LOCAL';
   readonly label: string;
@@ -27,7 +19,6 @@ interface VideoKind {
   readonly addressHint: string;
   readonly placeholder: string;
 }
-
 const CUSTOM_KIND: VideoKind = {
   id: 'CUSTOM',
   label: '自定义视频接口',
@@ -36,7 +27,6 @@ const CUSTOM_KIND: VideoKind = {
   addressHint: '必须使用 https 地址，接口需兼容该服务商的视频生成协议。',
   placeholder: 'https://your-gateway.example.com/v1',
 };
-
 const LOCAL_KIND: VideoKind = {
   id: 'LOCAL',
   label: '本地视频服务',
@@ -45,33 +35,25 @@ const LOCAL_KIND: VideoKind = {
   addressHint: '本地服务的地址必须指向本机（localhost 或 127.0.0.1）。',
   placeholder: 'http://127.0.0.1:8188',
 };
-
 const VIDEO_KINDS: readonly VideoKind[] = [CUSTOM_KIND, LOCAL_KIND];
-
 function kindOf(provider: SettingsProviderView | null): VideoKind {
   return provider?.providerMode === 'LOCAL' ? LOCAL_KIND : CUSTOM_KIND;
 }
-
 interface TestResult {
   readonly status: SettingsConnectionStatus;
   readonly label: string;
 }
-
 export interface VideoProviderDialogProps {
-  /** The provider to manage, or null to add a new one. */
   readonly providerId: string | null;
   readonly onClose: () => void;
 }
-
 export function VideoProviderDialog({
   providerId,
   onClose,
 }: VideoProviderDialogProps): React.ReactElement {
   const { reload, secureStorageAvailable, video } = useApiSettings();
-  // A provider created by an earlier 保存并测试 in this dialog: later saves update it, never duplicate it.
   const [createdId, setCreatedId] = useState<string | null>(null);
   const activeId = providerId ?? createdId;
-  // Re-resolved on every render so enabling / choosing the default shows the fresh state.
   const existing = video.find((item) => item.providerId === activeId) ?? null;
   const savedModel = existing ? defaultModelOf(existing) : null;
   const [kind, setKind] = useState<VideoKind>(kindOf(existing));
@@ -85,7 +67,6 @@ export function VideoProviderDialog({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<TestResult | null>(null);
-
   const local = kind.id === 'LOCAL';
   const dirty =
     !existing ||
@@ -95,8 +76,6 @@ export function VideoProviderDialog({
     key !== '';
   const busy = testing || saving;
   const shown: TestResult | null = result ?? (dirty ? null : existing.connection);
-
-  /** Validates the form and stores provider, key and default model; resolves the provider id. */
   const persist = async (): Promise<string | null> => {
     if (!name.trim()) {
       setError('请填写配置名称');
@@ -138,7 +117,6 @@ export function VideoProviderDialog({
     }
     return saved.providerId;
   };
-
   const run = (task: () => Promise<void>, flag: (value: boolean) => void): void => {
     setError('');
     flag(true);
@@ -146,7 +124,6 @@ export function VideoProviderDialog({
       .catch((reason: unknown) => setError(describeIpcError(reason)))
       .finally(() => flag(false));
   };
-
   const save = (): void =>
     run(async () => {
       const providerId = await persist();
@@ -154,7 +131,6 @@ export function VideoProviderDialog({
       await reload();
       onClose();
     }, setSaving);
-
   const test = (): void =>
     run(async () => {
       const providerId = await persist();
@@ -163,21 +139,18 @@ export function VideoProviderDialog({
       setResult({ status: tested.status, label: tested.label });
       await reload();
     }, setTesting);
-
   const toggleEnabled = (enabled: boolean): void =>
     run(async () => {
       if (!existing) return;
       await window.hairuiboAPI.setAiProviderEnabled({ providerId: existing.providerId, enabled });
       await reload();
     }, setSaving);
-
   const makeDefault = (): void =>
     run(async () => {
       if (!existing) return;
       await window.hairuiboAPI.setAiDefaultVideoProvider({ providerId: existing.providerId });
       await reload();
     }, setSaving);
-
   const remove = (): void =>
     run(async () => {
       if (!existing) return;
@@ -185,7 +158,6 @@ export function VideoProviderDialog({
       await reload();
       onClose();
     }, setSaving);
-
   const hasKey = existing?.credential.configured === true &&
     sameApiOrigin(existing.baseUrl ?? undefined, base);
   const failed = shown && !testing && shown.status !== 'CONNECTED' && shown.status !== 'UNTESTED';
@@ -194,7 +166,6 @@ export function VideoProviderDialog({
     : local
       ? '本地服务通常不需要（可选）'
       : '粘贴 API Key';
-
   return (
     <Dialog
       title={existing ? 'Video API · 配置详情' : '新增 Video API 配置'}

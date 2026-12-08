@@ -13,8 +13,6 @@ import {
   transformPoint,
   type AsyncPagedTerrain,
 } from '@hairuibo/world-map-core';
-
-/** Read-only derived scene samples; authoritative owner pages remain bounded by the document. */
 export async function prepareSceneReader(
   document: AsyncPagedTerrain,
   scene: WorldMapScene,
@@ -43,8 +41,6 @@ export async function prepareSceneReader(
   check();
   if (scene.objects.length > 4096 || scene.objects.some((o) => o.geometry.points.length > 1024))
     throw new Error('SCENE_READER_OBJECT_BUDGET');
-  // Geometry and transforms are detached before the first asynchronous page load.
-  // Model bytes are not needed to resolve terrain anchors or path edges.
   const view = { ...scene, objects: structuredClone(scene.objects), assets: [] };
   const byId = new Map(view.objects.map((o) => [o.id, o]));
   if (byId.size !== view.objects.length) throw new Error('SCENE_READER_HIERARCHY');
@@ -78,7 +74,6 @@ export async function prepareSceneReader(
   };
   const addHeight = (point: ScenePoint): void => {
     if (!Number.isFinite(point.east) || !Number.isFinite(point.north)) return;
-    // Match sampleHeight's exact lattice snap and inclusive maximum-boundary cell.
     const lattice = (world: number, origin: number, spacing: number): number => {
       const value = (world - origin) / spacing,
         nearest = Math.round(value);
@@ -125,7 +120,6 @@ export async function prepareSceneReader(
     const resolved = resolveObject(view, object, reader);
     if (resolved.status !== 'VALID') continue;
     const path = pathPoints(object).map((p) => transformPoint(p, resolved.transform));
-    // Keep the edge samples identical to sceneObjectGeometry, including parent scale/rotation.
     for (let i = 0; i < path.length; i++) {
       const p = path[i],
         a = path[Math.max(0, i - 1)],

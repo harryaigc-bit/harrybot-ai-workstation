@@ -1,7 +1,5 @@
 import type { PromptConfiguration } from '@hairuibo/prompt-domain';
-
 type CreativeProfile = PromptConfiguration['creativeProfile'];
-
 export function directingTrackGuidance(profile: CreativeProfile): string | undefined {
   switch (profile) {
     case 'MOVIE':
@@ -10,8 +8,6 @@ export function directingTrackGuidance(profile: CreativeProfile): string | undef
       return '抖音短剧台（SHORT_DRAMA）：开场尽早让处境、冲突或关键信息进入画面，随后以可拍的行动和反应推动情绪起伏。按原剧本保留反转与集尾悬念。延续已经建立的位置、人物状态和事件，后续分段不重复开场钩子。竖屏时优先利用纵深安排多人物。';
   }
 }
-
-/** Apply pacing only to stages that plan or repair narrative and shots. */
 export function withDirectingTrack<T extends {
   purpose: string;
   prompt: string;

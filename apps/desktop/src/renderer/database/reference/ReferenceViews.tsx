@@ -1,9 +1,3 @@
-/**
- * The reference library's pages: the status panel and the twelve library cards (inside the 数据库 home), a library's views
- * with their keyword box, filters and picture grid, and the entry dialog. Pictures: the thumbnail in lists (lazy), the
- * full image in the dialog; a remote picture is a link that opens outside the app; a picture that is missing is simply
- * not shown. Long text keeps its line breaks. Source / credit / licence sit in small print at the bottom of an entry.
- */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type {
   ReferenceDetailBlock,
@@ -19,11 +13,9 @@ import type { IconName } from '../../shell/icons.data';
 import { PAGE_SIZE, nodeAt, useReferenceLibrary } from './ReferenceLibraryProvider';
 import type { SourcePill } from './ReferenceLibraryProvider';
 import './reference-library.css';
-
 type DensityMode = 'large' | 'compact' | 'list';
 const DENSITY_KEY = 'hairuibo.database.density';
 const FAVORITES_KEY = 'hairuibo.database.favorites';
-
 function readDensity(): DensityMode {
   try {
     const v = localStorage.getItem(DENSITY_KEY);
@@ -33,7 +25,6 @@ function readDensity(): DensityMode {
   }
   return 'large';
 }
-
 function readFavorites(): ReadonlySet<string> {
   try {
     const parsed: unknown = JSON.parse(localStorage.getItem(FAVORITES_KEY) ?? 'null');
@@ -43,7 +34,6 @@ function readFavorites(): ReadonlySet<string> {
   }
   return new Set();
 }
-
 function writeFavorites(next: ReadonlySet<string>): void {
   try {
     localStorage.setItem(FAVORITES_KEY, JSON.stringify([...next]));
@@ -51,7 +41,6 @@ function writeFavorites(next: ReadonlySet<string>): void {
     /* Optional */
   }
 }
-
 const LIBRARY_ICONS: Readonly<Record<string, IconName>> = {
   ACTION: 'play',
   EXPRESSION: 'smile',
@@ -65,14 +54,11 @@ const LIBRARY_ICONS: Readonly<Record<string, IconName>> = {
   DIALOGUE: 'comment',
 };
 export const iconOf = (id: string): IconName => LIBRARY_ICONS[id] ?? 'db';
-
 const DIRECTORY_SOURCES = {
   environment: '环境变量',
   saved: '已选择的目录',
   default: '默认目录',
 } as const;
-
-/** A picture of the package, or a link for a remote one, or nothing (no broken-picture icon). */
 export function PictureBox({
   image,
   alt,
@@ -82,7 +68,6 @@ export function PictureBox({
   readonly image: ReferenceImage | null;
   readonly alt: string;
   readonly className?: string;
-  /** Cards: no picture (or a broken one, or only a remote address) means NO picture box at all — never a grey placeholder. */
   readonly omitEmpty?: boolean;
 }): React.ReactElement | null {
   const [failed, setFailed] = useState(false);
@@ -115,9 +100,6 @@ export function PictureBox({
     </span>
   );
 }
-
-// ------------------------------------------------------------------ status
-
 export function ReferenceStatusPanel(): React.ReactElement | null {
   const ref = useReferenceLibrary();
   const { status } = ref;
@@ -233,10 +215,6 @@ export function ReferenceStatusPanel(): React.ReactElement | null {
     </div>
   );
 }
-
-// ------------------------------------------------------------------ home bar
-
-/** One compact line at the top of the 数据库 home: the package status, its settings, and a search across the libraries. */
 export function ReferenceHomeBar(): React.ReactElement | null {
   const ref = useReferenceLibrary();
   const [settings, setSettings] = useState(false);
@@ -334,7 +312,6 @@ export function ReferenceHomeBar(): React.ReactElement | null {
     </section>
   );
 }
-
 function SearchResults(): React.ReactElement {
   const ref = useReferenceLibrary();
   const result = ref.search;
@@ -372,15 +349,11 @@ function SearchResults(): React.ReactElement {
     </div>
   );
 }
-
 function labelOfTable(libraries: readonly ReferenceLibraryDefinition[], table: string): string {
   for (const library of libraries)
     for (const view of library.views) if (view.table === table) return view.label;
   return table;
 }
-
-// ------------------------------------------------------------------ a library
-
 function EntryCard({
   entry,
   density,
@@ -405,14 +378,12 @@ function EntryCard({
   const allTags = entry.tags.filter((tag) => !mine || tag !== '我的自建');
   const visibleTags = allTags.slice(0, 2);
   const overflowCount = Math.max(0, allTags.length - visibleTags.length);
-
   const copyQuick = (text: string, msg: string): void => {
     void navigator.clipboard?.writeText(text).then(
       () => toast(msg),
       () => toast(msg),
     );
   };
-
   return (
     <div
       className={`ref-card-wrap is-${density}${selected ? ' is-selected' : ''}`}
@@ -495,14 +466,11 @@ function EntryCard({
     </div>
   );
 }
-
 const PILLS: readonly { readonly id: SourcePill; readonly label: string }[] = [
   { id: 'all', label: '全部' },
   { id: 'builtin', label: '内置资料库' },
   { id: 'local', label: '我的自建' },
 ];
-
-/** 全部 | 内置资料库 | 我的自建 — the source filter inside one library. */
 function SourcePills(): React.ReactElement {
   const ref = useReferenceLibrary();
   return (
@@ -524,11 +492,6 @@ function SourcePills(): React.ReactElement {
     </div>
   );
 }
-
-/**
- * The quick sub-category row of the page: single-line horizontally scrollable ribbon with subtle
- * scroll-forward arrow and quiet hover counts.
- */
 function SubCategoryPills(): React.ReactElement | null {
   const ref = useReferenceLibrary();
   const stripRef = useRef<HTMLDivElement>(null);
@@ -539,7 +502,6 @@ function SubCategoryPills(): React.ReactElement | null {
   const level =
     tree === null ? [] : base.length === 0 ? tree.categories : (nodeAt(tree, base)?.children ?? []);
   const levelCount = level.length;
-
   useEffect(() => {
     const el = stripRef.current;
     if (!el) {
@@ -561,7 +523,6 @@ function SubCategoryPills(): React.ReactElement | null {
       observer?.disconnect();
     };
   }, [levelCount, tree?.id, path.join('/')]);
-
   if (tree === null) return null;
   if (level.length === 0 || (base.length > 0 && level.length === 0)) return null;
   const parentName = base.length === 0 ? '全部' : (base[base.length - 1] ?? '全部');
@@ -625,13 +586,11 @@ function SubCategoryPills(): React.ReactElement | null {
     </div>
   );
 }
-
 const DENSITY_OPTIONS: readonly { readonly id: DensityMode; readonly label: string }[] = [
   { id: 'large', label: '大卡' },
   { id: 'compact', label: '紧凑' },
   { id: 'list', label: '列表' },
 ];
-
 export function ReferenceLibraryPanel({
   header,
   onOpenLocal,
@@ -639,7 +598,6 @@ export function ReferenceLibraryPanel({
 }: {
   readonly header?: React.ReactNode;
   readonly onOpenLocal?: (entryId: string) => void;
-  /** The library accepts entries of the user's own (the empty 我的自建 page says how to add one). */
   readonly canCreate?: boolean;
 }): React.ReactElement {
   const ref = useReferenceLibrary();
@@ -653,7 +611,6 @@ export function ReferenceLibraryPanel({
   const [exitingInspector, setExitingInspector] = useState(false);
   const [density, setDensity] = useState<DensityMode>(readDensity);
   const [favorites, setFavorites] = useState<ReadonlySet<string>>(readFavorites);
-
   const captureCardRects = useCallback((): void => {
     const grid = gridRef.current;
     if (!grid) return;
@@ -666,7 +623,6 @@ export function ReferenceLibraryPanel({
     });
     if (next.size > 0) cardRectsRef.current = next;
   }, []);
-
   const changeDensity = (next: DensityMode): void => {
     captureCardRects();
     setDensity(next);
@@ -676,7 +632,6 @@ export function ReferenceLibraryPanel({
       /* Optional */
     }
   };
-
   const toggleFavorite = useCallback((key: string): void => {
     setFavorites((cur) => {
       const next = new Set(cur);
@@ -686,9 +641,7 @@ export function ReferenceLibraryPanel({
       return next;
     });
   }, []);
-
   useEffect(() => {
-    // Keep last-known card screen coords fresh while scrolling so Cmd+K or keyboard opens animate smoothly
     const scrollEl = mainScrollRef.current;
     if (!scrollEl) return;
     let raf = 0;
@@ -705,7 +658,6 @@ export function ReferenceLibraryPanel({
       if (raf) cancelAnimationFrame(raf);
     };
   }, [captureCardRects]);
-
   useLayoutEffect(() => {
     const wasOpen = prevHasInspectorRef.current;
     prevHasInspectorRef.current = hasInspector;
@@ -716,7 +668,6 @@ export function ReferenceLibraryPanel({
     } else if (hasInspector) {
       setExitingInspector(false);
     }
-
     const grid = gridRef.current;
     const prev = cardRectsRef.current;
     if (!grid || prev.size === 0) {
@@ -724,7 +675,6 @@ export function ReferenceLibraryPanel({
         if (exitTimer !== undefined) window.clearTimeout(exitTimer);
       };
     }
-
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     if (reduced) {
       captureCardRects();
@@ -732,7 +682,6 @@ export function ReferenceLibraryPanel({
         if (exitTimer !== undefined) window.clearTimeout(exitTimer);
       };
     }
-
     const moved: { el: HTMLElement; dx: number; dy: number }[] = [];
     grid.querySelectorAll<HTMLElement>('[data-card-key]').forEach((el) => {
       const k = el.dataset['cardKey'];
@@ -747,22 +696,18 @@ export function ReferenceLibraryPanel({
         moved.push({ el, dx, dy });
       }
     });
-
     if (moved.length === 0) {
       captureCardRects();
       return () => {
         if (exitTimer !== undefined) window.clearTimeout(exitTimer);
       };
     }
-
     for (const { el, dx, dy } of moved) {
       el.style.transition = 'none';
       el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
       el.style.willChange = 'transform';
     }
-    // Single forced reflow to commit inverted transforms before transitioning back
     void grid.offsetHeight;
-
     let cleanTimer = 0;
     const rafId = requestAnimationFrame(() => {
       moved.forEach(({ el }, idx) => {
@@ -779,7 +724,6 @@ export function ReferenceLibraryPanel({
         captureCardRects();
       }, 560);
     });
-
     return () => {
       cancelAnimationFrame(rafId);
       if (cleanTimer) window.clearTimeout(cleanTimer);
@@ -791,15 +735,12 @@ export function ReferenceLibraryPanel({
       }
     };
   }, [hasInspector, density, captureCardRects]);
-
   useEffect(() => {
     const id = requestAnimationFrame(captureCardRects);
     return () => cancelAnimationFrame(id);
   }, [listing?.page, listing?.entries, ref.query, ref.source, ref.filters, ref.nav.category, captureCardRects]);
-
   useEffect(() => {
     if (!ref.active) return;
-    // "/" jumps to the search box of the page, like most search-first apps
     const onKey = (event: KeyboardEvent): void => {
       const target = event.target as HTMLElement | null;
       if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -811,7 +752,6 @@ export function ReferenceLibraryPanel({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [ref.active]);
-
   if (library === null || view === null)
     return (
       <>
@@ -832,7 +772,6 @@ export function ReferenceLibraryPanel({
       : narrowed
         ? '没有符合条件的条目。'
         : view.emptyText;
-
   const handleGridKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
     if (!['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].includes(event.key)) return;
     const container = gridRef.current;
@@ -857,7 +796,6 @@ export function ReferenceLibraryPanel({
     const target = cards[Math.max(0, Math.min(cards.length - 1, idx + step))];
     target?.focus();
   };
-
   return (
     <div className={`ref-split${hasInspector ? ' has-inspector' : ''}`}>
       <div ref={mainScrollRef} className="ref-split-main">
@@ -1064,12 +1002,6 @@ export function ReferenceLibraryPanel({
     </div>
   );
 }
-
-/**
- * The content of a library of the 数据库 module: the package's entries and the user's own in one list (全部 by default),
- * in the one category the left column has open, with filters, search, paging and the detail. Without a package it is
- * just the library's own directory.
- */
 export function UnifiedLibraryView({
   libraryKey,
   header,
@@ -1093,10 +1025,6 @@ export function UnifiedLibraryView({
     );
   return <ReferenceLibraryPanel header={header} canCreate={canCreate} onOpenLocal={onOpenLocal} />;
 }
-
-// ------------------------------------------------------------------ an entry
-
-/** A small "复制" button for long texts (prompts, breakdowns): one click, a short "已复制" confirmation. */
 function CopyButton({ text }: { readonly text: string }): React.ReactElement {
   const [done, setDone] = useState(false);
   return (
@@ -1120,7 +1048,6 @@ function CopyButton({ text }: { readonly text: string }): React.ReactElement {
     </button>
   );
 }
-
 function FieldRow({ field }: { readonly field: ReferenceDetailField }): React.ReactElement {
   const long = field.kind === 'long';
   return (
@@ -1141,7 +1068,6 @@ function FieldRow({ field }: { readonly field: ReferenceDetailField }): React.Re
     </div>
   );
 }
-
 function Block({ block }: { readonly block: ReferenceDetailBlock }): React.ReactElement {
   if (block.kind === 'fields')
     return (
@@ -1217,21 +1143,13 @@ function Block({ block }: { readonly block: ReferenceDetailBlock }): React.React
     </section>
   );
 }
-
-/** One picture of a detail dialog's media column. */
 export interface ViewerItem {
   readonly key: string;
   readonly label: string;
   readonly image: ReferenceImage | null;
   readonly credit?: string | null;
-  /** Lines under the caption (a frame's AU recipe, how long it is held). */
   readonly notes?: readonly string[];
 }
-
-/**
- * The media column of a detail dialog: the picture at a size that fits the dialog, its caption, and — when there are
- * several (a costume's three slots, an expression's three frames) — a row of thumbnails that switches the picture.
- */
 export function MediaViewer({
   items,
   kind,
@@ -1297,7 +1215,6 @@ export function MediaViewer({
     </div>
   );
 }
-
 export function EntryDialog({
   overlay = false,
   onBeforeClose,
@@ -1307,7 +1224,6 @@ export function EntryDialog({
 } = {}): React.ReactElement | null {
   const ref = useReferenceLibrary();
   const { toast } = useFeedback();
-  // ← / → step through the entries of the list the panel was opened from; Escape closes it
   const siblings = (ref.listing?.entries ?? []).filter((entry) => entry.source === 'builtin');
   const position =
     ref.selected === null
@@ -1338,7 +1254,6 @@ export function EntryDialog({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [ref.active, ref.selected, previous, next, openEntry, handleClose]);
-
   if (ref.selected === null) return null;
   const detail = ref.detail;
   const title = detail?.title ?? '资料库条目';
@@ -1375,7 +1290,6 @@ export function EntryDialog({
         }))}
       />
     );
-
   const fullText = detail
     ? [
         detail.title,
@@ -1387,7 +1301,6 @@ export function EntryDialog({
         .filter(Boolean)
         .join('\n')
     : '';
-
   return (
     <aside
       className={`ref-inspector${overlay ? ' is-overlay' : ''}`}
@@ -1438,7 +1351,6 @@ export function EntryDialog({
             </button>
           </div>
         </header>
-
         <div className="ref-inspector-scroll">
           {detail === null ? (
             <p className="muted">{ref.detailMissing ? '这个条目已不在资料库里。' : '正在读取……'}</p>
@@ -1486,7 +1398,6 @@ export function EntryDialog({
             </div>
           )}
         </div>
-
         <footer className="ref-inspector-foot">
           <button
             type="button"

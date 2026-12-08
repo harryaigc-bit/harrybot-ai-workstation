@@ -1,8 +1,3 @@
-/**
- * U2 of the 作品集: one column that goes down page by page — 功能 (电影台 / 短剧台) → 作品 → 作品总览 and
- * the 幕 / 集 of the work — with an explicit way back on every level. All data comes from the
- * production store (the project's works and divisions and their source titles); nothing is invented.
- */
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { WorkCategoryDto, WorkDto } from '@hairuibo/ipc-contracts';
@@ -17,12 +12,9 @@ import { usePortfolioWorkOps } from './portfolio-work-ops';
 import { WorkCover } from '../work-intro/WorkCover';
 import { useWorkPackNavigation, WorkPackRows } from '../work-intro/work-pack-navigation';
 import { CreateWorkDialog, type ActiveWorkPackContext } from '../writing-desk/CreateWorkDialog';
-
 import { compactActTitle, compactSceneTitle } from './portfolio-unit-title';
-
 const PLATFORM_NAMES = { MOVIE: '电影台', SHORT_DRAMA: '短剧台' } as const;
 const READ_ONLY_HINT = '当前项目以只读方式打开，不能修改。';
-
 export function PortfolioNavigation({
   state,
   store,
@@ -52,10 +44,8 @@ export function PortfolioNavigation({
     selectedSegmentId: null,
     selectedNodeId: null,
   } as const;
-
   const titleOfWork = (id: string): string =>
     state.sources?.works.find((source) => source.id === id)?.title ?? '来源缺失';
-  // 删除作品 (right-click a work row): the Story, the 作品集 entry and the 角色库合集 go together, after a warning
   const workOps = usePortfolioWorkOps({ state, store, disabled, titleOf: titleOfWork });
   const projectId = state.project?.projectId ?? '';
   const packs = useWorkPackNavigation(`${projectId}:${kind}`, works, (item) => titleOfWork(item.id),
@@ -108,7 +98,6 @@ export function PortfolioNavigation({
       ? Boolean(toggledActs[key])
       : actId === defaultOpenActId || selected?.parentActId === actId;
   };
-  // 重命名 / 上移 / 下移 / 移除 of a unit (right-click): the work's own Story acts, announced to the other modules
   const unitOps = usePortfolioUnitOps({
     state,
     store,
@@ -123,7 +112,6 @@ export function PortfolioNavigation({
       })),
     disabled,
   });
-  // an archived (detached) unit: its act was removed, its production history stays here, read-only
   const titleOfUnit = (id: string): string =>
     state.sources?.divisions.find((source) => source.id === id)?.title ?? '未命名';
   const started = new Set(
@@ -156,14 +144,12 @@ export function PortfolioNavigation({
       {archived && <span className="tag">已归档</span>}
     </button>
   );
-
   const create = async (title: string): Promise<void> => {
     if (work?.kind !== 'SHORT_DRAMA') return;
     const before = new Set(business?.divisions.map((item) => item.id));
     const success = await store.mutate({ action: 'create-division', workId: work.id, title });
     if (!success) throw new Error(store.getState().error ?? '没有创建成功，请重试。');
     const next = store.getState().production?.state;
-    // the newest one: the unit just made is stored last (earlier ones may have appeared from other modules)
     const created = next?.divisions.filter((item) => !before.has(item.id)).at(-1);
     if (created)
       await store.navigate({
@@ -173,7 +159,6 @@ export function PortfolioNavigation({
         route: 'PRODUCTION',
       });
   };
-
   const back = (label: string, onClick: () => void): React.ReactElement => (
     <button type="button" className="u2-back" aria-label={`返回上一级：${label}`} onClick={onClick}>
       <Icon name="chevL" size={15} />
@@ -193,7 +178,6 @@ export function PortfolioNavigation({
       <span className="grow">{label}</span>
     </button>
   );
-
   const showAddWorkEntry = !nav || nav.route === 'PLATFORM' || isList;
   const activePack: ActiveWorkPackContext | undefined =
     isList && packs.pack
@@ -222,7 +206,6 @@ export function PortfolioNavigation({
       <Icon name="plus" size={14} />
     </button>
   ) : null;
-
   const createWorkForDialog = async (
     title: string,
     selectedCategory?: WorkCategoryDto,
@@ -240,7 +223,6 @@ export function PortfolioNavigation({
     });
     return made;
   };
-
   let body: React.ReactElement;
   if (!nav || nav.route === 'PLATFORM') {
     body = (
@@ -464,7 +446,6 @@ export function PortfolioNavigation({
       </>
     );
   }
-
   return (
     <>
       {arcActionsSlot && addWorkButton && createPortal(addWorkButton, arcActionsSlot)}

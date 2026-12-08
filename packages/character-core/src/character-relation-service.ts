@@ -1,28 +1,10 @@
-/**
- * Character Relation Service — Pre-M14 G-08
- *
- * The single canonical store of directed character relationships (t_char_relation):
- * from-character → to-character, a short label (同盟 / 对立 / 旧识 …) and a tone.
- *
- * Rules:
- * - Both endpoints must be characters of the SAME Project (cross-project and unknown ids are
- *   refused with CHARACTER_NOT_FOUND; nothing is guessed or created).
- * - A relation cannot point at its own character and the same (from, to, label) is stored once.
- * - Endpoints are immutable: to re-point a relation, delete it and create another.
- * - Deleting a character removes only its relation rows (foreign key cascade).
- * - Existing free-text relationship notes on character states are untouched.
- */
-
 import type Database from 'better-sqlite3';
 import { generateUuid, nowIso } from '@hairuibo/database';
 import { CHARACTER_ERROR_CODES, HairuiboError } from '@hairuibo/error-codes';
-
 export const CHARACTER_RELATION_TONES = ['POSITIVE', 'NEGATIVE', 'NEUTRAL'] as const;
 export type CharacterRelationTone = (typeof CHARACTER_RELATION_TONES)[number];
-
 export const CHARACTER_RELATION_LABEL_MAX = 40;
 export const CHARACTER_RELATION_NOTE_MAX = 500;
-
 export interface CharacterRelation {
   readonly id: string;
   readonly projectId: string;
@@ -36,7 +18,6 @@ export interface CharacterRelation {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
 export interface CreateCharacterRelationInput {
   readonly projectId: string;
   readonly fromCharacterId: string;
@@ -46,23 +27,19 @@ export interface CreateCharacterRelationInput {
   readonly note?: string | null;
   readonly reverseLabel?: string;
 }
-
 export interface UpdateCharacterRelationInput {
   readonly label?: string;
   readonly tone?: CharacterRelationTone;
   readonly note?: string | null;
 }
-
 const SELECT = `
   SELECT r.*, f.name AS from_name, t.name AS to_name
   FROM t_char_relation r
   JOIN t_character f ON f.id = r.from_character_id
   JOIN t_character t ON t.id = r.to_character_id`;
-
 function invalid(message: string, field: string): HairuiboError {
   return new HairuiboError(CHARACTER_ERROR_CODES.CHARACTER_RELATION_INVALID, message, { field });
 }
-
 function cleanLabel(value: unknown): string {
   if (typeof value !== 'string') throw invalid('关系名称必须是文字', 'label');
   const label = value.trim();
@@ -74,14 +51,12 @@ function cleanLabel(value: unknown): string {
   if (/[\u0000-\u001f\u007f]/.test(label)) throw invalid('关系名称包含不允许的字符', 'label');
   return label;
 }
-
 function cleanTone(value: unknown): CharacterRelationTone {
   if (!(CHARACTER_RELATION_TONES as readonly unknown[]).includes(value)) {
     throw invalid('关系倾向无效', 'tone');
   }
   return value as CharacterRelationTone;
 }
-
 function cleanNote(value: unknown): string | null {
   if (value === null || value === undefined) return null;
   if (typeof value !== 'string') throw invalid('备注必须是文字', 'note');
@@ -92,10 +67,8 @@ function cleanNote(value: unknown): string | null {
   }
   return note;
 }
-
 export class CharacterRelationService {
   constructor(private readonly db: Database.Database) {}
-
   private map(row: Record<string, unknown>): CharacterRelation {
     return {
       id: row['id'] as string,
@@ -111,7 +84,6 @@ export class CharacterRelationService {
       updatedAt: row['updated_at'] as string,
     };
   }
-
   private requireCharacter(projectId: string, characterId: string): void {
     const row = this.db
       .prepare('SELECT 1 FROM t_character WHERE id = ? AND project_id = ?')
@@ -122,8 +94,6 @@ export class CharacterRelationService {
       });
     }
   }
-
-  /** Every relation in the Project (for the relationship graph), stable order. */
   listForProject(projectId: string): CharacterRelation[] {
     return (
       this.db
@@ -131,8 +101,6 @@ export class CharacterRelationService {
         .all(projectId) as Record<string, unknown>[]
     ).map((row) => this.map(row));
   }
-
-  /** Relations that start at, and relations that end at, one character. */
   listForCharacter(
     projectId: string,
     characterId: string,
@@ -144,7 +112,6 @@ export class CharacterRelationService {
       incoming: all.filter((r) => r.toCharacterId === characterId),
     };
   }
-
   get(projectId: string, relationId: string): CharacterRelation {
     const row = this.db
       .prepare(`${SELECT} WHERE r.id = ? AND r.project_id = ?`)
@@ -160,7 +127,6 @@ export class CharacterRelationService {
     }
     return this.map(row);
   }
-
   create({ reverseLabel, ...forward }: CreateCharacterRelationInput): CharacterRelation {
     if (reverseLabel === undefined) return this.insert(forward);
     return this.db.transaction(() => {
@@ -174,7 +140,6 @@ export class CharacterRelationService {
       return relation;
     })();
   }
-
   private insert(input: CreateCharacterRelationInput): CharacterRelation {
     const label = cleanLabel(input.label);
     const tone = cleanTone(input.tone ?? 'NEUTRAL');
@@ -184,7 +149,6 @@ export class CharacterRelationService {
     }
     this.requireCharacter(input.projectId, input.fromCharacterId);
     this.requireCharacter(input.projectId, input.toCharacterId);
-
     const duplicate = this.db
       .prepare(
         'SELECT 1 FROM t_char_relation WHERE from_character_id = ? AND to_character_id = ? AND label = ?',
@@ -218,7 +182,6 @@ export class CharacterRelationService {
       );
     return this.get(input.projectId, id);
   }
-
   update(
     projectId: string,
     relationId: string,
@@ -249,7 +212,6 @@ export class CharacterRelationService {
       .run(label, tone, note, nowIso(), relationId, projectId);
     return this.get(projectId, relationId);
   }
-
   delete(projectId: string, relationId: string): void {
     this.get(projectId, relationId);
     this.db

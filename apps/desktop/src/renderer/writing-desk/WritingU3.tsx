@@ -1,4 +1,3 @@
-/** U3 of the Writing Desk: work header, the eight tabs with the real save indicator, and the tab body. */
 import { Icon } from '../shell/Icon';
 import { useRef } from 'react';
 import { OutlineTab } from './outline/OutlineTab';
@@ -15,19 +14,16 @@ import { useWritingDesk } from './WritingDeskProvider';
 import type { SaveStatus } from './WritingDeskProvider';
 import { WRITING_TABS } from './writing-tabs';
 import './writing-desk.css';
-
 const SAVE_TEXT: Readonly<Record<SaveStatus, string>> = {
   saved: '已自动保存',
   saving: '保存中…',
   failed: '保存失败，请重试',
 };
-
 const SAVE_COLOR: Readonly<Record<SaveStatus, string | undefined>> = {
   saved: undefined,
   saving: 'var(--warn)',
   failed: 'var(--danger)',
 };
-
 export function SaveIndicator({ status }: { readonly status: SaveStatus }): React.ReactElement {
   return (
     <span className="save-state" id="save" role="status">
@@ -36,13 +32,11 @@ export function SaveIndicator({ status }: { readonly status: SaveStatus }): Reac
     </span>
   );
 }
-
 export function WritingU3(): React.ReactElement {
   const { projectId, work, tab, setTab, saveStatus, phase, workspace, patchWorkspace } = useWritingDesk();
   const split = useRef<HTMLDivElement>(null);
   useScrollMemory(split, tab, work?.storyId ?? null);
   const focusMode = workspace.focusMode === true;
-
   return (
     <>
       {work && <WorkHeader work={work} />}

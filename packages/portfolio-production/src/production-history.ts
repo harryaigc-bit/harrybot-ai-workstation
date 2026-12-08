@@ -1,7 +1,6 @@
 import { HairuiboError, PORTFOLIO_ERROR_CODES } from '@hairuibo/error-codes';
 import { isDeepStrictEqual } from 'node:util';
 import type { PortfolioProductionState } from '@hairuibo/portfolio-domain';
-
 function isEmptyDivision(state: PortfolioProductionState, divisionId: string): boolean {
   return !Object.entries(state).some(
     ([key, value]) =>
@@ -12,11 +11,6 @@ function isEmptyDivision(state: PortfolioProductionState, divisionId: string): b
       ),
   );
 }
-
-/**
- * A work is only a name and its units when nothing but empty divisions hangs on it: no segment, shot, binding or
- * result names it. Such a work carries no production history (the same reasoning as an empty division).
- */
 function isEmptyWork(state: PortfolioProductionState, workId: string): boolean {
   const hangsOn = Object.entries(state).some(
     ([key, value]) =>
@@ -32,21 +26,17 @@ function isEmptyWork(state: PortfolioProductionState, workId: string): boolean {
       .every((item) => isEmptyDivision(state, item.id))
   );
 }
-
 export interface PortfolioRemoveSegmentStitch {
   readonly segmentId: string;
   readonly oldStartNodeId: string;
   readonly newStartNodeId: string;
 }
-
 export interface PortfolioRestoreSceneSnapshot {
   readonly workId: string;
   readonly actOrEpisodeId: string;
   readonly restoredNodeIds: readonly string[];
   readonly restoredSegmentIds: readonly string[];
 }
-
-/** Deletion is archival; identity and parent links are never reassigned by a later save. */
 export function assertPortfolioHistory(
   previous: PortfolioProductionState,
   next: PortfolioProductionState,
@@ -128,10 +118,8 @@ export function assertPortfolioHistory(
             previous.shotPromptBindings.some(
               (link) => link.promptBindingId === old['id'] && ownedShot(link.shotId),
             )));
-      // a division nothing hangs on carries no history: it may follow its deleted act
       if (!current && collection === 'divisions' && isEmptyDivision(previous, String(old['id'])))
         continue;
-      // a work that is only a name and empty units carries no history: it may be deleted with its units
       if (!current && collection === 'works' && isEmptyWork(previous, String(old['id']))) continue;
       if (!current)
         throw new HairuiboError(

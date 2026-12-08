@@ -9,23 +9,21 @@ import {
   emitPortfolioPromptImported,
   PROMPT_WORKSPACE_EXTERNAL_EVENT,
 } from '../prompt-workspace/prompt-handoff';
+import { resolvePortfolioPlanningModelId } from '../prompt-workspace/scene-auto-segment';
 import { matchScriptSceneToPortfolioUnit } from '../prompt-workspace/script-scene-match';
 import type { ScriptTaskDraftInput } from '../prompt-workspace/script-task-queue';
 import { readAntigravityPlanningModel } from '../settings/settings-preferences';
-import { ANTIGRAVITY_PLANNING_MODEL_ID, isCliPlanning } from '../../shared/prompt-planning';
+import { ANTIGRAVITY_PLANNING_MODEL_ID } from '../../shared/prompt-planning';
 import type { PortfolioStore } from './portfolio-store';
-
 export interface RegenerateSegmentResult {
   readonly kind: 'fill' | 'bind';
   readonly resultId?: string;
   readonly versionIds: readonly string[];
   readonly hadAdopted: boolean;
 }
-
 function round1(value: number): number {
   return Math.round(value * 10) / 10;
 }
-
 interface MatchedSegmentScriptContext {
   readonly scriptId: string;
   readonly scriptTitle: string;
@@ -33,7 +31,6 @@ interface MatchedSegmentScriptContext {
   readonly sceneTitle: string;
   readonly sceneId?: string | null;
 }
-
 async function findMatchedScriptForDivision(input: {
   projectId: string;
   workId: string;
@@ -89,11 +86,6 @@ async function findMatchedScriptForDivision(input: {
     return null;
   }
 }
-
-/**
- * Resolves the linked Script-to-Prompt queue task input for a Portfolio segment so it can be
- * automatically added to 提示词页「待生成」when a batch/single generation is already running.
- */
 export async function resolvePortfolioSegmentScriptTask(input: {
   projectId: string;
   store: PortfolioStore;
@@ -111,14 +103,12 @@ export async function resolvePortfolioSegmentScriptTask(input: {
     store: input.store,
   });
   if (!matched) return null;
-
   const uiState = input.store.getState();
   const prodDiv = uiState.production?.state.divisions.find((div) => div.id === input.divisionId);
   const actTitle = prodDiv?.parentActId
     ? uiState.sources?.divisions.find((div) => div.id === prodDiv.parentActId)?.title
     : undefined;
   const segSeconds = Math.min(30, Math.max(5, round1(input.segment.durationSeconds)));
-
   return {
     storyId: input.workId,
     scriptId: matched.scriptId,
@@ -140,11 +130,6 @@ export async function resolvePortfolioSegmentScriptTask(input: {
     direction: input.direction?.trim() ?? '',
   };
 }
-
-/**
- * Generates fresh prompt version(s) specifically for one Portfolio segment while preserving its exact
- * duration and neighboring context, then applies them in-place onto that segment (retaining history).
- */
 export async function regeneratePortfolioSegmentInPlace(input: {
   project: { readonly projectId: string; readonly sessionId: string };
   store: PortfolioStore;
@@ -167,7 +152,6 @@ export async function regeneratePortfolioSegmentInPlace(input: {
     direction = '',
     onStatus,
   } = input;
-
   const scope = (): {
     projectId: string;
     sessionId: string;
@@ -179,33 +163,15 @@ export async function regeneratePortfolioSegmentInPlace(input: {
     requestId: crypto.randomUUID(),
     revision: 0,
   });
-
   onStatus?.('正在读取提示词配置与规划模型…');
   const [workspaceView, modelOptions] = await Promise.all([
     window.hairuiboAPI.promptWorkspace.LOAD(scope()),
     window.hairuiboAPI.promptWorkspace.MODEL_OPTIONS(scope()),
   ]);
-
-  let savedSource: string | null = null;
-  try {
-    savedSource =
-      window.localStorage.getItem(`hairuibo.prompt.source.${project.projectId}`) ?? null;
-  } catch {
-    savedSource = null;
-  }
-  const planningModelId =
-    (savedSource === 'api'
-      ? modelOptions.planning.find((model) => !isCliPlanning(model.id) && model.available)?.id
-      : savedSource && isCliPlanning(savedSource)
-        ? modelOptions.planning.find((model) => model.id === savedSource && model.available)?.id
-        : undefined) ??
-    modelOptions.planning.find((model) => model.available)?.id ??
-    '';
-
+  const planningModelId = resolvePortfolioPlanningModelId(modelOptions);
   if (!planningModelId) {
-    throw new Error('请先在设置中配置并启用可用的提示词 API 或 CLI 规划模型。');
+    throw new Error('请先在「设置 → 能力渠道 → AI 助手 / 作品集」中配置并启用可用的规划渠道。');
   }
-
   const matchedScript = await findMatchedScriptForDivision({
     projectId: project.projectId,
     workId,
@@ -214,9 +180,8 @@ export async function regeneratePortfolioSegmentInPlace(input: {
   });
   const matchedScriptId = matchedScript?.scriptId;
   const matchedHeadingId = matchedScript?.sceneHeadingBlockId;
-
   const state = workspaceView.state;
-  const segSeconds = Math.min(30, Math.max(5, round1(segment.durationSeconds)));
+  const segSeconds = Math.min(30, Math.max(3, round1(segment.durationSeconds)));
   const currentPrompt = store.getState().segmentView?.prompt.bindings
     .find((item) => item.adopted)
     ?.version?.prompt?.trim();
@@ -226,7 +191,6 @@ export async function regeneratePortfolioSegmentInPlace(input: {
   delete baseControls.overwriteExistingSegments;
   baseControls.targetDuration = segSeconds;
   baseControls.maxSegmentSeconds = Math.min(30, Math.max(5, Math.ceil(segSeconds)));
-
   const uiSnapshot = store.getState();
   const explicitSegBindings = (uiSnapshot.production?.state.characterBindings ?? []).filter(
     (item) => item.segmentId === segment.id && item.state !== 'ARCHIVED' && item.usage !== '本场出场',
@@ -268,13 +232,11 @@ export async function regeneratePortfolioSegmentInPlace(input: {
       );
     }
   }
-
   const baseSelection = { ...state.selection, storyId: workId, characters: scopedCharacters };
   if (matchedScriptId) baseSelection.scriptId = matchedScriptId;
   else delete baseSelection.scriptId;
   if (divisionKind === 'SCENE') baseSelection.sceneId = divisionId;
   else delete baseSelection.sceneId;
-
   const draft = matchedHeadingId
     ? {
         configuration: state.configuration,
@@ -308,7 +270,6 @@ export async function regeneratePortfolioSegmentInPlace(input: {
             .join('\n'),
         },
       };
-
   onStatus?.(`正在重新生成第 ${segment.order + 1} 段（${segSeconds} 秒）提示词…`);
   let latestView: PromptWorkspaceView = await window.hairuiboAPI.promptWorkspace.GENERATE({
     projectId: project.projectId,
@@ -321,12 +282,10 @@ export async function regeneratePortfolioSegmentInPlace(input: {
       ? { antigravityModelId: readAntigravityPlanningModel() }
       : {}),
   });
-
   const resultId = latestView.state.director?.resultId;
   const alreadyStreamed =
     (latestView as { portfolioStreamed?: boolean }).portfolioStreamed === true;
   const hadAdopted = Boolean(segment.adoptedPromptBindingId);
-
   if (alreadyStreamed) {
     const streamedVersionIds = resultId
       ? latestView.state.history.core.versions
@@ -356,7 +315,6 @@ export async function regeneratePortfolioSegmentInPlace(input: {
       hadAdopted,
     };
   }
-
   onStatus?.('正在编译新版本提示词…');
   latestView = await window.hairuiboAPI.promptWorkspace.COMPILE({
     projectId: project.projectId,
@@ -365,7 +323,6 @@ export async function regeneratePortfolioSegmentInPlace(input: {
     revision: latestView.revision,
     configuration: latestView.state.configuration,
   });
-
   const allShotIds =
     latestView.state.director?.planning.directorIR.legacy.segments.flatMap((seg) =>
       seg.shots.map((shot) => shot.id),
@@ -389,23 +346,19 @@ export async function regeneratePortfolioSegmentInPlace(input: {
       shotId,
     });
   }
-
   const versionIds = resultId
     ? latestView.state.history.core.versions
         .filter((ver) => latestView.state.history.origins[ver.id]?.resultId === resultId)
         .map((ver) => ver.id)
     : latestView.state.history.core.versions.slice(-1).map((ver) => ver.id);
-
   if (versionIds.length === 0) {
     throw new Error('未能编译出可用的新提示词版本，请重试。');
   }
-
   const canFill = Boolean(
     matchedHeadingId &&
       resultId &&
       latestView.state.director?.portfolioFill?.targets.some((t) => t.segmentId === segment.id),
   );
-
   onStatus?.('正在写入作品集当前段并保留历史版本…');
   if (canFill && resultId) {
     const ok = await store.mutate({
@@ -433,7 +386,6 @@ export async function regeneratePortfolioSegmentInPlace(input: {
       throw new Error(store.getState().error ?? '绑定新提示词到当前段失败。');
     }
   }
-
   try {
     window.dispatchEvent(new Event(PROMPT_WORKSPACE_EXTERNAL_EVENT));
     emitPortfolioPromptImported({
@@ -447,7 +399,6 @@ export async function regeneratePortfolioSegmentInPlace(input: {
   } catch {
     // ignore in restricted environments
   }
-
   return {
     kind: canFill ? 'fill' : 'bind',
     ...(resultId ? { resultId } : {}),

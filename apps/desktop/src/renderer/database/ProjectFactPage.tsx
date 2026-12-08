@@ -1,8 +1,3 @@
-/**
- * A project fact: the project's own copy of a library entry, with where it came from. Every sync
- * decision is explicit and the author's choice — 同步 overwrites the project's copy with the library's
- * current content, 保持当前 leaves it, 断联 cuts the link — nothing is ever synchronised silently.
- */
 import { useState } from 'react';
 import { Dialog } from '../shell/Dialog';
 import { ConfirmDialog } from '../shell/DialogKit';
@@ -17,11 +12,9 @@ import { LIBRARY_BY_KEY } from './library-meta';
 import { STATUS_LABELS } from './project-facts';
 import type { ProjectFact } from './project-facts';
 import { workFieldsOf } from './work-fields';
-
 type Decision = 'UPDATE' | 'KEEP_CURRENT' | 'DISCONNECT';
 type FactDialog =
   { readonly kind: 'diff' } | { readonly kind: 'confirm'; readonly decision: Decision };
-
 export function ProjectFactPage({ fact }: { readonly fact: ProjectFact }): React.ReactElement {
   const db = useDatabase();
   const { toast } = useFeedback();
@@ -42,7 +35,6 @@ export function ProjectFactPage({ fact }: { readonly fact: ProjectFact }): React
   const available = new Set<string>(status.data?.availableDecisions ?? []);
   const rows = diffRows(diff.data?.differences ?? [], LIBRARY_BY_KEY.get(fact.library ?? 'SCENE'));
   const library = LIBRARY_BY_KEY.get(fact.library ?? 'SCENE');
-
   const decide = async (decision: Decision): Promise<void> => {
     await window.hairuiboAPI.syncExecuteDecision({
       sourceEntryId: fact.sourceEntryId,
@@ -61,7 +53,6 @@ export function ProjectFactPage({ fact }: { readonly fact: ProjectFact }): React
   const run = (decision: Decision): void => {
     decide(decision).catch((error: unknown) => toast(describeIpcError(error)));
   };
-
   const disabledReason = db.readOnly ? '当前项目以只读方式打开，不能修改。' : undefined;
   const button = (decision: Decision, label: string, danger = false): React.ReactElement => (
     <button
@@ -77,7 +68,6 @@ export function ProjectFactPage({ fact }: { readonly fact: ProjectFact }): React
       {label}
     </button>
   );
-
   return (
     <div data-od-id="project-fact">
       <div className="prov">
