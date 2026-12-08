@@ -90,10 +90,18 @@ type Run = z.infer<typeof begin> & {
 function stop(message: string): never {
   throw new AgentError('GEMINI_RUN_INVALID', message);
 }
+function parseStoredJson<T>(value: string, field: string, id?: string): T | null {
+  try {
+    return JSON.parse(value) as T;
+  } catch {
+    console.warn('[gemini-creative-run] Skipping corrupt JSON', { field, id });
+    return null;
+  }
+}
 function readRun(db: Database.Database, projectId: string, id: string): Run {
   const row = db.prepare('SELECT state_json FROM t_gemini_creative_run WHERE project_id = ? AND id = ?')
     .get(projectId, id) as { state_json: string } | undefined;
-  return row ? JSON.parse(row.state_json) as Run : stop('当前项目中找不到该创作任务。');
+  return row ? parseStoredJson<Run>(row.state_json, 'state_json', id) ?? stop('创作任务记录已损坏。') : stop('当前项目中找不到该创作任务。');
 }
 function writeRun(db: Database.Database, projectId: string, run: Run): void {
   db.prepare(`INSERT INTO t_gemini_creative_run (id, project_id, state_json, updated_at)
@@ -157,13 +165,16 @@ function presentRun(run: Run, snapshot: ExchangeSnapshot | null, library?: Refer
   return { job };
 }
 export function listCreativeRuns(db: Database.Database, projectId: string, includePendingNotes = false, onlyGemini = false): GeminiRunStatus[] {
-  const rows = db.prepare(`SELECT state_json, updated_at FROM t_gemini_creative_run
-    WHERE project_id = ? AND json_extract(state_json, '$.status') <> 'discarded'
+  const rows = db.prepare(`SELECT id, state_json, updated_at FROM t_gemini_creative_run
+    WHERE project_id = ? AND CASE WHEN json_valid(state_json) THEN
+      json_extract(state_json, '$.status') <> 'discarded'
       AND (NOT ? OR coalesce(json_extract(state_json, '$.driver'), 'gemini_mcp') = 'gemini_mcp')
+      ELSE 1 END
     ORDER BY updated_at DESC LIMIT 200`)
-    .all(projectId, Number(onlyGemini)) as { state_json: string; updated_at: string }[];
-  return rows.map(({ state_json, updated_at }) => {
-    const run = JSON.parse(state_json) as Run;
+    .all(projectId, Number(onlyGemini)) as { id: string; state_json: string; updated_at: string }[];
+  return rows.flatMap(({ id, state_json, updated_at }) => {
+    const run = parseStoredJson<Run>(state_json, 'state_json', id);
+    if (!run) return [];
     const job = { ...status(run, updated_at), ...(includePendingNotes ? { pendingNotes: run.notes } : {}) };
     if (!run.storyId || (run.status !== 'active' && run.status !== 'paused')) return job;
     const work = db.prepare('SELECT id FROM t_story WHERE id = ? AND project_id = ? AND deleted_at IS NULL').get(run.storyId, projectId);
@@ -197,10 +208,10 @@ function recoveryFor(db: Database.Database, run: Run, snapshot: ExchangeSnapshot
   const knownScenes = new Set<string>();
   let hasScreenplayReceipt = false;
   for (const row of rows) {
-    const parts = JSON.parse(row.applied_items_json) as unknown;
+    const parts = parseStoredJson<unknown>(row.applied_items_json, 'applied_items_json', run.id);
     if (!Array.isArray(parts)) continue;
     if (parts.includes('outline')) {
-      const mapping = z.record(z.string()).safeParse(JSON.parse(row.scene_mapping_json));
+      const mapping = z.record(z.string()).safeParse(parseStoredJson<unknown>(row.scene_mapping_json, 'scene_mapping_json', run.id));
       if (mapping.success) for (const sceneId of Object.values(mapping.data)) knownScenes.add(sceneId);
     }
     if (parts.includes('screenplay')) hasScreenplayReceipt = true;
@@ -554,7 +565,7 @@ export function invokeCreativeRun(
         .get(id) as { project_id: string; state_json: string } | undefined;
       if (existing) {
         if (existing.project_id !== projectId) stop('创作任务不在当前项目中。');
-        const run = JSON.parse(existing.state_json) as Run;
+        const run = parseStoredJson<Run>(existing.state_json, 'state_json', id) ?? stop('创作任务记录已损坏。');
         checkDriver(run, localDriver);
         if (Object.keys(spec).some((key) => spec[key as keyof typeof spec] !== run[key as keyof typeof spec]))
           stop('任务编号已用于另一份创作需求。');

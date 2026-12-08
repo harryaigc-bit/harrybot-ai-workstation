@@ -23,6 +23,20 @@ const sceneBody = { op: 'upsert', slugline: '渡口 夜外', rawFormattedText: '
 } };
 describe('Gemini web creative run', () => {
   const work = useWorkspaceFixture();
+  it('skips a corrupt run in listings and reports corrupt direct reads', () => {
+    const id = randomUUID();
+    const goodId = randomUUID();
+    const spec = { action: 'start', title: '损坏记录测试', platform: 'MOVIE', requirements: '保留正常任务', characterCount: 0, sceneCount: 1 };
+    for (const jobId of [id, goodId]) invokeCreativeRun(work.db, work.projectId, id, false, { ...spec, jobId });
+    work.db.prepare('UPDATE t_gemini_creative_run SET state_json = ? WHERE id = ?').run('{broken', id);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      expect(listCreativeRuns(work.db, work.projectId, true, true).map((job) => job.id)).toEqual([goodId]);
+      expect(() => invokeCreativeRun(work.db, work.projectId, id, false, { action: 'next', jobId: id })).toThrow('损坏');
+      expect(() => invokeCreativeRun(work.db, work.projectId, id, false, { ...spec, jobId: id })).toThrow('损坏');
+      expect(warn).toHaveBeenCalledTimes(3);
+    } finally { warn.mockRestore(); }
+  });
   it('lists a legacy unfinished step using its saved time and reissues it without changing the operation', () => {
     const id = randomUUID();
     const owner = randomUUID();
@@ -329,6 +343,16 @@ describe('Gemini web creative run', () => {
       { ...sceneA, title: '小路', tempSceneKey: 's2', sceneCode: '2' },
     ] } });
     oldSave({ screenplayPatches: [{ ...sceneBody, sceneId: scenes['s1'], castList: [] }] });
+    const receipt = work.db.prepare("SELECT rowid AS id, applied_items_json, scene_mapping_json FROM t_gemini_exchange_reply WHERE story_id = ? AND applied_items_json LIKE '%outline%'").get(storyId) as { id: string; applied_items_json: string; scene_mapping_json: string };
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      for (const field of ['applied_items_json', 'scene_mapping_json'] as const) {
+        work.db.prepare(`UPDATE t_gemini_exchange_reply SET ${field} = ? WHERE rowid = ?`).run('{broken', receipt.id);
+        expect(listCreativeRuns(work.db, work.projectId)[0]?.recovery).toEqual({ outlinedScenes: 2, writtenScenes: 1 });
+        work.db.prepare(`UPDATE t_gemini_exchange_reply SET ${field} = ? WHERE rowid = ?`).run(receipt[field], receipt.id);
+      }
+      expect(warn).toHaveBeenCalledTimes(2);
+    } finally { warn.mockRestore(); }
     const saved = snapshot();
     const revision = exchangeRevision(saved);
     expect(() => guest({ action: 'next' })).toThrow('草稿已在创作任务之外修改');
