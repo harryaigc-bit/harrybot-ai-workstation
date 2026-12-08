@@ -56,6 +56,13 @@ import {
 export const COLAB_BILLING_URL = 'https://colab.research.google.com/signup';
 const PREFERRED_LOCAL_PORT = 18188;
 const MAX_LOGS = 100;
+// At most 128 KiB of UTF-16 storage per retained output stream.
+const MAX_OUTPUT_CHARS = 64 * 1024;
+function appendOutputTail(previous: string, chunk: string): string {
+  return chunk.length >= MAX_OUTPUT_CHARS
+    ? chunk.slice(-MAX_OUTPUT_CHARS)
+    : (previous + chunk).slice(-MAX_OUTPUT_CHARS);
+}
 const TUNNEL_READY_TIMEOUT_MS = 35_000;
 const COMMAND_TIMEOUT_MS = 30_000;
 const INSTALL_TIMEOUT_MS = 180_000;
@@ -582,12 +589,12 @@ export class ColabCliService {
           : null;
       child.stdout?.on('data', (chunk: Buffer | string) => {
         const text = chunk.toString();
-        stdout += text;
+        stdout = appendOutputTail(stdout, text);
         options.onStdoutChunk?.(text);
       });
       child.stderr?.on('data', (chunk: Buffer | string) => {
         const text = chunk.toString();
-        stderr += text;
+        stderr = appendOutputTail(stderr, text);
         options.onStderrChunk?.(text);
       });
       child.once('error', (err) => {
@@ -1695,7 +1702,7 @@ export class ColabCliService {
     } = { exitedEarly: null, spawnError: null };
     child.stderr.on('data', (chunk: Buffer | string) => {
       const text = chunk.toString();
-      stderrLog += text;
+      stderrLog = appendOutputTail(stderrLog, text);
       this.appendCliOutputLogs(text, 'warn');
     });
     child.stdout.on('data', (chunk: Buffer | string) => {
