@@ -2116,8 +2116,9 @@ ${description}`,
       if (asset.type !== 'AUDIO' || asset.deletedAt || !asset.currentVersionId) {
         throw new AgentError('AUDIO_ASSET_INVALID', '目标角色音色参考音频不存在或已失效。');
       }
-      if (typeof asset.sizeBytes === 'number' && asset.sizeBytes > 32 * 1024 * 1024) {
-        throw new AgentError('AUDIO_ASSET_TOO_LARGE', '参考音频文件超过 32MB 上限，无法导出。');
+      if (typeof asset.sizeBytes !== 'number' || !Number.isFinite(asset.sizeBytes) ||
+        asset.sizeBytes < 0 || asset.sizeBytes > 32 * 1024 * 1024) {
+        throw new AgentError('AUDIO_ASSET_TOO_LARGE', '参考音频大小未知或超过 32MB 上限，无法导出。');
       }
       const content = await new AssetVersionContentService(project.db, {
         projectRoot: project.projectRoot,
