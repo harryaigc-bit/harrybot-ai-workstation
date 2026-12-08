@@ -25,8 +25,7 @@
     "package:mac": "node scripts/package-mac.cjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src/",
-    "test": "vitest run --passWithNoTests",
-    "e2e": "playwright test --config playwright.config.ts"
+    "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
     "@hairuibo/asset-core": "workspace:*",
