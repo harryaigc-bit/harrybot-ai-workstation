@@ -419,9 +419,9 @@ export async function registerAgentEntry(): Promise<() => Promise<void>> {
         }
         if (tool === 'gemini_creative_run') {
           signal.throwIfAborted();
-          let result: ReturnType<typeof invokeCreativeRun>;
+          let result: Awaited<ReturnType<typeof invokeCreativeRun>>;
           try {
-            result = invokeCreativeRun(project.db, principal.projectId, principal.id, project.readOnly,
+            result = await invokeCreativeRun(project.db, principal.projectId, principal.id, project.readOnly,
               input, getReferenceLibraryHost().library());
           } catch (error) {
             activity.reportRunFailure(error, principal.projectId, principal.id);

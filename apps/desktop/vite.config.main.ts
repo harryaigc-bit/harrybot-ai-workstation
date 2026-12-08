@@ -21,6 +21,7 @@ export default defineConfig({
       // The WorldMap V2 portability job runs in its own thread, so it is a second entry file.
       entry: {
         index: resolve(__dirname, 'src/main/index.ts'),
+        'gemini-creative-worker': resolve(__dirname, 'src/main/agent/gemini-creative-worker.ts'),
         'agent-stdio': resolve(__dirname, 'src/main/agent/stdio.ts'),
         'world-map-v2-worker': resolve(
           __dirname,

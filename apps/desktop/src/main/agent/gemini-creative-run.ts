@@ -1,3 +1,5 @@
+import { join } from 'node:path';
+import { Worker } from 'node:worker_threads';
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { z } from 'zod';
@@ -549,7 +551,32 @@ function fillRecoveredCast(run: Run, step: Step, input: Input, snapshot: Exchang
   scene.names = supplied.names;
   scene.dayIndex = supplied.dayIndex;
 }
-export function invokeCreativeRun(
+export async function invokeCreativeRun(
+  db: Database.Database, projectId: string, ownerId: string, readOnly: boolean, raw: Record<string, unknown>,
+  library?: ReferenceLibrary | null, localDriver?: CreativeAutoDriver,
+): Promise<CreativeRunResult> {
+  if (!db.open || db.memory || db.inTransaction) throw new AgentError('GEMINI_RUN_INVALID', '创作任务需要已打开的独立项目数据库。');
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(join(__dirname, 'gemini-creative-worker.cjs'), { workerData: {
+      filename: db.name, projectId, ownerId, readOnly: readOnly || db.readonly, raw,
+      libraryDirectory: library?.directory, localDriver,
+    } });
+    let received = false;
+    worker.once('message', (message: { result?: CreativeRunResult; error?: { code?: string; message: string; issues?: z.ZodIssue[] } }) => {
+      received = true;
+      if (message.error) {
+        const { code, message: detail, issues } = message.error;
+        reject(issues ? new z.ZodError(issues) : code ? new AgentError(code, detail) : new Error(detail));
+      } else resolve(message.result!);
+    });
+    worker.once('error', reject);
+    worker.once('exit', (code) => {
+      if (!received) reject(new Error(`创作工作线程退出（${code}）。`));
+    });
+  });
+}
+// The synchronous core is shared with the worker; production submissions use invokeCreativeRun.
+export function executeCreativeRun(
   db: Database.Database, projectId: string, ownerId: string, readOnly: boolean, raw: Record<string, unknown>,
   library?: ReferenceLibrary | null, localDriver?: CreativeAutoDriver,
 ): CreativeRunResult {
@@ -740,11 +767,13 @@ export function resumeLocalCreativeRun(
   }).immediate();
 }
 export function pauseLocalCreativeRun(db: Database.Database, projectId: string, id: string, lastError?: string): void {
-  const run = readRun(db, projectId, id);
-  if (run.status !== 'active' || !run.driver || run.driver === 'gemini_mcp') return;
-  run.status = 'paused';
-  run.lastError = lastError;
-  writeRun(db, projectId, run);
+  db.transaction(() => {
+    const run = readRun(db, projectId, id);
+    if (run.status !== 'active' || !run.driver || run.driver === 'gemini_mcp') return;
+    run.status = 'paused';
+    run.lastError = lastError;
+    writeRun(db, projectId, run);
+  }).immediate();
 }
 export function creativeRunResponseSchema(step: CreativeRunStep): z.ZodTypeAny {
   if (step.phase === 'foundation') return z.object({

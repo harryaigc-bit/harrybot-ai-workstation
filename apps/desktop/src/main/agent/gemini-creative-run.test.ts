@@ -6,7 +6,7 @@ import { useWorkspaceFixture } from '../../../../../packages/prompt-workspace/sr
 import { exchangeRevision } from '../exchange/exchange-review';
 import { readExchangeSnapshot } from '../exchange/export-creative-pack';
 import { invokeCreativeWork } from './creative-work';
-import { controlCreativeRun, invokeCreativeRun, listCreativeRuns } from './gemini-creative-run';
+import { controlCreativeRun, executeCreativeRun as invokeCreativeRun, listCreativeRuns } from './gemini-creative-run';
 const foundationPatches = {
   briefPatch: { synopsis: '船夫在雨夜决定渡河。' },
   worldBiblePatch: { spacetimeBackground: '民国雨夜', socialDailyLife: '靠摆渡来往',

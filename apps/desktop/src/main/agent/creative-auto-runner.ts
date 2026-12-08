@@ -6,7 +6,7 @@ import type { CreativeAutoDriver, CreativeRunBrief, GeminiRunStatus } from '../.
 import type { ReferenceLibrary } from '../reference-library/reference-library';
 import { AgentError } from './contracts';
 import {
-  creativeRunResponseSchema, invokeCreativeRun, pauseLocalCreativeRun, resumeLocalCreativeRun,
+  creativeRunResponseSchema, executeCreativeRun, invokeCreativeRun, pauseLocalCreativeRun, resumeLocalCreativeRun,
   type CreativeRunStep,
 } from './gemini-creative-run';
 export interface CreativeAutoInference {
@@ -104,7 +104,7 @@ export class CreativeAutoRunner {
   start(project: Project, driver: CreativeAutoDriver, brief: CreativeRunBrief): GeminiRunStatus {
     this.assertAvailable(project);
     const jobId = randomUUID();
-    const { job } = invokeCreativeRun(project.db, project.projectId, jobId, false,
+    const { job } = executeCreativeRun(project.db, project.projectId, jobId, false,
       { ...brief, action: 'start', jobId }, undefined, driver);
     return this.launch(project, driver, job!);
   }
@@ -152,10 +152,10 @@ export class CreativeAutoRunner {
     let deadline: AbortSignal | undefined;
     const stepTimeoutMs = this.ports.stepTimeoutMs ?? 180_000;
     try {
-      let result = invoke({ action: 'next' });
+      let result = await invoke({ action: 'next' });
       while (result.job?.status === 'active') {
         if (result.checkpoint) {
-          result = invoke(result.checkpoint.continue);
+          result = await invoke(result.checkpoint.continue);
           this.ports.changed(projectId);
           continue;
         }
@@ -174,7 +174,7 @@ export class CreativeAutoRunner {
           stepSignal.throwIfAborted();
           try {
             const payload = responseSchema.parse(parseCreativeAutoResponse(reply)) as Record<string, unknown>;
-            result = invoke({ ...payload, action: 'submit', operationId: step.operationId });
+            result = await invoke({ ...payload, action: 'submit', operationId: step.operationId });
             deadline = undefined;
             break;
           } catch (error) {
