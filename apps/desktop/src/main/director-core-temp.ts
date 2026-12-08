@@ -39,6 +39,14 @@ export async function sweepDirectorCoreTemp(
         kept += 1;
         continue;
       }
+      const current = await lstat(target);
+      if (!isStaleDirectorCoreTemp(current, cutoff) || current.isSymbolicLink() ||
+        current.dev !== info.dev || current.ino !== info.ino || current.size !== info.size ||
+        current.birthtimeMs !== info.birthtimeMs || current.mtimeMs !== info.mtimeMs ||
+        current.ctimeMs !== info.ctimeMs) {
+        kept += 1;
+        continue;
+      }
       await rm(target, { recursive: true, force: true, maxRetries: 0 });
       removed += 1;
     } catch {
