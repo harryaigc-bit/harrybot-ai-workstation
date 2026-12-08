@@ -286,6 +286,7 @@ a{display:inline-block;padding:.5rem .9rem;background:#173c80;color:white;border
             timingSafeEqual(candidate, Buffer.from(grant.refreshHash)));
           if (!replacedGrant) throw new Error('invalid_grant');
           savedRedirects = replacedGrant.redirects ?? registeredRedirects(clientId);
+          refreshToken = secret();
         } else {
           throw new Error('unsupported_grant_type');
         }
