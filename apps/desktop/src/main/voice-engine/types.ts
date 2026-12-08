@@ -121,6 +121,7 @@ export interface VolcengineVoiceCredentials {
   readonly iclSpeakerId?: string;
 }
 export interface OpenSourceVoiceConfig {
+  readonly comfyEndpointUrl?: string | null;
   readonly enabled: boolean;
   readonly engine: OpenSourceVoiceEngineKind;
   readonly baseUrl: string;

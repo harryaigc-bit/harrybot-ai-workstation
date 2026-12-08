@@ -115,6 +115,7 @@ const savedSchema = z
           engine: z.enum(['cosyvoice2', 'indextts', 'f5tts']),
           baseUrl: z.string(),
           apiMode: z.enum(['cosyvoice', 'openai_audio', 'comfyui']),
+          comfyEndpointUrl: z.string().nullable().optional(),
         }),
       })
       .optional(),
@@ -375,6 +376,7 @@ export class AgentSettings {
         engine: saved?.openSource.engine ?? 'cosyvoice2',
         baseUrl: saved?.openSource.baseUrl ?? 'http://127.0.0.1:9880',
         apiMode: saved?.openSource.apiMode ?? 'cosyvoice',
+        comfyEndpointUrl: saved?.openSource.comfyEndpointUrl ?? null,
       },
     };
   }
@@ -482,6 +484,7 @@ export class AgentSettings {
             engine: parsed.openSource.engine,
             baseUrl: parsed.openSource.baseUrl.trim().replace(/\/+$/, '') || 'http://127.0.0.1:9880',
             apiMode: parsed.openSource.apiMode ?? prior.openSource.apiMode ?? 'cosyvoice',
+            comfyEndpointUrl: parsed.openSource.comfyEndpointUrl === undefined ? (prior.openSource.comfyEndpointUrl ?? null) : parsed.openSource.comfyEndpointUrl,
           }
         : prior.openSource,
     };

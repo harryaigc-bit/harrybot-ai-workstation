@@ -230,6 +230,7 @@ export interface VoiceEngineStatusView {
     readonly engine: OpenSourceVoiceEngineKind;
     readonly baseUrl: string;
     readonly apiMode: OpenSourceVoiceApiMode;
+    readonly comfyEndpointUrl?: string | null;
   };
 }
 export interface SaveVoiceEngineInput {
@@ -256,6 +257,7 @@ export interface SaveVoiceEngineInput {
     readonly engine: OpenSourceVoiceEngineKind;
     readonly baseUrl: string;
     readonly apiMode?: OpenSourceVoiceApiMode;
+    readonly comfyEndpointUrl?: string | null;
   };
 }
 export interface VoiceEngineTestResult {

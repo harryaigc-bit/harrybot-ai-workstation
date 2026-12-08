@@ -100,6 +100,7 @@ export const voiceEngineSaveSchema = z
           .max(2048)
           .refine((value) => isAllowedEndpointUrl(value, true)),
         apiMode: openSourceVoiceApiModeSchema.optional(),
+        comfyEndpointUrl: z.string().trim().max(2048).refine((value) => isAllowedEndpointUrl(value, true)).nullable().optional(),
       })
       .strict()
       .optional(),

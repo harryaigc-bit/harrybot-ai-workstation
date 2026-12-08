@@ -99,7 +99,7 @@ export class VoiceProviderRegistry {
   }
   private isOpenSourceReady(): boolean {
     const os = this.credentials.openSource;
-    return os.enabled && Boolean(os.baseUrl.trim());
+    return os.enabled && Boolean(os.apiMode === 'comfyui' ? (os.comfyEndpointUrl ?? this.credentials.comfyEndpointUrl)?.trim() : os.baseUrl.trim());
   }
   private resolveDesignOrder(
     override?: PreferredVoiceEngineMode,
@@ -230,7 +230,7 @@ export class VoiceProviderRegistry {
       if (target === 'opensource' && this.isOpenSourceReady()) {
         try {
           return await designVoiceByOpenSourcePrompt(
-            this.credentials.openSource,
+            { ...this.credentials.openSource, comfyEndpointUrl: this.credentials.openSource.comfyEndpointUrl ?? this.credentials.comfyEndpointUrl ?? null },
             {
               designPrompt: effectivePrompt,
               sampleText: req.sampleLine,
@@ -362,7 +362,7 @@ export class VoiceProviderRegistry {
     if (tryOpenSource) {
       try {
         const res = await cloneAndSynthesizeOpenSource(
-          this.credentials.openSource,
+          { ...this.credentials.openSource, comfyEndpointUrl: this.credentials.openSource.comfyEndpointUrl ?? this.credentials.comfyEndpointUrl ?? null },
           { ...item, ...(seedBytes ? { seedAudioBytes: seedBytes } : {}) },
           fetchImpl,
         );

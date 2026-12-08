@@ -41,6 +41,22 @@ async function readWavResponse(res: Response): Promise<Buffer> {
   }
   return buf;
 }
+async function synthesizeComfyVoice(
+  config: OpenSourceVoiceConfig, item: DialogueSynthesisItem, signal: AbortSignal, fetchImpl: typeof fetch,
+): Promise<Buffer> {
+  const endpoint = config.comfyEndpointUrl?.trim();
+  if (!endpoint) throw new Error('请配置 ComfyUI 语音端点。');
+  const response = await fetchImpl(endpoint, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, signal,
+    body: JSON.stringify({
+      text: item.text, instructions: [item.designPrompt, item.emotionInstruction].filter(Boolean).join('；'),
+      gender: item.gender, speed: item.speedRatio ?? 1, seed: item.seed,
+      reference_audio_base64: item.seedAudioBytes?.toString('base64'), reference_text: item.seedSampleText,
+      response_format: 'wav',
+    }),
+  });
+  return readWavResponse(response);
+}
 export async function designVoiceByOpenSourcePrompt(
   config: OpenSourceVoiceConfig,
   params: {
@@ -73,7 +89,9 @@ export async function designVoiceByOpenSourcePrompt(
     let wavBytes: Buffer;
     const timeout = AbortSignal.timeout(45_000);
     const signal = params.signal ? AbortSignal.any([params.signal, timeout]) : timeout;
-    if (config.apiMode === 'openai_audio') {
+    if (config.apiMode === 'comfyui') {
+      wavBytes = await synthesizeComfyVoice(config, { text: params.sampleText, speakerName: name, gender: params.gender, designPrompt: instructText, speedRatio: speed, seed: 1000 + dir.seedOffset }, signal, fetchImpl);
+    } else if (config.apiMode === 'openai_audio') {
       const res = await fetchImpl(`${baseUrl}/v1/audio/speech`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -151,7 +169,9 @@ export async function cloneAndSynthesizeOpenSource(
   const timeout = AbortSignal.timeout(45_000);
   const signal = item.signal ? AbortSignal.any([item.signal, timeout]) : timeout;
   let wavBytes: Buffer;
-  if (config.apiMode === 'openai_audio') {
+  if (config.apiMode === 'comfyui') {
+    wavBytes = await synthesizeComfyVoice(config, item, signal, fetchImpl);
+  } else if (config.apiMode === 'openai_audio') {
     const res = await fetchImpl(`${baseUrl}/v1/audio/speech`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
